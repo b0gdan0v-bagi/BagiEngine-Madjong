@@ -40,6 +40,14 @@ namespace BECore::Mahjong {
         /// Cancels the run: the task ends at its next check.
         void Drop();
 
+        /// **Test-only.** While held, every search task of this process makes no rollout: it yields and looks at its token again, so a
+        /// run stays `Running()` for as long as a test wants without a bet on how long a search takes (the table owns its runner, so a
+        /// test cannot reach the instance). Released, the tasks go on at their next round; a dropped one ends. A held task counts in
+        /// `TasksAlive()`. On a threaded build a round sleeps about a millisecond so the task does not spin a pool thread; in the
+        /// single-thread build the `Yield()` parks it in the cooperative queue, one round per frame, and nothing sleeps.
+        static void SetHeld(bool held);
+        [[nodiscard]] static bool IsHeld();
+
         /// The tasks of this process whose state is not freed yet; a test polls it to see that a dropped run really ended.
         [[nodiscard]] static int TasksAlive();
 

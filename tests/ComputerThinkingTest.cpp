@@ -5,6 +5,7 @@
 #include <chrono>
 #include <gtest/gtest.h>
 #include <memory>
+#include <tests/ComputerThinkingHold.h>
 #include <thread>
 
 /// Under `BE_SINGLE_THREAD` the job is done inside `Start` (no frame has begun, so `YieldIfNeeded()` never parks), so the cases that need
@@ -20,6 +21,8 @@ namespace BECore::Mahjong::Tests {
         /// A passing test never waits this long.
         constexpr auto kWaitLimit = std::chrono::seconds(30);
         constexpr auto kPollPause = std::chrono::milliseconds(1);
+        /// How long a held search is watched to stay unfinished: a negative check, so a loaded machine only weakens it.
+        constexpr int kHeldPolls = 20;
 
         template <class Condition>
         bool WaitUntil(Condition condition, std::chrono::steady_clock::duration limit = kWaitLimit) {
@@ -88,6 +91,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             void TearDown() override {
+                ComputerThinking::SetHeld(false);
                 EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; })) << "a task of this case did not end";
             }
         };
@@ -217,6 +221,77 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(thinking->Running());
         thinking.reset();
         EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; })) << "the task outlived its runner and did not end";
+    }
+
+    TEST_F(ComputerThinkingTest, AHeldSearchStaysRunningUntilTheHoldIsReleased) {
+#if BE_SINGLE_THREAD
+        GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
+#endif
+        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        ASSERT_TRUE(job.has_value());
+        ScopedHold hold;
+        ComputerThinking thinking;
+        ASSERT_TRUE(thinking.Start(*job));
+        for (int poll = 0; poll < kHeldPolls; ++poll) {
+            std::this_thread::sleep_for(kPollPause);
+            EXPECT_FALSE(thinking.TakeFinished().has_value());
+        }
+        EXPECT_TRUE(thinking.Running());
+        EXPECT_EQ(ComputerThinking::TasksAlive(), 1);
+        hold.Release();
+        const Optional<ComputerStepJob> finished = Poll(thinking);
+        ASSERT_TRUE(finished.has_value());
+        EXPECT_TRUE(finished->Action() == AtOnce(*job));
+    }
+
+    TEST_F(ComputerThinkingTest, AHeldSearchThatIsDroppedEndsWithTheHoldStillOn) {
+#if BE_SINGLE_THREAD
+        GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
+#endif
+        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        ASSERT_TRUE(job.has_value());
+        ScopedHold hold;
+        ComputerThinking thinking;
+        ASSERT_TRUE(thinking.Start(*job));
+        EXPECT_EQ(ComputerThinking::TasksAlive(), 1);
+        thinking.Drop();
+        EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; })) << "the dropped held task did not end";
+        EXPECT_TRUE(ComputerThinking::IsHeld());
+    }
+
+    TEST_F(ComputerThinkingTest, ARunnerDestroyedWhileItsSearchIsHeldLeavesNothingBehind) {
+#if BE_SINGLE_THREAD
+        GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
+#endif
+        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        ASSERT_TRUE(job.has_value());
+        ScopedHold hold;
+        auto thinking = MakeUnique<ComputerThinking>();
+        ASSERT_TRUE(thinking->Start(*job));
+        EXPECT_EQ(ComputerThinking::TasksAlive(), 1);
+        thinking.reset();
+        EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; })) << "the held task outlived its runner and did not end";
+    }
+
+    TEST_F(ComputerThinkingTest, StartTwiceWhileHeldHandsOutOnlyTheSecondAfterTheRelease) {
+#if BE_SINGLE_THREAD
+        GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
+#endif
+        const Optional<ComputerStepJob> first = FirstJob(SearchProfile(1), kSeed);
+        ASSERT_TRUE(first.has_value());
+        const Optional<ComputerStepJob> second = FirstJob(SearchProfile(1), kSeed + 1);
+        ASSERT_TRUE(second.has_value());
+        ScopedHold hold;
+        ComputerThinking thinking;
+        ASSERT_TRUE(thinking.Start(*first));
+        ASSERT_TRUE(thinking.Start(*second));
+        EXPECT_FALSE(thinking.TakeFinished().has_value());
+        hold.Release();
+        const Optional<ComputerStepJob> finished = Poll(thinking);
+        ASSERT_TRUE(finished.has_value());
+        EXPECT_EQ(finished->Actor(), second->Actor());
+        EXPECT_TRUE(finished->Action() == AtOnce(*second));
+        EXPECT_FALSE(thinking.TakeFinished().has_value());
     }
 
     TEST_F(ComputerThinkingTest, ASecondStartAfterAFinishedOneWorks) {

@@ -4,12 +4,19 @@
 #include <TaskSystem/Awaitables.h>
 #include <TaskSystem/Task.h>
 #include <TaskSystem/TaskManager.h>
+#include <chrono>
+#include <thread>
 
 namespace BECore::Mahjong {
 
     namespace {
 
         std::atomic<int> g_tasksAlive{0};
+        /// `ComputerThinking::SetHeld`: read once per round of a task, relaxed because it orders nothing.
+        std::atomic<bool> g_held{false};
+
+        /// What a held task waits between two rounds on a threaded build, so a parked search does not spin a pool thread.
+        constexpr auto kHeldPause = std::chrono::milliseconds(1);
 
     }  // namespace
 
@@ -40,11 +47,19 @@ namespace BECore::Mahjong {
     namespace {
 
         /// The loop of the background task: the token before the yield, the yield before the rollout. The yield keeps the page drawing in
-        /// the single-thread build (`engine/src/Modules/TaskSystem/CLAUDE.md`, "Frame budget").
+        /// the single-thread build (`engine/src/Modules/TaskSystem/CLAUDE.md`, "Frame budget"). While held (`SetHeld`) a round is a real
+        /// `Yield()` with no rollout, and the token is looked at again.
         Task<void> Think(IntrusivePtr<ComputerThinkingState> state, ComputerStepJob job) {
             while (!job.Done()) {
                 if (state->token.IsCancelled()) {
                     co_return;
+                }
+                if (ComputerThinking::IsHeld()) {
+#if !BE_SINGLE_THREAD
+                    std::this_thread::sleep_for(kHeldPause);
+#endif
+                    co_await Yield();
+                    continue;
                 }
                 co_await YieldIfNeeded();
                 job.Step();
@@ -91,6 +106,14 @@ namespace BECore::Mahjong {
         Optional<ComputerStepJob> finished = std::move(_state->result);
         _state.Reset();
         return finished;
+    }
+
+    void ComputerThinking::SetHeld(bool held) {
+        g_held.store(held, std::memory_order_relaxed);
+    }
+
+    bool ComputerThinking::IsHeld() {
+        return g_held.load(std::memory_order_relaxed);
     }
 
     int ComputerThinking::TasksAlive() {
