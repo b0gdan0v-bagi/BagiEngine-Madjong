@@ -13,6 +13,7 @@
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
+#include <Mahjong/Table/HandReview.h>
 #include <Mahjong/UploadPrefs.h>
 
 namespace BECore::Mahjong {
@@ -214,6 +215,23 @@ namespace BECore::Mahjong {
             _rulesOpen = false;
         }
 
+        /// Whether the review of the hand just played can be opened: the table is a hand over on this machine, and its match is recorded
+        /// (the review is replayed from the recorder's events; a match dealt behind `Setup` is not recorded).
+        bool CanReview() const;
+        /// Builds the review of the hand over once and keeps it until `CloseReview()`. Changes nothing, and warns once, when `CanReview()` is
+        /// false, the hand holds no decision of a person or the events do not replay. Opening does not touch the match.
+        void OpenReview();
+        void CloseReview() {
+            _review.reset();
+        }
+        bool IsReviewOpen() const {
+            return _review.has_value();
+        }
+        /// The kept review, `nullptr` while none is open.
+        const HandReview* GetReview() const {
+            return _review ? &*_review : nullptr;
+        }
+
         /// Whether the online panel (`Online/OnlineScreens.h`) is open over `Setup`. `CloseSetup()` does not close it, so closing the panel
         /// gives the player `Setup` and its `Continue` offer back; `Start()` and `Stop()` close it.
         bool IsOnlineOpen() const {
@@ -228,7 +246,7 @@ namespace BECore::Mahjong {
 
         /// Whether a modal panel covers the table: no click is taken, no computer steps, no hint is shown.
         bool IsTablePaused() const {
-            return _setupOpen || _optionsOpen || _rulesOpen || _onlineOpen;
+            return _setupOpen || _optionsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
         }
 
         /// The client of the online play, made on first use. It lives as long as the game, so the screens and the table of a room read the
@@ -353,6 +371,7 @@ namespace BECore::Mahjong {
         SeatLevels _levels = UniformLevels(kDefaultLevel);
         bool _setupOpen = false;
         bool _rulesOpen = false;
+        Optional<HandReview> _review;
         bool _optionsOpen = false;
         bool _onlineOpen = false;
         HintsMode _hintsMode = kDefaultHintsMode;

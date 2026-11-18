@@ -1,3 +1,4 @@
+#include <BECore/Control/Json.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Scene/Scene.h>
@@ -21,6 +22,22 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr uint32_t kSeed = 11;
+        constexpr int kStepLimit = 2000;
+
+        /// Plays the hand in progress to its end: the computers run, a person seat takes the first legal action.
+        bool PlayToHandOver(MahjongGame& game) {
+            TableSession& session = game.GetSession();
+            for (int step = 0; step < kStepLimit; ++step) {
+                session.RunComputers();
+                if (session.GetPhase() != SessionPhase::Playing) {
+                    return session.GetPhase() == SessionPhase::HandOver;
+                }
+                if (!session.PerformPerson(game.GetMatch().Hand().LegalActions(session.Actor()).front()).has_value()) {
+                    return false;
+                }
+            }
+            return false;
+        }
 
     }  // namespace
 
@@ -381,6 +398,95 @@ namespace BECore::Mahjong::Tests {
         game->SetSettings(playable);
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
         EXPECT_FALSE(game->IsRulesOpen());
+    }
+
+    TEST_F(MahjongGameTest, TheReviewOpensOnAHandOverWithAPersonDecisionAndPausesTheTable) {
+        MahjongGame* game = MahjongGame::GetActive();
+        ASSERT_NE(game, nullptr);
+        game->SetSeats({SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer});
+        ASSERT_TRUE(game->StartMatch(kSeed).has_value());
+        EXPECT_FALSE(game->CanReview()) << "the hand is still played";
+        game->OpenReview();
+        EXPECT_FALSE(game->IsReviewOpen());
+
+        ASSERT_TRUE(PlayToHandOver(*game));
+        ASSERT_TRUE(game->CanReview());
+        const uint64_t version = game->GetSession().Version();
+        const Json before = game->AsControllable()->GetState().value();
+        EXPECT_FALSE(game->IsTablePaused());
+
+        game->OpenReview();
+
+        ASSERT_TRUE(game->IsReviewOpen());
+        ASSERT_NE(game->GetReview(), nullptr);
+        EXPECT_FALSE(game->GetReview()->decisions.empty());
+        EXPECT_TRUE(game->IsTablePaused());
+        EXPECT_EQ(game->GetSession().Version(), version) << "opening changes nothing of the match";
+        EXPECT_EQ(game->AsControllable()->GetState().value(), before);
+
+        game->CloseReview();
+        EXPECT_FALSE(game->IsReviewOpen());
+        EXPECT_EQ(game->GetReview(), nullptr);
+        EXPECT_FALSE(game->IsTablePaused());
+    }
+
+    TEST_F(MahjongGameTest, TheReviewIsRefusedInAWatchedMatch) {
+        MahjongGame* game = MahjongGame::GetActive();
+        ASSERT_NE(game, nullptr);
+        game->SetSeats({SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer});
+        ASSERT_TRUE(game->StartMatch(kSeed).has_value());
+        ASSERT_TRUE(PlayToHandOver(*game));
+        EXPECT_TRUE(game->CanReview()) << "a hand over of a recorded match";
+        game->OpenReview();
+        EXPECT_FALSE(game->IsReviewOpen()) << "no person decided anything";
+        EXPECT_FALSE(game->IsTablePaused());
+    }
+
+    TEST_F(MahjongGameTest, TheReviewIsRefusedForTheMatchDealtBehindSetup) {
+        MahjongGame* game = MahjongGame::GetActive();
+        ASSERT_NE(game, nullptr);
+        ASSERT_TRUE(game->IsSetupOpen()) << "Start() deals behind Setup";
+        ASSERT_TRUE(PlayToHandOver(*game));
+
+        EXPECT_FALSE(game->CanReview()) << "the match is not recorded";
+        game->OpenReview();
+        EXPECT_FALSE(game->IsReviewOpen());
+    }
+
+    TEST_F(MahjongGameTest, AnyStartAndEveryAcceptedControlActionCloseTheReview) {
+        MahjongGame* game = MahjongGame::GetActive();
+        ASSERT_NE(game, nullptr);
+        game->SetSeats({SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer});
+        IControllableGame* control = game->AsControllable();
+        ASSERT_NE(control, nullptr);
+        const auto reopen = [&] {
+            ASSERT_TRUE(game->StartMatch(kSeed).has_value());
+            ASSERT_TRUE(PlayToHandOver(*game));
+            game->OpenReview();
+            ASSERT_TRUE(game->IsReviewOpen());
+        };
+
+        ASSERT_NO_FATAL_FAILURE(reopen());
+        ASSERT_TRUE(game->StartMatch(kSeed + 1).has_value());
+        EXPECT_FALSE(game->IsReviewOpen()) << "a start";
+
+        ASSERT_NO_FATAL_FAILURE(reopen());
+        game->Reset();
+        EXPECT_FALSE(game->IsReviewOpen()) << "reset";
+
+        ASSERT_NO_FATAL_FAILURE(reopen());
+        ASSERT_TRUE(control->Reset(Json::object()).has_value());
+        EXPECT_FALSE(game->IsReviewOpen()) << "the control's reset";
+
+        ASSERT_NO_FATAL_FAILURE(reopen());
+        const Json next = ParseJson(R"({"type": "next_hand"})").value();
+        ASSERT_TRUE(control->PerformAction(next).has_value());
+        EXPECT_FALSE(game->IsReviewOpen()) << "perform_action";
+
+        ASSERT_NO_FATAL_FAILURE(reopen());
+        const Json position = ParseJson(R"({"log": ""})").value();
+        EXPECT_FALSE(control->SetState(position).has_value()) << "a refused set_state changes nothing";
+        EXPECT_TRUE(game->IsReviewOpen());
     }
 
 }  // namespace BECore::Mahjong::Tests

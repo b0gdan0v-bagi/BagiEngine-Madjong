@@ -158,7 +158,29 @@ namespace BECore::Mahjong {
         }
         CloseSetup();  // clears the offer
         CloseRules();
+        CloseReview();
         return true;
+    }
+
+    bool MahjongGame::CanReview() const {
+        return !_onlineTable && _recorder.IsRecording() && _session.GetPhase() == SessionPhase::HandOver;
+    }
+
+    void MahjongGame::OpenReview() {
+        if (!CanReview()) {
+            LOG_WARNING("MahjongGame: no review: the table is not a recorded hand over");
+            return;
+        }
+        std::expected<HandReview, ReplayError> built = BuildHandReview(_recorder.Events());
+        if (!built) {
+            LOG_WARNING(Format("MahjongGame: no review: the recorded hand does not replay: {}", EnumUtils<ReplayProblem>::ToString(built.error().problem)));
+            return;
+        }
+        if (built->decisions.empty()) {
+            LOG_WARNING("MahjongGame: no review: no person decided anything in the hand");
+            return;
+        }
+        _review = std::move(*built);
     }
 
     MatchStatus MahjongGame::StartMatch(uint32_t seed) {
@@ -178,6 +200,7 @@ namespace BECore::Mahjong {
         if (started.has_value()) {
             CloseSetup();
             CloseRules();
+            CloseReview();
         }
         return started;
     }
@@ -249,6 +272,7 @@ namespace BECore::Mahjong {
         CloseSetup();
         _canContinue = offer;  // the saved match is still there for when the room is left
         CloseRules();
+        CloseReview();
         CloseOnline();
     }
 
@@ -369,6 +393,7 @@ namespace BECore::Mahjong {
         if (started.has_value()) {
             CloseSetup();
             CloseRules();
+            CloseReview();
         }
         return started;
     }
@@ -392,6 +417,7 @@ namespace BECore::Mahjong {
         _levels = start.levels;
         CloseSetup();
         CloseRules();
+        CloseReview();
         return {};
     }
 
