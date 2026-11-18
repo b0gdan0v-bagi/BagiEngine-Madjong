@@ -1,8 +1,6 @@
 #pragma once
 
 #include <Mahjong/Game/ComputerSearch.h>
-#include <condition_variable>
-#include <thread>
 
 namespace BECore::Mahjong::Tools {
 
@@ -43,10 +41,10 @@ namespace BECore::Mahjong::Tools {
         void Helper();
         void TakeIndexes(const std::function<void(int index)>& body, int count);
 
-        Vector<std::thread> _helpers;
-        std::mutex _mutex;
-        std::condition_variable _wake;
-        std::condition_variable _finished;
+        Vector<Thread> _helpers;
+        Mutex _mutex{BE_LOCK_SITE("World threads")};
+        ConditionVariable _wake;
+        ConditionVariable _finished;
         /// Written by `ForEach` under the mutex, read by the helpers after they wake.
         const std::function<void(int index)>* _body = nullptr;
         int _count = 0;

@@ -10,17 +10,17 @@ namespace BECore::Mahjong::Tools {
 
     WorldThreads::WorldThreads(int threads) {
         for (int thread = 1; thread < threads; ++thread) {
-            _helpers.emplace_back([this] { Helper(); });
+            _helpers.emplace_back("World helper", [this] { Helper(); });
         }
     }
 
     WorldThreads::~WorldThreads() {
         {
-            std::lock_guard lock(_mutex);
+            LockGuard lock(_mutex);
             _stop = true;
         }
         _wake.notify_all();
-        for (std::thread& helper : _helpers) {
+        for (Thread& helper : _helpers) {
             helper.join();
         }
     }
@@ -38,7 +38,7 @@ namespace BECore::Mahjong::Tools {
     void WorldThreads::Helper() {
         uint64_t seen = 0;
         for (;;) {
-            std::unique_lock lock(_mutex);
+            UniqueLock lock(_mutex);
             _wake.wait(lock, [&] { return _stop || _generation != seen; });
             if (_stop) {
                 return;
@@ -63,7 +63,7 @@ namespace BECore::Mahjong::Tools {
             return;
         }
         {
-            std::lock_guard lock(_mutex);
+            LockGuard lock(_mutex);
             _body = &body;
             _count = count;
             _next.store(0);
@@ -72,7 +72,7 @@ namespace BECore::Mahjong::Tools {
         }
         _wake.notify_all();
         TakeIndexes(body, count);
-        std::unique_lock lock(_mutex);
+        UniqueLock lock(_mutex);
         _finished.wait(lock, [&] { return _busy == 0; });
         _body = nullptr;
     }
