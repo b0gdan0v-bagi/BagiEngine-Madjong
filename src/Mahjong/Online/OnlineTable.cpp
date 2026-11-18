@@ -203,17 +203,19 @@ namespace BECore::Mahjong {
                 return Fail(key, Format("'{}' is not a known name", _word.c_str()).c_str());
             }
 
-            bool GetWind(const Json& object, StringView key, Wind& out) {
+            /// A value of a `CORE_ENUM` by its name.
+            template <typename TEnum>
+            bool GetEnum(const Json& object, StringView key, TEnum& out) {
                 if (!GetString(object, key, _word)) {
                     return false;
                 }
-                for (const Wind wind : {Wind::East, Wind::South, Wind::West, Wind::North}) {
-                    if (EnumUtils<Wind>::ToString(wind) == ViewOf(_word)) {
-                        out = wind;
+                for (const TEnum value : EnumUtils<TEnum>::Values()) {
+                    if (EnumUtils<TEnum>::ToString(value) == ViewOf(_word)) {
+                        out = value;
                         return true;
                     }
                 }
-                return Fail(key, Format("'{}' is not a wind", _word.c_str()).c_str());
+                return Fail(key, Format("'{}' is not a known name", _word.c_str()).c_str());
             }
 
             /// A tile of the notation in a JSON string.
@@ -229,19 +231,6 @@ namespace BECore::Mahjong {
                 }
                 out = *tile;
                 return true;
-            }
-
-            bool GetScoreKind(const Json& object, StringView key, ScoreKind& out) {
-                if (!GetString(object, key, _word)) {
-                    return false;
-                }
-                for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
-                    if (EnumUtils<ScoreKind>::ToString(kind) == ViewOf(_word)) {
-                        out = kind;
-                        return true;
-                    }
-                }
-                return Fail(key, Format("'{}' is not a known name", _word.c_str()).c_str());
             }
 
             bool GetTile(const Json& object, StringView key, Tile& out, bool nullable) {
@@ -399,7 +388,7 @@ namespace BECore::Mahjong {
                 if (!item.is_object()) {
                     return Fail("", "has to be an object");
                 }
-                return GetWind(item, "wind", seat.wind) && GetScore(item, "score", seat.score) && GetCount(item, "concealedCount", seat.concealedCount, kViewMaxConcealed) &&
+                return GetEnum(item, "wind", seat.wind) && GetScore(item, "score", seat.score) && GetCount(item, "concealedCount", seat.concealedCount, kViewMaxConcealed) &&
                        ReadMelds(item, "melds", seat.melds) && GetCount(item, "concealedKongs", seat.concealedKongs, kViewMaxMelds) && GetTiles(item, "bonus", kViewMaxBonus, seat.bonus) &&
                        GetCount(item, "discardCount", seat.discardCount, kViewMaxPile) && GetBool(item, "calling", seat.calling);
             }
@@ -492,7 +481,7 @@ namespace BECore::Mahjong {
                 if (!item.is_object()) {
                     return Fail("", "has to be an object");
                 }
-                return GetScoreKind(item, "kind", line.kind) && GetTile(item, "tile", line.tile, true) && GetCount(item, "points", line.points) && GetCount(item, "doubles", line.doubles);
+                return GetEnum(item, "kind", line.kind) && GetTile(item, "tile", line.tile, true) && GetCount(item, "points", line.points) && GetCount(item, "doubles", line.doubles);
             }
 
             /// The breakdown of one seat as `BreakdownToJson` writes it; the lines are bounded by what a hand can score.
@@ -519,7 +508,7 @@ namespace BECore::Mahjong {
                     return true;
                 }
                 ScoreKind kind = ScoreKind::Win;
-                if (!GetScoreKind(json, "limitHand", kind)) {
+                if (!GetEnum(json, "limitHand", kind)) {
                     return false;
                 }
                 out.limitHand = kind;
@@ -529,10 +518,7 @@ namespace BECore::Mahjong {
             /// Only the winner's breakdown is read: the score table shows the winner's lines. A win with none to show is not a view of a
             /// table.
             bool ReadWinnersBreakdown(const Json& seats, OnlineResult& result) {
-                result.breakdown.lines.clear();
-                result.breakdown.won = false;
-                result.breakdown.points = result.breakdown.doubles = result.breakdown.raw = result.breakdown.score = 0;
-                result.breakdown.limitHand.reset();
+                result.breakdown.ClearKeepingCapacity();
                 if (result.kind != ResultKind::Win) {
                     return true;
                 }
@@ -629,8 +615,8 @@ namespace BECore::Mahjong {
             void ReadTable() {
                 int64_t number = 0;
                 ReadHintsAllowed();
-                const bool good = GetNamed(_view, "phase", kSessionPhases, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetWind(_view, "seatWind", _t.seatWind) &&
-                                  GetWind(_view, "roundWind", _t.roundWind) && GetSeat(_view, "east", _t.east, false) && GetTiles(_view, "hand", kViewMaxConcealed, _t.hand) &&
+                const bool good = GetNamed(_view, "phase", kSessionPhases, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetEnum(_view, "seatWind", _t.seatWind) &&
+                                  GetEnum(_view, "roundWind", _t.roundWind) && GetSeat(_view, "east", _t.east, false) && GetTiles(_view, "hand", kViewMaxConcealed, _t.hand) &&
                                   InObject(_view, "turn", [&](const Json& turn) { return ReadTurn(turn); }) && ReadSeats() && ReadDiscards() && GetCount(_view, "wall", _t.wall, kViewMaxPile) &&
                                   ReadHandCounts() && CheckCurrentSeat() && GetInt(_view, "version", 0, std::numeric_limits<int64_t>::max(), number) && ReadReady() && ReadActions();
                 if (!good) {

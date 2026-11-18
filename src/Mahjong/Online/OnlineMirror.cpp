@@ -206,10 +206,7 @@ namespace BECore::Mahjong {
         out.scores = {};
         out.deltas = {};
         for (ScoreBreakdown& breakdown : out.breakdowns) {
-            breakdown.won = false;
-            breakdown.lines.clear();
-            breakdown.points = breakdown.doubles = breakdown.raw = breakdown.score = 0;
-            breakdown.limitHand.reset();
+            breakdown.ClearKeepingCapacity();
         }
         if (!table.result) {
             return;
@@ -221,13 +218,7 @@ namespace BECore::Mahjong {
         out.deltas = result.deltas;
         if (result.kind == ResultKind::Win && IsSeat(result.winner)) {
             ScoreBreakdown& winner = out.breakdowns[static_cast<size_t>(result.winner)];
-            winner.won = result.breakdown.won;
-            winner.lines.assign(result.breakdown.lines.begin(), result.breakdown.lines.end());
-            winner.points = result.breakdown.points;
-            winner.doubles = result.breakdown.doubles;
-            winner.raw = result.breakdown.raw;
-            winner.score = result.breakdown.score;
-            winner.limitHand = result.breakdown.limitHand;
+            winner = result.breakdown;
         }
     }
 
