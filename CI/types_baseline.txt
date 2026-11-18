@@ -6,7 +6,6 @@
 #   function                                          callables-move-only
 #   fstream, include-stream, getline                  engine-file-layer
 #   directory-iterator                                engine-file-layer, engine-path-type
-#   thread, lock                                      mahjong-engine-threads (the rules came with ci-raw-locks-check)
 # Whoever empties a rule deletes its lines here.
 src/Mahjong/Analyzer/AnalyzerCli.h function 1
 src/Mahjong/Arena/ArenaHand.h function 1
@@ -18,11 +17,7 @@ src/Mahjong/MatchLogWriter.h fstream 1
 src/Mahjong/MatchUpload.cpp function 1
 src/Mahjong/MatchUpload.h function 2
 src/Mahjong/ToolsCommon/WorldThreads.cpp function 4
-src/Mahjong/ToolsCommon/WorldThreads.cpp lock 4
-src/Mahjong/ToolsCommon/WorldThreads.cpp thread 1
 src/Mahjong/ToolsCommon/WorldThreads.h function 3
-src/Mahjong/ToolsCommon/WorldThreads.h lock 3
-src/Mahjong/ToolsCommon/WorldThreads.h thread 1
 src/Mahjong/UploadPrefs.cpp fstream 2
 tests/AnalyzerRunTest.cpp function 2
 tests/ComputerSearchTest.cpp function 3

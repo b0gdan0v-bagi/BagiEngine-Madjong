@@ -5,7 +5,6 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
-#include <thread>
 #include <vector>
 
 namespace BECore::Mahjong::Tests {
@@ -934,7 +933,7 @@ namespace BECore::Mahjong::Tests {
             searched += job->Ready() ? 0 : 1;
             if (!job->Ready()) {
                 ComputerStepJob copy = *job;
-                std::thread worker([&copy] { copy.Run(); });
+                Thread worker("Step worker", [&copy] { copy.Run(); });
                 worker.join();
                 job = copy;
             }
