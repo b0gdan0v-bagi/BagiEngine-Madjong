@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <set>
 #include <tests/HandTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -663,6 +664,97 @@ namespace BECore::Mahjong::Tests {
         table.discards.pop_back();
         table.discards.pop_back();
         EXPECT_EQ(tracker.Follow(table).size(), kept.size());
+    }
+
+    // ----- the settlement of a room's table -----
+
+    TEST(MahjongOnlineMirrorTest, TheSettlementOfAWonTableIsWhatTheServerScoredAndOnlyTheWinnerHasLines) {
+        MahjongSeatedGame game = Started(kSeed);
+        OnlineTable table = ReadTable(game, 0);
+        ScoreInput input = MakeWinnerInput("1p 2p 3p 7m 8m 9m 4s 5s 6s Rd Rd Rd 5p 5p", "5p");
+        input.hand.callingDeclared = true;
+        input.hand.callingAtDiscardCount = 0;
+        const ScoreBreakdown scored = ScoreSeat(input);
+        ASSERT_EQ(CountLines(scored, ScoreKind::CallingFirstHand), 1);
+
+        table.east = 1;
+        table.roundWind = Wind::South;
+        table.phase = SessionPhase::HandOver;
+        table.result.emplace();
+        table.result->kind = ResultKind::Win;
+        table.result->winner = 2;
+        table.result->scores = {0, 20, scored.score, 10};
+        table.result->deltas = {-100, -200, 400, -100};
+        table.result->breakdown = scored;
+
+        const HandSettlement settlement = SettlementOf(table);
+        EXPECT_EQ(settlement.kind, ResultKind::Win);
+        EXPECT_EQ(settlement.winner, 2);
+        EXPECT_EQ(settlement.east, 1);
+        EXPECT_EQ(settlement.roundWind, Wind::South);
+        EXPECT_EQ(settlement.scores, table.result->scores);
+        EXPECT_EQ(settlement.deltas, table.result->deltas);
+        const ScoreBreakdown& winner = settlement.breakdowns[2];
+        EXPECT_TRUE(winner.won);
+        EXPECT_EQ(winner.score, scored.score);
+        EXPECT_EQ(winner.raw, scored.raw);
+        ASSERT_EQ(winner.lines.size(), scored.lines.size());
+        EXPECT_EQ(LineDoubles(winner, ScoreKind::CallingFirstHand), 1);
+        for (const Seat seat : {0, 1, 3}) {
+            EXPECT_TRUE(settlement.breakdowns[static_cast<size_t>(seat)].lines.empty()) << seat;
+            EXPECT_FALSE(settlement.breakdowns[static_cast<size_t>(seat)].won) << seat;
+        }
+
+        // A caller that keeps the settlement gets the next one over it, nothing of the first left
+        HandSettlement kept = settlement;
+        table.result->kind = ResultKind::Drawn;
+        table.result->winner = kNoSeat;
+        table.result->breakdown = ScoreBreakdown{};
+        SettlementOf(table, kept);
+        EXPECT_EQ(kept.kind, ResultKind::Drawn);
+        EXPECT_EQ(kept.winner, kNoSeat);
+        for (const ScoreBreakdown& breakdown : kept.breakdowns) {
+            EXPECT_TRUE(breakdown.lines.empty());
+            EXPECT_EQ(breakdown.score, 0);
+        }
+    }
+
+    TEST(MahjongOnlineMirrorTest, ATableWithNoResultSettlesAsADrawnHand) {
+        MahjongSeatedGame game = Started(kSeed);
+        const OnlineTable table = ReadTable(game, 0);
+        ASSERT_FALSE(table.result.has_value());
+        const HandSettlement settlement = SettlementOf(table);
+        EXPECT_EQ(settlement.kind, ResultKind::Drawn);
+        EXPECT_EQ(settlement.winner, kNoSeat);
+        EXPECT_EQ(settlement.east, table.east);
+        EXPECT_EQ(settlement.scores, SeatScores{});
+    }
+
+    TEST(MahjongOnlineMirrorTest, TheSettlementOfAHandPlayedToItsEndEqualsTheModelsOwn) {
+        int wins = 0;
+        for (uint64_t seed = kSeed; seed < kSeed + kSeedsToPlay; ++seed) {
+            MahjongSeatedGame game = Started(seed);
+            for (int step = 0; step < kStepLimit && PhaseOfMatch(game.GetMatch()) == SessionPhase::Playing; ++step) {
+                ASSERT_TRUE(StepOnce(game));
+            }
+            ASSERT_EQ(PhaseOfMatch(game.GetMatch()), SessionPhase::HandOver);
+            const HandSettlement truth = SettleHand(game.GetMatch().Hand());
+            const HandSettlement shown = SettlementOf(ReadTable(game, 0));
+            EXPECT_EQ(shown.kind, truth.kind) << seed;
+            EXPECT_EQ(shown.winner, truth.winner) << seed;
+            EXPECT_EQ(shown.east, truth.east) << seed;
+            EXPECT_EQ(shown.roundWind, truth.roundWind) << seed;
+            EXPECT_EQ(shown.scores, truth.scores) << seed;
+            EXPECT_EQ(shown.deltas, truth.deltas) << seed;
+            if (IsSeat(truth.winner)) {
+                ++wins;
+                const ScoreBreakdown& want = truth.breakdowns[static_cast<size_t>(truth.winner)];
+                const ScoreBreakdown& got = shown.breakdowns[static_cast<size_t>(truth.winner)];
+                EXPECT_EQ(got.score, want.score) << seed;
+                EXPECT_EQ(got.lines.size(), want.lines.size()) << seed;
+            }
+        }
+        EXPECT_GT(wins, 0) << "the seeds should include a won hand";
     }
 
 }  // namespace BECore::Mahjong::Tests

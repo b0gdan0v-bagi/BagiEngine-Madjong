@@ -124,6 +124,14 @@ namespace BECore::Mahjong {
         Optional<ScoreKind> limitHand;
         /// `RoundUpToTen(min(raw, LimitCap(limit)))`; a limit hand scores `LimitCap(limit)`.
         int score = 0;
+
+        /// Back to a seat that did not win, keeping the capacity of `lines` (a steady frame allocates nothing).
+        void ClearKeepingCapacity() {
+            won = false;
+            lines.clear();
+            points = doubles = raw = score = 0;
+            limitHand.reset();
+        }
     };
 
     [[nodiscard]] constexpr int RoundDownToTen(int value) noexcept {

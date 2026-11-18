@@ -251,7 +251,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->CoachActive());
         // A move that differs from the computer's choice, judged as the table component judges the player's own
         CoachLedger& coach = _game->GetCoach();
-        const TableView view = MahjongHintsComponent::ViewOf(*_game, Viewer());
+        const TableView view = _game->ViewerTableView(Viewer());
         for (const HandAction& action : view.legal) {
             coach.OnPersonMove(view, action, _game->CoachContext());
             if (coach.Note().has_value()) {

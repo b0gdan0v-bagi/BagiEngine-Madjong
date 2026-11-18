@@ -136,17 +136,6 @@ namespace BECore::Mahjong {
 
     MahjongHintsComponent* MahjongHintsComponent::s_active = nullptr;
 
-    TableView MahjongHintsComponent::ViewOf(const MahjongGame& game, Seat viewer) {
-        TableView view = MakeTableView(game.GetMatch().Hand(), viewer);
-        if (game.IsOnlineTable()) {
-            const OnlineClient* client = game.FindOnline();
-            if (client != nullptr && client->Stage() == OnlineStage::Game) {
-                ListHandActions(client->Table(), view.legal);
-            }
-        }
-        return view;
-    }
-
     MahjongHintsComponent::~MahjongHintsComponent() {
         if (s_active == this) {
             s_active = nullptr;
@@ -174,7 +163,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
         const TableSession& session = game->GetSession();
-        TableView view = ViewOf(*game, session.Viewer());
+        TableView view = game->ViewerTableView(session.Viewer());
         if (!IsOffered(session, session.Viewer(), view)) {
             return std::nullopt;
         }
@@ -220,7 +209,7 @@ namespace BECore::Mahjong {
         if (!key.applies) {
             return;
         }
-        const TableView view = ViewOf(*game, key.viewer);
+        const TableView view = game->ViewerTableView(key.viewer);
         _row = WaitingTiles(view);
         const TableSession& session = game->GetSession();
         _offered = IsOffered(session, key.viewer, view);
@@ -260,7 +249,7 @@ namespace BECore::Mahjong {
 
     void MahjongHintsComponent::Advise(const MahjongGame& game, const Key& key) {
         BE_PROFILE_SCOPE("MahjongHints::Advise");
-        TableView view = ViewOf(game, key.viewer);
+        TableView view = game.ViewerTableView(key.viewer);
         _explained = ExplainAdviceFor(view);
         _advice = _explained ? Optional<HandAction>(_explained->Action()) : AdviceFor(view);
         _advised = true;

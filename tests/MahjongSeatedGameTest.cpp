@@ -281,6 +281,35 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(game.ChooseComputerAction(3).has_value());
     }
 
+    TEST(MahjongSeatedGameActionsTest, TheClaimWindowIsPublicToEverySeatButWhoMayClaimIsNot) {
+        MahjongSeatedGame game = Started();
+        game.GetMatch().Hand() = PriorityWindow();
+        ASSERT_EQ(game.GetMatch().Hand().GetPhase(), Phase::Claim);
+        const Json seatZero = ViewOf(game, 0)["turn"];
+        ASSERT_EQ(seatZero["phase"], "claim");
+        ASSERT_FALSE(seatZero["pendingTile"].is_null());
+
+        // seats 0..2 may claim and seat 3 (the discarder) may not, yet every view shows the same window and tile
+        EXPECT_TRUE(seatZero["yourTurn"].get<bool>());
+        for (int seat = 1; seat < kSeatCount; ++seat) {
+            const Json turn = ViewOf(game, seat)["turn"];
+            EXPECT_EQ(turn["phase"], "claim") << "seat " << seat;
+            EXPECT_EQ(turn["pendingTile"], seatZero["pendingTile"]) << "seat " << seat;
+        }
+        EXPECT_FALSE(ViewOf(game, 3)["turn"]["yourTurn"].get<bool>());
+        EXPECT_TRUE(ActionsOf(game, 3).empty());
+
+        // a seat that passed has no claim left, and its view still shows the window; the answer of its pass names no seat
+        const auto passed = game.PerformSeatAction(1, ActionObject("{\"type\":\"pass\"}"));
+        ASSERT_TRUE(passed.has_value());
+        EXPECT_FALSE(passed->contains("applied"));
+        const Json afterPass = ViewOf(game, 1)["turn"];
+        EXPECT_EQ(afterPass["phase"], "claim");
+        EXPECT_EQ(afterPass["pendingTile"], seatZero["pendingTile"]);
+        EXPECT_FALSE(afterPass["yourTurn"].get<bool>());
+        EXPECT_TRUE(ActionsOf(game, 1).empty());
+    }
+
     TEST(MahjongSeatedGameActionsTest, ASeatThatPassedHasNoActionsAndTheOthersStillDecide) {
         MahjongSeatedGame game = Started();
         game.GetMatch().Hand() = PriorityWindow();

@@ -226,7 +226,7 @@ namespace BECore::Mahjong::Tests {
         for (const bool viewerHasDiscarded : {false, true}) {
             ASSERT_NO_FATAL_FAILURE(LayStates(PlayedStates(kSeat2Hand, kSeat3Hand, viewerHasDiscarded)));
             const TableView server = ServerView();
-            const TableView mine = MahjongHintsComponent::ViewOf(*_game, Viewer());
+            const TableView mine = _game->ViewerTableView(Viewer());
             EXPECT_EQ(mine.seat, server.seat);
             EXPECT_EQ(mine.phase, server.phase);
             EXPECT_EQ(mine.currentSeat, server.currentSeat);
@@ -350,7 +350,7 @@ namespace BECore::Mahjong::Tests {
             } else {
                 Frame();
             }
-            const TableView mine = MahjongHintsComponent::ViewOf(*_game, Viewer());
+            const TableView mine = _game->ViewerTableView(Viewer());
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 EXPECT_EQ(mine.seats[seat].openMelds.size(), ServerView().seats[seat].openMelds.size());
             }
@@ -586,7 +586,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(coach.Enabled());
         ASSERT_TRUE(PlayUntil([&] { return Lists(ActionKind::Discard); }, false));
         // A move judged as the table component does it (the matches of this size are played by the first listed action, which feeds nothing)
-        const TableView view = MahjongHintsComponent::ViewOf(*_game, Viewer());
+        const TableView view = _game->ViewerTableView(Viewer());
         ASSERT_FALSE(view.legal.empty());
         coach.OnPersonMove(view, view.legal.front(), _game->CoachContext());
         const CoachTally tally = coach.MatchTally();
