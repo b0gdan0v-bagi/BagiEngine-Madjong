@@ -19,7 +19,7 @@ MATCH_OVER_CANVASES = ("MatchOver",)
 # `perform_action`, `reset` and `set_state` close the screens a person opened (`src/Mahjong/CLAUDE.md`)
 CLOSED_BY_CONTROL = ("Setup", "Rules", "RulesAction", "Options")
 HAND_OVER, MATCH_OVER = "hand_over", "match_over"
-ROUNDS_PER_MATCH = 4  # `kRoundsPerMatch` of `Table/TableLayout.h`
+ROUNDS_PER_MATCH = 4  # `kRoundsPerMatch` of `Game/Match.h`
 
 NAME_CANVAS_MISSING = "ui.canvas_missing"
 NAME_ELEMENT_MISSING = "ui.element_missing"

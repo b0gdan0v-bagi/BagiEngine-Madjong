@@ -173,4 +173,18 @@ if(ENGINE_BUILD_TESTS)
     else()
         message(WARNING "Python3 not found, the test MahjongTune is not registered")
     endif()
+
+    # tests/qa: the invariants and the UI checks of the QA tools against real answers and hand-made trees (no game, no build); the runner turns a
+    # skip (the engine checkout has no tools/qa) into 77, which a plain unittest run counts as success
+    if(Python3_FOUND)
+        add_test(NAME MahjongQaChecks COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/run_tests.py
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+        set_tests_properties(MahjongQaChecks PROPERTIES
+            SKIP_RETURN_CODE 77
+            TIMEOUT 60
+            ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
+        )
+    else()
+        message(WARNING "Python3 not found, the test MahjongQaChecks is not registered")
+    endif()
 endif()
