@@ -15,6 +15,9 @@ namespace BECore::Mahjong::Arena {
     inline constexpr int kDefaultJobs = 1;
     /// The front end maps `--jobs 0` to the hardware concurrency, capped by this.
     inline constexpr int kMaxJobs = 256;
+    /// The most seeds a run takes, and also the most seed slots (`count` x focus players): a slot is a row of numbers, so an
+    /// unbounded `--seeds` is an allocation the machine cannot give, and a million seeds is days of play already.
+    inline constexpr int kMaxSeeds = 1'000'000;
 
     /// The seeds `first .. first + count - 1`; every focus player plays each seed on each of the four seats against `others`, on the same
     /// walls as every other focus player.

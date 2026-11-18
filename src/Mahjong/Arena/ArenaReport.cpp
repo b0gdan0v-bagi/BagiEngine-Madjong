@@ -79,7 +79,8 @@ namespace BECore::Mahjong::Arena {
 
         void AddHeader(String& text, const ArenaResult& result) {
             const int64_t last = static_cast<int64_t>(result.first) + result.count - 1;
-            text.append(Format("Bot arena: seeds {} .. {} ({} seeds, {} hands per focus player)\n", result.first, last, result.count, result.count * static_cast<int>(kSeatCount)));
+            text.append(
+                Format("Bot arena: seeds {} .. {} ({} seeds, {} hands per focus player)\n", result.first, last, result.count, static_cast<int64_t>(result.count) * static_cast<int64_t>(kSeatCount)));
             text.append("focus: ");
             for (size_t index = 0; index < result.focus.size(); ++index) {
                 text.append(Format("{}{}", index == 0 ? "" : ", ", result.focus[index].player.name));

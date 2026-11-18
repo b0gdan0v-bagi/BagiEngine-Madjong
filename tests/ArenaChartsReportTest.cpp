@@ -170,6 +170,14 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaChartsReportTest, BadArgumentsAreAnErrorThatNamesTheOption) {
         EXPECT_NE(ErrorOf({"--seeds", "0"}).find("--seeds"), String::npos);
         EXPECT_NE(ErrorOf({"--worlds", "0"}).find("--worlds"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds", "1000001"}).find("the number of seeds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--worlds", "1000001"}).find("the number of worlds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--worlds", "2000000000"}).find("the number of worlds is 2000000000"), String::npos);
+        // The bounds themselves are accepted (not run here).
+        const std::expected<ChartsArgs, String> largest = Parse({"--seeds", "1000000", "--worlds", "1000000"});
+        ASSERT_TRUE(largest.has_value()) << (largest.has_value() ? "" : largest.error().c_str());
+        EXPECT_EQ(largest->config.count, kMaxSeeds);
+        EXPECT_EQ(largest->config.worlds, kMaxChartWorlds);
         EXPECT_NE(ErrorOf({"--jobs", "300"}).find("--jobs"), String::npos);
         EXPECT_NE(ErrorOf({"--first", "-1"}).find("--first"), String::npos);
         EXPECT_NE(ErrorOf({"--seeds", "many"}).find("--seeds"), String::npos);

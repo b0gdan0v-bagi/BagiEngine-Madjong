@@ -410,6 +410,21 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(ValidateChartsConfig(ConfigOf(kFirstSeed, kSeeds, 1)).empty());
     }
 
+    TEST(ArenaChartsRunTest, TheSeedsAndTheWorldsHaveAnUpperBound) {
+        ChartsConfig config = ConfigOf(kFirstSeed, kMaxSeeds, 1);
+        EXPECT_TRUE(ValidateChartsConfig(config).empty());
+        config.count = kMaxSeeds + 1;
+        EXPECT_NE(ValidateChartsConfig(config).find("it must be from 1 to 1000000"), String::npos);
+        EXPECT_FALSE(RunCharts(config).has_value());
+        config = ConfigOf(kFirstSeed, kSeeds, 1);
+        config.worlds = kMaxChartWorlds;
+        EXPECT_TRUE(ValidateChartsConfig(config).empty());
+        config.worlds = kMaxChartWorlds + 1;
+        EXPECT_NE(ValidateChartsConfig(config).find("the number of worlds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_FALSE(RunCharts(config).has_value());
+        EXPECT_FALSE(RunDiscardCharts(config).has_value());
+    }
+
     TEST(ArenaChartsRunTest, AHandThatFailsIsAnErrorOfTheLowestSeedWhateverTheJobs) {
         const ChartsHandSource source = [](uint32_t seed) -> std::expected<ClaimWindows, String> {
             if (seed == kFailingSeed || seed == kLaterFailingSeed) {

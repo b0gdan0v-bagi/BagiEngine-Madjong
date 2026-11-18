@@ -187,6 +187,9 @@ namespace BECore::Mahjong::Arena {
         if (config.worlds < 1) {
             return Format("the number of worlds is {}, it must be at least 1", config.worlds);
         }
+        if (config.worlds > kMaxChartWorlds) {
+            return Format("the number of worlds is {}, it must be from 1 to {}", config.worlds, kMaxChartWorlds);
+        }
         return {};
     }
 

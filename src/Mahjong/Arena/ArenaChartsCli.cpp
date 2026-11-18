@@ -73,8 +73,8 @@ namespace BECore::Mahjong::Arena {
                       "options:\n"
                       "  {kind} KIND     claims or discards; default {kindDefault}\n"
                       "  {first} N       the first seed; default {firstDefault}\n"
-                      "  {seeds} COUNT   the number of seeds, one hand each; default {seedsDefault}\n"
-                      "  {worlds} N      the worlds (sampled hidden tiles, each with a rollout per action) per window or turn; default {worldsDefault}\n"
+                      "  {seeds} COUNT   the number of seeds, one hand each (1 to {maxSeeds}); default {seedsDefault}\n"
+                      "  {worlds} N      the worlds (sampled hidden tiles, each with a rollout per action) per window or turn (1 to {maxWorlds}); default {worldsDefault}\n"
                       "  {jobs} N        N threads in all (1 to {maxJobs}; 0 is one per core), whole seeds each; the report is the same bytes whatever N is;\n"
                       "                  default {jobsDefault}\n"
                       "  {markdown}      print the tables as markdown (the numbers of the doc are pasted from it)\n"
@@ -85,7 +85,8 @@ namespace BECore::Mahjong::Arena {
                       FormatArg("kind", kKindOption), FormatArg("kindDefault", ChartKindName(ChartKind::Claims)), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption),
                       FormatArg("worlds", kWorldsOption), FormatArg("jobs", kJobsOption), FormatArg("markdown", kMarkdownOption), FormatArg("help", kHelpOption),
                       FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultChartSeeds), FormatArg("worldsDefault", kDefaultChartWorlds), FormatArg("maxJobs", kMaxJobs),
-                      FormatArg("jobsDefault", kDefaultJobs), FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
+                      FormatArg("maxSeeds", kMaxSeeds), FormatArg("maxWorlds", kMaxChartWorlds), FormatArg("jobsDefault", kDefaultJobs), FormatArg("ok", kExitOk),
+                      FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<ChartsArgs, String> ParseChartsArgs(Span<const StringView> args) {

@@ -119,6 +119,13 @@ namespace BECore::Mahjong::Arena {
         if (config.count < 1) {
             return Format("the number of seeds is {}, it must be at least 1", config.count);
         }
+        if (config.count > kMaxSeeds) {
+            return Format("the number of seeds is {}, it must be from 1 to {}", config.count, kMaxSeeds);
+        }
+        if (static_cast<int64_t>(config.count) * static_cast<int64_t>(config.focus.size()) > kMaxSeeds) {
+            return Format("{} seeds for {} focus players are {} results to keep, at most {} (the seeds times the focus players)", config.count, config.focus.size(),
+                          static_cast<int64_t>(config.count) * static_cast<int64_t>(config.focus.size()), kMaxSeeds);
+        }
         const uint64_t last = static_cast<uint64_t>(config.first) + static_cast<uint64_t>(config.count) - 1;
         if (last > std::numeric_limits<uint32_t>::max()) {
             return Format("the seeds {} .. {} run past the largest seed", config.first, last);

@@ -69,7 +69,7 @@ cmake --build --preset macos-release --target BagiMahjongCharts
 build/macos-release/bin/BagiMahjongCharts --first 1 --seeds 4 --worlds 50 --jobs 0
 ```
 
-Options: `--first` (the first seed), `--seeds` (one hand each), `--worlds` (per window), `--jobs` (threads in all, 0 = one per core; whole
+Options: `--first` (the first seed), `--seeds` (one hand each; 1 to `kMaxSeeds` = 1 000 000), `--worlds` (per window; 1 to `kMaxChartWorlds` = 1 000 000), `--jobs` (threads in all, 0 = one per core; whole
 seeds each, so it helps up to the number of seeds), `--markdown` (the tables as markdown: the numbers of this doc are pasted from it,
 never typed), `--help`. The same arguments give the same bytes at any `--jobs`. Exit codes as the arena: 0, 1 (a refused action or a
 window that cannot be measured: a defect, the seed is printed), 2 (bad arguments). The program is not part of `ctest`; the code
