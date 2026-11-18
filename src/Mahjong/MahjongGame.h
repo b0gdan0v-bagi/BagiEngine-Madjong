@@ -239,6 +239,8 @@ namespace BECore::Mahjong {
         }
         /// The seam for a test transport. False, and nothing changes, once the client exists.
         bool SetOnlineSettings(RoomClientSettings settings);
+        /// The time `GetOnline().Update()` reads, for a test; kept until the client exists, then handed to it. Never refused.
+        void SetOnlineClock(OnlineClock clock);
 
         /// The name the player chose (empty: none) and the session to offer `Return` for (`IsValid()` false: none): the one of the `online`
         /// slot until the client's own moves, then the client's. **The token is a secret**: it is read here to be handed to
@@ -361,6 +363,7 @@ namespace BECore::Mahjong {
         MahjongPrefsSave _savedPrefs;                                 // what the prefs slot holds (the defaults while there is none)
         bool _canContinue = false;
         RoomClientSettings _onlineSettings;
+        OnlineClock _onlineClock;  // until the client exists
         OnlineValues _storedOnline;
         uint32_t _seenSessionRevision = 0;  // of the client, when `_storedOnline.session` last took its session
         bool _onlineDirty = false;          // the name or the session moved since the slot was written

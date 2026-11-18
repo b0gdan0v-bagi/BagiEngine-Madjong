@@ -52,6 +52,38 @@ namespace BECore::Mahjong::Tests {
                 return game;
             }
 
+            /// The game's client gives up on a lost room only when the clock of the game says so: @p setClockFirst sets it before the first
+            /// `GetOnline()`, else after.
+            void ExpectGivesUpOnTheClockOfTheGame(bool setClockFirst) {
+                constexpr milliseconds kGiveUp{300};
+                RoomClientSettings settings = world.MakeClientSettings(links);
+                settings.reconnectGiveUp = kGiveUp;
+                IntrusivePtr<MahjongGame> game = New<MahjongGame>();
+                ASSERT_TRUE(game->SetOnlineSettings(std::move(settings)));
+                const auto clock = [this] { return world.Now(); };
+                if (setClockFirst) {
+                    game->SetOnlineClock(clock);
+                }
+                OnlineClient& client = game->GetOnline();
+                if (!setClockFirst) {
+                    game->SetOnlineClock(clock);
+                }
+                ASSERT_TRUE(client.Host(kUrl, "Ann", OnlineRoomOptions{kShortMatchHands, kMinLevel}));
+                ASSERT_TRUE(Pump(*game, [&] { return InStage(*game, OnlineStage::Lobby); }));
+
+                world.SetRefusing(true);
+                world.Sever(links.Last());
+                client.Update();
+                ASSERT_EQ(client.Stage(), OnlineStage::Reconnecting);
+                world.Advance(kGiveUp - milliseconds(1));
+                client.Update();
+                EXPECT_EQ(client.Stage(), OnlineStage::Reconnecting);
+                world.Advance(milliseconds(1));
+                client.Update();
+                EXPECT_EQ(client.Stage(), OnlineStage::Idle);
+                world.SetRefusing(false);
+            }
+
             /// Moves the clock and updates the client until @p done, or the step limit.
             template <typename Done>
             bool Pump(MahjongGame& game, Done done) {
@@ -237,6 +269,11 @@ namespace BECore::Mahjong::Tests {
         OnlineClient& client = game->GetOnline();
         EXPECT_EQ(&game->GetOnline(), &client) << "one client for the life of the game";
         EXPECT_FALSE(game->SetOnlineSettings(RoomClientSettings{}));
+    }
+
+    TEST_F(MahjongOnlineSaveTest, TheClockOfTheGameReachesTheClientSetBeforeItIsMadeAndAfter) {
+        ExpectGivesUpOnTheClockOfTheGame(true);
+        ExpectGivesUpOnTheClockOfTheGame(false);
     }
 
 }  // namespace BECore::Mahjong::Tests

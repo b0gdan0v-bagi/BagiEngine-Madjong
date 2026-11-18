@@ -266,6 +266,7 @@ namespace BECore::Mahjong {
     OnlineClient& MahjongGame::GetOnline() {
         if (!_online) {
             _online = MakeUnique<OnlineClient>(eastl::move(_onlineSettings));
+            _online->SetClock(eastl::move(_onlineClock));
         }
         return *_online;
     }
@@ -276,6 +277,14 @@ namespace BECore::Mahjong {
         }
         _onlineSettings = eastl::move(settings);
         return true;
+    }
+
+    void MahjongGame::SetOnlineClock(OnlineClock clock) {
+        if (_online) {
+            _online->SetClock(eastl::move(clock));
+            return;
+        }
+        _onlineClock = eastl::move(clock);
     }
 
     void MahjongGame::SetOnlineName(StringView name) {

@@ -226,7 +226,7 @@ namespace BECore::Mahjong {
     }
 
     void OnlineClient::Update() {
-        Update(std::chrono::steady_clock::now());
+        Update(_clock ? _clock() : std::chrono::steady_clock::now());
     }
 
     void OnlineClient::HandleEvents() {
