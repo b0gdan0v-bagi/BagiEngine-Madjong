@@ -8,6 +8,8 @@ namespace BECore::Mahjong {
     /// The theme tokens more than one component sets by name (keys of `config/UIThemes.xml`).
     struct ColorTokenIds {
         static constexpr auto text = "text"_intern;
+        static constexpr auto surfaceRaised = "surfaceRaised"_intern;
+        static constexpr auto danger = "danger"_intern;
     };
 
     /**

@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/OldLogSupport.h>
 
 /** The recorder of a match (`Game/MatchLog.h`) and its hook in `TableSession`. Pure logic: no engine services, an in-memory `MatchLog`. */
 namespace BECore::Mahjong::Tests {
@@ -83,6 +84,32 @@ namespace BECore::Mahjong::Tests {
             }
             return events.size();
         }
+
+        /// What `Snapshot` says of the hand after the first `count` events of `events` replayed on a fresh match.
+        String SnapshotAfter(const Vector<MatchLogEvent>& events, size_t count) {
+            const Vector<MatchLogEvent> prefix(events.begin(), events.begin() + static_cast<ptrdiff_t>(count));
+            Match match;
+            const ReplayStatus status = ReplayMatchLog(prefix, match);
+            EXPECT_TRUE(status.has_value()) << "the first " << count << " events do not replay";
+            return Snapshot(match.Hand());
+        }
+
+        /// Keeps what a watcher is told.
+        class RecordingWatcher final : public IReplayWatcher {
+        public:
+            struct Seen {
+                size_t index = 0;
+                MatchLogEvent event;
+                String snapshot;
+                MatchPhase phase = MatchPhase::InHand;
+            };
+
+            void BeforeAction(size_t index, const MatchLogEvent& event, const Match& match) override {
+                seen.push_back({index, event, Snapshot(match.Hand()), match.GetPhase()});
+            }
+
+            Vector<Seen> seen;
+        };
 
     }  // namespace
 
@@ -290,31 +317,7 @@ namespace BECore::Mahjong::Tests {
         for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
             const PlayedMatch played = Play(seed);
             Vector<MatchLogEvent> old;
-            Match scratch;
-            int added = 0;
-            for (const MatchLogEvent& event : played.events) {
-                old.push_back(event);
-                if (event.kind == MatchLogKind::Start) {
-                    ASSERT_TRUE(scratch.Start(event.settings, event.seed).has_value());
-                } else if (event.kind == MatchLogKind::Settlement) {
-                    ASSERT_TRUE(scratch.EndHand().has_value());
-                } else if (event.kind == MatchLogKind::Action) {
-                    const Vector<Seat> waiting = scratch.Hand().PendingClaimSeats();
-                    ASSERT_TRUE(scratch.Hand().Apply(event.seat, event.action).has_value());
-                    if (waiting.empty() || !IsDecisionOfASettledWindow(scratch, HandAction::MakePass())) {
-                        continue;
-                    }
-                    for (const Seat seat : waiting) {
-                        if (seat != event.seat) {
-                            MatchLogEvent pass = event;
-                            pass.seat = seat;
-                            pass.action = HandAction::MakePass();
-                            old.push_back(pass);
-                            ++added;
-                        }
-                    }
-                }
-            }
+            const int added = WithOldWindowDecisions(played.events, old);
             if (added == 0) {
                 continue;  // every window of this match waited for all its seats
             }
@@ -340,6 +343,72 @@ namespace BECore::Mahjong::Tests {
             return;
         }
         FAIL() << "no match of " << kSeedsToTry << " seeds had a window settled early";
+    }
+
+    TEST(MatchLogTest, AWatcherIsToldBeforeEachAppliedActionWithTheMatchAsItWas) {
+        const PlayedMatch played = Play(kSeed);
+        RecordingWatcher watcher;
+        Match replayed;
+        const ReplayStatus status = ReplayMatchLog(played.events, replayed, nullptr, &watcher);
+        ASSERT_TRUE(status.has_value()) << "stopped at event " << status.error().index;
+
+        size_t actions = 0;
+        for (const MatchLogEvent& event : played.events) {
+            actions += event.kind == MatchLogKind::Action ? 1 : 0;
+        }
+        ASSERT_EQ(watcher.seen.size(), actions);
+        size_t last = 0;
+        for (size_t at = 0; at < watcher.seen.size(); ++at) {
+            const RecordingWatcher::Seen& seen = watcher.seen[at];
+            ASSERT_LT(seen.index, played.events.size());
+            EXPECT_EQ(played.events[seen.index].kind, MatchLogKind::Action);
+            EXPECT_TRUE(played.events[seen.index] == seen.event) << "event " << seen.index;
+            EXPECT_TRUE(at == 0 || seen.index > last) << "in order";
+            last = seen.index;
+            EXPECT_EQ(seen.phase, MatchPhase::InHand);
+            EXPECT_EQ(seen.snapshot, SnapshotAfter(played.events, seen.index)) << "the hand before event " << seen.index;
+        }
+    }
+
+    TEST(MatchLogTest, AWatcherIsNotToldOfTheDecisionsOfASettledWindow) {
+        constexpr uint32_t kSeedsToTry = 20;
+        for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
+            const PlayedMatch played = Play(seed);
+            Vector<MatchLogEvent> old;
+            if (WithOldWindowDecisions(played.events, old) == 0) {
+                continue;
+            }
+            RecordingWatcher watcher;
+            Match replayed;
+            ASSERT_TRUE(ReplayMatchLog(old, replayed, nullptr, &watcher).has_value());
+            Vector<MatchLogEvent> actions;
+            for (const MatchLogEvent& event : played.events) {
+                if (event.kind == MatchLogKind::Action) {
+                    actions.push_back(event);
+                }
+            }
+            ASSERT_EQ(watcher.seen.size(), actions.size()) << "the added passes were reported";
+            for (size_t at = 0; at < actions.size(); ++at) {
+                EXPECT_TRUE(watcher.seen[at].event == actions[at]) << "action " << at;
+            }
+            return;
+        }
+        FAIL() << "no match of " << kSeedsToTry << " seeds had a window settled early";
+    }
+
+    TEST(MatchLogTest, AWatcherSeesAnActionThatIsRefusedAndTheReplayStopsThere) {
+        const PlayedMatch played = Play(kSeed);
+        Vector<MatchLogEvent> swapped = played.events;
+        const size_t action = IndexOf(swapped, MatchLogKind::Action);
+        ASSERT_LT(action, swapped.size());
+        swapped[action].action = HandAction::MakeDeclareWin();
+        RecordingWatcher watcher;
+        Match match;
+        const ReplayStatus status = ReplayMatchLog(swapped, match, nullptr, &watcher);
+        ASSERT_FALSE(status.has_value());
+        EXPECT_EQ(status.error().index, action);
+        ASSERT_EQ(watcher.seen.size(), 1u);
+        EXPECT_EQ(watcher.seen.front().index, action);
     }
 
     TEST(MatchLogTest, AMatchFromAPositionIsLoggedWithItAndReplaysEqual) {
@@ -581,12 +650,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// What an observer saw: the event it was called for and the hand as it stood then.
-        struct Sighting {
-            size_t index = 0;
-            String hand;
-        };
-
         /// `events` with, after each decision that settles a claim window, a pass of every seat that was still to be asked (the old rule's log).
         Vector<MatchLogEvent> WithPassesOfSettledWindows(const Vector<MatchLogEvent>& events, Vector<size_t>& added) {
             Vector<MatchLogEvent> old;
@@ -619,64 +682,25 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(MatchLogTest, AnObserverSeesTheHandBeforeEveryAppliedActionInOrder) {
+    TEST(MatchLogTest, AWatcherIsShownTheHandEachActionIsLegalIn) {
         const PlayedMatch played = Play(kSeed);
-        Vector<Sighting> sightings;
-        const auto onAction = [&sightings](const Match& match, size_t index) { sightings.push_back({index, Snapshot(match.Hand())}); };
-        const ReplayObserver observer(onAction);
+        RecordingWatcher watcher;
         Match replayed;
-        const ReplayStatus status = ReplayMatchLog(played.events, replayed, nullptr, &observer);
-        ASSERT_TRUE(status.has_value());
+        ASSERT_TRUE(ReplayMatchLog(played.events, replayed, nullptr, &watcher).has_value());
+        ASSERT_FALSE(watcher.seen.empty());
 
-        Vector<size_t> actions;
-        for (size_t index = 0; index < played.events.size(); ++index) {
-            if (played.events[index].kind == MatchLogKind::Action) {
-                actions.push_back(index);
-            }
-        }
-        ASSERT_EQ(sightings.size(), actions.size());
         constexpr size_t kChecked = 40;
-        for (size_t i = 0; i < sightings.size(); ++i) {
-            EXPECT_EQ(sightings[i].index, actions[i]);
-            if (i >= kChecked) {
-                continue;
-            }
+        for (size_t i = 0; i < eastl::min(kChecked, watcher.seen.size()); ++i) {
+            const RecordingWatcher::Seen& seen = watcher.seen[i];
             // The state the action is decided in is the one a replay of the events before it ends in.
             Match before;
-            ASSERT_TRUE(ReplayMatchLog(Span<const MatchLogEvent>(played.events.data(), actions[i]), before).has_value());
-            EXPECT_EQ(sightings[i].hand, Snapshot(before.Hand())) << "action " << i;
-            EXPECT_TRUE(Has(before.Hand().LegalActions(played.events[actions[i]].seat), played.events[actions[i]].action));
+            ASSERT_TRUE(ReplayMatchLog(Span<const MatchLogEvent>(played.events.data(), seen.index), before).has_value());
+            EXPECT_EQ(seen.snapshot, Snapshot(before.Hand())) << "action " << i;
+            EXPECT_TRUE(Has(before.Hand().LegalActions(seen.event.seat), seen.event.action)) << "action " << i;
         }
     }
 
-    TEST(MatchLogTest, AnObserverIsNotCalledForTheDecisionOfASettledWindow) {
-        constexpr uint32_t kSeedsToTry = 20;
-        for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
-            const PlayedMatch played = Play(seed);
-            Vector<size_t> added;
-            const Vector<MatchLogEvent> old = WithPassesOfSettledWindows(played.events, added);
-            if (added.empty()) {
-                continue;
-            }
-            Vector<size_t> seen;
-            const auto onAction = [&seen](const Match&, size_t index) { seen.push_back(index); };
-            const ReplayObserver observer(onAction);
-            Match replayed;
-            ASSERT_TRUE(ReplayMatchLog(old, replayed, nullptr, &observer).has_value());
-            size_t actions = 0;
-            for (const MatchLogEvent& event : old) {
-                actions += event.kind == MatchLogKind::Action ? 1 : 0;
-            }
-            EXPECT_EQ(seen.size() + added.size(), actions);
-            for (const size_t index : added) {
-                EXPECT_TRUE(eastl::find(seen.begin(), seen.end(), index) == seen.end()) << "event " << index << " was skipped";
-            }
-            return;
-        }
-        FAIL() << "no match of " << kSeedsToTry << " seeds had a window settled early";
-    }
-
-    TEST(MatchLogTest, AnObserverChangesNeitherTheMatchNorTheEcho) {
+    TEST(MatchLogTest, AWatcherChangesNeitherTheMatchNorTheEcho) {
         const PlayedMatch played = Play(kSeed);
         Vector<size_t> added;
         const Vector<MatchLogEvent> log = WithPassesOfSettledWindows(played.events, added);
@@ -685,24 +709,22 @@ namespace BECore::Mahjong::Tests {
         MatchLog plainEcho;
         ASSERT_TRUE(ReplayMatchLog(log, plain, &plainEcho).has_value());
 
-        size_t calls = 0;
-        const auto onAction = [&calls](const Match&, size_t) { ++calls; };
-        const ReplayObserver observer(onAction);
+        RecordingWatcher watcher;
         Match watched;
         MatchLog watchedEcho;
-        ASSERT_TRUE(ReplayMatchLog(log, watched, &watchedEcho, &observer).has_value());
+        ASSERT_TRUE(ReplayMatchLog(log, watched, &watchedEcho, &watcher).has_value());
 
-        EXPECT_GT(calls, 0u);
+        EXPECT_FALSE(watcher.seen.empty());
         EXPECT_EQ(watchedEcho.Events(), plainEcho.Events());
         EXPECT_EQ(watched.Scores(), plain.Scores());
         EXPECT_EQ(watched.Standings(), plain.Standings());
         EXPECT_EQ(watched.History().size(), plain.History().size());
 
-        // A log that stops at an event stops there with or without the observer.
+        // A log that stops at an event stops there with or without the watcher.
         Vector<MatchLogEvent> bad = played.events;
         bad[0].settings.handsPerMatch = kUnplayableHandsPerMatch;
         Match refused;
-        const ReplayStatus status = ReplayMatchLog(bad, refused, nullptr, &observer);
+        const ReplayStatus status = ReplayMatchLog(bad, refused, nullptr, &watcher);
         ASSERT_FALSE(status.has_value());
         EXPECT_EQ(status.error().problem, ReplayProblem::BadSettings);
     }

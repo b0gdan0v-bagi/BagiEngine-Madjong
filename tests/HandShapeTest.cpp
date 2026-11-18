@@ -58,6 +58,12 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
+    TEST(HandShapeTest, MeldTileCountIsThreeForASetAndFourForAKong) {
+        EXPECT_EQ(MeldTileCount(MeldKind::Chow), 3);
+        EXPECT_EQ(MeldTileCount(MeldKind::Pung), 3);
+        EXPECT_EQ(MeldTileCount(MeldKind::Kong), 4);
+    }
+
     TEST(HandShapeTest, CountTilesCountsPlayableKindsOnly) {
         const TileCounts counts = CountTiles(ParseTiles("1p 1p Ew F1 T2 Gd Gd Gd").value());
 

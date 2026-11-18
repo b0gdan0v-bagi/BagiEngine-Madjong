@@ -236,7 +236,7 @@ namespace BECore::Mahjong {
                     if (!meld.first.IsPlayable()) {
                         return std::unexpected(Format("seat {} has a pung or kong of a tile that is not playable (id {})", seat, meld.first.Id()));
                     }
-                    add(meld.first, meld.kind == MeldKind::Kong ? kCopiesPerTile : kTilesPerSet);
+                    add(meld.first, MeldTileCount(meld.kind));
                 }
             }
             if (hand.melds.size() > static_cast<size_t>(kSetsInHand)) {

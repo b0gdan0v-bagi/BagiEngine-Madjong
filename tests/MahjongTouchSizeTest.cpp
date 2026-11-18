@@ -367,6 +367,41 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(checked, (BECore::Tests::UILayoutMatrix().size() + narrowAtDensityOne) * 6);
     }
 
+    TEST_F(MahjongTouchSizeTest, TheButtonsOfTheReviewBarAreTouchTargetsInEveryWindowInsideTheBarAndNeverTouchEachOther) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        auto bar = Canvas("ReviewAction");
+        ASSERT_TRUE(bar);
+        const float minTouch = EngineTouchMinimum();
+        const char* const buttons[] = {"ReviewBack", "ReviewNext", "ReviewClose"};
+        for (const char* name : buttons) {
+            ASSERT_TRUE(bar->SetElementVisible(PoolString::Intern(name), true)) << name;  // the component hides Back and Next on the ends
+        }
+
+        size_t checked = 0;
+        ForEachMatrixAndNarrowWindow([&](const MatrixWindow& window) {
+            for (const float userScale : {1.0f, 1.5f}) {
+                const String label = Format("{} x{}", window.label.c_str(), userScale).c_str();
+                const UICanvasResolved resolved = LayOutInWindow(*bar, window, CanvasScaleMode::ScaleWithScreen, userScale);
+                for (const char* name : buttons) {
+                    const UIElement* button = Element("ReviewAction", name);
+                    ASSERT_NE(button, nullptr) << name;
+                    ASSERT_FALSE(button->rect.IsEmpty()) << label << " " << name;
+                    EXPECT_GE(std::min(button->rect.w, button->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name << ": a touch target as the user sees it";
+                    EXPECT_GE(button->rect.x, resolved.contentBounds.x - 0.01f) << label << " " << name;
+                    EXPECT_LE(button->rect.x + button->rect.w, resolved.contentBounds.x + resolved.contentBounds.w + 0.01f) << label << " " << name;
+                    EXPECT_LE(button->rect.y + button->rect.h, resolved.contentBounds.y + resolved.contentBounds.h + 0.01f) << label << " " << name;
+                    for (const char* other : buttons) {
+                        if (other != name) {
+                            EXPECT_FALSE(Intersects(button->rect, Element("ReviewAction", other)->rect)) << label << ": " << name << " touches " << other;
+                        }
+                    }
+                }
+                ++checked;
+            }
+        });
+        EXPECT_GT(checked, 0u);
+    }
+
     TEST_F(MahjongTouchSizeTest, WhileThePagesAreOpenTheMenuIsHiddenAndItsButtonsLieUnderTheDimOfThePages) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
@@ -582,7 +617,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(action->GetLayout().params.scaleMode, CanvasScaleMode::ScaleWithScreen);
         EXPECT_GE(action->GetLayout().params.minScale, 0.6f) << "the floor that keeps the 56 unit button a touch target";
         EXPECT_EQ(EngineTouchMinimum(), kEngineTouchMinimum);
-        const UIElement* declared = Element("HandOverAction", "NextHand");
+        const UIElement* declared = Element("HandOverAction", "Buttons");  // the row of the buttons is the root's child
         ASSERT_NE(declared, nullptr);
         EXPECT_TRUE(declared->ignoreSafeArea) << "a notch or side insets do not move the button off its gap";
 
@@ -661,6 +696,68 @@ namespace BECore::Mahjong::Tests {
         // the gap of 112 and the two gaps of 8 hold it
         EXPECT_GT(tallestInThePortraitGap, kNextHandButtonHeight * kLandscapeScaleRatioFloor) << "the matrix has a 1:1 window of 480 px";
         EXPECT_LE(tallestInThePortraitGap, kNextHandPortraitGapHeight + 2.0f * kModalGap);
+    }
+
+    TEST_F(MahjongTouchSizeTest, TheReviewButtonStandsBesideNextHandInTheGapAsATouchTargetInEveryWindowAndTheTwoNeverTouch) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->GetSession().RunComputers();
+        ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
+        Draw();
+        auto plate = Canvas("HandOver");
+        auto action = Canvas("HandOverAction");
+        ASSERT_TRUE(plate && action);
+        ASSERT_TRUE(plate->SetElementVisible("WinTiles"_intern, true));
+        ASSERT_TRUE(plate->SetElementVisible("HandCoachRow"_intern, true));
+        const char* const kTexts[] = {"Headline", "ScoreHeader", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "WinTiles", "Lines", "HandCoachRow", "Summary"};
+
+        size_t checked = 0;
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            ASSERT_TRUE(_game->SetLanguage(language));
+            Draw();
+            ASSERT_TRUE(action->SetElementVisible("ReviewHand"_intern, true));  // the component shows it where the game offers a review
+            ForEachTableWindow([&](const MatrixWindow& window) {
+                const TableLayout layout = MakeWorstCaseTableLayout(0, window);
+                LayOutInWindow(*plate, window);
+                const Rect plateRect = ToView(Element("HandOver", "Plate")->rect, *plate, window);
+                LayOutInWindow(*action, window, CanvasScaleMode::ScaleWithScreen, 1.0f);
+                const UIElement* next = Element("HandOverAction", "NextHand");
+                const UIElement* review = Element("HandOverAction", "ReviewHand");
+                ASSERT_TRUE(next != nullptr && review != nullptr);
+                ASSERT_FALSE(review->rect.IsEmpty()) << window.label.c_str();
+                const Rect nextRect = ToView(next->rect, *action, window);
+                const Rect reviewRect = ToView(review->rect, *action, window);
+
+                EXPECT_FALSE(Intersects(next->rect, review->rect)) << window.label.c_str() << ": the two buttons touch";
+                EXPECT_LT(next->rect.x + next->rect.w, review->rect.x) << window.label.c_str() << ": Review is right of Next hand";
+                EXPECT_EQ(next->rect.w, 176.0f) << window.label.c_str() << ": Next hand keeps its size";
+                EXPECT_EQ(review->rect.h, next->rect.h) << window.label.c_str();
+                EXPECT_NEAR((nextRect.x + reviewRect.x + reviewRect.w) * 0.5f, DesignWidthOf(ShapeOf(window)) * 0.5f, 0.01f) << window.label.c_str() << ": the two stand as a group across the table";
+                for (const Rect& rect : {nextRect, reviewRect}) {
+                    EXPECT_GE(rect.x, plateRect.x) << window.label.c_str();
+                    EXPECT_LE(rect.x + rect.w, plateRect.x + plateRect.w) << window.label.c_str();
+                    for (const char* name : kTexts) {
+                        EXPECT_FALSE(Intersects(rect, ToView(Element("HandOver", name)->rect, *plate, window))) << window.label.c_str() << ": a button covers " << name;
+                    }
+                    for (const TileSlot& slot : layout.slots) {
+                        // The plate covers the discards and the wall on purpose (so does the group of buttons); no hand, meld or bonus tile
+                        if (slot.role != SlotRole::HandTile && slot.role != SlotRole::MeldTile && slot.role != SlotRole::BonusTile) {
+                            continue;
+                        }
+                        EXPECT_FALSE(Intersects(rect, slot.rect)) << window.label.c_str() << ": a button covers role " << static_cast<int>(slot.role) << " seat " << slot.seat;
+                    }
+                }
+                for (const UIElement* button : {next, review}) {
+                    const Rect output = action->GetLayout().GetResolved().transform.ToOutput(button->rect.x, button->rect.y, button->rect.w, button->rect.h);
+                    EXPECT_GE(output.x, -0.01f) << window.label.c_str();
+                    EXPECT_LE(output.x + output.w, window.outputWidth + 0.01f) << window.label.c_str();
+                    if (IsMatrixWindow(window)) {
+                        EXPECT_GE(std::min(output.w, output.h) / window.pixelDensity, EngineTouchMinimum() - 0.01f) << window.label.c_str() << " " << button->name.ToStringView().data();
+                    }
+                }
+                ++checked;
+            });
+        });
+        EXPECT_GT(checked, 0u);
     }
 
     // ----- the action buttons in the narrow windows -----

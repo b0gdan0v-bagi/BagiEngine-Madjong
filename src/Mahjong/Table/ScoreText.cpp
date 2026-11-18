@@ -38,8 +38,6 @@ namespace BECore::Mahjong {
             return kind >= ScoreKind::ConcealedPungsOneSuit;
         }
 
-        constexpr int kTilesPerSet = 3;
-        constexpr int kTilesPerKong = 4;
         constexpr StringView kNoCell = "-";
 
         constexpr Array<StringView, 5> kColumnKeys{"handover.col.seat", "handover.col.wind", "handover.col.hand", "handover.col.change", "handover.col.total"};
@@ -54,7 +52,7 @@ namespace BECore::Mahjong {
             }
             tiles.reserve(kMaxWinningTiles);
             for (const Meld& meld : hand->melds) {
-                const int count = meld.kind == MeldKind::Kong ? kTilesPerKong : kTilesPerSet;
+                const int count = MeldTileCount(meld.kind);
                 for (int part = 0; part < count; ++part) {
                     if (const Tile tile = MeldTileAt(meld, part); tile.IsValid()) {
                         tiles.push_back(tile);

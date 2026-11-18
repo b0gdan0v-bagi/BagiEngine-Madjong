@@ -10,6 +10,8 @@
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongHudComponent.gen.hpp>
+#include <Mahjong/Components/CardPublish.h>
+#include <Mahjong/Components/ColorTokens.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/MahjongGame.h>
@@ -18,6 +20,7 @@
 #include <Mahjong/Table/CenterPanel.h>
 #include <Mahjong/Table/HudFacts.h>
 #include <Mahjong/Table/MoveText.h>
+#include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatPlates.h>
@@ -58,6 +61,15 @@ namespace BECore::Mahjong {
             static constexpr auto RulesBack = "RulesBack"_intern;
             static constexpr auto RulesNext = "RulesNext"_intern;
             static constexpr auto RulesAction = "RulesAction"_intern;
+            static constexpr auto ReviewHand = "ReviewHand"_intern;
+            static constexpr auto reviewTitle = "reviewTitle"_intern;
+            static constexpr auto reviewPager = "reviewPager"_intern;
+            static constexpr auto reviewVerdict = "reviewVerdict"_intern;
+            static constexpr auto Review = "Review"_intern;
+            static constexpr auto ReviewAction = "ReviewAction"_intern;
+            static constexpr auto ReviewBack = "ReviewBack"_intern;
+            static constexpr auto ReviewNext = "ReviewNext"_intern;
+            static constexpr auto ReviewVerdict = "ReviewVerdict"_intern;
             static constexpr auto matchOverHeadline = "matchOverHeadline"_intern;
             static constexpr auto matchOverCoach = "matchOverCoach"_intern;
             static constexpr auto MatchCoachRow = "MatchCoachRow"_intern;
@@ -86,6 +98,10 @@ namespace BECore::Mahjong {
         constexpr StringView kRulesNextAction = "MahjongRulesNext";
         constexpr StringView kRulesBackAction = "MahjongRulesBack";
         constexpr StringView kRulesCloseAction = "MahjongRulesClose";
+        constexpr StringView kReviewAction = "MahjongReview";
+        constexpr StringView kReviewNextAction = "MahjongReviewNext";
+        constexpr StringView kReviewBackAction = "MahjongReviewBack";
+        constexpr StringView kReviewCloseAction = "MahjongReviewClose";
         constexpr StringView kHudValuesName = "MahjongHudValues";
         constexpr LevelIndex kViewLevel = 0;
 
@@ -241,6 +257,7 @@ namespace BECore::Mahjong {
         PublishOptions(game);
         PublishEndScreens(game);
         PublishRules(game);
+        PublishReview(game);
         ApplyValues();
     }
 
@@ -475,6 +492,7 @@ namespace BECore::Mahjong {
         }
         vars.Set(Ids::handOverCoach, StringView(tally));
         UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HandCoachRow, !tally.empty());
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::ReviewHand, game.ReviewOffered());
     }
 
     String MahjongHudComponent::ReadyText(const UIStrings& strings, const OnlineTable& table) {
@@ -517,7 +535,8 @@ namespace BECore::Mahjong {
     }
 
     void MahjongHudComponent::ShowHudMenu() {
-        UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown);
+        const MahjongGame* game = MahjongGame::GetActive();
+        UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown && !(game != nullptr && game->IsReviewOpen()));
     }
 
     void MahjongHudComponent::PublishRulesPage() {
@@ -587,6 +606,73 @@ namespace BECore::Mahjong {
         }
     }
 
+    void MahjongHudComponent::PublishReviewPage(const MahjongGame& game, const HandReview& review) {
+        Scene& scene = GetScene();
+        const IntrusivePtr<UICanvasComponent> canvas = CanvasOf(scene, Ids::Review);
+        ASSERT(canvas != nullptr, "PublishReviewPage: the node Review has no canvas");
+        if (canvas == nullptr) {
+            return;
+        }
+        const ReviewPage page = FormatReviewPage(CoreManager::GetUIStrings(), review, _reviewPage, SeatWho(game.GetSession()));
+        UIVars& vars = CoreManager::GetUIVars();
+        vars.Set(Ids::reviewTitle, StringView(page.title));
+        vars.Set(Ids::reviewPager, StringView(page.pager));
+        vars.Set(Ids::reviewVerdict, StringView(page.verdict));
+        UIElement& root = canvas->GetRoot();
+        if (UIElement* verdict = root.FindByName(Ids::ReviewVerdict)) {
+            SetColorToken(*verdict, verdict->color, page.differs ? PoolString(ColorTokenIds::danger) : PoolString(ColorTokenIds::surfaceRaised));
+        }
+        const auto publishTiles = [&](const char* trayName, const char* tileName, const Vector<Tile>& tiles, int capacity) {
+            const int count = static_cast<int>(tiles.size());
+            ASSERT(count <= capacity, "PublishReviewPage: more tiles than the scene file has pictures for");
+            for (int i = 0; i < capacity; ++i) {
+                const PoolString name = NumberedName(tileName, i);
+                const bool has = i < count;
+                if (has) {
+                    UIElement* element = root.FindByName(name);
+                    UIImageComponent* image = element != nullptr ? element->GetComponent<UIImageComponent>() : nullptr;
+                    ASSERT(image != nullptr, "PublishReviewPage: the scene file has no UIImageComponent on a picture of the tray");
+                    if (image != nullptr) {
+                        image->sprite = PoolString::Intern(SpriteName(tiles[static_cast<size_t>(i)]));
+                    }
+                }
+                canvas->SetElementVisible(name, has);
+            }
+            canvas->SetElementVisible(PoolString::Intern(trayName), count > 0);
+        };
+        publishTiles("ReviewHandTray", "ReviewHand", page.hand, kReviewMaxHandTiles);
+        publishTiles("ReviewOpenTray", "ReviewOpen", page.open, kReviewMaxOpenTiles);
+        PublishHintCard(*canvas, kReviewCardNames, page.card, !page.card.title.empty());
+        UICanvasComponent::SetElementVisibleByName(scene, Ids::ReviewBack, _reviewPage > 0);
+        UICanvasComponent::SetElementVisibleByName(scene, Ids::ReviewNext, _reviewPage + 1 < ReviewPageCount(review));
+    }
+
+    void MahjongHudComponent::PublishReview(const MahjongGame* game) {
+        BE_PROFILE_SCOPE("MahjongHud::PublishReview");
+        const HandReview* review = game != nullptr ? game->GetReview() : nullptr;
+        const bool open = review != nullptr;
+        if (open) {
+            _reviewPage = std::clamp(_reviewPage, 0, std::max(ReviewPageCount(*review) - 1, 0));
+            const uint64_t stringsVersion = CoreManager::GetUIStrings().GetVersion();
+            if (!_reviewShown || _reviewPublishedPage != _reviewPage || _reviewStrings != stringsVersion || _reviewOf != review) {
+                _reviewPublishedPage = _reviewPage;
+                _reviewStrings = stringsVersion;
+                _reviewOf = review;
+                PublishReviewPage(*game, *review);
+            }
+        } else {
+            _reviewPage = 0;
+            _reviewOf = nullptr;
+        }
+        if (open != _reviewShown) {
+            _reviewShown = open;
+            Scene& scene = GetScene();
+            UICanvasComponent::SetVisibleByName(scene, Ids::Review, open);
+            UICanvasComponent::SetVisibleByName(scene, Ids::ReviewAction, open);
+            ShowHudMenu();
+        }
+    }
+
     void MahjongHudComponent::PublishMatchOver(const MahjongGame& game) {
         const UIStrings& strings = CoreManager::GetUIStrings();
         const StandingsTable table = FormatStandings(strings, game.GetMatch(), SeatWho(game.GetSession()));
@@ -630,7 +716,7 @@ namespace BECore::Mahjong {
         // The score table waits while the table holds it back (a person's claim lost to a mahjong and the flight is on screen); the words
         // above are published at once
         const MahjongTableComponent* table = MahjongTableComponent::GetActive();
-        const bool handOverShown = handOver && (table == nullptr || !table->HandOverHeld());
+        const bool handOverShown = handOver && (table == nullptr || !table->HandOverHeld()) && !game->IsReviewOpen();
         if (handOverShown != _handOverShown) {
             _handOverShown = handOverShown;
             ShowHandOver(handOverShown);
@@ -653,7 +739,9 @@ namespace BECore::Mahjong {
         if (const MahjongOnlineComponent* online = MahjongOnlineComponent::GetActive(); online != nullptr && online->IsNicknameEntryOpen()) {
             return;  // so does the nickname pad over `Options`: its Escape goes back to the page
         }
-        if (game->IsOptionsOpen()) {
+        if (game->IsReviewOpen()) {
+            game->CloseReview();
+        } else if (game->IsOptionsOpen()) {
             game->CloseOptions();
         } else if (game->IsSetupOpen()) {
             game->CloseSetup();
@@ -754,11 +842,35 @@ namespace BECore::Mahjong {
             }
             return;
         }
+        if (action == kReviewAction) {
+            // Out of date in a room, with another screen up, while the plate waits for the flying tile and when the hand has no decision
+            const MahjongTableComponent* table = MahjongTableComponent::GetActive();
+            if (game->IsTablePaused() || !game->ReviewOffered() || (table != nullptr && table->HandOverHeld())) {
+                return;
+            }
+            _reviewPage = 0;  // the screen opens on its first decision, whatever the order of the events
+            _reviewPublishedPage = -1;
+            game->OpenReview();
+            return;
+        }
+        if (action == kReviewNextAction || action == kReviewBackAction || action == kReviewCloseAction) {
+            // A click after a control action closed the screen is out of date
+            if (!game->IsReviewOpen()) {
+                return;
+            }
+            if (action == kReviewCloseAction) {
+                game->CloseReview();
+            } else {
+                _reviewPage = std::clamp(_reviewPage + (action == kReviewNextAction ? 1 : -1), 0, ReviewPageCount(*game->GetReview()) - 1);
+            }
+            return;
+        }
         if (action == kNextHandAction) {
             if (game->IsOnlineTable()) {
                 SendNextHand(*game);
                 return;
             }
+            game->CloseReview();
             // Out of date when the hand is no longer over (a control client played on, or a second click)
             if (game->GetSession().GetPhase() == SessionPhase::HandOver && !game->GetSession().NextHand().has_value()) {
                 LOG_WARNING("MahjongHudComponent: the finished hand could not be settled");

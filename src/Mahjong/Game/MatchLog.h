@@ -111,8 +111,14 @@ namespace BECore::Mahjong {
     /// (`ReplayMatchLog` does, right after the decision that settled the window).
     [[nodiscard]] bool IsDecisionOfASettledWindow(const Match& match, const HandAction& action);
 
-    /// Called by `ReplayMatchLog` before an `Action` event is applied, with the match as that action is decided in and the event's index.
-    using ReplayObserver = FunctionRef<void(const Match&, size_t)>;
+    /// Told before each `Action` of a replay is applied.
+    class IReplayWatcher {
+    public:
+        virtual ~IReplayWatcher() = default;
+
+        /// `event` is `events[index]`; `match` is as it is before the action (the same view a live session gives its person).
+        virtual void BeforeAction(size_t index, const MatchLogEvent& event, const Match& match) = 0;
+    };
 
     /**
      * @brief Plays `events` on `match` (`Start`, `Apply` for every `Action`, `EndHand` for every `Settlement`). No computer players are
@@ -128,9 +134,9 @@ namespace BECore::Mahjong {
      * echo the same events. Events reach the echo before a later event is found wrong: validate on a scratch match first when a
      * failure must leave no trace.
      *
-     * An `observer` (a pointer, so a replay without one makes nothing) is called before each `Action` event is applied (also one that
-     * `Apply` then refuses), never for the decision of a settled window that is skipped. It changes nothing the echo or the checks do.
+     * A `watcher` is called for every `Action` about to be applied: after the skip of a decision of a settled window (never reported)
+     * and before `Apply`, so an action that `Apply` then refuses was reported too. The watcher must not change `match`.
      */
-    [[nodiscard]] ReplayStatus ReplayMatchLog(Span<const MatchLogEvent> events, Match& match, IMatchLogSink* echo = nullptr, const ReplayObserver* observer = nullptr);
+    [[nodiscard]] ReplayStatus ReplayMatchLog(Span<const MatchLogEvent> events, Match& match, IMatchLogSink* echo = nullptr, IReplayWatcher* watcher = nullptr);
 
 }  // namespace BECore::Mahjong

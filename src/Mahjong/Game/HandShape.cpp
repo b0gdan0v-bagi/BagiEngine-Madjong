@@ -164,7 +164,7 @@ namespace BECore::Mahjong {
                     ++counts[member.Id()];
                 }
             } else {
-                counts[meld.first.Id()] += meld.kind == MeldKind::Kong ? kCopiesPerTile : kTilesPerSet;
+                counts[meld.first.Id()] += MeldTileCount(meld.kind);
             }
         }
         return counts;

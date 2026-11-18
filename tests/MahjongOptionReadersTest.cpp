@@ -1,0 +1,119 @@
+#include <BECore/Control/Json.h>
+#include <Mahjong/MahjongOptions.h>
+#include <gtest/gtest.h>
+
+/** The readers of the options of `reset`, `set_state` and the room's `Start` (`MahjongOptions.h`), each alone. */
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        Json Parse(const char* text) {
+            const std::expected<Json, ControlError> parsed = ParseJson(text);
+            EXPECT_TRUE(parsed.has_value()) << text;
+            return parsed ? *parsed : Json::object();
+        }
+
+        template <typename T>
+        void ExpectRefused(const std::expected<T, ControlError>& result, const char* message) {
+            ASSERT_FALSE(result.has_value());
+            EXPECT_EQ(result.error().code, ControlErrors::kInvalidParams);
+            EXPECT_EQ(result.error().message, message);
+        }
+
+        constexpr const char* kSeedText = "'seed' has to be an integer from 0 to 4294967295";
+        constexpr const char* kSeatsText = "'seats' has to be four letters, P for a person and C for a computer, such as \"PCCC\"";
+
+    }  // namespace
+
+    TEST(MahjongOptionReadersTest, ASeedIsReadWithinItsRange) {
+        EXPECT_EQ(ReadSeedOption(Parse("{}"), 7).value(), 7U);
+        EXPECT_EQ(ReadSeedOption(Parse("{\"seed\":0}"), 7).value(), 0U);
+        EXPECT_EQ(ReadSeedOption(Parse("{\"seed\":4294967295}"), 7).value(), 4294967295U);
+        ExpectRefused(ReadSeedOption(Parse("{\"seed\":4294967296}"), 7), kSeedText);
+        ExpectRefused(ReadSeedOption(Parse("{\"seed\":-1}"), 7), kSeedText);
+        ExpectRefused(ReadSeedOption(Parse("{\"seed\":\"3\"}"), 7), kSeedText);
+        ExpectRefused(ReadSeedOption(Parse("{\"seed\":1.5}"), 7), kSeedText);
+        ExpectRefused(ReadSeedOption(Parse("{\"seed\":18446744073709551615}"), 7), kSeedText);
+    }
+
+    TEST(MahjongOptionReadersTest, SeatsAreFourLettersOrLeftAlone) {
+        SeatSetup seats = kDefaultSeatSetup;
+        EXPECT_TRUE(ReadSeatsOption(Parse("{}"), seats));
+        EXPECT_EQ(seats, kDefaultSeatSetup);
+        EXPECT_TRUE(ReadSeatsOption(Parse("{\"seats\":\"CCCC\"}"), seats));
+        EXPECT_EQ(SeatsToLetters(seats), "CCCC");
+        const SeatSetup before = seats;
+        ExpectRefused(ReadSeatsOption(Parse("{\"seats\":\"CCC\"}"), seats), kSeatsText);
+        ExpectRefused(ReadSeatsOption(Parse("{\"seats\":\"PCCX\"}"), seats), kSeatsText);
+        ExpectRefused(ReadSeatsOption(Parse("{\"seats\":4}"), seats), kSeatsText);
+        EXPECT_EQ(seats, before);
+    }
+
+    TEST(MahjongOptionReadersTest, OneLevelIsReadByItsNumber) {
+        ComputerLevel level = kDefaultLevel;
+        EXPECT_TRUE(ReadLevelOption(Parse("{}"), level));
+        EXPECT_EQ(level, kDefaultLevel);
+        EXPECT_TRUE(ReadLevelOption(Parse("{\"level\":1}"), level));
+        EXPECT_EQ(level, LevelOf(1));
+        EXPECT_TRUE(ReadLevelOption(Parse("{\"level\":10}"), level));
+        EXPECT_EQ(level, LevelOf(10));
+        const String text = Format("'level' has to be {}", LevelRangeText().c_str());
+        ExpectRefused(ReadLevelOption(Parse("{\"level\":0}"), level), text.c_str());
+        ExpectRefused(ReadLevelOption(Parse("{\"level\":11}"), level), text.c_str());
+        ExpectRefused(ReadLevelOption(Parse("{\"level\":\"5\"}"), level), text.c_str());
+        ExpectRefused(ReadLevelOption(Parse("{\"level\":9223372036854775808}"), level), text.c_str());
+        EXPECT_EQ(level, LevelOf(10));
+    }
+
+    TEST(MahjongOptionReadersTest, LevelsAreFourNumbersOrOneForEverySeat) {
+        SeatLevels levels = UniformLevels(kDefaultLevel);
+        EXPECT_TRUE(ReadLevelOptions(Parse("{}"), levels));
+        EXPECT_EQ(levels, UniformLevels(kDefaultLevel));
+        EXPECT_TRUE(ReadLevelOptions(Parse("{\"levels\":[1,2,3,10]}"), levels));
+        EXPECT_EQ(levels[0], LevelOf(1));
+        EXPECT_EQ(levels[3], LevelOf(10));
+        EXPECT_TRUE(ReadLevelOptions(Parse("{\"level\":4}"), levels));
+        EXPECT_EQ(levels, UniformLevels(*LevelOf(4)));
+    }
+
+    TEST(MahjongOptionReadersTest, WrongLevelsAreRefusedAndChangeNothing) {
+        SeatLevels levels = UniformLevels(*LevelOf(3));
+        const String listText = Format("'levels' has to be an array of {} integers, each {}", kSeatCount, LevelRangeText().c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3]}"), levels), listText.c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,11]}"), levels), listText.c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,\"4\"]}"), levels), listText.c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,9223372036854775808]}"), levels), listText.c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":5}"), levels), listText.c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"level\":0}"), levels), Format("'level' has to be {}", LevelRangeText().c_str()).c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"level\":4,\"levels\":[1,2,3,4]}"), levels), "'level' and 'levels' cannot be given together");
+        EXPECT_EQ(levels, UniformLevels(*LevelOf(3)));
+    }
+
+    TEST(MahjongOptionReadersTest, HandsAreEightOrSixteenUnderTheKeyOfTheCaller) {
+        int hands = kFullMatchHands;
+        EXPECT_TRUE(ReadHandsOption(Parse("{}"), "hands", "hands", hands));
+        EXPECT_EQ(hands, kFullMatchHands);
+        EXPECT_TRUE(ReadHandsOption(Parse("{\"hands\":8}"), "hands", "hands", hands));
+        EXPECT_EQ(hands, kShortMatchHands);
+        EXPECT_TRUE(ReadHandsOption(Parse("{\"handsPerMatch\":16}"), "handsPerMatch", "settings.handsPerMatch", hands));
+        EXPECT_EQ(hands, kFullMatchHands);
+        ExpectRefused(ReadHandsOption(Parse("{\"hands\":12}"), "hands", "hands", hands), "'hands' has to be 8 or 16");
+        ExpectRefused(ReadHandsOption(Parse("{\"handsPerMatch\":\"8\"}"), "handsPerMatch", "settings.handsPerMatch", hands), "'settings.handsPerMatch' has to be 8 or 16");
+        ExpectRefused(ReadHandsOption(Parse("{\"hands\":9223372036854775808}"), "hands", "hands", hands), "'hands' has to be 8 or 16");
+        EXPECT_EQ(hands, kFullMatchHands);
+    }
+
+    TEST(MahjongOptionReadersTest, ABooleanRuleIsTrueOrFalse) {
+        bool flowers = true;
+        EXPECT_TRUE(ReadFlowersOption(Parse("{}"), "flowers", "flowers", flowers));
+        EXPECT_TRUE(flowers);
+        EXPECT_TRUE(ReadFlowersOption(Parse("{\"flowers\":false}"), "flowers", "flowers", flowers));
+        EXPECT_FALSE(flowers);
+        EXPECT_TRUE(ReadFlowersOption(Parse("{\"replayDrawnHand\":true}"), "replayDrawnHand", "settings.replayDrawnHand", flowers));
+        EXPECT_TRUE(flowers);
+        ExpectRefused(ReadFlowersOption(Parse("{\"flowers\":1}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
+        ExpectRefused(ReadFlowersOption(Parse("{\"replayDrawnHand\":\"yes\"}"), "replayDrawnHand", "settings.replayDrawnHand", flowers), "'settings.replayDrawnHand' has to be true or false");
+        EXPECT_TRUE(flowers);
+    }
+
+}  // namespace BECore::Mahjong::Tests

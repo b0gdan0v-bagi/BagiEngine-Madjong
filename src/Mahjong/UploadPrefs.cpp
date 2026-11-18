@@ -2,6 +2,7 @@
 
 #include <BECore/Save/SaveStorage.h>
 #include <Mahjong/Online/TextEntry.h>
+#include <Rooms/RoomLimits.h>
 
 namespace BECore::Mahjong {
 
@@ -42,10 +43,13 @@ namespace BECore::Mahjong {
             return kUnasked;
         }
 
+        /// One limit for the field and the log: a nickname the field keeps is one the log reads (`Replace` refuses a longer one).
+        static_assert(kMaxMatchLogNicknameBytes == RoomLimits::kMaxNameBytes, "the name field and the match log share one limit");
+
         /// The nickname as the name field would keep it: empty when the field would refuse it
         String CleanNickname(StringView text) {
             TextEntry entry(TextEntry::Kind::Name);
-            if (text.size() > kMaxMatchLogNicknameBytes || !entry.Replace(text)) {
+            if (!entry.Replace(text)) {
                 return {};
             }
             return entry.Text();

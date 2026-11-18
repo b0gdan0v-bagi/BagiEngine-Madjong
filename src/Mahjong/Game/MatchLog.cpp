@@ -72,7 +72,7 @@ namespace BECore::Mahjong {
         return phase != Phase::Claim && phase != Phase::RobKong;
     }
 
-    ReplayStatus ReplayMatchLog(Span<const MatchLogEvent> events, Match& match, IMatchLogSink* echo, const ReplayObserver* observer) {
+    ReplayStatus ReplayMatchLog(Span<const MatchLogEvent> events, Match& match, IMatchLogSink* echo, IReplayWatcher* watcher) {
         if (events.empty() || events.front().kind != MatchLogKind::Start) {
             return std::unexpected(At(0, ReplayProblem::NoStart));
         }
@@ -102,8 +102,8 @@ namespace BECore::Mahjong {
                     if (windowJustSettled && IsDecisionOfASettledWindow(match, event.action)) {
                         break;
                     }
-                    if (observer != nullptr && match.GetPhase() == MatchPhase::InHand) {
-                        (*observer)(match, index);
+                    if (watcher != nullptr && match.GetPhase() == MatchPhase::InHand) {
+                        watcher->BeforeAction(index, event, match);
                     }
                     if (match.GetPhase() != MatchPhase::InHand || !match.Hand().Apply(event.seat, event.action)) {
                         return std::unexpected(At(index, ReplayProblem::ActionRefused));

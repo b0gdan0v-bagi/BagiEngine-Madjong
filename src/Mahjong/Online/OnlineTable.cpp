@@ -9,22 +9,7 @@ namespace BECore::Mahjong {
     namespace {
 
         constexpr int kNoIndex = -1;
-        constexpr int kChowTiles = 3;
-        constexpr int kPungTiles = 3;
-        constexpr int kKongTiles = 4;
         constexpr int kMaxCount = std::numeric_limits<int>::max();
-
-        template <typename TEnum>
-        struct NamedValue {
-            StringView name;
-            TEnum value;
-        };
-
-        constexpr NamedValue<Phase> kTurnPhases[] = {{"discard", Phase::Discard}, {"claim", Phase::Claim}, {"rob_kong", Phase::RobKong}, {"finished", Phase::Finished}};
-        constexpr NamedValue<MeldKind> kMeldKinds[] = {{"chow", MeldKind::Chow}, {"pung", MeldKind::Pung}, {"kong", MeldKind::Kong}};
-        constexpr NamedValue<ResultKind> kResultKinds[] = {{"win", ResultKind::Win}, {"drawn", ResultKind::Drawn}};
-        constexpr NamedValue<WinSource> kWinSources[] = {{"discard", WinSource::Discard}, {"self_draw", WinSource::SelfDraw}, {"robbed_kong", WinSource::RobbedKong}};
-        constexpr NamedValue<SessionPhase> kSessionPhases[] = {{"playing", SessionPhase::Playing}, {"hand_over", SessionPhase::HandOver}, {"match_over", SessionPhase::MatchOver}};
 
         StringView ViewOf(const String& text) {
             return text;
@@ -194,11 +179,9 @@ namespace BECore::Mahjong {
                 if (!GetString(object, key, _word)) {
                     return false;
                 }
-                for (const NamedValue<TEnum>& entry : names) {
-                    if (entry.name == ViewOf(_word)) {
-                        out = entry.value;
-                        return true;
-                    }
+                if (const Optional<TEnum> value = ValueOf(names, ViewOf(_word))) {
+                    out = *value;
+                    return true;
                 }
                 return Fail(key, Format("'{}' is not a known name", _word.c_str()).c_str());
             }
@@ -313,11 +296,12 @@ namespace BECore::Mahjong {
                 }
                 size_t index = 0;
                 for (const Json& item : *list) {
-                    if (!item.is_number_integer() || item.get<int64_t>() < std::numeric_limits<int>::min() || item.get<int64_t>() > kMaxCount) {
+                    const Optional<int64_t> value = ReadJsonIntItem(item);
+                    if (!value || *value < std::numeric_limits<int>::min() || *value > kMaxCount) {
                         Scope scope(*this, key, static_cast<int>(index));
                         return Fail("", "has to be an integer");
                     }
-                    out[index++] = static_cast<int>(item.get<int64_t>());
+                    out[index++] = static_cast<int>(*value);
                 }
                 return true;
             }
@@ -344,14 +328,14 @@ namespace BECore::Mahjong {
                 if (!item.is_object()) {
                     return Fail("", "has to be an object");
                 }
-                if (!GetNamed(item, "kind", kMeldKinds, meld.kind)) {
+                if (!GetNamed(item, "kind", kMeldKindNames, meld.kind)) {
                     return false;
                 }
                 const Json* tiles = GetArray(item, "tiles");
                 if (tiles == nullptr) {
                     return false;
                 }
-                const size_t expected = static_cast<size_t>(meld.kind == MeldKind::Kong ? kKongTiles : (meld.kind == MeldKind::Chow ? kChowTiles : kPungTiles));
+                const size_t expected = static_cast<size_t>(MeldTileCount(meld.kind));
                 if (tiles->size() != expected) {
                     return Fail("tiles", Format("has {} tiles, a {} has {}", tiles->size(), EnumUtils<MeldKind>::ToString(meld.kind), expected).c_str());
                 }
@@ -394,7 +378,7 @@ namespace BECore::Mahjong {
             }
 
             bool ReadTurn(const Json& turn) {
-                return GetNamed(turn, "phase", kTurnPhases, _t.turn.phase) && GetSeat(turn, "current", _t.turn.current, true) && GetTile(turn, "pendingTile", _t.turn.pendingTile, true) &&
+                return GetNamed(turn, "phase", kTurnPhaseNames, _t.turn.phase) && GetSeat(turn, "current", _t.turn.current, true) && GetTile(turn, "pendingTile", _t.turn.pendingTile, true) &&
                        GetBool(turn, "yourTurn", _t.turn.yourTurn);
             }
 
@@ -535,7 +519,7 @@ namespace BECore::Mahjong {
             }
 
             bool ReadResult(const Json& json, OnlineResult& result) {
-                if (!GetNamed(json, "kind", kResultKinds, result.kind) || !GetSeat(json, "winner", result.winner, true) || !GetTile(json, "winningTile", result.winningTile, true)) {
+                if (!GetNamed(json, "kind", kResultKindNames, result.kind) || !GetSeat(json, "winner", result.winner, true) || !GetTile(json, "winningTile", result.winningTile, true)) {
                     return false;
                 }
                 const Json* source = Need(json, "source");
@@ -543,7 +527,7 @@ namespace BECore::Mahjong {
                     return false;
                 }
                 result.source = WinSource::SelfDraw;
-                if (!source->is_null() && !GetNamed(json, "source", kWinSources, result.source)) {
+                if (!source->is_null() && !GetNamed(json, "source", kWinSourceNames, result.source)) {
                     return false;
                 }
                 if (!GetSeat(json, "from", result.from, true) || !GetBool(json, "loose", result.loose) || !GetBool(json, "lastLiveTile", result.lastLiveTile)) {
@@ -615,7 +599,7 @@ namespace BECore::Mahjong {
             void ReadTable() {
                 int64_t number = 0;
                 ReadHintsAllowed();
-                const bool good = GetNamed(_view, "phase", kSessionPhases, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetEnum(_view, "seatWind", _t.seatWind) &&
+                const bool good = GetNamed(_view, "phase", kSessionPhaseNames, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetEnum(_view, "seatWind", _t.seatWind) &&
                                   GetEnum(_view, "roundWind", _t.roundWind) && GetSeat(_view, "east", _t.east, false) && GetTiles(_view, "hand", kViewMaxConcealed, _t.hand) &&
                                   InObject(_view, "turn", [&](const Json& turn) { return ReadTurn(turn); }) && ReadSeats() && ReadDiscards() && GetCount(_view, "wall", _t.wall, kViewMaxPile) &&
                                   ReadHandCounts() && CheckCurrentSeat() && GetInt(_view, "version", 0, std::numeric_limits<int64_t>::max(), number) && ReadReady() && ReadActions();

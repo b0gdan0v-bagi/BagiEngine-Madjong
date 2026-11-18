@@ -2,7 +2,7 @@
 
 #include <EASTL/algorithm.h>
 #include <EASTL/sort.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
 
 namespace BECore::Mahjong::Arena {

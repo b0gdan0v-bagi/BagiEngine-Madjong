@@ -1349,6 +1349,24 @@ namespace BECore::Mahjong::Tests {
         Perform(Actions()[0]);
     }
 
+    TEST_F(MahjongGameSetStateTest, AnAcceptedSetStateClosesTheReviewOfTheHandBefore) {
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 3, "seats": "PCCC"})"));
+        TableSession& session = game->GetLocalSession();
+        for (int step = 0; step < kActionLimitPerMatch && session.GetPhase() != SessionPhase::HandOver; ++step) {
+            session.RunComputers();
+            if (session.GetPhase() == SessionPhase::Playing) {
+                ASSERT_TRUE(session.PerformPerson(game->GetLocalMatch().Hand().LegalActions(session.Actor()).front()).has_value());
+            }
+        }
+        ASSERT_EQ(session.GetPhase(), SessionPhase::HandOver);
+        game->OpenReview();
+        ASSERT_TRUE(game->IsReviewOpen());
+
+        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(MakeSamplePosition().deal, R"({"seats": "PCCC"})")));
+
+        EXPECT_FALSE(game->IsReviewOpen());
+    }
+
     TEST_F(MahjongGameSetStateTest, WhateverIsWrongChangesNothing) {
         ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 3, "seats": "PCCC", "hands": 8, "level": 2})"));
         const Json before = State();
