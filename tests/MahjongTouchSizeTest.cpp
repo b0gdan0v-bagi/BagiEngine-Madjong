@@ -291,12 +291,11 @@ namespace BECore::Mahjong::Tests {
 
     // ----- the New game button of the HUD -----
 
-    TEST_F(MahjongTouchSizeTest, TheNewGameButtonIsATouchTargetInEveryWindowAndCoversNoTileWhereTheWindowHasNoInsets) {
+    TEST_F(MahjongTouchSizeTest, TheNewGameButtonCoversNoTileWhereTheWindowHasNoInsets) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         auto menu = Canvas("HudMenu");
         ASSERT_TRUE(menu);
-        const float minTouch = EngineTouchMinimum();
-        EXPECT_EQ(minTouch, kEngineTouchMinimum);
+        EXPECT_EQ(EngineTouchMinimum(), kEngineTouchMinimum);  // the size of the button is held by the next test
         EXPECT_EQ(menu->GetLayout().params.space, CanvasSpace::Screen) << "the button is in a Screen canvas";
         EXPECT_EQ(menu->GetLayout().params.scaleMode, CanvasScaleMode::ScaleWithScreen);
 
