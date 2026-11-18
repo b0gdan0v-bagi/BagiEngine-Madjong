@@ -89,6 +89,7 @@
         <string key="handover.more" text="+{n} more"/>
         <string key="handover.next" text="Next hand"/>
         <string key="handover.finish" text="Finish match"/>
+        <string key="handover.review" text="Review"/>
         <string key="matchover.wins" text="{winner} wins the match"/>
         <string key="matchover.tied" text="Tied for first: {seats}"/>
         <string key="button.Win" text="Mahjong!"/>
@@ -467,6 +468,7 @@
         <string key="handover.more" text="ещё +{n}"/>
         <string key="handover.next" text="Следующая раздача"/>
         <string key="handover.finish" text="Закончить матч"/>
+        <string key="handover.review" text="Разбор"/>
         <string key="matchover.wins" text="{winner} выигрывает матч"/>
         <string key="matchover.tied" text="Делят первое место: {seats}"/>
         <string key="button.Win" text="Маджонг!"/>

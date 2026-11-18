@@ -74,6 +74,9 @@ namespace BECore::Mahjong {
      * component's (`CurrentReviewPage()`, 0 when the review opens, clamped to the decisions it holds); `FormatReviewPage` is published, the
      * card through `PublishHintCard`, when the page, the open state, the game's review or the version of `UIStrings` moved. The three review
      * actions are ignored while the review is closed, and Escape closes it. It reads and changes no state of the table.
+     * **The button `Review`** under the score table (`HandOverAction`) is shown exactly while `MahjongGame::ReviewOffered()`, published with
+     * the other words of the plate; `MahjongReview` opens the review unless a screen is up, the plate waits for the flying tile or the game
+     * offers none. The review hides `HandOver` and `HandOverAction` and `HudMenu` while it is open; `MahjongNextHand` closes it first.
      */
     class MahjongHudComponent : public IComponent {
         BE_CLASS(MahjongHudComponent)

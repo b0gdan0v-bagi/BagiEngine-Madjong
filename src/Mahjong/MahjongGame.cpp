@@ -166,6 +166,20 @@ namespace BECore::Mahjong {
         return !_onlineTable && _recorder.IsRecording() && _session.GetPhase() == SessionPhase::HandOver;
     }
 
+    bool MahjongGame::ReviewOffered() const {
+        if (!CanReview()) {
+            return false;
+        }
+        // The hand over is not settled yet, so its events are those after the last `Settlement` (or the `Start`)
+        const Vector<MatchLogEvent>& events = _recorder.Events();
+        for (auto event = events.rbegin(); event != events.rend() && event->kind != MatchLogKind::Settlement && event->kind != MatchLogKind::Start; ++event) {
+            if (event->kind == MatchLogKind::Action && event->by == SeatKind::Person) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void MahjongGame::OpenReview() {
         if (!CanReview()) {
             LOG_WARNING("MahjongGame: no review: the table is not a recorded hand over");

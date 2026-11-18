@@ -218,6 +218,8 @@ namespace BECore::Mahjong {
         /// Whether the review of the hand just played can be opened: the table is a hand over on this machine, and its match is recorded
         /// (the review is replayed from the recorder's events; a match dealt behind `Setup` is not recorded).
         bool CanReview() const;
+        /// `CanReview()` and a person acted in the hand: what the button `Review` under the score table shows for (a watched match has none).
+        bool ReviewOffered() const;
         /// Builds the review of the hand over once and keeps it until `CloseReview()`. Changes nothing, and warns once, when `CanReview()` is
         /// false, the hand holds no decision of a person or the events do not replay. Opening does not touch the match.
         void OpenReview();

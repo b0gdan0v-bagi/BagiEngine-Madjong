@@ -513,6 +513,19 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->GetSession().IsRemote());
     }
 
+    TEST_F(MahjongOnlineTableSceneTest, ARoomOffersNoReviewOfTheHand) {
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        ASSERT_TRUE(PlayToHandOver());
+        Frame();
+        ASSERT_TRUE(Canvas("HandOverAction")->TakesInput());
+        EXPECT_FALSE(_game->CanReview()) << "a display session logs nothing";
+        EXPECT_FALSE(OnScreen("HandOverAction", "ReviewHand"));
+        EmitAction("MahjongReview");
+        Frame();
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_TRUE(Canvas("HandOver")->TakesInput());
+    }
+
     TEST_F(MahjongOnlineTableSceneTest, TheReadyCheckDisablesTheButtonCountsTheReadersAndTheNextHandOpensItAgain) {
         ASSERT_NO_FATAL_FAILURE(StartRoom());
         ASSERT_TRUE(PlayToHandOver());

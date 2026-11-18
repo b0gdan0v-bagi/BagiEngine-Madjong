@@ -1401,7 +1401,8 @@ namespace BECore::Mahjong::Tests {
                     }
                 }
             }
-            // The plate is text only; the button is in the canvas HandOverAction, and the longer of its two words fits there
+            // The plate is text only; the buttons are in the canvas HandOverAction, and the longer of the two words of NextHand and Review fit there
+            ASSERT_TRUE(Canvas("HandOverAction")->SetElementVisible("ReviewHand"_intern, true));
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("HandOverAction", output.width, output.height, kButtonAir);
             }
@@ -1410,6 +1411,7 @@ namespace BECore::Mahjong::Tests {
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("HandOver"), kButtonAir);  // each window against the view of its shape
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
             EXPECT_GE(Element("HandOverAction", "NextHand")->rect.h, kMinControlHeight);
+            EXPECT_GE(Element("HandOverAction", "ReviewHand")->rect.h, kMinControlHeight);
         });
     }
 

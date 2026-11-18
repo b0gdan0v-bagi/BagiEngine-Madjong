@@ -61,6 +61,7 @@ namespace BECore::Mahjong {
             static constexpr auto RulesBack = "RulesBack"_intern;
             static constexpr auto RulesNext = "RulesNext"_intern;
             static constexpr auto RulesAction = "RulesAction"_intern;
+            static constexpr auto ReviewHand = "ReviewHand"_intern;
             static constexpr auto reviewTitle = "reviewTitle"_intern;
             static constexpr auto reviewPager = "reviewPager"_intern;
             static constexpr auto reviewVerdict = "reviewVerdict"_intern;
@@ -97,6 +98,7 @@ namespace BECore::Mahjong {
         constexpr StringView kRulesNextAction = "MahjongRulesNext";
         constexpr StringView kRulesBackAction = "MahjongRulesBack";
         constexpr StringView kRulesCloseAction = "MahjongRulesClose";
+        constexpr StringView kReviewAction = "MahjongReview";
         constexpr StringView kReviewNextAction = "MahjongReviewNext";
         constexpr StringView kReviewBackAction = "MahjongReviewBack";
         constexpr StringView kReviewCloseAction = "MahjongReviewClose";
@@ -490,6 +492,7 @@ namespace BECore::Mahjong {
         }
         vars.Set(Ids::handOverCoach, StringView(tally));
         UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HandCoachRow, !tally.empty());
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::ReviewHand, game.ReviewOffered());
     }
 
     String MahjongHudComponent::ReadyText(const UIStrings& strings, const OnlineTable& table) {
@@ -532,7 +535,8 @@ namespace BECore::Mahjong {
     }
 
     void MahjongHudComponent::ShowHudMenu() {
-        UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown);
+        const MahjongGame* game = MahjongGame::GetActive();
+        UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown && !(game != nullptr && game->IsReviewOpen()));
     }
 
     void MahjongHudComponent::PublishRulesPage() {
@@ -665,6 +669,7 @@ namespace BECore::Mahjong {
             Scene& scene = GetScene();
             UICanvasComponent::SetVisibleByName(scene, Ids::Review, open);
             UICanvasComponent::SetVisibleByName(scene, Ids::ReviewAction, open);
+            ShowHudMenu();
         }
     }
 
@@ -711,7 +716,7 @@ namespace BECore::Mahjong {
         // The score table waits while the table holds it back (a person's claim lost to a mahjong and the flight is on screen); the words
         // above are published at once
         const MahjongTableComponent* table = MahjongTableComponent::GetActive();
-        const bool handOverShown = handOver && (table == nullptr || !table->HandOverHeld());
+        const bool handOverShown = handOver && (table == nullptr || !table->HandOverHeld()) && !game->IsReviewOpen();
         if (handOverShown != _handOverShown) {
             _handOverShown = handOverShown;
             ShowHandOver(handOverShown);
@@ -837,6 +842,17 @@ namespace BECore::Mahjong {
             }
             return;
         }
+        if (action == kReviewAction) {
+            // Out of date in a room, with another screen up, while the plate waits for the flying tile and when the hand has no decision
+            const MahjongTableComponent* table = MahjongTableComponent::GetActive();
+            if (game->IsTablePaused() || !game->ReviewOffered() || (table != nullptr && table->HandOverHeld())) {
+                return;
+            }
+            _reviewPage = 0;  // the screen opens on its first decision, whatever the order of the events
+            _reviewPublishedPage = -1;
+            game->OpenReview();
+            return;
+        }
         if (action == kReviewNextAction || action == kReviewBackAction || action == kReviewCloseAction) {
             // A click after a control action closed the screen is out of date
             if (!game->IsReviewOpen()) {
@@ -854,6 +870,7 @@ namespace BECore::Mahjong {
                 SendNextHand(*game);
                 return;
             }
+            game->CloseReview();
             // Out of date when the hand is no longer over (a control client played on, or a second click)
             if (game->GetSession().GetPhase() == SessionPhase::HandOver && !game->GetSession().NextHand().has_value()) {
                 LOG_WARNING("MahjongHudComponent: the finished hand could not be settled");

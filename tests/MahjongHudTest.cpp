@@ -42,6 +42,18 @@ namespace BECore::Mahjong::Tests {
             SceneEvents::SceneUpdateEvent::Emit(seconds);
         }
 
+        /// The people play the hand on, each turn the first action on offer, and the computers run, up to the end of the hand.
+        void PlayTheHandAsThePeople(MahjongGame& game) {
+            TableSession& session = game.GetSession();
+            for (int guard = 0; guard < 600 && session.GetPhase() == SessionPhase::Playing; ++guard) {
+                session.RunComputers();
+                if (session.GetPhase() != SessionPhase::Playing) {
+                    break;
+                }
+                ASSERT_TRUE(session.PerformPerson(MakeTableView(game.GetMatch().Hand(), session.Actor()).legal.front()).has_value());
+            }
+        }
+
     }  // namespace
 
     class MahjongHudTest : public MahjongTableTestBase {
@@ -2151,6 +2163,80 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsSetupOpen());
         EXPECT_FALSE(_game->IsTablePaused());
         EXPECT_EQ(StateOf(*_game), _savedState);
+    }
+
+    // ----- the button Review under the score table -----
+
+    TEST_F(MahjongHudTest, TheReviewButtonShowsExactlyWhileAHandIsOverWithADecisionOfAPersonAndOpensTheReview) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        EXPECT_FALSE(OnScreen("HandOverAction", "ReviewHand")) << "the hand is played";
+        ASSERT_NO_FATAL_FAILURE(PlayTheHandAsThePeople(*_game));
+        Draw();
+        ASSERT_TRUE(Canvas("HandOverAction")->TakesInput());
+        ASSERT_TRUE(OnScreen("HandOverAction", "ReviewHand"));
+        EXPECT_TRUE(OnScreen("HandOverAction", "NextHand"));
+        EXPECT_EQ(DisplayText(Element("HandOverAction", "ReviewHand")), "Review");
+        EXPECT_EQ(ButtonAction(Element("HandOverAction", "ReviewHand")), "MahjongReview"_intern);
+        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+        Draw();
+        EXPECT_EQ(DisplayText(Element("HandOverAction", "ReviewHand")), "Разбор");
+        ASSERT_TRUE(_game->SetLanguage("en"_intern));
+        Draw();
+
+        ASSERT_TRUE(ClickElement("HandOverAction", "ReviewHand"));
+        Draw();
+        EXPECT_TRUE(_game->IsReviewOpen());
+        EXPECT_TRUE(Canvas("Review")->TakesInput());
+        EXPECT_FALSE(Canvas("HandOver")->TakesInput()) << "the score table gives way to the review";
+        EXPECT_FALSE(Canvas("HandOverAction")->TakesInput());
+        EXPECT_FALSE(Canvas("HudMenu")->TakesInput());
+
+        ASSERT_TRUE(ClickElement("ReviewAction", "ReviewClose"));
+        Draw();
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_TRUE(Canvas("HandOver")->TakesInput()) << "and comes back on Close";
+        EXPECT_TRUE(Canvas("HandOverAction")->TakesInput());
+        EXPECT_TRUE(OnScreen("HandOverAction", "ReviewHand"));
+        EXPECT_FALSE(Canvas("HudMenu")->TakesInput()) << "the menu stays away while the score table is up";
+    }
+
+    TEST_F(MahjongHudTest, TheReviewButtonIsNotShownForAWatchedMatchAndAnEventToOpenItIsIgnored) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->GetSession().RunComputers();
+        ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
+        Draw();
+        ASSERT_TRUE(Canvas("HandOverAction")->TakesInput());
+        EXPECT_FALSE(OnScreen("HandOverAction", "ReviewHand"));
+        EXPECT_TRUE(OnScreen("HandOverAction", "NextHand"));
+
+        EmitAction("MahjongReview");
+        Draw();
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_TRUE(Canvas("HandOver")->TakesInput());
+    }
+
+    TEST_F(MahjongHudTest, TheReviewIsNotOpenedUnderAnotherScreenAndNextHandClosesIt) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        ASSERT_NO_FATAL_FAILURE(PlayTheHandAsThePeople(*_game));
+        Draw();
+
+        _game->OpenOptions();
+        EmitAction("MahjongReview");
+        Draw();
+        EXPECT_FALSE(_game->IsReviewOpen()) << "an event under another screen is out of date";
+        _game->CloseOptions();
+
+        EmitAction("MahjongReview");
+        Draw();
+        ASSERT_TRUE(_game->IsReviewOpen());
+        const int hands = _game->GetMatch().HandsPlayed();
+        EmitAction("MahjongNextHand");
+        Draw();
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_FALSE(Canvas("Review")->TakesInput());
+        EXPECT_EQ(_game->GetMatch().HandsPlayed(), hands + 1) << "the hand was settled and the next one dealt";
+        EXPECT_FALSE(Canvas("HandOverAction")->TakesInput());
     }
 
 }  // namespace BECore::Mahjong::Tests
