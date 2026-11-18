@@ -84,6 +84,7 @@ namespace BECore::Mahjong::Arena {
 
     TesterChoice AnalyzeTesterDecision(const TableView& view, const HandAction& logged, const ArenaPlayer& bot, uint32_t seed) {
         ASSERT(!bot.random);
+        ASSERT(bot.oracle == OracleKind::None);
         TesterChoice choice;
         choice.phase = TesterPhaseOf(view.phase);
         if (view.legal.size() < 2 || bot.random) {
@@ -113,6 +114,9 @@ namespace BECore::Mahjong::Arena {
         for (const ArenaPlayer& bot : bots) {
             if (bot.random) {
                 return Format("{} is no bot to compare with: the random seats do not look at the table", bot.name.c_str());
+            }
+            if (bot.oracle != OracleKind::None) {
+                return Format("{} is no bot to compare with: an oracle needs the real hand, a log position is a view", bot.name.c_str());
             }
         }
         return {};

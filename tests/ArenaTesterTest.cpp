@@ -101,6 +101,16 @@ namespace BECore::Mahjong::Arena {
         EXPECT_NE(random.find("random"), String::npos);
     }
 
+    TEST(ArenaTesterTest, AnOracleIsNoBotToCompareWith) {
+        for (const char* name : {"oracle-acceptance", "oracle-hands", "oracle-whole", "oracle-defence"}) {
+            const String alone = ValidateTesterBots({Bot(name)});
+            EXPECT_EQ(alone, Format("{} is no bot to compare with: an oracle needs the real hand, a log position is a view", name)) << name;
+            const String second = ValidateTesterBots({Bot("normal"), Bot(name)});
+            EXPECT_NE(second.find(name), String::npos) << name;
+            EXPECT_NE(second.find("an oracle needs the real hand"), String::npos) << name;
+        }
+    }
+
     TEST(ArenaTesterTest, ADecisionWithOneLegalActionIsForcedAndNotAsked) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
         const Vector<Analyzer::LogPosition> positions = PersonPositions(events);

@@ -372,6 +372,17 @@ namespace BECore::Mahjong::Arena {
         EXPECT_NE(ErrorOf({"--logs"}).find("--logs needs a value"), String::npos);
     }
 
+    TEST(ArenaCliTest, TheLogModeRefusesAnOracleWithoutAReport) {
+        for (const char* oracle : {"oracle-acceptance", "oracle-hands", "oracle-whole", "oracle-defence"}) {
+            for (const String focus : {String(oracle), String("normal,") + oracle}) {
+                ArenaCliOutput output;
+                EXPECT_EQ(RunLogs({"--logs", "folder", "--focus", StringView(focus)}, SourceOf(SomeLogs()), output), kExitBadArguments) << focus.c_str();
+                EXPECT_TRUE(output.out.empty()) << focus.c_str();
+                EXPECT_TRUE(Contains(output.err, Format("--focus: {} is no bot to compare with: an oracle needs the real hand, a log position is a view", oracle))) << output.err.c_str();
+            }
+        }
+    }
+
     TEST(ArenaCliTest, TheUsageSaysTheLogMode) {
         const String usage = ArenaUsage();
         EXPECT_TRUE(Contains(usage, "--logs PATH"));
