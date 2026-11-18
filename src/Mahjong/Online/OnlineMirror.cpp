@@ -198,6 +198,45 @@ namespace BECore::Mahjong {
         return state;
     }
 
+    void SettlementOf(const OnlineTable& table, HandSettlement& out) {
+        out.kind = ResultKind::Drawn;
+        out.winner = kNoSeat;
+        out.east = table.east;
+        out.roundWind = table.roundWind;
+        out.scores = {};
+        out.deltas = {};
+        for (ScoreBreakdown& breakdown : out.breakdowns) {
+            breakdown.won = false;
+            breakdown.lines.clear();
+            breakdown.points = breakdown.doubles = breakdown.raw = breakdown.score = 0;
+            breakdown.limitHand.reset();
+        }
+        if (!table.result) {
+            return;
+        }
+        const OnlineResult& result = *table.result;
+        out.kind = result.kind;
+        out.winner = result.winner;
+        out.scores = result.scores;
+        out.deltas = result.deltas;
+        if (result.kind == ResultKind::Win && IsSeat(result.winner)) {
+            ScoreBreakdown& winner = out.breakdowns[static_cast<size_t>(result.winner)];
+            winner.won = result.breakdown.won;
+            winner.lines.assign(result.breakdown.lines.begin(), result.breakdown.lines.end());
+            winner.points = result.breakdown.points;
+            winner.doubles = result.breakdown.doubles;
+            winner.raw = result.breakdown.raw;
+            winner.score = result.breakdown.score;
+            winner.limitHand = result.breakdown.limitHand;
+        }
+    }
+
+    HandSettlement SettlementOf(const OnlineTable& table) {
+        HandSettlement settlement;
+        SettlementOf(table, settlement);
+        return settlement;
+    }
+
     void ShowOnlineTable(Match& match, TableSession& session, const DisplayState& state, bool newTable) {
         match.ShowRemote(state.settings, state.matchOver ? MatchPhase::Finished : MatchPhase::InHand, state.handsPlayed, state.east, state.scores, HandModel::ForDisplay(state.hand));
         session.ShowRemote(state.seats, state.levels, state.names, state.viewer, state.actor, newTable);

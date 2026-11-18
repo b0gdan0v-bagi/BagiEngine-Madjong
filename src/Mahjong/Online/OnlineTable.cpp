@@ -231,6 +231,19 @@ namespace BECore::Mahjong {
                 return true;
             }
 
+            bool GetScoreKind(const Json& object, StringView key, ScoreKind& out) {
+                if (!GetString(object, key, _word)) {
+                    return false;
+                }
+                for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+                    if (EnumUtils<ScoreKind>::ToString(kind) == ViewOf(_word)) {
+                        out = kind;
+                        return true;
+                    }
+                }
+                return Fail(key, Format("'{}' is not a known name", _word.c_str()).c_str());
+            }
+
             bool GetTile(const Json& object, StringView key, Tile& out, bool nullable) {
                 const Json* member = Need(object, key);
                 if (member == nullptr) {
@@ -475,6 +488,66 @@ namespace BECore::Mahjong {
                 return GetTiles(item, "concealed", kViewMaxConcealed, seat.concealed) && ReadMelds(item, "melds", seat.melds) && GetTiles(item, "bonus", kViewMaxBonus, seat.bonus);
             }
 
+            bool ReadScoreLine(const Json& item, ScoreLine& line) {
+                if (!item.is_object()) {
+                    return Fail("", "has to be an object");
+                }
+                return GetScoreKind(item, "kind", line.kind) && GetTile(item, "tile", line.tile, true) && GetCount(item, "points", line.points) && GetCount(item, "doubles", line.doubles);
+            }
+
+            /// The breakdown of one seat as `BreakdownToJson` writes it; the lines are bounded by what a hand can score.
+            bool ReadBreakdown(const Json& json, ScoreBreakdown& out) {
+                out.lines.clear();
+                const bool lines = ForEach(json, "lines", static_cast<size_t>(kViewMaxScoreLines), [&](const Json& item) {
+                    ScoreLine line;
+                    if (!ReadScoreLine(item, line)) {
+                        return false;
+                    }
+                    out.lines.push_back(line);
+                    return true;
+                });
+                if (!lines || !GetBool(json, "won", out.won) || !GetCount(json, "points", out.points) || !GetCount(json, "doubles", out.doubles) || !GetCount(json, "raw", out.raw) ||
+                    !GetCount(json, "score", out.score)) {
+                    return false;
+                }
+                out.limitHand.reset();
+                const Json* limit = Need(json, "limitHand");
+                if (limit == nullptr) {
+                    return false;
+                }
+                if (limit->is_null()) {
+                    return true;
+                }
+                ScoreKind kind = ScoreKind::Win;
+                if (!GetScoreKind(json, "limitHand", kind)) {
+                    return false;
+                }
+                out.limitHand = kind;
+                return true;
+            }
+
+            /// Only the winner's breakdown is read: the score table shows the winner's lines. A win with none to show is not a view of a
+            /// table.
+            bool ReadWinnersBreakdown(const Json& seats, OnlineResult& result) {
+                result.breakdown.lines.clear();
+                result.breakdown.won = false;
+                result.breakdown.points = result.breakdown.doubles = result.breakdown.raw = result.breakdown.score = 0;
+                result.breakdown.limitHand.reset();
+                if (result.kind != ResultKind::Win) {
+                    return true;
+                }
+                if (!IsSeat(result.winner)) {
+                    return Fail("winner", "is null in a win");
+                }
+                Scope scope(*this, "seats", result.winner);
+                const bool read = InObject(seats[static_cast<size_t>(result.winner)], "breakdown", [&](const Json& breakdown) { return ReadBreakdown(breakdown, result.breakdown); });
+                if (read && !result.breakdown.won) {
+                    Scope inner(*this, "breakdown");
+                    return Fail("won", "is false for the winner of a won hand");
+                }
+                return read;
+            }
+
             bool ReadResult(const Json& json, OnlineResult& result) {
                 if (!GetNamed(json, "kind", kResultKinds, result.kind) || !GetSeat(json, "winner", result.winner, true) || !GetTile(json, "winningTile", result.winningTile, true)) {
                     return false;
@@ -505,7 +578,7 @@ namespace BECore::Mahjong {
                     }
                     ++index;
                 }
-                return GetSeatScores(json, "scores", result.scores) && GetSeatScores(json, "deltas", result.deltas) && CheckWinningTile(result);
+                return GetSeatScores(json, "scores", result.scores) && GetSeatScores(json, "deltas", result.deltas) && ReadWinnersBreakdown(*list, result) && CheckWinningTile(result);
             }
 
             /// A win on a discard put the tile into the winner's hand (`HandModel::ResolveClaims`); a result without it is not one a

@@ -8,6 +8,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -108,6 +109,22 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
+        void ExpectSameBreakdown(const ScoreBreakdown& read, const ScoreBreakdown& want) {
+            EXPECT_EQ(read.won, want.won);
+            EXPECT_EQ(read.points, want.points);
+            EXPECT_EQ(read.doubles, want.doubles);
+            EXPECT_EQ(read.raw, want.raw);
+            EXPECT_EQ(read.score, want.score);
+            EXPECT_EQ(read.limitHand, want.limitHand);
+            ASSERT_EQ(read.lines.size(), want.lines.size());
+            for (size_t index = 0; index < want.lines.size(); ++index) {
+                EXPECT_EQ(read.lines[index].kind, want.lines[index].kind) << "lines[" << index << "]";
+                EXPECT_EQ(read.lines[index].tile, want.lines[index].tile) << "lines[" << index << "]";
+                EXPECT_EQ(read.lines[index].points, want.lines[index].points) << "lines[" << index << "]";
+                EXPECT_EQ(read.lines[index].doubles, want.lines[index].doubles) << "lines[" << index << "]";
+            }
+        }
+
         void ExpectResult(const OnlineResult& read, const HandModel& hand) {
             ASSERT_TRUE(hand.Result().has_value());
             const HandResult& want = *hand.Result();
@@ -123,6 +140,11 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(read.lastLiveTile, want.lastLiveTile);
             EXPECT_EQ(read.scores, settlement.scores);
             EXPECT_EQ(read.deltas, settlement.deltas);
+            if (want.kind == ResultKind::Win) {
+                ExpectSameBreakdown(read.breakdown, settlement.breakdowns[static_cast<size_t>(settlement.winner)]);
+            } else {
+                ExpectSameBreakdown(read.breakdown, ScoreBreakdown{});
+            }
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 const PlayerHand& tiles = hand.GetHand(seat);
                 const OnlineResultSeat& shown = read.seats[static_cast<size_t>(seat)];
@@ -249,6 +271,30 @@ namespace BECore::Mahjong::Tests {
         Json ActionsWithEverything() {
             return Parse("[{\"type\":\"discard\",\"tile\":\"1p\",\"declareCalling\":true},{\"type\":\"win\"},{\"type\":\"claim\",\"claim\":\"chow\",\"first\":\"3p\"},"
                          "{\"type\":\"pass\"},{\"type\":\"next_hand\"}]");
+        }
+
+        /// A scored winner's hand, the first-hand calling doubling on request.
+        ScoreBreakdown ScoredWin(bool callingFirstHand) {
+            ScoreInput input = MakeWinnerInput("1p 2p 3p 7m 8m 9m 4s 5s 6s Rd Rd Rd 5p 5p", "5p");
+            input.hand.callingDeclared = callingFirstHand;
+            input.hand.callingAtDiscardCount = 0;
+            return ScoreSeat(input);
+        }
+
+        ScoreBreakdown ScoredLimitHand() {
+            return ScoreSeat(MakeWinnerInput("Ew Ew Ew Sw Sw Sw Rd Rd Rd Wd Wd Wd Gd Gd", "Gd"));
+        }
+
+        /// The finished hand of `RichHandOverView` as a win by @p winner (a self-draw of 5p) with @p breakdown for the winner.
+        Json WonView(Seat winner, const ScoreBreakdown& breakdown) {
+            Json view = RichHandOverView();
+            Json& result = view["result"];
+            result["kind"] = "win";
+            result["source"] = "self_draw";
+            result["winner"] = winner;
+            result["winningTile"] = "5p";
+            result["seats"][static_cast<size_t>(winner)]["breakdown"] = BreakdownToJson(breakdown);
+            return view;
         }
 
         /// The path "seats/2/melds/0/kind" in the text a failure names: "seats[2].melds[0].kind".
@@ -835,6 +881,7 @@ namespace BECore::Mahjong::Tests {
         result["winner"] = 2;
         result["winningTile"] = "7s";
         result["seats"][2]["concealed"] = Parse("[\"1p\",\"7s\",\"7s\"]");
+        result["seats"][2]["breakdown"] = BreakdownToJson(ScoredWin(false));
         ExpectReads(win, "the winner holds the tile");
 
         Json other = win;
@@ -853,6 +900,104 @@ namespace BECore::Mahjong::Tests {
         Json selfDraw = other;
         selfDraw["result"]["source"] = "self_draw";
         ExpectReads(selfDraw, "only a win on a discard is held to the tile");
+    }
+
+    // ----- the winner's breakdown -----
+
+    TEST(MahjongOnlineTableTest, TheWinnersBreakdownReadsAsTheServerWroteIt) {
+        for (const bool calling : {false, true}) {
+            const ScoreBreakdown scored = ScoredWin(calling);
+            ASSERT_EQ(CountLines(scored, ScoreKind::CallingFirstHand), calling ? 1 : 0);
+            OnlineTable table;
+            const auto read = ReadOnlineView(WonView(2, scored), ActionsWithEverything(), table);
+            ASSERT_TRUE(read.has_value()) << TextOf(read.error());
+            ExpectSameBreakdown(table.result->breakdown, scored);
+        }
+        const ScoreBreakdown limit = ScoredLimitHand();
+        ASSERT_TRUE(limit.limitHand.has_value());
+        OnlineTable table;
+        const auto read = ReadOnlineView(WonView(1, limit), ActionsWithEverything(), table);
+        ASSERT_TRUE(read.has_value()) << TextOf(read.error());
+        ExpectSameBreakdown(table.result->breakdown, limit);
+    }
+
+    TEST(MahjongOnlineTableTest, OnlyTheWinnersBreakdownIsReadAndADrawnHandReadsNone) {
+        Json view = WonView(3, ScoredWin(true));
+        view["result"]["seats"][0]["breakdown"] = "not read";
+        OnlineTable table;
+        ASSERT_TRUE(ReadOnlineView(view, ActionsWithEverything(), table).has_value());
+        EXPECT_FALSE(table.result->breakdown.lines.empty());
+
+        Json drawn = RichHandOverView();
+        drawn["result"]["kind"] = "drawn";
+        drawn["result"]["winner"] = nullptr;
+        drawn["result"]["winningTile"] = nullptr;
+        drawn["result"]["source"] = nullptr;
+        for (Json& seat : drawn["result"]["seats"]) {
+            seat["breakdown"] = "not read";
+        }
+        ASSERT_TRUE(ReadOnlineView(drawn, ActionsWithEverything(), table).has_value());
+        ExpectSameBreakdown(table.result->breakdown, ScoreBreakdown{});
+    }
+
+    TEST(MahjongOnlineTableTest, ABreakdownThatDoesNotReadIsRefusedWithTheKeyAndTheLastGoodTableStays) {
+        const Json actions = ActionsWithEverything();
+        const auto refuse = [&](const char* key, const String& what, const auto& change) {
+            Json view = WonView(2, ScoredWin(true));
+            change(view["result"]["seats"][2]["breakdown"]);
+            ExpectRefused(view, actions, key, OnlineViewErrorKind::Malformed, what);
+        };
+        refuse("lines[1].kind", "an unknown kind", [](Json& breakdown) { breakdown["lines"][1]["kind"] = "Bogus"; });
+        refuse("lines[0].kind", "a kind that is not a string", [](Json& breakdown) { breakdown["lines"][0]["kind"] = kWrongNumber; });
+        refuse("lines[0].points", "negative points", [](Json& breakdown) { breakdown["lines"][0]["points"] = -1; });
+        refuse("lines[0].doubles", "negative doubles", [](Json& breakdown) { breakdown["lines"][0]["doubles"] = -1; });
+        refuse("lines[0].tile", "a tile that is not one", [](Json& breakdown) { breakdown["lines"][0]["tile"] = "9z"; });
+        refuse("lines[0].tile", "a tile that is missing", [](Json& breakdown) { breakdown["lines"][0].erase("tile"); });
+        refuse("lines", "a list that is not one", [](Json& breakdown) { breakdown["lines"] = Json::object(); });
+        refuse("lines", "too many lines", [](Json& breakdown) {
+            while (breakdown["lines"].size() <= static_cast<size_t>(kViewMaxScoreLines)) {
+                breakdown["lines"].push_back(breakdown["lines"][0]);
+            }
+        });
+        refuse("points", "negative total", [](Json& breakdown) { breakdown["points"] = -1; });
+        refuse("raw", "raw missing", [](Json& breakdown) { breakdown.erase("raw"); });
+        refuse("score", "score of the wrong type", [](Json& breakdown) { breakdown["score"] = "x"; });
+        refuse("limitHand", "an unknown limit hand", [](Json& breakdown) { breakdown["limitHand"] = "Bogus"; });
+        refuse("limitHand", "limitHand missing", [](Json& breakdown) { breakdown.erase("limitHand"); });
+        refuse("won", "won is false for the winner", [](Json& breakdown) { breakdown["won"] = false; });
+        refuse("won", "won is not a boolean", [](Json& breakdown) { breakdown["won"] = 1; });
+
+        Json missing = WonView(2, ScoredWin(true));
+        missing["result"]["seats"][2].erase("breakdown");
+        ExpectRefused(missing, actions, "seats[2].breakdown", OnlineViewErrorKind::Malformed, "no breakdown of the winner");
+        Json notObject = WonView(2, ScoredWin(true));
+        notObject["result"]["seats"][2]["breakdown"] = Json::array();
+        ExpectRefused(notObject, actions, "seats[2].breakdown", OnlineViewErrorKind::Malformed, "a breakdown that is not an object");
+    }
+
+    TEST(MahjongOnlineTableTest, AWinWithNoWinnerIsRefusedAndTheMostLinesOfAHandRead) {
+        Json nobody = WonView(2, ScoredWin(true));
+        nobody["result"]["winner"] = nullptr;
+        ExpectRefused(nobody, ActionsWithEverything(), "winner", OnlineViewErrorKind::Malformed, "a win with no winner");
+
+        Json full = WonView(2, ScoredWin(true));
+        Json& lines = full["result"]["seats"][2]["breakdown"]["lines"];
+        while (lines.size() < static_cast<size_t>(kViewMaxScoreLines)) {
+            lines.push_back(lines[0]);
+        }
+        OnlineTable table;
+        ASSERT_TRUE(ReadOnlineView(full, ActionsWithEverything(), table).has_value());
+        EXPECT_EQ(table.result->breakdown.lines.size(), static_cast<size_t>(kViewMaxScoreLines));
+    }
+
+    TEST(MahjongOnlineTableTest, AnotherReadReplacesTheLinesOfTheEarlierOne) {
+        OnlineTable table;
+        OnlineTable scratch;
+        ASSERT_TRUE(ReadOnlineView(WonView(2, ScoredWin(true)), ActionsWithEverything(), table, scratch).has_value());
+        ASSERT_TRUE(ReadOnlineView(WonView(0, ScoredLimitHand()), ActionsWithEverything(), table, scratch).has_value());
+        ExpectSameBreakdown(table.result->breakdown, ScoredLimitHand());
+        ASSERT_TRUE(ReadOnlineView(WonView(1, ScoredWin(false)), ActionsWithEverything(), table, scratch).has_value());
+        ExpectSameBreakdown(table.result->breakdown, ScoredWin(false));
     }
 
     TEST(MahjongOnlineTableTest, AFinishedHandWithoutAResultIsRefusedAndAPlayedOneIgnoresIt) {
