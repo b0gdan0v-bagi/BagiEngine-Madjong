@@ -77,13 +77,6 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    SessionPhase PhaseOfMatch(const Match& match) noexcept {
-        if (match.GetPhase() != MatchPhase::InHand) {
-            return SessionPhase::MatchOver;
-        }
-        return match.Hand().GetPhase() == Phase::Finished ? SessionPhase::HandOver : SessionPhase::Playing;
-    }
-
     StringView PhaseName(SessionPhase phase) {
         switch (phase) {
             case SessionPhase::Playing:

@@ -16,6 +16,10 @@ namespace BECore::Mahjong {
 
     inline constexpr SeatSetup kDefaultSeatSetup{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
+    /// The setup of "PCCC"-style letters (P a person, C a computer), nullopt unless it is exactly four of them; and back.
+    [[nodiscard]] Optional<SeatSetup> ReadSeats(const String& letters);
+    [[nodiscard]] String SeatsToLetters(const SeatSetup& seats);
+
     /// The level of the lowest computer seat (`kDefaultLevel` when none): what a client that knows one level for the table is told.
     [[nodiscard]] constexpr ComputerLevel FirstComputerLevel(const SeatSetup& seats, const SeatLevels& levels) noexcept {
         for (size_t seat = 0; seat < seats.size(); ++seat) {
@@ -43,9 +47,6 @@ namespace BECore::Mahjong {
 
         bool operator==(const MatchLogOrigin&) const = default;
     };
-
-    /// Where the table stands for a front end: some seat has to act, the hand is over and waits for `NextHand`, or the match is over.
-    CORE_ENUM(SessionPhase, uint8_t, Playing, HandOver, MatchOver)
 
     /// The most steps `RunComputers` takes in one call; more is a defect.
     inline constexpr int kMaxComputerSteps = 2000;

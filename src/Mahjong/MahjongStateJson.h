@@ -24,9 +24,6 @@ namespace BECore::Mahjong {
         const SeatLevels* levels = nullptr;
     };
 
-    /// The phase by the rule of `TableSession::GetPhase`, for a user with no session.
-    [[nodiscard]] SessionPhase PhaseOfMatch(const Match& match) noexcept;
-
     /// "playing" | "hand_over" | "match_over".
     [[nodiscard]] StringView PhaseName(SessionPhase phase);
 

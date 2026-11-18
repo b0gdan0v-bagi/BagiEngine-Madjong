@@ -9,10 +9,6 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        constexpr size_t kSeatLetterCount = kSeatCount;
-        constexpr char kPersonLetter = 'P';
-        constexpr char kComputerLetter = 'C';
-
         constexpr StringView kTypeDiscard = "discard";
         constexpr StringView kTypeWin = "win";
         constexpr StringView kTypeConcealedKong = "concealed_kong";
@@ -174,29 +170,6 @@ namespace BECore::Mahjong {
         json["score"] = breakdown.score;
         json["limitHand"] = breakdown.limitHand ? MakeJsonString(EnumUtils<ScoreKind>::ToString(*breakdown.limitHand)) : Json(nullptr);
         return json;
-    }
-
-    /// The seat setup of a `seats` string such as "PCCC", nullopt unless it is four letters P or C.
-    Optional<SeatSetup> ReadSeats(const String& letters) {
-        if (letters.size() != kSeatLetterCount) {
-            return std::nullopt;
-        }
-        SeatSetup seats = kDefaultSeatSetup;
-        for (size_t seat = 0; seat < kSeatLetterCount; ++seat) {
-            if (letters[seat] != kPersonLetter && letters[seat] != kComputerLetter) {
-                return std::nullopt;
-            }
-            seats[seat] = letters[seat] == kPersonLetter ? SeatKind::Person : SeatKind::Computer;
-        }
-        return seats;
-    }
-
-    String SeatsToLetters(const SeatSetup& seats) {
-        String letters;
-        for (const SeatKind kind : seats) {
-            letters.push_back(kind == SeatKind::Person ? kPersonLetter : kComputerLetter);
-        }
-        return letters;
     }
 
     Json ActionToJson(const HandAction& action) {

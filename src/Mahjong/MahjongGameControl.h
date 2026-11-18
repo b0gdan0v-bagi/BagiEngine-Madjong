@@ -34,10 +34,6 @@ namespace BECore::Mahjong {
     /// The breakdown of one seat in `result` of the state.
     [[nodiscard]] Json BreakdownToJson(const ScoreBreakdown& breakdown);
 
-    /// The setup of "PCCC"-style letters (P a person, C a computer), nullopt unless it is exactly four of them; and back.
-    [[nodiscard]] Optional<SeatSetup> ReadSeats(const String& letters);
-    [[nodiscard]] String SeatsToLetters(const SeatSetup& seats);
-
     /// The `levels` of a `reset` or a `set_state`: an array of four integers 1..10; nullopt for anything else (a number above INT64_MAX
     /// included, as `GetJsonInt` refuses it).
     [[nodiscard]] Optional<SeatLevels> ReadResetLevels(const Json& list);
