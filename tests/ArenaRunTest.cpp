@@ -26,7 +26,8 @@ namespace BECore::Mahjong::Arena {
         /// A search focus player that is cheap in Debug; with few seeds the worlds level of the threads is the one that has work.
         constexpr const char* kSearchFocus = "normal:searchWorlds=1,searchCandidates=2,searchMargin=0";
         constexpr int kLoopIndexes = 6;
-        constexpr std::chrono::milliseconds kProbeSleep{5};
+        /// How long a probe index waits for another index of its loop to run beside it: a passing run never waits it out.
+        constexpr std::chrono::seconds kOverlapLimit{20};
 
         ArenaPlayer Player(StringView spec) {
             const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
@@ -598,6 +599,7 @@ namespace BECore::Mahjong::Arena {
             std::atomic<int> running{0};
             std::atomic<int> peakOfAll{0};
             std::atomic<int> peakOfOneLoop{0};
+            std::atomic<bool> gaveUp{false};
             const ArenaHandPlayer probing = [&](uint32_t, const ArenaPlayers&, bool, const WorldLoop& worlds) -> std::expected<HandRecord, String> {
                 std::atomic<int> inLoop{0};
                 std::atomic<int> peak{0};
@@ -608,7 +610,18 @@ namespace BECore::Mahjong::Arena {
                     }
                     for (int seen = peakOfAll.load(); all > seen && !peakOfAll.compare_exchange_weak(seen, all);) {
                     }
-                    std::this_thread::sleep_for(kProbeSleep);
+                    // With helpers in the pool two indexes of a loop must overlap; every index waits for that, so the check does not depend on how soon a
+                    // helper wakes or on which thread took index 0. A helper that never comes costs the limit once (`gaveUp`) and fails the check below.
+                    if (split.worldThreads > 1 && !gaveUp.load()) {
+                        const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + kOverlapLimit;
+                        while (peak.load() < 2) {
+                            if (std::chrono::steady_clock::now() > deadline) {
+                                gaveUp.store(true);
+                                break;
+                            }
+                            std::this_thread::yield();
+                        }
+                    }
                     --running;
                     --inLoop;
                 });
