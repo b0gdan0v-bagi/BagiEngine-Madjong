@@ -87,6 +87,47 @@ namespace BECore::Mahjong::Tests {
             return keys;
         }
 
+        /// A literal of key form that is not a key of the file: a region name, a file name. Exact, or a prefix for a family.
+        struct NonKey {
+            StringView text;
+            bool prefix;
+            StringView why;
+
+            bool Matches(const String& literal) const {
+                return prefix ? StringView(literal).starts_with(text) : StringView(literal) == text;
+            }
+        };
+
+        constexpr NonKey kNonKeys[] = {
+            {"settings.flowers", false, "the name of a member in the error text of set_state (MahjongSetState.cpp)"},
+            {"settings.handsPerMatch", false, "the name of a member in the error text of set_state"},
+            {"settings.limit", false, "the name of a member in the error text of set_state"},
+            {"settings.replayDrawnHand", false, "the name of a member in the error text of set_state"},
+            {"settings.startingScore", false, "the name of a member in the error text of set_state"},
+            {"table.plate.", true, "the four seat plate regions (TableRegions.h)"},
+            {"table.centerPanel", false, "a region name (TableRegions.h)"},
+            {"table.wall", false, "a region name"},
+            {"table.moveLine", false, "a region name"},
+            {"table.hint", false, "a region name"},
+            {"table.actions", false, "a region name"},
+            {"table.waiting", false, "a region name"},
+            {"table.hintButton", false, "a region name"},
+            {"table.advice", false, "a region name"},
+            {"upload.txt", false, "the file name of the tester's choice (UploadPrefs.h)"},
+        };
+
+        /// The literals of key form that name no key of the file and are no listed non-key.
+        Vector<String> MissingKeys(const Set<String>& named, const Set<String>& inTheFile, Span<const NonKey> nonKeys) {
+            Vector<String> missing;
+            for (const String& key : named) {
+                const bool listed = std::any_of(nonKeys.begin(), nonKeys.end(), [&](const NonKey& nonKey) { return nonKey.Matches(key); });
+                if (!listed && !inTheFile.contains(key)) {
+                    missing.push_back(key);
+                }
+            }
+            return missing;
+        }
+
         UIStrings MakeTable() {
             UIStrings strings;
             strings.Set("en"_intern, "greeting", "Hello, {name}!");
@@ -195,12 +236,28 @@ namespace BECore::Mahjong::Tests {
         for (const String& key : walked) {
             EXPECT_TRUE(inTheFile.contains(key)) << "code builds the key " << key << " and the file has no text for it";
         }
-        for (const String& key : named) {
-            const StringView name = key;
-            if (name.starts_with("handover.") || name.starts_with("matchover.") || name.starts_with("tile.") || name.starts_with("seat.") || name.starts_with("hud.") || name.starts_with("cover.")) {
-                EXPECT_TRUE(inTheFile.contains(key)) << "code asks for the key " << key << " and the file has no text for it";
-            }
+        for (const String& key : MissingKeys(named, inTheFile, kNonKeys)) {
+            ADD_FAILURE() << "code names " << key << ": the file has no such key (if it is not a key, list it in kNonKeys with the reason)";
         }
+        for (const NonKey& nonKey : kNonKeys) {
+            EXPECT_TRUE(std::any_of(named.begin(), named.end(), [&](const String& key) { return nonKey.Matches(key); }))
+                << "kNonKeys lists " << String(nonKey.text) << " and no source names it any more";
+        }
+    }
+
+    TEST(StringsTest, ALiteralThatIsNoKeyOfTheFileIsReportedUnlessItIsAListedNonKey) {
+        const Set<String> inTheFile{"hints.known", "setup.close"};
+        const Set<String> named{"hints.known", "hints.noSuchKey", "online.gone", "region.one", "region.two.deep", "file.txt"};
+        const NonKey nonKeys[] = {
+            {"file.txt", false, "a file name"},
+            {"region.", true, "a family"},
+        };
+
+        const Vector<String> missing = MissingKeys(named, inTheFile, nonKeys);
+
+        EXPECT_EQ(missing, (Vector<String>{"hints.noSuchKey", "online.gone"})) << "a key of the file and a listed non-key (exact or by prefix) pass";
+        EXPECT_TRUE(MissingKeys(named, inTheFile, {}).size() == 5u) << "with no list every literal outside the file is missing";
+        EXPECT_TRUE(MissingKeys({}, inTheFile, nonKeys).empty());
     }
 
     TEST(StringsTest, NoTextOfTheSceneIsAPlainWord) {
