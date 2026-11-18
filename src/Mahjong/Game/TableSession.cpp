@@ -6,6 +6,10 @@ namespace BECore::Mahjong {
 
     namespace {
 
+        constexpr size_t kSeatLetterCount = kSeatCount;
+        constexpr char kPersonLetter = 'P';
+        constexpr char kComputerLetter = 'C';
+
         /// The one person of a setup, kNoSeat unless there is exactly one.
         Seat OnlyPerson(const SeatSetup& seats) noexcept {
             Seat found = kNoSeat;
@@ -125,11 +129,30 @@ namespace BECore::Mahjong {
         _remoteActor = kNoSeat;
     }
 
-    SessionPhase TableSession::GetPhase() const noexcept {
-        if (_match.GetPhase() != MatchPhase::InHand) {
-            return SessionPhase::MatchOver;
+    Optional<SeatSetup> ReadSeats(const String& letters) {
+        if (letters.size() != kSeatLetterCount) {
+            return std::nullopt;
         }
-        return _match.Hand().GetPhase() == Phase::Finished ? SessionPhase::HandOver : SessionPhase::Playing;
+        SeatSetup seats = kDefaultSeatSetup;
+        for (size_t seat = 0; seat < kSeatLetterCount; ++seat) {
+            if (letters[seat] != kPersonLetter && letters[seat] != kComputerLetter) {
+                return std::nullopt;
+            }
+            seats[seat] = letters[seat] == kPersonLetter ? SeatKind::Person : SeatKind::Computer;
+        }
+        return seats;
+    }
+
+    String SeatsToLetters(const SeatSetup& seats) {
+        String letters;
+        for (const SeatKind kind : seats) {
+            letters.push_back(kind == SeatKind::Person ? kPersonLetter : kComputerLetter);
+        }
+        return letters;
+    }
+
+    SessionPhase TableSession::GetPhase() const noexcept {
+        return PhaseOfMatch(_match);
     }
 
     SeatKind TableSession::KindOf(Seat seat) const noexcept {

@@ -1,5 +1,6 @@
 #include "TableLayout.h"
 
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Table/TableLayoutSpec.h>
 #include <Mahjong/Table/TableSolver.h>
 #include <Mahjong/Table/TapSelect.h>
@@ -12,8 +13,6 @@ namespace BECore::Mahjong {
 
         /// The margin under the viewer's hand tiles that still belongs to the hand strip (`HitHandTile`).
         constexpr float kEdge = 8.0f;
-        constexpr int kMeldTilesPerKong = 4;
-        constexpr int kMeldTilesPerSet = 3;
 
         constexpr float Centered(float total, float span) noexcept {
             return (total - span) / 2.0f;
@@ -83,10 +82,6 @@ namespace BECore::Mahjong {
             return count < 0 ? 0 : count;
         }
 
-        int MeldTileCount(const Meld& meld) noexcept {
-            return meld.kind == MeldKind::Kong ? kMeldTilesPerKong : kMeldTilesPerSet;
-        }
-
         /// Maps the layout, built in design units, into the view.
         struct ViewFit {
             float scale = 1.0f;
@@ -148,7 +143,7 @@ namespace BECore::Mahjong {
             }
             if (meld.kind == MeldKind::Chow) {
                 const int part = meld.claimed.Rank() - meld.first.Rank();
-                return meld.claimed.IsSuit() && part >= 0 && part < kMeldTilesPerSet ? part : -1;
+                return meld.claimed.IsSuit() && part >= 0 && part < kTilesPerSet ? part : -1;
             }
             // a pung or kong: the claimed tile lies on the side of the seat it came from (previous seat left, across middle, next right)
             return kSeatCount - Offset(owner, meld.from) - 1;
@@ -157,7 +152,7 @@ namespace BECore::Mahjong {
         void AddMelds(TableLayout& layout, const ViewFit& fit, const SeatGeometry& geometry, Seat seat, int position, const Vector<Meld>& melds) {
             SmallVector<int, kMaxMelds> groups;
             for (const Meld& meld : melds) {
-                groups.push_back(MeldTileCount(meld));
+                groups.push_back(MeldTileCount(meld.kind));
             }
             const StripOffsetList offsets = StripOffsets(geometry.melds, groups);
             size_t next = 0;

@@ -4,16 +4,9 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The set of a room has no bonus tiles (it never offers flowers): `kViewMaxPile` tiles.
-        constexpr int kKongTileCount = 4;
-
         /// A count of a table made by hand, not read (`ReadOnlineView` refuses these), cannot make a copy bigger than the rules' own.
         int Bounded(int count, int most) {
             return eastl::clamp(count, 0, most);
-        }
-
-        int MeldTileCount(const Meld& meld) {
-            return meld.kind == MeldKind::Kong ? kKongTileCount : kTilesPerSet;
         }
 
         /// The view says null for what a concealed kong has not: a discarder and a claimed tile.
@@ -62,7 +55,7 @@ namespace BECore::Mahjong {
             for (const PlayerHand& hand : state.hand.hands) {
                 outside += static_cast<int>(hand.concealed.size() + hand.bonus.size());
                 for (const Meld& meld : hand.melds) {
-                    outside += MeldTileCount(meld);
+                    outside += MeldTileCount(meld.kind);
                 }
             }
             return outside;

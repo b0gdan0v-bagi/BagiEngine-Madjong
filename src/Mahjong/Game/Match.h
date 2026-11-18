@@ -166,4 +166,15 @@ namespace BECore::Mahjong {
         Vector<HandSettlement> _history;
     };
 
+    /// Where the table stands for a front end: some seat has to act, the hand is over and waits for the next one, or the match is over.
+    CORE_ENUM(SessionPhase, uint8_t, Playing, HandOver, MatchOver)
+
+    /// The phase of a match by the one rule of `TableSession::GetPhase`; a user with no session (the room's game) calls it itself.
+    [[nodiscard]] inline SessionPhase PhaseOfMatch(const Match& match) noexcept {
+        if (match.GetPhase() != MatchPhase::InHand) {
+            return SessionPhase::MatchOver;
+        }
+        return match.Hand().GetPhase() == Phase::Finished ? SessionPhase::HandOver : SessionPhase::Playing;
+    }
+
 }  // namespace BECore::Mahjong

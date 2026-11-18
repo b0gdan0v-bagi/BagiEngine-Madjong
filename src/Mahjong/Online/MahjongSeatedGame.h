@@ -18,6 +18,10 @@ namespace BECore::Mahjong {
     /// key reads "not allowed".
     inline constexpr StringView kHintsAllowedKey = "hintsAllowed";
 
+    /// The other options of `Start`, which `Info()` lists and the client of the room sends.
+    inline constexpr StringView kHandsOptionKey = "hands";
+    inline constexpr StringView kLevelOptionKey = "level";
+
     /// The seed of a computer's answer: one function of the match seed and the state version, so the same state gives the same answer.
     [[nodiscard]] uint32_t MixSeed(uint32_t seed, uint64_t version) noexcept;
 
