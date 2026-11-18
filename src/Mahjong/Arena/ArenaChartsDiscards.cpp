@@ -183,7 +183,7 @@ namespace BECore::Mahjong::Arena {
         }
         measured.row.cls = ClassifyDiscard(view, pair);
         measured.row.pair = pair;
-        measured.row.gain = Arena::MeanCi(AsDoubles(values[kValuedRow])).mean - Arena::MeanCi(AsDoubles(values[kFastRow])).mean;
+        measured.row.gain = Tools::MeanCi(AsDoubles(values[kValuedRow])).mean - Tools::MeanCi(AsDoubles(values[kFastRow])).mean;
         return measured;
     }
 

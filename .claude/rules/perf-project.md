@@ -2,6 +2,7 @@
 paths:
   - "engine/tools/perf/**/*"
   - "src/Mahjong/Arena/**/*"
+  - "src/Mahjong/ToolsCommon/**/*"
   - "src/Mahjong/Game/ComputerSearch*"
 ---
 

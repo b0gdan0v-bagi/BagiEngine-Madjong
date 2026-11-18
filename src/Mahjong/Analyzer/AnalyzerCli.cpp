@@ -1,6 +1,5 @@
 #include "AnalyzerCli.h"
 
-#include <Mahjong/Arena/ArenaWorlds.h>
 #include <Mahjong/MahjongGameControl.h>
 #include <Mahjong/MatchLogJson.h>
 #include <thread>
@@ -307,7 +306,7 @@ namespace BECore::Mahjong::Analyzer {
             output.out = AnalyzerUsage();
             return kExitOk;
         }
-        Arena::WorldThreads threads(parsed->jobs);
+        Tools::WorldThreads threads(parsed->jobs);
         Reporter reporter(parsed->config, threads.AsLoop(), parsed->json, output.out);
         const Optional<String> error = parsed->logFile.empty() ? ReportPosition(*parsed, readFile, reporter) : ReportLog(*parsed, readFile, reporter);
         if (error.has_value()) {

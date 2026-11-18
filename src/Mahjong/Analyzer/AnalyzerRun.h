@@ -1,7 +1,7 @@
 #pragma once
 
-#include <Mahjong/Arena/ArenaStats.h>
 #include <Mahjong/Game/ComputerSearch.h>
+#include <Mahjong/ToolsCommon/MeanInterval.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -29,14 +29,14 @@ namespace BECore::Mahjong::Analyzer {
 
     /// A per-world difference between two actions; a row has none to itself: `interval` is empty and `significant` false.
     struct ActionDifference {
-        Arena::MeanInterval interval;
+        Tools::MeanInterval interval;
         bool significant = false;
     };
 
     struct ActionRow {
         HandAction action;
         /// The seat's points at the end of the hand, Normal play on for all four seats.
-        Arena::MeanInterval ev;
+        Tools::MeanInterval ev;
         /// Paired by world; empty on the best row. Slightly biased: the best row was picked by the same worlds.
         ActionDifference vsBest;
         /// Paired by world; empty on Normal's row.

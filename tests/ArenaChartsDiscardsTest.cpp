@@ -1,5 +1,5 @@
 #include <Mahjong/Arena/ArenaChartsDiscards.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 
@@ -116,7 +116,7 @@ namespace BECore::Mahjong::Arena {
             return MakeTableView(model, kSeat0);
         }
 
-        DiscardMeasure Measure(const TableView& view, const DiscardPair& pair, const WorldLoop& loop = SerialWorldLoop) {
+        DiscardMeasure Measure(const TableView& view, const DiscardPair& pair, const WorldLoop& loop = Tools::SerialWorldLoop) {
             const std::expected<DiscardMeasure, String> measured = MeasureDiscardTurn(view, pair, kHandSeed, kTurnIndex, kWorlds, loop);
             EXPECT_TRUE(measured.has_value()) << (measured.has_value() ? "" : measured.error().c_str());
             return measured.value_or(DiscardMeasure{});
@@ -128,7 +128,7 @@ namespace BECore::Mahjong::Arena {
             for (const int value : values[row]) {
                 doubles.push_back(static_cast<double>(value));
             }
-            return MeanCi(doubles).mean;
+            return Tools::MeanCi(doubles).mean;
         }
 
     }  // namespace
@@ -388,7 +388,7 @@ namespace BECore::Mahjong::Arena {
         Optional<SearchRun> run =
             BeginSearchOver(view, {HandAction::MakeDiscard(selection.pair.fast), HandAction::MakeDiscard(selection.pair.valued)}, Analyzer::BaseSeedOf(AnalysisSeedOf(kHandSeed, kTurnIndex)), kWorlds);
         ASSERT_TRUE(run.has_value());
-        run->RunWorlds(SerialWorldLoop);
+        run->RunWorlds(Tools::SerialWorldLoop);
         const double fast = MeanOf(run->Values(), 0);
         const double valued = MeanOf(run->Values(), 1);
         EXPECT_EQ(measured.row.gain, valued - fast);
@@ -397,7 +397,7 @@ namespace BECore::Mahjong::Arena {
         Analyzer::AnalyzerConfig config;
         config.worlds = kWorlds;
         config.seed = AnalysisSeedOf(kHandSeed, kTurnIndex);
-        const std::expected<Analyzer::PositionAnalysis, String> analysis = Analyzer::AnalyzePosition(view, config, SerialWorldLoop);
+        const std::expected<Analyzer::PositionAnalysis, String> analysis = Analyzer::AnalyzePosition(view, config, Tools::SerialWorldLoop);
         ASSERT_TRUE(analysis.has_value());
         const auto analysedMean = [&analysis](Tile tile) {
             for (const Analyzer::ActionRow& row : analysis->rows) {
@@ -419,7 +419,7 @@ namespace BECore::Mahjong::Arena {
         const DiscardMeasure serial = Measure(view, selection.pair);
         ASSERT_FALSE(serial.dropped);
         EXPECT_EQ(Measure(view, selection.pair).row.gain, serial.row.gain);
-        WorldThreads threads(kThreads);
+        Tools::WorldThreads threads(kThreads);
         const DiscardMeasure threaded = Measure(view, selection.pair, threads.AsLoop());
         EXPECT_EQ(threaded.row.gain, serial.row.gain);
         EXPECT_EQ(threaded.row.cls, serial.row.cls);
@@ -440,7 +440,7 @@ namespace BECore::Mahjong::Arena {
         const DiscardSelection selection = Select(view);
         ASSERT_EQ(selection.outcome, DiscardOutcome::Measured);
         const auto expectError = [&](const TableView& turn, const DiscardPair& pair, int worlds) {
-            const std::expected<DiscardMeasure, String> measured = MeasureDiscardTurn(turn, pair, kHandSeed, kTurnIndex, worlds, SerialWorldLoop);
+            const std::expected<DiscardMeasure, String> measured = MeasureDiscardTurn(turn, pair, kHandSeed, kTurnIndex, worlds, Tools::SerialWorldLoop);
             ASSERT_FALSE(measured.has_value());
             EXPECT_NE(measured.error().find(Format("seed {} turn {}", kHandSeed, kTurnIndex)), String::npos) << measured.error().c_str();
         };

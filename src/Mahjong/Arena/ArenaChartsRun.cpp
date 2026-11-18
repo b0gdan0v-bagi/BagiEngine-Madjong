@@ -1,6 +1,6 @@
 #include "ArenaChartsRun.h"
 
-#include <Mahjong/Arena/ArenaWorlds.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <thread>
 
 namespace BECore::Mahjong::Arena {
@@ -78,7 +78,7 @@ namespace BECore::Mahjong::Arena {
             slot.counters.hands = collected->hands;
             slot.counters.claimWindows = collected->claimWindows;
             slot.counters.excludedForWin = collected->excludedForWin;
-            const WorldLoop loop = SerialWorldLoop;
+            const WorldLoop loop = Tools::SerialWorldLoop;
             for (const ClaimWindow& window : collected->windows) {
                 std::expected<WindowRows, String> measured = MeasureWindow(window.view, seed, window.index, config.worlds, loop);
                 if (!measured.has_value()) {
@@ -108,7 +108,7 @@ namespace BECore::Mahjong::Arena {
             slot.counters.otherStep = collected->otherStep;
             slot.counters.noValue = collected->noValue;
             slot.counters.sameAsNormal = collected->sameAsNormal;
-            const WorldLoop loop = SerialWorldLoop;
+            const WorldLoop loop = Tools::SerialWorldLoop;
             for (const DiscardTurn& turn : collected->turns) {
                 std::expected<DiscardMeasure, String> measured = MeasureDiscardTurn(turn.view, turn.pair, seed, turn.index, config.worlds, loop);
                 if (!measured.has_value()) {

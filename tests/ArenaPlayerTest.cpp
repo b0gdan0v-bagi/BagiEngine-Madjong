@@ -1,9 +1,9 @@
 #include <Mahjong/Arena/ArenaHand.h>
 #include <Mahjong/Arena/ArenaPlayer.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/Wall.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
 #include <tests/HandTestSupport.h>
@@ -321,7 +321,7 @@ namespace BECore::Mahjong::Arena {
             ASSERT_TRUE(plain.has_value()) << plain.error().c_str();
             EXPECT_GT(plain->decisions[1], 0);
             for (const int threads : {1, 2, 5}) {
-                WorldThreads pool(threads);
+                Tools::WorldThreads pool(threads);
                 const WorldLoop loop = pool.AsLoop();
                 const std::expected<HandRecord, String> looped = PlayArenaHand(seed, players, false, &loop);
                 ASSERT_TRUE(looped.has_value()) << looped.error().c_str();
@@ -338,7 +338,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaPlayerTest, ALoopChangesNothingForPlayersThatDoNotSearch) {
         const ArenaPlayers players = Table(Player("normal"), 0, Player("random"));
-        WorldThreads pool(3);
+        Tools::WorldThreads pool(3);
         const WorldLoop loop = pool.AsLoop();
         const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, players);
         const std::expected<HandRecord, String> looped = PlayArenaHand(kFirstSeed, players, true, &loop);
@@ -453,7 +453,7 @@ namespace BECore::Mahjong::Arena {
         const ArenaPlayer search = Player("normal:searchWorlds=2,searchCandidates=2");
         ArenaPlayers players;
         players.fill(search);
-        WorldThreads pool(3);
+        Tools::WorldThreads pool(3);
         const WorldLoop loop = pool.AsLoop();
         const MahjongSettings settings;
         constexpr uint32_t kSearchSeeds = 2;

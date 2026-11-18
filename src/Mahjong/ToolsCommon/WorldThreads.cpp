@@ -1,6 +1,6 @@
-#include "ArenaWorlds.h"
+#include "WorldThreads.h"
 
-namespace BECore::Mahjong::Arena {
+namespace BECore::Mahjong::Tools {
 
     void SerialWorldLoop(int count, const std::function<void(int index)>& body) {  //-NoStd: the body type of `WorldLoop`
         for (int index = 0; index < count; ++index) {
@@ -81,4 +81,4 @@ namespace BECore::Mahjong::Arena {
         return [this](int count, const std::function<void(int index)>& body) { ForEach(count, body); };
     }
 
-}  // namespace BECore::Mahjong::Arena
+}  // namespace BECore::Mahjong::Tools

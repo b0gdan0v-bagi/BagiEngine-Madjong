@@ -2,10 +2,10 @@
 #include <Mahjong/Arena/ArenaHand.h>
 #include <Mahjong/Arena/ArenaOracle.h>
 #include <Mahjong/Arena/ArenaPlayer.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 
@@ -405,7 +405,7 @@ namespace BECore::Mahjong::Arena {
                     EXPECT_TRUE(Has(view.legal, serial)) << spec;
                     const HandAction next = serialPlayer.Choose(view);
                     for (const int threads : kThreadCounts) {
-                        WorldThreads pool(threads);
+                        Tools::WorldThreads pool(threads);
                         const WorldLoop loop = pool.AsLoop();
                         ComputerPlayer player(position.rngSeed, oracle.profile);
                         EXPECT_EQ(ChooseOracle(position.hand, position.actor, oracle, player, &loop), serial) << spec << " threads " << threads;

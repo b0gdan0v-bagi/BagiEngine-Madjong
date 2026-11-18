@@ -1,9 +1,9 @@
 #include "ArenaHand.h"
 
 #include <Mahjong/Arena/ArenaOracle.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/Wall.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -47,7 +47,7 @@ namespace BECore::Mahjong::Arena {
             [[maybe_unused]] const bool taken = run.UseWorldSource(eastl::move(source));
             ASSERT(taken, "a run did not take its source of worlds");
         }
-        run.RunWorlds(worlds != nullptr ? *worlds : WorldLoop(SerialWorldLoop));
+        run.RunWorlds(worlds != nullptr ? *worlds : WorldLoop(Tools::SerialWorldLoop));
         return run.Result();
     }
 

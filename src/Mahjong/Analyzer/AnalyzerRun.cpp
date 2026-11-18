@@ -29,8 +29,8 @@ namespace BECore::Mahjong::Analyzer {
                 differences.push_back(static_cast<double>(a[world] - b[world]));
             }
             ActionDifference result;
-            result.interval = Arena::MeanCi(differences);
-            result.significant = Arena::IsSignificant(result.interval);
+            result.interval = Tools::MeanCi(differences);
+            result.significant = Tools::IsSignificant(result.interval);
             return result;
         }
 
@@ -78,7 +78,7 @@ namespace BECore::Mahjong::Analyzer {
         for (size_t c = 0; c < count; ++c) {
             ActionRow& row = analysis.rows[c];
             row.action = view.legal[c];
-            row.ev = Arena::MeanCi(AsDoubles(values[c]));
+            row.ev = Tools::MeanCi(AsDoubles(values[c]));
             if (row.ev.mean > analysis.rows[best].ev.mean) {
                 best = c;
             }

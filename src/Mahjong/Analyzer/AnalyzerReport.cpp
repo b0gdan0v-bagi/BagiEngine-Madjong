@@ -164,15 +164,15 @@ namespace BECore::Mahjong::Analyzer {
             text.push_back('\n');
         }
 
-        String PlainCell(const Arena::MeanInterval& interval) {
+        String PlainCell(const Tools::MeanInterval& interval) {
             return interval.n > 0 ? Format("{:.{}f}", Rounded(interval.mean), kReportPrecision) : String();
         }
 
-        String SignedCell(const Arena::MeanInterval& interval) {
+        String SignedCell(const Tools::MeanInterval& interval) {
             return interval.n > 0 ? Format("{:+.{}f}", Rounded(interval.mean), kReportPrecision) : String();
         }
 
-        String HalfCell(const Arena::MeanInterval& interval) {
+        String HalfCell(const Tools::MeanInterval& interval) {
             return interval.n > 0 && interval.hasInterval ? Format("{:.{}f}", Rounded(interval.half), kReportPrecision) : String();
         }
 
@@ -190,7 +190,7 @@ namespace BECore::Mahjong::Analyzer {
             text.append("The points are those of this hand only (a drawn hand pays 0), against Normal bots: like a poker chart against a known pool, not an equilibrium.\n");
             text.append(Format("worlds: asked {}, played {}, dropped {}; seed {}; Normal's choice seed {}\n", analysis.worldsAsked, analysis.worldsPlayed, analysis.worldsDropped, analysis.config.seed,
                                analysis.config.normalSeed));
-            text.append(Format("+- is {} standard errors over the worlds (a 95 percent interval); a world is one sample of the hidden tiles with its rollout seed.\n", Arena::kIntervalZ));
+            text.append(Format("+- is {} standard errors over the worlds (a 95 percent interval); a world is one sample of the hidden tiles with its rollout seed.\n", Tools::kIntervalZ));
             text.append("vs best and vs Normal are paired by world (the same worlds and rollout seeds), so their intervals are tighter than those of two means;\n");
             text.append("vs best has a small bias: the best row was picked by the same worlds.\n");
         }
@@ -351,7 +351,7 @@ namespace BECore::Mahjong::Analyzer {
         json["worldsDropped"] = analysis.worldsDropped;
         json["seed"] = analysis.config.seed;
         json["normalSeed"] = analysis.config.normalSeed;
-        json["intervalZ"] = Rounded(Arena::kIntervalZ);
+        json["intervalZ"] = Rounded(Tools::kIntervalZ);
         json["opponents"] = MakeJsonString(kOpponentsKind);
         json["opponentLevel"] = LevelNumber(ComputerLevel::Normal);
         json["seatAfterAction"] = MakeJsonString(kSeatAfterActionKind);

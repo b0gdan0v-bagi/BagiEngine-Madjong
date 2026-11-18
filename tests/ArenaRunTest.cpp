@@ -1,7 +1,7 @@
 #include <Common/Printers.h>
 #include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/Arena/ArenaRun.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <chrono>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
@@ -668,7 +668,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaRunTest, WorldThreadsRunEveryIndexOnceAndServeManyCalls) {
         for (const int threads : {-1, 0, 1, 2, 5}) {
-            WorldThreads pool(threads);
+            Tools::WorldThreads pool(threads);
             EXPECT_EQ(pool.Threads(), std::max(threads, 1));
             const WorldLoop loop = pool.AsLoop();
             // `count` 0 does nothing, 1 is not spread, fewer than the threads and many more than the threads are all covered.

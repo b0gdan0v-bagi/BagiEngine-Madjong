@@ -1,6 +1,6 @@
 #include "ArenaRun.h"
 
-#include <Mahjong/Arena/ArenaWorlds.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -156,7 +156,7 @@ namespace BECore::Mahjong::Arena {
         std::atomic<int> lowestFailed{config.count};
         const int worldThreads = WorldThreadsFor(config);
         const auto work = [&] {
-            WorldThreads pool(worldThreads);
+            Tools::WorldThreads pool(worldThreads);
             const WorldLoop worlds = pool.AsLoop();
             for (;;) {
                 const int index = nextSeed.fetch_add(1);

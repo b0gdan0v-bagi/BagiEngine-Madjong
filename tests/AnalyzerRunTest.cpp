@@ -1,6 +1,6 @@
 #include <Mahjong/Analyzer/AnalyzerRun.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
 #include <Mahjong/Game/ComputerClaim.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 
@@ -48,7 +48,7 @@ namespace BECore::Mahjong::Tests {
                           action.chowFirst.IsValid() ? ToString(action.chowFirst) : StringView("-"));
         }
 
-        String Interval(const Arena::MeanInterval& interval) {
+        String Interval(const Tools::MeanInterval& interval) {
             char text[160];
             std::snprintf(text, sizeof text, "n%zu m%.17g sd%.17g h%.17g i%d", interval.n, interval.mean, interval.sd, interval.half, interval.hasInterval ? 1 : 0);
             return text;
@@ -153,7 +153,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(backwards.has_value());
             EXPECT_EQ(Describe(*backwards), reference);
 
-            Arena::WorldThreads pool(kThreads);
+            Tools::WorldThreads pool(kThreads);
             const auto threaded = Analyzer::AnalyzePosition(*view, config, pool.AsLoop());
             ASSERT_TRUE(threaded.has_value());
             EXPECT_EQ(Describe(*threaded), reference);
