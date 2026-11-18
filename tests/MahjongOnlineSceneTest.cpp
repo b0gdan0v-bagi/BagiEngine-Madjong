@@ -731,14 +731,19 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// Only the others read what came: the scene shows what it showed.
-        void LetOthersRun(const Vector<HubPlayer*>& others, const std::function<bool()>& done) {
-            for (int count = 0; count < kPumpLimit && !done(); ++count) {
+        /// Only the others read what came: the scene shows what it showed. False when @p done did not come true within the limit.
+        template <typename Done>
+        bool LetOthersRun(const Vector<HubPlayer*>& others, Done done) {
+            for (int count = 0; count < kPumpLimit; ++count) {
+                if (done()) {
+                    return true;
+                }
                 _world.Advance(kTick);
                 for (HubPlayer* other : others) {
                     other->Update();
                 }
             }
+            return done();
         }
 
         void Join(HubPlayer& player, const String& code, const char* name, const Vector<HubPlayer*>& others) {
@@ -1065,7 +1070,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ItemShown(kOnline, "OnlineSit3"));
         ASSERT_TRUE(cy.Client().ChooseSeat(3));
         cy.Sync();
-        LetOthersRun({&host, &cy}, [&] { return host.Client().Lobby().seats[3].kind == BECore::SeatKind::Human; });
+        ASSERT_TRUE(LetOthersRun({&host, &cy}, [&] { return host.Client().Lobby().seats[3].kind == BECore::SeatKind::Human; })) << "the host did not hear that Cy took seat 3";
         ASSERT_TRUE(ItemShown(kOnline, "OnlineSit3")) << "the screen was not drawn since";
         ASSERT_TRUE(ClickElement(kOnline, "OnlineSit3"));
         ASSERT_TRUE(PumpUntil([&] { return !Notice().empty(); }, {&host, &cy}));
