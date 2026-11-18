@@ -67,6 +67,91 @@ namespace BECore::Mahjong::Tests {
             return text;
         }
 
+        /// Seat 1 laid a flower (replaced by the loose 9m) and punged the 5p of East; seat 2 declared its calling hand in the lap that
+        /// follows: a view of seat 1 has an own meld, an own bonus tile, moves and a declared seat.
+        HandModel PlayedModel() {
+            const char* seat1WithFlower = "5p 5p 8p 2s 5s 8s 2m 5m 8m F1 Nw Gd Wd";
+            HandModel model = MakeModel(OpenPungSpec(seat1WithFlower, kSeat2Waits, kSeat3Waits), kSeat0, Wind::East, true);
+            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+            EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
+            Lap(model, "Wd Rd Gd Wd", {kSeat2});
+            return model;
+        }
+
+        /// How a changed member must show: not at all under `ViewIgnores::moves` / `visible`, or in every comparison.
+        enum class Hidden { Never, ByMoves, ByVisible };
+
+        struct ChangedView {
+            String member;  // the text the failure has to name
+            Hidden hidden;
+            TableView view;
+        };
+
+        template <typename Change>
+        void AddChange(Vector<ChangedView>& list, const TableView& base, String member, Hidden hidden, Change&& change) {
+            TableView changed = base;
+            change(changed);
+            list.push_back({std::move(member), hidden, std::move(changed)});
+        }
+
+        Tile OtherTile(Tile tile) {
+            return tile == T("1p") ? T("2p") : T("1p");
+        }
+
+        Seat NextSeat(Seat seat) {
+            return (seat + 1) % kSeatCount;
+        }
+
+        /// A copy of `base` with one member changed, for every member of `TableView`, `PublicSeat`, `PlayerHand` and `Meld`.
+        Vector<ChangedView> EveryChange(const TableView& base) {
+            Vector<ChangedView> list;
+            AddChange(list, base, "seat", Hidden::Never, [](TableView& v) { v.seat = NextSeat(v.seat); });
+            AddChange(list, base, "phase", Hidden::Never, [](TableView& v) { v.phase = v.phase == Phase::Claim ? Phase::Discard : Phase::Claim; });
+            AddChange(list, base, "currentSeat", Hidden::Never, [](TableView& v) { v.currentSeat = NextSeat(v.currentSeat); });
+            AddChange(list, base, "pendingTile", Hidden::Never, [](TableView& v) { v.pendingTile = OtherTile(v.pendingTile); });
+            AddChange(list, base, "the winds", Hidden::Never, [](TableView& v) { v.seatWind = v.seatWind == Wind::North ? Wind::West : Wind::North; });
+            AddChange(list, base, "the winds", Hidden::Never, [](TableView& v) { v.roundWind = v.roundWind == Wind::North ? Wind::West : Wind::North; });
+            AddChange(list, base, "own concealed", Hidden::Never, [](TableView& v) { v.own.concealed.push_back(T("9s")); });
+            AddChange(list, base, "own concealed", Hidden::Never, [](TableView& v) { v.own.concealed[0] = OtherTile(v.own.concealed[0]); });
+            AddChange(list, base, "own melds", Hidden::Never, [](TableView& v) { v.own.melds.push_back(Meld{}); });
+            AddChange(list, base, "own bonus", Hidden::Never, [](TableView& v) { v.own.bonus[0] = OtherTile(v.own.bonus[0]); });
+            AddChange(list, base, "own bonus", Hidden::Never, [](TableView& v) { v.own.bonus.push_back(T("F2")); });
+            AddChange(list, base, "own calling or discard count", Hidden::Never, [](TableView& v) { v.own.callingDeclared = !v.own.callingDeclared; });
+            AddChange(list, base, "own calling or discard count", Hidden::Never, [](TableView& v) { ++v.own.callingAtDiscardCount; });
+            AddChange(list, base, "own calling or discard count", Hidden::Never, [](TableView& v) { ++v.own.discardCount; });
+            AddChange(list, base, "own melds", Hidden::Never, [](TableView& v) { v.own.melds[0].kind = MeldKind::Kong; });
+            AddChange(list, base, "own melds", Hidden::Never, [](TableView& v) { v.own.melds[0].concealed = !v.own.melds[0].concealed; });
+            AddChange(list, base, "own melds", Hidden::Never, [](TableView& v) { v.own.melds[0].first = OtherTile(v.own.melds[0].first); });
+            AddChange(list, base, "own melds", Hidden::Never, [](TableView& v) { v.own.melds[0].from = NextSeat(v.own.melds[0].from); });
+            AddChange(list, base, "own melds", Hidden::Never, [](TableView& v) { v.own.melds[0].fromDiscard = !v.own.melds[0].fromDiscard; });
+            AddChange(list, base, "own melds", Hidden::Never, [](TableView& v) { v.own.melds[0].claimed = OtherTile(v.own.melds[0].claimed); });
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                const auto named = [seat](const char* member) { return Format("seat {} {}", seat, member); };
+                AddChange(list, base, named("open melds"), Hidden::Never, [seat](TableView& v) { v.seats[seat].openMelds.push_back(Meld{}); });
+                AddChange(list, base, named("concealedKongs"), Hidden::Never, [seat](TableView& v) { ++v.seats[seat].concealedKongs; });
+                AddChange(list, base, named("bonus"), Hidden::Never, [seat](TableView& v) { v.seats[seat].bonus.push_back(T("F2")); });
+                AddChange(list, base, named("bonus"), Hidden::Never, [seat](TableView& v) { ++v.seats[seat].bonusCount; });
+                AddChange(list, base, named("discardCount or callingDeclared"), Hidden::Never, [seat](TableView& v) { ++v.seats[seat].discardCount; });
+                AddChange(list, base, named("discardCount or callingDeclared"), Hidden::Never, [seat](TableView& v) { v.seats[seat].callingDeclared = !v.seats[seat].callingDeclared; });
+                AddChange(list, base, named("discardedKinds"), Hidden::ByMoves, [seat](TableView& v) { ++v.seats[seat].discardedKinds[T("9s").Id()]; });
+                AddChange(list, base, named("passedKinds"), Hidden::ByMoves, [seat](TableView& v) { ++v.seats[seat].passedKinds[T("9s").Id()]; });
+            }
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (base.seats[seat].openMelds.empty()) {
+                    continue;
+                }
+                const String member = Format("seat {} open melds", seat);
+                AddChange(list, base, member, Hidden::Never, [seat](TableView& v) { v.seats[seat].openMelds[0].kind = MeldKind::Kong; });
+                AddChange(list, base, member, Hidden::Never, [seat](TableView& v) { v.seats[seat].openMelds[0].first = OtherTile(v.seats[seat].openMelds[0].first); });
+                AddChange(list, base, member, Hidden::Never, [seat](TableView& v) { v.seats[seat].openMelds[0].from = NextSeat(v.seats[seat].openMelds[0].from); });
+                AddChange(list, base, member, Hidden::Never, [seat](TableView& v) { v.seats[seat].openMelds[0].fromDiscard = !v.seats[seat].openMelds[0].fromDiscard; });
+            }
+            AddChange(list, base, "visible", Hidden::ByVisible, [](TableView& v) { ++v.visible[T("9s").Id()]; });
+            AddChange(list, base, "liveCount", Hidden::Never, [](TableView& v) { ++v.liveCount; });
+            AddChange(list, base, "legal", Hidden::Never, [](TableView& v) { v.legal.push_back(HandAction::MakeClaim(ClaimKind::Mahjong)); });
+            return list;
+        }
+
         HandAction Choice(const TableView& view, uint32_t rngSeed) {
             MahjongRng rng(rngSeed);
             return ChooseTurnAction(view, rng);
@@ -258,6 +343,34 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(MakeTableView(modelA, kSeat0).liveCount, MakeTableView(modelB, kSeat0).liveCount);
         // The hands of the other seats do differ: seat 1 sees something else of its own.
         EXPECT_NE(ViewText(MakeTableView(modelA, kSeat1)), ViewText(MakeTableView(modelB, kSeat1)));
+    }
+
+    TEST(ComputerViewTest, TheComparatorSeesAChangeOfEveryMemberOfAView) {
+        const HandModel model = PlayedModel();
+        const TableView base = MakeTableView(model, kSeat1);
+        // The position holds what the changes below need to change: a meld of its own and of the table, a bonus tile, a declared seat.
+        ASSERT_FALSE(base.own.melds.empty());
+        ASSERT_FALSE(base.own.bonus.empty());
+        ASSERT_FALSE(base.own.concealed.empty());
+        ASSERT_FALSE(base.seats[kSeat1].openMelds.empty());
+        ASSERT_TRUE(base.seats[kSeat2].callingDeclared);
+        ASSERT_FALSE(base.legal.empty());
+
+        for (const ViewIgnores ignores : {ViewIgnores{}, ViewIgnores{.moves = true}, ViewIgnores{.visible = true}, ViewIgnores{.moves = true, .visible = true}}) {
+            EXPECT_TRUE(SameTableView(base, base, ignores));
+        }
+
+        for (const ChangedView& changed : EveryChange(base)) {
+            const ::testing::AssertionResult full = SameTableView(base, changed.view);
+            ASSERT_FALSE(full) << "a change of " << changed.member.c_str() << " was not seen";
+            EXPECT_NE(String(full.message()).find(changed.member), String::npos) << "named: " << full.message() << ", expected: " << changed.member.c_str();
+            EXPECT_FALSE(SameTableView(changed.view, base)) << changed.member.c_str();
+
+            // Each option leaves out its own members and nothing else.
+            EXPECT_EQ(static_cast<bool>(SameTableView(base, changed.view, {.moves = true})), changed.hidden == Hidden::ByMoves) << changed.member.c_str();
+            EXPECT_EQ(static_cast<bool>(SameTableView(base, changed.view, {.visible = true})), changed.hidden == Hidden::ByVisible) << changed.member.c_str();
+            EXPECT_EQ(static_cast<bool>(SameTableView(base, changed.view, {.moves = true, .visible = true})), changed.hidden != Hidden::Never) << changed.member.c_str();
+        }
     }
 
     TEST(ComputerViewTest, ANumberThatIsNoSeatGivesAnEmptyView) {
