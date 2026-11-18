@@ -303,6 +303,12 @@ namespace BECore::Mahjong {
         /// hand, so the match is a count of the room's tables and the hand adds that start count.
         MoveContext CoachContext() const;
 
+        /// The view of @p viewer on the table on screen, the one thing every hint, the keeps-waiting bars and the coach's `before` are
+        /// worked out from: `MakeTableView` of the displayed hand. A display hand lists no action, so in a room (stage `Game`) `legal` is
+        /// the server's hand actions. Whether the viewer is the one to act is not asked here (`MahjongTableComponent` gates its buttons on
+        /// that); a caller that offers something to the person checks it itself.
+        [[nodiscard]] TableView ViewerTableView(Seat viewer) const;
+
         /// The pace of the table (`Table/AnimationSpeed.h`), saved with the other choices. No rule: the control API neither knows it nor
         /// waits for it.
         AnimationSpeed GetAnimationSpeed() const {

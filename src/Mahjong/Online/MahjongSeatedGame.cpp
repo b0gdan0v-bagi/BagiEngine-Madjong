@@ -31,7 +31,8 @@ namespace BECore::Mahjong {
         }
 
         /// The answer of an action is public: a concealed kong names no tile, and a pass says nothing (`nullopt`) because it would tell
-        /// that the seat could claim.
+        /// which seat could claim. Claim windows: the fact of a window and its tile are public (the table waits, so the pause shows it);
+        /// who may claim is not: no `actions` for a seat that cannot.
         Optional<Json> PublicActionToJson(const HandAction& action) {
             switch (action.kind) {
                 case ActionKind::Pass:
@@ -130,8 +131,9 @@ namespace BECore::Mahjong {
         settings.handsPerMatch = handsPerMatch;
         Match match;
         const uint32_t matchSeed = FoldSeed(seed);
+        // The settings are playable, so a refusal here is a fault of the server and not of the client's options.
         if (const MatchStatus started = match.Start(settings, matchSeed); !started) {
-            return Fail(ControlErrors::kInvalidParams, Format("the match did not start: {}", EnumUtils<MatchError>::ToString(started.error())));
+            return Fail(ControlErrors::kInternalError, Format("the match did not start: {}", EnumUtils<MatchError>::ToString(started.error())));
         }
         _match = std::move(match);
         _level = level;

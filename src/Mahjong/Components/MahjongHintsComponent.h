@@ -62,10 +62,6 @@ namespace BECore::Mahjong {
             return _key.applies && tile.IsValid() ? _dangers[tile.Id()] : DangerMark::None;
         }
 
-        /// The view of @p viewer on the table on screen, the one thing every hint is worked out from: `MakeTableView` of the displayed hand. A
-        /// display hand lists no action, so in a room `legal` is the server's list and nothing else; none while the link is down.
-        [[nodiscard]] static TableView ViewOf(const MahjongGame& game, Seat viewer);
-
     protected:
         void OnTargetAttached() override;
         void OnTargetDraw() override;

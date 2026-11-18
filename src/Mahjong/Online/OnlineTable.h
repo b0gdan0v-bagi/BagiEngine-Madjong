@@ -4,6 +4,7 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/PlayerHand.h>
+#include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Game/Tile.h>
@@ -18,6 +19,13 @@ namespace BECore::Mahjong {
     inline constexpr int kViewMaxMelds = kSetsInHand;
     inline constexpr int kViewMaxBonus = kBonusCount;
     inline constexpr int kViewMaxPile = kKindCount * kCopiesPerTile;
+
+    /// The most lines `ScoreSeat` writes for one hand (`Game/Score.cpp`, `ScoreWinner.cpp`): the winner's points (`Win` .. `OnlyWinningTile`), a
+    /// pung or kong per set, one pair, a bonus tile each; the doubles of a set (a wind set is both the own and the round wind: two), one
+    /// suit, a bonus tile (own and round wind number: two) and the winner's own doubles (`OnlyPungs` .. `CallingFirstHand`). A limit hand is one
+    /// line, which the bound holds with room to spare.
+    inline constexpr int kViewMaxScoreLines = (static_cast<int>(ScoreKind::OnlyWinningTile) - static_cast<int>(ScoreKind::Win) + 1) + kSetsInHand + 1 + kViewMaxBonus + 2 * kSetsInHand + 1 +
+                                              2 * kViewMaxBonus + (static_cast<int>(ScoreKind::CallingFirstHand) - static_cast<int>(ScoreKind::OnlyPungs) + 1);
 
     /// One entry of `seats`. The own seat lists its concealed kongs among `melds` (`concealed`), the others only count them.
     struct OnlineSeat {
@@ -49,7 +57,8 @@ namespace BECore::Mahjong {
         Vector<Tile> bonus;
     };
 
-    /// The breakdown lines are not read here: they stay in the raw view of the client.
+    /// What a finished hand came to as the server sent it. `breakdown` is the winner's, read from `result.seats[winner].breakdown` (the
+    /// screen reads the lines of the winner only); empty in a drawn hand.
     struct OnlineResult {
         ResultKind kind = ResultKind::Drawn;
         Seat winner = kNoSeat;
@@ -62,6 +71,7 @@ namespace BECore::Mahjong {
         Array<OnlineResultSeat, kSeatCount> seats;
         SeatScores scores{};
         SeatScores deltas{};
+        ScoreBreakdown breakdown;
     };
 
     /**

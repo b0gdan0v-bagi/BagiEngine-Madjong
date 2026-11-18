@@ -58,6 +58,14 @@ namespace BECore::Mahjong {
         return MoveContext{_roomTables, _displayMatch.HandsPlayed(), static_cast<size_t>(_displaySession.StartCount()), 1};
     }
 
+    TableView MahjongGame::ViewerTableView(Seat viewer) const {
+        TableView view = MakeTableView(GetMatch().Hand(), viewer);
+        if (_onlineTable && _online->Stage() == OnlineStage::Game) {
+            ListHandActions(_online->Table(), view.legal);
+        }
+        return view;
+    }
+
     MahjongGame* MahjongGame::GetActive() {
         auto* active = GameManager::GetInstance().GetActive();
         return active ? active->Cast<MahjongGame>() : nullptr;

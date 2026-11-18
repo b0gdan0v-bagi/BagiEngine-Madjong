@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Online/OnlineClient.h>
 #include <Mahjong/Online/OnlineTable.h>
@@ -42,7 +43,7 @@ namespace BECore::Mahjong {
      *   `GetWall().Remaining()` equals the real model's.
      * - **Claim window:** the own seat is `Waiting` when it has a claim or a pass among `actions`, else `Passed`; the other seats are
      *   `Passed` (a view does not say what they decided).
-     * - **Not in the view, left empty:** the drawn tile, the levels, the win's breakdown (read `result.scores` / `deltas`), and
+     * - **Not in the view, left empty:** the drawn tile, the levels, the win's breakdown (`SettlementOf` has the server's), and
      *   `callingAtDiscardCount` (set to `discardCount`, never "the first hand").
      * - **Seats:** a lobby seat of a person (also one that is away) is a `Person`, the others are computers. The actor is the viewer
      *   when it has actions, else the seat the hand waits for.
@@ -51,6 +52,19 @@ namespace BECore::Mahjong {
 
     /// Allocates: for a caller that reads once.
     [[nodiscard]] DisplayState MakeDisplayState(const OnlineTable& table, const OnlineLobby& lobby);
+
+    /**
+     * @brief The settlement of the finished hand of @p table as the server scored it, written over @p out: the kind, winner, dealer, round
+     *        wind, `scores`, `deltas` and the winner's breakdown. The other seats' breakdowns are empty (the score table reads the winner's).
+     *
+     * A display hand cannot be scored (it lacks the other hands and what the room's rules read), so the screen of a room takes this
+     * instead of `SettleHand` (`src/Mahjong/Online/CLAUDE.md`). A table with no result gives a drawn hand with no payments. The winner's
+     * lines are assigned into the list @p out already has, so a caller that keeps @p out allocates nothing once it has grown.
+     */
+    void SettlementOf(const OnlineTable& table, HandSettlement& out);
+
+    /// Allocates: for a caller that reads once.
+    [[nodiscard]] HandSettlement SettlementOf(const OnlineTable& table);
 
     /// @p newTable (from `IsAnotherTable`) moves the session's `StartCount()`.
     void ShowOnlineTable(Match& match, TableSession& session, const DisplayState& state, bool newTable);

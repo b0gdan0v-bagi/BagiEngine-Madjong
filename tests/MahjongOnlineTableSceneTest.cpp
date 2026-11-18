@@ -12,8 +12,11 @@
 #include <Mahjong/Table/TileHover.h>
 #include <Rooms/RoomProtocol.h>
 #include <memory>
+#include <tests/FixedWall.h>
+#include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 #include <thread>
 
 namespace BECore::Mahjong::Tests {
@@ -595,6 +598,59 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
         EXPECT_TRUE(_game->IsSetupOpen());
         EXPECT_FALSE(_game->IsOnlineOpen());
+    }
+
+    TEST_F(MahjongOnlineTableSceneTest, TheScoreTableOfARoomShowsTheServersBreakdownWhereTheDisplayHandWouldScoreOtherwise) {
+        // Seat 1 declares with its first discard and draws the winning tile: the server doubles for the calling hand in the first hand,
+        // which a display hand (it never knows the discard at which a calling hand was declared) cannot score.
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m Ew Wd Gd 5p";
+        spec.hands[kSeat1] = "3p 6s 6s 6s 7m 8m 9m Rd Rd Rd Sw Sw Nw";
+        spec.hands[kSeat2] = "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 3s 3s Ww";
+        spec.hands[kSeat3] = "3p 6p 9p 3m 6m 9m 1s 4s 7s Gd Nw Wd Ew";
+        spec.live = "9m 2p 6p 7p 9s 4p";
+        HandModel won = MakeModel(spec);
+        Lap(won, "Ew Nw Ww Gd Wd", {kSeat1});
+        ASSERT_TRUE(won.DeclareWin(kSeat1).has_value());
+        const HandSettlement truth = SettleHand(won);
+        ASSERT_EQ(CountLines(truth.breakdowns[kSeat1], ScoreKind::CallingFirstHand), 1);
+
+        ASSERT_NE(_world.Game(), nullptr);
+        _world.Game()->GetMatch().Hand() = won;
+        _world.Game()->AnnounceChange();
+        const uint64_t version = _world.Game()->GetStateVersion();
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Stage() == OnlineStage::Game && Table().version == version; }));
+        Frame();
+        Frame();
+        ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
+        ASSERT_TRUE(Canvas("HandOver")->TakesInput());
+        const Match& match = _game->GetMatch();
+        ASSERT_NE(SettleHand(match.Hand()).breakdowns[kSeat1].score, truth.breakdowns[kSeat1].score) << "the display hand scores this hand otherwise: the test needs it";
+
+        SeatScores totals = match.Scores();
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            totals[seat] += truth.deltas[seat];
+        }
+        const ScoreTable expected = FormatScoreTable(CoreManager::GetUIStrings(), truth, *won.Result(), totals, SeatWho(_game->GetSession()), &match.Hand().GetHand(kSeat1));
+        EXPECT_EQ(Var("handOverHeadline"), expected.headline);
+        EXPECT_EQ(Var("handOverSummary"), expected.summary);
+        EXPECT_FALSE(expected.summary.empty());
+        ASSERT_FALSE(expected.lines.empty());
+        for (int i = 0; i < kMaxScoreLines; ++i) {
+            const String line = i < static_cast<int>(expected.lines.size()) ? expected.lines[static_cast<size_t>(i)] : String();
+            EXPECT_EQ(Var(Format("scoreLine{}", i).c_str()), line) << "line " << i;
+        }
+        EXPECT_NE(Var("scoreLine0"), "") << "the lines are shown";
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            const ScoreRow& row = expected.rows[static_cast<size_t>(seat)];
+            const String cells[] = {row.name, row.wind, row.hand, row.change, row.total};
+            for (int column = 0; column < static_cast<int>(std::size(cells)); ++column) {
+                EXPECT_EQ(Var(Format("handOverCell{}_{}", seat, column).c_str()), cells[column]) << "seat " << seat << " column " << column;
+            }
+        }
+        EXPECT_EQ(Var("handOverCell1_2"), Format("{}", truth.scores[kSeat1])) << "the winner's hand cell is the server's score";
+        EXPECT_TRUE(OnScreen("HandOver", "WinnerRow1"));
     }
 
     // ----- a room played through the scene -----
