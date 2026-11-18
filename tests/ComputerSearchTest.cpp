@@ -9,7 +9,6 @@
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MatchTestSupport.h>
-#include <thread>
 
 /// The budgets are a few worlds and a few candidates, so a Debug run stays short.
 namespace BECore::Mahjong::Tests {
@@ -177,12 +176,12 @@ namespace BECore::Mahjong::Tests {
                         body(i);
                     }
                 };
-                Vector<std::thread> helpers;
+                Vector<Thread> helpers;
                 for (int t = 1; t < threads; ++t) {
-                    helpers.emplace_back(work);
+                    helpers.emplace_back("Search helper", work);
                 }
                 work();
-                for (std::thread& helper : helpers) {
+                for (Thread& helper : helpers) {
                     helper.join();
                 }
             };
@@ -923,14 +922,14 @@ namespace BECore::Mahjong::Tests {
             eastl::sort(expected.begin(), expected.end());
 
             for (const int threads : {1, 4}) {
-                std::mutex lock;
+                Mutex lock{BE_LOCK_SITE("Search world draws")};
                 Vector<uint32_t> draws;
                 MahjongRng rng(kRngSeed);
                 Optional<SearchRun> run = Begin(view, rng, profile);
                 ASSERT_TRUE(run.has_value());
                 ASSERT_TRUE(run->UseWorldSource([&](const TableView& v, MahjongRng& worldRng) {
                     MahjongRng probe = worldRng;
-                    const std::lock_guard<std::mutex> guard(lock);
+                    const LockGuard guard(lock);
                     draws.push_back(probe.Below(kRngRange));
                     return SampleWorld(v, worldRng);
                 }));
