@@ -107,9 +107,13 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MoveTextTest, TheRussianWordsKeepTheirOrderOfTheTranslation) {
         const String chow = Ru(Claim(MoveKind::ClaimChow, 1, "1s", 0), Wind::South);
-        EXPECT_LT(chow.find("Бамбук 1"), chow.find("в чи"));
+        ASSERT_NE(chow.find("Бамбук 1"), String::npos) << chow;
+        ASSERT_NE(chow.find("в чи"), String::npos) << chow;
+        EXPECT_LT(chow.find("Бамбук 1"), chow.find("в чи")) << chow;
         const String upgrade = Ru(UpgradeKong(1, "5p"), Wind::South);
-        EXPECT_LT(upgrade.find("Круги 5"), upgrade.find("к пуну"));
+        ASSERT_NE(upgrade.find("Круги 5"), String::npos) << upgrade;
+        ASSERT_NE(upgrade.find("к пуну"), String::npos) << upgrade;
+        EXPECT_LT(upgrade.find("Круги 5"), upgrade.find("к пуну")) << upgrade;
     }
 
     TEST(MoveTextTest, AMoveOfNoSeatSaysNothing) {
