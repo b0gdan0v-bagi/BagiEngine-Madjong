@@ -252,6 +252,8 @@ namespace BECore::Mahjong {
         /// The draws both value terms look ahead (`OwnDrawsModel::depth`, at most `kOwnDrawsMaxDepth`); 0 = no value term. Read only when a
         /// value weight is above 0.
         int weightedValueDepth = kWeightedValueDepth;
+
+        constexpr bool operator==(const LevelProfile&) const = default;
     };
 
     /// The Normal player: the defaults of `LevelProfile`.

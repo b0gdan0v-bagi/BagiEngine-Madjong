@@ -25,6 +25,8 @@ namespace BECore::Mahjong {
         /// not one): the tiles this seat could have won on and did not. All zero while `callingDeclared` is false and in a view of a
         /// sampled world.
         TileCounts passedKinds{};
+
+        bool operator==(const PublicSeat&) const = default;
     };
 
     /**
@@ -62,6 +64,9 @@ namespace BECore::Mahjong {
         int liveCount = 0;
         /// `HandModel::LegalActions(seat)`: the list the player chooses from.
         Vector<HandAction> legal;
+
+        /// Compares every member: the tests hold "no peeking" against it, so a new field is compared without touching them.
+        bool operator==(const TableView&) const = default;
     };
 
     /// The view of `seat` on `model`; empty (`TableView{}`) for a number that is no seat.

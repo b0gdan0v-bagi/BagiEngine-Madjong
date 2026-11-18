@@ -21,6 +21,8 @@ namespace BECore::Mahjong {
         Seat from = 0;
         bool fromDiscard = false;
         Tile claimed;
+
+        bool operator==(const Meld&) const = default;
     };
 
     /**
@@ -36,6 +38,8 @@ namespace BECore::Mahjong {
         bool callingDeclared = false;
         int callingAtDiscardCount = 0;
         int discardCount = 0;
+
+        bool operator==(const PlayerHand&) const = default;
 
         void AddConcealed(Tile tile) {
             concealed.insert(eastl::upper_bound(concealed.begin(), concealed.end(), tile), tile);
