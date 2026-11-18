@@ -104,7 +104,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         String Digest(const RatedClaim& option) {
-            return Format("{}:{},{},{},{}", static_cast<int>(option.action.claim), option.after.shanten, option.after.acceptance, option.rank, option.acceptable);
+            return Format("{}/{}:{},{},{},{}", static_cast<int>(option.action.claim), ToString(option.action.chowFirst), option.after.shanten, option.after.acceptance, option.rank, option.acceptable);
         }
 
         /// Everything an explanation says, as one string, so two explanations can be compared.
@@ -376,6 +376,32 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(claim.chosen.has_value());
         EXPECT_EQ(claim.chosen->after.shanten, RateClaim(view, claim.action).shanten);
         EXPECT_EQ(claim.chosen->rank, ClaimRank(ClaimKind::Chow));
+    }
+
+    TEST(ComputerExplainTest, TwoExplanationsThatDifferOnlyInWhichChowTheyRateHaveDifferentDigests) {
+        // 3p 4p and 4p 6p beside the 5p: the chows 3p 4p 5p and 4p 5p 6p are both listed. Swapping their lowest tiles in one copy
+        // changes nothing but the chow, so the digests tell whether `Digest` reads the chow's tile.
+        const HandModel model = WindowModel("3p 4p 6p 1s 2s 3s 7s 8s 9s Nw Nw Wd 9m", "5p");
+        const Optional<Explanation> explained = ExplainAdvice(MakeTableView(model, kSeat1));
+        ASSERT_TRUE(explained.has_value() && explained->claim.has_value());
+        Optional<Explanation> swapped = explained;
+        ClaimExplanation& claim = *swapped->claim;
+        Vector<RatedClaim*> chows;
+        if (claim.chosen.has_value() && claim.chosen->action.claim == ClaimKind::Chow) {
+            chows.push_back(&*claim.chosen);
+        }
+        for (RatedClaim& option : claim.alternatives) {
+            if (option.action.claim == ClaimKind::Chow) {
+                chows.push_back(&option);
+            }
+        }
+        ASSERT_EQ(chows.size(), 2u) << "both chows are in the explanation";
+        ASSERT_NE(chows[0]->action.chowFirst, chows[1]->action.chowFirst);
+        EXPECT_EQ(Digest(explained), Digest(swapped)) << "a plain copy has the same digest";
+
+        std::swap(chows[0]->action.chowFirst, chows[1]->action.chowFirst);
+
+        EXPECT_NE(Digest(explained), Digest(swapped));
     }
 
     TEST(ComputerExplainTest, PassingAWaitingHandCarriesTheWaitsOfTheHeldTiles) {
