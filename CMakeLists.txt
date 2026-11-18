@@ -124,6 +124,11 @@ if(ENGINE_BUILD_TESTS)
         # every request of the script takes a frame. The smoke takes about 320 s on a quiet Mac (Debug) and about 450 s while other builds
         # load all cores (the workers of the todo loop), hence the margin; raise it again if a slower machine needs more
         set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 600)
+        # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
+        # (the same calls with the generic checks and tests/qa/invariants.py); a new file needs no edit here
+        be_add_game_scenario_tests(BagiMahjong DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios INVARIANTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/invariants.py)
+        # The engine's 120 s is short for a scenario that waits on the screens: every modal frame takes about 1 s in Debug (see above)
+        set_tests_properties(BagiMahjongScenario.screens-follow-hand BagiMahjongQaReplay.screens-follow-hand PROPERTIES TIMEOUT 300)
     endif()
 
     # Starts BagiMahjongServer on a free port and plays hands from Python over real sockets (ctest entry BagiMahjongRoomSmoke), the model is
