@@ -92,7 +92,7 @@ namespace BECore::Mahjong::Arena {
         /// The seeds with at least one row: the `n` of the interval.
         int64_t seeds = 0;
         MeanInterval gain;
-        /// Fewer than `kFewRows` rows: shown, marked, never `significant`.
+        /// Fewer than `kFewRows` rows or fewer than `kFewSeeds` seeds: shown, marked, never `significant`.
         bool few = false;
         /// The interval excludes 0, and the group is not `few`.
         bool significant = false;

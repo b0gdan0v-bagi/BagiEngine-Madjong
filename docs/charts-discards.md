@@ -61,8 +61,11 @@ The main table is **value held x shanten x cost** (3 x 3 x 2 = 18 cells): the th
 tables are stage, open sets, East, shanten, cost and value held (a cell of a one-way table sums every row with that value, so one row is
 counted in each table).
 
-**`kFewRows` = 30**, as in the claim charts. A class of fewer rows is `few`: shown and marked, never hidden and never called
-`significant`, because an interval over a handful of seeds says nothing. It is a guess, fixed here, not tuned to a result.
+**`kFewRows` = 30 and `kFewSeeds` = 30**, as in the claim charts (`docs/charts-claims.md`, "The classes": the reason of the seeds
+limit). A class of fewer rows or over fewer seeds is `few`: shown and marked, never hidden and never called `significant`, because
+an interval over a handful of seeds says nothing. It is a guess, fixed here, not tuned to a result. The footer lines pasted below
+are those of the two runs and name only the rows: the rule of the seeds came later, and every `significant` class of both ranges
+has at least 30 seeds (checked), so it moves none of them.
 
 A class **holds** by the rule of `docs/charts-claims.md` ("Protocol", "How a finding is read"): it is `significant` in the discovery range and its confirmation
 mean has the same sign and is `significant` too. A `few` class that agrees in sign between the ranges is a lead, not a finding. The

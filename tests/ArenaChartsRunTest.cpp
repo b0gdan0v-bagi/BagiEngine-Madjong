@@ -26,8 +26,8 @@ namespace BECore::Mahjong::Arena {
         constexpr int kGoldenWorlds = 20;
         constexpr uint64_t kFnvOffset = 14695981039346656037ULL;
         constexpr uint64_t kFnvPrime = 1099511628211ULL;
-        constexpr uint64_t kGoldenReportHash = 11082305448135879985ULL;
-        constexpr uint64_t kGoldenMarkdownHash = 8734939666423079044ULL;
+        constexpr uint64_t kGoldenReportHash = 9187533084695667231ULL;
+        constexpr uint64_t kGoldenMarkdownHash = 10607104176997517494ULL;
 
         /// FNV-1a, 64 bit, over the bytes of `text`.
         uint64_t Fnv1a64(const String& text) {
@@ -471,15 +471,42 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(IsSignificant(thinCell.gain));
         EXPECT_FALSE(thinCell.significant);
 
-        const ChartsResult thick = MadeResult(20, 2);
+        const ChartsResult thick = MadeResult(kFewSeeds, 2);
         const Cell thickCell = Summarise(thick, ClaimFilter{});
-        EXPECT_EQ(thickCell.rows, 40);
+        EXPECT_EQ(thickCell.rows, 2 * kFewSeeds);
         EXPECT_FALSE(thickCell.few);
         EXPECT_TRUE(thickCell.significant);
-        // A row in each seed is taken by Normal: 20 rows are under the limit, the 20 others are too.
-        EXPECT_TRUE(thickCell.takes.few);
-        EXPECT_FALSE(thickCell.takes.significant);
-        EXPECT_TRUE(thickCell.passes.few);
+        // A row in each seed is taken by Normal: kFewSeeds rows, enough for both limits, and the other kFewSeeds rows are passed.
+        EXPECT_FALSE(thickCell.takes.few);
+        EXPECT_TRUE(thickCell.takes.significant);
+        EXPECT_FALSE(thickCell.passes.few);
+    }
+
+    TEST(ArenaChartsRunTest, ACellOverFewSeedsIsFewAndNeverSignificantWhateverItsRows) {
+        // 40 rows from 2 seeds: the interval excludes 0, but two seeds are two samples.
+        const Cell twoSeeds = Summarise(MadeResult(2, 20), ClaimFilter{});
+        EXPECT_EQ(twoSeeds.rows, 40);
+        EXPECT_EQ(twoSeeds.seeds, 2);
+        EXPECT_GE(twoSeeds.rows, kFewRows);
+        EXPECT_TRUE(IsSignificant(twoSeeds.gain));
+        EXPECT_TRUE(twoSeeds.few);
+        EXPECT_FALSE(twoSeeds.significant);
+
+        // The edge is the seed count: one seed under the limit is few, the limit is not.
+        const Cell oneUnder = Summarise(MadeResult(kFewSeeds - 1, 2), ClaimFilter{});
+        EXPECT_GE(oneUnder.rows, kFewRows);
+        EXPECT_TRUE(IsSignificant(oneUnder.gain));
+        EXPECT_TRUE(oneUnder.few);
+        EXPECT_FALSE(oneUnder.significant);
+        const Cell atTheLimit = Summarise(MadeResult(kFewSeeds, 2), ClaimFilter{});
+        EXPECT_FALSE(atTheLimit.few);
+        EXPECT_TRUE(atTheLimit.significant);
+
+        // The sub-rows count their own seeds: a cell of 40 rows and 2 seeds has takes and passes of 2 seeds each.
+        EXPECT_TRUE(twoSeeds.takes.few);
+        EXPECT_FALSE(twoSeeds.takes.significant);
+        EXPECT_TRUE(twoSeeds.passes.few);
+        EXPECT_FALSE(twoSeeds.passes.significant);
     }
 
     TEST(ArenaChartsRunTest, TheDiscardSummaryIsTheSameAtAnyNumberOfJobs) {
@@ -694,10 +721,18 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(IsSignificant(thinCell.gain));
         EXPECT_FALSE(thinCell.significant);
 
-        const DiscardCell thickCell = SummariseDiscards(MadeDiscardResult(20, 2), DiscardFilter{});
-        EXPECT_EQ(thickCell.rows, 40);
+        const DiscardCell thickCell = SummariseDiscards(MadeDiscardResult(kFewSeeds, 2), DiscardFilter{});
+        EXPECT_EQ(thickCell.rows, 2 * kFewSeeds);
         EXPECT_FALSE(thickCell.few);
         EXPECT_TRUE(thickCell.significant);
+
+        // 40 rows from 2 seeds: the interval excludes 0 and the cell is still few.
+        const DiscardCell twoSeeds = SummariseDiscards(MadeDiscardResult(2, 20), DiscardFilter{});
+        EXPECT_EQ(twoSeeds.rows, 40);
+        EXPECT_EQ(twoSeeds.seeds, 2);
+        EXPECT_TRUE(IsSignificant(twoSeeds.gain));
+        EXPECT_TRUE(twoSeeds.few);
+        EXPECT_FALSE(twoSeeds.significant);
 
         const DiscardCell empty = SummariseDiscards(DiscardChartsResult{}, DiscardFilter{});
         EXPECT_EQ(empty.rows, 0);

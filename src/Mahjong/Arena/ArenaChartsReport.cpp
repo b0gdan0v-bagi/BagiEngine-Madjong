@@ -117,8 +117,8 @@ namespace BECore::Mahjong::Arena {
 
         String GainRuleText() {
             return Format("gain = mean points of the claim minus points of passing, in the same worlds; +- is {} standard errors over the seeds (a 95 percent interval), a seed is one sample; "
-                          "a cell of fewer than {} rows is few: shown, never significant",
-                          kIntervalZ, kFewRows);
+                          "a cell of fewer than {} rows or fewer than {} seeds is few: shown, never significant",
+                          kIntervalZ, kFewRows, kFewSeeds);
         }
 
         StringView CaveatText() noexcept {
@@ -274,8 +274,9 @@ namespace BECore::Mahjong::Arena {
 
         String DiscardGainRuleText() {
             return Format("gain = mean points of the valued discard minus points of Normal's discard, in the same worlds; positive: the valued discard is better and Normal's rule loses points "
-                          "in the class; +- is {} standard errors over the seeds (a 95 percent interval), a seed is one sample; a cell of fewer than {} rows is few: shown, never significant",
-                          kIntervalZ, kFewRows);
+                          "in the class; +- is {} standard errors over the seeds (a 95 percent interval), a seed is one sample; a cell of fewer than {} rows or fewer than {} seeds is few: shown, "
+                          "never significant",
+                          kIntervalZ, kFewRows, kFewSeeds);
         }
 
         StringView DiscardCaveatText() noexcept {

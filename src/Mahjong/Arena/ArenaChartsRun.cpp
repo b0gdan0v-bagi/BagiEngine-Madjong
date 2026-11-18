@@ -147,7 +147,7 @@ namespace BECore::Mahjong::Arena {
                 stats.rows = _rows;
                 stats.seeds = static_cast<int64_t>(_means.size());
                 stats.gain = MeanCi(_means);
-                stats.few = _rows < kFewRows;
+                stats.few = _rows < kFewRows || stats.seeds < kFewSeeds;
                 stats.significant = !stats.few && IsSignificant(stats.gain);
                 return stats;
             }
