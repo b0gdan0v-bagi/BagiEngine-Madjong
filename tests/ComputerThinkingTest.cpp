@@ -21,8 +21,10 @@ namespace BECore::Mahjong::Tests {
         /// A passing test never waits this long.
         constexpr auto kWaitLimit = std::chrono::seconds(30);
         constexpr auto kPollPause = std::chrono::milliseconds(1);
-        /// How long a held search is watched to stay unfinished: a negative check, so a loaded machine only weakens it.
-        constexpr int kHeldPolls = 20;
+        /// A held search is watched for this many times what the same job costs when it is run at once, plus the margin: a negative
+        /// check, so a loaded machine only weakens it, and no bet on the speed of the machine.
+        constexpr int kHeldWatchFactor = 3;
+        constexpr auto kHeldWatchMargin = std::chrono::milliseconds(20);
 
         template <class Condition>
         bool WaitUntil(Condition condition, std::chrono::steady_clock::duration limit = kWaitLimit) {
@@ -229,10 +231,14 @@ namespace BECore::Mahjong::Tests {
 #endif
         const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
         ASSERT_TRUE(job.has_value());
+        const auto began = std::chrono::steady_clock::now();
+        static_cast<void>(AtOnce(*job));
+        const auto watch = (std::chrono::steady_clock::now() - began) * kHeldWatchFactor + kHeldWatchMargin;
         ScopedHold hold;
         ComputerThinking thinking;
         ASSERT_TRUE(thinking.Start(*job));
-        for (int poll = 0; poll < kHeldPolls; ++poll) {
+        const auto end = std::chrono::steady_clock::now() + watch;
+        while (std::chrono::steady_clock::now() < end) {
             std::this_thread::sleep_for(kPollPause);
             EXPECT_FALSE(thinking.TakeFinished().has_value());
         }
