@@ -33,6 +33,17 @@ Read by the skills `perf` and `perf-investigate` and by the sentinel step of `to
       }
     },
     {
+      "name": "arena-easy",
+      "about": "the Easy bot and its three Easy opponents, 60 seeds, one thread: microseconds per decision",
+      "fast": false,
+      "command": ["{bin}/BagiMahjongArena", "--focus", "easy", "--others", "easy", "--seeds", "60", "--time"],
+      "metrics": {
+        "easy_us": {"source": "regex", "pattern": "^easy\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
+        "others_us": {"source": "regex", "pattern": "^\\s+others \\(3 seats\\)\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
+        "wall_s": {"source": "wall", "unit": "s", "better": "lower", "gate": false}
+      }
+    },
+    {
       "name": "arena-search",
       "about": "the search player (2 worlds, 3 candidates) against Normal, 6 seeds: microseconds per decision, i.e. per batch of rollouts",
       "fast": true,
@@ -72,5 +83,5 @@ Read by the skills `perf` and `perf-investigate` and by the sentinel step of `to
 
 - **The seed of a match is random** (`MahjongGame`, `std::random_device`), so `table-frames` plays another deal each run: its draw calls move a little, which is why they are not gated. The arena runs are the same bytes every run; only their time moves.
 - Headless, the present of the SDL software renderer is about 97 % of a frame (5.9 of 6 ms on the owner's M4 Pro), whatever the scene draws; `work_ms` (the frame without the present) is the number that moves with the table's code.
-- The arena cannot write a trace yet (no `--trace=`; a `ScopedTrace` in its `main` is the game's follow-up, entry `mahjong-qa-perf-rules`), so `perf-investigate` of `arena-*` uses the sampling profiler.
+- The arena writes no trace: it is plain C++ with no engine services (`src/Mahjong/Arena/CLAUDE.md`), so a `ScopedTrace` in it would break that layering. `perf-investigate` of `arena-*` uses the sampling profiler.
 - The sentinel (`todo-merge`): `ask` (it is offered after a merge, not run by itself).
