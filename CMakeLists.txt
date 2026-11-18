@@ -104,6 +104,9 @@ if(NOT ENGINE_TARGET_WEB AND TARGET RoomServerModule)
     set_target_properties(BagiMahjongServer PROPERTIES FOLDER "Tools")
 endif()
 
+# QA (the scenario and replay entries, MahjongQaChecks) runs only when the owner says so: off by default, so ctest does not play it
+option(MAHJONG_QA_TESTS "Register the QA ctest entries (BagiMahjongScenario.*, BagiMahjongQaReplay.*, MahjongQaChecks)" OFF)
+
 if(ENGINE_BUILD_TESTS)
     file(GLOB MAHJONG_TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
     # WHOLE_ARCHIVE: MahjongGameTest starts the game through GameManager, which finds MahjongGame by its BE_CLASS registration only
@@ -124,6 +127,20 @@ if(ENGINE_BUILD_TESTS)
         # every request of the script takes a frame. The smoke takes about 320 s on a quiet Mac (Debug) and about 450 s while other builds
         # load all cores (the workers of the todo loop), hence the margin; raise it again if a slower machine needs more
         set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 600)
+        if(MAHJONG_QA_TESTS AND Python3_FOUND)
+            # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
+            # (the same calls with the generic checks and tests/qa/invariants.py); a new file needs no edit here
+            be_add_game_scenario_tests(BagiMahjong DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios INVARIANTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/invariants.py)
+            # The game started by bagi_play.py / bagi_qa.py runs in the folder of the executable and would save the match and the choices of
+            # Setup under its saves/ (the owner's Continue); an empty BAGI_MAHJONG_SAVE_DIR switches saving off (src/Mahjong/Save/CLAUDE.md).
+            # The same glob as the engine's, so a new file is covered at the next configure
+            file(GLOB MAHJONG_SCENARIO_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios/*.jsonl")
+            foreach(SCENARIO_FILE IN LISTS MAHJONG_SCENARIO_FILES)
+                get_filename_component(SCENARIO_NAME ${SCENARIO_FILE} NAME_WE)
+                set_property(TEST BagiMahjongScenario.${SCENARIO_NAME} BagiMahjongQaReplay.${SCENARIO_NAME}
+                    APPEND PROPERTY ENVIRONMENT "BAGI_MAHJONG_SAVE_DIR=")
+            endforeach()
+        endif()
     endif()
 
     # Starts BagiMahjongServer on a free port and plays hands from Python over real sockets (ctest entry BagiMahjongRoomSmoke), the model is
@@ -172,5 +189,19 @@ if(ENGINE_BUILD_TESTS)
         set_tests_properties(MahjongTune PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
     else()
         message(WARNING "Python3 not found, the test MahjongTune is not registered")
+    endif()
+
+    # tests/qa: the invariants and the UI checks of the QA tools against real answers and hand-made trees (no game, no build); the runner turns a
+    # skip (the engine checkout has no tools/qa) into 77, which a plain unittest run counts as success
+    if(MAHJONG_QA_TESTS AND Python3_FOUND)
+        add_test(NAME MahjongQaChecks COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/run_tests.py
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+        set_tests_properties(MahjongQaChecks PROPERTIES
+            SKIP_RETURN_CODE 77
+            TIMEOUT 60
+            ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
+        )
+    elseif(MAHJONG_QA_TESTS)
+        message(WARNING "Python3 not found, the test MahjongQaChecks is not registered")
     endif()
 endif()

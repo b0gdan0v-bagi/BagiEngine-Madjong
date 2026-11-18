@@ -1,0 +1,11 @@
+{"scenario": 1, "game": "Mahjong", "flags": ["--headless", "--manual-clock"], "title": "The hand played at handsPlayed 7 of 8 ends the match (set_state of a fixed deal and scores, the winning actions, next_hand)"}
+{"method": "set_state", "params": {"seats": "PPPP", "settings": {"handsPerMatch": 8}, "deal": {"hands": ["Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw", "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m", "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m", "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m"], "live": "Gd Wd 1p 9s Nw", "east": 0}, "handsPlayed": 7, "scores": [100, 200, 300, 400]}, "expect": {"versionStep": 1}, "note": "the last hand of an eight-hand match, scores 100 200 300 400"}
+{"method": "get_state", "expect": {"pointers": {"/state/phase": "playing", "/state/seat": 0, "/state/handsPlayed": 7, "/state/handsTotal": 8, "/state/seats/0/score": 100, "/state/seats/1/score": 200, "/state/seats/2/score": 300, "/state/seats/3/score": 400}}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "Gd", "declareCalling": true}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "Wd", "declareCalling": false}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "1p", "declareCalling": false}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "9s", "declareCalling": false}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "win"}, "expect": {"versionStep": 1}}
+{"method": "get_state", "expect": {"pointers": {"/state/phase": "hand_over", "/state/handsPlayed": 7, "/state/result/winner": 0}}, "note": "the winning hand ends"}
+{"method": "perform_action", "params": {"type": "next_hand"}, "expect": {"versionStep": 1}, "note": "the last hand was the last: the match ends"}
+{"method": "get_state", "expect": {"pointers": {"/state/phase": "match_over", "/state/handsPlayed": 8, "/state/handsTotal": 8}}}
