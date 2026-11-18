@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/OldLogSupport.h>
 
 /** The recorder of a match (`Game/MatchLog.h`) and its hook in `TableSession`. Pure logic: no engine services, an in-memory `MatchLog`. */
 namespace BECore::Mahjong::Tests {
@@ -109,37 +110,6 @@ namespace BECore::Mahjong::Tests {
 
             Vector<Seen> seen;
         };
-
-        /// `events` as an older game logged them: after the decision that settles a claim window, a pass of every seat that was still
-        /// asked. Returns how many were put in.
-        int WithOldWindowDecisions(const Vector<MatchLogEvent>& events, Vector<MatchLogEvent>& old) {
-            Match scratch;
-            int added = 0;
-            for (const MatchLogEvent& event : events) {
-                old.push_back(event);
-                if (event.kind == MatchLogKind::Start) {
-                    EXPECT_TRUE(scratch.Start(event.settings, event.seed).has_value());
-                } else if (event.kind == MatchLogKind::Settlement) {
-                    EXPECT_TRUE(scratch.EndHand().has_value());
-                } else if (event.kind == MatchLogKind::Action) {
-                    const Vector<Seat> waiting = scratch.Hand().PendingClaimSeats();
-                    EXPECT_TRUE(scratch.Hand().Apply(event.seat, event.action).has_value());
-                    if (waiting.empty() || !IsDecisionOfASettledWindow(scratch, HandAction::MakePass())) {
-                        continue;
-                    }
-                    for (const Seat seat : waiting) {
-                        if (seat != event.seat) {
-                            MatchLogEvent pass = event;
-                            pass.seat = seat;
-                            pass.action = HandAction::MakePass();
-                            old.push_back(pass);
-                            ++added;
-                        }
-                    }
-                }
-            }
-            return added;
-        }
 
     }  // namespace
 
