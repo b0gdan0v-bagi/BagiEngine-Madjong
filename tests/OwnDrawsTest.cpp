@@ -4,6 +4,7 @@
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/OwnDraws.h>
 #include <Mahjong/Game/Score.h>
+#include <Mahjong/Game/Shanten.h>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
@@ -118,9 +119,15 @@ namespace BECore::Mahjong::Tests {
             return masses;
         }
 
-        // ----- the golden table: values copied from the build before the evaluator was made fast -----
+        // ----- the golden table: a regression snapshot of the evaluator's output -----
+        //
+        // Not a proof. A snapshot says that a number did not move; the numbers that are right are held by the hand-worked tests
+        // (`TheChanceOfAOneWaitHandIsTheChanceOfTheCopiesOverTheDrawsLeft`, `TheChanceOfADepthTwoPositionIsWorkedOutByHand`,
+        // `AWinOnADiscardRaisesTheChanceOfAOneWaitHandByTheHandCount`) and by `OwnDrawsValueTest`. `valueWhenNotWinning` and
+        // `heldWithLooseTile` rest on the typical scores of the table (`NotWinningValue`, held by `OwnDrawsValueTest`) and are held
+        // only here. A snapshot that moves is looked at, never just accepted.
 
-        /// One position of the golden table: `how` says how it was made.
+        /// One position of the golden table: `how` says what the position is.
         struct GoldenSpec {
             const char* how;
             const char* hand;      // the 14 tiles (3n + 2 with the melds)
@@ -239,8 +246,7 @@ namespace BECore::Mahjong::Tests {
             return specs;
         }
 
-        /// The values of `GoldenSpecs()` in the same order, as the evaluator answered before it was made fast (WP 3 of slice 2): the
-        /// optimisation changes no number, so these stay as they are.
+        /// The values of `GoldenSpecs()` in the same order: what the evaluator answers for them.
         Vector<GoldenValues> GoldenTable() {
             return {
                 // the tanki hand of TheDearerWaitIsRankedFirst, East, a long wall
@@ -626,6 +632,95 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(tanki, nullptr);
         EXPECT_NEAR(tanki->winChance / static_cast<double>(kOwnDrawsProbBase), expected, kChanceTolerance);
         EXPECT_EQ(tanki->meanWinScore, 140);
+    }
+
+    TEST(OwnDrawsTest, TheChanceOfADepthTwoPositionIsWorkedOutByHand) {
+        // Hand: 123p 456s 789m, a pair Ew Ew and the strays Nw, Wd, Sw. Discarding Sw leaves three sets, the pair and two strays:
+        // shanten 1. 14 tiles are visible, so 136 - 14 = 122 tiles are unseen; the wall of 12 gives 12 / 4 = 3 draws, depth 2.
+        // A draw lowers the shanten only as Ew (2 unseen: the pung, a tanki wait on Nw or Wd, 3 copies unseen), Nw or Wd (3 unseen each:
+        // two pairs, a wait on both pairs). A drawn improving tile leaves 121 tiles for what follows; an unchanged draw takes nothing from
+        // the pool. With h = 7 / 1000 (nobody declared), alive = 1 - h, the chance that nobody has won before draw d is alive^(d - 1) and
+        // a waiting hand with chance c per draw wins at draw d (after u draws spent) with alive^(d - 1) (1 - c)^(d - u - 1) c:
+        //   W(u, c) = sum over d = u + 1 .. 3 of that.
+        // After Ew: c1 = 3 / 121. After Nw or Wd: c2 = (2 + 2) / 121 (Ew 2 and the drawn kind's 3 - 1 left, or the reverse).
+        // The improving draw comes first (u = 1): (2 / 122) W(1, c1) + 2 x (3 / 122) W(1, c2); or the first draw changes nothing
+        // (114 / 122), the improving one is second (u = 2): (114 / 122) x ((2 / 122) W(2, c1) + 2 x (3 / 122) W(2, c2)). Two draws
+        // are looked at, so a hand still not waiting after the second wins nothing more. At depth 1 only the first sum is left.
+        constexpr int kWall = 12;
+        constexpr int kUnseenAtRoot = 122;
+        constexpr int kUnseenAfterAnImprovement = 121;
+        const TableView view = MakeView("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Nw Wd Sw", "", kWall);
+        TileCounts left = CountTiles(view.own.concealed);
+        --left[T("Sw").Id()];
+
+        // The premises the numbers rest on: a changed reading of the model fails here, not as a wrong number.
+        ASSERT_EQ(Shanten(left, 0), 1);
+        const Vector<Tile> improving = ImprovingTiles(left, 0);
+        ASSERT_EQ(improving.size(), 3u);
+        for (const char* kind : {"Ew", "Nw", "Wd"}) {
+            EXPECT_NE(eastl::find(improving.begin(), improving.end(), T(kind)), improving.end()) << kind;
+        }
+        int unseenTotal = 0;
+        for (uint8_t id = 0; id < kKindCount; ++id) {
+            unseenTotal += UnseenCopies(view, Tile{id});
+        }
+        ASSERT_EQ(unseenTotal, kUnseenAtRoot);
+        ASSERT_EQ(UnseenCopies(view, T("Ew")), 2);
+        ASSERT_EQ(UnseenCopies(view, T("Nw")), 3);
+        ASSERT_EQ(UnseenCopies(view, T("Wd")), 3);
+
+        // After Ew the best discard is a stray and the hand waits on the other one, 3 copies; after Nw (Wd) the stray Wd (Nw) goes
+        // and the hand waits on Ew (2 copies) and on the drawn pair's kind (3 - 1 copies).
+        auto waitsAfter = [&](const char* drawn, const char* discarded) {
+            TileCounts hand = left;
+            ++hand[T(drawn).Id()];
+            --hand[T(discarded).Id()];
+            return WinningTiles(hand, 0);
+        };
+        const Vector<Tile> afterEwDiscardingWd = waitsAfter("Ew", "Wd");
+        ASSERT_EQ(afterEwDiscardingWd.size(), 1u);
+        EXPECT_EQ(afterEwDiscardingWd[0], T("Nw"));
+        const Vector<Tile> afterEwDiscardingNw = waitsAfter("Ew", "Nw");
+        ASSERT_EQ(afterEwDiscardingNw.size(), 1u);
+        EXPECT_EQ(afterEwDiscardingNw[0], T("Wd"));
+        const Vector<Tile> afterNw = waitsAfter("Nw", "Wd");
+        ASSERT_EQ(afterNw.size(), 2u);
+        EXPECT_NE(eastl::find(afterNw.begin(), afterNw.end(), T("Ew")), afterNw.end());
+        EXPECT_NE(eastl::find(afterNw.begin(), afterNw.end(), T("Nw")), afterNw.end());
+        const Vector<Tile> afterWd = waitsAfter("Wd", "Nw");
+        ASSERT_EQ(afterWd.size(), 2u);
+        EXPECT_NE(eastl::find(afterWd.begin(), afterWd.end(), T("Ew")), afterWd.end());
+        EXPECT_NE(eastl::find(afterWd.begin(), afterWd.end(), T("Wd")), afterWd.end());
+
+        const double c1 = 3.0 / kUnseenAfterAnImprovement;
+        const double c2 = 4.0 / kUnseenAfterAnImprovement;
+        const double alive = 1.0 - kOpponentWinPerRoundPermille[0] / static_cast<double>(kPermilleBase);
+        constexpr int kDraws = kWall / kSeatCount;
+        auto waitingWins = [&](int spent, double c) {
+            double chance = 0;
+            for (int draw = spent + 1; draw <= kDraws; ++draw) {
+                chance += std::pow(alive, draw - 1) * std::pow(1.0 - c, draw - spent - 1) * c;
+            }
+            return chance;
+        };
+        const double firstDraw = (2.0 / kUnseenAtRoot) * waitingWins(1, c1) + 2.0 * (3.0 / kUnseenAtRoot) * waitingWins(1, c2);
+        const double secondDraw = (2.0 / kUnseenAtRoot) * waitingWins(2, c1) + 2.0 * (3.0 / kUnseenAtRoot) * waitingWins(2, c2);
+        const double expectedDepth1 = firstDraw;
+        const double expectedDepth2 = firstDraw + (kUnseenAtRoot - 8.0) / kUnseenAtRoot * secondDraw;
+
+        const Vector<DiscardValue> depth1 = ValueDiscards(view, 1);
+        const Vector<DiscardValue> depth2 = ValueDiscards(view, 2);
+
+        const DiscardValue* shallow = Find(depth1, "Sw");
+        const DiscardValue* deep = Find(depth2, "Sw");
+        ASSERT_NE(shallow, nullptr);
+        ASSERT_NE(deep, nullptr);
+        // The chances are under 1 %, and an alive factor or an unseen total of one more is about 5e-5 of it: the tolerance is the
+        // rounding of the fixed point (a few millionths), not `kChanceTolerance`.
+        constexpr double kTightTolerance = 1e-5;
+        EXPECT_NEAR(shallow->winChance / static_cast<double>(kOwnDrawsProbBase), expectedDepth1, kTightTolerance);
+        EXPECT_NEAR(deep->winChance / static_cast<double>(kOwnDrawsProbBase), expectedDepth2, kTightTolerance);
+        EXPECT_LT(shallow->winChance, deep->winChance);
     }
 
     TEST(OwnDrawsTest, DeclaredOpponentsLowerTheChanceToWin) {
