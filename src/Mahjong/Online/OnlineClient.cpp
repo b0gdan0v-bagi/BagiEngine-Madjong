@@ -11,9 +11,6 @@ namespace BECore::Mahjong {
 
         constexpr size_t kMaxNoticeArgBytes = 32;
 
-        constexpr StringView kHandsKey = "hands";
-        constexpr StringView kLevelKey = "level";
-
         constexpr StringView kSessionUrlKey = "url";
         constexpr StringView kSessionRoomKey = "room";
         constexpr StringView kSessionTokenKey = "token";
@@ -67,7 +64,7 @@ namespace BECore::Mahjong {
             SetNoticeForCode(RoomErrors::kBadName);
             return false;
         }
-        const Json json = Json::object({{"hands", options.hands}, {"level", options.level}, {ToStdString(kHintsAllowedKey), options.hintsAllowed}});
+        const Json json = Json::object({{ToStdString(kHandsOptionKey), options.hands}, {ToStdString(kLevelOptionKey), options.level}, {ToStdString(kHintsAllowedKey), options.hintsAllowed}});
         const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, json, options.isPublic));
         if (sent) {
             _requesting = true;
@@ -355,10 +352,10 @@ namespace BECore::Mahjong {
             room.hands.reset();
             room.level.reset();
             room.hintsAllowed = GetJsonBool(listing.options, kHintsAllowedKey);
-            if (const Optional<int64_t> hands = GetJsonInt(listing.options, kHandsKey); hands && (*hands == kShortMatchHands || *hands == kFullMatchHands)) {
+            if (const Optional<int64_t> hands = GetJsonInt(listing.options, kHandsOptionKey); hands && (*hands == kShortMatchHands || *hands == kFullMatchHands)) {
                 room.hands = static_cast<int>(*hands);
             }
-            if (const Optional<int64_t> level = GetJsonInt(listing.options, kLevelKey); level && *level >= kMinLevel && *level <= kMaxLevel) {
+            if (const Optional<int64_t> level = GetJsonInt(listing.options, kLevelOptionKey); level && *level >= kMinLevel && *level <= kMaxLevel) {
                 room.level = static_cast<int>(*level);
             }
         }

@@ -1,7 +1,7 @@
 #include "MahjongSetState.h"
 
 #include <Mahjong/MahjongGame.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MatchLogJson.h>
 
 namespace BECore::Mahjong {
@@ -12,16 +12,9 @@ namespace BECore::Mahjong {
         constexpr StringView kKeyLog = "log";
         constexpr StringView kKeyUntil = "until";
         constexpr StringView kKeySeed = "seed";
-        constexpr StringView kKeySeats = "seats";
-        constexpr StringView kKeyLevel = "level";
-        constexpr StringView kKeyLevels = "levels";
         constexpr StringView kKeySettings = "settings";
         constexpr StringView kKeyScores = "scores";
         constexpr StringView kKeyHandsPlayed = "handsPlayed";
-
-        std::unexpected<ControlError> InvalidParams(String message) {
-            return std::unexpected(MakeControlError(ControlErrors::kInvalidParams, std::move(message)));
-        }
 
         bool Has(const Json& object, StringView key) {
             return FindJsonMember(object, key) != nullptr;
@@ -40,44 +33,11 @@ namespace BECore::Mahjong {
             return *value;
         }
 
-        std::expected<uint32_t, ControlError> ReadSeed(const Json& state, uint32_t fallback) {
-            if (!Has(state, kKeySeed)) {
-                return fallback;
-            }
-            const auto seed = GetJsonInt(state, kKeySeed);
-            if (!seed || *seed < 0 || *seed > static_cast<int64_t>(std::numeric_limits<uint32_t>::max())) {
-                return InvalidParams("'seed' has to be an integer from 0 to 4294967295");
-            }
-            return static_cast<uint32_t>(*seed);
-        }
-
         std::expected<void, ControlError> ReadSeatsAndLevels(const Json& state, SeatSetup& seats, SeatLevels& levels) {
-            if (Has(state, kKeySeats)) {
-                const auto letters = GetJsonString(state, kKeySeats);
-                const Optional<SeatSetup> read = letters ? ReadSeats(*letters) : std::nullopt;
-                if (!read) {
-                    return InvalidParams("'seats' has to be four letters, P for a person and C for a computer, such as \"PCCC\"");
-                }
-                seats = *read;
+            if (const std::expected<void, ControlError> read = ReadSeatsOption(state, seats); !read) {
+                return read;
             }
-            if (Has(state, kKeyLevels)) {
-                if (Has(state, kKeyLevel)) {
-                    return InvalidParams("'level' and 'levels' cannot be given together");
-                }
-                const Optional<SeatLevels> read = ReadResetLevels(*FindJsonMember(state, kKeyLevels));
-                if (!read) {
-                    return InvalidParams(Format("'levels' has to be an array of {} integers, each {}", kSeatCount, LevelRangeText().c_str()));
-                }
-                levels = *read;
-            } else if (Has(state, kKeyLevel)) {
-                const auto number = GetJsonInt(state, kKeyLevel);
-                const Optional<ComputerLevel> read = number ? LevelOf(*number) : std::nullopt;
-                if (!read) {
-                    return InvalidParams(Format("'level' has to be {}", LevelRangeText().c_str()));
-                }
-                levels = UniformLevels(*read);
-            }
-            return {};
+            return ReadLevelOptions(state, levels);
         }
 
         /// `settings` of the call over the game's: every member optional, the ones left out keep the game's.
@@ -89,26 +49,14 @@ namespace BECore::Mahjong {
             if (!member->is_object()) {
                 return InvalidParams("'settings' has to be an object");
             }
-            if (Has(*member, "handsPerMatch")) {
-                const auto hands = GetJsonInt(*member, "handsPerMatch");
-                if (!hands || (*hands != kShortMatchHands && *hands != kFullMatchHands)) {
-                    return InvalidParams(Format("'settings.handsPerMatch' has to be {} or {}", kShortMatchHands, kFullMatchHands));
-                }
-                settings.handsPerMatch = static_cast<int>(*hands);
+            if (const std::expected<void, ControlError> read = ReadHandsOption(*member, "handsPerMatch", "settings.handsPerMatch", settings.handsPerMatch); !read) {
+                return std::unexpected(read.error());
             }
-            if (Has(*member, "flowers")) {
-                const auto flowers = GetJsonBool(*member, "flowers");
-                if (!flowers) {
-                    return InvalidParams("'settings.flowers' has to be true or false");
-                }
-                settings.flowers = *flowers;
+            if (const std::expected<void, ControlError> read = ReadFlowersOption(*member, "flowers", "settings.flowers", settings.flowers); !read) {
+                return std::unexpected(read.error());
             }
-            if (Has(*member, "replayDrawnHand")) {
-                const auto replay = GetJsonBool(*member, "replayDrawnHand");
-                if (!replay) {
-                    return InvalidParams("'settings.replayDrawnHand' has to be true or false");
-                }
-                settings.replayDrawnHand = *replay;
+            if (const std::expected<void, ControlError> read = ReadFlowersOption(*member, "replayDrawnHand", "settings.replayDrawnHand", settings.replayDrawnHand); !read) {
+                return std::unexpected(read.error());
             }
             if (Has(*member, "limit")) {
                 const auto limit = ReadInt(*member, "limit", "settings.limit", 0, kMaxLimit);
@@ -160,7 +108,7 @@ namespace BECore::Mahjong {
             const Json* dealMember = FindJsonMember(state, kKeyDeal);
 
             SetStateDeal request;
-            const auto seed = ReadSeed(state, defaults.seed);
+            const auto seed = ReadSeedOption(state, defaults.seed);
             if (!seed) {
                 return std::unexpected(seed.error());
             }

@@ -2,6 +2,7 @@
 
 #include <BECore/Control/Json.h>
 #include <Mahjong/Game/ComputerPlayer.h>
+#include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
 
@@ -65,7 +66,7 @@ namespace BECore::Mahjong {
 
     SeatedGameInfo MahjongSeatedGame::Info() {
         // Every member sees these options of the host in the lobby, before the start
-        return SeatedGameInfo{String(kSeatedGameName), kSeatCount, {"hands", "level", String(kHintsAllowedKey)}};
+        return SeatedGameInfo{String(kSeatedGameName), kSeatCount, {String(kHandsOptionKey), String(kLevelOptionKey), String(kHintsAllowedKey)}};
     }
 
     int MahjongSeatedGame::GetSeatCount() const {
@@ -101,27 +102,18 @@ namespace BECore::Mahjong {
 
     std::expected<void, ControlError> MahjongSeatedGame::Start(uint64_t seed, const Json& options) {
         int handsPerMatch = kFullMatchHands;
-        if (FindJsonMember(options, "hands") != nullptr) {
-            const auto hands = GetJsonInt(options, "hands");
-            if (!hands || (*hands != kShortMatchHands && *hands != kFullMatchHands)) {
-                return Fail(ControlErrors::kInvalidParams, Format("'hands' has to be {} or {}", kShortMatchHands, kFullMatchHands));
-            }
-            handsPerMatch = static_cast<int>(*hands);
+        if (const std::expected<void, ControlError> read = ReadHandsOption(options, kHandsOptionKey, kHandsOptionKey, handsPerMatch); !read) {
+            return read;
         }
         ComputerLevel level = kDefaultLevel;
-        if (FindJsonMember(options, "level") != nullptr) {
-            const auto number = GetJsonInt(options, "level");
-            const Optional<ComputerLevel> read = number ? LevelOf(*number) : std::nullopt;
-            if (!read) {
-                return Fail(ControlErrors::kInvalidParams, Format("'level' has to be {}", LevelRangeText().c_str()));
-            }
-            level = *read;
+        if (const std::expected<void, ControlError> read = ReadLevelOption(options, level); !read) {
+            return read;
         }
         bool hintsAllowed = false;
         if (FindJsonMember(options, kHintsAllowedKey) != nullptr) {
             const Optional<bool> flag = GetJsonBool(options, kHintsAllowedKey);
             if (!flag) {
-                return Fail(ControlErrors::kInvalidParams, Format("'{}' has to be true or false", kHintsAllowedKey.data()));
+                return InvalidParams(Format("'{}' has to be true or false", kHintsAllowedKey.data()));
             }
             hintsAllowed = *flag;
         }

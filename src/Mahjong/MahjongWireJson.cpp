@@ -1,6 +1,7 @@
 #include "MahjongWireJson.h"
 
 #include <BECore/Control/Json.h>
+#include <Mahjong/MahjongOptions.h>
 
 namespace BECore::Mahjong {
 
@@ -13,10 +14,6 @@ namespace BECore::Mahjong {
         constexpr StringView kTypeClaim = "claim";
         constexpr StringView kTypePass = "pass";
         constexpr StringView kTypeNextHand = "next_hand";
-
-        std::unexpected<ControlError> InvalidParams(String message) {
-            return std::unexpected(MakeControlError(ControlErrors::kInvalidParams, std::move(message)));
-        }
 
         StringView View(StringView text) {
             return text;

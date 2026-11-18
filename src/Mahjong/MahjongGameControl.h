@@ -14,10 +14,6 @@ namespace BECore::Mahjong {
     /// The seed of a `reset` that names none until a `reset` names one.
     inline constexpr uint32_t kFirstResetSeed = 1;
 
-    /// The `levels` of a `reset` or a `set_state`: an array of four integers 1..10; nullopt for anything else (a number above INT64_MAX
-    /// included, as `GetJsonInt` refuses it).
-    [[nodiscard]] Optional<SeatLevels> ReadResetLevels(const Json& list);
-
     /**
      * @brief The external control API of Mahjong: the state of the table, the actions of the person seats, and a way to act.
      *
