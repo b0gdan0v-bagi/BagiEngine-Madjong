@@ -7,11 +7,13 @@
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/ScoreText.h>
+#include <Mahjong/Table/TableLayoutPoll.h>
 #include <Mahjong/UploadPrefs.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 
 #if BE_PROFILER_ALLOC
 
@@ -21,6 +23,14 @@ namespace BECore::Mahjong::Tests {
 
         /// Computer steps played before the draws: the pile and the melds have tiles, so their lists are not empty
         constexpr int kStepsIntoTheHand = 24;
+
+        /// Moves the engine clock past `kTableLayoutPollSeconds` (one `Advance` is clamped to a frame's longest time)
+        void StepPastThePoll() {
+            const int frames = static_cast<int>(kTableLayoutPollSeconds / Time::kMaxFrameTime) + 1;
+            for (int frame = 0; frame < frames; ++frame) {
+                CoreManager::GetTime().Advance(Time::kMaxFrameTime);
+            }
+        }
 
     }  // namespace
 
@@ -42,6 +52,69 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(allocations, 0u);
         EXPECT_FALSE(_renderer->calls.empty());
+    }
+
+    /// The look at `config/TableLayout.xml` on the engine clock. The test environment has no game config (`config/` is not mounted), so
+    /// the look ends at `HasConfig`: this holds the clock and the due check only; the pieces of a look that finds the file are
+    /// `ThePiecesOfALookAtAnUnchangedTableLayoutFileAllocateNothing`.
+    TEST_F(MahjongTableAllocTest, AFrameThatIsDueForTheTableLayoutLookAllocatesNothingWithNoGameConfig) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig("TableLayout"_intern));
+        Draw();
+        Draw();
+        StepPastThePoll();
+        Draw();  // the look, and its first draw with the new clock
+
+        StepPastThePoll();
+        const uint64_t before = AllocTracker::GetThreadCounters().count;
+        _table->OnDraw();
+        const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
+
+        EXPECT_EQ(allocations, 0u);
+    }
+
+    /// What a look does once the file is found, piece by piece on the shipped document (the component's own look needs the game config,
+    /// which a test has not): the fingerprint, the checks of the poll and the question to the file system on a kept path, the file
+    /// there or not.
+    TEST(TableLayoutPollAllocTest, ThePiecesOfALookAtAnUnchangedTableLayoutFileAllocateNothing) {
+        pugi::xml_document document;
+        ASSERT_TRUE(LoadShippedTableLayoutDocument(document));
+        const std::filesystem::path present = ShippedTableLayoutFile();
+        const std::filesystem::path missing = present.parent_path() / "NoSuchTableLayout.xml";
+        std::error_code error;
+        const TableLayoutPoll::Stamp stamp = std::filesystem::last_write_time(present, error);
+        ASSERT_FALSE(error);
+
+        TableLayoutPoll poll;
+        poll.Begin(0.0);
+        poll.KeepStamp(stamp);
+        poll.KeepPrint(FingerprintOfXml(document.document_element()));
+
+        double now = 0.0;
+        bool due = false;
+        bool newStamp = true;
+        bool moved = true;
+        bool presentFailed = false;
+        bool missingFailed = false;
+        const uint64_t before = AllocTracker::GetThreadCounters().count;
+        for (int look = 0; look < 8; ++look) {
+            now += static_cast<double>(kTableLayoutPollSeconds);
+            due = poll.Due(now, kTableLayoutPollSeconds);
+            const TableLayoutPoll::Stamp seen = std::filesystem::last_write_time(present, error);
+            presentFailed = static_cast<bool>(error);
+            newStamp = poll.StampIsNew(presentFailed ? std::nullopt : Optional<TableLayoutPoll::Stamp>(seen));
+            moved = poll.DocumentMoved(FingerprintOfXml(document.document_element()));
+            std::filesystem::last_write_time(missing, error);
+            missingFailed = static_cast<bool>(error);
+        }
+        const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
+
+        EXPECT_EQ(allocations, 0u);
+        EXPECT_TRUE(due);
+        EXPECT_FALSE(presentFailed);
+        EXPECT_TRUE(missingFailed);
+        EXPECT_FALSE(newStamp);
+        EXPECT_FALSE(moved);
     }
 
     /// The seat plates and the centre panel are meshed (`UIBoxMesh`) into the scratch lists of the component at the scale of the window: once the lists have their capacity, a draw allocates
