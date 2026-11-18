@@ -6,8 +6,7 @@
 
 /// One seat is a `ComputerPlayer`, the other three draw like the "seek win" chooser of `HandTestSupport.h`. Every seed is played four
 /// times on the same wall, the computer on each seat in turn, so the advantage of East and of a good wall cancels. 60 seeds (240 hands,
-/// about 1.5 s in Debug); only `MahjongRng` draws, so the numbers are the same on every run and platform. The Normal run of the 240
-/// hands is played once per process and shared by the two tests.
+/// about 1.5 s in Debug); only `MahjongRng` draws, so the numbers are the same on every run and platform.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -126,72 +125,75 @@ namespace BECore::Mahjong::Tests {
             return out;
         }
 
-        /// Normal against three random seats on the 240 hands, played once per process: the first test and the Easy test both compare
-        /// with it. (A failed run is kept too; the caller asks `HasFatalFailure` after the call.)
-        const Outcome& NormalAgainstRandom() {
-            static const Outcome outcome = PlayAllSeeds(SeatPlayer::Computer(ComputerLevel::Normal));
-            return outcome;
+        void ExpectTheComputerSeatBeatsRandomSeats(const Outcome& out) {
+            ASSERT_EQ(out.computer.hands, kSeedCount * kSeatCount);
+            ASSERT_EQ(out.random.hands, out.computer.hands * kRandomSeats);
+            ::testing::Test::RecordProperty("computerWins", out.computer.wins);
+            ::testing::Test::RecordProperty("randomWins", out.random.wins);
+            ::testing::Test::RecordProperty("computerDeclared", out.computer.declared);
+            ::testing::Test::RecordProperty("randomDeclared", out.random.declared);
+            ::testing::Test::RecordProperty("computerPoints", out.computer.points);
+            ::testing::Test::RecordProperty("randomPoints", out.random.points);
+            ::testing::Test::RecordProperty("drawn", out.drawn);
+
+            // The totals of the three random seats are compared against the computer's times three (no integer average).
+            // (a) wins: the computer wins clearly more hands than an average random seat.
+            EXPECT_GE(out.computer.wins * kMinWinShareOfHands, out.computer.hands) << "computer wins " << out.computer.wins;
+            EXPECT_GE(out.computer.wins * kRandomSeats, kMinWinFactor * out.random.wins) << "random seats won " << out.random.wins << " together";
+
+            // (b) the calling hand is declared in more hands than a random seat does.
+            EXPECT_GE(out.computer.declared * kMinDeclaredShareOfHands, out.computer.hands) << "computer declared " << out.computer.declared;
+            EXPECT_GE(out.computer.declared * kRandomSeats, kMinDeclaredFactor * out.random.declared) << "random seats declared " << out.random.declared << " together";
+
+            // (c) the points of the computer seat over all hands are positive, well above a random seat's.
+            EXPECT_GE(out.computer.points, kMinPointsPerHand * out.computer.hands) << "computer points " << out.computer.points;
+            EXPECT_GT(out.computer.points * kRandomSeats, out.random.points) << "random seats scored " << out.random.points << " together";
+
+            // The advantage is not a trick of one seat: on every seat the computer wins at least a quarter of its hands.
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                EXPECT_GE(out.winsOnSeat[seat] * kMinWinShareOnSeat, kSeedCount) << "computer on seat " << seat << " won " << out.winsOnSeat[seat];
+            }
+        }
+
+        void ExpectEasyBeatsRandomSeatsButLosesToNormal(const Outcome& easy, const Outcome& normal) {
+            ASSERT_EQ(easy.computer.hands, kSeedCount * kSeatCount);
+            ::testing::Test::RecordProperty("easyWins", easy.computer.wins);
+            ::testing::Test::RecordProperty("easyRandomWins", easy.random.wins);
+            ::testing::Test::RecordProperty("easyDeclared", easy.computer.declared);
+            ::testing::Test::RecordProperty("easyPoints", easy.computer.points);
+            ::testing::Test::RecordProperty("easyRandomPoints", easy.random.points);
+            ::testing::Test::RecordProperty("easyDrawn", easy.drawn);
+
+            // (a) clearly better than random: a fifth of the hands won, and three times the wins of an average random seat.
+            EXPECT_GE(easy.computer.wins * kEasyMinWinShareOfHands, easy.computer.hands) << "easy wins " << easy.computer.wins;
+            EXPECT_GE(easy.computer.wins * kRandomSeats, kEasyMinWinFactor * easy.random.wins) << "random seats won " << easy.random.wins << " together";
+            // (b) its points are positive, well above a random seat's.
+            EXPECT_GE(easy.computer.points, kEasyMinPointsPerHand * easy.computer.hands) << "easy points " << easy.computer.points;
+            EXPECT_GT(easy.computer.points * kRandomSeats, easy.random.points) << "random seats scored " << easy.random.points << " together";
+
+            // (c) on the same hands Easy wins at most two thirds of Normal's hands and earns at most two thirds of its points.
+            EXPECT_LE(easy.computer.wins * 3, normal.computer.wins * 2) << "easy " << easy.computer.wins << ", normal " << normal.computer.wins;
+            EXPECT_LE(easy.computer.points * 3, normal.computer.points * 2) << "easy " << easy.computer.points << ", normal " << normal.computer.points;
+            // It also passes more hands to a draw: its declarations come late and its claims are passed.
+            EXPECT_GT(easy.drawn, normal.drawn);
         }
 
     }  // namespace
 
-    TEST(ComputerStrengthTest, TheComputerSeatBeatsRandomSeatsOnTheSameHands) {
-        const Outcome& out = NormalAgainstRandom();
+    /// Normal and Easy on the same hands are one case: ctest runs each case in its own process, and the Easy checks compare with Normal's run, so two cases would play it twice.
+    TEST(ComputerStrengthTest, NormalAndEasyBeatRandomSeatsOnTheSameHandsAndEasyLosesToNormal) {
+        const Outcome normal = PlayAllSeeds(SeatPlayer::Computer(ComputerLevel::Normal));
         ASSERT_FALSE(::testing::Test::HasFatalFailure());
-        ASSERT_EQ(out.computer.hands, kSeedCount * kSeatCount);
-        ASSERT_EQ(out.random.hands, out.computer.hands * kRandomSeats);
-        RecordProperty("computerWins", out.computer.wins);
-        RecordProperty("randomWins", out.random.wins);
-        RecordProperty("computerDeclared", out.computer.declared);
-        RecordProperty("randomDeclared", out.random.declared);
-        RecordProperty("computerPoints", out.computer.points);
-        RecordProperty("randomPoints", out.random.points);
-        RecordProperty("drawn", out.drawn);
-
-        // The totals of the three random seats are compared against the computer's times three (no integer average).
-        // (a) wins: the computer wins clearly more hands than an average random seat.
-        EXPECT_GE(out.computer.wins * kMinWinShareOfHands, out.computer.hands) << "computer wins " << out.computer.wins;
-        EXPECT_GE(out.computer.wins * kRandomSeats, kMinWinFactor * out.random.wins) << "random seats won " << out.random.wins << " together";
-
-        // (b) the calling hand is declared in more hands than a random seat does.
-        EXPECT_GE(out.computer.declared * kMinDeclaredShareOfHands, out.computer.hands) << "computer declared " << out.computer.declared;
-        EXPECT_GE(out.computer.declared * kRandomSeats, kMinDeclaredFactor * out.random.declared) << "random seats declared " << out.random.declared << " together";
-
-        // (c) the points of the computer seat over all hands are positive, well above a random seat's.
-        EXPECT_GE(out.computer.points, kMinPointsPerHand * out.computer.hands) << "computer points " << out.computer.points;
-        EXPECT_GT(out.computer.points * kRandomSeats, out.random.points) << "random seats scored " << out.random.points << " together";
-
-        // The advantage is not a trick of one seat: on every seat the computer wins at least a quarter of its hands.
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            EXPECT_GE(out.winsOnSeat[seat] * kMinWinShareOnSeat, kSeedCount) << "computer on seat " << seat << " won " << out.winsOnSeat[seat];
+        {
+            SCOPED_TRACE("TheComputerSeatBeatsRandomSeatsOnTheSameHands");
+            ASSERT_NO_FATAL_FAILURE(ExpectTheComputerSeatBeatsRandomSeats(normal));
         }
-    }
-
-    TEST(ComputerStrengthTest, EasyBeatsRandomSeatsButLosesToNormalOnTheSameHands) {
         const Outcome easy = PlayAllSeeds(SeatPlayer::Computer(ComputerLevel::Easy));
         ASSERT_FALSE(::testing::Test::HasFatalFailure());
-        const Outcome& normal = NormalAgainstRandom();
-        ASSERT_FALSE(::testing::Test::HasFatalFailure());
-        ASSERT_EQ(easy.computer.hands, kSeedCount * kSeatCount);
-        RecordProperty("easyWins", easy.computer.wins);
-        RecordProperty("easyRandomWins", easy.random.wins);
-        RecordProperty("easyDeclared", easy.computer.declared);
-        RecordProperty("easyPoints", easy.computer.points);
-        RecordProperty("easyRandomPoints", easy.random.points);
-        RecordProperty("easyDrawn", easy.drawn);
-
-        // (a) clearly better than random: a fifth of the hands won, and three times the wins of an average random seat.
-        EXPECT_GE(easy.computer.wins * kEasyMinWinShareOfHands, easy.computer.hands) << "easy wins " << easy.computer.wins;
-        EXPECT_GE(easy.computer.wins * kRandomSeats, kEasyMinWinFactor * easy.random.wins) << "random seats won " << easy.random.wins << " together";
-        // (b) its points are positive, well above a random seat's.
-        EXPECT_GE(easy.computer.points, kEasyMinPointsPerHand * easy.computer.hands) << "easy points " << easy.computer.points;
-        EXPECT_GT(easy.computer.points * kRandomSeats, easy.random.points) << "random seats scored " << easy.random.points << " together";
-
-        // (c) on the same hands Easy wins at most two thirds of Normal's hands and earns at most two thirds of its points.
-        EXPECT_LE(easy.computer.wins * 3, normal.computer.wins * 2) << "easy " << easy.computer.wins << ", normal " << normal.computer.wins;
-        EXPECT_LE(easy.computer.points * 3, normal.computer.points * 2) << "easy " << easy.computer.points << ", normal " << normal.computer.points;
-        // It also passes more hands to a draw: its declarations come late and its claims are passed.
-        EXPECT_GT(easy.drawn, normal.drawn);
+        {
+            SCOPED_TRACE("EasyBeatsRandomSeatsButLosesToNormalOnTheSameHands");
+            ASSERT_NO_FATAL_FAILURE(ExpectEasyBeatsRandomSeatsButLosesToNormal(easy, normal));
+        }
     }
 
     TEST(ComputerStrengthTest, TwentyWholeHandsByFourComputerPlayersEndLegally) {
