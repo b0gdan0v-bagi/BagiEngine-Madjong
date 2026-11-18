@@ -560,7 +560,8 @@ namespace BECore::Mahjong::Tests {
         {
             HandModel play = MakeModel(SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "Wd"));
             MahjongRng playRng(5);
-            while (play.GetPhase() != Phase::Finished) {
+            for (int step = 0; play.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kStepLimit) << "the hand does not end";
                 const Seat actor = NextActor(play, playRng);
                 ASSERT_TRUE(play.Apply(actor, Choose(play.LegalActions(actor), Mode::NeverWin, playRng)).has_value());
             }

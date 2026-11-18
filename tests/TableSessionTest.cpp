@@ -616,7 +616,8 @@ namespace BECore::Mahjong::Tests {
         Seat lastPerson = kNoSeat;
         int covers = 0;
         int sameTwice = 0;
-        while (table.session.GetPhase() != SessionPhase::MatchOver) {
+        for (int actions = 0; table.session.GetPhase() != SessionPhase::MatchOver; ++actions) {
+            ASSERT_LT(actions, kActionLimitPerMatch) << "the match does not end";
             if (table.session.GetPhase() == SessionPhase::HandOver) {
                 ASSERT_TRUE(table.session.NextHand().has_value());
                 continue;
@@ -1117,7 +1118,8 @@ namespace BECore::Mahjong::Tests {
         RemoteTable remote;
         ASSERT_NO_FATAL_FAILURE(remote.source.Start(kAllComputers));
         MahjongRng rng(kSeed);
-        while (remote.source.match.Hand().GetPhase() != Phase::Finished) {
+        for (int step = 0; remote.source.match.Hand().GetPhase() != Phase::Finished; ++step) {
+            ASSERT_LT(step, kActionLimitPerMatch) << "the hand does not end";
             const Seat actor = NextActor(remote.source.match.Hand(), rng);
             ASSERT_TRUE(remote.source.match.Hand().Apply(actor, Choose(remote.source.match.Hand().LegalActions(actor), Mode::SeekWin, rng)).has_value());
         }

@@ -301,7 +301,8 @@ namespace BECore::Mahjong::Arena {
             MahjongRng left(seed);
             MahjongRng right(seed);
             MahjongRng play(seed + 1);
-            while (hand.GetPhase() != Phase::Finished) {
+            for (int step = 0; hand.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed << ": the hand does not end";
                 const Seat actor = ComputerTable::NextActor(hand);
                 const Vector<HandAction> actions = hand.LegalActions(actor);
                 ASSERT_FALSE(actions.empty());
