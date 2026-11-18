@@ -8,9 +8,7 @@
 #   directory-iterator                                engine-file-layer, engine-path-type
 #   thread, lock                                      mahjong-engine-threads (the rules came with ci-raw-locks-check)
 # Whoever empties a rule deletes its lines here.
-src/Mahjong/Analyzer/AnalyzerCli.cpp thread 1
 src/Mahjong/Analyzer/AnalyzerCli.h function 1
-src/Mahjong/Arena/ArenaCli.cpp thread 1
 src/Mahjong/Arena/ArenaHand.h function 1
 src/Mahjong/Arena/ArenaLogs.h function 1
 src/Mahjong/Arena/ArenaLogsReport.cpp thread 2

@@ -5,6 +5,7 @@
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Wall.h>
+#include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -89,17 +90,8 @@ namespace BECore::Mahjong::Analyzer {
             return Format("line {}: {}", line, text.c_str());
         }
 
-        Optional<int> ParseNumber(StringView word) {
-            int value = 0;
-            const auto [end, error] = std::from_chars(word.data(), word.data() + word.size(), value);
-            if (error != std::errc{} || end != word.data() + word.size() || value < 0) {
-                return std::nullopt;
-            }
-            return value;
-        }
-
         Optional<Seat> ParseSeat(StringView word) {
-            const Optional<int> number = ParseNumber(word);
+            const Optional<int> number = Tools::ParseWhole<int>(word);
             return number.has_value() && IsSeat(*number) ? number : std::nullopt;
         }
 
@@ -356,8 +348,8 @@ namespace BECore::Mahjong::Analyzer {
                 return std::nullopt;
             }
             if (key == "wall") {
-                const Optional<int> count = words.size() == 2 ? ParseNumber(words[1]) : std::nullopt;
-                if (draft.wall.has_value() || !count.has_value()) {
+                const Optional<int> count = words.size() == 2 ? Tools::ParseWhole<int>(words[1]) : std::nullopt;
+                if (draft.wall.has_value() || !count.has_value() || *count < 0) {
                     return LineError(line, Format("wall needs one number of live tiles, once"));
                 }
                 draft.wall = count;

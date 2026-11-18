@@ -1,5 +1,7 @@
 #include "ArenaChartsCli.h"
 
+#include <Mahjong/ToolsCommon/CliNumbers.h>
+
 namespace BECore::Mahjong::Arena {
 
     namespace {
@@ -12,27 +14,6 @@ namespace BECore::Mahjong::Arena {
         constexpr StringView kMarkdownOption = "--markdown";
         constexpr StringView kHelpOption = "--help";
 
-        /// Nullopt when anything else is in `text` (a sign, a space, a letter, too large).
-        template <typename T>
-        Optional<T> ParseWhole(StringView text) {
-            T value{};
-            const char* const end = text.data() + text.size();
-            const auto parsed = std::from_chars(text.data(), end, value);
-            if (text.empty() || parsed.ec != std::errc() || parsed.ptr != end) {
-                return std::nullopt;
-            }
-            return value;
-        }
-
-        template <typename T>
-        std::expected<T, String> ParseNumberOption(StringView option, StringView value, T smallest) {
-            const Optional<T> number = ParseWhole<T>(value);
-            if (!number.has_value() || *number < smallest) {
-                return std::unexpected(Format("{}: \"{}\" is not a whole number from {} to {}", option, value, smallest, std::numeric_limits<T>::max()));
-            }
-            return *number;
-        }
-
         std::expected<ChartKind, String> ParseKind(StringView value) {
             for (const ChartKind kind : EnumUtils<ChartKind>::Values()) {
                 if (value == ChartKindName(kind)) {
@@ -40,18 +21,6 @@ namespace BECore::Mahjong::Arena {
                 }
             }
             return std::unexpected(Format("{}: \"{}\" is not a kind, use {} or {}", kKindOption, value, ChartKindName(ChartKind::Claims), ChartKindName(ChartKind::Discards)));
-        }
-
-        /// 0 is the hardware concurrency.
-        std::expected<int, String> ParseJobs(StringView value) {
-            const Optional<uint32_t> number = ParseWhole<uint32_t>(value);
-            if (!number.has_value() || *number > static_cast<uint32_t>(kMaxJobs)) {
-                return std::unexpected(Format("{}: \"{}\" is not a whole number from 0 to {}", kJobsOption, value, kMaxJobs));
-            }
-            if (*number == 0) {
-                return std::clamp(static_cast<int>(Thread::HardwareConcurrency()), 1, kMaxJobs);
-            }
-            return static_cast<int>(*number);
         }
 
     }  // namespace
@@ -116,19 +85,19 @@ namespace BECore::Mahjong::Arena {
                 }
                 parsed.kind = *kind;
             } else if (option == kJobsOption) {
-                const std::expected<int, String> jobs = ParseJobs(value);
+                const std::expected<int, String> jobs = Tools::ParseJobs(option, value);
                 if (!jobs.has_value()) {
                     return std::unexpected(jobs.error());
                 }
                 parsed.config.jobs = *jobs;
             } else if (option == kFirstOption) {
-                const std::expected<uint32_t, String> first = ParseNumberOption<uint32_t>(option, value, 0);
+                const std::expected<uint32_t, String> first = Tools::ParseRanged<uint32_t>(option, value, 0, std::numeric_limits<uint32_t>::max());
                 if (!first.has_value()) {
                     return std::unexpected(first.error());
                 }
                 parsed.config.first = *first;
             } else {
-                const std::expected<int, String> number = ParseNumberOption<int>(option, value, 1);
+                const std::expected<int, String> number = Tools::ParseRanged<int>(option, value, 1, std::numeric_limits<int>::max());
                 if (!number.has_value()) {
                     return std::unexpected(number.error());
                 }

@@ -2,7 +2,7 @@
 
 #include <Mahjong/MahjongGameControl.h>
 #include <Mahjong/MatchLogJson.h>
-#include <thread>
+#include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -20,36 +20,6 @@ namespace BECore::Mahjong::Analyzer {
         constexpr StringView kHelpOption = "--help";
 
         constexpr StringView kSkippedReason = "single legal action";
-
-        /// The value of `text` as a whole number of type `T`; nullopt when anything else is in it (a sign, a space, a letter, too large).
-        template <typename T>
-        Optional<T> ParseWhole(StringView text) {
-            T value{};
-            const char* const end = text.data() + text.size();
-            const auto parsed = std::from_chars(text.data(), end, value);
-            if (text.empty() || text.front() == '+' || parsed.ec != std::errc() || parsed.ptr != end) {
-                return std::nullopt;
-            }
-            return value;
-        }
-
-        /// `option`'s value as a number from `smallest` to `largest`, or the error that names the option and the range.
-        std::expected<int, String> ParseRanged(StringView option, StringView value, int smallest, int largest) {
-            const Optional<int> number = ParseWhole<int>(value);
-            if (!number.has_value() || *number < smallest || *number > largest) {
-                return std::unexpected(Format("{}: \"{}\" is not a whole number from {} to {}", option, value, smallest, largest));
-            }
-            return *number;
-        }
-
-        /// The threads of `--jobs N`: N from 1 to `kMaxJobs`, and 0 for the hardware concurrency (at least 1, at most `kMaxJobs`).
-        std::expected<int, String> ParseJobs(StringView value) {
-            const std::expected<int, String> jobs = ParseRanged(kJobsOption, value, 0, kMaxJobs);
-            if (!jobs.has_value()) {
-                return jobs;
-            }
-            return *jobs == 0 ? std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, kMaxJobs) : *jobs;
-        }
 
         String Text(StringView view) {
             return String(view.data(), view.size());
@@ -257,13 +227,13 @@ namespace BECore::Mahjong::Analyzer {
             } else if (option == kPositionOption) {
                 parsed.positionFile = Text(value);
             } else if (option == kSeedOption) {
-                const Optional<uint32_t> seed = ParseWhole<uint32_t>(value);
+                const std::expected<uint32_t, String> seed = Tools::ParseRanged<uint32_t>(option, value, 0, std::numeric_limits<uint32_t>::max());
                 if (!seed.has_value()) {
-                    return std::unexpected(Format("{}: \"{}\" is not a whole number from 0 to {}", option, value, std::numeric_limits<uint32_t>::max()));
+                    return std::unexpected(seed.error());
                 }
                 parsed.config.seed = *seed;
             } else if (option == kJobsOption) {
-                const std::expected<int, String> jobs = ParseJobs(value);
+                const std::expected<int, String> jobs = Tools::ParseJobs(option, value);
                 if (!jobs.has_value()) {
                     return std::unexpected(jobs.error());
                 }
@@ -274,7 +244,7 @@ namespace BECore::Mahjong::Analyzer {
                 const bool isWorlds = option == kWorldsOption;
                 const int smallest = isHand ? 1 : (isWorlds ? kMinWorlds : 0);
                 const int largest = isSeat ? kSeatCount - 1 : (isWorlds ? kMaxWorlds : std::numeric_limits<int>::max());
-                const std::expected<int, String> number = ParseRanged(option, value, smallest, largest);
+                const std::expected<int, String> number = Tools::ParseRanged<int>(option, value, smallest, largest);
                 if (!number.has_value()) {
                     return std::unexpected(number.error());
                 }
