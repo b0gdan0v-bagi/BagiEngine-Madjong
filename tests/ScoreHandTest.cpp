@@ -41,11 +41,23 @@ namespace BECore::Mahjong::Tests {
             return spec;
         }
 
-        HandModel PlayToSelfDrawWin() {
-            HandModel model = MakeModel(SelfDrawSpec());
-            Lap(model, kSelfDrawLap, {kSeat1});
-            EXPECT_EQ(model.CurrentSeat(), kSeat1);
-            EXPECT_TRUE(model.DeclareWin(kSeat1).has_value());
+        /// The same hands with every seat moved on by `shift`: the hand of seat `s` is the hand of seat `(s + shift) % 4` of the result.
+        /// The live wall and the loose reserve are in turn order, so they stay.
+        FixedWallSpec ShiftedBy(const FixedWallSpec& spec, Seat shift) {
+            FixedWallSpec shifted = spec;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                shifted.hands[(seat + shift) % kSeatCount] = spec.hands[seat];
+            }
+            return shifted;
+        }
+
+        // The hand of `SelfDrawSpec` with East at seat `shift`: every wind keeps its hand, only the seat numbers change.
+        HandModel PlayToSelfDrawWin(Seat shift = kSeat0) {
+            const Seat south = (kSeat1 + shift) % kSeatCount;
+            HandModel model = MakeModel(ShiftedBy(SelfDrawSpec(), shift), shift);
+            Lap(model, kSelfDrawLap, {south});
+            EXPECT_EQ(model.CurrentSeat(), south);
+            EXPECT_TRUE(model.DeclareWin(south).has_value());
             return model;
         }
 
@@ -166,6 +178,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(CountLines(winner, ScoreKind::ObviouslyLast), 0);
         // East pays 290 x 2, seats 2 and 3 pay 290 each; seat 2 (10) is above East and seat 3 (0): East pays it 10 x 2, seat 3 pays 10.
         ExpectScores(settlement, {0, kSelfDrawScore, kConcealedPungScore, 0}, {-580 - 20, 580 + 290 + 290, -290 + 20 + 10, -290 - 10});
+        ExpectConsistent(settlement);
+    }
+
+    TEST(ScoreHandTest, ASelfDrawWinWithEastAtSeat2IsTheSameHandWithTheSeatsRenamed) {
+        // Seats move on by two: East 2, South 3, West 0, North 1. South (seat 3) wins with 290, East (seat 2) scored 0, the West of the old
+        // hand (seat 0) 10, the North (seat 1) 0.
+        const HandModel model = PlayToSelfDrawWin(kSeat2);
+        ASSERT_EQ(model.GetPhase(), Phase::Finished);
+
+        const HandSettlement settlement = SettleHand(model);
+
+        EXPECT_EQ(settlement.winner, kSeat3);
+        EXPECT_EQ(settlement.east, kSeat2);
+        EXPECT_EQ(settlement.breakdowns[kSeat3].score, kSelfDrawScore);
+        // East pays 290 x 2 = 580, seats 0 and 1 pay 290. Seat 0 (10) is above seat 1 (0): seat 1 pays it 10 single; East (0) is below
+        // seat 0 and pays it 10 x 2 = 20. Seats 1 and 2 are equal. Seat 0: -290 + 10 + 20; seat 1: -290 - 10; East: -580 - 20.
+        ExpectScores(settlement, {kConcealedPungScore, 0, 0, kSelfDrawScore}, {-290 + 10 + 20, -290 - 10, -580 - 20, 580 + 290 + 290});
         ExpectConsistent(settlement);
     }
 

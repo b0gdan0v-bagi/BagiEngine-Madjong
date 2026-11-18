@@ -221,6 +221,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(CountLines(ScoreSeat(input), ScoreKind::ObviouslyLast), 0);
     }
 
+    TEST(ScoreWinnerTest, ObviouslyLastDoesNotDependOnTheSourceOfTheWinningTile) {
+        // The owner's reading: the copies on the table are what counts, a self-draw of the fourth copy is as good as a discard.
+        ScoreInput input = MakeWinnerInput(kNoPointsHand, "4p", WinSource::SelfDraw);
+        input.visibleWinningTileCopies = kVisibleCopies;
+        EXPECT_EQ(LineDoubles(ScoreSeat(input), ScoreKind::ObviouslyLast), kOneDouble);
+
+        input.visibleWinningTileCopies = kVisibleCopies - 1;
+        EXPECT_EQ(CountLines(ScoreSeat(input), ScoreKind::ObviouslyLast), 0);
+    }
+
     TEST(ScoreWinnerTest, TheCallingHandDoublesInTheFirstHandOnly) {
         ScoreInput input = MakeWinnerInput(kNoPointsHand, "4p");
         EXPECT_EQ(CountLines(ScoreSeat(input), ScoreKind::CallingFirstHand), 0);
