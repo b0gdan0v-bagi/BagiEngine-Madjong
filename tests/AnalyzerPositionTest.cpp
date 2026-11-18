@@ -3,6 +3,7 @@
 #include <Mahjong/Game/MatchLog.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -74,39 +75,8 @@ namespace BECore::Mahjong::Tests {
             return count;
         }
 
-        String ViewText(const TableView& view) {
-            String text =
-                Format("seat {} phase {} current {} pending {} winds {}/{} own", view.seat, Name(view.phase), view.currentSeat, ToString(view.pendingTile), Name(view.seatWind), Name(view.roundWind));
-            for (const Tile tile : view.own.concealed) {
-                AppendFormat(text, " {}", ToString(tile));
-            }
-            for (const Meld& meld : view.own.melds) {
-                AppendFormat(text, " | meld {} {} {}", Name(meld.kind), ToString(meld.first), meld.concealed);
-            }
-            AppendFormat(text, " calling {}/{}/{}", view.own.callingDeclared, view.own.callingAtDiscardCount, view.own.discardCount);
-            for (const PublicSeat& seat : view.seats) {
-                text += " || open";
-                for (const Meld& meld : seat.openMelds) {
-                    AppendFormat(text, " {}{}", Name(meld.kind), ToString(meld.first));
-                }
-                for (const Tile tile : seat.bonus) {
-                    AppendFormat(text, " bonus:{}", ToString(tile));
-                }
-                AppendFormat(text, " ck {} disc {} calling {}", seat.concealedKongs, seat.discardCount, seat.callingDeclared);
-            }
-            text += " visible";
-            for (const uint8_t copies : view.visible) {
-                AppendFormat(text, " {}", copies);
-            }
-            AppendFormat(text, " live {} legal", view.liveCount);
-            for (const HandAction& action : view.legal) {
-                AppendFormat(text, " {}:{}{}{}{}", Name(action.kind), ToString(action.tile), action.declareCalling, Name(action.claim), ToString(action.chowFirst));
-            }
-            return text;
-        }
-
         /// The view before action number `index` of hand number `hand`, by playing the match by hand: no replay function involved.
-        String ViewPlayedByHand(const Vector<MatchLogEvent>& events, int hand, int index) {
+        TableView ViewPlayedByHand(const Vector<MatchLogEvent>& events, int hand, int index) {
             Match match;
             int current = 1;
             int count = 0;
@@ -117,7 +87,7 @@ namespace BECore::Mahjong::Tests {
                         break;
                     case MatchLogKind::Action:
                         if (current == hand && count == index) {
-                            return ViewText(MakeTableView(match.Hand(), event.seat));
+                            return MakeTableView(match.Hand(), event.seat);
                         }
                         count += current == hand ? 1 : 0;
                         EXPECT_TRUE(match.Hand().Apply(event.seat, event.action).has_value());
@@ -135,10 +105,10 @@ namespace BECore::Mahjong::Tests {
             return {};
         }
 
-        String ViewOfLog(const Vector<MatchLogEvent>& events, int hand, int index) {
+        TableView ViewOfLog(const Vector<MatchLogEvent>& events, int hand, int index) {
             const std::expected<LogPosition, String> position = Analyzer::PositionFromLog(events, hand, index);
             EXPECT_TRUE(position.has_value()) << (position.has_value() ? "" : position.error().c_str());
-            return position.has_value() ? ViewText(position->view) : String();
+            return position.has_value() ? position->view : TableView{};
         }
 
         size_t IndexOfKind(const Vector<MatchLogEvent>& events, MatchLogKind kind, size_t from = 0) {
@@ -201,7 +171,7 @@ namespace BECore::Mahjong::Tests {
                 const int actions = ActionCount(events, hand);
                 ASSERT_GT(actions, 2) << "seed " << seed << " hand " << hand;
                 for (const int index : {0, 1, actions / 2, actions - 1}) {
-                    EXPECT_EQ(ViewOfLog(events, hand, index), ViewPlayedByHand(events, hand, index)) << "seed " << seed << " hand " << hand << " action " << index;
+                    EXPECT_TRUE(SameTableView(ViewOfLog(events, hand, index), ViewPlayedByHand(events, hand, index))) << "seed " << seed << " hand " << hand << " action " << index;
                 }
             }
         }
@@ -242,7 +212,7 @@ namespace BECore::Mahjong::Tests {
                         found = true;
                         EXPECT_TRUE(Has(position->view.legal, position->logged));
                         EXPECT_TRUE(Has(position->view.legal, HandAction::MakePass()));
-                        EXPECT_EQ(ViewOfLog(events, hand, index), ViewPlayedByHand(events, hand, index));
+                        EXPECT_TRUE(SameTableView(ViewOfLog(events, hand, index), ViewPlayedByHand(events, hand, index)));
                     }
                 }
             }
@@ -277,7 +247,7 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_EQ(position.hand, hand);
                     EXPECT_EQ(position.seat, seat);
                     EXPECT_TRUE(Has(position.view.legal, position.logged));
-                    EXPECT_EQ(ViewText(position.view), ViewOfLog(events, hand, expected[i])) << "hand " << hand << " seat " << seat << " action " << expected[i];
+                    EXPECT_TRUE(SameTableView(position.view, ViewOfLog(events, hand, expected[i]))) << "hand " << hand << " seat " << seat << " action " << expected[i];
                 }
             }
         }
@@ -296,7 +266,7 @@ namespace BECore::Mahjong::Tests {
             const int actions = ActionCount(events, hand);
             EXPECT_EQ(ActionCount(bare, hand), actions);
             for (const int index : {0, actions / 2, actions - 1}) {
-                EXPECT_EQ(ViewOfLog(bare, hand, index), ViewOfLog(events, hand, index)) << "hand " << hand << " action " << index;
+                EXPECT_TRUE(SameTableView(ViewOfLog(bare, hand, index), ViewOfLog(events, hand, index))) << "hand " << hand << " action " << index;
             }
         }
     }
@@ -350,7 +320,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(Has(view.legal, HandAction::MakeDeclareWin()));
 
         // The unseen tiles are dealt in a fixed order, so the same text is the same view; and the world sampler accepts the view.
-        EXPECT_EQ(ViewText(Parse(kDiscardPosition)), ViewText(view));
+        EXPECT_TRUE(SameTableView(Parse(kDiscardPosition), view));
         MahjongRng rng(kRngSeed);
         EXPECT_TRUE(SampleWorld(view, rng).has_value());
     }
@@ -551,7 +521,7 @@ namespace BECore::Mahjong::Tests {
                 for (size_t i = 0; i < eastl::min(got.size(), wanted.size()); ++i) {
                     EXPECT_EQ(got[i]->actionIndex, wanted[i]->actionIndex);
                     EXPECT_EQ(got[i]->logged, wanted[i]->logged);
-                    EXPECT_EQ(ViewText(got[i]->view), ViewText(wanted[i]->view)) << "hand " << hand << " seat " << seat << " action " << wanted[i]->actionIndex;
+                    EXPECT_TRUE(SameTableView(got[i]->view, wanted[i]->view)) << "hand " << hand << " seat " << seat << " action " << wanted[i]->actionIndex;
                     ++compared;
                 }
             }
