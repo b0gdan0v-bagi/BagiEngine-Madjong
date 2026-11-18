@@ -50,6 +50,19 @@ namespace BECore::Mahjong::Tests {
             return log.Events();
         }
 
+        /// The `Start` event of the match `PlayedLog(seed)` plays, without playing it: the session logs it as the match begins.
+        MatchLogEvent StartEvent(uint32_t seed) {
+            Match match;
+            TableSession session(match);
+            MatchLog log;
+            session.SetLogSink(&log);
+            MahjongSettings settings;
+            settings.handsPerMatch = kShortMatchHands;
+            EXPECT_TRUE(session.StartMatch(settings, seed, kAllComputers).has_value());
+            EXPECT_FALSE(log.Events().empty());
+            return log.Events().front();
+        }
+
         /// The first event of `kind`.
         const MatchLogEvent& First(const Vector<MatchLogEvent>& events, MatchLogKind kind) {
             for (const MatchLogEvent& event : events) {
@@ -156,9 +169,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(seen.count(ActionKind::Pass) > 0) << "computers pass claim windows";
     }
 
+    TEST_F(MatchLogJsonTest, TheStartEventIsTheFrontOfThePlayedLog) {
+        const Vector<MatchLogEvent> played = PlayedLog(kSeed);
+        ASSERT_FALSE(played.empty());
+        EXPECT_EQ(StartEvent(kSeed), played.front());
+    }
+
     TEST_F(MatchLogJsonTest, TheStartLineHasTheDocumentedMembers) {
-        const Vector<MatchLogEvent> events = PlayedLog(kSeed);
-        const Json json = EventToJson(events.front());
+        const Json json = EventToJson(StartEvent(kSeed));
         EXPECT_EQ(Member(json, "event"), "start");
         EXPECT_EQ(Member(json, "version"), kMatchLogFormatVersion);
         EXPECT_EQ(Member(json, "seed"), kSeed);
@@ -176,7 +194,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, TheLevelsOfTheStartRoundTripForEveryLevel) {
-        MatchLogEvent start = PlayedLog(kSeed).front();
+        MatchLogEvent start = StartEvent(kSeed);
         ASSERT_EQ(start.kind, MatchLogKind::Start);
         for (const ComputerLevel level : kAllLevels) {
             start.levels = UniformLevels(level);
@@ -209,7 +227,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AVersionOneStartHasNoLevelAndReadsAsNormal) {
-        const MatchLogEvent start = PlayedLog(kSeed).front();
+        const MatchLogEvent start = StartEvent(kSeed);
         Json json = EventToJson(start);
         json["version"] = kMatchLogOldestVersion;
         json.erase("levels");
@@ -226,7 +244,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AStartNeedsFourLevelsOneToTen) {
-        const MatchLogEvent start = PlayedLog(kSeed).front();
+        const MatchLogEvent start = StartEvent(kSeed);
         Json without = EventToJson(start);
         without.erase("levels");
         const String missing = ErrorOf(without);
@@ -303,7 +321,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, TheOriginRoundTripsForEveryPlatformAndEmptyStrings) {
-        MatchLogEvent start = PlayedLog(kSeed).front();
+        MatchLogEvent start = StartEvent(kSeed);
         for (const MatchPlatform platform : {MatchPlatform::Unknown, MatchPlatform::Desktop, MatchPlatform::Web}) {
             for (const MatchLogOrigin& origin : {MatchLogOrigin{platform, "", ""}, MatchLogOrigin{platform, "9f8e7d6", "0.1.0"}}) {
                 start.origin = origin;
@@ -329,7 +347,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AVersionFourStartReadsWithAnUnknownOrigin) {
-        MatchLogEvent start = PlayedLog(kSeed).front();
+        MatchLogEvent start = StartEvent(kSeed);
         start.origin = {MatchPlatform::Web, "abc", "1.0"};
         Json json = EventToJson(start);
         json["version"] = 4;
@@ -349,7 +367,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AVersionFiveStartNeedsItsThreeOriginMembers) {
-        MatchLogEvent start = PlayedLog(kSeed).front();
+        MatchLogEvent start = StartEvent(kSeed);
         start.origin = {MatchPlatform::Desktop, "abc", "1.0"};
         for (const char* key : {"platform", "build", "gameVersion"}) {
             Json without = EventToJson(start);
@@ -371,7 +389,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, TheNicknameRoundTripsAndIsWrittenOnlyWhenThereIsOne) {
-        MatchLogEvent start = PlayedLog(kSeed).front();
+        MatchLogEvent start = StartEvent(kSeed);
         EXPECT_EQ(FindJsonMember(EventToJson(start), "nickname"), nullptr);
         for (const char* nickname : {"Anna", "Anna Lee 7", "\xD0\x90\xD0\xBD\xD0\xBD\xD0\xB0 \xD0\x9F"}) {
             start.origin.nickname = nickname;
@@ -395,7 +413,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, TheNicknameIsCheckedAndAnErrorNamesIt) {
-        MatchLogEvent start = PlayedLog(kSeed).front();
+        MatchLogEvent start = StartEvent(kSeed);
         start.origin.nickname = "Anna";
         const std::string longest(kMaxMatchLogNicknameBytes, 'a');  //-NoStd: the Json input is a std::string
         EXPECT_EQ(kMaxMatchLogNicknameBytes, 24u);
@@ -411,7 +429,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, ABeforeVersionSixStartReadsWithNoNicknameAndIgnoresOne) {
-        MatchLogEvent start = PlayedLog(kSeed).front();
+        MatchLogEvent start = StartEvent(kSeed);
         start.origin = {MatchPlatform::Web, "abc", "1.0", ""};
         for (const int version : {5, 4}) {
             Json json = EventToJson(start);
@@ -470,7 +488,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AVersionTwoStartNeedsALevelOfTheTwoNamesAndReadsThemAsOneAndFive) {
-        const MatchLogEvent start = PlayedLog(kSeed).front();
+        const MatchLogEvent start = StartEvent(kSeed);
         Json versionTwo = EventToJson(start);
         versionTwo.erase("levels");
         versionTwo["version"] = kMatchLogLevelVersion;
@@ -881,7 +899,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AStartWithoutAPositionIsAVersionSixLineApartFromTheVersion) {
-        const MatchLogEvent start = PlayedLog(kSeed).front();
+        const MatchLogEvent start = StartEvent(kSeed);
         Json json = EventToJson(start);
         EXPECT_EQ(FindJsonMember(json, "state"), nullptr);
         EXPECT_EQ(Member(json, "version"), 7);
