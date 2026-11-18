@@ -131,8 +131,9 @@ namespace BECore::Mahjong {
         settings.handsPerMatch = handsPerMatch;
         Match match;
         const uint32_t matchSeed = FoldSeed(seed);
+        // The settings are playable, so a refusal here is a fault of the server and not of the client's options.
         if (const MatchStatus started = match.Start(settings, matchSeed); !started) {
-            return Fail(ControlErrors::kInvalidParams, Format("the match did not start: {}", EnumUtils<MatchError>::ToString(started.error())));
+            return Fail(ControlErrors::kInternalError, Format("the match did not start: {}", EnumUtils<MatchError>::ToString(started.error())));
         }
         _match = std::move(match);
         _level = level;
