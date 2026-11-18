@@ -1,6 +1,7 @@
 #include "MatchLogJson.h"
 
 #include <Mahjong/Game/Deal.h>
+#include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong {
@@ -21,8 +22,6 @@ namespace BECore::Mahjong {
         constexpr StringView kStateKey = "state";
         constexpr unsigned char kFirstPrintableByte = 0x20;
         constexpr unsigned char kDeleteByte = 0x7F;
-        constexpr StringView kKindWin = "win";
-        constexpr StringView kKindDrawn = "drawn";
 
         StringView EventName(MatchLogKind kind) {
             switch (kind) {
@@ -566,13 +565,11 @@ namespace BECore::Mahjong {
             if (!kind) {
                 return std::unexpected(kind.error());
             }
-            if (EaView(*kind) == kKindWin) {
-                settlement.kind = ResultKind::Win;
-            } else if (EaView(*kind) == kKindDrawn) {
-                settlement.kind = ResultKind::Drawn;
-            } else {
+            const Optional<ResultKind> resultKind = ValueOf(kResultKindNames, EaView(*kind));
+            if (!resultKind) {
                 return Fail("kind", "has to be \"win\" or \"drawn\"");
             }
+            settlement.kind = *resultKind;
             const auto winner = ReadSeatOrNull(json, "winner");
             const auto east = ReadSeat(json, "east");
             const auto round = ReadWind(json, "roundWind");
@@ -745,7 +742,7 @@ namespace BECore::Mahjong {
                 break;
             case MatchLogKind::Settlement: {
                 const HandSettlement& settlement = event.settlement;
-                json["kind"] = MakeJsonString(settlement.kind == ResultKind::Win ? kKindWin : kKindDrawn);
+                json["kind"] = MakeJsonString(NameOf(kResultKindNames, settlement.kind, "drawn"));
                 json["winner"] = SeatOrNull(settlement.winner);
                 json["east"] = settlement.east;
                 json["roundWind"] = MakeJsonString(EnumUtils<Wind>::ToString(settlement.roundWind));

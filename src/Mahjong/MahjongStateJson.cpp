@@ -7,45 +7,19 @@ namespace BECore::Mahjong {
     namespace {
 
         StringView TurnPhaseName(Phase phase) {
-            switch (phase) {
-                case Phase::Discard:
-                    return "discard";
-                case Phase::Claim:
-                    return "claim";
-                case Phase::RobKong:
-                    return "rob_kong";
-                case Phase::Finished:
-                    return "finished";
-            }
-            return "finished";
+            return NameOf(kTurnPhaseNames, phase, "finished");
         }
 
         StringView MeldKindName(MeldKind kind) {
-            switch (kind) {
-                case MeldKind::Chow:
-                    return "chow";
-                case MeldKind::Pung:
-                    return "pung";
-                case MeldKind::Kong:
-                    return "kong";
-            }
-            return "pung";
+            return NameOf(kMeldKindNames, kind, "pung");
         }
 
         StringView ResultKindName(ResultKind kind) {
-            return kind == ResultKind::Win ? "win" : "drawn";
+            return NameOf(kResultKindNames, kind, "drawn");
         }
 
         StringView SourceName(WinSource source) {
-            switch (source) {
-                case WinSource::Discard:
-                    return "discard";
-                case WinSource::SelfDraw:
-                    return "self_draw";
-                case WinSource::RobbedKong:
-                    return "robbed_kong";
-            }
-            return "self_draw";
+            return NameOf(kWinSourceNames, source, "self_draw");
         }
 
         /// The tiles of a meld as they lie: three in sequence for a chow, three or four equal ones.
@@ -78,15 +52,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     StringView PhaseName(SessionPhase phase) {
-        switch (phase) {
-            case SessionPhase::Playing:
-                return "playing";
-            case SessionPhase::HandOver:
-                return "hand_over";
-            case SessionPhase::MatchOver:
-                return "match_over";
-        }
-        return "playing";
+        return NameOf(kSessionPhaseNames, phase, "playing");
     }
 
     Json MeldsToJson(const Vector<Meld>& melds) {

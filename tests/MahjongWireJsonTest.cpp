@@ -1,4 +1,6 @@
 #include <BECore/Control/Json.h>
+#include <Common/Printers.h>
+#include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <gtest/gtest.h>
 
@@ -14,6 +16,36 @@ namespace BECore::Mahjong::Tests {
             const std::expected<Json, ControlError> parsed = ParseJson(text);
             EXPECT_TRUE(parsed.has_value()) << text;
             return parsed ? ReadJsonIntItem(*parsed) : std::nullopt;
+        }
+
+        /// The wire names of `table` in the order of the enum, as one text.
+        template <typename TEnum, size_t N>
+        String NamesOf(const NamedValue<TEnum> (&table)[N]) {
+            String names;
+            for (const TEnum value : EnumUtils<TEnum>::Values()) {
+                const StringView name = NameOf(table, value, "?");
+                names += names.empty() ? "" : " ";
+                names.append(name.data(), name.size());
+            }
+            return names;
+        }
+
+        /// Every enumerator has exactly one row and a name reads back as its value.
+        template <typename TEnum, size_t N>
+        void ExpectOneRowPerEnumerator(const NamedValue<TEnum> (&table)[N]) {
+            EXPECT_EQ(N, EnumUtils<TEnum>::Values().size());
+            for (const TEnum value : EnumUtils<TEnum>::Values()) {
+                size_t rows = 0;
+                for (const NamedValue<TEnum>& row : table) {
+                    rows += row.value == value ? 1 : 0;
+                }
+                EXPECT_EQ(rows, 1U) << static_cast<int>(value);
+                const StringView name = NameOf(table, value, "?");
+                EXPECT_NE(name, "?");
+                EXPECT_EQ(ValueOf(table, name), value);
+            }
+            EXPECT_FALSE(ValueOf(table, "no such name"));
+            EXPECT_FALSE(ValueOf(table, ""));
         }
 
     }  // namespace
@@ -42,6 +74,27 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(Read("true"));
         EXPECT_FALSE(Read("[1]"));
         EXPECT_FALSE(Read("{}"));
+    }
+
+    TEST(MahjongWireJsonTest, TheWireNamesAreTheOnesTheClientsKnow) {
+        EXPECT_EQ(NamesOf(kTurnPhaseNames), "discard claim rob_kong finished");
+        EXPECT_EQ(NamesOf(kMeldKindNames), "chow pung kong");
+        EXPECT_EQ(NamesOf(kResultKindNames), "win drawn");
+        EXPECT_EQ(NamesOf(kWinSourceNames), "discard self_draw robbed_kong");
+        EXPECT_EQ(NamesOf(kSessionPhaseNames), "playing hand_over match_over");
+    }
+
+    TEST(MahjongWireJsonTest, EveryEnumeratorHasOneNameAndReadsBack) {
+        ExpectOneRowPerEnumerator(kTurnPhaseNames);
+        ExpectOneRowPerEnumerator(kMeldKindNames);
+        ExpectOneRowPerEnumerator(kResultKindNames);
+        ExpectOneRowPerEnumerator(kWinSourceNames);
+        ExpectOneRowPerEnumerator(kSessionPhaseNames);
+    }
+
+    TEST(MahjongWireJsonTest, AValueTheTableLacksGetsTheFallback) {
+        EXPECT_EQ(NameOf(kMeldKindNames, static_cast<MeldKind>(99), "pung"), "pung");
+        EXPECT_EQ(PhaseName(static_cast<SessionPhase>(99)), "playing");
     }
 
 }  // namespace BECore::Mahjong::Tests
