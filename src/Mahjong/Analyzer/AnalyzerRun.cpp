@@ -1,6 +1,7 @@
 #include "AnalyzerRun.h"
 
 #include <Mahjong/Game/ComputerPlayer.h>
+#include <Mahjong/ToolsCommon/ReportText.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -9,15 +10,6 @@ namespace BECore::Mahjong::Analyzer {
         /// What the Normal player chooses on `view` (`AnalyzePosition` has refused a view with no legal action).
         HandAction NormalChoice(const TableView& view, uint32_t seed) {
             return ComputerPlayer(seed, kNormalProfile).Choose(view);
-        }
-
-        Vector<double> AsDoubles(const Vector<int>& values) {
-            Vector<double> result;
-            result.reserve(values.size());
-            for (const int value : values) {
-                result.push_back(static_cast<double>(value));
-            }
-            return result;
         }
 
         /// `a - b` world by world; the rows have one length (the same worlds for every action).
@@ -78,7 +70,7 @@ namespace BECore::Mahjong::Analyzer {
         for (size_t c = 0; c < count; ++c) {
             ActionRow& row = analysis.rows[c];
             row.action = view.legal[c];
-            row.ev = Tools::MeanCi(AsDoubles(values[c]));
+            row.ev = Tools::MeanCi(Tools::AsDoubles(values[c]));
             if (row.ev.mean > analysis.rows[best].ev.mean) {
                 best = c;
             }

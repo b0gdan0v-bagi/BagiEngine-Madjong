@@ -5,19 +5,22 @@
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/ToolsCommon/PlaySeeds.h>
+#include <Mahjong/ToolsCommon/ReportText.h>
 
 namespace BECore::Mahjong::Arena {
 
     namespace {
 
+        using Tools::AddRight;
+        using Tools::EndLine;
+        using Tools::Plain;
+
         constexpr size_t kEastIndex = 0;
         constexpr size_t kOtherIndex = 1;
-        constexpr int kPrecision = 2;
         constexpr int kPermillePrecision = 1;
         constexpr double kPermille = 1000.0;
         constexpr int kLabelWidth = 22;
         constexpr int kNumberWidth = 9;
-        constexpr const char* kColumnGap = "  ";
 
         size_t EastIndexOf(bool isEast) noexcept {
             return isEast ? kEastIndex : kOtherIndex;
@@ -113,23 +116,6 @@ namespace BECore::Mahjong::Arena {
             return kIntervalZ * std::sqrt(std::max(variance, 0.0) / n);
         }
 
-        void AddRight(String& text, const String& cell, int width) {
-            text.append(Format("{}{:>{}}", kColumnGap, cell, width));
-        }
-
-        void EndLine(String& text, size_t lineStart) {
-            size_t end = text.size();
-            while (end > lineStart && text[end - 1] == ' ') {
-                --end;
-            }
-            text.resize(end);
-            text.push_back('\n');
-        }
-
-        String Fixed(double value, int precision = kPrecision) {
-            return Format("{:.{}f}", value, precision);
-        }
-
         void AddRoundsTable(String& text, const TableStats& stats) {
             text.append("\nanother seat wins in the following round, by the opponents that have declared (d)\n");
             text.append("  each row: own turns observed, per mille that another seat wins in the next round, survival % after 1..4 rounds; the row below is (1-h)^i\n");
@@ -147,9 +133,9 @@ namespace BECore::Mahjong::Arena {
                 start = text.size();
                 text.append(Format("{:<{}}", declared, kLabelWidth));
                 AddRight(text, Format("{}", row[0].observed), kNumberWidth);
-                AddRight(text, Fixed(chance * kPermille, kPermillePrecision), kNumberWidth + 2);
+                AddRight(text, Plain(chance * kPermille, kPermillePrecision), kNumberWidth + 2);
                 for (const RoundCount& count : row) {
-                    AddRight(text, Fixed(PercentOf(count.observed - count.won, count.observed)), kNumberWidth);
+                    AddRight(text, Plain(PercentOf(count.observed - count.won, count.observed)), kNumberWidth);
                 }
                 EndLine(text, start);
                 start = text.size();
@@ -159,7 +145,7 @@ namespace BECore::Mahjong::Arena {
                 double alive = 1.0;
                 for (int rounds = 1; rounds <= kTableStatsRounds; ++rounds) {
                     alive *= 1.0 - chance;
-                    AddRight(text, Fixed(kPercent * alive), kNumberWidth);
+                    AddRight(text, Plain(kPercent * alive), kNumberWidth);
                 }
                 EndLine(text, start);
             }
@@ -171,9 +157,9 @@ namespace BECore::Mahjong::Arena {
             const double rate = count.expectedMicro > 0 ? kPermille * static_cast<double>(count.hits) / expected : 0.0;
             text.append(Format("{:<{}}", label, kLabelWidth));
             AddRight(text, Format("{}", count.exposures), kNumberWidth);
-            AddRight(text, Fixed(expected), kNumberWidth + 2);
+            AddRight(text, Plain(expected), kNumberWidth + 2);
             AddRight(text, Format("{}", count.hits), kNumberWidth);
-            AddRight(text, Fixed(rate, kPermillePrecision), kNumberWidth + 2);
+            AddRight(text, Plain(rate, kPermillePrecision), kNumberWidth + 2);
             EndLine(text, start);
         }
 
@@ -183,7 +169,7 @@ namespace BECore::Mahjong::Arena {
             const double divisor = static_cast<double>(scale);
             text.append(Format("{:<{}}", label, kLabelWidth));
             AddRight(text, Format("{}", sums.n), kNumberWidth);
-            AddRight(text, Format("{} +- {}", Fixed(Mean(sums) / divisor), Fixed(Half(sums) / divisor)), kNumberWidth + 8);
+            AddRight(text, Format("{} +- {}", Plain(Mean(sums) / divisor), Plain(Half(sums) / divisor)), kNumberWidth + 8);
             EndLine(text, start);
         }
 
@@ -367,10 +353,10 @@ namespace BECore::Mahjong::Arena {
         const int64_t last = static_cast<int64_t>(stats.first) + stats.count - 1;
         text.append(Format("Table statistics: four {} seats, seeds {} .. {} ({} hands)\n", stats.player, stats.first, last, stats.hands));
         const int64_t won = stats.hands - stats.drawn;
-        text.append(Format("hands won {}, drawn {} ({} %)\n", won, stats.drawn, Fixed(PercentOf(stats.drawn, stats.hands))));
+        text.append(Format("hands won {}, drawn {} ({} %)\n", won, stats.drawn, Plain(PercentOf(stats.drawn, stats.hands))));
         for (size_t source = 0; source < kWinSourceCount; ++source) {
             text.append(Format("  won on {}: {} ({} % of the won hands)\n", EnumUtils<WinSource>::ToString(static_cast<WinSource>(source)), stats.wonBySource[source],
-                               Fixed(PercentOf(stats.wonBySource[source], won))));
+                               Plain(PercentOf(stats.wonBySource[source], won))));
         }
         AddRoundsTable(text, stats);
         text.append("\nmean score (rounded score of ScoreSeat), 95 percent interval over the hands, one sample per hand\n");

@@ -2,16 +2,21 @@
 
 #include <EASTL/sort.h>
 #include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/ToolsCommon/ReportText.h>
 
 namespace BECore::Mahjong::Analyzer {
 
     namespace {
 
+        using Tools::AddLeft;
+        using Tools::AddRight;
+        using Tools::EndLine;
+        using Tools::kColumnGap;
+
         constexpr int kActionMinWidth = 22;
         /// "-1234.56", "+1234.56".
         constexpr int kNumberWidth = 9;
         constexpr int kHalfWidth = 8;
-        constexpr const char* kColumnGap = "  ";
         constexpr StringView kNoteBest = "best";
         constexpr StringView kNoteNormal = "Normal";
         constexpr StringView kNoteLogged = "logged";
@@ -145,24 +150,6 @@ namespace BECore::Mahjong::Analyzer {
         }
 
         // ----- text -----
-
-        void AddLeft(String& text, const String& cell, int width) {
-            text.append(Format("{:<{}}", cell, width));
-        }
-
-        void AddRight(String& text, const String& cell, int width) {
-            text.append(Format("{}{:>{}}", kColumnGap, cell, width));
-        }
-
-        /// Ends the line: the spaces at its right end go, a newline comes.
-        void EndLine(String& text, size_t lineStart) {
-            size_t end = text.size();
-            while (end > lineStart && text[end - 1] == ' ') {
-                --end;
-            }
-            text.resize(end);
-            text.push_back('\n');
-        }
 
         String PlainCell(const Tools::MeanInterval& interval) {
             return interval.n > 0 ? Format("{:.{}f}", Rounded(interval.mean), kReportPrecision) : String();

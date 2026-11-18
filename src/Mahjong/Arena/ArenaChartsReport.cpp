@@ -1,8 +1,13 @@
 #include "ArenaChartsReport.h"
 
+#include <Mahjong/ToolsCommon/ReportText.h>
+
 namespace BECore::Mahjong::Arena {
 
     namespace {
+
+        using Tools::EndLine;
+        using Tools::kColumnGap;
 
         constexpr int kPrecision = 2;
         constexpr int kLabelWidth = 26;
@@ -12,7 +17,6 @@ namespace BECore::Mahjong::Arena {
         constexpr int kSeedsWidth = 6;
         /// "-1234.56 +- 123.45".
         constexpr int kGainWidth = 18;
-        constexpr const char* kColumnGap = "  ";
         constexpr const char* kIndent = "  ";
         constexpr StringView kSignificantWord = "significant";
         constexpr StringView kFewWord = "few";
@@ -124,15 +128,6 @@ namespace BECore::Mahjong::Arena {
         StringView CaveatText() noexcept {
             return "caveat: against three Normal bots, hidden tiles uniform, the points of this hand only; about one significant cell in 20 is chance, so read only what holds in both "
                    "ranges (docs/charts-claims.md)";
-        }
-
-        void EndLine(String& text, size_t lineStart) {
-            size_t end = text.size();
-            while (end > lineStart && text[end - 1] == ' ') {
-                --end;
-            }
-            text.resize(end);
-            text.push_back('\n');
         }
 
         void AddCellLine(String& text, int labelWidth, const String& label, const CellStats& stats) {

@@ -4,17 +4,21 @@
 #include <Mahjong/Analyzer/AnalyzerReport.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/ToolsCommon/PlaySeeds.h>
+#include <Mahjong/ToolsCommon/ReportText.h>
 
 namespace BECore::Mahjong::Arena {
 
     namespace {
+
+        using Tools::AddRight;
+        using Tools::kColumnGap;
+        using Tools::Plain;
 
         constexpr int kLabelWidth = 18;
         constexpr int kLevelWidth = 7;
         constexpr int kCountWidth = 7;
         constexpr int kMeanPrecision = 2;
         constexpr StringView kIndent = "  ";
-        constexpr int kPrecision = 2;
         constexpr int kBotNameMinWidth = 22;
         constexpr int kPhaseWidth = 14;
         constexpr int kDecisionsWidth = 10;
@@ -27,7 +31,6 @@ namespace BECore::Mahjong::Arena {
         constexpr int kPercentCellWidth = 16;
         constexpr int kScoreWidth = 14;
         constexpr StringView kMixedLabel = "mixed";
-        constexpr StringView kColumnGap = "  ";
         constexpr StringView kNone = "-";
 
         void AddLine(String& text, StringView label, const String& value) {
@@ -64,22 +67,9 @@ namespace BECore::Mahjong::Arena {
             AddLine(text, "platforms", value);
         }
 
-        String Plain(double value) {
-            return Format("{:.{}f}", value, kPrecision);
-        }
-
-        String WithInterval(const MeanInterval& interval) {
-            if (interval.n == 0) {
-                return String(kNone.data(), kNone.size());
-            }
-            if (!interval.hasInterval) {
-                return Plain(interval.mean);
-            }
-            return Format("{:.{}f} +- {:.{}f}", interval.mean, kPrecision, interval.half, kPrecision);
-        }
-
-        void AddCell(String& text, const String& cell, int width) {
-            text.append(Format("{}{:>{}}", kColumnGap, cell, width));
+        /// `-` for a reading of no samples: a bot that never decided in a phase has no share to show.
+        String ShareText(const MeanInterval& interval) {
+            return interval.n == 0 ? String(kNone.data(), kNone.size()) : Tools::WithInterval(interval);
         }
 
         /// The people's seats of a table, and its computer seats' levels; empty `levels` when it has none.
@@ -136,8 +126,8 @@ namespace BECore::Mahjong::Arena {
                 const StringView phase = row == kTesterBothRow ? "both" : (row == static_cast<size_t>(TesterPhase::DiscardTurn) ? "discard turn" : "claim window");
                 text.append(Format("{:<{}}", row == 0 ? bot.player.name.c_str() : "", nameWidth));
                 text.append(Format("{}{:<{}}", kColumnGap, phase, kPhaseWidth));
-                AddCell(text, Format("{}", bot.decisions[row]), kDecisionsWidth);
-                AddCell(text, WithInterval(bot.share[row]), kShareWidth);
+                AddRight(text, Format("{}", bot.decisions[row]), kDecisionsWidth);
+                AddRight(text, ShareText(bot.share[row]), kShareWidth);
                 text.push_back('\n');
             }
             return text;
@@ -157,8 +147,8 @@ namespace BECore::Mahjong::Arena {
                 nameWidth = eastl::max(nameWidth, static_cast<int>(bot.player.name.size()));
             }
             text.append(Format("{:<{}}{}{:<{}}", "bot", nameWidth, kColumnGap, "phase", kPhaseWidth));
-            AddCell(text, "decisions", kDecisionsWidth);
-            AddCell(text, "equal %", kShareWidth);
+            AddRight(text, "decisions", kDecisionsWidth);
+            AddRight(text, "equal %", kShareWidth);
             text.push_back('\n');
             for (const BotAgreement& bot : tester.bots) {
                 text.append(BotRows(bot, nameWidth));
@@ -173,13 +163,13 @@ namespace BECore::Mahjong::Arena {
             text.append("\nReal games by the level of the computers met (the logged results of the people's seat-hands at tables with a computer)\n");
             text.append("A table whose computers are not all at one level is `mixed`; a hand not finished is not counted; the match is the unit of the intervals\n");
             text.append(Format("{:<{}}", "level", kGroupWidth));
-            AddCell(text, "matches", kMatchesWidth);
-            AddCell(text, "seat-hands", kSeatHandsWidth);
-            AddCell(text, "wins %", kWinsCellWidth);
-            AddCell(text, "points/hand", kPointsCellWidth);
-            AddCell(text, "drawn %", kPercentCellWidth);
-            AddCell(text, "declared %", kPercentCellWidth);
-            AddCell(text, "avg win score", kScoreWidth);
+            AddRight(text, "matches", kMatchesWidth);
+            AddRight(text, "seat-hands", kSeatHandsWidth);
+            AddRight(text, "wins %", kWinsCellWidth);
+            AddRight(text, "points/hand", kPointsCellWidth);
+            AddRight(text, "drawn %", kPercentCellWidth);
+            AddRight(text, "declared %", kPercentCellWidth);
+            AddRight(text, "avg win score", kScoreWidth);
             text.push_back('\n');
             bool any = false;
             for (size_t group = 0; group < kRealGroupCount; ++group) {
@@ -189,13 +179,13 @@ namespace BECore::Mahjong::Arena {
                 }
                 any = true;
                 text.append(Format("{:<{}}", GroupLabel(group), kGroupWidth));
-                AddCell(text, Format("{}", row.matches), kMatchesWidth);
-                AddCell(text, Format("{}", row.tally.hands), kSeatHandsWidth);
-                AddCell(text, WithInterval(row.winPercent), kWinsCellWidth);
-                AddCell(text, WithInterval(row.pointsPerHand), kPointsCellWidth);
-                AddCell(text, WithInterval(row.drawnPercent), kPercentCellWidth);
-                AddCell(text, WithInterval(row.declaredPercent), kPercentCellWidth);
-                AddCell(text, row.tally.wins > 0 ? Plain(static_cast<double>(row.tally.winScore) / static_cast<double>(row.tally.wins)) : String(kNone.data(), kNone.size()), kScoreWidth);
+                AddRight(text, Format("{}", row.matches), kMatchesWidth);
+                AddRight(text, Format("{}", row.tally.hands), kSeatHandsWidth);
+                AddRight(text, ShareText(row.winPercent), kWinsCellWidth);
+                AddRight(text, ShareText(row.pointsPerHand), kPointsCellWidth);
+                AddRight(text, ShareText(row.drawnPercent), kPercentCellWidth);
+                AddRight(text, ShareText(row.declaredPercent), kPercentCellWidth);
+                AddRight(text, row.tally.wins > 0 ? Plain(static_cast<double>(row.tally.winScore) / static_cast<double>(row.tally.wins)) : String(kNone.data(), kNone.size()), kScoreWidth);
                 text.push_back('\n');
             }
             if (!any) {

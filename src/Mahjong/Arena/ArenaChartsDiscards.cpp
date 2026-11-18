@@ -2,6 +2,7 @@
 
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/OwnDraws.h>
+#include <Mahjong/ToolsCommon/ReportText.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -29,15 +30,6 @@ namespace BECore::Mahjong::Arena {
             }
             ASSERT(false, "OptionOf: the tile is not a discard of the view");
             return rated.front();
-        }
-
-        Vector<double> AsDoubles(const Vector<int>& values) {
-            Vector<double> result;
-            result.reserve(values.size());
-            for (const int value : values) {
-                result.push_back(static_cast<double>(value));
-            }
-            return result;
         }
 
         bool Lists(const TableView& view, Tile tile) {
@@ -183,7 +175,7 @@ namespace BECore::Mahjong::Arena {
         }
         measured.row.cls = ClassifyDiscard(view, pair);
         measured.row.pair = pair;
-        measured.row.gain = Tools::MeanCi(AsDoubles(values[kValuedRow])).mean - Tools::MeanCi(AsDoubles(values[kFastRow])).mean;
+        measured.row.gain = Tools::MeanCi(Tools::AsDoubles(values[kValuedRow])).mean - Tools::MeanCi(Tools::AsDoubles(values[kFastRow])).mean;
         return measured;
     }
 

@@ -1,10 +1,18 @@
 #include "ArenaReport.h"
 
+#include <Mahjong/ToolsCommon/ReportText.h>
+
 namespace BECore::Mahjong::Arena {
 
     namespace {
 
-        constexpr int kPrecision = 2;
+        using Tools::AddLeft;
+        using Tools::AddRight;
+        using Tools::EndLine;
+        using Tools::Plain;
+        using Tools::WithInterval;
+
+        constexpr int kPrecision = Tools::kPlainPrecision;
         constexpr int kNameMinWidth = 22;
         constexpr int kHandsWidth = 7;
         /// "100.00 +- 100.00", "-1234.56 +- 123.45".
@@ -20,40 +28,11 @@ namespace BECore::Mahjong::Arena {
         constexpr int kMicrosecondsWidth = 15;
         constexpr int kShareMinWidth = 10;
         constexpr int kKindMinWidth = 24;
-        constexpr const char* kColumnGap = "  ";
         constexpr const char* kIndent = "  ";
         constexpr StringView kSignificantWord = "significant";
         constexpr int kSignificantWidth = static_cast<int>(kSignificantWord.size());
         constexpr StringView kOthersLabel = "others (per seat)";
         constexpr double kNanosecondsPerMicrosecond = 1000.0;
-
-        void EndLine(String& text, size_t lineStart) {
-            size_t end = text.size();
-            while (end > lineStart && text[end - 1] == ' ') {
-                --end;
-            }
-            text.resize(end);
-            text.push_back('\n');
-        }
-
-        void AddLeft(String& text, const String& cell, int width) {
-            text.append(Format("{:<{}}", cell, width));
-        }
-
-        void AddRight(String& text, const String& cell, int width) {
-            text.append(Format("{}{:>{}}", kColumnGap, cell, width));
-        }
-
-        String Plain(double value) {
-            return Format("{:.{}f}", value, kPrecision);
-        }
-
-        String WithInterval(const MeanInterval& interval) {
-            if (!interval.hasInterval) {
-                return Plain(interval.mean);
-            }
-            return Format("{:.{}f} +- {:.{}f}", interval.mean, kPrecision, interval.half, kPrecision);
-        }
 
         String SignedWithInterval(const MeanInterval& interval) {
             if (!interval.hasInterval) {
