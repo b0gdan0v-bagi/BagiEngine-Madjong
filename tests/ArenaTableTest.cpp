@@ -47,7 +47,8 @@ namespace BECore::Mahjong::Arena {
      *  - D: rounds 3, 2, 1, all with d 3: observed 3 each, won 1 2 3 3.
      * B won itself: no other seat won in its past, and the round after the turn `k` is known only when the turn `k + i` exists: turn 1 knows
      * round 1 (turn 2 exists), turn 2 knows none. So d 2: observed 1 0 0 0, won 0.
-     * Scores: the winner is not East: one sample of 50. The standing seats: East (A) 10; not East (C, D) 20 and 30.
+     * Scores: the winner is not East: one sample of 50. The standing seats, one sample per hand times `kStandingScale`: East (A) alone,
+     * 10; not East (C, D), the mean of 20 and 30 = 25, stored as their sum 50 times 6 / 2.
      */
     TEST(ArenaTableTest, AHandIsTalliedByHand) {
         HandRecord record;
@@ -90,10 +91,80 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(stats.winnerScore[1].sum, 50);
         EXPECT_EQ(stats.winnerScore[1].sumSquares, 2500);
         EXPECT_EQ(stats.standingScore[0].n, 1);
-        EXPECT_EQ(stats.standingScore[0].sum, 10);
+        EXPECT_EQ(stats.standingScore[0].sum, 10 * kStandingScale);
+        EXPECT_EQ(stats.standingScore[0].sumSquares, 60 * 60);
+        EXPECT_EQ(stats.standingScore[1].n, 1);
+        EXPECT_EQ(stats.standingScore[1].sum, 25 * kStandingScale);
+        EXPECT_EQ(stats.standingScore[1].sumSquares, 150 * 150);
+    }
+
+    /// The standing rows have the hand as their unit, as the header says: East winning leaves the East row empty and gives the others one
+    /// sample (the mean of three seats), not three samples. The report shows the mean back at its own scale.
+    TEST(ArenaTableTest, TheStandingScoreIsOneSamplePerHand) {
+        TableStats stats;
+        HandRecord lost;
+        lost.kind = ResultKind::Win;
+        lost.winner = kSeatB;
+        lost.east = kSeatA;
+        lost.source = WinSource::Discard;
+        lost.scores = {10, 50, 20, 30};
+        AddHand(stats, lost, OwnTurns{});
+        HandRecord eastWon;
+        eastWon.kind = ResultKind::Win;
+        eastWon.winner = kSeatD;
+        eastWon.east = kSeatD;
+        eastWon.source = WinSource::SelfDraw;
+        eastWon.scores = {6, 9, 12, 70};
+        AddHand(stats, eastWon, OwnTurns{});
+
+        EXPECT_EQ(stats.standingScore[0].n, 1);
         EXPECT_EQ(stats.standingScore[1].n, 2);
-        EXPECT_EQ(stats.standingScore[1].sum, 50);
-        EXPECT_EQ(stats.standingScore[1].sumSquares, 20 * 20 + 30 * 30);
+        EXPECT_EQ(stats.standingScore[1].sum, (25 + 9) * kStandingScale);
+        const String text = FormatTableStats(stats);
+        EXPECT_NE(text.find("95 percent interval over the hands, one sample per hand"), String::npos);
+        EXPECT_NE(text.find("standing, East" + String(18, ' ') + "1      10.00 +- 0.00"), String::npos);
+        EXPECT_NE(text.find("standing, not East" + String(14, ' ') + "2     17.00 +- "), String::npos);
+    }
+
+    /**
+     * Seat 0 (East) draws 1p, the fourth of its kong, makes the concealed kong and is at `Discard` again at once with the loose tile:
+     * that is one turn, not two. The other seats move, and its next draw is its second turn. Nobody can claim a discard here.
+     */
+    TEST(ArenaTableTest, AKongAndTheTileAfterItAreOneOwnTurn) {
+        Tests::FixedWallSpec spec;
+        spec.hands[0] = "1p 1p 1p 4p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
+        spec.hands[1] = Tests::kQuiet1;
+        spec.hands[2] = Tests::kQuiet2;
+        spec.hands[3] = Tests::kQuiet3;
+        spec.live = "1p Rd Rd Ew Ew";
+        spec.loose = "Gd";
+        HandModel hand = Tests::MakeModel(spec);
+        OwnTurns turns;
+        const HandObserver observer = MakeOwnTurnObserver(turns);
+        const auto act = [&](Seat seat, const HandAction& action) {
+            observer(hand, seat);
+            ASSERT_TRUE(hand.Apply(seat, action).has_value());
+        };
+        act(0, HandAction::MakeConcealedKong(Tests::T("1p")));
+        ASSERT_EQ(hand.GetPhase(), Phase::Discard);
+        act(0, HandAction::MakeDiscard(Tests::T("Gd")));
+        act(1, HandAction::MakeDiscard(Tests::T("Rd")));
+        act(2, HandAction::MakeDiscard(Tests::T("Rd")));
+        act(3, HandAction::MakeDiscard(Tests::T("Ew")));
+        ASSERT_EQ(hand.GetPhase(), Phase::Discard);
+        EXPECT_EQ(hand.CurrentSeat(), 0);
+        observer(hand, 0);
+
+        EXPECT_EQ(turns[0].size(), 2u);
+        EXPECT_EQ(turns[kSeatB].size(), 1u);
+        EXPECT_EQ(turns[2].size(), 1u);
+        EXPECT_EQ(turns[kSeatD].size(), 1u);
+
+        // The round between the two decisions of the kong is not a round: two turns know one round, not two.
+        TableStats stats;
+        AddHand(stats, HandRecord{}, turns);
+        EXPECT_EQ(stats.rounds[0][0].observed, 1);
+        EXPECT_EQ(stats.rounds[0][1].observed, 0);
     }
 
     /// A drawn hand counts a round only where the next turn exists: seat A with two turns knows round 1 of its first turn only; no score is
@@ -122,7 +193,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(stats.winnerScore[0].sum, 70);
         EXPECT_EQ(stats.wonBySource[static_cast<size_t>(WinSource::SelfDraw)], 1);
         EXPECT_EQ(stats.standingScore[0].n, 0);
-        EXPECT_EQ(stats.standingScore[1].n, 3);
+        EXPECT_EQ(stats.standingScore[1].n, 1);
     }
 
     /// The observer only reads: the record of a hand with it equals the record without; the turns it collects are in range, East's first
@@ -218,7 +289,8 @@ namespace BECore::Mahjong::Arena {
                 }
             }
         }
-        EXPECT_EQ(single->standingScore[0].n + single->standingScore[1].n, (won) * (kSeatCount - 1));
+        EXPECT_EQ(single->standingScore[1].n, won);
+        EXPECT_LE(single->standingScore[0].n, won);
     }
 
     TEST(ArenaTableTest, TheReportNamesWhatItMeasures) {

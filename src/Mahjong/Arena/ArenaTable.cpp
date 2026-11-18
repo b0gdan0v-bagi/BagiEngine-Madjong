@@ -177,11 +177,13 @@ namespace BECore::Mahjong::Arena {
             EndLine(text, start);
         }
 
-        void AddScoreRow(String& text, StringView label, const SampleSums& sums) {
+        /// `scale` divides the sums of a row whose samples were stored times `scale`.
+        void AddScoreRow(String& text, StringView label, const SampleSums& sums, int scale = 1) {
             const size_t start = text.size();
+            const double divisor = static_cast<double>(scale);
             text.append(Format("{:<{}}", label, kLabelWidth));
             AddRight(text, Format("{}", sums.n), kNumberWidth);
-            AddRight(text, Format("{} +- {}", Fixed(Mean(sums)), Fixed(Half(sums))), kNumberWidth + 8);
+            AddRight(text, Format("{} +- {}", Fixed(Mean(sums) / divisor), Fixed(Half(sums) / divisor)), kNumberWidth + 8);
             EndLine(text, start);
         }
 
@@ -197,10 +199,27 @@ namespace BECore::Mahjong::Arena {
         for (Vector<int>& seat : turns) {
             seat.clear();
         }
-        return [&turns](const HandModel& hand, Seat actor) {
-            if (hand.GetPhase() == Phase::Discard) {
-                turns[actor].push_back(DeclaredOpponents(hand, actor));
+        struct State {
+            // `Moves()` size at the seat's last recorded turn, and whether it has one.
+            Array<size_t, kSeatCount> readTo{};
+            Array<bool, kSeatCount> seen{};
+        };
+        return [&turns, state = State{}](const HandModel& hand, Seat actor) mutable {
+            if (hand.GetPhase() != Phase::Discard) {
+                return;
             }
+            // After a kong the seat acts again at once, with only its own moves since its last turn: the same turn.
+            const Vector<HandMove>& moves = hand.Moves();
+            bool otherMoved = !state.seen[actor];
+            for (size_t index = state.readTo[actor]; !otherMoved && index < moves.size(); ++index) {
+                otherMoved = moves[index].seat != actor;
+            }
+            if (!otherMoved) {
+                return;
+            }
+            state.seen[actor] = true;
+            state.readTo[actor] = moves.size();
+            turns[actor].push_back(DeclaredOpponents(hand, actor));
         };
     }
 
@@ -256,9 +275,19 @@ namespace BECore::Mahjong::Arena {
         } else {
             ++stats.wonBySource[static_cast<size_t>(record.source)];
             stats.winnerScore[EastIndexOf(record.winner == record.east)].Add(record.scores[record.winner]);
+            // The unit is the hand: the seats of a row that lost are one sample, their mean.
+            Array<int, kEastCases> sum{};
+            Array<int, kEastCases> losers{};
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 if (seat != record.winner) {
-                    stats.standingScore[EastIndexOf(seat == record.east)].Add(record.scores[seat]);
+                    const size_t row = EastIndexOf(seat == record.east);
+                    sum[row] += record.scores[seat];
+                    ++losers[row];
+                }
+            }
+            for (size_t row = 0; row < kEastCases; ++row) {
+                if (losers[row] > 0) {
+                    stats.standingScore[row].Add(sum[row] * (kStandingScale / losers[row]));
                 }
             }
         }
@@ -364,17 +393,17 @@ namespace BECore::Mahjong::Arena {
                                Fixed(PercentOf(stats.wonBySource[source], won))));
         }
         AddRoundsTable(text, stats);
-        text.append("\nmean score (rounded score of ScoreSeat), 95 percent interval over the hands\n");
+        text.append("\nmean score (rounded score of ScoreSeat), 95 percent interval over the hands, one sample per hand\n");
         size_t start = text.size();
         text.append(Format("{:<{}}", "", kLabelWidth));
-        AddRight(text, "samples", kNumberWidth);
+        AddRight(text, "hands", kNumberWidth);
         AddRight(text, "mean", kNumberWidth + 8);
         EndLine(text, start);
         AddScoreRow(text, "winner, East", stats.winnerScore[kEastIndex]);
         AddScoreRow(text, "winner, not East", stats.winnerScore[kOtherIndex]);
-        AddScoreRow(text, "standing, East", stats.standingScore[kEastIndex]);
-        AddScoreRow(text, "standing, not East", stats.standingScore[kOtherIndex]);
-        text.append("standing = a seat that did not win, in a won hand\n");
+        AddScoreRow(text, "standing, East", stats.standingScore[kEastIndex], kStandingScale);
+        AddScoreRow(text, "standing, not East", stats.standingScore[kOtherIndex], kStandingScale);
+        text.append("standing = the seats that did not win, in a won hand: a sample is their mean (the East seat alone, or the other seats that lost)\n");
         text.append("\na tile that is a winning kind of a declared, waiting seat, against its unseen winning copies / unseen total (that seat's view)\n");
         size_t hitStart = text.size();
         text.append(Format("{:<{}}", "", kLabelWidth));
