@@ -11,6 +11,7 @@
 #include <Mahjong/Table/SeatPlates.h>
 #include <Mahjong/Table/TapSelect.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/FixedWall.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
@@ -967,15 +968,26 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudTest, TheMoveLineNamesNoTileOfAConcealedKong) {
         // A concealed kong is public as a fact only: the sentence names the seat and no tile
-        bool declared = false;
-        for (uint32_t seed = 1; seed <= 200 && !declared; ++seed) {
-            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers, seed));
-            declared = StepUntilMove(MoveKind::ConcealedKong);
-        }
-        if (!declared) {
-            GTEST_SKIP() << "no computer declared a concealed kong in these seeds (MoveTextTest holds the sentence)";
-        }
+        FixedWallSpec spec;
+        spec.hands[0] = "1p 1p 1p 1p 2m 4m 6m 3s 5s 7s Sw Ww Rd";  // the dealer holds four of a kind and acts first
+        spec.hands[1] = "2p 5p 8p 2s 5s 8s 3m 6m 9m 4p 7s 1m Nw";
+        spec.hands[2] = "3p 6p 9p 3s 6s 9s 4m 7m 5m 4s 7p 1s Wd";
+        spec.hands[3] = "4p 7p 1s 4s 8m 2s 9s 5p 8p 6p 1m 2m Gd";
+        spec.live = "Ew 9m";
+        FixedStart position;
+        position.deal = MakeFixedDeal(spec);
+        MahjongSettings settings = _game->GetSettings();
+        settings.flowers = false;
+        _game->SetSettings(settings);
+        _game->SetSeats(kDefaultSeatSetup);
+        ASSERT_TRUE(_game->StartFixedMatch(kSeed, position).has_value());
+        ASSERT_EQ(_game->GetSession().Actor(), 0);
+        ASSERT_TRUE(_game->GetSession().ActorIsPerson());
+
+        ASSERT_TRUE(_game->GetSession().PerformPerson(HandAction::MakeConcealedKong(T("1p"))).has_value());
+        ASSERT_EQ(Hand().Moves().back().kind, MoveKind::ConcealedKong);
         Draw();
+
         EXPECT_EQ(Var("lastMove"), ExpectedLastMove());
         EXPECT_NE(Var("lastMove").find("concealed kong"), String::npos) << Var("lastMove");
         for (const char* word : {"Dots", "Bamboo", "Characters", "Dragon", "Wind"}) {

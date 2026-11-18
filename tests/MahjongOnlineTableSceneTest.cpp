@@ -17,7 +17,6 @@
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/ScoreTestSupport.h>
-#include <thread>
 
 namespace BECore::Mahjong::Tests {
 
@@ -129,8 +128,7 @@ namespace BECore::Mahjong::Tests {
         bool PlayThroughTheScene(Done done, int limit = kMatchFrames) {
             for (int count = 0; count < limit; ++count) {
                 if (_game->GetOnline().Stage() == OnlineStage::Reconnecting) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(2));  // the client reconnects on the real clock
-                    _viewerActed = 0;                                           // an action sent into the cut is lost: the same version is played again, as a person would
+                    _viewerActed = 0;  // an action sent into the cut is lost: the same version is played again, as a person would
                 }
                 Frame();
                 if (_game->IsOnlineTable()) {
@@ -481,13 +479,7 @@ namespace BECore::Mahjong::Tests {
         Frame();
         _world.SetRefusing(true);
         _world.Sever(_links.Last());
-        constexpr auto kWait = std::chrono::seconds(5);
-        const auto until = std::chrono::steady_clock::now() + kWait;
-        while (_game->IsOnlineTable() && std::chrono::steady_clock::now() < until) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            Frame();
-        }
-        ASSERT_FALSE(_game->IsOnlineTable());
+        ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
         Frame();
         const String word = String(OnlineNoticeText(CoreManager::GetUIStrings(), OnlineErrorKey(RoomClientCloseReasons::kGaveUp)).c_str());
         EXPECT_TRUE(_game->IsSetupOpen());

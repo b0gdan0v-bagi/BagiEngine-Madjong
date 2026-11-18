@@ -373,7 +373,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(match.Start(MahjongSettings{}, seed).has_value());
             MahjongRng play(seed);
             HandModel& hand = match.Hand();
-            while (hand.GetPhase() != Phase::Finished) {
+            for (int step = 0; hand.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed << ": the hand does not end";
                 if (hand.GetPhase() == Phase::Discard) {
                     const Seat actor = hand.CurrentSeat();
                     ASSERT_TRUE(hand.Apply(actor, Choose(hand.LegalActions(actor), Mode::SeekWin, play)).has_value());

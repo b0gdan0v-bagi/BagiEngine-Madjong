@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Utils/MoveOnlyFunction.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Seats.h>
@@ -85,6 +86,9 @@ namespace BECore::Mahjong {
         uint32_t serial = 0;
     };
 
+    /// What `OnlineClient::Update()` reads as the time of the frame: a test's own clock. A small capture stays in the inline buffer.
+    using OnlineClock = MoveOnlyFunction<RoomTime()>;
+
     /**
      * @brief The model of an online game over one `RoomClient`: the screens read it and send commands, nothing here draws.
      *
@@ -135,7 +139,12 @@ namespace BECore::Mahjong {
 
         /// Once per frame. Allocates nothing when nothing came.
         void Update(RoomTime now);
+        /// `Update` at the time of the clock of `SetClock`, `steady_clock` when none is set.
         void Update();
+        /// For a test that moves time by hand; the game never sets one.
+        void SetClock(OnlineClock clock) {
+            _clock = eastl::move(clock);
+        }
 
         // ---- State ----
 
@@ -242,6 +251,7 @@ namespace BECore::Mahjong {
         void Bump();
 
         RoomClient _client;
+        OnlineClock _clock;
         /// Members, so a frame keeps their capacity.
         Vector<RoomClientEvent> _events;
         Vector<RoomClientEvent> _discarded;

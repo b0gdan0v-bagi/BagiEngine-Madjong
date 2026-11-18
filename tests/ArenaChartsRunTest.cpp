@@ -54,7 +54,7 @@ namespace BECore::Mahjong::Arena {
             return result.value_or(ChartsResult{});
         }
 
-        /// The run of the whole range at a few jobs, made once for the cases that only read it.
+        /// The run of the whole range at a few jobs, made once by the one case that reads it (about 1.7 s in Debug).
         const ChartsResult& Whole() {
             static const ChartsResult whole = RunOk(ConfigOf(kFirstSeed, kSeeds, kSomeJobs));
             return whole;
@@ -122,6 +122,7 @@ namespace BECore::Mahjong::Arena {
             return result.value_or(DiscardChartsResult{});
         }
 
+        /// The discard counterpart of `Whole()` (about 5.3 s in Debug).
         const DiscardChartsResult& WholeDiscards() {
             static const DiscardChartsResult whole = RunDiscardOk(ConfigOf(kFirstSeed, kSeeds, kSomeJobs));
             return whole;
@@ -234,26 +235,160 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
-    TEST(ArenaChartsRunTest, TwoHalvesOfARangeAddUpToTheWholeRange) {
-        const ChartsResult& whole = Whole();
-        const ChartsResult head = RunOk(ConfigOf(kFirstSeed, kHalf, kSomeJobs));
-        const ChartsResult tail = RunOk(ConfigOf(kFirstSeed + kHalf, kSeeds - kHalf, kSomeJobs));
-        ChartsCounters sum = head.counters;
-        sum.Add(tail.counters);
-        EXPECT_TRUE(SameCounters(whole.counters, sum));
-        EXPECT_EQ(whole.counters.hands, kSeeds);
-        ASSERT_EQ(whole.seeds.size(), static_cast<size_t>(kSeeds));
-        int64_t rows = 0;
-        for (const SeedRows& seed : whole.seeds) {
-            rows += static_cast<int64_t>(seed.rows.size());
+    namespace {
+
+        void ExpectTwoHalvesAddUpToTheWholeRange(const ChartsResult& whole) {
+            const ChartsResult head = RunOk(ConfigOf(kFirstSeed, kHalf, kSomeJobs));
+            const ChartsResult tail = RunOk(ConfigOf(kFirstSeed + kHalf, kSeeds - kHalf, kSomeJobs));
+            ChartsCounters sum = head.counters;
+            sum.Add(tail.counters);
+            EXPECT_TRUE(SameCounters(whole.counters, sum));
+            EXPECT_EQ(whole.counters.hands, kSeeds);
+            ASSERT_EQ(whole.seeds.size(), static_cast<size_t>(kSeeds));
+            int64_t rows = 0;
+            for (const SeedRows& seed : whole.seeds) {
+                rows += static_cast<int64_t>(seed.rows.size());
+            }
+            EXPECT_EQ(rows, whole.counters.rows);
+            EXPECT_GE(whole.counters.claimWindows, whole.counters.excludedForWin);
+            for (size_t i = 0; i < whole.seeds.size(); ++i) {
+                const SeedRows& part = i < static_cast<size_t>(kHalf) ? head.seeds[i] : tail.seeds[i - static_cast<size_t>(kHalf)];
+                EXPECT_EQ(whole.seeds[i].seed, kFirstSeed + static_cast<uint32_t>(i));
+                EXPECT_EQ(part.seed, whole.seeds[i].seed);
+                EXPECT_EQ(part.rows.size(), whole.seeds[i].rows.size());
+            }
         }
-        EXPECT_EQ(rows, whole.counters.rows);
-        EXPECT_GE(whole.counters.claimWindows, whole.counters.excludedForWin);
-        for (size_t i = 0; i < whole.seeds.size(); ++i) {
-            const SeedRows& part = i < static_cast<size_t>(kHalf) ? head.seeds[i] : tail.seeds[i - static_cast<size_t>(kHalf)];
-            EXPECT_EQ(whole.seeds[i].seed, kFirstSeed + static_cast<uint32_t>(i));
-            EXPECT_EQ(part.seed, whole.seeds[i].seed);
-            EXPECT_EQ(part.rows.size(), whole.seeds[i].rows.size());
+
+        void ExpectTheIntervalOfACellIsMeanCi(const ChartsResult& result) {
+            for (const ClaimChartKind kind : {ClaimChartKind::Chow, ClaimChartKind::Pung}) {
+                Vector<double> all;
+                Vector<double> taken;
+                Vector<double> passed;
+                int64_t rows = 0;
+                for (const SeedRows& seed : result.seeds) {
+                    double sum = 0.0;
+                    double takenSum = 0.0;
+                    double passedSum = 0.0;
+                    int count = 0;
+                    int takenCount = 0;
+                    int passedCount = 0;
+                    for (const ClaimRow& row : seed.rows) {
+                        if (row.cls.kind != kind) {
+                            continue;
+                        }
+                        sum += row.gain;
+                        ++count;
+                        (row.normalTakes ? takenSum : passedSum) += row.gain;
+                        ++(row.normalTakes ? takenCount : passedCount);
+                    }
+                    rows += count;
+                    if (count > 0) {
+                        all.push_back(sum / count);
+                    }
+                    if (takenCount > 0) {
+                        taken.push_back(takenSum / takenCount);
+                    }
+                    if (passedCount > 0) {
+                        passed.push_back(passedSum / passedCount);
+                    }
+                }
+                const Cell cell = Summarise(result, KindFilter(kind));
+                const MeanInterval expected = MeanCi(all);
+                EXPECT_EQ(cell.rows, rows);
+                EXPECT_EQ(cell.seeds, static_cast<int64_t>(all.size()));
+                EXPECT_EQ(cell.gain.n, expected.n);
+                EXPECT_EQ(cell.gain.mean, expected.mean);
+                EXPECT_EQ(cell.gain.half, expected.half);
+                EXPECT_EQ(cell.takes.gain.mean, MeanCi(taken).mean);
+                EXPECT_EQ(cell.takes.gain.half, MeanCi(taken).half);
+                EXPECT_EQ(cell.passes.gain.mean, MeanCi(passed).mean);
+                EXPECT_EQ(cell.passes.seeds, static_cast<int64_t>(passed.size()));
+                EXPECT_EQ(cell.takes.rows + cell.passes.rows, cell.rows);
+            }
+        }
+
+        void ExpectAnEmptyCellHasNoNumbers(const ChartsResult& result) {
+            // A chow of an honour tile does not exist.
+            ClaimFilter none = KindFilter(ClaimChartKind::Chow);
+            none.tile = TileGroup::OtherHonour;
+            const Cell cell = Summarise(result, none);
+            EXPECT_EQ(cell.rows, 0);
+            EXPECT_EQ(cell.seeds, 0);
+            EXPECT_EQ(cell.gain.n, 0U);
+            EXPECT_FALSE(cell.gain.hasInterval);
+            EXPECT_TRUE(cell.few);
+            EXPECT_FALSE(cell.significant);
+            const Cell nothing = Summarise(ChartsResult{}, ClaimFilter{});
+            EXPECT_EQ(nothing.rows, 0);
+            EXPECT_TRUE(nothing.few);
+            EXPECT_FALSE(nothing.significant);
+        }
+
+        void ExpectTheOneWayTablesAddUp(const ChartsResult& result) {
+            int64_t total = 0;
+            Array<int64_t, EnumUtils<ClaimChartKind>::Count()> byKind{};
+            Array<int64_t, EnumUtils<ShantenBefore>::Count()> byShanten{};
+            Array<int64_t, EnumUtils<WallStage>::Count()> byStage{};
+            for (const ClaimChartKind kind : EnumUtils<ClaimChartKind>::Values()) {
+                for (const ShantenBefore shanten : EnumUtils<ShantenBefore>::Values()) {
+                    for (const WallStage stage : EnumUtils<WallStage>::Values()) {
+                        ClaimFilter filter;
+                        filter.kind = kind;
+                        filter.shantenBefore = shanten;
+                        filter.stage = stage;
+                        const Cell cell = Summarise(result, filter);
+                        EXPECT_EQ(cell.takes.rows + cell.passes.rows, cell.rows);
+                        total += cell.rows;
+                        byKind[static_cast<size_t>(kind)] += cell.rows;
+                        byShanten[static_cast<size_t>(shanten)] += cell.rows;
+                        byStage[static_cast<size_t>(stage)] += cell.rows;
+                    }
+                }
+            }
+            EXPECT_EQ(total, result.counters.rows);
+            EXPECT_EQ(Summarise(result, ClaimFilter{}).rows, result.counters.rows);
+            for (const ClaimChartKind kind : EnumUtils<ClaimChartKind>::Values()) {
+                EXPECT_EQ(Summarise(result, KindFilter(kind)).rows, byKind[static_cast<size_t>(kind)]);
+            }
+            for (const ShantenBefore shanten : EnumUtils<ShantenBefore>::Values()) {
+                ClaimFilter filter;
+                filter.shantenBefore = shanten;
+                EXPECT_EQ(Summarise(result, filter).rows, byShanten[static_cast<size_t>(shanten)]);
+            }
+            for (const WallStage stage : EnumUtils<WallStage>::Values()) {
+                ClaimFilter filter;
+                filter.stage = stage;
+                EXPECT_EQ(Summarise(result, filter).rows, byStage[static_cast<size_t>(stage)]);
+            }
+            int64_t eastRows = 0;
+            for (const bool east : {false, true}) {
+                ClaimFilter filter;
+                filter.east = east;
+                eastRows += Summarise(result, filter).rows;
+            }
+            EXPECT_EQ(eastRows, result.counters.rows);
+        }
+
+    }  // namespace
+
+    /// The four checks of the whole range are one case: ctest runs each case in its own process, so four cases would play the range four times. A failure names its check by the trace.
+    TEST(ArenaChartsRunTest, TheWholeRangeOfClaimsHoldsItsCountsCellsAndTables) {
+        const ChartsResult& result = Whole();
+        {
+            SCOPED_TRACE("TwoHalvesOfARangeAddUpToTheWholeRange");
+            ASSERT_NO_FATAL_FAILURE(ExpectTwoHalvesAddUpToTheWholeRange(result));
+        }
+        {
+            SCOPED_TRACE("TheIntervalOfACellIsMeanCiOfThePerSeedMeans");
+            ASSERT_NO_FATAL_FAILURE(ExpectTheIntervalOfACellIsMeanCi(result));
+        }
+        {
+            SCOPED_TRACE("AnEmptyCellHasNoNumbers");
+            ASSERT_NO_FATAL_FAILURE(ExpectAnEmptyCellHasNoNumbers(result));
+        }
+        {
+            SCOPED_TRACE("TheOneWayTablesAddUpTheCellsOfTheMainTable");
+            ASSERT_NO_FATAL_FAILURE(ExpectTheOneWayTablesAddUp(result));
         }
     }
 
@@ -326,55 +461,6 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
-    TEST(ArenaChartsRunTest, TheIntervalOfACellIsMeanCiOfThePerSeedMeans) {
-        const ChartsResult& result = Whole();
-        for (const ClaimChartKind kind : {ClaimChartKind::Chow, ClaimChartKind::Pung}) {
-            Vector<double> all;
-            Vector<double> taken;
-            Vector<double> passed;
-            int64_t rows = 0;
-            for (const SeedRows& seed : result.seeds) {
-                double sum = 0.0;
-                double takenSum = 0.0;
-                double passedSum = 0.0;
-                int count = 0;
-                int takenCount = 0;
-                int passedCount = 0;
-                for (const ClaimRow& row : seed.rows) {
-                    if (row.cls.kind != kind) {
-                        continue;
-                    }
-                    sum += row.gain;
-                    ++count;
-                    (row.normalTakes ? takenSum : passedSum) += row.gain;
-                    ++(row.normalTakes ? takenCount : passedCount);
-                }
-                rows += count;
-                if (count > 0) {
-                    all.push_back(sum / count);
-                }
-                if (takenCount > 0) {
-                    taken.push_back(takenSum / takenCount);
-                }
-                if (passedCount > 0) {
-                    passed.push_back(passedSum / passedCount);
-                }
-            }
-            const Cell cell = Summarise(result, KindFilter(kind));
-            const MeanInterval expected = MeanCi(all);
-            EXPECT_EQ(cell.rows, rows);
-            EXPECT_EQ(cell.seeds, static_cast<int64_t>(all.size()));
-            EXPECT_EQ(cell.gain.n, expected.n);
-            EXPECT_EQ(cell.gain.mean, expected.mean);
-            EXPECT_EQ(cell.gain.half, expected.half);
-            EXPECT_EQ(cell.takes.gain.mean, MeanCi(taken).mean);
-            EXPECT_EQ(cell.takes.gain.half, MeanCi(taken).half);
-            EXPECT_EQ(cell.passes.gain.mean, MeanCi(passed).mean);
-            EXPECT_EQ(cell.passes.seeds, static_cast<int64_t>(passed.size()));
-            EXPECT_EQ(cell.takes.rows + cell.passes.rows, cell.rows);
-        }
-    }
-
     TEST(ArenaChartsRunTest, ACellUnderTheFewRowsLimitIsFewAndNeverSignificant) {
         // Eight seeds of two rows: 16 rows, the seeds' means 2 and 1 alternate, so the interval excludes 0, and still it is thin.
         const ChartsResult thin = MadeResult(8, 2);
@@ -396,70 +482,6 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(thickCell.passes.few);
     }
 
-    TEST(ArenaChartsRunTest, AnEmptyCellHasNoNumbers) {
-        const ChartsResult& result = Whole();
-        // A chow of an honour tile does not exist.
-        ClaimFilter none = KindFilter(ClaimChartKind::Chow);
-        none.tile = TileGroup::OtherHonour;
-        const Cell cell = Summarise(result, none);
-        EXPECT_EQ(cell.rows, 0);
-        EXPECT_EQ(cell.seeds, 0);
-        EXPECT_EQ(cell.gain.n, 0U);
-        EXPECT_FALSE(cell.gain.hasInterval);
-        EXPECT_TRUE(cell.few);
-        EXPECT_FALSE(cell.significant);
-        const Cell nothing = Summarise(ChartsResult{}, ClaimFilter{});
-        EXPECT_EQ(nothing.rows, 0);
-        EXPECT_TRUE(nothing.few);
-        EXPECT_FALSE(nothing.significant);
-    }
-
-    TEST(ArenaChartsRunTest, TheOneWayTablesAddUpTheCellsOfTheMainTable) {
-        const ChartsResult& result = Whole();
-        int64_t total = 0;
-        Array<int64_t, EnumUtils<ClaimChartKind>::Count()> byKind{};
-        Array<int64_t, EnumUtils<ShantenBefore>::Count()> byShanten{};
-        Array<int64_t, EnumUtils<WallStage>::Count()> byStage{};
-        for (const ClaimChartKind kind : EnumUtils<ClaimChartKind>::Values()) {
-            for (const ShantenBefore shanten : EnumUtils<ShantenBefore>::Values()) {
-                for (const WallStage stage : EnumUtils<WallStage>::Values()) {
-                    ClaimFilter filter;
-                    filter.kind = kind;
-                    filter.shantenBefore = shanten;
-                    filter.stage = stage;
-                    const Cell cell = Summarise(result, filter);
-                    EXPECT_EQ(cell.takes.rows + cell.passes.rows, cell.rows);
-                    total += cell.rows;
-                    byKind[static_cast<size_t>(kind)] += cell.rows;
-                    byShanten[static_cast<size_t>(shanten)] += cell.rows;
-                    byStage[static_cast<size_t>(stage)] += cell.rows;
-                }
-            }
-        }
-        EXPECT_EQ(total, result.counters.rows);
-        EXPECT_EQ(Summarise(result, ClaimFilter{}).rows, result.counters.rows);
-        for (const ClaimChartKind kind : EnumUtils<ClaimChartKind>::Values()) {
-            EXPECT_EQ(Summarise(result, KindFilter(kind)).rows, byKind[static_cast<size_t>(kind)]);
-        }
-        for (const ShantenBefore shanten : EnumUtils<ShantenBefore>::Values()) {
-            ClaimFilter filter;
-            filter.shantenBefore = shanten;
-            EXPECT_EQ(Summarise(result, filter).rows, byShanten[static_cast<size_t>(shanten)]);
-        }
-        for (const WallStage stage : EnumUtils<WallStage>::Values()) {
-            ClaimFilter filter;
-            filter.stage = stage;
-            EXPECT_EQ(Summarise(result, filter).rows, byStage[static_cast<size_t>(stage)]);
-        }
-        int64_t eastRows = 0;
-        for (const bool east : {false, true}) {
-            ClaimFilter filter;
-            filter.east = east;
-            eastRows += Summarise(result, filter).rows;
-        }
-        EXPECT_EQ(eastRows, result.counters.rows);
-    }
-
     TEST(ArenaChartsRunTest, TheDiscardSummaryIsTheSameAtAnyNumberOfJobs) {
         const DiscardChartsResult one = RunDiscardOk(ConfigOf(kFirstSeed, kSeeds, 1));
         ASSERT_GT(one.counters.rows, 0);
@@ -474,33 +496,142 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
-    TEST(ArenaChartsRunTest, TwoHalvesOfADiscardRangeHaveTheCountersOfTheWholeAdded) {
-        const DiscardChartsResult& whole = WholeDiscards();
-        const DiscardChartsResult head = RunDiscardOk(ConfigOf(kFirstSeed, kHalf, kSomeJobs));
-        const DiscardChartsResult tail = RunDiscardOk(ConfigOf(kFirstSeed + kHalf, kSeeds - kHalf, kSomeJobs));
-        DiscardCounters sum = head.counters;
-        sum.Add(tail.counters);
-        EXPECT_TRUE(SameDiscardCounters(whole.counters, sum));
-        for (size_t i = 0; i < whole.seeds.size(); ++i) {
-            const SeedDiscardRows& part = i < static_cast<size_t>(kHalf) ? head.seeds[i] : tail.seeds[i - static_cast<size_t>(kHalf)];
-            EXPECT_EQ(whole.seeds[i].seed, kFirstSeed + static_cast<uint32_t>(i));
-            EXPECT_EQ(part.seed, whole.seeds[i].seed);
-            EXPECT_EQ(part.rows.size(), whole.seeds[i].rows.size());
-        }
-    }
+    namespace {
 
-    TEST(ArenaChartsRunTest, TheCountersOfADiscardResultAreTheSumOfTheSeedsAndAddUp) {
-        const DiscardChartsResult& result = WholeDiscards();
-        ASSERT_EQ(result.seeds.size(), static_cast<size_t>(kSeeds));
-        EXPECT_EQ(result.counters.hands, kSeeds);
-        int64_t rows = 0;
-        for (const SeedDiscardRows& seed : result.seeds) {
-            rows += static_cast<int64_t>(seed.rows.size());
+        void ExpectTwoHalvesOfADiscardRangeAddUp(const DiscardChartsResult& whole) {
+            const DiscardChartsResult head = RunDiscardOk(ConfigOf(kFirstSeed, kHalf, kSomeJobs));
+            const DiscardChartsResult tail = RunDiscardOk(ConfigOf(kFirstSeed + kHalf, kSeeds - kHalf, kSomeJobs));
+            DiscardCounters sum = head.counters;
+            sum.Add(tail.counters);
+            EXPECT_TRUE(SameDiscardCounters(whole.counters, sum));
+            for (size_t i = 0; i < whole.seeds.size(); ++i) {
+                const SeedDiscardRows& part = i < static_cast<size_t>(kHalf) ? head.seeds[i] : tail.seeds[i - static_cast<size_t>(kHalf)];
+                EXPECT_EQ(whole.seeds[i].seed, kFirstSeed + static_cast<uint32_t>(i));
+                EXPECT_EQ(part.seed, whole.seeds[i].seed);
+                EXPECT_EQ(part.rows.size(), whole.seeds[i].rows.size());
+            }
         }
-        EXPECT_EQ(rows, result.counters.rows);
-        const DiscardCounters& c = result.counters;
-        EXPECT_GT(c.ownTurns, 0);
-        EXPECT_EQ(c.ownTurns, c.otherStep + c.noValue + c.sameAsNormal + c.dropped + c.rows);
+
+        void ExpectTheCountersOfADiscardResultAddUp(const DiscardChartsResult& result) {
+            ASSERT_EQ(result.seeds.size(), static_cast<size_t>(kSeeds));
+            EXPECT_EQ(result.counters.hands, kSeeds);
+            int64_t rows = 0;
+            for (const SeedDiscardRows& seed : result.seeds) {
+                rows += static_cast<int64_t>(seed.rows.size());
+            }
+            EXPECT_EQ(rows, result.counters.rows);
+            const DiscardCounters& c = result.counters;
+            EXPECT_GT(c.ownTurns, 0);
+            EXPECT_EQ(c.ownTurns, c.otherStep + c.noValue + c.sameAsNormal + c.dropped + c.rows);
+        }
+
+        void ExpectTheIntervalOfADiscardCellIsMeanCi(const DiscardChartsResult& result) {
+            for (const ValueHeld held : EnumUtils<ValueHeld>::Values()) {
+                Vector<double> means;
+                int64_t rows = 0;
+                for (const SeedDiscardRows& seed : result.seeds) {
+                    double sum = 0.0;
+                    int count = 0;
+                    for (const DiscardRow& row : seed.rows) {
+                        if (row.cls.valueHeld == held) {
+                            sum += row.gain;
+                            ++count;
+                        }
+                    }
+                    rows += count;
+                    if (count > 0) {
+                        means.push_back(sum / count);
+                    }
+                }
+                const DiscardCell cell = SummariseDiscards(result, ValueHeldFilter(held));
+                const MeanInterval expected = MeanCi(means);
+                EXPECT_EQ(cell.rows, rows);
+                EXPECT_EQ(cell.seeds, static_cast<int64_t>(means.size()));
+                EXPECT_EQ(cell.gain.n, expected.n);
+                EXPECT_EQ(cell.gain.mean, expected.mean);
+                EXPECT_EQ(cell.gain.half, expected.half);
+            }
+        }
+
+        void ExpectTheOneWayDiscardTablesAddUp(const DiscardChartsResult& result) {
+            int64_t total = 0;
+            Array<int64_t, EnumUtils<ValueHeld>::Count()> byHeld{};
+            Array<int64_t, EnumUtils<DiscardShanten>::Count()> byShanten{};
+            Array<int64_t, EnumUtils<ValueCost>::Count()> byCost{};
+            for (const ValueHeld held : EnumUtils<ValueHeld>::Values()) {
+                for (const DiscardShanten shanten : EnumUtils<DiscardShanten>::Values()) {
+                    for (const ValueCost cost : EnumUtils<ValueCost>::Values()) {
+                        DiscardFilter filter;
+                        filter.valueHeld = held;
+                        filter.shanten = shanten;
+                        filter.cost = cost;
+                        const int64_t rows = SummariseDiscards(result, filter).rows;
+                        total += rows;
+                        byHeld[static_cast<size_t>(held)] += rows;
+                        byShanten[static_cast<size_t>(shanten)] += rows;
+                        byCost[static_cast<size_t>(cost)] += rows;
+                    }
+                }
+            }
+            EXPECT_EQ(total, result.counters.rows);
+            EXPECT_EQ(SummariseDiscards(result, DiscardFilter{}).rows, result.counters.rows);
+            for (const ValueHeld held : EnumUtils<ValueHeld>::Values()) {
+                EXPECT_EQ(SummariseDiscards(result, ValueHeldFilter(held)).rows, byHeld[static_cast<size_t>(held)]);
+            }
+            for (const DiscardShanten shanten : EnumUtils<DiscardShanten>::Values()) {
+                DiscardFilter filter;
+                filter.shanten = shanten;
+                EXPECT_EQ(SummariseDiscards(result, filter).rows, byShanten[static_cast<size_t>(shanten)]);
+            }
+            for (const ValueCost cost : EnumUtils<ValueCost>::Values()) {
+                DiscardFilter filter;
+                filter.cost = cost;
+                EXPECT_EQ(SummariseDiscards(result, filter).rows, byCost[static_cast<size_t>(cost)]);
+            }
+            int64_t byStage = 0;
+            for (const WallStage stage : EnumUtils<WallStage>::Values()) {
+                DiscardFilter filter;
+                filter.stage = stage;
+                byStage += SummariseDiscards(result, filter).rows;
+            }
+            EXPECT_EQ(byStage, result.counters.rows);
+            int64_t bySets = 0;
+            for (const OpenSets sets : EnumUtils<OpenSets>::Values()) {
+                DiscardFilter filter;
+                filter.openSets = sets;
+                bySets += SummariseDiscards(result, filter).rows;
+            }
+            EXPECT_EQ(bySets, result.counters.rows);
+            int64_t byEast = 0;
+            for (const bool east : {false, true}) {
+                DiscardFilter filter;
+                filter.east = east;
+                byEast += SummariseDiscards(result, filter).rows;
+            }
+            EXPECT_EQ(byEast, result.counters.rows);
+        }
+
+    }  // namespace
+
+    /// The same for the discards: the four checks of the whole range play it once.
+    TEST(ArenaChartsRunTest, TheWholeRangeOfDiscardsHoldsItsCountsCellsAndTables) {
+        const DiscardChartsResult& result = WholeDiscards();
+        {
+            SCOPED_TRACE("TwoHalvesOfADiscardRangeHaveTheCountersOfTheWholeAdded");
+            ASSERT_NO_FATAL_FAILURE(ExpectTwoHalvesOfADiscardRangeAddUp(result));
+        }
+        {
+            SCOPED_TRACE("TheCountersOfADiscardResultAreTheSumOfTheSeedsAndAddUp");
+            ASSERT_NO_FATAL_FAILURE(ExpectTheCountersOfADiscardResultAddUp(result));
+        }
+        {
+            SCOPED_TRACE("TheIntervalOfADiscardCellIsMeanCiOfThePerSeedMeans");
+            ASSERT_NO_FATAL_FAILURE(ExpectTheIntervalOfADiscardCellIsMeanCi(result));
+        }
+        {
+            SCOPED_TRACE("TheOneWayDiscardTablesAddUpTheCellsOfTheMainTable");
+            ASSERT_NO_FATAL_FAILURE(ExpectTheOneWayDiscardTablesAddUp(result));
+        }
     }
 
     TEST(ArenaChartsRunTest, ADiscardHandThatFailsIsAnErrorOfTheLowestSeedWhateverTheJobs) {
@@ -555,35 +686,6 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
-    TEST(ArenaChartsRunTest, TheIntervalOfADiscardCellIsMeanCiOfThePerSeedMeans) {
-        const DiscardChartsResult& result = WholeDiscards();
-        for (const ValueHeld held : EnumUtils<ValueHeld>::Values()) {
-            Vector<double> means;
-            int64_t rows = 0;
-            for (const SeedDiscardRows& seed : result.seeds) {
-                double sum = 0.0;
-                int count = 0;
-                for (const DiscardRow& row : seed.rows) {
-                    if (row.cls.valueHeld == held) {
-                        sum += row.gain;
-                        ++count;
-                    }
-                }
-                rows += count;
-                if (count > 0) {
-                    means.push_back(sum / count);
-                }
-            }
-            const DiscardCell cell = SummariseDiscards(result, ValueHeldFilter(held));
-            const MeanInterval expected = MeanCi(means);
-            EXPECT_EQ(cell.rows, rows);
-            EXPECT_EQ(cell.seeds, static_cast<int64_t>(means.size()));
-            EXPECT_EQ(cell.gain.n, expected.n);
-            EXPECT_EQ(cell.gain.mean, expected.mean);
-            EXPECT_EQ(cell.gain.half, expected.half);
-        }
-    }
-
     TEST(ArenaChartsRunTest, ADiscardCellUnderTheFewRowsLimitIsFewAndNeverSignificant) {
         const DiscardChartsResult thin = MadeDiscardResult(8, 2);
         const DiscardCell thinCell = SummariseDiscards(thin, DiscardFilter{});
@@ -603,65 +705,6 @@ namespace BECore::Mahjong::Arena {
         EXPECT_FALSE(empty.gain.hasInterval);
         EXPECT_TRUE(empty.few);
         EXPECT_FALSE(empty.significant);
-    }
-
-    TEST(ArenaChartsRunTest, TheOneWayDiscardTablesAddUpTheCellsOfTheMainTable) {
-        const DiscardChartsResult& result = WholeDiscards();
-        int64_t total = 0;
-        Array<int64_t, EnumUtils<ValueHeld>::Count()> byHeld{};
-        Array<int64_t, EnumUtils<DiscardShanten>::Count()> byShanten{};
-        Array<int64_t, EnumUtils<ValueCost>::Count()> byCost{};
-        for (const ValueHeld held : EnumUtils<ValueHeld>::Values()) {
-            for (const DiscardShanten shanten : EnumUtils<DiscardShanten>::Values()) {
-                for (const ValueCost cost : EnumUtils<ValueCost>::Values()) {
-                    DiscardFilter filter;
-                    filter.valueHeld = held;
-                    filter.shanten = shanten;
-                    filter.cost = cost;
-                    const int64_t rows = SummariseDiscards(result, filter).rows;
-                    total += rows;
-                    byHeld[static_cast<size_t>(held)] += rows;
-                    byShanten[static_cast<size_t>(shanten)] += rows;
-                    byCost[static_cast<size_t>(cost)] += rows;
-                }
-            }
-        }
-        EXPECT_EQ(total, result.counters.rows);
-        EXPECT_EQ(SummariseDiscards(result, DiscardFilter{}).rows, result.counters.rows);
-        for (const ValueHeld held : EnumUtils<ValueHeld>::Values()) {
-            EXPECT_EQ(SummariseDiscards(result, ValueHeldFilter(held)).rows, byHeld[static_cast<size_t>(held)]);
-        }
-        for (const DiscardShanten shanten : EnumUtils<DiscardShanten>::Values()) {
-            DiscardFilter filter;
-            filter.shanten = shanten;
-            EXPECT_EQ(SummariseDiscards(result, filter).rows, byShanten[static_cast<size_t>(shanten)]);
-        }
-        for (const ValueCost cost : EnumUtils<ValueCost>::Values()) {
-            DiscardFilter filter;
-            filter.cost = cost;
-            EXPECT_EQ(SummariseDiscards(result, filter).rows, byCost[static_cast<size_t>(cost)]);
-        }
-        int64_t byStage = 0;
-        for (const WallStage stage : EnumUtils<WallStage>::Values()) {
-            DiscardFilter filter;
-            filter.stage = stage;
-            byStage += SummariseDiscards(result, filter).rows;
-        }
-        EXPECT_EQ(byStage, result.counters.rows);
-        int64_t bySets = 0;
-        for (const OpenSets sets : EnumUtils<OpenSets>::Values()) {
-            DiscardFilter filter;
-            filter.openSets = sets;
-            bySets += SummariseDiscards(result, filter).rows;
-        }
-        EXPECT_EQ(bySets, result.counters.rows);
-        int64_t byEast = 0;
-        for (const bool east : {false, true}) {
-            DiscardFilter filter;
-            filter.east = east;
-            byEast += SummariseDiscards(result, filter).rows;
-        }
-        EXPECT_EQ(byEast, result.counters.rows);
     }
 
 }  // namespace BECore::Mahjong::Arena

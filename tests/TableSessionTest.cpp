@@ -1,3 +1,5 @@
+#include <BECore/Assert/AssertEvent.h>
+#include <Common/AssertBridge.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/Game/TableSession.h>
 #include <gtest/gtest.h>
@@ -616,7 +618,8 @@ namespace BECore::Mahjong::Tests {
         Seat lastPerson = kNoSeat;
         int covers = 0;
         int sameTwice = 0;
-        while (table.session.GetPhase() != SessionPhase::MatchOver) {
+        for (int actions = 0; table.session.GetPhase() != SessionPhase::MatchOver; ++actions) {
+            ASSERT_LT(actions, kActionLimitPerMatch) << "the match does not end";
             if (table.session.GetPhase() == SessionPhase::HandOver) {
                 ASSERT_TRUE(table.session.NextHand().has_value());
                 continue;
@@ -724,6 +727,43 @@ namespace BECore::Mahjong::Tests {
         }
 
     }  // namespace
+
+    TEST(TableSessionTest, ADefaultComputerStepJobIsEmptyAndRunReturnsAtOnce) {
+        ComputerStepJob job;
+        EXPECT_TRUE(job.Empty());
+        EXPECT_FALSE(job.Done()) << "an empty job is not an answer";
+        EXPECT_FALSE(job.Ready());
+        job.Step();
+        job.Run();
+        EXPECT_TRUE(job.Empty());
+    }
+
+    TEST(TableSessionTest, ABegunComputerStepJobIsNotEmptyAndAMovedFromOneIs) {
+        SearchTable searching;
+        ASSERT_NO_FATAL_FAILURE(searching.Start());
+        Optional<ComputerStepJob> job = searching.table.session.BeginComputerStep();
+        ASSERT_TRUE(job.has_value());
+        EXPECT_FALSE(job->Empty());
+        ComputerStepJob taken = std::move(*job);
+        EXPECT_FALSE(taken.Empty());
+        EXPECT_TRUE(job->Empty()) << "a job handed on leaves nothing to run behind";
+        job->Run();
+    }
+
+    TEST(TableSessionTest, TheActionOfAnEmptyComputerStepJobAssertsAndIsADefaultAction) {
+        int asserts = 0;
+        HandAction action = HandAction::MakeDeclareWin();
+        {
+            BECore::Tests::AssertBridge::Capture capture([&asserts](const AssertEvent&) { ++asserts; });
+            action = ComputerStepJob{}.Action();
+        }
+        EXPECT_TRUE(action == HandAction{});
+#if ENGINE_ENABLE_ASSERTS
+        EXPECT_EQ(asserts, 1);
+#else
+        EXPECT_EQ(asserts, 0);
+#endif
+    }
 
     TEST(TableSessionTest, ABeginAndAFinishGiveWhatStepComputerGivesActionByAction) {
         SearchTable whole;
@@ -1117,7 +1157,8 @@ namespace BECore::Mahjong::Tests {
         RemoteTable remote;
         ASSERT_NO_FATAL_FAILURE(remote.source.Start(kAllComputers));
         MahjongRng rng(kSeed);
-        while (remote.source.match.Hand().GetPhase() != Phase::Finished) {
+        for (int step = 0; remote.source.match.Hand().GetPhase() != Phase::Finished; ++step) {
+            ASSERT_LT(step, kActionLimitPerMatch) << "the hand does not end";
             const Seat actor = NextActor(remote.source.match.Hand(), rng);
             ASSERT_TRUE(remote.source.match.Hand().Apply(actor, Choose(remote.source.match.Hand().LegalActions(actor), Mode::SeekWin, rng)).has_value());
         }

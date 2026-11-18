@@ -6,7 +6,7 @@
 #include <gtest/gtest.h>
 #include <thread>
 
-/// About 16 s in Debug: few seeds, the 60 seeds of `ComputerStrengthTest` played once for Normal and Easy together; 7 s of it is the search case (a seed is four hands of a search seat, about 1.2 s).
+/// Few seeds, and the 60 seeds of `ComputerStrengthTest` for Normal and Easy together; the search case is the slowest (a seed is four hands of a search seat, about 1.2 s).
 namespace BECore::Mahjong::Arena {
 
     namespace {
@@ -26,7 +26,8 @@ namespace BECore::Mahjong::Arena {
         /// A search focus player that is cheap in Debug; with few seeds the worlds level of the threads is the one that has work.
         constexpr const char* kSearchFocus = "normal:searchWorlds=1,searchCandidates=2,searchMargin=0";
         constexpr int kLoopIndexes = 6;
-        constexpr std::chrono::milliseconds kProbeSleep{5};
+        /// How long a probe index waits for another index of its loop to run beside it: a passing run never waits it out.
+        constexpr std::chrono::seconds kOverlapLimit{20};
 
         ArenaPlayer Player(StringView spec) {
             const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
@@ -84,7 +85,7 @@ namespace BECore::Mahjong::Arena {
                    left.winsBySeat == right.winsBySeat;
         }
 
-        /// Normal and Easy against three random seats on the seeds of `ComputerStrengthTest`, played once for the tests that read it.
+        /// Normal and Easy against three random seats on the seeds of `ComputerStrengthTest`: the one case that reads it plays it once (about 3 s in Debug).
         const ArenaResult& StrengthRun() {
             static const ArenaResult run = PlayConfig(ConfigOf({"normal", "easy"}, "random", kStrengthSeeds));
             return run;
@@ -359,29 +360,94 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(result.others.lostPoints, (kSeatCount - 1) * result.focus.lostPoints);
     }
 
-    TEST(ArenaRunTest, AWonHandIsASelfDrawOrSomeoneGaveTheWin) {
-        const FocusResult& result = StrengthRun().focus.at(0);
-        // Over all four seats every won hand that was not a self-draw was given by exactly one seat.
-        EXPECT_EQ(result.focus.gaveWin + result.others.gaveWin, result.focus.wins + result.others.wins - result.focus.selfDraws - result.others.selfDraws);
-        for (const ArenaTally* tally : {&result.focus, &result.others}) {
-            EXPECT_LE(tally->selfDraws, tally->wins);
-            EXPECT_LE(tally->gaveWin, tally->lost);
-        }
-        // Every hand is won by the focus player (it did not lose it) or by another seat (it lost it) or drawn.
-        EXPECT_EQ(result.focus.lost, result.others.wins);
-        EXPECT_EQ(result.focus.wins + result.focus.lost + result.focus.drawn, result.focus.hands);
-        EXPECT_GT(result.focus.selfDraws, 0);
-        EXPECT_GT(result.focus.gaveWin, 0);
-        EXPECT_LT(result.focus.lostPoints, 0);
-        for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kFewSeeds; ++seed) {
-            ArenaPlayers players;
-            players.fill(Player("normal"));
-            const std::expected<HandRecord, String> record = PlayArenaHand(seed, players);
-            ASSERT_TRUE(record.has_value());
-            EXPECT_EQ(IsSeat(record->from), record->kind == ResultKind::Win) << "seed " << seed;
-            if (record->source == WinSource::SelfDraw && IsSeat(record->winner)) {
-                EXPECT_EQ(record->from, record->winner);
+    namespace {
+
+        void ExpectEveryWonHandIsASelfDrawOrGivenByOneSeat(const ArenaResult& run) {
+            const FocusResult& result = run.focus.at(0);
+            // Over all four seats every won hand that was not a self-draw was given by exactly one seat.
+            EXPECT_EQ(result.focus.gaveWin + result.others.gaveWin, result.focus.wins + result.others.wins - result.focus.selfDraws - result.others.selfDraws);
+            for (const ArenaTally* tally : {&result.focus, &result.others}) {
+                EXPECT_LE(tally->selfDraws, tally->wins);
+                EXPECT_LE(tally->gaveWin, tally->lost);
             }
+            // Every hand is won by the focus player (it did not lose it) or by another seat (it lost it) or drawn.
+            EXPECT_EQ(result.focus.lost, result.others.wins);
+            EXPECT_EQ(result.focus.wins + result.focus.lost + result.focus.drawn, result.focus.hands);
+            EXPECT_GT(result.focus.selfDraws, 0);
+            EXPECT_GT(result.focus.gaveWin, 0);
+            EXPECT_LT(result.focus.lostPoints, 0);
+            for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kFewSeeds; ++seed) {
+                ArenaPlayers players;
+                players.fill(Player("normal"));
+                const std::expected<HandRecord, String> record = PlayArenaHand(seed, players);
+                ASSERT_TRUE(record.has_value());
+                EXPECT_EQ(IsSeat(record->from), record->kind == ResultKind::Win) << "seed " << seed;
+                if (record->source == WinSource::SelfDraw && IsSeat(record->winner)) {
+                    EXPECT_EQ(record->from, record->winner);
+                }
+            }
+        }
+
+        void ExpectNormalAgainstRandomIsTheStrengthTest(const ArenaResult& run) {
+            // The hands of `ComputerStrengthTest.cpp`: 190 wins of 240 hands, the random seats 27, 23 drawn, +35270.
+            const FocusResult& normal = run.focus.at(0);
+            EXPECT_EQ(normal.focus.hands, 240);
+            EXPECT_EQ(normal.focus.wins, 190);
+            EXPECT_EQ(normal.others.wins, 27);
+            EXPECT_EQ(normal.focus.drawn, 23);
+            EXPECT_EQ(normal.focus.points, 35270);
+            EXPECT_EQ(normal.others.points, -35270);
+            EXPECT_EQ(normal.focus.declared, 223) << "the declarations measured by the strength test";
+            EXPECT_EQ(normal.rows.size(), static_cast<size_t>(kStrengthSeeds));
+        }
+
+        void ExpectEasyWinsLessThanNormalOnTheSameHands(const ArenaResult& run) {
+            const FocusResult& normal = run.focus.at(0);
+            const FocusResult& easy = run.focus.at(1);
+            EXPECT_EQ(easy.player.name, "easy");
+            EXPECT_EQ(easy.focus.hands, normal.focus.hands);
+            EXPECT_LT(easy.focus.wins, normal.focus.wins);
+            EXPECT_LT(easy.focus.points, normal.focus.points);
+            EXPECT_GT(easy.focus.wins, easy.others.wins) << "still well above a random seat";
+            EXPECT_GT(easy.focus.drawn, normal.focus.drawn);
+        }
+
+        void ExpectTheKindsAreCountedOncePerWonHand(const ArenaResult& run) {
+            const FocusResult& result = run.focus.at(0);
+            for (const ArenaTally* tally : {&result.focus, &result.others}) {
+                int64_t sum = 0;
+                for (size_t kind = 0; kind < kScoreKindCount; ++kind) {
+                    EXPECT_LE(tally->winsByKind[kind], tally->wins) << static_cast<int>(kind);
+                    EXPECT_GE(tally->winsByKind[kind], 0);
+                    sum += tally->winsByKind[kind];
+                }
+                // A won hand has at least one line (a limit hand is its one line), so the kinds add up to at least the wins.
+                EXPECT_GE(sum, tally->wins);
+                // The 20 points of the win are in every hand that is not a limit hand.
+                EXPECT_GT(tally->winsByKind[static_cast<size_t>(ScoreKind::Win)], 0);
+            }
+        }
+
+    }  // namespace
+
+    /// The four checks of the 60-seed run are one case: ctest runs each case in its own process, so four cases would play the run four times. A failure names its check by the trace.
+    TEST(ArenaRunTest, TheStrengthRunOfNormalAndEasyHoldsItsCountsAndOrder) {
+        const ArenaResult& run = StrengthRun();
+        {
+            SCOPED_TRACE("AWonHandIsASelfDrawOrSomeoneGaveTheWin");
+            ASSERT_NO_FATAL_FAILURE(ExpectEveryWonHandIsASelfDrawOrGivenByOneSeat(run));
+        }
+        {
+            SCOPED_TRACE("NormalAgainstRandomIsTheStrengthTest");
+            ASSERT_NO_FATAL_FAILURE(ExpectNormalAgainstRandomIsTheStrengthTest(run));
+        }
+        {
+            SCOPED_TRACE("EasyWinsLessThanNormalOnTheSameHands");
+            ASSERT_NO_FATAL_FAILURE(ExpectEasyWinsLessThanNormalOnTheSameHands(run));
+        }
+        {
+            SCOPED_TRACE("TheKindsAreCountedOncePerWonHand");
+            ASSERT_NO_FATAL_FAILURE(ExpectTheKindsAreCountedOncePerWonHand(run));
         }
     }
 
@@ -410,31 +476,6 @@ namespace BECore::Mahjong::Arena {
         // The same walls for every focus player: the same player twice in the list gives the same rows.
         const ArenaResult twin = PlayConfig(ConfigOf({"normal", "normal"}, "random", kFewSeeds));
         EXPECT_TRUE(SameRows(twin.focus[0].rows, twin.focus[1].rows));
-    }
-
-    TEST(ArenaRunTest, NormalAgainstRandomIsTheStrengthTest) {
-        // The hands of `ComputerStrengthTest.cpp`: 190 wins of 240 hands, the random seats 27, 23 drawn, +35270.
-        const FocusResult& normal = StrengthRun().focus.at(0);
-        EXPECT_EQ(normal.focus.hands, 240);
-        EXPECT_EQ(normal.focus.wins, 190);
-        EXPECT_EQ(normal.others.wins, 27);
-        EXPECT_EQ(normal.focus.drawn, 23);
-        EXPECT_EQ(normal.focus.points, 35270);
-        EXPECT_EQ(normal.others.points, -35270);
-        EXPECT_EQ(normal.focus.declared, 223) << "the declarations measured by the strength test";
-        EXPECT_EQ(normal.rows.size(), static_cast<size_t>(kStrengthSeeds));
-    }
-
-    TEST(ArenaRunTest, EasyWinsLessThanNormalOnTheSameHands) {
-        const ArenaResult& run = StrengthRun();
-        const FocusResult& normal = run.focus.at(0);
-        const FocusResult& easy = run.focus.at(1);
-        EXPECT_EQ(easy.player.name, "easy");
-        EXPECT_EQ(easy.focus.hands, normal.focus.hands);
-        EXPECT_LT(easy.focus.wins, normal.focus.wins);
-        EXPECT_LT(easy.focus.points, normal.focus.points);
-        EXPECT_GT(easy.focus.wins, easy.others.wins) << "still well above a random seat";
-        EXPECT_GT(easy.focus.drawn, normal.focus.drawn);
     }
 
     TEST(ArenaRunTest, TheWeightedSeatWithTheDefaultWeightsIsNormalOnTheSeedsOfTheStrengthTest) {
@@ -473,22 +514,6 @@ namespace BECore::Mahjong::Arena {
         ASSERT_EQ(run.focus.size(), 2u);
         EXPECT_EQ(run.focus[1].rows.size(), static_cast<size_t>(kFewSeeds));
         EXPECT_FALSE(SameRows(run.focus[0].rows, run.focus[1].rows));
-    }
-
-    TEST(ArenaRunTest, TheKindsAreCountedOncePerWonHand) {
-        const FocusResult& result = StrengthRun().focus.at(0);
-        for (const ArenaTally* tally : {&result.focus, &result.others}) {
-            int64_t sum = 0;
-            for (size_t kind = 0; kind < kScoreKindCount; ++kind) {
-                EXPECT_LE(tally->winsByKind[kind], tally->wins) << static_cast<int>(kind);
-                EXPECT_GE(tally->winsByKind[kind], 0);
-                sum += tally->winsByKind[kind];
-            }
-            // A won hand has at least one line (a limit hand is its one line), so the kinds add up to at least the wins.
-            EXPECT_GE(sum, tally->wins);
-            // The 20 points of the win are in every hand that is not a limit hand.
-            EXPECT_GT(tally->winsByKind[static_cast<size_t>(ScoreKind::Win)], 0);
-        }
     }
 
     TEST(ArenaRunTest, TimingIsKeptOnlyWhenAskedFor) {
@@ -598,6 +623,7 @@ namespace BECore::Mahjong::Arena {
             std::atomic<int> running{0};
             std::atomic<int> peakOfAll{0};
             std::atomic<int> peakOfOneLoop{0};
+            std::atomic<bool> gaveUp{false};
             const ArenaHandPlayer probing = [&](uint32_t, const ArenaPlayers&, bool, const WorldLoop& worlds) -> std::expected<HandRecord, String> {
                 std::atomic<int> inLoop{0};
                 std::atomic<int> peak{0};
@@ -608,7 +634,18 @@ namespace BECore::Mahjong::Arena {
                     }
                     for (int seen = peakOfAll.load(); all > seen && !peakOfAll.compare_exchange_weak(seen, all);) {
                     }
-                    std::this_thread::sleep_for(kProbeSleep);
+                    // With helpers in the pool two indexes of a loop must overlap; every index waits for that, so the check does not depend on how soon a
+                    // helper wakes or on which thread took index 0. A helper that never comes costs the limit once (`gaveUp`) and fails the check below.
+                    if (split.worldThreads > 1 && !gaveUp.load()) {
+                        const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + kOverlapLimit;
+                        while (peak.load() < 2) {
+                            if (std::chrono::steady_clock::now() > deadline) {
+                                gaveUp.store(true);
+                                break;
+                            }
+                            std::this_thread::yield();
+                        }
+                    }
                     --running;
                     --inLoop;
                 });

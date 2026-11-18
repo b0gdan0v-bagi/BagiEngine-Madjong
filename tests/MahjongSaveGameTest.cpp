@@ -23,6 +23,8 @@ namespace BECore::Mahjong::Tests {
         constexpr int kPersonActions = 2;
         constexpr int kMatchHands = 8;
         constexpr int kEventsKept = 20;
+        /// A match of 8 hands needs 8; far more than any match plays.
+        constexpr int kHandLimitPerMatch = 200;
         constexpr const char* kFolderPrefix = "BagiMahjongSaveGameTest";
         constexpr const char* kMatchFile = "match.save";
         constexpr const char* kPrefsFile = "settings.save";
@@ -704,10 +706,11 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;
         ASSERT_TRUE(session.StartMatch(settings, kSeed, SeatSetup{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer}).has_value());
-        while (session.GetPhase() != SessionPhase::MatchOver) {
+        for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
             session.RunComputers();
             ASSERT_TRUE(session.NextHand().has_value());
         }
+        ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
         ASSERT_TRUE(recorder.Finished());
         WriteMatch(recorder.Events());
         ExpectNotOffered("a finished match");
@@ -810,9 +813,10 @@ namespace BECore::Mahjong::Tests {
         game->FlushSave();
         EXPECT_EQ(notified, afterWrite) << "nothing new, nothing written";
 
-        while (game->GetSession().GetPhase() != SessionPhase::MatchOver) {
-            NextHand(*game);
+        for (int hands = 0; game->GetSession().GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
+            ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         }
+        ASSERT_EQ(game->GetSession().GetPhase(), SessionPhase::MatchOver);
         game->FlushSave();
         EXPECT_FALSE(fs::exists(Slot(kMatchFile))) << "the finished match's slot is deleted";
         EXPECT_GT(notified, afterWrite) << "and the delete is told too";

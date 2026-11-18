@@ -609,6 +609,30 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST_F(MahjongOnlineClientTest, UpdateReadsTheTimeFromTheClockOfTheTestAndGivesUpOnIt) {
+        _client->SetClock([this] { return _clock.Now(); });
+        EnterAsHost();
+        Link().PushClosed();
+        _client->Update();
+        ASSERT_EQ(_client->Stage(), OnlineStage::Reconnecting);
+
+        _clock.Advance(kGiveUp - milliseconds(1));
+        _client->Update();
+        EXPECT_EQ(_client->Stage(), OnlineStage::Reconnecting);
+        _clock.Advance(milliseconds(1));
+        _client->Update();
+        EXPECT_EQ(_client->Stage(), OnlineStage::Idle);
+        EXPECT_STREQ(KeyOf(*_client), "online.error.roomGone");
+    }
+
+    TEST_F(MahjongOnlineClientTest, UpdateWithoutAClockRunsOnTheSteadyClockAndMovesNothing) {
+        ASSERT_TRUE(_client->Host(kUrl, "Ann", {8, 1}));
+        const uint64_t version = _client->Version();
+        _client->Update();
+        EXPECT_EQ(_client->Stage(), OnlineStage::Connecting);
+        EXPECT_EQ(_client->Version(), version);
+    }
+
     // ---- Leave, Disconnect, Resume ------------------------------------------------------------------------------------------------
 
     TEST_F(MahjongOnlineClientTest, TheHostKnowsTheOptionsOfItsRoomUntilTheRoomIsLeftOrGone) {

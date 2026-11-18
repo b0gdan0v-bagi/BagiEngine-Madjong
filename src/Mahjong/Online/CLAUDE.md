@@ -16,7 +16,7 @@
 
 ## The client model
 
-`OnlineClient` owns one engine `RoomClient` (contract and numbers: `engine/src/Modules/RoomClient/CLAUDE.md`) and turns it into what a screen reads. It knows no ImGui, scene, renderer, `MahjongGame` or `GameManager`; the screens below and the display copy of the table read it. A component calls `Update()` once per frame and redraws when `Version()` moved.
+`OnlineClient` owns one engine `RoomClient` (contract and numbers: `engine/src/Modules/RoomClient/CLAUDE.md`) and turns it into what a screen reads. It knows no ImGui, scene, renderer, `MahjongGame` or `GameManager`. A component calls `Update()` once per frame (the time: `SetClock`'s, a test's, else `steady_clock`) and redraws when `Version()` moved.
 
 | File | Purpose |
 |------|---------|

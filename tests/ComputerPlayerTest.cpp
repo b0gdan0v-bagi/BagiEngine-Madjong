@@ -223,7 +223,8 @@ namespace BECore::Mahjong::Tests {
             HandModel second = match.Hand();
             ComputerTable tableA(seed);
             ComputerTable tableB(seed);
-            while (first.GetPhase() != Phase::Finished) {
+            for (int step = 0; first.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kStepLimit) << "seed " << seed << ": the hand does not end";
                 const StepResult a = tableA.Step(first);
                 const StepResult b = tableB.Step(second);
                 ASSERT_TRUE(a.has_value());

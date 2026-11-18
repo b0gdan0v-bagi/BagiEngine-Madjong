@@ -387,7 +387,8 @@ namespace BECore::Mahjong::Tests {
             MahjongRng rng(seed);
             HandModel model = BeginSeed(seed, rng);
             const Mode mode = seed % 2 == 0 ? Mode::NeverWin : Mode::SeekWin;
-            while (model.GetPhase() != Phase::Finished) {
+            for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed << ": the hand does not end";
                 const Seat actor = NextActor(model, rng);
                 ASSERT_TRUE(model.Apply(actor, Choose(model.LegalActions(actor), mode, rng)).has_value());
             }
@@ -456,7 +457,8 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelRestoreTest, ADisplayModelOfAFinishedHandShowsTheResult) {
         MahjongRng rng(3);
         HandModel model = BeginSeed(3, rng);
-        while (model.GetPhase() != Phase::Finished) {
+        for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
+            ASSERT_LT(step, kHandStepLimit) << "the hand does not end";
             const Seat actor = NextActor(model, rng);
             ASSERT_TRUE(model.Apply(actor, Choose(model.LegalActions(actor), Mode::SeekWin, rng)).has_value());
         }

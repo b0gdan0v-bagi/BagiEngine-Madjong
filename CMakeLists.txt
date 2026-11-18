@@ -102,12 +102,14 @@ if(ENGINE_BUILD_TESTS)
     endif()
 
     # Starts BagiMahjongServer on a free port and plays hands from Python over real sockets (ctest entry BagiMahjongRoomSmoke), the model is
-    # BagiRoomServerSmoke of the engine. Does not build the executable (a missing one is a skip, exit code 77)
+    # BagiRoomServerSmoke of the engine. Does not build the executable (a missing one is a skip, exit code 77). The TIMEOUT is that of
+    # BagiMahjongControlSmoke (the todo workers load all cores, three scenarios play whole hands in Debug); the script ends itself
+    # under it (SCRIPT_DEADLINE_SECONDS of rooms_smoke.py), so keep that constant below this number
     if(TARGET BagiMahjongServer AND Python3_FOUND)
         add_test(NAME BagiMahjongRoomSmoke COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/rooms_smoke.py --exe $<TARGET_FILE:BagiMahjongServer>)
         set_tests_properties(BagiMahjongRoomSmoke PROPERTIES
             SKIP_RETURN_CODE 77
-            TIMEOUT 120
+            TIMEOUT 600
             RESOURCE_LOCK bagi_room_server_smoke
             ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
         )

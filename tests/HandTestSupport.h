@@ -19,6 +19,10 @@
  */
 namespace BECore::Mahjong::Tests {
 
+    /// Far more steps than a hand needs (a draw, a discard and the odd claim per tile of the wall): a loop that plays a hand
+    /// until it is over stops with a failure after this many instead of hanging until the ctest timeout.
+    inline constexpr int kHandStepLimit = 2000;
+
     inline constexpr Seat kSeat0 = 0;
     inline constexpr Seat kSeat1 = 1;
     inline constexpr Seat kSeat2 = 2;
@@ -216,7 +220,8 @@ namespace BECore::Mahjong::Tests {
     /// The hand in progress of `match` is played with random legal actions until it is finished.
     inline void PlayHand(Match& match, Mode mode, MahjongRng& rng) {
         HandModel& hand = match.Hand();
-        while (hand.GetPhase() != Phase::Finished) {
+        for (int step = 0; hand.GetPhase() != Phase::Finished; ++step) {
+            ASSERT_LT(step, kHandStepLimit) << "the hand does not end";
             const Seat actor = NextActor(hand, rng);
             ASSERT_NE(actor, kNoSeat);
             const Vector<HandAction> actions = hand.LegalActions(actor);

@@ -29,9 +29,10 @@ namespace BECore::Mahjong::Tests {
             SetMatchSaveDirectory(_folder);
             MahjongTableTestBase::SetUp();
             ASSERT_TRUE(_game->SetOnlineSettings(ClientSettings()));
+            _game->SetOnlineClock([this] { return _world.Now(); });
         }
 
-        /// The game's client runs on the real clock (`OnlineClient::Update()`), so what it waits for is real time.
+        /// The game's client runs on the clock of the world, so what it waits for (a backoff, the give-up) passes with the frames.
         virtual RoomClientSettings ClientSettings() {
             return _world.MakeClientSettings(_links);
         }

@@ -38,7 +38,6 @@ tests/MahjongEndScreenTest.cpp function 1
 tests/MahjongGameControlTest.cpp function 1
 tests/MahjongGameUploadTest.cpp fstream 1
 tests/MahjongHudTest.cpp fstream 1
-tests/MahjongOnlineSceneTest.cpp function 1
 tests/MahjongOnlineTableSceneTest.cpp directory-iterator 1
 tests/MahjongOnlineTableSceneTest.cpp fstream 1
 tests/MahjongOnlineTableTest.cpp function 1
