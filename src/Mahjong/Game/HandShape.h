@@ -9,6 +9,8 @@ namespace BECore::Mahjong {
     /// A hand is four sets and a pair.
     inline constexpr int kSetsInHand = 4;
     inline constexpr int kTilesPerSet = 3;
+    /// A kong holds every copy of its tile.
+    inline constexpr int kTilesPerKong = kCopiesPerTile;
     inline constexpr int kLastChowStartRank = kRanksPerSuit - kTilesPerSet + 1;
     inline constexpr int kTilesInPair = 2;
     /// Tiles of a winning hand, the concealed ones and the melds together; a kong counts as a set of 3 (its fourth tile is not counted).
@@ -42,6 +44,11 @@ namespace BECore::Mahjong {
             tiles[step] = Tile{static_cast<uint8_t>(first.Id() + step)};
         }
         return tiles;
+    }
+
+    /// The tiles a meld of `kind` lies as: three for a chow and a pung, four for a kong.
+    [[nodiscard]] constexpr int MeldTileCount(MeldKind kind) noexcept {
+        return kind == MeldKind::Kong ? kTilesPerKong : kTilesPerSet;
     }
 
     /// Counts the playable tiles of `tiles` (a bonus or an invalid tile is skipped).

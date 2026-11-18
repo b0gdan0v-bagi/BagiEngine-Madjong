@@ -1,5 +1,5 @@
 #include <Common/Printers.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
 #include <gtest/gtest.h>

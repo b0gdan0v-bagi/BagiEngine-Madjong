@@ -118,6 +118,29 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
+    TEST(TableSessionTest, TheSeatLettersRoundTripForEverySetup) {
+        for (int bits = 0; bits < (1 << kSeatCount); ++bits) {
+            SeatSetup seats = kAllComputers;
+            for (size_t seat = 0; seat < kSeatCount; ++seat) {
+                seats[seat] = ((bits >> seat) & 1) != 0 ? SeatKind::Person : SeatKind::Computer;
+            }
+            const String letters = SeatsToLetters(seats);
+            EXPECT_EQ(letters.size(), kSeatCount);
+            const Optional<SeatSetup> back = ReadSeats(letters);
+            ASSERT_TRUE(back.has_value());
+            EXPECT_EQ(*back, seats);
+        }
+        EXPECT_EQ(SeatsToLetters(kDefaultSeatSetup), "PCCC");
+    }
+
+    TEST(TableSessionTest, TheSeatLettersRefuseALengthAndALetterThatAreNotASetup) {
+        EXPECT_FALSE(ReadSeats("").has_value());
+        EXPECT_FALSE(ReadSeats("PCC").has_value());
+        EXPECT_FALSE(ReadSeats("PCCCC").has_value());
+        EXPECT_FALSE(ReadSeats("PCCZ").has_value());
+        EXPECT_FALSE(ReadSeats("pccc").has_value());
+    }
+
     TEST(TableSessionTest, ANewSessionIsOverAndStepsNothing) {
         Table table;
         EXPECT_EQ(table.session.GetPhase(), SessionPhase::MatchOver);

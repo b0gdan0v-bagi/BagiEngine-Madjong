@@ -6,62 +6,32 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        constexpr int kChowTiles = 3;
-        constexpr int kPungTiles = 3;
-        constexpr int kKongTiles = 4;
-
         StringView TurnPhaseName(Phase phase) {
-            switch (phase) {
-                case Phase::Discard:
-                    return "discard";
-                case Phase::Claim:
-                    return "claim";
-                case Phase::RobKong:
-                    return "rob_kong";
-                case Phase::Finished:
-                    return "finished";
-            }
-            return "finished";
+            return NameOf(kTurnPhaseNames, phase, "finished");
         }
 
         StringView MeldKindName(MeldKind kind) {
-            switch (kind) {
-                case MeldKind::Chow:
-                    return "chow";
-                case MeldKind::Pung:
-                    return "pung";
-                case MeldKind::Kong:
-                    return "kong";
-            }
-            return "pung";
+            return NameOf(kMeldKindNames, kind, "pung");
         }
 
         StringView ResultKindName(ResultKind kind) {
-            return kind == ResultKind::Win ? "win" : "drawn";
+            return NameOf(kResultKindNames, kind, "drawn");
         }
 
         StringView SourceName(WinSource source) {
-            switch (source) {
-                case WinSource::Discard:
-                    return "discard";
-                case WinSource::SelfDraw:
-                    return "self_draw";
-                case WinSource::RobbedKong:
-                    return "robbed_kong";
-            }
-            return "self_draw";
+            return NameOf(kWinSourceNames, source, "self_draw");
         }
 
         /// The tiles of a meld as they lie: three in sequence for a chow, three or four equal ones.
         Json MeldTilesToJson(const Meld& meld) {
             Json tiles = Json::array();
             if (meld.kind == MeldKind::Chow) {
-                for (int offset = 0; offset < kChowTiles; ++offset) {
+                for (int offset = 0; offset < MeldTileCount(MeldKind::Chow); ++offset) {
                     tiles.push_back(TileToJson(Tile::Suited(meld.first.Suit(), meld.first.Rank() + offset)));
                 }
                 return tiles;
             }
-            const int count = meld.kind == MeldKind::Kong ? kKongTiles : kPungTiles;
+            const int count = MeldTileCount(meld.kind);
             for (int index = 0; index < count; ++index) {
                 tiles.push_back(TileToJson(meld.first));
             }
@@ -81,23 +51,8 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    SessionPhase PhaseOfMatch(const Match& match) noexcept {
-        if (match.GetPhase() != MatchPhase::InHand) {
-            return SessionPhase::MatchOver;
-        }
-        return match.Hand().GetPhase() == Phase::Finished ? SessionPhase::HandOver : SessionPhase::Playing;
-    }
-
     StringView PhaseName(SessionPhase phase) {
-        switch (phase) {
-            case SessionPhase::Playing:
-                return "playing";
-            case SessionPhase::HandOver:
-                return "hand_over";
-            case SessionPhase::MatchOver:
-                return "match_over";
-        }
-        return "playing";
+        return NameOf(kSessionPhaseNames, phase, "playing");
     }
 
     Json MeldsToJson(const Vector<Meld>& melds) {

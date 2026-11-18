@@ -1,7 +1,6 @@
 #include "MatchSave.h"
 
 #include <Generated/MatchSave.gen.hpp>
-#include <Mahjong/MahjongGameControl.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Online/OnlineClient.h>
 #include <Rooms/RoomProtocol.h>

@@ -3,7 +3,7 @@
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/TableSession.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong {
 
@@ -24,8 +24,42 @@ namespace BECore::Mahjong {
         const SeatLevels* levels = nullptr;
     };
 
-    /// The phase by the rule of `TableSession::GetPhase`, for a user with no session.
-    [[nodiscard]] SessionPhase PhaseOfMatch(const Match& match) noexcept;
+    /// One name of the wire format and the value it stands for. The tables below are the only place a name is written: the writers
+    /// (`NameOf`) and the readers (`ValueOf`) of the state, the online view and the match log share them, so a name cannot differ
+    /// between the two directions. A new enumerator needs a row (`MahjongWireJsonTest` counts them).
+    template <typename TEnum>
+    struct NamedValue {
+        StringView name;
+        TEnum value;
+    };
+
+    inline constexpr NamedValue<Phase> kTurnPhaseNames[] = {{"discard", Phase::Discard}, {"claim", Phase::Claim}, {"rob_kong", Phase::RobKong}, {"finished", Phase::Finished}};
+    inline constexpr NamedValue<MeldKind> kMeldKindNames[] = {{"chow", MeldKind::Chow}, {"pung", MeldKind::Pung}, {"kong", MeldKind::Kong}};
+    inline constexpr NamedValue<ResultKind> kResultKindNames[] = {{"win", ResultKind::Win}, {"drawn", ResultKind::Drawn}};
+    inline constexpr NamedValue<WinSource> kWinSourceNames[] = {{"discard", WinSource::Discard}, {"self_draw", WinSource::SelfDraw}, {"robbed_kong", WinSource::RobbedKong}};
+    inline constexpr NamedValue<SessionPhase> kSessionPhaseNames[] = {{"playing", SessionPhase::Playing}, {"hand_over", SessionPhase::HandOver}, {"match_over", SessionPhase::MatchOver}};
+
+    /// The name of `value` in `table`; `fallback` for a value the table lacks (a corrupted enum).
+    template <typename TEnum, size_t N>
+    [[nodiscard]] constexpr StringView NameOf(const NamedValue<TEnum> (&table)[N], TEnum value, StringView fallback) noexcept {
+        for (const NamedValue<TEnum>& row : table) {
+            if (row.value == value) {
+                return row.name;
+            }
+        }
+        return fallback;
+    }
+
+    /// The value named `name` in `table`, nullopt for another text.
+    template <typename TEnum, size_t N>
+    [[nodiscard]] constexpr Optional<TEnum> ValueOf(const NamedValue<TEnum> (&table)[N], StringView name) noexcept {
+        for (const NamedValue<TEnum>& row : table) {
+            if (row.name == name) {
+                return row.value;
+            }
+        }
+        return std::nullopt;
+    }
 
     /// "playing" | "hand_over" | "match_over".
     [[nodiscard]] StringView PhaseName(SessionPhase phase);

@@ -1,6 +1,6 @@
 #include <BECore/Control/Json.h>
 #include <Mahjong/Analyzer/AnalyzerReport.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <gtest/gtest.h>
 
 namespace BECore::Mahjong::Analyzer {

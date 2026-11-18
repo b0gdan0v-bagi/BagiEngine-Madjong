@@ -1,7 +1,7 @@
 #include "AnalyzerCli.h"
 
 #include <Mahjong/Arena/ArenaWorlds.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
 #include <thread>
 
