@@ -111,6 +111,15 @@ namespace BECore::Mahjong {
     /// (`ReplayMatchLog` does, right after the decision that settled the window).
     [[nodiscard]] bool IsDecisionOfASettledWindow(const Match& match, const HandAction& action);
 
+    /// Told before each `Action` of a replay is applied.
+    class IReplayWatcher {
+    public:
+        virtual ~IReplayWatcher() = default;
+
+        /// `event` is `events[index]`; `match` is as it is before the action (the same view a live session gives its person).
+        virtual void BeforeAction(size_t index, const MatchLogEvent& event, const Match& match) = 0;
+    };
+
     /**
      * @brief Plays `events` on `match` (`Start`, `Apply` for every `Action`, `EndHand` for every `Settlement`). No computer players are
      *        needed: the actions are in the log, so the `levels` of a `Start` are read by nobody here.
@@ -124,7 +133,10 @@ namespace BECore::Mahjong {
      * `End` events of the log itself are checked but not echoed (the match makes them again), so a log with and a log without them
      * echo the same events. Events reach the echo before a later event is found wrong: validate on a scratch match first when a
      * failure must leave no trace.
+     *
+     * A `watcher` is called for every `Action` about to be applied: after the skip of a decision of a settled window (never reported)
+     * and before `Apply`, so an action that `Apply` then refuses was reported too. The watcher must not change `match`.
      */
-    [[nodiscard]] ReplayStatus ReplayMatchLog(const Vector<MatchLogEvent>& events, Match& match, IMatchLogSink* echo = nullptr);
+    [[nodiscard]] ReplayStatus ReplayMatchLog(const Vector<MatchLogEvent>& events, Match& match, IMatchLogSink* echo = nullptr, IReplayWatcher* watcher = nullptr);
 
 }  // namespace BECore::Mahjong
