@@ -432,12 +432,9 @@ namespace BECore::Mahjong {
         const Match& match = game.GetMatch();
         const TableSession& session = game.GetSession();
         const OnlineClient* room = game.IsOnlineTable() ? game.FindOnline() : nullptr;
-        HandSettlement settlement = SettleHand(match.Hand());
-        if (room != nullptr && room->Table().result.has_value()) {
-            // A display hand does not know everything the room scored with (`src/Mahjong/Online/CLAUDE.md`): the points are the server's
-            settlement.scores = room->Table().result->scores;
-            settlement.deltas = room->Table().result->deltas;
-        }
+        // A display hand cannot be scored (it lacks the other hands and what the room scored with, `src/Mahjong/Online/CLAUDE.md`): the
+        // screen of a room shows the server's settlement whole, so the headline, the lines and the cells are one number
+        const HandSettlement settlement = room != nullptr && room->Table().result.has_value() ? SettlementOf(room->Table()) : SettleHand(match.Hand());
         SeatScores totals = match.Scores();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             totals[seat] += settlement.deltas[seat];
