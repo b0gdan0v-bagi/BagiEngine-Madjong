@@ -1,8 +1,13 @@
 #include "ArenaChartsReport.h"
 
+#include <Mahjong/ToolsCommon/ReportText.h>
+
 namespace BECore::Mahjong::Arena {
 
     namespace {
+
+        using Tools::EndLine;
+        using Tools::kColumnGap;
 
         constexpr int kPrecision = 2;
         constexpr int kLabelWidth = 26;
@@ -12,7 +17,6 @@ namespace BECore::Mahjong::Arena {
         constexpr int kSeedsWidth = 6;
         /// "-1234.56 +- 123.45".
         constexpr int kGainWidth = 18;
-        constexpr const char* kColumnGap = "  ";
         constexpr const char* kIndent = "  ";
         constexpr StringView kSignificantWord = "significant";
         constexpr StringView kFewWord = "few";
@@ -117,22 +121,13 @@ namespace BECore::Mahjong::Arena {
 
         String GainRuleText() {
             return Format("gain = mean points of the claim minus points of passing, in the same worlds; +- is {} standard errors over the seeds (a 95 percent interval), a seed is one sample; "
-                          "a cell of fewer than {} rows is few: shown, never significant",
-                          kIntervalZ, kFewRows);
+                          "a cell of fewer than {} rows or fewer than {} seeds is few: shown, never significant",
+                          kIntervalZ, kFewRows, kFewSeeds);
         }
 
         StringView CaveatText() noexcept {
             return "caveat: against three Normal bots, hidden tiles uniform, the points of this hand only; about one significant cell in 20 is chance, so read only what holds in both "
                    "ranges (docs/charts-claims.md)";
-        }
-
-        void EndLine(String& text, size_t lineStart) {
-            size_t end = text.size();
-            while (end > lineStart && text[end - 1] == ' ') {
-                --end;
-            }
-            text.resize(end);
-            text.push_back('\n');
         }
 
         void AddCellLine(String& text, int labelWidth, const String& label, const CellStats& stats) {
@@ -274,8 +269,9 @@ namespace BECore::Mahjong::Arena {
 
         String DiscardGainRuleText() {
             return Format("gain = mean points of the valued discard minus points of Normal's discard, in the same worlds; positive: the valued discard is better and Normal's rule loses points "
-                          "in the class; +- is {} standard errors over the seeds (a 95 percent interval), a seed is one sample; a cell of fewer than {} rows is few: shown, never significant",
-                          kIntervalZ, kFewRows);
+                          "in the class; +- is {} standard errors over the seeds (a 95 percent interval), a seed is one sample; a cell of fewer than {} rows or fewer than {} seeds is few: shown, "
+                          "never significant",
+                          kIntervalZ, kFewRows, kFewSeeds);
         }
 
         StringView DiscardCaveatText() noexcept {

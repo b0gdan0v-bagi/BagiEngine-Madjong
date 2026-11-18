@@ -1,6 +1,5 @@
 #include "ArenaTester.h"
 
-#include <EASTL/algorithm.h>
 #include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 
@@ -25,53 +24,6 @@ namespace BECore::Mahjong::Arena {
             }
         }
 
-        /// An `Action` event of the log, numbered as `Analyzer::LogPosition` numbers it.
-        struct ActionRef {
-            int hand = 0;
-            int index = 0;
-            Seat seat = kNoSeat;
-            SeatKind by = SeatKind::Computer;
-        };
-
-        Vector<ActionRef> ActionRefs(const Vector<MatchLogEvent>& events) {
-            Vector<ActionRef> refs;
-            int hand = 1;
-            int index = 0;
-            for (const MatchLogEvent& event : events) {
-                if (event.kind == MatchLogKind::Settlement) {
-                    ++hand;
-                    index = 0;
-                } else if (event.kind == MatchLogKind::Action) {
-                    refs.push_back({hand, index++, event.seat, event.by});
-                }
-            }
-            return refs;
-        }
-
-        /// The (hand, seat) pairs in which a person acts, in log order.
-        Vector<Pair<int, Seat>> PersonTurns(const Vector<ActionRef>& refs) {
-            Vector<Pair<int, Seat>> turns;
-            for (const ActionRef& ref : refs) {
-                if (ref.by != SeatKind::Person) {
-                    continue;
-                }
-                const Pair<int, Seat> turn(ref.hand, ref.seat);
-                if (eastl::find(turns.begin(), turns.end(), turn) == turns.end()) {
-                    turns.push_back(turn);
-                }
-            }
-            return turns;
-        }
-
-        const ActionRef* FindRef(const Vector<ActionRef>& refs, int hand, int index) {
-            for (const ActionRef& ref : refs) {
-                if (ref.hand == hand && ref.index == index) {
-                    return &ref;
-                }
-            }
-            return nullptr;
-        }
-
         bool IsBefore(const TesterDifference& a, const TesterDifference& b) {
             return a.hand != b.hand ? a.hand < b.hand : a.actionIndex < b.actionIndex;
         }
@@ -84,6 +36,7 @@ namespace BECore::Mahjong::Arena {
 
     TesterChoice AnalyzeTesterDecision(const TableView& view, const HandAction& logged, const ArenaPlayer& bot, uint32_t seed) {
         ASSERT(!bot.random);
+        ASSERT(bot.oracle == OracleKind::None);
         TesterChoice choice;
         choice.phase = TesterPhaseOf(view.phase);
         if (view.legal.size() < 2 || bot.random) {
@@ -114,36 +67,32 @@ namespace BECore::Mahjong::Arena {
             if (bot.random) {
                 return Format("{} is no bot to compare with: the random seats do not look at the table", bot.name.c_str());
             }
+            if (bot.oracle != OracleKind::None) {
+                return Format("{} is no bot to compare with: an oracle needs the real hand, a log position is a view", bot.name.c_str());
+            }
         }
         return {};
     }
 
     std::expected<TesterMatch, String> AnalyzeTesterMatch(StringView logName, const Vector<MatchLogEvent>& events, const Vector<ArenaPlayer>& bots) {
-        const Vector<ActionRef> refs = ActionRefs(events);
+        const std::expected<Vector<Analyzer::LogPosition>, String> positions = Analyzer::PositionsOfPersons(events);
+        if (!positions.has_value()) {
+            return std::unexpected(Format("{}: {}", logName, positions.error().c_str()));
+        }
         TesterMatch match;
         match.bots.resize(bots.size());
-        for (const auto& [hand, seat] : PersonTurns(refs)) {
-            const std::expected<Vector<Analyzer::LogPosition>, String> positions = Analyzer::PositionsOfSeat(events, hand, seat);
-            if (!positions.has_value()) {
-                return std::unexpected(Format("{}: {}", logName, positions.error().c_str()));
-            }
-            for (const Analyzer::LogPosition& position : *positions) {
-                const ActionRef* ref = FindRef(refs, position.hand, position.actionIndex);
-                if (ref == nullptr || ref->by != SeatKind::Person) {
+        for (const Analyzer::LogPosition& position : *positions) {
+            const uint32_t seed = DecisionSeed(logName, position.hand, position.actionIndex);
+            for (size_t bot = 0; bot < bots.size(); ++bot) {
+                const TesterChoice choice = AnalyzeTesterDecision(position.view, position.logged, bots[bot], seed);
+                if (choice.forced) {
                     continue;
                 }
-                const uint32_t seed = DecisionSeed(logName, position.hand, position.actionIndex);
-                for (size_t bot = 0; bot < bots.size(); ++bot) {
-                    const TesterChoice choice = AnalyzeTesterDecision(position.view, position.logged, bots[bot], seed);
-                    if (choice.forced) {
-                        continue;
-                    }
-                    PhaseCount& count = match.bots[bot][static_cast<size_t>(choice.phase)];
-                    ++count.decisions;
-                    count.equal += choice.equal ? 1 : 0;
-                    if (bot == 0 && !choice.equal) {
-                        match.differences.push_back({String(logName.data(), logName.size()), position.hand, position.actionIndex, position.seat, position.logged, choice.chosen});
-                    }
+                PhaseCount& count = match.bots[bot][static_cast<size_t>(choice.phase)];
+                ++count.decisions;
+                count.equal += choice.equal ? 1 : 0;
+                if (bot == 0 && !choice.equal) {
+                    match.differences.push_back({String(logName.data(), logName.size()), position.hand, position.actionIndex, position.seat, position.logged, choice.chosen});
                 }
             }
         }

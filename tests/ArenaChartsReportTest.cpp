@@ -121,7 +121,7 @@ namespace BECore::Mahjong::Arena {
             "Claim charts: seeds 100 .. 139 (40 seeds), 25 worlds per window\n"
             "hands 40, windows with a claim 70, left out for a listed win 3, not analysable 2, rows 43\n"
             "gain = mean points of the claim minus points of passing, in the same worlds; +- is 1.96 standard errors over the seeds (a 95 percent interval), a seed is one sample; "
-            "a cell of fewer than 30 rows is few: shown, never significant\n"
+            "a cell of fewer than 30 rows or fewer than 30 seeds is few: shown, never significant\n"
             "caveat: against three Normal bots, hidden tiles uniform, the points of this hand only; about one significant cell in 20 is chance, so read only what holds in both "
             "ranges (docs/charts-claims.md)\n"
             "\n"
@@ -170,6 +170,14 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaChartsReportTest, BadArgumentsAreAnErrorThatNamesTheOption) {
         EXPECT_NE(ErrorOf({"--seeds", "0"}).find("--seeds"), String::npos);
         EXPECT_NE(ErrorOf({"--worlds", "0"}).find("--worlds"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds", "1000001"}).find("the number of seeds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--worlds", "1000001"}).find("the number of worlds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--worlds", "2000000000"}).find("the number of worlds is 2000000000"), String::npos);
+        // The bounds themselves are accepted (not run here).
+        const std::expected<ChartsArgs, String> largest = Parse({"--seeds", "1000000", "--worlds", "1000000"});
+        ASSERT_TRUE(largest.has_value()) << (largest.has_value() ? "" : largest.error().c_str());
+        EXPECT_EQ(largest->config.count, kMaxSeeds);
+        EXPECT_EQ(largest->config.worlds, kMaxChartWorlds);
         EXPECT_NE(ErrorOf({"--jobs", "300"}).find("--jobs"), String::npos);
         EXPECT_NE(ErrorOf({"--first", "-1"}).find("--first"), String::npos);
         EXPECT_NE(ErrorOf({"--seeds", "many"}).find("--seeds"), String::npos);
@@ -236,7 +244,7 @@ namespace BECore::Mahjong::Arena {
             "Discard charts: seeds 100 .. 139 (40 seeds), 25 worlds per turn\n"
             "hands 40, own turns 900, other step 400, no valued discard 5, same as Normal 450, not analysable 2, rows 43\n"
             "gain = mean points of the valued discard minus points of Normal's discard, in the same worlds; positive: the valued discard is better and Normal's rule loses points in the "
-            "class; +- is 1.96 standard errors over the seeds (a 95 percent interval), a seed is one sample; a cell of fewer than 30 rows is few: shown, never significant\n"
+            "class; +- is 1.96 standard errors over the seeds (a 95 percent interval), a seed is one sample; a cell of fewer than 30 rows or fewer than 30 seeds is few: shown, never significant\n"
             "caveat: against three Normal bots, hidden tiles uniform, both discards followed by Normal play, the points of this hand only; the valued discard is a reading that lost over "
             "whole matches, so a class where it wins is a lead, not a rule; about one significant cell in 20 is chance, so read only what holds in both ranges (docs/charts-discards.md)\n"
             "\n"

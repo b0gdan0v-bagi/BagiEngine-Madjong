@@ -1,6 +1,7 @@
 #include "ArenaChartsRun.h"
 
-#include <thread>
+#include <Mahjong/ToolsCommon/PlaySeeds.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -18,48 +19,11 @@ namespace BECore::Mahjong::Arena {
             DiscardCounters counters;
         };
 
-        /**
-         * The engine of both kinds: `min(jobs, count)` threads take the seeds `first ..` in order and call `play(index, seed)`, which
-         * fills the slot `index` of its own and returns an error text (empty: done). Returns the error of the lowest seed that failed,
-         * whatever the number of threads, or an empty text.
-         */
+        /// `Tools::PlaySeeds` over the seeds `first ..` of both kinds: `play(index, seed)` fills the slot `index` of its own and returns an
+        /// error text (empty: done); the error is that of the lowest seed that failed, whatever `jobs`.
         template <typename Play>
         String PlaySeeds(const ChartsConfig& config, const Play& play) {
-            Vector<String> errors(static_cast<size_t>(config.count));
-            std::atomic<int> nextSeed{0};
-            // The lowest seed that failed so far: seeds are taken in order, so every lower seed is already taken and will finish, and a
-            // thread that takes a higher one has nothing to add.
-            std::atomic<int> lowestFailed{config.count};
-            const auto work = [&] {
-                for (;;) {
-                    const int index = nextSeed.fetch_add(1);
-                    if (index >= config.count || index > lowestFailed.load()) {
-                        return;
-                    }
-                    String& error = errors[static_cast<size_t>(index)];
-                    error = play(index, config.first + static_cast<uint32_t>(index));
-                    if (!error.empty()) {
-                        int seen = lowestFailed.load();
-                        while (index < seen && !lowestFailed.compare_exchange_weak(seen, index)) {
-                        }
-                    }
-                }
-            };
-            const int threadCount = std::min(config.jobs, config.count);
-            Vector<std::thread> threads;  //-NoStd: the arena's seed threads are plain std::thread, as in RunArena
-            for (int thread = 1; thread < threadCount; ++thread) {
-                threads.emplace_back(work);
-            }
-            work();
-            for (std::thread& thread : threads) {  //-NoStd: as above
-                thread.join();
-            }
-            for (const String& error : errors) {
-                if (!error.empty()) {
-                    return error;
-                }
-            }
-            return {};
+            return Tools::PlaySeeds(config.count, config.jobs, [&] { return [&](int index) { return play(index, config.first + static_cast<uint32_t>(index)); }; });
         }
 
         template <typename T>
@@ -77,7 +41,7 @@ namespace BECore::Mahjong::Arena {
             slot.counters.hands = collected->hands;
             slot.counters.claimWindows = collected->claimWindows;
             slot.counters.excludedForWin = collected->excludedForWin;
-            const WorldLoop loop = SerialWorldLoop;
+            const WorldLoop loop = Tools::SerialWorldLoop;
             for (const ClaimWindow& window : collected->windows) {
                 std::expected<WindowRows, String> measured = MeasureWindow(window.view, seed, window.index, config.worlds, loop);
                 if (!measured.has_value()) {
@@ -107,7 +71,7 @@ namespace BECore::Mahjong::Arena {
             slot.counters.otherStep = collected->otherStep;
             slot.counters.noValue = collected->noValue;
             slot.counters.sameAsNormal = collected->sameAsNormal;
-            const WorldLoop loop = SerialWorldLoop;
+            const WorldLoop loop = Tools::SerialWorldLoop;
             for (const DiscardTurn& turn : collected->turns) {
                 std::expected<DiscardMeasure, String> measured = MeasureDiscardTurn(turn.view, turn.pair, seed, turn.index, config.worlds, loop);
                 if (!measured.has_value()) {
@@ -146,7 +110,7 @@ namespace BECore::Mahjong::Arena {
                 stats.rows = _rows;
                 stats.seeds = static_cast<int64_t>(_means.size());
                 stats.gain = MeanCi(_means);
-                stats.few = _rows < kFewRows;
+                stats.few = _rows < kFewRows || stats.seeds < kFewSeeds;
                 stats.significant = !stats.few && IsSignificant(stats.gain);
                 return stats;
             }
@@ -185,6 +149,9 @@ namespace BECore::Mahjong::Arena {
         }
         if (config.worlds < 1) {
             return Format("the number of worlds is {}, it must be at least 1", config.worlds);
+        }
+        if (config.worlds > kMaxChartWorlds) {
+            return Format("the number of worlds is {}, it must be from 1 to {}", config.worlds, kMaxChartWorlds);
         }
         return {};
     }

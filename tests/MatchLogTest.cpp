@@ -370,19 +370,6 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(MatchLogTest, AReplayWithAWatcherEchoesAndEndsLikeOneWithout) {
-        const PlayedMatch played = Play(kSeed);
-        Match plain;
-        MatchLog plainEcho;
-        ASSERT_TRUE(ReplayMatchLog(played.events, plain, &plainEcho).has_value());
-        Match watched;
-        MatchLog watchedEcho;
-        RecordingWatcher watcher;
-        ASSERT_TRUE(ReplayMatchLog(played.events, watched, &watchedEcho, &watcher).has_value());
-        EXPECT_EQ(watchedEcho.Events(), plainEcho.Events());
-        EXPECT_EQ(watched.Scores(), plain.Scores());
-    }
-
     TEST(MatchLogTest, AWatcherIsNotToldOfTheDecisionsOfASettledWindow) {
         constexpr uint32_t kSeedsToTry = 20;
         for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
@@ -659,6 +646,104 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(session.StartMatch(ShortMatch(), kSeed, kAllComputers).has_value());
         EXPECT_GT(session.RunComputers(), 0);
         EXPECT_EQ(session.GetLogSink(), nullptr);
+    }
+
+    namespace {
+
+        /// `events` with, after each decision that settles a claim window, a pass of every seat that was still to be asked (the old rule's log).
+        Vector<MatchLogEvent> WithPassesOfSettledWindows(const Vector<MatchLogEvent>& events, Vector<size_t>& added) {
+            Vector<MatchLogEvent> old;
+            Match scratch;
+            for (const MatchLogEvent& event : events) {
+                old.push_back(event);
+                if (event.kind == MatchLogKind::Start) {
+                    EXPECT_TRUE(scratch.Start(event.settings, event.seed).has_value());
+                } else if (event.kind == MatchLogKind::Settlement) {
+                    EXPECT_TRUE(scratch.EndHand().has_value());
+                } else if (event.kind == MatchLogKind::Action) {
+                    const Vector<Seat> waiting = scratch.Hand().PendingClaimSeats();
+                    EXPECT_TRUE(scratch.Hand().Apply(event.seat, event.action).has_value());
+                    if (waiting.empty() || !IsDecisionOfASettledWindow(scratch, HandAction::MakePass())) {
+                        continue;
+                    }
+                    for (const Seat seat : waiting) {
+                        if (seat != event.seat) {
+                            MatchLogEvent pass = event;
+                            pass.seat = seat;
+                            pass.action = HandAction::MakePass();
+                            added.push_back(old.size());
+                            old.push_back(pass);
+                        }
+                    }
+                }
+            }
+            return old;
+        }
+
+    }  // namespace
+
+    TEST(MatchLogTest, AWatcherIsShownTheHandEachActionIsLegalIn) {
+        const PlayedMatch played = Play(kSeed);
+        RecordingWatcher watcher;
+        Match replayed;
+        ASSERT_TRUE(ReplayMatchLog(played.events, replayed, nullptr, &watcher).has_value());
+        ASSERT_FALSE(watcher.seen.empty());
+
+        constexpr size_t kChecked = 40;
+        for (size_t i = 0; i < eastl::min(kChecked, watcher.seen.size()); ++i) {
+            const RecordingWatcher::Seen& seen = watcher.seen[i];
+            // The state the action is decided in is the one a replay of the events before it ends in.
+            Match before;
+            ASSERT_TRUE(ReplayMatchLog(Span<const MatchLogEvent>(played.events.data(), seen.index), before).has_value());
+            EXPECT_EQ(seen.snapshot, Snapshot(before.Hand())) << "action " << i;
+            EXPECT_TRUE(Has(before.Hand().LegalActions(seen.event.seat), seen.event.action)) << "action " << i;
+        }
+    }
+
+    TEST(MatchLogTest, AWatcherChangesNeitherTheMatchNorTheEcho) {
+        const PlayedMatch played = Play(kSeed);
+        Vector<size_t> added;
+        const Vector<MatchLogEvent> log = WithPassesOfSettledWindows(played.events, added);
+
+        Match plain;
+        MatchLog plainEcho;
+        ASSERT_TRUE(ReplayMatchLog(log, plain, &plainEcho).has_value());
+
+        RecordingWatcher watcher;
+        Match watched;
+        MatchLog watchedEcho;
+        ASSERT_TRUE(ReplayMatchLog(log, watched, &watchedEcho, &watcher).has_value());
+
+        EXPECT_FALSE(watcher.seen.empty());
+        EXPECT_EQ(watchedEcho.Events(), plainEcho.Events());
+        EXPECT_EQ(watched.Scores(), plain.Scores());
+        EXPECT_EQ(watched.Standings(), plain.Standings());
+        EXPECT_EQ(watched.History().size(), plain.History().size());
+
+        // A log that stops at an event stops there with or without the watcher.
+        Vector<MatchLogEvent> bad = played.events;
+        bad[0].settings.handsPerMatch = kUnplayableHandsPerMatch;
+        Match refused;
+        const ReplayStatus status = ReplayMatchLog(bad, refused, nullptr, &watcher);
+        ASSERT_FALSE(status.has_value());
+        EXPECT_EQ(status.error().problem, ReplayProblem::BadSettings);
+    }
+
+    TEST(MatchLogTest, ASpanOverAPartOfTheLogReplaysLikeTheCopiedPart) {
+        const PlayedMatch played = Play(kSeed);
+        const size_t end = IndexOf(played.events, MatchLogKind::Settlement);
+        ASSERT_LT(end, played.events.size());
+        const Vector<MatchLogEvent> copied(played.events.begin(), played.events.begin() + static_cast<ptrdiff_t>(end));
+
+        Match fromCopy;
+        MatchLog copyEcho;
+        ASSERT_TRUE(ReplayMatchLog(copied, fromCopy, &copyEcho).has_value());
+        Match fromSpan;
+        MatchLog spanEcho;
+        ASSERT_TRUE(ReplayMatchLog(Span<const MatchLogEvent>(played.events.data(), end), fromSpan, &spanEcho).has_value());
+        EXPECT_EQ(Snapshot(fromSpan.Hand()), Snapshot(fromCopy.Hand()));
+        EXPECT_EQ(spanEcho.Events(), copyEcho.Events());
+        EXPECT_EQ(spanEcho.Events().size(), end) << "the log's own Hand event is checked and the match's is echoed in its place";
     }
 
 }  // namespace BECore::Mahjong::Tests

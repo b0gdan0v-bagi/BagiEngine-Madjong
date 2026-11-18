@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Arena/ArenaPlayer.h>
+#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
@@ -9,9 +10,9 @@
 /**
  * The oracle players: seats that know something the rules do not let a computer player see, so the arena can measure what that
  * knowledge is worth (`docs/bot-search.md`, "The oracle ladder"; the four kinds: `docs/bot-arena.md`). **They exist only here.** None
- * is a level or a `LevelProfile` field, none is reachable from `Game/`, the table session, the control API or a hint: `PlayArenaHand`
- * hands the real `HandModel` to `ChooseOracle` for a seat whose `ArenaPlayer::oracle` is set, and nothing else does. Every oracle
- * plays Normal's choosers and differs from Normal only by what it is told.
+ * is a level or a `LevelProfile` field, none is reachable from `Game/`, the table session, the control API or a hint (the build enforces it: the game and the room server do not link
+ * `MahjongToolsModule`, where this folder is): `PlayArenaHand` hands the real `HandModel` to `ChooseOracle` for a seat whose `ArenaPlayer::oracle` is set, and nothing else does. Every oracle plays
+ * Normal's choosers and differs from Normal only by what it is told.
  *
  * `WholeHand` knows the order of the wall, its own coming draws included: a loose bound, not a player any honest one can approach.
  */
@@ -40,10 +41,10 @@ namespace BECore::Mahjong::Arena {
      * @brief The action of the oracle seat `seat` (`player.oracle` is not `None`) on the real hand `hand`; `seat` is the actor and has
      *        a legal action (the caller checks).
      *
-     * The rng is drawn exactly as Normal draws it on the same state: an oracle adds no draw. A search decision plays its worlds
-     * through `worlds`, or one by one on the calling thread when it is null; the answer is the same either way. Always an element of
-     * the view's `legal`.
+     * `computer` is the seat's `ComputerPlayer` (the rule of `ArenaPlayer::profile`): it is drawn from exactly as it is on the same
+     * state at Normal, so an oracle adds no draw. A search decision plays its worlds through `worlds`, or one by one on the calling
+     * thread when it is null; the answer is the same either way. Always an element of the view's `legal`.
      */
-    [[nodiscard]] HandAction ChooseOracle(const HandModel& hand, Seat seat, const ArenaPlayer& player, MahjongRng& rng, const WorldLoop* worlds);
+    [[nodiscard]] HandAction ChooseOracle(const HandModel& hand, Seat seat, const ArenaPlayer& player, ComputerPlayer& computer, const WorldLoop* worlds);
 
 }  // namespace BECore::Mahjong::Arena

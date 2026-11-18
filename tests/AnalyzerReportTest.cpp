@@ -14,12 +14,12 @@ namespace BECore::Mahjong::Analyzer {
             return TryParse(text).value();
         }
 
-        Arena::MeanInterval Interval(double mean, double half, size_t n = kHandWorlds) {
-            Arena::MeanInterval interval;
+        Tools::MeanInterval Interval(double mean, double half, size_t n = kHandWorlds) {
+            Tools::MeanInterval interval;
             interval.n = n;
             interval.mean = mean;
             interval.half = half;
-            interval.hasInterval = n >= Arena::kMinSeedsForInterval;
+            interval.hasInterval = n >= Tools::kMinSeedsForInterval;
             return interval;
         }
 
@@ -30,7 +30,7 @@ namespace BECore::Mahjong::Analyzer {
             return difference;
         }
 
-        ActionRow Row(const HandAction& action, const Arena::MeanInterval& ev, const ActionDifference& vsBest, const ActionDifference& vsNormal, bool isBest = false, bool isNormal = false) {
+        ActionRow Row(const HandAction& action, const Tools::MeanInterval& ev, const ActionDifference& vsBest, const ActionDifference& vsNormal, bool isBest = false, bool isNormal = false) {
             ActionRow row;
             row.action = action;
             row.ev = ev;

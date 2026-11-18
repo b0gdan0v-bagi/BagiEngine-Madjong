@@ -1,47 +1,12 @@
 #include "ArenaOracle.h"
 
-#include <Mahjong/Game/ComputerClaim.h>
+#include <Mahjong/Arena/ArenaHand.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandShape.h>
 
 namespace BECore::Mahjong::Arena {
 
     namespace {
-
-        /// Normal's answer by `profile`; a search decision gets `source` for its worlds when there is one, and plays them through `worlds`
-        /// or one by one (the same draws and the same answer as the plain chooser).
-        HandAction AskNormal(const TableView& view, MahjongRng& rng, const LevelProfile& profile, const WorldLoop* worlds, WorldSource source = {}) {
-            SearchHandoff handoff;
-            HandAction action = HandAction::MakePass();
-            switch (view.phase) {
-                case Phase::Claim:
-                case Phase::RobKong:
-                    action = ChooseClaimAction(view, rng, profile, &handoff);
-                    break;
-                case Phase::Discard:
-                    action = ChooseTurnAction(view, rng, profile, &handoff);
-                    break;
-                case Phase::Finished:
-                    break;
-            }
-            if (!handoff.run.has_value()) {
-                return action;
-            }
-            if (source) {
-                [[maybe_unused]] const bool taken = handoff.run->UseWorldSource(eastl::move(source));
-                ASSERT(taken, "an oracle's run did not take its source of worlds");
-            }
-            if (worlds != nullptr) {
-                handoff.run->RunWorlds(*worlds);
-            } else {
-                handoff.run->RunWorlds([](int count, const std::function<void(int index)>& body) {
-                    for (int index = 0; index < count; ++index) {
-                        body(index);
-                    }
-                });
-            }
-            return handoff.run->Result();
-        }
 
         /// The kinds that complete the real concealed tiles of a declared seat other than `seat`.
         TileCounts DeclaredWinningKinds(const HandModel& hand, Seat seat) {
@@ -130,21 +95,21 @@ namespace BECore::Mahjong::Arena {
         return view;
     }
 
-    HandAction ChooseOracle(const HandModel& hand, Seat seat, const ArenaPlayer& player, MahjongRng& rng, const WorldLoop* worlds) {
+    HandAction ChooseOracle(const HandModel& hand, Seat seat, const ArenaPlayer& player, ComputerPlayer& computer, const WorldLoop* worlds) {
         switch (player.oracle) {
             case OracleKind::Acceptance:
-                return AskNormal(TrueAcceptanceView(hand, seat), rng, player.profile, worlds);
+                return FinishDecision(computer.Begin(TrueAcceptanceView(hand, seat)), worlds);
             case OracleKind::Defence: {
                 const TableView view = MakeTableView(hand, seat);
-                return Defend(hand, view, AskNormal(view, rng, player.profile, worlds));
+                return Defend(hand, view, FinishDecision(computer.Begin(view), worlds));
             }
             case OracleKind::Hands:
             case OracleKind::WholeHand:
-                return AskNormal(MakeTableView(hand, seat), rng, player.profile, worlds, MakeTrueWorlds(hand, player.oracle == OracleKind::WholeHand));
+                return FinishDecision(computer.Begin(MakeTableView(hand, seat)), worlds, MakeTrueWorlds(hand, player.oracle == OracleKind::WholeHand));
             case OracleKind::None:
                 break;
         }
-        return AskNormal(MakeTableView(hand, seat), rng, player.profile, worlds);
+        return FinishDecision(computer.Begin(MakeTableView(hand, seat)), worlds);
     }
 
 }  // namespace BECore::Mahjong::Arena

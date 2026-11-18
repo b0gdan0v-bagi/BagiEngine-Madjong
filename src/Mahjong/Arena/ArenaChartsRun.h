@@ -11,6 +11,8 @@ namespace BECore::Mahjong::Arena {
     inline constexpr int kDefaultChartWorlds = 100;
     /// The seeds of a run that does not say; a window costs `worlds` rollouts, so the arena's default of 250 seeds would run for hours.
     inline constexpr int kDefaultChartSeeds = 20;
+    /// The most worlds per window: the bound of the analyzer (`Analyzer::kMaxWorlds`), far more than any study needs.
+    inline constexpr int kMaxChartWorlds = 1'000'000;
 
     /// The seeds `first .. first + count - 1`, one hand each with four Normal seats, every claim window (or measured own turn) measured with
     /// `worlds` worlds.
@@ -92,7 +94,7 @@ namespace BECore::Mahjong::Arena {
         /// The seeds with at least one row: the `n` of the interval.
         int64_t seeds = 0;
         MeanInterval gain;
-        /// Fewer than `kFewRows` rows: shown, marked, never `significant`.
+        /// Fewer than `kFewRows` rows or fewer than `kFewSeeds` seeds: shown, marked, never `significant`.
         bool few = false;
         /// The interval excludes 0, and the group is not `few`.
         bool significant = false;

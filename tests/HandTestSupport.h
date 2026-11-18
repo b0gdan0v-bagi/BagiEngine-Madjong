@@ -2,6 +2,7 @@
 
 #include <Common/Printers.h>
 #include <EASTL/algorithm.h>
+#include <Mahjong/Arena/ArenaPlayer.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
@@ -196,21 +197,12 @@ namespace BECore::Mahjong::Tests {
 
     /// The action a player of `mode` takes from a non-empty list.
     inline HandAction Choose(const Vector<HandAction>& actions, Mode mode, MahjongRng& rng) {
+        if (mode == Mode::SeekWin) {
+            return Arena::ChooseSeekWin(actions, rng);
+        }
         Vector<HandAction> wanted;
         for (const HandAction& action : actions) {
-            if (mode == Mode::NeverWin) {
-                if (!WinsTheHand(action)) {
-                    wanted.push_back(action);
-                }
-                continue;
-            }
-            // Win when it can, declare when it can, build sets when it can, otherwise anything.
-            if (WinsTheHand(action)) {
-                return action;
-            }
-            const bool declares = action.kind == ActionKind::Discard && action.declareCalling;
-            const bool buildsSet = action.kind == ActionKind::Claim || action.kind == ActionKind::ConcealedKong || action.kind == ActionKind::UpgradeKong;
-            if (declares || buildsSet) {
+            if (!WinsTheHand(action)) {
                 wanted.push_back(action);
             }
         }

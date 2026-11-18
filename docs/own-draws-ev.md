@@ -232,5 +232,30 @@ By "The rule of the verdict": (1) both ranges with the paired points significant
 
 ### Loose ends of the arena code
 
-- `--table-stats` counts a concealed kong as two own turns of the seat (the kong and the replacement draw each open an own turn); this biases `h` slightly and is left as it is.
+- `--table-stats` counted a concealed kong as two own turns of the seat (the kong and the replacement draw each opened an own turn); fixed in "The tool after the review" below.
 - `Arena/ArenaTable.cpp` and `Arena/ArenaRun.cpp` each run the seed-slot thread loop (an atomic next seed, lowest failed seed, a world pool a thread); one helper would remove the copy; it was not made, because the entry ends with no switch and the arena code stays as it is.
+
+## The tool after the review (`mahjong-tools-measurement`)
+
+Two things `--table-stats` counted other than its text said, both changed, and the table above re-measured. **The tables above are the record of the old counts and stay as they are.**
+
+- **An own turn is a turn.** A seat's `Discard` decision opens a turn only when another seat has moved since its last one (or it is the seat's first): the action after its own concealed or upgraded kong is the same turn, because no round of the other seats lies between. A claim still opens one (the discard of another seat came before it).
+- **The standing score has the hand as its unit.** The header says "over the hands", and the three losers of a hand were fed as three samples, which the interval treats as independent. Now each won hand gives one sample per row: East's score when East lost, and the mean of the other seats that lost (two, or three when East won). A sample is stored as the sum times `kStandingScale` (6, so one, two or three seats divide whole), the report divides by it: integers only, the same bytes at any `--jobs`. The pooled mean is a mean over hands, not over seats.
+
+Re-measured on the same seeds as the table above, `$A --table-stats --first 4000 --seeds 1000 --jobs 14` (Release; the same bytes at `--jobs 1`). "Before" is the tree just before this change (Normal has moved since the table above, so it differs from it in the later digits as well); "after" counts the turns and the hands as above:
+
+| d | turns before / after | h per mille before / after | survival % after 4 rounds before / after |
+|---|---|---|---|
+| 0 | 23718 / 23645 | 7.3 / 7.3 | 80.42 / 80.30 |
+| 1 | 7032 / 7000 | 186.4 / 187.3 | 30.71 / 30.44 |
+| 2 | 3186 / 3165 | 335.5 / 337.8 | 12.87 / 12.43 |
+| 3 | 937 / 928 | 478.1 / 482.8 | 4.88 / 4.34 |
+
+| row | samples before / after | mean before / after |
+|---|---|---|
+| winner, East | 282 / 282 | 49.08 +- 4.77 (unchanged) |
+| winner, not East | 718 / 718 | 44.69 +- 2.10 (unchanged) |
+| standing, East | 718 / 718 | 9.40 +- 0.97 (unchanged) |
+| standing, not East | 2282 / 1000 | 9.22 +- 0.45 / 9.27 +- 0.46 |
+
+The interval of the not-East row barely moves: the three samples of a hand are hardly correlated here, so the old interval was only a little too narrow. **`kOpponentWinPerRoundPermille` (7, 188, 336, 475) is not changed**, as the plan said. The re-measured `h` would round to 7, 187, 338, 483: the d = 0 and d = 1 rows stay within 1 of it, d = 2 and d = 3 are 2 and 8 above it (one standard error of a proportion near 0.48 over 928 turns is about 16 per mille, so the 8 is half of one). Whether to retune is the owner's call; every knob that reads the constant is off in every level, and `ComputerLevelTest` goldens read it.

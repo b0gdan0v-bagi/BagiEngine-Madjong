@@ -4,20 +4,23 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandShape.h>
-#include <thread>
+#include <Mahjong/ToolsCommon/PlaySeeds.h>
+#include <Mahjong/ToolsCommon/ReportText.h>
 
 namespace BECore::Mahjong::Arena {
 
     namespace {
 
+        using Tools::AddRight;
+        using Tools::EndLine;
+        using Tools::Plain;
+
         constexpr size_t kEastIndex = 0;
         constexpr size_t kOtherIndex = 1;
-        constexpr int kPrecision = 2;
         constexpr int kPermillePrecision = 1;
         constexpr double kPermille = 1000.0;
         constexpr int kLabelWidth = 22;
         constexpr int kNumberWidth = 9;
-        constexpr const char* kColumnGap = "  ";
 
         size_t EastIndexOf(bool isEast) noexcept {
             return isEast ? kEastIndex : kOtherIndex;
@@ -113,23 +116,6 @@ namespace BECore::Mahjong::Arena {
             return kIntervalZ * std::sqrt(std::max(variance, 0.0) / n);
         }
 
-        void AddRight(String& text, const String& cell, int width) {
-            text.append(Format("{}{:>{}}", kColumnGap, cell, width));
-        }
-
-        void EndLine(String& text, size_t lineStart) {
-            size_t end = text.size();
-            while (end > lineStart && text[end - 1] == ' ') {
-                --end;
-            }
-            text.resize(end);
-            text.push_back('\n');
-        }
-
-        String Fixed(double value, int precision = kPrecision) {
-            return Format("{:.{}f}", value, precision);
-        }
-
         void AddRoundsTable(String& text, const TableStats& stats) {
             text.append("\nanother seat wins in the following round, by the opponents that have declared (d)\n");
             text.append("  each row: own turns observed, per mille that another seat wins in the next round, survival % after 1..4 rounds; the row below is (1-h)^i\n");
@@ -147,9 +133,9 @@ namespace BECore::Mahjong::Arena {
                 start = text.size();
                 text.append(Format("{:<{}}", declared, kLabelWidth));
                 AddRight(text, Format("{}", row[0].observed), kNumberWidth);
-                AddRight(text, Fixed(chance * kPermille, kPermillePrecision), kNumberWidth + 2);
+                AddRight(text, Plain(chance * kPermille, kPermillePrecision), kNumberWidth + 2);
                 for (const RoundCount& count : row) {
-                    AddRight(text, Fixed(PercentOf(count.observed - count.won, count.observed)), kNumberWidth);
+                    AddRight(text, Plain(PercentOf(count.observed - count.won, count.observed)), kNumberWidth);
                 }
                 EndLine(text, start);
                 start = text.size();
@@ -159,7 +145,7 @@ namespace BECore::Mahjong::Arena {
                 double alive = 1.0;
                 for (int rounds = 1; rounds <= kTableStatsRounds; ++rounds) {
                     alive *= 1.0 - chance;
-                    AddRight(text, Fixed(kPercent * alive), kNumberWidth);
+                    AddRight(text, Plain(kPercent * alive), kNumberWidth);
                 }
                 EndLine(text, start);
             }
@@ -171,17 +157,19 @@ namespace BECore::Mahjong::Arena {
             const double rate = count.expectedMicro > 0 ? kPermille * static_cast<double>(count.hits) / expected : 0.0;
             text.append(Format("{:<{}}", label, kLabelWidth));
             AddRight(text, Format("{}", count.exposures), kNumberWidth);
-            AddRight(text, Fixed(expected), kNumberWidth + 2);
+            AddRight(text, Plain(expected), kNumberWidth + 2);
             AddRight(text, Format("{}", count.hits), kNumberWidth);
-            AddRight(text, Fixed(rate, kPermillePrecision), kNumberWidth + 2);
+            AddRight(text, Plain(rate, kPermillePrecision), kNumberWidth + 2);
             EndLine(text, start);
         }
 
-        void AddScoreRow(String& text, StringView label, const SampleSums& sums) {
+        /// `scale` divides the sums of a row whose samples were stored times `scale`.
+        void AddScoreRow(String& text, StringView label, const SampleSums& sums, int scale = 1) {
             const size_t start = text.size();
+            const double divisor = static_cast<double>(scale);
             text.append(Format("{:<{}}", label, kLabelWidth));
             AddRight(text, Format("{}", sums.n), kNumberWidth);
-            AddRight(text, Format("{} +- {}", Fixed(Mean(sums)), Fixed(Half(sums))), kNumberWidth + 8);
+            AddRight(text, Format("{} +- {}", Plain(Mean(sums) / divisor), Plain(Half(sums) / divisor)), kNumberWidth + 8);
             EndLine(text, start);
         }
 
@@ -197,10 +185,27 @@ namespace BECore::Mahjong::Arena {
         for (Vector<int>& seat : turns) {
             seat.clear();
         }
-        return [&turns](const HandModel& hand, Seat actor) {
-            if (hand.GetPhase() == Phase::Discard) {
-                turns[actor].push_back(DeclaredOpponents(hand, actor));
+        struct State {
+            // `Moves()` size at the seat's last recorded turn, and whether it has one.
+            Array<size_t, kSeatCount> readTo{};
+            Array<bool, kSeatCount> seen{};
+        };
+        return [&turns, state = State{}](const HandModel& hand, Seat actor) mutable {
+            if (hand.GetPhase() != Phase::Discard) {
+                return;
             }
+            // After a kong the seat acts again at once, with only its own moves since its last turn: the same turn.
+            const Vector<HandMove>& moves = hand.Moves();
+            bool otherMoved = !state.seen[actor];
+            for (size_t index = state.readTo[actor]; !otherMoved && index < moves.size(); ++index) {
+                otherMoved = moves[index].seat != actor;
+            }
+            if (!otherMoved) {
+                return;
+            }
+            state.seen[actor] = true;
+            state.readTo[actor] = moves.size();
+            turns[actor].push_back(DeclaredOpponents(hand, actor));
         };
     }
 
@@ -256,9 +261,19 @@ namespace BECore::Mahjong::Arena {
         } else {
             ++stats.wonBySource[static_cast<size_t>(record.source)];
             stats.winnerScore[EastIndexOf(record.winner == record.east)].Add(record.scores[record.winner]);
+            // The unit is the hand: the seats of a row that lost are one sample, their mean.
+            Array<int, kEastCases> sum{};
+            Array<int, kEastCases> losers{};
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 if (seat != record.winner) {
-                    stats.standingScore[EastIndexOf(seat == record.east)].Add(record.scores[seat]);
+                    const size_t row = EastIndexOf(seat == record.east);
+                    sum[row] += record.scores[seat];
+                    ++losers[row];
+                }
+            }
+            for (size_t row = 0; row < kEastCases; ++row) {
+                if (losers[row] > 0) {
+                    stats.standingScore[row].Add(sum[row] * (kStandingScale / losers[row]));
                 }
             }
         }
@@ -281,17 +296,11 @@ namespace BECore::Mahjong::Arena {
         const size_t seedCount = static_cast<size_t>(config.count);
         // One slot per seed: a thread writes only the slots of the seeds it took; the slots are summed in seed order.
         Vector<TableStats> slots(seedCount);
-        Vector<String> errors(seedCount);
-        std::atomic<int> nextSeed{0};
-        std::atomic<int> lowestFailed{config.count};
         ArenaPlayers players;
         players.fill(config.player);
-        const auto work = [&] {
-            for (;;) {
-                const int index = nextSeed.fetch_add(1);
-                if (index >= config.count || index > lowestFailed.load()) {
-                    return;
-                }
+        // No state of a thread: the observers and the turns are made per seed.
+        const String error = Tools::PlaySeeds(config.count, config.jobs, [&] {
+            return [&](int index) -> String {
                 OwnTurns turns;
                 HandHits hits;
                 const HandObserver turnObserver = MakeOwnTurnObserver(turns);
@@ -302,29 +311,15 @@ namespace BECore::Mahjong::Arena {
                 };
                 const uint32_t seed = config.first + static_cast<uint32_t>(index);
                 const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, nullptr, &observer);
-                if (record.has_value()) {
-                    AddHand(slots[static_cast<size_t>(index)], *record, turns, hits);
-                    continue;
+                if (!record.has_value()) {
+                    return record.error();
                 }
-                errors[static_cast<size_t>(index)] = record.error();
-                int seen = lowestFailed.load();
-                while (index < seen && !lowestFailed.compare_exchange_weak(seen, index)) {
-                }
-            }
-        };
-        const int threadCount = std::min(config.jobs, config.count);
-        Vector<std::thread> threads;
-        for (int thread = 1; thread < threadCount; ++thread) {
-            threads.emplace_back(work);
-        }
-        work();
-        for (std::thread& thread : threads) {
-            thread.join();
-        }
-        for (const String& error : errors) {
-            if (!error.empty()) {
-                return std::unexpected(error);
-            }
+                AddHand(slots[static_cast<size_t>(index)], *record, turns, hits);
+                return {};
+            };
+        });
+        if (!error.empty()) {
+            return std::unexpected(error);
         }
 
         TableStats total;
@@ -358,23 +353,23 @@ namespace BECore::Mahjong::Arena {
         const int64_t last = static_cast<int64_t>(stats.first) + stats.count - 1;
         text.append(Format("Table statistics: four {} seats, seeds {} .. {} ({} hands)\n", stats.player, stats.first, last, stats.hands));
         const int64_t won = stats.hands - stats.drawn;
-        text.append(Format("hands won {}, drawn {} ({} %)\n", won, stats.drawn, Fixed(PercentOf(stats.drawn, stats.hands))));
+        text.append(Format("hands won {}, drawn {} ({} %)\n", won, stats.drawn, Plain(PercentOf(stats.drawn, stats.hands))));
         for (size_t source = 0; source < kWinSourceCount; ++source) {
             text.append(Format("  won on {}: {} ({} % of the won hands)\n", EnumUtils<WinSource>::ToString(static_cast<WinSource>(source)), stats.wonBySource[source],
-                               Fixed(PercentOf(stats.wonBySource[source], won))));
+                               Plain(PercentOf(stats.wonBySource[source], won))));
         }
         AddRoundsTable(text, stats);
-        text.append("\nmean score (rounded score of ScoreSeat), 95 percent interval over the hands\n");
+        text.append("\nmean score (rounded score of ScoreSeat), 95 percent interval over the hands, one sample per hand\n");
         size_t start = text.size();
         text.append(Format("{:<{}}", "", kLabelWidth));
-        AddRight(text, "samples", kNumberWidth);
+        AddRight(text, "hands", kNumberWidth);
         AddRight(text, "mean", kNumberWidth + 8);
         EndLine(text, start);
         AddScoreRow(text, "winner, East", stats.winnerScore[kEastIndex]);
         AddScoreRow(text, "winner, not East", stats.winnerScore[kOtherIndex]);
-        AddScoreRow(text, "standing, East", stats.standingScore[kEastIndex]);
-        AddScoreRow(text, "standing, not East", stats.standingScore[kOtherIndex]);
-        text.append("standing = a seat that did not win, in a won hand\n");
+        AddScoreRow(text, "standing, East", stats.standingScore[kEastIndex], kStandingScale);
+        AddScoreRow(text, "standing, not East", stats.standingScore[kOtherIndex], kStandingScale);
+        text.append("standing = the seats that did not win, in a won hand: a sample is their mean (the East seat alone, or the other seats that lost)\n");
         text.append("\na tile that is a winning kind of a declared, waiting seat, against its unseen winning copies / unseen total (that seat's view)\n");
         size_t hitStart = text.size();
         text.append(Format("{:<{}}", "", kLabelWidth));

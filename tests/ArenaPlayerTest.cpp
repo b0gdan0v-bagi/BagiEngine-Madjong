@@ -1,10 +1,11 @@
 #include <Mahjong/Arena/ArenaHand.h>
 #include <Mahjong/Arena/ArenaPlayer.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/Wall.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/HandTestSupport.h>
 
 /// About 6 s in Debug: 2 s of it the search seat with and without a loop over its worlds.
@@ -14,8 +15,8 @@ namespace BECore::Mahjong::Arena {
 
     namespace {
 
-        constexpr uint32_t kFirstSeed = 4000;
-        constexpr int kSeedCount = 60;
+        constexpr uint32_t kFirstSeed = kStrengthFirstSeed;
+        constexpr int kSeedCount = kStrengthSeeds;
 
         ArenaPlayer Player(StringView spec) {
             const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
@@ -288,36 +289,6 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
-    TEST(ArenaPlayerTest, TheRandomChooserIsTheSeekWinChooserOfTheTests) {
-        // On the actions of real hands (every seat of 12 played hands, at every step) the arena's chooser takes the action and the
-        // draws of `Choose(..., Mode::SeekWin, ...)` of `HandTestSupport.h`.
-        const MahjongSettings settings;
-        int compared = 0;
-        for (uint32_t seed = 100; seed < 112; ++seed) {
-            MahjongRng wallRng(seed);
-            const Seat east = static_cast<Seat>(seed % kSeatCount);
-            HandModel hand;
-            ASSERT_TRUE(hand.Begin(settings, MakeWall(wallRng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
-            MahjongRng left(seed);
-            MahjongRng right(seed);
-            MahjongRng play(seed + 1);
-            for (int step = 0; hand.GetPhase() != Phase::Finished; ++step) {
-                ASSERT_LT(step, kHandStepLimit) << "seed " << seed << ": the hand does not end";
-                const Seat actor = ComputerTable::NextActor(hand);
-                const Vector<HandAction> actions = hand.LegalActions(actor);
-                ASSERT_FALSE(actions.empty());
-                const HandAction arena = ChooseSeekWin(actions, left);
-                const HandAction tests = Choose(actions, Mode::SeekWin, right);
-                ASSERT_TRUE(Has(actions, arena)) << "seed " << seed;
-                ASSERT_TRUE(arena == tests) << "seed " << seed;
-                ++compared;
-                // The hand goes on with a random action so that many kinds of window are met.
-                ASSERT_TRUE(hand.Apply(actor, actions[play.Below(static_cast<uint32_t>(actions.size()))]).has_value());
-            }
-        }
-        EXPECT_GT(compared, 500);
-    }
-
     TEST(ArenaPlayerTest, AHandIsDeterministicAndKeepsItsBooks) {
         const ArenaPlayers players = Table(Player("normal"), 1, Player("random"));
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + 8; ++seed) {
@@ -350,7 +321,7 @@ namespace BECore::Mahjong::Arena {
             ASSERT_TRUE(plain.has_value()) << plain.error().c_str();
             EXPECT_GT(plain->decisions[1], 0);
             for (const int threads : {1, 2, 5}) {
-                WorldThreads pool(threads);
+                Tools::WorldThreads pool(threads);
                 const WorldLoop loop = pool.AsLoop();
                 const std::expected<HandRecord, String> looped = PlayArenaHand(seed, players, false, &loop);
                 ASSERT_TRUE(looped.has_value()) << looped.error().c_str();
@@ -367,7 +338,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaPlayerTest, ALoopChangesNothingForPlayersThatDoNotSearch) {
         const ArenaPlayers players = Table(Player("normal"), 0, Player("random"));
-        WorldThreads pool(3);
+        Tools::WorldThreads pool(3);
         const WorldLoop loop = pool.AsLoop();
         const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, players);
         const std::expected<HandRecord, String> looped = PlayArenaHand(kFirstSeed, players, true, &loop);
@@ -431,7 +402,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheArenaPlaysTheHandsOfComputerStrengthTest) {
-        // Normal on each seat in turn against three random seats, seeds 4000..4059: the numbers of `ComputerStrengthTest.cpp`.
+        // Normal on each seat in turn against three random seats: the reference of `ArenaTestSupport.h`, which `ComputerStrengthTest` plays too.
         const ArenaPlayer normal = Player("normal");
         const ArenaPlayer random = Player("random");
         int hands = 0;
@@ -450,11 +421,11 @@ namespace BECore::Mahjong::Arena {
                 focusPoints += record->deltas[seat];
             }
         }
-        EXPECT_EQ(hands, 240);
-        EXPECT_EQ(focusWins, 190);
-        EXPECT_EQ(randomWins, 27);
-        EXPECT_EQ(drawn, 23);
-        EXPECT_EQ(focusPoints, 35270);
+        EXPECT_EQ(hands, kStrengthHands);
+        EXPECT_EQ(focusWins, kStrengthFocusWins);
+        EXPECT_EQ(randomWins, kStrengthRandomWins);
+        EXPECT_EQ(drawn, kStrengthDrawn);
+        EXPECT_EQ(focusPoints, kStrengthFocusPoints);
     }
 
     TEST(ArenaPlayerTest, AProfilePlayerPlaysLikeTheComputerPlayerOfItsLevel) {
@@ -473,6 +444,34 @@ namespace BECore::Mahjong::Arena {
             ASSERT_TRUE(record.has_value());
             EXPECT_EQ(record->deltas, settlement.deltas) << "seed " << seed;
             EXPECT_EQ(record->winner, settlement.winner) << "seed " << seed;
+        }
+    }
+
+    TEST(ArenaPlayerTest, FourSearchSeatsPlayTheHandOfTheComputerTableWhateverTheLoop) {
+        // The search seats are `ComputerPlayer`s, so the arena's hand is the one `ComputerTable` plays by the same profile: with no loop
+        // (the worlds one after the other) and with a pool of threads alike.
+        const ArenaPlayer search = Player("normal:searchWorlds=2,searchCandidates=2");
+        ArenaPlayers players;
+        players.fill(search);
+        Tools::WorldThreads pool(3);
+        const WorldLoop loop = pool.AsLoop();
+        const MahjongSettings settings;
+        constexpr uint32_t kSearchSeeds = 2;
+        for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSearchSeeds; ++seed) {
+            MahjongRng wallRng(seed);
+            const Seat east = static_cast<Seat>(seed % kSeatCount);
+            HandModel hand;
+            ASSERT_TRUE(hand.Begin(settings, MakeWall(wallRng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
+            ComputerTable table(seed, search.profile);
+            ASSERT_TRUE(table.PlayHand(hand).has_value());
+            const HandSettlement settlement = SettleHand(hand);
+            for (const WorldLoop* worlds : {static_cast<const WorldLoop*>(nullptr), &loop}) {
+                const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, worlds);
+                ASSERT_TRUE(record.has_value()) << record.error().c_str();
+                EXPECT_EQ(record->deltas, settlement.deltas) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");
+                EXPECT_EQ(record->scores, settlement.scores) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");
+                EXPECT_EQ(record->winner, settlement.winner) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");
+            }
         }
     }
 

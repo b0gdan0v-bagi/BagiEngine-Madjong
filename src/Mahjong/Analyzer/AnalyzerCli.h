@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Mahjong/Analyzer/AnalyzerReport.h>
-#include <Mahjong/Arena/ArenaRun.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -12,7 +12,7 @@ namespace BECore::Mahjong::Analyzer {
 
     inline constexpr int kMinWorlds = 1;
     inline constexpr int kMaxWorlds = 1'000'000;
-    inline constexpr int kMaxJobs = Arena::kMaxJobs;
+    inline constexpr int kMaxJobs = Tools::kMaxJobs;
     inline constexpr int kDefaultJobs = 1;
 
     /// The reader of the program decides what it reads.

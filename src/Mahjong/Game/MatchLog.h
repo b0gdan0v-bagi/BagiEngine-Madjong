@@ -137,6 +137,6 @@ namespace BECore::Mahjong {
      * A `watcher` is called for every `Action` about to be applied: after the skip of a decision of a settled window (never reported)
      * and before `Apply`, so an action that `Apply` then refuses was reported too. The watcher must not change `match`.
      */
-    [[nodiscard]] ReplayStatus ReplayMatchLog(const Vector<MatchLogEvent>& events, Match& match, IMatchLogSink* echo = nullptr, IReplayWatcher* watcher = nullptr);
+    [[nodiscard]] ReplayStatus ReplayMatchLog(Span<const MatchLogEvent> events, Match& match, IMatchLogSink* echo = nullptr, IReplayWatcher* watcher = nullptr);
 
 }  // namespace BECore::Mahjong

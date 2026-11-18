@@ -90,7 +90,7 @@ namespace BECore::Mahjong::Arena {
         json["version"] = kArenaReportJsonVersion;
         json["first"] = result.first;
         json["seeds"] = result.count;
-        json["handsPerFocus"] = result.count * static_cast<int>(kSeatCount);
+        json["handsPerFocus"] = static_cast<int64_t>(result.count) * static_cast<int64_t>(kSeatCount);
         json["others"] = MakeJsonString(result.others.name.c_str());
         Json focusList = Json::array();
         for (size_t index = 0; index < result.focus.size(); ++index) {

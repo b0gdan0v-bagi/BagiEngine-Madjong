@@ -72,7 +72,7 @@ namespace BECore::Mahjong {
         return phase != Phase::Claim && phase != Phase::RobKong;
     }
 
-    ReplayStatus ReplayMatchLog(const Vector<MatchLogEvent>& events, Match& match, IMatchLogSink* echo, IReplayWatcher* watcher) {
+    ReplayStatus ReplayMatchLog(Span<const MatchLogEvent> events, Match& match, IMatchLogSink* echo, IReplayWatcher* watcher) {
         if (events.empty() || events.front().kind != MatchLogKind::Start) {
             return std::unexpected(At(0, ReplayProblem::NoStart));
         }

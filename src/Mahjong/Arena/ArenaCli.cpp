@@ -2,7 +2,7 @@
 
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <Mahjong/Arena/ArenaTester.h>
-#include <thread>
+#include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -24,19 +24,6 @@ namespace BECore::Mahjong::Arena {
         constexpr char kListSeparator = ',';
         constexpr char kKnobMarker = '=';
         constexpr char kLevelMarker = ':';
-
-        /// Nullopt when anything else is in `text` (a `+`, a space, a letter, too large). A `-` is a parse error only for an unsigned `T`: a
-        /// signed one reads it and `ValidateArenaConfig` refuses the number.
-        template <typename T>
-        Optional<T> ParseWhole(StringView text) {
-            T value{};
-            const char* const end = text.data() + text.size();
-            const auto parsed = std::from_chars(text.data(), end, value);
-            if (text.empty() || parsed.ec != std::errc() || parsed.ptr != end) {
-                return std::nullopt;
-            }
-            return value;
-        }
 
         /// A part that sets a knob (`name=value`, no colon) continues the spec before it, so `easy:a=1,b=2,normal` is two players.
         std::expected<Vector<ArenaPlayer>, String> ParseFocusList(StringView list) {
@@ -66,27 +53,6 @@ namespace BECore::Mahjong::Arena {
             return players;
         }
 
-        template <typename T>
-        std::expected<T, String> ParseNumberOption(StringView option, StringView value, T smallest) {
-            const Optional<T> number = ParseWhole<T>(value);
-            if (!number.has_value()) {
-                return std::unexpected(Format("{}: \"{}\" is not a whole number from {} to {}", option, value, smallest, std::numeric_limits<T>::max()));
-            }
-            return *number;
-        }
-
-        /// 0 is the hardware concurrency.
-        std::expected<int, String> ParseJobs(StringView value) {
-            const Optional<uint32_t> number = ParseWhole<uint32_t>(value);
-            if (!number.has_value() || *number > static_cast<uint32_t>(kMaxJobs)) {
-                return std::unexpected(Format("{}: \"{}\" is not a whole number from 0 to {}", kJobsOption, value, kMaxJobs));
-            }
-            if (*number == 0) {
-                return std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, kMaxJobs);
-            }
-            return static_cast<int>(*number);
-        }
-
         String NotWithLogs(StringView option, StringView why) {
             return Format("{} cannot be used with {}: {}", option, kLogsOption, why);
         }
@@ -109,7 +75,8 @@ namespace BECore::Mahjong::Arena {
                       "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8); default {focusDefault}\n"
                       "  {others} SPEC   the player on the three other seats; default {othersDefault}\n"
                       "  {first} N       the first seed; default {firstDefault}\n"
-                      "  {seeds} COUNT   the number of seeds, four hands for each focus player per seed; default {seedsDefault}\n"
+                      "  {seeds} COUNT   the number of seeds (at most {maxSeeds}; seeds times focus players too), four hands per focus player per seed;\n"
+                      "                  default {seedsDefault}\n"
                       "  {jobs} N        N threads in all (1 to {maxJobs}; 0 is one per core): the seeds first; when there are fewer seeds than threads, the\n"
                       "                  rest play the worlds of a search decision; the report is the same bytes whatever N is; default {jobsDefault}\n"
                       "  {time}          also print the time per decision (wall clock: the one number that differs between runs)\n"
@@ -138,7 +105,8 @@ namespace BECore::Mahjong::Arena {
                       FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption),
                       FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption),
                       FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec), FormatArg("firstDefault", kDefaultFirstSeed),
-                      FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
+                      FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction),
+                      FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args) {
@@ -195,12 +163,9 @@ namespace BECore::Mahjong::Arena {
                 parsed.config.focus = std::move(*focus);
             } else if (option == kDifferencesOption) {
                 gaveDifferences = true;
-                const std::expected<int, String> count = ParseNumberOption<int>(option, value, 0);
+                const std::expected<int, String> count = Tools::ParseRanged<int>(option, value, 0, std::numeric_limits<int>::max());
                 if (!count.has_value()) {
                     return std::unexpected(count.error());
-                }
-                if (*count < 0) {
-                    return std::unexpected(Format("{}: \"{}\" is not a whole number from 0 to {}", option, value, std::numeric_limits<int>::max()));
                 }
                 parsed.differences = *count;
             } else if (option == kLogsOption) {
@@ -215,22 +180,23 @@ namespace BECore::Mahjong::Arena {
                 parsed.config.others = std::move(*others);
             } else if (option == kFirstOption) {
                 gaveFirst = true;
-                const std::expected<uint32_t, String> first = ParseNumberOption<uint32_t>(option, value, 0);
+                const std::expected<uint32_t, String> first = Tools::ParseRanged<uint32_t>(option, value, 0, std::numeric_limits<uint32_t>::max());
                 if (!first.has_value()) {
                     return std::unexpected(first.error());
                 }
                 parsed.config.first = *first;
             } else if (option == kJobsOption) {
-                const std::expected<int, String> jobs = ParseJobs(value);
+                const std::expected<int, String> jobs = Tools::ParseJobs(option, value);
                 if (!jobs.has_value()) {
                     return std::unexpected(jobs.error());
                 }
                 parsed.config.jobs = *jobs;
             } else {
                 gaveSeeds = true;
-                const std::expected<int, String> count = ParseNumberOption<int>(option, value, 1);
+                // Not checked against 1 here: `ValidateArenaConfig` refuses 0 and a negative number with its own sentence.
+                const Optional<int> count = Tools::ParseWhole<int>(value);
                 if (!count.has_value()) {
-                    return std::unexpected(count.error());
+                    return std::unexpected(Tools::NotWholeNumber(option, value, 1, std::numeric_limits<int>::max()));
                 }
                 parsed.config.count = *count;
             }

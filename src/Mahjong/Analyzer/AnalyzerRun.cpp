@@ -1,25 +1,15 @@
 #include "AnalyzerRun.h"
 
-#include <Mahjong/Game/ComputerClaim.h>
-#include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/ComputerPlayer.h>
+#include <Mahjong/ToolsCommon/ReportText.h>
 
 namespace BECore::Mahjong::Analyzer {
 
     namespace {
 
-        /// What the Normal player chooses on `view`: the turn chooser on the own turn, the claim chooser in a window or a robbed kong.
+        /// What the Normal player chooses on `view` (`AnalyzePosition` has refused a view with no legal action).
         HandAction NormalChoice(const TableView& view, uint32_t seed) {
-            MahjongRng rng(seed);
-            return view.phase == Phase::Discard ? ChooseTurnAction(view, rng, kNormalProfile) : ChooseClaimAction(view, rng, kNormalProfile);
-        }
-
-        Vector<double> AsDoubles(const Vector<int>& values) {
-            Vector<double> result;
-            result.reserve(values.size());
-            for (const int value : values) {
-                result.push_back(static_cast<double>(value));
-            }
-            return result;
+            return ComputerPlayer(seed, kNormalProfile).Choose(view);
         }
 
         /// `a - b` world by world; the rows have one length (the same worlds for every action).
@@ -31,8 +21,8 @@ namespace BECore::Mahjong::Analyzer {
                 differences.push_back(static_cast<double>(a[world] - b[world]));
             }
             ActionDifference result;
-            result.interval = Arena::MeanCi(differences);
-            result.significant = Arena::IsSignificant(result.interval);
+            result.interval = Tools::MeanCi(differences);
+            result.significant = Tools::IsSignificant(result.interval);
             return result;
         }
 
@@ -80,7 +70,7 @@ namespace BECore::Mahjong::Analyzer {
         for (size_t c = 0; c < count; ++c) {
             ActionRow& row = analysis.rows[c];
             row.action = view.legal[c];
-            row.ev = Arena::MeanCi(AsDoubles(values[c]));
+            row.ev = Tools::MeanCi(Tools::AsDoubles(values[c]));
             if (row.ev.mean > analysis.rows[best].ev.mean) {
                 best = c;
             }

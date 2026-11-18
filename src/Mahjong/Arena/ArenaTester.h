@@ -30,7 +30,7 @@ namespace BECore::Mahjong::Arena {
      * @brief The choice of `bot` on `view`, set against what the person did (`logged`).
      *
      * **Only the `TableView` goes into a bot:** no model, no deal, no other seat's tiles; `logged` is to compare, not to look at.
-     * `bot` is a computer player, not `random`.
+     * `bot` is a computer player, neither `random` nor an oracle.
      */
     [[nodiscard]] TesterChoice AnalyzeTesterDecision(const TableView& view, const HandAction& logged, const ArenaPlayer& bot, uint32_t seed);
 
@@ -39,7 +39,7 @@ namespace BECore::Mahjong::Arena {
     /// the order or the other bots is in it.
     [[nodiscard]] uint32_t DecisionSeed(StringView logName, int hand, int actionIndex);
 
-    /// Empty when every player of `bots` can be asked about a view; `random` is no bot here, and `bots` must not be empty.
+    /// Empty when every player of `bots` can be asked about a view; `random` and the oracles are no bots here (a log position is a view, an oracle needs the real hand), and `bots` must not be empty.
     [[nodiscard]] String ValidateTesterBots(const Vector<ArenaPlayer>& bots);
 
     struct PhaseCount {
@@ -70,7 +70,7 @@ namespace BECore::Mahjong::Arena {
     /**
      * @brief Every decision of a person in the replayed match `events` (called `logName`), judged by each of `bots`.
      *
-     * A decision is an `Action` event with `by` `Person`, its view `Analyzer::PositionsOfSeat`. A forced decision is not counted. The
+     * A decision is an `Action` event with `by` `Person`, its view `Analyzer::PositionsOfPersons`. A forced decision is not counted. The
      * rng of a choice is `DecisionSeed(logName, hand, actionIndex)`, the same for every bot. A log with no person acts gives zero
      * decisions and no error. `bots` has been through `ValidateTesterBots`.
      */

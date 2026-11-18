@@ -5,6 +5,7 @@
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Wall.h>
+#include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -46,9 +47,8 @@ namespace BECore::Mahjong::Analyzer {
 
         /// A fresh `Match` that has replayed the events before `end`.
         std::expected<Match, String> ReplayedBefore(const Vector<MatchLogEvent>& events, size_t end) {
-            const Vector<MatchLogEvent> prefix(events.begin(), events.begin() + static_cast<ptrdiff_t>(end));
             Match match;
-            if (const ReplayStatus replayed = ReplayMatchLog(prefix, match); !replayed) {
+            if (const ReplayStatus replayed = ReplayMatchLog(Span<const MatchLogEvent>(events.data(), end), match); !replayed) {
                 return Failure(ReplayText(replayed.error()));
             }
             return match;
@@ -64,6 +64,7 @@ namespace BECore::Mahjong::Analyzer {
                 return Failure(Format("seat {} has nothing to decide before event {} (the log does not match the rules here)", event.seat, eventIndex));
             }
             position.seat = event.seat;
+            position.by = event.by;
             position.logged = event.action;
             position.hand = hand;
             position.actionIndex = actionIndex;
@@ -89,17 +90,8 @@ namespace BECore::Mahjong::Analyzer {
             return Format("line {}: {}", line, text.c_str());
         }
 
-        Optional<int> ParseNumber(StringView word) {
-            int value = 0;
-            const auto [end, error] = std::from_chars(word.data(), word.data() + word.size(), value);
-            if (error != std::errc{} || end != word.data() + word.size() || value < 0) {
-                return std::nullopt;
-            }
-            return value;
-        }
-
         Optional<Seat> ParseSeat(StringView word) {
-            const Optional<int> number = ParseNumber(word);
+            const Optional<int> number = Tools::ParseWhole<int>(word);
             return number.has_value() && IsSeat(*number) ? number : std::nullopt;
         }
 
@@ -356,8 +348,8 @@ namespace BECore::Mahjong::Analyzer {
                 return std::nullopt;
             }
             if (key == "wall") {
-                const Optional<int> count = words.size() == 2 ? ParseNumber(words[1]) : std::nullopt;
-                if (draft.wall.has_value() || !count.has_value()) {
+                const Optional<int> count = words.size() == 2 ? Tools::ParseWhole<int>(words[1]) : std::nullopt;
+                if (draft.wall.has_value() || !count.has_value() || *count < 0) {
                     return LineError(line, Format("wall needs one number of live tiles, once"));
                 }
                 draft.wall = count;
@@ -572,6 +564,38 @@ namespace BECore::Mahjong::Analyzer {
             return Failure(Format("the position cannot exist (seat {} must be able to claim the pending tile): {}", viewer, firstProblem.c_str()));
         }
 
+        /// The number of an `Action` event as the command line has it: counted over every `Action`, a skipped decision included.
+        struct ActionNumber {
+            int hand = 1;
+            int actionIndex = 0;
+        };
+
+        /// Makes the position of every decision of a person during one replay and stops at the first that cannot be made.
+        class PersonPositionCollector final : public IReplayWatcher {
+        public:
+            explicit PersonPositionCollector(const Vector<ActionNumber>& numbers) : _numbers(numbers) {}
+
+            void BeforeAction(size_t index, const MatchLogEvent& event, const Match& match) override {
+                if (failedAt.has_value() || event.by != SeatKind::Person) {
+                    return;
+                }
+                std::expected<LogPosition, String> position = MakeLogPosition(match.Hand(), event, index, _numbers[index].hand, _numbers[index].actionIndex);
+                if (position.has_value()) {
+                    positions.push_back(eastl::move(*position));
+                } else {
+                    failedAt = index;
+                    failure = eastl::move(position.error());
+                }
+            }
+
+            Vector<LogPosition> positions;
+            Optional<size_t> failedAt;
+            String failure;
+
+        private:
+            const Vector<ActionNumber>& _numbers;
+        };
+
     }  // namespace
 
     std::expected<LogPosition, String> PositionFromLog(const Vector<MatchLogEvent>& events, int hand, int actionIndex) {
@@ -588,6 +612,32 @@ namespace BECore::Mahjong::Analyzer {
             return Failure(match.error());
         }
         return MakeLogPosition(match->Hand(), events[target], target, hand, actionIndex);
+    }
+
+    std::expected<Vector<LogPosition>, String> PositionsOfPersons(const Vector<MatchLogEvent>& events) {
+        Vector<ActionNumber> numbers(events.size());
+        ActionNumber next;
+        for (size_t index = 0; index < events.size(); ++index) {
+            if (events[index].kind == MatchLogKind::Settlement) {
+                ++next.hand;
+                next.actionIndex = 0;
+            } else if (events[index].kind == MatchLogKind::Action) {
+                numbers[index] = next;
+                ++next.actionIndex;
+            }
+        }
+
+        PersonPositionCollector collector(numbers);
+        Match match;
+        const ReplayStatus replayed = ReplayMatchLog(events, match, nullptr, &collector);
+        // The watcher is told before the event is applied, so a position that fails at event N comes before a replay that fails at N.
+        if (collector.failedAt.has_value() && (replayed || *collector.failedAt <= replayed.error().index)) {
+            return Failure(collector.failure);
+        }
+        if (!replayed) {
+            return Failure(ReplayText(replayed.error()));
+        }
+        return eastl::move(collector.positions);
     }
 
     std::expected<Vector<LogPosition>, String> PositionsOfSeat(const Vector<MatchLogEvent>& events, int hand, Seat seat) {

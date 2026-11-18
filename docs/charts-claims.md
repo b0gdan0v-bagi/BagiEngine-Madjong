@@ -48,9 +48,17 @@ Normal's claim rule does there. The bins and the fields are unchanged.
 The main table is **kind x shanten before x stage** (36 cells); the one-way tables are tile group, shanten change, East, open sets and
 kind alone (a cell of a one-way table sums every row with that value, so one row is counted in each table).
 
-**`kFewRows` = 30.** A class of fewer rows is `few`: it is shown and marked, never hidden and never called `significant`, because an
-interval over a handful of seeds says nothing. The number is a guess at where the normal approximation of the interval stops being
-absurd, and it is fixed here, not tuned to a result. A kong cell may well stay `few`: that is a result, not a defect.
+**`kFewRows` = 30 and `kFewSeeds` = 30.** A class of fewer rows, or over fewer seeds, is `few`: it is shown and marked, never hidden
+and never called `significant`, because an interval over a handful of seeds says nothing. The number is a guess at where the normal
+approximation of the interval stops being absurd, and it is fixed here, not tuned to a result. The two limits are separate because the
+seed is the sample of the interval, not the row: a cell of 30 rows from 2 seeds is two samples, and 30 is also where the normal
+quantile 1.96 is within 5 percent of Student's. A kong cell may well stay `few`: that is a result, not a defect.
+
+The rule of `kFewSeeds` came after the two studies below, whose pasted reports carry the older footer line ("a cell of fewer than 30
+rows is few"). Both ranges had 2400 seeds; two sub-rows have 29 seeds (a chow, 1 shanten, late, `Normal takes`: 32 rows in the discovery
+range, one of the 90 that hold, which would be a lead now; a chow, 3 or more shanten, middle, `Normal passes`: 36 rows in the
+confirmation range, which does not hold either way). The counts and tables below stay as they were run, and no sentence reads
+differently for either.
 
 ## Build and run
 
@@ -61,7 +69,7 @@ cmake --build --preset macos-release --target BagiMahjongCharts
 build/macos-release/bin/BagiMahjongCharts --first 1 --seeds 4 --worlds 50 --jobs 0
 ```
 
-Options: `--first` (the first seed), `--seeds` (one hand each), `--worlds` (per window), `--jobs` (threads in all, 0 = one per core; whole
+Options: `--first` (the first seed), `--seeds` (one hand each; 1 to `kMaxSeeds` = 1 000 000), `--worlds` (per window; 1 to `kMaxChartWorlds` = 1 000 000), `--jobs` (threads in all, 0 = one per core; whole
 seeds each, so it helps up to the number of seeds), `--markdown` (the tables as markdown: the numbers of this doc are pasted from it,
 never typed), `--help`. The same arguments give the same bytes at any `--jobs`. Exit codes as the arena: 0, 1 (a refused action or a
 window that cannot be measured: a defect, the seed is printed), 2 (bad arguments). The program is not part of `ctest`; the code

@@ -159,6 +159,32 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(output.err, "oracle-nothing")) << output.err.c_str();
     }
 
+    TEST(ArenaCliTest, TheNumberOfSeedsHasAnUpperBoundAndTheProgramRunsNothingPastIt) {
+        for (const char* seeds : {"2000000000", "1000001"}) {
+            ArenaCliOutput output;
+            EXPECT_EQ(RunProgram({"--seeds", seeds}, output), kExitBadArguments) << seeds;
+            EXPECT_TRUE(output.out.empty()) << seeds;
+            EXPECT_TRUE(Contains(output.err, Format("the number of seeds is {}, it must be from 1 to {}", seeds, kMaxSeeds))) << output.err.c_str();
+        }
+        // The bound itself is accepted (not run here), and so is the largest product of seeds and focus players.
+        EXPECT_EQ(ArgsOf({"--seeds", "1000000"}).config.count, kMaxSeeds);
+        EXPECT_EQ(ArgsOf({"--seeds", "500000", "--focus", "normal,easy"}).config.focus.size(), size_t{2});
+        // Every focus player keeps a result per seed, so a long list reaches the same allocation as a large count.
+        const String product = ErrorOf({"--seeds", "500001", "--focus", "normal,easy"});
+        EXPECT_NE(product.find("500001 seeds for 2 focus players are 1000002 results to keep, at most 1000000"), String::npos) << product.c_str();
+        EXPECT_NE(ErrorOf({"--table-stats", "--seeds", "1000001"}).find("it must be from 1 to 1000000"), String::npos);
+    }
+
+    TEST(ArenaCliTest, TheReportCountsTheHandsOfAHugeRunWithoutOverflow) {
+        // Made by hand: the bound is not applied to a result, and 600 million seeds are 2.4 billion hands, more than an int holds.
+        ArenaResult result;
+        result.first = 4000;
+        result.count = 600'000'000;
+        result.others = ParseArenaPlayer("random").value_or(ArenaPlayer{});
+        const String text = FormatArenaReport(result);
+        EXPECT_TRUE(Contains(text, "Bot arena: seeds 4000 .. 600003999 (600000000 seeds, 2400000000 hands per focus player)\n")) << text.c_str();
+    }
+
     TEST(ArenaCliTest, BadArgumentsAreRefusedWithAMessageThatNamesThem) {
         EXPECT_NE(ErrorOf({"--verbose"}).find("unknown argument \"--verbose\""), String::npos);
         EXPECT_NE(ErrorOf({"normal"}).find("unknown argument \"normal\""), String::npos);
@@ -173,6 +199,8 @@ namespace BECore::Mahjong::Arena {
         EXPECT_NE(ErrorOf({"--jobs", "2x"}).find("--jobs:"), String::npos);
         EXPECT_NE(ErrorOf({"--seeds", "0"}).find("at least 1"), String::npos);
         EXPECT_NE(ErrorOf({"--seeds", "-5"}).find("at least 1"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds", "2000000000"}).find("the number of seeds is 2000000000, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds", "1000001"}).find("the number of seeds is 1000001, it must be from 1 to 1000000"), String::npos);
         EXPECT_NE(ErrorOf({"--seeds", "many"}).find("--seeds: \"many\" is not a whole number"), String::npos);
         EXPECT_NE(ErrorOf({"--seeds", "3x"}).find("is not a whole number"), String::npos);
         EXPECT_NE(ErrorOf({"--first", "-1"}).find("--first: \"-1\" is not a whole number"), String::npos);
@@ -370,6 +398,17 @@ namespace BECore::Mahjong::Arena {
         EXPECT_NE(ErrorOf({"--logs", "x", "--focus", "normal,random"}).find("--focus: random is no bot to compare with"), String::npos);
         EXPECT_NE(ErrorOf({"--check"}).find("--check needs --logs"), String::npos);
         EXPECT_NE(ErrorOf({"--logs"}).find("--logs needs a value"), String::npos);
+    }
+
+    TEST(ArenaCliTest, TheLogModeRefusesAnOracleWithoutAReport) {
+        for (const char* oracle : {"oracle-acceptance", "oracle-hands", "oracle-whole", "oracle-defence"}) {
+            for (const String focus : {String(oracle), String("normal,") + oracle}) {
+                ArenaCliOutput output;
+                EXPECT_EQ(RunLogs({"--logs", "folder", "--focus", StringView(focus)}, SourceOf(SomeLogs()), output), kExitBadArguments) << focus.c_str();
+                EXPECT_TRUE(output.out.empty()) << focus.c_str();
+                EXPECT_TRUE(Contains(output.err, Format("--focus: {} is no bot to compare with: an oracle needs the real hand, a log position is a view", oracle))) << output.err.c_str();
+            }
+        }
     }
 
     TEST(ArenaCliTest, TheUsageSaysTheLogMode) {

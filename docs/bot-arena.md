@@ -49,7 +49,7 @@ A --table-stats --first 4000 --seeds 1000 --jobs 14                # the table c
 ```
 
 Options: `--focus LIST` (default `normal`), `--others SPEC` (default `random`), `--first N` (default 4000), `--seeds COUNT` (default 250: 1000
-hands per focus player), `--jobs N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--help`. `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
+hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--help`. `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
 printed), 2 is a bad argument (printed with the usage).
 
 **Threads.** `--jobs N` is N threads in all (1 to 256; `--jobs 0` is one thread per core, the hardware concurrency). The seeds come first: a seed is played whole by
@@ -108,7 +108,7 @@ They are those of `ComputerStrengthTest`, so the old numbers come out exactly:
 
 `A --logs PATH` reads match logs (`*.jsonl`, a folder searched recursively, or one file) instead of playing; what a log holds and how
 the logs of testers are collected: `docs/tester-match-logs.md`. Options with it: `--check`, `--focus LIST` (the bots the people are
-compared with; default `normal`; `random` is refused), `--differences N` (default 20; 0 lists none, the count of all is always
+compared with; default `normal`; `random` and the oracles are refused), `--differences N` (default 20; 0 lists none, the count of all is always
 printed), `--jobs N`; `--first`, `--seeds`, `--others` and `--time` are refused. Exit code 0 done (also when files do not replay: they
 are counted), 1 the path cannot be read, 2 a bad argument.
 

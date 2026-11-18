@@ -1,6 +1,7 @@
 #include "ArenaPlayer.h"
 
 #include <Mahjong/Game/ComputerSearch.h>
+#include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -14,16 +15,6 @@ namespace BECore::Mahjong::Arena {
             return true;
         }
         static_assert(ProfileHasKnownFields());
-
-        Optional<int> ParseNumber(StringView text) {
-            int value = 0;
-            const char* const end = text.data() + text.size();
-            const auto parsed = std::from_chars(text.data(), end, value);
-            if (text.empty() || parsed.ec != std::errc() || parsed.ptr != end) {
-                return std::nullopt;
-            }
-            return value;
-        }
 
         const ProfileKnob* FindKnob(StringView name) {
             for (const ProfileKnob& knob : kProfileKnobs) {
@@ -92,7 +83,7 @@ namespace BECore::Mahjong::Arena {
             if (seen[index]) {
                 return Format("knob \"{}\" is set twice", name);
             }
-            const Optional<int> value = ParseNumber(valueText);
+            const Optional<int> value = Tools::ParseWhole<int>(valueText);
             if (!value.has_value()) {
                 return Format("the value \"{}\" of \"{}\" is no whole number", valueText, name);
             }

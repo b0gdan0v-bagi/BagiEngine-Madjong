@@ -8,6 +8,9 @@ namespace BECore::Mahjong::Arena {
 
     /// A class of fewer rows than this is shown and marked `few`, never `significant` (`docs/charts-claims.md`, "The classes").
     inline constexpr int kFewRows = 30;
+    /// A class over fewer seeds than this is `few` too: the seed is the sample of the interval, so many rows from a handful of seeds
+    /// are a handful of samples (30 is where the normal quantile 1.96 is within 5 percent of Student's).
+    inline constexpr int kFewSeeds = 30;
 
     /// The live wall at the deal: the ring without the loose reserve, the dead wall and the 13 tiles of each seat (flowers off, as
     /// the arena plays). East's first draw comes after it, so the first window sees at most one tile less.

@@ -10,6 +10,9 @@ namespace BECore::Mahjong::Arena {
     /// The index of `TableStats::winnerScore`: East first.
     inline constexpr size_t kEastCases = 2;
     inline constexpr size_t kWinSourceCount = EnumUtils<WinSource>::Count();
+    /// A row of losing seats has one, two or three of them: the sample of a hand is their sum times `kStandingScale / count`, a whole
+    /// number for each, so the sums stay integers and the report divides by this once.
+    inline constexpr int kStandingScale = 6;
 
     struct SampleSums {
         int64_t n = 0;
@@ -48,7 +51,8 @@ namespace BECore::Mahjong::Arena {
         Array<Array<RoundCount, kTableStatsRounds>, kDeclaredCases> rounds{};
         /// By whether the winner was East (index 0) or not (1).
         Array<SampleSums, kEastCases> winnerScore{};
-        /// Of each seat that did not win in a won hand, by whether that seat was East (index 0) or not (1).
+        /// One sample per won hand: the mean score of the seats of the row that did not win (East alone, or the one to three others),
+        /// by whether they were East (index 0) or not (1), times `kStandingScale`. A hand has no East sample when East won.
         Array<SampleSums, kEastCases> standingScore{};
         /// The discards of the other seats, and the seat's own draws (the check: about 1000 per mille by the nature of the wall).
         HitCount discardHits;
@@ -61,11 +65,13 @@ namespace BECore::Mahjong::Arena {
         HitCount draws;
     };
 
-    /// The number of declared opponents of each own turn of a seat, in turn order. An own turn is an action in the `Discard` phase (a
-    /// drawn tile, a claimed pung or chow, or the tile after a kong).
+    /// The number of declared opponents of each own turn of a seat, in turn order. An own turn is an action in the `Discard` phase after
+    /// a seat other than the actor has moved (a drawn tile, or a claimed pung, chow or kong). The action after the seat's own
+    /// concealed or upgraded kong is the same turn, not a new one: no round of the other seats lies between.
     using OwnTurns = Array<Vector<int>, kSeatCount>;
 
-    /// The read-only observer of `PlayArenaHand` that fills `turns` (cleared first); it is outside the timed decision.
+    /// The read-only observer of `PlayArenaHand` that fills `turns` (cleared first); it is outside the timed decision. One observer per
+    /// hand: it remembers how far it has read the moves.
     [[nodiscard]] HandObserver MakeOwnTurnObserver(OwnTurns& turns);
 
     /**

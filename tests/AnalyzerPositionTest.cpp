@@ -2,6 +2,7 @@
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaLogTestSupport.h>
 #include <tests/HandTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -20,11 +21,12 @@ namespace BECore::Mahjong::Tests {
         constexpr Seat kFarSeat = 7;
         constexpr uint32_t kRngSeed = 3;
 
-        // LogPosition holds a view, a seat, an action and two numbers: never a model.
+        // LogPosition holds a view, a seat, who played it, an action and two numbers: never a model.
         void CheckMembers(const LogPosition& position) {
-            const auto& [view, seat, logged, hand, actionIndex] = position;
+            const auto& [view, seat, by, logged, hand, actionIndex] = position;
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(view)>, TableView>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(seat)>, Seat>);
+            static_assert(std::is_same_v<std::remove_cvref_t<decltype(by)>, SeatKind>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(logged)>, HandAction>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(hand)>, int>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(actionIndex)>, int>);
@@ -472,6 +474,178 @@ namespace BECore::Mahjong::Tests {
                                         "pending Ww from 3\n");
         EXPECT_FALSE(error.empty());
         EXPECT_TRUE(Mentions(error, "claim")) << error.c_str();
+    }
+
+    namespace {
+
+        constexpr SeatSetup kAllPersons{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person};
+        constexpr SeatSetup kTwoPersons{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
+        constexpr uint32_t kSeedsToSearch = 40;
+
+        /// `events` with, after each decision that settles a claim window, a pass of every seat that was still to be asked (the old rule's log).
+        Vector<MatchLogEvent> WithPassesOfSettledWindows(const Vector<MatchLogEvent>& events, int& added) {
+            Vector<MatchLogEvent> old;
+            Match scratch;
+            for (const MatchLogEvent& event : events) {
+                old.push_back(event);
+                if (event.kind == MatchLogKind::Start) {
+                    EXPECT_TRUE(scratch.Start(event.settings, event.seed).has_value());
+                } else if (event.kind == MatchLogKind::Settlement) {
+                    EXPECT_TRUE(scratch.EndHand().has_value());
+                } else if (event.kind == MatchLogKind::Action) {
+                    const Vector<Seat> waiting = scratch.Hand().PendingClaimSeats();
+                    EXPECT_TRUE(scratch.Hand().Apply(event.seat, event.action).has_value());
+                    if (waiting.empty() || !IsDecisionOfASettledWindow(scratch, HandAction::MakePass())) {
+                        continue;
+                    }
+                    for (const Seat seat : waiting) {
+                        if (seat != event.seat) {
+                            MatchLogEvent pass = event;
+                            pass.seat = seat;
+                            pass.action = HandAction::MakePass();
+                            old.push_back(pass);
+                            ++added;
+                        }
+                    }
+                }
+            }
+            return old;
+        }
+
+        /// `PositionsOfPersons` holds, for every (hand, seat) with a person decision, the person decisions of `PositionsOfSeat` one for one.
+        /// Returns the number of positions compared.
+        size_t ExpectTheSamePositionsAsPerSeat(const Vector<MatchLogEvent>& events) {
+            const std::expected<Vector<LogPosition>, String> all = Analyzer::PositionsOfPersons(events);
+            EXPECT_TRUE(all.has_value()) << (all.has_value() ? "" : all.error().c_str());
+            if (!all.has_value()) {
+                return 0;
+            }
+            size_t compared = 0;
+            Vector<Pair<int, Seat>> turns;
+            for (const LogPosition& position : *all) {
+                EXPECT_EQ(position.by, SeatKind::Person);
+                const Pair<int, Seat> turn(position.hand, position.seat);
+                if (eastl::find(turns.begin(), turns.end(), turn) == turns.end()) {
+                    turns.push_back(turn);
+                }
+            }
+            for (const auto& [hand, seat] : turns) {
+                const std::expected<Vector<LogPosition>, String> single = Analyzer::PositionsOfSeat(events, hand, seat);
+                EXPECT_TRUE(single.has_value()) << (single.has_value() ? "" : single.error().c_str());
+                if (!single.has_value()) {
+                    continue;
+                }
+                Vector<const LogPosition*> wanted;
+                for (const LogPosition& position : *single) {
+                    if (position.by == SeatKind::Person) {
+                        wanted.push_back(&position);
+                    }
+                }
+                Vector<const LogPosition*> got;
+                for (const LogPosition& position : *all) {
+                    if (position.hand == hand && position.seat == seat) {
+                        got.push_back(&position);
+                    }
+                }
+                EXPECT_EQ(got.size(), wanted.size()) << "hand " << hand << " seat " << seat;
+                for (size_t i = 0; i < eastl::min(got.size(), wanted.size()); ++i) {
+                    EXPECT_EQ(got[i]->actionIndex, wanted[i]->actionIndex);
+                    EXPECT_EQ(got[i]->logged, wanted[i]->logged);
+                    EXPECT_EQ(ViewText(got[i]->view), ViewText(wanted[i]->view)) << "hand " << hand << " seat " << seat << " action " << wanted[i]->actionIndex;
+                    ++compared;
+                }
+            }
+            return compared;
+        }
+
+    }  // namespace
+
+    TEST(AnalyzerPositionTest, TheDecisionsOfThePersonsOfOneReplayEqualThoseOfEachSeatAndHand) {
+        size_t compared = 0;
+        for (const uint32_t seed : {kSeedA, kSeedB, kSeedC}) {
+            for (const SeatSetup& seats : {kLogPersonFirst, kTwoPersons, kAllPersons}) {
+                LogSpec spec;
+                spec.seed = seed;
+                spec.seats = seats;
+                spec.levels = UniformLevels(ComputerLevel::Easy);
+                compared += ExpectTheSamePositionsAsPerSeat(PlayLog(spec));
+            }
+        }
+        EXPECT_GT(compared, 0u);
+
+        // The positions come in log order, each with the numbers the command line takes.
+        LogSpec spec;
+        spec.seats = kAllPersons;
+        const Vector<MatchLogEvent> events = PlayLog(spec);
+        const std::expected<Vector<LogPosition>, String> all = Analyzer::PositionsOfPersons(events);
+        ASSERT_TRUE(all.has_value());
+        EXPECT_EQ(static_cast<int>(all->size()), CountEvents(events, MatchLogKind::Action));
+        for (size_t i = 1; i < all->size(); ++i) {
+            const LogPosition& before = (*all)[i - 1];
+            const LogPosition& after = (*all)[i];
+            EXPECT_TRUE(before.hand < after.hand || (before.hand == after.hand && before.actionIndex < after.actionIndex)) << "position " << i;
+        }
+    }
+
+    TEST(AnalyzerPositionTest, TheDecisionsOfASettledWindowAreSkippedAsPerSeatDoes) {
+        for (uint32_t seed = kSeedA; seed < kSeedA + kSeedsToSearch; ++seed) {
+            LogSpec spec;
+            spec.seed = seed;
+            spec.seats = kAllPersons;
+            int added = 0;
+            const Vector<MatchLogEvent> old = WithPassesOfSettledWindows(PlayLog(spec), added);
+            if (added == 0) {
+                continue;
+            }
+            ExpectTheSamePositionsAsPerSeat(old);
+            const std::expected<Vector<LogPosition>, String> all = Analyzer::PositionsOfPersons(old);
+            ASSERT_TRUE(all.has_value());
+            EXPECT_EQ(static_cast<int>(all->size()) + added, CountEvents(old, MatchLogKind::Action));
+            return;
+        }
+        FAIL() << "no match of " << kSeedsToSearch << " seeds had a window settled early";
+    }
+
+    TEST(AnalyzerPositionTest, ARobbedKongWindowIsAPersonPositionToo) {
+        for (uint32_t seed = kSeedA; seed < kSeedA + kSeedsToSearch; ++seed) {
+            LogSpec spec;
+            spec.seed = seed;
+            spec.seats = kAllPersons;
+            const Vector<MatchLogEvent> events = PlayLog(spec);
+            const std::expected<Vector<LogPosition>, String> all = Analyzer::PositionsOfPersons(events);
+            ASSERT_TRUE(all.has_value());
+            for (const LogPosition& position : *all) {
+                if (position.view.phase == Phase::RobKong) {
+                    EXPECT_GT(ExpectTheSamePositionsAsPerSeat(events), 0u);
+                    return;
+                }
+            }
+        }
+        GTEST_SKIP() << "no robbed-kong window in " << kSeedsToSearch << " seeds";
+    }
+
+    TEST(AnalyzerPositionTest, ALogThatDoesNotReplayIsTheSameErrorForThePersonsAndForTheSeat) {
+        LogSpec spec;
+        spec.seats = kLogPersonFirst;
+        const Vector<MatchLogEvent> events = PlayLog(spec);
+        const std::expected<Vector<LogPosition>, String> none = Analyzer::PositionsOfPersons({});
+        ASSERT_FALSE(none.has_value());
+        EXPECT_TRUE(Mentions(none.error(), "does not replay"));
+
+        Vector<MatchLogEvent> broken = events;
+        broken[IndexOfFirstAction(broken)].action = HandAction::MakeDiscard(T("F4"));
+        const std::expected<Vector<LogPosition>, String> refused = Analyzer::PositionsOfPersons(broken);
+        ASSERT_FALSE(refused.has_value());
+        const std::expected<Vector<LogPosition>, String> single = Analyzer::PositionsOfSeat(broken, 1, broken[IndexOfFirstAction(broken)].seat);
+        ASSERT_FALSE(single.has_value());
+        EXPECT_EQ(refused.error(), single.error());
+        EXPECT_TRUE(Mentions(refused.error(), "ActionRefused"));
+    }
+
+    TEST(AnalyzerPositionTest, ALogWithNoPersonGivesNoPositionAndNoError) {
+        const std::expected<Vector<LogPosition>, String> all = Analyzer::PositionsOfPersons(PlayedLog(kSeedA));
+        ASSERT_TRUE(all.has_value());
+        EXPECT_TRUE(all->empty());
     }
 
 }  // namespace BECore::Mahjong::Tests

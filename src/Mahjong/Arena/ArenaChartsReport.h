@@ -5,7 +5,7 @@
 namespace BECore::Mahjong::Arena {
 
     /**
-     * @brief The text of the charts: the header (range, worlds, counters, `kFewRows`, the caveat), the main table (kind x shanten before
+     * @brief The text of the charts: the header (range, worlds, counters, `kFewRows`, `kFewSeeds`, the caveat), the main table (kind x shanten before
      *        x stage of the wall) and the one-way tables (kind, tile group, shanten change, East, open sets).
      *
      * Every cell is a line `rows seeds gain +- half` with the word `significant` or `few`, followed by its `Normal takes` and `Normal

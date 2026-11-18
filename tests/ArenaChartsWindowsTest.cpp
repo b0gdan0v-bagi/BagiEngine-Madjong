@@ -1,5 +1,5 @@
 #include <Mahjong/Arena/ArenaChartsWindows.h>
-#include <Mahjong/Arena/ArenaWorlds.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 
@@ -63,12 +63,12 @@ namespace BECore::Mahjong::Arena {
             Analyzer::AnalyzerConfig config;
             config.worlds = kWorlds;
             config.seed = AnalysisSeedOf(handSeed, windowIndex);
-            const std::expected<Analyzer::PositionAnalysis, String> analysis = Analyzer::AnalyzePosition(view, config, SerialWorldLoop);
+            const std::expected<Analyzer::PositionAnalysis, String> analysis = Analyzer::AnalyzePosition(view, config, Tools::SerialWorldLoop);
             EXPECT_TRUE(analysis.has_value()) << (analysis.has_value() ? "" : analysis.error().c_str());
             return analysis.value_or(Analyzer::PositionAnalysis{});
         }
 
-        WindowRows Measure(const TableView& view, const WorldLoop& loop = SerialWorldLoop) {
+        WindowRows Measure(const TableView& view, const WorldLoop& loop = Tools::SerialWorldLoop) {
             const std::expected<WindowRows, String> measured = MeasureWindow(view, kHandSeed, kWindowIndex, kWorlds, loop);
             EXPECT_TRUE(measured.has_value()) << (measured.has_value() ? "" : measured.error().c_str());
             return measured.value_or(WindowRows{});
@@ -175,7 +175,7 @@ namespace BECore::Mahjong::Arena {
         const WindowRows serial = Measure(view);
         ASSERT_FALSE(serial.rows.empty());
         EXPECT_TRUE(SameRows(serial, Measure(view)));
-        WorldThreads threads(kThreads);
+        Tools::WorldThreads threads(kThreads);
         EXPECT_TRUE(SameRows(serial, Measure(view, threads.AsLoop())));
     }
 
@@ -198,20 +198,20 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaChartsWindowsTest, ABadCallIsAnErrorNotADroppedWindow) {
         const TableView view = ChowAndPungWindow();
-        EXPECT_FALSE(MeasureWindow(view, kHandSeed, kWindowIndex, 0, SerialWorldLoop).has_value());
-        EXPECT_FALSE(MeasureWindow(TableView{}, kHandSeed, kWindowIndex, kWorlds, SerialWorldLoop).has_value());
+        EXPECT_FALSE(MeasureWindow(view, kHandSeed, kWindowIndex, 0, Tools::SerialWorldLoop).has_value());
+        EXPECT_FALSE(MeasureWindow(TableView{}, kHandSeed, kWindowIndex, kWorlds, Tools::SerialWorldLoop).has_value());
         TableView turn = view;
         turn.phase = Phase::Discard;
-        EXPECT_FALSE(MeasureWindow(turn, kHandSeed, kWindowIndex, kWorlds, SerialWorldLoop).has_value());
+        EXPECT_FALSE(MeasureWindow(turn, kHandSeed, kWindowIndex, kWorlds, Tools::SerialWorldLoop).has_value());
         TableView noPass = view;
         noPass.legal.erase(eastl::find(noPass.legal.begin(), noPass.legal.end(), HandAction::MakePass()));
-        EXPECT_FALSE(MeasureWindow(noPass, kHandSeed, kWindowIndex, kWorlds, SerialWorldLoop).has_value());
+        EXPECT_FALSE(MeasureWindow(noPass, kHandSeed, kWindowIndex, kWorlds, Tools::SerialWorldLoop).has_value());
         TableView withWin = view;
         withWin.legal.push_back(HandAction::MakeClaim(ClaimKind::Mahjong));
-        EXPECT_FALSE(MeasureWindow(withWin, kHandSeed, kWindowIndex, kWorlds, SerialWorldLoop).has_value());
+        EXPECT_FALSE(MeasureWindow(withWin, kHandSeed, kWindowIndex, kWorlds, Tools::SerialWorldLoop).has_value());
         TableView noSeat = view;
         noSeat.seat = kNoSeat;
-        EXPECT_FALSE(MeasureWindow(noSeat, kHandSeed, kWindowIndex, kWorlds, SerialWorldLoop).has_value());
+        EXPECT_FALSE(MeasureWindow(noSeat, kHandSeed, kWindowIndex, kWorlds, Tools::SerialWorldLoop).has_value());
     }
 
 }  // namespace BECore::Mahjong::Arena
