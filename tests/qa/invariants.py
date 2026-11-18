@@ -73,7 +73,11 @@ RESET_LEVELS = (1, 5, 10)
 RESET_KIND = "reset"
 RESET_METHOD = "reset"
 
-KNOWN_DEVIATIONS: set[str] = set()
+# `check_ui_tree` of the engine flags every canvas that is not `laidOut`, whether it is shown or not, and a hidden screen that has never
+# been shown (`Setup`, `Rules`, `HandOver`, ...) is not laid out yet. That is the engine's check being too wide, not a bug of the game,
+# but the entry also hides a canvas that IS shown and not laid out: `mahjong_ui_checks.ui_findings` flags that case under its own name
+# (`ui.visible_not_laid_out`). Remove the entry when the engine's check skips canvases with `visible: false`.
+KNOWN_DEVIATIONS: set[str] = {"generic.ui_not_laid_out"}
 
 
 def is_int(value):

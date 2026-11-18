@@ -46,7 +46,7 @@ class TrueStatesTest(unittest.TestCase):
         self.assertIsNotNone(INVARIANTS.check_state)
         self.assertIsNotNone(INVARIANTS.check_action)
         self.assertIsNotNone(INVARIANTS.monkey_moves)
-        self.assertEqual(INVARIANTS.known_deviations, frozenset())
+        self.assertEqual(INVARIANTS.known_deviations, frozenset({"generic.ui_not_laid_out"}))
 
 
 class ShapeTest(unittest.TestCase):
