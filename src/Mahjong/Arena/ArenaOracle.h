@@ -10,9 +10,9 @@
 /**
  * The oracle players: seats that know something the rules do not let a computer player see, so the arena can measure what that
  * knowledge is worth (`docs/bot-search.md`, "The oracle ladder"; the four kinds: `docs/bot-arena.md`). **They exist only here.** None
- * is a level or a `LevelProfile` field, none is reachable from `Game/`, the table session, the control API or a hint: `PlayArenaHand`
- * hands the real `HandModel` to `ChooseOracle` for a seat whose `ArenaPlayer::oracle` is set, and nothing else does. Every oracle
- * plays Normal's choosers and differs from Normal only by what it is told.
+ * is a level or a `LevelProfile` field, none is reachable from `Game/`, the table session, the control API or a hint (the build enforces it: the game and the room server do not link
+ * `MahjongToolsModule`, where this folder is): `PlayArenaHand` hands the real `HandModel` to `ChooseOracle` for a seat whose `ArenaPlayer::oracle` is set, and nothing else does. Every oracle plays
+ * Normal's choosers and differs from Normal only by what it is told.
  *
  * `WholeHand` knows the order of the wall, its own coming draws included: a loose bound, not a player any honest one can approach.
  */

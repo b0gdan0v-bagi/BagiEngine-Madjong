@@ -18,6 +18,30 @@ be_add_module(Mahjong LINK
 )
 be_add_game_reflection(MahjongModule)
 
+# The bot arena, the EV analyzer and what they share (ToolsCommon) are plain C++ over the rules and hold the oracles, which look at
+# every hand. They leave MahjongModule for a library of their own that only the three programs and MahjongTests link, so the game
+# and the room server cannot reach an oracle: the build enforces "no peeking" for the tools folders. The three folders hold no
+# BE_CLASS, so the game's reflection stays with MahjongModule. be_add_module has globbed them into MahjongModule; they move out here.
+# Not built for the web: the programs are not either.
+if(NOT ENGINE_TARGET_WEB)
+    set(MAHJONG_TOOLS_REGEX "/src/Mahjong/(Arena|Analyzer|ToolsCommon)/")
+    get_target_property(MAHJONG_ALL_SOURCES MahjongModule SOURCES)
+    set(MAHJONG_TOOLS_SOURCES ${MAHJONG_ALL_SOURCES})
+    list(FILTER MAHJONG_TOOLS_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
+    set(MAHJONG_GAME_SOURCES ${MAHJONG_ALL_SOURCES})
+    list(FILTER MAHJONG_GAME_SOURCES EXCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
+    set_property(TARGET MahjongModule PROPERTY SOURCES ${MAHJONG_GAME_SOURCES})
+
+    # What be_add_module does for a module (engine/cmake/BagiEngine.cmake); the include roots and the engine come through MahjongModule
+    add_library(MahjongToolsModule STATIC ${MAHJONG_TOOLS_SOURCES})
+    source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "Mahjong" FILES ${MAHJONG_TOOLS_SOURCES})
+    set_target_properties(MahjongToolsModule PROPERTIES FOLDER "Modules")
+    target_precompile_headers(MahjongToolsModule REUSE_FROM BECoreModule)
+    be_force_include_pch(MahjongToolsModule)
+    target_compile_definitions(MahjongToolsModule PRIVATE IMGUI_VULKAN_AVAILABLE=1 REFLECTION_GENERATED=1)
+    target_link_libraries(MahjongToolsModule PUBLIC MahjongModule)
+endif()
+
 # The build id that every match log carries (src/Mahjong/BuildInfo.h): the short git hash, read now, at configure time, and given to
 # BuildInfo.cpp alone so that nothing else recompiles. A commit made after this step shows only after the next `cmake --preset`.
 set(MAHJONG_BUILD_ID unknown)
@@ -42,8 +66,8 @@ be_add_game_executable(BagiMahjong
     MODULES MahjongModule
 )
 
-# The command-line tools: plain programs with no window, no runtime and no content package. The rules, the arena and the analyzer
-# are plain C++ in MahjongModule; a program needs the engine core (BECoreModule) and nothing else.
+# The command-line tools: plain programs with no window, no runtime and no content package. The rules are plain C++ in MahjongModule,
+# the arena and the analyzer in MahjongToolsModule above; a program needs the engine core (BECoreModule) and nothing else.
 function(mahjong_add_tool target source)
     add_executable(${target} ${source})
     set_target_properties(${target} PROPERTIES FOLDER "Tools")
@@ -52,7 +76,7 @@ function(mahjong_add_tool target source)
     target_compile_definitions(${target} PRIVATE IMGUI_VULKAN_AVAILABLE=1 REFLECTION_GENERATED=1)
     target_include_directories(${target} PRIVATE ${CMAKE_BINARY_DIR})
     be_link_engine(${target})
-    target_link_libraries(${target} PRIVATE MahjongModule)
+    target_link_libraries(${target} PRIVATE MahjongToolsModule)
     be_deploy_runtime_libs(${target})
     if(APPLE)
         set_target_properties(${target} PROPERTIES BUILD_RPATH "@executable_path" INSTALL_RPATH "@executable_path")
@@ -84,7 +108,7 @@ if(ENGINE_BUILD_TESTS)
     # WHOLE_ARCHIVE: MahjongGameTest starts the game through GameManager, which finds MahjongGame by its BE_CLASS registration only
     be_add_game_tests(MahjongTests
         SOURCES ${MAHJONG_TEST_SOURCES}
-        LINK RoomsModule
+        LINK RoomsModule MahjongToolsModule
         WHOLE_ARCHIVE MahjongModule
     )
     # The repository root is the include root of the test helpers: they are included as <tests/Name.h>
