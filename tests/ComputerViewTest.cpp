@@ -1,3 +1,4 @@
+#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
@@ -14,6 +15,12 @@ namespace BECore::Mahjong::Tests {
         constexpr int kKongTiles = 4;
         constexpr uint32_t kFirstRngSeed = 1;
         constexpr uint32_t kRngSeeds = 5;
+        constexpr size_t kSwapVariants = 3;
+        constexpr uint32_t kPlayedHands = 8;
+        /// Every this many steps of a played hand one owner's hidden tile is swapped.
+        constexpr size_t kPlayedStride = 3;
+        /// Odd, so successive variants take different tiles of the wall.
+        constexpr size_t kWallStride = 7;
 
         int VisibleTotal(const TableView& view) {
             int total = 0;
@@ -25,46 +32,6 @@ namespace BECore::Mahjong::Tests {
 
         int Visible(const TableView& view, const char* tile) {
             return view.visible[T(tile).Id()];
-        }
-
-        String ViewText(const TableView& view) {
-            String text =
-                Format("seat {} phase {} current {} pending {} winds {}/{}", view.seat, Name(view.phase), view.currentSeat, ToString(view.pendingTile), Name(view.seatWind), Name(view.roundWind));
-            text += " own";
-            for (const Tile tile : view.own.concealed) {
-                AppendFormat(text, " {}", ToString(tile));
-            }
-            for (const Meld& meld : view.own.melds) {
-                AppendFormat(text, " | meld {} {} {}", Name(meld.kind), ToString(meld.first), meld.concealed);
-            }
-            AppendFormat(text, " bonus {} calling {}/{}/{}", view.own.bonus.size(), view.own.callingDeclared, view.own.callingAtDiscardCount, view.own.discardCount);
-            for (const PublicSeat& seat : view.seats) {
-                text += " || open";
-                for (const Meld& meld : seat.openMelds) {
-                    AppendFormat(text, " {}{}", Name(meld.kind), ToString(meld.first));
-                }
-                for (const Tile tile : seat.bonus) {
-                    AppendFormat(text, " bonus:{}", ToString(tile));
-                }
-                AppendFormat(text, " ck {} bonus {} disc {} calling {}", seat.concealedKongs, seat.bonusCount, seat.discardCount, seat.callingDeclared);
-                text += " discarded";
-                for (const uint8_t copies : seat.discardedKinds) {
-                    AppendFormat(text, " {}", copies);
-                }
-                text += " passed";
-                for (const uint8_t copies : seat.passedKinds) {
-                    AppendFormat(text, " {}", copies);
-                }
-            }
-            text += " visible";
-            for (const uint8_t copies : view.visible) {
-                AppendFormat(text, " {}", copies);
-            }
-            AppendFormat(text, " live {} legal", view.liveCount);
-            for (const HandAction& action : view.legal) {
-                AppendFormat(text, " {}:{}{}", Name(action.kind), ToString(action.tile), action.declareCalling);
-            }
-            return text;
         }
 
         /// Seat 1 laid a flower (replaced by the loose 9m) and punged the 5p of East; seat 2 declared its calling hand in the lap that
@@ -153,8 +120,65 @@ namespace BECore::Mahjong::Tests {
         }
 
         HandAction Choice(const TableView& view, uint32_t rngSeed) {
-            MahjongRng rng(rngSeed);
-            return ChooseTurnAction(view, rng);
+            ComputerPlayer player(rngSeed);
+            return player.Choose(view);
+        }
+
+        /// `model` with a concealed tile of `owner` and a live-wall tile of another kind exchanged: the two worlds differ only in what
+        /// the other seats may not see (`AnalyzerRunTest` swaps the same way). `variant` picks which pair; the first pair that `Restore`
+        /// takes (the drawn tile of the seat to act has to stay in its hand) is the answer, nullopt when there is none.
+        Optional<HandModel> SwapHidden(const HandModel& model, Seat owner, size_t variant) {
+            const HandState state = model.Capture();
+            const size_t tiles = state.hands[owner].concealed.size();
+            const size_t live = state.live.size();
+            for (size_t i = 0; i < tiles * live; ++i) {
+                const size_t hand = (variant + i / live) % tiles;
+                const size_t wall = (variant * kWallStride + i % live) % live;
+                const Tile hidden = state.hands[owner].concealed[hand];
+                if (hidden == state.live[wall]) {
+                    continue;
+                }
+                HandState swapped = state;
+                EXPECT_TRUE(swapped.hands[owner].RemoveConcealed(hidden));
+                swapped.hands[owner].AddConcealed(state.live[wall]);
+                swapped.live[wall] = hidden;
+                std::expected<HandModel, String> restored = HandModel::Restore(std::move(swapped));
+                if (restored.has_value()) {
+                    return std::move(*restored);
+                }
+            }
+            return std::nullopt;
+        }
+
+        /// The twins of `model` that differ in a hidden tile of `owner`: every other seat sees the same table in every member and
+        /// the computer chooses the same from it, while the owner's own view does change, so the two worlds are not the same one.
+        void ExpectNoPeeking(const HandModel& model, Seat owner, size_t variant, const String& where) {
+            const Optional<HandModel> other = SwapHidden(model, owner, variant);
+            ASSERT_TRUE(other.has_value()) << where.c_str() << ": no hidden tile of seat " << owner << " to swap";
+            ASSERT_NE(Snapshot(model), Snapshot(*other));
+            EXPECT_FALSE(SameTableView(MakeTableView(model, owner), MakeTableView(*other, owner))) << where.c_str() << ": the swap left the owner's view alone";
+            for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
+                if (viewer == owner) {
+                    continue;
+                }
+                const TableView a = MakeTableView(model, viewer);
+                const TableView b = MakeTableView(*other, viewer);
+                EXPECT_TRUE(SameTableView(a, b)) << where.c_str() << ": seat " << viewer << " sees the hidden tile of seat " << owner;
+                if (a.legal.empty()) {
+                    continue;
+                }
+                for (uint32_t seed = kFirstRngSeed; seed < kFirstRngSeed + kRngSeeds; ++seed) {
+                    EXPECT_EQ(Choice(a, seed), Choice(b, seed)) << where.c_str() << ": seat " << viewer << ", rng seed " << seed;
+                }
+            }
+        }
+
+        void ExpectNoPeekingOfEverySeat(const HandModel& model, const String& where) {
+            for (Seat owner = 0; owner < kSeatCount; ++owner) {
+                for (size_t variant = 0; variant < kSwapVariants; ++variant) {
+                    ExpectNoPeeking(model, owner, variant, Format("{}, variant {}", where, variant));
+                }
+            }
         }
 
     }  // namespace
@@ -328,7 +352,7 @@ namespace BECore::Mahjong::Tests {
 
         const TableView viewA = MakeTableView(modelA, kSeat0);
         const TableView viewB = MakeTableView(modelB, kSeat0);
-        EXPECT_EQ(ViewText(viewA), ViewText(viewB));
+        EXPECT_TRUE(SameTableView(viewA, viewB));
         ASSERT_FALSE(viewA.legal.empty());
         for (uint32_t seed = kFirstRngSeed; seed < kFirstRngSeed + kRngSeeds; ++seed) {
             EXPECT_EQ(Choice(viewA, seed), Choice(viewB, seed)) << "rng seed " << seed;
@@ -339,10 +363,119 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(modelB.Apply(kSeat0, HandAction::MakeDiscard(T("Wd"))).has_value());
         ASSERT_EQ(modelA.GetPhase(), Phase::Discard);
         ASSERT_EQ(modelB.GetPhase(), Phase::Discard);
-        EXPECT_EQ(ViewText(MakeTableView(modelA, kSeat0)), ViewText(MakeTableView(modelB, kSeat0)));
-        EXPECT_EQ(MakeTableView(modelA, kSeat0).liveCount, MakeTableView(modelB, kSeat0).liveCount);
+        EXPECT_TRUE(SameTableView(MakeTableView(modelA, kSeat0), MakeTableView(modelB, kSeat0)));
         // The hands of the other seats do differ: seat 1 sees something else of its own.
-        EXPECT_NE(ViewText(MakeTableView(modelA, kSeat1)), ViewText(MakeTableView(modelB, kSeat1)));
+        EXPECT_FALSE(SameTableView(MakeTableView(modelA, kSeat1), MakeTableView(modelB, kSeat1)));
+    }
+
+    TEST(ComputerViewTest, AViewInAClaimWindowDoesNotChangeWhenOnlyHiddenTilesDiffer) {
+        // The position of `OpenPungModel` before the claim.
+        HandModel model = MakeModel(OpenPungSpec(kSeat1Hand, kSeat2Waits, kSeat3Waits));
+        ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+        ASSERT_EQ(model.GetPhase(), Phase::Claim);
+        ASSERT_FALSE(MakeTableView(model, kSeat1).legal.empty()) << "seat 1 may claim the 5p";
+        ASSERT_TRUE(MakeTableView(model, kSeat3).legal.empty()) << "seat 3 is not in the window";
+
+        ExpectNoPeekingOfEverySeat(model, "claim window");
+    }
+
+    TEST(ComputerViewTest, AViewOfARobbedKongDoesNotChangeWhenOnlyHiddenTilesDiffer) {
+        HandModel model = UpgradeModel({kSeat2});
+        ASSERT_TRUE(model.Apply(kSeat1, HandAction::MakeUpgradeKong(T("5p"))).has_value());
+        ASSERT_EQ(model.GetPhase(), Phase::RobKong);
+        ASSERT_TRUE(Has(MakeTableView(model, kSeat2).legal, HandAction::MakeClaim(ClaimKind::Mahjong))) << "the robber";
+        ASSERT_TRUE(MakeTableView(model, kSeat1).legal.empty()) << "the owner of the kong";
+        ASSERT_TRUE(MakeTableView(model, kSeat3).legal.empty()) << "a bystander";
+
+        ExpectNoPeekingOfEverySeat(model, "robbed kong");
+    }
+
+    TEST(ComputerViewTest, AConcealedKongLooksTheSameWhateverTilesItIsMadeOf) {
+        const auto played = [](const char* kong) {
+            FixedWallSpec spec;
+            spec.hands[kSeat0] = String(kong) + " " + kong + " " + kong + " 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd";
+            spec.hands[kSeat1] = kQuiet1;
+            spec.hands[kSeat2] = kQuiet2;
+            spec.hands[kSeat3] = kQuiet3;
+            spec.live = String(kong) + " 2p";
+            spec.loose = "9p";
+            HandModel model = MakeModel(spec);
+            EXPECT_TRUE(model.Apply(kSeat0, HandAction::MakeConcealedKong(T(kong))).has_value());
+            EXPECT_TRUE(model.Apply(kSeat0, HandAction::MakeDiscard(T("Gd"))).has_value());
+            EXPECT_EQ(model.GetPhase(), Phase::Discard);
+            return model;
+        };
+        // Neither honour is in the quiet hands, so the two tables differ only in the four tiles of the face-down kong.
+        const HandModel east = played("Ew");
+        const HandModel red = played("Rd");
+
+        for (Seat viewer = kSeat1; viewer < kSeatCount; ++viewer) {
+            const TableView a = MakeTableView(east, viewer);
+            const TableView b = MakeTableView(red, viewer);
+            EXPECT_EQ(a.seats[kSeat0].concealedKongs, 1);
+            EXPECT_TRUE(SameTableView(a, b)) << "seat " << viewer;
+            for (uint32_t seed = kFirstRngSeed; seed < kFirstRngSeed + kRngSeeds && !a.legal.empty(); ++seed) {
+                EXPECT_EQ(Choice(a, seed), Choice(b, seed)) << "seat " << viewer << ", rng seed " << seed;
+            }
+        }
+        EXPECT_FALSE(SameTableView(MakeTableView(east, kSeat0), MakeTableView(red, kSeat0))) << "the owner sees its own kong";
+
+        // The tiles of the other hands and of the wall do not show either, with the kong on the table.
+        ExpectNoPeekingOfEverySeat(east, "after a concealed kong");
+    }
+
+    TEST(ComputerViewTest, AViewDoesNotChangeWhenOnlyHiddenTilesDifferAndASeatHasDeclared) {
+        for (const std::initializer_list<Seat> declaring : {std::initializer_list<Seat>{kSeat2}, std::initializer_list<Seat>{kSeat2, kSeat3}}) {
+            const HandModel model = UpgradeModel(declaring);
+            // The discards after the declaring one are what `passedKinds` holds; the twins have to carry them.
+            const TableView view = MakeTableView(model, kSeat0);
+            int passed = 0;
+            for (const uint8_t copies : view.seats[kSeat2].passedKinds) {
+                passed += copies;
+            }
+            ASSERT_GT(passed, 0) << "seat 2 declared and the others went on discarding";
+            ASSERT_TRUE(view.seats[kSeat2].callingDeclared);
+
+            ExpectNoPeekingOfEverySeat(model, Format("{} declared", declaring.size()));
+        }
+    }
+
+    TEST(ComputerViewTest, AViewDoesNotChangeWhenOnlyHiddenTilesDifferAtSeveralPositionsOfAPlayedHand) {
+        int claimWindows = 0;
+        int withMelds = 0;
+        int withBonus = 0;
+        int declared = 0;
+        for (uint32_t seed = kFirstRngSeed; seed < kFirstRngSeed + kPlayedHands; ++seed) {
+            MahjongSettings settings;
+            settings.flowers = seed % 2 == 1;
+            MahjongRng wallRng(seed);
+            const Seat east = static_cast<Seat>(seed % kSeatCount);
+            HandModel model;
+            ASSERT_TRUE(model.Begin(settings, MakeWall(wallRng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
+            ComputerTable table(seed);
+            for (size_t step = 0; model.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_TRUE(table.Step(model).has_value());
+                if (step % kPlayedStride != 0 || model.GetPhase() == Phase::Finished) {
+                    continue;
+                }
+                claimWindows += model.GetPhase() == Phase::Claim;
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    const PlayerHand& hand = model.GetHand(seat);
+                    withMelds += !hand.melds.empty();
+                    withBonus += !hand.bonus.empty();
+                    declared += hand.callingDeclared;
+                }
+                ExpectNoPeeking(model, static_cast<Seat>((step / kPlayedStride) % kSeatCount), step, Format("seed {}, step {}", seed, step));
+                if (::testing::Test::HasFailure()) {
+                    return;
+                }
+            }
+        }
+        // The hands played have to be rich enough that a leak of any of these would show.
+        EXPECT_GT(claimWindows, 0);
+        EXPECT_GT(withMelds, 0);
+        EXPECT_GT(withBonus, 0);
+        EXPECT_GT(declared, 0);
     }
 
     TEST(ComputerViewTest, TheComparatorSeesAChangeOfEveryMemberOfAView) {
