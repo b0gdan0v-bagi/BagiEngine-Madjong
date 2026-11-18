@@ -41,6 +41,9 @@ GUEST_SEAT = 1
 RECONNECT_GRACE_S = 0.3  # the grace the engine's RoomServer starts the server with (--reconnect-grace-ms 300)
 GUEST_DROP_DISCARDS = 4  # the guest drops on its turn once this many tiles are discarded
 HAND_LIMIT_SECONDS = 90.0  # a hand of four seats at Debug speed, polled every few milliseconds
+# The whole script must end under the ctest TIMEOUT of BagiMahjongRoomSmoke (CMakeLists.txt, 600 s): a run that is slow but moving then
+# fails with the name of the wait it was in, not killed without a message
+SCRIPT_DEADLINE_SECONDS = 540.0
 STALE_ACTION = "stale_action"  # two people of one claim window both answer; the second one is late, which is the designed answer
 
 # The names of the phases of a view (the control API's, MahjongStateJson)
@@ -393,6 +396,22 @@ def make_player_class(smoke: Any) -> type:
     return MahjongHuman
 
 
+class Deadline:
+    """The end of the whole script, taken at the start of `main()`; every wait is cut to what is left of it."""
+
+    end = float("inf")
+
+    @classmethod
+    def start(cls, seconds: float) -> None:
+        cls.end = time.monotonic() + seconds
+
+    @classmethod
+    def wait_limit(cls) -> float:
+        """The limit of one wait of a hand: `HAND_LIMIT_SECONDS`, or less when the script's deadline comes sooner. 0 when it has passed,
+        so the wait fails at once with its own name."""
+        return max(0.0, min(HAND_LIMIT_SECONDS, cls.end - time.monotonic()))
+
+
 def open_table(smoke: Any, player: type, port: int, people: int, options: dict[str, Any] = GAME_OPTIONS) -> list[Any]:
     """The host creates the room (with @p options) and `people - 1` guests join by its code; the host has not started it."""
     host = player(port)
@@ -415,7 +434,7 @@ def play(smoke: Any, humans: list[Any], done: Callable[[], bool], what: str) -> 
             human.poll()
             human.act_if_its_turn()
 
-    smoke.run_until(done, step, what, HAND_LIMIT_SECONDS)
+    smoke.run_until(done, step, what, Deadline.wait_limit())
 
 
 def check_clean(smoke: Any, humans: list[Any]) -> None:
@@ -476,17 +495,17 @@ def scenario_reconnect(smoke: Any, player: type, port: int) -> None:
         if not guest_may_drop():
             guest.act_if_its_turn()
 
-    smoke.run_until(guest_may_drop, step, "the guest never got a turn after the first discards", HAND_LIMIT_SECONDS)
+    smoke.run_until(guest_may_drop, step, "the guest never got a turn after the first discards", Deadline.wait_limit())
 
     # The guest has actions and drops without using them: nothing can move on before a computer takes the seat
     dropped_discards = len(host.state().get("discards", []))
     guest.close()
     dropped_at = len(host.messages)
     smoke.run_until(lambda: any(smoke.shows_away_human(message) for message in host.messages[dropped_at:]), host.poll,
-                    "the host was never told that the guest is away", HAND_LIMIT_SECONDS)
+                    "the host was never told that the guest is away", Deadline.wait_limit())
     time.sleep(RECONNECT_GRACE_S)
     smoke.run_until(lambda: len(host.state().get("discards", [])) > dropped_discards or host.saw_hand_over,
-                    lambda: (host.poll(), host.act_if_its_turn()), "no computer took the seat after the grace", HAND_LIMIT_SECONDS)
+                    lambda: (host.poll(), host.act_if_its_turn()), "no computer took the seat after the grace", Deadline.wait_limit())
 
     back = player(port)
     back.send({"type": "join_room", "code": guest.room, "token": guest.token})
@@ -524,6 +543,7 @@ def main() -> int:
         print(f"FAILED: {ENGINE_SMOKE} does not exist (BAGI_ENGINE_DIR={ENGINE_DIR})")
         return EXIT_FAILED
 
+    Deadline.start(SCRIPT_DEADLINE_SECONDS)
     smoke = load_engine_smoke()
     player = make_player_class(smoke)
     scenarios = [("hand and next hand", scenario_hand_and_next), ("reconnect", scenario_reconnect), ("four people", scenario_four_people)]
