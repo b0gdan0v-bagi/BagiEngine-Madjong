@@ -12,12 +12,6 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The names this file asks for: theme tokens.
-        struct Ids {
-            static constexpr auto surfaceRaised = "surfaceRaised"_intern;
-            static constexpr auto danger = "danger"_intern;
-        };
-
         PoolString ElementName(const CardNames& names, StringView name) {
             return PoolString::Intern(Format("{}{}", names.elements, name));
         }
@@ -42,10 +36,10 @@ namespace BECore::Mahjong {
         void SetRowFill(UIElement& row, CardRowKind kind) {
             switch (kind) {
                 case CardRowKind::Best:
-                    SetColorToken(row, row.color, Ids::surfaceRaised);
+                    SetColorToken(row, row.color, ColorTokenIds::surfaceRaised);
                     return;
                 case CardRowKind::Yours:
-                    SetColorToken(row, row.color, Ids::danger);
+                    SetColorToken(row, row.color, ColorTokenIds::danger);
                     return;
                 case CardRowKind::Other:
                     break;

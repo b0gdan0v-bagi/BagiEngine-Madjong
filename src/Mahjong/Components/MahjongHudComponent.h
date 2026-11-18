@@ -26,6 +26,7 @@ namespace BECore {
 namespace BECore::Mahjong {
 
     class MahjongGame;
+    struct HandReview;
 
     /**
      * @brief The words and numbers of the HUD, and the seat choice of a new game: the canvases `Hud` and `Setup` (`config/nodes/MahjongHud.xml`,
@@ -68,6 +69,11 @@ namespace BECore::Mahjong {
      * **The rules screen.** The page number is this component's (`CurrentRulesPage()`, 0 when the screen opens); `MahjongRulesNext` /
      * `MahjongRulesBack` turn the pages (clamped) and the three rules actions are ignored while the screen is not open. The page is set when
      * the page, the open state or the version of `UIStrings` moved; it reads and changes no state of the table.
+     *
+     * **The review screen** (`Review` and `ReviewAction`, the same shape): shown exactly while `MahjongGame::IsReviewOpen()`. The page is this
+     * component's (`CurrentReviewPage()`, 0 when the review opens, clamped to the decisions it holds); `FormatReviewPage` is published, the
+     * card through `PublishHintCard`, when the page, the open state, the game's review or the version of `UIStrings` moved. The three review
+     * actions are ignored while the review is closed, and Escape closes it. It reads and changes no state of the table.
      */
     class MahjongHudComponent : public IComponent {
         BE_CLASS(MahjongHudComponent)
@@ -93,6 +99,11 @@ namespace BECore::Mahjong {
         /// The page of the rules the screen shows (0 while the rules are closed).
         [[nodiscard]] int CurrentRulesPage() const noexcept {
             return _rulesPage;
+        }
+
+        /// The page of the review the screen shows (0 while the review is closed).
+        [[nodiscard]] int CurrentReviewPage() const noexcept {
+            return _reviewPage;
         }
 
         /// The seats the panel shows and `MahjongStart` would begin a match with.
@@ -156,6 +167,8 @@ namespace BECore::Mahjong {
         void ShowScoreLines(int count);
         void PublishRules(const MahjongGame* game);
         void PublishRulesPage();
+        void PublishReview(const MahjongGame* game);
+        void PublishReviewPage(const MahjongGame& game, const HandReview& review);
         /// `HudMenu` (New game, Options) is shown exactly while neither the score table nor the rules are up.
         void ShowHudMenu();
 
@@ -190,6 +203,11 @@ namespace BECore::Mahjong {
         bool _rulesShown = false;
         int _rulesPublishedPage = -1;  // the page and the language the elements show
         uint64_t _rulesStrings = 0;
+        int _reviewPage = 0;  // the decision the review shows; 0 whenever it is closed
+        bool _reviewShown = false;
+        int _reviewPublishedPage = -1;  // the page, the language and the review the elements show
+        uint64_t _reviewStrings = 0;
+        const HandReview* _reviewOf = nullptr;
         bool _newGameWordPublished = false;  // `newGameWord` is for this state: a room or not, this language
         bool _newGameWordRoom = false;
         uint64_t _newGameWordStrings = 0;

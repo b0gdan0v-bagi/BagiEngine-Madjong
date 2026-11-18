@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!--
+  The buttons of the review screen (MahjongReviewBack, MahjongReviewNext, MahjongReviewClose): the bar of RulesAction again, for the node
+  Review (layer 37) under it: an action bar at the bottom of the window, a Screen canvas with a floor on its scale (minScale 0.6: the 64 unit
+  buttons are 38.4 px), so they are touch targets in any window, set to match 1 (with 0.5 the bar is only 91-113 view units high in a 21:9 or
+  32:9 window and touches the plate) and not modal (Review is, and takes every click that the bar does not). The buttons are in a bar and not
+  in the plate because 64 units on the view are 24 px in the smallest window and the plate cannot be a Screen canvas. Shown and hidden by
+  MahjongHudComponent together with Review, which also hides Back on the first page and Next on the last (the others widen: a hidden
+  element takes no room in a stack). The words are those of the rules screen (rules.back, rules.next, rules.close). Back and Close are
+  neutral, Next confirms (primary).
+  Motion (UiPalette.h kMotion*): fade only like Review. _transitionInput stays off: Back / Next / Close are not clicked blind in the 0.18 s of the show.
+-->
+<node name="ReviewAction" layer="38" contentVersion="5">
+  <components>
+    <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="1" minScale="0.6" useSafeArea="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" visible="false">
+      <elements>
+        <element type="UIElement" name="Bar" anchor="Bottom" width="100%" height="80" color="@surface" blocksInput="true" gradientDirection="Vertical" gradientColor="@surfaceDeep" highlight="@highlight" />
+        <element type="UIStack" name="Buttons" anchor="Bottom" y="-8" width="94%" maxWidth="640" height="64" direction="Horizontal" spacing="8" crossAlign="Stretch">
+          <children>
+            <element type="UIElement" name="ReviewBack" flex="1" height="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#rules.back}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="18"/>
+                <component type="UIInputClicker" action="MahjongReviewBack"/>
+              </components>
+            </element>
+            <element type="UIElement" name="ReviewNext" flex="1" height="64" fontSize="28" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#rules.next}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="18"/>
+                <component type="UIInputClicker" action="MahjongReviewNext"/>
+              </components>
+            </element>
+            <element type="UIElement" name="ReviewClose" flex="1" height="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#rules.close}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="18"/>
+                <component type="UIInputClicker" action="MahjongReviewClose"/>
+              </components>
+            </element>
+          </children>
+        </element>
+      </elements>
+    </component>
+  </components>
+</node>

@@ -367,6 +367,41 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(checked, (BECore::Tests::UILayoutMatrix().size() + narrowAtDensityOne) * 6);
     }
 
+    TEST_F(MahjongTouchSizeTest, TheButtonsOfTheReviewBarAreTouchTargetsInEveryWindowInsideTheBarAndNeverTouchEachOther) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        auto bar = Canvas("ReviewAction");
+        ASSERT_TRUE(bar);
+        const float minTouch = EngineTouchMinimum();
+        const char* const buttons[] = {"ReviewBack", "ReviewNext", "ReviewClose"};
+        for (const char* name : buttons) {
+            ASSERT_TRUE(bar->SetElementVisible(PoolString::Intern(name), true)) << name;  // the component hides Back and Next on the ends
+        }
+
+        size_t checked = 0;
+        ForEachMatrixAndNarrowWindow([&](const MatrixWindow& window) {
+            for (const float userScale : {1.0f, 1.5f}) {
+                const String label = Format("{} x{}", window.label.c_str(), userScale).c_str();
+                const UICanvasResolved resolved = LayOutInWindow(*bar, window, CanvasScaleMode::ScaleWithScreen, userScale);
+                for (const char* name : buttons) {
+                    const UIElement* button = Element("ReviewAction", name);
+                    ASSERT_NE(button, nullptr) << name;
+                    ASSERT_FALSE(button->rect.IsEmpty()) << label << " " << name;
+                    EXPECT_GE(std::min(button->rect.w, button->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name << ": a touch target as the user sees it";
+                    EXPECT_GE(button->rect.x, resolved.contentBounds.x - 0.01f) << label << " " << name;
+                    EXPECT_LE(button->rect.x + button->rect.w, resolved.contentBounds.x + resolved.contentBounds.w + 0.01f) << label << " " << name;
+                    EXPECT_LE(button->rect.y + button->rect.h, resolved.contentBounds.y + resolved.contentBounds.h + 0.01f) << label << " " << name;
+                    for (const char* other : buttons) {
+                        if (other != name) {
+                            EXPECT_FALSE(Intersects(button->rect, Element("ReviewAction", other)->rect)) << label << ": " << name << " touches " << other;
+                        }
+                    }
+                }
+                ++checked;
+            }
+        });
+        EXPECT_GT(checked, 0u);
+    }
+
     TEST_F(MahjongTouchSizeTest, WhileThePagesAreOpenTheMenuIsHiddenAndItsButtonsLieUnderTheDimOfThePages) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();

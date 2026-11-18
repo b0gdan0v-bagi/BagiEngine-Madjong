@@ -8,15 +8,16 @@
 
 namespace BECore::Mahjong::Tests {
 
-    inline Vector<String> CardVarNames() {
-        Vector<String> names{"cardTitle", "cardNow"};
-        for (const char* cell : {"cardWho", "cardMove", "cardSteps", "cardUseful"}) {
+    /// The variables of a card in the order of `CardTexts`; `prefix` is `card` for the coach's card and `reviewCard` for the review's.
+    inline Vector<String> CardVarNames(const char* prefix = "card") {
+        Vector<String> names{Format("{}Title", prefix), Format("{}Now", prefix)};
+        for (const char* cell : {"Who", "Move", "Steps", "Useful"}) {
             for (size_t i = 0; i < kMaxCardRows; ++i) {
-                names.push_back(Format("{}{}", cell, i));
+                names.push_back(Format("{}{}{}", prefix, cell, i));
             }
         }
         for (size_t i = 0; i < kMaxCardFooter; ++i) {
-            names.push_back(Format("cardFoot{}", i));
+            names.push_back(Format("{}Foot{}", prefix, i));
         }
         return names;
     }
@@ -40,9 +41,9 @@ namespace BECore::Mahjong::Tests {
         return texts;
     }
 
-    inline Vector<String> CardVars() {
+    inline Vector<String> CardVars(const char* prefix = "card") {
         Vector<String> values;
-        for (const String& name : CardVarNames()) {
+        for (const String& name : CardVarNames(prefix)) {
             values.push_back(Var(name.c_str()));
         }
         return values;
@@ -58,8 +59,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     /// Sets every variable of the card to the longest text it takes over `cards` (each cell of every row to the longest of that cell).
-    inline void SetLongestCardTexts(const Vector<HintCard>& cards) {
-        const Vector<String> names = CardVarNames();
+    inline void SetLongestCardTexts(const Vector<HintCard>& cards, const char* prefix = "card") {
+        const Vector<String> names = CardVarNames(prefix);
         Vector<Vector<String>> candidates(names.size());
         for (const HintCard& card : cards) {
             const Vector<String> texts = CardTexts(card);

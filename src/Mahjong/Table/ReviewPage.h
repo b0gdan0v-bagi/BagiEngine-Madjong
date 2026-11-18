@@ -19,6 +19,10 @@ namespace BECore::Mahjong {
     inline constexpr size_t kReviewMaxVerdictLength = 26;
     inline constexpr size_t kReviewMaxTallyLength = 32;
 
+    /// The pictures of the trays of the node `Review`: a concealed hand of 14 tiles, four kongs and eight bonus tiles.
+    inline constexpr int kReviewMaxHandTiles = 14;
+    inline constexpr int kReviewMaxOpenTiles = 24;
+
     /// What the page shows of one decision. `hand` is the viewer's concealed tiles in the order of the view, `open` its melds (a
     /// concealed kong too: they are its own) and then its bonus tiles; nothing of another seat. All empty for a review with no decision.
     struct ReviewPage {
