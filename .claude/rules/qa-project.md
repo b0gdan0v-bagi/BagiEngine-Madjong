@@ -32,7 +32,9 @@ Read by the skills `qa` and `qa-loop` (the library they drive: `engine/tools/qa/
 | Bug id prefix | `bug-` |
 | Scenario folder | `tests/scenarios/` |
 
-The game saves under `saves/` and writes `logs/matches/` in its working directory (both git-ignored), so **a session runs with `BAGI_MAHJONG_SAVE_DIR=` set empty**: the game started by the QA tools inherits the environment, and an empty value switches saving off (`src/Mahjong/Save/CLAUDE.md`). A monkey run from the shell: `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/qa/bagi_monkey.py --exe build/macos-debug/bin/BagiMahjong --invariants tests/qa/invariants.py --seed 1 --start '{"seats": "PCCC", "hands": 8}'`. The ctest entries of the scenarios (`BagiMahjongScenario.*`, `BagiMahjongQaReplay.*`) get it empty from `CMakeLists.txt`; a scenario played by hand with `bagi_play.py` does not, set it in the shell.
+The game saves under `saves/` and writes `logs/matches/` in its working directory (both git-ignored), so **a session runs with `BAGI_MAHJONG_SAVE_DIR=` set empty**: the game started by the QA tools inherits the environment, and an empty value switches saving off (`src/Mahjong/Save/CLAUDE.md`). A monkey run from the shell: `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/qa/bagi_monkey.py --exe build/macos-debug/bin/BagiMahjong --invariants tests/qa/invariants.py --seed 1 --start '{"seats": "PCCC", "hands": 8}'`. The ctest entries of the scenarios (`BagiMahjongScenario.*`, `BagiMahjongQaReplay.*`, registered only with `MAHJONG_QA_TESTS`) get it empty from `CMakeLists.txt`; a scenario played by hand with `bagi_play.py` does not, set it in the shell.
+
+**QA runs only on the owner's instruction** (`/qa`, `/qa-loop`, `tests/qa`, the scenario and replay ctest entries): they are not in the default ctest; switch them on with `cmake --preset <p> -DMAHJONG_QA_TESTS=ON` (they then include `MahjongQaChecks`).
 
 ## Invariants
 
