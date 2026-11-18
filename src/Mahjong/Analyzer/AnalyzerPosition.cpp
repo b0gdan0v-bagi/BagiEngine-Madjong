@@ -603,7 +603,8 @@ namespace BECore::Mahjong::Analyzer {
         Vector<LogPosition> positions;
         Optional<size_t> failedAt;
         String failure;
-        const ReplayObserver observer([&](const Match& match, size_t index) {
+        // A FunctionRef does not own its callable, so the lambda is named to outlive the observer.
+        const auto onAction = [&](const Match& match, size_t index) {
             const MatchLogEvent& event = events[index];
             if (failedAt.has_value() || event.by != SeatKind::Person) {
                 return;
@@ -615,7 +616,8 @@ namespace BECore::Mahjong::Analyzer {
                 failedAt = index;
                 failure = eastl::move(position.error());
             }
-        });
+        };
+        const ReplayObserver observer(onAction);
         Match match;
         const ReplayStatus replayed = ReplayMatchLog(events, match, nullptr, &observer);
         // The observer runs before the event it is told of is applied, so a position that fails at event N comes before a replay that fails at N.

@@ -622,7 +622,8 @@ namespace BECore::Mahjong::Tests {
     TEST(MatchLogTest, AnObserverSeesTheHandBeforeEveryAppliedActionInOrder) {
         const PlayedMatch played = Play(kSeed);
         Vector<Sighting> sightings;
-        const ReplayObserver observer([&sightings](const Match& match, size_t index) { sightings.push_back({index, Snapshot(match.Hand())}); });
+        const auto onAction = [&sightings](const Match& match, size_t index) { sightings.push_back({index, Snapshot(match.Hand())}); };
+        const ReplayObserver observer(onAction);
         Match replayed;
         const ReplayStatus status = ReplayMatchLog(played.events, replayed, nullptr, &observer);
         ASSERT_TRUE(status.has_value());
@@ -658,7 +659,8 @@ namespace BECore::Mahjong::Tests {
                 continue;
             }
             Vector<size_t> seen;
-            const ReplayObserver observer([&seen](const Match&, size_t index) { seen.push_back(index); });
+            const auto onAction = [&seen](const Match&, size_t index) { seen.push_back(index); };
+            const ReplayObserver observer(onAction);
             Match replayed;
             ASSERT_TRUE(ReplayMatchLog(old, replayed, nullptr, &observer).has_value());
             size_t actions = 0;
@@ -684,7 +686,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ReplayMatchLog(log, plain, &plainEcho).has_value());
 
         size_t calls = 0;
-        const ReplayObserver observer([&calls](const Match&, size_t) { ++calls; });
+        const auto onAction = [&calls](const Match&, size_t) { ++calls; };
+        const ReplayObserver observer(onAction);
         Match watched;
         MatchLog watchedEcho;
         ASSERT_TRUE(ReplayMatchLog(log, watched, &watchedEcho, &observer).has_value());

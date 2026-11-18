@@ -22,16 +22,17 @@ be_add_game_reflection(MahjongModule)
 # every hand. They leave MahjongModule for a library of their own that only the three programs and MahjongTests link, so the game
 # and the room server cannot reach an oracle: the build enforces "no peeking" for the tools folders. The three folders hold no
 # BE_CLASS, so the game's reflection stays with MahjongModule. be_add_module has globbed them into MahjongModule; they move out here.
-# Not built for the web: the programs are not either.
-if(NOT ENGINE_TARGET_WEB)
-    set(MAHJONG_TOOLS_REGEX "/src/Mahjong/(Arena|Analyzer|ToolsCommon)/")
-    get_target_property(MAHJONG_ALL_SOURCES MahjongModule SOURCES)
-    set(MAHJONG_TOOLS_SOURCES ${MAHJONG_ALL_SOURCES})
-    list(FILTER MAHJONG_TOOLS_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
-    set(MAHJONG_GAME_SOURCES ${MAHJONG_ALL_SOURCES})
-    list(FILTER MAHJONG_GAME_SOURCES EXCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
-    set_property(TARGET MahjongModule PROPERTY SOURCES ${MAHJONG_GAME_SOURCES})
+# The sources leave MahjongModule on every target, the web too, so the browser game carries no oracle; the library and the programs
+# are not built for the web.
+set(MAHJONG_TOOLS_REGEX "/src/Mahjong/(Arena|Analyzer|ToolsCommon)/")
+get_target_property(MAHJONG_ALL_SOURCES MahjongModule SOURCES)
+set(MAHJONG_TOOLS_SOURCES ${MAHJONG_ALL_SOURCES})
+list(FILTER MAHJONG_TOOLS_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
+set(MAHJONG_GAME_SOURCES ${MAHJONG_ALL_SOURCES})
+list(FILTER MAHJONG_GAME_SOURCES EXCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
+set_property(TARGET MahjongModule PROPERTY SOURCES ${MAHJONG_GAME_SOURCES})
 
+if(NOT ENGINE_TARGET_WEB)
     # What be_add_module does for a module (engine/cmake/BagiEngine.cmake); the include roots and the engine come through MahjongModule
     add_library(MahjongToolsModule STATIC ${MAHJONG_TOOLS_SOURCES})
     source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "Mahjong" FILES ${MAHJONG_TOOLS_SOURCES})
