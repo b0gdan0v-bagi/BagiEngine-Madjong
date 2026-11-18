@@ -412,6 +412,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(*EventFromJson(EventToJson(other)) == other);
     }
 
+    TEST_F(MatchLogJsonTest, ALineWithBytesThatAreNoUtf8IsWrittenWithTheReplacement) {
+        MatchLogEvent start = StartEvent(kSeed);
+        start.origin.nickname = "An\xFF"
+                                "na";
+        const String line = DumpJson(EventToJson(start));
+        EXPECT_NE(line.find("An\xEF\xBF\xBD"
+                            "na"),
+                  String::npos)
+            << line.c_str();
+        const std::expected<MatchLogEvent, String> back = EventFromJson(ParseJson(line).value());
+        ASSERT_TRUE(back.has_value());
+        EXPECT_EQ(back->origin.nickname, "An\xEF\xBF\xBD"
+                                         "na");
+    }
+
     TEST_F(MatchLogJsonTest, TheNicknameIsCheckedAndAnErrorNamesIt) {
         MatchLogEvent start = StartEvent(kSeed);
         start.origin.nickname = "Anna";

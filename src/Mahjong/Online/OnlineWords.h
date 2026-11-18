@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Control/ControlTypes.h>
 #include <BECore/UI/UIStrings.h>
 #include <RoomClient/RoomClient.h>
 #include <Rooms/RoomErrors.h>
@@ -9,7 +10,6 @@ namespace BECore::Mahjong {
 
     /// Codes the client can meet beyond those of `RoomErrors`, `RoomClientErrors` and `RoomClientCloseReasons`.
     namespace OnlineCodes {
-        inline constexpr StringView kInvalidParams = "invalid_params";
         inline constexpr StringView kTooManyFailedJoins = "too_many_failed_joins";
         inline constexpr StringView kServerFull = "server_full";
         /// The server closes a connection in no room that sent nothing it counts (a `ping` is none) for its idle time: a list left on screen.
@@ -53,7 +53,7 @@ namespace BECore::Mahjong {
         {RoomErrors::kTooManyRooms, "online.error.busy"},
         {RoomErrors::kInternalError, "online.error.server"},
         // the game
-        {OnlineCodes::kInvalidParams, "online.error.server"},
+        {ControlErrors::kInvalidParams, "online.error.server"},
         // the commands of the client (`RoomClientErrors`)
         {RoomClientErrors::kWrongState, "online.error.notNow"},
         {RoomClientErrors::kTransportUnavailable, "online.error.connectFailed"},

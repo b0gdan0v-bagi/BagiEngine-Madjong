@@ -56,7 +56,7 @@ namespace BECore::Mahjong {
         const bool handsOk = options.hands == kShortMatchHands || options.hands == kFullMatchHands;
         const bool levelOk = options.level >= kMinLevel && options.level <= kMaxLevel;
         if (!handsOk || !levelOk) {
-            SetNoticeForCode(OnlineCodes::kInvalidParams);
+            SetNoticeForCode(ControlErrors::kInvalidParams);
             return false;
         }
         const Optional<String> sanitized = SanitizePlayerName(name);

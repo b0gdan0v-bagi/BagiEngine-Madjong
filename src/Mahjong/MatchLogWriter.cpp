@@ -1,5 +1,6 @@
 #include "MatchLogWriter.h"
 
+#include <BECore/Control/Json.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Platform.h>
 #include <chrono>
@@ -111,7 +112,7 @@ namespace BECore::Mahjong {
     }
 
     void MatchLogWriter::Write(const MatchLogEvent& event) {
-        _file << EventToJson(event).dump() << '\n';
+        _file << DumpJson(EventToJson(event)).c_str() << '\n';
         _file.flush();
         if (!_file) {
             LOG_WARNING(Format("MatchLogWriter: writing to '{}' failed, the rest of this match is not logged", _path.string()));

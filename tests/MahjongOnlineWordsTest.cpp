@@ -89,7 +89,7 @@ namespace BECore::Mahjong::Tests {
             RoomErrors::kBadToken,
             RoomErrors::kTooManyRooms,
             RoomErrors::kInternalError,
-            OnlineCodes::kInvalidParams,
+            ControlErrors::kInvalidParams,
             RoomClientErrors::kWrongState,
             RoomClientErrors::kTransportUnavailable,
             RoomClientErrors::kConnectFailed,
