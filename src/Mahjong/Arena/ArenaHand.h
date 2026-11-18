@@ -2,6 +2,7 @@
 
 #include <EASTL/array.h>
 #include <Mahjong/Arena/ArenaPlayer.h>
+#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
@@ -64,6 +65,14 @@ namespace BECore::Mahjong::Arena {
      */
     [[nodiscard]] std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const ArenaPlayers& players, bool timing = false, const WorldLoop* worlds = nullptr,
                                                                   const HandObserver* observer = nullptr);
+
+    /**
+     * @brief The action of a computer seat's `decision`: an `action` as it is, a `run` played to its end through `worlds` (null: one
+     *        world after another on the calling thread, which gives the same answer) and its `Result()`.
+     *
+     * With a non-empty `source` the run takes its worlds from it first (an oracle's: `MakeTrueWorlds`).
+     */
+    [[nodiscard]] HandAction FinishDecision(PlayerDecision decision, const WorldLoop* worlds, WorldSource source = {});
 
     /// The most actions one hand may take before it counts as stuck.
     inline constexpr int kArenaStepLimit = 2000;

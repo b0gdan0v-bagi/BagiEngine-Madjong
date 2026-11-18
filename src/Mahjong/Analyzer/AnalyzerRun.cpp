@@ -1,16 +1,14 @@
 #include "AnalyzerRun.h"
 
-#include <Mahjong/Game/ComputerClaim.h>
-#include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/ComputerPlayer.h>
 
 namespace BECore::Mahjong::Analyzer {
 
     namespace {
 
-        /// What the Normal player chooses on `view`: the turn chooser on the own turn, the claim chooser in a window or a robbed kong.
+        /// What the Normal player chooses on `view` (`AnalyzePosition` has refused a view with no legal action).
         HandAction NormalChoice(const TableView& view, uint32_t seed) {
-            MahjongRng rng(seed);
-            return view.phase == Phase::Discard ? ChooseTurnAction(view, rng, kNormalProfile) : ChooseClaimAction(view, rng, kNormalProfile);
+            return ComputerPlayer(seed, kNormalProfile).Choose(view);
         }
 
         Vector<double> AsDoubles(const Vector<int>& values) {

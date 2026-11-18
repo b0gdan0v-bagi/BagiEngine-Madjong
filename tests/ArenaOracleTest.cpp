@@ -131,8 +131,9 @@ namespace BECore::Mahjong::Arena {
         }
 
         HandAction OracleDefence(const HandModel& hand, Seat seat, uint32_t rngSeed) {
-            MahjongRng rng(rngSeed);
-            return ChooseOracle(hand, seat, Player("oracle-defence"), rng, nullptr);
+            const ArenaPlayer defence = Player("oracle-defence");
+            ComputerPlayer computer(rngSeed, defence.profile);
+            return ChooseOracle(hand, seat, defence, computer, nullptr);
         }
 
         ::testing::AssertionResult SameView(const TableView& real, const TableView& other) {
@@ -214,8 +215,8 @@ namespace BECore::Mahjong::Arena {
         int differs = 0;
         for (const Position& position : Positions(kDecisionSeedCount, 1)) {
             const TableView view = MakeTableView(position.hand, position.actor);
-            MahjongRng rng(position.rngSeed);
-            const HandAction action = ChooseOracle(position.hand, position.actor, oracle, rng, nullptr);
+            ComputerPlayer computer(position.rngSeed, oracle.profile);
+            const HandAction action = ChooseOracle(position.hand, position.actor, oracle, computer, nullptr);
             EXPECT_TRUE(Has(view.legal, action)) << "seed " << position.rngSeed;
             differs += action != NormalOn(view, position.rngSeed) ? 1 : 0;
         }
@@ -302,8 +303,8 @@ namespace BECore::Mahjong::Arena {
         const ArenaPlayer defence = Player("oracle-defence");
         for (const Position& position : Positions(kDefenceSeedCount, 1)) {
             const TableView view = MakeTableView(position.hand, position.actor);
-            MahjongRng rng(position.rngSeed);
-            const HandAction action = ChooseOracle(position.hand, position.actor, defence, rng, nullptr);
+            ComputerPlayer computer(position.rngSeed, defence.profile);
+            const HandAction action = ChooseOracle(position.hand, position.actor, defence, computer, nullptr);
             EXPECT_TRUE(Has(view.legal, action)) << "seed " << position.rngSeed;
             const HandAction normal = NormalOn(view, position.rngSeed);
             if (action == normal) {
@@ -399,17 +400,17 @@ namespace BECore::Mahjong::Arena {
                 EXPECT_EQ(found.size(), static_cast<size_t>(kPositionsOfAKind)) << spec << " " << Name(phase);
                 for (const Position& position : found) {
                     const TableView view = MakeTableView(position.hand, position.actor);
-                    MahjongRng serialRng(position.rngSeed);
-                    const HandAction serial = ChooseOracle(position.hand, position.actor, oracle, serialRng, nullptr);
+                    ComputerPlayer serialPlayer(position.rngSeed, oracle.profile);
+                    const HandAction serial = ChooseOracle(position.hand, position.actor, oracle, serialPlayer, nullptr);
                     EXPECT_TRUE(Has(view.legal, serial)) << spec;
-                    const uint32_t nextDraw = serialRng.Below(kRngStride);
+                    const HandAction next = serialPlayer.Choose(view);
                     for (const int threads : kThreadCounts) {
                         WorldThreads pool(threads);
                         const WorldLoop loop = pool.AsLoop();
-                        MahjongRng rng(position.rngSeed);
-                        EXPECT_EQ(ChooseOracle(position.hand, position.actor, oracle, rng, &loop), serial) << spec << " threads " << threads;
-                        // The same draws from the player's rng: the next number is the same.
-                        EXPECT_EQ(rng.Below(kRngStride), nextDraw) << spec << " threads " << threads;
+                        ComputerPlayer player(position.rngSeed, oracle.profile);
+                        EXPECT_EQ(ChooseOracle(position.hand, position.actor, oracle, player, &loop), serial) << spec << " threads " << threads;
+                        // The same draws from the player's rng: its next answer on the same view is the same.
+                        EXPECT_EQ(player.Choose(view), next) << spec << " threads " << threads;
                     }
                 }
             }
@@ -422,9 +423,9 @@ namespace BECore::Mahjong::Arena {
         const ArenaPlayer honest = Player("normal:searchWorlds=2,searchCandidates=4,searchMargin=30");
         int differs = 0;
         for (const Position& position : SearchedPositions(Phase::Discard, 12)) {
-            MahjongRng oracleRng(position.rngSeed);
+            ComputerPlayer oraclePlayer(position.rngSeed, oracle.profile);
             MahjongRng honestRng(position.rngSeed);
-            const HandAction told = ChooseOracle(position.hand, position.actor, oracle, oracleRng, nullptr);
+            const HandAction told = ChooseOracle(position.hand, position.actor, oracle, oraclePlayer, nullptr);
             const TableView view = MakeTableView(position.hand, position.actor);
             differs += told != ChooseTurnAction(view, honestRng, honest.profile) ? 1 : 0;
         }

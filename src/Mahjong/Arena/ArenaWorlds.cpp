@@ -2,6 +2,12 @@
 
 namespace BECore::Mahjong::Arena {
 
+    void SerialWorldLoop(int count, const std::function<void(int index)>& body) {  //-NoStd: the body type of `WorldLoop`
+        for (int index = 0; index < count; ++index) {
+            body(index);
+        }
+    }
+
     WorldThreads::WorldThreads(int threads) {
         for (int thread = 1; thread < threads; ++thread) {
             _helpers.emplace_back([this] { Helper(); });

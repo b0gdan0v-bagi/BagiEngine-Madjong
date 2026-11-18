@@ -1,5 +1,6 @@
 #include "ArenaChartsRun.h"
 
+#include <Mahjong/Arena/ArenaWorlds.h>
 #include <thread>
 
 namespace BECore::Mahjong::Arena {

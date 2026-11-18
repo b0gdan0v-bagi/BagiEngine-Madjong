@@ -57,9 +57,6 @@ namespace BECore::Mahjong::Arena {
     /// The analysis seed of a window: a function of the hand's seed and the window's index alone, never of the machine.
     [[nodiscard]] uint32_t AnalysisSeedOf(uint32_t handSeed, int windowIndex) noexcept;
 
-    /// A `WorldLoop` that plays the indexes on the calling thread, in order.
-    void SerialWorldLoop(int count, const std::function<void(int index)>& body);  //-NoStd: the body type of `WorldLoop`
-
     /**
      * @brief The rows of one window: `Analyzer::AnalyzePosition` over `view.legal`, unchanged, with `worlds` worlds and the seed
      *        `AnalysisSeedOf(handSeed, windowIndex)`.

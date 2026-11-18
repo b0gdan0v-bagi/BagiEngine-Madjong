@@ -73,12 +73,6 @@ namespace BECore::Mahjong::Arena {
         return handSeed * kHandSeedFactor + static_cast<uint32_t>(windowIndex);
     }
 
-    void SerialWorldLoop(int count, const std::function<void(int index)>& body) {  //-NoStd: the body type of `WorldLoop`
-        for (int index = 0; index < count; ++index) {
-            body(index);
-        }
-    }
-
     std::expected<WindowRows, String> MeasureWindow(const TableView& view, uint32_t handSeed, int windowIndex, int worlds, const WorldLoop& loop) {
         if (worlds < 1) {
             return std::unexpected(String("the number of worlds must be at least 1"));

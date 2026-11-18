@@ -6,6 +6,9 @@
 
 namespace BECore::Mahjong::Arena {
 
+    /// A `WorldLoop` that plays the indexes on the calling thread, in order.
+    void SerialWorldLoop(int count, const std::function<void(int index)>& body);  //-NoStd: the body type of `WorldLoop`
+
     /**
      * @brief A pool that plays the indexes of one loop on several threads: the `WorldLoop` of `SearchRun::RunWorlds` for the tools.
      *

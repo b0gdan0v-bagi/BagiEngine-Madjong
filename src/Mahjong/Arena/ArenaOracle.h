@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Arena/ArenaPlayer.h>
+#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
@@ -40,10 +41,10 @@ namespace BECore::Mahjong::Arena {
      * @brief The action of the oracle seat `seat` (`player.oracle` is not `None`) on the real hand `hand`; `seat` is the actor and has
      *        a legal action (the caller checks).
      *
-     * The rng is drawn exactly as Normal draws it on the same state: an oracle adds no draw. A search decision plays its worlds
-     * through `worlds`, or one by one on the calling thread when it is null; the answer is the same either way. Always an element of
-     * the view's `legal`.
+     * `computer` is the seat's `ComputerPlayer` (the rule of `ArenaPlayer::profile`): it is drawn from exactly as it is on the same
+     * state at Normal, so an oracle adds no draw. A search decision plays its worlds through `worlds`, or one by one on the calling
+     * thread when it is null; the answer is the same either way. Always an element of the view's `legal`.
      */
-    [[nodiscard]] HandAction ChooseOracle(const HandModel& hand, Seat seat, const ArenaPlayer& player, MahjongRng& rng, const WorldLoop* worlds);
+    [[nodiscard]] HandAction ChooseOracle(const HandModel& hand, Seat seat, const ArenaPlayer& player, ComputerPlayer& computer, const WorldLoop* worlds);
 
 }  // namespace BECore::Mahjong::Arena

@@ -476,4 +476,32 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
+    TEST(ArenaPlayerTest, FourSearchSeatsPlayTheHandOfTheComputerTableWhateverTheLoop) {
+        // The search seats are `ComputerPlayer`s, so the arena's hand is the one `ComputerTable` plays by the same profile: with no loop
+        // (the worlds one after the other) and with a pool of threads alike.
+        const ArenaPlayer search = Player("normal:searchWorlds=2,searchCandidates=2");
+        ArenaPlayers players;
+        players.fill(search);
+        WorldThreads pool(3);
+        const WorldLoop loop = pool.AsLoop();
+        const MahjongSettings settings;
+        constexpr uint32_t kSearchSeeds = 2;
+        for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSearchSeeds; ++seed) {
+            MahjongRng wallRng(seed);
+            const Seat east = static_cast<Seat>(seed % kSeatCount);
+            HandModel hand;
+            ASSERT_TRUE(hand.Begin(settings, MakeWall(wallRng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
+            ComputerTable table(seed, search.profile);
+            ASSERT_TRUE(table.PlayHand(hand).has_value());
+            const HandSettlement settlement = SettleHand(hand);
+            for (const WorldLoop* worlds : {static_cast<const WorldLoop*>(nullptr), &loop}) {
+                const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, worlds);
+                ASSERT_TRUE(record.has_value()) << record.error().c_str();
+                EXPECT_EQ(record->deltas, settlement.deltas) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");
+                EXPECT_EQ(record->scores, settlement.scores) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");
+                EXPECT_EQ(record->winner, settlement.winner) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");
+            }
+        }
+    }
+
 }  // namespace BECore::Mahjong::Arena

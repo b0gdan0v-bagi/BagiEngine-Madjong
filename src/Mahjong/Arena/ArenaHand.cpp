@@ -1,9 +1,7 @@
 #include "ArenaHand.h"
 
 #include <Mahjong/Arena/ArenaOracle.h>
-#include <Mahjong/Game/ComputerClaim.h>
-#include <Mahjong/Game/ComputerPlayer.h>
-#include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Arena/ArenaWorlds.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/Wall.h>
 
@@ -13,30 +11,6 @@ namespace BECore::Mahjong::Arena {
 
         String Where(uint32_t seed, Seat seat) {
             return Format("seed {} seat {}", seed, static_cast<int>(seat));
-        }
-
-        /// What `ComputerPlayer::Choose` does with the profile of its level; with `worlds` a search decision plays its worlds through the
-        /// loop (the same draws and the same answer).
-        HandAction ChooseComputer(const TableView& view, MahjongRng& rng, const LevelProfile& profile, const WorldLoop* worlds) {
-            SearchHandoff handoff;
-            SearchHandoff* const asked = worlds != nullptr ? &handoff : nullptr;
-            HandAction action = HandAction::MakePass();
-            switch (view.phase) {
-                case Phase::Claim:
-                case Phase::RobKong:
-                    action = ChooseClaimAction(view, rng, profile, asked);
-                    break;
-                case Phase::Discard:
-                    action = ChooseTurnAction(view, rng, profile, asked);
-                    break;
-                case Phase::Finished:
-                    break;
-            }
-            if (handoff.run.has_value()) {
-                handoff.run->RunWorlds(*worlds);
-                return handoff.run->Result();
-            }
-            return action;
         }
 
         void FillResult(const HandModel& hand, const HandSettlement& settlement, HandRecord& record) {
@@ -63,6 +37,20 @@ namespace BECore::Mahjong::Arena {
 
     }  // namespace
 
+    HandAction FinishDecision(PlayerDecision decision, const WorldLoop* worlds, WorldSource source) {
+        if (decision.action.has_value()) {
+            return *decision.action;
+        }
+        ASSERT(decision.run.has_value(), "a decision with neither an action nor a run");
+        SearchRun& run = *decision.run;
+        if (source) {
+            [[maybe_unused]] const bool taken = run.UseWorldSource(eastl::move(source));
+            ASSERT(taken, "a run did not take its source of worlds");
+        }
+        run.RunWorlds(worlds != nullptr ? *worlds : WorldLoop(SerialWorldLoop));
+        return run.Result();
+    }
+
     std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
         const MahjongSettings settings;
         MahjongRng wallRng(seed);
@@ -72,10 +60,9 @@ namespace BECore::Mahjong::Arena {
             return std::unexpected(Format("seed {}: the hand did not begin", seed));
         }
 
-        Array<MahjongRng, kSeatCount> seatRngs;
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            seatRngs[seat].Seed(SeatSeed(seed, seat));
-        }
+        // A random seat's player is never asked, so it draws nothing.
+        Array<ComputerPlayer, kSeatCount> computers{ComputerPlayer(SeatSeed(seed, 0), players[0].profile), ComputerPlayer(SeatSeed(seed, 1), players[1].profile),
+                                                    ComputerPlayer(SeatSeed(seed, 2), players[2].profile), ComputerPlayer(SeatSeed(seed, 3), players[3].profile)};
         MahjongRng randomRng(seed * kRandomSeatSeedFactor + kRandomSeatSeedOffset);
 
         HandRecord record;
@@ -105,7 +92,7 @@ namespace BECore::Mahjong::Arena {
                 if (view.legal.empty()) {
                     return std::unexpected(Format("{}: the computer seat has no legal action", Where(seed, actor)));
                 }
-                action = player.oracle != OracleKind::None ? ChooseOracle(hand, actor, player, seatRngs[actor], worlds) : ChooseComputer(view, seatRngs[actor], player.profile, worlds);
+                action = player.oracle != OracleKind::None ? ChooseOracle(hand, actor, player, computers[actor], worlds) : FinishDecision(computers[actor].Begin(view), worlds);
             }
             if (timing) {
                 const int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - started).count();
