@@ -562,13 +562,10 @@ namespace BECore::Mahjong {
             _legal = game.GetMatch().Hand().LegalActions(actor);
             return _legal;
         }
-        _legal.clear();
         if (const OnlineClient* client = game.FindOnline(); client != nullptr && ServerListsActions(game)) {
-            for (const ControlAction& listed : client->Table().actions) {
-                if (!listed.nextHand) {
-                    _legal.push_back(listed.hand);
-                }
-            }
+            ListHandActions(client->Table(), _legal);
+        } else {
+            _legal.clear();
         }
         return _legal;
     }
@@ -583,7 +580,7 @@ namespace BECore::Mahjong {
         CoachLedger& coach = game.GetCoach();
         Optional<TableView> before;
         if (coach.Enabled()) {
-            before = MahjongHintsComponent::ViewOf(game, game.GetSession().Viewer());
+            before = game.ViewerTableView(game.GetSession().Viewer());
         }
         for (size_t i = 0; i < listed.size(); ++i) {
             if (!listed[i].nextHand && listed[i].hand == action && client.Act(i)) {
@@ -1364,11 +1361,8 @@ namespace BECore::Mahjong {
             // The same key as the buttons: the bars are worked out again only when the session moved
             const ButtonsKey key{game, game->IsOnlineTable(), session.Version(), session.StartCount(), bottom};
             if (_keepsKey != key) {
-                TableView view = MakeTableView(hand, bottom);
-                if (game->IsOnlineTable()) {
-                    view.legal = LegalFor(*game, bottom);  // a display hand lists nothing: the server's list says what may be discarded
-                }
-                _keeps = KeepsWaitingDiscards(view);
+                // In a room `legal` is the server's list (a display hand lists nothing): it says what may be discarded
+                _keeps = KeepsWaitingDiscards(game->ViewerTableView(bottom));
                 _keepsKey = key;
             }
             keepsWaiting = _keeps;
