@@ -60,10 +60,30 @@ namespace BECore::Mahjong {
      *
      * The decision is ready (an action: `Ready()`) or a search to play (`Step()` plays one rollout, `Run()` all of them). The
      * `Version()` and `StartCount()` are those of the session when the job was begun; `FinishComputerStep` applies it only while
-     * both are unchanged. `Action()` is valid when `Done()`.
+     * both are unchanged. `Action()` is valid when `Done()`. A default `ComputerStepJob{}` is `Empty()`: no decision at all, never
+     * `Done()`, and `Step()` / `Run()` end at once in every build, so a caller that waits for `Done()` must test `Empty()` first.
      */
     class ComputerStepJob {
     public:
+        ComputerStepJob() = default;
+        ComputerStepJob(const ComputerStepJob&) = default;
+        ComputerStepJob& operator=(const ComputerStepJob&) = default;
+        /// A job handed on leaves the source `Empty()`: a moved-from search would otherwise still look like a run to play.
+        ComputerStepJob(ComputerStepJob&& other) : _actor(other._actor), _decision(std::move(other._decision)), _version(other._version), _starts(other._starts) {
+            other._decision = PlayerDecision{};
+        }
+        ComputerStepJob& operator=(ComputerStepJob&& other) {
+            if (this != &other) {
+                _actor = other._actor;
+                _decision = std::move(other._decision);
+                _version = other._version;
+                _starts = other._starts;
+                other._decision = PlayerDecision{};
+            }
+            return *this;
+        }
+        ~ComputerStepJob() = default;
+
         [[nodiscard]] Seat Actor() const noexcept {
             return _actor;
         }
@@ -71,22 +91,32 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool Ready() const noexcept {
             return _decision.action.has_value();
         }
+        /// No action and no search: what `ComputerStepJob{}` is and nothing else. Not an answer, so not `Done()`.
+        [[nodiscard]] bool Empty() const noexcept {
+            return !_decision.action.has_value() && !_decision.run.has_value();
+        }
         [[nodiscard]] bool Done() const noexcept {
             return Ready() || (_decision.run && _decision.run->Done());
         }
-        /// One rollout of the search; nothing for a ready or a done job.
+        /// One rollout of the search; nothing for a ready, a done or an empty job.
         void Step() {
             if (_decision.run && !_decision.run->Done()) {
                 _decision.run->Step();
             }
         }
+        /// Plays the search to its end; returns at once for a ready or an empty job.
         void Run() {
-            while (!Done()) {
+            while (!Done() && !Empty()) {
                 Step();
             }
         }
+        /// Valid when `Done()`; an empty job asserts and gives a default action.
         [[nodiscard]] HandAction Action() const {
-            return Ready() ? *_decision.action : _decision.run->Result();
+            ASSERT(!Empty(), "the action of an empty ComputerStepJob");
+            if (Ready()) {
+                return *_decision.action;
+            }
+            return _decision.run ? _decision.run->Result() : HandAction{};
         }
         /// `TableSession::Version()` / `StartCount()` when the job was begun.
         [[nodiscard]] uint64_t Version() const noexcept {

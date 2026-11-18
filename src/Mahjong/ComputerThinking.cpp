@@ -66,6 +66,9 @@ namespace BECore::Mahjong {
 
     bool ComputerThinking::Start(ComputerStepJob job) {
         Drop();
+        if (job.Empty()) {
+            return false;
+        }
         const bool ready = job.Done();
         _state = MakeIntrusive<ComputerThinkingState>(!ready);
         if (ready) {

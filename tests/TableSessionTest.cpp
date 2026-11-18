@@ -1,3 +1,5 @@
+#include <BECore/Assert/AssertEvent.h>
+#include <Common/AssertBridge.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/Game/TableSession.h>
 #include <gtest/gtest.h>
@@ -725,6 +727,43 @@ namespace BECore::Mahjong::Tests {
         }
 
     }  // namespace
+
+    TEST(TableSessionTest, ADefaultComputerStepJobIsEmptyAndRunReturnsAtOnce) {
+        ComputerStepJob job;
+        EXPECT_TRUE(job.Empty());
+        EXPECT_FALSE(job.Done()) << "an empty job is not an answer";
+        EXPECT_FALSE(job.Ready());
+        job.Step();
+        job.Run();
+        EXPECT_TRUE(job.Empty());
+    }
+
+    TEST(TableSessionTest, ABegunComputerStepJobIsNotEmptyAndAMovedFromOneIs) {
+        SearchTable searching;
+        ASSERT_NO_FATAL_FAILURE(searching.Start());
+        Optional<ComputerStepJob> job = searching.table.session.BeginComputerStep();
+        ASSERT_TRUE(job.has_value());
+        EXPECT_FALSE(job->Empty());
+        ComputerStepJob taken = std::move(*job);
+        EXPECT_FALSE(taken.Empty());
+        EXPECT_TRUE(job->Empty()) << "a job handed on leaves nothing to run behind";
+        job->Run();
+    }
+
+    TEST(TableSessionTest, TheActionOfAnEmptyComputerStepJobAssertsAndIsADefaultAction) {
+        int asserts = 0;
+        HandAction action = HandAction::MakeDeclareWin();
+        {
+            BECore::Tests::AssertBridge::Capture capture([&asserts](const AssertEvent&) { ++asserts; });
+            action = ComputerStepJob{}.Action();
+        }
+        EXPECT_TRUE(action == HandAction{});
+#if ENGINE_ENABLE_ASSERTS
+        EXPECT_EQ(asserts, 1);
+#else
+        EXPECT_EQ(asserts, 0);
+#endif
+    }
 
     TEST(TableSessionTest, ABeginAndAFinishGiveWhatStepComputerGivesActionByAction) {
         SearchTable whole;

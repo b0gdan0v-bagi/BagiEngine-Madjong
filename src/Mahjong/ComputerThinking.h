@@ -27,7 +27,8 @@ namespace BECore::Mahjong {
         ComputerThinking(const ComputerThinking&) = delete;
         ComputerThinking& operator=(const ComputerThinking&) = delete;
 
-        /// Drops any earlier run, then takes `job`: a `Done()` job is finished at once with no task. Returns whether a task was started.
+        /// Drops any earlier run, then takes `job`: a `Done()` job is finished at once with no task, an `Empty()` job is refused (no
+        /// task, nothing to take, `Running()` false). Returns whether a task was started.
         bool Start(ComputerStepJob job);
 
         /// A run was started and its answer is not ready yet.

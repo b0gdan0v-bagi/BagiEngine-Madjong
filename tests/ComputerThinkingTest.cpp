@@ -130,6 +130,27 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(finished->Action() == job->Action());
     }
 
+    TEST_F(ComputerThinkingTest, AnEmptyJobIsRefusedAndLeavesNoStateBehind) {
+        ComputerThinking thinking;
+        const int before = ComputerThinking::TasksAlive();
+        EXPECT_FALSE(thinking.Start(ComputerStepJob{}));
+        EXPECT_EQ(ComputerThinking::TasksAlive(), before);
+        EXPECT_FALSE(thinking.Running());
+        EXPECT_FALSE(thinking.TakeFinished().has_value());
+
+        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        ASSERT_TRUE(job.has_value());
+        ASSERT_TRUE(thinking.Start(*job));
+        EXPECT_FALSE(thinking.Start(ComputerStepJob{})) << "the earlier run is dropped first";
+        EXPECT_FALSE(thinking.Running());
+        EXPECT_FALSE(thinking.TakeFinished().has_value());
+
+        ASSERT_TRUE(thinking.Start(*job));
+        const Optional<ComputerStepJob> finished = Poll(thinking);
+        ASSERT_TRUE(finished.has_value());
+        EXPECT_TRUE(finished->Action() == AtOnce(*job));
+    }
+
     TEST_F(ComputerThinkingTest, NothingStartedHandsOutNothing) {
         ComputerThinking thinking;
         EXPECT_FALSE(thinking.Running());
