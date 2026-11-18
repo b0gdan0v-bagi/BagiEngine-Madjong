@@ -27,21 +27,6 @@ namespace BECore::Mahjong {
             return FindJsonMember(object, key) != nullptr;
         }
 
-        /// An array item as an integer, nullopt for anything else (a number above INT64_MAX included, as `GetJsonInt` refuses it).
-        Optional<int64_t> IntOf(const Json& item) {
-            if (!item.is_number_integer()) {
-                return std::nullopt;
-            }
-            if (item.is_number_unsigned()) {
-                const uint64_t value = item.get<uint64_t>();
-                if (value > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
-                    return std::nullopt;
-                }
-                return static_cast<int64_t>(value);
-            }
-            return item.get<int64_t>();
-        }
-
         std::unexpected<ControlError> NotAnInteger(StringView path, int64_t low, int64_t high) {
             return InvalidParams(Format("'{}' has to be an integer from {} to {}", path, low, high));
         }
@@ -158,7 +143,7 @@ namespace BECore::Mahjong {
             }
             size_t seat = 0;
             for (const Json& item : *member) {
-                const Optional<int64_t> value = IntOf(item);
+                const Optional<int64_t> value = ReadJsonIntItem(item);
                 if (!value || *value < -kMaxScore || *value > kMaxScore) {
                     return InvalidParams(Format("'scores' has to hold integers from {} to {}", -kMaxScore, kMaxScore));
                 }

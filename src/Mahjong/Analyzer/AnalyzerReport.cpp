@@ -1,7 +1,7 @@
 #include "AnalyzerReport.h"
 
 #include <EASTL/sort.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong::Analyzer {
 

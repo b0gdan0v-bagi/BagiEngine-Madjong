@@ -1,7 +1,7 @@
 #include "MatchLogJson.h"
 
 #include <Mahjong/Game/Deal.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong {
 
@@ -201,21 +201,6 @@ namespace BECore::Mahjong {
             return tiles;
         }
 
-        /// An array item as an integer, nullopt for anything else; a number above INT64_MAX is refused like `GetJsonInt` does.
-        Optional<int64_t> ReadIntItem(const Json& item) {
-            if (!item.is_number_integer()) {
-                return std::nullopt;
-            }
-            if (item.is_number_unsigned()) {
-                const uint64_t value = item.get<uint64_t>();
-                if (value > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
-                    return std::nullopt;
-                }
-                return static_cast<int64_t>(value);
-            }
-            return item.get<int64_t>();
-        }
-
         std::expected<SeatScores, String> ReadSeatScores(const Json& object, StringView key) {
             const auto list = ReadArray(object, key, kSeatCount);
             if (!list) {
@@ -224,7 +209,7 @@ namespace BECore::Mahjong {
             SeatScores scores{};
             size_t index = 0;
             for (const Json& item : **list) {
-                const Optional<int64_t> value = ReadIntItem(item);
+                const Optional<int64_t> value = ReadJsonIntItem(item);
                 if (!value || *value < std::numeric_limits<int>::min() || *value > std::numeric_limits<int>::max()) {
                     return Fail(key, "has to hold integers");
                 }
@@ -241,7 +226,7 @@ namespace BECore::Mahjong {
             SeatLevels levels = UniformLevels(kDefaultLevel);
             size_t index = 0;
             for (const Json& item : **list) {
-                const Optional<int64_t> number = ReadIntItem(item);
+                const Optional<int64_t> number = ReadJsonIntItem(item);
                 const Optional<ComputerLevel> level = number ? LevelOf(*number) : std::nullopt;
                 if (!level) {
                     return Fail(key, Format("has to hold integers {}..{}", kMinLevel, kMaxLevel).c_str());
@@ -630,7 +615,7 @@ namespace BECore::Mahjong {
             }
             size_t index = 0;
             for (const Json& item : **standings) {
-                const Optional<int64_t> value = ReadIntItem(item);
+                const Optional<int64_t> value = ReadJsonIntItem(item);
                 if (!value || *value < 0 || *value >= kSeatCount) {
                     return Fail("standings", "has to hold seats 0..3");
                 }

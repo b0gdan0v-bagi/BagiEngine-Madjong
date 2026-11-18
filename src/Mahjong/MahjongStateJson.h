@@ -3,7 +3,7 @@
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/TableSession.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong {
 

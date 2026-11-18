@@ -310,11 +310,12 @@ namespace BECore::Mahjong {
                 }
                 size_t index = 0;
                 for (const Json& item : *list) {
-                    if (!item.is_number_integer() || item.get<int64_t>() < std::numeric_limits<int>::min() || item.get<int64_t>() > kMaxCount) {
+                    const Optional<int64_t> value = ReadJsonIntItem(item);
+                    if (!value || *value < std::numeric_limits<int>::min() || *value > kMaxCount) {
                         Scope scope(*this, key, static_cast<int>(index));
                         return Fail("", "has to be an integer");
                     }
-                    out[index++] = static_cast<int>(item.get<int64_t>());
+                    out[index++] = static_cast<int>(*value);
                 }
                 return true;
             }

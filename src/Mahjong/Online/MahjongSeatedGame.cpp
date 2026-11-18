@@ -2,8 +2,8 @@
 
 #include <BECore/Control/Json.h>
 #include <Mahjong/Game/ComputerPlayer.h>
-#include <Mahjong/MahjongGameControl.h>
 #include <Mahjong/MahjongStateJson.h>
+#include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong {
 

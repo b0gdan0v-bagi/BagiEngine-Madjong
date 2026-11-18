@@ -1,7 +1,7 @@
 #include <BECore/Control/Json.h>
 #include <Common/EngineEnvironment.h>
 #include <Mahjong/Game/MatchLog.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
 #include <set>

@@ -8,7 +8,7 @@
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Game/Tile.h>
-#include <Mahjong/MahjongGameControl.h>
+#include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong {
 

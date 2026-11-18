@@ -5,6 +5,7 @@
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Game/Tile.h>
+#include <Mahjong/MahjongWireJson.h>
 
 namespace BECore::Mahjong {
 
@@ -13,44 +14,9 @@ namespace BECore::Mahjong {
     /// The seed of a `reset` that names none until a `reset` names one.
     inline constexpr uint32_t kFirstResetSeed = 1;
 
-    /// What a client sent to `perform_action`: a seat's action in the hand, or `next_hand` (the settlement of a finished hand).
-    struct ControlAction {
-        bool nextHand = false;
-        HandAction hand;
-    };
-
-    /// A tile as text in the notation of `Tile.h` ("5p", "Ew", "F1"); JSON null for an invalid tile.
-    [[nodiscard]] Json TileToJson(Tile tile);
-
-    /// A seat as a number; JSON null for `kNoSeat` (or any number that is no seat).
-    [[nodiscard]] Json SeatOrNull(Seat seat);
-
-    /// A list of tiles in the notation of `Tile.h`.
-    [[nodiscard]] Json TilesToJson(const Vector<Tile>& tiles);
-
-    /// One number per seat (points, scores, changes).
-    [[nodiscard]] Json SeatScoresToJson(const SeatScores& scores);
-
-    /// The breakdown of one seat in `result` of the state.
-    [[nodiscard]] Json BreakdownToJson(const ScoreBreakdown& breakdown);
-
     /// The `levels` of a `reset` or a `set_state`: an array of four integers 1..10; nullopt for anything else (a number above INT64_MAX
     /// included, as `GetJsonInt` refuses it).
     [[nodiscard]] Optional<SeatLevels> ReadResetLevels(const Json& list);
-
-    /// An action as the object `list_actions` gives (`type` and the fields of its kind: `src/Mahjong/CLAUDE.md` "Control API").
-    [[nodiscard]] Json ActionToJson(const HandAction& action);
-
-    /// {"type": "next_hand"}.
-    [[nodiscard]] Json NextHandActionToJson();
-
-    /**
-     * @brief Reads an action object from a client with the checked helpers of `BECore/Control/Json.h`.
-     *
-     * `invalid_params` for anything malformed (`declareCalling` absent is false). A well-formed action is not yet a legal one: the
-     * adapter checks it against `LegalActions`. The fields a kind ignores are ignored, so the result equals what `LegalActions` lists.
-     */
-    [[nodiscard]] std::expected<ControlAction, ControlError> ActionFromJson(const Json& json);
 
     /**
      * @brief The external control API of Mahjong: the state of the table, the actions of the person seats, and a way to act.
