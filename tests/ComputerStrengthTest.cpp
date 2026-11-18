@@ -1,18 +1,20 @@
+#include <Mahjong/Arena/ArenaHand.h>
+#include <Mahjong/Arena/ArenaPlayer.h>
 #include <Mahjong/Game/ComputerPlayer.h>
-#include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/Wall.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/HandTestSupport.h>
 
-/// One seat is a `ComputerPlayer`, the other three draw like the "seek win" chooser of `HandTestSupport.h`. Every seed is played four
+/// One seat is a `ComputerPlayer`, the other three draw like the "seek win" chooser (`Arena::ChooseSeekWin`), all played by `Arena::PlayArenaHand`. Every seed is played four
 /// times on the same wall, the computer on each seat in turn, so the advantage of East and of a good wall cancels. 60 seeds (240 hands,
 /// about 1.5 s in Debug); only `MahjongRng` draws, so the numbers are the same on every run and platform.
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr int kSeedCount = 60;
-        constexpr uint32_t kFirstSeed = 4000;
+        constexpr int kSeedCount = kStrengthSeeds;
+        constexpr uint32_t kFirstSeed = kStrengthFirstSeed;
         /// A hand is at most about 4 x 70 actions; far more means a loop.
         constexpr int kStepLimit = 2000;
         constexpr int kRandomSeats = kSeatCount - 1;
@@ -50,69 +52,34 @@ namespace BECore::Mahjong::Tests {
             int drawn = 0;
         };
 
-        /// Who sits on a seat: a computer player of a level, or the random "seek win" chooser.
-        struct SeatPlayer {
-            bool computer = false;
-            ComputerLevel level = kDefaultLevel;
+        Arena::ArenaPlayer PlayerOf(StringView spec) {
+            const std::expected<Arena::ArenaPlayer, String> player = Arena::ParseArenaPlayer(spec);
+            EXPECT_TRUE(player.has_value()) << ToStd(spec);
+            return player.value_or(Arena::ArenaPlayer{});
+        }
 
-            static SeatPlayer Random() {
-                return {};
-            }
-            static SeatPlayer Computer(ComputerLevel level) {
-                return {true, level};
-            }
-        };
+        /// Plays the hand of `seed` (the wall and East from the seed) through `Arena::PlayArenaHand` with `focus` on `computerSeat` (the seat whose
+        /// results `out.computer` holds) and `others` on the three other seats, and adds the result to `out`.
+        void PlayOne(uint32_t seed, Seat computerSeat, const Arena::ArenaPlayer& focus, const Arena::ArenaPlayer& others, Outcome& out) {
+            Arena::ArenaPlayers players;
+            players.fill(others);
+            players[computerSeat] = focus;
+            const std::expected<Arena::HandRecord, String> record = Arena::PlayArenaHand(seed, players);
+            ASSERT_TRUE(record.has_value()) << record.error().c_str();
 
-        /// Plays the hand of `seed` (the wall and East from the seed) with `focus` on `computerSeat` (the seat whose results `out.computer`
-        /// holds) and `others` on the three other seats, and adds the result to `out`. A computer seat `i` is seeded `SeatSeed(seed, i)`.
-        void PlayOne(uint32_t seed, Seat computerSeat, SeatPlayer focus, SeatPlayer others, Outcome& out) {
-            const MahjongSettings settings;
-            MahjongRng wallRng(seed);
-            const Seat east = static_cast<Seat>(seed % kSeatCount);
-            HandModel hand;
-            ASSERT_TRUE(hand.Begin(settings, MakeWall(wallRng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
-
-            const Array<SeatPlayer, kSeatCount> players = [&] {
-                Array<SeatPlayer, kSeatCount> seats;
-                seats.fill(others);
-                seats[computerSeat] = focus;
-                return seats;
-            }();
-            Vector<ComputerPlayer> computers;
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                computers.push_back(ComputerPlayer(SeatSeed(seed, seat), players[seat].level));
-            }
-            MahjongRng randomRng(seed * 13 + 5);
-            int steps = 0;
-            while (hand.GetPhase() != Phase::Finished) {
-                ASSERT_LT(++steps, kStepLimit) << "seed " << seed << ": the hand does not end";
-                const Seat actor = ComputerTable::NextActor(hand);
-                ASSERT_TRUE(IsSeat(actor));
-                HandAction action;
-                if (players[actor].computer) {
-                    const Optional<HandAction> chosen = computers[actor].Decide(hand, actor);
-                    ASSERT_TRUE(chosen.has_value()) << "seed " << seed << ": the computer seat " << actor << " has no action";
-                    action = *chosen;
-                } else {
-                    action = Choose(hand.LegalActions(actor), Mode::SeekWin, randomRng);
-                }
-                ASSERT_TRUE(hand.Apply(actor, action).has_value()) << "seed " << seed << " seat " << actor;
-            }
-
-            const HandSettlement settlement = SettleHand(hand);
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 Tally& tally = seat == computerSeat ? out.computer : out.random;
                 ++tally.hands;
-                tally.wins += settlement.winner == seat ? 1 : 0;
-                tally.declared += hand.GetHand(seat).callingDeclared ? 1 : 0;
-                tally.points += settlement.deltas[seat];
+                tally.wins += record->winner == seat ? 1 : 0;
+                tally.declared += record->declared[seat] ? 1 : 0;
+                tally.points += record->deltas[seat];
             }
-            out.winsOnSeat[computerSeat] += settlement.winner == computerSeat ? 1 : 0;
-            out.drawn += settlement.kind == ResultKind::Drawn ? 1 : 0;
+            out.winsOnSeat[computerSeat] += record->winner == computerSeat ? 1 : 0;
+            out.drawn += record->kind == ResultKind::Drawn ? 1 : 0;
         }
 
         /// The 60 seeds with the computer of `focus` on each seat in turn and `others` on the rest.
-        Outcome PlayAllSeeds(SeatPlayer focus, SeatPlayer others = SeatPlayer::Random()) {
+        Outcome PlayAllSeeds(const Arena::ArenaPlayer& focus, const Arena::ArenaPlayer& others) {
             Outcome out;
             for (int index = 0; index < kSeedCount; ++index) {
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -182,13 +149,23 @@ namespace BECore::Mahjong::Tests {
 
     /// Normal and Easy on the same hands are one case: ctest runs each case in its own process, and the Easy checks compare with Normal's run, so two cases would play it twice.
     TEST(ComputerStrengthTest, NormalAndEasyBeatRandomSeatsOnTheSameHandsAndEasyLosesToNormal) {
-        const Outcome normal = PlayAllSeeds(SeatPlayer::Computer(ComputerLevel::Normal));
+        const Arena::ArenaPlayer random = PlayerOf("random");
+        const Outcome normal = PlayAllSeeds(PlayerOf("normal"), random);
         ASSERT_FALSE(::testing::Test::HasFatalFailure());
+        {
+            SCOPED_TRACE("TheReferenceNumbersOfTheArena");
+            EXPECT_EQ(normal.computer.hands, kStrengthHands);
+            EXPECT_EQ(normal.computer.wins, kStrengthFocusWins);
+            EXPECT_EQ(normal.random.wins, kStrengthRandomWins);
+            EXPECT_EQ(normal.drawn, kStrengthDrawn);
+            EXPECT_EQ(normal.computer.points, kStrengthFocusPoints);
+            EXPECT_EQ(normal.computer.declared, kStrengthFocusDeclared);
+        }
         {
             SCOPED_TRACE("TheComputerSeatBeatsRandomSeatsOnTheSameHands");
             ASSERT_NO_FATAL_FAILURE(ExpectTheComputerSeatBeatsRandomSeats(normal));
         }
-        const Outcome easy = PlayAllSeeds(SeatPlayer::Computer(ComputerLevel::Easy));
+        const Outcome easy = PlayAllSeeds(PlayerOf("easy"), random);
         ASSERT_FALSE(::testing::Test::HasFatalFailure());
         {
             SCOPED_TRACE("EasyBeatsRandomSeatsButLosesToNormalOnTheSameHands");

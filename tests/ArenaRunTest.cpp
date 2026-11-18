@@ -4,6 +4,7 @@
 #include <Mahjong/Arena/ArenaWorlds.h>
 #include <chrono>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <thread>
 
 /// Few seeds, and the 60 seeds of `ComputerStrengthTest` for Normal and Easy together; the search case is the slowest (a seed is four hands of a search seat, about 1.2 s).
@@ -11,8 +12,8 @@ namespace BECore::Mahjong::Arena {
 
     namespace {
 
-        constexpr uint32_t kFirstSeed = 4000;
-        constexpr int kStrengthSeeds = 60;
+        constexpr uint32_t kFirstSeed = Tests::kStrengthFirstSeed;
+        constexpr int kStrengthSeeds = Tests::kStrengthSeeds;
         constexpr int kFewSeeds = 4;
         constexpr int kTwoSeeds = 2;
         constexpr int kNoSeeds = 0;
@@ -389,15 +390,15 @@ namespace BECore::Mahjong::Arena {
         }
 
         void ExpectNormalAgainstRandomIsTheStrengthTest(const ArenaResult& run) {
-            // The hands of `ComputerStrengthTest.cpp`: 190 wins of 240 hands, the random seats 27, 23 drawn, +35270.
+            // The hands of `ComputerStrengthTest.cpp` (`ArenaTestSupport.h`).
             const FocusResult& normal = run.focus.at(0);
-            EXPECT_EQ(normal.focus.hands, 240);
-            EXPECT_EQ(normal.focus.wins, 190);
-            EXPECT_EQ(normal.others.wins, 27);
-            EXPECT_EQ(normal.focus.drawn, 23);
-            EXPECT_EQ(normal.focus.points, 35270);
-            EXPECT_EQ(normal.others.points, -35270);
-            EXPECT_EQ(normal.focus.declared, 223) << "the declarations measured by the strength test";
+            EXPECT_EQ(normal.focus.hands, Tests::kStrengthHands);
+            EXPECT_EQ(normal.focus.wins, Tests::kStrengthFocusWins);
+            EXPECT_EQ(normal.others.wins, Tests::kStrengthRandomWins);
+            EXPECT_EQ(normal.focus.drawn, Tests::kStrengthDrawn);
+            EXPECT_EQ(normal.focus.points, Tests::kStrengthFocusPoints);
+            EXPECT_EQ(normal.others.points, -Tests::kStrengthFocusPoints);
+            EXPECT_EQ(normal.focus.declared, Tests::kStrengthFocusDeclared);
             EXPECT_EQ(normal.rows.size(), static_cast<size_t>(kStrengthSeeds));
         }
 

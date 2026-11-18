@@ -14,7 +14,6 @@ src/Mahjong/Arena/ArenaCli.cpp thread 1
 src/Mahjong/Arena/ArenaHand.h function 1
 src/Mahjong/Arena/ArenaLogs.h function 1
 src/Mahjong/Arena/ArenaLogsReport.cpp thread 2
-src/Mahjong/Arena/ArenaOracle.cpp function 1
 src/Mahjong/Arena/ArenaRun.cpp thread 2
 src/Mahjong/Arena/ArenaRun.h function 1
 src/Mahjong/Arena/ArenaTable.cpp thread 2

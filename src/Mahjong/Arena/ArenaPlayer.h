@@ -71,8 +71,8 @@ namespace BECore::Mahjong::Arena {
     }
 
     /**
-     * @brief The random seats' choice: the rule of `Choose(actions, Mode::SeekWin, rng)` of `tests/HandTestSupport.h` with the same
-     *        draws from `rng`, so the arena plays the hands of `ComputerStrengthTest`.
+     * @brief The random seats' choice, and the "seek win" player of the tests (`Choose(actions, Mode::SeekWin, rng)` of
+     *        `tests/HandTestSupport.h` is this function), so the arena plays the hands of `ComputerStrengthTest`.
      *
      * A win when it can; else one of the declaring discards, kongs and claims, picked by `rng`; else any listed action. `actions` must
      * not be empty.
