@@ -127,8 +127,15 @@ if(ENGINE_BUILD_TESTS)
         # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
         # (the same calls with the generic checks and tests/qa/invariants.py); a new file needs no edit here
         be_add_game_scenario_tests(BagiMahjong DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios INVARIANTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/invariants.py)
-        # The engine's 120 s is short for a scenario that waits on the screens: every modal frame takes about 1 s in Debug (see above)
-        set_tests_properties(BagiMahjongScenario.screens-follow-hand BagiMahjongQaReplay.screens-follow-hand PROPERTIES TIMEOUT 300)
+        # The game started by bagi_play.py / bagi_qa.py runs in the folder of the executable and would save the match and the choices of
+        # Setup under its saves/ (the owner's Continue); an empty BAGI_MAHJONG_SAVE_DIR switches saving off (src/Mahjong/Save/CLAUDE.md).
+        # The same glob as the engine's, so a new file is covered at the next configure
+        file(GLOB MAHJONG_SCENARIO_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios/*.jsonl")
+        foreach(SCENARIO_FILE IN LISTS MAHJONG_SCENARIO_FILES)
+            get_filename_component(SCENARIO_NAME ${SCENARIO_FILE} NAME_WE)
+            set_property(TEST BagiMahjongScenario.${SCENARIO_NAME} BagiMahjongQaReplay.${SCENARIO_NAME}
+                APPEND PROPERTY ENVIRONMENT "BAGI_MAHJONG_SAVE_DIR=")
+        endforeach()
     endif()
 
     # Starts BagiMahjongServer on a free port and plays hands from Python over real sockets (ctest entry BagiMahjongRoomSmoke), the model is

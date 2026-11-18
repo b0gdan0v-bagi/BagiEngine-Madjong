@@ -32,7 +32,7 @@ Read by the skills `qa` and `qa-loop` (the library they drive: `engine/tools/qa/
 | Bug id prefix | `bug-` |
 | Scenario folder | `tests/scenarios/` |
 
-The game saves under `saves/` and writes `logs/matches/` in its working directory (both git-ignored), so **a session runs with `BAGI_MAHJONG_SAVE_DIR=` set empty**: the game started by the QA tools inherits the environment, and an empty value switches saving off (`src/Mahjong/Save/CLAUDE.md`). A monkey run from the shell: `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/qa/bagi_monkey.py --exe build/macos-debug/bin/BagiMahjong --invariants tests/qa/invariants.py --seed 1 --start '{"seats": "PCCC", "hands": 8}'`. The scenarios of the ctest (`BagiMahjongScenario.*`) are played by `bagi_play.py`, which does not set it.
+The game saves under `saves/` and writes `logs/matches/` in its working directory (both git-ignored), so **a session runs with `BAGI_MAHJONG_SAVE_DIR=` set empty**: the game started by the QA tools inherits the environment, and an empty value switches saving off (`src/Mahjong/Save/CLAUDE.md`). A monkey run from the shell: `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/qa/bagi_monkey.py --exe build/macos-debug/bin/BagiMahjong --invariants tests/qa/invariants.py --seed 1 --start '{"seats": "PCCC", "hands": 8}'`. The ctest entries of the scenarios (`BagiMahjongScenario.*`, `BagiMahjongQaReplay.*`) get it empty from `CMakeLists.txt`; a scenario played by hand with `bagi_play.py` does not, set it in the shell.
 
 ## Invariants
 
@@ -53,7 +53,7 @@ A charter is one sentence; `/qa` takes the first when none is named.
 | The rules pages in every window | `Options` > `OptionsRules`, `RulesNext` to the last page, `RulesBack`, `RulesClose` (canvas `RulesAction`), in each size of `set_window`: the matrix and the narrow sizes of `tests/CLAUDE.md` ("shape helpers"), and `userScale` 1.5 |
 | A whole match of four computers at every level | `reset` `CCCC` with `level` 1 to 10, `next_hand` to `match_over`, the points stay 4 x the start; levels 6 to 10 are Normal (`src/Mahjong/Game/CLAUDE.md`, "Levels"), a hand takes under a second in Debug, so a time budget per level is a guard only |
 | The claim and robbing windows | `set_state` from `positions.py` (`ROBBING_DEAL`, `LIMIT_DEAL`, the log with `until`): the action buttons of the window, `pendingTile`, a claim and a pass, the result's `source` |
-| The narrow windows | `set_window` 640 x 480 and 720 x 480 at `userScale` 1.5, 610 x 600 with side insets (the compact row `ActionsCompact`), 360 x 780 at density 2.6; `QaSession(ui_every=0)` and `unexpected_ui_issues(tree, window)` after each size, with `Options`, `Rules` and `Setup` open |
+| The narrow windows | `set_window` 640 x 480 and 720 x 480 at `userScale` 1.5, 610 x 600 with no inset (the compact row `ActionsCompact`; with side insets the rule keeps `Actions`, `tests/CLAUDE.md`), 360 x 780 at density 2.6; `QaSession(ui_every=0)` and `unexpected_ui_issues(tree, window)` after each size, with `Options`, `Rules` and `Setup` open |
 
 ## Monkey
 
@@ -63,7 +63,7 @@ A charter is one sentence; `/qa` takes the first when none is named.
 |---------|-------|-------|
 | Hot seat with two and with three people | `{"seats": "PPCC", "hands": 8}` | `action,reset,step` |
 | A whole match of four computers at every level | `{"seats": "CCCC", "hands": 8}` | `action,reset,step` |
-| A language switch on every screen | `{"seats": "PCCC", "hands": 8}` | all (`click` reaches the language rows) |
+| A language switch on every screen | `{"seats": "PCCC", "hands": 8}` | all (`click` reaches the language rows; the walk never runs `ui_findings`, so the plates' and the score table's labels are not checked: the charter by hand does that) |
 | The rules pages, the claim and robbing windows, the narrow windows | none: a walk has no `set_state`, does not read a page to its last one and does not call `unexpected_ui_issues` | none |
 
 Budget per seed: the runner's default of 200 steps and `--minutes 3`, whichever ends first (a Debug game does 200 moves in about a minute). `monkey_moves` adds a `reset` per seat setup (`PCCC`, `PPCC`, `PPPC`, `CCCC`, 8 hands) and per level (1, 5, 10) and drops nothing: measured in Debug, a `set_window` takes 0.03 to 0.3 s, a `reset` of four computers at level 10 and a whole match 0.5 s.
