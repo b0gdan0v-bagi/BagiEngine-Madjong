@@ -9,9 +9,6 @@ namespace BECore::Mahjong {
     namespace {
 
         constexpr int kNoIndex = -1;
-        constexpr int kChowTiles = 3;
-        constexpr int kPungTiles = 3;
-        constexpr int kKongTiles = 4;
         constexpr int kMaxCount = std::numeric_limits<int>::max();
 
         template <typename TEnum>
@@ -351,7 +348,7 @@ namespace BECore::Mahjong {
                 if (tiles == nullptr) {
                     return false;
                 }
-                const size_t expected = static_cast<size_t>(meld.kind == MeldKind::Kong ? kKongTiles : (meld.kind == MeldKind::Chow ? kChowTiles : kPungTiles));
+                const size_t expected = static_cast<size_t>(MeldTileCount(meld.kind));
                 if (tiles->size() != expected) {
                     return Fail("tiles", Format("has {} tiles, a {} has {}", tiles->size(), EnumUtils<MeldKind>::ToString(meld.kind), expected).c_str());
                 }

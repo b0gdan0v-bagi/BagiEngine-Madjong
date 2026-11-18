@@ -216,7 +216,7 @@ namespace BECore::Mahjong::Analyzer {
                     }
                 }
             } else {
-                const int copies = meld.kind == MeldKind::Kong ? kCopiesPerTile : kTilesPerSet;
+                const int copies = MeldTileCount(meld.kind);
                 for (int copy = 0; copy < copies; ++copy) {
                     if (!Take(draft, *tile)) {
                         return TooMany(line, *tile);

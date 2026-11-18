@@ -6,10 +6,6 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        constexpr int kChowTiles = 3;
-        constexpr int kPungTiles = 3;
-        constexpr int kKongTiles = 4;
-
         StringView TurnPhaseName(Phase phase) {
             switch (phase) {
                 case Phase::Discard:
@@ -56,12 +52,12 @@ namespace BECore::Mahjong {
         Json MeldTilesToJson(const Meld& meld) {
             Json tiles = Json::array();
             if (meld.kind == MeldKind::Chow) {
-                for (int offset = 0; offset < kChowTiles; ++offset) {
+                for (int offset = 0; offset < MeldTileCount(MeldKind::Chow); ++offset) {
                     tiles.push_back(TileToJson(Tile::Suited(meld.first.Suit(), meld.first.Rank() + offset)));
                 }
                 return tiles;
             }
-            const int count = meld.kind == MeldKind::Kong ? kKongTiles : kPungTiles;
+            const int count = MeldTileCount(meld.kind);
             for (int index = 0; index < count; ++index) {
                 tiles.push_back(TileToJson(meld.first));
             }
