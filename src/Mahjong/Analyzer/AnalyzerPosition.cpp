@@ -64,6 +64,7 @@ namespace BECore::Mahjong::Analyzer {
                 return Failure(Format("seat {} has nothing to decide before event {} (the log does not match the rules here)", event.seat, eventIndex));
             }
             position.seat = event.seat;
+            position.by = event.by;
             position.logged = event.action;
             position.hand = hand;
             position.actionIndex = actionIndex;
@@ -579,6 +580,52 @@ namespace BECore::Mahjong::Analyzer {
             return Failure(match.error());
         }
         return MakeLogPosition(match->Hand(), events[target], target, hand, actionIndex);
+    }
+
+    std::expected<Vector<LogPosition>, String> PositionsOfPersons(const Vector<MatchLogEvent>& events) {
+        // The number of each `Action` event as the command line has it: counted over every `Action`, a skipped decision included.
+        struct Numbering {
+            int hand = 1;
+            int actionIndex = 0;
+        };
+        Vector<Numbering> numbers(events.size());
+        Numbering next;
+        for (size_t index = 0; index < events.size(); ++index) {
+            if (events[index].kind == MatchLogKind::Settlement) {
+                ++next.hand;
+                next.actionIndex = 0;
+            } else if (events[index].kind == MatchLogKind::Action) {
+                numbers[index] = next;
+                ++next.actionIndex;
+            }
+        }
+
+        Vector<LogPosition> positions;
+        Optional<size_t> failedAt;
+        String failure;
+        const ReplayObserver observer([&](const Match& match, size_t index) {
+            const MatchLogEvent& event = events[index];
+            if (failedAt.has_value() || event.by != SeatKind::Person) {
+                return;
+            }
+            std::expected<LogPosition, String> position = MakeLogPosition(match.Hand(), event, index, numbers[index].hand, numbers[index].actionIndex);
+            if (position.has_value()) {
+                positions.push_back(eastl::move(*position));
+            } else {
+                failedAt = index;
+                failure = eastl::move(position.error());
+            }
+        });
+        Match match;
+        const ReplayStatus replayed = ReplayMatchLog(events, match, nullptr, &observer);
+        // The observer runs before the event it is told of is applied, so a position that fails at event N comes before a replay that fails at N.
+        if (failedAt.has_value() && (replayed || *failedAt <= replayed.error().index)) {
+            return Failure(failure);
+        }
+        if (!replayed) {
+            return Failure(ReplayText(replayed.error()));
+        }
+        return positions;
     }
 
     std::expected<Vector<LogPosition>, String> PositionsOfSeat(const Vector<MatchLogEvent>& events, int hand, Seat seat) {

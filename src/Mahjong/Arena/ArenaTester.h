@@ -70,7 +70,7 @@ namespace BECore::Mahjong::Arena {
     /**
      * @brief Every decision of a person in the replayed match `events` (called `logName`), judged by each of `bots`.
      *
-     * A decision is an `Action` event with `by` `Person`, its view `Analyzer::PositionsOfSeat`. A forced decision is not counted. The
+     * A decision is an `Action` event with `by` `Person`, its view `Analyzer::PositionsOfPersons`. A forced decision is not counted. The
      * rng of a choice is `DecisionSeed(logName, hand, actionIndex)`, the same for every bot. A log with no person acts gives zero
      * decisions and no error. `bots` has been through `ValidateTesterBots`.
      */

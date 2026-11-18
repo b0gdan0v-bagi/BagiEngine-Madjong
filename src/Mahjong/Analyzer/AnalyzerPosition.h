@@ -17,6 +17,8 @@ namespace BECore::Mahjong::Analyzer {
     struct LogPosition {
         TableView view;
         Seat seat = kNoSeat;
+        /// Who played the seat at that event, as the log has it.
+        SeatKind by = SeatKind::Computer;
         /// As the log has it, not checked against `view.legal`.
         HandAction logged;
         int hand = 0;
@@ -32,6 +34,11 @@ namespace BECore::Mahjong::Analyzer {
     /// Every decision of `seat` in hand `hand`, in log order, a decision with a single legal action too. An error text for a log that
     /// does not replay, a number out of range, or a seat with no decision in that hand.
     [[nodiscard]] std::expected<Vector<LogPosition>, String> PositionsOfSeat(const Vector<MatchLogEvent>& events, int hand, Seat seat);
+
+    /// Every decision of a person (`by` `Person`) in `events`, one match, in log order: the same positions as `PositionsOfSeat` gives for
+    /// each (hand, seat) with a person decision, from one replay of the log (a decision of a settled window is skipped there too). An
+    /// error text for a log that does not replay or a position that cannot be built, whichever is first in the log.
+    [[nodiscard]] std::expected<Vector<LogPosition>, String> PositionsOfPersons(const Vector<MatchLogEvent>& events);
 
     // clang-format off
     /**
