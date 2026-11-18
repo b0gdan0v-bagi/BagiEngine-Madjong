@@ -31,7 +31,8 @@ namespace BECore::Mahjong {
         }
 
         /// The answer of an action is public: a concealed kong names no tile, and a pass says nothing (`nullopt`) because it would tell
-        /// that the seat could claim.
+        /// which seat could claim. Claim windows: the fact of a window and its tile are public (the table waits, so the pause shows it);
+        /// who may claim is not: no `actions` for a seat that cannot, and a `pass` has no `applied`.
         Optional<Json> PublicActionToJson(const HandAction& action) {
             switch (action.kind) {
                 case ActionKind::Pass:
