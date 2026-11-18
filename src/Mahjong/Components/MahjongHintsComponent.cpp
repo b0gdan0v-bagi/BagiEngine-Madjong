@@ -5,10 +5,9 @@
 #include <BECore/Scene/Scene.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIImageComponent.h>
-#include <BECore/UI/UITextComponent.h>
 #include <Events/InputEvents.h>
 #include <Generated/MahjongHintsComponent.gen.hpp>
-#include <Mahjong/Components/ColorTokens.h>
+#include <Mahjong/Components/CardPublish.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/MahjongGame.h>
@@ -23,8 +22,6 @@ namespace BECore::Mahjong {
 
         /// The names this file asks for: nodes and elements of the scene files, UI variables, theme tokens, config names.
         struct Ids {
-            static constexpr auto surfaceRaised = "surfaceRaised"_intern;
-            static constexpr auto danger = "danger"_intern;
             static constexpr auto hintsChoice = "hintsChoice"_intern;
         };
 
@@ -40,18 +37,8 @@ namespace BECore::Mahjong {
         constexpr StringView kAdviceVar = "hintAdvice";
         constexpr StringView kRoomHintsLabel = "RoomHintsText";
         constexpr StringView kRoomHintsVar = "roomHintsText";
-        // The card of the coach (node `HintsWhy`, `Table/HintCard.h`): row `i` is `CardRow<i>` with the label `CardSteps<i>` and the pictures `Card<i>Tile<k>`
+        // The card of the coach (node `HintsWhy`, `Table/HintCard.h`, published by `PublishHintCard`)
         constexpr StringView kCoachCard = "CoachCard";
-        constexpr StringView kCardHead = "CardHead";
-        constexpr StringView kCardRowPrefix = "CardRow";
-        constexpr StringView kCardStepsPrefix = "CardSteps";
-        constexpr StringView kCardTitleVar = "cardTitle";
-        constexpr StringView kCardNowVar = "cardNow";
-        constexpr StringView kCardWhoVar = "cardWho";
-        constexpr StringView kCardMoveVar = "cardMove";
-        constexpr StringView kCardStepsVar = "cardSteps";
-        constexpr StringView kCardUsefulVar = "cardUseful";
-        constexpr StringView kCardFootVar = "cardFoot";
 
         constexpr float kMarkGap = 1.0f;         ///< between the tile and its bar
         constexpr float kMarkThickness = 4.0f;   ///< the bar
@@ -63,10 +50,6 @@ namespace BECore::Mahjong {
 
         PoolString NameOf(StringView name) {
             return PoolString::Intern(name);
-        }
-
-        PoolString CardTileName(int row, int tile) {
-            return PoolString::Intern(Format("Card{}Tile{}", row, tile));
         }
 
         /// The canvas under `node` (or a child of it) that holds the element `name`.
@@ -82,37 +65,6 @@ namespace BECore::Mahjong {
                 }
             }
             return nullptr;
-        }
-
-        /// The fill of a row of the card: the computer's choice raised, the person's own move in the colour of a pass, the others none.
-        void SetRowFill(UIElement& row, CardRowKind kind) {
-            switch (kind) {
-                case CardRowKind::Best:
-                    SetColorToken(row, row.color, Ids::surfaceRaised);
-                    return;
-                case CardRowKind::Yours:
-                    SetColorToken(row, row.color, Ids::danger);
-                    return;
-                case CardRowKind::Other:
-                    break;
-            }
-            SetPlainColor(row.color, Color{0, 0, 0, 0});
-        }
-
-        /// The colour of the steps of a row: the marks of the table when the move gets closer or farther, the text of the theme otherwise.
-        void SetTrendColor(UIElement& steps, UITextComponent& label, CardTrend trend) {
-            switch (trend) {
-                case CardTrend::Closer:
-                    SetPlainColor(label.textColor, kSafeMark);
-                    return;
-                case CardTrend::Farther:
-                    SetPlainColor(label.textColor, kRiskyMark);
-                    return;
-                case CardTrend::Same:
-                case CardTrend::None:
-                    break;
-            }
-            SetColorToken(steps, label.textColor, ColorTokenIds::text);
         }
 
         /// The button `Hint` is offered: a person acts and it is the viewer, with something to choose from (a non-empty `legal`). In a room the
@@ -381,44 +333,9 @@ namespace BECore::Mahjong {
     }
 
     void MahjongHintsComponent::PublishCard(const HintCard& card, bool open) {
-        UIVars& vars = CoreManager::GetUIVars();
-        // Every variable is set, empty where the card has nothing, so nothing of the last card stays once it is down
-        vars.Set(NameOf(kCardTitleVar), StringView(card.title));
-        vars.Set(NameOf(kCardNowVar), StringView(card.now));
-        UICanvasComponent* canvas = CanvasWith(GetScene().GetRootNode(), NameOf(kCoachCard));
-        if (canvas == nullptr) {
-            return;
+        if (UICanvasComponent* canvas = CanvasWith(GetScene().GetRootNode(), NameOf(kCoachCard))) {
+            PublishHintCard(*canvas, kCoachCardNames, card, open);
         }
-        UIElement& root = canvas->GetRoot();
-        for (size_t i = 0; i < kMaxCardRows; ++i) {
-            const int at = static_cast<int>(i);
-            const CardRow* row = i < card.rows.size() ? &card.rows[i] : nullptr;
-            vars.Set(IndexedName(kCardWhoVar, at), row != nullptr ? StringView(row->who) : StringView());
-            vars.Set(IndexedName(kCardMoveVar, at), row != nullptr ? StringView(row->move) : StringView());
-            vars.Set(IndexedName(kCardStepsVar, at), row != nullptr ? StringView(row->steps) : StringView());
-            vars.Set(IndexedName(kCardUsefulVar, at), row != nullptr ? StringView(row->useful) : StringView());
-            const PoolString rowName = IndexedName(kCardRowPrefix, at);
-            if (UIElement* element = root.FindByName(rowName)) {
-                SetRowFill(*element, row != nullptr ? row->kind : CardRowKind::Other);
-            }
-            if (UIElement* steps = root.FindByName(IndexedName(kCardStepsPrefix, at)); UITextComponent* label = steps != nullptr ? steps->GetComponent<UITextComponent>() : nullptr) {
-                SetTrendColor(*steps, *label, row != nullptr ? row->trend : CardTrend::None);
-            }
-            for (size_t k = 0; k < kMaxCardTiles; ++k) {
-                const PoolString name = CardTileName(at, static_cast<int>(k));
-                const bool shown = row != nullptr && row->tiles[k].IsValid();
-                if (UIElement* element = root.FindByName(name); UIImageComponent* image = element != nullptr ? element->GetComponent<UIImageComponent>() : nullptr) {
-                    image->sprite = shown ? PoolString::Intern(SpriteName(row->tiles[k])) : PoolString();
-                }
-                canvas->SetElementVisible(name, shown);
-            }
-            canvas->SetElementVisible(rowName, row != nullptr);
-        }
-        for (size_t i = 0; i < kMaxCardFooter; ++i) {
-            vars.Set(IndexedName(kCardFootVar, static_cast<int>(i)), i < card.footer.size() ? StringView(card.footer[i]) : StringView());
-        }
-        canvas->SetElementVisible(NameOf(kCardHead), !card.rows.empty());
-        canvas->SetElementVisible(NameOf(kCoachCard), open);
     }
 
     bool MahjongHintsComponent::OnPointerPress(const PointerEvent& event) {

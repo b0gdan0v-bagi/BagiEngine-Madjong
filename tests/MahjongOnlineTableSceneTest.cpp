@@ -234,6 +234,29 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(control->GetState().has_value()) << "the control API plays the local game again";
     }
 
+    TEST_F(MahjongOnlineTableSceneTest, NoReviewIsOfferedInARoomAndTheTableGoingLiveClosesTheOneOfTheLocalGame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        TableSession& local = _game->GetLocalSession();
+        for (int step = 0; step < kPumpLimit && local.GetPhase() != SessionPhase::HandOver; ++step) {
+            local.RunComputers();
+            if (local.GetPhase() == SessionPhase::Playing) {
+                ASSERT_TRUE(local.PerformPerson(_game->GetLocalMatch().Hand().LegalActions(local.Actor()).front()).has_value());
+            }
+        }
+        ASSERT_EQ(local.GetPhase(), SessionPhase::HandOver);
+        ASSERT_TRUE(_game->CanReview());
+        _game->OpenReview();
+        ASSERT_TRUE(_game->IsReviewOpen());
+
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+
+        EXPECT_TRUE(_game->IsOnlineTable());
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_FALSE(_game->CanReview()) << "the local hand is over, but the table shown is the room's";
+        _game->OpenReview();
+        EXPECT_FALSE(_game->IsReviewOpen());
+    }
+
     TEST_F(MahjongOnlineTableSceneTest, TheTableDrawsTheOwnTilesFaceUpAndEveryoneElsesAsBacks) {
         ASSERT_NO_FATAL_FAILURE(StartRoom());
         ASSERT_TRUE(PlayUntil([&] { return Hand().Discards().size() >= 6 && _game->GetSession().GetPhase() == SessionPhase::Playing; }));
@@ -488,6 +511,19 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OnScreen("Online", "OnlineNotice"));
         EXPECT_FALSE(_game->TakeRoomEndNotice()) << "the panel took it";
         EXPECT_FALSE(_game->GetSession().IsRemote());
+    }
+
+    TEST_F(MahjongOnlineTableSceneTest, ARoomOffersNoReviewOfTheHand) {
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        ASSERT_TRUE(PlayToHandOver());
+        Frame();
+        ASSERT_TRUE(Canvas("HandOverAction")->TakesInput());
+        EXPECT_FALSE(_game->CanReview()) << "a display session logs nothing";
+        EXPECT_FALSE(OnScreen("HandOverAction", "ReviewHand"));
+        EmitAction("MahjongReview");
+        Frame();
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_TRUE(Canvas("HandOver")->TakesInput());
     }
 
     TEST_F(MahjongOnlineTableSceneTest, TheReadyCheckDisablesTheButtonCountsTheReadersAndTheNextHandOpensItAgain) {

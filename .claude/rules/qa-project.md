@@ -25,6 +25,7 @@ Read by the architect (the `**Shots:**` line of a plan), the conductor of `todo-
 | `Handoff` | `handoff` |
 | `Online`, `OnlineEntry` | `online` |
 | `Hints`, `HintsWhy` | none (the hints are off in every scene) |
+| `Review`, `ReviewAction` | none (no scene opens the review of a hand) |
 
 ## Screenshots
 

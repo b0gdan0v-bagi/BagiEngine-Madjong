@@ -89,6 +89,7 @@
         <string key="handover.more" text="+{n} more"/>
         <string key="handover.next" text="Next hand"/>
         <string key="handover.finish" text="Finish match"/>
+        <string key="handover.review" text="Review"/>
         <string key="matchover.wins" text="{winner} wins the match"/>
         <string key="matchover.tied" text="Tied for first: {seats}"/>
         <string key="button.Win" text="Mahjong!"/>
@@ -179,6 +180,12 @@
         <string key="hud.leaveRoom" text="Leave room"/>
         <string key="hud.rules" text="Rules"/>
         <string key="rules.pager" text="Page {n} of {total}"/>
+        <string key="review.title" text="Review: {seat}"/>
+        <string key="review.pager" text="Decision {n} of {total}"/>
+        <string key="review.verdict.same" text="Same as the computer"/>
+        <string key="review.verdict.differs" text="Differs from the computer"/>
+        <string key="review.verdict.none" text="Nothing to judge"/>
+        <string key="review.tally" text="Matched the computer: {agreed} of {moves}"/>
         <string key="rules.back" text="Back"/>
         <string key="rules.next" text="Next"/>
         <string key="rules.close" text="Close"/>
@@ -461,6 +468,7 @@
         <string key="handover.more" text="ещё +{n}"/>
         <string key="handover.next" text="Следующая раздача"/>
         <string key="handover.finish" text="Закончить матч"/>
+        <string key="handover.review" text="Разбор"/>
         <string key="matchover.wins" text="{winner} выигрывает матч"/>
         <string key="matchover.tied" text="Делят первое место: {seats}"/>
         <string key="button.Win" text="Маджонг!"/>
@@ -551,6 +559,12 @@
         <string key="hud.leaveRoom" text="Выйти из комнаты"/>
         <string key="hud.rules" text="Правила"/>
         <string key="rules.pager" text="Страница {n} из {total}"/>
+        <string key="review.title" text="Разбор: {seat}"/>
+        <string key="review.pager" text="Решение {n} из {total}"/>
+        <string key="review.verdict.same" text="Как у компьютера"/>
+        <string key="review.verdict.differs" text="Не как у компьютера"/>
+        <string key="review.verdict.none" text="Оценивать нечего"/>
+        <string key="review.tally" text="Совпало с компьютером: {agreed} из {moves}"/>
         <string key="rules.back" text="Назад"/>
         <string key="rules.next" text="Далее"/>
         <string key="rules.close" text="Закрыть"/>

@@ -53,6 +53,8 @@
         <node ref="nodes/MahjongConsent"/>
         <node ref="nodes/MahjongRules"/>
         <node ref="nodes/MahjongRulesAction"/>
+        <node ref="nodes/MahjongReview"/>
+        <node ref="nodes/MahjongReviewAction"/>
       </nodes>
     </scene>
   </scenes>

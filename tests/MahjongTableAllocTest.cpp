@@ -1,9 +1,11 @@
 #include <BECore/Clipboard/FakeClipboard.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
+#include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/Table/Coach.h>
+#include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/UploadPrefs.h>
 #include <tests/ComputerTestSupport.h>
@@ -185,6 +187,44 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(allocations, 0u);
         EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version);
         EXPECT_TRUE(OnScreen("HandOver", "HandCoachRow"));
+    }
+
+    /// The review of the hand over: after the page is published (the words, the pictures and the card), a frame allocates nothing, on the first
+    /// page and on the last, in both languages.
+    TEST_F(MahjongTableAllocTest, TheReviewOfAHandAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        TableSession& session = _game->GetSession();
+        for (int guard = 0; guard < kActionLimit && session.GetPhase() == SessionPhase::Playing; ++guard) {
+            session.RunComputers();
+            if (session.GetPhase() != SessionPhase::Playing) {
+                break;
+            }
+            const TableView view = MakeTableView(Hand(), session.Actor());
+            ASSERT_FALSE(view.legal.empty());
+            ASSERT_TRUE(session.PerformPerson(view.legal.front()).has_value());
+        }
+        ASSERT_EQ(session.GetPhase(), SessionPhase::HandOver);
+        _game->OpenReview();
+        ASSERT_TRUE(_game->IsReviewOpen());
+        const int lastPage = ReviewPageCount(*_game->GetReview()) - 1;
+        for (const char* language : {"en", "ru"}) {
+            ASSERT_TRUE(_game->SetLanguage(PoolString::Intern(language)));
+            for (int page : {0, lastPage}) {
+                while (MahjongHudComponent::GetActive()->CurrentReviewPage() < page) {
+                    EmitAction("MahjongReviewNext");
+                }
+                Draw();
+                Draw();
+                Draw();  // the page is published; from here on nothing changes
+                ASSERT_TRUE(OnScreen("Review", "ReviewHand0"));
+                const uint64_t version = CoreManager::GetUIVars().GetVersion();
+                const uint64_t before = AllocTracker::GetThreadCounters().count;
+                Draw();
+                const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
+                EXPECT_EQ(allocations, 0u) << language << " page " << page;
+                EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version) << language << " page " << page;
+            }
+        }
     }
 
     /// The table of a room: the display pair is made again only when the client's version moved (`SyncOnlineTable`), the buttons and the

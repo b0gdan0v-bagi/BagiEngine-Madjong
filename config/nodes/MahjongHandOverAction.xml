@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <!--
-  The button of the score table (MahjongNextHand, which settles the hand and deals on) in the centre of the table: in the window's centre,
+  The buttons of the score table (NextHand, MahjongNextHand, which settles the hand and deals on, and ReviewHand, MahjongReview, which opens the
+  review of the hand: Review.xml) in the centre of the table: in the window's centre,
   in the gap that the plate of HandOver leaves for it (the element ButtonGap, 64 high, between the table of the seats and the details: the winning tiles, the lines, the summary). A Screen
   canvas with the settings of HudMenu (match 0.5, minScale 0.6: the 56 unit button is 33.6 px), so it is a touch target in any window. Shown
   and hidden by MahjongHudComponent together with HandOver, which is modal and takes every click that the button does not. It is 56 high at
@@ -14,17 +15,34 @@
   sides, and the plate of HandOver is 724 high with a gap of 112 (the variant of that file): the ratio of the two scales reaches 1.6 there (the
   1:1 window of 480 px) and 56 x 1.6 = 90 fits the gap, so the button stays in the middle of the window as in a landscape one. MahjongTouchSizeTest and
   MahjongEndScreenTest hold the place against the plate and the hands in every window of the matrix.
+  The two buttons are a row Buttons (as wide as the canvas: the 320 units of the narrowest window hold the 288 of the two and the gap, and the 16 of the spacers' gaps) with a flex spacer at each end, as the tile trays of Rules have: a
+  stack has no main-axis centring, and a hidden element takes no room, so NextHand stands in the middle alone, as it did before there was a
+  second button, and both stand side by side, as a group, while the component shows ReviewHand (exactly while MahjongGame::ReviewOffered(): a hand
+  over of the local, recorded match in which a person decided; never in a room). ReviewHand is neutral, 104 wide at 22 (its word shrinks) and
+  NextHand keeps its 176. MahjongEndScreenTest holds both against the gap and the hands in every window of the matrix.
   Motion (UiPalette.h kMotion*): fade only like HandOver. _transitionInput stays off: a click on NextHand in the 0.18 s of the show is eaten, which is what a click meant for the table just before the hand ended should be, and a leaving plate frees the screen at once.
 -->
 <node name="HandOverAction" layer="26" contentVersion="5">
   <components>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" visible="false">
       <elements>
-        <element type="UIElement" name="NextHand" anchor="Center" ignoreSafeArea="true" x="0" y="4" width="176" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-          <components>
-            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{handOverButton}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-            <component type="UIInputClicker" action="MahjongNextHand"/>
-          </components>
+        <element type="UIStack" name="Buttons" anchor="Center" ignoreSafeArea="true" y="4" width="100%" height="56" direction="Horizontal" spacing="8" crossAlign="Stretch">
+          <children>
+            <element type="UIElement" name="ButtonsLeft" flex="1" height="56" />
+            <element type="UIElement" name="NextHand" width="176" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{handOverButton}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                <component type="UIInputClicker" action="MahjongNextHand"/>
+              </components>
+            </element>
+            <element type="UIElement" name="ReviewHand" visible="false" width="104" height="56" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#handover.review}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                <component type="UIInputClicker" action="MahjongReview"/>
+              </components>
+            </element>
+            <element type="UIElement" name="ButtonsRight" flex="1" height="56" />
+          </children>
         </element>
       </elements>
     </component>
