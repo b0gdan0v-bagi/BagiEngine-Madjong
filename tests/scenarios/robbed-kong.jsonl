@@ -1,0 +1,15 @@
+{"scenario": 1, "game": "Mahjong", "flags": ["--headless", "--manual-clock"], "title": "A pung upgraded to a kong is robbed by the seat that waits on the tile (set_state of a fixed deal, then the actions of four people)"}
+{"method": "set_state", "params": {"seats": "PPPP", "settings": {"handsPerMatch": 8}, "deal": {"hands": ["5p 7p 8p 9p 4s 5s 6s 7s 8s 9s Ww Ww Nw", "5p 5p 1m 2m 3m 4m 5m 6m Sw Sw Wd Wd Gd", "1p 2p 3p 2m 3m 4m 6s 6s 6s Rd Wd Sw Ww", "3p 4p 1s 2s 3s 7m 8m 9m Ew Ew Ew Rd Rd"], "live": "1s 9s Nw Gd 5p", "east": 0}}, "expect": {"versionStep": 1}, "note": "four people, the first hand of ROBBING_DEAL"}
+{"method": "get_state", "expect": {"pointers": {"/state/phase": "playing", "/state/seat": 0, "/state/handsPlayed": 0, "/state/handsTotal": 8, "/state/turn/phase": "discard"}}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "5p", "declareCalling": false}, "expect": {"versionStep": 1}}
+{"method": "get_state", "expect": {"pointers": {"/state/seat": 1, "/state/turn/phase": "claim", "/state/turn/pendingTile": "5p"}}, "note": "the claim window of seat 1"}
+{"method": "perform_action", "params": {"type": "claim", "claim": "pung"}, "expect": {"versionStep": 1}}
+{"method": "get_state", "expect": {"pointers": {"/state/seat": 1, "/state/turn/phase": "discard", "/state/seats/1/melds/0/kind": "pung"}}, "note": "seat 1 has made its pung and has to discard"}
+{"method": "perform_action", "params": {"type": "discard", "tile": "Gd", "declareCalling": false}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "9s", "declareCalling": false}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "Nw", "declareCalling": true}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "discard", "tile": "Gd", "declareCalling": false}, "expect": {"versionStep": 1}}
+{"method": "perform_action", "params": {"type": "upgrade_kong", "tile": "5p"}, "expect": {"versionStep": 1}}
+{"method": "get_state", "expect": {"pointers": {"/state/phase": "playing", "/state/seat": 3, "/state/turn/phase": "rob_kong", "/state/turn/pendingTile": "5p"}}, "note": "seat 1 upgraded its pung: seat 3 may rob the kong"}
+{"method": "perform_action", "params": {"type": "claim", "claim": "mahjong"}, "expect": {"versionStep": 1}}
+{"method": "get_state", "expect": {"pointers": {"/state/phase": "hand_over", "/state/result/winner": 3, "/state/result/source": "robbed_kong"}}, "note": "the robbed kong is settled"}

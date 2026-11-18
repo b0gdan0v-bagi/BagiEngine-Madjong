@@ -2,7 +2,6 @@
 #include <Mahjong/Arena/ArenaCli.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
-#include <thread>
 
 /// Takes about 16 s in Debug: three seeds, 4 s of it the one seed of a search focus player at `--jobs` 1 and 3.
 namespace BECore::Mahjong::Arena {
@@ -103,7 +102,7 @@ namespace BECore::Mahjong::Arena {
         const int jobs = ArgsOf({"--jobs", "0"}).config.jobs;
         EXPECT_GE(jobs, 1);
         EXPECT_LE(jobs, kMaxJobs);
-        const unsigned cores = std::thread::hardware_concurrency();
+        const unsigned cores = Thread::HardwareConcurrency();
         if (cores >= 1 && cores <= static_cast<unsigned>(kMaxJobs)) {
             EXPECT_EQ(jobs, static_cast<int>(cores));
         }

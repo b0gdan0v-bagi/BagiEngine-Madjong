@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <atomic>  //-NoStd: the seeds are taken by an atomic counter
-#include <thread>  //-NoStd: the seed threads are plain std::thread, as in every tool
 
 namespace BECore::Mahjong::Tools {
 
@@ -44,12 +43,13 @@ namespace BECore::Mahjong::Tools {
             }
         };
         const int threadCount = std::clamp(threads, 1, count);
-        Vector<std::thread> pool;  //-NoStd: the seed threads
+        Vector<Thread> pool;
+        pool.reserve(static_cast<size_t>(threadCount - 1));
         for (int thread = 1; thread < threadCount; ++thread) {
-            pool.emplace_back(work);
+            pool.emplace_back("Seed worker", work);
         }
         work();
-        for (std::thread& thread : pool) {  //-NoStd: the seed threads
+        for (Thread& thread : pool) {
             thread.join();
         }
         for (const String& error : errors) {
