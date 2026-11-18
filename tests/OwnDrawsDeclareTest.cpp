@@ -235,7 +235,8 @@ namespace BECore::Mahjong::Tests {
             MahjongRng play(seed);
             HandModel& hand = match.Hand();
             int turn = 0;
-            while (hand.GetPhase() != Phase::Finished) {
+            for (int step = 0; hand.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed << ": the hand does not end";
                 if (hand.GetPhase() != Phase::Discard) {
                     for (const Seat seat : hand.PendingClaimSeats()) {
                         if (hand.GetClaimStatus(seat) != ClaimStatus::Waiting) {

@@ -146,10 +146,12 @@ namespace BECore::Mahjong::Tests {
 
         /// Turns the open pages to `page` by the actions of the bar and draws.
         void GoToPage(int page) {
-            while (Hud()->CurrentRulesPage() < page) {
+            for (int step = 0; Hud()->CurrentRulesPage() < page; ++step) {
+                ASSERT_LT(step, RulesPageCount()) << "Next does not reach page " << page;
                 EmitAction("MahjongRulesNext");
             }
-            while (Hud()->CurrentRulesPage() > page) {
+            for (int step = 0; Hud()->CurrentRulesPage() > page; ++step) {
+                ASSERT_LT(step, RulesPageCount()) << "Back does not reach page " << page;
                 EmitAction("MahjongRulesBack");
             }
             Draw();
@@ -259,10 +261,12 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
             for (int page = 0; page < RulesPageCount(); ++page) {
-                while (Hud()->CurrentRulesPage() < page) {
+                for (int step = 0; Hud()->CurrentRulesPage() < page; ++step) {
+                    ASSERT_LT(step, RulesPageCount()) << "Next does not reach page " << page;
                     EmitAction("MahjongRulesNext");
                 }
-                while (Hud()->CurrentRulesPage() > page) {
+                for (int step = 0; Hud()->CurrentRulesPage() > page; ++step) {
+                    ASSERT_LT(step, RulesPageCount()) << "Back does not reach page " << page;
                     EmitAction("MahjongRulesBack");
                 }
                 Draw();
