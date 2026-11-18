@@ -111,6 +111,9 @@ namespace BECore::Mahjong {
     /// (`ReplayMatchLog` does, right after the decision that settled the window).
     [[nodiscard]] bool IsDecisionOfASettledWindow(const Match& match, const HandAction& action);
 
+    /// Called by `ReplayMatchLog` before an `Action` event is applied, with the match as that action is decided in and the event's index.
+    using ReplayObserver = FunctionRef<void(const Match&, size_t)>;
+
     /**
      * @brief Plays `events` on `match` (`Start`, `Apply` for every `Action`, `EndHand` for every `Settlement`). No computer players are
      *        needed: the actions are in the log, so the `levels` of a `Start` are read by nobody here.
@@ -124,7 +127,10 @@ namespace BECore::Mahjong {
      * `End` events of the log itself are checked but not echoed (the match makes them again), so a log with and a log without them
      * echo the same events. Events reach the echo before a later event is found wrong: validate on a scratch match first when a
      * failure must leave no trace.
+     *
+     * An `observer` (a pointer, so a replay without one makes nothing) is called before each `Action` event is applied (also one that
+     * `Apply` then refuses), never for the decision of a settled window that is skipped. It changes nothing the echo or the checks do.
      */
-    [[nodiscard]] ReplayStatus ReplayMatchLog(const Vector<MatchLogEvent>& events, Match& match, IMatchLogSink* echo = nullptr);
+    [[nodiscard]] ReplayStatus ReplayMatchLog(Span<const MatchLogEvent> events, Match& match, IMatchLogSink* echo = nullptr, const ReplayObserver* observer = nullptr);
 
 }  // namespace BECore::Mahjong

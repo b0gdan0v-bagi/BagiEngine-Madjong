@@ -47,9 +47,8 @@ namespace BECore::Mahjong::Analyzer {
 
         /// A fresh `Match` that has replayed the events before `end`.
         std::expected<Match, String> ReplayedBefore(const Vector<MatchLogEvent>& events, size_t end) {
-            const Vector<MatchLogEvent> prefix(events.begin(), events.begin() + static_cast<ptrdiff_t>(end));
             Match match;
-            if (const ReplayStatus replayed = ReplayMatchLog(prefix, match); !replayed) {
+            if (const ReplayStatus replayed = ReplayMatchLog(Span<const MatchLogEvent>(events.data(), end), match); !replayed) {
                 return Failure(ReplayText(replayed.error()));
             }
             return match;
