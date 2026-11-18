@@ -1,9 +1,10 @@
 """The invariants of Mahjong against real answers of the game (`real_states.py`) and states made from them by one change each: no game, no build."""
 
+import json
 import unittest
 
 import real_states as real
-from qa_support import INVARIANTS, edited, names
+from qa_support import INVARIANTS, bagi_qa_checks, edited, names
 
 TRUE_STATES = {
     "persons turn": real.PERSONS_TURN,
@@ -18,6 +19,10 @@ TRUE_STATES = {
     "own concealed kong": real.KONG_OWN,
     "a concealed kong seen from another seat": real.KONG_OTHER_VIEW,
 }
+
+
+# The tile the person of PERSONS_TURN discards in the tests of the actions (the last of its sorted hand, so not the first)
+TILE = real.PERSONS_TURN["state"]["hand"][-1]
 
 
 def check(state, previous=None):
@@ -39,6 +44,8 @@ class TrueStatesTest(unittest.TestCase):
 
     def test_the_module_loads_as_the_qa_tools_load_it(self):
         self.assertIsNotNone(INVARIANTS.check_state)
+        self.assertIsNotNone(INVARIANTS.check_action)
+        self.assertIsNotNone(INVARIANTS.monkey_moves)
         self.assertEqual(INVARIANTS.known_deviations, frozenset())
 
 
@@ -183,6 +190,128 @@ class HandsTest(unittest.TestCase):
         self.assertEqual(check(short), ["result_hand_differs"])
         other = edited(real.ROBBED_HAND_OVER, (("state", "result", "seats", 0, "concealed", 0), "9m"))
         self.assertEqual(check(other), ["result_hand_differs"])
+
+
+def accepted(action, before, **outcome):
+    """The answer of an accepted `perform_action` that would lead from `before` to a state of version one more."""
+    return {"game": "Mahjong", "outcome": {"applied": action, "phase": "playing", "version": before["version"] + 1, **outcome}, "version": before["version"] + 1}
+
+
+def after_discard(before, tile):
+    """`before` after its viewer discarded `tile` and nobody has acted since."""
+    after = edited(before, (("version",), before["version"] + 1))
+    state = after["state"]
+    state["hand"].remove(tile)
+    state["seats"][state["seat"]]["concealedCount"] -= 1
+    state["seats"][state["seat"]]["discardCount"] += 1
+    state["discards"].append({"tile": tile, "seat": state["seat"]})
+    return after
+
+
+class ActionTest(unittest.TestCase):
+    DISCARD = {"type": "discard", "tile": TILE, "declareCalling": False}
+
+    def test_a_discard_that_leaves_the_hand(self):
+        before = real.PERSONS_TURN
+        after = after_discard(before, TILE)
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, before), before, after)), [])
+
+    def test_a_discard_followed_by_a_draw_of_the_same_kind(self):
+        before = real.PERSONS_TURN
+        after = after_discard(before, TILE)
+        after["state"]["hand"] = sorted(after["state"]["hand"] + [TILE])
+        after["state"]["seats"][0]["concealedCount"] += 1
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, before), before, after)), [])
+
+    def test_a_discard_that_took_another_tile(self):
+        before = real.PERSONS_TURN
+        wrong = edited(after_discard(before, TILE), (("state", "hand", 0), TILE))
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, before), before, wrong)), ["discard_hand_differs"])
+
+    def test_a_discard_that_left_two_tiles(self):
+        before = real.PERSONS_TURN
+        after = after_discard(before, TILE)
+        after["state"]["hand"].pop()
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, before), before, after)), ["discard_hand_differs"])
+
+    def test_a_discard_that_was_not_counted(self):
+        before = real.PERSONS_TURN
+        after = edited(before, (("version",), before["version"] + 1))
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, before), before, after)), ["discard_not_counted"])
+
+    def test_the_next_person_of_a_hot_seat_is_not_compared(self):
+        before = real.PERSONS_TURN
+        after = edited(real.CLAIM_WINDOW, (("version",), before["version"] + 1))
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, before), before, after)), [])
+
+    def test_a_refused_action_changes_nothing(self):
+        before = real.PERSONS_TURN
+        self.assertEqual(INVARIANTS.check_action(self.DISCARD, None, before, edited(before)), [])
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, None, before, edited(before, (("version",), 3)))), ["refused_action_changed_state"])
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, None, before, after_discard(before, TILE))), ["refused_action_changed_state"])
+
+    def test_an_accepted_action_moves_the_version(self):
+        before = real.PERSONS_TURN
+        after = after_discard(before, TILE)
+        after["version"] = before["version"]
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, before), before, after)), ["accepted_action_kept_version"])
+
+    def test_the_outcome_says_the_phase_of_the_state(self):
+        before = real.PERSONS_TURN
+        answer = accepted(self.DISCARD, before)
+        answer["outcome"]["phase"] = "hand_over"
+        self.assertEqual(names(INVARIANTS.check_action(self.DISCARD, answer, before, after_discard(before, TILE))), ["outcome_phase_differs"])
+
+    def test_next_hand_settles_the_hand_that_was_shown(self):
+        action = {"type": "next_hand"}
+        self.assertEqual(INVARIANTS.check_action(action, real.LIMIT_NEXT_HAND, real.LIMIT_HAND_OVER, real.MATCH_OVER), [])
+
+    def test_next_hand_that_settled_another_hand(self):
+        action = {"type": "next_hand"}
+        other = edited(real.LIMIT_NEXT_HAND, (("outcome", "settlement", "deltas", 0), 2000), (("outcome", "settlement", "deltas", 1), 0))
+        self.assertEqual(names(INVARIANTS.check_action(action, other, real.LIMIT_HAND_OVER, real.MATCH_OVER)), ["settlement_differs_result"])
+
+    def test_next_hand_that_left_the_scores_as_they_were(self):
+        action = {"type": "next_hand"}
+        unsettled = edited(real.MATCH_OVER, *[(("state", "seats", seat, "score"), real.LIMIT_HAND_OVER["state"]["seats"][seat]["score"]) for seat in range(4)])
+        self.assertEqual(names(INVARIANTS.check_action(action, real.LIMIT_NEXT_HAND, real.LIMIT_HAND_OVER, unsettled)), ["settlement_not_applied"])
+
+    def test_next_hand_with_no_settlement(self):
+        action = {"type": "next_hand"}
+        bare = edited(real.LIMIT_NEXT_HAND)
+        del bare["outcome"]["settlement"]
+        self.assertEqual(names(INVARIANTS.check_action(action, bare, real.LIMIT_HAND_OVER, real.MATCH_OVER)), ["settlement_missing"])
+
+    def test_a_malformed_state_is_left_to_check_state(self):
+        self.assertEqual(INVARIANTS.check_action(self.DISCARD, accepted(self.DISCARD, real.PERSONS_TURN), {}, real.PERSONS_TURN), [])
+
+
+class MonkeyMovesTest(unittest.TestCase):
+    STEP = bagi_qa_checks.Move("step", "step", {"frames": 1}, "step 1")
+    ACTION = bagi_qa_checks.Move("action", "perform_action", {"type": "pass"}, "pass")
+
+    def moves(self, given):
+        return INVARIANTS.monkey_moves(real.PERSONS_TURN, given)
+
+    def test_a_reset_for_each_seat_setup_and_level(self):
+        resets = [move for move in self.moves([]) if move.kind == "reset"]
+        self.assertEqual(len(resets), 12)
+        self.assertEqual({move.params["seats"] for move in resets}, {"PCCC", "PPCC", "PPPC", "CCCC"})
+        self.assertEqual({move.params["level"] for move in resets}, {1, 5, 10})
+        self.assertTrue(all(move.method == "reset" and move.params["hands"] == 8 for move in resets))
+        self.assertIn(bagi_qa_checks.Move("reset", "reset", {"seats": "PCCC", "hands": 8, "level": 5}, "reset PCCC level 5"), resets)
+
+    def test_the_list_is_sorted_and_without_duplicates(self):
+        listed = self.moves([self.STEP, self.ACTION, self.STEP, self.ACTION])
+        keys = [(move.kind, move.method, json.dumps(move.params, sort_keys=True)) for move in listed]
+        self.assertEqual(keys, sorted(keys))
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(len(listed), 14)
+
+    def test_a_list_with_nothing_to_add_comes_back_as_it_was(self):
+        complete = self.moves([self.STEP, self.ACTION])
+        self.assertEqual(self.moves(complete), complete)
+        self.assertEqual(self.moves(list(reversed(complete))), complete)
 
 
 if __name__ == "__main__":

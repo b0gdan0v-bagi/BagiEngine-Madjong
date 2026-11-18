@@ -33,8 +33,10 @@ Choices a reader would otherwise have to guess:
   helper holds them.
 """
 
+import json
+from collections import Counter
 
-from bagi_qa_checks import Violation
+from bagi_qa_checks import Move, Violation
 
 STARTING_SCORE = 2000
 SEAT_COUNT = 4
@@ -46,7 +48,7 @@ LOOSE_TILES = 2
 KONG_TILES = 4
 
 PHASES = ("playing", "hand_over", "match_over")
-PLAYING, HAND_OVER, MATCH_OVER = PHASES
+PLAYING, MATCH_OVER = PHASES[0], PHASES[2]
 TURN_PHASES = ("discard", "claim", "rob_kong", "finished")
 WINDOW_PHASES = ("claim", "rob_kong")
 RESULT_KINDS = ("win", "drawn")
@@ -63,6 +65,13 @@ SEAT_PUBLIC_LISTS = {"melds", "bonus"}
 
 PLAYABLE_TILES = frozenset([f"{rank}{suit}" for suit in "psm" for rank in range(1, 10)] + ["Ew", "Sw", "Ww", "Nw", "Rd", "Wd", "Gd"])
 BONUS_TILES = frozenset([f"{kind}{number}" for kind in "FT" for number in range(1, 5)])
+
+# Reset forms of the monkey: the four seat setups, the short match and a weak, a middle and the strongest computer
+RESET_SEATS = ("PCCC", "PPCC", "PPPC", "CCCC")
+RESET_HANDS = 8
+RESET_LEVELS = (1, 5, 10)
+RESET_KIND = "reset"
+RESET_METHOD = "reset"
 
 KNOWN_DEVIATIONS: set[str] = set()
 
@@ -87,6 +96,51 @@ def check_state(answer, previous):
     found.extend(_check_tile_count(state))
     found.extend(_check_hands(state))
     return found
+
+
+def check_action(action, result, before, after):
+    """A refused action changes nothing, the version included; an accepted one moves the version, says the phase the state shows and
+    shows what it did (a discard leaves the hand, `next_hand` settles the hand `result` showed).
+
+    `result` is the whole answer of `perform_action` (`{game, outcome, version}`) or None when it was refused; `before` and `after` are
+    the `get_state` answers around it.
+    """
+    # A malformed answer is the finding of `check_state`, which sees every answer; here it only means there is nothing to compare
+    if _check_shape(before) or _check_shape(after):
+        return []
+    state_before, state_after = before["state"], after["state"]
+    if result is None:
+        if before.get("version") != after.get("version") or state_before != state_after:
+            return [Violation("refused_action_changed_state", f"{action!r} was refused, the state went from version {before.get('version')} to {after.get('version')}")]
+        return []
+    found = []
+    if is_int(before.get("version")) and is_int(after.get("version")) and after["version"] == before["version"]:
+        found.append(Violation("accepted_action_kept_version", f"{action!r} was accepted and the version stayed {before['version']}"))
+    outcome = result.get("outcome") if isinstance(result, dict) else None
+    if not isinstance(outcome, dict):
+        return found + [Violation("state_shape", f"the answer of {action!r} has no outcome object: {result!r}")]
+    if outcome.get("phase") != state_after.get("phase"):
+        found.append(Violation("outcome_phase_differs", f"the outcome of {action!r} says phase {outcome.get('phase')!r}, the state after it {state_after.get('phase')!r}"))
+    action_type = action.get("type") if isinstance(action, dict) else None
+    if action_type == "next_hand":
+        found.extend(_check_settlement(outcome, state_before, state_after))
+    elif action_type == "discard":
+        found.extend(_check_discard(action, state_before, state_after))
+    return found
+
+
+def monkey_moves(answer, moves):
+    """The generic moves, plus a `reset` per seat setup and computer level; sorted and without duplicates.
+
+    Nothing is dropped: no generic move of Mahjong is too slow for a walk.
+    """
+    resets = [
+        Move(RESET_KIND, RESET_METHOD, {"seats": seats, "hands": RESET_HANDS, "level": level}, f"reset {seats} level {level}")
+        for seats in RESET_SEATS
+        for level in RESET_LEVELS
+    ]
+    unique = {(move.kind, move.method, json.dumps(move.params, sort_keys=True)): move for move in list(moves) + resets}
+    return [unique[key] for key in sorted(unique)]
 
 
 def _is_answer(answer):
@@ -273,4 +327,40 @@ def _check_hands(state):
         shown = state["seats"][index]
         if len(hand["concealed"]) != shown["concealedCount"] or (index == state["seat"] and hand["concealed"] != state["hand"]):
             found.append(Violation("result_hand_differs", f"the result shows {hand['concealed']} for seat {index}, the state {shown['concealedCount']} tiles and hand {state['hand']}"))
+    return found
+
+
+def _check_settlement(outcome, state_before, state_after):
+    result = state_before.get("result")
+    settlement = outcome.get("settlement")
+    if not isinstance(result, dict) or not isinstance(settlement, dict):
+        return [Violation("settlement_missing", f"next_hand was accepted with the result {result!r} before it and the settlement {settlement!r}")]
+    found = []
+    if settlement.get("deltas") != result["deltas"] or settlement.get("scores") != result["scores"]:
+        found.append(Violation("settlement_differs_result", f"next_hand settled {settlement}, the result shown was deltas {result['deltas']} scores {result['scores']}"))
+    expected = [score + delta for score, delta in zip(_scores(state_before), result["deltas"])]
+    if _scores(state_after) != expected:
+        found.append(Violation("settlement_not_applied", f"the scores were {_scores(state_before)}, the deltas {result['deltas']}, and became {_scores(state_after)}"))
+    return found
+
+
+def _check_discard(action, state_before, state_after):
+    """A person's discard: the seat's `discardCount` grows, and its hand loses that one tile and gains at most one draw.
+
+    Only while the same seat is the viewer (a hot seat hands the table to the next person). The draw is the only way in: the
+    computers play after the discard and a person's own claim is another action.
+    """
+    seat = state_before["seat"]
+    if seat is None or state_after["seat"] != seat or not isinstance(action.get("tile"), str):
+        return []
+    found = []
+    counted = state_before["seats"][seat]["discardCount"], state_after["seats"][seat]["discardCount"]
+    if counted[1] != counted[0] + 1:
+        found.append(Violation("discard_not_counted", f"seat {seat} discarded {action['tile']}, its discardCount went {counted[0]} -> {counted[1]}"))
+    kept = Counter(state_before["hand"])
+    kept[action["tile"]] -= 1
+    after = Counter(state_after["hand"])
+    gained = len(state_after["hand"]) - (len(state_before["hand"]) - 1)
+    if kept[action["tile"]] < 0 or any(after[tile] < count for tile, count in kept.items()) or gained not in (0, 1):
+        found.append(Violation("discard_hand_differs", f"seat {seat} discarded {action['tile']} from {state_before['hand']} and holds {state_after['hand']}"))
     return found
