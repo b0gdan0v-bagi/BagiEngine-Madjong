@@ -1,5 +1,6 @@
 #include "ArenaRun.h"
 
+#include <Mahjong/ToolsCommon/PlaySeeds.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Arena {
@@ -110,6 +111,25 @@ namespace BECore::Mahjong::Arena {
             return std::max(1, config.jobs / ThreadsFor(config));
         }
 
+        /// The state of one seed thread for `Tools::PlaySeeds`: its own pool for the worlds of a search decision, and the seeds it takes.
+        class SeedWorker {
+        public:
+            SeedWorker(const ArenaConfig& config, const ArenaHandPlayer& playHand, Vector<SeedPlay>& plays, int worldThreads)
+                : _config(config), _playHand(playHand), _plays(plays), _pool(worldThreads), _worlds(_pool.AsLoop()) {}
+
+            String operator()(int index) {
+                const size_t focusCount = _config.focus.size();
+                return PlaySeed(_config, _playHand, index, _worlds, Span<SeedPlay>(_plays.data() + static_cast<size_t>(index) * focusCount, focusCount));
+            }
+
+        private:
+            const ArenaConfig& _config;
+            const ArenaHandPlayer& _playHand;
+            Vector<SeedPlay>& _plays;
+            Tools::WorldThreads _pool;
+            WorldLoop _worlds;
+        };
+
     }  // namespace
 
     String ValidateArenaConfig(const ArenaConfig& config) {
@@ -149,41 +169,10 @@ namespace BECore::Mahjong::Arena {
         const size_t seedCount = static_cast<size_t>(config.count);
         // A thread writes only the slots of the seeds it took.
         Vector<SeedPlay> plays(seedCount * focusCount);
-        Vector<String> errors(seedCount);
-        std::atomic<int> nextSeed{0};
-        // The lowest seed that failed so far: seeds are taken in order, so every lower seed is already taken and will finish, and a
-        // thread that takes a higher one has nothing to add.
-        std::atomic<int> lowestFailed{config.count};
         const int worldThreads = WorldThreadsFor(config);
-        const auto work = [&] {
-            Tools::WorldThreads pool(worldThreads);
-            const WorldLoop worlds = pool.AsLoop();
-            for (;;) {
-                const int index = nextSeed.fetch_add(1);
-                if (index >= config.count || index > lowestFailed.load()) {
-                    return;
-                }
-                errors[static_cast<size_t>(index)] = PlaySeed(config, playHand, index, worlds, Span<SeedPlay>(plays.data() + static_cast<size_t>(index) * focusCount, focusCount));
-                if (!errors[static_cast<size_t>(index)].empty()) {
-                    int seen = lowestFailed.load();
-                    while (index < seen && !lowestFailed.compare_exchange_weak(seen, index)) {
-                    }
-                }
-            }
-        };
-        const int threadCount = ThreadsFor(config);
-        Vector<std::thread> threads;
-        for (int thread = 1; thread < threadCount; ++thread) {
-            threads.emplace_back(work);
-        }
-        work();
-        for (std::thread& thread : threads) {
-            thread.join();
-        }
-        for (const String& error : errors) {
-            if (!error.empty()) {
-                return std::unexpected(error);
-            }
+        const String error = Tools::PlaySeeds(config.count, ThreadsFor(config), [&] { return SeedWorker{config, playHand, plays, worldThreads}; });
+        if (!error.empty()) {
+            return std::unexpected(error);
         }
 
         ArenaResult result;

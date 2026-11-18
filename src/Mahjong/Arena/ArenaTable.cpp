@@ -4,7 +4,7 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandShape.h>
-#include <thread>
+#include <Mahjong/ToolsCommon/PlaySeeds.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -310,17 +310,11 @@ namespace BECore::Mahjong::Arena {
         const size_t seedCount = static_cast<size_t>(config.count);
         // One slot per seed: a thread writes only the slots of the seeds it took; the slots are summed in seed order.
         Vector<TableStats> slots(seedCount);
-        Vector<String> errors(seedCount);
-        std::atomic<int> nextSeed{0};
-        std::atomic<int> lowestFailed{config.count};
         ArenaPlayers players;
         players.fill(config.player);
-        const auto work = [&] {
-            for (;;) {
-                const int index = nextSeed.fetch_add(1);
-                if (index >= config.count || index > lowestFailed.load()) {
-                    return;
-                }
+        // No state of a thread: the observers and the turns are made per seed.
+        const String error = Tools::PlaySeeds(config.count, config.jobs, [&] {
+            return [&](int index) -> String {
                 OwnTurns turns;
                 HandHits hits;
                 const HandObserver turnObserver = MakeOwnTurnObserver(turns);
@@ -331,29 +325,15 @@ namespace BECore::Mahjong::Arena {
                 };
                 const uint32_t seed = config.first + static_cast<uint32_t>(index);
                 const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, nullptr, &observer);
-                if (record.has_value()) {
-                    AddHand(slots[static_cast<size_t>(index)], *record, turns, hits);
-                    continue;
+                if (!record.has_value()) {
+                    return record.error();
                 }
-                errors[static_cast<size_t>(index)] = record.error();
-                int seen = lowestFailed.load();
-                while (index < seen && !lowestFailed.compare_exchange_weak(seen, index)) {
-                }
-            }
-        };
-        const int threadCount = std::min(config.jobs, config.count);
-        Vector<std::thread> threads;
-        for (int thread = 1; thread < threadCount; ++thread) {
-            threads.emplace_back(work);
-        }
-        work();
-        for (std::thread& thread : threads) {
-            thread.join();
-        }
-        for (const String& error : errors) {
-            if (!error.empty()) {
-                return std::unexpected(error);
-            }
+                AddHand(slots[static_cast<size_t>(index)], *record, turns, hits);
+                return {};
+            };
+        });
+        if (!error.empty()) {
+            return std::unexpected(error);
         }
 
         TableStats total;

@@ -3,7 +3,7 @@
 #include <EASTL/algorithm.h>
 #include <Mahjong/Analyzer/AnalyzerReport.h>
 #include <Mahjong/MatchLogJson.h>
-#include <thread>
+#include <Mahjong/ToolsCommon/PlaySeeds.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -322,25 +322,13 @@ namespace BECore::Mahjong::Arena {
         }
         // One slot per match: a thread writes only the slots of the matches it took, and the merge below runs in name order.
         Vector<MatchSlot> slots(replayed.size());
-        std::atomic<size_t> next{0};
-        const auto work = [&] {
-            for (;;) {
-                const size_t index = next.fetch_add(1);
-                if (index >= replayed.size()) {
-                    return;
-                }
-                AnalyseMatch(*replayed[index], bots, slots[index]);
-            }
-        };
-        const size_t threadCount = eastl::min(static_cast<size_t>(eastl::max(jobs, 1)), replayed.size());
-        Vector<std::thread> threads;
-        for (size_t thread = 1; thread < threadCount; ++thread) {
-            threads.emplace_back(work);
-        }
-        work();
-        for (std::thread& thread : threads) {
-            thread.join();
-        }
+        // `AnalyseMatch` has no error to report: a match it cannot analyse says so in its slot.
+        static_cast<void>(Tools::PlaySeeds(static_cast<int>(replayed.size()), jobs, [&] {
+            return [&](int index) -> String {
+                AnalyseMatch(*replayed[static_cast<size_t>(index)], bots, slots[static_cast<size_t>(index)]);
+                return {};
+            };
+        }));
 
         LogAnalysis analysis;
         Vector<TesterMatch> testerMatches;
