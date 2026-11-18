@@ -1,5 +1,6 @@
 #include <Mahjong/Table/TableLayoutPoll.h>
 #include <gtest/gtest.h>
+#include <tests/ShippedTableLayout.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -70,6 +71,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(PrintOf("<A a=\"1\"><C b=\"2\">text</C></A>"), base) << "an element name";
         EXPECT_NE(PrintOf("<A a=\"1\"><B b=\"2\">text</B><B/></A>"), base) << "an element added";
         EXPECT_NE(PrintOf("<A a=\"1\"><B b=\"2\"/>text</A>"), base) << "the same parts nested otherwise";
+    }
+
+    TEST(TableLayoutPollTest, TheShippedFileReadTwiceIsTheSameDocumentAndTheFileHasAStamp) {
+        pugi::xml_document first;
+        pugi::xml_document second;
+        ASSERT_TRUE(LoadShippedTableLayoutDocument(first));
+        ASSERT_TRUE(LoadShippedTableLayoutDocument(second));
+        EXPECT_EQ(FingerprintOfXml(first.document_element()), FingerprintOfXml(second.document_element()));
+
+        std::error_code error;
+        std::filesystem::last_write_time(ShippedTableLayoutFile(), error);
+        EXPECT_FALSE(error);
+        std::filesystem::last_write_time(ShippedTableLayoutFile().parent_path() / "NoSuchTableLayout.xml", error);
+        EXPECT_TRUE(error) << "a file that cannot be asked is an error code, never a throw";
     }
 
 }  // namespace BECore::Mahjong::Tests

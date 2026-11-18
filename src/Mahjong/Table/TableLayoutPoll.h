@@ -1,7 +1,7 @@
 #pragma once
 
-#include <Mahjong/Table/TableLayoutSpec.h>
 #include <filesystem>
+#include <pugixml.hpp>
 
 namespace BECore::Mahjong {
 
