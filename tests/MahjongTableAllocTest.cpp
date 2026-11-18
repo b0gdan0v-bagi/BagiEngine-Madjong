@@ -22,6 +22,14 @@ namespace BECore::Mahjong::Tests {
         /// Computer steps played before the draws: the pile and the melds have tiles, so their lists are not empty
         constexpr int kStepsIntoTheHand = 24;
 
+        /// Moves the engine clock past `kTableLayoutPollSeconds` (one `Advance` is clamped to a frame's longest time)
+        void StepPastThePoll() {
+            const int frames = static_cast<int>(kTableLayoutPollSeconds / Time::kMaxFrameTime) + 1;
+            for (int frame = 0; frame < frames; ++frame) {
+                CoreManager::GetTime().Advance(Time::kMaxFrameTime);
+            }
+        }
+
     }  // namespace
 
     class MahjongTableAllocTest : public MahjongTableTestBase {};
@@ -42,6 +50,23 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(allocations, 0u);
         EXPECT_FALSE(_renderer->calls.empty());
+    }
+
+    /// The look at `config/TableLayout.xml` comes every `kTableLayoutPollSeconds` of the engine clock; a frame that is one of them, with the
+    /// file and the document as they were, allocates nothing (no path copy, no parse).
+    TEST_F(MahjongTableAllocTest, AFrameThatLooksAtTheTableLayoutFileAllocatesNothing) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        Draw();
+        Draw();
+        StepPastThePoll();
+        Draw();  // the look, and its first draw with the new clock
+
+        StepPastThePoll();
+        const uint64_t before = AllocTracker::GetThreadCounters().count;
+        _table->OnDraw();
+        const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
+
+        EXPECT_EQ(allocations, 0u);
     }
 
     /// The seat plates and the centre panel are meshed (`UIBoxMesh`) into the scratch lists of the component at the scale of the window: once the lists have their capacity, a draw allocates

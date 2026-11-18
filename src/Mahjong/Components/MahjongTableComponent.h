@@ -10,11 +10,11 @@
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/DangerMarks.h>
 #include <Mahjong/Table/TableLayout.h>
+#include <Mahjong/Table/TableLayoutPoll.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/TileFlights.h>
-#include <chrono>
 
 namespace BECore {
 
@@ -39,7 +39,7 @@ namespace BECore::Mahjong {
     /// claim marks with it (`Table/AnimationSpeed.h`).
     inline constexpr float kComputerStepSeconds = 1.0f;
 
-    /// Wall-clock seconds between looks at `config/TableLayout.xml`.
+    /// Seconds of the engine clock (`CoreManager::GetTime()`) between looks at `config/TableLayout.xml`.
     inline constexpr float kTableLayoutPollSeconds = 0.5f;
 
     /// The nodes whose `SceneView` canvas gets the regions of the table (`PublishRegions`), by the names of the scene file.
@@ -392,9 +392,9 @@ namespace BECore::Mahjong {
         Vector<PoolString> _regionNames;                                           // and the interned names of them, in the same order
         Array<IntrusivePtr<UICanvasComponent>, kRegionNodeCount> _regionCanvases;  // the canvases of `kRegionNodes`, null for a node the scene lacks
 
-        Optional<std::filesystem::file_time_type> _layoutStamp;  // the stamp of the config `TableLayout` file at the last look, none when it has none
-        std::chrono::steady_clock::time_point _layoutPolled;     // the last look
-        String _layoutRefused;                                   // the text of the refusal logged last, empty when the last offer was not refused
+        TableLayoutPoll _layoutPoll;        // the clock of the looks, the stamp of the file loaded, the document offered last
+        std::filesystem::path _layoutFile;  // the file of the config `TableLayout`, kept so a look makes no path copy (`GetConfigFilePath` returns one)
+        String _layoutRefused;              // the text of the refusal logged last, empty when the last offer was not refused
         static MahjongTableComponent* s_active;
     };
 
