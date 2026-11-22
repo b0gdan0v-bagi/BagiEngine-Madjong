@@ -66,6 +66,7 @@ namespace BECore::Mahjong::Tests {
         Draw();  // the look, and its first draw with the new clock
 
         StepPastThePoll();
+        _renderer->ClearCalls();  // the recorder keeps its storage only across ClearCalls: without it the copies of the calls are counted
         const uint64_t before = AllocTracker::GetThreadCounters().count;
         _table->OnDraw();
         const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;

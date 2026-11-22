@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BECore/GameManager/CoreManager.h>
+#include <BECore/Memory/FrameArena.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/Scene/SceneManager.h>
@@ -436,9 +437,12 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(_game->StartMatch(seed).has_value());
         }
 
+        /// One frame: the draw, then the end of the frame as `Application::RunFrame` does it after the present (`FrameArena::Advance`), so the
+        /// frame arena's memory of the box meshes is given back and a steady frame does not take a new chunk of it every few frames
         void Draw() {
             _renderer->ClearCalls();
             _manager->DrawAll();
+            FrameArena::Advance();
         }
 
         /// Lets the show and hide of the canvases run out (`kMotion*` of `UiPalette.h`: at most 0.18 s): the game clock moves in exact steps of 0.125, a frame is drawn after each, as
