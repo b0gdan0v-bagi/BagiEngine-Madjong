@@ -131,6 +131,44 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Snapshot(model), before);
     }
 
+    TEST(HandModelClaimTest, AChowIsListedAndClaimableAtBothEndsOfASuit) {
+        // The discard is East's first draw, so seat 1 is the only seat with a claim: the rest of the lap holds no pair.
+        struct Edge {
+            const char* held;  // seat 1's two tiles, then its quiet tiles
+            const char* discard;
+            const char* first;  // the only sequence the two tiles make with the discard
+            const char* wrong;  // the neighbouring start, which the hand cannot complete
+        };
+        const Edge edges[] = {
+            {"1p 2p 2s 5s 8s 2m 5m 8m Sw Ww Nw Rd Wd", "3p", "1p", "2p"},  // 1p 2p 3p; 2p 3p 4p needs the 4p
+            {"8p 9p 2s 5s 8s 2m 5m 8m Sw Ww Nw Rd Wd", "7p", "7p", "6p"},  // 7p 8p 9p; 6p 7p 8p needs the 6p
+        };
+        for (const Edge& edge : edges) {
+            SCOPED_TRACE(edge.discard);
+            FixedWallSpec spec = QuietSpec();
+            spec.hands[kSeat1] = edge.held;
+            spec.live = edge.discard;
+            HandModel model = MakeModel(spec);
+            ASSERT_TRUE(model.Discard(kSeat0, T(edge.discard)).has_value());
+            ASSERT_EQ(model.GetPhase(), Phase::Claim);
+
+            const Vector<Seat> pending = model.PendingClaimSeats();
+            ASSERT_EQ(pending.size(), 1u);
+            EXPECT_EQ(pending[0], kSeat1);
+            const Vector<ClaimOption> options = model.LegalClaims(kSeat1);
+            ASSERT_EQ(options.size(), 1u);
+            EXPECT_EQ(options[0], (ClaimOption{ClaimKind::Chow, T(edge.first)}));
+            ExpectAcceptedExactlyWhenListed(model);
+
+            const String before = Snapshot(model);
+            EXPECT_EQ(Error(model.Claim(kSeat1, ClaimKind::Chow, T(edge.wrong))), HandError::IllegalClaim);
+            EXPECT_EQ(Snapshot(model), before);
+
+            ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Chow, T(edge.first)).has_value());
+            EXPECT_TRUE(HasMeld(model.GetHand(kSeat1), MeldKind::Chow, T(edge.first), kSeat0, T(edge.discard)));
+        }
+    }
+
     TEST(HandModelClaimTest, AClaimedChowIsLaidOpenTheClaimerDiscardsAndTheTurnGoesOnFromTheSeatAfterIt) {
         HandModel model = MakeModel(ChowSpec());
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());

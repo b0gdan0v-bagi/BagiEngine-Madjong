@@ -104,6 +104,29 @@ namespace BECore::Mahjong {
     inline constexpr StringView kOnlinePasteEmptyKey = "online.paste.empty";
     inline constexpr StringView kOnlinePasteRefusedKey = "online.paste.refused";
 
+    /// Every fixed key above; a fixed key added above is added here: `MahjongOnlineWords` fails by name when it is not.
+    inline constexpr StringView kFixedOnlineKeys[] = {
+        kOnlineUnknownKey,
+        kOnlineViewFormatKey,
+        kOnlineBadViewKey,
+        kOnlineConnectingKey,
+        kOnlineReconnectingKey,
+        kOnlineBrowsingKey,
+        kOnlineNoRoomsKey,
+        kOnlineLobbyHintsAllowedKey,
+        kOnlineWaitHostKey,
+        kOnlineWaitHostHintsAllowedKey,
+        kOnlineWaitHostHintsOffKey,
+        kOnlineLobbyHintsOffKey,
+        kOnlineCopyKey,
+        kOnlineCopiedKey,
+        kOnlineCopyFailedKey,
+        kOnlinePasteKey,
+        kOnlinePasteNotCodeKey,
+        kOnlinePasteEmptyKey,
+        kOnlinePasteRefusedKey,
+    };
+
     /// Only `online.error.unknown` has a placeholder, filled with @p arg.
     [[nodiscard]] String OnlineNoticeText(const UIStrings& strings, StringView key, StringView arg = {});
 

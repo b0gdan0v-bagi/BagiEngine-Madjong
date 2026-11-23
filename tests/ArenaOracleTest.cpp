@@ -67,31 +67,6 @@ namespace BECore::Mahjong::Arena {
             return positions;
         }
 
-        ::testing::AssertionResult SameButVisible(const TableView& real, const TableView& oracle) {
-            const auto differs = [](const char* what) { return ::testing::AssertionFailure() << what << " differs"; };
-            if (real.seat != oracle.seat || real.phase != oracle.phase || real.currentSeat != oracle.currentSeat || real.pendingTile != oracle.pendingTile) {
-                return differs("seat, phase, current seat or pending tile");
-            }
-            if (real.seatWind != oracle.seatWind || real.roundWind != oracle.roundWind || real.liveCount != oracle.liveCount) {
-                return differs("wind or live count");
-            }
-            if (real.own.concealed != oracle.own.concealed || real.own.melds.size() != oracle.own.melds.size() || real.own.callingDeclared != oracle.own.callingDeclared) {
-                return differs("own hand");
-            }
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const PublicSeat& a = real.seats[seat];
-                const PublicSeat& b = oracle.seats[seat];
-                if (a.openMelds.size() != b.openMelds.size() || a.concealedKongs != b.concealedKongs || a.bonusCount != b.bonusCount || a.discardCount != b.discardCount ||
-                    a.callingDeclared != b.callingDeclared || a.discardedKinds != b.discardedKinds || a.passedKinds != b.passedKinds) {
-                    return differs("a public seat");
-                }
-            }
-            if (real.legal != oracle.legal) {
-                return differs("legal actions");
-            }
-            return ::testing::AssertionSuccess();
-        }
-
         /// The kinds a declared seat other than `seat` wins on.
         TileCounts DeclaredWins(const HandModel& hand, Seat seat) {
             TileCounts wins{};
@@ -134,13 +109,6 @@ namespace BECore::Mahjong::Arena {
             const ArenaPlayer defence = Player("oracle-defence");
             ComputerPlayer computer(rngSeed, defence.profile);
             return ChooseOracle(hand, seat, defence, computer, nullptr);
-        }
-
-        ::testing::AssertionResult SameView(const TableView& real, const TableView& other) {
-            if (real.visible != other.visible) {
-                return ::testing::AssertionFailure() << "visible differs";
-            }
-            return SameButVisible(real, other);
         }
 
         Vector<Tile> WallTiles(const HandModel& hand) {
@@ -188,7 +156,7 @@ namespace BECore::Mahjong::Arena {
         for (const Position& position : positions) {
             const TableView real = MakeTableView(position.hand, position.actor);
             const TableView oracle = TrueAcceptanceView(position.hand, position.actor);
-            EXPECT_TRUE(SameButVisible(real, oracle));
+            EXPECT_TRUE(SameTableView(real, oracle, {.visible = true}));
             sawDiscard = sawDiscard || real.phase == Phase::Discard;
             sawClaim = sawClaim || real.phase == Phase::Claim;
 
@@ -359,7 +327,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(real.Discards().size(), world->Discards().size());
             EXPECT_EQ(real.GetPhase(), world->GetPhase());
             EXPECT_EQ(real.CurrentSeat(), world->CurrentSeat());
-            EXPECT_TRUE(SameView(view, MakeTableView(*world, position.actor)));
+            EXPECT_TRUE(SameTableView(view, MakeTableView(*world, position.actor)));
             reordered += world->GetWall().LiveTiles() != other->GetWall().LiveTiles() ? 1 : 0;
         }
         EXPECT_TRUE(sawRobKong);
@@ -380,7 +348,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(world->GetWall().LiveTiles(), position.hand.GetWall().LiveTiles());
             EXPECT_EQ(world->GetWall().LooseTiles(), position.hand.GetWall().LooseTiles());
             EXPECT_EQ(world->GetWall().DeadWall(), position.hand.GetWall().DeadWall());
-            EXPECT_TRUE(SameView(view, MakeTableView(*world, position.actor)));
+            EXPECT_TRUE(SameTableView(view, MakeTableView(*world, position.actor)));
             // The world's own rng is not read.
             EXPECT_EQ(first.GetSeed(), position.rngSeed);
             EXPECT_EQ(source(view, second)->GetWall().LiveTiles(), world->GetWall().LiveTiles());

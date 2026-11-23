@@ -30,12 +30,6 @@ namespace BECore::Mahjong::Arena {
             return player.has_value() ? String() : String(player.error().c_str());
         }
 
-        bool SameProfile(const LevelProfile& left, const LevelProfile& right) {
-            return left.skipAcceptancePercent == right.skipAcceptancePercent && left.skipDeclarationPercent == right.skipDeclarationPercent && left.skipClaimPercent == right.skipClaimPercent &&
-                   left.takeValueClaimsAtEqualShanten == right.takeValueClaimsAtEqualShanten && left.searchWorlds == right.searchWorlds && left.searchCandidates == right.searchCandidates &&
-                   left.searchMargin == right.searchMargin;
-        }
-
         ArenaPlayers Table(const ArenaPlayer& focus, Seat focusSeat, const ArenaPlayer& others) {
             ArenaPlayers players;
             players.fill(others);
@@ -58,10 +52,23 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(player.name, level);
             EXPECT_EQ(PlayerName(player), level);
         }
-        EXPECT_TRUE(SameProfile(Player("easy").profile, ProfileOf(ComputerLevel::Easy)));
-        EXPECT_TRUE(SameProfile(Player("normal").profile, ProfileOf(ComputerLevel::Normal)));
+        EXPECT_EQ(Player("easy").profile, ProfileOf(ComputerLevel::Easy));
+        EXPECT_EQ(Player("normal").profile, ProfileOf(ComputerLevel::Normal));
         EXPECT_FALSE(ParseArenaPlayer("hard").has_value());
-        EXPECT_TRUE(SameProfile(Player("normal").profile, kNormalProfile));
+        EXPECT_EQ(Player("normal").profile, kNormalProfile);
+    }
+
+    TEST(ArenaPlayerTest, TwoProfilesThatDifferInOneFieldAreNotEqual) {
+        LevelProfile danger = kNormalProfile;
+        danger.readDanger = !danger.readDanger;
+        EXPECT_FALSE(danger == kNormalProfile);
+        LevelProfile depth = kNormalProfile;
+        ++depth.ownDrawsDepth;
+        EXPECT_FALSE(depth == kNormalProfile);
+        LevelProfile weighted = kNormalProfile;
+        ++weighted.wKeep;
+        EXPECT_FALSE(weighted == kNormalProfile);
+        EXPECT_TRUE(LevelProfile(kNormalProfile) == kNormalProfile);
     }
 
     TEST(ArenaPlayerTest, KnobsAreSetOnTheProfileOfTheLevel) {
@@ -152,7 +159,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(player.oracle, kind) << spec;
             EXPECT_FALSE(player.random);
             EXPECT_EQ(player.name, spec);
-            EXPECT_TRUE(SameProfile(player.profile, kNormalProfile));
+            EXPECT_EQ(player.profile, kNormalProfile);
         }
         const ArenaPlayer knobs = Player("oracle-defence:searchWorlds=2,skipClaimPercent=10");
         EXPECT_EQ(knobs.oracle, OracleKind::Defence);

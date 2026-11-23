@@ -523,15 +523,11 @@ namespace BECore::Mahjong::Tests {
 
         const ClaimDecision decision = DecideClaim(view, rng, ByPoints());
 
-        // The concealed hand loses `FullyConcealed` with the kong; the decision follows the comparison either way.
-        if (kong->KongIsBetter()) {
-            EXPECT_EQ(decision.step, ClaimStep::WaitingKong);
-            EXPECT_EQ(decision.action, kong->kong);
-        } else {
-            EXPECT_EQ(decision.step, ClaimStep::WaitingPass);
-            EXPECT_EQ(decision.action, kPass);
-        }
+        // The concealed hand loses `FullyConcealed` with the kong, so passing is worth more than the kong's points here.
         EXPECT_LE(kong->kongValue, kong->passValue) << "the concealed double is worth more than the kong's points here";
+        EXPECT_FALSE(kong->KongIsBetter());
+        EXPECT_EQ(decision.step, ClaimStep::WaitingPass);
+        EXPECT_EQ(decision.action, kPass);
     }
 
     TEST(ComputerClaimTest, AnOpenWaitingHandTakesTheKongThatKeepsItsWait) {

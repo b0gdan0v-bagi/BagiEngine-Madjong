@@ -1,6 +1,8 @@
 #include <Common/Printers.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Table/Words.h>
+#include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <map>
 #include <set>
@@ -40,14 +42,34 @@ namespace BECore::Mahjong::Tests {
             for (const OnlineCodeWord& word : kKnownOnlineCodes) {
                 keys.insert(Std(word.key));
             }
-            keys.insert(Std(kOnlineUnknownKey));
-            keys.insert(Std(kOnlineViewFormatKey));
-            keys.insert(Std(kOnlineBadViewKey));
-            keys.insert(Std(kOnlineConnectingKey));
-            keys.insert(Std(kOnlineReconnectingKey));
-            keys.insert(Std(kOnlineLobbyHintsAllowedKey));
-            keys.insert(Std(kOnlineLobbyHintsOffKey));
+            for (const StringView key : kFixedOnlineKeys) {
+                keys.insert(Std(key));
+            }
             return keys;
+        }
+
+        /// The text of every `StringView k...Key = "online.…"` line of `OnlineWords.h`, read from the source tree like the shipped strings.
+        Set<String> FixedKeyLiteralsOfTheHeader() {
+            const std::filesystem::path header = std::filesystem::path(__FILE__).parent_path().parent_path() / "src" / "Mahjong" / "Online" / "OnlineWords.h";  //-NoStd: a path
+            std::ifstream in(header);                                                                                                                           //-NoStd: a stream
+            const String declaration = "inline constexpr StringView k";
+            const String keyPrefix = "Key = \"online.";
+            Set<String> literals;
+            char buffer[512];
+            while (in.getline(buffer, sizeof(buffer))) {
+                const String line = buffer;
+                const size_t start = line.find(declaration);
+                const size_t equals = start == String::npos ? String::npos : line.find(keyPrefix, start);
+                if (equals == String::npos) {
+                    continue;
+                }
+                const size_t open = line.find('"', equals);
+                const size_t close = line.find('"', open + 1);
+                if (close != String::npos) {
+                    literals.insert(line.substr(open + 1, close - open - 1));
+                }
+            }
+            return literals;
         }
 
     }  // namespace
@@ -63,6 +85,25 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(ru.contains(key)) << key << " is missing in ru";
             EXPECT_EQ(PlaceholderNames(en.at(key)), PlaceholdersAllowedFor(key)) << key;
             EXPECT_EQ(PlaceholderNames(ru.at(key)), PlaceholdersAllowedFor(key)) << key;
+        }
+    }
+
+    TEST(MahjongOnlineWords, EveryFixedKeyOfTheHeaderIsHeldByTheArray) {
+        const Set<String> literals = FixedKeyLiteralsOfTheHeader();
+        // A scan that finds none has the wrong path or the wrong pattern
+        ASSERT_GE(literals.size(), size_t{1}) << "OnlineWords.h was not read";
+
+        Set<String> held;
+        for (const StringView key : kFixedOnlineKeys) {
+            EXPECT_TRUE(held.insert(Std(key)).second) << Std(key) << " is in kFixedOnlineKeys twice";
+            EXPECT_TRUE(literals.contains(Std(key))) << Std(key) << " is in kFixedOnlineKeys but is no fixed key of the header";
+        }
+        Set<String> ofTheCodes;
+        for (const OnlineCodeWord& word : kKnownOnlineCodes) {
+            ofTheCodes.insert(Std(word.key));
+        }
+        for (const String& literal : literals) {
+            EXPECT_TRUE(held.contains(literal) || ofTheCodes.contains(literal)) << literal << " is a fixed key of OnlineWords.h that kFixedOnlineKeys does not hold";
         }
     }
 

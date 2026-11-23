@@ -386,9 +386,44 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHintsDangerTest, TheLongestLineOfTheBarsFitsTheHoverPlateInEveryLanguage) {
         ASSERT_NO_FATAL_FAILURE(StartPlayed(PlayedModel()));
-        Scene& scene = *_manager->GetSceneByName("MahjongScene"_intern);
+        const auto marks = DangerMarks(MakeTableView(Hand(), kSeat0));
+        Optional<TileSlot> dangerous;
+        Optional<TileSlot> unmarked;
+        for (const auto& [slot, tile] : HandTiles()) {
+            if (marks[tile.Id()] == DangerMark::Dangerous && !dangerous) {
+                dangerous = slot;
+            }
+            if (marks[tile.Id()] == DangerMark::None && !unmarked) {
+                unmarked = slot;
+            }
+        }
+        ASSERT_TRUE(dangerous && unmarked) << "the hand has a tile with a bar and one without";
+        const auto hoverOn = [&](const TileSlot& slot) {
+            HoverAt(slot.rect.x + slot.rect.w * 0.5f, slot.rect.y + slot.rect.h * 0.5f);
+            Draw();
+            Draw();  // the hints draw after the table: the bar and the word follow within a frame
+        };
+
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
+            HoverAt(4.0f, 4.0f);  // off the tiles: no plate of the other language's pass
+            Draw();
+            ASSERT_FALSE(OnScreen("TileHover", "TileHoverPlate"));
+
+            hoverOn(*unmarked);
+            const UIElement* plate = Element("TileHover", "TileHoverPlate");
+            ASSERT_NE(plate, nullptr);
+            ASSERT_TRUE(OnScreen("TileHover", "TileHoverPlate"));
+            const float plainHeight = plate->style.rect.height.value;
+
+            hoverOn(*dangerous);
+            plate = Element("TileHover", "TileHoverPlate");
+            ASSERT_NE(plate, nullptr);
+            ASSERT_TRUE(OnScreen("TileHover", "TileHoverPlate"));
+            ASSERT_TRUE(OnScreen("TileHover", "TileHoverDanger"));
+            EXPECT_GT(plate->style.rect.height.value, plainHeight) << "the plate with a line is taller";
+
+            // Only the words are the worst ones: the plate and the line are as the component made them.
             Vector<String> lines;
             for (const DangerMark mark : {DangerMark::Safe, DangerMark::Risky, DangerMark::Dangerous}) {
                 lines.push_back(Tr(CoreManager::GetUIStrings(), DangerHoverKey(mark)));
@@ -396,13 +431,18 @@ namespace BECore::Mahjong::Tests {
             const String longest = LongestText(lines);
             CoreManager::GetUIVars().Set("tileHoverText"_intern, StringView("9 Dots"));
             CoreManager::GetUIVars().Set("tileHoverDanger"_intern, StringView(longest));
-            UIElement* plate = Element("TileHover", "TileHoverPlate");
-            plate->style.rect.height = UILength::Px(92.0f);
-            UICanvasComponent::SetElementVisibleByName(scene, "TileHoverPlate"_intern, true);
-            UICanvasComponent::SetElementVisibleByName(scene, "TileHoverDanger"_intern, true);
-            ExpectWordsFit("TileHover", kViewWidth, kViewHeight, 0.0f);
-            ExpectWordsFit("TileHover", kViewWidth / 2.0f, kViewHeight / 2.0f, 0.0f);
-            UICanvasComponent::SetElementVisibleByName(scene, "TileHoverPlate"_intern, false);
+            // The plate is a stack: a plate too low for its two lines does not shrink them, they hang out of it.
+            for (const float scale : {1.0f, 0.5f}) {
+                ExpectWordsFit("TileHover", kViewWidth * scale, kViewHeight * scale, 0.0f);
+                const UIElement* label = Element("TileHover", "TileHoverLabel");
+                const UIElement* line = Element("TileHover", "TileHoverDanger");
+                ASSERT_TRUE(label != nullptr && line != nullptr);
+                EXPECT_TRUE(Inside(label->rect, plate->rect)) << "the name lies on the plate at " << scale;
+                EXPECT_TRUE(Inside(line->rect, plate->rect)) << "the line lies on the plate at " << scale;
+            }
+
+            HoverAt(4.0f, 4.0f);
+            Draw();
         });
     }
 

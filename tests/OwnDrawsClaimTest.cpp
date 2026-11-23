@@ -297,14 +297,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(OwnDrawsClaimTest, APungOrAChowIsValuedAsTheBestDiscardTurnAfterIt) {
+        // 6m is discarded: the pung (6m 6m held), the chow 4m (456: 4m 5m held); a chow 5m would need a 7m and a chow 6m a 7m and an 8m.
         const TableView window = ClaimView("4m 5m 6m 6m 1p 2p 3p 4s 5s 6s 7s 9p Nw", "6m");
         const Vector<ClaimValue> values = ValueClaims(window, kModel);
-        for (const HandAction& claim : {kPung, Chow("4m"), Chow("5m")}) {
+        ASSERT_EQ(values.size(), 3u) << "the pass, the pung and the chow 4m, and nothing else";
+        for (const HandAction& claim : {kPung, Chow("4m")}) {
             const ClaimValue* found = Find(values, claim);
-            if (found == nullptr) {
-                ASSERT_NE(claim.claim, ClaimKind::Pung) << "the pung is listed";
-                continue;
-            }
+            ASSERT_NE(found, nullptr) << "the claim is listed and valued";
             const Vector<DiscardValue> after = ValueDiscards(ViewAfterClaim(window, claim), kModel);
             ASSERT_FALSE(after.empty());
             EXPECT_EQ(found->value.expected, after.front().expected);

@@ -504,11 +504,16 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Element("HintsWhy", "CardRow0")->color.token, "surfaceRaised"_intern) << "a token, so a theme recolours it";
             EXPECT_EQ(Element("HintsWhy", "CardRow1")->color.token, "danger"_intern);
 
-            for (const TileSlot& slot : layout.slots) {
+            // The ring zone does not depend on the input; the tiles that must stay clear of the card are those of a full table.
+            const TableLayout full = MakeWorstCaseTableLayout(kSeat0, window);
+            size_t looked = 0;
+            for (const TileSlot& slot : full.slots) {
                 if (slot.role != SlotRole::WallStack) {
                     EXPECT_TRUE(Apart(slot.rect, panel->rect)) << "role " << static_cast<int>(slot.role) << " seat " << slot.seat;
+                    ++looked;
                 }
             }
+            EXPECT_GT(looked, 0u) << "a table with tiles";
         }
     }
 

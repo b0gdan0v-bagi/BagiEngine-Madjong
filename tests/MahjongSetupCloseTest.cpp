@@ -1,4 +1,3 @@
-#include <BECore/UI/UITooltipComponent.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <tests/MahjongButtonSupport.h>
@@ -160,6 +159,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongSetupCloseTest, TheCrossSitsAtTheRightEndOfTheTitleBandAndTheTitleStaysCentredInBothLanguages) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenSetup();
+        Vector<String> words;
         for (const char* language : {"en", "ru"}) {
             SCOPED_TRACE(language);
             ASSERT_TRUE(_game->SetLanguage(PoolString::Intern(language)));
@@ -175,11 +175,15 @@ namespace BECore::Mahjong::Tests {
 
             ASSERT_TRUE(IsButton(cross));
             EXPECT_EQ(ButtonAction(cross), "MahjongSetupClose"_intern);
-            const auto* tooltip = cross->GetComponent<UITooltipComponent>();
-            EXPECT_TRUE(tooltip != nullptr && !tooltip->text.empty()) << "a cross has no word on it: the tooltip says what it does";
-            const UIStrings& strings = CoreManager::GetUIStrings();
-            EXPECT_NE(Tr(strings, "setup.close"), "setup.close");
+            // A cross has no word on it: the tooltip says what it does.
+            const String tip = ShownTooltip(cross);
+            const auto expected = Tr(CoreManager::GetUIStrings(), "setup.close");
+            EXPECT_EQ(tip, String(expected.c_str(), expected.size()));
+            EXPECT_NE(tip, "setup.close") << "the key is in the table";
+            words.push_back(tip);
         }
+        ASSERT_EQ(words.size(), 2u);
+        EXPECT_NE(words[0], words[1]) << "the tooltip follows the language";
     }
 
 }  // namespace BECore::Mahjong::Tests

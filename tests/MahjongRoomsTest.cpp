@@ -872,29 +872,62 @@ namespace BECore::Mahjong::Tests {
             return "zz";
         }
 
+        /// The two people of a started room: @c actor has actions in its last view, @c idler has none.
+        struct ActorAndIdler {
+            ConnectionId actor = 0;
+            ConnectionId idler = 0;
+            int seat = -1;
+            int idleSeat = -1;
+            uint64_t version = 0;
+        };
+
+        /// Makes a lobby of two people, starts it and ticks until one of them has an action; actor 0 when none got one.
+        ActorAndIdler StartUntilAPersonActs(RoomsHarness& harness) {
+            const Vector<ConnectionId> people = harness.MakeLobby(kPersonSeats);
+            harness.Start(people[0]);
+            ActorAndIdler found;
+            for (int step = 0; step < kTickLimit && found.actor == 0; ++step) {
+                for (const ConnectionId id : people) {
+                    found.actor = harness.At(id).Actions().empty() ? found.actor : id;
+                }
+                if (found.actor == 0) {
+                    harness.Tick();
+                }
+            }
+            if (found.actor != 0) {
+                found.idler = found.actor == people[0] ? people[1] : people[0];
+                found.seat = harness.At(found.actor).seat;
+                found.idleSeat = harness.At(found.idler).seat;
+                found.version = harness.At(found.actor).ViewVersion();
+            }
+            return found;
+        }
+
+        /// An `action` message whose action carries `seat` when @p insideSeat is set and which carries `seat` itself when @p besideSeat is set.
+        String ActionTextWithSeats(uint64_t version, Json action, Optional<int> insideSeat, Optional<int> besideSeat) {
+            if (insideSeat) {
+                action["seat"] = *insideSeat;
+            }
+            String text = ActionText(version, Dump(action));
+            if (besideSeat) {
+                text.pop_back();
+                text += Format(",\"seat\":{}}}", *besideSeat);
+            }
+            return text;
+        }
+
     }  // namespace
 
     TEST(MahjongRoomsHostileTest, HostileActionObjectsGetAStableErrorAndChangeNothing) {
         RoomsHarness harness;
-        const Vector<ConnectionId> people = harness.MakeLobby(kPersonSeats);
-        harness.Start(people[0]);
+        const ActorAndIdler who = StartUntilAPersonActs(harness);
         ASSERT_NE(harness.Game(), nullptr);
-
-        // a person to act
-        ConnectionId actor = 0;
-        for (int step = 0; step < kTickLimit && actor == 0; ++step) {
-            for (const ConnectionId id : people) {
-                actor = harness.At(id).Actions().empty() ? actor : id;
-            }
-            if (actor == 0) {
-                harness.Tick();
-            }
-        }
-        ASSERT_NE(actor, 0u);
-        const ConnectionId idler = actor == people[0] ? people[1] : people[0];
-        const int seat = harness.At(actor).seat;
-        const int idleSeat = harness.At(idler).seat;
-        const uint64_t version = harness.At(actor).ViewVersion();
+        ASSERT_NE(who.actor, 0u);
+        const ConnectionId actor = who.actor;
+        const ConnectionId idler = who.idler;
+        const int seat = who.seat;
+        const int idleSeat = who.idleSeat;
+        const uint64_t version = who.version;
         const String unheld = UnheldTile(harness, seat);
 
         struct Attempt {
@@ -953,6 +986,77 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(harness.Act(actor));
         EXPECT_GT(harness.Game()->GetStateVersion(), version);
         ExpectJudgedClean(harness);
+    }
+
+    namespace {
+
+        /// How the extra `seat` is written: in the action object, beside it in the message, or both.
+        struct SeatForm {
+            const char* name;
+            bool inside;
+            bool beside;
+        };
+
+        constexpr SeatForm kSeatForms[] = {{"inside the action", true, false}, {"beside the action", false, true}, {"inside and beside", true, true}};
+
+    }  // namespace
+
+    TEST(MahjongRoomsHostileTest, AnExtraSeatNextToAnActionNeverPlaysForAnotherSeat) {
+        for (const SeatForm& form : kSeatForms) {
+            // The idler sends the actor's listed action and names the actor's seat: it has no actions, so the hub answers for its own seat.
+            // The extra key is not refused as a message today (`not_your_turn`, not `bad_message`)
+            {
+                RoomsHarness harness;
+                const ActorAndIdler who = StartUntilAPersonActs(harness);
+                ASSERT_NE(who.actor, 0u) << form.name;
+                const String before = Format("{}{}", SeatText(harness, who.seat), SeatText(harness, who.idleSeat));
+                const Optional<int> named = who.seat;
+                harness.SendText(who.idler, ActionTextWithSeats(harness.At(who.idler).ViewVersion(), harness.At(who.actor).Actions()[0], form.inside ? named : Optional<int>(),
+                                                                form.beside ? named : Optional<int>()));
+                EXPECT_EQ(harness.At(who.idler).LastErrorCode(), "not_your_turn") << form.name;
+                EXPECT_EQ(Format("{}{}", SeatText(harness, who.seat), SeatText(harness, who.idleSeat)), before) << form.name;
+            }
+
+            // The actor sends its own listed action and names the idler's seat. The contract is that the extra key is ignored: the move is the
+            // actor's, the same as in a room that got the action without the key (same seed, so the same deal and the same first person to act)
+            {
+                RoomsHarness harness;
+                RoomsHarness twin;
+                const ActorAndIdler who = StartUntilAPersonActs(harness);
+                const ActorAndIdler twinWho = StartUntilAPersonActs(twin);
+                ASSERT_NE(who.actor, 0u) << form.name;
+                ASSERT_EQ(twinWho.seat, who.seat) << form.name << ": the twin must be the same room";
+                ASSERT_EQ(twinWho.version, who.version) << form.name;
+                ASSERT_EQ(Dump(twin.At(twinWho.actor).Actions()), Dump(harness.At(who.actor).Actions())) << form.name;
+                ASSERT_EQ(SeatText(twin, who.seat), SeatText(harness, who.seat)) << form.name;
+                ASSERT_EQ(SeatText(twin, who.idleSeat), SeatText(harness, who.idleSeat)) << form.name;
+
+                const Json own = harness.At(who.actor).Actions()[0];
+                const Json idlerTilesBefore = OwnTilesOf(harness, who.idleSeat);
+                const Json actorTilesBefore = OwnTilesOf(harness, who.seat);
+                const Optional<int> named = who.idleSeat;
+                harness.SendText(who.actor, ActionTextWithSeats(who.version, own, form.inside ? named : Optional<int>(), form.beside ? named : Optional<int>()));
+
+                ActionMessage plain;
+                plain.version = twinWho.version;
+                plain.action = own;
+                twin.Send(twinWho.actor, plain);
+
+                EXPECT_EQ(harness.At(who.actor).LastErrorCode(), twin.At(twinWho.actor).LastErrorCode()) << form.name;
+                EXPECT_EQ(harness.Game()->GetStateVersion(), twin.Game()->GetStateVersion()) << form.name;
+                EXPECT_GT(harness.Game()->GetStateVersion(), who.version) << form.name << ": the actor's own listed action is applied";
+                EXPECT_EQ(SeatText(harness, who.seat), SeatText(twin, who.seat)) << form.name;
+                EXPECT_EQ(SeatText(harness, who.idleSeat), SeatText(twin, who.idleSeat)) << form.name;
+                // The idler may be the next to draw, so it can hold one tile more, but it never loses one to the actor's move
+                const Json idlerTilesAfter = OwnTilesOf(harness, who.idleSeat);
+                for (const Json& tile : idlerTilesBefore) {
+                    EXPECT_GE(std::count(idlerTilesAfter.begin(), idlerTilesAfter.end(), tile), std::count(idlerTilesBefore.begin(), idlerTilesBefore.end(), tile))
+                        << form.name << ": " << Dump(tile) << " left the idler's hand";
+                }
+                EXPECT_LE(idlerTilesAfter.size(), idlerTilesBefore.size() + 1) << form.name;
+                EXPECT_NE(Dump(OwnTilesOf(harness, who.seat)), Dump(actorTilesBefore)) << form.name << ": the move is on the actor's seat";
+            }
+        }
     }
 
     // ----- (g) the room setting "hints allowed" -----

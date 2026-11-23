@@ -86,6 +86,21 @@ namespace BECore::Mahjong::Tests {
             return Tile{static_cast<uint8_t>(position % kKindCount)};
         }
 
+        /// The first position of a full `PositionWall` that the deal takes: the loose tiles come before it.
+        constexpr size_t kFirstLive = kLooseTiles;
+
+        /// The positions of a `PositionWall` that the seat `step` places after East is dealt: a block of four per round, then one.
+        Vector<size_t> DealtPositions(int step) {
+            Vector<size_t> positions;
+            for (int round = 0; round < kDealBlockRounds; ++round) {
+                for (int i = 0; i < kDealBlock; ++i) {
+                    positions.push_back(kFirstLive + static_cast<size_t>(round * kSeatCount * kDealBlock + step * kDealBlock + i));
+                }
+            }
+            positions.push_back(kFirstLive + static_cast<size_t>(kDealBlockRounds * kSeatCount * kDealBlock + step));
+            return positions;
+        }
+
         /// Four hands without a bonus tile and with at most two copies of each kind, to build the rigged walls from.
         FixedWallSpec PlainSpec() {
             FixedWallSpec spec;
@@ -155,7 +170,6 @@ namespace BECore::Mahjong::Tests {
 
     TEST(DealTest, DealOrderIsFourAtATimeFromEastThenOneEach) {
         // The first two tiles of the wall are the loose tiles; the deal draws from position 2 on.
-        constexpr size_t kFirstLive = kLooseTiles;
         for (const Seat east : {0, 2}) {
             Wall wall = PositionWall(kFullWall);
             const Array<PlayerHand, kSeatCount> hands = DealHands(wall, east, false);
@@ -163,12 +177,9 @@ namespace BECore::Mahjong::Tests {
             for (int step = 0; step < kSeatCount; ++step) {
                 const Seat seat = (east + step) % kSeatCount;
                 Vector<Tile> expected;
-                for (int round = 0; round < kDealBlockRounds; ++round) {
-                    for (int i = 0; i < kDealBlock; ++i) {
-                        expected.push_back(PositionTile(kFirstLive + static_cast<size_t>(round * kSeatCount * kDealBlock + step * kDealBlock + i)));
-                    }
+                for (const size_t position : DealtPositions(step)) {
+                    expected.push_back(PositionTile(position));
                 }
-                expected.push_back(PositionTile(kFirstLive + static_cast<size_t>(kDealBlockRounds * kSeatCount * kDealBlock + step)));
                 EXPECT_EQ(SortedIds(hands[seat].concealed), SortedIds(expected)) << "east " << east << " seat " << seat;
             }
         }
@@ -221,22 +232,61 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Ids(wall.LooseTiles()), Ids("6s 7s"));
     }
 
-    TEST(DealTest, WithoutFlowersTheBonusTilesAreNotTouched) {
-        // A set without bonus tiles has none to deal; the flag only matters for the set the wall was made from.
-        MahjongRng rng(kFirstSeed);
-        Wall wall = MakeWall(rng, Settings(false), 0);
-        const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, false);
-        for (const PlayerHand& hand : hands) {
-            EXPECT_TRUE(hand.bonus.empty());
+    TEST(DealTest, WithoutFlowersABonusTileStaysInTheConcealedHandAndIsNotReplaced) {
+        // The flag of `DealHands` decides whether a bonus tile is laid open and replaced; a wall that has one dealt with it off keeps it.
+        Vector<Tile> order;
+        for (size_t position = 0; position < kFullWall; ++position) {
+            order.push_back(PositionTile(position));
         }
+        const Tile flower = Tile::FromFlower(0);
+        const Tile season = Tile::FromSeason(1);
+        const size_t eastFirst = DealtPositions(0).front();
+        const size_t southFirst = DealtPositions(1).front();
+        order[eastFirst] = flower;
+        order[southFirst] = season;
+        Wall wall = Wall::FromOrder(order);
+
+        const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, false);
+
+        for (int step = 0; step < kSeatCount; ++step) {
+            Vector<Tile> expected;
+            for (const size_t position : DealtPositions(step)) {
+                expected.push_back(order[position]);
+            }
+            EXPECT_TRUE(hands[step].bonus.empty()) << "seat " << step;
+            EXPECT_EQ(SortedIds(hands[step].concealed), SortedIds(expected)) << "seat " << step;
+        }
+        EXPECT_EQ(hands[0].CountConcealed(flower), 1);
+        EXPECT_EQ(hands[1].CountConcealed(season), 1);
+        EXPECT_EQ(wall.Remaining(), kFullWall - kDealtTotal);  // nothing was replaced from the loose tiles
+        EXPECT_EQ(wall.LooseCount(), kLooseTiles);
     }
 
     TEST(DealTest, AShortWallEndsTheDealEarly) {
-        Wall wall = Wall::FromOrder({});
-        const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, false);
-        for (const PlayerHand& hand : hands) {
-            EXPECT_TRUE(hand.concealed.empty());
+        {
+            Wall wall = Wall::FromOrder({});
+            const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, false);
+            for (const PlayerHand& hand : hands) {
+                EXPECT_TRUE(hand.concealed.empty());
+            }
         }
+
+        // 25 tiles: 2 loose, 14 dead, so the live wall is the positions 2..10 (9 tiles). East (seat 2) takes the block 2..5, the next
+        // seat (3) the block 6..9, seat 0 the tile 10 and the wall is empty: seat 0 gets one tile of its block, seat 1 none.
+        constexpr size_t kShortWall = 25;
+        constexpr Seat kEast = 2;
+        Wall wall = PositionWall(kShortWall);
+        ASSERT_EQ(wall.LiveCount(), 9u);
+
+        const Array<PlayerHand, kSeatCount> hands = DealHands(wall, kEast, false);
+
+        EXPECT_EQ(SortedIds(hands[2].concealed), SortedIds(Vector<Tile>{PositionTile(2), PositionTile(3), PositionTile(4), PositionTile(5)}));
+        EXPECT_EQ(SortedIds(hands[3].concealed), SortedIds(Vector<Tile>{PositionTile(6), PositionTile(7), PositionTile(8), PositionTile(9)}));
+        EXPECT_EQ(SortedIds(hands[0].concealed), SortedIds(Vector<Tile>{PositionTile(10)}));
+        EXPECT_TRUE(hands[1].concealed.empty());
+        EXPECT_EQ(wall.LiveCount(), 0u);
+        EXPECT_EQ(wall.LooseCount(), kLooseTiles);
+        EXPECT_EQ(wall.DeadWallSize(), kDeadWallTiles);
     }
 
     TEST(PlayerHandTest, AddConcealedKeepsTheHandSortedAndCountsCopies) {

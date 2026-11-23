@@ -222,24 +222,40 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSaveGameTest, TheSlotIsWrittenByFlushOnceForABurstOfPlay) {
+        // The notifier fires once per successful write or delete of a slot, so it counts the writes of `FlushSave`. A flush writes the
+        // match slot when the recorder's counter moved and the prefs slot when they differ from what it holds; the online slot is not
+        // dirty here.
+        int notified = 0;
+        SetSaveChangedHandler([&notified] { ++notified; });
         IntrusivePtr<MahjongGame> game = NewGame();
         Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");  // a whole hand of computers is thousands of events
         EXPECT_FALSE(fs::exists(Slot(kMatchFile)));
+        EXPECT_EQ(notified, 0) << "the burst of play writes nothing by itself";
+
+        // First flush: the match slot once (however many events there were) plus the prefs slot once, because the seats "CCCC" differ
+        // from the default "PCCC" the game starts with: 1 + 1.
+        constexpr int kFirstFlushWrites = 2;
         game->FlushSave();
         ASSERT_TRUE(fs::exists(Slot(kMatchFile)));
+        EXPECT_EQ(notified, kFirstFlushWrites);
 
         fs::remove(Slot(kMatchFile));
         game->FlushSave();
         EXPECT_FALSE(fs::exists(Slot(kMatchFile))) << "nothing changed, so nothing is written";
+        EXPECT_EQ(notified, kFirstFlushWrites);
 
+        // `next_hand` moves the recorder's counter: the match slot again, once; the prefs are as saved: +1.
         NextHand(*game);
         game->FlushSave();
         EXPECT_TRUE(fs::exists(Slot(kMatchFile)));
+        EXPECT_EQ(notified, kFirstFlushWrites + 1);
 
+        // `Stop` flushes whatever changed: the next hand is the match slot once more, nothing else: +1.
         fs::remove(Slot(kMatchFile));
         NextHand(*game);
         game->Stop();  // the game ends: whatever changed is written
         EXPECT_TRUE(fs::exists(Slot(kMatchFile)));
+        EXPECT_EQ(notified, kFirstFlushWrites + 2);
     }
 
     TEST_F(MahjongSaveGameTest, AMatchInTheMiddleOfAHandIsTheTableBehindTheSeatChoice) {

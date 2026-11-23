@@ -38,6 +38,22 @@ namespace BECore::Mahjong::Tests {
             return setup;
         }
 
+        /// The seat the draw of East gives a match started with `seed`; the East draw does not depend on the settings.
+        Seat EastOf(uint32_t seed) {
+            Match scratch;
+            EXPECT_TRUE(scratch.Start(ShortMatch(), seed).has_value());
+            return scratch.East();
+        }
+
+        /// The first of a seat's legal actions; an empty list (the draw of East moved the seat off the move) is a failure with a sentence, not a read of nothing.
+        HandAction FirstLegal(const Vector<HandAction>& legal) {
+            if (legal.empty()) {
+                ADD_FAILURE() << "the seat has no legal action: it is not the seat on the move, so the draw of East may have changed";
+                return HandAction::MakePass();
+            }
+            return legal.front();
+        }
+
         /// A search at the cheapest setting: one world, two candidates (a whole hand takes a few seconds in Debug).
         LevelProfile SearchProfile() {
             LevelProfile profile = kNormalProfile;
@@ -561,7 +577,7 @@ namespace BECore::Mahjong::Tests {
 
         const uint64_t version = table.session.Version();
         const Vector<HandAction> listed = table.match.Hand().LegalActions(east);
-        ASSERT_TRUE(table.session.PerformPerson(listed.front()).has_value());
+        ASSERT_TRUE(table.session.PerformPerson(FirstLegal(listed)).has_value());
         EXPECT_EQ(table.session.Version(), version + 1);
     }
 
@@ -735,9 +751,7 @@ namespace BECore::Mahjong::Tests {
 
         /// One person, on the seat after East of `seed`: computers play first.
         SeatSetup PersonAfterEast(uint32_t seed) {
-            Match scratch;
-            EXPECT_TRUE(scratch.Start(ShortMatch(), seed).has_value());
-            return PersonAt(NextSeat(scratch.East()));
+            return PersonAt(NextSeat(EastOf(seed)));
         }
 
         /// The events of two logs are the same, in the same order.
@@ -1009,11 +1023,11 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableSessionTest, TheObserverGetsTheViewOfTheActorAsItWasBeforeAnAcceptedPersonAction) {
         ObservedTable observed;
-        const Seat east = 0;
+        const Seat east = EastOf(kSeed);
         ASSERT_NO_FATAL_FAILURE(observed.Start(PersonAt(east)));
         Table& table = observed.table;
         const TableView expected = MakeTableView(table.match.Hand(), east);
-        const HandAction action = expected.legal.front();
+        const HandAction action = FirstLegal(expected.legal);
         ASSERT_EQ(action.kind, ActionKind::Discard);
         const size_t concealed = expected.own.concealed.size();
 
@@ -1040,7 +1054,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableSessionTest, TheObserverIsToldOfNothingBesidesAnAcceptedPersonAction) {
         ObservedTable observed;
-        const Seat east = 0;
+        const Seat east = EastOf(kSeed);
         ASSERT_NO_FATAL_FAILURE(observed.Start(PersonAt(NextSeat(east))));
         Table& table = observed.table;
         RecordingObserver& observer = observed.observer;
@@ -1064,7 +1078,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(resumed.table.session.ResumeMatch(computers.log.Events(), kAllComputers, kDefaultLevel).has_value());
         EXPECT_TRUE(resumed.observer.records.empty());
 
-        const HandAction action = MakeTableView(table.match.Hand(), table.session.Actor()).legal.front();
+        const HandAction action = FirstLegal(MakeTableView(table.match.Hand(), table.session.Actor()).legal);
         ASSERT_TRUE(table.session.PerformPerson(action).has_value());
         EXPECT_EQ(observer.records.size(), 1u);
     }
@@ -1073,9 +1087,10 @@ namespace BECore::Mahjong::Tests {
         ObservedTable with;
         ObservedTable without;
         without.table.session.SetLogSink(&without.log);
-        ASSERT_NO_FATAL_FAILURE(with.Start(PersonAt(0)));
-        ASSERT_NO_FATAL_FAILURE(without.table.Start(PersonAt(0)));
-        const HandAction action = MakeTableView(with.table.match.Hand(), 0).legal.front();
+        const Seat east = EastOf(kSeed);
+        ASSERT_NO_FATAL_FAILURE(with.Start(PersonAt(east)));
+        ASSERT_NO_FATAL_FAILURE(without.table.Start(PersonAt(east)));
+        const HandAction action = FirstLegal(MakeTableView(with.table.match.Hand(), east).legal);
 
         ASSERT_TRUE(with.table.session.PerformPerson(action).has_value());
         ASSERT_TRUE(without.table.session.PerformPerson(action).has_value());
@@ -1085,7 +1100,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(with.log.Events().size(), without.log.Events().size());
         with.table.session.SetMoveObserver(nullptr);
         with.table.session.RunComputers();
-        const HandAction next = MakeTableView(with.table.match.Hand(), with.table.session.Actor()).legal.front();
+        ASSERT_TRUE(with.table.session.ActorIsPerson()) << "the computers stop where the person must act";
+        const HandAction next = FirstLegal(MakeTableView(with.table.match.Hand(), with.table.session.Actor()).legal);
         ASSERT_TRUE(with.table.session.PerformPerson(next).has_value());
         EXPECT_EQ(with.observer.records.size(), 1u);
     }
@@ -1198,23 +1214,24 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(remote.source.Start(kAllComputers));
         remote.Show(kSeat2, kSeat0, true);
         const uint64_t version = remote.session.Version();
+        const Seat east = EastOf(kSeed);
 
         MahjongSettings bad;
         bad.handsPerMatch = 3;
-        EXPECT_FALSE(remote.session.StartMatch(bad, kSeed, PersonAt(0)).has_value());
+        EXPECT_FALSE(remote.session.StartMatch(bad, kSeed, PersonAt(east)).has_value());
         EXPECT_TRUE(remote.session.IsRemote());
         EXPECT_EQ(remote.session.Version(), version);
 
-        ASSERT_TRUE(remote.session.StartMatch(MahjongSettings{}, kSeed, PersonAt(0)).has_value());
+        ASSERT_TRUE(remote.session.StartMatch(MahjongSettings{}, kSeed, PersonAt(east)).has_value());
 
         EXPECT_FALSE(remote.session.IsRemote());
         EXPECT_FALSE(remote.match.IsRemote());
         EXPECT_GT(remote.session.Version(), version);
         EXPECT_TRUE(remote.session.NameOf(kSeat1).empty());
-        EXPECT_EQ(remote.session.Viewer(), kSeat0);
+        EXPECT_EQ(remote.session.Viewer(), east);
         EXPECT_EQ(remote.session.Actor(), remote.match.Hand().CurrentSeat());
         EXPECT_EQ(remote.session.RunComputers(), 0);
-        EXPECT_TRUE(remote.session.PerformPerson(MakeTableView(remote.match.Hand(), 0).legal.front()).has_value());
+        EXPECT_TRUE(remote.session.PerformPerson(FirstLegal(MakeTableView(remote.match.Hand(), east).legal)).has_value());
     }
 
 }  // namespace BECore::Mahjong::Tests

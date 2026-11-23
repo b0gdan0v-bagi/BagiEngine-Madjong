@@ -327,12 +327,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_STREQ(exact.lines.back().c_str(), "Bonus tile (Flower 1): 4");
     }
 
-    TEST(ScoreTextTest, ALargeNumberOfDoublesNeverOverflowsTheMultiplier) {
-        const HandSettlement settlement = MadeUpWin({MakeLine(ScoreKind::OnlyPungs, "", 0, 100)});
+    TEST(ScoreTextTest, ALargeNumberOfDoublesStopsTheMultiplierAtTwoToTheFortieth) {
+        const auto only = [](int doubles) { return MakeLine(ScoreKind::OnlyPungs, "", 0, doubles); };
 
-        const String text = ScoreLineText(En(), settlement.breakdowns[kSeat2].lines[0]);
+        // kMostDoubles is 40: 2^40 = int64_t{1} << 40 = 1099511627776, 2^39 = 549755813888
+        EXPECT_STREQ(ScoreLineText(En(), only(100)).c_str(), "Only pungs: x1099511627776") << "100 doubles are cut to 40";
+        EXPECT_STREQ(ScoreLineText(En(), only(41)).c_str(), "Only pungs: x1099511627776") << "one past the clamp";
+        EXPECT_STREQ(ScoreLineText(En(), only(40)).c_str(), "Only pungs: x1099511627776") << "the clamp is reached, not passed";
+        EXPECT_STREQ(ScoreLineText(En(), only(39)).c_str(), "Only pungs: x549755813888") << "one below the clamp: half of it";
+        EXPECT_STREQ(ScoreLineText(Ru(), only(100)).c_str(), "Только пуны: x1099511627776");
+        EXPECT_STREQ(ScoreLineText(Ru(), only(39)).c_str(), "Только пуны: x549755813888");
 
-        EXPECT_FALSE(text.empty());
+        // A line with no doubles shows its points, with a negative count too (never a shift by a negative number)
+        EXPECT_STREQ(ScoreLineText(En(), only(0)).c_str(), "Only pungs: 0");
+        EXPECT_STREQ(ScoreLineText(En(), only(-3)).c_str(), "Only pungs: 0");
     }
 
     TEST(ScoreTextTest, TheWorkedSelfDrawFormatsToTheExpectedRowsInRussian) {

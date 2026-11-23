@@ -52,56 +52,6 @@ namespace BECore::Mahjong::Tests {
             return text;
         }
 
-        /// The first field in which two views differ, or "" when they are equal.
-        String FirstDifference(const TableView& a, const TableView& b) {
-            if (a.seat != b.seat) {
-                return "seat";
-            }
-            if (a.phase != b.phase) {
-                return "phase " + Name(a.phase) + " against " + Name(b.phase);
-            }
-            if (a.currentSeat != b.currentSeat) {
-                return "currentSeat";
-            }
-            if (a.pendingTile != b.pendingTile) {
-                return "pendingTile";
-            }
-            if (a.seatWind != b.seatWind || a.roundWind != b.roundWind) {
-                return "winds";
-            }
-            if (TilesText(a.own.concealed) != TilesText(b.own.concealed)) {
-                return "own concealed";
-            }
-            if (MeldsText(a.own.melds) != MeldsText(b.own.melds)) {
-                return "own melds";
-            }
-            if (TilesText(a.own.bonus) != TilesText(b.own.bonus) || a.own.callingDeclared != b.own.callingDeclared || a.own.callingAtDiscardCount != b.own.callingAtDiscardCount ||
-                a.own.discardCount != b.own.discardCount) {
-                return "own bonus or calling fields";
-            }
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const PublicSeat& x = a.seats[seat];
-                const PublicSeat& y = b.seats[seat];
-                if (MeldsText(x.openMelds) != MeldsText(y.openMelds)) {
-                    return Format("seat {} open melds", seat);
-                }
-                if (x.concealedKongs != y.concealedKongs || TilesText(x.bonus) != TilesText(y.bonus) || x.bonusCount != y.bonusCount || x.discardCount != y.discardCount ||
-                    x.callingDeclared != y.callingDeclared) {
-                    return Format("seat {} public fields", seat);
-                }
-            }
-            if (a.visible != b.visible) {
-                return "visible";
-            }
-            if (a.liveCount != b.liveCount) {
-                return Format("liveCount {} against {}", a.liveCount, b.liveCount);
-            }
-            if (a.legal != b.legal) {
-                return "legal";
-            }
-            return {};
-        }
-
         /// Every tile of the set once over the hands, melds, bonus tiles, pile and the three parts of the wall.
         ::testing::AssertionResult EveryTileOnce(const HandModel& world) {
             Array<int, kTileIdCount> counts{};
@@ -148,7 +98,8 @@ namespace BECore::Mahjong::Tests {
 
         /// The world is the view's: equal view, every tile once, and every listed action is accepted on it (a rollout can start).
         void ExpectWorldFits(const TableView& view, const HandModel& world, const String& where) {
-            EXPECT_EQ(FirstDifference(view, MakeTableView(world, view.seat)), "") << where;
+            // A sampled world has no moves: the view of it differs from the played one in `discardedKinds` and `passedKinds` only.
+            EXPECT_TRUE(SameTableView(view, MakeTableView(world, view.seat), {.moves = true})) << where;
             EXPECT_TRUE(EveryTileOnce(world)) << where;
             for (const HandAction& action : view.legal) {
                 HandModel copy = world;
@@ -421,7 +372,7 @@ namespace BECore::Mahjong::Tests {
 
         const TableView viewA = MakeTableView(modelA, kSeat0);
         const TableView viewB = MakeTableView(modelB, kSeat0);
-        ASSERT_EQ(FirstDifference(viewA, viewB), "");
+        ASSERT_TRUE(SameTableView(viewA, viewB));
         for (uint32_t seed = 1; seed <= 5; ++seed) {
             MahjongRng a(seed);
             MahjongRng b(seed);

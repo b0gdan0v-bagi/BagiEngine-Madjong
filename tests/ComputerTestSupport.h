@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
 #include <initializer_list>
@@ -61,6 +62,98 @@ namespace BECore::Mahjong::Tests {
     /// Seat 1 is to act with the fourth 5p drawn and an open pung of 5p laid; the seats in `declaring` have declared.
     inline HandModel UpgradeModel(std::initializer_list<Seat> declaring = {}) {
         return OpenPungModel(kSeat1Hand, kSeat2Waits, kSeat3Waits, declaring);
+    }
+
+    /// What `SameTableView` leaves out of the comparison.
+    struct ViewIgnores {
+        /// `discardedKinds` and `passedKinds` of every seat: a view of a sampled world has no moves.
+        bool moves = false;
+        /// `visible`: the oracle view of the arena counts other copies.
+        bool visible = false;
+    };
+
+    /**
+     * Whether two views are equal in every member, the failure naming the first one that differs. The named options are cleared in
+     * copies of both views and `TableView::operator==` is the last judge, so a member added to `TableView` is compared whatever the
+     * options say; the names below are only the message ("a member the helper does not name" when `==` fails and none matched).
+     */
+    inline ::testing::AssertionResult SameTableView(const TableView& a, const TableView& b, ViewIgnores ignores = {}) {
+        TableView x = a;
+        TableView y = b;
+        for (TableView* view : {&x, &y}) {
+            if (ignores.moves) {
+                for (PublicSeat& seat : view->seats) {
+                    seat.discardedKinds = TileCounts{};
+                    seat.passedKinds = TileCounts{};
+                }
+            }
+            if (ignores.visible) {
+                view->visible = TileCounts{};
+            }
+        }
+        if (x == y) {
+            return ::testing::AssertionSuccess();
+        }
+        const auto differs = [](const String& what) { return ::testing::AssertionFailure() << "the views differ in " << what.c_str(); };
+        if (x.seat != y.seat) {
+            return differs(Format("seat ({} against {})", x.seat, y.seat));
+        }
+        if (x.phase != y.phase) {
+            return differs(Format("phase ({} against {})", Name(x.phase), Name(y.phase)));
+        }
+        if (x.currentSeat != y.currentSeat) {
+            return differs(Format("currentSeat ({} against {})", x.currentSeat, y.currentSeat));
+        }
+        if (x.pendingTile != y.pendingTile) {
+            return differs("pendingTile");
+        }
+        if (x.seatWind != y.seatWind || x.roundWind != y.roundWind) {
+            return differs("the winds");
+        }
+        if (x.own.concealed != y.own.concealed) {
+            return differs("own concealed");
+        }
+        if (x.own.melds != y.own.melds) {
+            return differs("own melds");
+        }
+        if (x.own.bonus != y.own.bonus) {
+            return differs("own bonus");
+        }
+        if (x.own.callingDeclared != y.own.callingDeclared || x.own.callingAtDiscardCount != y.own.callingAtDiscardCount || x.own.discardCount != y.own.discardCount) {
+            return differs("own calling or discard count");
+        }
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            const PublicSeat& left = x.seats[seat];
+            const PublicSeat& right = y.seats[seat];
+            if (left.openMelds != right.openMelds) {
+                return differs(Format("seat {} open melds", seat));
+            }
+            if (left.concealedKongs != right.concealedKongs) {
+                return differs(Format("seat {} concealedKongs", seat));
+            }
+            if (left.bonus != right.bonus || left.bonusCount != right.bonusCount) {
+                return differs(Format("seat {} bonus", seat));
+            }
+            if (left.discardCount != right.discardCount || left.callingDeclared != right.callingDeclared) {
+                return differs(Format("seat {} discardCount or callingDeclared", seat));
+            }
+            if (left.discardedKinds != right.discardedKinds) {
+                return differs(Format("seat {} discardedKinds", seat));
+            }
+            if (left.passedKinds != right.passedKinds) {
+                return differs(Format("seat {} passedKinds", seat));
+            }
+        }
+        if (x.visible != y.visible) {
+            return differs("visible");
+        }
+        if (x.liveCount != y.liveCount) {
+            return differs(Format("liveCount ({} against {})", x.liveCount, y.liveCount));
+        }
+        if (x.legal != y.legal) {
+            return differs("legal");
+        }
+        return differs("a member the helper does not name");
     }
 
     /// `profile` with the weighted choosers switched on.
