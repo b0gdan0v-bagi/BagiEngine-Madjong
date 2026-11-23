@@ -1,5 +1,6 @@
 #include <Common/TempPath.h>
 #include <Mahjong/Game/TableSession.h>
+#include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <gtest/gtest.h>
 
@@ -83,10 +84,23 @@ namespace BECore::Mahjong::Tests {
 
             /// The problem of loading the match slot: `Broken` with a sentence.
             void ExpectBroken() const {
+                ExpectBrokenSaying("");
+            }
+
+            /// The same, and the sentence holds `part`.
+            void ExpectBrokenSaying(const char* part) const {
                 const auto loaded = store->LoadMatch();
                 ASSERT_FALSE(loaded.has_value());
                 EXPECT_EQ(loaded.error().kind, SaveProblemKind::Broken);
                 EXPECT_FALSE(loaded.error().detail.empty());
+                EXPECT_NE(loaded.error().detail.find(part), String::npos) << loaded.error().detail.c_str();
+            }
+
+            String ReadBytes(const char* name) const {
+                std::ifstream file(folder / name, std::ios::binary);  //-NoStd: a test reads the bytes the store wrote
+                std::stringstream bytes;
+                bytes << file.rdbuf();
+                return FromStdString(bytes.str());
             }
 
             fs::path folder;
@@ -162,6 +176,29 @@ namespace BECore::Mahjong::Tests {
         brokenText.log = "";
         Put(kMahjongSaveSchema, brokenText);
         ExpectBroken();
+
+        // A crash while writing leaves the front of a good file, which is not the garbage above: a stream that ends early.
+        Put(kMahjongSaveSchema, good);
+        const String whole = ReadBytes("match.save");
+        ASSERT_GT(whole.size(), 2u);
+        for (const size_t kept : {whole.size() / 2, whole.size() - 1, size_t{1}}) {
+            PutBytes("match.save", whole.substr(0, kept));
+            ExpectBroken();
+        }
+
+        // Version 0 is below `kMahjongSaveMinVersion` (1); `Save` writes whatever schema it is given, so the file is a real one.
+        Put(SaveSchema{kMahjongSaveGame, 0, 0}, good);
+        ExpectBrokenSaying("version 0");
+
+        // The log of a save is read as the lines of a match log: one nested past the limit is refused with its line number before
+        // the parser sees it. A save holds the whole text, so the depth is the log's, not the file's.
+        for (const size_t depth : {kMaxJsonNesting + 1, size_t{10000}}) {
+            MahjongMatchSave deep;
+            deep.log.append(depth, '[');
+            deep.log.append(depth, ']');
+            Put(kMahjongSaveSchema, deep);
+            ExpectBrokenSaying("nested deeper");
+        }
 
         PutBytes("settings.save", "garbage");
         const auto prefs = store->LoadPrefs();
@@ -252,6 +289,14 @@ namespace BECore::Mahjong::Tests {
         expectBroken(save);
         save.session = "[1, 2]";  // JSON, not a session
         expectBroken(save);
+
+        constexpr size_t kDeepSession = 10000;  // far past `kMaxJsonNesting`; refused by its depth before it is parsed
+        save.session.clear();
+        save.session.append(kDeepSession, '[');
+        expectBroken(save);
+        const auto deep = store->LoadOnline();
+        ASSERT_FALSE(deep.has_value());
+        EXPECT_NE(deep.error().detail.find("nested too deep"), String::npos) << deep.error().detail.c_str();
 
         RoomSession badToken = SomeSession();
         badToken.token = "TOKEN";  // not of the form a room hands out
