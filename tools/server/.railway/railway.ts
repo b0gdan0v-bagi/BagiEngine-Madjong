@@ -1,6 +1,6 @@
 // Railway settings of the bagi-mahjong-rooms service, the room server of the game (BagiMahjongServer; Infrastructure
 // as Code; Railway reads no railway.json after 2026-12-01). The partial "mahjong-rooms" owns only this service: apply
-// leaves mahjong-web, todo-api, Vikunja and Postgres of the same project alone. Variables stay unmanaged: they are set
+// leaves mahjong-web, the other service of the project, alone. Variables stay unmanaged: they are set
 // with `railway variables` (BAGI_ROOMS_ORIGINS above all, BAGI_ROOMS_SHUTDOWN_GRACE_MS), never here; docs/web.md has
 // the list and the order.
 //   cd tools/server && npm install && railway config plan && railway config apply
@@ -32,7 +32,7 @@ export default defineRailway(() => {
     replicas: { [kRegion]: kReplicas },
   });
 
-  return project("vikunja-bagi-engine", {
+  return project("games and servers", {
     variables: { managed: false },
     resources: [rooms],
   });
