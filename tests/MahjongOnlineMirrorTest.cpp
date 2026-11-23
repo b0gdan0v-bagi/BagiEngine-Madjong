@@ -5,6 +5,7 @@
 #include <Mahjong/Online/OnlineMirror.h>
 #include <gtest/gtest.h>
 #include <set>
+#include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
@@ -39,6 +40,22 @@ namespace BECore::Mahjong::Tests {
                 entry.away = seat == 2;
             }
             return lobby;
+        }
+
+        /// The position of `PriorityWindow()` in `MahjongOnlineTableTest.cpp` (keep the two alike): seat 3 discarded 4p, seat 0 can chow it,
+        /// seat 1 pung it and seat 2, which declared a calling hand, waits on it. Seat 3 has no action in the window.
+        HandModel PriorityWindow() {
+            FixedWallSpec spec;
+            spec.hands[kSeat0] = "3p 5p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww Gd";
+            spec.hands[kSeat1] = "4p 4p 7p 1s 4s 7s 2m 5m 8m Sw Ww Rd 9p";
+            spec.hands[kSeat2] = "3p 5p 4s 5s 6s 7m 8m 9m Ew Ew Ew 1m 1m";
+            spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
+            spec.live = "Wd Gd Nw 4p";
+            HandModel model = MakeModel(spec);
+            Lap(model, "Wd Gd Nw", {kSeat2});
+            EXPECT_EQ(model.CurrentSeat(), kSeat3);
+            EXPECT_TRUE(model.Discard(kSeat3, T("4p")).has_value());
+            return model;
         }
 
         OnlineTable ReadTable(const MahjongSeatedGame& game, int seat) {
@@ -381,6 +398,33 @@ namespace BECore::Mahjong::Tests {
             const DisplayState state = MakeDisplayState(ReadTable(game, seat), MakeLobby());
             EXPECT_EQ(state.actor, mover) << "viewer " << seat;
         }
+    }
+
+    TEST(MahjongOnlineMirrorTest, InAPriorityWindowTheActorIsTheViewerWithActionsElseTheFirstOtherSeatAfterTheDiscarder) {
+        MahjongSeatedGame game = Started(kSeed);
+        game.GetMatch().Hand() = PriorityWindow();
+        ASSERT_EQ(game.GetMatch().Hand().GetPhase(), Phase::Claim);
+        const auto actorOf = [&](int viewer) { return MakeDisplayState(ReadTable(game, viewer), MakeLobby()).actor; };
+
+        // The current seat is 3, the discarder, which has nothing to do in the window. Seats 0, 1 and 2 each hold a pass or a claim, so
+        // each is the actor of its own view (not the current seat 3). Seat 3 has no actions: the window waits for the first seat after
+        // the current one (3 + 1 = 0) that is not the viewer (3), which is seat 0.
+        for (const int viewer : {kSeat0, kSeat1, kSeat2}) {
+            ASSERT_FALSE(game.GetSeatActions(viewer).value().empty()) << "viewer " << viewer << " has actions";
+            EXPECT_EQ(actorOf(viewer), viewer) << "viewer " << viewer;
+        }
+        ASSERT_TRUE(game.GetSeatActions(kSeat3).value().empty());
+        EXPECT_EQ(actorOf(kSeat3), kSeat0);
+
+        // Seat 0 passes and has no actions now. For its view the first seat after 3 is 0, the viewer, so it is skipped and seat 1 is the
+        // actor. Seats 1 and 2 still have their actions. Seat 3's rule does not look at who answered, so seat 0 stays its actor.
+        ASSERT_TRUE(game.PerformSeatAction(kSeat0, Parse("{\"type\":\"pass\"}")).has_value());
+        ASSERT_EQ(game.GetMatch().Hand().GetPhase(), Phase::Claim);
+        ASSERT_TRUE(game.GetSeatActions(kSeat0).value().empty());
+        EXPECT_EQ(actorOf(kSeat0), kSeat1);
+        EXPECT_EQ(actorOf(kSeat1), kSeat1);
+        EXPECT_EQ(actorOf(kSeat2), kSeat2);
+        EXPECT_EQ(actorOf(kSeat3), kSeat0);
     }
 
     TEST(MahjongOnlineMirrorTest, AnotherTableIsANewHandAMatchAViewThatWentBackOrAReplayedHand) {
