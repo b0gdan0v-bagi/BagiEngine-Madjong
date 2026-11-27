@@ -27,7 +27,6 @@ NAME_SCREEN_SHOWN = "ui.screen_shown_wrongly"
 NAME_SCREEN_OPEN = "ui.screen_open_after_control"
 NAME_LABEL = "ui.label_differs"
 NAME_NEW_ISSUE = "ui.new_issue"
-NAME_NOT_LAID_OUT = "ui.visible_not_laid_out"
 
 # The `issues` of a canvas that are the game's layout in a window, not bugs: each `{"width", "height", "userScale", "canvas", "issue"}`
 # (the window as `status.window` gives it, `issue` the kind of the validator's issue). Nothing is written about one yet, so the narrow
@@ -51,7 +50,6 @@ def ui_findings(tree, state, language, after_control_action):
     state = _state_of(state)
     canvases = {canvas.get("node"): (index, canvas) for index, canvas in enumerate(tree.get("canvases", []))}
     findings = []
-    findings += _shown_not_laid_out(tree)
     findings += _screens(canvases, state, after_control_action)
     findings += _labels(tree, state, language)
     return findings
@@ -71,27 +69,6 @@ def unexpected_ui_issues(tree, window):
                     f"the canvas '{node}' has layout issues in the window {_window_text(window)}: {kinds}",
                     {"canvas": node, "issues": new, "window": dict(window)},
                     {"pointers": {f"/canvases/{index}/issues": []}},
-                )
-            )
-    return findings
-
-
-def _shown_not_laid_out(tree):
-    """A canvas that is shown and not laid out.
-
-    `generic.ui_not_laid_out` is in `KNOWN_DEVIATIONS` of `invariants.py` (the engine's check flags a hidden canvas that was never shown
-    too), which would hide this case; this is the same check for the canvases that matter.
-    """
-    findings = []
-    for index, canvas in enumerate(tree.get("canvases", [])):
-        if canvas.get("visible") and not canvas.get("laidOut"):
-            node = canvas.get("node", f"#{index}")
-            findings.append(
-                UiFinding(
-                    NAME_NOT_LAID_OUT,
-                    f"the canvas '{node}' is shown and not laid out",
-                    {"canvas": node},
-                    {"pointers": {f"/canvases/{index}/laidOut": True}},
                 )
             )
     return findings

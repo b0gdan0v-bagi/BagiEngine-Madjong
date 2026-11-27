@@ -49,11 +49,11 @@ The game saves under `saves/` and writes `logs/matches/` in its working director
 
 ## Invariants
 
-The generic ones (no new Warning / Error / Fatal line, a version that never goes back, a listed action that is accepted, no canvas with layout `issues`) are in `engine/tools/qa/CLAUDE.md`. The game's are in `<invariants>`, which holds the equations in its docstring; the module is the truth.
+The generic ones (no new Warning / Error / Fatal line, a version that never goes back, a listed action that is accepted, every shown canvas laid out, no canvas with layout `issues`) are in `engine/tools/qa/CLAUDE.md`. The game's are in `<invariants>`, which holds the equations in its docstring; the module is the truth.
 
 - **State** (`check_state`): the shape of `get_state`; the points (the four scores keep their sum while the match goes on, a multiple of 10; a fresh match is 4 x 2000); **no peeking** (the hand is the viewer's own and as long as `concealedCount`, no seat lists tiles but `melds` and `bonus`, no `result` while the hand is played, `pendingTile` only in a claim or robbing window); **the tiles** the state shows plus the loose reserve and the dead wall are 136 or 144; the hands (`handsPlayed` in range, `match_over` exactly at the end, four hands and zero-sum `deltas` in a result).
 - **Action** (`check_action`): a refused action changes nothing, the version included; an accepted one moves the version and its outcome names the phase the state shows; a person's discard leaves the hand; `next_hand` settles the hand the result showed. That `hand_over` lists only `next_hand` and `match_over` lists nothing is a fact of `list_actions`, which the module never sees: a charter checks it.
-- **The charters' own** (`tests/qa/mahjong_ui_checks.py`, `tests/qa/positions.py`; a script puts `tests/qa` on `sys.path`): `ui_findings(tree, state, language, after_control_action)` (the score table and the standings are shown exactly in `hand_over` / `match_over`; `Setup`, `Rules`, `RulesAction`, `Options` are closed after a control action; the plates' and the centre panel's labels equal the state by screen position, the whole text in English and only the numbers in Russian; a canvas that is shown and not laid out, see "Known deviations"), raised with `session.flag(name, message, details, expect=...)`; `unexpected_ui_issues(tree, window)`; the named positions of `set_state`.
+- **The charters' own** (`tests/qa/mahjong_ui_checks.py`, `tests/qa/positions.py`; a script puts `tests/qa` on `sys.path`): `ui_findings(tree, state, language, after_control_action)` (the score table and the standings are shown exactly in `hand_over` / `match_over`; `Setup`, `Rules`, `RulesAction`, `Options` are closed after a control action; the plates' and the centre panel's labels equal the state by screen position, the whole text in English and only the numbers in Russian), raised with `session.flag(name, message, details, expect=...)`; `unexpected_ui_issues(tree, window)`; the named positions of `set_state`.
 
 ## Standing charters
 
@@ -83,7 +83,7 @@ Budget per seed: the runner's default of 200 steps and `--minutes 3`, whichever 
 
 ## Known deviations
 
-- **`generic.ui_not_laid_out`**: the engine's check (`check_ui_tree`) flags every canvas that is not `laidOut` without looking at `visible`, and a hidden screen that was never shown (`Setup`, `Rules`, `HandOver`, `Handoff`, ...) has no layout yet, so every walk and replay trips on it. It is in `KNOWN_DEVIATIONS` of the module for that reason only and it **hides a shown canvas that is not laid out**: `ui_findings` flags that case itself as `ui.visible_not_laid_out`, which a charter script raises (the monkey and the ctest replays do not call it). When the engine's check skips canvases with `visible: false`, remove the entry and the own check.
+- `KNOWN_DEVIATIONS` of the module holds nothing today.
 - `KNOWN_UI_ISSUES` (layout issues of a window that are not bugs): none today. The `ui_tree` of the table, `Setup`, `Options` and the rules pages has no `issues` at 1280 x 720, 640 x 480 and 720 x 480 (at `userScale` 1 and 1.5), 610 x 600 with side insets and 360 x 780 at density 2.6.
 
 ## The editor

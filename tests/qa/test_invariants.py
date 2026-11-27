@@ -46,7 +46,13 @@ class TrueStatesTest(unittest.TestCase):
         self.assertIsNotNone(INVARIANTS.check_state)
         self.assertIsNotNone(INVARIANTS.check_action)
         self.assertIsNotNone(INVARIANTS.monkey_moves)
-        self.assertEqual(INVARIANTS.known_deviations, frozenset({"generic.ui_not_laid_out"}))
+        self.assertEqual(INVARIANTS.known_deviations, frozenset())
+
+    def test_a_shown_canvas_that_is_not_laid_out_is_a_bug_and_a_hidden_one_is_not(self):
+        tree = {"canvases": [{"node": "Rules", "visible": False, "laidOut": False}, {"node": "HandOver", "visible": True, "laidOut": False}]}
+        bugs, deviations = bagi_qa_checks.apply_known(bagi_qa_checks.check_ui_tree(tree), INVARIANTS.known_deviations)
+        self.assertEqual([(bug.name, bug.details["canvas"]) for bug in bugs], [(bagi_qa_checks.NAME_UI_NOT_LAID_OUT, "HandOver")])
+        self.assertEqual(deviations, [])
 
 
 class ShapeTest(unittest.TestCase):
