@@ -1,5 +1,6 @@
 #include "MatchLogJson.h"
 
+#include <BECore/Control/ControlParams.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
@@ -39,46 +40,48 @@ namespace BECore::Mahjong {
             return kEventStart;
         }
 
-        Json WindsToJson(const SeatWinds& winds) {
-            Json list = Json::array();
+        void WriteWinds(JsonWriter& writer, const SeatWinds& winds) {
+            writer.BeginArray();
             for (const Wind wind : winds) {
-                list.push_back(MakeJsonString(EnumUtils<Wind>::ToString(wind)));
+                writer.Value(EnumUtils<Wind>::ToString(wind));
             }
-            return list;
+            writer.EndArray();
         }
 
-        Json SeatsInOrderToJson(const Array<Seat, kSeatCount>& seats) {
-            Json list = Json::array();
+        void WriteSeatsInOrder(JsonWriter& writer, const Array<Seat, kSeatCount>& seats) {
+            writer.BeginArray();
             for (const Seat seat : seats) {
-                list.push_back(seat);
+                writer.Value(seat);
             }
-            return list;
+            writer.EndArray();
         }
 
-        Json LevelsToJson(const SeatLevels& levels) {
-            Json list = Json::array();
+        void WriteLevels(JsonWriter& writer, const SeatLevels& levels) {
+            writer.BeginArray();
             for (const ComputerLevel level : levels) {
-                list.push_back(LevelNumber(level));
+                writer.Value(LevelNumber(level));
             }
-            return list;
+            writer.EndArray();
         }
 
-        Json SettingsToJson(const MahjongSettings& settings) {
-            Json json = Json::object();
-            json["handsPerMatch"] = settings.handsPerMatch;
-            json["flowers"] = settings.flowers;
-            json["replayDrawnHand"] = settings.replayDrawnHand;
-            json["limit"] = settings.limit;
-            json["startingScore"] = settings.startingScore;
-            return json;
+        void WriteSettings(JsonWriter& writer, const MahjongSettings& settings) {
+            writer.BeginObject();
+            writer.Member("flowers", settings.flowers);
+            writer.Member("handsPerMatch", settings.handsPerMatch);
+            writer.Member("limit", settings.limit);
+            writer.Member("replayDrawnHand", settings.replayDrawnHand);
+            writer.Member("startingScore", settings.startingScore);
+            writer.EndObject();
         }
 
-        Json StateToJson(const FixedStart& state) {
-            Json json = Json::object();
-            json["deal"] = FixedDealToJson(state.deal);
-            json["handsPlayed"] = state.handsPlayed;
-            json["scores"] = SeatScoresToJson(state.scores);
-            return json;
+        void WriteState(JsonWriter& writer, const FixedStart& state) {
+            writer.BeginObject();
+            writer.Key("deal");
+            WriteFixedDeal(writer, state.deal);
+            writer.Member("handsPlayed", state.handsPlayed);
+            writer.Key("scores");
+            WriteSeatScores(writer, state.scores);
+            writer.EndObject();
         }
 
         // ----- reading: every read is checked, the error names the member -----
@@ -93,8 +96,17 @@ namespace BECore::Mahjong {
             return StringView(text.c_str(), text.size());
         }
 
-        std::expected<int64_t, String> ReadInt(const Json& object, StringView key, int64_t low, int64_t high) {
-            const Optional<int64_t> value = GetJsonInt(object, key);
+        /// The decoded text of a string value: a view into the document when it holds no escape, else @p scratch.
+        StringView TextOf(JsonView value, String& scratch) {
+            if (const Optional<StringView> text = value.Text()) {
+                return *text;
+            }
+            value.ReadText(scratch);
+            return StringView(scratch.data(), scratch.size());
+        }
+
+        std::expected<int64_t, String> ReadInt(JsonView object, StringView key, int64_t low, int64_t high) {
+            const Optional<int64_t> value = GetParamInt(object, key);
             if (!value) {
                 return Fail(key, "has to be an integer");
             }
@@ -104,7 +116,7 @@ namespace BECore::Mahjong {
             return *value;
         }
 
-        std::expected<int, String> ReadIntMember(const Json& object, StringView key) {
+        std::expected<int, String> ReadIntMember(JsonView object, StringView key) {
             const auto value = ReadInt(object, key, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
             if (!value) {
                 return std::unexpected(value.error());
@@ -112,23 +124,23 @@ namespace BECore::Mahjong {
             return static_cast<int>(*value);
         }
 
-        std::expected<bool, String> ReadBool(const Json& object, StringView key) {
-            const Optional<bool> value = GetJsonBool(object, key);
+        std::expected<bool, String> ReadBool(JsonView object, StringView key) {
+            const Optional<bool> value = GetParamBool(object, key);
             if (!value) {
                 return Fail(key, "has to be true or false");
             }
             return *value;
         }
 
-        std::expected<String, String> ReadString(const Json& object, StringView key) {
-            const Optional<String> value = GetJsonString(object, key);
+        std::expected<String, String> ReadString(JsonView object, StringView key) {
+            const Optional<String> value = GetParamString(object, key);
             if (!value) {
                 return Fail(key, "has to be a string");
             }
             return *value;
         }
 
-        std::expected<Seat, String> ReadSeat(const Json& object, StringView key) {
+        std::expected<Seat, String> ReadSeat(JsonView object, StringView key) {
             const auto value = ReadInt(object, key, 0, kSeatCount - 1);
             if (!value) {
                 return std::unexpected(value.error());
@@ -136,9 +148,9 @@ namespace BECore::Mahjong {
             return static_cast<Seat>(*value);
         }
 
-        std::expected<Seat, String> ReadSeatOrNull(const Json& object, StringView key) {
-            const Json* member = FindJsonMember(object, key);
-            if (member != nullptr && member->is_null()) {
+        std::expected<Seat, String> ReadSeatOrNull(JsonView object, StringView key) {
+            const Optional<JsonView> member = FindParam(object, key);
+            if (member && member->IsNull()) {
                 return kNoSeat;
             }
             return ReadSeat(object, key);
@@ -152,7 +164,7 @@ namespace BECore::Mahjong {
             return *wind;
         }
 
-        std::expected<Wind, String> ReadWind(const Json& object, StringView key) {
+        std::expected<Wind, String> ReadWind(JsonView object, StringView key) {
             const auto text = ReadString(object, key);
             if (!text) {
                 return std::unexpected(text.error());
@@ -160,37 +172,37 @@ namespace BECore::Mahjong {
             return ReadWindText(*text, key);
         }
 
-        std::expected<const Json*, String> ReadArray(const Json& object, StringView key, size_t size) {
-            const Json* member = FindJsonMember(object, key);
-            if (member == nullptr || !member->is_array()) {
+        std::expected<JsonView, String> ReadArray(JsonView object, StringView key, size_t size) {
+            const Optional<JsonView> member = FindParam(object, key);
+            if (!member || !member->IsArray()) {
                 return Fail(key, "has to be an array");
             }
-            if (member->size() != size) {
+            if (member->Size() != size) {
                 return Fail(key, Format("has to have {} entries", size).c_str());
             }
-            return member;
+            return *member;
         }
 
-        std::expected<Tile, String> ReadTileItem(const Json& item, StringView member) {
-            if (!item.is_string()) {
+        std::expected<Tile, String> ReadTileItem(JsonView item, StringView member) {
+            if (!item.IsString()) {
                 return Fail(member, "has to hold tiles as strings");
             }
-            //-NoStd: Json holds its strings as std::string
-            const auto& text = item.get_ref<const std::string&>();
-            const Optional<Tile> tile = TryParse(FromStd(text));
+            String scratch;
+            const StringView text = TextOf(item, scratch);
+            const Optional<Tile> tile = TryParse(text);
             if (!tile) {
                 return Fail(member, Format("is not a tile: \"{}\"", text).c_str());
             }
             return *tile;
         }
 
-        std::expected<Vector<Tile>, String> ReadTiles(const Json& object, StringView key) {
-            const Json* member = FindJsonMember(object, key);
-            if (member == nullptr || !member->is_array()) {
+        std::expected<Vector<Tile>, String> ReadTiles(JsonView object, StringView key) {
+            const Optional<JsonView> member = FindParam(object, key);
+            if (!member || !member->IsArray()) {
                 return Fail(key, "has to be an array of tiles");
             }
             Vector<Tile> tiles;
-            for (const Json& item : *member) {
+            for (const JsonView item : member->Items()) {
                 const auto tile = ReadTileItem(item, key);
                 if (!tile) {
                     return std::unexpected(tile.error());
@@ -200,15 +212,15 @@ namespace BECore::Mahjong {
             return tiles;
         }
 
-        std::expected<SeatScores, String> ReadSeatScores(const Json& object, StringView key) {
+        std::expected<SeatScores, String> ReadSeatScores(JsonView object, StringView key) {
             const auto list = ReadArray(object, key, kSeatCount);
             if (!list) {
                 return std::unexpected(list.error());
             }
             SeatScores scores{};
             size_t index = 0;
-            for (const Json& item : **list) {
-                const Optional<int64_t> value = ReadJsonIntItem(item);
+            for (const JsonView item : list->Items()) {
+                const Optional<int64_t> value = item.AsInt64();
                 if (!value || *value < std::numeric_limits<int>::min() || *value > std::numeric_limits<int>::max()) {
                     return Fail(key, "has to hold integers");
                 }
@@ -217,15 +229,15 @@ namespace BECore::Mahjong {
             return scores;
         }
 
-        std::expected<SeatLevels, String> ReadSeatLevels(const Json& object, StringView key) {
+        std::expected<SeatLevels, String> ReadSeatLevels(JsonView object, StringView key) {
             const auto list = ReadArray(object, key, kSeatCount);
             if (!list) {
                 return std::unexpected(list.error());
             }
             SeatLevels levels = UniformLevels(kDefaultLevel);
             size_t index = 0;
-            for (const Json& item : **list) {
-                const Optional<int64_t> number = ReadJsonIntItem(item);
+            for (const JsonView item : list->Items()) {
+                const Optional<int64_t> number = item.AsInt64();
                 const Optional<ComputerLevel> level = number ? LevelOf(*number) : std::nullopt;
                 if (!level) {
                     return Fail(key, Format("has to hold integers {}..{}", kMinLevel, kMaxLevel).c_str());
@@ -241,21 +253,21 @@ namespace BECore::Mahjong {
         }
 
         /// A list of tiles: an array of notation strings or one text of notation.
-        std::expected<Vector<Tile>, String> ReadTileList(const Json& value, StringView member) {
-            if (value.is_string()) {
-                //-NoStd: Json holds its strings as std::string
-                const std::string& text = value.get_ref<const std::string&>();
-                Optional<Vector<Tile>> tiles = ParseTiles(FromStd(text));
+        std::expected<Vector<Tile>, String> ReadTileList(JsonView value, StringView member) {
+            if (value.IsString()) {
+                String scratch;
+                const StringView text = TextOf(value, scratch);
+                Optional<Vector<Tile>> tiles = ParseTiles(text);
                 if (!tiles) {
                     return Fail(member, Format("is not a text of tiles: \"{}\"", text).c_str());
                 }
                 return std::move(*tiles);
             }
-            if (!value.is_array()) {
+            if (!value.IsArray()) {
                 return Fail(member, "has to be an array of tiles or a text of tiles");
             }
             Vector<Tile> tiles;
-            for (const Json& item : value) {
+            for (const JsonView item : value.Items()) {
                 const auto tile = ReadTileItem(item, member);
                 if (!tile) {
                     return std::unexpected(tile.error());
@@ -266,22 +278,22 @@ namespace BECore::Mahjong {
         }
 
         /// A tile list that may be left out (then empty).
-        std::expected<Vector<Tile>, String> ReadOptionalTileList(const Json& object, StringView key) {
-            const Json* member = FindJsonMember(object, key);
-            if (member == nullptr) {
+        std::expected<Vector<Tile>, String> ReadOptionalTileList(JsonView object, StringView key) {
+            const Optional<JsonView> member = FindParam(object, key);
+            if (!member) {
                 return Vector<Tile>();
             }
             return ReadTileList(*member, key);
         }
 
-        std::expected<FixedStart, String> StateFromJson(const Json& json) {
-            if (!json.is_object()) {
+        std::expected<FixedStart, String> StateFromJson(JsonView json) {
+            if (!json.IsObject()) {
                 return Fail(kStateKey, "has to be an object");
             }
             FixedStart state;
             const String dealPath = Under(kStateKey, "deal");
-            const Json* deal = FindJsonMember(json, "deal");
-            if (deal == nullptr) {
+            const Optional<JsonView> deal = FindParam(json, "deal");
+            if (!deal) {
                 return Fail(dealPath.c_str(), "has to be an object");
             }
             auto read = FixedDealFromJson(*deal);
@@ -303,8 +315,8 @@ namespace BECore::Mahjong {
         }
 
         /// Absent is none; a string that breaks the limits of `kMatchLogNicknameVersion` is refused, not trimmed.
-        std::expected<String, String> ReadNickname(const Json& object) {
-            if (FindJsonMember(object, kNicknameKey) == nullptr) {
+        std::expected<String, String> ReadNickname(JsonView object) {
+            if (!FindParam(object, kNicknameKey)) {
                 return String();
             }
             auto nickname = ReadString(object, kNicknameKey);
@@ -323,7 +335,7 @@ namespace BECore::Mahjong {
             return nickname;
         }
 
-        std::expected<MatchLogOrigin, String> ReadOrigin(const Json& object) {
+        std::expected<MatchLogOrigin, String> ReadOrigin(JsonView object) {
             const auto platform = ReadString(object, "platform");
             if (!platform) {
                 return std::unexpected(platform.error());
@@ -349,9 +361,9 @@ namespace BECore::Mahjong {
             return origin;
         }
 
-        std::expected<MahjongSettings, String> ReadSettings(const Json& object) {
-            const Json* member = FindJsonMember(object, "settings");
-            if (member == nullptr || !member->is_object()) {
+        std::expected<MahjongSettings, String> ReadSettings(JsonView object) {
+            const Optional<JsonView> member = FindParam(object, "settings");
+            if (!member || !member->IsObject()) {
                 return Fail("settings", "has to be an object");
             }
             MahjongSettings settings;
@@ -383,7 +395,7 @@ namespace BECore::Mahjong {
             return settings;
         }
 
-        std::expected<MatchLogEvent, String> StartFromJson(const Json& json) {
+        std::expected<MatchLogEvent, String> StartFromJson(JsonView json) {
             MatchLogEvent event;
             event.kind = MatchLogKind::Start;
             const auto version = ReadIntMember(json, "version");
@@ -427,7 +439,7 @@ namespace BECore::Mahjong {
                 event.origin.nickname = std::move(*nickname);
             }
             if (*version >= kMatchLogStateVersion) {
-                if (const Json* state = FindJsonMember(json, kStateKey); state != nullptr) {
+                if (const Optional<JsonView> state = FindParam(json, kStateKey)) {
                     auto read = StateFromJson(*state);
                     if (!read) {
                         return std::unexpected(read.error());
@@ -466,7 +478,7 @@ namespace BECore::Mahjong {
             return event;
         }
 
-        std::expected<MatchLogEvent, String> HandFromJson(const Json& json) {
+        std::expected<MatchLogEvent, String> HandFromJson(JsonView json) {
             MatchLogEvent event;
             event.kind = MatchLogKind::Hand;
             const auto number = ReadInt(json, "number", 0, std::numeric_limits<int>::max());
@@ -490,12 +502,12 @@ namespace BECore::Mahjong {
                 return std::unexpected(winds.error());
             }
             size_t index = 0;
-            for (const Json& item : **winds) {
-                if (!item.is_string()) {
+            for (const JsonView item : winds->Items()) {
+                if (!item.IsString()) {
                     return Fail("winds", "has to hold wind names as strings");
                 }
-                //-NoStd: Json holds its strings as std::string
-                const auto wind = ReadWindText(FromStd(item.get_ref<const std::string&>()), "winds");
+                String scratch;
+                const auto wind = ReadWindText(TextOf(item, scratch), "winds");
                 if (!wind) {
                     return std::unexpected(wind.error());
                 }
@@ -507,7 +519,7 @@ namespace BECore::Mahjong {
                 return std::unexpected(deal.error());
             }
             index = 0;
-            for (const Json& entry : **deal) {
+            for (const JsonView entry : deal->Items()) {
                 const auto concealed = ReadTiles(entry, "concealed");
                 if (!concealed) {
                     return Fail(Format("deal[{}]", index).c_str(), concealed.error().c_str());
@@ -523,7 +535,7 @@ namespace BECore::Mahjong {
             return event;
         }
 
-        std::expected<MatchLogEvent, String> ActionFromEventJson(const Json& json) {
+        std::expected<MatchLogEvent, String> ActionFromEventJson(JsonView json) {
             MatchLogEvent event;
             event.kind = MatchLogKind::Action;
             const auto seat = ReadSeat(json, "seat");
@@ -542,8 +554,8 @@ namespace BECore::Mahjong {
             } else {
                 return Fail("by", "has to be \"person\" or \"computer\"");
             }
-            const Json* action = FindJsonMember(json, "action");
-            if (action == nullptr || !action->is_object()) {
+            const Optional<JsonView> action = FindParam(json, "action");
+            if (!action || !action->IsObject()) {
                 return Fail("action", "has to be an object");
             }
             const std::expected<ControlAction, ControlError> parsed = ActionFromJson(*action);
@@ -557,7 +569,7 @@ namespace BECore::Mahjong {
             return event;
         }
 
-        std::expected<MatchLogEvent, String> SettlementFromJson(const Json& json) {
+        std::expected<MatchLogEvent, String> SettlementFromJson(JsonView json) {
             MatchLogEvent event;
             event.kind = MatchLogKind::Settlement;
             HandSettlement& settlement = event.settlement;
@@ -598,7 +610,7 @@ namespace BECore::Mahjong {
             return event;
         }
 
-        std::expected<MatchLogEvent, String> EndFromJson(const Json& json) {
+        std::expected<MatchLogEvent, String> EndFromJson(JsonView json) {
             MatchLogEvent event;
             event.kind = MatchLogKind::End;
             const auto scores = ReadSeatScores(json, "scores");
@@ -611,8 +623,8 @@ namespace BECore::Mahjong {
                 return std::unexpected(standings.error());
             }
             size_t index = 0;
-            for (const Json& item : **standings) {
-                const Optional<int64_t> value = ReadJsonIntItem(item);
+            for (const JsonView item : standings->Items()) {
+                const Optional<int64_t> value = item.AsInt64();
                 if (!value || *value < 0 || *value >= kSeatCount) {
                     return Fail("standings", "has to hold seats 0..3");
                 }
@@ -635,24 +647,34 @@ namespace BECore::Mahjong {
         return kPlatformUnknown;
     }
 
-    Json FixedDealToJson(const FixedDeal& deal) {
-        Json hands = Json::array();
+    void WriteFixedDeal(JsonWriter& writer, const FixedDeal& deal) {
+        writer.BeginObject();
+        writer.Member("east", deal.east);
+        writer.Key("hands");
+        writer.BeginArray();
         for (const Vector<Tile>& hand : deal.hands) {
-            hands.push_back(TilesToJson(hand));
+            WriteTiles(writer, hand);
         }
-        Json json = Json::object();
-        json["hands"] = std::move(hands);
-        json["live"] = TilesToJson(deal.live);
-        json["loose"] = TilesToJson(deal.loose);
-        json["east"] = deal.east;
+        writer.EndArray();
+        writer.Key("live");
+        WriteTiles(writer, deal.live);
         if (deal.liveAfterDeal) {
-            json["liveAfterDeal"] = *deal.liveAfterDeal;
+            writer.Member("liveAfterDeal", *deal.liveAfterDeal);
         }
-        return json;
+        writer.Key("loose");
+        WriteTiles(writer, deal.loose);
+        writer.EndObject();
     }
 
-    std::expected<FixedDeal, String> FixedDealFromJson(const Json& json) {
-        if (!json.is_object()) {
+    String FixedDealText(const FixedDeal& deal) {
+        String text;
+        JsonWriter writer(text);
+        WriteFixedDeal(writer, deal);
+        return text;
+    }
+
+    std::expected<FixedDeal, String> FixedDealFromJson(JsonView json) {
+        if (!json.IsObject()) {
             return Fail("deal", "has to be an object");
         }
         FixedDeal deal;
@@ -661,7 +683,7 @@ namespace BECore::Mahjong {
             return std::unexpected(hands.error());
         }
         size_t seat = 0;
-        for (const Json& item : **hands) {
+        for (const JsonView item : hands->Items()) {
             const String member = Format("hands[{}]", seat);
             auto tiles = ReadTileList(item, member.c_str());
             if (!tiles) {
@@ -682,14 +704,14 @@ namespace BECore::Mahjong {
             return std::unexpected(loose.error());
         }
         deal.loose = std::move(*loose);
-        if (FindJsonMember(json, "east") != nullptr) {
+        if (FindParam(json, "east")) {
             const auto east = ReadSeat(json, "east");
             if (!east) {
                 return std::unexpected(east.error());
             }
             deal.east = *east;
         }
-        if (FindJsonMember(json, "liveAfterDeal") != nullptr) {
+        if (FindParam(json, "liveAfterDeal")) {
             const auto after = ReadIntMember(json, "liveAfterDeal");
             if (!after) {
                 return std::unexpected(after.error());
@@ -699,74 +721,110 @@ namespace BECore::Mahjong {
         return deal;
     }
 
-    Json EventToJson(const MatchLogEvent& event) {
-        Json json = Json::object();
-        json["event"] = MakeJsonString(EventName(event.kind));
+    void WriteEvent(JsonWriter& writer, const MatchLogEvent& event, EventBreakdowns breakdowns) {
+        writer.BeginObject();
         switch (event.kind) {
             case MatchLogKind::Start: {
-                json["version"] = kMatchLogFormatVersion;
-                json["seed"] = event.seed;
-                json["settings"] = SettingsToJson(event.settings);
-                json["seats"] = MakeJsonString(SeatsToLetters(event.seats));
-                json["levels"] = LevelsToJson(event.levels);
-                json["platform"] = MakeJsonString(PlatformName(event.origin.platform));
-                json["build"] = MakeJsonString(event.origin.build);
-                json["gameVersion"] = MakeJsonString(event.origin.gameVersion);
+                writer.Member("build", event.origin.build);
+                writer.Member("event", EventName(event.kind));
+                writer.Member("gameVersion", event.origin.gameVersion);
+                writer.Key("levels");
+                WriteLevels(writer, event.levels);
                 if (!event.origin.nickname.empty()) {
-                    json["nickname"] = MakeJsonString(event.origin.nickname);
+                    writer.Member("nickname", event.origin.nickname);
                 }
+                writer.Member("platform", PlatformName(event.origin.platform));
+                writer.Member("seats", SeatsToLetters(event.seats));
+                writer.Member("seed", event.seed);
+                writer.Key("settings");
+                WriteSettings(writer, event.settings);
                 if (event.state) {
-                    json["state"] = StateToJson(*event.state);
+                    writer.Key("state");
+                    WriteState(writer, *event.state);
                 }
+                writer.Member("version", kMatchLogFormatVersion);
                 break;
             }
             case MatchLogKind::Hand: {
-                json["number"] = event.number;
-                json["east"] = event.east;
-                json["roundWind"] = MakeJsonString(EnumUtils<Wind>::ToString(event.roundWind));
-                json["winds"] = WindsToJson(event.winds);
-                Json deal = Json::array();
+                writer.Key("deal");
+                writer.BeginArray();
                 for (size_t seat = 0; seat < kSeatCount; ++seat) {
-                    Json entry = Json::object();
-                    entry["concealed"] = TilesToJson(event.concealed[seat]);
-                    entry["bonus"] = TilesToJson(event.bonus[seat]);
-                    deal.push_back(std::move(entry));
+                    writer.BeginObject();
+                    writer.Key("bonus");
+                    WriteTiles(writer, event.bonus[seat]);
+                    writer.Key("concealed");
+                    WriteTiles(writer, event.concealed[seat]);
+                    writer.EndObject();
                 }
-                json["deal"] = std::move(deal);
+                writer.EndArray();
+                writer.Member("east", event.east);
+                writer.Member("event", EventName(event.kind));
+                writer.Member("number", event.number);
+                writer.Member("roundWind", EnumUtils<Wind>::ToString(event.roundWind));
+                writer.Key("winds");
+                WriteWinds(writer, event.winds);
                 break;
             }
             case MatchLogKind::Action:
-                json["seat"] = event.seat;
-                json["by"] = MakeJsonString(event.by == SeatKind::Person ? kByPerson : kByComputer);
-                json["action"] = ActionToJson(event.action);
+                writer.Key("action");
+                WriteAction(writer, event.action);
+                writer.Member("by", event.by == SeatKind::Person ? kByPerson : kByComputer);
+                writer.Member("event", EventName(event.kind));
+                writer.Member("seat", event.seat);
                 break;
             case MatchLogKind::Settlement: {
                 const HandSettlement& settlement = event.settlement;
-                json["kind"] = MakeJsonString(NameOf(kResultKindNames, settlement.kind, "drawn"));
-                json["winner"] = SeatOrNull(settlement.winner);
-                json["east"] = settlement.east;
-                json["roundWind"] = MakeJsonString(EnumUtils<Wind>::ToString(settlement.roundWind));
-                json["scores"] = SeatScoresToJson(settlement.scores);
-                json["deltas"] = SeatScoresToJson(settlement.deltas);
-                Json seats = Json::array();
-                for (const ScoreBreakdown& breakdown : settlement.breakdowns) {
-                    Json entry = Json::object();
-                    entry["breakdown"] = BreakdownToJson(breakdown);
-                    seats.push_back(std::move(entry));
+                writer.Key("deltas");
+                WriteSeatScores(writer, settlement.deltas);
+                writer.Member("east", settlement.east);
+                writer.Member("event", EventName(event.kind));
+                writer.Member("kind", NameOf(kResultKindNames, settlement.kind, "drawn"));
+                writer.Member("roundWind", EnumUtils<Wind>::ToString(settlement.roundWind));
+                writer.Key("scores");
+                WriteSeatScores(writer, settlement.scores);
+                if (breakdowns == EventBreakdowns::Keep) {
+                    writer.Key("seats");
+                    writer.BeginArray();
+                    for (const ScoreBreakdown& breakdown : settlement.breakdowns) {
+                        writer.BeginObject();
+                        writer.Key("breakdown");
+                        WriteBreakdown(writer, breakdown);
+                        writer.EndObject();
+                    }
+                    writer.EndArray();
                 }
-                json["seats"] = std::move(seats);
+                writer.Key("winner");
+                WriteSeatOrNull(writer, settlement.winner);
                 break;
             }
             case MatchLogKind::End:
-                json["scores"] = SeatScoresToJson(event.scores);
-                json["standings"] = SeatsInOrderToJson(event.standings);
+                writer.Member("event", EventName(event.kind));
+                writer.Key("scores");
+                WriteSeatScores(writer, event.scores);
+                writer.Key("standings");
+                WriteSeatsInOrder(writer, event.standings);
                 break;
         }
-        return json;
+        writer.EndObject();
     }
 
-    std::expected<MatchLogEvent, String> EventFromJson(const Json& json) {
-        if (!json.is_object()) {
+    String EventText(const MatchLogEvent& event, EventBreakdowns breakdowns) {
+        String text;
+        JsonWriter writer(text);
+        WriteEvent(writer, event, breakdowns);
+        return text;
+    }
+
+    void AppendEventLine(String& out, const MatchLogEvent& event, EventBreakdowns breakdowns) {
+        {
+            JsonWriter writer(out);
+            WriteEvent(writer, event, breakdowns);
+        }
+        out.push_back('\n');
+    }
+
+    std::expected<MatchLogEvent, String> EventFromJson(JsonView json) {
+        if (!json.IsObject()) {
             return std::unexpected(String("the line has to be a JSON object"));
         }
         const auto name = ReadString(json, "event");
@@ -794,6 +852,7 @@ namespace BECore::Mahjong {
 
     std::expected<Vector<MatchLogEvent>, String> ParseMatchLog(StringView lines) {
         Vector<MatchLogEvent> events;
+        JsonTape tape;
         size_t lineNumber = 0;
         size_t begin = 0;
         while (begin <= lines.size()) {
@@ -810,11 +869,11 @@ namespace BECore::Mahjong {
             if (IsJsonNestedDeeperThan(line, kMaxJsonNesting)) {
                 return std::unexpected(Format("line {}: nested deeper than {} levels", lineNumber, kMaxJsonNesting));
             }
-            const std::expected<Json, ControlError> parsed = ParseJson(line);
+            const std::expected<void, JsonParseError> parsed = tape.Parse(line);
             if (!parsed) {
-                return std::unexpected(Format("line {}: not JSON: {}", lineNumber, parsed.error().message));
+                return std::unexpected(Format("line {}: not JSON: {} (at byte {})", lineNumber, parsed.error().message, parsed.error().offset));
             }
-            std::expected<MatchLogEvent, String> event = EventFromJson(*parsed);
+            std::expected<MatchLogEvent, String> event = EventFromJson(JsonView(tape, 0));
             if (!event) {
                 return std::unexpected(Format("line {}: {}", lineNumber, event.error()));
             }

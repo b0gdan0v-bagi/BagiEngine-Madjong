@@ -1,7 +1,10 @@
 #pragma once
 
-#include <BECore/Control/Json.h>
+#include <BECore/Control/JsonView.h>
+#include <BECore/Control/JsonWriter.h>
+#include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/MatchLog.h>
+#include <expected>
 
 namespace BECore::Mahjong {
 
@@ -22,7 +25,11 @@ namespace BECore::Mahjong {
      * seats the numbers 0..3 and the `seats` letters of `start` those of the control `reset` (P a person, C a computer).
      *
      * The log is the owner's: the deal lists East's 14 tiles and nothing is hidden, which is why it is not the view of a seat. The
-     * `action` is exactly `ActionToJson` and the `breakdown` the one of `BreakdownToJson`.
+     * `action` is exactly what `WriteAction` writes and the `breakdown` what `WriteBreakdown` writes.
+     *
+     * **Bytes:** a line is compact and every object has its keys in byte order (the files the old writer made were sorted, and the log,
+     * the upload and the save are read back by older and newer builds), so every writer here writes its keys in that order by hand.
+     * `winner` of a draw is an explicit `null`; `nickname`, `state` and `liveAfterDeal` are left out when there is none.
      *
      * Reading back ignores the `breakdown`s of a settlement (they are for the human reader). Reading is checked: a missing or
      * wrong-typed member, an unknown `event`, a bad tile, seat letter, wind name or level is an error text that names the member;
@@ -68,26 +75,39 @@ namespace BECore::Mahjong {
     /// The `platform` text of a `start`: `desktop`, `web` or `unknown`.
     [[nodiscard]] StringView PlatformName(MatchPlatform platform);
 
+    /// Whether the `seats` member of a settlement (the breakdowns of the four hands, for the human reader) is written. The save leaves it
+    /// out: a replay needs none and the saved text stays small.
+    enum class EventBreakdowns : uint8_t { Keep, Omit };
+
     /// One event as the object of its line.
-    [[nodiscard]] Json EventToJson(const MatchLogEvent& event);
+    void WriteEvent(JsonWriter& writer, const MatchLogEvent& event, EventBreakdowns breakdowns = EventBreakdowns::Keep);
+
+    /// The object of one event as compact text, with no newline.
+    [[nodiscard]] String EventText(const MatchLogEvent& event, EventBreakdowns breakdowns = EventBreakdowns::Keep);
+
+    /// Appends the line of one event to @p out: its text and `\n`. The one place a line of the log is made: the file, the upload buffer
+    /// and the save all append through it, so their bytes are the same.
+    void AppendEventLine(String& out, const MatchLogEvent& event, EventBreakdowns breakdowns = EventBreakdowns::Keep);
 
     /// The `deal` object of a position (`start.state.deal`, and of the control's `set_state`): `hands` four lists of 13 tiles, in deal
     /// order, `live` and `loose` (may be left out), `east` (seat, default 0), `liveAfterDeal` (may be left out). A list of tiles is an
     /// array of notation strings or one text of notation. Checked as far as the text goes (the wall refuses the rest, `TryBuildFixedWall`);
-    /// the error names the member from the object down (`hands[2]: needs 13 tiles, has 12`).
-    [[nodiscard]] std::expected<FixedDeal, String> FixedDealFromJson(const Json& json);
-    [[nodiscard]] Json FixedDealToJson(const FixedDeal& deal);
+    /// the error names the member from the object down (`hands[2]: needs 13 tiles, has 12`). The writer writes `east`, `hands`, `live`,
+    /// `liveAfterDeal` (when set) and `loose`.
+    [[nodiscard]] std::expected<FixedDeal, String> FixedDealFromJson(JsonView json);
+    void WriteFixedDeal(JsonWriter& writer, const FixedDeal& deal);
+    [[nodiscard]] String FixedDealText(const FixedDeal& deal);
 
     /// The event of one parsed line, or the error text naming the member that is wrong.
-    [[nodiscard]] std::expected<MatchLogEvent, String> EventFromJson(const Json& json);
+    [[nodiscard]] std::expected<MatchLogEvent, String> EventFromJson(JsonView json);
 
-    /// The deepest nesting of arrays and objects a log line or a saved session may have (`IsJsonNestedDeeperThan`, checked before
-    /// `ParseJson`: copying a value recurses once per level and a file is input from outside). A line of the format nests about six
-    /// deep, so this is far above any real one and far below what could exhaust the stack.
+    /// The deepest nesting of arrays and objects a log line or a saved session may have, checked before the text is parsed
+    /// (`IsJsonNestedDeeperThan`). The tape would take 256 levels; a line of the format nests about six deep, so this bound is the
+    /// format's own: far above any real line and a file is input from outside.
     inline constexpr size_t kMaxJsonNesting = 32;
 
     /// A whole log file: lines of JSON, blank lines skipped. The error names the line number (counted from 1) and what is wrong with it,
-    /// a line nested deeper than `kMaxJsonNesting` included.
+    /// a line nested deeper than `kMaxJsonNesting` included. Of two equal keys of a line the first counts.
     [[nodiscard]] std::expected<Vector<MatchLogEvent>, String> ParseMatchLog(StringView lines);
 
 }  // namespace BECore::Mahjong
