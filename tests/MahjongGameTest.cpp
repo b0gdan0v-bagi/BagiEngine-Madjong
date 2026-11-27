@@ -1,4 +1,3 @@
-#include <BECore/Control/Json.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Scene/Scene.h>
@@ -8,6 +7,7 @@
 #include <Mahjong/MahjongGame.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/ShippedScene.h>
 #include <tests/StringsTestSupport.h>
 
@@ -412,7 +412,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(PlayToHandOver(*game));
         ASSERT_TRUE(game->CanReview());
         const uint64_t version = game->GetSession().Version();
-        const Json before = game->AsControllable()->GetState().value();
+        const String before(StateOf(*game->AsControllable()).Text());
         EXPECT_FALSE(game->IsTablePaused());
 
         game->OpenReview();
@@ -422,7 +422,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(game->GetReview()->decisions.empty());
         EXPECT_TRUE(game->IsTablePaused());
         EXPECT_EQ(game->GetSession().Version(), version) << "opening changes nothing of the match";
-        EXPECT_EQ(game->AsControllable()->GetState().value(), before);
+        EXPECT_EQ(String(StateOf(*game->AsControllable()).Text()), before);
 
         game->CloseReview();
         EXPECT_FALSE(game->IsReviewOpen());
@@ -475,17 +475,15 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(game->IsReviewOpen()) << "reset";
 
         ASSERT_NO_FATAL_FAILURE(reopen());
-        ASSERT_TRUE(control->Reset(Json::object()).has_value());
+        ASSERT_TRUE(ResetText(*control).has_value());
         EXPECT_FALSE(game->IsReviewOpen()) << "the control's reset";
 
         ASSERT_NO_FATAL_FAILURE(reopen());
-        const Json next = ParseJson(R"({"type": "next_hand"})").value();
-        ASSERT_TRUE(control->PerformAction(next).has_value());
+        ASSERT_TRUE(PerformActionText(*control, NextHandText()).has_value());
         EXPECT_FALSE(game->IsReviewOpen()) << "perform_action";
 
         ASSERT_NO_FATAL_FAILURE(reopen());
-        const Json position = ParseJson(R"({"log": ""})").value();
-        EXPECT_FALSE(control->SetState(position).has_value()) << "a refused set_state changes nothing";
+        EXPECT_FALSE(SetStateText(*control, R"({"log": ""})").has_value()) << "a refused set_state changes nothing";
         EXPECT_TRUE(game->IsReviewOpen());
     }
 

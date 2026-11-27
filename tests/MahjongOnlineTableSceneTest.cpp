@@ -5,6 +5,7 @@
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
+#include <Games/GameText.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Save/MatchSave.h>
@@ -220,10 +221,10 @@ namespace BECore::Mahjong::Tests {
         // The control API does not see the room
         IControllableGame* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
-        EXPECT_FALSE(control->GetState().has_value());
-        EXPECT_FALSE(control->GetActions().has_value());
-        EXPECT_FALSE(control->PerformAction(Json::object()).has_value());
-        EXPECT_FALSE(control->Reset(Json::object()).has_value());
+        EXPECT_FALSE(StateText(*control).has_value());
+        EXPECT_FALSE(ActionsText(*control).has_value());
+        EXPECT_FALSE(PerformActionText(*control, "{}").has_value());
+        EXPECT_FALSE(ResetText(*control).has_value());
         EXPECT_EQ(_game->GetLocalSession().Version(), localVersion) << "a refused reset started nothing";
 
         // Leave: the local game is as it was, behind Setup
@@ -235,7 +236,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetLocalSession().Version(), localVersion);
         EXPECT_EQ(_game->GetLocalMatch().Scores(), localScores);
         EXPECT_EQ(MatchSlot(), savedBefore);
-        EXPECT_TRUE(control->GetState().has_value()) << "the control API plays the local game again";
+        EXPECT_TRUE(StateText(*control).has_value()) << "the control API plays the local game again";
     }
 
     TEST_F(MahjongOnlineTableSceneTest, NoReviewIsOfferedInARoomAndTheTableGoingLiveClosesTheOneOfTheLocalGame) {

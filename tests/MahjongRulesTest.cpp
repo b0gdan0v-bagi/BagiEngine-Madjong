@@ -1,4 +1,3 @@
-#include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
@@ -6,6 +5,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -322,19 +322,17 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(control, nullptr);
         ASSERT_NO_FATAL_FAILURE(PressRules());
         ASSERT_TRUE(RulesShown());
-        Json options = Json::object();
-        options["seed"] = 3;
-        ASSERT_TRUE(control->Reset(options).has_value());
+        ASSERT_TRUE(ResetText(*control, R"({"seed": 3})").has_value());
         Draw();
         EXPECT_FALSE(RulesShown());
 
         ASSERT_NO_FATAL_FAILURE(PressRules());
         ASSERT_TRUE(RulesShown());
-        const auto actions = control->GetActions();
-        ASSERT_TRUE(actions.has_value());
-        ASSERT_FALSE(actions->empty());
+        const ControlReply actions = ActionsOf(*control);
+        ASSERT_TRUE(actions.View().IsArray());
+        ASSERT_GT(actions.View().Size(), 0u);
         EXPECT_TRUE(RulesShown()) << "listing does not enter the game";
-        ASSERT_TRUE(control->PerformAction((*actions)[0]).has_value());
+        ASSERT_TRUE(PerformActionText(*control, ItemAt(actions.View(), 0).Raw()).has_value());
         Draw();
         EXPECT_FALSE(_game->IsRulesOpen());
         EXPECT_FALSE(RulesShown());

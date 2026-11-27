@@ -1,4 +1,3 @@
-#include <BECore/Control/Json.h>
 #include <BECore/UI/UIToggleComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Events/InputEvents.h>
@@ -6,6 +5,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -441,8 +441,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(_table->SelectedHandIndex().has_value());
 
-        const auto action = ParseJson(R"({"type": "discard", "tile": "9p", "declareCalling": false})").value();
-        ASSERT_TRUE(_game->AsControllable()->PerformAction(action).has_value());
+        ASSERT_TRUE(PerformActionText(*_game->AsControllable(), R"({"type": "discard", "tile": "9p", "declareCalling": false})").has_value());
         Draw();
 
         ASSERT_FALSE(Hand().Discards().empty());
@@ -745,8 +744,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
         const size_t pileBefore = Hand().Discards().size();
 
-        const auto action = ParseJson(R"({"type": "discard", "tile": "9p", "declareCalling": false})").value();
-        const auto outcome = _game->AsControllable()->PerformAction(action);
+        const auto outcome = PerformActionText(*_game->AsControllable(), R"({"type": "discard", "tile": "9p", "declareCalling": false})");
         ASSERT_TRUE(outcome.has_value());
         Draw();
 

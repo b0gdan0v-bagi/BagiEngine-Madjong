@@ -1,8 +1,8 @@
-#include <BECore/Control/Json.h>
 #include <Events/SceneEvents.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -459,9 +459,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
         Draw();
         ASSERT_TRUE(Framed(kSeat0));
-        Json options = Json::object();
-        options["seed"] = 5;
-        ASSERT_TRUE(_game->AsControllable()->Reset(options).has_value());
+        ASSERT_TRUE(ResetText(*_game->AsControllable(), R"({"seed": 5})").has_value());
         Draw();
         ExpectNoMarks();
     }
@@ -550,8 +548,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableLostClaimTest, ThePersonsPungBeatenByAMahjongSettledByTheControlApiHoldsNothing) {
         ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kPungHand, kQuietHand, kSeatWaits), {kSeat2})));
-        const auto action = ParseJson(R"({"type": "claim", "claim": "pung"})").value();
-        const auto outcome = _game->AsControllable()->PerformAction(action);
+        const auto outcome = PerformActionText(*_game->AsControllable(), R"({"type": "claim", "claim": "pung"})");
         ASSERT_TRUE(outcome.has_value());
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
@@ -590,8 +587,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableLostClaimTest, TheHoldEndsAtOnceWhenAControlClientLeavesTheHandOver) {
         ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
         ASSERT_TRUE(_table->HandOverHeld());
-        const auto action = ParseJson(R"({"type": "next_hand"})").value();
-        ASSERT_TRUE(_game->AsControllable()->PerformAction(action).has_value());
+        ASSERT_TRUE(PerformActionText(*_game->AsControllable(), NextHandText()).has_value());
 
         EXPECT_FALSE(_table->HandOverHeld()) << "no frame has passed";
         EXPECT_NE(Session().GetPhase(), SessionPhase::HandOver);
