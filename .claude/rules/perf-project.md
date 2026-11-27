@@ -8,7 +8,7 @@ paths:
 
 # The benchmarks of this repository
 
-Read by the skills `perf`, `perf-investigate` and `perf-render` and by the sentinel step of `todo-merge` (`.claude/skills/perf/SKILL.md`; the runner and the format of the set: `engine/tools/perf/CLAUDE.md`). The engine has a file of the same name with the Match3 set; the skills are the same text in both.
+Read by the skills `perf`, `perf-investigate` and `perf-render` and by the sentinel step of `todo-merge` (`.claude/skills/perf/SKILL.md`; the runner and the format of the set: `engine/tools/perf/CLAUDE.md`). The engine has a file of the same name with its own set; the skills are the same text in both.
 
 ## Benchmark set
 
@@ -107,4 +107,4 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
 - Headless, the present of the SDL software renderer is about 97 % of a frame (5.9 of 6 ms on the owner's M4 Pro), whatever the scene draws; `work_ms` (the frame without the present) is the number that moves with the table's code.
 - The arena writes no trace: it is plain C++ with no engine services (`src/Mahjong/Arena/CLAUDE.md`), so a `ScopedTrace` in it would break that layering. `perf-investigate` of `arena-*` uses the sampling profiler.
 - The web has no benchmark in the set; its profiler is the `web-release-stats` build (`docs/web.md`, "Profiling in the browser").
-- The sentinel (`todo-merge`): `ask` (it is offered after a merge, not run by itself).
+- The sentinel (`todo-merge`): `ask` (it is offered after a merge, not run by itself). Its commands: the fast run `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/perf/perf.py --fast --json <scratchpad>/sentinel-<branch-id>.json` after the preflight of `.claude/skills/perf/SKILL.md` step 1; the repeat of the regressed ones `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/perf/perf.py --only <names> --repetitions 10 --no-build`; the investigate command an entry ends with: `/perf-investigate <benchmark>`. A report whose baseline is unavailable (`baselineError`) compared nothing: say that, never "no regression".
