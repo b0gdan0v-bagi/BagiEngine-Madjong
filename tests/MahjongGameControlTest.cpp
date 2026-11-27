@@ -1,6 +1,6 @@
-#include <BECore/Control/Json.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <Common/EngineEnvironment.h>
+#include <Common/JsonEdit.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongGameControl.h>
@@ -10,6 +10,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongHubTransport.h>
 #include <tests/ShippedThemes.h>
 #include <tests/StringsTestSupport.h>
@@ -33,37 +34,9 @@ namespace BECore::Mahjong::Tests {
         constexpr int64_t kMaxSeed = 4294967295;
         constexpr const char* kFlowerTile = "F1";
 
-        Json Parse(const char* text) {
-            return ParseJson(text).value();
-        }
-
-        String ErrorCodeOf(const ControlError& error) {
-            return String(error.code.c_str(), error.code.size());
-        }
-
-        template <typename T>
-        String CodeOf(const std::expected<T, ControlError>& result) {
-            return result ? "" : ErrorCodeOf(result.error());
-        }
-
-        /// A member of a JSON object that the test expects to be there (a failure, and null, when it is not).
-        const Json& Member(const Json& object, const char* key) {
-            static const Json kNull;
-            const Json* found = FindJsonMember(object, key);
-            EXPECT_NE(found, nullptr) << "missing member '" << key << "'";
-            return found ? *found : kNull;
-        }
-
-        String Str(const Json& json) {
-            return json.is_string() ? FromStdString(json.get<std::string>()) : String("<not a string>");  //-NoStd: nlohmann reads a string as std::string
-        }
-
-        Vector<String> Strings(const Json& list) {
-            Vector<String> out;
-            for (const Json& item : list) {
-                out.push_back(Str(item));
-            }
-            return out;
+        /// The text of a state or an outcome without its `version`, which counts the changes since the game was built: two runs of the same moves differ in it.
+        String WithoutVersion(StringView text) {
+            return JsonWithout(text, "/version");
         }
 
         /// The seats whose tiles the client must not see, kinds that seat holds and the viewer does not.
@@ -94,39 +67,35 @@ namespace BECore::Mahjong::Tests {
         /// The actions played to get to a state, to build it again.
         struct Trace {
             String options;
-            Vector<Json> actions;
+            Vector<String> actions;
         };
 
         /// Starts the match of `trace` again and plays its actions.
         void Rebuild(IControllableGame& control, const Trace& trace) {
-            ASSERT_TRUE(control.Reset(Parse(trace.options.c_str())).has_value());
-            for (const Json& action : trace.actions) {
-                ASSERT_TRUE(control.PerformAction(action).has_value()) << DumpJson(action).c_str();
+            ASSERT_TRUE(ResetText(control, trace.options).has_value());
+            for (const String& action : trace.actions) {
+                ASSERT_TRUE(PerformActionText(control, action).has_value()) << action.c_str();
             }
-        }
-
-        bool IsListed(const Json& actions, const Json& action) {
-            return std::find(actions.begin(), actions.end(), action) != actions.end();
         }
 
         /// Whether `perform_action` accepts exactly what `list_actions` lists, for every canonical action, at the state `trace` leads to.
         ::testing::AssertionResult ApiAcceptsExactlyWhatIsListed(MahjongGame& game, const Trace& trace) {
             IControllableGame& control = *game.AsControllable();
             Rebuild(control, trace);
-            const Json listed = control.GetActions().value();
+            const ControlReply listed = ActionsOf(control);
             for (const HandAction& candidate : EveryCanonicalAction()) {
                 if (candidate.kind == ActionKind::Claim && candidate.claim == ClaimKind::Chow && !candidate.chowFirst.IsValid()) {
                     continue;  // a chow without its first tile has no JSON form: it is invalid_params, not an action
                 }
                 Rebuild(control, trace);
-                const Json json = ActionToJson(candidate);
-                const auto outcome = control.PerformAction(json);
+                const String text = ActionText(candidate);
+                const auto outcome = PerformActionText(control, text);
                 const bool accepted = outcome.has_value();
                 if (!accepted && ErrorCodeOf(outcome.error()) != "illegal_action") {
-                    return ::testing::AssertionFailure() << DumpJson(json).c_str() << " was refused with " << ErrorCodeOf(outcome.error());
+                    return ::testing::AssertionFailure() << text.c_str() << " was refused with " << ErrorCodeOf(outcome.error()).c_str();
                 }
-                if (accepted != IsListed(listed, json)) {
-                    return ::testing::AssertionFailure() << DumpJson(json).c_str() << (accepted ? " is accepted but not listed" : " is listed but refused");
+                if (accepted != IsListed(listed.View(), text)) {
+                    return ::testing::AssertionFailure() << text.c_str() << (accepted ? " is accepted but not listed" : " is listed but refused");
                 }
             }
             return ::testing::AssertionSuccess();
@@ -148,29 +117,35 @@ namespace BECore::Mahjong::Tests {
                 CoreManager::GetUIThemes().Clear();
             }
 
-            Json State() const {
-                auto state = control->GetState();
-                EXPECT_TRUE(state.has_value()) << CodeOf(state);
-                return state ? *state : Json();
+            /// The state and the actions are owned replies: a view of one is valid while the reply is, so a test keeps the reply in a local.
+            ControlReply State() const {
+                return StateOf(*control);
             }
 
-            Json Actions() const {
-                auto actions = control->GetActions();
-                EXPECT_TRUE(actions.has_value()) << CodeOf(actions);
-                return actions ? *actions : Json();
+            ControlReply Actions() const {
+                return ActionsOf(*control);
+            }
+
+            /// The `phase` of the state, and the `phase` of its `turn`.
+            String Phase() const {
+                return Str(Required(State().View(), "phase"));
+            }
+
+            String TurnPhase() const {
+                return Str(Required(Required(State().View(), "turn"), "phase"));
             }
 
             /// A started match from options such as {"seed": 7, "seats": "PCCC"}.
-            void Reset(const char* options) {
-                const auto reset = control->Reset(Parse(options));
-                ASSERT_TRUE(reset.has_value()) << ErrorCodeOf(reset.error()) << ": " << reset.error().message.c_str();
+            void Reset(StringView options) {
+                const auto reset = ResetText(*control, options);
+                ASSERT_TRUE(reset.has_value()) << ErrorCodeOf(reset.error()).c_str() << ": " << reset.error().message.c_str();
             }
 
             /// Starts a match in which seat 0 holds East (the first seed that gives it), so that a person at seat 0 acts first.
             void ResetWithEastAtSeat0(const char* seats = "PCCC", const char* extra = "") {
                 for (int seed = 1; seed <= kSeedsToSearch; ++seed) {
                     const String options = Format("{{\"seed\": {}, \"seats\": \"{}\"{}}}", seed, seats, extra);
-                    ASSERT_NO_FATAL_FAILURE(Reset(options.c_str()));
+                    ASSERT_NO_FATAL_FAILURE(Reset(options));
                     if (game->GetMatch().East() == kSeat0) {
                         return;
                     }
@@ -178,25 +153,18 @@ namespace BECore::Mahjong::Tests {
                 FAIL() << "no seed gives East to seat 0";
             }
 
-            /// Performs `action` and expects it to go through.
-            Json Perform(const Json& action) {
-                auto outcome = control->PerformAction(action);
-                EXPECT_TRUE(outcome.has_value()) << DumpJson(action).c_str() << " -> " << CodeOf(outcome) << ": " << (outcome ? "" : outcome.error().message.c_str());
-                return outcome ? *outcome : Json();
-            }
-
-            Json Perform(const char* action) {
-                return Perform(Parse(action));
+            /// Performs `action` (its text) and expects it to go through.
+            ControlReply Perform(StringView action) {
+                return PerformOf(*control, action);
             }
 
             /// Every person seat that has to decide a claim window passes, until the hand asks for a discard again (or is over).
             void PassTheWindow() {
                 for (int guard = 0; guard < kSeatCount; ++guard) {
-                    const Json state = State();
-                    if (Str(Member(state, "phase")) != "playing" || Str(Member(Member(state, "turn"), "phase")) == "discard") {
+                    if (Phase() != "playing" || TurnPhase() == "discard") {
                         return;
                     }
-                    Perform("{\"type\": \"pass\"}");
+                    Perform(ActionText(HandAction::MakePass()));
                 }
                 FAIL() << "the window does not close";
             }
@@ -206,11 +174,11 @@ namespace BECore::Mahjong::Tests {
                 game->GetMatch().Hand() = model;
             }
 
-            /// The action the "seek win" chooser takes from the listed ones, as JSON.
-            Json Choose(MahjongRng& rng) const {
-                const Json actions = Actions();
+            /// The action the "seek win" chooser takes from the listed ones, as the text a client sends; empty when there is none.
+            String Choose(MahjongRng& rng) const {
+                const ControlReply listed = Actions();
                 Vector<HandAction> hands;
-                for (const Json& item : actions) {
+                for (const JsonView item : listed.View().Items()) {
                     const auto parsed = ActionFromJson(item);
                     EXPECT_TRUE(parsed.has_value());
                     if (parsed && !parsed->nextHand) {
@@ -218,15 +186,16 @@ namespace BECore::Mahjong::Tests {
                     }
                 }
                 EXPECT_FALSE(hands.empty());
-                return hands.empty() ? Json() : ActionToJson(Tests::Choose(hands, Mode::SeekWin, rng));
+                return hands.empty() ? String() : ActionText(Tests::Choose(hands, Mode::SeekWin, rng));
             }
 
             /// The state and the actions name no tile that only another seat holds (unless it lies open in the pile or in a set).
             void ExpectNoTileOfAnotherHand(uint32_t seed, int moves) const {
                 const HandModel& hand = game->GetMatch().Hand();
-                const Json state = State();
-                const Seat viewer = Member(state, "seat").get<int>();
-                const String text = Format("{}{}", DumpJson(state), DumpJson(Actions()));
+                const ControlReply state = State();
+                const ControlReply actions = Actions();
+                const Seat viewer = static_cast<Seat>(IntMember(state.View(), "seat"));
+                const String text = Format("{}{}", String(state.Text()), String(actions.Text()));
                 for (const uint8_t id : KindsOnlyOthersHold(hand, viewer)) {
                     const String quoted = Format("\"{}\"", ToString(Tile{id}));
                     // The piles and the open sets are public, so a kind that only others hold can be there only when it lies open.
@@ -247,9 +216,8 @@ namespace BECore::Mahjong::Tests {
             }
 
             /// The state without the version, to compare two states.
-            Json Stable(Json state) const {
-                state.erase("version");
-                return state;
+            String Stable(const ControlReply& state) const {
+                return WithoutVersion(state.Text());
             }
 
             IntrusivePtr<MahjongGame> game;
@@ -257,29 +225,29 @@ namespace BECore::Mahjong::Tests {
         };
 
         /// The `levels` of a state: four numbers.
-        Array<int, kSeatCount> LevelsOf(const Json& state) {
-            const Json& list = Member(state, "levels");
+        Array<int, kSeatCount> LevelsOf(JsonView state) {
+            const JsonView list = Required(state, "levels");
             Array<int, kSeatCount> levels{};
-            EXPECT_TRUE(list.is_array() && list.size() == kSeatCount);
-            for (size_t seat = 0; seat < kSeatCount && seat < list.size(); ++seat) {
-                levels[seat] = list[seat].get<int>();
+            EXPECT_TRUE(list.IsArray() && list.Size() == kSeatCount);
+            for (size_t seat = 0; seat < kSeatCount && seat < list.Size(); ++seat) {
+                levels[seat] = static_cast<int>(ItemAt(list, seat).AsInt64().value_or(-1));
             }
             return levels;
         }
 
         /// The points of the four seats of a state.
-        int PointsOnTheTable(const Json& state) {
+        int PointsOnTheTable(JsonView state) {
             int total = 0;
-            for (const Json& seat : Member(state, "seats")) {
-                total += Member(seat, "score").get<int>();
+            for (const JsonView seat : Required(state, "seats").Items()) {
+                total += IntMember(seat, "score");
             }
             return total;
         }
 
         /// The sorted tile ids of a "hand" list.
-        Vector<int> HandIds(const Json& hand) {
+        Vector<int> HandIds(JsonView hand) {
             Vector<int> ids;
-            for (const Json& item : hand) {
+            for (const JsonView item : hand.Items()) {
                 const auto tile = TryParse(Str(item));
                 ids.push_back(tile ? tile->Id() : -1);
             }
@@ -303,36 +271,37 @@ namespace BECore::Mahjong::Tests {
                                       HandAction::MakeClaim(ClaimKind::Chow, T("2p")),
                                       HandAction::MakeClaim(ClaimKind::Chow, T("7m"))};
         for (const HandAction& sample : samples) {
-            const auto read = ActionFromJson(ActionToJson(sample));
-            ASSERT_TRUE(read.has_value()) << DumpJson(ActionToJson(sample)).c_str();
+            const String text = ActionText(sample);
+            const auto read = ActionFromJson(ParsedDoc(text));
+            ASSERT_TRUE(read.has_value()) << text.c_str();
             EXPECT_FALSE(read->nextHand);
-            EXPECT_EQ(read->hand, sample) << DumpJson(ActionToJson(sample)).c_str();
+            EXPECT_EQ(read->hand, sample) << text.c_str();
         }
-        const auto next = ActionFromJson(NextHandActionToJson());
+        const auto next = ActionFromJson(ParsedDoc(NextHandText()));
         ASSERT_TRUE(next.has_value());
         EXPECT_TRUE(next->nextHand);
     }
 
     TEST(MahjongGameControlConversionTest, TheJsonOfAnActionIsTheDocumentedShape) {
-        EXPECT_EQ(DumpJson(ActionToJson(HandAction::MakeDiscard(T("5p"), true))), String("{\"declareCalling\":true,\"tile\":\"5p\",\"type\":\"discard\"}"));
-        EXPECT_EQ(DumpJson(ActionToJson(HandAction::MakeClaim(ClaimKind::Chow, T("2p")))), String("{\"claim\":\"chow\",\"first\":\"2p\",\"type\":\"claim\"}"));
-        EXPECT_EQ(DumpJson(ActionToJson(HandAction::MakeClaim(ClaimKind::Pung))), String("{\"claim\":\"pung\",\"type\":\"claim\"}"));
-        EXPECT_EQ(DumpJson(ActionToJson(HandAction::MakeDeclareWin())), String("{\"type\":\"win\"}"));
-        EXPECT_EQ(DumpJson(TileToJson(T("Ew"))), String("\"Ew\""));
-        EXPECT_TRUE(TileToJson(Tile{}).is_null());
+        EXPECT_EQ(ActionText(HandAction::MakeDiscard(T("5p"), true)), String("{\"declareCalling\":true,\"tile\":\"5p\",\"type\":\"discard\"}"));
+        EXPECT_EQ(ActionText(HandAction::MakeClaim(ClaimKind::Chow, T("2p"))), String("{\"claim\":\"chow\",\"first\":\"2p\",\"type\":\"claim\"}"));
+        EXPECT_EQ(ActionText(HandAction::MakeClaim(ClaimKind::Pung)), String("{\"claim\":\"pung\",\"type\":\"claim\"}"));
+        EXPECT_EQ(ActionText(HandAction::MakeDeclareWin()), String("{\"type\":\"win\"}"));
+        EXPECT_EQ(WriteToText([](JsonWriter& writer) { WriteTile(writer, T("Ew")); }), String("\"Ew\""));
+        EXPECT_EQ(WriteToText([](JsonWriter& writer) { WriteTile(writer, Tile{}); }), String("null"));
     }
 
     TEST(MahjongGameControlConversionTest, ADiscardWithoutTheDeclarationFieldDoesNotDeclare) {
-        const auto read = ActionFromJson(Parse("{\"type\": \"discard\", \"tile\": \"5p\"}"));
+        const auto read = ActionFromJson(ParsedDoc("{\"type\": \"discard\", \"tile\": \"5p\"}"));
         ASSERT_TRUE(read.has_value());
         EXPECT_EQ(read->hand, HandAction::MakeDiscard(T("5p"), false));
     }
 
     TEST(MahjongGameControlConversionTest, FieldsAKindIgnoresAreIgnored) {
-        const auto pung = ActionFromJson(Parse("{\"type\": \"claim\", \"claim\": \"pung\", \"first\": \"2p\", \"tile\": \"9s\"}"));
+        const auto pung = ActionFromJson(ParsedDoc("{\"type\": \"claim\", \"claim\": \"pung\", \"first\": \"2p\", \"tile\": \"9s\"}"));
         ASSERT_TRUE(pung.has_value());
         EXPECT_EQ(pung->hand, HandAction::MakeClaim(ClaimKind::Pung));
-        const auto pass = ActionFromJson(Parse("{\"type\": \"pass\", \"tile\": \"9s\"}"));
+        const auto pass = ActionFromJson(ParsedDoc("{\"type\": \"pass\", \"tile\": \"9s\"}"));
         ASSERT_TRUE(pass.has_value());
         EXPECT_EQ(pass->hand, HandAction::MakePass());
     }
@@ -363,7 +332,7 @@ namespace BECore::Mahjong::Tests {
             "{\"type\": \"claim\", \"claim\": \"chow\", \"first\": 2}",
         };
         for (const char* text : bad) {
-            const auto read = ActionFromJson(Parse(text));
+            const auto read = ActionFromJson(ParsedDoc(text));
             ASSERT_FALSE(read.has_value()) << text;
             EXPECT_EQ(ErrorCodeOf(read.error()), "invalid_params") << text;
         }
@@ -372,79 +341,81 @@ namespace BECore::Mahjong::Tests {
     // ----- the state -----
 
     TEST_F(MahjongGameControlTest, BeforeTheFirstMatchEveryMethodAnswersNoActiveModel) {
-        EXPECT_EQ(CodeOf(control->GetState()), "no_active_model");
-        EXPECT_EQ(CodeOf(control->GetActions()), "no_active_model");
-        EXPECT_EQ(CodeOf(control->PerformAction(Parse("{\"type\": \"pass\"}"))), "no_active_model");
+        EXPECT_EQ(CodeOf(StateText(*control)), "no_active_model");
+        EXPECT_EQ(CodeOf(ActionsText(*control)), "no_active_model");
+        EXPECT_EQ(CodeOf(PerformActionText(*control, "{\"type\": \"pass\"}")), "no_active_model");
         EXPECT_EQ(control->GetStateVersion(), 0u);
     }
 
     TEST_F(MahjongGameControlTest, TheStateOfAFreshMatchIsTheViewOfThePersonWhoActs) {
         ASSERT_NO_FATAL_FAILURE(ResetWithEastAtSeat0());
-        const Json state = State();
+        const ControlReply reply = State();
+        const JsonView state = reply.View();
 
-        EXPECT_EQ(Str(Member(state, "phase")), "playing");
-        EXPECT_EQ(Member(state, "seat").get<int>(), kSeat0);
-        EXPECT_EQ(Str(Member(state, "seatWind")), "East");
-        EXPECT_EQ(Str(Member(state, "roundWind")), "East");
-        EXPECT_EQ(Member(state, "east").get<int>(), kSeat0);
-        EXPECT_EQ(Member(state, "level").get<int>(), LevelNumber(ComputerLevel::Normal)) << "the level of the match, Normal until a reset says otherwise";
+        EXPECT_EQ(Str(Required(state, "phase")), "playing");
+        EXPECT_EQ(IntMember(state, "seat"), kSeat0);
+        EXPECT_EQ(Str(Required(state, "seatWind")), "East");
+        EXPECT_EQ(Str(Required(state, "roundWind")), "East");
+        EXPECT_EQ(IntMember(state, "east"), kSeat0);
+        EXPECT_EQ(IntMember(state, "level"), LevelNumber(ComputerLevel::Normal)) << "the level of the match, Normal until a reset says otherwise";
         EXPECT_EQ(LevelsOf(state), (Array<int, kSeatCount>{5, 5, 5, 5})) << "a level per seat";
-        EXPECT_EQ(Member(state, "handsPlayed").get<int>(), 0);
-        EXPECT_EQ(Member(state, "handsTotal").get<int>(), kFullMatchHands);
-        EXPECT_EQ(Member(state, "version").get<uint64_t>(), control->GetStateVersion());
-        EXPECT_GT(Member(state, "wall").get<int>(), 0);
-        EXPECT_EQ(FindJsonMember(state, "result"), nullptr) << "no result while the hand is played";
-        EXPECT_TRUE(Member(state, "discards").empty());
+        EXPECT_EQ(IntMember(state, "handsPlayed"), 0);
+        EXPECT_EQ(IntMember(state, "handsTotal"), kFullMatchHands);
+        EXPECT_EQ(UIntMember(state, "version"), control->GetStateVersion());
+        EXPECT_GT(IntMember(state, "wall"), 0);
+        EXPECT_FALSE(state.Find("result").has_value()) << "no result while the hand is played";
+        EXPECT_TRUE(IsEmptyList(Required(state, "discards")));
 
-        const Json& hand = Member(state, "hand");
-        ASSERT_EQ(hand.size(), static_cast<size_t>(kDealtTiles + 1)) << "East holds one tile more than the others";
+        const JsonView hand = Required(state, "hand");
+        ASSERT_EQ(hand.Size(), static_cast<size_t>(kDealtTiles + 1)) << "East holds one tile more than the others";
         const Vector<int> ids = HandIds(hand);
         EXPECT_TRUE(std::is_sorted(ids.begin(), ids.end()));
         EXPECT_EQ(std::count(ids.begin(), ids.end(), -1), 0);
 
-        const Json& turn = Member(state, "turn");
-        EXPECT_EQ(Str(Member(turn, "phase")), "discard");
-        EXPECT_EQ(Member(turn, "current").get<int>(), kSeat0);
-        EXPECT_TRUE(Member(turn, "pendingTile").is_null());
-        EXPECT_TRUE(Member(turn, "yourTurn").get<bool>());
+        const JsonView turn = Required(state, "turn");
+        EXPECT_EQ(Str(Required(turn, "phase")), "discard");
+        EXPECT_EQ(IntMember(turn, "current"), kSeat0);
+        EXPECT_TRUE(Required(turn, "pendingTile").IsNull());
+        EXPECT_TRUE(BoolMember(turn, "yourTurn"));
 
-        const Json& seats = Member(state, "seats");
-        ASSERT_EQ(seats.size(), 4u);
+        const JsonView seats = Required(state, "seats");
+        ASSERT_EQ(seats.Size(), 4u);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            const Json& entry = seats[static_cast<size_t>(seat)];
-            EXPECT_EQ(Str(Member(entry, "kind")), seat == kSeat0 ? "person" : "computer");
-            EXPECT_EQ(Member(entry, "score").get<int>(), kExpectedStartingScore);
-            EXPECT_EQ(Member(entry, "concealedCount").get<int>(), seat == kSeat0 ? kDealtTiles + 1 : kDealtTiles);
-            EXPECT_TRUE(Member(entry, "melds").empty());
-            EXPECT_EQ(Member(entry, "concealedKongs").get<int>(), 0);
-            EXPECT_TRUE(Member(entry, "bonus").empty());
-            EXPECT_EQ(Member(entry, "discardCount").get<int>(), 0);
-            EXPECT_FALSE(Member(entry, "calling").get<bool>());
-            EXPECT_EQ(Str(Member(entry, "wind")), String(EnumUtils<Wind>::ToString(MakeSeatWinds(kSeat0)[static_cast<size_t>(seat)]).data()));
+            const JsonView entry = ItemAt(seats, static_cast<size_t>(seat));
+            EXPECT_EQ(Str(Required(entry, "kind")), seat == kSeat0 ? "person" : "computer");
+            EXPECT_EQ(IntMember(entry, "score"), kExpectedStartingScore);
+            EXPECT_EQ(IntMember(entry, "concealedCount"), seat == kSeat0 ? kDealtTiles + 1 : kDealtTiles);
+            EXPECT_TRUE(IsEmptyList(Required(entry, "melds")));
+            EXPECT_EQ(IntMember(entry, "concealedKongs"), 0);
+            EXPECT_TRUE(IsEmptyList(Required(entry, "bonus")));
+            EXPECT_EQ(IntMember(entry, "discardCount"), 0);
+            EXPECT_FALSE(BoolMember(entry, "calling"));
+            EXPECT_EQ(Str(Required(entry, "wind")), String(EnumUtils<Wind>::ToString(MakeSeatWinds(kSeat0)[static_cast<size_t>(seat)]).data()));
         }
     }
 
     TEST_F(MahjongGameControlTest, TheStateNamesTheThemeOfTheGame) {
         ASSERT_NO_FATAL_FAILURE(ResetWithEastAtSeat0());
-        EXPECT_EQ(Str(Member(State(), "theme")), "classic");
+        EXPECT_EQ(Str(Required(State().View(), "theme")), "classic");
         ASSERT_TRUE(game->SetTheme("navy"_intern));
-        EXPECT_EQ(Str(Member(State(), "theme")), "navy");
+        EXPECT_EQ(Str(Required(State().View(), "theme")), "navy");
     }
 
     TEST_F(MahjongGameControlTest, ThePersonSeatIsOtherThanZeroWhenItIsTheOneToAct) {
         ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 7, \"seats\": \"CCPC\"}"));
-        const Json state = State();
+        const ControlReply reply = State();
+        const JsonView state = reply.View();
         // Seat 2 is the only person: the view is its view whoever acts, and the computers answered up to its turn.
-        EXPECT_EQ(Member(state, "seat").get<int>(), kSeat2);
-        EXPECT_TRUE(Member(Member(state, "turn"), "yourTurn").get<bool>());
-        EXPECT_EQ(HandIds(Member(state, "hand")).size(), game->GetMatch().Hand().GetHand(kSeat2).concealed.size());
+        EXPECT_EQ(IntMember(state, "seat"), kSeat2);
+        EXPECT_TRUE(BoolMember(Required(state, "turn"), "yourTurn"));
+        EXPECT_EQ(HandIds(Required(state, "hand")).size(), game->GetMatch().Hand().GetHand(kSeat2).concealed.size());
     }
 
     TEST_F(MahjongGameControlTest, TheSameSeedGivesTheSameState) {
         ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 5, \"seats\": \"PCCC\"}"));
-        const Json first = Stable(State());
+        const String first = Stable(State());
         ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 6, \"seats\": \"PCCC\"}"));
-        const Json other = Stable(State());
+        const String other = Stable(State());
         ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 5, \"seats\": \"PCCC\"}"));
         EXPECT_EQ(Stable(State()), first);
         EXPECT_NE(other, first);
@@ -459,25 +430,21 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(game->SetLanguage(PoolString::Intern(language))) << language;
             ResetWithEastAtSeat0();
             // The version counts the changes of the game since it was built, so the second run does not start at the same number
-            const auto unversioned = [](Json json) {
-                json.erase("version");
-                return json;
-            };
-            Vector<Json> seen;
-            for (int move = 0; move < kMovesChecked && Str(Member(State(), "phase")) == "playing"; ++move) {
-                seen.push_back(unversioned(State()));
-                const Json actions = Actions();
-                seen.push_back(actions);
-                if (actions.empty()) {
+            Vector<String> seen;
+            for (int move = 0; move < kMovesChecked && Phase() == "playing"; ++move) {
+                seen.push_back(WithoutVersion(State().Text()));
+                const ControlReply actions = Actions();
+                seen.push_back(String(actions.Text()));
+                if (actions.View().Size() == 0) {
                     break;
                 }
-                seen.push_back(unversioned(Perform(actions[0])));
+                seen.push_back(WithoutVersion(Perform(ItemAt(actions.View(), 0).Raw()).Text()));
             }
-            seen.push_back(unversioned(State()));
+            seen.push_back(WithoutVersion(State().Text()));
             return seen;
         };
-        const Vector<Json> english = play("en");
-        const Vector<Json> russian = play("ru");
+        const Vector<String> english = play("en");
+        const Vector<String> russian = play("ru");
 
         ASSERT_GT(english.size(), 6u) << "a few moves were played";
         EXPECT_EQ(russian, english) << "ids, tile notation and the keys of the JSON are not translated";
@@ -489,23 +456,19 @@ namespace BECore::Mahjong::Tests {
         const auto play = [&](HintsMode mode) {
             game->SetHintsMode(mode);
             ResetWithEastAtSeat0();
-            const auto unversioned = [](Json json) {
-                json.erase("version");
-                return json;
-            };
-            Vector<Json> seen;
-            for (int move = 0; move < kMovesChecked && Str(Member(State(), "phase")) == "playing"; ++move) {
-                seen.push_back(unversioned(State()));
-                const Json actions = Actions();
-                seen.push_back(actions);
-                if (actions.empty()) {
+            Vector<String> seen;
+            for (int move = 0; move < kMovesChecked && Phase() == "playing"; ++move) {
+                seen.push_back(WithoutVersion(State().Text()));
+                const ControlReply actions = Actions();
+                seen.push_back(String(actions.Text()));
+                if (actions.View().Size() == 0) {
                     break;
                 }
-                seen.push_back(unversioned(Perform(actions[0])));
+                seen.push_back(WithoutVersion(Perform(ItemAt(actions.View(), 0).Raw()).Text()));
             }
             return seen;
         };
-        const Vector<Json> off = play(HintsMode::Off);
+        const Vector<String> off = play(HintsMode::Off);
         ASSERT_GT(off.size(), 6u) << "a few moves were played";
         EXPECT_EQ(play(HintsMode::Hints), off);
         EXPECT_EQ(play(HintsMode::Coach), off) << "the coach judges the moves and tells the API nothing";
@@ -513,16 +476,16 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameControlTest, NoTileOfAnotherHandIsInTheStateOrTheActions) {
         for (uint32_t seed = 1; seed <= 12; ++seed) {
-            ASSERT_NO_FATAL_FAILURE(Reset(Format("{{\"seed\": {}, \"seats\": \"PCCC\"}}", seed).c_str()));
+            ASSERT_NO_FATAL_FAILURE(Reset(Format("{{\"seed\": {}, \"seats\": \"PCCC\"}}", seed)));
             // The fresh deal and the states after some moves of the person (the computers answer each time).
             for (int moves = 0; moves <= kMovesChecked; ++moves) {
-                if (Str(Member(State(), "phase")) != "playing") {
+                if (Phase() != "playing") {
                     break;
                 }
                 ASSERT_NO_FATAL_FAILURE(ExpectNoTileOfAnotherHand(seed, moves));
-                const Json actions = Actions();
-                ASSERT_FALSE(actions.empty());
-                Perform(actions[0]);
+                const ControlReply actions = Actions();
+                ASSERT_GT(actions.View().Size(), 0u);
+                Perform(ItemAt(actions.View(), 0).Raw());
             }
         }
     }
@@ -533,15 +496,16 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(game->StartMatch(4).has_value());
         ASSERT_EQ(game->GetSession().GetPhase(), SessionPhase::Playing);
         for (int step = 0; step < kMovesChecked; ++step) {
-            const Json state = State();
-            EXPECT_TRUE(Member(state, "seat").is_null());
-            EXPECT_TRUE(Member(state, "seatWind").is_null());
-            EXPECT_TRUE(Member(state, "hand").empty());
-            EXPECT_FALSE(Member(Member(state, "turn"), "yourTurn").get<bool>());
-            EXPECT_TRUE(Actions().empty());
+            const ControlReply reply = State();
+            const JsonView state = reply.View();
+            EXPECT_TRUE(Required(state, "seat").IsNull());
+            EXPECT_TRUE(Required(state, "seatWind").IsNull());
+            EXPECT_TRUE(IsEmptyList(Required(state, "hand")));
+            EXPECT_FALSE(BoolMember(Required(state, "turn"), "yourTurn"));
+            EXPECT_TRUE(IsEmptyList(Actions().View()));
             // Only the counts of the concealed tiles; the open sets and the pile are public.
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                EXPECT_EQ(Member(Member(state, "seats")[static_cast<size_t>(seat)], "concealedCount").get<size_t>(), game->GetMatch().Hand().GetHand(seat).concealed.size());
+                EXPECT_EQ(static_cast<size_t>(IntMember(ItemAt(Required(state, "seats"), static_cast<size_t>(seat)), "concealedCount")), game->GetMatch().Hand().GetHand(seat).concealed.size());
             }
             if (game->GetSession().GetPhase() != SessionPhase::Playing) {
                 break;
@@ -563,17 +527,18 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Lay(MakeModel(spec, kSeat0, Wind::East, true)));
         ASSERT_EQ(game->GetSession().Actor(), kSeat0);
 
-        const Json state = State();
+        const ControlReply reply = State();
+        const JsonView state = reply.View();
         // The view is of the person, the actor is a computer: the flower of seat 0 lies open and nobody has actions.
-        EXPECT_EQ(Member(state, "seat").get<int>(), kSeat1);
-        const Json& seats = Member(state, "seats");
-        EXPECT_EQ(Strings(Member(seats[0], "bonus")), Vector<String>{kFlowerTile});
-        EXPECT_TRUE(Member(seats[1], "bonus").empty());
-        EXPECT_FALSE(Member(Member(state, "turn"), "yourTurn").get<bool>());
-        EXPECT_EQ(Member(state, "hand").size(), static_cast<size_t>(kDealtTiles));
-        EXPECT_TRUE(Actions().empty());
+        EXPECT_EQ(IntMember(state, "seat"), kSeat1);
+        const JsonView seats = Required(state, "seats");
+        EXPECT_EQ(Strings(Required(ItemAt(seats, 0), "bonus")), Vector<String>{kFlowerTile});
+        EXPECT_TRUE(IsEmptyList(Required(ItemAt(seats, 1), "bonus")));
+        EXPECT_FALSE(BoolMember(Required(state, "turn"), "yourTurn"));
+        EXPECT_EQ(Required(state, "hand").Size(), static_cast<size_t>(kDealtTiles));
+        EXPECT_TRUE(IsEmptyList(Actions().View()));
         const uint64_t version = control->GetStateVersion();
-        EXPECT_EQ(CodeOf(control->PerformAction(Parse("{\"type\": \"pass\"}"))), "illegal_action");
+        EXPECT_EQ(CodeOf(PerformActionText(*control, ActionText(HandAction::MakePass()))), "illegal_action");
         EXPECT_EQ(control->GetStateVersion(), version);
     }
 
@@ -581,15 +546,17 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameControlTest, TheListedActionsAreTheLegalActionsOfTheActor) {
         ASSERT_NO_FATAL_FAILURE(ResetWithEastAtSeat0());
-        const Json actions = Actions();
+        const ControlReply reply = Actions();
+        const JsonView actions = reply.View();
         const Vector<HandAction> legal = game->GetMatch().Hand().LegalActions(kSeat0);
 
-        ASSERT_EQ(actions.size(), legal.size());
+        ASSERT_EQ(actions.Size(), legal.size());
         for (size_t index = 0; index < legal.size(); ++index) {
-            const auto read = ActionFromJson(actions[index]);
+            const JsonView item = ItemAt(actions, index);
+            const auto read = ActionFromJson(item);
             ASSERT_TRUE(read.has_value());
             EXPECT_EQ(read->hand, legal[index]);
-            EXPECT_EQ(actions[index], ActionToJson(legal[index]));
+            EXPECT_EQ(String(item.Raw()), ActionText(legal[index]));
         }
     }
 
@@ -606,73 +573,78 @@ namespace BECore::Mahjong::Tests {
             trace.actions.clear();
             ASSERT_NO_FATAL_FAILURE(Rebuild(*control, trace));
             for (int step = 0; step < kStepsToAClaimWindow && !reached; ++step) {
-                const Json state = State();
-                if (Str(Member(state, "phase")) != "playing") {
+                const ControlReply reply = State();
+                const JsonView state = reply.View();
+                if (Str(Required(state, "phase")) != "playing") {
                     break;
                 }
-                if (Str(Member(Member(state, "turn"), "phase")) == "claim" && Member(Member(state, "turn"), "yourTurn").get<bool>()) {
-                    reached = Actions().size() >= 2;
+                if (Str(Required(Required(state, "turn"), "phase")) == "claim" && BoolMember(Required(state, "turn"), "yourTurn")) {
+                    reached = Actions().View().Size() >= 2;
                     break;
                 }
-                const Json action = Choose(rng);
-                ASSERT_TRUE(control->PerformAction(action).has_value());
+                const String action = Choose(rng);
+                ASSERT_TRUE(PerformActionText(*control, action).has_value());
                 trace.actions.push_back(action);
             }
         }
         ASSERT_TRUE(reached) << "no claim window for the person in 40 matches";
-        const Json listed = Actions();
-        EXPECT_TRUE(IsListed(listed, Parse("{\"type\": \"pass\"}")));
+        const ControlReply listed = Actions();
+        EXPECT_TRUE(IsListed(listed.View(), ActionText(HandAction::MakePass())));
         EXPECT_TRUE(ApiAcceptsExactlyWhatIsListed(*game, trace));
     }
 
     TEST_F(MahjongGameControlTest, ADiscardMovesTheTurnAndTheComputersAnswer) {
         ASSERT_NO_FATAL_FAILURE(ResetWithEastAtSeat0());
-        const Json before = State();
         const uint64_t version = control->GetStateVersion();
-        const String tile = Str(Member(before, "hand")[0]);
+        const String tile = Str(ItemAt(Required(State().View(), "hand"), 0));
 
-        const Json outcome = Perform(("{\"type\": \"discard\", \"tile\": \"" + tile + "\", \"declareCalling\": false}").c_str());
+        const ControlReply outcomeReply = Perform(Format("{{\"type\": \"discard\", \"tile\": \"{}\", \"declareCalling\": false}}", tile));
+        const JsonView outcome = outcomeReply.View();
 
-        EXPECT_EQ(Str(Member(Member(outcome, "applied"), "type")), "discard");
-        EXPECT_EQ(Str(Member(outcome, "phase")), "playing");
-        EXPECT_GT(Member(outcome, "version").get<uint64_t>(), version);
-        EXPECT_EQ(Member(outcome, "version").get<uint64_t>(), control->GetStateVersion());
+        EXPECT_EQ(Str(Required(Required(outcome, "applied"), "type")), "discard");
+        EXPECT_EQ(Str(Required(outcome, "phase")), "playing");
+        EXPECT_GT(UIntMember(outcome, "version"), version);
+        EXPECT_EQ(UIntMember(outcome, "version"), control->GetStateVersion());
 
-        const Json after = State();
-        EXPECT_EQ(Member(after, "version").get<uint64_t>(), control->GetStateVersion());
-        EXPECT_TRUE(Member(Member(after, "turn"), "yourTurn").get<bool>()) << "the computers played up to the person's next decision";
-        EXPECT_EQ(Member(Member(after, "seats")[0], "discardCount").get<int>(), 1);
+        const ControlReply afterReply = State();
+        const JsonView after = afterReply.View();
+        EXPECT_EQ(UIntMember(after, "version"), control->GetStateVersion());
+        EXPECT_TRUE(BoolMember(Required(after, "turn"), "yourTurn")) << "the computers played up to the person's next decision";
+        EXPECT_EQ(IntMember(ItemAt(Required(after, "seats"), 0), "discardCount"), 1);
         int computerDiscards = 0;
         for (size_t seat = 1; seat < kSeatCount; ++seat) {
-            computerDiscards += Member(Member(after, "seats")[seat], "discardCount").get<int>();
+            computerDiscards += IntMember(ItemAt(Required(after, "seats"), seat), "discardCount");
         }
         EXPECT_GE(computerDiscards, 1) << "the computers answered";
-        EXPECT_FALSE(Member(after, "discards").empty());
+        EXPECT_FALSE(IsEmptyList(Required(after, "discards")));
     }
 
     TEST_F(MahjongGameControlTest, AClaimWindowIsSeenByAPersonSeat) {
         MahjongRng rng(2);
         bool seen = false;
         for (uint32_t seed = 1; seed <= 60 && !seen; ++seed) {
-            ASSERT_NO_FATAL_FAILURE(Reset(Format("{{\"seed\": {}, \"seats\": \"PCCC\"}}", seed).c_str()));
+            ASSERT_NO_FATAL_FAILURE(Reset(Format("{{\"seed\": {}, \"seats\": \"PCCC\"}}", seed)));
             for (int step = 0; step < kStepsToAClaimWindow; ++step) {
-                const Json state = State();
-                if (Str(Member(state, "phase")) != "playing") {
+                const ControlReply reply = State();
+                const JsonView state = reply.View();
+                if (Str(Required(state, "phase")) != "playing") {
                     break;
                 }
-                const Json& turn = Member(state, "turn");
-                if (Str(Member(turn, "phase")) == "claim" && Member(turn, "yourTurn").get<bool>()) {
+                const JsonView turn = Required(state, "turn");
+                if (Str(Required(turn, "phase")) == "claim" && BoolMember(turn, "yourTurn")) {
                     seen = true;
                     // The pending tile is the last of the pile, the discarder is not the viewer, and the actions are claims and a pass.
-                    const Json& discards = Member(state, "discards");
-                    ASSERT_FALSE(discards.empty());
-                    EXPECT_EQ(Member(turn, "pendingTile"), Member(discards[discards.size() - 1], "tile"));
-                    EXPECT_EQ(Member(turn, "current"), Member(discards[discards.size() - 1], "seat"));
-                    EXPECT_NE(Member(turn, "current").get<int>(), Member(state, "seat").get<int>());
+                    const JsonView discards = Required(state, "discards");
+                    ASSERT_GT(discards.Size(), 0u);
+                    const JsonView lastDiscard = ItemAt(discards, discards.Size() - 1);
+                    EXPECT_EQ(String(Required(turn, "pendingTile").Raw()), String(Required(lastDiscard, "tile").Raw()));
+                    EXPECT_EQ(String(Required(turn, "current").Raw()), String(Required(lastDiscard, "seat").Raw()));
+                    EXPECT_NE(IntMember(turn, "current"), IntMember(state, "seat"));
                     bool hasPass = false;
-                    for (const Json& action : Actions()) {
-                        const String type = Str(Member(action, "type"));
-                        EXPECT_TRUE(type == "claim" || type == "pass") << type;
+                    const ControlReply listed = Actions();
+                    for (const JsonView action : listed.View().Items()) {
+                        const String type = Str(Required(action, "type"));
+                        EXPECT_TRUE(type == "claim" || type == "pass") << type.c_str();
                         hasPass = hasPass || type == "pass";
                     }
                     EXPECT_TRUE(hasPass);
@@ -690,22 +662,22 @@ namespace BECore::Mahjong::Tests {
         Set<String> played;
         MahjongRng rng(3);
         for (uint32_t seed = 1; seed <= 40; ++seed) {
-            ASSERT_NO_FATAL_FAILURE(Reset(Format("{{\"seed\": {}, \"seats\": \"PCCC\", \"hands\": 8}}", seed).c_str()));
+            ASSERT_NO_FATAL_FAILURE(Reset(Format("{{\"seed\": {}, \"seats\": \"PCCC\", \"hands\": 8}}", seed)));
             for (int step = 0; step < kActionLimitPerMatch; ++step) {
-                const Json state = State();
-                const String phase = Str(Member(state, "phase"));
+                const String phase = Phase();
                 if (phase == "match_over") {
                     break;
                 }
                 if (phase == "hand_over") {
-                    Perform("{\"type\": \"next_hand\"}");
+                    Perform(NextHandText());
                     continue;
                 }
-                const Json action = Choose(rng);
-                String name = Str(Member(action, "type"));
+                const String action = Choose(rng);
+                const ParsedDoc parsed(action);
+                String name = Str(Required(parsed.Root(), "type"));
                 if (name == "claim") {
-                    name += ":" + Str(Member(action, "claim"));
-                } else if (name == "discard" && Member(action, "declareCalling").get<bool>()) {
+                    name += ":" + Str(Required(parsed.Root(), "claim"));
+                } else if (name == "discard" && BoolMember(parsed.Root(), "declareCalling")) {
                     name = "discard:declaring";
                 }
                 played.insert(name);
@@ -721,7 +693,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameControlTest, ALegalLookingActionOfTheWrongTurnIsIllegalAndChangesNothing) {
         ASSERT_NO_FATAL_FAILURE(ResetWithEastAtSeat0());
-        const Json state = State();
+        const String state = String(State().Text());
         const uint64_t version = control->GetStateVersion();
         const PlayerHand& own = game->GetMatch().Hand().GetHand(kSeat0);
         Tile missing;
@@ -734,7 +706,7 @@ namespace BECore::Mahjong::Tests {
 
         const String tile(ToString(missing));
         const String illegal[] = {
-            "{\"type\": \"discard\", \"tile\": \"" + tile + "\"}",
+            Format("{{\"type\": \"discard\", \"tile\": \"{}\"}}", tile),
             "{\"type\": \"discard\", \"tile\": \"F1\"}",
             "{\"type\": \"win\"}",
             "{\"type\": \"pass\"}",
@@ -742,21 +714,21 @@ namespace BECore::Mahjong::Tests {
             "{\"type\": \"claim\", \"claim\": \"pung\"}",
             "{\"type\": \"claim\", \"claim\": \"mahjong\"}",
             "{\"type\": \"claim\", \"claim\": \"chow\", \"first\": \"2p\"}",
-            "{\"type\": \"concealed_kong\", \"tile\": \"" + tile + "\"}",
-            "{\"type\": \"upgrade_kong\", \"tile\": \"" + tile + "\"}",
+            Format("{{\"type\": \"concealed_kong\", \"tile\": \"{}\"}}", tile),
+            Format("{{\"type\": \"upgrade_kong\", \"tile\": \"{}\"}}", tile),
         };
         for (const String& text : illegal) {
-            const auto outcome = control->PerformAction(Parse(text.c_str()));
-            ASSERT_FALSE(outcome.has_value()) << text;
-            EXPECT_EQ(ErrorCodeOf(outcome.error()), "illegal_action") << text;
-            EXPECT_EQ(control->GetStateVersion(), version) << text;
-            EXPECT_EQ(State(), state) << text;
+            const auto outcome = PerformActionText(*control, text);
+            ASSERT_FALSE(outcome.has_value()) << text.c_str();
+            EXPECT_EQ(ErrorCodeOf(outcome.error()), "illegal_action") << text.c_str();
+            EXPECT_EQ(control->GetStateVersion(), version) << text.c_str();
+            EXPECT_EQ(String(State().Text()), state) << text.c_str();
         }
     }
 
     TEST_F(MahjongGameControlTest, MalformedActionsAreInvalidParamsAndChangeNothing) {
         ASSERT_NO_FATAL_FAILURE(ResetWithEastAtSeat0());
-        const Json state = State();
+        const String state = String(State().Text());
         const uint64_t version = control->GetStateVersion();
         const char* const bad[] = {"{}",
                                    "{\"type\": \"bogus\"}",
@@ -767,9 +739,9 @@ namespace BECore::Mahjong::Tests {
                                    "[]",
                                    "5"};
         for (const char* text : bad) {
-            EXPECT_EQ(CodeOf(control->PerformAction(Parse(text))), "invalid_params") << text;
+            EXPECT_EQ(CodeOf(PerformActionText(*control, text)), "invalid_params") << text;
             EXPECT_EQ(control->GetStateVersion(), version) << text;
-            EXPECT_EQ(State(), state) << text;
+            EXPECT_EQ(String(State().Text()), state) << text;
         }
     }
 

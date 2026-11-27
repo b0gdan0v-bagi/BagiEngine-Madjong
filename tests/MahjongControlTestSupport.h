@@ -70,11 +70,35 @@ namespace BECore::Mahjong::Tests {
         return out;
     }
 
+    /// The member @p key of @p object; a failure, and a view that is not valid, when there is none (`Member` is the quiet read).
+    [[nodiscard]] inline JsonView Required(JsonView object, StringView key) {
+        const Optional<JsonView> found = object.Find(key);
+        EXPECT_TRUE(found.has_value()) << "missing member '" << String(key).c_str() << "'";
+        return found.value_or(JsonView());
+    }
+
     /// The integer member @p key; 0, and a failure, when it is not one.
     [[nodiscard]] inline int IntMember(JsonView object, StringView key) {
-        const Optional<int64_t> value = BECore::Tests::IntOf(object, key);
+        const Optional<int64_t> value = Required(object, key).AsInt64();
         EXPECT_TRUE(value.has_value()) << "'" << String(key).c_str() << "' is not an integer";
         return static_cast<int>(value.value_or(0));
+    }
+
+    [[nodiscard]] inline uint64_t UIntMember(JsonView object, StringView key) {
+        const Optional<uint64_t> value = Required(object, key).AsUint64();
+        EXPECT_TRUE(value.has_value()) << "'" << String(key).c_str() << "' is not an unsigned integer";
+        return value.value_or(0);
+    }
+
+    [[nodiscard]] inline bool BoolMember(JsonView object, StringView key) {
+        const Optional<bool> value = Required(object, key).AsBool();
+        EXPECT_TRUE(value.has_value()) << "'" << String(key).c_str() << "' is not a boolean";
+        return value.value_or(false);
+    }
+
+    /// An array with no item: a `null`, an object or a missing value is not one.
+    [[nodiscard]] inline bool IsEmptyList(JsonView value) {
+        return value.IsArray() && value.Size() == 0;
     }
 
     /// Whether the array @p actions lists @p action, an element and a text equal byte for byte (both are written by `WriteAction`).
