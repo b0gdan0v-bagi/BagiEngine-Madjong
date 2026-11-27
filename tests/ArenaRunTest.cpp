@@ -425,7 +425,7 @@ namespace BECore::Mahjong::Arena {
 
     }  // namespace
 
-    /// The four checks of the 60-seed run are one case: ctest runs each case in its own process, so four cases would play the run four times. A failure names its check by the trace.
+    /// The four checks of the 60-seed run are one case: separate cases may fall into different shards, each playing the run again. A failure names its check by the trace.
     TEST(ArenaRunTest, TheStrengthRunOfNormalAndEasyHoldsItsCountsAndOrder) {
         // Normal and Easy against three random seats on the seeds of `ComputerStrengthTest`.
         const ArenaResult run = PlayConfig(ConfigOf({"normal", "easy"}, "random", kStrengthSeeds));

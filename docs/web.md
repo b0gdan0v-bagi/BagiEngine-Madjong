@@ -43,7 +43,7 @@ Saves are the desktop's, kept in the site's IndexedDB (the folder `/bagi/saves`)
 
 ## Deploy to Railway
 
-Written down, not run; the owner runs it. The project is `games and servers`. After `railway login` and `railway link` to it, in a service made once (`railway add --service <name>`):
+Written down, not run; the owner runs it. The project is `games and servers`. After `railway login` and `railway link` to it, in a service made once (`railway add --service <name>`); both `build_and_deploy.py --deploy` commands (the web page here, the room server below) refuse a commit with no green full test run or a changed tree, and `--skip-alltests` deploys anyway (`engine/tools/alltests/CLAUDE.md`):
 
 ```bash
 python3 engine/tools/web/build_and_deploy.py --source-dir . --game BagiMahjong --service <name> --deploy

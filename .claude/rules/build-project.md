@@ -54,7 +54,21 @@ The common configure triggers (the skill states them; this repository adds the o
 
 ### Tests
 
-`ctest --preset <p>` runs `MahjongTests` (the gtests, each in its own process) and `BagiMahjongControlSmoke` (`be_add_game_control_tests(BagiMahjong SCRIPT tests/control_smoke.py)` in `CMakeLists.txt`). The smoke test starts `BagiMahjong --headless --control` (no window) on a free port, once on the real clock and once with `--manual-clock`, and plays a hand and a match over WebSocket; it takes about 5 minutes in Debug on a quiet machine and 7 to 8 while other builds load every core (a frame of a modal screen of the skin takes about 1 s in the headless software renderer and every request takes a frame), so `CMakeLists.txt` gives it a `TIMEOUT` of 600 s, not the engine's 120. It does not build the executable: `cmake --build --preset <p> --target BagiMahjong MahjongTests` first (a missing executable is a skip, exit code 77). It runs by hand as `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
+`be_add_game_tests` registers `MahjongTests` as the entries `MahjongTests.Shard<k>`: each shard runs many cases in one process (`engine/.claude/rules/tests-module.md`, "Rules"). The test presets are the engine's and pick the entries by label:
+
+| Preset | Entries |
+|--------|---------|
+| `<p>` | all but label `extended`: `unit` (the shards, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`) |
+| `<p>-all` | every entry: also `extended` (`MahjongTypesCheck`, `MahjongIncludesCheck`, `MahjongPoolStringsCheck`, the engine's room server tests) |
+| `<p>-fast` | `<p>` without `smoke` and `scenario`: the `unit` entries |
+| `<p>-smoke` | label `smoke` only, the `extended` one included (the engine's `BagiRoomServerSmoke`) |
+| `<p>-scenarios` | label `scenario` only; with the QA entries off there is none and the preset fails |
+
+`MahjongQaChecks` (`unit`) and the scenario entries exist only with `MAHJONG_QA_TESTS`.
+
+One case alone, from `build/<p>` (the data paths of the tests are relative to it): `bin/MahjongTests --gtest_filter=Suite.Case`. A leak between cases shows in the whole binary in one process, `bin/MahjongTests --gtest_shuffle --gtest_repeat=3` (long in Debug: run it in the background).
+
+`BagiMahjongControlSmoke` (`be_add_game_control_tests(BagiMahjong SCRIPT tests/control_smoke.py)` in `CMakeLists.txt`) starts `BagiMahjong --headless --control` (no window) on a free port, once on the real clock and once with `--manual-clock`, and plays a hand and a match over WebSocket; it takes about 5 minutes in Debug on a quiet machine and 7 to 8 while other builds load every core (a frame of a modal screen of the skin takes about 1 s in the headless software renderer and every request takes a frame), so `CMakeLists.txt` gives it a `TIMEOUT` of 600 s, not the engine's 120. It does not build the executable: `cmake --build --preset <p> --target BagiMahjong MahjongTests` first (a missing executable is a skip, exit code 77). It runs by hand as `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
 
 ### Local overrides
 
@@ -101,7 +115,7 @@ python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-de
 ```
 
 - `--dry-run` still builds and runs every test; it only writes neither the todo store nor the results file.
-- `macos-debug-all` adds to the default run the engine's room server tests `BagiRoomServerSmoke` and `BagiRoomServerHostile` (label `extended`); no ctest of the game's own carries that label.
+- `macos-debug-all` adds to the default run the label `extended`: the game's `MahjongTypesCheck`, `MahjongIncludesCheck` and `MahjongPoolStringsCheck`, and the engine's room server tests `BagiRoomServerSmoke` and `BagiRoomServerHostile`.
 - The QA entries stay off: the script configures without `-DMAHJONG_QA_TESTS=ON`.
 - The work folder, the exit codes and the entries it files: `engine/tools/alltests/CLAUDE.md`.
 
@@ -167,7 +181,7 @@ python3 engine/CI/scripts/strip_pch_includes.py --all --root . --dir src/Mahjong
 
 ## Includes
 
-The engine's rules for includes and types hold here. `#include "..."` only for a `.cpp` / `.mm` including its own header; everything else is `<...>` from an include root: `<Mahjong/...>` from `src/`, a test helper as `<tests/HandTestSupport.h>`. The checks this game runs:
+The engine's rules for includes and types hold here. The three ctests below are `extended` ("Tests"), so everyday work runs the scripts. `#include "..."` only for a `.cpp` / `.mm` including its own header; everything else is `<...>` from an include root: `<Mahjong/...>` from `src/`, a test helper as `<tests/HandTestSupport.h>`. The checks this game runs:
 
 | Field | Value here |
 |-------|------------|

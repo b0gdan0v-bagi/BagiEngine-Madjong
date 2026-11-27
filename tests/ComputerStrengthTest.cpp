@@ -145,7 +145,7 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    /// Normal and Easy on the same hands are one case: ctest runs each case in its own process, and the Easy checks compare with Normal's run, so two cases would play it twice.
+    /// Normal and Easy on the same hands are one case: the Easy checks compare with Normal's run, and two cases may fall into different shards, each playing it.
     TEST(ComputerStrengthTest, NormalAndEasyBeatRandomSeatsOnTheSameHandsAndEasyLosesToNormal) {
         const Arena::ArenaPlayer random = PlayerOf("random");
         const Outcome normal = PlayAllSeeds(PlayerOf("normal"), random);
