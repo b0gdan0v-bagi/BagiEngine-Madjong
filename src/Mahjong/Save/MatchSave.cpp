@@ -1,5 +1,6 @@
 #include "MatchSave.h"
 
+#include <BECore/File/TextReader.h>
 #include <Generated/MatchSave.gen.hpp>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Online/OnlineSession.h>
@@ -11,38 +12,28 @@ namespace BECore::Mahjong {
 
         /// The line number (from 1) of the `index`th event of a text: the lines that are not blank, as `ParseMatchLog` counts them.
         size_t LineOfEvent(StringView text, size_t index) {
+            TextReader reader(text);
             size_t lineNumber = 0;
             size_t seen = 0;
-            size_t begin = 0;
-            while (begin <= text.size()) {
-                size_t end = text.find('\n', begin);
-                if (end == StringView::npos) {
-                    end = text.size();
-                }
+            while (const Optional<StringView> line = reader.ReadLine()) {
                 ++lineNumber;
-                if (text.substr(begin, end - begin).find_first_not_of(" \t\r") != StringView::npos) {
+                if (line->find_first_not_of(" \t\r") != StringView::npos) {
                     if (seen == index) {
                         return lineNumber;
                     }
                     ++seen;
                 }
-                begin = end + 1;
             }
             return lineNumber;
         }
 
         size_t CountLines(StringView text) {
+            TextReader reader(text);
             size_t count = 0;
-            size_t begin = 0;
-            while (begin < text.size()) {
-                size_t end = text.find('\n', begin);
-                if (end == StringView::npos) {
-                    end = text.size();
-                }
-                if (text.substr(begin, end - begin).find_first_not_of(" \t\r") != StringView::npos) {
+            while (const Optional<StringView> line = reader.ReadLine()) {
+                if (line->find_first_not_of(" \t\r") != StringView::npos) {
                     ++count;
                 }
-                begin = end + 1;
             }
             return count;
         }

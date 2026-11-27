@@ -1,5 +1,6 @@
 #include "AnalyzerPosition.h"
 
+#include <BECore/File/TextReader.h>
 #include <EASTL/algorithm.h>
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/Deal.h>
@@ -361,13 +362,11 @@ namespace BECore::Mahjong::Analyzer {
 
         /// The text split into lines of words; empty lines and comments are gone. `numbers` holds the 1-based number of each kept line.
         void SplitLines(StringView text, Vector<Words>& lines, Vector<int>& numbers) {
+            TextReader reader(text);
             int number = 0;
-            size_t start = 0;
-            while (start <= text.size()) {
-                const size_t end = text.find('\n', start);
-                StringView line = text.substr(start, end == StringView::npos ? StringView::npos : end - start);
+            while (const Optional<StringView> read = reader.ReadLine()) {
+                StringView line = *read;
                 ++number;
-                start = end == StringView::npos ? text.size() + 1 : end + 1;
                 if (const size_t comment = line.find(kCommentMark); comment != StringView::npos) {
                     line = line.substr(0, comment);
                 }

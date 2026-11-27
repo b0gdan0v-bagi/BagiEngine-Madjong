@@ -1,6 +1,7 @@
 #include "MatchLogJson.h"
 
 #include <BECore/Control/ControlParams.h>
+#include <BECore/File/TextReader.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
@@ -853,23 +854,17 @@ namespace BECore::Mahjong {
     std::expected<Vector<MatchLogEvent>, String> ParseMatchLog(StringView lines) {
         Vector<MatchLogEvent> events;
         JsonTape tape;
+        TextReader reader(lines);
         size_t lineNumber = 0;
-        size_t begin = 0;
-        while (begin <= lines.size()) {
-            size_t end = lines.find('\n', begin);
-            if (end == StringView::npos) {
-                end = lines.size();
-            }
+        while (const Optional<StringView> line = reader.ReadLine()) {
             ++lineNumber;
-            const StringView line = lines.substr(begin, end - begin);
-            begin = end + 1;
-            if (line.find_first_not_of(" \t\r") == StringView::npos) {
+            if (line->find_first_not_of(" \t\r") == StringView::npos) {
                 continue;
             }
-            if (IsJsonNestedDeeperThan(line, kMaxJsonNesting)) {
+            if (IsJsonNestedDeeperThan(*line, kMaxJsonNesting)) {
                 return std::unexpected(Format("line {}: nested deeper than {} levels", lineNumber, kMaxJsonNesting));
             }
-            const std::expected<void, JsonParseError> parsed = tape.Parse(line);
+            const std::expected<void, JsonParseError> parsed = tape.Parse(*line);
             if (!parsed) {
                 return std::unexpected(Format("line {}: not JSON: {} (at byte {})", lineNumber, parsed.error().message, parsed.error().offset));
             }
