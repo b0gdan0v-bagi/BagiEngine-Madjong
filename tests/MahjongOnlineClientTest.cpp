@@ -1,14 +1,15 @@
-#include <BECore/Control/Json.h>
 #include <BECore/Rooms/FakeRoomTransport.h>
 #include <BECore/Rooms/ManualClock.h>
 #include <Common/JsonDoc.h>
-#include <Mahjong/MahjongStateJson.h>
+#include <Common/JsonEdit.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Mahjong/Online/OnlineClient.h>
 #include <Mahjong/Online/OnlineSession.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
 #include <gtest/gtest.h>
+#include <tests/MahjongControlTestSupport.h>
+#include <tests/MahjongOnlineTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -16,6 +17,9 @@ namespace BECore::Mahjong::Tests {
 
         using BECore::Tests::FakeLink;
         using BECore::Tests::FakeTransports;
+        using BECore::Tests::ItemAt;
+        using BECore::Tests::JsonWith;
+        using BECore::Tests::JsonWithout;
         using BECore::Tests::ManualClock;
         using std::chrono::milliseconds;
 
@@ -28,14 +32,11 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStepLimit = 20000;
         constexpr int kOtherFormat = 2;
 
-        Json Parse(const char* text) {
-            return ParseJson(text).value();
-        }
+        constexpr StringView kShortMatch = R"({"hands":8,"level":1})";
+        constexpr StringView kHintsAllowed = R"({"hands":8,"hintsAllowed":true,"level":1})";
 
         MahjongSeatedGame Started() {
-            MahjongSeatedGame game;
-            EXPECT_TRUE(game.Start(kSeed, Parse("{\"hands\": 8, \"level\": 1}")).has_value());
-            return game;
+            return StartedGame(kSeed, kShortMatch);
         }
 
         /// Plays the computer's choice for whichever seat has one, until the hand is over.
@@ -43,8 +44,8 @@ namespace BECore::Mahjong::Tests {
             for (int step = 0; step < kStepLimit && PhaseOfMatch(game.GetMatch()) == SessionPhase::Playing; ++step) {
                 bool moved = false;
                 for (int seat = 0; seat < kSeatCount && !moved; ++seat) {
-                    if (const Optional<Json> action = game.ChooseComputerAction(seat)) {
-                        ASSERT_TRUE(game.PerformSeatAction(seat, *action).has_value());
+                    if (const Optional<String> action = ComputerActionText(game, seat)) {
+                        ASSERT_TRUE(PerformSeatText(game, seat, *action).has_value());
                         moved = true;
                     }
                 }
@@ -53,8 +54,19 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(PhaseOfMatch(game.GetMatch()), SessionPhase::HandOver);
         }
 
+        /// The message that brings @p seat the view text @p view and the actions @p game lists for it.
+        String ViewMessage(const MahjongSeatedGame& game, int seat, StringView view, uint64_t version) {
+            return MakeViewMessage(kRoom, seat, version, false, view, ActionsTextOf(game, seat));
+        }
+
         String ViewText(const MahjongSeatedGame& game, int seat) {
-            return MakeViewMessage(kRoom, seat, game.GetStateVersion(), false, game.GetSeatView(seat).value(), game.GetSeatActions(seat).value());
+            return ViewMessage(game, seat, ViewTextOf(game, seat), game.GetStateVersion());
+        }
+
+        /// The text of the @p index-th action the game lists for @p seat.
+        String ListedActionText(const MahjongSeatedGame& game, int seat, size_t index = 0) {
+            const BECore::Tests::JsonDoc listed(ActionsTextOf(game, seat));
+            return String(ItemAt(listed, index).Raw());
         }
 
         String LobbyText(int hostSeat, const Vector<LobbySeat>& seats, RoomPhase phase = RoomPhase::Lobby) {
@@ -177,8 +189,9 @@ namespace BECore::Mahjong::Tests {
         const CreateRoomMessage create = Sent<CreateRoomMessage>(0);
         EXPECT_EQ(create.game, kSeatedGameName);
         EXPECT_EQ(create.name, "Ann");
-        EXPECT_EQ(GetJsonInt(create.options, "hands"), 8);
-        EXPECT_EQ(GetJsonInt(create.options, "level"), 1);
+        const ParsedDoc options(create.options);
+        EXPECT_EQ(Member(options, "hands").AsInt64(), Optional<int64_t>(8));
+        EXPECT_EQ(Member(options, "level").AsInt64(), Optional<int64_t>(1));
 
         const uint64_t before = _client->Version();
         Link().PushText(MakeJoinedMessage(kRoom, 1, kToken, 0, true));
@@ -216,11 +229,12 @@ namespace BECore::Mahjong::Tests {
         Link().PushOpened();
         Pump();
         const CreateRoomMessage create = Sent<CreateRoomMessage>(0);
-        const Json* flag = FindJsonMember(create.options, "hintsAllowed");
-        ASSERT_NE(flag, nullptr);
-        EXPECT_TRUE(flag->is_boolean());
-        EXPECT_EQ(GetJsonBool(create.options, "hintsAllowed"), Optional<bool>(true));
-        EXPECT_EQ(GetJsonInt(create.options, "hands"), 8);
+        const ParsedDoc options(create.options);
+        const JsonView flag = Member(options, "hintsAllowed");
+        ASSERT_TRUE(flag.IsValid());
+        EXPECT_TRUE(flag.IsBool());
+        EXPECT_EQ(flag.AsBool(), Optional<bool>(true));
+        EXPECT_EQ(Member(options, "hands").AsInt64(), Optional<int64_t>(8));
     }
 
     TEST_F(MahjongOnlineClientTest, HostWithTheDefaultOptionsMakesAPrivateRoomAndTheChoiceOfAnOpenOneIsSent) {
@@ -244,15 +258,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongOnlineClientTest, TheTableReadsTheRoomsHintsSettingFromTheView) {
-        MahjongSeatedGame allowed;
-        ASSERT_TRUE(allowed.Start(kSeed, Parse("{\"hands\": 8, \"level\": 1, \"hintsAllowed\": true}")).has_value());
+        MahjongSeatedGame allowed = StartedGame(kSeed, kHintsAllowed);
         EnterAGame(allowed);
         EXPECT_TRUE(_client->Table().hintsAllowed);
 
         // the next view of the same room, from a server that does not send the key: not allowed, and the table is still read
-        Json view = allowed.GetSeatView(0).value();
-        view.erase("hintsAllowed");
-        Link().PushText(MakeViewMessage(kRoom, 0, allowed.GetStateVersion() + 1, false, view, allowed.GetSeatActions(0).value()));
+        const String view = JsonWithout(ViewTextOf(allowed, 0), "/hintsAllowed");
+        Link().PushText(ViewMessage(allowed, 0, view, allowed.GetStateVersion() + 1));
         Pump();
         EXPECT_EQ(_client->Stage(), OnlineStage::Game);
         EXPECT_EQ(_client->Table().version, allowed.GetStateVersion());
@@ -374,7 +386,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongOnlineClientTest, AViewOfAnEmptyObjectBeforeTheStartIsNotATable) {
         EnterAsHost();
         const uint32_t serial = _client->Notice().serial;
-        Receive(MakeViewMessage(kRoom, 0, 0, false, Json::object(), Json::array()));
+        Receive(MakeViewMessage(kRoom, 0, 0, false, "{}", "[]"));
 
         EXPECT_EQ(_client->Stage(), OnlineStage::Lobby);
         EXPECT_FALSE(_client->HasTable());
@@ -387,7 +399,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Link().sent.size(), 2u);
         EXPECT_TRUE(std::holds_alternative<StartMessage>(*Link().ParseSent(1)));
 
-        const MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = Started();
         Link().PushText(LobbyText(0, AnnAndBob(), RoomPhase::Playing));
         Link().PushText(ViewText(game, 0));
         Pump();
@@ -398,7 +410,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.seat, 0);
         EXPECT_EQ(table.format, kOnlineViewFormat);
         EXPECT_EQ(table.version, game.GetStateVersion());
-        EXPECT_EQ(table.actions.size(), game.GetSeatActions(0).value().size());
+        EXPECT_EQ(table.actions.size(), ParsedDoc(ActionsTextOf(game, 0)).Root().Size());
         EXPECT_FALSE(table.hand.empty());
         EXPECT_FALSE(_client->Lobby().canStart);
         EXPECT_EQ(_client->Lobby().phase, RoomPhase::Playing);
@@ -417,7 +429,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Link().sent.size(), sentBefore + 1);
         const ActionMessage sent = Sent<ActionMessage>(sentBefore);
         EXPECT_EQ(sent.version, game.GetStateVersion());
-        EXPECT_EQ(sent.action, game.GetSeatActions(0).value()[0]);
+        EXPECT_EQ(sent.action, ListedActionText(game, 0));
     }
 
     TEST_F(MahjongOnlineClientTest, AStaleActionIsSilentAndTheNextViewIsShown) {
@@ -430,7 +442,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_client->Notice().serial, serial);
         EXPECT_EQ(_client->Stage(), OnlineStage::Game);
 
-        ASSERT_TRUE(game.PerformSeatAction(0, game.GetSeatActions(0).value()[0]).has_value());
+        ASSERT_TRUE(PerformSeatText(game, 0, ListedActionText(game, 0)).has_value());
         Receive(ViewText(game, 0));
         EXPECT_GT(_client->Table().version, firstVersion);
         EXPECT_EQ(_client->Table().version, game.GetStateVersion());
@@ -460,14 +472,14 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(table.result.has_value());
         EXPECT_FALSE(table.ready[1]);
 
-        ASSERT_TRUE(game.PerformSeatAction(1, NextHandActionToJson()).has_value());
+        ASSERT_TRUE(PerformSeatText(game, 1, NextHandText()).has_value());
         Receive(ViewText(game, 0));
         EXPECT_TRUE(_client->Table().ready[1]);
         EXPECT_FALSE(_client->Table().ready[0]);
 
         const size_t sentBefore = Link().sent.size();
         ASSERT_TRUE(_client->Act(0));
-        EXPECT_EQ(Sent<ActionMessage>(sentBefore).action, NextHandActionToJson());
+        EXPECT_EQ(Sent<ActionMessage>(sentBefore).action, NextHandText());
     }
 
     // ---- Errors of a request ------------------------------------------------------------------------------------------------------
@@ -534,7 +546,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(join.code, kRoom);
 
         // The game moved on while the player was away
-        ASSERT_TRUE(game.PerformSeatAction(0, game.GetSeatActions(0).value()[0]).has_value());
+        ASSERT_TRUE(PerformSeatText(game, 0, ListedActionText(game, 0)).has_value());
         Link().PushText(MakeJoinedMessage(kRoom, 1, kToken, 0, true));
         Link().PushText(LobbyText(0, AnnAndBob(), RoomPhase::Playing));
         Pump();
@@ -816,10 +828,9 @@ namespace BECore::Mahjong::Tests {
         MahjongSeatedGame game = Started();
         EnterAsHost();
         const uint32_t revision = _client->SessionRevision();
-        Json view = game.GetSeatView(0).value();
-        view["format"] = kOtherFormat;
+        const String view = JsonWith(ViewTextOf(game, 0), "/format", Format("{}", kOtherFormat));
         Link().PushText(LobbyText(0, AnnAndBob(), RoomPhase::Playing));
-        Link().PushText(MakeViewMessage(kRoom, 0, game.GetStateVersion(), false, view, game.GetSeatActions(0).value()));
+        Link().PushText(ViewMessage(game, 0, view, game.GetStateVersion()));
         Pump();
 
         EXPECT_EQ(_client->Stage(), OnlineStage::Idle);
@@ -838,9 +849,8 @@ namespace BECore::Mahjong::Tests {
         EnterAGame(game);
         const OnlineTable good = _client->Table();
 
-        Json view = game.GetSeatView(0).value();
-        view.erase("hand");
-        Receive(MakeViewMessage(kRoom, 0, game.GetStateVersion() + 1, false, view, game.GetSeatActions(0).value()));
+        const String view = JsonWithout(ViewTextOf(game, 0), "/hand");
+        Receive(ViewMessage(game, 0, view, game.GetStateVersion() + 1));
 
         EXPECT_STREQ(KeyOf(*_client), "online.error.badView");
         EXPECT_EQ(_client->Stage(), OnlineStage::Game);

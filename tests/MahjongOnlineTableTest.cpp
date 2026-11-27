@@ -527,7 +527,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongOnlineTableTest, TheRoomsHintsSettingIsReadAsTheHostChoseIt) {
         for (const bool allowed : {true, false}) {
-            const MahjongSeatedGame game = StartedGame(kSeed, allowed ? kHintsAllowed : kHintsRefused);
+            MahjongSeatedGame game = StartedGame(kSeed, allowed ? kHintsAllowed : kHintsRefused);
             for (int seat = 0; seat < kSeatCount; ++seat) {
                 OnlineTable table;
                 ASSERT_TRUE(ReadSeat(game, seat, table).has_value());
@@ -537,7 +537,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, ASettingThatIsMissingOrMalformedReadsAsNotAllowedAndTheTableIsRead) {
-        const MahjongSeatedGame game = StartedGame(kSeed, kHintsAllowed);
+        MahjongSeatedGame game = StartedGame(kSeed, kHintsAllowed);
         const String actions = ActionsTextOf(game, 0);
         const String good = ViewTextOf(game, 0);
         OnlineTable table;
@@ -604,7 +604,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         // a smaller view read into the same pair does not give the capacity back
-        const MahjongSeatedGame fresh = Started();
+        MahjongSeatedGame fresh = Started();
         ASSERT_TRUE(ReadTexts(ViewTextOf(fresh, 0), ActionsTextOf(fresh, 0), table, scratch).has_value());
         EXPECT_GE(table.discards.capacity(), discardCapacity);
         EXPECT_GE(table.hand.capacity(), handCapacity);
@@ -856,7 +856,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, ARunningHandNeedsTheSeatThatActsAndAFinishedTurnDoesNot) {
-        const MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = Started();
         const String good = ViewTextOf(game, 0);
         ASSERT_TRUE(NodeAt(ParsedDoc(good), "turn/current").IsNumber()) << "the start of a hand names the seat that acts";
         const String actions = ActionsTextOf(game, 0);
@@ -992,7 +992,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongOnlineTableTest, AFinishedHandWithoutAResultIsRefusedAndAPlayedOneIgnoresIt) {
         ExpectRefused(EraseAt(RichHandOverView(), "result"), ActionsWithEverything(), "result", OnlineViewErrorKind::Malformed, "hand_over without result");
 
-        const MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = Started();
         const String finishedView = RichHandOverView();
         const String playing = SetAt(ViewTextOf(game, 0), "result", String(NodeAt(ParsedDoc(finishedView), "result").Raw()));
         OnlineTable table;
@@ -1001,7 +1001,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, ARefusedReadLeavesTheScratchUsableForTheNextGoodOne) {
-        const MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = Started();
         OnlineTable table;
         OnlineTable scratch;
         const String broken = SetAt(ViewTextOf(game, 0), "seats/2/melds", "5");

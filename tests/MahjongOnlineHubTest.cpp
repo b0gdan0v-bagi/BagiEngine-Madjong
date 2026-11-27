@@ -1,12 +1,13 @@
 #include <Common/JsonDoc.h>
 #include <Common/Printers.h>
-#include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Online/OnlineSession.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
 #include <gtest/gtest.h>
 #include <set>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongHubTransport.h>
+#include <tests/MahjongOnlineTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -96,8 +97,8 @@ namespace BECore::Mahjong::Tests {
 
         /// What the table of @p seat holds is what the adapter gives that seat now (the caller has checked that the versions agree).
         void ExpectTableIsTheAdapterView(const OnlineTable& table, const MahjongSeatedGame& game, int seat) {
-            const Json view = game.GetSeatView(seat).value();
-            const Json actions = game.GetSeatActions(seat).value();
+            const ParsedDoc view(ViewTextOf(game, seat));
+            const ParsedDoc actions(ActionsTextOf(game, seat));
             OnlineTable expected;
             const std::expected<void, OnlineViewError> read = ReadOnlineView(view, actions, expected);
             ASSERT_TRUE(read.has_value()) << "the adapter's own view must read";
@@ -138,10 +139,12 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_TRUE(table.discards[index].tile == expected.discards[index].tile);
                 EXPECT_EQ(table.discards[index].seat, expected.discards[index].seat);
             }
-            ASSERT_EQ(table.actions.size(), actions.size());
-            for (size_t index = 0; index < table.actions.size(); ++index) {
-                const ControlAction& action = table.actions[index];
-                EXPECT_EQ(action.nextHand ? NextHandActionToJson() : ActionToJson(action.hand), actions[index]) << "action " << index;
+            ASSERT_EQ(table.actions.size(), actions.Root().Size());
+            size_t listed = 0;
+            for (const JsonView item : actions.Root().Items()) {
+                const ControlAction& action = table.actions[listed];
+                EXPECT_EQ(action.nextHand ? NextHandText() : ActionText(action.hand), String(item.Raw())) << "action " << listed;
+                ++listed;
             }
             ASSERT_EQ(table.result.has_value(), expected.result.has_value());
             if (table.result) {
