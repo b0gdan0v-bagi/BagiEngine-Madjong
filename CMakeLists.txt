@@ -175,8 +175,13 @@ if(ENGINE_BUILD_TESTS)
             COMMAND ${Python3_EXECUTABLE} ${BAGI_ENGINE_DIR}/CI/scripts/check_pool_strings.py --root ${CMAKE_CURRENT_SOURCE_DIR}
                 --allowlist ${CMAKE_CURRENT_SOURCE_DIR}/CI/pool_strings_allowlist.txt)
 
+        # no LOG_X(Format(...)) / LOG_X("..."_format(...)) in the game's sources: the Logger checks LOG_X("x {}", v) at compile time
+        add_test(NAME MahjongLogCalls
+            COMMAND ${CMAKE_COMMAND} -DPYTHON=${Python3_EXECUTABLE} -DCODEMOD=${BAGI_ENGINE_DIR}/tools/codemod/codemod.py
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/CI/check_log_calls.cmake)
+
         # The hygiene checks belong to the full test run; everyday work runs their scripts (.claude/rules/build-project.md, "Includes")
-        set_tests_properties(MahjongTypesCheck MahjongIncludesCheck MahjongPoolStringsCheck PROPERTIES LABELS extended)
+        set_tests_properties(MahjongTypesCheck MahjongIncludesCheck MahjongPoolStringsCheck MahjongLogCalls PROPERTIES LABELS extended)
     endif()
 
     # tools/collect_logs.py with a fake verifier and temp folders (no build needed); Python 3 standard library only

@@ -59,7 +59,7 @@ The common configure triggers (the skill states them; this repository adds the o
 | Preset | Entries |
 |--------|---------|
 | `<p>` | all but label `extended`: `unit` (the shards, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`) |
-| `<p>-all` | every entry: also `extended` (`MahjongTypesCheck`, `MahjongIncludesCheck`, `MahjongPoolStringsCheck`, the engine's room server tests) |
+| `<p>-all` | every entry: also `extended` (`MahjongTypesCheck`, `MahjongIncludesCheck`, `MahjongPoolStringsCheck`, `MahjongLogCalls`, the engine's room server tests) |
 | `<p>-fast` | `<p>` without `smoke` and `scenario`: the `unit` entries |
 | `<p>-smoke` | label `smoke` only, the `extended` one included (the engine's `BagiRoomServerSmoke`) |
 | `<p>-scenarios` | label `scenario` only; with the QA entries off there is none and the preset fails |
@@ -115,7 +115,7 @@ python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-de
 ```
 
 - `--dry-run` still builds and runs every test; it only writes neither the todo store nor the results file.
-- `macos-debug-all` adds to the default run the label `extended`: the game's `MahjongTypesCheck`, `MahjongIncludesCheck` and `MahjongPoolStringsCheck`, and the engine's room server tests `BagiRoomServerSmoke` and `BagiRoomServerHostile`.
+- `macos-debug-all` adds to the default run the label `extended`: the game's `MahjongTypesCheck`, `MahjongIncludesCheck`, `MahjongPoolStringsCheck` and `MahjongLogCalls`, and the engine's room server tests `BagiRoomServerSmoke` and `BagiRoomServerHostile`.
 - The QA entries stay off: the script configures without `-DMAHJONG_QA_TESTS=ON`.
 - The work folder, the exit codes and the entries it files: `engine/tools/alltests/CLAUDE.md`.
 
@@ -181,13 +181,14 @@ python3 engine/CI/scripts/strip_pch_includes.py --all --root . --dir src/Mahjong
 
 ## Includes
 
-The engine's rules for includes and types hold here. The three ctests below are `extended` ("Tests"), so everyday work runs the scripts. `#include "..."` only for a `.cpp` / `.mm` including its own header; everything else is `<...>` from an include root: `<Mahjong/...>` from `src/`, a test helper as `<tests/HandTestSupport.h>`. The checks this game runs:
+The engine's rules for includes and types hold here. The four ctests below are `extended` ("Tests"), so everyday work runs the scripts. `#include "..."` only for a `.cpp` / `.mm` including its own header; everything else is `<...>` from an include root: `<Mahjong/...>` from `src/`, a test helper as `<tests/HandTestSupport.h>`. The checks this game runs:
 
 | Field | Value here |
 |-------|------------|
 | Includes check | `python3 engine/CI/scripts/check_includes.py --root .`; ctest `MahjongIncludesCheck` |
 | Types check | `python3 engine/CI/scripts/check_types.py --root . --baseline CI/types_baseline.txt`; ctest `MahjongTypesCheck`. Raw `std::` / `eastl::` types and allocating calls (the rule table is at the head of the script); a real boundary says `//-NoStd: <why>`. The baseline lists the hits other entries own and only shrinks: a new hit is fixed or marked, never added with `--update-baseline`; `--allow <folder>:<rule>[,<rule>]` allows rules in a folder |
 | Pool strings check | `python3 engine/CI/scripts/check_pool_strings.py --root . --allowlist CI/pool_strings_allowlist.txt`; ctest `MahjongPoolStringsCheck`. A text known in code is a named `_intern` constant (`struct Ids` of the `.cpp`, a shared header for a text of two files); an allowlist row carries a reason and a row that matches nothing fails |
+| Log calls check | `cmake -P CI/check_log_calls.cmake`; ctest `MahjongLogCalls`. Log with `LOG_X("... {}", args)`, never `LOG_X(Format(...))` or a `_format` literal (`src`, `tests`, `tools`). The fix: `python3 engine/tools/codemod/codemod.py --root <folder> --family log` on the named folder (a blocking line it lists is edited by hand), then a build |
 
 ## Launcher
 
