@@ -2,6 +2,7 @@
 
 #include <BECore/Config/ConfigManager.h>
 #include <BECore/Control/ControlService.h>
+#include <BECore/File/File.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Input/PointerId.h>
 #include <BECore/Renderer/IRenderer.h>
@@ -417,6 +418,12 @@ namespace BECore::Mahjong {
             }
         }
 
+        /// The stamp of the layout file, none when it cannot be asked (a virtual file, as in the browser; deleted since)
+        Optional<TableLayoutPoll::Stamp> StampOfFile(const Path& file) {
+            const Optional<FileInfo> info = GetFileInfo(file);
+            return info ? Optional<TableLayoutPoll::Stamp>(info->modifyTimeNs) : std::nullopt;
+        }
+
     }  // namespace
 
     MahjongTableComponent* MahjongTableComponent::s_active = nullptr;
@@ -523,9 +530,7 @@ namespace BECore::Mahjong {
             return;
         }
         _layoutFile = CoreManager::GetConfigManager().GetConfigFilePath(Ids::TableLayout);
-        std::error_code error;
-        const std::filesystem::file_time_type stamp = std::filesystem::last_write_time(_layoutFile, error);
-        _layoutPoll.KeepStamp(error ? std::nullopt : Optional<std::filesystem::file_time_type>(stamp));
+        _layoutPoll.KeepStamp(StampOfFile(_layoutFile));
     }
 
     void MahjongTableComponent::PollTableLayoutSpec() {
@@ -539,9 +544,8 @@ namespace BECore::Mahjong {
             return;
         }
         // A file that cannot be asked (a virtual file, as in the browser; deleted since) is silent: the cached document is all there is
-        std::error_code error;
-        const std::filesystem::file_time_type stamp = std::filesystem::last_write_time(_layoutFile, error);
-        if (!error && _layoutPoll.StampIsNew(stamp)) {
+        const Optional<TableLayoutPoll::Stamp> stamp = StampOfFile(_layoutFile);
+        if (_layoutPoll.StampIsNew(stamp)) {
             // The stamp is kept only when the reload worked, so a failed one is tried again at the next look
             if (configs.ReloadConfig(name)) {
                 _layoutPoll.KeepStamp(stamp);

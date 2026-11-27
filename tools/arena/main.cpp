@@ -1,65 +1,60 @@
 // BagiMahjongArena: plays the computer players with no window and prints a table with intervals (docs/bot-arena.md), or reads a folder of
 // match logs (--logs). All the work is in src/Mahjong/Arena/ArenaCli; this file only hands over the arguments, reads the log files and
 // writes the streams.
+#include <BECore/File/File.h>
 #include <Mahjong/Arena/ArenaCli.h>
 #include <cstdio>
-#include <iterator>
-#include <system_error>
 
 namespace {
 
-    namespace fs = std::filesystem;
-
     constexpr BECore::StringView kLogExtension = ".jsonl";
 
-    BECore::String Quoted(const fs::path& path) {
-        const auto text = path.generic_string();
-        return BECore::Format("\"{}\"", text);
+    BECore::String Quoted(BECore::StringView path) {
+        return BECore::Format("\"{}\"", path);
     }
 
-    std::expected<BECore::Mahjong::Arena::LogFile, BECore::String> ReadLogFile(const fs::path& file, BECore::StringView name) {
-        std::ifstream stream(file, std::ios::binary);
-        if (!stream) {
+    std::expected<BECore::Mahjong::Arena::LogFile, BECore::String> ReadLogFile(const BECore::Path& file, BECore::StringView name) {
+        std::expected<BECore::String, BECore::String> text = BECore::ReadTextFile(file);
+        if (!text) {
             return std::unexpected(BECore::Format("cannot read the file {}", Quoted(file)));
         }
-        //-NoStd: the bytes of the stream are read through its iterator into a std::string (EASTL would measure an input range by consuming it)
-        const std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
-        return BECore::Mahjong::Arena::LogFile{BECore::String(name), BECore::FromStdString(text)};
+        return BECore::Mahjong::Arena::LogFile{BECore::String(name), eastl::move(*text)};
     }
 
     /// The `*.jsonl` files under `path` (names relative to it, `/` separated; the caller sorts), or the one file `path` names.
     std::expected<BECore::Vector<BECore::Mahjong::Arena::LogFile>, BECore::String> ReadLogFiles(BECore::StringView path) {
-        const fs::path root{BECore::ToStdString(path)};
-        std::error_code error;
+        const BECore::Path root(path);
         BECore::Vector<BECore::Mahjong::Arena::LogFile> files;
-        if (fs::is_regular_file(root, error)) {
-            std::expected<BECore::Mahjong::Arena::LogFile, BECore::String> file = ReadLogFile(root, BECore::FromStd(root.filename().generic_string()));
+        const BECore::Optional<BECore::FileInfo> info = BECore::GetFileInfo(root);
+        if (info && info->kind == BECore::FileKind::File) {
+            std::expected<BECore::Mahjong::Arena::LogFile, BECore::String> file = ReadLogFile(root, root.Filename());
             if (!file.has_value()) {
                 return std::unexpected(file.error());
             }
             files.push_back(std::move(*file));
             return files;
         }
-        if (!fs::is_directory(root, error)) {
+        if (!info || info->kind != BECore::FileKind::Directory) {
             return std::unexpected(BECore::Format("cannot read {}: it is no file or folder", Quoted(root)));
         }
-        fs::recursive_directory_iterator iterator(root, error);
-        for (const fs::recursive_directory_iterator end; !error && iterator != end; iterator.increment(error)) {
-            if (!iterator->is_regular_file(error) || iterator->path().extension() != BECore::ToStd(kLogExtension)) {
-                continue;
+        // The walk lists in the OS's order: sorted, so that the first unreadable file is the same one on every system
+        BECore::Vector<BECore::String> names;
+        const auto walked = BECore::WalkDirectory(root, BECore::WalkMode::Tree, [&names](BECore::StringView relative, BECore::FileKind kind) {
+            if (kind == BECore::FileKind::File && BECore::Path(relative).Extension().View() == kLogExtension) {
+                names.push_back(BECore::String(relative));
             }
-            const fs::path relative = fs::relative(iterator->path(), root, error);
-            if (error) {
-                break;
-            }
-            std::expected<BECore::Mahjong::Arena::LogFile, BECore::String> file = ReadLogFile(iterator->path(), BECore::FromStd(relative.generic_string()));
+            return true;
+        });
+        if (!walked) {
+            return std::unexpected(BECore::Format("cannot read {}: {}", Quoted(root), walked.error()));
+        }
+        std::sort(names.begin(), names.end());
+        for (const BECore::String& name : names) {
+            std::expected<BECore::Mahjong::Arena::LogFile, BECore::String> file = ReadLogFile(root / name, name);
             if (!file.has_value()) {
                 return std::unexpected(file.error());
             }
             files.push_back(std::move(*file));
-        }
-        if (error) {
-            return std::unexpected(BECore::Format("cannot read {}: {}", Quoted(root), error.message()));
         }
         return files;
     }

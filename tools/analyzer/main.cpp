@@ -1,25 +1,25 @@
 // BagiMahjongAnalyzer: the expected points of every legal action of one position (docs/ev-analyzer.md). All the work is in
 // src/Mahjong/Analyzer/AnalyzerCli; this file only hands over the arguments, reads the files and writes the streams.
+#include <BECore/File/File.h>
 #include <Mahjong/Analyzer/AnalyzerCli.h>
 #include <cstdio>
-#include <iostream>
-#include <iterator>
 
 namespace {
 
     std::expected<BECore::String, BECore::String> ReadFile(BECore::StringView path) {
-        std::istream* stream = &std::cin;
-        std::ifstream file;
-        if (path != BECore::Mahjong::Analyzer::kStandardInputName) {
-            file.open(BECore::ToStdString(path), std::ios::binary);
-            if (!file) {
-                return std::unexpected(BECore::String("cannot read the file \"") + BECore::String(path.data(), path.size()) + "\"");
+        if (path == BECore::Mahjong::Analyzer::kStandardInputName) {
+            BECore::String text;
+            char chunk[4096];
+            for (size_t count = std::fread(chunk, 1, sizeof(chunk), stdin); count > 0; count = std::fread(chunk, 1, sizeof(chunk), stdin)) {
+                text.append(chunk, count);
             }
-            stream = &file;
+            return text;
         }
-        //-NoStd: the bytes of the stream are read through its iterator into a std::string (EASTL would measure an input range by consuming it)
-        const std::string text((std::istreambuf_iterator<char>(*stream)), std::istreambuf_iterator<char>());
-        return BECore::FromStdString(text);
+        std::expected<BECore::String, BECore::String> text = BECore::ReadTextFile(path);
+        if (!text) {
+            return std::unexpected(BECore::String("cannot read the file \"") + BECore::String(path.data(), path.size()) + "\"");
+        }
+        return text;
     }
 
 }  // namespace
