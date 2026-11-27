@@ -227,6 +227,87 @@ is four hands, each decision 256 worlds x up to 4 candidates. The speedup follow
 end of every decision waits for the slowest thread, and many decisions have fewer than 4 candidates. Time it on a quiet machine: a
 first set of these runs, while other sessions ran their tests, gave 15 s at `--jobs 14`, slower than at 8.
 
+## The cost of a rollout
+
+The entry `mahjong-search-arena` asked whether the containers of a rollout should move into a scratch arena
+(`engine/src/Modules/BECore/Memory/ScratchArena.h`), and measured first (2026-11-27).
+
+**VERDICT: stop. The rollouts stay on the heap.** The allocator takes **2.6 %** of the rollout time on one thread and **3.7 %** on
+14 threads. The rule, fixed before any number was seen: the arena is worth building when the larger share is at least 20 %. Removing
+the allocator entirely would make rollouts `1 / (1 - p)` times faster, here at most **1.04** times (1.25 at the threshold), and
+4 times the worlds only brought the search player from behind Normal to level with it ("The head-to-head numbers"). That is too
+little for a change of the container types across the computer player.
+
+**The setup.** Apple M4 Pro (14 logical cores: 10 performance, 4 efficiency), macOS 26.2, Apple clang 17.0.0; the commit `6bb256c`,
+engine `0b8a5b781`; the preset `macos-release` (`-O3`, the engine's profiler off). The work is `tests/ComputerSearchCostTest.cpp`:
+12 fixed decisions (8 own turns early, in the middle and late in a hand, and 4 claim windows), at most 4 candidates each,
+`BeginSearchOver` and `RunWorlds`; 128 worlds are 5120 rollouts. Other sessions were building and testing on the machine.
+
+```bash
+cmake --preset macos-release && cmake --build --preset macos-release --target MahjongTests
+cd build/macos-release      # the test binary finds the sources from here
+# rollouts per second: 5 runs of this case and 5 of DISABLED_EveryCore
+bin/MahjongTests --gtest_also_run_disabled_tests --gtest_filter=ComputerSearchCostTest.DISABLED_OneThread
+# allocations: this case and DISABLED_OneThreadTwiceTheWorlds, each with the counting library
+DYLD_INSERT_LIBRARIES=<library> bin/MahjongTests --gtest_also_run_disabled_tests --gtest_filter=ComputerSearchCostTest.DISABLED_OneThread
+# the share: 3 samples of this case and 3 of DISABLED_EveryCore
+bin/MahjongTests --gtest_also_run_disabled_tests --gtest_filter=ComputerSearchCostTest.DISABLED_OneThread --gtest_repeat=1000 &
+/usr/bin/sample $! 30 1 -mayDie -file one.txt; kill $!
+```
+
+**The allocator share `p`** is read from the call graphs of `sample` (every millisecond for 30 s), three per thread count, the median.
+Counted are the samples with a `SearchRun::` frame on the stack, without those waiting on a condition variable (idle threads of the
+pool). Of them, the allocator's are those with a frame in `libsystem_malloc.dylib`, an `operator new` / `operator delete`, or
+`EngineAllocator::allocate` / `deallocate` anywhere on the stack.
+
+**The counts** come from a library kept outside the repository: it sets the `malloc_logger` hook of libmalloc, counts allocations,
+reallocations, frees and requested bytes in atomic counters, and prints them at exit. It counted a scratch program's known work
+(`new` and `delete`, over-aligned `new`, `std::vector` growth, `realloc`, on 5 threads) exactly, above that program's empty run. A
+number per rollout is the difference between the two one-thread cases over the 5120 rollouts between them, so the setup cancels.
+Two runs of each case gave identical counts.
+
+| what | one thread | 14 threads |
+|---|---|---|
+| rollouts per second, median of 5 (min .. max) | 519 (286 .. 540) | 3355 (2151 .. 4806) |
+| allocator share `p`, median of 3 | **2.61 %** | **3.73 %** |
+| the three samples | 2.79, 2.61, 2.55 % | 3.41, 3.80, 3.73 % |
+| counted samples in each of them | about 25 500 | about 293 000 to 297 000 |
+| ceiling speedup `1 / (1 - p)` | 1.027 | 1.039 |
+
+| per rollout | |
+|---|---|
+| allocations (and as many frees; no `realloc`) | **2659** |
+| bytes requested | **19 972** (7.5 an allocation on average) |
+
+The rollouts per second are those of this machine on battery under the load of other sessions (one-minute load average 4.9 to
+18.6 before the runs; the two runs of each case at a load near 5 gave 540 and 534, and 4806 and 4330): compare them only with a
+run of the same machine in the same state. The counts and the samples were taken earlier on mains power, at a load of 6 to 16. A
+later change of the containers must keep the values, which the checksum of a case shows: `046377762b300e77` for 128 worlds at 1 and
+at 14 threads, `9a80ef5d7f8b5c65` for 256.
+
+**Who allocates:** the nearest function of `BECore` above each allocator frame, the ten with the most samples on one thread (percent
+of the allocator's samples):
+
+| function | holds | one thread | 14 threads |
+|---|---|---|---|
+| `VisitSplits` | the growth of the list of sets of a hand reading (`HandShape.cpp`) | 27.1 | 25.3 |
+| `ImprovingTiles` | the list of improving tiles it returns | 19.2 | 18.3 |
+| `IsWinningShape` | the list of sets again (its walk is inlined here) | 16.8 | 14.6 |
+| `HandModel::LegalActions` | the list of legal actions | 6.0 | 8.4 |
+| `ComputerTable::BeginStep` | the `TableView` of a step, which lives here | 5.4 | 5.8 |
+| `MakeTableView` | the copies of the public table | 4.4 | 4.1 |
+| `FindLowestShanten` | the kinds of the lowest shanten | 3.2 | 2.9 |
+| `RateDiscard` | the improving tiles of one discard, used here | 2.6 | 2.9 |
+| `FindBestDiscards` | the best candidates | 2.5 | 2.7 |
+| `HandModel::Discard` | the pile and the moves of the hand | 1.6 | 1.5 |
+
+(On 14 threads `PickBest`, with 2.0, comes before `HandModel::Discard`.) The first three, short lists made while a hand is read, are
+about 60 % of the allocator's time, so about 2 % of a rollout.
+
+**Not in `p`:** the copying, filling and growing of the containers outside the allocator's own frames, the effect of scattered blocks
+on the caches, and the call stubs in front of the allocator (under 0.4 % of the samples). Where the time goes instead: the shanten
+search (`Searcher::Walk` in `Shanten.cpp`) is the top of the stack in 79 % of the counted samples on one thread and 77 % on 14.
+
 ## Reproducing
 
 ```bash
