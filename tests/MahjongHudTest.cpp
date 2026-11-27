@@ -5,7 +5,6 @@
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
-#include <Events/SceneEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/MoveText.h>
 #include <Mahjong/Table/ScoreText.h>
@@ -39,10 +38,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kMinControlHeight = 48.0f;
         constexpr int kHandsToTry = 20;
         constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
 
         /// The people play the hand on, each turn the first action on offer, and the computers run, up to the end of the hand.
         void PlayTheHandAsThePeople(MahjongGame& game) {

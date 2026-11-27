@@ -2,7 +2,6 @@
 #include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
-#include <Events/SceneEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ScoreText.h>
@@ -721,7 +720,7 @@ namespace BECore::Mahjong::Tests {
         const uint64_t version = _game->GetSession().Version();
 
         for (int i = 0; i < 4; ++i) {
-            SceneEvents::SceneUpdateEvent::Emit(kComputerStepSeconds * 2.0f);
+            Elapse(kComputerStepSeconds * 2.0f);
         }
 
         EXPECT_EQ(_game->GetSession().Version(), version);

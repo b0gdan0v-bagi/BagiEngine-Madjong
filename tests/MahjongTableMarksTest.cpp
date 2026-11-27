@@ -1,4 +1,3 @@
-#include <Events/SceneEvents.h>
 #include <Mahjong/Table/CallingMarks.h>
 #include <Mahjong/Table/EmblemAtlas.h>
 #include <Mahjong/Table/SeatPlates.h>
@@ -36,10 +35,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kEndOfPeriod = 0.125f;
         /// Seat 1 holds a pair of red dragons and a hand that a pung of them brings no further from winning: it claims (`ComputerClaimTest`).
         constexpr const char* kSeat1HoldsRedPair = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw Rd Rd";
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
 
         /// The tolerance of a float comparison of two rects (the view is not scaled, so the numbers are exact up to rounding).
         constexpr float kEpsilon = 0.01f;

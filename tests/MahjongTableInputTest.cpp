@@ -2,7 +2,6 @@
 #include <BECore/UI/UIToggleComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Events/InputEvents.h>
-#include <Events/SceneEvents.h>
 #include <Mahjong/Table/TapSelect.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
@@ -23,10 +22,6 @@ namespace BECore::Mahjong::Tests {
         /// Steps that fit in no pause: a fraction of the pause per event.
         constexpr float kPauseFraction = 0.4f;
         constexpr float kLongFrame = 100.0f;
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
 
     }  // namespace
 
@@ -609,13 +604,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(session.Version(), version + 1);
     }
 
-    TEST_F(MahjongTableInputTest, ALongFrameStillPlaysOnlyOneAction) {
+    TEST_F(MahjongTableInputTest, AStalledFrameIsCutByTheClockAndDoesNotMakeTheComputersRush) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, kPlainHand, kSeat1));
         const uint64_t version = _game->GetSession().Version();
 
-        Elapse(kLongFrame);
+        CoreManager::GetTime().Advance(kLongFrame);  // a stop in a debugger: the clock gives the scene `Time::kMaxFrameTime`, less than a pause
+        _manager->UpdateAll();
+        EXPECT_EQ(_game->GetSession().Version(), version);
 
-        EXPECT_EQ(_game->GetSession().Version(), version + 1);
+        Elapse(kComputerStepSeconds);
+        EXPECT_EQ(_game->GetSession().Version(), version + 1) << "one action when the pause has run";
     }
 
     TEST_F(MahjongTableInputTest, TheComputersPlayOnToAPersonAndStopThere) {

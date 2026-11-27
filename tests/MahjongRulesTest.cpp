@@ -1,7 +1,6 @@
 #include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
-#include <Events/SceneEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/UiPalette.h>
@@ -27,10 +26,6 @@ namespace BECore::Mahjong::Tests {
             float height;
         };
         constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
 
         String StdString(StringView text) {
             return String(text.data(), text.size());

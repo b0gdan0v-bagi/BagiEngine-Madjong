@@ -15,7 +15,6 @@
 #include <Common/RecordingRenderer.h>
 #include <Common/UILayoutMatrix.h>
 #include <Events/InputEvents.h>
-#include <Events/SceneEvents.h>
 #include <Games/GameManager.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
@@ -50,6 +49,25 @@ namespace BECore::Mahjong::Tests {
     inline constexpr uint32_t kTextureSide = 4;
     /// Actions of a hand played by computers; a loop fails fast.
     inline constexpr int kActionLimit = 600;
+
+    /**
+     * `seconds` of game time pass on the clock of the scene, and the active scene updates (the pace of the computers, the highlight, the flights
+     * and the marks run on it). `Time::Advance` cuts a frame to `Time::kMaxFrameTime` and a hand-made `SceneUpdateEvent` no longer reaches the
+     * components, so a long wait is a run of frames of at most that length (a quarter of a second, exact in binary) with an update after each:
+     * several updates, not one. A wait of more than one pause of the computers lets them play on: an action each time the pause has run.
+     */
+    inline void Elapse(float seconds) {
+        constexpr float kMaxFrame = static_cast<float>(Time::kMaxFrameTime);
+        const SceneManager* scenes = CoreManager::FindSceneManager();
+        for (float left = seconds; left > 0.0f;) {
+            const float frame = eastl::min(left, kMaxFrame);
+            CoreManager::GetTime().Advance(frame);
+            if (scenes != nullptr && scenes->GetActiveScene() != nullptr) {
+                scenes->UpdateAll();
+            }
+            left -= frame;  // exact: a quarter taken from a float of at least a quarter loses no bit, so the frames add up to `seconds`
+        }
+    }
 
     /// The view variants the shipped scene declares, in the order of the file (`MahjongSceneFilesTest` holds the file to it): the portrait
     /// view (`orientation:portrait`), the narrow one (`orientation:landscape;maxAspect:1.55`) and the wide one (`minAspect:2`, the landscape
@@ -466,9 +484,9 @@ namespace BECore::Mahjong::Tests {
             _table->SetTileFlightSeconds(kTileFlightSeconds);
         }
 
-        /// Time passes on the clock of the table (the pace of the computers, the highlight and the flights run on it).
+        /// Time passes on the clock of the table (`Elapse`).
         static void AdvanceTime(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
+            Elapse(seconds);
         }
 
         /// The draw calls of the seat emblems and their rings, in draw order.

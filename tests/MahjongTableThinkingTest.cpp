@@ -1,5 +1,4 @@
 #include <BECore/Control/ControlService.h>
-#include <Events/SceneEvents.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <chrono>
@@ -40,10 +39,6 @@ namespace BECore::Mahjong::Tests {
                 std::this_thread::sleep_for(kPollPause);
             }
             return true;
-        }
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
         }
 
         LevelProfile SearchProfile(int worlds) {

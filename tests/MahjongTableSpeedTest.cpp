@@ -1,4 +1,3 @@
-#include <Events/SceneEvents.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
@@ -14,10 +13,6 @@ namespace BECore::Mahjong::Tests {
         /// Not quite the whole of a pause, then the rest of it with some to spare.
         constexpr float kMostOf = 0.9f;
         constexpr float kTheRest = 0.2f;
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
 
     }  // namespace
 
