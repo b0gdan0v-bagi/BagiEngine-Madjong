@@ -1,10 +1,12 @@
 #include <Common/EngineEnvironment.h>
+#include <Common/JsonEdit.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongGameControl.h>
 #include <Mahjong/MahjongSetState.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
+#include <tests/MahjongControlTestSupport.h>
 
 /** The reader of the `set_state` params (`MahjongSetState.h`): a pure function of the JSON and the game's defaults. */
 namespace BECore::Mahjong::Tests {
@@ -33,8 +35,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(session.NextHand().has_value());
             String text;
             for (const MatchLogEvent& event : log.Events()) {
-                text += DumpJson(EventToJson(event));
-                text += '\n';
+                AppendEventLine(text, event);
             }
             if (events != nullptr) {
                 *events = log.Events();
@@ -45,10 +46,32 @@ namespace BECore::Mahjong::Tests {
         String TextOf(const Vector<MatchLogEvent>& events) {
             String text;
             for (const MatchLogEvent& event : events) {
-                text += DumpJson(EventToJson(event));
-                text += '\n';
+                AppendEventLine(text, event);
             }
             return text;
+        }
+
+        /// @p text as a JSON string: what a request holds for its `log`.
+        String Quoted(const String& text) {
+            return WriteToText([&](JsonWriter& writer) { writer.Value(StringView(text.c_str(), text.size())); });
+        }
+
+        /// @p state with the value at @p pointer replaced (or added) by @p raw, a JSON text.
+        String With(const String& state, StringView pointer, const char* raw) {
+            return JsonWith(StringView(state.c_str(), state.size()), pointer, raw);
+        }
+
+        String With(const String& state, StringView pointer, const String& raw) {
+            return With(state, pointer, raw.c_str());
+        }
+
+        String Without(const String& state, StringView pointer) {
+            return JsonWithout(StringView(state.c_str(), state.size()), pointer);
+        }
+
+        /// A request that has only a log.
+        String LogRequest(const String& text) {
+            return With("{}", "/log", Quoted(text));
         }
 
         class MahjongSetStateTest : public ::testing::Test {
@@ -67,18 +90,16 @@ namespace BECore::Mahjong::Tests {
             }
 
             /// A state with the sample position's deal only.
-            static Json Base() {
-                Json state = Json::object();
-                state["deal"] = FixedDealToJson(MakeSamplePosition().deal);
-                return state;
+            static String Base() {
+                return With("{}", "/deal", FixedDealText(MakeSamplePosition().deal));
             }
 
-            static std::expected<SetStateRequest, ControlError> Parse(const Json& state) {
-                return ParseSetState(state, Defaults());
+            static std::expected<SetStateRequest, ControlError> Parse(const String& state) {
+                return ParseSetState(ParsedDoc(StringView(state.c_str(), state.size())), Defaults());
             }
 
             /// The deal of a state that has one (a failure, and an empty deal, when it is the other form).
-            static std::expected<SetStateDeal, ControlError> Read(const Json& state) {
+            static std::expected<SetStateDeal, ControlError> Read(const String& state) {
                 auto request = Parse(state);
                 if (!request) {
                     return std::unexpected(request.error());
@@ -89,12 +110,12 @@ namespace BECore::Mahjong::Tests {
             }
 
             /// `state` is refused as `invalid_params` and the message holds `fragment`.
-            static void ExpectRefused(const Json& state, const char* fragment) {
+            static void ExpectRefused(const String& state, const char* fragment) {
                 const auto read = Parse(state);
-                ASSERT_FALSE(read.has_value()) << DumpJson(state).c_str();
-                EXPECT_EQ(String(read.error().code.c_str(), read.error().code.size()), kInvalidParams) << DumpJson(state).c_str();
+                ASSERT_FALSE(read.has_value()) << state.c_str();
+                EXPECT_EQ(ErrorCodeOf(read.error()), kInvalidParams) << state.c_str();
                 EXPECT_NE(String(read.error().message.c_str(), read.error().message.size()).find(fragment), String::npos)
-                    << "\"" << read.error().message.c_str() << "\" lacks \"" << fragment << "\" for " << DumpJson(state).c_str();
+                    << "\"" << read.error().message.c_str() << "\" lacks \"" << fragment << "\" for " << state.c_str();
             }
         };
 
@@ -116,13 +137,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSetStateTest, EveryKeyIsRead) {
-        Json state = Base();
-        state["seed"] = kGivenSeed;
-        state["seats"] = "PPCC";
-        state["levels"] = Json::array({1, 4, 9, 10});
-        state["settings"] = Json::parse(R"({"handsPerMatch": 8, "flowers": true, "replayDrawnHand": false, "limit": 1000, "startingScore": 1500})");
-        state["scores"] = Json::array({10, -20, 30, 40});
-        state["handsPlayed"] = kSecondHandPlayed;
+        String state = Base();
+        state = With(state, "/seed", "4000000000");
+        state = With(state, "/seats", "\"PPCC\"");
+        state = With(state, "/levels", "[1,4,9,10]");
+        state = With(state, "/settings", R"({"handsPerMatch": 8, "flowers": true, "replayDrawnHand": false, "limit": 1000, "startingScore": 1500})");
+        state = With(state, "/scores", "[10,-20,30,40]");
+        state = With(state, "/handsPlayed", "5");
 
         const auto read = Read(state);
         ASSERT_TRUE(read.has_value());
@@ -140,9 +161,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSetStateTest, SettingsLeftOutKeepTheGames) {
-        Json state = Base();
-        state["settings"] = Json::parse(R"({"flowers": true})");
-        const auto read = Read(state);
+        const auto read = Read(With(Base(), "/settings", R"({"flowers": true})"));
         ASSERT_TRUE(read.has_value());
         EXPECT_TRUE(read->settings.flowers);
         EXPECT_EQ(read->settings.limit, Defaults().settings.limit);
@@ -150,17 +169,14 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSetStateTest, OneLevelIsForEverySeat) {
-        Json state = Base();
-        state["level"] = 7;
-        const auto read = Read(state);
+        const auto read = Read(With(Base(), "/level", "7"));
         ASSERT_TRUE(read.has_value());
         EXPECT_EQ(read->levels, UniformLevels(*LevelOf(7)));
     }
 
     TEST_F(MahjongSetStateTest, ATileListIsAnArrayOrOneText) {
-        Json state = Base();
-        state["deal"]["live"] = Json::array({"Gd", "Gd", "9m"});
-        state["deal"]["loose"] = "4s 5s";
+        String state = With(Base(), "/deal/live", R"(["Gd", "Gd", "9m"])");
+        state = With(state, "/deal/loose", "\"4s 5s\"");
         const auto read = Read(state);
         ASSERT_TRUE(read.has_value());
         EXPECT_EQ(read->start.deal, MakeSamplePosition().deal);
@@ -168,168 +184,113 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSetStateTest, AStateOfAMatchLogIsAValidSetState) {
         const FixedStart position = MakeSamplePosition(2, kSecondHandPlayed);
-        Json state = Json::object();
-        state["deal"] = FixedDealToJson(position.deal);
-        state["handsPlayed"] = position.handsPlayed;
-        state["scores"] = SeatScoresToJson(position.scores);
+        const String state = WriteToText([&](JsonWriter& writer) {
+            writer.BeginObject();
+            writer.Key("deal");
+            WriteFixedDeal(writer, position.deal);
+            writer.Key("handsPlayed");
+            writer.Value(position.handsPlayed);
+            writer.Key("scores");
+            WriteSeatScores(writer, position.scores);
+            writer.EndObject();
+        });
         const auto read = Read(state);
         ASSERT_TRUE(read.has_value());
         EXPECT_EQ(read->start, position);
     }
 
     TEST_F(MahjongSetStateTest, TheLastHandOfAShortMatchIsPlayable) {
-        Json state = Base();
-        state["settings"] = Json::parse(R"({"handsPerMatch": 8})");
-        state["handsPlayed"] = kLastHandOfAShortMatch;
+        String state = With(Base(), "/settings", R"({"handsPerMatch": 8})");
+        state = With(state, "/handsPlayed", Format("{}", kLastHandOfAShortMatch).c_str());
         const auto read = Read(state);
         ASSERT_TRUE(read.has_value());
         EXPECT_EQ(read->start.handsPlayed, kLastHandOfAShortMatch);
     }
 
     TEST_F(MahjongSetStateTest, WhatIsNotAnObjectIsRefused) {
-        ExpectRefused(Json::array(), "object");
-        ExpectRefused(Json(3), "object");
-        ExpectRefused(Json(nullptr), "object");
+        ExpectRefused("[]", "object");
+        ExpectRefused("3", "object");
+        ExpectRefused("null", "object");
     }
 
     TEST_F(MahjongSetStateTest, TheFormIsOneOfTwo) {
-        ExpectRefused(Json::object(), "'deal'");
-        Json both = Base();
-        both["log"] = "";
-        ExpectRefused(both, "together");
+        ExpectRefused("{}", "'deal'");
+        ExpectRefused(With(Base(), "/log", "\"\""), "together");
     }
 
     TEST_F(MahjongSetStateTest, ABadDealIsRefusedWithTheMemberNamed) {
-        Json state = Base();
-        state["deal"] = 5;
-        ExpectRefused(state, "deal");
-
-        state = Base();
-        state["deal"]["hands"][2] = "1p 2p 3p 4p 5p 6p 7p 8p 9p Rd Wd Gd";
-        ExpectRefused(state, "hands[2]");
-
-        state = Base();
-        state["deal"]["hands"][1] = "1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww 9z";
-        ExpectRefused(state, "hands[1]");
-
-        state = Base();
-        state["deal"]["hands"].erase(3);
-        ExpectRefused(state, "hands");
-
-        state = Base();
-        state["deal"]["east"] = 4;
-        ExpectRefused(state, "east");
-
-        state = Base();
-        state["deal"]["live"] = Json::array({"1p", 5});
-        ExpectRefused(state, "live");
+        ExpectRefused(With(Base(), "/deal", "5"), "deal");
+        ExpectRefused(With(Base(), "/deal/hands/2", "\"1p 2p 3p 4p 5p 6p 7p 8p 9p Rd Wd Gd\""), "hands[2]");
+        ExpectRefused(With(Base(), "/deal/hands/1", "\"1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww 9z\""), "hands[1]");
+        ExpectRefused(Without(Base(), "/deal/hands/3"), "hands");
+        ExpectRefused(With(Base(), "/deal/east", "4"), "east");
+        ExpectRefused(With(Base(), "/deal/live", R"(["1p", 5])"), "live");
     }
 
     TEST_F(MahjongSetStateTest, AFifthCopyAndABonusTileWithoutFlowersAreRefusedByTheWall) {
-        Json state = Base();
-        state["deal"]["live"] = "1p 1p 1p";  // hands 0 and 2 hold two copies already
-        ExpectRefused(state, "1p");
+        ExpectRefused(With(Base(), "/deal/live", "\"1p 1p 1p\""), "1p");  // hands 0 and 2 hold two copies already
 
-        state = Base();
-        state["deal"]["live"] = "F1";
+        String state = With(Base(), "/deal/live", "\"F1\"");
         ExpectRefused(state, "F1");
 
-        state["settings"] = Json::parse(R"({"flowers": true})");
+        state = With(state, "/settings", R"({"flowers": true})");
         EXPECT_TRUE(Read(state).has_value());
     }
 
     TEST_F(MahjongSetStateTest, ALiveWallThatIsTooShortIsRefused) {
-        Json state = Base();
-        state["deal"]["liveAfterDeal"] = -3;
-        ExpectRefused(state, "liveAfterDeal");
+        ExpectRefused(With(Base(), "/deal/liveAfterDeal", "-3"), "liveAfterDeal");
     }
 
     TEST_F(MahjongSetStateTest, HandsPlayedIsInsideTheMatch) {
-        Json state = Base();
-        state["handsPlayed"] = -1;
+        String state = With(Base(), "/handsPlayed", "-1");
         ExpectRefused(state, "handsPlayed");
-        state["handsPlayed"] = kFullMatchHands;
+        state = With(state, "/handsPlayed", Format("{}", kFullMatchHands).c_str());
         ExpectRefused(state, "handsPlayed");
-        state["handsPlayed"] = 1.5;
+        state = With(state, "/handsPlayed", "1.5");
         ExpectRefused(state, "handsPlayed");
-        state["handsPlayed"] = "3";
+        state = With(state, "/handsPlayed", "\"3\"");
         ExpectRefused(state, "handsPlayed");
-        state["settings"] = Json::parse(R"({"handsPerMatch": 8})");
-        state["handsPlayed"] = kShortMatchHands;
+        state = With(state, "/settings", R"({"handsPerMatch": 8})");
+        state = With(state, "/handsPlayed", Format("{}", kShortMatchHands).c_str());
         ExpectRefused(state, "handsPlayed");
     }
 
     TEST_F(MahjongSetStateTest, ScoresAreFourIntegers) {
-        Json state = Base();
-        state["scores"] = Json::array({1, 2, 3});
-        ExpectRefused(state, "scores");
-        state["scores"] = Json::array({1, 2, 3, 4, 5});
-        ExpectRefused(state, "scores");
-        state["scores"] = Json::array({1, 2, 3, 1.5});
-        ExpectRefused(state, "scores");
-        state["scores"] = Json::array({1, 2, 3, "4"});
-        ExpectRefused(state, "scores");
-        state["scores"] = Json::array({1, 2, 3, kMaxScore + 1});
-        ExpectRefused(state, "scores");
-        state["scores"] = 100;
-        ExpectRefused(state, "scores");
+        for (const char* scores : {"[1,2,3]", "[1,2,3,4,5]", "[1,2,3,1.5]", "[1,2,3,\"4\"]", "100"}) {
+            ExpectRefused(With(Base(), "/scores", scores), "scores");
+        }
+        ExpectRefused(With(Base(), "/scores", Format("[1,2,3,{}]", kMaxScore + 1).c_str()), "scores");
     }
 
     TEST_F(MahjongSetStateTest, TheSeatsAndLevelsAreChecked) {
-        Json state = Base();
-        state["seats"] = "PCC";
-        ExpectRefused(state, "seats");
-        state["seats"] = "PCCX";
-        ExpectRefused(state, "seats");
-        state["seats"] = 4;
-        ExpectRefused(state, "seats");
-
-        state = Base();
-        state["level"] = 0;
-        ExpectRefused(state, "'level'");
-        state["level"] = 11;
-        ExpectRefused(state, "'level'");
-
-        state = Base();
-        state["levels"] = Json::array({1, 2, 3});
-        ExpectRefused(state, "'levels'");
-        state["levels"] = Json::array({1, 2, 3, 11});
-        ExpectRefused(state, "'levels'");
-
-        state = Base();
-        state["level"] = 3;
-        state["levels"] = Json::array({1, 2, 3, 4});
-        ExpectRefused(state, "together");
+        for (const char* seats : {"\"PCC\"", "\"PCCX\"", "4"}) {
+            ExpectRefused(With(Base(), "/seats", seats), "seats");
+        }
+        for (const char* level : {"0", "11"}) {
+            ExpectRefused(With(Base(), "/level", level), "'level'");
+        }
+        for (const char* levels : {"[1,2,3]", "[1,2,3,11]"}) {
+            ExpectRefused(With(Base(), "/levels", levels), "'levels'");
+        }
+        ExpectRefused(With(With(Base(), "/level", "3"), "/levels", "[1,2,3,4]"), "together");
     }
 
     TEST_F(MahjongSetStateTest, TheSeedIsAnUnsigned32BitInteger) {
-        Json state = Base();
-        state["seed"] = -1;
-        ExpectRefused(state, "'seed'");
-        state["seed"] = 4294967296LL;
-        ExpectRefused(state, "'seed'");
-        state["seed"] = "7";
-        ExpectRefused(state, "'seed'");
+        for (const char* seed : {"-1", "4294967296", "\"7\""}) {
+            ExpectRefused(With(Base(), "/seed", seed), "'seed'");
+        }
     }
 
     TEST_F(MahjongSetStateTest, TheSettingsAreChecked) {
-        Json state = Base();
-        state["settings"] = 8;
-        ExpectRefused(state, "'settings'");
-        state["settings"] = Json::parse(R"({"handsPerMatch": 10})");
-        ExpectRefused(state, "handsPerMatch");
-        state["settings"] = Json::parse(R"({"handsPerMatch": "8"})");
-        ExpectRefused(state, "handsPerMatch");
-        state["settings"] = Json::parse(R"({"flowers": 1})");
-        ExpectRefused(state, "flowers");
-        state["settings"] = Json::parse(R"({"replayDrawnHand": "yes"})");
-        ExpectRefused(state, "replayDrawnHand");
-        state["settings"] = Json::parse(R"({"limit": -1})");
-        ExpectRefused(state, "limit");
-        state["settings"] = Json::parse(R"({"limit": 100000000000})");
-        ExpectRefused(state, "limit");
-        state["settings"] = Json::parse(R"({"startingScore": 0.5})");
-        ExpectRefused(state, "startingScore");
+        ExpectRefused(With(Base(), "/settings", "8"), "'settings'");
+        const auto settings = [](const char* object, const char* fragment) { ExpectRefused(With(Base(), "/settings", object), fragment); };
+        settings(R"({"handsPerMatch": 10})", "handsPerMatch");
+        settings(R"({"handsPerMatch": "8"})", "handsPerMatch");
+        settings(R"({"flowers": 1})", "flowers");
+        settings(R"({"replayDrawnHand": "yes"})", "replayDrawnHand");
+        settings(R"({"limit": -1})", "limit");
+        settings(R"({"limit": 100000000000})", "limit");
+        settings(R"({"startingScore": 0.5})", "startingScore");
     }
 
     // ----- the form with a log -----
@@ -337,10 +298,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongSetStateTest, ALogTakesTheSeatsAndLevelsOfTheCall) {
         Vector<MatchLogEvent> played;
         const String text = LogText(&played);
-        Json state = Json::object();
-        state["log"] = MakeJsonString(StringView(text.c_str(), text.size()));
-        state["seats"] = "PPCC";
-        state["levels"] = Json::array({3, 4, 5, 6});
+        String state = With(With(LogRequest(text), "/seats", "\"PPCC\""), "/levels", "[3,4,5,6]");
 
         const auto request = Parse(state);
         ASSERT_TRUE(request.has_value());
@@ -352,9 +310,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(log->events.front().seed, played.front().seed);
         EXPECT_EQ(log->events.back(), played.back());
 
-        state.erase("seats");
-        state.erase("levels");
-        const auto defaulted = Parse(state);
+        const auto defaulted = Parse(LogRequest(text));
         ASSERT_TRUE(defaulted.has_value());
         EXPECT_EQ(std::get<SetStateLog>(*defaulted).events.front().seats, Defaults().seats);
         EXPECT_EQ(std::get<SetStateLog>(*defaulted).events.front().levels, Defaults().levels);
@@ -362,88 +318,62 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSetStateTest, UntilKeepsTheFirstEvents) {
         Vector<MatchLogEvent> played;
-        const String text = LogText(&played);
-        Json state = Json::object();
-        state["log"] = MakeJsonString(StringView(text.c_str(), text.size()));
+        const String log = LogRequest(LogText(&played));
 
-        state["until"] = 1;
-        EXPECT_EQ(std::get<SetStateLog>(*Parse(state)).events.size(), 1u);
-        state["until"] = played.size() - 1;
-        EXPECT_EQ(std::get<SetStateLog>(*Parse(state)).events.size(), played.size() - 1);
-        state["until"] = played.size();
-        EXPECT_EQ(std::get<SetStateLog>(*Parse(state)).events.size(), played.size());
+        const auto kept = [&](const String& until) { return std::get<SetStateLog>(*Parse(With(log, "/until", until))).events.size(); };
+        EXPECT_EQ(kept("1"), 1u);
+        EXPECT_EQ(kept(Format("{}", played.size() - 1).c_str()), played.size() - 1);
+        EXPECT_EQ(kept(Format("{}", played.size()).c_str()), played.size());
 
-        for (const Json& bad : {Json(0), Json(-1), Json(played.size() + 1), Json(1.5), Json("2"), Json(nullptr)}) {
-            state["until"] = bad;
-            ExpectRefused(state, "until");
+        for (const String& bad : {String("0"), String("-1"), Format("{}", played.size() + 1), String("1.5"), String("\"2\""), String("null")}) {
+            ExpectRefused(With(log, "/until", bad), "until");
         }
     }
 
     TEST_F(MahjongSetStateTest, ABadLogIsRefusedWithTheLineNamed) {
-        Json state = Json::object();
-        state["log"] = 5;
-        ExpectRefused(state, "'log'");
-        state["log"] = "";
-        ExpectRefused(state, "no events");
-        state["log"] = "\n  \n";
-        ExpectRefused(state, "no events");
-        state["log"] = "not json";
-        ExpectRefused(state, "line 1");
-
-        const String text = Format("{}{{\"event\": \"nothing\"}}\n", LogText());
-        state["log"] = MakeJsonString(StringView(text.c_str(), text.size()));
-        ExpectRefused(state, "line ");
+        ExpectRefused(With("{}", "/log", "5"), "'log'");
+        ExpectRefused(LogRequest(""), "no events");
+        ExpectRefused(LogRequest("\n  \n"), "no events");
+        ExpectRefused(LogRequest("not json"), "line 1");
+        ExpectRefused(LogRequest(Format("{}{{\"event\": \"nothing\"}}\n", LogText())), "line ");
     }
 
     TEST_F(MahjongSetStateTest, ALogHasNoKeyOfTheDealForm) {
-        const String text = LogText();
-        const Json log = MakeJsonString(StringView(text.c_str(), text.size()));
+        const String log = LogRequest(LogText());
         for (const char* key : {"seed", "settings", "scores", "handsPlayed"}) {
-            Json state = Json::object();
-            state["log"] = log;
-            state[key] = Json::object();
-            ExpectRefused(state, key);
+            ExpectRefused(With(log, Format("/{}", key).c_str(), "{}"), key);
         }
-        Json both = Base();
-        both["log"] = log;
-        ExpectRefused(both, "together");
-        Json untilWithADeal = Base();
-        untilWithADeal["until"] = 3;
-        ExpectRefused(untilWithADeal, "until");
-        Json levels = Json::object();
-        levels["log"] = log;
-        levels["level"] = 3;
-        levels["levels"] = Json::array({1, 2, 3, 4});
-        ExpectRefused(levels, "together");
+        ExpectRefused(With(Base(), "/log", Quoted(LogText())), "together");
+        ExpectRefused(With(Base(), "/until", "3"), "until");
+        ExpectRefused(With(With(log, "/level", "3"), "/levels", "[1,2,3,4]"), "together");
     }
 
     // ----- the bounds of the rules reach every form -----
 
     TEST_F(MahjongSetStateTest, TheDealFormRefusesTheValuesBeyondTheBoundsAndTakesThoseAtThem) {
-        Json state = Base();
-        state["settings"] = Json::parse(R"({"limit": 1000000, "startingScore": -100000000})");
+        String state = With(Base(), "/settings", R"({"limit": 1000000, "startingScore": -100000000})");
         EXPECT_TRUE(Parse(state).has_value());
-        state["settings"] = Json::parse(R"({"limit": 1000001})");
+        state = With(state, "/settings", R"({"limit": 1000001})");
         ExpectRefused(state, "settings.limit");
-        state["settings"] = Json::parse(R"({"limit": 2147483647})");
+        state = With(state, "/settings", R"({"limit": 2147483647})");
         ExpectRefused(state, "settings.limit");
-        state["settings"] = Json::parse(R"({"startingScore": 100000001})");
+        state = With(state, "/settings", R"({"startingScore": 100000001})");
         ExpectRefused(state, "settings.startingScore");
-        state["settings"] = Json::parse(R"({"startingScore": -2147483648})");
+        state = With(state, "/settings", R"({"startingScore": -2147483648})");
         ExpectRefused(state, "settings.startingScore");
-        state["settings"] = Json::object();
-        state["scores"] = Json::array({100000000, -100000000, 0, 1});
+        state = With(state, "/settings", "{}");
+        state = With(state, "/scores", "[100000000,-100000000,0,1]");
         EXPECT_TRUE(Parse(state).has_value());
-        state["scores"] = Json::array({2147483647, 0, 0, 0});
+        state = With(state, "/scores", "[2147483647,0,0,0]");
         ExpectRefused(state, "scores");
     }
 
     TEST_F(MahjongSetStateTest, ALogWithAValueBeyondTheBoundsIsRefusedAndTheGameKeepsItsMatch) {
         IntrusivePtr<MahjongGame> game = New<MahjongGame>();
-        const auto control = game->AsControllable();
-        ASSERT_TRUE(control->Reset(Json::parse(R"({"seed": 3, "seats": "PCCC"})")).has_value());
-        const Json before = *control->GetState();
-        const uint64_t version = control->GetStateVersion();
+        IControllableGame& control = *game->AsControllable();
+        ASSERT_TRUE(ResetText(control, R"({"seed": 3, "seats": "PCCC"})").has_value());
+        const String before = StateText(control).value();
+        const uint64_t version = control.GetStateVersion();
         const uint64_t starts = game->GetLocalSession().StartCount();
         const MahjongSettings settings = game->GetSettings();
 
@@ -453,12 +383,9 @@ namespace BECore::Mahjong::Tests {
         const auto changed = [&played](auto change) {
             Vector<MatchLogEvent> events = played;
             change(events.front());
-            Json request = Json::object();
-            const String text = TextOf(events);
-            request["log"] = MakeJsonString(StringView(text.c_str(), text.size()));
-            return request;
+            return LogRequest(TextOf(events));
         };
-        const Vector<Json> requests = {
+        const Vector<String> requests = {
             changed([](MatchLogEvent& start) { start.settings.startingScore = kIntMax; }),
             changed([](MatchLogEvent& start) { start.settings.startingScore = std::numeric_limits<int>::min(); }),
             changed([](MatchLogEvent& start) { start.settings.limit = kIntMax; }),
@@ -469,12 +396,12 @@ namespace BECore::Mahjong::Tests {
                 start.state->scores[2] = kIntMax;
             }),
         };
-        for (const Json& request : requests) {
-            const auto set = control->SetState(request);
-            ASSERT_FALSE(set.has_value()) << DumpJson(request).c_str();
-            EXPECT_EQ(String(set.error().code.c_str(), set.error().code.size()), kInvalidParams);
-            EXPECT_EQ(*control->GetState(), before);
-            EXPECT_EQ(control->GetStateVersion(), version);
+        for (const String& request : requests) {
+            const auto set = SetStateText(control, StringView(request.c_str(), request.size()));
+            ASSERT_FALSE(set.has_value()) << request.c_str();
+            EXPECT_EQ(ErrorCodeOf(set.error()), kInvalidParams);
+            EXPECT_EQ(StateText(control).value(), before);
+            EXPECT_EQ(control.GetStateVersion(), version);
             EXPECT_EQ(game->GetLocalSession().StartCount(), starts);
             EXPECT_EQ(game->GetSettings().limit, settings.limit);
             EXPECT_EQ(game->GetSettings().startingScore, settings.startingScore);

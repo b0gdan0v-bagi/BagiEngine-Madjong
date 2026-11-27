@@ -5,6 +5,7 @@
 #include <BECore/Control/JsonViewOps.h>
 #include <BECore/Control/JsonWriter.h>
 #include <BECore/Types/Types.h>
+#include <Common/JsonDoc.h>
 #include <gtest/gtest.h>
 
 /**
@@ -17,6 +18,14 @@ namespace BECore::Mahjong::Tests {
     [[nodiscard]] inline JsonView Member(JsonView object, StringView key) {
         return object.Find(key).value_or(JsonView());
     }
+
+    /// A `JsonDoc` that the test expects to be JSON: a mistyped literal fails at once, not as an absent value later. It converts to the `JsonView` a reader takes.
+    class ParsedDoc : public BECore::Tests::JsonDoc {
+    public:
+        explicit ParsedDoc(StringView text) : JsonDoc(text) {
+            EXPECT_TRUE(IsParsed()) << "not JSON: " << String(text).c_str();
+        }
+    };
 
     /// What @p fn writes through a writer over a local `String`; the text has to be one complete value.
     template <typename TWriteFn>
