@@ -1,6 +1,5 @@
 #include "MahjongGameControl.h"
 
-#include <BECore/Control/Json.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MahjongSetState.h>
@@ -40,7 +39,7 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    std::expected<Json, ControlError> MahjongGameControl::GetState() const {
+    std::expected<void, ControlError> MahjongGameControl::WriteState(JsonWriter& writer) const {
         if (_game.IsOnlineTable()) {
             return InARoom();
         }
@@ -60,12 +59,12 @@ namespace BECore::Mahjong {
         context.viewSeat = seat;
         context.kinds = &session.Seats();
         context.levels = &session.Levels();
-        Json state = TableStateToJson(context, view);
-        state["theme"] = MakeJsonString(_game.GetTheme().ToStringView());  // this machine's choice: not in the online view that `TableStateToJson` shares
-        return state;
+        context.theme = _game.GetTheme().ToStringView();  // this machine's choice: the online view shares the writer and has none
+        WriteTableState(writer, context, view);
+        return {};
     }
 
-    std::expected<Json, ControlError> MahjongGameControl::GetActions() const {
+    std::expected<void, ControlError> MahjongGameControl::WriteActions(JsonWriter& writer) const {
         if (_game.IsOnlineTable()) {
             return InARoom();
         }
@@ -74,25 +73,26 @@ namespace BECore::Mahjong {
             return NoMatchStarted();
         }
         const TableSession& session = _game.GetLocalSession();
-        Json actions = Json::array();
+        writer.BeginArray();
         switch (session.GetPhase()) {
             case SessionPhase::Playing:
                 if (session.ActorIsPerson()) {
                     for (const HandAction& action : match.Hand().LegalActions(session.Actor())) {
-                        actions.push_back(ActionToJson(action));
+                        WriteAction(writer, action);
                     }
                 }
                 break;
             case SessionPhase::HandOver:
-                actions.push_back(NextHandActionToJson());
+                WriteNextHandAction(writer);
                 break;
             case SessionPhase::MatchOver:
                 break;
         }
-        return actions;
+        writer.EndArray();
+        return {};
     }
 
-    std::expected<Json, ControlError> MahjongGameControl::PerformAction(const Json& action) {
+    std::expected<void, ControlError> MahjongGameControl::PerformAction(JsonView action, JsonWriter& outcome) {
         if (_game.IsOnlineTable()) {
             return InARoom();
         }
@@ -105,7 +105,7 @@ namespace BECore::Mahjong {
         }
 
         TableSession& session = _game.GetLocalSession();
-        Json outcome = Json::object();
+        Optional<HandSettlement> settlement;
         if (parsed->nextHand) {
             if (session.GetPhase() != SessionPhase::HandOver) {
                 return IllegalAction("next_hand is possible only when the hand is over");
@@ -114,8 +114,7 @@ namespace BECore::Mahjong {
             if (!settled) {
                 return IllegalAction(Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
             }
-            outcome["applied"] = NextHandActionToJson();
-            outcome["settlement"] = SettlementToJson(*settled);
+            settlement = *settled;
         } else {
             if (session.GetPhase() != SessionPhase::Playing) {
                 return IllegalAction("the hand is over: next_hand or reset is possible, nothing else");
@@ -130,19 +129,32 @@ namespace BECore::Mahjong {
             if (const HandStatus done = session.PerformPerson(parsed->hand); !done) {
                 return IllegalAction(Format("the action was refused: {}", EnumUtils<HandError>::ToString(done.error())));
             }
-            outcome["applied"] = ActionToJson(parsed->hand);
         }
 
         session.RunComputers();
         _game.CloseSetup();  // a controller that plays is in the game, not in its seat choice
         _game.CloseRules();  // nor in the pages of the rules
         _game.CloseReview();
-        outcome["phase"] = MakeJsonString(PhaseName(session.GetPhase()));
-        outcome["version"] = session.Version();
-        return outcome;
+
+        // Past the last refusal: the one object is written whole, its keys in byte order (the answer is read by text).
+        outcome.BeginObject();
+        outcome.Key("applied");
+        if (parsed->nextHand) {
+            WriteNextHandAction(outcome);
+        } else {
+            WriteAction(outcome, parsed->hand);
+        }
+        outcome.Member("phase", PhaseName(session.GetPhase()));
+        if (settlement) {
+            outcome.Key("settlement");
+            WriteSettlement(outcome, *settlement);
+        }
+        outcome.Member("version", session.Version());
+        outcome.EndObject();
+        return {};
     }
 
-    std::expected<void, ControlError> MahjongGameControl::Reset(const Json& options) {
+    std::expected<void, ControlError> MahjongGameControl::Reset(JsonView options) {
         if (_game.IsOnlineTable()) {
             return InARoom();
         }
@@ -184,7 +196,7 @@ namespace BECore::Mahjong {
         return {};
     }
 
-    std::expected<void, ControlError> MahjongGameControl::SetState(const Json& state) {
+    std::expected<void, ControlError> MahjongGameControl::SetState(JsonView state) {
         if (_game.IsOnlineTable()) {
             return InARoom();
         }
