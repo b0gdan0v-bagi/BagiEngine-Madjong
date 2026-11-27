@@ -172,6 +172,7 @@ namespace BECore::Mahjong::Tests {
 
             void TearDown() override {
                 SetMatchLogDirectory(_before);
+                RemoveDirectory(folder);  // a case that runs again in the same process counts the files of its own run only
             }
 
             Path folder;

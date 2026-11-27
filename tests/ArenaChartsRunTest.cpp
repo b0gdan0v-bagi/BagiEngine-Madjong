@@ -371,7 +371,7 @@ namespace BECore::Mahjong::Arena {
 
     }  // namespace
 
-    /// The four checks of the whole range are one case: ctest runs each case in its own process, so four cases would play the range four times. A failure names its check by the trace.
+    /// The four checks of the whole range are one case: separate cases may fall into different shards, each playing the range again. A failure names its check by the trace.
     TEST(ArenaChartsRunTest, TheWholeRangeOfClaimsHoldsItsCountsCellsAndTables) {
         const ChartsResult& result = Whole();
         {

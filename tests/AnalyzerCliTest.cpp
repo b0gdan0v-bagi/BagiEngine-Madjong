@@ -54,7 +54,7 @@ namespace BECore::Mahjong::Tests {
             return text;
         }
 
-        /// Played once per process; ctest runs each case in its own process, so every case that reads the log pays for it (about 0.5 s in Debug). The cases stay apart:
+        /// Played once per process, so each shard that holds a case reading the log pays for it (about 0.5 s in Debug). The cases stay apart:
         /// the ones that analyse it take 3 to 16 s of their own, and merged they would be one case of about 40 s, slower on a parallel ctest.
         const String& CompleteLog() {
             static const String text = PlayedLogText(true);
