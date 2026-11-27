@@ -233,6 +233,11 @@ namespace BECore::Mahjong {
         const HandReview* GetReview() const {
             return _review ? &*_review : nullptr;
         }
+        /// How many reviews `OpenReview()` has built. A new review lives where the last one did, so this is what tells a screen that it
+        /// shows an old one.
+        uint64_t ReviewsBuilt() const {
+            return _reviewsBuilt;
+        }
 
         /// Whether the online panel (`Online/OnlineScreens.h`) is open over `Setup`. `CloseSetup()` does not close it, so closing the panel
         /// gives the player `Setup` and its `Continue` offer back; `Start()` and `Stop()` close it.
@@ -374,6 +379,7 @@ namespace BECore::Mahjong {
         bool _setupOpen = false;
         bool _rulesOpen = false;
         Optional<HandReview> _review;
+        uint64_t _reviewsBuilt = 0;
         bool _optionsOpen = false;
         bool _onlineOpen = false;
         HintsMode _hintsMode = kDefaultHintsMode;

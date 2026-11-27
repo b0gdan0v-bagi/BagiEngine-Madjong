@@ -292,6 +292,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(BarShown());
     }
 
+    TEST_F(MahjongReviewTest, AReviewOpenedOnAnotherHandBeforeAFrameIsDrawnShowsThatHand) {
+        ASSERT_NO_FATAL_FAILURE(OpenAfterAHand());
+        const ReviewPage before = PageOf(0);
+
+        _game->CloseReview();
+        ASSERT_TRUE(_game->GetSession().NextHand().has_value());
+        ASSERT_NO_FATAL_FAILURE(PlayHandAsPerson());
+        _game->OpenReview();
+        ASSERT_TRUE(_game->IsReviewOpen());
+        ASSERT_NE(PageOf(0).hand, before.hand) << "the two first pages must differ for the case to say anything";
+
+        Draw();
+        EXPECT_EQ(Hud()->CurrentReviewPage(), 0);
+        ExpectPageShown(0);
+    }
+
     TEST_F(MahjongReviewTest, TheActionsAreIgnoredWhileTheReviewIsClosed) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
