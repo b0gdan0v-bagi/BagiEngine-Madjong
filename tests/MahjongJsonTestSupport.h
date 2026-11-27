@@ -4,8 +4,10 @@
 #include <BECore/Control/JsonView.h>
 #include <BECore/Control/JsonViewOps.h>
 #include <BECore/Control/JsonWriter.h>
+#include <BECore/File/Path.h>
 #include <BECore/Types/Types.h>
 #include <Common/JsonDoc.h>
+#include <Common/TestFiles.h>
 #include <gtest/gtest.h>
 
 /**
@@ -13,6 +15,24 @@
  * order, compact, a line per event), and a test holds them with `ExpectCanonical` on top of the literal it compares.
  */
 namespace BECore::Mahjong::Tests {
+
+    /// The bytes of `tests/golden/<file>` as the tool wrote them; an empty file fails.
+    [[nodiscard]] inline String GoldenText(const char* file) {
+        const Path path = Path(__FILE__).Parent() / "golden" / file;
+        String text = BECore::Tests::ReadFile(path);
+        EXPECT_FALSE(text.empty()) << path.CStr();
+        return text;
+    }
+
+    /// The one line of `tests/golden/<file>` without the newline that ends it (a file that has none fails).
+    [[nodiscard]] inline String GoldenLine(const char* file) {
+        String text = GoldenText(file);
+        EXPECT_TRUE(!text.empty() && text.back() == '\n') << file;
+        if (!text.empty() && text.back() == '\n') {
+            text.pop_back();
+        }
+        return text;
+    }
 
     /// The value of @p key of an object; a view that is not valid when there is none (a `null` member is valid and `IsNull()`).
     [[nodiscard]] inline JsonView Member(JsonView object, StringView key) {

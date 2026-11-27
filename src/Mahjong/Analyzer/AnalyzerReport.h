@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BECore/Control/Json.h>
+#include <BECore/Control/JsonWriter.h>
 #include <Mahjong/Analyzer/AnalyzerPosition.h>
 #include <Mahjong/Analyzer/AnalyzerRun.h>
 
@@ -39,21 +39,23 @@ namespace BECore::Mahjong::Analyzer {
     [[nodiscard]] String FormatAnalysisReport(const TableView& view, const PositionAnalysis& analysis, const PositionLabel& label);
 
     /**
-     * @brief The analysis as a JSON object (`kAnalysisJsonVersion`).
+     * @brief Writes the analysis as one JSON object (`kAnalysisJsonVersion`). Every object has its keys in byte order and a member with
+     * no value is an explicit `null`: the bytes are a contract (`mahjong_tune.py` and the charts read them).
      *
+     * The shape (listed by meaning; the bytes have the keys sorted):
      * ```
      * {"version", "source", "hand", "actionIndex"          the label (null when not from a log / unnamed)
      *  "logged": action object | null,
      *  "seat", "seatWind", "roundWind", "phase", "own": "1p 2p ...", "pending": "5p" | null, "liveTiles",
      *  "worldsAsked", "worldsPlayed", "worldsDropped", "seed", "normalSeed", "intervalZ",
      *  "opponents": "normal", "opponentLevel": 5, "seatAfterAction": "normal", "hiddenTiles": "uniform", "points": "this hand",
-     *  "actions": [{"action": ActionToJson, "text", "ev", "half", "vsBest": {"mean", "half", "significant"} | null,
+     *  "actions": [{"action": WriteAction, "text", "ev", "half", "vsBest": {"mean", "half", "significant"} | null,
      *                "vsNormal": {...} | null, "best", "normal", "logged"} ...]}
      * ```
      * `actions` is in the order of the text. `half` is null for a mean without an interval, `vsBest` / `vsNormal` on the row with no
      * difference to itself. Numbers are rounded before they are stored, so the bytes do not depend on how a platform prints a double.
      */
-    [[nodiscard]] Json AnalysisToJson(const TableView& view, const PositionAnalysis& analysis, const PositionLabel& label);
+    void WriteAnalysis(JsonWriter& writer, const TableView& view, const PositionAnalysis& analysis, const PositionLabel& label);
 
     /// One line, no spaces.
     [[nodiscard]] String FormatAnalysisJson(const TableView& view, const PositionAnalysis& analysis, const PositionLabel& label);

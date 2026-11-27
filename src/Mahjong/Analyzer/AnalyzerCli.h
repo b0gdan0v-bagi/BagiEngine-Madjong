@@ -36,6 +36,9 @@ namespace BECore::Mahjong::Analyzer {
 
     [[nodiscard]] String AnalyzerUsage();
 
+    /// The line `--json` prints for a decision that has one legal action and so nothing to compare (`source` is the log as named on the command line; no newline).
+    [[nodiscard]] String FormatSkippedJson(StringView source, const LogPosition& position);
+
     /**
      * @brief Reads the arguments (without the name of the program); the options are in `AnalyzerUsage()`. `--help` wins over
      * everything after it, `--jobs 0` is the hardware concurrency. A bad argument is an error text that names it.

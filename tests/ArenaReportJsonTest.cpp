@@ -1,7 +1,5 @@
-#include <BECore/File/Path.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/Printers.h>
-#include <Common/TestFiles.h>
 #include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/Arena/ArenaReportJson.h>
 #include <gtest/gtest.h>
@@ -324,18 +322,6 @@ namespace BECore::Mahjong::Arena {
             ExpectCleanNumbers(doc);
         }
 
-        /// A golden file is one line and the newline the tool printed after it.
-        String GoldenLine(const char* file) {
-            const Path path = Path(__FILE__).Parent() / "golden" / file;
-            String text = BECore::Tests::ReadFile(path);
-            EXPECT_FALSE(text.empty()) << path.CStr();
-            EXPECT_TRUE(!text.empty() && text.back() == '\n') << file;
-            if (!text.empty() && text.back() == '\n') {
-                text.pop_back();
-            }
-            return text;
-        }
-
         class ArenaReportJsonTest : public ::testing::Test {
         protected:
             static void SetUpTestSuite() {
@@ -414,7 +400,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST_F(ArenaReportJsonTest, OneFocusPlayerIsTheBytesTheOldToolWrote) {
         const String text = FormatArenaReportJson(Play(ConfigOf({"normal"}, kFewSeeds)));
-        EXPECT_EQ(text, GoldenLine("arena_single.json"));
+        EXPECT_EQ(text, Tests::GoldenLine("arena_single.json"));
         Tests::ExpectCanonical(text);
     }
 
@@ -422,13 +408,13 @@ namespace BECore::Mahjong::Arena {
         ArenaConfig config = ConfigOf({"normal", "normal:skipClaimPercent=20", "random"}, kFewSeeds);
         config.jobs = kThreadedJobs;
         const String text = FormatArenaReportJson(Play(config));
-        EXPECT_EQ(text, GoldenLine("arena_paired.json"));
+        EXPECT_EQ(text, Tests::GoldenLine("arena_paired.json"));
         Tests::ExpectCanonical(text);
     }
 
     TEST_F(ArenaReportJsonTest, ARunOfOneSeedIsTheBytesTheOldToolWrote) {
         const String text = FormatArenaReportJson(Play(ConfigOf({"normal", "random"}, kOneSeed)));
-        EXPECT_EQ(text, GoldenLine("arena_one_seed.json"));
+        EXPECT_EQ(text, Tests::GoldenLine("arena_one_seed.json"));
         Tests::ExpectCanonical(text);
     }
 

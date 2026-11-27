@@ -1,14 +1,19 @@
-#include <BECore/Control/Json.h>
+#include <BECore/Control/JsonView.h>
 #include <Mahjong/Analyzer/AnalyzerCli.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
         using Args = Vector<StringView>;
+
+        String Owned(StringView text) {
+            return String(text.data(), text.size());
+        }
 
         constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         constexpr int kHandLimit = 200;
@@ -43,7 +48,7 @@ namespace BECore::Mahjong::Tests {
             String text;
             for (const MatchLogEvent& event : log.Events()) {
                 if (withHandEvents || event.kind != MatchLogKind::Hand) {
-                    AppendFormat(text, "{}\n", EventToJson(event).dump());
+                    AppendEventLine(text, event);
                 }
             }
             return text;
@@ -247,6 +252,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(json.code, Analyzer::kExitOk);
             EXPECT_EQ(Count(json.out, "\n"), decisions.size());
             EXPECT_EQ(Count(json.out, "\"skipped\":"), decisions.size() - compared);
+            ExpectCanonical(StringView(json.out.c_str(), json.out.size()));
         }
     }
 
@@ -254,12 +260,63 @@ namespace BECore::Mahjong::Tests {
         const CliRun run = RunCli({"--log", kLogName, "--hand", "1", "--action", "0", "--worlds", kWorlds, "--json"});
         ASSERT_EQ(run.code, Analyzer::kExitOk) << run.err;
         ASSERT_EQ(Count(run.out, "\n"), 1U);
-        const std::expected<Json, ControlError> json = ParseJson(String(run.out.c_str()));
-        ASSERT_TRUE(json.has_value());
-        EXPECT_EQ((*json)["version"].get<int>(), Analyzer::kAnalysisJsonVersion);
-        EXPECT_EQ((*json)["source"].get<std::string>(), kLogName);  //-NoStd: nlohmann reads a string as std::string
-        EXPECT_EQ((*json)["hand"].get<int>(), 1);
-        EXPECT_TRUE((*json)["actions"].is_array());
+        const ParsedDoc json{StringView(run.out.c_str(), run.out.size())};
+        EXPECT_EQ(Member(json, "version").AsInt64(), Analyzer::kAnalysisJsonVersion);
+        String source;
+        EXPECT_TRUE(Member(json, "source").ReadText(source));
+        EXPECT_EQ(source, kLogName);
+        EXPECT_EQ(Member(json, "hand").AsInt64(), 1);
+        EXPECT_TRUE(Member(json, "actions").IsArray());
+        ExpectCanonical(StringView(run.out.c_str(), run.out.size()));
+    }
+
+    // `tests/golden/analysis_*.json` are the lines `BagiMahjongAnalyzer --json` printed before the writer left the DOM (keys sorted by byte, `null`
+    // members present, `0.0` kept, a quote, a backslash and a letter beyond ASCII in a source name). The runs: 6 worlds, seed 5.
+
+    TEST(AnalyzerCliTest, EveryKindOfJsonLineIsTheBytesTheOldToolWrote) {
+        constexpr StringView kClaimsLog = "tests/golden/match_v5_claims.jsonl";
+        constexpr StringView kClaimFile = "tests/golden/position_claim.txt";
+        constexpr StringView kOddName = "a \"b\"\\c \xC3\xA9.txt";
+        const Analyzer::FileReader reader =
+            ReaderOf({{Owned(kClaimsLog), GoldenText("match_v5_claims.jsonl")}, {Owned(kClaimFile), GoldenText("position_claim.txt")}, {Owned(kOddName), GoldenText("position_claim.txt")}});
+        struct Case {
+            const char* golden;
+            Args args;
+        };
+        const Vector<Case> cases = {
+            {"analysis_claim_chow.json", {"--log", kClaimsLog, "--hand", "1", "--action", "21", "--worlds", "6", "--seed", "5", "--json"}},
+            {"analysis_discard.json", {"--log", kClaimsLog, "--hand", "1", "--action", "0", "--worlds", "6", "--seed", "5", "--json"}},
+            {"analysis_claim_mahjong.json", {"--log", kClaimsLog, "--hand", "1", "--action", "78", "--worlds", "6", "--seed", "5", "--json"}},
+            {"analysis_one_world.json", {"--log", kClaimsLog, "--hand", "1", "--action", "21", "--worlds", "1", "--seed", "5", "--json"}},
+            {"analysis_position.json", {"--position", kClaimFile, "--worlds", "6", "--seed", "5", "--json"}},
+            {"analysis_source_escapes.json", {"--position", kOddName, "--worlds", "6", "--seed", "5", "--json"}},
+        };
+        for (const Case& item : cases) {
+            const CliRun run = RunWith(reader, item.args);
+            ASSERT_EQ(run.code, Analyzer::kExitOk) << item.golden << ": " << run.err;
+            EXPECT_EQ(run.out, GoldenLine(item.golden) + "\n") << item.golden;
+            ExpectCanonical(StringView(run.out.c_str(), run.out.size()));
+        }
+    }
+
+    // The two skipped lines are hand-derived fixtures: no log of 300 matches has a decision with one legal action and the command line cannot
+    // make one, so the old `SkippedJson` was called on two hand-made positions (`analysis_skipped_*.json`).
+    TEST(AnalyzerCliTest, TheSkippedLineIsTheBytesTheOldToolWrote) {
+        Analyzer::LogPosition pass;
+        pass.hand = 3;
+        pass.actionIndex = 17;
+        pass.seat = 2;
+        pass.view.legal.push_back(HandAction::MakePass());
+        EXPECT_EQ(Analyzer::FormatSkippedJson("logs/matches/a.jsonl", pass), GoldenLine("analysis_skipped_pass.json"));
+
+        Analyzer::LogPosition discard;
+        discard.hand = 1;
+        discard.actionIndex = 0;
+        discard.seat = 0;
+        discard.view.legal.push_back(HandAction::MakeDiscard(T("5p"), true));
+        const String text = Analyzer::FormatSkippedJson("logs/matches/a \"b\"\\c \xC3\xA9.jsonl", discard);
+        EXPECT_EQ(text, GoldenLine("analysis_skipped_discard.json"));
+        ExpectCanonical(StringView(text.c_str(), text.size()));
     }
 
     TEST(AnalyzerCliTest, TheBytesAreTheSameAtAnyNumberOfJobs) {

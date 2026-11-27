@@ -1,7 +1,9 @@
-#include <BECore/Control/Json.h>
+#include <BECore/Control/JsonView.h>
 #include <Mahjong/Analyzer/AnalyzerReport.h>
 #include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -9,6 +11,9 @@ namespace BECore::Mahjong::Analyzer {
 
         constexpr int kHandWorlds = 100;
         constexpr uint32_t kSeed = 7;
+        /// The run that made `tests/golden/analysis_*.json`.
+        constexpr int kGoldenWorlds = 6;
+        constexpr uint32_t kGoldenSeed = 5;
 
         Tile T(StringView text) {
             return TryParse(text).value();
@@ -104,6 +109,9 @@ namespace BECore::Mahjong::Analyzer {
             label.logged = kPung;
             return label;
         }
+
+        using Tests::Member;
+        using Tests::ParsedDoc;
 
         String Str(const String& text) {
             return String(text.c_str(), text.size());
@@ -248,34 +256,59 @@ namespace BECore::Mahjong::Analyzer {
         const String golden =
             R"({"actionIndex":17,"actions":[{"action":{"claim":"chow","first":"3s","type":"claim"},"best":true,"ev":3.5,"half":0.7,"logged":false,"normal":false,"text":"claim chow 3s-4s-5s","vsBest":null,"vsNormal":{"half":0.9,"mean":2.27,"significant":true}},{"action":{"type":"pass"},"best":false,"ev":1.23,"half":0.5,"logged":false,"normal":true,"text":"pass","vsBest":{"half":0.8,"mean":-2.27,"significant":true},"vsNormal":null},{"action":{"claim":"pung","type":"claim"},"best":false,"ev":1.23,"half":0.61,"logged":true,"normal":false,"text":"claim pung","vsBest":{"half":1.5,"mean":-2.27,"significant":true},"vsNormal":{"half":0.4,"mean":0.0,"significant":false}},{"action":{"claim":"kong","type":"claim"},"best":false,"ev":0.5,"half":null,"logged":false,"normal":false,"text":"claim kong","vsBest":{"half":null,"mean":-3.0,"significant":false},"vsNormal":{"half":null,"mean":-0.73,"significant":false}},{"action":{"claim":"mahjong","type":"claim"},"best":false,"ev":-1.0,"half":0.3,"logged":false,"normal":false,"text":"claim mahjong","vsBest":{"half":0.6,"mean":-4.5,"significant":true},"vsNormal":{"half":0.5,"mean":-2.23,"significant":true}}],"hand":3,"hiddenTiles":"uniform","intervalZ":1.96,"liveTiles":70,"logged":{"claim":"pung","type":"claim"},"normalSeed":1,"opponentLevel":5,"opponents":"normal","own":"3s 4s 5p 5p 7s 8s 2m 3m 4m Nw","pending":"5p","phase":"Claim","points":"this hand","roundWind":"South","seat":2,"seatAfterAction":"normal","seatWind":"West","seed":7,"source":"logs/matches/a.jsonl","version":1,"worldsAsked":100,"worldsDropped":2,"worldsPlayed":98})";
         EXPECT_EQ(Str(line), golden);
+        Tests::ExpectCanonical(StringView(line.c_str(), line.size()));
+    }
+
+    // The next two read `tests/golden/analysis_*.json`: the bytes `BagiMahjongAnalyzer --json` printed before the writer left the DOM (keys sorted
+    // by byte, `null` members present, `0.0` kept). The other kinds of line are in `AnalyzerCliTest`, which runs the tool's own entry point.
+
+    TEST(AnalyzerReportTest, ALineWithoutALabelIsTheBytesTheOldToolWrote) {
+        // No command line gives an empty label, so this fixture is the line of `--position` with `source` set to `null` by hand.
+        const String text = Tests::GoldenText("position_claim.txt");
+        const std::expected<TableView, String> view = ParsePosition(StringView(text.c_str(), text.size()));
+        ASSERT_TRUE(view.has_value()) << view.error().c_str();
+        AnalyzerConfig config;
+        config.worlds = kGoldenWorlds;
+        config.seed = kGoldenSeed;
+        const std::expected<PositionAnalysis, String> analysis = AnalyzePosition(*view, config, Tools::SerialWorldLoop);
+        ASSERT_TRUE(analysis.has_value()) << analysis.error().c_str();
+        const String line = FormatAnalysisJson(*view, *analysis, PositionLabel{});
+        EXPECT_EQ(line, Tests::GoldenLine("analysis_unlabeled.json"));
+        Tests::ExpectCanonical(StringView(line.c_str(), line.size()));
     }
 
     TEST(AnalyzerReportTest, TheJsonReadsBackAndItsActionsAreAcceptedByTheControlApi) {
         const String line = FormatAnalysisJson(ClaimView(), ClaimAnalysis(), LogLabel());
-        const std::expected<Json, ControlError> parsed = ParseJson(StringView(line.c_str(), line.size()));
-        ASSERT_TRUE(parsed.has_value());
-        const Json& json = *parsed;
-        EXPECT_EQ(GetJsonInt(json, "version"), kAnalysisJsonVersion);
-        EXPECT_EQ(GetJsonInt(json, "seat"), 2);
-        EXPECT_EQ(GetJsonInt(json, "worldsPlayed"), kHandWorlds - 2);
-        EXPECT_EQ(GetJsonString(json, "phase")->c_str(), String("Claim"));
-        ASSERT_NE(FindJsonMember(json, "actions"), nullptr);
-        const Json& actions = *FindJsonMember(json, "actions");
+        const ParsedDoc json{StringView(line.c_str(), line.size())};
+        EXPECT_EQ(Member(json, "version").AsInt64(), kAnalysisJsonVersion);
+        EXPECT_EQ(Member(json, "seat").AsInt64(), 2);
+        EXPECT_EQ(Member(json, "worldsPlayed").AsInt64(), kHandWorlds - 2);
+        String phase;
+        EXPECT_TRUE(Member(json, "phase").ReadText(phase));
+        EXPECT_EQ(phase, "Claim");
+        const JsonView actionsArray = Member(json, "actions");
+        ASSERT_TRUE(actionsArray.IsArray());
+        Vector<JsonView> actions;
+        for (const JsonView row : actionsArray.Items()) {
+            actions.push_back(row);
+        }
         ASSERT_EQ(actions.size(), ClaimAnalysis().rows.size());
         const Vector<HandAction> sorted = {kChow, kPass, kPung, kKong, kMahjong};
         for (size_t index = 0; index < actions.size(); ++index) {
-            const std::expected<ControlAction, ControlError> action = ActionFromJson(*FindJsonMember(actions[index], "action"));
+            const std::expected<ControlAction, ControlError> action = ActionFromJson(Member(actions[index], "action"));
             ASSERT_TRUE(action.has_value()) << index;
             EXPECT_EQ(action->hand, sorted[index]) << index;
-            EXPECT_EQ(GetJsonString(actions[index], "text")->c_str(), Str(ActionNotation(sorted[index])));
+            String text;
+            EXPECT_TRUE(Member(actions[index], "text").ReadText(text));
+            EXPECT_EQ(text, ActionNotation(sorted[index])) << index;
         }
-        EXPECT_EQ(GetJsonBool(actions[0], "best"), true);
-        EXPECT_EQ(GetJsonBool(actions[1], "normal"), true);
-        EXPECT_EQ(GetJsonBool(actions[2], "logged"), true);
-        EXPECT_TRUE(FindJsonMember(actions[0], "vsBest")->is_null());
-        EXPECT_TRUE(FindJsonMember(actions[1], "vsNormal")->is_null());
-        EXPECT_TRUE(FindJsonMember(actions[3], "half")->is_null());
-        EXPECT_TRUE(FindJsonMember(*FindJsonMember(actions[3], "vsBest"), "half")->is_null());
+        EXPECT_EQ(Member(actions[0], "best").AsBool(), true);
+        EXPECT_EQ(Member(actions[1], "normal").AsBool(), true);
+        EXPECT_EQ(Member(actions[2], "logged").AsBool(), true);
+        EXPECT_TRUE(Member(actions[0], "vsBest").IsNull());
+        EXPECT_TRUE(Member(actions[1], "vsNormal").IsNull());
+        EXPECT_TRUE(Member(actions[3], "half").IsNull());
+        EXPECT_TRUE(Member(Member(actions[3], "vsBest"), "half").IsNull());
     }
 
 }  // namespace BECore::Mahjong::Analyzer
