@@ -2,7 +2,6 @@
 
 #include <EASTL/algorithm.h>
 #include <EASTL/sort.h>
-#include <limits>
 
 namespace BECore::Mahjong {
 

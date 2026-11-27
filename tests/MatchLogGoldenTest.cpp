@@ -2,6 +2,7 @@
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonEdit.h>
 #include <Common/TestFiles.h>
+#include <Mahjong/Game/Match.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/MatchUpload.h>
 #include <Mahjong/Save/MatchSave.h>
@@ -13,7 +14,7 @@
  * files of `logs/matches/` (a game's build id and version, never a name), one small log of every format version 1 to 7 and two of version 5
  * that hold every claim, an upgraded kong, a win and settlements. No file of the old writer holds a `drawn` settlement, a `nickname` or a
  * `state`, nor a short one an `end`: the literals at the end stand for them. The breakdowns of a settlement are not read back, so the
- * bytes of `WriteBreakdown` are not held here (`MahjongWireJsonTest` holds them); a settlement is compared without its `seats`.
+ * breakdowns of a settlement are not read back: the settlements compared whole are those a replay echoes (`WithBreakdowns`).
  */
 namespace BECore::Mahjong::Tests {
 
@@ -99,18 +100,38 @@ namespace BECore::Mahjong::Tests {
             return 0;
         }
 
-        /// A line of the log for a comparison with what the current writer makes of the parsed event: the `seats` of a settlement (the
-        /// breakdowns, for the human reader) are not read back, so the writer has nothing to write there and the member is left out of both.
-        String Comparable(MatchLogKind kind, const String& line) {
-            return kind == MatchLogKind::Settlement ? JsonWithout(View(line), "/seats") : line;
+        /// The events with every settlement as a replay echoes it, breakdowns included (a log does not read them back).
+        Vector<MatchLogEvent> WithBreakdowns(const char* file, const Vector<MatchLogEvent>& events) {
+            Match match;
+            MatchLog echo;
+            const ReplayStatus replayed = ReplayMatchLog(events, match, &echo);
+            EXPECT_TRUE(replayed.has_value()) << file;
+            Vector<MatchLogEvent> settlements;
+            for (const MatchLogEvent& event : echo.Events()) {
+                if (event.kind == MatchLogKind::Settlement) {
+                    settlements.push_back(event);
+                }
+            }
+            Vector<MatchLogEvent> result = events;
+            size_t next = 0;
+            for (MatchLogEvent& event : result) {
+                if (event.kind != MatchLogKind::Settlement) {
+                    continue;
+                }
+                if (next >= settlements.size()) {
+                    ADD_FAILURE() << file << ": the replay echoed fewer settlements than the log holds";
+                    break;
+                }
+                event = settlements[next++];
+            }
+            return result;
         }
 
-        /// The lines a fixture has to give back, as `Comparable` makes them: the first with the current `version`.
-        Vector<String> ExpectedLines(const char* file, const Vector<String>& lines, const Vector<MatchLogEvent>& events) {
+        /// The lines a fixture has to give back: the first with the current `version`.
+        Vector<String> ExpectedLines(const char* file, const Vector<String>& lines) {
             Vector<String> expected;
             for (size_t index = 0; index < lines.size(); ++index) {
-                const String line = index == 0 ? AsCurrentVersion(lines[index], VersionOf(file)) : lines[index];
-                expected.push_back(Comparable(events[index].kind, line));
+                expected.push_back(index == 0 ? AsCurrentVersion(lines[index], VersionOf(file)) : lines[index]);
             }
             return expected;
         }
@@ -151,11 +172,11 @@ namespace BECore::Mahjong::Tests {
         for (const char* file : kByteFixtures) {
             const String text = FixtureText(file);
             const Vector<String> lines = LinesOf(text);
-            const Vector<MatchLogEvent> events = EventsOf(text);
+            const Vector<MatchLogEvent> events = WithBreakdowns(file, EventsOf(text));
             ASSERT_EQ(events.size(), lines.size()) << file;
-            const Vector<String> expected = ExpectedLines(file, lines, events);
+            const Vector<String> expected = ExpectedLines(file, lines);
             for (size_t index = 0; index < events.size(); ++index) {
-                EXPECT_EQ(Comparable(events[index].kind, EventText(events[index])), expected[index]) << file << " line " << index + 1;
+                EXPECT_EQ(EventText(events[index]), expected[index]) << file << " line " << index + 1;
             }
             String appended;
             AppendEventLine(appended, events.front());
@@ -166,7 +187,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MatchLogGoldenTest, TheUploadLinesAreTheBytesOfTheFile) {
         for (const char* file : kByteFixtures) {
             const String text = FixtureText(file);
-            const Vector<MatchLogEvent> events = EventsOf(text);
+            const Vector<MatchLogEvent> events = WithBreakdowns(file, EventsOf(text));
             FakeSink sink;
             MatchUploader uploader;
             uploader.SetSink(&sink);
@@ -179,10 +200,10 @@ namespace BECore::Mahjong::Tests {
             const auto assembled = AssemblePieces(sink.pieces);
             ASSERT_TRUE(assembled.has_value()) << file << ": " << (assembled ? "" : assembled.error().c_str());
             const Vector<String> uploaded = LinesOf(*assembled);
-            const Vector<String> expected = ExpectedLines(file, LinesOf(text), events);
+            const Vector<String> expected = ExpectedLines(file, LinesOf(text));
             ASSERT_EQ(uploaded.size(), expected.size()) << file;
             for (size_t index = 0; index < expected.size(); ++index) {
-                EXPECT_EQ(Comparable(events[index].kind, uploaded[index]), expected[index]) << file << " line " << index + 1;
+                EXPECT_EQ(uploaded[index], expected[index]) << file << " line " << index + 1;
             }
         }
     }
@@ -202,6 +223,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 kept.push_back(events[index]);
                 const String line = index == 0 ? AsCurrentVersion(lines[index], VersionOf(file)) : lines[index];
+                // The save omits the breakdowns of a settlement (`EventBreakdowns::Omit`).
                 expected += kind == MatchLogKind::Settlement ? JsonWithout(View(line), "/seats") : line;
                 expected += '\n';
             }

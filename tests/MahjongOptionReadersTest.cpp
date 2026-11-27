@@ -1,18 +1,16 @@
-#include <Common/JsonDoc.h>
 #include <Mahjong/MahjongOptions.h>
 #include <gtest/gtest.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 /** The readers of the options of `reset`, `set_state` and the room's `Start` (`MahjongOptions.h`), each alone. */
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        using BECore::Tests::JsonDoc;
-
         /// The text as a document, which converts to the `JsonView` a reader takes and lives to the end of the call that reads it. A text
-        /// that is not JSON reads as nothing, so every case that depends on it fails on its own comparison.
-        JsonDoc Parse(const char* text) {
-            return JsonDoc(text);
+        /// that is not JSON fails the test at once.
+        ParsedDoc Parse(const char* text) {
+            return ParsedDoc(text);
         }
 
         template <typename T>

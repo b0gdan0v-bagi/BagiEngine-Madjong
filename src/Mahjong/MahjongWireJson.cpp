@@ -160,6 +160,16 @@ namespace BECore::Mahjong {
         writer.EndObject();
     }
 
+    void WritePublicAction(JsonWriter& writer, const HandAction& action) {
+        if (action.kind == ActionKind::ConcealedKong) {
+            writer.BeginObject();
+            writer.Member("type", kTypeConcealedKong);
+            writer.EndObject();
+            return;
+        }
+        WriteAction(writer, action);
+    }
+
     void WriteNextHandAction(JsonWriter& writer) {
         writer.BeginObject();
         writer.Member("type", kTypeNextHand);

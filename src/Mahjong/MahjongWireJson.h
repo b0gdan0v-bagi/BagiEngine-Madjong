@@ -42,6 +42,9 @@ namespace BECore::Mahjong {
     /// An action as the object `list_actions` gives (`type` and the fields of its kind: `src/Mahjong/CLAUDE.md` "Control API").
     void WriteAction(JsonWriter& writer, const HandAction& action);
 
+    /// An action as every seat of a room may see it: the same object, but a concealed kong names no tile (the others do not hold it).
+    void WritePublicAction(JsonWriter& writer, const HandAction& action);
+
     /// {"type": "next_hand"}.
     void WriteNextHandAction(JsonWriter& writer);
 

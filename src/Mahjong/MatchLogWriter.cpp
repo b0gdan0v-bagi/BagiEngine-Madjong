@@ -13,7 +13,7 @@ namespace BECore::Mahjong {
         constexpr const char* kDefaultDirectory = "logs/matches";
         constexpr const char* kFileExtension = ".jsonl";
         /// The first suffix of a second file of the same name (`-2`) and how many files of one name are tried: past the last the name stays
-        /// taken, so the open below (`CreateNew` refuses a name that exists) fails and the match goes on unlogged.
+        /// taken, so the open below fails (`CreateNew` refuses a name that exists when it looks: see there) and the match goes on unlogged.
         constexpr int kFirstCopySuffix = 2;
         constexpr int kMaxCopySuffix = 100000;
 

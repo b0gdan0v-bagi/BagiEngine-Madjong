@@ -53,8 +53,8 @@ namespace BECore::Mahjong::Tests {
     /**
      * `seconds` of game time pass on the clock of the scene, and the active scene updates (the pace of the computers, the highlight, the flights
      * and the marks run on it). `Time::Advance` cuts a frame to `Time::kMaxFrameTime` and a hand-made `SceneUpdateEvent` no longer reaches the
-     * components, so a long wait is a run of frames of at most that length (a quarter of a second, exact in binary) with an update after each:
-     * several updates, not one. A wait of more than one pause of the computers lets them play on: an action each time the pause has run.
+     * components, so a long wait is a run of frames of at most that length (exact in binary) with an update after each: several updates, not one. A wait of more than one pause of the computers lets
+     * them play on: an action each time the pause has run.
      */
     inline void Elapse(float seconds) {
         constexpr float kMaxFrame = static_cast<float>(Time::kMaxFrameTime);

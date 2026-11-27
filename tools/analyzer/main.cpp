@@ -6,10 +6,13 @@
 
 namespace {
 
+    /// One `fread` of the standard input.
+    constexpr size_t kStdinChunkBytes = 4096;
+
     std::expected<BECore::String, BECore::String> ReadFile(BECore::StringView path) {
         if (path == BECore::Mahjong::Analyzer::kStandardInputName) {
             BECore::String text;
-            char chunk[4096];
+            char chunk[kStdinChunkBytes];
             for (size_t count = std::fread(chunk, 1, sizeof(chunk), stdin); count > 0; count = std::fread(chunk, 1, sizeof(chunk), stdin)) {
                 text.append(chunk, count);
             }

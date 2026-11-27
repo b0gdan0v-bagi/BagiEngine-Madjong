@@ -417,9 +417,6 @@ namespace BECore::Mahjong::Tests {
         const ParsedDoc outcome(Viewed(text));
         EXPECT_EQ(Raw(Member(outcome, "applied")), R"({"type":"concealed_kong"})");
         EXPECT_EQ(text.find("Ew"), String::npos) << text.c_str();
-        // the writer of the outcome spells the type itself: it is the word `WriteAction` writes
-        const String written = ActionText(HandAction::MakeConcealedKong(T("Ew")));
-        EXPECT_EQ(Str(Member(Member(outcome, "applied"), "type")), Str(Member(ParsedDoc(Viewed(written)), "type"))) << written.c_str();
     }
 
     namespace {

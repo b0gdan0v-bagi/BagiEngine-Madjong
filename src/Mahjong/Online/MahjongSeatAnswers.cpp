@@ -5,22 +5,6 @@
 
 namespace BECore::Mahjong {
 
-    namespace {
-
-        // The writer of a concealed kong names no tile; the other actions are the ones `list_actions` writes. The name of the type is the
-        // one `WriteAction` writes (`MahjongSeatedGameTest` holds both).
-        void WritePublicAction(JsonWriter& writer, const HandAction& action) {
-            if (action.kind == ActionKind::ConcealedKong) {
-                writer.BeginObject();
-                writer.Member("type", "concealed_kong");
-                writer.EndObject();
-                return;
-            }
-            WriteAction(writer, action);
-        }
-
-    }  // namespace
-
     MahjongSeatView::MahjongSeatView(String document) : _document(std::move(document)) {}
 
     void MahjongSeatView::WriteJson(JsonWriter& writer) const {
