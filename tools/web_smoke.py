@@ -3,14 +3,16 @@
 
     python tools/web_smoke.py --dist dist --browser-channel chrome --expect-console "Initialized with \\d+ worker threads"
     python tools/web_smoke.py --dist dist-single --browser-channel chrome --expect-console "single-thread mode"
+    python tools/web_smoke.py --dist dist-stats --stats --browser-channel chrome   # the page of a web-release-stats build
     python tools/web_smoke.py --dist dist --tile-click 5,5      # deliberately wrong: has to exit 1
     python tools/web_smoke.py --check                           # the browser-free helpers; no Playwright, no build
 
 Standard library plus Playwright (a venv in build/web-venv, engine/tools/web/CLAUDE.md, "The browser smoke"). It imports
 engine/tools/web/tests/web_smoke.py by path (that file is not edited) and uses its parts.
 
-Scenario 1: the engine's checks 1 to 5 (`main([...])` of the engine's script) with the click of check 3 on `Start` of the seat
-choice: the picture changes because the panel closes and the table is dealt.
+Scenario 1: the engine's checks 1 to 8 (`main([...])` of the engine's script) with the click of check 3 on Don't send of the
+upload question: the picture changes because the question leaves. `--stats`, for the page of a `web-release-stats` build, adds the
+engine's check 9 (the profiler overlay and its trace download). Scenarios 2 and 3 have check numbers of their own.
 
 Scenario 2 (a second page load, the engine's helpers `served`, `launch_browser`, `poll`):
   (6) a click on Start changes the picture;
@@ -109,6 +111,9 @@ def build_parser() -> argparse.ArgumentParser:
                                                  "checks, then Start and a click on a tile of the person's hand.")
     parser.add_argument("--dist", type=Path, help="folder made by tools/web/package.py --game BagiMahjong")
     parser.add_argument("--check", action="store_true", help="run the browser-free checks of this script and exit")
+    parser.add_argument("--stats", action="store_true",
+                        help="the page is a web-release-stats build: scenario 1 also runs the engine's check 9 (the profiler overlay and "
+                             "its trace download)")
     parser.add_argument("--start-click", type=engine.parse_point, default=START_CLICK, metavar="X,Y",
                         help=f"the middle of Start, in pixels from the top left of the canvas (default: {START_CLICK[0]:g},{START_CLICK[1]:g})")
     parser.add_argument("--consent-click", type=engine.parse_point, default=CONSENT_CLICK, metavar="X,Y",
@@ -151,6 +156,8 @@ def engine_arguments(args: argparse.Namespace) -> list[str]:
         argv += ["--browser-channel", args.browser_channel]
     if args.executable_path:
         argv += ["--executable-path", str(args.executable_path)]
+    if args.stats:
+        argv.append("--stats")
     return argv
 
 
@@ -450,6 +457,9 @@ def run_checks() -> int:
     assert ["--allow-console", "x"] == argv[argv.index("--allow-console"):][:2] and "--browser-channel" in argv
     options = engine.parse_options(argv)  # what the engine will read from it
     assert options.click == CONSENT_CLICK and options.viewport == (1280, 720) and options.expect_console == ["y"]
+    assert "--stats" not in argv and not options.stats
+    stats_argv = engine_arguments(build_parser().parse_args(["--dist", "dist", "--stats"]))
+    assert "--stats" in stats_argv and engine.parse_options(stats_argv).stats
 
     # wait_until_still on a fake clock: a changing table is not still, a table that stops is still after `quiet` seconds
     class Clock:
@@ -508,7 +518,8 @@ def main(argv: list[str] | None = None) -> int:
     engine_argv = engine_arguments(args)
     engine.parse_options(engine_argv)  # a wrong command line ends here with exit code 2, before any browser starts
 
-    print("== scenario 1: the engine's checks 1 to 8, the click on Don't send of the upload question ==", flush=True)
+    last_check = 9 if args.stats else 8
+    print(f"== scenario 1: the engine's checks 1 to {last_check}, the click on Don't send of the upload question ==", flush=True)
     code = engine.main(engine_argv)
     if code != engine.EXIT_PASSED:
         return code  # failed, or skipped (77): there is no page to play
