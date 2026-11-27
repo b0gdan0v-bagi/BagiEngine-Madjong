@@ -24,7 +24,6 @@ namespace BECore::Mahjong::Tests {
         constexpr double kFrequencyTolerance = 0.07;
         constexpr uint32_t kRngDraws = 3;
         constexpr uint32_t kRngRange = 1000000000;
-        constexpr int kStepLimit = 2000;
         /// A declared opponent with at least this many melds (4 hidden tiles or fewer) waits in the sample almost always; with 2 melds (7 hidden
         /// tiles) about half of the samples do, with fewer almost never.
         constexpr int kMeldsThatWaitEasily = 3;
@@ -212,7 +211,7 @@ namespace BECore::Mahjong::Tests {
             HandModel model = BeginSeed(seed, rng);
             const Mode mode = (seed / (2 * kSeatCount)) % 2 == 0 ? Mode::SeekWin : Mode::NeverWin;
             for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
-                ASSERT_LT(step, kStepLimit) << "seed " << seed;
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed;
                 const String where = Format("seed {} step {}", seed, step);
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
                     const TableView view = MakeTableView(model, seat);
@@ -418,7 +417,7 @@ namespace BECore::Mahjong::Tests {
         for (uint32_t seed = 0; seed < kPlayoutSeedCount * 2; ++seed) {
             MahjongRng playRng(seed + 900);
             HandModel play = BeginSeed(seed, playRng);
-            for (int step = 0; play.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+            for (int step = 0; play.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 const Seat actor = NextActor(play, playRng);
                 const TableView actorView = MakeTableView(play, actor);
                 MahjongRng worldRng(seed * 13 + static_cast<uint32_t>(step));
@@ -455,7 +454,7 @@ namespace BECore::Mahjong::Tests {
         for (uint32_t seed = 0; seed < 12; ++seed) {
             MahjongRng rng(seed + 300);
             HandModel model = BeginSeed(seed, rng);
-            for (int step = 0; model.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+            for (int step = 0; model.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 const Seat actor = NextActor(model, rng);
                 const TableView view = MakeTableView(model, actor);
                 MahjongRng worldRng(seed * 17 + static_cast<uint32_t>(step));
@@ -512,7 +511,7 @@ namespace BECore::Mahjong::Tests {
             HandModel play = MakeModel(SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "Wd"));
             MahjongRng playRng(5);
             for (int step = 0; play.GetPhase() != Phase::Finished; ++step) {
-                ASSERT_LT(step, kStepLimit) << "the hand does not end";
+                ASSERT_LT(step, kHandStepLimit) << "the hand does not end";
                 const Seat actor = NextActor(play, playRng);
                 ASSERT_TRUE(play.Apply(actor, Choose(play.LegalActions(actor), Mode::NeverWin, playRng)).has_value());
             }

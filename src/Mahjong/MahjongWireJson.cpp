@@ -1,7 +1,6 @@
 #include "MahjongWireJson.h"
 
 #include <BECore/Control/ControlParams.h>
-#include <Mahjong/MahjongOptions.h>
 
 namespace BECore::Mahjong {
 

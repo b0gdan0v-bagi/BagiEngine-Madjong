@@ -196,6 +196,7 @@ namespace BECore::Mahjong {
             return;
         }
         _review = std::move(*built);
+        ++_reviewsBuilt;
     }
 
     MatchStatus MahjongGame::StartMatch(uint32_t seed) {

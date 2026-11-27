@@ -89,8 +89,8 @@ namespace BECore::Mahjong {
 
         /**
          * Takes the HUD's data from the document node @p root (the root element of `MahjongHudValues`; never kept). A document with any error
-         * is refused whole: one `LOG_ERROR` per error, both elements stay hidden, false is returned. `OnAttached` offers the shipped config;
-         * a test without the game's `config/` offers the file.
+         * is refused whole: one `LOG_ERROR` per error, both elements stay hidden, false is returned. `OnAttached` offers the shipped config
+         * and logs one `LOG_ERROR` when there is none; a test without the game's `config/` offers the file.
          */
         bool OfferHudValues(const pugi::xml_node& root);
 
@@ -172,7 +172,7 @@ namespace BECore::Mahjong {
         void PublishRulesPage();
         void PublishReview(const MahjongGame* game);
         void PublishReviewPage(const MahjongGame& game, const HandReview& review);
-        /// `HudMenu` (New game, Options) is shown exactly while neither the score table nor the rules are up.
+        /// `HudMenu` (New game, Options) is shown exactly while neither the score table nor the rules are up and no review is open (`IsReviewOpen()`).
         void ShowHudMenu();
 
         SeatSetup _pending = kDefaultSeatSetup;
@@ -210,7 +210,7 @@ namespace BECore::Mahjong {
         bool _reviewShown = false;
         int _reviewPublishedPage = -1;  // the page, the language and the review the elements show
         uint64_t _reviewStrings = 0;
-        const HandReview* _reviewOf = nullptr;
+        uint64_t _reviewBuilt = 0;           // `MahjongGame::ReviewsBuilt()` of the review shown
         bool _newGameWordPublished = false;  // `newGameWord` is for this state: a room or not, this language
         bool _newGameWordRoom = false;
         uint64_t _newGameWordStrings = 0;

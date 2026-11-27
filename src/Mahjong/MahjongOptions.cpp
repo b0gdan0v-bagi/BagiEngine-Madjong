@@ -108,7 +108,7 @@ namespace BECore::Mahjong {
         return {};
     }
 
-    std::expected<void, ControlError> ReadFlowersOption(JsonView object, StringView key, StringView path, bool& flowers) {
+    std::expected<void, ControlError> ReadBoolOption(JsonView object, StringView key, StringView path, bool& value) {
         if (!Has(object, key)) {
             return {};
         }
@@ -116,7 +116,7 @@ namespace BECore::Mahjong {
         if (!flag) {
             return InvalidParams(Format("'{}' has to be true or false", path));
         }
-        flowers = *flag;
+        value = *flag;
         return {};
     }
 

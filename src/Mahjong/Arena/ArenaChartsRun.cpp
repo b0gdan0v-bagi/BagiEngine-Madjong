@@ -22,7 +22,7 @@ namespace BECore::Mahjong::Arena {
         /// `Tools::PlaySeeds` over the seeds `first ..` of both kinds: `play(index, seed)` fills the slot `index` of its own and returns an
         /// error text (empty: done); the error is that of the lowest seed that failed, whatever `jobs`.
         template <typename Play>
-        String PlaySeeds(const ChartsConfig& config, const Play& play) {
+        String PlaySeedRange(const ChartsConfig& config, const Play& play) {
             return Tools::PlaySeeds(config.count, config.jobs, [&] { return [&](int index) { return play(index, config.first + static_cast<uint32_t>(index)); }; });
         }
 
@@ -173,7 +173,7 @@ namespace BECore::Mahjong::Arena {
         }
         const size_t seedCount = static_cast<size_t>(config.count);
         Vector<SeedSlot> slots(seedCount);
-        const String error = PlaySeeds(config, [&](int index, uint32_t seed) { return PlayClaimSeed(config, source, seed, slots[static_cast<size_t>(index)]); });
+        const String error = PlaySeedRange(config, [&](int index, uint32_t seed) { return PlayClaimSeed(config, source, seed, slots[static_cast<size_t>(index)]); });
         if (!error.empty()) {
             return std::unexpected(error);
         }
@@ -217,7 +217,7 @@ namespace BECore::Mahjong::Arena {
         }
         const size_t seedCount = static_cast<size_t>(config.count);
         Vector<DiscardSlot> slots(seedCount);
-        const String error = PlaySeeds(config, [&](int index, uint32_t seed) { return PlayDiscardSeed(config, source, seed, slots[static_cast<size_t>(index)]); });
+        const String error = PlaySeedRange(config, [&](int index, uint32_t seed) { return PlayDiscardSeed(config, source, seed, slots[static_cast<size_t>(index)]); });
         if (!error.empty()) {
             return std::unexpected(error);
         }

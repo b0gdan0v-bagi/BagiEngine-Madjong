@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Mahjong/Analyzer/AnalyzerCli.h>
 #include <Mahjong/Arena/ArenaChartsDiscards.h>
 #include <Mahjong/Arena/ArenaChartsWindows.h>
 #include <Mahjong/Arena/ArenaRun.h>
@@ -11,8 +12,8 @@ namespace BECore::Mahjong::Arena {
     inline constexpr int kDefaultChartWorlds = 100;
     /// The seeds of a run that does not say; a window costs `worlds` rollouts, so the arena's default of 250 seeds would run for hours.
     inline constexpr int kDefaultChartSeeds = 20;
-    /// The most worlds per window: the bound of the analyzer (`Analyzer::kMaxWorlds`), far more than any study needs.
-    inline constexpr int kMaxChartWorlds = 1'000'000;
+    /// The most worlds per window, far more than any study needs.
+    inline constexpr int kMaxChartWorlds = Analyzer::kMaxWorlds;
 
     /// The seeds `first .. first + count - 1`, one hand each with four Normal seats, every claim window (or measured own turn) measured with
     /// `worlds` worlds.

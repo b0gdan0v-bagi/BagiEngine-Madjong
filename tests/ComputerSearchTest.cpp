@@ -24,7 +24,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kHugeMargin = 1000000;
         constexpr int kStatesPerPhase = 12;
         constexpr uint32_t kFirstStateSeed = 5000;
-        constexpr int kStepLimit = 2000;
         constexpr uint32_t kWholeHandSeeds = 2;
 
         LevelProfile SearchProfile(int worlds = kWorlds, int candidates = kCandidates, int margin = 0) {
@@ -94,7 +93,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(match.Start(SettingsOf(static_cast<int>(seed % 2)), seed).has_value());
             HandModel& hand = match.Hand();
             ComputerTable table(seed);
-            for (int step = 0; hand.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+            for (int step = 0; hand.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 const Seat actor = ComputerTable::NextActor(hand);
                 const TableView view = MakeTableView(hand, actor);
                 const bool wanted =
@@ -1085,7 +1084,7 @@ namespace BECore::Mahjong::Tests {
                 Array<ComputerPlayer, kSeatCount> players = {searcher, ComputerPlayer(SeatSeed(seed, kSeat1)), ComputerPlayer(SeatSeed(seed, kSeat2)), ComputerPlayer(SeatSeed(seed, kSeat3))};
                 HandModel& hand = match.Hand();
                 int steps = 0;
-                while (hand.GetPhase() != Phase::Finished && ++steps < kStepLimit) {
+                while (hand.GetPhase() != Phase::Finished && ++steps < kHandStepLimit) {
                     const Seat actor = ComputerTable::NextActor(hand);
                     const Optional<HandAction> action = players[actor].Decide(hand, actor);
                     ASSERT_TRUE(action.has_value()) << "seed " << seed << " flowers " << flowers << " step " << steps;

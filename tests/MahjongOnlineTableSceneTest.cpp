@@ -493,6 +493,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(Var("lastMove"), word);
     }
 
+    TEST_F(MahjongOnlineTableSceneTest, AWordOfTheClientShowsTheMoveLineBeforeTheHandHasAMove) {
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        Frame();
+        ASSERT_TRUE(Hand().Moves().empty());
+        EXPECT_FALSE(OnScreen("Hud", "MoveLine"));
+        const uint32_t before = _game->GetOnline().Notice().serial;
+        EXPECT_FALSE(_game->GetOnline().Host(kUrl, kHostName));  // not possible in a room: a word, and the table stays
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Notice().serial != before; }));
+        Frame();
+        ASSERT_TRUE(Hand().Moves().empty());
+        const String word = String(OnlineNoticeText(CoreManager::GetUIStrings(), _game->GetOnline().Notice().key, _game->GetOnline().Notice().arg).c_str());
+        ASSERT_FALSE(word.empty());
+        EXPECT_EQ(Var("lastMove"), word);
+        EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
+    }
+
     /// A client that gives up on a lost connection after a third of a second.
     class MahjongOnlineTableGaveUpTest : public MahjongOnlineTableSceneTest {
     protected:

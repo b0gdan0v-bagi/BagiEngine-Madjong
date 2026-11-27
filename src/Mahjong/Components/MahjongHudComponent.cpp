@@ -175,6 +175,8 @@ namespace BECore::Mahjong {
         const PoolString name = PoolString::Intern(kHudValuesName);
         if (configs.HasConfig(name)) {
             OfferHudValues(configs.GetConfig(name).GetPugiNode());
+        } else {
+            LOG_ERROR("MahjongHudComponent: no config '{}', MoveLine and MatchOver stay hidden", kHudValuesName);
         }
     }
 
@@ -655,15 +657,14 @@ namespace BECore::Mahjong {
         if (open) {
             _reviewPage = std::clamp(_reviewPage, 0, std::max(ReviewPageCount(*review) - 1, 0));
             const uint64_t stringsVersion = CoreManager::GetUIStrings().GetVersion();
-            if (!_reviewShown || _reviewPublishedPage != _reviewPage || _reviewStrings != stringsVersion || _reviewOf != review) {
+            if (!_reviewShown || _reviewPublishedPage != _reviewPage || _reviewStrings != stringsVersion || _reviewBuilt != game->ReviewsBuilt()) {
                 _reviewPublishedPage = _reviewPage;
                 _reviewStrings = stringsVersion;
-                _reviewOf = review;
+                _reviewBuilt = game->ReviewsBuilt();
                 PublishReviewPage(*game, *review);
             }
         } else {
             _reviewPage = 0;
-            _reviewOf = nullptr;
         }
         if (open != _reviewShown) {
             _reviewShown = open;

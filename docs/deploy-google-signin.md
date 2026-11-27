@@ -21,7 +21,7 @@
      - Application home page: `https://mahjong.bagiz.dev/`
      - Application privacy policy link: `https://mahjong.bagiz.dev/privacy` — эту страницу отдаёт сам сервер, без входа (сервер должен быть уже выложен с новым `serve.py`, шаг 7);
      - Application terms of service link: `https://mahjong.bagiz.dev/terms` — тоже страница самого сервера (условия: бесплатная игра в тестировании, без гарантий, играть честно);
-     - **Authorized domains**: `bagiz.dev` (Google принимает только домен верхнего уровня, не поддомен `mahjong.bagiz.dev`).
+     - **Authorized domains**: `bagiz.dev` (Google принимает только зарегистрированный домен (top private domain), не поддомен `mahjong.bagiz.dev`).
    - Логотип не загружайте: с ним Google требует проверку бренда.
 3. **Scopes** (в новом интерфейсе **Data Access**): добавьте только `openid` и `.../auth/userinfo.email`. Ничего больше не добавляйте: эти два не считаются чувствительными, поэтому проверка приложения в Google не нужна.
 4. **Audience → Publish app**, подтвердите. Если Google снова пишет, что не хватает полей, проверьте Branding из пункта 2 и что `https://mahjong.bagiz.dev/privacy` открывается в браузере. Без этого шага войти смогут только тестовые пользователи (до 100), которых вы впишете руками.
@@ -50,8 +50,11 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # MATCH_COLLECT_
 
 Если volume уже подключён, пропустите этот шаг.
 
+Volume `bagi-mahjong-volume` (`/data`) объявлен в `web/.railway/railway.ts` и создаётся оттуда (см. [web.md](web.md), раздел «Deploy to Railway»). Из корня игры сначала посмотрите план, затем примените его:
+
 ```bash
-railway volume --service bagi-mahjong add --mount-path /data
+cd web && npm install && railway config plan
+railway config apply
 ```
 
 Volume монтируется с владельцем root, а образ работает от пользователя `nobody`. Поэтому нужна переменная `RAILWAY_RUN_UID=0` (шаг 6), иначе сервер остановится с ошибкой «match store is not writable». С этой переменной процесс работает от root. На Railway это пока не проверено.

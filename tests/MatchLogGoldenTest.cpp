@@ -14,7 +14,7 @@
  * files of `logs/matches/` (a game's build id and version, never a name), one small log of every format version 1 to 7 and two of version 5
  * that hold every claim, an upgraded kong, a win and settlements. No file of the old writer holds a `drawn` settlement, a `nickname` or a
  * `state`, nor a short one an `end`: the literals at the end stand for them. The breakdowns of a settlement are not read back, so the
- * breakdowns of a settlement are not read back: the settlements compared whole are those a replay echoes (`WithBreakdowns`).
+ * settlements compared whole are those a replay echoes (`WithBreakdowns`).
  */
 namespace BECore::Mahjong::Tests {
 

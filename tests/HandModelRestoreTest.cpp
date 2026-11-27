@@ -277,7 +277,7 @@ namespace BECore::Mahjong::Tests {
             MahjongRng rng(seed);
             HandModel model = BeginSeed(seed, rng);
             const Mode mode = (seed / (2 * kSeatCount)) % 2 == 0 ? Mode::SeekWin : Mode::NeverWin;
-            for (int step = 0; step < 2000; ++step) {
+            for (int step = 0; step < kHandStepLimit; ++step) {
                 const String where = Format("seed {} step {}", seed, step);
                 Note(model, coverage);
                 const HandModel restored = RestoredCopy(model, where);

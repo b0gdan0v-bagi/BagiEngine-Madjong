@@ -105,14 +105,14 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongOptionReadersTest, ABooleanRuleIsTrueOrFalse) {
         bool flowers = true;
-        EXPECT_TRUE(ReadFlowersOption(Parse("{}"), "flowers", "flowers", flowers));
+        EXPECT_TRUE(ReadBoolOption(Parse("{}"), "flowers", "flowers", flowers));
         EXPECT_TRUE(flowers);
-        EXPECT_TRUE(ReadFlowersOption(Parse("{\"flowers\":false}"), "flowers", "flowers", flowers));
+        EXPECT_TRUE(ReadBoolOption(Parse("{\"flowers\":false}"), "flowers", "flowers", flowers));
         EXPECT_FALSE(flowers);
-        EXPECT_TRUE(ReadFlowersOption(Parse("{\"replayDrawnHand\":true}"), "replayDrawnHand", "settings.replayDrawnHand", flowers));
+        EXPECT_TRUE(ReadBoolOption(Parse("{\"replayDrawnHand\":true}"), "replayDrawnHand", "settings.replayDrawnHand", flowers));
         EXPECT_TRUE(flowers);
-        ExpectRefused(ReadFlowersOption(Parse("{\"flowers\":1}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
-        ExpectRefused(ReadFlowersOption(Parse("{\"replayDrawnHand\":\"yes\"}"), "replayDrawnHand", "settings.replayDrawnHand", flowers), "'settings.replayDrawnHand' has to be true or false");
+        ExpectRefused(ReadBoolOption(Parse("{\"flowers\":1}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
+        ExpectRefused(ReadBoolOption(Parse("{\"replayDrawnHand\":\"yes\"}"), "replayDrawnHand", "settings.replayDrawnHand", flowers), "'settings.replayDrawnHand' has to be true or false");
         EXPECT_TRUE(flowers);
     }
 
@@ -129,7 +129,7 @@ namespace BECore::Mahjong::Tests {
         ExpectRefused(ReadLevelOptions(Parse("{\"level\":null}"), levels), Format("'level' has to be {}", LevelRangeText().c_str()).c_str());
         ExpectRefused(ReadLevelOptions(Parse("{\"levels\":null}"), levels), Format("'levels' has to be an array of {} integers, each {}", kSeatCount, LevelRangeText().c_str()).c_str());
         ExpectRefused(ReadHandsOption(Parse("{\"hands\":null}"), "hands", "hands", hands), "'hands' has to be 8 or 16");
-        ExpectRefused(ReadFlowersOption(Parse("{\"flowers\":null}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
+        ExpectRefused(ReadBoolOption(Parse("{\"flowers\":null}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
         EXPECT_EQ(seats, kDefaultSeatSetup);
         EXPECT_EQ(levels, UniformLevels(kDefaultLevel));
         EXPECT_EQ(hands, kFullMatchHands);

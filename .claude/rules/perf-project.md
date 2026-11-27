@@ -8,7 +8,7 @@ paths:
 
 # The benchmarks of this repository
 
-Read by the skills `perf` and `perf-investigate` and by the sentinel step of `todo-merge` (`.claude/skills/perf/SKILL.md`; the runner and the format of the set: `engine/tools/perf/CLAUDE.md`). The engine has a file of the same name with its own set; the skills are the same text in both.
+Read by the skills `perf`, `perf-investigate` and `perf-render` and by the sentinel step of `todo-merge` (`.claude/skills/perf/SKILL.md`; the runner and the format of the set: `engine/tools/perf/CLAUDE.md`). The engine has a file of the same name with its own set; the skills are the same text in both.
 
 ## Benchmark set
 
@@ -54,7 +54,7 @@ Read by the skills `perf` and `perf-investigate` and by the sentinel step of `to
     },
     {
       "name": "table-frames",
-      "about": "a match at the table without a window: 600 frames after 120 of warm-up (the computers play their first turns)",
+      "about": "the table under the open Setup without a window: 600 frames after 120 of warm-up",
       "fast": true,
       "command": ["{python}", "{engine}/tools/perf/headless_frames.py", "--exe", "{bin}/BagiMahjong", "--frames", "600"],
       "traceCommand": ["{python}", "{engine}/tools/perf/headless_frames.py", "--exe", "{bin}/BagiMahjong", "--frames", "600", "--trace", "{trace}"],

@@ -69,17 +69,15 @@ namespace BECore::Mahjong {
         ComputerStepJob() = default;
         ComputerStepJob(const ComputerStepJob&) = default;
         ComputerStepJob& operator=(const ComputerStepJob&) = default;
-        /// A job handed on leaves the source `Empty()`: a moved-from search would otherwise still look like a run to play.
-        ComputerStepJob(ComputerStepJob&& other) : _actor(other._actor), _decision(std::move(other._decision)), _version(other._version), _starts(other._starts) {
-            other._decision = PlayerDecision{};
-        }
-        ComputerStepJob& operator=(ComputerStepJob&& other) {
+        /// A job handed on leaves the source `Empty()`: a moved-from search would otherwise still look like a run to play. A new
+        /// member goes into both lists, of the move constructor and of the move assignment.
+        ComputerStepJob(ComputerStepJob&& other) noexcept : _actor(other._actor), _decision(eastl::exchange(other._decision, PlayerDecision{})), _version(other._version), _starts(other._starts) {}
+        ComputerStepJob& operator=(ComputerStepJob&& other) noexcept {
             if (this != &other) {
                 _actor = other._actor;
-                _decision = std::move(other._decision);
+                _decision = eastl::exchange(other._decision, PlayerDecision{});
                 _version = other._version;
                 _starts = other._starts;
-                other._decision = PlayerDecision{};
             }
             return *this;
         }

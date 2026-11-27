@@ -15,8 +15,6 @@ namespace BECore::Mahjong::Tests {
         /// The matches (indices of `SettingsOf`) the levels other than Normal play.
         constexpr int kLevelSubset[] = {0, 3, 5};
         constexpr uint32_t kFirstSeed = 700;
-        /// A hand is at most about 4 x 70 actions; far more means a loop.
-        constexpr int kStepLimitPerHand = 2000;
         /// Far more hands than a match of 16 counted ones needs, replayed draws included.
         constexpr int kHandLimit = 400;
         /// The match with a search seat: 4 hands (a round is one hand), the seat that searches, a small budget (a search decision plays
@@ -54,7 +52,7 @@ namespace BECore::Mahjong::Tests {
         void StepHand(ComputerTable& table, HandModel& hand, const String& where, int& steps) {
             int handSteps = 0;
             while (hand.GetPhase() != Phase::Finished) {
-                ASSERT_LT(handSteps, kStepLimitPerHand) << where << ": the hand does not end";
+                ASSERT_LT(handSteps, kHandStepLimit) << where << ": the hand does not end";
                 const Seat actor = ComputerTable::NextActor(hand);
                 ASSERT_TRUE(IsSeat(actor)) << where;
                 const Vector<HandAction> legal = hand.LegalActions(actor);
@@ -103,7 +101,7 @@ namespace BECore::Mahjong::Tests {
         void StepMixedHand(Array<ComputerPlayer, kSeatCount>& players, HandModel& hand, const String& where, int& steps, int& searchSteps) {
             int handSteps = 0;
             while (hand.GetPhase() != Phase::Finished) {
-                ASSERT_LT(handSteps, kStepLimitPerHand) << where << ": the hand does not end";
+                ASSERT_LT(handSteps, kHandStepLimit) << where << ": the hand does not end";
                 const Seat actor = ComputerTable::NextActor(hand);
                 ASSERT_TRUE(IsSeat(actor)) << where;
                 const Vector<HandAction> legal = hand.LegalActions(actor);
