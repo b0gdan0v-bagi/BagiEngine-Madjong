@@ -22,12 +22,11 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr uint32_t kSeed = 11;
-        constexpr int kStepLimit = 2000;
 
         /// Plays the hand in progress to its end: the computers run, a person seat takes the first legal action.
         bool PlayToHandOver(MahjongGame& game) {
             TableSession& session = game.GetSession();
-            for (int step = 0; step < kStepLimit; ++step) {
+            for (int step = 0; step < kHandStepLimit; ++step) {
                 session.RunComputers();
                 if (session.GetPhase() != SessionPhase::Playing) {
                     return session.GetPhase() == SessionPhase::HandOver;

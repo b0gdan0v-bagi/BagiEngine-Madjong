@@ -21,10 +21,6 @@ namespace BECore::Mahjong::Tests {
         /// A passing test never waits this long.
         constexpr auto kWaitLimit = std::chrono::seconds(30);
         constexpr auto kPollPause = std::chrono::milliseconds(1);
-        /// A held search is watched for this many times what the same job costs when it is run at once, plus the margin: a negative
-        /// check, so a loaded machine only weakens it, and no bet on the speed of the machine.
-        constexpr int kHeldWatchFactor = 3;
-        constexpr auto kHeldWatchMargin = std::chrono::milliseconds(20);
 
         template <class Condition>
         bool WaitUntil(Condition condition, std::chrono::steady_clock::duration limit = kWaitLimit) {

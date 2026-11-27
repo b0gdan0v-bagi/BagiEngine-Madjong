@@ -54,12 +54,6 @@ namespace BECore::Mahjong::Arena {
             return result.value_or(ChartsResult{});
         }
 
-        /// The run of the whole range at a few jobs, made once by the one case that reads it (about 1.7 s in Debug).
-        const ChartsResult& Whole() {
-            static const ChartsResult whole = RunOk(ConfigOf(kFirstSeed, kSeeds, kSomeJobs));
-            return whole;
-        }
-
         bool SameRows(const ChartsResult& a, const ChartsResult& b) {
             if (a.seeds.size() != b.seeds.size()) {
                 return false;
@@ -120,12 +114,6 @@ namespace BECore::Mahjong::Arena {
             const std::expected<DiscardChartsResult, String> result = RunDiscardCharts(config);
             EXPECT_TRUE(result.has_value()) << (result.has_value() ? "" : result.error().c_str());
             return result.value_or(DiscardChartsResult{});
-        }
-
-        /// The discard counterpart of `Whole()` (about 5.3 s in Debug).
-        const DiscardChartsResult& WholeDiscards() {
-            static const DiscardChartsResult whole = RunDiscardOk(ConfigOf(kFirstSeed, kSeeds, kSomeJobs));
-            return whole;
         }
 
         bool SameDiscardCounters(const DiscardCounters& a, const DiscardCounters& b) {
@@ -373,7 +361,7 @@ namespace BECore::Mahjong::Arena {
 
     /// The four checks of the whole range are one case: ctest runs each case in its own process, so four cases would play the range four times. A failure names its check by the trace.
     TEST(ArenaChartsRunTest, TheWholeRangeOfClaimsHoldsItsCountsCellsAndTables) {
-        const ChartsResult& result = Whole();
+        const ChartsResult result = RunOk(ConfigOf(kFirstSeed, kSeeds, kSomeJobs));
         {
             SCOPED_TRACE("TwoHalvesOfARangeAddUpToTheWholeRange");
             ASSERT_NO_FATAL_FAILURE(ExpectTwoHalvesAddUpToTheWholeRange(result));
@@ -657,7 +645,7 @@ namespace BECore::Mahjong::Arena {
 
     /// The same for the discards: the four checks of the whole range play it once.
     TEST(ArenaChartsRunTest, TheWholeRangeOfDiscardsHoldsItsCountsCellsAndTables) {
-        const DiscardChartsResult& result = WholeDiscards();
+        const DiscardChartsResult result = RunDiscardOk(ConfigOf(kFirstSeed, kSeeds, kSomeJobs));
         {
             SCOPED_TRACE("TwoHalvesOfADiscardRangeHaveTheCountersOfTheWholeAdded");
             ASSERT_NO_FATAL_FAILURE(ExpectTwoHalvesOfADiscardRangeAddUp(result));

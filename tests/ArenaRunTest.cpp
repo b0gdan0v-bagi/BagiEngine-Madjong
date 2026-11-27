@@ -86,12 +86,6 @@ namespace BECore::Mahjong::Arena {
                    left.winsBySeat == right.winsBySeat;
         }
 
-        /// Normal and Easy against three random seats on the seeds of `ComputerStrengthTest`: the one case that reads it plays it once (about 3 s in Debug).
-        const ArenaResult& StrengthRun() {
-            static const ArenaResult run = PlayConfig(ConfigOf({"normal", "easy"}, "random", kStrengthSeeds));
-            return run;
-        }
-
     }  // namespace
 
     namespace {
@@ -433,7 +427,8 @@ namespace BECore::Mahjong::Arena {
 
     /// The four checks of the 60-seed run are one case: ctest runs each case in its own process, so four cases would play the run four times. A failure names its check by the trace.
     TEST(ArenaRunTest, TheStrengthRunOfNormalAndEasyHoldsItsCountsAndOrder) {
-        const ArenaResult& run = StrengthRun();
+        // Normal and Easy against three random seats on the seeds of `ComputerStrengthTest`.
+        const ArenaResult run = PlayConfig(ConfigOf({"normal", "easy"}, "random", kStrengthSeeds));
         {
             SCOPED_TRACE("AWonHandIsASelfDrawOrSomeoneGaveTheWin");
             ASSERT_NO_FATAL_FAILURE(ExpectEveryWonHandIsASelfDrawOrGivenByOneSeat(run));

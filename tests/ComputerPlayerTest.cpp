@@ -39,7 +39,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kSearchCandidates = 2;
         constexpr uint32_t kHandSeeds = 1;
         constexpr uint32_t kScanSeeds = 300;
-        constexpr int kStepLimit = 2000;
 
         LevelProfile SearchProfile(int worlds = kSearchWorlds, int candidates = kSearchCandidates) {
             LevelProfile profile = kNormalProfile;
@@ -67,7 +66,7 @@ namespace BECore::Mahjong::Tests {
             for (uint32_t seed = 1; seed <= kScanSeeds && !(found.win && found.mahjong && found.waitingPass); ++seed) {
                 HandModel hand = PlayedHandModel(seed);
                 ComputerTable table(seed);
-                for (int step = 0; hand.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+                for (int step = 0; hand.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                     const TableView view = MakeTableView(hand, ComputerTable::NextActor(hand));
                     if (view.phase == Phase::Discard && FindAction(view, ActionKind::DeclareWin) != nullptr && !found.win) {
                         found.win = view;
@@ -93,7 +92,7 @@ namespace BECore::Mahjong::Tests {
         void PlayByDecide(HandModel& model, uint32_t seed, const LevelProfile& profile) {
             Array<ComputerPlayer, kSeatCount> players = {ComputerPlayer(SeatSeed(seed, 0), profile), ComputerPlayer(SeatSeed(seed, 1), profile), ComputerPlayer(SeatSeed(seed, 2), profile),
                                                          ComputerPlayer(SeatSeed(seed, 3), profile)};
-            for (int step = 0; model.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+            for (int step = 0; model.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 const Seat actor = ComputerTable::NextActor(model);
                 const Optional<HandAction> action = players[actor].Decide(model, actor);
                 ASSERT_TRUE(action.has_value());
@@ -224,7 +223,7 @@ namespace BECore::Mahjong::Tests {
             ComputerTable tableA(seed);
             ComputerTable tableB(seed);
             for (int step = 0; first.GetPhase() != Phase::Finished; ++step) {
-                ASSERT_LT(step, kStepLimit) << "seed " << seed << ": the hand does not end";
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed << ": the hand does not end";
                 const StepResult a = tableA.Step(first);
                 const StepResult b = tableB.Step(second);
                 ASSERT_TRUE(a.has_value());
@@ -285,7 +284,7 @@ namespace BECore::Mahjong::Tests {
             Array<ComputerPlayer, kSeatCount> begun = {ComputerPlayer(SeatSeed(seed, 0), profile), ComputerPlayer(SeatSeed(seed, 1), profile), ComputerPlayer(SeatSeed(seed, 2), profile),
                                                        ComputerPlayer(SeatSeed(seed, 3), profile)};
             Array<ComputerPlayer, kSeatCount> chosen = begun;
-            for (int step = 0; model.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+            for (int step = 0; model.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 const Seat actor = ComputerTable::NextActor(model);
                 const TableView view = MakeTableView(model, actor);
                 PlayerDecision decision = begun[actor].Begin(view);
@@ -342,7 +341,7 @@ namespace BECore::Mahjong::Tests {
         HandModel model = PlayedHandModel(kSeed);
         ComputerPlayer normalBegun(kSeed);
         ComputerPlayer normalChosen(kSeed);
-        for (int step = 0; model.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+        for (int step = 0; model.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
             const Seat actor = ComputerTable::NextActor(model);
             const TableView view = MakeTableView(model, actor);
             const PlayerDecision decision = normalBegun.Begin(view);
@@ -360,7 +359,7 @@ namespace BECore::Mahjong::Tests {
             HandModel byDecide = PlayedHandModel(seed);
             ComputerTable table(seed, profile);
             int searched = 0;
-            for (int step = 0; byHalves.GetPhase() != Phase::Finished && step < kStepLimit; ++step) {
+            for (int step = 0; byHalves.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 std::expected<ComputerTable::BegunStep, HandError> begun = table.BeginStep(byHalves);
                 ASSERT_TRUE(begun.has_value());
                 const HandModel before = byHalves;

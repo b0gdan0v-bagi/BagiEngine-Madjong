@@ -4,6 +4,7 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/HandTestSupport.h>
 #include <tests/MatchTestSupport.h>
 
 /// The golden of the Normal player: the final scores of four whole matches; a profile knob at 0 draws nothing from the rng.
@@ -506,7 +507,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(match.Start(SettingsOf(index & 7), seed).has_value());
                 HandModel& hand = match.Hand();
                 int steps = 0;
-                while (hand.GetPhase() != Phase::Finished && ++steps < 2000) {
+                while (hand.GetPhase() != Phase::Finished && ++steps < kHandStepLimit) {
                     const Seat actor = ComputerTable::NextActor(hand);
                     const TableView view = MakeTableView(hand, actor);
                     const uint32_t playerSeed = SeatSeed(seed, actor) + static_cast<uint32_t>(steps);

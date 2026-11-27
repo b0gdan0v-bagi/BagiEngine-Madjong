@@ -1,8 +1,14 @@
 #pragma once
 
 #include <Mahjong/ComputerThinking.h>
+#include <chrono>
 
 namespace BECore::Mahjong::Tests {
+
+    /// A held search is watched for this many times what the same job costs when it is run at once, plus the margin: a negative
+    /// check, so a loaded machine only weakens it, and no bet on the speed of the machine.
+    inline constexpr int kHeldWatchFactor = 3;
+    inline constexpr auto kHeldWatchMargin = std::chrono::milliseconds(20);
 
     /// Holds every search task of the process (`ComputerThinking::SetHeld`) for its lifetime, so a test can make a search that is
     /// running for as long as it wants. A case that holds must release (or end) before its fixture checks that no task is left.

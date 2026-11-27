@@ -26,8 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kTheRest = 0.2f;
         constexpr float kFrame = 0.01f;
         constexpr int kFramesWhileHeld = 20;
-        constexpr int kHeldWatchFactor = 3;
-        constexpr auto kHeldWatchMargin = std::chrono::milliseconds(20);
 
         template <class Condition>
         bool WaitUntil(Condition condition, std::chrono::steady_clock::duration limit = kWaitLimit) {
@@ -97,8 +95,7 @@ namespace BECore::Mahjong::Tests {
             return _game->GetSession().Version();
         }
 
-        /// Waits so long that a search of `worlds` that was not held would have been over (what the same job costs when it is run at once,
-        /// three times, and a margin): a negative check, so a loaded machine only weakens it.
+        /// Waits so long that a search of `worlds` that was not held would have been over (`kHeldWatchFactor`).
         void WaitOutAnUnheldSearch(int worlds) const {
             Match match;
             TableSession twin(match);

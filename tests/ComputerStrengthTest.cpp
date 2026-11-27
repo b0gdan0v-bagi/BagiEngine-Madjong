@@ -15,8 +15,6 @@ namespace BECore::Mahjong::Tests {
 
         constexpr int kSeedCount = kStrengthSeeds;
         constexpr uint32_t kFirstSeed = kStrengthFirstSeed;
-        /// A hand is at most about 4 x 70 actions; far more means a loop.
-        constexpr int kStepLimit = 2000;
         constexpr int kRandomSeats = kSeatCount - 1;
 
         /// The margins are far under what Normal reaches on purpose: they say "clearly better than random", and a change of a weight
@@ -187,7 +185,7 @@ namespace BECore::Mahjong::Tests {
 
             int steps = 0;
             while (hand.GetPhase() != Phase::Finished) {
-                ASSERT_LT(++steps, kStepLimit) << "seed " << seed << ": the hand does not end";
+                ASSERT_LT(++steps, kHandStepLimit) << "seed " << seed << ": the hand does not end";
                 const StepResult step = table.Step(hand);
                 ASSERT_TRUE(step.has_value()) << "seed " << seed << ": " << Name(step.error());
             }

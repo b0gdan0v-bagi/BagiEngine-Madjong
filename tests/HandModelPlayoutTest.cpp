@@ -23,8 +23,6 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kSeedCount = 200;
         /// The seeds whose every step also tries every canonical action of the actor (a few hundred `Apply` calls per step).
         constexpr uint32_t kBruteForceSeedCount = 20;
-        /// Far more than a hand needs: a draw, a discard and the odd claim per tile of the wall.
-        constexpr int kStepLimit = 2000;
         constexpr size_t kMeldedByAnySet = 3;
 
         struct Outcome {
@@ -149,7 +147,7 @@ namespace BECore::Mahjong::Tests {
                 return false;
             }
 
-            for (int step = 0; step < kStepLimit && model.GetPhase() != Phase::Finished; ++step) {
+            for (int step = 0; step < kHandStepLimit && model.GetPhase() != Phase::Finished; ++step) {
                 const String where = Format("{} step {}", seedText, step);
                 const Seat actor = NextActor(model, rng);
                 if (!IsSeat(actor)) {
@@ -189,7 +187,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             if (model.GetPhase() != Phase::Finished || !model.Result().has_value()) {
-                ADD_FAILURE() << seedText << ": the hand did not end in " << kStepLimit << " steps";
+                ADD_FAILURE() << seedText << ": the hand did not end in " << kHandStepLimit << " steps";
                 return false;
             }
             const HandResult& result = *model.Result();
