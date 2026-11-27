@@ -17,13 +17,13 @@ namespace BECore::Mahjong {
         struct BytesHash {
             template <size_t N>
             size_t operator()(const Array<uint8_t, N>& key) const noexcept {
-                constexpr size_t kOffsetBasis = 14695981039346656037ull;
-                constexpr size_t kPrime = 1099511628211ull;
-                size_t hash = kOffsetBasis;
+                constexpr uint64_t kOffsetBasis = 14695981039346656037ull;
+                constexpr uint64_t kPrime = 1099511628211ull;
+                uint64_t hash = kOffsetBasis;
                 for (const uint8_t byte : key) {
                     hash = (hash ^ byte) * kPrime;
                 }
-                return hash;
+                return static_cast<size_t>(hash);
             }
         };
 

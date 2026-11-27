@@ -85,7 +85,7 @@ namespace BECore::Mahjong {
             return false;
         }
         const bool ready = job.Done();
-        _state = MakeIntrusive<ComputerThinkingState>(!ready);
+        _state = New<ComputerThinkingState>(!ready);
         if (ready) {
             _state->result = std::move(job);
             _state->done.store(true, std::memory_order_release);
