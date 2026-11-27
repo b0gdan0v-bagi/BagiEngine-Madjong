@@ -31,7 +31,17 @@ Without a browser it tests the same code paths: `cmake -S . -B build/webcheck -G
 
 ## Profiling in the browser
 
-`web-release-stats` (one thread: `web-release-single-thread-stats`) is the Release page with the engine's light profiler, which counts no allocations on the web. It is built and packaged like `web-release`; `package.py` takes the preset's own folder, `build/<preset>/bin`. The chords of the overlay and of the trace download, and the tool that summarises a saved trace: `engine/src/Modules/BECore/Profiler/HowToProfile.md`, "The stats build: Release and the browser" (its commands are run from `engine/`).
+`web-release-stats` (one thread: `web-release-single-thread-stats`) is the Release page with the engine's light profiler, which counts no allocations on the web. It is built and packaged like `web-release`; `package.py` takes the preset's own folder, `build/<preset>/bin`:
+
+```bash
+cmake --preset web-release-stats && cmake --build --preset web-release-stats --target BagiMahjong
+python3 engine/tools/web/package.py build/web-release-stats/bin dist-stats --game BagiMahjong --app web/app.json
+build/web-venv/bin/python tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
+```
+
+`--stats` adds the engine's check 9 to the smoke, once and not in the two game scenarios: the profiler overlay is drawn and the trace download gives a valid file. A worker builds with a `-local` preset (`web-release-stats-local`, as above) and packages that preset's folder, `build/web-release-stats-local/bin`.
+
+The chords of the overlay and of the trace download, and the tool that summarises a saved trace: `engine/src/Modules/BECore/Profiler/HowToProfile.md`, "The stats build: Release and the browser" (its commands are run from `engine/`).
 
 ## The web app
 
