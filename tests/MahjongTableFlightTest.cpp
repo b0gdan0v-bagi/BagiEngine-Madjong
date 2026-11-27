@@ -1,4 +1,3 @@
-#include <Events/SceneEvents.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>

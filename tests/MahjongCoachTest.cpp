@@ -1,4 +1,5 @@
-#include <BECore/Control/Json.h>
+#include <BECore/UI/UIVars.h>
+#include <Common/JsonEdit.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Table/HintCard.h>
 #include <Mahjong/Table/ScoreText.h>
@@ -6,6 +7,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/CoachCardTestSupport.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -368,11 +370,9 @@ namespace BECore::Mahjong::Tests {
                 Draw();
                 EXPECT_EQ(mode == HintsMode::Coach, NoteShown());
                 EXPECT_EQ(_game->GetSession().Version(), version + 1) << "the note moves nothing of the session";
-                const auto got = _game->AsControllable()->GetState();
-                ASSERT_TRUE(got.has_value());
-                Json shown = *got;
-                shown.erase("version");
-                state = FromStdString(shown.dump());
+                const ControlReply got = StateOf(*_game->AsControllable());
+                ASSERT_TRUE(got.View().IsObject());
+                state = JsonWithout(got.Text(), "/version");
             }();
             return state;
         };

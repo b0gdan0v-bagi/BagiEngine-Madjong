@@ -6,6 +6,7 @@
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIInputClicker.h>
+#include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
@@ -187,7 +188,7 @@ namespace BECore::Mahjong {
         _valuesKeyRead = false;
         if (!parse.Ok()) {
             for (const String& error : parse.errors) {
-                LOG_ERROR(Format("MahjongHudComponent: the HUD's data is refused, MoveLine and MatchOver stay hidden: {}", error));
+                LOG_ERROR("MahjongHudComponent: the HUD's data is refused, MoveLine and MatchOver stay hidden: {}", error);
             }
             _values = HudValues{};
             _context = Context();

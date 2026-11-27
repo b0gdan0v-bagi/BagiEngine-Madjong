@@ -1,4 +1,3 @@
-#include <Events/SceneEvents.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -20,10 +19,6 @@ namespace BECore::Mahjong::Tests {
         constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         /// A fraction of the pause per event: three of them are more than a pause, two are less.
         constexpr float kPauseFraction = 0.4f;
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
 
     }  // namespace
 

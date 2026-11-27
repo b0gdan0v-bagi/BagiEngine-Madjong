@@ -112,7 +112,7 @@ namespace BECore::Mahjong {
             return due;
         }
 
-        /// The writer of the match log (`MatchLogWriter.h`); `Path()` is the file of the current (or last) match.
+        /// The writer of the match log (`MatchLogWriter.h`); `FilePath()` is the file of the current (or last) match.
         const MatchLogWriter& GetMatchLog() const {
             return _log;
         }
@@ -353,7 +353,7 @@ namespace BECore::Mahjong {
         MatchStatus BeginMatch(uint32_t seed, bool record);
         MatchStatus BeginRandomMatch(bool record);
         /// None while the storage is not remembered: nothing is saved or offered.
-        const std::filesystem::path& SaveDirectory() const;
+        const Path& SaveDirectory() const;
         void ApplySavedPrefs();
         void ApplySavedOnline();
         /// Marks the slot to be written.

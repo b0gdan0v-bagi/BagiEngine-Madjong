@@ -1,7 +1,5 @@
 #include "MahjongStateJson.h"
 
-#include <BECore/Control/Json.h>
-
 namespace BECore::Mahjong {
 
     namespace {
@@ -23,30 +21,41 @@ namespace BECore::Mahjong {
         }
 
         /// The tiles of a meld as they lie: three in sequence for a chow, three or four equal ones.
-        Json MeldTilesToJson(const Meld& meld) {
-            Json tiles = Json::array();
+        void WriteMeldTiles(JsonWriter& writer, const Meld& meld) {
+            writer.BeginArray();
             if (meld.kind == MeldKind::Chow) {
                 for (int offset = 0; offset < MeldTileCount(MeldKind::Chow); ++offset) {
-                    tiles.push_back(TileToJson(Tile::Suited(meld.first.Suit(), meld.first.Rank() + offset)));
+                    WriteTile(writer, Tile::Suited(meld.first.Suit(), meld.first.Rank() + offset));
                 }
-                return tiles;
+            } else {
+                const int count = MeldTileCount(meld.kind);
+                for (int index = 0; index < count; ++index) {
+                    WriteTile(writer, meld.first);
+                }
             }
-            const int count = MeldTileCount(meld.kind);
-            for (int index = 0; index < count; ++index) {
-                tiles.push_back(TileToJson(meld.first));
-            }
-            return tiles;
+            writer.EndArray();
         }
 
-        Json MeldToJson(const Meld& meld) {
-            Json json = Json::object();
-            json["kind"] = MakeJsonString(MeldKindName(meld.kind));
-            json["tiles"] = MeldTilesToJson(meld);
-            json["concealed"] = meld.concealed;
-            json["from"] = meld.concealed ? Json(nullptr) : SeatOrNull(meld.from);
-            json["fromDiscard"] = meld.fromDiscard;
-            json["claimed"] = meld.concealed ? Json(nullptr) : TileToJson(meld.claimed);
-            return json;
+        void WriteMeld(JsonWriter& writer, const Meld& meld) {
+            writer.BeginObject();
+            writer.Key("claimed");
+            if (meld.concealed) {
+                writer.Null();
+            } else {
+                WriteTile(writer, meld.claimed);
+            }
+            writer.Member("concealed", meld.concealed);
+            writer.Key("from");
+            if (meld.concealed) {
+                writer.Null();
+            } else {
+                WriteSeatOrNull(writer, meld.from);
+            }
+            writer.Member("fromDiscard", meld.fromDiscard);
+            writer.Member("kind", MeldKindName(meld.kind));
+            writer.Key("tiles");
+            WriteMeldTiles(writer, meld);
+            writer.EndObject();
         }
 
     }  // namespace
@@ -55,122 +64,185 @@ namespace BECore::Mahjong {
         return NameOf(kSessionPhaseNames, phase, "playing");
     }
 
-    Json MeldsToJson(const Vector<Meld>& melds) {
-        Json list = Json::array();
+    void WriteMelds(JsonWriter& writer, const Vector<Meld>& melds) {
+        writer.BeginArray();
         for (const Meld& meld : melds) {
-            list.push_back(MeldToJson(meld));
+            WriteMeld(writer, meld);
         }
-        return list;
+        writer.EndArray();
     }
 
-    Json ResultToJson(const HandModel& hand) {
+    void WriteResult(JsonWriter& writer, const HandModel& hand) {
         const HandSettlement settlement = SettleHand(hand);
-        Json json = Json::object();
         const HandResult result = hand.Result().value_or(HandResult{});
-        json["kind"] = MakeJsonString(ResultKindName(result.kind));
-        json["winner"] = SeatOrNull(settlement.winner);
         const bool won = result.kind == ResultKind::Win;
-        json["winningTile"] = won ? TileToJson(result.winningTile) : Json(nullptr);
-        json["source"] = won ? MakeJsonString(SourceName(result.source)) : Json(nullptr);
-        json["from"] = SeatOrNull(result.from);
-        json["loose"] = result.loose;
-        json["lastLiveTile"] = result.lastLiveTile;
-
-        Json seats = Json::array();
+        writer.BeginObject();
+        writer.Key("deltas");
+        WriteSeatScores(writer, settlement.deltas);
+        writer.Key("from");
+        WriteSeatOrNull(writer, result.from);
+        writer.Member("kind", ResultKindName(result.kind));
+        writer.Member("lastLiveTile", result.lastLiveTile);
+        writer.Member("loose", result.loose);
+        writer.Key("scores");
+        WriteSeatScores(writer, settlement.scores);
+        writer.Key("seats");
+        writer.BeginArray();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const PlayerHand& tiles = hand.GetHand(seat);
-            Json entry = Json::object();
-            entry["concealed"] = TilesToJson(tiles.concealed);
-            entry["melds"] = MeldsToJson(tiles.melds);
-            entry["bonus"] = TilesToJson(tiles.bonus);
-            entry["breakdown"] = BreakdownToJson(settlement.breakdowns[static_cast<size_t>(seat)]);
-            seats.push_back(std::move(entry));
+            writer.BeginObject();
+            writer.Key("bonus");
+            WriteTiles(writer, tiles.bonus);
+            writer.Key("breakdown");
+            WriteBreakdown(writer, settlement.breakdowns[static_cast<size_t>(seat)]);
+            writer.Key("concealed");
+            WriteTiles(writer, tiles.concealed);
+            writer.Key("melds");
+            WriteMelds(writer, tiles.melds);
+            writer.EndObject();
         }
-        json["seats"] = std::move(seats);
-        json["scores"] = SeatScoresToJson(settlement.scores);
-        json["deltas"] = SeatScoresToJson(settlement.deltas);
-        return json;
+        writer.EndArray();
+        writer.Key("source");
+        if (won) {
+            writer.Value(SourceName(result.source));
+        } else {
+            writer.Null();
+        }
+        writer.Key("winner");
+        WriteSeatOrNull(writer, settlement.winner);
+        writer.Key("winningTile");
+        if (won) {
+            WriteTile(writer, result.winningTile);
+        } else {
+            writer.Null();
+        }
+        writer.EndObject();
     }
 
-    Json SettlementToJson(const HandSettlement& settlement) {
-        Json json = Json::object();
-        json["kind"] = MakeJsonString(ResultKindName(settlement.kind));
-        json["winner"] = SeatOrNull(settlement.winner);
-        json["scores"] = SeatScoresToJson(settlement.scores);
-        json["deltas"] = SeatScoresToJson(settlement.deltas);
-        return json;
+    void WriteSettlement(JsonWriter& writer, const HandSettlement& settlement) {
+        writer.BeginObject();
+        writer.Key("deltas");
+        WriteSeatScores(writer, settlement.deltas);
+        writer.Member("kind", ResultKindName(settlement.kind));
+        writer.Key("scores");
+        WriteSeatScores(writer, settlement.scores);
+        writer.Key("winner");
+        WriteSeatOrNull(writer, settlement.winner);
+        writer.EndObject();
     }
 
-    Json SeatToJson(const StateJsonContext& context, const TableView& view, Seat seat) {
+    void WriteSeat(JsonWriter& writer, const StateJsonContext& context, const TableView& view, Seat seat) {
         const HandModel& hand = context.match.Hand();
         const PublicSeat& open = view.seats[static_cast<size_t>(seat)];
-        Json json = Json::object();
+        writer.BeginObject();
+        writer.Key("bonus");
+        WriteTiles(writer, open.bonus);
+        writer.Member("calling", open.callingDeclared);
+        writer.Member("concealedCount", hand.GetHand(seat).concealed.size());
+        writer.Member("concealedKongs", open.concealedKongs);
+        writer.Member("discardCount", open.discardCount);
         if (context.kinds != nullptr) {
-            json["kind"] = MakeJsonString((*context.kinds)[static_cast<size_t>(seat)] == SeatKind::Person ? "person" : "computer");
+            writer.Member("kind", (*context.kinds)[static_cast<size_t>(seat)] == SeatKind::Person ? "person" : "computer");
         }
-        json["wind"] = MakeJsonString(EnumUtils<Wind>::ToString(hand.SeatWind(seat)));
-        json["score"] = context.match.Scores()[static_cast<size_t>(seat)];
-        json["concealedCount"] = hand.GetHand(seat).concealed.size();
-        json["melds"] = MeldsToJson(seat == context.viewSeat ? view.own.melds : open.openMelds);
-        json["concealedKongs"] = open.concealedKongs;
-        json["bonus"] = TilesToJson(open.bonus);
-        json["discardCount"] = open.discardCount;
-        json["calling"] = open.callingDeclared;
-        return json;
+        writer.Key("melds");
+        WriteMelds(writer, seat == context.viewSeat ? view.own.melds : open.openMelds);
+        writer.Member("score", context.match.Scores()[static_cast<size_t>(seat)]);
+        writer.Member("wind", EnumUtils<Wind>::ToString(hand.SeatWind(seat)));
+        writer.EndObject();
     }
 
-    Json TableStateToJson(const StateJsonContext& context, const TableView& view) {
+    void WriteTableState(JsonWriter& writer, const StateJsonContext& context, const TableView& view) {
         const HandModel& hand = context.match.Hand();
         const bool spectator = context.viewSeat == kNoSeat;
 
-        Json turn = Json::object();
-        // The fact of a claim window and its tile are public (the table waits, so the pause shows it); who may claim is not: no `actions`
-        // for a seat that cannot, and a `pass` has no `applied`.
-        turn["phase"] = MakeJsonString(TurnPhaseName(view.phase));
-        turn["current"] = view.phase == Phase::Finished ? Json(nullptr) : SeatOrNull(view.currentSeat);
-        turn["pendingTile"] = TileToJson(view.pendingTile);
-        turn["yourTurn"] = !spectator && !view.legal.empty();
-
-        Json seats = Json::array();
-        for (Seat other = 0; other < kSeatCount; ++other) {
-            seats.push_back(SeatToJson(context, view, other));
-        }
-
-        Json discards = Json::array();
+        writer.BeginObject();
+        writer.Key("discards");
+        writer.BeginArray();
         for (const DiscardEntry& entry : hand.Discards()) {
-            Json item = Json::object();
-            item["tile"] = TileToJson(entry.tile);
-            item["seat"] = entry.seat;
-            discards.push_back(std::move(item));
+            writer.BeginObject();
+            writer.Member("seat", entry.seat);
+            writer.Key("tile");
+            WriteTile(writer, entry.tile);
+            writer.EndObject();
         }
-
-        Json state = Json::object();
-        state["phase"] = MakeJsonString(PhaseName(context.phase));
-        state["seat"] = SeatOrNull(context.viewSeat);
-        state["seatWind"] = spectator ? Json(nullptr) : MakeJsonString(EnumUtils<Wind>::ToString(view.seatWind));
-        state["roundWind"] = MakeJsonString(EnumUtils<Wind>::ToString(view.roundWind));
-        state["east"] = hand.East();
+        writer.EndArray();
+        writer.Member("east", hand.East());
+        if (context.online != nullptr) {
+            writer.Member("format", context.online->format);
+        }
+        writer.Key("hand");
+        if (spectator) {
+            writer.BeginArray();
+            writer.EndArray();
+        } else {
+            WriteTiles(writer, view.own.concealed);
+        }
+        writer.Member("handsPlayed", context.match.HandsPlayed());
+        writer.Member("handsTotal", context.match.HandsTotal());
+        if (context.online != nullptr) {
+            writer.Member("hintsAllowed", context.online->hintsAllowed);
+        }
         if (context.levels != nullptr) {
             constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-            state["level"] = LevelNumber(FirstComputerLevel(context.kinds != nullptr ? *context.kinds : kAllComputers, *context.levels));
-            Json levels = Json::array();
+            writer.Member("level", LevelNumber(FirstComputerLevel(context.kinds != nullptr ? *context.kinds : kAllComputers, *context.levels)));
+            writer.Key("levels");
+            writer.BeginArray();
             for (const ComputerLevel level : *context.levels) {
-                levels.push_back(LevelNumber(level));
+                writer.Value(LevelNumber(level));
             }
-            state["levels"] = std::move(levels);
+            writer.EndArray();
         }
-        state["hand"] = spectator ? Json::array() : TilesToJson(view.own.concealed);
-        state["turn"] = std::move(turn);
-        state["seats"] = std::move(seats);
-        state["discards"] = std::move(discards);
-        state["wall"] = view.liveCount;
-        state["handsPlayed"] = context.match.HandsPlayed();
-        state["handsTotal"] = context.match.HandsTotal();
-        state["version"] = context.version;
+        writer.Member("phase", PhaseName(context.phase));
+        if (context.online != nullptr) {
+            writer.Key("ready");
+            writer.BeginArray();
+            for (const bool flag : context.online->ready) {
+                writer.Value(flag);
+            }
+            writer.EndArray();
+        }
         if (context.phase != SessionPhase::Playing) {
-            state["result"] = ResultToJson(hand);
+            writer.Key("result");
+            WriteResult(writer, hand);
         }
-        return state;
+        writer.Member("roundWind", EnumUtils<Wind>::ToString(view.roundWind));
+        writer.Key("seat");
+        WriteSeatOrNull(writer, context.viewSeat);
+        writer.Key("seatWind");
+        if (spectator) {
+            writer.Null();
+        } else {
+            writer.Value(EnumUtils<Wind>::ToString(view.seatWind));
+        }
+        writer.Key("seats");
+        writer.BeginArray();
+        for (Seat other = 0; other < kSeatCount; ++other) {
+            WriteSeat(writer, context, view, other);
+        }
+        writer.EndArray();
+        if (!context.theme.empty()) {
+            writer.Member("theme", context.theme);
+        }
+
+        // The fact of a claim window and its tile are public (the table waits, so the pause shows it); who may claim is not: no `actions`
+        // for a seat that cannot, and a `pass` has no `applied`.
+        writer.Key("turn");
+        writer.BeginObject();
+        writer.Key("current");
+        if (view.phase == Phase::Finished) {
+            writer.Null();
+        } else {
+            WriteSeatOrNull(writer, view.currentSeat);
+        }
+        writer.Key("pendingTile");
+        WriteTile(writer, view.pendingTile);
+        writer.Member("phase", TurnPhaseName(view.phase));
+        writer.Member("yourTurn", !spectator && !view.legal.empty());
+        writer.EndObject();
+
+        writer.Member("version", context.version);
+        writer.Member("wall", view.liveCount);
+        writer.EndObject();
     }
 
 }  // namespace BECore::Mahjong

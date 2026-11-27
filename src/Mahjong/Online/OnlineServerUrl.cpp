@@ -1,5 +1,6 @@
 #include "OnlineServerUrl.h"
 
+#include <BECore/Config/ConfigManager.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <Mahjong/Platform.h>
 #include <cstdlib>

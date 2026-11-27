@@ -1,12 +1,16 @@
 #include <BECore/GameManager/CoreManager.h>
 #include <Common/EngineEnvironment.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
+#include <Games/GameText.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
 #include <regex>
 #include <tests/FixedWall.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 /**
  * The game owns the recorder of the tester upload (`MahjongGame::GetUpload()`, `MatchUpload.h`) in the chain of its session. The game
@@ -15,7 +19,6 @@
 namespace BECore::Mahjong::Tests {
 
     using namespace BECore::Tests;
-    namespace fs = std::filesystem;
 
     namespace {
 
@@ -37,13 +40,6 @@ namespace BECore::Mahjong::Tests {
             Vector<UploadPiece> pieces;
         };
 
-        String ReadFile(const fs::path& path) {
-            std::ifstream file(path, std::ios::binary);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
-        }
-
         class MahjongGameUploadTest : public ::testing::Test {
         protected:
             static void SetUpTestSuite() {
@@ -62,8 +58,7 @@ namespace BECore::Mahjong::Tests {
             void TearDown() override {
                 game.Reset();
                 SetMatchLogDirectory(_logsBefore);
-                std::error_code error;
-                fs::remove_all(folder, error);
+                RemoveDirectory(folder);
             }
 
             static MahjongSettings Short() {
@@ -105,10 +100,10 @@ namespace BECore::Mahjong::Tests {
 
             IntrusivePtr<MahjongGame> game;
             FakeSink sink;
-            fs::path folder;
+            Path folder;
 
         private:
-            fs::path _logsBefore;
+            Path _logsBefore;
         };
 
     }  // namespace
@@ -127,8 +122,8 @@ namespace BECore::Mahjong::Tests {
         game->Stop();
         EXPECT_TRUE(sink.pieces.empty());
 
-        const fs::path file = game->GetMatchLog().Path();
-        ASSERT_FALSE(file.empty());
+        const Path file = game->GetMatchLog().FilePath();
+        ASSERT_FALSE(file.Empty());
         const auto events = ParseMatchLog(ReadFile(file));
         ASSERT_TRUE(events.has_value());
         EXPECT_EQ(events->back().kind, MatchLogKind::End);
@@ -148,7 +143,7 @@ namespace BECore::Mahjong::Tests {
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
         ExpectReplays(*assembled);
-        EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(game->GetMatchLog().Path())) << "the writer still gets every event";
+        EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(game->GetMatchLog().FilePath())) << "the writer still gets every event";
     }
 
     TEST_F(MahjongGameUploadTest, StopInTheMiddleOfAMatchSendsAnAbandonedPiece) {
@@ -181,15 +176,13 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameUploadTest, APositionSetByTheControlIsNotUploadedAndItsFileLogReplays) {
         Upload();
-        Json request = Json::object();
-        request["deal"] = FixedDealToJson(MakeSamplePosition().deal);
-        ASSERT_TRUE(game->AsControllable()->SetState(request).has_value());
+        ASSERT_TRUE(SetStateText(*game->AsControllable(), JsonWith("{}", "/deal", FixedDealText(MakeSamplePosition().deal))).has_value());
         EXPECT_FALSE(game->GetUpload().IsRecording());
         ASSERT_NO_FATAL_FAILURE(PlayMatch());
         game->Stop();
         EXPECT_TRUE(sink.pieces.empty());
 
-        const String text = ReadFile(game->GetMatchLog().Path());
+        const String text = ReadFile(game->GetMatchLog().FilePath());
         const auto events = ParseMatchLog(StringView(text.c_str(), text.size()));
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
         ASSERT_TRUE(events->front().state.has_value());
@@ -205,14 +198,12 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
         ASSERT_NO_FATAL_FAILURE(PlayHand());
         game->Stop();
-        const String text = ReadFile(game->GetMatchLog().Path());
+        const String text = ReadFile(game->GetMatchLog().FilePath());
 
         Upload();
-        Json request = Json::object();
-        request["log"] = MakeJsonString(StringView(text.c_str(), text.size()));
-        request["seats"] = "PPPP";
-        request["until"] = kEventsKept;
-        ASSERT_TRUE(game->AsControllable()->SetState(request).has_value());
+        const String quoted = WriteToText([&](JsonWriter& writer) { writer.Value(StringView(text.c_str(), text.size())); });
+        const String request = JsonWith(Format("{{\"seats\": \"PPPP\", \"until\": {}}}", kEventsKept), "/log", quoted);
+        ASSERT_TRUE(SetStateText(*game->AsControllable(), request).has_value());
         EXPECT_FALSE(game->GetUpload().IsRecording());
         game->Stop();
         EXPECT_TRUE(sink.pieces.empty());
@@ -242,8 +233,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameUploadTest, AContinuedSavedMatchIsNotUploadedButIsStillSavedAndTheNextMatchIs) {
-        const fs::path saves = TestTempPath(kSaveFolderStem);
-        const fs::path savesBefore = MatchSaveDirectory();
+        const Path saves = TestTempPath(kSaveFolderStem);
+        const Path savesBefore = MatchSaveDirectory();
         SetMatchSaveDirectory(saves);
 
         // A match left behind in the middle of a hand, by a game that uploads nothing
@@ -282,8 +273,7 @@ namespace BECore::Mahjong::Tests {
         ExpectReplays(*assembled);
 
         SetMatchSaveDirectory(savesBefore);
-        std::error_code error;
-        fs::remove_all(saves, error);
+        RemoveDirectory(saves);
     }
 
 }  // namespace BECore::Mahjong::Tests

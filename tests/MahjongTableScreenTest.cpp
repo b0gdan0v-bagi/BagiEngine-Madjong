@@ -1,6 +1,7 @@
 #include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIToggleComponent.h>
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Table/SeatName.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTouchTestSupport.h>

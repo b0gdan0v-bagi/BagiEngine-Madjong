@@ -1,4 +1,3 @@
-#include <BECore/RefCounted/New.h>
 #include <BECore/UI/UIElement.h>
 #include <BECore/UI/UIThemes.h>
 #include <Mahjong/Components/ColorTokens.h>

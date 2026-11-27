@@ -1,3 +1,4 @@
+#include <BECore/File/File.h>
 #include <Common/ContentFilesCheck.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <iterator>
@@ -29,7 +30,7 @@ namespace BECore::Mahjong::Tests {
             return Format("Mahjong{}", name);
         }
 
-        std::filesystem::path NodeFilePath(const char* name) {
+        Path NodeFilePath(const char* name) {
             return ShippedNodesDirectory() / Format("{}.xml", NodeFileStem(name)).c_str();
         }
 
@@ -91,7 +92,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongSceneFilesTest, SceneConfigHoldsOnlyTheSceneAndTheReferences) {
         pugi::xml_document document;
-        ASSERT_TRUE(document.load_file(ShippedSceneConfig().c_str())) << ShippedSceneConfig().string();
+        ASSERT_TRUE(document.load_file(ShippedSceneConfig().CStr())) << ShippedSceneConfig().CStr();
         const pugi::xml_node scenes = document.child("SceneManager").child("scenes");
         const Vector<pugi::xml_node> sceneElements = ElementChildren(scenes);
         ASSERT_EQ(sceneElements.size(), 1u) << "exactly one scene";
@@ -137,21 +138,23 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSceneFilesTest, EveryNodeIsInAFileOfItsOwn) {
         // Every xml file of config/ is loaded by ConfigManager as a config named by its stem; the `Mahjong` prefix of the node files also keeps them clear of the stems of the engine's config.
         Map<String, int> stems;
-        for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(ShippedConfigDirectory())) {
-            if (entry.is_regular_file() && entry.path().extension() == ".xml") {
-                ++stems[FromStdString(entry.path().stem().string())];
+        const auto walked = WalkDirectory(ShippedConfigDirectory(), WalkMode::Tree, [&stems](StringView entry, FileKind kind) {
+            if (kind == FileKind::File && PathExtension(entry) == ".xml") {
+                ++stems[String(PathStem(entry))];
             }
-        }
+            return true;
+        });
+        EXPECT_TRUE(walked.has_value()) << "config/ cannot be listed";
         for (const SceneNode& node : kSceneNodes) {
-            const std::filesystem::path path = NodeFilePath(node.name);
-            ASSERT_TRUE(std::filesystem::exists(path)) << path.string();
+            const Path path = NodeFilePath(node.name);
+            ASSERT_TRUE(GetFileInfo(path).has_value()) << path.CStr();
             pugi::xml_document document;
-            ASSERT_TRUE(document.load_file(path.c_str())) << path.string();
+            ASSERT_TRUE(document.load_file(path.CStr())) << path.CStr();
             const pugi::xml_node root = document.document_element();
-            EXPECT_STREQ(root.name(), "node") << path.string();
-            EXPECT_STREQ(root.attribute("name").as_string(), node.name) << path.string();
-            EXPECT_EQ(root.attribute("layer").as_int(0), node.layer) << path.string();
-            EXPECT_FALSE(root.attribute("ref")) << path.string() << ": a node file is not a reference";
+            EXPECT_STREQ(root.name(), "node") << path.CStr();
+            EXPECT_STREQ(root.attribute("name").as_string(), node.name) << path.CStr();
+            EXPECT_EQ(root.attribute("layer").as_int(0), node.layer) << path.CStr();
+            EXPECT_FALSE(root.attribute("ref")) << path.CStr() << ": a node file is not a reference";
             EXPECT_EQ(stems[NodeFileStem(node.name)], 1) << NodeFileStem(node.name) << ": another config has the same name";
         }
     }
@@ -165,12 +168,14 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSceneFilesTest, NoNodeFileIsLeftOut) {
         Set<String> expected;
         for (const SceneNode& node : kSceneNodes) {
-            expected.insert(FromStdString(NodeFilePath(node.name).filename().string()));
+            expected.insert(String(NodeFilePath(node.name).Filename().View()));
         }
         Set<String> found;
-        for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(ShippedNodesDirectory())) {
-            found.insert(FromStdString(entry.path().filename().string()));
-        }
+        const auto walked = WalkDirectory(ShippedNodesDirectory(), WalkMode::Folder, [&found](StringView entry, FileKind) {
+            found.insert(String(entry));
+            return true;
+        });
+        EXPECT_TRUE(walked.has_value()) << "config/nodes/ cannot be listed";
         EXPECT_EQ(found, expected) << "config/nodes/ holds exactly the files of kSceneNodes";
     }
 

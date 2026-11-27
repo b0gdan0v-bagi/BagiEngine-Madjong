@@ -7,6 +7,14 @@
 
 namespace BECore::Mahjong {
 
+    /// The members only the online view has (`ready`, `format`, `hintsAllowed`); the control state does not.
+    struct OnlineViewParts {
+        /// Who pressed "next hand" in the ready check of a finished hand.
+        Array<bool, kSeatCount> ready{};
+        int format = 0;
+        bool hintsAllowed = false;
+    };
+
     /// What differs between the two users of the table state: the control API (`MahjongGameControl`, over a `TableSession`) and the
     /// online view (`MahjongSeatedGame`, over a `Match` alone). They share the keys, so a change here is a change of the wire format
     /// (the "A view" bullet of `src/Mahjong/Online/CLAUDE.md`). Pointers are borrowed for the call.
@@ -22,6 +30,10 @@ namespace BECore::Mahjong {
         /// The level of each seat for the `level` and `levels` keys; null leaves both out. `level` is `FirstComputerLevel(kinds, levels)`
         /// (without `kinds` every seat counts as a computer).
         const SeatLevels* levels = nullptr;
+        /// The id of the table theme for the `theme` key; empty leaves the key out (the control state names it, the online view must not).
+        StringView theme;
+        /// The online view's `ready`, `format` and `hintsAllowed`, each in its place in byte order; null leaves all three out.
+        const OnlineViewParts* online = nullptr;
     };
 
     /// One name of the wire format and the value it stands for. The tables below are the only place a name is written: the writers
@@ -64,21 +76,27 @@ namespace BECore::Mahjong {
     /// "playing" | "hand_over" | "match_over".
     [[nodiscard]] StringView PhaseName(SessionPhase phase);
 
+    /**
+     * The writers append one value to @p writer, leave no container open and write every object's keys in byte order (the wire of the
+     * room and the control answers are read by text; `MahjongWireJson.h`). A member with no value is an explicit `null`; a member a
+     * writer says it leaves out is absent.
+     */
+
     /// The open melds of a seat as the state lists them.
-    [[nodiscard]] Json MeldsToJson(const Vector<Meld>& melds);
+    void WriteMelds(JsonWriter& writer, const Vector<Meld>& melds);
 
     /// What a finished hand came to, all four hands open: the `result` of the state.
-    [[nodiscard]] Json ResultToJson(const HandModel& hand);
+    void WriteResult(JsonWriter& writer, const HandModel& hand);
 
     /// The settlement `next_hand` answers: the outcome and the money, not the breakdowns (they are in `result`).
-    [[nodiscard]] Json SettlementToJson(const HandSettlement& settlement);
+    void WriteSettlement(JsonWriter& writer, const HandSettlement& settlement);
 
     /// One entry of `seats`. `view` is the view of `context.viewSeat` (of any seat for a spectator, whose own tiles are not read); the
     /// melds of the viewing seat are its own, with the concealed kongs. Reads of the other hands: their size only.
-    [[nodiscard]] Json SeatToJson(const StateJsonContext& context, const TableView& view, Seat seat);
+    void WriteSeat(JsonWriter& writer, const StateJsonContext& context, const TableView& view, Seat seat);
 
-    /// The whole state object from `view`; `kind`, `level` and `levels` only when the context has them, `result` when `context.phase` is
-    /// not `Playing`.
-    [[nodiscard]] Json TableStateToJson(const StateJsonContext& context, const TableView& view);
+    /// The whole state object from `view`; `kind`, `level`, `levels`, `theme` and the online part only when the context has them,
+    /// `result` when `context.phase` is not `Playing`.
+    void WriteTableState(JsonWriter& writer, const StateJsonContext& context, const TableView& view);
 
 }  // namespace BECore::Mahjong

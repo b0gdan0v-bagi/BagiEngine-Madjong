@@ -80,11 +80,11 @@ namespace BECore::Mahjong::Tests {
     TEST(TableLayoutPollAllocTest, ThePiecesOfALookAtAnUnchangedTableLayoutFileAllocateNothing) {
         pugi::xml_document document;
         ASSERT_TRUE(LoadShippedTableLayoutDocument(document));
-        const std::filesystem::path present = ShippedTableLayoutFile();
-        const std::filesystem::path missing = present.parent_path() / "NoSuchTableLayout.xml";
-        std::error_code error;
-        const TableLayoutPoll::Stamp stamp = std::filesystem::last_write_time(present, error);
-        ASSERT_FALSE(error);
+        const Path present = ShippedTableLayoutFile();
+        const Path missing = present.Parent() / "NoSuchTableLayout.xml";
+        const Optional<FileInfo> info = GetFileInfo(present);
+        ASSERT_TRUE(info.has_value());
+        const TableLayoutPoll::Stamp stamp = info->modifyTimeNs;
 
         TableLayoutPoll poll;
         poll.Begin(0.0);
@@ -101,12 +101,11 @@ namespace BECore::Mahjong::Tests {
         for (int look = 0; look < 8; ++look) {
             now += static_cast<double>(kTableLayoutPollSeconds);
             due = poll.Due(now, kTableLayoutPollSeconds);
-            const TableLayoutPoll::Stamp seen = std::filesystem::last_write_time(present, error);
-            presentFailed = static_cast<bool>(error);
-            newStamp = poll.StampIsNew(presentFailed ? std::nullopt : Optional<TableLayoutPoll::Stamp>(seen));
+            const Optional<FileInfo> seen = GetFileInfo(present);
+            presentFailed = !seen.has_value();
+            newStamp = poll.StampIsNew(presentFailed ? std::nullopt : Optional<TableLayoutPoll::Stamp>(seen->modifyTimeNs));
             moved = poll.DocumentMoved(FingerprintOfXml(document.document_element()));
-            std::filesystem::last_write_time(missing, error);
-            missingFailed = static_cast<bool>(error);
+            missingFailed = !GetFileInfo(missing).has_value();
         }
         const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
 
@@ -600,8 +599,7 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             _prefsFolder = BECore::Tests::TestTempDirectory("bagi-mahjong-upload-alloc-prefs");
-            std::filesystem::remove_all(_prefsFolder);
-            std::filesystem::create_directories(_prefsFolder);
+            BECore::Tests::MakeEmptyDirectory(_prefsFolder);
             MahjongOnlineTableAllocTest::SetUp();
             MahjongUploadComponent::Overrides& overrides = MahjongUploadComponent::TestOverrides();
             overrides.poster = &_poster;
@@ -612,8 +610,7 @@ namespace BECore::Mahjong::Tests {
         void TearDown() override {
             MahjongUploadComponent::TestOverrides() = {};
             MahjongOnlineTableAllocTest::TearDown();
-            std::error_code error;
-            std::filesystem::remove_all(_prefsFolder, error);
+            BECore::Tests::RemoveDirectory(_prefsFolder);
         }
 
         /// The page `Options` up over the table after the question was answered with Send
@@ -630,7 +627,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         QuietPoster _poster;
-        std::filesystem::path _prefsFolder;
+        Path _prefsFolder;
     };
 
     TEST_F(MahjongUploadAllocTest, TheQuestionOfTheConsentAllocatesNothingInTheWholeFrame) {

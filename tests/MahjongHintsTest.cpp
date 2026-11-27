@@ -1,5 +1,6 @@
-#include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
+#include <BECore/UI/UIVars.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Game/ComputerExplain.h>
@@ -11,6 +12,7 @@
 #include <tests/CoachCardTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -476,9 +478,7 @@ namespace BECore::Mahjong::Tests {
 
         IControllableGame* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
-        Json options = Json::object();
-        options["seed"] = 3;
-        ASSERT_TRUE(control->Reset(options).has_value());
+        ASSERT_TRUE(ResetText(*control, R"({"seed": 3})").has_value());
         EXPECT_FALSE(_game->HintsOn()) << "a control reset leaves it alone";
         Draw();
         ASSERT_TRUE(ClickElement("HudMenu", "Options"));
@@ -489,30 +489,25 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHintsTest, TheControlStateIsTheSameWithHintsOnAndOff) {
         IControllableGame* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
-        Json options = Json::object();
-        options["seed"] = 11;
+        constexpr StringView options = R"({"seed": 11})";
 
         _game->SetHintsOn(true);
-        ASSERT_TRUE(control->Reset(options).has_value());
-        const auto onState = control->GetState();
-        const auto onActions = control->GetActions();
-        ASSERT_TRUE(onState.has_value());
-        ASSERT_TRUE(onActions.has_value());
+        ASSERT_TRUE(ResetText(*control, options).has_value());
+        const ControlReply onState = StateOf(*control);
+        const ControlReply onActions = ActionsOf(*control);
+        ASSERT_TRUE(onState.View().IsObject());
+        ASSERT_TRUE(onActions.View().IsArray());
 
         _game->SetHintsOn(false);
-        ASSERT_TRUE(control->Reset(options).has_value());
-        const auto offState = control->GetState();
-        const auto offActions = control->GetActions();
-        ASSERT_TRUE(offState.has_value());
-        ASSERT_TRUE(offActions.has_value());
+        ASSERT_TRUE(ResetText(*control, options).has_value());
+        const ControlReply offState = StateOf(*control);
+        const ControlReply offActions = ActionsOf(*control);
+        ASSERT_TRUE(offState.View().IsObject());
+        ASSERT_TRUE(offActions.View().IsArray());
 
         // The version counts the steps of the session (two resets apart), the rest is the match and it is the same
-        Json onRest = *onState;
-        Json offRest = *offState;
-        onRest.erase("version");
-        offRest.erase("version");
-        EXPECT_EQ(onRest.dump(), offRest.dump());
-        EXPECT_EQ(onActions->dump(), offActions->dump());
+        EXPECT_EQ(JsonWithout(onState.Text(), "/version"), JsonWithout(offState.Text(), "/version"));
+        EXPECT_EQ(onActions.Text(), offActions.Text());
     }
 
     // ----- the page with the row -----
@@ -1400,11 +1395,9 @@ namespace BECore::Mahjong::Tests {
                 }
                 EXPECT_EQ(_game->GetSession().Version(), version);
                 EXPECT_EQ(hintsOn, AdviceShown());
-                const auto got = _game->AsControllable()->GetState();
-                ASSERT_TRUE(got.has_value());
-                Json shown = *got;
-                shown.erase("version");  // counts the changes of the whole session, which the second match starts further on
-                state = FromStdString(shown.dump());
+                const ControlReply got = StateOf(*_game->AsControllable());
+                ASSERT_TRUE(got.View().IsObject());
+                state = JsonWithout(got.Text(), "/version");  // counts the changes of the whole session, which the second match starts further on
             }();
             return state;
         };
@@ -1727,11 +1720,9 @@ namespace BECore::Mahjong::Tests {
                 Press();
                 EXPECT_EQ(hintsOn, WhyShown());
                 EXPECT_EQ(_game->GetSession().Version(), version);
-                const auto got = _game->AsControllable()->GetState();
-                ASSERT_TRUE(got.has_value());
-                Json shown = *got;
-                shown.erase("version");
-                state = FromStdString(shown.dump());
+                const ControlReply got = StateOf(*_game->AsControllable());
+                ASSERT_TRUE(got.View().IsObject());
+                state = JsonWithout(got.Text(), "/version");
             }();
             return state;
         };

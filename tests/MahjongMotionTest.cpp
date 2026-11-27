@@ -1,3 +1,4 @@
+#include <BECore/Time/Time.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <tests/MahjongTableTestSupport.h>
 

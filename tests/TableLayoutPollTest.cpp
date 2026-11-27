@@ -16,7 +16,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         TableLayoutPoll::Stamp StampAt(int ticks) {
-            return TableLayoutPoll::Stamp(TableLayoutPoll::Stamp::duration(ticks));
+            return TableLayoutPoll::Stamp(ticks);
         }
 
     }  // namespace
@@ -80,11 +80,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(LoadShippedTableLayoutDocument(second));
         EXPECT_EQ(FingerprintOfXml(first.document_element()), FingerprintOfXml(second.document_element()));
 
-        std::error_code error;
-        std::filesystem::last_write_time(ShippedTableLayoutFile(), error);
-        EXPECT_FALSE(error);
-        std::filesystem::last_write_time(ShippedTableLayoutFile().parent_path() / "NoSuchTableLayout.xml", error);
-        EXPECT_TRUE(error) << "a file that cannot be asked is an error code, never a throw";
+        EXPECT_TRUE(GetFileInfo(ShippedTableLayoutFile()).has_value());
+        EXPECT_FALSE(GetFileInfo(ShippedTableLayoutFile().Parent() / "NoSuchTableLayout.xml").has_value()) << "a file that cannot be asked is an empty answer, never a throw";
     }
 
 }  // namespace BECore::Mahjong::Tests

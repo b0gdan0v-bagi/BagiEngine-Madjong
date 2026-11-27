@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Table/HintCard.h>
 #include <string>
 #include <tests/MahjongTableTestSupport.h>

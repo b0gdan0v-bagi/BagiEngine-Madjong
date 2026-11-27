@@ -1,12 +1,11 @@
-#include <BECore/Control/Json.h>
 #include <Mahjong/Game/ComputerView.h>
-#include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <gtest/gtest.h>
 #include <set>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongOnlineTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -19,14 +18,14 @@ namespace BECore::Mahjong::Tests {
         constexpr int kSampleEvery = 4;
         constexpr int kSeedsToPlay = 4;
 
-        Json Parse(const char* text) {
-            return ParseJson(text).value();
-        }
+        constexpr StringView kShortMatch = R"({"hands":8,"level":1})";
 
         MahjongSeatedGame Started(uint64_t seed) {
-            MahjongSeatedGame game;
-            EXPECT_TRUE(game.Start(seed, Parse("{\"hands\": 8, \"level\": 1}")).has_value());
-            return game;
+            return StartedGame(seed, kShortMatch);
+        }
+
+        bool HasActions(const MahjongSeatedGame& game, int seat) {
+            return ParsedDoc(ActionsTextOf(game, seat)).Root().Size() > 0;
         }
 
         /// The lobby of a started room: seats 0 and 2 are people (seat 2 is away), the others computers.
@@ -60,15 +59,17 @@ namespace BECore::Mahjong::Tests {
 
         OnlineTable ReadTable(const MahjongSeatedGame& game, int seat) {
             OnlineTable table;
-            const auto read = ReadOnlineView(game.GetSeatView(seat).value(), game.GetSeatActions(seat).value(), table);
+            const ParsedDoc view(ViewTextOf(game, seat));
+            const ParsedDoc actions(ActionsTextOf(game, seat));
+            const auto read = ReadOnlineView(view, actions, table);
             EXPECT_TRUE(read.has_value());
             return table;
         }
 
         bool StepOnce(MahjongSeatedGame& game) {
             for (int seat = 0; seat < kSeatCount; ++seat) {
-                if (const Optional<Json> action = game.ChooseComputerAction(seat)) {
-                    const auto done = game.PerformSeatAction(seat, *action);
+                if (const Optional<String> action = ComputerActionText(game, seat)) {
+                    const auto done = PerformSeatText(game, seat, *action);
                     EXPECT_TRUE(done.has_value());
                     return done.has_value();
                 }
@@ -410,17 +411,17 @@ namespace BECore::Mahjong::Tests {
         // each is the actor of its own view (not the current seat 3). Seat 3 has no actions: the window waits for the first seat after
         // the current one (3 + 1 = 0) that is not the viewer (3), which is seat 0.
         for (const int viewer : {kSeat0, kSeat1, kSeat2}) {
-            ASSERT_FALSE(game.GetSeatActions(viewer).value().empty()) << "viewer " << viewer << " has actions";
+            ASSERT_TRUE(HasActions(game, viewer)) << "viewer " << viewer << " has actions";
             EXPECT_EQ(actorOf(viewer), viewer) << "viewer " << viewer;
         }
-        ASSERT_TRUE(game.GetSeatActions(kSeat3).value().empty());
+        ASSERT_FALSE(HasActions(game, kSeat3));
         EXPECT_EQ(actorOf(kSeat3), kSeat0);
 
         // Seat 0 passes and has no actions now. For its view the first seat after 3 is 0, the viewer, so it is skipped and seat 1 is the
         // actor. Seats 1 and 2 still have their actions. Seat 3's rule does not look at who answered, so seat 0 stays its actor.
-        ASSERT_TRUE(game.PerformSeatAction(kSeat0, Parse("{\"type\":\"pass\"}")).has_value());
+        ASSERT_TRUE(PerformSeatText(game, kSeat0, R"({"type":"pass"})").has_value());
         ASSERT_EQ(game.GetMatch().Hand().GetPhase(), Phase::Claim);
-        ASSERT_TRUE(game.GetSeatActions(kSeat0).value().empty());
+        ASSERT_FALSE(HasActions(game, kSeat0));
         EXPECT_EQ(actorOf(kSeat0), kSeat1);
         EXPECT_EQ(actorOf(kSeat1), kSeat1);
         EXPECT_EQ(actorOf(kSeat2), kSeat2);

@@ -1,10 +1,11 @@
 #include "MahjongSeatedGame.h"
 
-#include <BECore/Control/Json.h>
+#include <BECore/Control/ControlParams.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/Online/MahjongSeatAnswers.h>
 
 namespace BECore::Mahjong {
 
@@ -29,27 +30,6 @@ namespace BECore::Mahjong {
         /// The 64-bit seed of the room as the 32-bit seed of a match.
         uint32_t FoldSeed(uint64_t seed) noexcept {
             return static_cast<uint32_t>((seed ^ (seed >> kHalfSeedBits)) & std::numeric_limits<uint32_t>::max());
-        }
-
-        /// The answer of an action is public: a concealed kong names no tile, and a pass says nothing (`nullopt`) because it would tell
-        /// which seat could claim. Claim windows: the fact of a window and its tile are public (the table waits, so the pause shows it);
-        /// who may claim is not: no `actions` for a seat that cannot.
-        Optional<Json> PublicActionToJson(const HandAction& action) {
-            switch (action.kind) {
-                case ActionKind::Pass:
-                    return std::nullopt;
-                case ActionKind::ConcealedKong: {
-                    Json json = ActionToJson(action);
-                    json.erase("tile");
-                    return json;
-                }
-                case ActionKind::Discard:
-                case ActionKind::DeclareWin:
-                case ActionKind::UpgradeKong:
-                case ActionKind::Claim:
-                    return ActionToJson(action);
-            }
-            return std::nullopt;
         }
 
     }  // namespace
@@ -100,7 +80,7 @@ namespace BECore::Mahjong {
         return true;
     }
 
-    std::expected<void, ControlError> MahjongSeatedGame::Start(uint64_t seed, const Json& options) {
+    std::expected<void, ControlError> MahjongSeatedGame::Start(uint64_t seed, JsonView options) {
         int handsPerMatch = kFullMatchHands;
         if (const std::expected<void, ControlError> read = ReadHandsOption(options, kHandsOptionKey, kHandsOptionKey, handsPerMatch); !read) {
             return read;
@@ -110,10 +90,10 @@ namespace BECore::Mahjong {
             return read;
         }
         bool hintsAllowed = false;
-        if (FindJsonMember(options, kHintsAllowedKey) != nullptr) {
-            const Optional<bool> flag = GetJsonBool(options, kHintsAllowedKey);
+        if (FindParam(options, kHintsAllowedKey)) {
+            const Optional<bool> flag = GetParamBool(options, kHintsAllowedKey);
             if (!flag) {
-                return InvalidParams(Format("'{}' has to be true or false", kHintsAllowedKey.data()));
+                return InvalidParams(Format("'{}' has to be true or false", kHintsAllowedKey));
             }
             hintsAllowed = *flag;
         }
@@ -136,44 +116,46 @@ namespace BECore::Mahjong {
         return {};
     }
 
-    std::expected<Json, ControlError> MahjongSeatedGame::GetSeatView(int seat) const {
+    std::expected<UniquePtr<SeatedView>, ControlError> MahjongSeatedGame::GetSeatView(int seat) const {
         if (!IsSeat(seat)) {
             return InvalidSeat(seat);
         }
+        String document;
         if (_match.GetPhase() == MatchPhase::NotStarted) {
-            return Json::object();
+            document = "{}";
+        } else {
+            const OnlineViewParts online{_ready, kOnlineViewFormat, _hintsAllowed};
+            StateJsonContext context{_match};
+            context.phase = PhaseOfMatch(_match);
+            context.version = _version;
+            context.viewSeat = seat;
+            context.online = &online;
+            JsonWriter writer(document);
+            WriteTableState(writer, context, MakeTableView(_match.Hand(), seat));
         }
-        StateJsonContext context{_match};
-        context.phase = PhaseOfMatch(_match);
-        context.version = _version;
-        context.viewSeat = seat;
-        Json view = TableStateToJson(context, MakeTableView(_match.Hand(), seat));
-        Json ready = Json::array();
-        for (const bool flag : _ready) {
-            ready.push_back(flag);
-        }
-        view["ready"] = std::move(ready);
-        view["format"] = kOnlineViewFormat;
-        view[ToStdString(kHintsAllowedKey)] = _hintsAllowed;
-        return view;
+        return UniquePtr<SeatedView>(MakeUnique<MahjongSeatView>(std::move(document)));
     }
 
-    std::expected<Json, ControlError> MahjongSeatedGame::GetSeatActions(int seat) const {
+    std::expected<UniquePtr<SeatedActions>, ControlError> MahjongSeatedGame::GetSeatActions(int seat) const {
         if (!IsSeat(seat)) {
             return InvalidSeat(seat);
         }
         const SeatMoves moves = MovesOf(seat);
-        Json actions = Json::array();
+        auto actions = MakeUnique<SeatedActionList<MahjongSeatAction>>();
         for (const HandAction& action : moves.hand) {
-            actions.push_back(ActionToJson(action));
+            MahjongSeatAction entry;
+            entry.hand = action;
+            actions->Add(std::move(entry));
         }
         if (moves.nextHand) {
-            actions.push_back(NextHandActionToJson());
+            MahjongSeatAction entry;
+            entry.nextHand = true;
+            actions->Add(std::move(entry));
         }
-        return actions;
+        return UniquePtr<SeatedActions>(std::move(actions));
     }
 
-    std::expected<Json, ControlError> MahjongSeatedGame::PerformSeatAction(int seat, const Json& action) {
+    std::expected<UniquePtr<SeatedOutcome>, ControlError> MahjongSeatedGame::PerformSeatAction(int seat, JsonView action) {
         if (!IsSeat(seat)) {
             return InvalidSeat(seat);
         }
@@ -186,7 +168,7 @@ namespace BECore::Mahjong {
             return Fail(SeatedGameErrors::kNotYourTurn, Format("it is not the turn of seat {}", seat));
         }
 
-        Json outcome = Json::object();
+        auto outcome = MakeUnique<MahjongSeatOutcome>();
         if (parsed->nextHand) {
             if (!moves.nextHand) {
                 return Fail(GameControlErrors::kIllegalAction, "next_hand is possible only when the hand is over");
@@ -197,7 +179,7 @@ namespace BECore::Mahjong {
                     return Fail(GameControlErrors::kIllegalAction, Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
                 }
                 _ready = {};
-                outcome["settlement"] = SettlementToJson(*settled);
+                outcome->settlement = *settled;
             } else {
                 _ready[static_cast<size_t>(seat)] = true;
             }
@@ -210,30 +192,32 @@ namespace BECore::Mahjong {
             }
         }
         ++_version;
-        if (parsed->nextHand) {
-            outcome["applied"] = NextHandActionToJson();
-        } else if (Optional<Json> shown = PublicActionToJson(parsed->hand)) {
-            outcome["applied"] = std::move(*shown);
+        outcome->nextHand = parsed->nextHand;
+        // A pass says nothing: it would tell which seat could claim.
+        if (!parsed->nextHand && parsed->hand.kind != ActionKind::Pass) {
+            outcome->applied = parsed->hand;
         }
-        outcome["phase"] = MakeJsonString(PhaseName(PhaseOfMatch(_match)));
-        outcome["version"] = _version;
-        return outcome;
+        outcome->phase = PhaseOfMatch(_match);
+        outcome->version = _version;
+        return UniquePtr<SeatedOutcome>(std::move(outcome));
     }
 
-    Optional<Json> MahjongSeatedGame::ChooseComputerAction(int seat) const {
+    bool MahjongSeatedGame::ChooseComputerAction(int seat, JsonWriter& action) const {
         const SeatMoves moves = MovesOf(seat);
         if (moves.Empty()) {
-            return std::nullopt;
+            return false;
         }
         if (moves.nextHand) {
-            return NextHandActionToJson();
+            WriteNextHandAction(action);
+            return true;
         }
         ComputerPlayer player(SeatSeed(MixSeed(_matchSeed, _version), seat), _level);
         const Optional<HandAction> chosen = player.Decide(_match.Hand(), seat);
         if (!chosen) {
-            return std::nullopt;
+            return false;
         }
-        return ActionToJson(*chosen);
+        WriteAction(action, *chosen);
+        return true;
     }
 
     bool MahjongSeatedGame::IsFinished() const {

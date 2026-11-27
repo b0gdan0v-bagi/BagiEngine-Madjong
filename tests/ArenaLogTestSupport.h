@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Common/JsonEdit.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/MatchLogJson.h>
@@ -59,8 +60,7 @@ namespace BECore::Mahjong::Tests {
     inline String LogText(const Vector<MatchLogEvent>& events) {
         String text;
         for (const MatchLogEvent& event : events) {
-            text.append(DumpJson(EventToJson(event)));
-            text.push_back('\n');
+            AppendEventLine(text, event);
         }
         return text;
     }
@@ -68,12 +68,12 @@ namespace BECore::Mahjong::Tests {
     /// A log of a format before the origin: version 4, no `platform`, `build` or `gameVersion`.
     inline String LogTextVersionFour(const Vector<MatchLogEvent>& events) {
         constexpr int kOlderVersion = 4;
-        Json start = EventToJson(events.front());
-        start["version"] = kOlderVersion;
-        start.erase("platform");
-        start.erase("build");
-        start.erase("gameVersion");
-        String text = DumpJson(start);
+        String start = EventText(events.front());
+        start = BECore::Tests::JsonWith(StringView(start.c_str(), start.size()), "/version", Format("{}", kOlderVersion));
+        for (const char* member : {"/platform", "/build", "/gameVersion"}) {
+            start = BECore::Tests::JsonWithout(StringView(start.c_str(), start.size()), member);
+        }
+        String text = start;
         text.push_back('\n');
         const Vector<MatchLogEvent> rest(events.begin() + 1, events.end());
         text.append(LogText(rest));

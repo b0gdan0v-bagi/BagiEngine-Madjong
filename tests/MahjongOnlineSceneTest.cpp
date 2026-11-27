@@ -1,5 +1,7 @@
 #include <BECore/Clipboard/FakeClipboard.h>
+#include <BECore/UI/UIVars.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Events/ClipboardEvents.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
@@ -694,7 +696,7 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             _folder = TestTempDirectory(kTempFolder);
-            std::filesystem::remove_all(_folder);
+            BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
             MahjongOnlineSceneTest::SetUp();
             ASSERT_TRUE(_game->SetOnlineSettings(_world.MakeClientSettings(_links)));
@@ -702,9 +704,8 @@ namespace BECore::Mahjong::Tests {
 
         void TearDown() override {
             MahjongOnlineSceneTest::TearDown();  // the game stops: its last flush still goes to the folder
-            SetMatchSaveDirectory(std::filesystem::path());
-            std::error_code error;
-            std::filesystem::remove_all(_folder, error);
+            SetMatchSaveDirectory(Path());
+            BECore::Tests::RemoveDirectory(_folder);
         }
 
         /// Frames of the scene and of the other people of the room until @p done: the clock of the world moves by a tick, the others read what came, the scene updates and draws.
@@ -801,7 +802,7 @@ namespace BECore::Mahjong::Tests {
 
         MahjongHubWorld _world;
         HubClientLinks _links;
-        std::filesystem::path _folder;
+        Path _folder;
     };
 
     TEST_F(MahjongOnlineRoomTest, AHostCreatesARoomThroughTheClicksThreePeopleJoinAndTheStartedGameIsShown) {
@@ -1137,7 +1138,7 @@ namespace BECore::Mahjong::Tests {
         Frame();
         EXPECT_TRUE(_game->StoredOnline().session.IsValid());
         EXPECT_EQ(_game->StoredOnline().name, "Anna");
-        EXPECT_TRUE(std::filesystem::exists(_folder / "online.save")) << "the slot is written by the flush of the frame";
+        EXPECT_TRUE(BECore::Tests::PathExists(_folder / "online.save")) << "the slot is written by the flush of the frame";
 
         // The program ends, the host's connection with it; the room goes on with Bo in it
         ASSERT_NO_FATAL_FAILURE(RestartTheGame());
@@ -1191,7 +1192,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->StoredOnline().session.IsValid());
         EXPECT_FALSE(_game->GetOnline().SessionToKeep().IsValid());
         Frame();
-        EXPECT_FALSE(std::filesystem::exists(_folder / "online.save")) << "no name and no session: the slot is gone";
+        EXPECT_FALSE(BECore::Tests::PathExists(_folder / "online.save")) << "no name and no session: the slot is gone";
     }
 
     // ----- The open rooms, listed and joined through the clicks -----

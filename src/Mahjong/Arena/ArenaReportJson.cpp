@@ -13,95 +13,124 @@ namespace BECore::Mahjong::Arena {
             return rounded == 0.0 ? 0.0 : rounded;
         }
 
-        Json IntervalToJson(const MeanInterval& interval) {
-            Json json = Json::object();
-            json["mean"] = Rounded(interval.mean);
-            json["half"] = interval.hasInterval ? Rounded(interval.half) : 0.0;
-            json["hasInterval"] = interval.hasInterval;
-            return json;
+        void WriteRounded(JsonWriter& writer, StringView key, double value) {
+            writer.Member(key, Rounded(value));
         }
 
-        Json PairedToJson(const MeanInterval& interval) {
-            Json json = IntervalToJson(interval);
-            json["significant"] = IsSignificant(interval);
-            return json;
+        /// The members of an interval in key order; `significant` follows for a paired one.
+        void BeginInterval(JsonWriter& writer, const MeanInterval& interval) {
+            writer.BeginObject();
+            WriteRounded(writer, "half", interval.hasInterval ? interval.half : 0.0);
+            writer.Member("hasInterval", interval.hasInterval);
+            WriteRounded(writer, "mean", interval.mean);
         }
 
-        Json OthersRowToJson(const ArenaTally& others, int64_t seats) {
-            Json json = Json::object();
-            json["hands"] = others.hands / seats;
-            json["winPercent"] = Rounded(PercentOf(others.wins, others.hands));
-            json["pointsPerHand"] = Rounded(AverageOf(others.points, others.hands));
-            json["drawnPercent"] = Rounded(PercentOf(others.drawn, others.hands));
-            json["declaredPercent"] = Rounded(PercentOf(others.declared, others.hands));
-            json["avgWinScore"] = Rounded(AverageOf(others.winScore, others.wins));
-            return json;
+        void WriteInterval(JsonWriter& writer, const MeanInterval& interval) {
+            BeginInterval(writer, interval);
+            writer.EndObject();
         }
 
-        Json OthersEndsToJson(const ArenaTally& others) {
-            Json json = Json::object();
-            json["gaveWinPercent"] = Rounded(PercentOf(others.gaveWin, others.hands));
-            json["standingScore"] = Rounded(AverageOf(others.standingScore, others.lost));
-            json["selfDrawPercentOfWins"] = Rounded(PercentOf(others.selfDraws, others.wins));
-            json["pointsPerLostHand"] = Rounded(AverageOf(others.lostPoints, others.lost));
-            return json;
+        void WritePaired(JsonWriter& writer, const MeanInterval& interval) {
+            BeginInterval(writer, interval);
+            writer.Member("significant", IsSignificant(interval));
+            writer.EndObject();
         }
 
-        Json EndsToJson(const FocusResult& focus) {
-            Json json = Json::object();
-            json["gaveWinPercent"] = IntervalToJson(MetricInterval(focus, SeedMetric::GaveWinPercent));
-            json["standingScore"] = IntervalToJson(MetricInterval(focus, SeedMetric::StandingScore));
-            json["selfDrawPercentOfWins"] = Rounded(PercentOf(focus.focus.selfDraws, focus.focus.wins));
-            json["pointsPerLostHand"] = Rounded(AverageOf(focus.focus.lostPoints, focus.focus.lost));
-            json["others"] = OthersEndsToJson(focus.others);
-            return json;
+        void WriteOthersRow(JsonWriter& writer, const ArenaTally& others, int64_t seats) {
+            writer.BeginObject();
+            WriteRounded(writer, "avgWinScore", AverageOf(others.winScore, others.wins));
+            WriteRounded(writer, "declaredPercent", PercentOf(others.declared, others.hands));
+            WriteRounded(writer, "drawnPercent", PercentOf(others.drawn, others.hands));
+            writer.Member("hands", others.hands / seats);
+            WriteRounded(writer, "pointsPerHand", AverageOf(others.points, others.hands));
+            WriteRounded(writer, "winPercent", PercentOf(others.wins, others.hands));
+            writer.EndObject();
         }
 
-        Json PairedAgainstToJson(const FocusResult& focus, const FocusResult& baseline) {
-            Json json = Json::object();
-            json["against"] = MakeJsonString(baseline.player.name.c_str());
-            json["pointsPerHand"] = PairedToJson(PairedDifference(focus, baseline, SeedMetric::PointsPerHand));
-            json["winPercent"] = PairedToJson(PairedDifference(focus, baseline, SeedMetric::WinPercent));
-            json["gaveWinPercent"] = PairedToJson(PairedDifference(focus, baseline, SeedMetric::GaveWinPercent));
-            json["standingScore"] = PairedToJson(PairedDifference(focus, baseline, SeedMetric::StandingScore));
-            return json;
+        void WriteOthersEnds(JsonWriter& writer, const ArenaTally& others) {
+            writer.BeginObject();
+            WriteRounded(writer, "gaveWinPercent", PercentOf(others.gaveWin, others.hands));
+            WriteRounded(writer, "pointsPerLostHand", AverageOf(others.lostPoints, others.lost));
+            WriteRounded(writer, "selfDrawPercentOfWins", PercentOf(others.selfDraws, others.wins));
+            WriteRounded(writer, "standingScore", AverageOf(others.standingScore, others.lost));
+            writer.EndObject();
         }
 
-        Json FocusToJson(const FocusResult& focus, const FocusResult& baseline, bool isBaseline) {
-            Json json = Json::object();
-            json["name"] = MakeJsonString(focus.player.name.c_str());
-            json["hands"] = focus.focus.hands;
-            json["winPercent"] = IntervalToJson(MetricInterval(focus, SeedMetric::WinPercent));
-            json["pointsPerHand"] = IntervalToJson(MetricInterval(focus, SeedMetric::PointsPerHand));
-            json["drawnPercent"] = Rounded(PercentOf(focus.focus.drawn, focus.focus.hands));
-            json["declaredPercent"] = Rounded(PercentOf(focus.focus.declared, focus.focus.hands));
-            json["avgWinScore"] = Rounded(AverageOf(focus.focus.winScore, focus.focus.wins));
-            json["others"] = OthersRowToJson(focus.others, static_cast<int64_t>(kOthersSeats));
-            json["ends"] = EndsToJson(focus);
-            json["paired"] = isBaseline ? Json(nullptr) : PairedAgainstToJson(focus, baseline);
-            return json;
+        void WriteEnds(JsonWriter& writer, const FocusResult& focus) {
+            writer.BeginObject();
+            writer.Key("gaveWinPercent");
+            WriteInterval(writer, MetricInterval(focus, SeedMetric::GaveWinPercent));
+            writer.Key("others");
+            WriteOthersEnds(writer, focus.others);
+            WriteRounded(writer, "pointsPerLostHand", AverageOf(focus.focus.lostPoints, focus.focus.lost));
+            WriteRounded(writer, "selfDrawPercentOfWins", PercentOf(focus.focus.selfDraws, focus.focus.wins));
+            writer.Key("standingScore");
+            WriteInterval(writer, MetricInterval(focus, SeedMetric::StandingScore));
+            writer.EndObject();
+        }
+
+        void WritePairedAgainst(JsonWriter& writer, const FocusResult& focus, const FocusResult& baseline) {
+            writer.BeginObject();
+            writer.Member("against", baseline.player.name.c_str());
+            writer.Key("gaveWinPercent");
+            WritePaired(writer, PairedDifference(focus, baseline, SeedMetric::GaveWinPercent));
+            writer.Key("pointsPerHand");
+            WritePaired(writer, PairedDifference(focus, baseline, SeedMetric::PointsPerHand));
+            writer.Key("standingScore");
+            WritePaired(writer, PairedDifference(focus, baseline, SeedMetric::StandingScore));
+            writer.Key("winPercent");
+            WritePaired(writer, PairedDifference(focus, baseline, SeedMetric::WinPercent));
+            writer.EndObject();
+        }
+
+        void WriteFocus(JsonWriter& writer, const FocusResult& focus, const FocusResult& baseline, bool isBaseline) {
+            writer.BeginObject();
+            WriteRounded(writer, "avgWinScore", AverageOf(focus.focus.winScore, focus.focus.wins));
+            WriteRounded(writer, "declaredPercent", PercentOf(focus.focus.declared, focus.focus.hands));
+            WriteRounded(writer, "drawnPercent", PercentOf(focus.focus.drawn, focus.focus.hands));
+            writer.Key("ends");
+            WriteEnds(writer, focus);
+            writer.Member("hands", focus.focus.hands);
+            writer.Member("name", focus.player.name.c_str());
+            writer.Key("others");
+            WriteOthersRow(writer, focus.others, static_cast<int64_t>(kOthersSeats));
+            writer.Key("paired");
+            if (isBaseline) {
+                writer.Null();
+            } else {
+                WritePairedAgainst(writer, focus, baseline);
+            }
+            writer.Key("pointsPerHand");
+            WriteInterval(writer, MetricInterval(focus, SeedMetric::PointsPerHand));
+            writer.Key("winPercent");
+            WriteInterval(writer, MetricInterval(focus, SeedMetric::WinPercent));
+            writer.EndObject();
         }
 
     }  // namespace
 
-    Json ArenaReportToJson(const ArenaResult& result) {
-        Json json = Json::object();
-        json["format"] = MakeJsonString(kArenaReportJsonFormat);
-        json["version"] = kArenaReportJsonVersion;
-        json["first"] = result.first;
-        json["seeds"] = result.count;
-        json["handsPerFocus"] = static_cast<int64_t>(result.count) * static_cast<int64_t>(kSeatCount);
-        json["others"] = MakeJsonString(result.others.name.c_str());
-        Json focusList = Json::array();
+    void WriteArenaReport(JsonWriter& writer, const ArenaResult& result) {
+        writer.BeginObject();
+        writer.Member("first", result.first);
+        writer.Key("focus");
+        writer.BeginArray();
         for (size_t index = 0; index < result.focus.size(); ++index) {
-            focusList.push_back(FocusToJson(result.focus[index], result.focus.front(), index == 0));
+            WriteFocus(writer, result.focus[index], result.focus.front(), index == 0);
         }
-        json["focus"] = focusList;
-        return json;
+        writer.EndArray();
+        writer.Member("format", kArenaReportJsonFormat);
+        writer.Member("handsPerFocus", static_cast<int64_t>(result.count) * static_cast<int64_t>(kSeatCount));
+        writer.Member("others", result.others.name.c_str());
+        writer.Member("seeds", result.count);
+        writer.Member("version", kArenaReportJsonVersion);
+        writer.EndObject();
     }
 
     String FormatArenaReportJson(const ArenaResult& result) {
-        return DumpJson(ArenaReportToJson(result));
+        String text;
+        JsonWriter writer(text);
+        WriteArenaReport(writer, result);
+        return text;
     }
 
 }  // namespace BECore::Mahjong::Arena

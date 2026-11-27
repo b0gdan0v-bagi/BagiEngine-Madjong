@@ -1,9 +1,10 @@
 #include "MahjongOnlineComponent.h"
 
+#include <BECore/Clipboard/Clipboard.h>
 #include <BECore/GameManager/CoreManager.h>
-#include <BECore/RefCounted/New.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Events/ClipboardEvents.h>
 #include <Events/InputEvents.h>

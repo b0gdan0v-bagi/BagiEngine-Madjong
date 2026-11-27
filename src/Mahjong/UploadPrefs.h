@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/File/Path.h>
 #include <Mahjong/MatchUpload.h>
 
 namespace BECore::Mahjong {
@@ -31,13 +32,13 @@ namespace BECore::Mahjong {
     inline constexpr size_t kMaxUploadPrefsBytes = 1024;
 
     /// The defaults when the folder is empty (nowhere to read), the file is missing or cannot be read.
-    [[nodiscard]] UploadPrefs LoadUploadPrefs(const std::filesystem::path& directory);
+    [[nodiscard]] UploadPrefs LoadUploadPrefs(const Path& directory);
 
     /// Writes through a temp name and a rename, so a failed write leaves the old file, then asks the page to flush the folder. False
     /// and nothing done for an empty folder, true when the file is in place.
-    bool StoreUploadPrefs(const std::filesystem::path& directory, const UploadPrefs& prefs);
+    bool StoreUploadPrefs(const Path& directory, const UploadPrefs& prefs);
 
     /// The engine's persistent folder in a browser, empty (nowhere) elsewhere.
-    [[nodiscard]] std::filesystem::path UploadPrefsFolder();
+    [[nodiscard]] Path UploadPrefsFolder();
 
 }  // namespace BECore::Mahjong

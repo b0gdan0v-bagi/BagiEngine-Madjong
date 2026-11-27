@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Control/JsonView.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Payments.h>
@@ -32,7 +33,7 @@ namespace BECore::Mahjong {
         Wind wind = Wind::East;
         int score = 0;
         int concealedCount = 0;
-        /// What JSON gave as null in a meld is `kNoSeat` and an invalid tile.
+        /// A `null` of the wire in a meld (`from`, `claimed`) is `kNoSeat` and an invalid tile.
         Vector<Meld> melds;
         int concealedKongs = 0;
         Vector<Tile> bonus;
@@ -115,16 +116,17 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief Reads the `view` and the `actions` of a `RoomClient` (untrusted JSON) into @p out.
+     * @brief Reads the `view` and the `actions` of a `RoomClient` (untrusted documents, already parsed by the caller) into @p out.
      *
      * @p out is touched only on success: the view is read into @p scratch and swapped in, so a bad view leaves the last good table. A
-     * client keeps one `scratch` so that both tables keep the capacity of their lists. Unknown keys are ignored (a newer server);
-     * `format` has to be `kOnlineViewFormat`.
+     * client keeps one `scratch` so that both tables keep the capacity of their lists, and a read of a good view allocates nothing then.
+     * Unknown keys are ignored (a newer server); `format` has to be `kOnlineViewFormat`. A member the format allows to be `null` reads
+     * as none, anywhere else `null` is a refusal.
      */
-    [[nodiscard]] std::expected<void, OnlineViewError> ReadOnlineView(const Json& view, const Json& actions, OnlineTable& out, OnlineTable& scratch);
+    [[nodiscard]] std::expected<void, OnlineViewError> ReadOnlineView(JsonView view, JsonView actions, OnlineTable& out, OnlineTable& scratch);
 
     /// Allocates: for a caller that reads once.
-    [[nodiscard]] std::expected<void, OnlineViewError> ReadOnlineView(const Json& view, const Json& actions, OnlineTable& out);
+    [[nodiscard]] std::expected<void, OnlineViewError> ReadOnlineView(JsonView view, JsonView actions, OnlineTable& out);
 
     /// The hand actions among `table.actions` in the server's order, without the `next_hand` ready check: the `legal` list of the viewer's
     /// `TableView`.

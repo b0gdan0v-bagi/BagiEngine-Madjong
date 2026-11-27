@@ -1,8 +1,8 @@
 #include "OnlineTable.h"
 
-#include <BECore/Control/Json.h>
+#include <BECore/Control/ControlParams.h>
 #include <Mahjong/MahjongStateJson.h>
-#include <Mahjong/Online/MahjongSeatedGame.h>
+#include <Mahjong/Online/OnlineWire.h>
 
 namespace BECore::Mahjong {
 
@@ -10,19 +10,22 @@ namespace BECore::Mahjong {
 
         constexpr int kNoIndex = -1;
         constexpr int kMaxCount = std::numeric_limits<int>::max();
+        /// The deepest path a view has: `result.seats[i].melds[k].tiles[n]`, or `result.seats[w].breakdown.lines[i]`.
+        constexpr int kMaxPathDepth = 8;
 
         StringView ViewOf(const String& text) {
             return text;
         }
 
-        /// One reading of one view into one table. The path of the member being read is kept in a list, so a failure names it
-        /// (`seats[2].melds[0].kind`) and a success builds no text.
+        /// One reading of one view into one table. The path of the member being read is kept in a fixed list, so a failure names it
+        /// (`seats[2].melds[0].kind`) and a success builds no text and allocates nothing (a name with an escape is the exception: it is decoded
+        /// into a string, and no name of the format has one).
         class ViewReader {
         public:
-            ViewReader(const Json& view, const Json& actions, OnlineTable& table) : _view(view), _actions(actions), _t(table) {}
+            ViewReader(JsonView view, JsonView actions, OnlineTable& table) : _view(view), _actions(actions), _t(table) {}
 
             [[nodiscard]] std::expected<void, OnlineViewError> Read() {
-                if (!_view.is_object()) {
+                if (!_view.IsObject()) {
                     Fail("", "has to be an object");
                 } else if (ReadFormat()) {
                     ReadTable();
@@ -43,10 +46,13 @@ namespace BECore::Mahjong {
             class Scope {
             public:
                 Scope(ViewReader& reader, StringView key, int index = kNoIndex) : _reader(reader) {
-                    _reader._path.push_back(PathPart{key, index});
+                    if (_reader._depth < kMaxPathDepth) {
+                        _reader._path[static_cast<size_t>(_reader._depth)] = PathPart{key, index};
+                    }
+                    ++_reader._depth;
                 }
                 ~Scope() {
-                    _reader._path.pop_back();
+                    --_reader._depth;
                 }
                 Scope(const Scope&) = delete;
                 Scope& operator=(const Scope&) = delete;
@@ -65,7 +71,8 @@ namespace BECore::Mahjong {
                 _error.kind = kind;
                 String& text = _error.text;
                 text.clear();
-                for (const PathPart& part : _path) {
+                for (int i = 0; i < std::min(_depth, kMaxPathDepth); ++i) {
+                    const PathPart& part = _path[static_cast<size_t>(i)];
                     if (!text.empty()) {
                         text.push_back('.');
                     }
@@ -90,20 +97,17 @@ namespace BECore::Mahjong {
 
             // ----- members -----
 
-            /// The member @p key of @p object, nullptr (with the failure set) when it is missing.
-            const Json* Need(const Json& object, StringView key) {
-                const Json* member = FindJsonMember(object, key);
-                if (member == nullptr) {
+            /// The member @p key of @p object, nullopt (with the failure set) when it is missing. `null` is a member.
+            Optional<JsonView> Need(JsonView object, StringView key) {
+                Optional<JsonView> member = FindParam(object, key);
+                if (!member) {
                     Fail(key, "is missing");
                 }
                 return member;
             }
 
-            bool GetInt(const Json& object, StringView key, int64_t low, int64_t high, int64_t& out) {
-                if (Need(object, key) == nullptr) {
-                    return false;
-                }
-                const Optional<int64_t> number = GetJsonInt(object, key);
+            bool ReadInt(JsonView member, StringView key, int64_t low, int64_t high, int64_t& out) {
+                const Optional<int64_t> number = member.AsInt64();
                 if (!number) {
                     return Fail(key, "has to be an integer");
                 }
@@ -114,7 +118,12 @@ namespace BECore::Mahjong {
                 return true;
             }
 
-            bool GetCount(const Json& object, StringView key, int& out, int most = kMaxCount) {
+            bool GetInt(JsonView object, StringView key, int64_t low, int64_t high, int64_t& out) {
+                const Optional<JsonView> member = Need(object, key);
+                return member && ReadInt(*member, key, low, high, out);
+            }
+
+            bool GetCount(JsonView object, StringView key, int& out, int most = kMaxCount) {
                 int64_t number = 0;
                 if (!GetInt(object, key, 0, most, number)) {
                     return false;
@@ -123,7 +132,7 @@ namespace BECore::Mahjong {
                 return true;
             }
 
-            bool GetScore(const Json& object, StringView key, int& out) {
+            bool GetScore(JsonView object, StringView key, int& out) {
                 int64_t number = 0;
                 if (!GetInt(object, key, std::numeric_limits<int>::min(), kMaxCount, number)) {
                     return false;
@@ -132,11 +141,12 @@ namespace BECore::Mahjong {
                 return true;
             }
 
-            bool GetBool(const Json& object, StringView key, bool& out) {
-                if (Need(object, key) == nullptr) {
+            bool GetBool(JsonView object, StringView key, bool& out) {
+                const Optional<JsonView> member = Need(object, key);
+                if (!member) {
                     return false;
                 }
-                const Optional<bool> flag = GetJsonBool(object, key);
+                const Optional<bool> flag = member->AsBool();
                 if (!flag) {
                     return Fail(key, "has to be true or false");
                 }
@@ -145,95 +155,105 @@ namespace BECore::Mahjong {
             }
 
             /// A seat 0..3; with @p nullable a JSON null is `kNoSeat`.
-            bool GetSeat(const Json& object, StringView key, Seat& out, bool nullable) {
-                const Json* member = Need(object, key);
-                if (member == nullptr) {
+            bool GetSeat(JsonView object, StringView key, Seat& out, bool nullable) {
+                const Optional<JsonView> member = Need(object, key);
+                if (!member) {
                     return false;
                 }
-                if (nullable && member->is_null()) {
+                if (nullable && member->IsNull()) {
                     out = kNoSeat;
                     return true;
                 }
                 int64_t number = 0;
-                if (!GetInt(object, key, 0, kSeatCount - 1, number)) {
+                if (!ReadInt(*member, key, 0, kSeatCount - 1, number)) {
                     return false;
                 }
                 out = static_cast<Seat>(number);
                 return true;
             }
 
-            bool GetString(const Json& object, StringView key, String& out) {
-                if (Need(object, key) == nullptr) {
+            /// The text of the string @p item (valid until the next call); a string with an escape is decoded into `_word`.
+            StringView TextOf(JsonView item) {
+                if (const Optional<StringView> text = item.Text()) {
+                    return *text;
+                }
+                item.ReadText(_word);
+                return ViewOf(_word);
+            }
+
+            bool GetString(JsonView object, StringView key, StringView& out) {
+                const Optional<JsonView> member = Need(object, key);
+                if (!member) {
                     return false;
                 }
-                const Optional<String> text = GetJsonString(object, key);
-                if (!text) {
+                if (!member->IsString()) {
                     return Fail(key, "has to be a string");
                 }
-                out = *text;
+                out = TextOf(*member);
                 return true;
             }
 
             template <typename TEnum, size_t N>
-            bool GetNamed(const Json& object, StringView key, const NamedValue<TEnum> (&names)[N], TEnum& out) {
-                if (!GetString(object, key, _word)) {
+            bool GetNamed(JsonView object, StringView key, const NamedValue<TEnum> (&names)[N], TEnum& out) {
+                StringView text;
+                if (!GetString(object, key, text)) {
                     return false;
                 }
-                if (const Optional<TEnum> value = ValueOf(names, ViewOf(_word))) {
+                if (const Optional<TEnum> value = ValueOf(names, text)) {
                     out = *value;
                     return true;
                 }
-                return Fail(key, Format("'{}' is not a known name", _word.c_str()).c_str());
+                return Fail(key, Format("'{}' is not a known name", text).c_str());
             }
 
             /// A value of a `CORE_ENUM` by its name.
             template <typename TEnum>
-            bool GetEnum(const Json& object, StringView key, TEnum& out) {
-                if (!GetString(object, key, _word)) {
+            bool GetEnum(JsonView object, StringView key, TEnum& out) {
+                StringView text;
+                if (!GetString(object, key, text)) {
                     return false;
                 }
                 for (const TEnum value : EnumUtils<TEnum>::Values()) {
-                    if (EnumUtils<TEnum>::ToString(value) == ViewOf(_word)) {
+                    if (EnumUtils<TEnum>::ToString(value) == text) {
                         out = value;
                         return true;
                     }
                 }
-                return Fail(key, Format("'{}' is not a known name", _word.c_str()).c_str());
+                return Fail(key, Format("'{}' is not a known name", text).c_str());
             }
 
             /// A tile of the notation in a JSON string.
-            bool ReadTileText(const Json& item, StringView key, Tile& out) {
-                if (!item.is_string()) {
+            bool ReadTileText(JsonView item, StringView key, Tile& out) {
+                if (!item.IsString()) {
                     return Fail(key, "has to be a string with a tile");
                 }
-                //-NoStd: Json holds its strings as std::string
-                const auto& text = item.get_ref<const std::string&>();
-                const Optional<Tile> tile = TryParse(FromStd(text));
+                const StringView text = TextOf(item);
+                const Optional<Tile> tile = TryParse(text);
                 if (!tile) {
-                    return Fail(key, Format("'{}' is not a tile", text.c_str()).c_str());
+                    return Fail(key, Format("'{}' is not a tile", text).c_str());
                 }
                 out = *tile;
                 return true;
             }
 
-            bool GetTile(const Json& object, StringView key, Tile& out, bool nullable) {
-                const Json* member = Need(object, key);
-                if (member == nullptr) {
+            bool GetTile(JsonView object, StringView key, Tile& out, bool nullable) {
+                const Optional<JsonView> member = Need(object, key);
+                if (!member) {
                     return false;
                 }
-                if (nullable && member->is_null()) {
+                if (nullable && member->IsNull()) {
                     out = Tile{};
                     return true;
                 }
                 return ReadTileText(*member, key, out);
             }
 
-            /// The member @p key as an array; nullptr (failure set) when it is missing or is not one.
-            const Json* GetArray(const Json& object, StringView key) {
-                const Json* member = Need(object, key);
-                if (member != nullptr && !member->is_array()) {
+            /// The member @p key as an array; nullopt (failure set) when it is missing or is not one.
+            Optional<JsonView> GetArray(JsonView object, StringView key) {
+                const Optional<JsonView> member = Need(object, key);
+                if (member && !member->IsArray()) {
                     Fail(key, "has to be a list");
-                    return nullptr;
+                    return std::nullopt;
                 }
                 return member;
             }
@@ -241,16 +261,16 @@ namespace BECore::Mahjong {
             /// Calls @p read(item) for each element of the list @p key, with the path `key[i]` while it reads. A list of more than @p most
             /// items is refused before any is read: the rules say how many a table can hold.
             template <typename TRead>
-            bool ForEach(const Json& object, StringView key, size_t most, TRead&& read) {
-                const Json* list = GetArray(object, key);
-                if (list == nullptr) {
+            bool ForEach(JsonView object, StringView key, size_t most, TRead&& read) {
+                const Optional<JsonView> list = GetArray(object, key);
+                if (!list) {
                     return false;
                 }
-                if (list->size() > most) {
-                    return Fail(key, Format("has {} items, at most {}", list->size(), most).c_str());
+                if (list->Size() > most) {
+                    return Fail(key, Format("has {} items, at most {}", list->Size(), most).c_str());
                 }
                 int index = 0;
-                for (const Json& item : *list) {
+                for (const JsonView item : list->Items()) {
                     Scope scope(*this, key, index++);
                     if (!read(item)) {
                         return false;
@@ -261,21 +281,21 @@ namespace BECore::Mahjong {
 
             /// Calls @p read(member) for the object @p key, with the path `key` while it reads.
             template <typename TRead>
-            bool InObject(const Json& object, StringView key, TRead&& read) {
-                const Json* member = Need(object, key);
-                if (member == nullptr) {
+            bool InObject(JsonView object, StringView key, TRead&& read) {
+                const Optional<JsonView> member = Need(object, key);
+                if (!member) {
                     return false;
                 }
-                if (!member->is_object()) {
+                if (!member->IsObject()) {
                     return Fail(key, "has to be an object");
                 }
                 Scope scope(*this, key);
                 return read(*member);
             }
 
-            bool GetTiles(const Json& object, StringView key, size_t most, Vector<Tile>& out) {
+            bool GetTiles(JsonView object, StringView key, size_t most, Vector<Tile>& out) {
                 out.clear();
-                return ForEach(object, key, most, [&](const Json& item) {
+                return ForEach(object, key, most, [&](JsonView item) {
                     Tile tile;
                     if (!ReadTileText(item, "", tile)) {
                         return false;
@@ -286,17 +306,17 @@ namespace BECore::Mahjong {
             }
 
             /// Four numbers, one per seat.
-            bool GetSeatScores(const Json& object, StringView key, SeatScores& out) {
-                const Json* list = GetArray(object, key);
-                if (list == nullptr) {
+            bool GetSeatScores(JsonView object, StringView key, SeatScores& out) {
+                const Optional<JsonView> list = GetArray(object, key);
+                if (!list) {
                     return false;
                 }
-                if (list->size() != static_cast<size_t>(kSeatCount)) {
+                if (list->Size() != static_cast<size_t>(kSeatCount)) {
                     return Fail(key, "has to be a list of four numbers");
                 }
                 size_t index = 0;
-                for (const Json& item : *list) {
-                    const Optional<int64_t> value = ReadJsonIntItem(item);
+                for (const JsonView item : list->Items()) {
+                    const Optional<int64_t> value = item.AsInt64();
                     if (!value || *value < std::numeric_limits<int>::min() || *value > kMaxCount) {
                         Scope scope(*this, key, static_cast<int>(index));
                         return Fail("", "has to be an integer");
@@ -309,11 +329,11 @@ namespace BECore::Mahjong {
             // ----- the pieces -----
 
             bool ReadFormat() {
-                const Json* member = FindJsonMember(_view, "format");
-                if (member == nullptr) {
+                const Optional<JsonView> member = FindParam(_view, "format");
+                if (!member) {
                     return Fail("format", "is missing", OnlineViewErrorKind::Format);
                 }
-                const Optional<int64_t> number = GetJsonInt(_view, "format");
+                const Optional<int64_t> number = member->AsInt64();
                 if (!number) {
                     return Fail("format", "has to be an integer", OnlineViewErrorKind::Format);
                 }
@@ -324,24 +344,24 @@ namespace BECore::Mahjong {
                 return true;
             }
 
-            bool ReadMeld(const Json& item, Meld& meld) {
-                if (!item.is_object()) {
+            bool ReadMeld(JsonView item, Meld& meld) {
+                if (!item.IsObject()) {
                     return Fail("", "has to be an object");
                 }
                 if (!GetNamed(item, "kind", kMeldKindNames, meld.kind)) {
                     return false;
                 }
-                const Json* tiles = GetArray(item, "tiles");
-                if (tiles == nullptr) {
+                const Optional<JsonView> tiles = GetArray(item, "tiles");
+                if (!tiles) {
                     return false;
                 }
                 const size_t expected = static_cast<size_t>(MeldTileCount(meld.kind));
-                if (tiles->size() != expected) {
-                    return Fail("tiles", Format("has {} tiles, a {} has {}", tiles->size(), EnumUtils<MeldKind>::ToString(meld.kind), expected).c_str());
+                if (tiles->Size() != expected) {
+                    return Fail("tiles", Format("has {} tiles, a {} has {}", tiles->Size(), EnumUtils<MeldKind>::ToString(meld.kind), expected).c_str());
                 }
                 {
                     int index = 0;
-                    for (const Json& tile : *tiles) {
+                    for (const JsonView tile : tiles->Items()) {
                         Scope scope(*this, "tiles", index);
                         Tile read;
                         if (!ReadTileText(tile, "", read)) {
@@ -356,9 +376,9 @@ namespace BECore::Mahjong {
                        GetTile(item, "claimed", meld.claimed, true);
             }
 
-            bool ReadMelds(const Json& object, StringView key, Vector<Meld>& out) {
+            bool ReadMelds(JsonView object, StringView key, Vector<Meld>& out) {
                 out.clear();
-                return ForEach(object, key, kViewMaxMelds, [&](const Json& item) {
+                return ForEach(object, key, kViewMaxMelds, [&](JsonView item) {
                     Meld meld;
                     if (!ReadMeld(item, meld)) {
                         return false;
@@ -368,8 +388,8 @@ namespace BECore::Mahjong {
                 });
             }
 
-            bool ReadSeat(const Json& item, OnlineSeat& seat) {
-                if (!item.is_object()) {
+            bool ReadSeat(JsonView item, OnlineSeat& seat) {
+                if (!item.IsObject()) {
                     return Fail("", "has to be an object");
                 }
                 return GetEnum(item, "wind", seat.wind) && GetScore(item, "score", seat.score) && GetCount(item, "concealedCount", seat.concealedCount, kViewMaxConcealed) &&
@@ -377,21 +397,21 @@ namespace BECore::Mahjong {
                        GetCount(item, "discardCount", seat.discardCount, kViewMaxPile) && GetBool(item, "calling", seat.calling);
             }
 
-            bool ReadTurn(const Json& turn) {
+            bool ReadTurn(JsonView turn) {
                 return GetNamed(turn, "phase", kTurnPhaseNames, _t.turn.phase) && GetSeat(turn, "current", _t.turn.current, true) && GetTile(turn, "pendingTile", _t.turn.pendingTile, true) &&
                        GetBool(turn, "yourTurn", _t.turn.yourTurn);
             }
 
             bool ReadSeats() {
-                const Json* list = GetArray(_view, "seats");
-                if (list == nullptr) {
+                const Optional<JsonView> list = GetArray(_view, "seats");
+                if (!list) {
                     return false;
                 }
-                if (list->size() != static_cast<size_t>(kSeatCount)) {
+                if (list->Size() != static_cast<size_t>(kSeatCount)) {
                     return Fail("seats", "has to be a list of four");
                 }
                 int index = 0;
-                for (const Json& item : *list) {
+                for (const JsonView item : list->Items()) {
                     Scope scope(*this, "seats", index);
                     if (!ReadSeat(item, _t.seats[static_cast<size_t>(index)])) {
                         return false;
@@ -403,9 +423,9 @@ namespace BECore::Mahjong {
 
             bool ReadDiscards() {
                 _t.discards.clear();
-                return ForEach(_view, "discards", kViewMaxPile, [&](const Json& item) {
+                return ForEach(_view, "discards", kViewMaxPile, [&](JsonView item) {
                     DiscardEntry entry;
-                    if (!item.is_object()) {
+                    if (!item.IsObject()) {
                         return Fail("", "has to be an object");
                     }
                     if (!GetTile(item, "tile", entry.tile, false) || !GetSeat(item, "seat", entry.seat, false)) {
@@ -417,32 +437,33 @@ namespace BECore::Mahjong {
             }
 
             bool ReadReady() {
-                const Json* list = GetArray(_view, "ready");
-                if (list == nullptr) {
+                const Optional<JsonView> list = GetArray(_view, "ready");
+                if (!list) {
                     return false;
                 }
-                if (list->size() != static_cast<size_t>(kSeatCount)) {
+                if (list->Size() != static_cast<size_t>(kSeatCount)) {
                     return Fail("ready", "has to be a list of four");
                 }
                 size_t index = 0;
-                for (const Json& item : *list) {
-                    if (!item.is_boolean()) {
+                for (const JsonView item : list->Items()) {
+                    const Optional<bool> flag = item.AsBool();
+                    if (!flag) {
                         Scope scope(*this, "ready", static_cast<int>(index));
                         return Fail("", "has to be true or false");
                     }
-                    _t.ready[index++] = item.get<bool>();
+                    _t.ready[index++] = *flag;
                 }
                 return true;
             }
 
             bool ReadActions() {
                 _t.actions.clear();
-                if (!_actions.is_array()) {
+                if (!_actions.IsArray()) {
                     Scope scope(*this, "actions");
                     return Fail("", "has to be a list");
                 }
                 int index = 0;
-                for (const Json& item : _actions) {
+                for (const JsonView item : _actions.Items()) {
                     const std::expected<ControlAction, ControlError> action = ActionFromJson(item);
                     if (!action) {
                         Scope scope(*this, "actions", index);
@@ -454,24 +475,24 @@ namespace BECore::Mahjong {
                 return true;
             }
 
-            bool ReadResultSeat(const Json& item, OnlineResultSeat& seat) {
-                if (!item.is_object()) {
+            bool ReadResultSeat(JsonView item, OnlineResultSeat& seat) {
+                if (!item.IsObject()) {
                     return Fail("", "has to be an object");
                 }
                 return GetTiles(item, "concealed", kViewMaxConcealed, seat.concealed) && ReadMelds(item, "melds", seat.melds) && GetTiles(item, "bonus", kViewMaxBonus, seat.bonus);
             }
 
-            bool ReadScoreLine(const Json& item, ScoreLine& line) {
-                if (!item.is_object()) {
+            bool ReadScoreLine(JsonView item, ScoreLine& line) {
+                if (!item.IsObject()) {
                     return Fail("", "has to be an object");
                 }
                 return GetEnum(item, "kind", line.kind) && GetTile(item, "tile", line.tile, true) && GetCount(item, "points", line.points) && GetCount(item, "doubles", line.doubles);
             }
 
-            /// The breakdown of one seat as `BreakdownToJson` writes it; the lines are bounded by what a hand can score.
-            bool ReadBreakdown(const Json& json, ScoreBreakdown& out) {
+            /// The breakdown of one seat as `WriteBreakdown` writes it; the lines are bounded by what a hand can score.
+            bool ReadBreakdown(JsonView json, ScoreBreakdown& out) {
                 out.lines.clear();
-                const bool lines = ForEach(json, "lines", static_cast<size_t>(kViewMaxScoreLines), [&](const Json& item) {
+                const bool lines = ForEach(json, "lines", static_cast<size_t>(kViewMaxScoreLines), [&](JsonView item) {
                     ScoreLine line;
                     if (!ReadScoreLine(item, line)) {
                         return false;
@@ -484,11 +505,11 @@ namespace BECore::Mahjong {
                     return false;
                 }
                 out.limitHand.reset();
-                const Json* limit = Need(json, "limitHand");
-                if (limit == nullptr) {
+                const Optional<JsonView> limit = Need(json, "limitHand");
+                if (!limit) {
                     return false;
                 }
-                if (limit->is_null()) {
+                if (limit->IsNull()) {
                     return true;
                 }
                 ScoreKind kind = ScoreKind::Win;
@@ -501,7 +522,7 @@ namespace BECore::Mahjong {
 
             /// Only the winner's breakdown is read: the score table shows the winner's lines. A win with none to show is not a view of a
             /// table.
-            bool ReadWinnersBreakdown(const Json& seats, OnlineResult& result) {
+            bool ReadWinnersBreakdown(const Array<JsonView, kSeatCount>& seats, OnlineResult& result) {
                 result.breakdown.ClearKeepingCapacity();
                 if (result.kind != ResultKind::Win) {
                     return true;
@@ -510,7 +531,7 @@ namespace BECore::Mahjong {
                     return Fail("winner", "is null in a win");
                 }
                 Scope scope(*this, "seats", result.winner);
-                const bool read = InObject(seats[static_cast<size_t>(result.winner)], "breakdown", [&](const Json& breakdown) { return ReadBreakdown(breakdown, result.breakdown); });
+                const bool read = InObject(seats[static_cast<size_t>(result.winner)], "breakdown", [&](JsonView breakdown) { return ReadBreakdown(breakdown, result.breakdown); });
                 if (read && !result.breakdown.won) {
                     Scope inner(*this, "breakdown");
                     return Fail("won", "is false for the winner of a won hand");
@@ -518,37 +539,38 @@ namespace BECore::Mahjong {
                 return read;
             }
 
-            bool ReadResult(const Json& json, OnlineResult& result) {
+            bool ReadResult(JsonView json, OnlineResult& result) {
                 if (!GetNamed(json, "kind", kResultKindNames, result.kind) || !GetSeat(json, "winner", result.winner, true) || !GetTile(json, "winningTile", result.winningTile, true)) {
                     return false;
                 }
-                const Json* source = Need(json, "source");
-                if (source == nullptr) {
+                const Optional<JsonView> source = Need(json, "source");
+                if (!source) {
                     return false;
                 }
                 result.source = WinSource::SelfDraw;
-                if (!source->is_null() && !GetNamed(json, "source", kWinSourceNames, result.source)) {
+                if (!source->IsNull() && !GetNamed(json, "source", kWinSourceNames, result.source)) {
                     return false;
                 }
                 if (!GetSeat(json, "from", result.from, true) || !GetBool(json, "loose", result.loose) || !GetBool(json, "lastLiveTile", result.lastLiveTile)) {
                     return false;
                 }
-                const Json* list = GetArray(json, "seats");
-                if (list == nullptr) {
+                const Optional<JsonView> list = GetArray(json, "seats");
+                if (!list) {
                     return false;
                 }
-                if (list->size() != static_cast<size_t>(kSeatCount)) {
+                if (list->Size() != static_cast<size_t>(kSeatCount)) {
                     return Fail("seats", "has to be a list of four");
                 }
+                Array<JsonView, kSeatCount> seatViews;
                 int index = 0;
-                for (const Json& item : *list) {
+                for (const JsonView item : list->Items()) {
                     Scope scope(*this, "seats", index);
                     if (!ReadResultSeat(item, result.seats[static_cast<size_t>(index)])) {
                         return false;
                     }
-                    ++index;
+                    seatViews[static_cast<size_t>(index++)] = item;
                 }
-                return GetSeatScores(json, "scores", result.scores) && GetSeatScores(json, "deltas", result.deltas) && ReadWinnersBreakdown(*list, result) && CheckWinningTile(result);
+                return GetSeatScores(json, "scores", result.scores) && GetSeatScores(json, "deltas", result.deltas) && ReadWinnersBreakdown(seatViews, result) && CheckWinningTile(result);
             }
 
             /// A win on a discard put the tile into the winner's hand (`HandModel::ResolveClaims`); a result without it is not one a
@@ -567,7 +589,7 @@ namespace BECore::Mahjong {
                 return true;
             }
 
-            /// The seat that acts is named whenever a hand is going on (`TableStateToJson` writes null only in a finished turn).
+            /// The seat that acts is named whenever a hand is going on (`WriteTableState` writes null only in a finished turn).
             bool CheckCurrentSeat() {
                 const bool going = _t.phase == SessionPhase::Playing && _t.turn.phase != Phase::Finished;
                 if (going && !IsSeat(_t.turn.current)) {
@@ -592,8 +614,7 @@ namespace BECore::Mahjong {
 
             /// The room's setting; missing or not a boolean is false, never a read error (additive key: `src/Mahjong/Online/CLAUDE.md`).
             void ReadHintsAllowed() {
-                const Optional<bool> flag = GetJsonBool(_view, kHintsAllowedKey);
-                _t.hintsAllowed = flag.value_or(false);
+                _t.hintsAllowed = GetParamBool(_view, kHintsAllowedKey).value_or(false);
             }
 
             void ReadTable() {
@@ -601,7 +622,7 @@ namespace BECore::Mahjong {
                 ReadHintsAllowed();
                 const bool good = GetNamed(_view, "phase", kSessionPhaseNames, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetEnum(_view, "seatWind", _t.seatWind) &&
                                   GetEnum(_view, "roundWind", _t.roundWind) && GetSeat(_view, "east", _t.east, false) && GetTiles(_view, "hand", kViewMaxConcealed, _t.hand) &&
-                                  InObject(_view, "turn", [&](const Json& turn) { return ReadTurn(turn); }) && ReadSeats() && ReadDiscards() && GetCount(_view, "wall", _t.wall, kViewMaxPile) &&
+                                  InObject(_view, "turn", [&](JsonView turn) { return ReadTurn(turn); }) && ReadSeats() && ReadDiscards() && GetCount(_view, "wall", _t.wall, kViewMaxPile) &&
                                   ReadHandCounts() && CheckCurrentSeat() && GetInt(_view, "version", 0, std::numeric_limits<int64_t>::max(), number) && ReadReady() && ReadActions();
                 if (!good) {
                     return;
@@ -614,13 +635,14 @@ namespace BECore::Mahjong {
                 if (!_t.result) {
                     _t.result.emplace();
                 }
-                InObject(_view, "result", [&](const Json& json) { return ReadResult(json, *_t.result); });
+                InObject(_view, "result", [&](JsonView json) { return ReadResult(json, *_t.result); });
             }
 
-            const Json& _view;
-            const Json& _actions;
+            JsonView _view;
+            JsonView _actions;
             OnlineTable& _t;
-            Vector<PathPart> _path;
+            Array<PathPart, kMaxPathDepth> _path;
+            int _depth = 0;
             String _word;
             OnlineViewError _error;
             bool _failed = false;
@@ -628,7 +650,7 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    std::expected<void, OnlineViewError> ReadOnlineView(const Json& view, const Json& actions, OnlineTable& out, OnlineTable& scratch) {
+    std::expected<void, OnlineViewError> ReadOnlineView(JsonView view, JsonView actions, OnlineTable& out, OnlineTable& scratch) {
         std::expected<void, OnlineViewError> read = ViewReader(view, actions, scratch).Read();
         if (read) {
             std::swap(out, scratch);
@@ -645,7 +667,7 @@ namespace BECore::Mahjong {
         }
     }
 
-    std::expected<void, OnlineViewError> ReadOnlineView(const Json& view, const Json& actions, OnlineTable& out) {
+    std::expected<void, OnlineViewError> ReadOnlineView(JsonView view, JsonView actions, OnlineTable& out) {
         OnlineTable scratch;
         return ReadOnlineView(view, actions, out, scratch);
     }

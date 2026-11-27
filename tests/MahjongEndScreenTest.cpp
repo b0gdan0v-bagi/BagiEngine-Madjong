@@ -1,12 +1,12 @@
-#include <BECore/Control/Json.h>
 #include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIImageComponent.h>
-#include <Events/SceneEvents.h>
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -584,19 +584,21 @@ namespace BECore::Mahjong::Tests {
         _game->GetSession().RunComputers();
         IControllableGame* control = _game->AsControllable();
         for (int step = 0; step < kActionLimit && _game->GetSession().GetPhase() == SessionPhase::Playing; ++step) {
-            const auto actions = control->GetActions();
-            ASSERT_TRUE(actions.has_value());
-            ASSERT_FALSE(actions->empty());
-            ASSERT_TRUE(control->PerformAction(actions->back()).has_value());
+            const ControlReply actions = ActionsOf(*control);
+            ASSERT_TRUE(actions.View().IsArray());
+            ASSERT_GT(actions.View().Size(), 0u);
+            JsonView last;
+            for (const JsonView item : actions.View().Items()) {
+                last = item;
+            }
+            ASSERT_TRUE(PerformActionText(*control, last.Raw()).has_value());
         }
         ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
         Draw();
         ASSERT_TRUE(Shown("HandOver"));
         ASSERT_TRUE(Shown("HandOverAction"));
 
-        Json action = Json::object();
-        action["type"] = "next_hand";
-        ASSERT_TRUE(control->PerformAction(action).has_value());
+        ASSERT_TRUE(PerformActionText(*control, NextHandText()).has_value());
         Draw();
 
         EXPECT_FALSE(Shown("HandOver"));
@@ -720,7 +722,7 @@ namespace BECore::Mahjong::Tests {
         const uint64_t version = _game->GetSession().Version();
 
         for (int i = 0; i < 4; ++i) {
-            SceneEvents::SceneUpdateEvent::Emit(kComputerStepSeconds * 2.0f);
+            Elapse(kComputerStepSeconds * 2.0f);
         }
 
         EXPECT_EQ(_game->GetSession().Version(), version);

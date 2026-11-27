@@ -1,8 +1,11 @@
-#include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIInputClicker.h>
+#include <BECore/UI/UIVars.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
+#include <Games/GameText.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Save/MatchSave.h>
@@ -16,6 +19,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
+#include <tests/MahjongOnlineTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -151,15 +155,17 @@ namespace BECore::Mahjong::Tests {
         /// The files of the save folder that hold the match, by name.
         Vector<Pair<String, String>> MatchSlot() const {
             Vector<Pair<String, String>> files;
-            for (const auto& entry : std::filesystem::directory_iterator(_folder)) {
-                const String name = FromStdString(entry.path().filename().string());
-                if (name.find(String(kMatchSlot.data(), kMatchSlot.size())) == String::npos) {
-                    continue;
+            Vector<String> names;
+            [[maybe_unused]] const auto walked = WalkDirectory(_folder, WalkMode::Folder, [&names](StringView entry, FileKind kind) {
+                const String name(entry.data(), entry.size());
+                if (kind == FileKind::File && name.find(String(kMatchSlot.data(), kMatchSlot.size())) != String::npos) {
+                    names.push_back(name);
                 }
-                std::ifstream in(entry.path(), std::ios::binary);
-                std::ostringstream content;
-                content << in.rdbuf();
-                files.emplace_back(name, FromStdString(content.str()));
+                return true;
+            });
+            std::sort(names.begin(), names.end());
+            for (const String& name : names) {
+                files.emplace_back(name, BECore::Tests::ReadFile(_folder / name));
             }
             return files;
         }
@@ -216,10 +222,10 @@ namespace BECore::Mahjong::Tests {
         // The control API does not see the room
         IControllableGame* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
-        EXPECT_FALSE(control->GetState().has_value());
-        EXPECT_FALSE(control->GetActions().has_value());
-        EXPECT_FALSE(control->PerformAction(Json::object()).has_value());
-        EXPECT_FALSE(control->Reset(Json::object()).has_value());
+        EXPECT_FALSE(StateText(*control).has_value());
+        EXPECT_FALSE(ActionsText(*control).has_value());
+        EXPECT_FALSE(PerformActionText(*control, "{}").has_value());
+        EXPECT_FALSE(ResetText(*control).has_value());
         EXPECT_EQ(_game->GetLocalSession().Version(), localVersion) << "a refused reset started nothing";
 
         // Leave: the local game is as it was, behind Setup
@@ -231,7 +237,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetLocalSession().Version(), localVersion);
         EXPECT_EQ(_game->GetLocalMatch().Scores(), localScores);
         EXPECT_EQ(MatchSlot(), savedBefore);
-        EXPECT_TRUE(control->GetState().has_value()) << "the control API plays the local game again";
+        EXPECT_TRUE(StateText(*control).has_value()) << "the control API plays the local game again";
     }
 
     TEST_F(MahjongOnlineTableSceneTest, NoReviewIsOfferedInARoomAndTheTableGoingLiveClosesTheOneOfTheLocalGame) {
@@ -739,9 +745,8 @@ namespace BECore::Mahjong::Tests {
         Frame();
         ASSERT_TRUE(_game->IsOnlineTable());
         const Seat seat = _game->GetOnline().Seat();
-        Json view = _world.Game()->GetSeatView(seat).value();
-        view["format"] = kOnlineViewFormat + 1;
-        _links.Last().QueueText(MakeViewMessage(_game->GetOnline().Room(), seat, _world.Game()->GetStateVersion() + 1, false, view, _world.Game()->GetSeatActions(seat).value()));
+        const String view = BECore::Tests::JsonWith(ViewTextOf(*_world.Game(), seat), "/format", Format("{}", kOnlineViewFormat + 1));
+        _links.Last().QueueText(MakeViewMessage(_game->GetOnline().Room(), seat, _world.Game()->GetStateVersion() + 1, false, view, ActionsTextOf(*_world.Game(), seat)));
         ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
         Frame();
         EXPECT_TRUE(_game->IsSetupOpen());

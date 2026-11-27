@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/File/Path.h>
 #include <BECore/Save/SaveStorage.h>
 #include <Mahjong/Save/MatchSave.h>
 
@@ -7,11 +8,11 @@ namespace BECore::Mahjong {
 
     /// `kWebSaveDirectory` in the browser build whatever the environment says, else `fromEnvironment` (the value of
     /// `BAGI_MAHJONG_SAVE_DIR` or null; empty switches saving off), else `saves`. Pure, so a test can drive both builds.
-    [[nodiscard]] std::filesystem::path DefaultMatchSaveDirectory(bool browser, const char* fromEnvironment);
+    [[nodiscard]] Path DefaultMatchSaveDirectory(bool browser, const char* fromEnvironment);
 
     /// Defaults to `DefaultMatchSaveDirectory`; an empty path switches saving off. Process-wide: `MahjongGame` reads it when it opens its store.
-    [[nodiscard]] const std::filesystem::path& MatchSaveDirectory();
-    void SetMatchSaveDirectory(std::filesystem::path directory);
+    [[nodiscard]] const Path& MatchSaveDirectory();
+    void SetMatchSaveDirectory(Path directory);
 
     /// False only for `NotRemembered` (a browser whose storage lives in memory, e.g. a private window). Pure.
     [[nodiscard]] constexpr bool SaveStorageRemembers(SaveStorageState state) noexcept {
@@ -42,7 +43,7 @@ namespace BECore::Mahjong {
 
         /// Asking again for the directory that is open, or that has failed, does nothing, so it is cheap to call every frame. False, and
         /// one warning, when the folder cannot be made; an empty path leaves saving off and is not an error.
-        bool Open(const std::filesystem::path& directory);
+        bool Open(const Path& directory);
 
         [[nodiscard]] bool IsOn() const noexcept {
             return _ready;
@@ -67,7 +68,7 @@ namespace BECore::Mahjong {
         bool Write(StringView slot, const State& state);
 
         SaveGameService _service;
-        std::filesystem::path _directory;  // also when opening failed
+        Path _directory;  // also when opening failed
         bool _asked = false;
         bool _ready = false;
     };

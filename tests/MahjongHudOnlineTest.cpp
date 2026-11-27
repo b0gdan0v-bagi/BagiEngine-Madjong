@@ -1,4 +1,5 @@
 #include <BECore/UI/UIDropdown.h>
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Table/Words.h>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BECore/Control/Json.h>
+#include <BECore/Control/JsonWriter.h>
 #include <Mahjong/Arena/ArenaStats.h>
 
 namespace BECore::Mahjong::Arena {
@@ -13,7 +13,7 @@ namespace BECore::Mahjong::Arena {
     inline constexpr int kArenaReportJsonPrecision = 6;
 
     /**
-     * @brief The report of `result` as one JSON document: the numbers of `FormatArenaReport` for a program to read (`tools/mahjong_tune.py`).
+     * @brief Writes the report of `result` as one JSON document: the numbers of `FormatArenaReport` for a program to read (`tools/mahjong_tune.py`).
      *
      * An object with `format`, `version`, `first`, `seeds`, `handsPerFocus`, `others` (the spec of the three other seats) and `focus`,
      * an array in the order of `--focus`. A focus entry has `name`, `hands`, then `winPercent` and `pointsPerHand` (each an interval
@@ -25,12 +25,16 @@ namespace BECore::Mahjong::Arena {
      * tables). The score-line tables and the timing are not in it.
      *
      * Every number is rounded to `kArenaReportJsonPrecision` digits, never a negative zero, and every number is finite (a ratio without
-     * hands is 0, an interval without seeds has `half` 0). The bytes are a function of `result` alone (members in key order), so the
-     * same result is the same bytes at any `jobs`; `result.timing` is not looked at.
+     * hands is 0, an interval without seeds has `half` 0). The bytes are a function of `result` alone, so the same result is the same
+     * bytes at any `jobs`; `result.timing` is not looked at.
+     *
+     * Each object is written with its keys in byte order (upper case before lower) and `paired` of the first focus player is an explicit
+     * `null`: `tools/mahjong_tune.py` and the charts read the documents the old DOM wrote, and `JsonWriter` keeps the order it is given.
+     * `tests/golden/arena_*.json` are the old tool's own bytes.
      */
-    [[nodiscard]] Json ArenaReportToJson(const ArenaResult& result);
+    void WriteArenaReport(JsonWriter& writer, const ArenaResult& result);
 
-    /// `ArenaReportToJson` on one line, no trailing newline.
+    /// `WriteArenaReport` on one line, no trailing newline.
     [[nodiscard]] String FormatArenaReportJson(const ArenaResult& result);
 
 }  // namespace BECore::Mahjong::Arena

@@ -1,16 +1,17 @@
 #pragma once
 
+#include <BECore/File/File.h>
 #include <Mahjong/Game/MatchLog.h>
 
 namespace BECore::Mahjong {
 
     /// The default match-log folder: empty (logging off) in the browser build, else `logs/matches`. Pure, so a test can drive both builds.
-    [[nodiscard]] std::filesystem::path DefaultMatchLogDirectory(bool browser);
+    [[nodiscard]] Path DefaultMatchLogDirectory(bool browser);
 
     /// The folder the match logs are written to, relative to the working directory unless absolute. An empty path switches logging off.
     /// Process-wide: `MatchLogWriter` reads it when a match starts.
-    [[nodiscard]] const std::filesystem::path& MatchLogDirectory();
-    void SetMatchLogDirectory(std::filesystem::path directory);
+    [[nodiscard]] const Path& MatchLogDirectory();
+    void SetMatchLogDirectory(Path directory);
 
     /**
      * @brief The sink that writes a match down: one JSON line per event (`MatchLogJson.h`) into a file of its own.
@@ -30,20 +31,23 @@ namespace BECore::Mahjong {
         void OnEvent(const MatchLogEvent& event) override;
 
         /// The file of the match being written, or of the last one (empty when none was opened or logging is off).
-        [[nodiscard]] const std::filesystem::path& Path() const noexcept {
+        [[nodiscard]] const Path& FilePath() const noexcept {
             return _path;
         }
         [[nodiscard]] bool IsOpen() const noexcept {
-            return _file.is_open();
+            return _file.IsOpen();
         }
 
     private:
         void Open(const MatchLogEvent& start);
         void Close();
+        void Abandon();
         void Write(const MatchLogEvent& event);
 
-        std::ofstream _file;
-        std::filesystem::path _path;
+        File _file;
+        Path _path;
+        /// The line being written, kept so a steady match allocates nothing per event beyond its growth.
+        String _line;
     };
 
 }  // namespace BECore::Mahjong

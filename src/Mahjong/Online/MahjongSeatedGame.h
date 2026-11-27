@@ -4,23 +4,9 @@
 #include <Games/SeatedGameRegistry.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Online/OnlineWire.h>
 
 namespace BECore::Mahjong {
-
-    /// The name a room server registers the game under (`create_room {game}`).
-    inline constexpr StringView kSeatedGameName = "mahjong";
-
-    /// The `format` in every view of a started game: a client reads exactly its own number and refuses another in words. Bump it with every
-    /// change of the keys or the meaning of a view that an old client cannot read (also one made in `MahjongStateJson`).
-    inline constexpr int kOnlineViewFormat = 1;
-
-    /// An option of `Start` and a boolean in every view. Additive, so it did not bump `kOnlineViewFormat`: a reader that does not know the
-    /// key reads "not allowed".
-    inline constexpr StringView kHintsAllowedKey = "hintsAllowed";
-
-    /// The other options of `Start`, which `Info()` lists and the client of the room sends.
-    inline constexpr StringView kHandsOptionKey = "hands";
-    inline constexpr StringView kLevelOptionKey = "level";
 
     /// The seed of a computer's answer: one function of the match seed and the state version, so the same state gives the same answer.
     [[nodiscard]] uint32_t MixSeed(uint32_t seed, uint64_t version) noexcept;
@@ -42,11 +28,11 @@ namespace BECore::Mahjong {
         [[nodiscard]] static SeatedGameInfo Info();
 
         [[nodiscard]] int GetSeatCount() const override;
-        std::expected<void, ControlError> Start(uint64_t seed, const Json& options) override;
-        [[nodiscard]] std::expected<Json, ControlError> GetSeatView(int seat) const override;
-        [[nodiscard]] std::expected<Json, ControlError> GetSeatActions(int seat) const override;
-        std::expected<Json, ControlError> PerformSeatAction(int seat, const Json& action) override;
-        [[nodiscard]] Optional<Json> ChooseComputerAction(int seat) const override;
+        std::expected<void, ControlError> Start(uint64_t seed, JsonView options) override;
+        [[nodiscard]] std::expected<UniquePtr<SeatedView>, ControlError> GetSeatView(int seat) const override;
+        [[nodiscard]] std::expected<UniquePtr<SeatedActions>, ControlError> GetSeatActions(int seat) const override;
+        std::expected<UniquePtr<SeatedOutcome>, ControlError> PerformSeatAction(int seat, JsonView action) override;
+        [[nodiscard]] bool ChooseComputerAction(int seat, JsonWriter& action) const override;
         [[nodiscard]] bool IsFinished() const override;
         [[nodiscard]] uint64_t GetStateVersion() const override;
 

@@ -61,18 +61,6 @@ namespace BECore::Mahjong::Analyzer {
             return Format("skipped: hand {} action {} seat {}: {} ({})", position.hand, position.actionIndex, position.seat, kSkippedReason, ActionNotation(position.view.legal.front()).c_str());
         }
 
-        String SkippedJson(const StringView file, const LogPosition& position) {
-            Json json = Json::object();
-            json["version"] = kAnalysisJsonVersion;
-            json["source"] = ToStdString(file);
-            json["hand"] = position.hand;
-            json["actionIndex"] = position.actionIndex;
-            json["seat"] = position.seat;
-            json["skipped"] = ToStdString(kSkippedReason);
-            json["action"] = ActionToJson(position.view.legal.front());
-            return DumpJson(json);
-        }
-
         /// Appends reports to the output, in the order they are asked.
         class Reporter {
         public:
@@ -144,7 +132,7 @@ namespace BECore::Mahjong::Analyzer {
             }
             for (const LogPosition& position : *positions) {
                 if (position.view.legal.size() < 2) {
-                    reporter.Skip(reporter.IsJson() ? SkippedJson(file, position) : SkippedText(position));
+                    reporter.Skip(reporter.IsJson() ? FormatSkippedJson(file, position) : SkippedText(position));
                     continue;
                 }
                 if (const Optional<String> error = reporter.Report(position.view, LabelOfLogPosition(args.logFile, position))) {
@@ -170,6 +158,22 @@ namespace BECore::Mahjong::Analyzer {
         }
 
     }  // namespace
+
+    String FormatSkippedJson(StringView source, const LogPosition& position) {
+        String text;
+        JsonWriter writer(text);
+        writer.BeginObject();
+        writer.Key("action");
+        WriteAction(writer, position.view.legal.front());
+        writer.Member("actionIndex", position.actionIndex);
+        writer.Member("hand", position.hand);
+        writer.Member("seat", position.seat);
+        writer.Member("skipped", kSkippedReason);
+        writer.Member("source", source);
+        writer.Member("version", kAnalysisJsonVersion);
+        writer.EndObject();
+        return text;
+    }
 
     String AnalyzerUsage() {
         return Format("usage: BagiMahjongAnalyzer --log FILE --hand K (--action I | --seat S) [options]\n"

@@ -252,33 +252,41 @@ namespace BECore::Mahjong::Analyzer {
 
         // ----- JSON -----
 
-        Json NumberOrNull(double value, bool present) {
-            return present ? Json(Rounded(value)) : Json(nullptr);
-        }
-
-        Json DifferenceToJson(const ActionDifference& difference) {
-            if (difference.interval.n == 0) {
-                return Json(nullptr);
+        void WriteNumberOrNull(JsonWriter& writer, StringView key, double value, bool present) {
+            writer.Key(key);
+            if (present) {
+                writer.Value(Rounded(value));
+            } else {
+                writer.Null();
             }
-            Json json = Json::object();
-            json["mean"] = Rounded(difference.interval.mean);
-            json["half"] = NumberOrNull(difference.interval.half, difference.interval.hasInterval);
-            json["significant"] = difference.significant;
-            return json;
         }
 
-        Json RowToJson(const ActionRow& row, const PositionLabel& label) {
-            Json json = Json::object();
-            json["action"] = ActionToJson(row.action);
-            json["text"] = MakeJsonString(ActionNotation(row.action).c_str());
-            json["ev"] = NumberOrNull(row.ev.mean, row.ev.n > 0);
-            json["half"] = NumberOrNull(row.ev.half, row.ev.n > 0 && row.ev.hasInterval);
-            json["vsBest"] = DifferenceToJson(row.vsBest);
-            json["vsNormal"] = DifferenceToJson(row.vsNormal);
-            json["best"] = row.isBest;
-            json["normal"] = row.isNormal;
-            json["logged"] = IsLogged(row, label);
-            return json;
+        void WriteDifference(JsonWriter& writer, StringView key, const ActionDifference& difference) {
+            writer.Key(key);
+            if (difference.interval.n == 0) {
+                writer.Null();
+                return;
+            }
+            writer.BeginObject();
+            WriteNumberOrNull(writer, "half", difference.interval.half, difference.interval.hasInterval);
+            writer.Member("mean", Rounded(difference.interval.mean));
+            writer.Member("significant", difference.significant);
+            writer.EndObject();
+        }
+
+        void WriteRow(JsonWriter& writer, const ActionRow& row, const PositionLabel& label) {
+            writer.BeginObject();
+            writer.Key("action");
+            WriteAction(writer, row.action);
+            writer.Member("best", row.isBest);
+            WriteNumberOrNull(writer, "ev", row.ev.mean, row.ev.n > 0);
+            WriteNumberOrNull(writer, "half", row.ev.half, row.ev.n > 0 && row.ev.hasInterval);
+            writer.Member("logged", IsLogged(row, label));
+            writer.Member("normal", row.isNormal);
+            writer.Member("text", ActionNotation(row.action).c_str());
+            WriteDifference(writer, "vsBest", row.vsBest);
+            WriteDifference(writer, "vsNormal", row.vsNormal);
+            writer.EndObject();
         }
 
     }  // namespace
@@ -319,41 +327,67 @@ namespace BECore::Mahjong::Analyzer {
         return text;
     }
 
-    Json AnalysisToJson(const TableView& view, const PositionAnalysis& analysis, const PositionLabel& label) {
-        Json json = Json::object();
-        json["version"] = kAnalysisJsonVersion;
-        json["source"] = label.source.empty() ? Json(nullptr) : MakeJsonString(label.source.c_str());
-        json["hand"] = label.hand > 0 ? Json(label.hand) : Json(nullptr);
-        json["actionIndex"] = label.hand > 0 ? Json(label.actionIndex) : Json(nullptr);
-        json["logged"] = label.hasLogged ? ActionToJson(label.logged) : Json(nullptr);
-        json["seat"] = SeatOrNull(view.seat);
-        json["seatWind"] = MakeJsonString(EnumUtils<Wind>::ToString(view.seatWind));
-        json["roundWind"] = MakeJsonString(EnumUtils<Wind>::ToString(view.roundWind));
-        json["phase"] = MakeJsonString(EnumUtils<Phase>::ToString(view.phase));
-        json["own"] = MakeJsonString(TilesText(view.own.concealed).c_str());
-        json["pending"] = view.pendingTile.IsValid() ? TileToJson(view.pendingTile) : Json(nullptr);
-        json["liveTiles"] = view.liveCount;
-        json["worldsAsked"] = analysis.worldsAsked;
-        json["worldsPlayed"] = analysis.worldsPlayed;
-        json["worldsDropped"] = analysis.worldsDropped;
-        json["seed"] = analysis.config.seed;
-        json["normalSeed"] = analysis.config.normalSeed;
-        json["intervalZ"] = Rounded(Tools::kIntervalZ);
-        json["opponents"] = MakeJsonString(kOpponentsKind);
-        json["opponentLevel"] = LevelNumber(ComputerLevel::Normal);
-        json["seatAfterAction"] = MakeJsonString(kSeatAfterActionKind);
-        json["hiddenTiles"] = MakeJsonString(kHiddenKind);
-        json["points"] = MakeJsonString(kPointsKind);
-        Json actions = Json::array();
-        for (const size_t index : ReportOrder(analysis)) {
-            actions.push_back(RowToJson(analysis.rows[index], label));
+    void WriteAnalysis(JsonWriter& writer, const TableView& view, const PositionAnalysis& analysis, const PositionLabel& label) {
+        writer.BeginObject();
+        writer.Key("actionIndex");
+        if (label.hand > 0) {
+            writer.Value(label.actionIndex);
+        } else {
+            writer.Null();
         }
-        json["actions"] = actions;
-        return json;
+        writer.Key("actions");
+        writer.BeginArray();
+        for (const size_t index : ReportOrder(analysis)) {
+            WriteRow(writer, analysis.rows[index], label);
+        }
+        writer.EndArray();
+        writer.Key("hand");
+        if (label.hand > 0) {
+            writer.Value(label.hand);
+        } else {
+            writer.Null();
+        }
+        writer.Member("hiddenTiles", kHiddenKind);
+        writer.Member("intervalZ", Rounded(Tools::kIntervalZ));
+        writer.Member("liveTiles", view.liveCount);
+        writer.Key("logged");
+        if (label.hasLogged) {
+            WriteAction(writer, label.logged);
+        } else {
+            writer.Null();
+        }
+        writer.Member("normalSeed", analysis.config.normalSeed);
+        writer.Member("opponentLevel", LevelNumber(ComputerLevel::Normal));
+        writer.Member("opponents", kOpponentsKind);
+        writer.Member("own", TilesText(view.own.concealed).c_str());
+        writer.Key("pending");
+        WriteTile(writer, view.pendingTile);
+        writer.Member("phase", EnumUtils<Phase>::ToString(view.phase));
+        writer.Member("points", kPointsKind);
+        writer.Member("roundWind", EnumUtils<Wind>::ToString(view.roundWind));
+        writer.Key("seat");
+        WriteSeatOrNull(writer, view.seat);
+        writer.Member("seatAfterAction", kSeatAfterActionKind);
+        writer.Member("seatWind", EnumUtils<Wind>::ToString(view.seatWind));
+        writer.Member("seed", analysis.config.seed);
+        writer.Key("source");
+        if (label.source.empty()) {
+            writer.Null();
+        } else {
+            writer.Value(label.source.c_str());
+        }
+        writer.Member("version", kAnalysisJsonVersion);
+        writer.Member("worldsAsked", analysis.worldsAsked);
+        writer.Member("worldsDropped", analysis.worldsDropped);
+        writer.Member("worldsPlayed", analysis.worldsPlayed);
+        writer.EndObject();
     }
 
     String FormatAnalysisJson(const TableView& view, const PositionAnalysis& analysis, const PositionLabel& label) {
-        return DumpJson(AnalysisToJson(view, analysis, label));
+        String text;
+        JsonWriter writer(text);
+        WriteAnalysis(writer, view, analysis, label);
+        return text;
     }
 
 }  // namespace BECore::Mahjong::Analyzer

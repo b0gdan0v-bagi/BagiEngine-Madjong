@@ -1,9 +1,10 @@
-#include <BECore/Control/Json.h>
 #include <BECore/UI/UIDropdown.h>
+#include <BECore/UI/UIVars.h>
+#include <Common/JsonEdit.h>
 #include <Common/LogRecorder.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
-#include <Events/SceneEvents.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/MoveText.h>
 #include <Mahjong/Table/ScoreText.h>
@@ -13,6 +14,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -37,10 +39,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kMinControlHeight = 48.0f;
         constexpr int kHandsToTry = 20;
         constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
 
         /// The people play the hand on, each turn the first action on offer, and the computers run, up to the end of the hand.
         void PlayTheHandAsThePeople(MahjongGame& game) {
@@ -1269,9 +1267,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Element("Options", "LanguageRu")->selected);
         EXPECT_EQ(Text("Setup", "Start"), "Начать");
 
-        Json options = Json::object();
-        options["seed"] = 5;
-        ASSERT_TRUE(_game->AsControllable()->Reset(options).has_value());
+        ASSERT_TRUE(ResetText(*_game->AsControllable(), R"({"seed": 5})").has_value());
         Draw();
         EXPECT_EQ(_game->GetLanguage(), "ru"_intern);
         EXPECT_EQ(Text("CenterPanel", "PanelRound"), "Восток 1");
@@ -1797,9 +1793,7 @@ namespace BECore::Mahjong::Tests {
 
         IControllableGame* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
-        Json options = Json::object();
-        options["hands"] = 16;
-        ASSERT_TRUE(control->Reset(options).has_value());
+        ASSERT_TRUE(ResetText(*control, R"({"hands": 16})").has_value());
         Draw();
         ASSERT_FALSE(SetupShown());
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
@@ -1851,21 +1845,18 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(SetupShown());
 
-        Json options = Json::object();
-        options["seed"] = 3;
-        options["seats"] = "PCCC";
-        ASSERT_TRUE(control->Reset(options).has_value());
+        ASSERT_TRUE(ResetText(*control, R"({"seats": "PCCC", "seed": 3})").has_value());
         Draw();
         EXPECT_FALSE(SetupShown());
 
         _game->OpenSetup();
         Draw();
         ASSERT_TRUE(SetupShown());
-        const auto actions = control->GetActions();
-        ASSERT_TRUE(actions.has_value());
-        ASSERT_FALSE(actions->empty());
+        const ControlReply actions = ActionsOf(*control);
+        ASSERT_TRUE(actions.View().IsArray());
+        ASSERT_GT(actions.View().Size(), 0u);
         EXPECT_TRUE(SetupShown()) << "listing does not enter the game";
-        ASSERT_TRUE(control->PerformAction((*actions)[0]).has_value());
+        ASSERT_TRUE(PerformActionText(*control, ItemAt(actions.View(), 0).Raw()).has_value());
         Draw();
         EXPECT_FALSE(SetupShown());
     }
@@ -1934,29 +1925,28 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             _folder = TestTempDirectory("BagiMahjongHudContinueTest");
-            std::filesystem::remove_all(_folder);
+            BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
             {
                 IntrusivePtr<MahjongGame> saver = New<MahjongGame>();
-                ASSERT_TRUE(saver->AsControllable()->Reset(ParseJson("{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}").value()).has_value());
-                const auto actions = saver->AsControllable()->GetActions();
-                ASSERT_TRUE(actions.has_value() && !actions->empty());
-                ASSERT_TRUE(saver->AsControllable()->PerformAction((*actions)[0]).has_value());
-                _savedState = StateOf(*saver);
+                ASSERT_TRUE(ResetText(*saver->AsControllable(), R"({"seed": 5, "seats": "PCCC", "hands": 8})").has_value());
+                const ControlReply actions = ActionsOf(*saver->AsControllable());
+                ASSERT_GT(actions.View().Size(), 0u);
+                ASSERT_TRUE(PerformActionText(*saver->AsControllable(), ItemAt(actions.View(), 0).Raw()).has_value());
+                _savedState = TableOf(*saver);
                 saver->FlushSave();
             }
-            ASSERT_TRUE(std::filesystem::exists(MatchFile()));
+            ASSERT_TRUE(BECore::Tests::PathExists(MatchFile()));
             MahjongHudTest::SetUp();
         }
 
         void TearDown() override {
             MahjongHudTest::TearDown();  // the game stops: its last flush still goes to the folder
-            SetMatchSaveDirectory(std::filesystem::path());
-            std::error_code error;
-            std::filesystem::remove_all(_folder, error);
+            SetMatchSaveDirectory(Path());
+            BECore::Tests::RemoveDirectory(_folder);
         }
 
-        std::filesystem::path MatchFile() const {
+        Path MatchFile() const {
             return _folder / "match.save";
         }
 
@@ -1967,22 +1957,15 @@ namespace BECore::Mahjong::Tests {
         }
 
         String ReadMatchFile() const {
-            std::ifstream file(MatchFile(), std::ios::binary);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
+            return BECore::Tests::ReadFile(MatchFile());
         }
 
-        static Json StateOf(MahjongGame& game) {
-            auto state = game.AsControllable()->GetState();
-            EXPECT_TRUE(state.has_value());
-            Json json = state ? *state : Json();
-            json.erase("version");  // two games reach one table by different numbers of steps
-            return json;
+        static String TableOf(MahjongGame& game) {
+            return JsonWithout(StateOf(*game.AsControllable()).Text(), "/version");  // two games reach one table by different numbers of steps
         }
 
-        std::filesystem::path _folder;
-        Json _savedState;
+        Path _folder;
+        String _savedState;
     };
 
     TEST_F(MahjongHudContinueTest, ContinueIsShownBesideStartExactlyWhileASavedMatchIsOnOfferInBothLanguages) {
@@ -1990,7 +1973,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->CanContinue());
         ASSERT_TRUE(SetupShown());
         ASSERT_TRUE(OnScreen("Setup", "Continue"));
-        EXPECT_EQ(StateOf(*_game), _savedState) << "the saved match is the table behind the panel";
+        EXPECT_EQ(TableOf(*_game), _savedState) << "the saved match is the table behind the panel";
 
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
@@ -2043,7 +2026,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->CanContinue());
         EXPECT_FALSE(SetupShown());
         EXPECT_FALSE(ContinueShown());
-        EXPECT_EQ(StateOf(*_game), _savedState);
+        EXPECT_EQ(TableOf(*_game), _savedState);
         EXPECT_EQ(_game->GetSession().Version(), version);
 
         EmitAction("MahjongContinue");  // out of date now
@@ -2053,7 +2036,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudContinueTest, AControlResetTakesTheOfferAway) {
         Draw();
         ASSERT_TRUE(ContinueShown());
-        ASSERT_TRUE(_game->AsControllable()->Reset(ParseJson("{\"seed\": 6, \"seats\": \"PCCC\", \"hands\": 8}").value()).has_value());
+        ASSERT_TRUE(ResetText(*_game->AsControllable(), R"({"seed": 6, "seats": "PCCC", "hands": 8})").has_value());
         Draw();
         EXPECT_FALSE(_game->CanContinue());
         EXPECT_FALSE(ContinueShown());
@@ -2123,18 +2106,15 @@ namespace BECore::Mahjong::Tests {
 
         EmitAction("MahjongOptions");
         ASSERT_TRUE(_game->IsOptionsOpen());
-        Json options = Json::object();
-        options["seed"] = 3;
-        options["seats"] = "PCCC";
-        ASSERT_TRUE(control->Reset(options).has_value());
+        ASSERT_TRUE(ResetText(*control, R"({"seats": "PCCC", "seed": 3})").has_value());
         EXPECT_FALSE(_game->IsOptionsOpen());
 
         Draw();
         EmitAction("MahjongOptions");
         ASSERT_TRUE(_game->IsOptionsOpen());
-        const auto actions = control->GetActions();
-        ASSERT_TRUE(actions.has_value() && !actions->empty());
-        ASSERT_TRUE(control->PerformAction((*actions)[0]).has_value());
+        const ControlReply actions = ActionsOf(*control);
+        ASSERT_GT(actions.View().Size(), 0u);
+        ASSERT_TRUE(PerformActionText(*control, ItemAt(actions.View(), 0).Raw()).has_value());
         EXPECT_FALSE(_game->IsOptionsOpen());
         EXPECT_FALSE(_game->IsSetupOpen());
     }
@@ -2162,7 +2142,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsOptionsOpen());
         EXPECT_FALSE(_game->IsSetupOpen());
         EXPECT_FALSE(_game->IsTablePaused());
-        EXPECT_EQ(StateOf(*_game), _savedState);
+        EXPECT_EQ(TableOf(*_game), _savedState);
     }
 
     // ----- the button Review under the score table -----

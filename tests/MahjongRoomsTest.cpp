@@ -1,19 +1,29 @@
-#include <BECore/Control/Json.h>
+#include <Common/JsonDoc.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Common/SharedPtr.h>
+#include <EASTL/algorithm.h>
 #include <EASTL/sort.h>
 #include <Mahjong/MahjongStateJson.h>
+#include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/Online/MahjongSeatAnswers.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Rooms/RoomErrors.h>
 #include <Rooms/RoomHub.h>
 #include <Rooms/RoomProtocol.h>
 #include <gtest/gtest.h>
+#include <tests/MahjongJsonTestSupport.h>
+#include <tests/MahjongOnlineTestSupport.h>
 #include <tests/MahjongRoomsJudge.h>
 
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
+        using BECore::Tests::ItemAt;
+        using BECore::Tests::JsonDoc;
+        using BECore::Tests::JsonWith;
+        using BECore::Tests::JsonWithout;
         using std::chrono::milliseconds;
         using std::chrono::seconds;
 
@@ -29,22 +39,57 @@ namespace BECore::Mahjong::Tests {
         constexpr int kUnlimitedBurst = 1000000000;
         constexpr const char* kShortMatch = "{\"hands\": 8, \"level\": 1}";
 
-        String Dump(const Json& json) {
-            return DumpJson(json);
+        String TextAt(JsonView object, StringView key) {
+            String text;
+            Member(object, key).ReadText(text);
+            return text;
         }
 
-        Json Parse(const char* text) {
-            return ParseJson(text).value();
+        int64_t IntAt(JsonView object, StringView key, int64_t fallback = -1000) {
+            return Member(object, key).AsInt64().value_or(fallback);
         }
 
-        String StringAt(const Json& object, const char* key) {
-            const auto found = object.is_object() ? object.find(key) : object.end();
-            return found != object.end() && found->is_string() ? FromStdString(found->get<std::string>()) : String();  //-NoStd: nlohmann reads a string as std::string
+        /// Whether @p actual is the JSON value @p expected says (key order does not matter); a failure shows both texts.
+        ::testing::AssertionResult IsJson(JsonView actual, StringView expected) {
+            const JsonDoc wanted(expected);
+            if (!wanted.IsParsed()) {
+                return ::testing::AssertionFailure() << "the expected text is not JSON: " << String(expected).c_str();
+            }
+            if (actual.IsValid() && JsonEquals(actual, wanted.Root())) {
+                return ::testing::AssertionSuccess();
+            }
+            return ::testing::AssertionFailure() << "got " << String(actual.Raw()).c_str() << ", expected " << String(expected).c_str();
         }
 
-        int64_t IntAt(const Json& object, const char* key, int64_t fallback = -1000) {
-            const auto found = object.is_object() ? object.find(key) : object.end();
-            return found != object.end() && found->is_number_integer() ? found->get<int64_t>() : fallback;
+        StringView Viewed(const String& text) {
+            return StringView(text.c_str(), text.size());
+        }
+
+        /// What a seat is sent as its view, parsed (the test fails when it is not JSON).
+        class SeatViewDoc : public ParsedDoc {
+        public:
+            SeatViewDoc(const ISeatedGame& game, int seat) : ParsedDoc(Viewed(ViewTextOf(game, seat))) {}
+        };
+
+        std::expected<void, ControlError> StartWith(MahjongSeatedGame& game, uint64_t seed, StringView options) {
+            const ParsedDoc document(options);
+            return game.Start(seed, document);
+        }
+
+        bool HasActions(const ISeatedGame& game, int seat) {
+            const std::expected<UniquePtr<SeatedActions>, ControlError> actions = game.GetSeatActions(seat);
+            return actions && *actions != nullptr && (*actions)->Count() > 0;
+        }
+
+        /// Plays the move of the first seat whose computer has one; false when no seat has any.
+        bool PlayAComputerMove(MahjongSeatedGame& game) {
+            for (int seat = 0; seat < kSeatCount; ++seat) {
+                if (const Optional<String> action = ComputerActionText(game, seat)) {
+                    EXPECT_TRUE(PerformSeatText(game, seat, Viewed(*action)).has_value());
+                    return true;
+                }
+            }
+            return false;
         }
 
         constexpr uint64_t kMixIncrement = 0x9E3779B97F4A7C15ULL;
@@ -74,32 +119,40 @@ namespace BECore::Mahjong::Tests {
             NeighbourAsOwn
         };
 
+        /// The honest view of the seat as a text, edited the way the leak says.
         class LeakyMahjongSeatedGame : public MahjongSeatedGame {
         public:
             explicit LeakyMahjongSeatedGame(Leak leak) : _leak(leak) {}
 
-            [[nodiscard]] std::expected<Json, ControlError> GetSeatView(int seat) const override {
-                std::expected<Json, ControlError> view = MahjongSeatedGame::GetSeatView(seat);
-                if (!view || !view->contains("hand")) {
+            [[nodiscard]] std::expected<UniquePtr<SeatedView>, ControlError> GetSeatView(int seat) const override {
+                std::expected<UniquePtr<SeatedView>, ControlError> view = MahjongSeatedGame::GetSeatView(seat);
+                if (!view || *view == nullptr) {
                     return view;
                 }
-                const Json tiles = TilesToJson(GetMatch().Hand().GetHand(NextSeat(seat)).concealed);
-                if (_leak == Leak::ExtraKey) {
-                    (*view)["neighbourHand"] = tiles;
-                } else {
-                    (*view)["hand"] = tiles;
+                const String honest = WriteToText([&](JsonWriter& writer) { (*view)->WriteJson(writer); });
+                const JsonDoc document(Viewed(honest));
+                if (!Member(document, "hand").IsArray()) {
+                    return view;
                 }
-                return view;
+                const String tiles = WriteToText([&](JsonWriter& writer) { WriteTiles(writer, GetMatch().Hand().GetHand(NextSeat(seat)).concealed); });
+                const String leaky = JsonWith(Viewed(honest), _leak == Leak::ExtraKey ? "/neighbourHand" : "/hand", Viewed(tiles));
+                return UniquePtr<SeatedView>(MakeUnique<MahjongSeatView>(leaky));
             }
 
         private:
             Leak _leak;
         };
 
+        /// One text the hub sent, with its parsed document and its `type`.
         struct Received {
             String text;
-            Json json;
             String type;
+            /// Held by pointer: a `JsonDoc` is neither copied nor moved, and a view of it must outlive the growth of the list.
+            UniquePtr<JsonDoc> document;
+
+            [[nodiscard]] JsonView Root() const {
+                return document ? document->Root() : JsonView();
+            }
         };
 
         /// One fake connection: what the hub sent it and what it learned from `joined`.
@@ -132,7 +185,7 @@ namespace BECore::Mahjong::Tests {
 
             [[nodiscard]] String LastErrorCode() const {
                 const Received* error = Last("error");
-                return error ? StringAt(error->json, "code") : String();
+                return error ? TextAt(error->Root(), "code") : String();
             }
 
             [[nodiscard]] String Types() const {
@@ -143,26 +196,30 @@ namespace BECore::Mahjong::Tests {
                 return types;
             }
 
-            /// The state object of the last view ({} before the first)
-            [[nodiscard]] Json State() const {
+            /// The state object of the last view (not valid before the first)
+            [[nodiscard]] JsonView State() const {
                 const Received* view = Last("view");
-                const Json* state = view ? FindJsonMember(view->json, "view") : nullptr;
-                return state ? *state : Json::object();
+                return view ? Member(view->Root(), "view") : JsonView();
             }
 
             [[nodiscard]] String Phase() const {
-                return StringAt(State(), "phase");
+                return TextAt(State(), "phase");
             }
 
             [[nodiscard]] uint64_t ViewVersion() const {
                 const Received* view = Last("view");
-                return view ? static_cast<uint64_t>(IntAt(view->json, "version", 0)) : 0;
+                return view ? static_cast<uint64_t>(IntAt(view->Root(), "version", 0)) : 0;
             }
 
-            [[nodiscard]] Json Actions() const {
+            /// The actions array of the last view (not valid before the first)
+            [[nodiscard]] JsonView Actions() const {
                 const Received* view = Last("view");
-                const Json* actions = view ? FindJsonMember(view->json, "actions") : nullptr;
-                return actions && actions->is_array() ? *actions : Json::array();
+                return view ? Member(view->Root(), "actions") : JsonView();
+            }
+
+            /// The text of the first listed action, empty when there is none
+            [[nodiscard]] String FirstActionText() const {
+                return String(ItemAt(Actions(), 0).Raw());
             }
         };
 
@@ -237,7 +294,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             void Create(ConnectionId id, const char* name, const char* options = kShortMatch) {
-                Send(id, CreateRoomMessage{String(kSeatedGameName.data(), kSeatedGameName.size()), String(name), Parse(options)});
+                Send(id, CreateRoomMessage{String(kSeatedGameName.data(), kSeatedGameName.size()), String(name), String(options)});
             }
 
             void JoinByName(ConnectionId id, const String& code, const char* name) {
@@ -276,17 +333,17 @@ namespace BECore::Mahjong::Tests {
             /// True when it sent something.
             bool Act(ConnectionId id, bool withNextHand = true) {
                 Client& client = At(id);
-                const Json actions = client.Actions();
-                if (actions.empty() || client.ViewVersion() == client.actedVersion) {
+                const String action = client.FirstActionText();
+                if (action.empty() || client.ViewVersion() == client.actedVersion) {
                     return false;
                 }
-                if (!withNextHand && StringAt(actions[0], "type") == "next_hand") {
+                if (!withNextHand && TextAt(ItemAt(client.Actions(), 0), "type") == "next_hand") {
                     return false;
                 }
                 client.actedVersion = client.ViewVersion();
                 ActionMessage message;
                 message.version = client.ViewVersion();
-                message.action = actions[0];
+                message.action = action;
                 Send(id, message);
                 return true;
             }
@@ -321,18 +378,18 @@ namespace BECore::Mahjong::Tests {
                 Client& client = At(id);
                 Received message;
                 message.text = text;
-                const auto parsed = ParseJson(text);
-                if (parsed) {
-                    message.json = *parsed;
-                    message.type = StringAt(message.json, "type");
+                message.document = MakeUnique<JsonDoc>(Viewed(message.text));
+                const JsonView root = message.document->Root();
+                if (message.document->IsParsed()) {
+                    message.type = TextAt(root, "type");
                 }
                 // The seat of a client is what its `joined` said, never what a later message claims
                 if (message.type == "joined") {
-                    client.room = StringAt(message.json, "room");
-                    client.seat = static_cast<int>(IntAt(message.json, "seat"));
-                    client.token = StringAt(message.json, "token");
+                    client.room = TextAt(root, "room");
+                    client.seat = static_cast<int>(IntAt(root, "seat"));
+                    client.token = TextAt(root, "token");
                 }
-                for (const String& offence : _judge.Text(text, client.seat)) {
+                for (const String& offence : _judge.Text(Viewed(text), client.seat)) {
                     if (_failOnOffence) {
                         ADD_FAILURE() << "seat " << client.seat << ": " << offence << "\n" << text;
                     }
@@ -391,14 +448,14 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(harness.Judge().Offences().empty()) << harness.Judge().Offences().front();
         }
 
-        /// The own concealed tiles of the seat as the game really holds them
-        Json OwnTilesOf(const RoomsHarness& harness, int seat) {
-            return TilesToJson(harness.Game()->GetMatch().Hand().GetHand(seat).concealed);
+        /// The own concealed tiles of the seat as the game really holds them, as the text of a list of tiles
+        String OwnTilesOf(const RoomsHarness& harness, int seat) {
+            return WriteToText([&](JsonWriter& writer) { WriteTiles(writer, harness.Game()->GetMatch().Hand().GetHand(seat).concealed); });
         }
 
         /// Everything the game says to one seat, as one text: a refused message must leave it as it was
         String SeatText(const RoomsHarness& harness, int seat) {
-            return Format("{}{}{}", harness.Game()->GetStateVersion(), Dump(harness.Game()->GetSeatView(seat).value()), Dump(harness.Game()->GetSeatActions(seat).value()));
+            return Format("{}{}{}", harness.Game()->GetStateVersion(), ViewTextOf(*harness.Game(), seat), ActionsTextOf(*harness.Game(), seat));
         }
 
     }  // namespace
@@ -417,21 +474,21 @@ namespace BECore::Mahjong::Tests {
         // the first hand to its end; the people leave the end screen alone
         ASSERT_TRUE(RunUntil(harness, people, [&] { return AllInPhase(harness, people, "hand_over"); }, false));
         for (const ConnectionId id : people) {
-            EXPECT_TRUE(harness.At(id).State().contains("result"));
-            EXPECT_EQ(harness.At(id).Actions(), Json::array({Parse("{\"type\":\"next_hand\"}")}));
+            EXPECT_TRUE(Member(harness.At(id).State(), "result").IsValid());
+            EXPECT_TRUE(IsJson(harness.At(id).Actions(), R"([{"type":"next_hand"}])"));
         }
         // the computers are ready at once and do not take the end screen from the people
         for (int step = 0; step < 20; ++step) {
             harness.Tick();
         }
-        EXPECT_EQ(harness.At(people[0]).State()["ready"], Json::array({false, false, true, true}));
+        EXPECT_TRUE(IsJson(Member(harness.At(people[0]).State(), "ready"), "[false,false,true,true]"));
         EXPECT_TRUE(AllInPhase(harness, people, "hand_over"));
         EXPECT_EQ(harness.Game()->GetMatch().History().size(), 0u);
 
         // both read it and are ready: the hand is settled and the next one is dealt
         ASSERT_TRUE(RunUntil(harness, people, [&] { return harness.Game()->GetMatch().History().size() == 1u && AllInPhase(harness, people, "playing"); }));
-        EXPECT_EQ(harness.At(people[0]).State()["ready"], Json::array({false, false, false, false}));
-        EXPECT_FALSE(harness.At(people[0]).State().contains("result"));
+        EXPECT_TRUE(IsJson(Member(harness.At(people[0]).State(), "ready"), "[false,false,false,false]"));
+        EXPECT_FALSE(Member(harness.At(people[0]).State(), "result").IsValid());
 
         // the rest of the match
         ASSERT_TRUE(RunUntil(harness, people, [&] { return harness.Game()->IsFinished(); }));
@@ -441,7 +498,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(IntAt(harness.At(id).State(), "handsPlayed") == IntAt(harness.At(id).State(), "handsTotal"));
             const Received* view = harness.At(id).Last("view");
             ASSERT_NE(view, nullptr);
-            EXPECT_TRUE(view->json["finished"].get<bool>());
+            EXPECT_EQ(Member(view->Root(), "finished").AsBool(), Optional<bool>(true));
         }
         ExpectNoErrors(harness, people);
         ExpectJudgedClean(harness);
@@ -466,7 +523,8 @@ namespace BECore::Mahjong::Tests {
                 const ConnectionId id = people[static_cast<size_t>(step / kStaleEvery) % people.size()];
                 ActionMessage message;
                 message.version = harness.At(id).ViewVersion() - 1;
-                message.action = harness.At(id).Actions().empty() ? Parse("{\"type\":\"pass\"}") : harness.At(id).Actions()[0];
+                const String listed = harness.At(id).FirstActionText();
+                message.action = listed.empty() ? String(R"({"type":"pass"})") : listed;
                 const uint64_t before = harness.Game()->GetStateVersion();
                 harness.Send(id, ActionMessage{message});
                 EXPECT_EQ(harness.At(id).LastErrorCode(), "stale_action");
@@ -480,7 +538,7 @@ namespace BECore::Mahjong::Tests {
         for (const ConnectionId id : people) {
             for (const Received& message : harness.At(id).received) {
                 if (message.type == "error") {
-                    EXPECT_EQ(StringAt(message.json, "code"), "stale_action");
+                    EXPECT_EQ(TextAt(message.Root(), "code"), "stale_action");
                     ++errors;
                 }
             }
@@ -498,7 +556,7 @@ namespace BECore::Mahjong::Tests {
         /// Ticks until the game waits for @p seat (it has actions) while the other persons answer; false when it does not come.
         bool RunUntilSeatWaits(RoomsHarness& harness, const Vector<ConnectionId>& others, int seat) {
             for (int step = 0; step < kTickLimit; ++step) {
-                if (!harness.Game()->GetSeatActions(seat).value().empty()) {
+                if (HasActions(*harness.Game(), seat)) {
                     return true;
                 }
                 harness.Tick();
@@ -529,10 +587,10 @@ namespace BECore::Mahjong::Tests {
             const Received* view = harness.At(back).Last("view");
             EXPECT_NE(view, nullptr);
             if (view != nullptr) {
-                EXPECT_EQ(IntAt(view->json, "seat"), seat);
+                EXPECT_EQ(IntAt(view->Root(), "seat"), seat);
                 EXPECT_EQ(IntAt(harness.At(back).State(), "seat"), seat);
-                EXPECT_EQ(harness.At(back).State()["hand"], OwnTilesOf(harness, seat));
-                EXPECT_EQ(static_cast<uint64_t>(IntAt(view->json, "version")), harness.Game()->GetStateVersion());
+                EXPECT_TRUE(IsJson(Member(harness.At(back).State(), "hand"), OwnTilesOf(harness, seat)));
+                EXPECT_EQ(static_cast<uint64_t>(IntAt(view->Root(), "version")), harness.Game()->GetStateVersion());
             }
             return back;
         }
@@ -589,7 +647,7 @@ namespace BECore::Mahjong::Tests {
         for (int step = 0; step < 20; ++step) {
             harness.Tick();
         }
-        EXPECT_EQ(harness.At(people[0]).State()["ready"], Json::array({true, false, true, true}));
+        EXPECT_TRUE(IsJson(Member(harness.At(people[0]).State(), "ready"), "[true,false,true,true]"));
         ExpectNothingMovesFor(harness, {people[0]}, kStallSeconds);
         EXPECT_EQ(harness.Game()->GetMatch().History().size(), 0u);
 
@@ -601,7 +659,7 @@ namespace BECore::Mahjong::Tests {
 
         const ConnectionId back = ReturnWithToken(harness, room, token, 1);
         EXPECT_EQ(harness.At(back).Phase(), "playing");
-        EXPECT_EQ(harness.At(back).State()["ready"], Json::array({false, false, false, false}));
+        EXPECT_TRUE(IsJson(Member(harness.At(back).State(), "ready"), "[false,false,false,false]"));
         ExpectJudgedClean(harness);
     }
 
@@ -622,33 +680,24 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         /// A `view` message of an honest game for @p seat, as the hub would send it
-        String ViewTextOf(const MahjongSeatedGame& game, int seat) {
-            return MakeViewMessage("ABCDE", seat, game.GetStateVersion(), game.IsFinished(), game.GetSeatView(seat).value(), game.GetSeatActions(seat).value());
-        }
-
-        String Mutated(const String& text, const std::function<void(Json&)>& change) {
-            Json json = Parse(text.c_str());
-            change(json);
-            return Dump(json);
+        String ViewMessageOf(const MahjongSeatedGame& game, int seat) {
+            const std::expected<UniquePtr<SeatedView>, ControlError> view = game.GetSeatView(seat);
+            const std::expected<UniquePtr<SeatedActions>, ControlError> actions = game.GetSeatActions(seat);
+            EXPECT_TRUE(view.has_value() && actions.has_value());
+            if (!view || !actions) {
+                return String();
+            }
+            return MakeViewMessage("ABCDE", seat, game.GetStateVersion(), game.IsFinished(), **view, **actions);
         }
 
         bool Says(const Vector<String>& offences, const char* part) {
             return std::any_of(offences.begin(), offences.end(), [&](const String& offence) { return offence.find(part) != String::npos; });
         }
 
-        MahjongSeatedGame StartedGame() {
-            MahjongSeatedGame game;
-            EXPECT_TRUE(game.Start(7, Parse(kShortMatch)).has_value());
-            return game;
-        }
-
         void PlayToHandOver(MahjongSeatedGame& game) {
             for (int step = 0; step < kTickLimit && PhaseOfMatch(game.GetMatch()) == SessionPhase::Playing; ++step) {
-                for (int seat = 0; seat < kSeatCount; ++seat) {
-                    if (const Optional<Json> action = game.ChooseComputerAction(seat)) {
-                        ASSERT_TRUE(game.PerformSeatAction(seat, *action).has_value());
-                        break;
-                    }
+                if (!PlayAComputerMove(game)) {
+                    break;
                 }
             }
         }
@@ -656,52 +705,51 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(MahjongRoomsJudgeTest, HonestViewsPassTheJudgeAtEveryStageOfAHand) {
-        MahjongSeatedGame game = StartedGame();
+        MahjongSeatedGame game = StartedGame(7, kShortMatch);
         for (int seat = 0; seat < kSeatCount; ++seat) {
-            EXPECT_TRUE(JudgeRoomMessage(ViewTextOf(game, seat), seat).empty()) << seat;
+            EXPECT_TRUE(JudgeRoomMessage(ViewMessageOf(game, seat), seat).empty()) << seat;
         }
         PlayToHandOver(game);
         ASSERT_EQ(PhaseOfMatch(game.GetMatch()), SessionPhase::HandOver);
         for (int seat = 0; seat < kSeatCount; ++seat) {
-            const Vector<String> offences = JudgeRoomMessage(ViewTextOf(game, seat), seat);
+            const Vector<String> offences = JudgeRoomMessage(ViewMessageOf(game, seat), seat);
             EXPECT_TRUE(offences.empty()) << seat << ": " << (offences.empty() ? "" : offences.front());
         }
-        EXPECT_TRUE(JudgeRoomMessage(MakeViewMessage("ABCDE", 0, 0, false, Json::object(), Json::array()), 0).empty()) << "the view before the start is empty";
+        EXPECT_TRUE(JudgeRoomMessage(MakeViewMessage("ABCDE", 0, 0, false, "{}", "[]"), 0).empty()) << "the view before the start is empty";
     }
 
     TEST(MahjongRoomsJudgeTest, TheJudgeFindsWhatItIsMeantToFindInHandMadeTexts) {
-        MahjongSeatedGame game = StartedGame();
-        const String honest = ViewTextOf(game, 0);
+        MahjongSeatedGame game = StartedGame(7, kShortMatch);
+        const String honest = ViewMessageOf(game, 0);
         ASSERT_TRUE(JudgeRoomMessage(honest, 0).empty());
 
         // another seat's tiles in a key of their own, a `hands` key, a wall
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [](Json& json) { json["view"]["hands"] = Json::array(); }), 0), "'hands'"));
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [](Json& json) { json["view"]["seats"][1]["concealed"] = Json::array({"1p", "2p"}); }), 0), "'concealed'"));
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [](Json& json) { json["view"]["wall"] = Json::array({"1p"}); }), 0), "view.wall"));
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [](Json& json) { json["hand"] = Json::array({"1p"}); }), 0), "'hand'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/hands", "[]"), 0), "'hands'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/seats/1/concealed", R"(["1p","2p"])"), 0), "'concealed'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/wall", R"(["1p"])"), 0), "view.wall"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/hand", R"(["1p"])"), 0), "'hand'"));
         // the own list shorter than the count says (another seat's list pasted in, a tile dropped)
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [](Json& json) { json["view"]["hand"].erase(json["view"]["hand"].begin()); }), 0), "view.hand"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(honest), "/view/hand/0"), 0), "view.hand"));
         // a concealed meld of another seat
-        const String melds = Mutated(honest, [](Json& json) {
-            json["view"]["seats"][2]["melds"] =
-                Json::array({Parse("{\"kind\":\"kong\",\"tiles\":[\"1p\",\"1p\",\"1p\",\"1p\"],\"concealed\":true,\"from\":null,\"fromDiscard\":false,\"claimed\":null}")});
-        });
+        const String melds = JsonWith(Viewed(honest), "/view/seats/2/melds", R"([{"kind":"kong","tiles":["1p","1p","1p","1p"],"concealed":true,"from":null,"fromDiscard":false,"claimed":null}])");
         EXPECT_TRUE(Says(JudgeRoomMessage(melds, 0), "concealed meld of another seat"));
         // the format number: required, an integer
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [](Json& json) { json["view"].erase("format"); }), 0), "'format'"));
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [](Json& json) { json["view"]["format"] = "1"; }), 0), "view.format"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(honest), "/view/format"), 0), "'format'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/format", R"("1")"), 0), "view.format"));
         // a view of another seat than the client's
         EXPECT_TRUE(Says(JudgeRoomMessage(honest, 1), "seat of the client"));
         // `result` while the hand is played, copied from a finished hand
-        MahjongSeatedGame finished = StartedGame();
+        MahjongSeatedGame finished = StartedGame(7, kShortMatch);
         PlayToHandOver(finished);
-        const Json result = finished.GetSeatView(0).value()["result"];
-        EXPECT_TRUE(Says(JudgeRoomMessage(Mutated(honest, [&](Json& json) { json["view"]["result"] = result; }), 0), "view.result"));
+        const SeatViewDoc finishedView(finished, 0);
+        const String result(Member(finishedView, "result").Raw());
+        ASSERT_FALSE(result.empty());
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/result", Viewed(result)), 0), "view.result"));
         // the same result is fine when the hand is over, and not with a hand list that is not tiles
-        const String over = ViewTextOf(finished, 0);
+        const String over = ViewMessageOf(finished, 0);
         EXPECT_TRUE(JudgeRoomMessage(over, 0).empty());
-        EXPECT_FALSE(JudgeRoomMessage(Mutated(over, [](Json& json) { json["view"]["result"]["seats"][1]["concealed"] = 5; }), 0).empty());
-        EXPECT_FALSE(JudgeRoomMessage(Mutated(over, [](Json& json) { json["view"]["result"]["extra"] = 1; }), 0).empty());
+        EXPECT_FALSE(JudgeRoomMessage(JsonWith(Viewed(over), "/view/result/seats/1/concealed", "5"), 0).empty());
+        EXPECT_FALSE(JudgeRoomMessage(JsonWith(Viewed(over), "/view/result/extra", "1"), 0).empty());
         // the other messages carry no list of tiles
         EXPECT_FALSE(JudgeRoomMessage("{\"v\":1,\"type\":\"joined\",\"room\":\"ABCDE\",\"player\":1,\"token\":\"x\",\"seat\":0,\"host\":true,\"hand\":[\"1p\"]}", 0).empty());
         EXPECT_FALSE(JudgeRoomMessage("{\"v\":1,\"type\":\"lobby\",\"room\":\"ABCDE\",\"game\":\"mahjong\",\"phase\":\"playing\",\"host\":0,\"seats\":[],\"hands\":[]}", 0).empty());
@@ -793,7 +841,7 @@ namespace BECore::Mahjong::Tests {
                         MahjongSeatedGame twin = game;
                         twin.GetMatch().Hand() = std::move(*restored);
                         ++report.compared;
-                        const bool same = twin.GetSeatView(viewer).value() == game.GetSeatView(viewer).value() && twin.GetSeatActions(viewer).value() == game.GetSeatActions(viewer).value();
+                        const bool same = ViewTextOf(twin, viewer) == ViewTextOf(game, viewer) && ActionsTextOf(twin, viewer) == ActionsTextOf(game, viewer);
                         if (!same) {
                             if (report.differing++ == 0) {
                                 report.firstDifference = Format("step {}, viewer {}", step, viewer);
@@ -801,14 +849,7 @@ namespace BECore::Mahjong::Tests {
                         }
                     }
                 }
-                bool moved = false;
-                for (int seat = 0; seat < kSeatCount && !moved; ++seat) {
-                    if (const Optional<Json> action = game.ChooseComputerAction(seat)) {
-                        EXPECT_TRUE(game.PerformSeatAction(seat, *action).has_value());
-                        moved = true;
-                    }
-                }
-                if (!moved) {
+                if (!PlayAComputerMove(game)) {
                     break;
                 }
             }
@@ -820,7 +861,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(MahjongRoomsEqualViewsTest, TheViewOfASeatDoesNotDependOnTheTilesItCannotSee) {
-        const TwinReport report = CompareTwins(StartedGame(), kTwinHands);
+        const TwinReport report = CompareTwins(StartedGame(7, kShortMatch), kTwinHands);
         EXPECT_GT(report.compared, 100u);
         EXPECT_LT(report.refused, report.compared) << "most twins are real positions";
         EXPECT_EQ(report.differing, 0u) << report.firstDifference;
@@ -829,7 +870,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongRoomsEqualViewsTest, AGameThatShowsTheNeighboursTilesIsCaughtByTheTwins) {
         for (const Leak leak : {Leak::ExtraKey, Leak::NeighbourAsOwn}) {
             LeakyMahjongSeatedGame game(leak);
-            ASSERT_TRUE(game.Start(7, Parse(kShortMatch)).has_value());
+            ASSERT_TRUE(StartWith(game, 7, kShortMatch).has_value());
             // the twin is a copy of the leaky game, so the leak is in the comparison
             const RandomFn rng = MakeRandom(99);
             size_t differing = 0;
@@ -839,14 +880,9 @@ namespace BECore::Mahjong::Tests {
                 if (restored) {
                     LeakyMahjongSeatedGame twin = game;
                     twin.GetMatch().Hand() = std::move(*restored);
-                    differing += twin.GetSeatView(0).value() == game.GetSeatView(0).value() ? 0 : 1;
+                    differing += ViewTextOf(twin, 0) == ViewTextOf(game, 0) ? 0 : 1;
                 }
-                for (int seat = 0; seat < kSeatCount; ++seat) {
-                    if (const Optional<Json> action = game.ChooseComputerAction(seat)) {
-                        ASSERT_TRUE(game.PerformSeatAction(seat, *action).has_value());
-                        break;
-                    }
-                }
+                PlayAComputerMove(game);
             }
             EXPECT_GT(differing, 0u) << "leak " << static_cast<int>(leak);
         }
@@ -866,7 +902,7 @@ namespace BECore::Mahjong::Tests {
             for (uint8_t id = 0; id < kKindCount; ++id) {
                 const Tile tile{id};
                 if (eastl::find(own.concealed.begin(), own.concealed.end(), tile) == own.concealed.end()) {
-                    return FromStdString(TileToJson(tile).get<std::string>());  //-NoStd: nlohmann reads a string as std::string
+                    return String(ToString(tile));
                 }
             }
             return "zz";
@@ -888,7 +924,7 @@ namespace BECore::Mahjong::Tests {
             ActorAndIdler found;
             for (int step = 0; step < kTickLimit && found.actor == 0; ++step) {
                 for (const ConnectionId id : people) {
-                    found.actor = harness.At(id).Actions().empty() ? found.actor : id;
+                    found.actor = harness.At(id).Actions().Size() == 0 ? found.actor : id;
                 }
                 if (found.actor == 0) {
                     harness.Tick();
@@ -904,11 +940,8 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// An `action` message whose action carries `seat` when @p insideSeat is set and which carries `seat` itself when @p besideSeat is set.
-        String ActionTextWithSeats(uint64_t version, Json action, Optional<int> insideSeat, Optional<int> besideSeat) {
-            if (insideSeat) {
-                action["seat"] = *insideSeat;
-            }
-            String text = ActionText(version, Dump(action));
+        String ActionTextWithSeats(uint64_t version, const String& action, Optional<int> insideSeat, Optional<int> besideSeat) {
+            String text = ActionText(version, insideSeat ? JsonWith(Viewed(action), "/seat", Format("{}", *insideSeat)) : action);
             if (besideSeat) {
                 text.pop_back();
                 text += Format(",\"seat\":{}}}", *besideSeat);
@@ -971,13 +1004,13 @@ namespace BECore::Mahjong::Tests {
 
         // a listed action sent by the seat that has none
         const String idleBefore = SeatText(harness, idleSeat);
-        harness.SendText(idler, ActionText(harness.At(idler).ViewVersion(), Dump(harness.At(actor).Actions()[0])));
+        harness.SendText(idler, ActionText(harness.At(idler).ViewVersion(), harness.At(actor).FirstActionText()));
         EXPECT_EQ(harness.At(idler).LastErrorCode(), "not_your_turn");
         EXPECT_EQ(SeatText(harness, idleSeat), idleBefore);
 
         // a listed action of a version the game has not reached: stale, and the view comes again
         const size_t views = harness.At(actor).Count("view");
-        harness.SendText(actor, ActionText(version + 1, Dump(harness.At(actor).Actions()[0])));
+        harness.SendText(actor, ActionText(version + 1, harness.At(actor).FirstActionText()));
         EXPECT_EQ(harness.At(actor).LastErrorCode(), "stale_action");
         EXPECT_EQ(harness.At(actor).Count("view"), views + 1);
         EXPECT_EQ(harness.Game()->GetStateVersion(), version);
@@ -1011,7 +1044,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(who.actor, 0u) << form.name;
                 const String before = Format("{}{}", SeatText(harness, who.seat), SeatText(harness, who.idleSeat));
                 const Optional<int> named = who.seat;
-                harness.SendText(who.idler, ActionTextWithSeats(harness.At(who.idler).ViewVersion(), harness.At(who.actor).Actions()[0], form.inside ? named : Optional<int>(),
+                harness.SendText(who.idler, ActionTextWithSeats(harness.At(who.idler).ViewVersion(), harness.At(who.actor).FirstActionText(), form.inside ? named : Optional<int>(),
                                                                 form.beside ? named : Optional<int>()));
                 EXPECT_EQ(harness.At(who.idler).LastErrorCode(), "not_your_turn") << form.name;
                 EXPECT_EQ(Format("{}{}", SeatText(harness, who.seat), SeatText(harness, who.idleSeat)), before) << form.name;
@@ -1027,13 +1060,13 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(who.actor, 0u) << form.name;
                 ASSERT_EQ(twinWho.seat, who.seat) << form.name << ": the twin must be the same room";
                 ASSERT_EQ(twinWho.version, who.version) << form.name;
-                ASSERT_EQ(Dump(twin.At(twinWho.actor).Actions()), Dump(harness.At(who.actor).Actions())) << form.name;
+                ASSERT_EQ(String(twin.At(twinWho.actor).Actions().Raw()), String(harness.At(who.actor).Actions().Raw())) << form.name;
                 ASSERT_EQ(SeatText(twin, who.seat), SeatText(harness, who.seat)) << form.name;
                 ASSERT_EQ(SeatText(twin, who.idleSeat), SeatText(harness, who.idleSeat)) << form.name;
 
-                const Json own = harness.At(who.actor).Actions()[0];
-                const Json idlerTilesBefore = OwnTilesOf(harness, who.idleSeat);
-                const Json actorTilesBefore = OwnTilesOf(harness, who.seat);
+                const String own = harness.At(who.actor).FirstActionText();
+                const Vector<Tile> idlerTilesBefore = harness.Game()->GetMatch().Hand().GetHand(who.idleSeat).concealed;
+                const String actorTilesBefore = OwnTilesOf(harness, who.seat);
                 const Optional<int> named = who.idleSeat;
                 harness.SendText(who.actor, ActionTextWithSeats(who.version, own, form.inside ? named : Optional<int>(), form.beside ? named : Optional<int>()));
 
@@ -1048,13 +1081,13 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(SeatText(harness, who.seat), SeatText(twin, who.seat)) << form.name;
                 EXPECT_EQ(SeatText(harness, who.idleSeat), SeatText(twin, who.idleSeat)) << form.name;
                 // The idler may be the next to draw, so it can hold one tile more, but it never loses one to the actor's move
-                const Json idlerTilesAfter = OwnTilesOf(harness, who.idleSeat);
-                for (const Json& tile : idlerTilesBefore) {
-                    EXPECT_GE(std::count(idlerTilesAfter.begin(), idlerTilesAfter.end(), tile), std::count(idlerTilesBefore.begin(), idlerTilesBefore.end(), tile))
-                        << form.name << ": " << Dump(tile) << " left the idler's hand";
+                const Vector<Tile>& idlerTilesAfter = harness.Game()->GetMatch().Hand().GetHand(who.idleSeat).concealed;
+                for (const Tile tile : idlerTilesBefore) {
+                    EXPECT_GE(eastl::count(idlerTilesAfter.begin(), idlerTilesAfter.end(), tile), eastl::count(idlerTilesBefore.begin(), idlerTilesBefore.end(), tile))
+                        << form.name << ": " << String(ToString(tile)).c_str() << " left the idler's hand";
                 }
                 EXPECT_LE(idlerTilesAfter.size(), idlerTilesBefore.size() + 1) << form.name;
-                EXPECT_NE(Dump(OwnTilesOf(harness, who.seat)), Dump(actorTilesBefore)) << form.name << ": the move is on the actor's seat";
+                EXPECT_NE(OwnTilesOf(harness, who.seat), actorTilesBefore) << form.name << ": the move is on the actor's seat";
             }
         }
     }
@@ -1071,14 +1104,14 @@ namespace BECore::Mahjong::Tests {
             for (const ConnectionId id : people) {
                 size_t views = 0;
                 for (const Received& message : harness.At(id).received) {
-                    if (message.type != "view" || message.json["view"].empty()) {
+                    const JsonView state = Member(message.Root(), "view");
+                    if (message.type != "view" || state.Size() == 0) {
                         continue;
                     }
                     ++views;
-                    const Json* flag = FindJsonMember(message.json["view"], "hintsAllowed");
-                    ASSERT_NE(flag, nullptr);
-                    ASSERT_TRUE(flag->is_boolean());
-                    EXPECT_EQ(flag->get<bool>(), expected) << "seat " << harness.At(id).seat;
+                    const JsonView flag = Member(state, "hintsAllowed");
+                    ASSERT_TRUE(flag.IsBool());
+                    EXPECT_EQ(flag.AsBool(), Optional<bool>(expected)) << "seat " << harness.At(id).seat;
                 }
                 EXPECT_GT(views, 0u);
             }
@@ -1100,7 +1133,7 @@ namespace BECore::Mahjong::Tests {
             harness.Start(people[0]);
             ASSERT_NE(harness.Game(), nullptr);
             for (int seat = 0; seat < kSeatCount; ++seat) {
-                EXPECT_EQ(harness.Game()->GetSeatView(seat).value()["hintsAllowed"], Json(allowed)) << "seat " << seat << ", allowed " << allowed;
+                EXPECT_TRUE(IsJson(Member(SeatViewDoc(*harness.Game(), seat), "hintsAllowed"), allowed ? "true" : "false")) << "seat " << seat << ", allowed " << allowed;
             }
             ASSERT_TRUE(RunUntil(harness, people, [&] { return harness.Game()->GetStateVersion() > kSettingMoves; }));
             ExpectEveryViewSays(harness, people, allowed);
@@ -1114,21 +1147,21 @@ namespace BECore::Mahjong::Tests {
             const Vector<ConnectionId> people = harness.MakeLobby(kPersonSeats, options);
             harness.Start(people[0]);
             EXPECT_EQ(harness.At(people[0]).LastErrorCode(), "invalid_params") << options;
-            EXPECT_NE(StringAt(harness.At(people[0]).Last("error")->json, "message").find("hintsAllowed"), String::npos) << options;
+            EXPECT_NE(TextAt(harness.At(people[0]).Last("error")->Root(), "message").find("hintsAllowed"), String::npos) << options;
             EXPECT_EQ(harness.Game(), nullptr) << options << ": nothing was started";
             EXPECT_EQ(harness.At(people[0]).Count("view"), 0u) << options;
             ASSERT_NE(harness.At(people[0]).Last("lobby"), nullptr);
-            EXPECT_EQ(StringAt(harness.At(people[0]).Last("lobby")->json, "phase"), "lobby") << options;
+            EXPECT_EQ(TextAt(harness.At(people[0]).Last("lobby")->Root(), "phase"), "lobby") << options;
         }
         // a game asked directly: nothing is changed by the refusal, an absent key is false
         MahjongSeatedGame game;
-        EXPECT_FALSE(game.Start(7, Parse("{\"hintsAllowed\": \"yes\"}")).has_value());
-        EXPECT_EQ(game.GetSeatView(0).value(), Json::object());
-        ASSERT_TRUE(game.Start(7, Parse("{\"hintsAllowed\": true}")).has_value());
-        EXPECT_FALSE(game.Start(7, Parse("{\"hintsAllowed\": 0}")).has_value());
-        EXPECT_EQ(game.GetSeatView(2).value()["hintsAllowed"], Json(true)) << "a refused start leaves the match and its setting";
-        ASSERT_TRUE(game.Start(7, Json::object()).has_value());
-        EXPECT_EQ(game.GetSeatView(2).value()["hintsAllowed"], Json(false));
+        EXPECT_FALSE(StartWith(game, 7, R"({"hintsAllowed": "yes"})").has_value());
+        EXPECT_EQ(ViewTextOf(game, 0), "{}");
+        ASSERT_TRUE(StartWith(game, 7, R"({"hintsAllowed": true})").has_value());
+        EXPECT_FALSE(StartWith(game, 7, R"({"hintsAllowed": 0})").has_value());
+        EXPECT_TRUE(IsJson(Member(SeatViewDoc(game, 2), "hintsAllowed"), "true")) << "a refused start leaves the match and its setting";
+        ASSERT_TRUE(StartWith(game, 7, "{}").has_value());
+        EXPECT_TRUE(IsJson(Member(SeatViewDoc(game, 2), "hintsAllowed"), "false"));
     }
 
     TEST(MahjongRoomsHintsTest, AClientCannotTurnTheSettingOnAgainstTheRoom) {
@@ -1146,13 +1179,12 @@ namespace BECore::Mahjong::Tests {
         for (int round = 0; round < kSettingMoves && !harness.Game()->IsFinished(); ++round) {
             harness.Tick();
             for (const ConnectionId id : everyone) {
-                const Json actions = harness.At(id).Actions();
-                if (!actions.empty() && harness.At(id).ViewVersion() != harness.At(id).actedVersion) {
+                const String listed = harness.At(id).FirstActionText();
+                if (!listed.empty() && harness.At(id).ViewVersion() != harness.At(id).actedVersion) {
                     harness.At(id).actedVersion = harness.At(id).ViewVersion();
-                    Json action = actions[0];
-                    action["hintsAllowed"] = true;
-                    harness.SendText(id, Format("{{\"v\":1,\"type\":\"action\",\"version\":{},\"hintsAllowed\":true,\"options\":{{\"hintsAllowed\":true}},\"action\":{}}}",
-                                                harness.At(id).ViewVersion(), Dump(action)));
+                    const String action = JsonWith(Viewed(listed), "/hintsAllowed", "true");
+                    harness.SendText(
+                        id, Format("{{\"v\":1,\"type\":\"action\",\"version\":{},\"hintsAllowed\":true,\"options\":{{\"hintsAllowed\":true}},\"action\":{}}}", harness.At(id).ViewVersion(), action));
                 }
             }
             if (round % 50 == 0) {
@@ -1163,7 +1195,7 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_GT(harness.Game()->GetStateVersion(), 20u) << "the game went on";
         for (int seat = 0; seat < kSeatCount; ++seat) {
-            EXPECT_EQ(harness.Game()->GetSeatView(seat).value()["hintsAllowed"], Json(false)) << "seat " << seat;
+            EXPECT_TRUE(IsJson(Member(SeatViewDoc(*harness.Game(), seat), "hintsAllowed"), "false")) << "seat " << seat;
         }
         ExpectEveryViewSays(harness, everyone, false);
         ExpectJudgedClean(harness);

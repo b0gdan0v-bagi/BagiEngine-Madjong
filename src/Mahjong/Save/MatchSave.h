@@ -89,7 +89,7 @@ namespace BECore::Mahjong {
 
         /// UTF-8; empty when none was typed
         BE_REFLECT_FIELD String name;
-        /// The JSON text of `SessionToJson`; empty when no room is kept
+        /// The JSON text of `SessionToText`; empty when no room is kept
         BE_REFLECT_FIELD String session;
 
         bool operator==(const MahjongOnlineSave& other) const {
@@ -116,7 +116,7 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief The `Start`, `Action` and `Settlement` events as `EventToJson` lines (`MatchLogJson.h`). `Hand` and `End` are skipped (the
+     * @brief The `Start`, `Action` and `Settlement` events as `AppendEventLine` lines (`MatchLogJson.h`). `Hand` and `End` are skipped (the
      * replay deals and ends again), as are the breakdowns of a settlement.
      */
     [[nodiscard]] String MatchSaveText(const Vector<MatchLogEvent>& events);
@@ -140,7 +140,7 @@ namespace BECore::Mahjong {
     /// An invalid @p session keeps no room.
     [[nodiscard]] MahjongOnlineSave MakeOnlineSave(StringView name, const RoomSession& session);
 
-    /// The values, or the first thing wrong (a name `SanitizePlayerName` refuses, a session `SessionFromJson` refuses). The error never
+    /// The values, or the first thing wrong (a name `SanitizePlayerName` refuses, a session `SessionFromView` refuses). The error never
     /// repeats the token.
     [[nodiscard]] std::expected<OnlineValues, String> ReadOnline(const MahjongOnlineSave& save);
 

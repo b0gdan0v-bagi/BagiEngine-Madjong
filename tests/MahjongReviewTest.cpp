@@ -1,5 +1,5 @@
-#include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
+#include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/CardPublish.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
@@ -9,6 +9,7 @@
 #include <tests/CoachCardTestSupport.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -314,8 +315,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongReviewTest, AControlActionThatClosesTheReviewHidesTheScreen) {
         ASSERT_NO_FATAL_FAILURE(OpenAfterAHand());
-        const Json next = ParseJson(R"({"type": "next_hand"})").value();
-        ASSERT_TRUE(_game->AsControllable()->PerformAction(next).has_value());
+        ASSERT_TRUE(PerformActionText(*_game->AsControllable(), NextHandText()).has_value());
         Draw();
         EXPECT_FALSE(_game->IsReviewOpen());
         EXPECT_FALSE(ReviewShown());

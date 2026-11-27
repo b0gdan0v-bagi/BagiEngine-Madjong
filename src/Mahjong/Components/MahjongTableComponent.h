@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/File/Path.h>
 #include <BECore/Renderer/IRenderer.h>
 #include <BECore/Renderer/ITexture.h>
 #include <BECore/Resource/ResourceHandle.h>
@@ -392,9 +393,9 @@ namespace BECore::Mahjong {
         Vector<PoolString> _regionNames;                                           // and the interned names of them, in the same order
         Array<IntrusivePtr<UICanvasComponent>, kRegionNodeCount> _regionCanvases;  // the canvases of `kRegionNodes`, null for a node the scene lacks
 
-        TableLayoutPoll _layoutPoll;        // the clock of the looks, the stamp of the file loaded, the document offered last
-        std::filesystem::path _layoutFile;  // the file of the config `TableLayout`, kept so a look makes no path copy (`GetConfigFilePath` returns one)
-        String _layoutRefused;              // the text of the refusal logged last, empty when the last offer was not refused
+        TableLayoutPoll _layoutPoll;  // the clock of the looks, the stamp of the file loaded, the document offered last
+        Path _layoutFile;             // the file of the config `TableLayout`, kept so a look makes no path copy (`GetConfigFilePath` returns one)
+        String _layoutRefused;        // the text of the refusal logged last, empty when the last offer was not refused
         static MahjongTableComponent* s_active;
     };
 

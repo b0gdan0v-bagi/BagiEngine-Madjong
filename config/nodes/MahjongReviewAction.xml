@@ -10,7 +10,7 @@
   neutral, Next confirms (primary).
   Motion (UiPalette.h kMotion*): fade only like Review. _transitionInput stays off: Back / Next / Close are not clicked blind in the 0.18 s of the show.
 -->
-<node name="ReviewAction" layer="38" contentVersion="5">
+<node name="ReviewAction" layer="38" contentVersion="6">
   <components>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="1" minScale="0.6" useSafeArea="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" visible="false">
       <elements>

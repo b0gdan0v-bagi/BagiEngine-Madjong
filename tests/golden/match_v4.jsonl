@@ -1,0 +1,4 @@
+{"event":"start","levels":[5,5,5,5],"seats":"PCCC","seed":3613141377,"settings":{"flowers":false,"handsPerMatch":16,"limit":500,"replayDrawnHand":true,"startingScore":2000},"version":4}
+{"deal":[{"bonus":[],"concealed":["3p","4p","4p","5p","7p","1s","2s","7s","9s","4m","6m","9m","Rd"]},{"bonus":[],"concealed":["1p","3p","3p","7p","9p","2s","8s","1m","3m","4m","9m","Ew","Nw"]},{"bonus":[],"concealed":["1p","2p","4p","5p","1s","3s","7s","7s","8s","6m","8m","8m","9m","Ww"]},{"bonus":[],"concealed":["2p","5p","6p","7p","8p","2s","4s","8s","7m","Ew","Rd","Wd","Gd"]}],"east":2,"event":"hand","number":0,"roundWind":"East","winds":["West","North","East","South"]}
+{"action":{"declareCalling":false,"tile":"Ww","type":"discard"},"by":"computer","event":"action","seat":2}
+{"action":{"declareCalling":false,"tile":"Ew","type":"discard"},"by":"computer","event":"action","seat":3}

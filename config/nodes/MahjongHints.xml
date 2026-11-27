@@ -22,7 +22,7 @@
   RoomHintsText lies in the same region and takes its place while neither the sentence nor the card is up: at the table of a room it says whether the
   host allowed hints ({roomHintsText}, MahjongHintsComponent::PushRoomHints); it is shown only in a room, while the hand is being played.
 -->
-<node name="Hints" layer="5" contentVersion="5">
+<node name="Hints" layer="5" contentVersion="6">
   <components>
     <component type="MahjongHintsComponent" />
     <component type="UICanvasComponent" space="SceneView">

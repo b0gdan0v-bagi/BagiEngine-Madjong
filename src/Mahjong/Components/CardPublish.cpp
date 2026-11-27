@@ -4,6 +4,7 @@
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UITextComponent.h>
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/ColorTokens.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/UiPalette.h>

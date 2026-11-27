@@ -1,12 +1,11 @@
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <gtest/gtest.h>
 
 namespace BECore::Mahjong::Tests {
-
-    namespace fs = std::filesystem;
 
     namespace {
 
@@ -50,16 +49,14 @@ namespace BECore::Mahjong::Tests {
         protected:
             void SetUp() override {
                 _base = BECore::Tests::TestTempDirectory(kFolderPrefix);
-                fs::remove_all(_base);
-                fs::create_directories(_base);
+                BECore::Tests::MakeEmptyDirectory(_base);
                 folder = _base / "saves";
                 store = MakeUnique<MatchSaveStore>(_fileSystem);
             }
 
             void TearDown() override {
                 store.reset();
-                std::error_code error;
-                fs::remove_all(_base, error);
+                BECore::Tests::RemoveDirectory(_base);
             }
 
             /// A service on the same folder, to write what the store itself would not.
@@ -77,9 +74,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             void PutBytes(const char* name, const String& bytes) const {
-                fs::create_directories(folder);
-                std::ofstream file(folder / name, std::ios::binary);
-                file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+                BECore::Tests::WriteFile(folder / name, bytes);
             }
 
             /// The problem of loading the match slot: `Broken` with a sentence.
@@ -97,17 +92,14 @@ namespace BECore::Mahjong::Tests {
             }
 
             String ReadBytes(const char* name) const {
-                std::ifstream file(folder / name, std::ios::binary);  //-NoStd: a test reads the bytes the store wrote
-                std::stringstream bytes;
-                bytes << file.rdbuf();
-                return FromStdString(bytes.str());
+                return BECore::Tests::ReadFile(folder / name);
             }
 
-            fs::path folder;
+            Path folder;
             UniquePtr<MatchSaveStore> store;
 
         private:
-            fs::path _base;
+            Path _base;
             FileSystem _fileSystem;
         };
 
@@ -118,7 +110,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(store->Open(folder));
         EXPECT_TRUE(store->IsOn());
         ASSERT_TRUE(store->SaveMatch(events));
-        EXPECT_TRUE(fs::exists(folder / "match.save"));
+        EXPECT_TRUE(BECore::Tests::PathExists(folder / "match.save"));
 
         const auto loaded = store->LoadMatch();
         ASSERT_TRUE(loaded.has_value());
@@ -130,7 +122,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(loaded->front().levels, UniformLevels(ComputerLevel::Easy));
 
         store->ClearMatch();
-        EXPECT_FALSE(fs::exists(folder / "match.save"));
+        EXPECT_FALSE(BECore::Tests::PathExists(folder / "match.save"));
         const auto gone = store->LoadMatch();
         ASSERT_FALSE(gone.has_value());
         EXPECT_EQ(gone.error().kind, SaveProblemKind::Missing);
@@ -147,7 +139,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(loaded.has_value());
         EXPECT_EQ(*loaded, SomePrefs());
         EXPECT_FALSE(store->LoadMatch().has_value());  // the match slot is not the prefs slot
-        EXPECT_TRUE(fs::exists(folder / "settings.save"));
+        EXPECT_TRUE(BECore::Tests::PathExists(folder / "settings.save"));
     }
 
     TEST_F(MatchSaveStoreTest, ASlotThatIsNotThereIsMissing) {
@@ -220,7 +212,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchSaveStoreTest, WithAnEmptyFolderSavingIsOffAndEveryCallDoesNothing) {
-        EXPECT_FALSE(store->Open(fs::path()));
+        EXPECT_FALSE(store->Open(Path()));
         EXPECT_FALSE(store->IsOn());
         EXPECT_FALSE(store->SaveMatch(PlayedEvents()));
         EXPECT_FALSE(store->SavePrefs(SomePrefs()));
@@ -228,18 +220,17 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(store->LoadMatch().has_value());
         EXPECT_EQ(store->LoadMatch().error().kind, SaveProblemKind::Missing);
         ASSERT_FALSE(store->LoadPrefs().has_value());
-        EXPECT_FALSE(fs::exists(folder));
+        EXPECT_FALSE(BECore::Tests::PathExists(folder));
     }
 
     TEST_F(MatchSaveStoreTest, AFolderThatIsAFileSwitchesSavingOffWithoutFailing) {
-        fs::create_directories(folder.parent_path());
-        std::ofstream(folder) << "in the way";
+        BECore::Tests::WriteFile(folder, "in the way");
         EXPECT_FALSE(store->Open(folder));
         EXPECT_FALSE(store->Open(folder));  // asked again: still off, nothing thrown
         EXPECT_FALSE(store->IsOn());
         EXPECT_FALSE(store->SaveMatch(PlayedEvents()));
         EXPECT_FALSE(store->LoadMatch().has_value());
-        EXPECT_TRUE(store->Open(folder.parent_path() / "other"));  // another folder works
+        EXPECT_TRUE(store->Open(folder.Parent() / "other"));  // another folder works
         EXPECT_TRUE(store->SaveMatch(PlayedEvents()));
     }
 
@@ -250,7 +241,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(missing.error().kind, SaveProblemKind::Missing);
 
         ASSERT_TRUE(store->SaveOnline(MakeOnlineSave("Ann", SomeSession())));
-        EXPECT_TRUE(fs::exists(folder / "online.save"));
+        EXPECT_TRUE(BECore::Tests::PathExists(folder / "online.save"));
         const auto loaded = store->LoadOnline();
         ASSERT_TRUE(loaded.has_value());
         EXPECT_EQ(loaded->name, "Ann");
@@ -267,7 +258,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(nameOnly->session.IsValid());
 
         store->ClearOnline();
-        EXPECT_FALSE(fs::exists(folder / "online.save"));
+        EXPECT_FALSE(BECore::Tests::PathExists(folder / "online.save"));
         EXPECT_EQ(store->LoadOnline().error().kind, SaveProblemKind::Missing);
     }
 
@@ -322,7 +313,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchSaveStoreTest, WithSavingOffTheOnlineSlotDoesNothing) {
-        EXPECT_FALSE(store->Open(fs::path()));
+        EXPECT_FALSE(store->Open(Path()));
         EXPECT_FALSE(store->SaveOnline(MakeOnlineSave("Ann", SomeSession())));
         store->ClearOnline();
         ASSERT_FALSE(store->LoadOnline().has_value());
@@ -330,21 +321,21 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MatchSaveDirectoryTest, TheDefaultFolderIsSavesOrTheEnvironmentAndThePersistentOneInTheBrowser) {
-        EXPECT_EQ(DefaultMatchSaveDirectory(false, nullptr), fs::path("saves"));
-        EXPECT_EQ(DefaultMatchSaveDirectory(false, "elsewhere"), fs::path("elsewhere"));
-        EXPECT_TRUE(DefaultMatchSaveDirectory(false, "").empty()) << "an empty value switches saving off";
-        const fs::path persistent(kWebSaveDirectory.begin(), kWebSaveDirectory.end());
+        EXPECT_EQ(DefaultMatchSaveDirectory(false, nullptr), Path("saves"));
+        EXPECT_EQ(DefaultMatchSaveDirectory(false, "elsewhere"), Path("elsewhere"));
+        EXPECT_TRUE(DefaultMatchSaveDirectory(false, "").Empty()) << "an empty value switches saving off";
+        const Path persistent(kWebSaveDirectory);
         EXPECT_EQ(DefaultMatchSaveDirectory(true, nullptr), persistent);
         EXPECT_EQ(DefaultMatchSaveDirectory(true, "elsewhere"), persistent) << "the browser has no environment, whatever it says";
         EXPECT_EQ(DefaultMatchSaveDirectory(true, ""), persistent);
     }
 
     TEST(MatchSaveDirectoryTest, TheProcessWideFolderCanBeChangedAndSwitchedOff) {
-        const fs::path before = MatchSaveDirectory();
+        const Path before = MatchSaveDirectory();
         SetMatchSaveDirectory("somewhere");
-        EXPECT_EQ(MatchSaveDirectory(), fs::path("somewhere"));
-        SetMatchSaveDirectory(fs::path());
-        EXPECT_TRUE(MatchSaveDirectory().empty());
+        EXPECT_EQ(MatchSaveDirectory(), Path("somewhere"));
+        SetMatchSaveDirectory(Path());
+        EXPECT_TRUE(MatchSaveDirectory().Empty());
         SetMatchSaveDirectory(before);
     }
 

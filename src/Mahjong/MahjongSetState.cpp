@@ -1,5 +1,6 @@
 #include "MahjongSetState.h"
 
+#include <BECore/Control/ControlParams.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MatchLogJson.h>
@@ -16,8 +17,8 @@ namespace BECore::Mahjong {
         constexpr StringView kKeyScores = "scores";
         constexpr StringView kKeyHandsPlayed = "handsPlayed";
 
-        bool Has(const Json& object, StringView key) {
-            return FindJsonMember(object, key) != nullptr;
+        bool Has(JsonView object, StringView key) {
+            return FindParam(object, key).has_value();
         }
 
         std::unexpected<ControlError> NotAnInteger(StringView path, int64_t low, int64_t high) {
@@ -25,15 +26,15 @@ namespace BECore::Mahjong {
         }
 
         /// The member `key` of `object` as an integer in `low..high`; `path` names it in the error.
-        std::expected<int64_t, ControlError> ReadInt(const Json& object, StringView key, StringView path, int64_t low, int64_t high) {
-            const Optional<int64_t> value = GetJsonInt(object, key);
+        std::expected<int64_t, ControlError> ReadInt(JsonView object, StringView key, StringView path, int64_t low, int64_t high) {
+            const Optional<int64_t> value = GetParamInt(object, key);
             if (!value || *value < low || *value > high) {
                 return NotAnInteger(path, low, high);
             }
             return *value;
         }
 
-        std::expected<void, ControlError> ReadSeatsAndLevels(const Json& state, SeatSetup& seats, SeatLevels& levels) {
+        std::expected<void, ControlError> ReadSeatsAndLevels(JsonView state, SeatSetup& seats, SeatLevels& levels) {
             if (const std::expected<void, ControlError> read = ReadSeatsOption(state, seats); !read) {
                 return read;
             }
@@ -41,12 +42,12 @@ namespace BECore::Mahjong {
         }
 
         /// `settings` of the call over the game's: every member optional, the ones left out keep the game's.
-        std::expected<MahjongSettings, ControlError> ReadSettings(const Json& state, MahjongSettings settings) {
-            const Json* member = FindJsonMember(state, kKeySettings);
-            if (member == nullptr) {
+        std::expected<MahjongSettings, ControlError> ReadSettings(JsonView state, MahjongSettings settings) {
+            const Optional<JsonView> member = FindParam(state, kKeySettings);
+            if (!member) {
                 return settings;
             }
-            if (!member->is_object()) {
+            if (!member->IsObject()) {
                 return InvalidParams("'settings' has to be an object");
             }
             if (const std::expected<void, ControlError> read = ReadHandsOption(*member, "handsPerMatch", "settings.handsPerMatch", settings.handsPerMatch); !read) {
@@ -79,19 +80,19 @@ namespace BECore::Mahjong {
         }
 
         /// `scores` (four integers), or `startingScore` for every seat when left out.
-        std::expected<SeatScores, ControlError> ReadScores(const Json& state, int startingScore) {
+        std::expected<SeatScores, ControlError> ReadScores(JsonView state, int startingScore) {
             SeatScores scores{};
-            const Json* member = FindJsonMember(state, kKeyScores);
-            if (member == nullptr) {
+            const Optional<JsonView> member = FindParam(state, kKeyScores);
+            if (!member) {
                 scores.fill(startingScore);
                 return scores;
             }
-            if (!member->is_array() || member->size() != kSeatCount) {
+            if (!member->IsArray() || member->Size() != kSeatCount) {
                 return InvalidParams(Format("'scores' has to be an array of {} integers", kSeatCount));
             }
             size_t seat = 0;
-            for (const Json& item : *member) {
-                const Optional<int64_t> value = ReadJsonIntItem(item);
+            for (const JsonView item : member->Items()) {
+                const Optional<int64_t> value = item.AsInt64();
                 if (!value || *value < -kMaxScore || *value > kMaxScore) {
                     return InvalidParams(Format("'scores' has to hold integers from {} to {}", -kMaxScore, kMaxScore));
                 }
@@ -101,11 +102,11 @@ namespace BECore::Mahjong {
         }
 
         /// The form with `deal` (`state` has it, and no `log`).
-        std::expected<SetStateDeal, ControlError> ParseDeal(const Json& state, const SetStateDefaults& defaults) {
+        std::expected<SetStateDeal, ControlError> ParseDeal(JsonView state, const SetStateDefaults& defaults) {
             if (Has(state, kKeyUntil)) {
                 return InvalidParams("'until' is a key of 'log', not of 'deal'");
             }
-            const Json* dealMember = FindJsonMember(state, kKeyDeal);
+            const Optional<JsonView> dealMember = FindParam(state, kKeyDeal);
 
             SetStateDeal request;
             const auto seed = ReadSeedOption(state, defaults.seed);
@@ -149,13 +150,13 @@ namespace BECore::Mahjong {
         }
 
         /// The form with `log` (`state` has it, and no `deal`).
-        std::expected<SetStateLog, ControlError> ParseLog(const Json& state, const SetStateDefaults& defaults) {
+        std::expected<SetStateLog, ControlError> ParseLog(JsonView state, const SetStateDefaults& defaults) {
             for (const StringView key : {kKeySeed, kKeySettings, kKeyScores, kKeyHandsPlayed}) {
                 if (Has(state, key)) {
                     return InvalidParams(Format("'{}' is a key of 'deal', not of 'log'", key));
                 }
             }
-            const Optional<String> text = GetJsonString(state, kKeyLog);
+            const Optional<String> text = GetParamString(state, kKeyLog);
             if (!text) {
                 return InvalidParams("'log' has to be a string with the text of a match log (JSON lines)");
             }
@@ -219,8 +220,8 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    std::expected<SetStateRequest, ControlError> ParseSetState(const Json& state, const SetStateDefaults& defaults) {
-        if (!state.is_object()) {
+    std::expected<SetStateRequest, ControlError> ParseSetState(JsonView state, const SetStateDefaults& defaults) {
+        if (!state.IsObject()) {
             return InvalidParams("set_state takes an object with 'deal' (a position) or 'log' (a match log)");
         }
         const bool hasDeal = Has(state, kKeyDeal);

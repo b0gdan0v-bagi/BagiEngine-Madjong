@@ -1,5 +1,6 @@
 #include <Common/EngineEnvironment.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/MatchLogWriter.h>
 #include <Mahjong/MatchUpload.h>
@@ -9,7 +10,6 @@
 namespace BECore::Mahjong::Tests {
 
     using namespace BECore::Tests;
-    namespace fs = std::filesystem;
 
     namespace {
 
@@ -36,13 +36,6 @@ namespace BECore::Mahjong::Tests {
 
         StringView View(const String& text) {
             return StringView(text.c_str(), text.size());
-        }
-
-        String ReadFile(const fs::path& path) {
-            std::ifstream file(path, std::ios::binary);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
         }
 
         struct UploadTable {
@@ -185,8 +178,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchUploadTest, ThePiecesAssembleIntoTheLogThatReplaysAndIsTheFileOfTheWriter) {
-        const fs::path folder = TestTempPath(kFolderStem);
-        const fs::path before = MatchLogDirectory();
+        const Path folder = TestTempPath(kFolderStem);
+        const Path before = MatchLogDirectory();
         SetMatchLogDirectory(folder);
 
         MatchLogWriter writer;
@@ -194,7 +187,7 @@ namespace BECore::Mahjong::Tests {
         table.uploader.SetNext(&writer);
         ASSERT_NO_FATAL_FAILURE(table.Start());
         ASSERT_NO_FATAL_FAILURE(table.PlayMatch());
-        const fs::path file = writer.Path();
+        const Path file = writer.FilePath();
         SetMatchLogDirectory(before);
 
         const auto assembled = AssemblePieces(table.sink.pieces);
@@ -203,8 +196,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(events.back().kind, MatchLogKind::End);
         EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(file));
 
-        std::error_code error;
-        fs::remove_all(folder, error);
+        RemoveDirectory(folder);
     }
 
     TEST_F(MatchUploadTest, AMatchGivenUpByANewStartEndsWithAnAbandonedPieceAndStillReplays) {

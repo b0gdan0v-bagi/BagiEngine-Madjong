@@ -1,6 +1,5 @@
 #pragma once
 
-#include <filesystem>
 #include <pugixml.hpp>
 
 namespace BECore::Mahjong {
@@ -18,7 +17,8 @@ namespace BECore::Mahjong {
      */
     class TableLayoutPoll {
     public:
-        using Stamp = std::filesystem::file_time_type;
+        /// The modification time of the file in nanoseconds since the Unix epoch (`FileInfo::modifyTimeNs`); only compared for equality.
+        using Stamp = int64_t;
 
         /// True at most once per `interval` seconds of the clock (`now` is its total time), and a clock that went back is due at once.
         /// A true answer starts the next interval.

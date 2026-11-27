@@ -1,7 +1,8 @@
-#include <BECore/Control/Json.h>
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/TileHover.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -400,8 +401,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(control, nullptr);
         const uint64_t version = _game->GetSession().Version();
         const String snapshot = Snapshot(Hand());
-        const auto before = control->GetState();
-        ASSERT_TRUE(before.has_value());
+        const ControlReply before = StateOf(*control);
+        ASSERT_TRUE(before.View().IsObject());
 
         const Vector<TileSlot> slots(_table->GetLayout().slots.begin(), _table->GetLayout().slots.end());
         for (const TileSlot& slot : slots) {
@@ -411,9 +412,9 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(_game->GetSession().Version(), version);
         EXPECT_EQ(Snapshot(Hand()), snapshot);
-        const auto after = control->GetState();
-        ASSERT_TRUE(after.has_value());
-        EXPECT_EQ(*before, *after);
+        const ControlReply after = StateOf(*control);
+        ASSERT_TRUE(after.View().IsObject());
+        EXPECT_EQ(before.Text(), after.Text());
     }
 
 }  // namespace BECore::Mahjong::Tests

@@ -134,7 +134,7 @@ claim pung                  -3.48      4.45     -27.12      5.95     -27.12     
 `pending`, `liveTiles`), the run (`worldsAsked`, `worldsPlayed`, `worldsDropped`, `seed`, `normalSeed`, `intervalZ`) and the facts of the header
 (`opponents`, `opponentLevel`, `seatAfterAction`, `hiddenTiles`, `points`), and `actions`, in the order of the text: `{action, text, ev, half,
 vsBest: {mean, half, significant} | null, vsNormal: {...} | null, best, normal, logged}`. `action` is the object of the control API
-(`ActionToJson`, `ActionFromJson` reads it back). Every number is rounded to 0.01 before it is stored. A `--seat` run prints a decision with a
+(`WriteAction` of `MahjongWireJson.h`, `ActionFromJson` reads it back). Every number is rounded to 0.01 before it is stored. A `--seat` run prints a decision with a
 single legal action as `{"skipped": "single legal action", ...}`. A reader (a chart, a hand review, a coach) builds on these fields.
 
 ## The approximations

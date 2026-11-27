@@ -1,3 +1,4 @@
+#include <BECore/UI/UIVars.h>
 #include <EASTL/map.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/UiPalette.h>

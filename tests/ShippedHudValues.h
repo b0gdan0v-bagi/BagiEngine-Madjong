@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/File/Path.h>
 #include <Mahjong/Table/HudValues.h>
 #include <gtest/gtest.h>
 
@@ -8,15 +9,15 @@ namespace BECore::Mahjong::Tests {
 
     inline constexpr StringView kShippedHudValuesName = "MahjongHudValues";
 
-    inline std::filesystem::path ShippedHudValuesFile() {
-        return std::filesystem::path(__FILE__).parent_path().parent_path() / "config" / "MahjongHudValues.xml";
+    inline Path ShippedHudValuesFile() {
+        return Path(__FILE__).Parent().Parent() / "config" / "MahjongHudValues.xml";
     }
 
     /// Loads the shipped file into `document`; false (and a failure of the test) when it cannot be read.
     inline bool LoadShippedHudValuesDocument(pugi::xml_document& document) {
-        const pugi::xml_parse_result result = document.load_file(ShippedHudValuesFile().c_str());
+        const pugi::xml_parse_result result = document.load_file(ShippedHudValuesFile().CStr());
         if (!result) {
-            ADD_FAILURE() << ShippedHudValuesFile().string() << ": " << result.description();
+            ADD_FAILURE() << ShippedHudValuesFile().CStr() << ": " << result.description();
         }
         return static_cast<bool>(result);
     }

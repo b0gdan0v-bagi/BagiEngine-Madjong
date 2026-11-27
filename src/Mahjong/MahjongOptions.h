@@ -1,7 +1,7 @@
 #pragma once
 
 #include <BECore/Control/ControlTypes.h>
-#include <BECore/Control/JsonFwd.h>
+#include <BECore/Control/JsonView.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/TableSession.h>
 
@@ -15,30 +15,30 @@ namespace BECore::Mahjong {
     /**
      * @brief The readers of the options a client sends to `reset`, to `set_state` and to the room's `Start`: untrusted JSON, one set of
      *        rules and of error texts for the three. Each reads a member of `object`, leaves its value alone when the key is absent, and
-     *        refuses a wrong one with `invalid_params` that names it. A caller reads every option first and changes nothing before the
-     *        last one is read.
+     *        refuses a wrong one (a present `null` included) with `invalid_params` that names it. A caller reads every option first and
+     *        changes nothing before the last one is read.
      */
 
     /// `seed`: an integer 0..4294967295 (a number above INT64_MAX is refused).
-    [[nodiscard]] std::expected<uint32_t, ControlError> ReadSeedOption(const Json& object, uint32_t fallback);
+    [[nodiscard]] std::expected<uint32_t, ControlError> ReadSeedOption(JsonView object, uint32_t fallback);
 
     /// `seats`: four letters P and C (`ReadSeats`).
-    [[nodiscard]] std::expected<void, ControlError> ReadSeatsOption(const Json& object, SeatSetup& seats);
+    [[nodiscard]] std::expected<void, ControlError> ReadSeatsOption(JsonView object, SeatSetup& seats);
 
     /// `levels` (four integers, `ReadResetLevels`) or `level` (one for every seat); both is refused.
-    [[nodiscard]] std::expected<void, ControlError> ReadLevelOptions(const Json& object, SeatLevels& levels);
+    [[nodiscard]] std::expected<void, ControlError> ReadLevelOptions(JsonView object, SeatLevels& levels);
 
     /// `level`: one integer of the levels (`LevelOf`).
-    [[nodiscard]] std::expected<void, ControlError> ReadLevelOption(const Json& object, ComputerLevel& level);
+    [[nodiscard]] std::expected<void, ControlError> ReadLevelOption(JsonView object, ComputerLevel& level);
 
     /// The number of hands of the match, `kShortMatchHands` or `kFullMatchHands`, under `key`; `path` names the member in the error.
-    [[nodiscard]] std::expected<void, ControlError> ReadHandsOption(const Json& object, StringView key, StringView path, int& hands);
+    [[nodiscard]] std::expected<void, ControlError> ReadHandsOption(JsonView object, StringView key, StringView path, int& hands);
 
     /// A boolean rule, `true` or `false`, under `key`; `path` names the member in the error.
-    [[nodiscard]] std::expected<void, ControlError> ReadFlowersOption(const Json& object, StringView key, StringView path, bool& flowers);
+    [[nodiscard]] std::expected<void, ControlError> ReadFlowersOption(JsonView object, StringView key, StringView path, bool& flowers);
 
     /// The `levels` of a `reset` or a `set_state`: an array of four integers 1..10; nullopt for anything else (a number above INT64_MAX
-    /// included, as `GetJsonInt` refuses it).
-    [[nodiscard]] Optional<SeatLevels> ReadResetLevels(const Json& list);
+    /// included, as `JsonView::AsInt64` refuses it).
+    [[nodiscard]] Optional<SeatLevels> ReadResetLevels(JsonView list);
 
 }  // namespace BECore::Mahjong

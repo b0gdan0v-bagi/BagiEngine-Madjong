@@ -2,6 +2,7 @@
 #include <Mahjong/Arena/ArenaCli.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 /// Takes about 16 s in Debug: three seeds, 4 s of it the one seed of a search focus player at `--jobs` 1 and 3.
 namespace BECore::Mahjong::Arena {
@@ -352,7 +353,9 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(json.err.empty());
         EXPECT_EQ(json.out, FormatArenaReportJson(*result) + "\n");
         EXPECT_EQ(std::count(json.out.begin(), json.out.end(), '\n'), 1);
-        EXPECT_TRUE(ParseJson(StringView(json.out.data(), json.out.size() - 1)).has_value());
+        const StringView document(json.out.data(), json.out.size() - 1);
+        EXPECT_TRUE(Tests::ParsedDoc(document).IsParsed());
+        Tests::ExpectCanonical(document);
 
         Args textArgs = FewSeeds();
         textArgs.insert(textArgs.end(), players.begin(), players.end());

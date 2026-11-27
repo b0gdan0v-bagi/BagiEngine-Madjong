@@ -1,6 +1,6 @@
 #include "MahjongWireJson.h"
 
-#include <BECore/Control/Json.h>
+#include <BECore/Control/ControlParams.h>
 #include <Mahjong/MahjongOptions.h>
 
 namespace BECore::Mahjong {
@@ -14,10 +14,6 @@ namespace BECore::Mahjong {
         constexpr StringView kTypeClaim = "claim";
         constexpr StringView kTypePass = "pass";
         constexpr StringView kTypeNextHand = "next_hand";
-
-        StringView View(StringView text) {
-            return text;
-        }
 
         // ----- the names of the enums in JSON -----
 
@@ -47,19 +43,20 @@ namespace BECore::Mahjong {
 
         // ----- the pieces of the state -----
 
-        Json LineToJson(const ScoreLine& line) {
-            Json json = Json::object();
-            json["kind"] = MakeJsonString(EnumUtils<ScoreKind>::ToString(line.kind));
-            json["tile"] = TileToJson(line.tile);
-            json["points"] = line.points;
-            json["doubles"] = line.doubles;
-            return json;
+        void WriteLine(JsonWriter& writer, const ScoreLine& line) {
+            writer.BeginObject();
+            writer.Member("doubles", line.doubles);
+            writer.Member("kind", EnumUtils<ScoreKind>::ToString(line.kind));
+            writer.Member("points", line.points);
+            writer.Key("tile");
+            WriteTile(writer, line.tile);
+            writer.EndObject();
         }
 
         // ----- reading what a client sent -----
 
-        std::expected<Tile, ControlError> ReadTile(const Json& object, StringView key) {
-            const auto text = GetJsonString(object, key);
+        std::expected<Tile, ControlError> ReadTile(JsonView object, StringView key) {
+            const auto text = GetParamString(object, key);
             if (!text) {
                 return InvalidParams(Format("'{}' has to be a string with a tile such as \"5p\", \"Ew\", \"Rd\"", key));
             }
@@ -72,101 +69,115 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    Optional<int64_t> ReadJsonIntItem(const Json& item) {
-        if (!item.is_number_integer()) {
-            return std::nullopt;
+    void WriteTile(JsonWriter& writer, Tile tile) {
+        if (tile.IsValid()) {
+            writer.Value(ToString(tile));
+        } else {
+            writer.Null();
         }
-        if (item.is_number_unsigned()) {
-            const uint64_t value = item.get<uint64_t>();
-            if (value > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
-                return std::nullopt;
-            }
-            return static_cast<int64_t>(value);
+    }
+
+    void WriteSeatOrNull(JsonWriter& writer, Seat seat) {
+        if (IsSeat(seat)) {
+            writer.Value(seat);
+        } else {
+            writer.Null();
         }
-        return item.get<int64_t>();
     }
 
-    Json TileToJson(Tile tile) {
-        return tile.IsValid() ? MakeJsonString(View(ToString(tile))) : Json(nullptr);
-    }
-
-    Json SeatOrNull(Seat seat) {
-        return IsSeat(seat) ? Json(seat) : Json(nullptr);
-    }
-
-    Json TilesToJson(const Vector<Tile>& tiles) {
-        Json list = Json::array();
+    void WriteTiles(JsonWriter& writer, const Vector<Tile>& tiles) {
+        writer.BeginArray();
         for (const Tile tile : tiles) {
-            list.push_back(TileToJson(tile));
+            WriteTile(writer, tile);
         }
-        return list;
+        writer.EndArray();
     }
 
-    Json SeatScoresToJson(const SeatScores& scores) {
-        Json list = Json::array();
+    void WriteSeatScores(JsonWriter& writer, const SeatScores& scores) {
+        writer.BeginArray();
         for (const int value : scores) {
-            list.push_back(value);
+            writer.Value(value);
         }
-        return list;
+        writer.EndArray();
     }
 
-    Json BreakdownToJson(const ScoreBreakdown& breakdown) {
-        Json lines = Json::array();
+    void WriteBreakdown(JsonWriter& writer, const ScoreBreakdown& breakdown) {
+        writer.BeginObject();
+        writer.Member("doubles", breakdown.doubles);
+        writer.Key("limitHand");
+        if (breakdown.limitHand) {
+            writer.Value(EnumUtils<ScoreKind>::ToString(*breakdown.limitHand));
+        } else {
+            writer.Null();
+        }
+        writer.Key("lines");
+        writer.BeginArray();
         for (const ScoreLine& line : breakdown.lines) {
-            lines.push_back(LineToJson(line));
+            WriteLine(writer, line);
         }
-        Json json = Json::object();
-        json["won"] = breakdown.won;
-        json["lines"] = std::move(lines);
-        json["points"] = breakdown.points;
-        json["doubles"] = breakdown.doubles;
-        json["raw"] = breakdown.raw;
-        json["score"] = breakdown.score;
-        json["limitHand"] = breakdown.limitHand ? MakeJsonString(EnumUtils<ScoreKind>::ToString(*breakdown.limitHand)) : Json(nullptr);
-        return json;
+        writer.EndArray();
+        writer.Member("points", breakdown.points);
+        writer.Member("raw", breakdown.raw);
+        writer.Member("score", breakdown.score);
+        writer.Member("won", breakdown.won);
+        writer.EndObject();
     }
 
-    Json ActionToJson(const HandAction& action) {
-        Json json = Json::object();
+    void WriteAction(JsonWriter& writer, const HandAction& action) {
+        writer.BeginObject();
         switch (action.kind) {
             case ActionKind::Discard:
-                json["type"] = MakeJsonString(kTypeDiscard);
-                json["tile"] = TileToJson(action.tile);
-                json["declareCalling"] = action.declareCalling;
+                writer.Member("declareCalling", action.declareCalling);
+                writer.Key("tile");
+                WriteTile(writer, action.tile);
+                writer.Member("type", kTypeDiscard);
                 break;
             case ActionKind::DeclareWin:
-                json["type"] = MakeJsonString(kTypeWin);
+                writer.Member("type", kTypeWin);
                 break;
             case ActionKind::ConcealedKong:
-                json["type"] = MakeJsonString(kTypeConcealedKong);
-                json["tile"] = TileToJson(action.tile);
+                writer.Key("tile");
+                WriteTile(writer, action.tile);
+                writer.Member("type", kTypeConcealedKong);
                 break;
             case ActionKind::UpgradeKong:
-                json["type"] = MakeJsonString(kTypeUpgradeKong);
-                json["tile"] = TileToJson(action.tile);
+                writer.Key("tile");
+                WriteTile(writer, action.tile);
+                writer.Member("type", kTypeUpgradeKong);
                 break;
             case ActionKind::Claim:
-                json["type"] = MakeJsonString(kTypeClaim);
-                json["claim"] = MakeJsonString(ClaimName(action.claim));
+                writer.Member("claim", ClaimName(action.claim));
                 if (action.claim == ClaimKind::Chow) {
-                    json["first"] = TileToJson(action.chowFirst);
+                    writer.Key("first");
+                    WriteTile(writer, action.chowFirst);
                 }
+                writer.Member("type", kTypeClaim);
                 break;
             case ActionKind::Pass:
-                json["type"] = MakeJsonString(kTypePass);
+                writer.Member("type", kTypePass);
                 break;
         }
-        return json;
+        writer.EndObject();
     }
 
-    Json NextHandActionToJson() {
-        Json json = Json::object();
-        json["type"] = MakeJsonString(kTypeNextHand);
-        return json;
+    void WritePublicAction(JsonWriter& writer, const HandAction& action) {
+        if (action.kind == ActionKind::ConcealedKong) {
+            writer.BeginObject();
+            writer.Member("type", kTypeConcealedKong);
+            writer.EndObject();
+            return;
+        }
+        WriteAction(writer, action);
     }
 
-    std::expected<ControlAction, ControlError> ActionFromJson(const Json& json) {
-        const auto type = GetJsonString(json, "type");
+    void WriteNextHandAction(JsonWriter& writer) {
+        writer.BeginObject();
+        writer.Member("type", kTypeNextHand);
+        writer.EndObject();
+    }
+
+    std::expected<ControlAction, ControlError> ActionFromJson(JsonView json) {
+        const auto type = GetParamString(json, "type");
         if (!type) {
             return InvalidParams("'type' has to be a string: discard, win, concealed_kong, upgrade_kong, claim, pass or next_hand");
         }
@@ -185,8 +196,8 @@ namespace BECore::Mahjong {
                 return std::unexpected(tile.error());
             }
             bool declare = false;
-            if (FindJsonMember(json, "declareCalling") != nullptr) {
-                const auto declared = GetJsonBool(json, "declareCalling");
+            if (FindParam(json, "declareCalling").has_value()) {
+                const auto declared = GetParamBool(json, "declareCalling");
                 if (!declared) {
                     return InvalidParams("'declareCalling' has to be true or false");
                 }
@@ -200,7 +211,7 @@ namespace BECore::Mahjong {
             }
             action.hand = name == kTypeConcealedKong ? HandAction::MakeConcealedKong(*tile) : HandAction::MakeUpgradeKong(*tile);
         } else if (name == kTypeClaim) {
-            const auto claimName = GetJsonString(json, "claim");
+            const auto claimName = GetParamString(json, "claim");
             const Optional<ClaimKind> claim = claimName ? ClaimFromName(StringView(claimName->c_str(), claimName->size())) : std::nullopt;
             if (!claim) {
                 return InvalidParams("'claim' has to be \"chow\", \"pung\", \"kong\" or \"mahjong\"");

@@ -1,4 +1,3 @@
-#include <Events/SceneEvents.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
@@ -14,10 +13,7 @@ namespace BECore::Mahjong::Tests {
         /// Not quite the whole of a pause, then the rest of it with some to spare.
         constexpr float kMostOf = 0.9f;
         constexpr float kTheRest = 0.2f;
-
-        void Elapse(float seconds) {
-            SceneEvents::SceneUpdateEvent::Emit(seconds);
-        }
+        constexpr float kSettleFrame = 0.125f;
 
     }  // namespace
 
@@ -27,6 +23,11 @@ namespace BECore::Mahjong::Tests {
         void StartWithComputerToAct(AnimationSpeed speed) {
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
             _game->SetAnimationSpeed(speed);
+            // The table's clock counts the pause of the computers across matches, and the loops of these cases start a match each time with
+            // a computer waiting at the end of the last: a clock already past the fast pause plays at once, a second time inside the window
+            // of a flight. A frame with a person to act is what clears it.
+            Lay(MakeModel(SpecOf(kPlainHand, "9p"), kSeat0));
+            Elapse(kSettleFrame);
             Lay(MakeModel(SpecOf(kPlainHand, "9p"), kSeat1));
             Draw();
         }

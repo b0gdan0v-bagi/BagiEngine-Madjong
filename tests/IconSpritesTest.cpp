@@ -1,4 +1,5 @@
 #include <Common/EngineEnvironment.h>
+#include <Common/TestFiles.h>
 #include <gtest/gtest.h>
 
 /**
@@ -37,8 +38,8 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kIconNames[] = {"Icon_Rules", "Icon_Options", "Icon_NewGame", "Icon_Leave", "Icon_Close", "Icon_Back", "Icon_Next", "Icon_Hint"};
         constexpr size_t kIconCount = sizeof(kIconNames) / sizeof(kIconNames[0]);
 
-        std::filesystem::path GameRoot() {
-            return std::filesystem::path(__FILE__).parent_path().parent_path();
+        Path GameRoot() {
+            return Path(__FILE__).Parent().Parent();
         }
 
         uint32_t ReadBigEndian(const Vector<unsigned char>& bytes, size_t offset) {
@@ -65,9 +66,9 @@ namespace BECore::Mahjong::Tests {
         }
 
         void SetUp() override {
-            const std::filesystem::path xmlPath = GameRoot() / "config" / "TextureLibrary.xml";
+            const Path xmlPath = GameRoot() / "config" / "TextureLibrary.xml";
             const XmlConfig config = XmlConfig::Create();
-            ASSERT_TRUE(config.LoadFromFile(xmlPath)) << xmlPath.string();
+            ASSERT_TRUE(config.LoadFromFile(xmlPath)) << xmlPath.CStr();
             const XmlNode sprites = config.GetRoot().GetChild("sprites");
             ASSERT_TRUE(static_cast<bool>(sprites));
             for (const XmlNode node : sprites.Children()) {
@@ -92,12 +93,11 @@ namespace BECore::Mahjong::Tests {
     };
 
     TEST_F(IconSpritesTest, ThePngIsAnRgbaPictureOfTheAtlasSize) {
-        const std::filesystem::path pngPath = GameRoot() / kIconAtlasPath;
-        std::ifstream file(pngPath, std::ios::binary);
-        ASSERT_TRUE(file.is_open()) << pngPath.string();
-        Vector<unsigned char> head(kIhdrDataOffset + kIhdrSize);
-        file.read(reinterpret_cast<char*>(head.data()), static_cast<std::streamsize>(head.size()));
-        ASSERT_EQ(static_cast<size_t>(file.gcount()), head.size());
+        const Path pngPath = GameRoot() / kIconAtlasPath;
+        const Vector<uint8_t> bytes = BECore::Tests::ReadFileBytes(pngPath);
+        constexpr size_t kHeadSize = kIhdrDataOffset + kIhdrSize;
+        ASSERT_GE(bytes.size(), kHeadSize) << pngPath.CStr();
+        const Vector<unsigned char> head(bytes.begin(), bytes.begin() + kHeadSize);
         EXPECT_TRUE(std::equal(std::begin(kPngSignature), std::end(kPngSignature), head.begin()));
         EXPECT_EQ(std::string(head.begin() + kIhdrTypeOffset, head.begin() + kIhdrDataOffset), "IHDR");  //-NoStd: the bytes of the PNG chunk type
         EXPECT_EQ(ReadBigEndian(head, kIhdrDataOffset), static_cast<uint32_t>(kIconAtlasWidth));
