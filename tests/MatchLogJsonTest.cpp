@@ -568,7 +568,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(back->levels, UniformLevels(level)) << name;
         }
-        const String missing = ErrorOf(Without(versionTwo, "/level"));
+        // `versionTwo` is the current start with `levels` cut out and no `level` added: it is the line with the member missing
+        const String missing = ErrorOf(versionTwo);
         EXPECT_NE(missing.find("level"), String::npos) << missing.c_str();
         for (const char* bad : {"Easy", "Hard", "easy ", "expert", "", "1", "5"}) {
             EXPECT_FALSE(ReadEvent(With(versionTwo, "/level", Quoted(bad))).has_value()) << "'" << bad << "'";
