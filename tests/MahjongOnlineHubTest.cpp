@@ -1,5 +1,7 @@
+#include <Common/JsonDoc.h>
 #include <Common/Printers.h>
 #include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/Online/OnlineSession.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
 #include <gtest/gtest.h>
@@ -372,9 +374,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(RunUntil(world, {&host, &guest}, [&] { return world.Game()->GetStateVersion() >= kWarmUpVersion; }, false));
         const int seat = guest.Client().Seat();
 
-        // the app closes: the model keeps the session, the game stores it as JSON and reads it again after the restart
+        // the app closes: the model keeps the session, the game stores it as text and reads it again after the restart
         guest.Client().Disconnect();
-        const Optional<RoomSession> stored = SessionFromJson(SessionToJson(guest.Client().SessionToKeep()));
+        const String storedText = SessionToText(guest.Client().SessionToKeep());
+        const BECore::Tests::JsonDoc storedDoc(StringView(storedText.c_str(), storedText.size()));
+        const Optional<RoomSession> stored = SessionFromView(storedDoc);
         ASSERT_TRUE(stored.has_value());
 
         HubPlayer back(world);

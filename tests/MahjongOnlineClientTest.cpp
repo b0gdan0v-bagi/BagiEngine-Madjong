@@ -1,9 +1,11 @@
 #include <BECore/Control/Json.h>
 #include <BECore/Rooms/FakeRoomTransport.h>
 #include <BECore/Rooms/ManualClock.h>
+#include <Common/JsonDoc.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Mahjong/Online/OnlineClient.h>
+#include <Mahjong/Online/OnlineSession.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
 #include <gtest/gtest.h>
@@ -714,13 +716,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_client->Notice().serial, serial);
     }
 
-    TEST_F(MahjongOnlineClientTest, ASessionGoesThroughJsonAndResumesInANewClient) {
+    TEST_F(MahjongOnlineClientTest, ASessionGoesThroughTextAndResumesInANewClient) {
         EnterAsHost();
-        const String text = DumpJson(SessionToJson(_client->SessionToKeep()));
+        const String text = SessionToText(_client->SessionToKeep());
         EXPECT_NE(text.find(kRoom.data()), String::npos);
 
         MakeClient();
-        const Optional<RoomSession> session = SessionFromJson(ParseJson(text).value());
+        const BECore::Tests::JsonDoc doc(StringView(text.c_str(), text.size()));
+        const Optional<RoomSession> session = SessionFromView(doc);
         ASSERT_TRUE(session.has_value());
         EXPECT_EQ(session->room, kRoom);
         EXPECT_EQ(session->token, kToken);
@@ -769,14 +772,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_client->SessionToKeep().IsValid());
     }
 
-    TEST(MahjongOnlineSessionJsonTest, ARoundTripKeepsTheSessionAndAnythingElseIsRefused) {
+    TEST(MahjongOnlineSessionTextTest, TheTextIsTheThreeMembersInByteOrderAndRoundTrips) {
         RoomSession session;
         session.url = kUrl;
         session.room = "abcde";
         session.token = kToken;
-        const Optional<RoomSession> back = SessionFromJson(SessionToJson(session));
+        const String text = SessionToText(session);
+        EXPECT_EQ(text, Format("{{\"room\":\"abcde\",\"token\":\"{}\",\"url\":\"{}\"}}", kToken, kUrl));
+
+        const BECore::Tests::JsonDoc doc(StringView(text.c_str(), text.size()));
+        const Optional<RoomSession> back = SessionFromView(doc);
         ASSERT_TRUE(back.has_value());
-        EXPECT_EQ(back->room, kRoom);
+        EXPECT_EQ(back->room, kRoom) << "the room comes back in upper case";
+        EXPECT_EQ(back->token, kToken);
+        EXPECT_EQ(back->url, kUrl);
+    }
+
+    TEST(MahjongOnlineSessionTextTest, AnythingThatIsNoSessionIsRefused) {
 
         const char* const refused[] = {
             "{}",
@@ -792,7 +804,9 @@ namespace BECore::Mahjong::Tests {
             "{\"url\":\"ws://x\",\"room\":\"ABCDE\",\"token\":7}",
         };
         for (const char* text : refused) {
-            EXPECT_FALSE(SessionFromJson(ParseJson(text).value()).has_value()) << text;
+            const BECore::Tests::JsonDoc doc{StringView(text)};
+            ASSERT_TRUE(doc.IsParsed()) << text;
+            EXPECT_FALSE(SessionFromView(doc).has_value()) << text;
         }
     }
 

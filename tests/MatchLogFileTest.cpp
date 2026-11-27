@@ -1,5 +1,6 @@
 #include <BECore/Control/Json.h>
 #include <Common/EngineEnvironment.h>
+#include <Common/JsonDoc.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/BuildInfo.h>
@@ -10,6 +11,7 @@
 #include <gtest/gtest.h>
 #include <regex>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongJsonTestSupport.h>
 #include <vector>
 
 /** The file of a match log (`MatchLogWriter.h`), and the global environment that keeps every test of the binary from leaving a `logs/` folder behind. */
@@ -177,8 +179,15 @@ namespace BECore::Mahjong::Tests {
             Path _before;
         };
 
-        String Str(const Json& json) {
-            return json.is_string() ? FromStdString(json.get<std::string>()) : String("<not a string>");  //-NoStd: nlohmann reads a string as std::string
+        /// The `event` member of a log line, or a text that says what it is not.
+        String EventOf(const String& line) {
+            const JsonDoc doc(StringView(line.c_str(), line.size()));
+            if (!doc.IsParsed() || !doc.Root().IsObject()) {
+                return "<not an object>";
+            }
+            const Optional<JsonView> event = doc.Root().Find("event");
+            const Optional<StringView> text = event ? event->Text() : Optional<StringView>();
+            return text ? String(*text) : String("<not a string>");
         }
 
     }  // namespace
@@ -199,16 +208,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(files[0], table.writer.FilePath());
         EXPECT_FALSE(table.writer.IsOpen()) << "the file is closed at End";
 
-        const Vector<String> lines = LinesOf(ReadFile(files[0]));
+        const String written = ReadFile(files[0]);
+        const Vector<String> lines = LinesOf(written);
         ASSERT_EQ(lines.size(), table.tee.Log().Events().size());
         for (size_t index = 0; index < lines.size(); ++index) {
-            const auto parsed = ParseJson(lines[index].c_str());
-            ASSERT_TRUE(parsed.has_value()) << "line " << index + 1;
-            EXPECT_TRUE(parsed->is_object()) << "line " << index + 1;
-            EXPECT_NE(FindJsonMember(*parsed, "event"), nullptr) << "line " << index + 1;
+            const JsonDoc doc(StringView(lines[index].c_str(), lines[index].size()));
+            ASSERT_TRUE(doc.IsParsed()) << "line " << index + 1;
+            EXPECT_TRUE(doc.Root().IsObject()) << "line " << index + 1;
+            EXPECT_TRUE(doc.Root().Find("event").has_value()) << "line " << index + 1;
         }
-        EXPECT_EQ(Str(*FindJsonMember(*ParseJson(lines.front().c_str()), "event")), "start");
-        EXPECT_EQ(Str(*FindJsonMember(*ParseJson(lines.back().c_str()), "event")), "end");
+        ExpectCanonical(StringView(written.c_str(), written.size()));
+        EXPECT_EQ(EventOf(lines.front()), "start");
+        EXPECT_EQ(EventOf(lines.back()), "end");
     }
 
     TEST_F(MatchLogFileTest, TheFileReadBackAndReplayedGivesTheMatch) {

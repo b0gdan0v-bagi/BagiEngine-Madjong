@@ -1,3 +1,5 @@
+#include <Common/JsonDoc.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/Game/TableSession.h>
@@ -6,8 +8,11 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
+
+    using namespace BECore::Tests;
 
     namespace {
 
@@ -527,7 +532,7 @@ namespace BECore::Mahjong::Tests {
         size_t FullLogSize(const Vector<MatchLogEvent>& events) {
             size_t size = 0;
             for (const MatchLogEvent& event : events) {
-                size += EventToJson(event).dump().size() + 1;
+                size += EventText(event).size() + 1;
             }
             return size;
         }
@@ -667,12 +672,12 @@ namespace BECore::Mahjong::Tests {
         const String current = Plain(MatchSaveText(recorded.log.Events()));
         const size_t firstBreak = current.find('\n');
         ASSERT_NE(firstBreak, String::npos);
-        Json start = Json::parse(ToStd(StringView(current).substr(0, firstBreak)));
-        start["version"] = 4;
+        String startLine = current.substr(0, firstBreak);
+        startLine = JsonWith(StringView(startLine.c_str(), startLine.size()), "/version", "4");
         for (const char* member : {"platform", "build", "gameVersion"}) {
-            ASSERT_EQ(start.erase(member), 1u) << member;
+            ASSERT_TRUE(Contains(startLine, Format("\"{}\":", member).c_str())) << member;
+            startLine = JsonWithout(StringView(startLine.c_str(), startLine.size()), Format("/{}", member));
         }
-        const String startLine = FromStdString(start.dump());
         const String oldText = Format("{}{}", startLine, current.substr(firstBreak));
 
         const auto parsed = ParseMatchSaveText(oldText);
@@ -682,6 +687,27 @@ namespace BECore::Mahjong::Tests {
         Table resumed;
         ASSERT_TRUE(resumed.session.ResumeMatch(*parsed, kPCCC, (*parsed)[0].levels).has_value());
         EXPECT_EQ(resumed.match.Scores(), recorded.match.Scores());
+    }
+
+    TEST(MahjongSaveTest, TheSavedTextIsCanonicalAndItsSettlementsHaveNoBreakdowns) {
+        const Recorded recorded(7, kCCCC, ComputerLevel::Normal, kAllSteps);
+        const String text = Plain(MatchSaveText(recorded.log.Events()));
+        ExpectCanonical(StringView(text.c_str(), text.size()));
+
+        int settlements = 0;
+        StringView rest(text.c_str(), text.size());
+        while (!rest.empty()) {
+            const size_t end = rest.find('\n');
+            const JsonDoc line(rest.substr(0, end));
+            ASSERT_TRUE(line.IsParsed());
+            if (const Optional<JsonView> event = line.Root().Find("event"); event && event->TextEquals("settlement")) {
+                ++settlements;
+                EXPECT_FALSE(line.Root().Find("seats").has_value()) << "the breakdowns are left out of a save";
+                EXPECT_TRUE(line.Root().Find("winner").has_value()) << "the winner member is always written (null for a draw)";
+            }
+            rest = end == StringView::npos ? StringView() : rest.substr(end + 1);
+        }
+        EXPECT_GT(settlements, 0);
     }
 
     TEST(MahjongSaveTest, ATextThatIsNoSavedMatchIsRefusedWithItsLine) {
@@ -699,11 +725,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Has(ParseError(withoutStart), "line 1")) << ParseError(withoutStart);
         EXPECT_TRUE(Has(ParseError(withoutStart), "start"));
         // A hand line (from the full log) or an end line in the middle.
-        const String handLine = FromStdString(EventToJson(recorded.log.Events()[1]).dump());
+        const String handLine = EventText(recorded.log.Events()[1]);
         const String afterHand = Format("{}{}\n{}", text.substr(0, firstBreak + 1), handLine, text.substr(firstBreak + 1));
         EXPECT_TRUE(Has(ParseError(afterHand), "line 2")) << ParseError(afterHand);
         EXPECT_TRUE(Has(ParseError(afterHand), "Hand event"));
-        const String endLine = FromStdString(EventToJson(MatchLogEvent{.kind = MatchLogKind::End}).dump());
+        const String endLine = EventText(MatchLogEvent{.kind = MatchLogKind::End});
         EXPECT_TRUE(Has(ParseError(text + endLine + "\n"), "End event"));
         // A tile that is not one, on the first action (line 2), and a blank line before it is counted: the number is the physical line (3).
         const size_t tile = text.find("\"tile\":\"", firstBreak);
