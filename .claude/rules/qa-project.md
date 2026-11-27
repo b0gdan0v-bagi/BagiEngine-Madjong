@@ -12,6 +12,15 @@ paths:
 
 Read by the skills `qa` and `qa-loop` (the library they drive: `engine/tools/qa/CLAUDE.md`) and by `engine/tools/shots/shots.py` (the `## Screenshots` set at the end). The headings and fields are those of the engine's `engine/.claude/rules/qa-project.md`, its template; the build facts are in `build-project.md`, the todo areas in `todo-project.md`.
 
+## Replay of a reproduction (the todo agents)
+
+The commands the `todo-*` agents mean by "the replay commands of `qa-project.md`" for a `bug-*` entry:
+
+- `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/control/bagi_play.py build/macos-debug/bin/BagiMahjong <scenario>` fails before the fix and passes after it.
+- When the repro plan says `bagi_play` passes: `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/qa/bagi_qa.py replay --exe build/macos-debug/bin/BagiMahjong --invariants tests/qa/invariants.py <scenario>` exits 1 before the fix (the finding recurs) and 0 after it.
+
+An uncut recording is cut first with `bagi_qa.py shrink`, or the report says why it cannot be. The ctests `BagiMahjongScenario.<short>` and `BagiMahjongQaReplay.<short>` exist only with `-DMAHJONG_QA_TESTS=ON` (QA on the owner's word, "Session").
+
 ## Terms
 
 `<engine>` is `engine`, `<R>` this repository, `<product>` `BagiMahjong` (`build/<preset>/bin/BagiMahjong`), `<invariants>` `tests/qa/invariants.py`, `<out>` the folder of one session (`Out folder` + `<date>-<slug>/`).
@@ -31,6 +40,8 @@ Read by the skills `qa` and `qa-loop` (the library they drive: `engine/tools/qa/
 | Bug area | `mahjong` (`engine` when the cause is in the engine) |
 | Bug id prefix | `bug-` |
 | Scenario folder | `tests/scenarios/` |
+| Editor content files | `none` |
+| Editor charter | `none` |
 
 The game saves under `saves/` and writes `logs/matches/` in its working directory (both git-ignored), so **a session runs with `BAGI_MAHJONG_SAVE_DIR=` set empty**: the game started by the QA tools inherits the environment, and an empty value switches saving off (`src/Mahjong/Save/CLAUDE.md`). A monkey run from the shell: `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/qa/bagi_monkey.py --exe build/macos-debug/bin/BagiMahjong --invariants tests/qa/invariants.py --seed 1 --start '{"seats": "PCCC", "hands": 8}'`. The ctest entries of the scenarios (`BagiMahjongScenario.*`, `BagiMahjongQaReplay.*`, registered only with `MAHJONG_QA_TESTS`) get it empty from `CMakeLists.txt`; a scenario played by hand with `bagi_play.py` does not, set it in the shell.
 
@@ -74,6 +85,10 @@ Budget per seed: the runner's default of 200 steps and `--minutes 3`, whichever 
 
 - **`generic.ui_not_laid_out`**: the engine's check (`check_ui_tree`) flags every canvas that is not `laidOut` without looking at `visible`, and a hidden screen that was never shown (`Setup`, `Rules`, `HandOver`, `Handoff`, ...) has no layout yet, so every walk and replay trips on it. It is in `KNOWN_DEVIATIONS` of the module for that reason only and it **hides a shown canvas that is not laid out**: `ui_findings` flags that case itself as `ui.visible_not_laid_out`, which a charter script raises (the monkey and the ctest replays do not call it). When the engine's check skips canvases with `visible: false`, remove the entry and the own check.
 - `KNOWN_UI_ISSUES` (layout issues of a window that are not bugs): none today. The `ui_tree` of the table, `Setup`, `Options` and the rules pages has no `issues` at 1280 x 720, 640 x 480 and 720 x 480 (at `userScale` 1 and 1.5), 610 x 600 with side insets and 360 x 780 at density 2.6.
+
+## The editor
+
+This game has no editor charter, so `/qa` and `/qa-loop` skip their editor steps. A scenario whose header has `--editor` never goes into `tests/scenarios/`: the scenario ctests would start the editor with it, and `bagi_play.py` does not guard the content files.
 
 # The screenshots of this repository
 

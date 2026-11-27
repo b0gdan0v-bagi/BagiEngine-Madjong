@@ -8,7 +8,7 @@ paths:
 
 # Build, format and include facts of this repository
 
-Read by the skills `build`, `clang-format` and `strip-pch-includes` (they read it by path: it is not loaded into every session). The three skills are symlinks into `engine/.claude/skills/` (the same text as in the engine repository); what differs between the repositories is here. This file has the same headings and fields as `engine/.claude/rules/build-project.md`, its template. The todo areas are in `todo-project.md`, not here.
+Read by the skills `build`, `clang-format`, `strip-pch-includes` and `alltests` (they read it by path: it is not loaded into every session). The skills are symlinks into `engine/.claude/skills/` (the same text as in the engine repository); what differs between the repositories is here. This file has the same headings and fields as `engine/.claude/rules/build-project.md`, its template. The todo areas are in `todo-project.md`, not here.
 
 ## Terms
 
@@ -91,6 +91,19 @@ For explaining to the user. The workspace is `CI/BagiMahjong.code-workspace`: CM
 - **CMake: Select Configure Preset** and **CMake: Select Build Preset** pick the preset (also in the status bar).
 - **CMake: Configure** / **CMake: Delete Cache and Reconfigure** are the configure step of the `build` skill. **Build** (F7) is the build step.
 - F5 runs a debug configuration and builds first.
+
+## Full test run (`alltests`)
+
+Run **only on the owner's command**. For the `alltests` skill: preset `macos-debug` (the tests run with `macos-debug-all`, a test preset of the included engine presets), area `mahjong`, base `main`.
+
+```bash
+python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-debug --area mahjong
+```
+
+- `--dry-run` still builds and runs every test; it only writes neither the todo store nor the results file.
+- `macos-debug-all` adds to the default run the engine's room server tests `BagiRoomServerSmoke` and `BagiRoomServerHostile` (label `extended`); no ctest of the game's own carries that label.
+- The QA entries stay off: the script configures without `-DMAHJONG_QA_TESTS=ON`.
+- The work folder, the exit codes and the entries it files: `engine/tools/alltests/CLAUDE.md`.
 
 ## Format
 
