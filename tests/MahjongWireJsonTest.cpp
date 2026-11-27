@@ -1,10 +1,12 @@
 #include <Common/JsonDoc.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <gtest/gtest.h>
+#include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
 
@@ -44,6 +46,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         using BECore::Tests::JsonDoc;
+        using BECore::Tests::JsonWithout;
 
         StringView Viewed(const String& text) {
             return StringView(text.c_str(), text.size());
@@ -108,6 +111,39 @@ namespace BECore::Mahjong::Tests {
                 context.levels = &levels;
             }
             return Written([&](JsonWriter& writer) { WriteTableState(writer, context, view); });
+        }
+
+        const OnlineViewParts kOnlineParts{{true, false, true, false}, 1, true};
+
+        /// The three members only the online view has.
+        const char* const kOnlineMembers[] = {"/format", "/hintsAllowed", "/ready"};
+
+        /// The state of `match` for `seat` as the room's view writes it: `kinds`, `levels` and `theme` absent, the online part given.
+        String OnlineStateText(const Match& match, Seat seat) {
+            const TableView view = MakeTableView(match.Hand(), seat == kNoSeat ? 0 : seat);
+            StateJsonContext context{match};
+            context.phase = PhaseOfMatch(match);
+            context.version = 7;
+            context.viewSeat = seat;
+            context.online = &kOnlineParts;
+            return Written([&](JsonWriter& writer) { WriteTableState(writer, context, view); });
+        }
+
+        /// The online part of a state is its three members in their places and nothing else.
+        void ExpectOnlineStateShape(const Match& match, Seat seat) {
+            const String online = OnlineStateText(match, seat);
+            const String plain = StateText(match, seat, false);
+            String stripped = online;
+            for (const char* pointer : kOnlineMembers) {
+                stripped = JsonWithout(Viewed(stripped), pointer);
+            }
+            EXPECT_EQ(stripped, plain) << online.c_str();
+
+            const JsonDoc doc(Viewed(online));
+            ASSERT_TRUE(doc.IsParsed()) << online.c_str();
+            EXPECT_EQ(Member(doc.Root(), "format").AsInt64(), 1);
+            EXPECT_TRUE(Member(doc.Root(), "hintsAllowed").IsBool());
+            ASSERT_EQ(Member(doc.Root(), "ready").Size(), static_cast<size_t>(kSeatCount));
         }
 
         /// What the keys of a state promise, for the table as `match` stands now.
@@ -309,6 +345,7 @@ namespace BECore::Mahjong::Tests {
                         for (const bool withContext : {false, true}) {
                             ExpectStateShape(match, seat, withContext, wins, draws);
                         }
+                        ExpectOnlineStateShape(match, seat);
                     }
                 });
             }
@@ -338,6 +375,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(themed.find("\"theme\"", theme + 2), String::npos);
 
         EXPECT_EQ(write("").find("\"theme\""), String::npos);
+    }
+
+    // The literal is the object the documented format gives for this position, dumped by `python3 -c 'import json; print(json.dumps(obj,
+    // sort_keys=True, separators=(",", ":"), ensure_ascii=False))'`: the tiles are the position's (`MakeSamplePosition`: seat 1 holds the
+    // winds and the man tiles), the wall is 136 less 53 dealt and 16 in the loose reserve. The old DOM wrote exactly these bytes, `null`
+    // of `pendingTile` included.
+    TEST(MahjongWireJsonTest, TheOnlineViewOfOneFixedPositionIsThisText) {
+        Match match;
+        ASSERT_TRUE(match.Start(MahjongSettings{}, 5, MakeSamplePosition()).has_value());
+        EXPECT_EQ(OnlineStateText(match, 1), R"({"discards":[],"east":0,"format":1,"hand":["1m","2m","3m","4m","5m","6m","7m","8m","9m","Ew","Sw","Ww","Nw"],)"
+                                             R"("handsPlayed":0,"handsTotal":16,"hintsAllowed":true,"phase":"playing","ready":[true,false,true,false],)"
+                                             R"("roundWind":"East","seat":1,"seatWind":"South","seats":[)"
+                                             R"({"bonus":[],"calling":false,"concealedCount":14,"concealedKongs":0,"discardCount":0,"melds":[],"score":250,"wind":"East"},)"
+                                             R"({"bonus":[],"calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":120,"wind":"South"},)"
+                                             R"({"bonus":[],"calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":-40,"wind":"West"},)"
+                                             R"({"bonus":[],"calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":900,"wind":"North"}],)"
+                                             R"("turn":{"current":0,"pendingTile":null,"phase":"discard","yourTurn":false},"version":7,"wall":67})");
     }
 
     TEST(MahjongWireJsonTest, ASettlementAndMeldsKeepTheirNulls) {

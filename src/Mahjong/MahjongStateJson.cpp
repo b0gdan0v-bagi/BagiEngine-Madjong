@@ -167,6 +167,9 @@ namespace BECore::Mahjong {
         }
         writer.EndArray();
         writer.Member("east", hand.East());
+        if (context.online != nullptr) {
+            writer.Member("format", context.online->format);
+        }
         writer.Key("hand");
         if (spectator) {
             writer.BeginArray();
@@ -176,6 +179,9 @@ namespace BECore::Mahjong {
         }
         writer.Member("handsPlayed", context.match.HandsPlayed());
         writer.Member("handsTotal", context.match.HandsTotal());
+        if (context.online != nullptr) {
+            writer.Member("hintsAllowed", context.online->hintsAllowed);
+        }
         if (context.levels != nullptr) {
             constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
             writer.Member("level", LevelNumber(FirstComputerLevel(context.kinds != nullptr ? *context.kinds : kAllComputers, *context.levels)));
@@ -187,6 +193,14 @@ namespace BECore::Mahjong {
             writer.EndArray();
         }
         writer.Member("phase", PhaseName(context.phase));
+        if (context.online != nullptr) {
+            writer.Key("ready");
+            writer.BeginArray();
+            for (const bool flag : context.online->ready) {
+                writer.Value(flag);
+            }
+            writer.EndArray();
+        }
         if (context.phase != SessionPhase::Playing) {
             writer.Key("result");
             WriteResult(writer, hand);
