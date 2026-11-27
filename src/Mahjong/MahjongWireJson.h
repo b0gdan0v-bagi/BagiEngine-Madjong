@@ -17,6 +17,11 @@ namespace BECore::Mahjong {
         HandAction hand;
     };
 
+    /// The refusal of a client's value: `invalid_params` with `message`, which names the member.
+    [[nodiscard]] inline std::unexpected<ControlError> InvalidParams(String message) {
+        return std::unexpected(MakeControlError(ControlErrors::kInvalidParams, std::move(message)));
+    }
+
     /**
      * The writers below append one value to @p writer and leave no container open. Every object writes its keys in byte order (`doubles`,
      * `kind`, `points`, `tile`; a shorter key before a longer one with the same prefix) because the bytes are a contract: the match log, the

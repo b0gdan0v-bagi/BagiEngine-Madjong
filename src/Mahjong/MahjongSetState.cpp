@@ -3,6 +3,7 @@
 #include <BECore/Control/ControlParams.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongOptions.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
 
 namespace BECore::Mahjong {
@@ -53,10 +54,10 @@ namespace BECore::Mahjong {
             if (const std::expected<void, ControlError> read = ReadHandsOption(*member, "handsPerMatch", "settings.handsPerMatch", settings.handsPerMatch); !read) {
                 return std::unexpected(read.error());
             }
-            if (const std::expected<void, ControlError> read = ReadFlowersOption(*member, "flowers", "settings.flowers", settings.flowers); !read) {
+            if (const std::expected<void, ControlError> read = ReadBoolOption(*member, "flowers", "settings.flowers", settings.flowers); !read) {
                 return std::unexpected(read.error());
             }
-            if (const std::expected<void, ControlError> read = ReadFlowersOption(*member, "replayDrawnHand", "settings.replayDrawnHand", settings.replayDrawnHand); !read) {
+            if (const std::expected<void, ControlError> read = ReadBoolOption(*member, "replayDrawnHand", "settings.replayDrawnHand", settings.replayDrawnHand); !read) {
                 return std::unexpected(read.error());
             }
             if (Has(*member, "limit")) {

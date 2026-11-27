@@ -177,7 +177,7 @@ namespace BECore::Mahjong {
         if (const std::expected<void, ControlError> read = ReadHandsOption(options, kKeyHands, kKeyHands, settings.handsPerMatch); !read) {
             return read;
         }
-        if (const std::expected<void, ControlError> read = ReadFlowersOption(options, kKeyFlowers, kKeyFlowers, settings.flowers); !read) {
+        if (const std::expected<void, ControlError> read = ReadBoolOption(options, kKeyFlowers, kKeyFlowers, settings.flowers); !read) {
             return read;
         }
         if (!IsPlayable(settings)) {

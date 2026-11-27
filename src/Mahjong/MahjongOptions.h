@@ -7,11 +7,6 @@
 
 namespace BECore::Mahjong {
 
-    /// The refusal of a client's value: `invalid_params` with `message`, which names the member.
-    [[nodiscard]] inline std::unexpected<ControlError> InvalidParams(String message) {
-        return std::unexpected(MakeControlError(ControlErrors::kInvalidParams, std::move(message)));
-    }
-
     /**
      * @brief The readers of the options a client sends to `reset`, to `set_state` and to the room's `Start`: untrusted JSON, one set of
      *        rules and of error texts for the three. Each reads a member of `object`, leaves its value alone when the key is absent, and
@@ -35,7 +30,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] std::expected<void, ControlError> ReadHandsOption(JsonView object, StringView key, StringView path, int& hands);
 
     /// A boolean rule, `true` or `false`, under `key`; `path` names the member in the error.
-    [[nodiscard]] std::expected<void, ControlError> ReadFlowersOption(JsonView object, StringView key, StringView path, bool& flowers);
+    [[nodiscard]] std::expected<void, ControlError> ReadBoolOption(JsonView object, StringView key, StringView path, bool& value);
 
     /// The `levels` of a `reset` or a `set_state`: an array of four integers 1..10; nullopt for anything else (a number above INT64_MAX
     /// included, as `JsonView::AsInt64` refuses it).
