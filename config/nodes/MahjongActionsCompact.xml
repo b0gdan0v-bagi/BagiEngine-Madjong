@@ -12,7 +12,7 @@
   of the lines the claim window needs when its buttons wrap (TouchRegimeTest wraps the claim window and the turn against them). No
   Hint label: a touch screen has no hover.
 -->
-<node name="ActionsCompact" layer="10" contentVersion="5">
+<node name="ActionsCompact" layer="10" contentVersion="6">
   <components>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" visible="false">
       <elements>
