@@ -29,6 +29,10 @@ Scenario 3 starts a match in a fresh browser context (an empty site storage), wa
 
 Without a browser it tests the same code paths: `cmake -S . -B build/webcheck -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DENGINE_WITH_VULKAN=OFF -DENGINE_WITH_REMOTE_CONTROL=OFF -DENGINE_STATIC_SDL=ON -DENGINE_SINGLE_THREAD=ON` (and `OFF`), then build `BagiMahjong MahjongTests` and `ctest --test-dir build/webcheck`. The output lands in `build/webcheck/bin/`, apart from the presets.
 
+## Profiling in the browser
+
+`web-release-stats` (one thread: `web-release-single-thread-stats`) is the Release page with the engine's light profiler, which counts no allocations on the web. It is built and packaged like `web-release`; `package.py` takes the preset's own folder, `build/<preset>/bin`. The chords of the overlay and of the trace download, and the tool that summarises a saved trace: `engine/src/Modules/BECore/Profiler/HowToProfile.md`, "The stats build: Release and the browser" (its commands are run from `engine/`).
+
 ## The web app
 
 `web/app.json` names the page's home-screen app (name, any orientation, the felt colour, the icons of `web/icons/`, made by `python3 tools/make_app_icons.py`); `build_and_deploy.py` picks it up by itself. On a phone the first tap asks for fullscreen and locks no orientation: a phone held upright gets the portrait table (`engine/tools/web/CLAUDE.md`).

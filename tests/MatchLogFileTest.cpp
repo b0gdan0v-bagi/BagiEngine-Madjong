@@ -1,3 +1,4 @@
+#include <BECore/File/TextReader.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonDoc.h>
 #include <Common/TempPath.h>
@@ -83,9 +84,9 @@ namespace BECore::Mahjong::Tests {
 
         Vector<String> LinesOf(const String& text) {
             Vector<String> lines;
-            std::istringstream stream(ToStdString(text));
-            for (std::string line; std::getline(stream, line);) {  //-NoStd: getline fills a std::string
-                lines.push_back(FromStdString(line));
+            TextReader reader(text);
+            while (const Optional<StringView> line = reader.ReadLine()) {
+                lines.emplace_back(*line);
             }
             return lines;
         }

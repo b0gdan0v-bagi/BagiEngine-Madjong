@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Config/StringXmlWriter.h>
 #include <BECore/File/Path.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Scene/SceneNodeFiles.h>
@@ -35,9 +36,9 @@ namespace BECore::Mahjong::Tests {
         if (!LoadShippedSceneDocument(document)) {
             return {};
         }
-        std::ostringstream text;
-        document.save(text, "  ", pugi::format_default);
-        return FromStdString(text.str());
+        StringXmlWriter writer;
+        document.save(writer, "  ", pugi::format_default);
+        return std::move(writer.text);
     }
 
     /// Loads the expanded scene into @p deserializer, ready for `SceneManager::Deserialize`.
