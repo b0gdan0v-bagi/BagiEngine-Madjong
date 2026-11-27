@@ -152,6 +152,7 @@ if(ENGINE_BUILD_TESTS)
         set_tests_properties(BagiMahjongRoomSmoke PROPERTIES
             SKIP_RETURN_CODE 77
             TIMEOUT 600
+            LABELS smoke
             RESOURCE_LOCK bagi_room_server_smoke
             ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
         )
@@ -173,12 +174,15 @@ if(ENGINE_BUILD_TESTS)
         add_test(NAME MahjongPoolStringsCheck
             COMMAND ${Python3_EXECUTABLE} ${BAGI_ENGINE_DIR}/CI/scripts/check_pool_strings.py --root ${CMAKE_CURRENT_SOURCE_DIR}
                 --allowlist ${CMAKE_CURRENT_SOURCE_DIR}/CI/pool_strings_allowlist.txt)
+
+        # The hygiene checks belong to the full test run; everyday work runs their scripts (.claude/rules/build-project.md, "Includes")
+        set_tests_properties(MahjongTypesCheck MahjongIncludesCheck MahjongPoolStringsCheck PROPERTIES LABELS extended)
     endif()
 
     # tools/collect_logs.py with a fake verifier and temp folders (no build needed); Python 3 standard library only
     if(Python3_FOUND)
         add_test(NAME MahjongCollectLogs COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/collect_logs_test.py)
-        set_tests_properties(MahjongCollectLogs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+        set_tests_properties(MahjongCollectLogs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS unit)
     else()
         message(WARNING "Python3 not found, the test MahjongCollectLogs is not registered")
     endif()
@@ -186,7 +190,7 @@ if(ENGINE_BUILD_TESTS)
     # tools/mahjong_tune.py: the CEM functions, the guards and `train` against a fake arena script (no build needed); standard library only
     if(Python3_FOUND)
         add_test(NAME MahjongTune COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/mahjong_tune_test.py)
-        set_tests_properties(MahjongTune PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+        set_tests_properties(MahjongTune PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS unit)
     else()
         message(WARNING "Python3 not found, the test MahjongTune is not registered")
     endif()
@@ -199,6 +203,7 @@ if(ENGINE_BUILD_TESTS)
         set_tests_properties(MahjongQaChecks PROPERTIES
             SKIP_RETURN_CODE 77
             TIMEOUT 60
+            LABELS unit
             ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
         )
     elseif(MAHJONG_QA_TESTS)
