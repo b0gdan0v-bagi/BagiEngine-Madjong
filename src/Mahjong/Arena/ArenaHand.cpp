@@ -47,7 +47,11 @@ namespace BECore::Mahjong::Arena {
             [[maybe_unused]] const bool taken = run.UseWorldSource(eastl::move(source));
             ASSERT(taken, "a run did not take its source of worlds");
         }
-        run.RunWorlds(worlds != nullptr ? *worlds : WorldLoop(Tools::SerialWorldLoop));
+        if (worlds != nullptr) {
+            run.RunWorlds(*worlds);
+        } else {
+            run.RunWorlds(Tools::SerialWorldLoop);
+        }
         return run.Result();
     }
 

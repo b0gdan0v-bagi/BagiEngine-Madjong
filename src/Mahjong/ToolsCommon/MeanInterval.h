@@ -2,12 +2,12 @@
 
 namespace BECore::Mahjong::Tools {
 
-    /// The normal approximation of a 95 percent interval; fine from about a hundred seeds.
+    /// The normal approximation of a 95 percent interval; fine from about a hundred samples.
     inline constexpr double kIntervalZ = 1.96;
     inline constexpr size_t kMinSeedsForInterval = 2;
     inline constexpr double kPercent = 100.0;
 
-    /// A mean over seeds and its interval `mean - half .. mean + half`.
+    /// A mean over independent units and its interval `mean - half .. mean + half`.
     struct MeanInterval {
         size_t n = 0;
         double mean = 0.0;
@@ -20,8 +20,8 @@ namespace BECore::Mahjong::Tools {
     /**
      * @brief The mean of `values`, its sample standard deviation and `half = kIntervalZ * sd / sqrt(n)`.
      *
-     * The values are one per seed: the four rotations of a seed play one wall, so the seed is the independent unit. No values give
-     * `n` 0; one value gives its mean and no interval.
+     * The values are one per independent unit: a seed in the arena (its four rotations play one wall), a world in the analyzer, a
+     * match in the log reports. No values give `n` 0; one value gives its mean and no interval.
      */
     [[nodiscard]] MeanInterval MeanCi(const Vector<double>& values);
 

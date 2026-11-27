@@ -6,6 +6,8 @@ namespace BECore::Mahjong::Arena {
 
     namespace {
 
+        using Tools::AddLeft;
+        using Tools::AddRight;
         using Tools::EndLine;
         using Tools::kColumnGap;
 
@@ -132,10 +134,10 @@ namespace BECore::Mahjong::Arena {
 
         void AddCellLine(String& text, int labelWidth, const String& label, const CellStats& stats) {
             const size_t start = text.size();
-            text.append(Format("{:<{}}", label, labelWidth));
-            text.append(Format("{}{:>{}}", kColumnGap, stats.rows, kRowsWidth));
-            text.append(Format("{}{:>{}}", kColumnGap, stats.seeds, kSeedsWidth));
-            text.append(Format("{}{:>{}}", kColumnGap, GainText(stats), kGainWidth));
+            AddLeft(text, label, labelWidth);
+            AddRight(text, Format("{}", stats.rows), kRowsWidth);
+            AddRight(text, Format("{}", stats.seeds), kSeedsWidth);
+            AddRight(text, GainText(stats), kGainWidth);
             text.append(Format("{}{}", kColumnGap, MarkOf(stats)));
             EndLine(text, start);
         }
@@ -143,10 +145,10 @@ namespace BECore::Mahjong::Arena {
         void AddTextTable(String& text, const ChartTable& table) {
             text.append(Format("\n{}\n", table.title));
             const size_t start = text.size();
-            text.append(Format("{:<{}}", "cell", table.labelWidth));
-            text.append(Format("{}{:>{}}", kColumnGap, "rows", kRowsWidth));
-            text.append(Format("{}{:>{}}", kColumnGap, "seeds", kSeedsWidth));
-            text.append(Format("{}{:>{}}", kColumnGap, "gain +- 95 %", kGainWidth));
+            AddLeft(text, "cell", table.labelWidth);
+            AddRight(text, "rows", kRowsWidth);
+            AddRight(text, "seeds", kSeedsWidth);
+            AddRight(text, "gain +- 95 %", kGainWidth);
             EndLine(text, start);
             for (const ChartRow& row : table.rows) {
                 AddCellLine(text, table.labelWidth, row.label, row.cell);
