@@ -18,5 +18,4 @@ src/Mahjong/ToolsCommon/WorldThreads.h function 3
 tests/AnalyzerRunTest.cpp function 2
 tests/ComputerSearchTest.cpp function 3
 tests/MahjongEndScreenTest.cpp function 1
-tests/MahjongRoomsTest.cpp function 1
 tests/MahjongTouchTestSupport.h function 5
