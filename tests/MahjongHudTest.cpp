@@ -1,5 +1,6 @@
 #include <BECore/Control/Json.h>
 #include <BECore/UI/UIDropdown.h>
+#include <BECore/UI/UIVars.h>
 #include <Common/LogRecorder.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>

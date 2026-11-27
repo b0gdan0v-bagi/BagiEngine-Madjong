@@ -1,3 +1,4 @@
+#include <BECore/UI/UIVars.h>
 #include <Common/Printers.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Game/ComputerView.h>

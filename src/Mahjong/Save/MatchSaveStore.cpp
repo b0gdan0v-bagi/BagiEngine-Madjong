@@ -75,7 +75,7 @@ namespace BECore::Mahjong {
             return false;
         }
         if (!_service.Initialize(directory)) {
-            LOG_WARNING(Format("MatchSaveStore: the folder '{}' could not be made, nothing is saved", directory.string()));
+            LOG_WARNING("MatchSaveStore: the folder '{}' could not be made, nothing is saved", directory.string());
             return false;
         }
         _ready = true;
@@ -85,7 +85,7 @@ namespace BECore::Mahjong {
     template <typename State>
     bool MatchSaveStore::Write(StringView slot, const State& state) {
         if (const auto saved = _service.Save(slot, kMahjongSaveSchema, state); !saved) {
-            LOG_WARNING(Format("MatchSaveStore: the slot '{}' could not be written: {}", slot, saved.error().detail));
+            LOG_WARNING("MatchSaveStore: the slot '{}' could not be written: {}", slot, saved.error().detail);
             return false;
         }
         return true;

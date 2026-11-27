@@ -1,4 +1,5 @@
 #include <BECore/Control/Json.h>
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Table/HintCard.h>
 #include <Mahjong/Table/ScoreText.h>

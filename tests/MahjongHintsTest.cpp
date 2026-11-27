@@ -1,5 +1,6 @@
 #include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
+#include <BECore/UI/UIVars.h>
 #include <Common/Printers.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Game/ComputerExplain.h>

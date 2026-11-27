@@ -1,3 +1,4 @@
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>

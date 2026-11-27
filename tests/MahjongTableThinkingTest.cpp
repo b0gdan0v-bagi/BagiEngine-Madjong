@@ -1,3 +1,4 @@
+#include <BECore/Control/ControlService.h>
 #include <Events/SceneEvents.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Game/ComputerLevel.h>

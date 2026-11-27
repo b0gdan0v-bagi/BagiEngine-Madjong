@@ -1,6 +1,7 @@
 #include "MahjongGame.h"
 
 #include <BECore/GameManager/CoreManager.h>
+#include <BECore/UI/UIThemes.h>
 #include <Games/GameManager.h>
 #include <Generated/MahjongGame.gen.hpp>
 #include <Mahjong/BuildInfo.h>
@@ -187,7 +188,7 @@ namespace BECore::Mahjong {
         }
         std::expected<HandReview, ReplayError> built = BuildHandReview(_recorder.Events());
         if (!built) {
-            LOG_WARNING(Format("MahjongGame: no review: the recorded hand does not replay: {}", EnumUtils<ReplayProblem>::ToString(built.error().problem)));
+            LOG_WARNING("MahjongGame: no review: the recorded hand does not replay: {}", EnumUtils<ReplayProblem>::ToString(built.error().problem));
             return;
         }
         if (built->decisions.empty()) {
@@ -223,7 +224,7 @@ namespace BECore::Mahjong {
         std::random_device device;
         const MatchStatus started = BeginMatch(device(), record);
         if (!started.has_value()) {
-            LOG_ERROR(Format("MahjongGame: the match did not start: {}", EnumUtils<MatchError>::ToString(started.error())));
+            LOG_ERROR("MahjongGame: the match did not start: {}", EnumUtils<MatchError>::ToString(started.error()));
         }
         return started;
     }
@@ -232,14 +233,14 @@ namespace BECore::Mahjong {
         const std::expected<MahjongPrefsSave, SaveProblem> loaded = _store.LoadPrefs();
         if (!loaded) {
             if (loaded.error().kind == SaveProblemKind::Broken) {
-                LOG_WARNING(Format("MahjongGame: the saved settings are not used: {}", loaded.error().detail));
+                LOG_WARNING("MahjongGame: the saved settings are not used: {}", loaded.error().detail);
             }
             return;
         }
         _savedPrefs = *loaded;  // what the slot holds, so nothing is written until a choice changes
         const std::expected<PrefsValues, String> values = ReadPrefs(*loaded);
         if (!values) {
-            LOG_WARNING(Format("MahjongGame: the saved settings are not used: {}", values.error()));
+            LOG_WARNING("MahjongGame: the saved settings are not used: {}", values.error());
             return;
         }
         SetLanguage(PoolString::Intern(StringView(values->language.c_str(), values->language.size())));  // a language the table lacks stays out
@@ -344,7 +345,7 @@ namespace BECore::Mahjong {
         const std::expected<OnlineValues, SaveProblem> loaded = _store.LoadOnline();
         if (!loaded) {
             if (loaded.error().kind == SaveProblemKind::Broken) {
-                LOG_WARNING(Format("MahjongGame: the saved online play is not used: {}", loaded.error().detail));
+                LOG_WARNING("MahjongGame: the saved online play is not used: {}", loaded.error().detail);
             }
             return;
         }
@@ -365,14 +366,14 @@ namespace BECore::Mahjong {
         std::expected<Vector<MatchLogEvent>, SaveProblem> loaded = _store.LoadMatch();
         if (!loaded) {
             if (loaded.error().kind == SaveProblemKind::Broken) {
-                LOG_WARNING(Format("MahjongGame: the saved match is not used: {}", loaded.error().detail));
+                LOG_WARNING("MahjongGame: the saved match is not used: {}", loaded.error().detail);
             }
             return false;
         }
         const Vector<MatchLogEvent>& events = *loaded;
         Match scratch;  // the replay is checked here, and a finished match is not offered, before the session is touched
         if (const ReplayStatus replayed = ReplayMatchLog(events, scratch); !replayed) {
-            LOG_WARNING(Format("MahjongGame: the saved match is not used: event {} does not replay ({})", replayed.error().index, EnumUtils<ReplayProblem>::ToString(replayed.error().problem)));
+            LOG_WARNING("MahjongGame: the saved match is not used: event {} does not replay ({})", replayed.error().index, EnumUtils<ReplayProblem>::ToString(replayed.error().problem));
             return false;
         }
         if (scratch.GetPhase() == MatchPhase::Finished) {
@@ -386,7 +387,7 @@ namespace BECore::Mahjong {
         _upload.SetRecording(false);
         const MatchLogEvent& start = events.front();
         if (const ReplayStatus resumed = _session.ResumeMatch(events, start.seats, start.levels); !resumed) {
-            LOG_WARNING(Format("MahjongGame: the saved match is not used: event {} was refused ({})", resumed.error().index, EnumUtils<ReplayProblem>::ToString(resumed.error().problem)));
+            LOG_WARNING("MahjongGame: the saved match is not used: event {} was refused ({})", resumed.error().index, EnumUtils<ReplayProblem>::ToString(resumed.error().problem));
             return false;
         }
         _savedCounter = _recorder.Counter();  // the slot already holds exactly this

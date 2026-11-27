@@ -49,7 +49,7 @@ namespace BECore::Mahjong {
         }
         BuildPath(piece);
         if (piece.lines.size() > kWebPostMaxBodyBytes || !IsWebPostPathValid(_path)) {
-            LOG_WARNING(Format("WebUploadSink: piece {} of match {} cannot be posted (too large or a bad path): the match is dropped", piece.index, piece.matchId));
+            LOG_WARNING("WebUploadSink: piece {} of match {} cannot be posted (too large or a bad path): the match is dropped", piece.index, piece.matchId);
             ++_counters.droppedPieces;
             DropMatch(piece.matchId);
             return;
@@ -97,7 +97,7 @@ namespace BECore::Mahjong {
         BuildPath(piece);
         const std::expected<WebPostId, String> started = _poster->Start(_path, piece.lines);
         if (!started.has_value()) {
-            LOG_WARNING(Format("WebUploadSink: the post of piece {} was refused ({}): again later", piece.index, started.error()));
+            LOG_WARNING("WebUploadSink: the post of piece {} was refused ({}): again later", piece.index, started.error());
             RetryLater(nowSeconds);
             return;
         }
@@ -121,7 +121,7 @@ namespace BECore::Mahjong {
         } else if (status == kStatusRequestTimeout || status == kStatusTooManyRequests || status >= kStatusServerErrorFirst) {
             RetryLater(nowSeconds);
         } else {
-            LOG_WARNING(Format("WebUploadSink: the server answered {} to piece {} of match {}: the match is dropped", status, _queue.front().index, _queue.front().matchId));
+            LOG_WARNING("WebUploadSink: the server answered {} to piece {} of match {}: the match is dropped", status, _queue.front().index, _queue.front().matchId);
             DropMatch(_queue.front().matchId);
         }
     }
@@ -144,7 +144,7 @@ namespace BECore::Mahjong {
     }
 
     void WebUploadSink::Disable(WebUploadState reason) {
-        LOG_WARNING(Format("WebUploadSink: the server answered {}: nothing more is sent in this session", EnumUtils<WebUploadState>::ToString(reason).data()));
+        LOG_WARNING("WebUploadSink: the server answered {}: nothing more is sent in this session", EnumUtils<WebUploadState>::ToString(reason).data());
         _state = reason;
         _counters.droppedPieces += static_cast<uint32_t>(_queue.size());
         _queue.clear();
@@ -153,7 +153,7 @@ namespace BECore::Mahjong {
 
     void WebUploadSink::EnforceBounds() {
         while (!_queue.empty() && (_queue.size() > kMaxQueuedPieces || QueuedBytes() > kMaxQueuedBytes)) {
-            LOG_WARNING(Format("WebUploadSink: the queue is full: match {} is dropped", _queue.front().matchId));
+            LOG_WARNING("WebUploadSink: the queue is full: match {} is dropped", _queue.front().matchId);
             DropMatch(_queue.front().matchId);
         }
     }

@@ -1,4 +1,5 @@
 #include <BECore/Clipboard/FakeClipboard.h>
+#include <BECore/UI/UIVars.h>
 #include <Common/TempPath.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Events/ClipboardEvents.h>

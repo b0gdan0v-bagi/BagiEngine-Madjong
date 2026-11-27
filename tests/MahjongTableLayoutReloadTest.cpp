@@ -1,3 +1,4 @@
+#include <BECore/Config/ConfigManager.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/ShippedTableLayout.h>

@@ -1,15 +1,20 @@
 #include "MahjongTableComponent.h"
 
 #include <BECore/Config/ConfigManager.h>
+#include <BECore/Control/ControlService.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Input/PointerId.h>
 #include <BECore/Renderer/IRenderer.h>
+#include <BECore/Resource/ResourceManager.h>
 #include <BECore/Scene/Scene.h>
+#include <BECore/Time/Time.h>
 #include <BECore/UI/UIBoxMesh.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIEnvironment.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UITextComponent.h>
+#include <BECore/UI/UIThemes.h>
+#include <BECore/UI/UIVars.h>
 #include <Events/ApplicationEvents.h>
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
@@ -469,11 +474,11 @@ namespace BECore::Mahjong {
         s_active = this;
         _atlas = CoreManager::GetResourceManager().Load<ITexture>(kAtlasPath);
         if (!_atlas) {
-            LOG_WARNING(Format("MahjongTableComponent: the tile atlas '{}' did not load, the tiles are drawn as plain rectangles", kAtlasPath));
+            LOG_WARNING("MahjongTableComponent: the tile atlas '{}' did not load, the tiles are drawn as plain rectangles", kAtlasPath);
         }
         _emblems = CoreManager::GetResourceManager().Load<ITexture>(kEmblemAtlasPath);
         if (!_emblems) {
-            LOG_WARNING(Format("MahjongTableComponent: the emblem atlas '{}' did not load, the seat plates have no emblems", kEmblemAtlasPath));
+            LOG_WARNING("MahjongTableComponent: the emblem atlas '{}' did not load, the seat plates have no emblems", kEmblemAtlasPath);
         }
         LoadTableLayoutSpec();
         Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableComponent::OnApplicationCleanUp>(this);
@@ -505,7 +510,7 @@ namespace BECore::Mahjong {
         if (text != _layoutRefused) {
             _layoutRefused = text;
             for (const String& error : offer.errors) {
-                LOG_ERROR(Format("MahjongTableComponent: the table layout is refused, the last good one stays: {}", error));
+                LOG_ERROR("MahjongTableComponent: the table layout is refused, the last good one stays: {}", error);
             }
         }
         return true;
@@ -841,7 +846,7 @@ namespace BECore::Mahjong {
             if (game->IsOnlineTable()) {
                 return;  // the server lists no such action any more: the next view corrects the table, there is nothing to say
             }
-            LOG_WARNING(Format("MahjongTableComponent: the button '{}' was refused: {}", SpecOf(*kind).element, EnumUtils<HandError>::ToString(performed.error())));
+            LOG_WARNING("MahjongTableComponent: the button '{}' was refused: {}", SpecOf(*kind).element, EnumUtils<HandError>::ToString(performed.error()));
             return;
         }
         HoldScoreTableIfBeaten(*game, serialBefore);

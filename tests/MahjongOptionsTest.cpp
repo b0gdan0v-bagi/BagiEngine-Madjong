@@ -1,5 +1,6 @@
 #include <BECore/UI/UIDropdown.h>
 #include <BECore/UI/UISegmented.h>
+#include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/UiPalette.h>

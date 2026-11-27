@@ -1,3 +1,4 @@
+#include <BECore/Renderer/RendererManager.h>
 #include <Mahjong/Table/TableLook.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/Table/WindMarks.h>

@@ -1,6 +1,7 @@
 #include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIInputClicker.h>
+#include <BECore/UI/UIVars.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Mahjong/Online/OnlineMirror.h>

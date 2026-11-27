@@ -1,4 +1,5 @@
 #include <BECore/UI/UIImageComponent.h>
+#include <BECore/UI/UIVars.h>
 #include <Events/InputEvents.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongButtonSupport.h>

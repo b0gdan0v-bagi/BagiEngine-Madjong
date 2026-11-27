@@ -4,9 +4,11 @@
 #include <BECore/UI/UIDropdown.h>
 #include <BECore/UI/UIElement.h>
 #include <BECore/UI/UIInputClicker.h>
+#include <BECore/UI/UIStrings.h>
 #include <BECore/UI/UITextComponent.h>
 #include <BECore/UI/UIToggleComponent.h>
 #include <BECore/UI/UITooltipComponent.h>
+#include <BECore/UI/UIVars.h>
 #include <vector>
 
 /**

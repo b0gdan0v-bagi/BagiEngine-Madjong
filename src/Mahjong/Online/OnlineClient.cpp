@@ -307,7 +307,7 @@ namespace BECore::Mahjong {
             ForgetView();
             return false;
         }
-        LOG_WARNING(Format("Online: a view was not read: {}", read.error().text.c_str()));
+        LOG_WARNING("Online: a view was not read: {}", read.error().text.c_str());
         _tableIsLatest = false;
         SetNotice(kOnlineBadViewKey);
         return true;

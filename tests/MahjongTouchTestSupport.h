@@ -2,6 +2,7 @@
 
 #include <BECore/Renderer/ViewTransform.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <BECore/UI/UIEnvironment.h>
 #include <BECore/UI/UIPreview.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TouchRegime.h>

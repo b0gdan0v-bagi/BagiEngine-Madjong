@@ -90,18 +90,18 @@ namespace BECore::Mahjong {
         std::error_code error;
         std::filesystem::create_directories(directory, error);
         if (error) {
-            LOG_WARNING(Format("MatchLogWriter: the folder '{}' could not be made ({}), this match is not logged", directory.string(), error.message()));
+            LOG_WARNING("MatchLogWriter: the folder '{}' could not be made ({}), this match is not logged", directory.string(), error.message());
             return;
         }
         const std::filesystem::path path = FreeFileName(directory, start.seed);
         _file.open(path, std::ios::out | std::ios::noreplace);  // never replaces a file (two processes may pick one name)
         if (!_file.is_open()) {
             _file.clear();
-            LOG_WARNING(Format("MatchLogWriter: the file '{}' could not be opened, this match is not logged", path.string()));
+            LOG_WARNING("MatchLogWriter: the file '{}' could not be opened, this match is not logged", path.string());
             return;
         }
         _path = path;
-        LOG_INFO(Format("MatchLogWriter: the match is logged to {}", path.string()));
+        LOG_INFO("MatchLogWriter: the match is logged to {}", path.string());
     }
 
     void MatchLogWriter::Close() {
@@ -115,7 +115,7 @@ namespace BECore::Mahjong {
         _file << DumpJson(EventToJson(event)).c_str() << '\n';
         _file.flush();
         if (!_file) {
-            LOG_WARNING(Format("MatchLogWriter: writing to '{}' failed, the rest of this match is not logged", _path.string()));
+            LOG_WARNING("MatchLogWriter: writing to '{}' failed, the rest of this match is not logged", _path.string());
             Close();
         }
     }
