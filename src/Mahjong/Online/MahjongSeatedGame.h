@@ -28,11 +28,11 @@ namespace BECore::Mahjong {
         [[nodiscard]] static SeatedGameInfo Info();
 
         [[nodiscard]] int GetSeatCount() const override;
-        std::expected<void, ControlError> Start(uint64_t seed, const Json& options) override;
-        [[nodiscard]] std::expected<Json, ControlError> GetSeatView(int seat) const override;
-        [[nodiscard]] std::expected<Json, ControlError> GetSeatActions(int seat) const override;
-        std::expected<Json, ControlError> PerformSeatAction(int seat, const Json& action) override;
-        [[nodiscard]] Optional<Json> ChooseComputerAction(int seat) const override;
+        std::expected<void, ControlError> Start(uint64_t seed, JsonView options) override;
+        [[nodiscard]] std::expected<UniquePtr<SeatedView>, ControlError> GetSeatView(int seat) const override;
+        [[nodiscard]] std::expected<UniquePtr<SeatedActions>, ControlError> GetSeatActions(int seat) const override;
+        std::expected<UniquePtr<SeatedOutcome>, ControlError> PerformSeatAction(int seat, JsonView action) override;
+        [[nodiscard]] bool ChooseComputerAction(int seat, JsonWriter& action) const override;
         [[nodiscard]] bool IsFinished() const override;
         [[nodiscard]] uint64_t GetStateVersion() const override;
 
