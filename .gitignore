@@ -25,6 +25,9 @@ engine.log
 # Chrome traces of the profiler (macos-profile, /perf-investigate)
 /trace.json
 
+# The art generator's variants and sets (/artgen)
+/artgen/out/
+
 # macOS
 .DS_Store
 ._*

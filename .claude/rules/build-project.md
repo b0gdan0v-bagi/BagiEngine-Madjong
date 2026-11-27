@@ -8,7 +8,7 @@ paths:
 
 # Build, format and include facts of this repository
 
-Read by the skills `build`, `clang-format` and `strip-pch-includes` (they read it by path: it is not loaded into every session). The three skills are symlinks into `engine/.claude/skills/` (the same text as in the engine repository); what differs between the repositories is here. This file has the same headings and fields as `engine/.claude/rules/build-project.md`, its template. The todo areas are in `todo-project.md`, not here.
+Read by the skills `build`, `clang-format`, `strip-pch-includes`, `alltests` and `artgen` (they read it by path: it is not loaded into every session). The skills are symlinks into `engine/.claude/skills/` (the same text as in the engine repository); what differs between the repositories is here. This file has the same headings and fields as `engine/.claude/rules/build-project.md`, its template. The todo areas are in `todo-project.md`, not here.
 
 ## Terms
 
@@ -91,6 +91,35 @@ For explaining to the user. The workspace is `CI/BagiMahjong.code-workspace`: CM
 - **CMake: Select Configure Preset** and **CMake: Select Build Preset** pick the preset (also in the status bar).
 - **CMake: Configure** / **CMake: Delete Cache and Reconfigure** are the configure step of the `build` skill. **Build** (F7) is the build step.
 - F5 runs a debug configuration and builds first.
+
+## Full test run (`alltests`)
+
+Run **only on the owner's command**. For the `alltests` skill: preset `macos-debug` (the tests run with `macos-debug-all`, a test preset of the included engine presets), area `mahjong`, base `main`.
+
+```bash
+python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-debug --area mahjong
+```
+
+- `--dry-run` still builds and runs every test; it only writes neither the todo store nor the results file.
+- `macos-debug-all` adds to the default run the engine's room server tests `BagiRoomServerSmoke` and `BagiRoomServerHostile` (label `extended`); no ctest of the game's own carries that label.
+- The QA entries stay off: the script configures without `-DMAHJONG_QA_TESTS=ON`.
+- The work folder, the exit codes and the entries it files: `engine/tools/alltests/CLAUDE.md`.
+
+## Art generation (`artgen`)
+
+For the `artgen` skill:
+
+| Field | Value here |
+|-------|------------|
+| Preset | `macos-debug` (a Debug build has the editor) |
+| Executable | `build/macos-debug/bin/BagiMahjong`, started with `BAGI_MAHJONG_SAVE_DIR=` set empty |
+| Game root | the repository root |
+| Presets | `artgen/presets/<name>.json`; none yet, so the engine's starters apply |
+| Variants and sets | `artgen/out/` (git-ignored) |
+
+- **No image Accept in this game** (`artgen_accept` of an image, `artgen_accept_set` of an image set): show the variants and say why. The engine would write `assets/artgen/<sprite>.png`, its `.artgen.json` and a sprite into `config/TextureLibrary.xml`, but here `tools/make_tiles.py` generates that file whole: an added sprite makes `make_tiles.py --check` and `make_icons.py --check` fail, and the next run of `make_tiles.py` drops it. This holds until the generator keeps such sprites.
+- **Sounds** are accepted as `assets/artgen/<name>.wav`. The game plays no sound yet (entry `mahjong-sounds`), so only when the person asks.
+- `engine/tools/artgen/headless_check.py` needs `--game-root .` here.
 
 ## Format
 
