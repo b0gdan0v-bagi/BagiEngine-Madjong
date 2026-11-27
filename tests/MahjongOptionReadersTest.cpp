@@ -1,4 +1,4 @@
-#include <BECore/Control/Json.h>
+#include <Common/JsonDoc.h>
 #include <Mahjong/MahjongOptions.h>
 #include <gtest/gtest.h>
 
@@ -7,10 +7,12 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        Json Parse(const char* text) {
-            const std::expected<Json, ControlError> parsed = ParseJson(text);
-            EXPECT_TRUE(parsed.has_value()) << text;
-            return parsed ? *parsed : Json::object();
+        using BECore::Tests::JsonDoc;
+
+        /// The text as a document, which converts to the `JsonView` a reader takes and lives to the end of the call that reads it. A text
+        /// that is not JSON reads as nothing, so every case that depends on it fails on its own comparison.
+        JsonDoc Parse(const char* text) {
+            return JsonDoc(text);
         }
 
         template <typename T>
@@ -114,6 +116,37 @@ namespace BECore::Mahjong::Tests {
         ExpectRefused(ReadFlowersOption(Parse("{\"flowers\":1}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
         ExpectRefused(ReadFlowersOption(Parse("{\"replayDrawnHand\":\"yes\"}"), "replayDrawnHand", "settings.replayDrawnHand", flowers), "'settings.replayDrawnHand' has to be true or false");
         EXPECT_TRUE(flowers);
+    }
+
+    TEST(MahjongOptionReadersTest, ANullIsAWrongValueAndNamesTheMember) {
+        uint32_t seedFallback = 7;
+        SeatSetup seats = kDefaultSeatSetup;
+        ComputerLevel level = kDefaultLevel;
+        SeatLevels levels = UniformLevels(kDefaultLevel);
+        int hands = kFullMatchHands;
+        bool flowers = true;
+        ExpectRefused(ReadSeedOption(Parse("{\"seed\":null}"), seedFallback), kSeedText);
+        ExpectRefused(ReadSeatsOption(Parse("{\"seats\":null}"), seats), kSeatsText);
+        ExpectRefused(ReadLevelOption(Parse("{\"level\":null}"), level), Format("'level' has to be {}", LevelRangeText().c_str()).c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"level\":null}"), levels), Format("'level' has to be {}", LevelRangeText().c_str()).c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":null}"), levels), Format("'levels' has to be an array of {} integers, each {}", kSeatCount, LevelRangeText().c_str()).c_str());
+        ExpectRefused(ReadHandsOption(Parse("{\"hands\":null}"), "hands", "hands", hands), "'hands' has to be 8 or 16");
+        ExpectRefused(ReadFlowersOption(Parse("{\"flowers\":null}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
+        EXPECT_EQ(seats, kDefaultSeatSetup);
+        EXPECT_EQ(levels, UniformLevels(kDefaultLevel));
+        EXPECT_EQ(hands, kFullMatchHands);
+        EXPECT_TRUE(flowers);
+    }
+
+    TEST(MahjongOptionReadersTest, ALevelListIsReadWithTheSameRulesAsTheOption) {
+        const Optional<SeatLevels> read = ReadResetLevels(Parse("[1,2,3,10]"));
+        ASSERT_TRUE(read.has_value());
+        EXPECT_EQ((*read)[3], LevelOf(10));
+        EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3]")));
+        EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3,4,5]")));
+        EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3,null]")));
+        EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3,4.0]")));
+        EXPECT_FALSE(ReadResetLevels(Parse("{\"0\":1}")));
     }
 
 }  // namespace BECore::Mahjong::Tests
