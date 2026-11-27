@@ -92,7 +92,7 @@ namespace BECore::Mahjong {
             return;
         }
         const Path path = FreeFileName(directory, start.seed);
-        // CreateNew never replaces a file (two processes may pick one name)
+        // CreateNew refuses a file that exists; it is not race-free (the engine has no exclusive create), so two processes that pick one name in the same second can still share it
         auto opened = File::Open(path, FileMode::CreateNew);
         if (!opened) {
             LOG_WARNING("MatchLogWriter: the file '{}' could not be opened ({}), this match is not logged", path.View(), opened.error());
