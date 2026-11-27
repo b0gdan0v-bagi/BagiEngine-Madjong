@@ -61,13 +61,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(FormatUploadPrefs(Prefs(UploadConsent::Declined)), "consent=declined\n");
         EXPECT_EQ(ParseUploadPrefs(View("consent=granted\r\nnickname=Anna\r\n")), Prefs(UploadConsent::Granted, "Anna")) << "CRLF is read";
         EXPECT_EQ(ParseUploadPrefs(View("nickname=Anna\nconsent=declined")), Prefs(UploadConsent::Declined, "Anna")) << "order and the last newline do not matter";
+        EXPECT_EQ(ParseUploadPrefs(View("consent=declined\r")), Prefs(UploadConsent::Declined)) << "a CR that ends a text with no last newline is not part of the value";
     }
 
     TEST_F(UploadPrefsTest, DamagedUnknownAndEmptyTextReadAsTheDefaults) {
         const UploadPrefs defaults;
         EXPECT_EQ(defaults.consent, UploadConsent::Unasked);
         for (const char* text : {"", "\n", "garbage", "consent=maybe\n", "consent=\n", "nickname=Anna\n", "consent=granted\nconsent=granted\n", "consent=granted\nnickname=A\nnickname=B\n",
-                                 "consent=granted\nemail=a@b.c\n", "consent=granted\nnoequals\n", "Consent=granted\n", "\xff\xfe\x00\x01"}) {
+                                 "consent=granted\nemail=a@b.c\n", "consent=granted\nnoequals\n", "Consent=granted\n", "consent=granted\r\r\n", "\xff\xfe\x00\x01"}) {
             EXPECT_EQ(ParseUploadPrefs(View(text)), defaults) << text;
         }
         String big = "consent=granted\nnickname=";

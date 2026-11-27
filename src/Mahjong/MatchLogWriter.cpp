@@ -97,7 +97,7 @@ namespace BECore::Mahjong {
             LOG_WARNING("MatchLogWriter: the file '{}' could not be opened ({}), this match is not logged", path.View(), opened.error());
             return;
         }
-        _file = eastl::move(*opened);
+        _file.Attach(eastl::move(*opened));
         _path = path;
         LOG_INFO("MatchLogWriter: the match is logged to {}", path.View());
     }
@@ -113,19 +113,16 @@ namespace BECore::Mahjong {
     }
 
     void MatchLogWriter::Abandon() {
-        _file = File();  // closes without a second report
+        _file = {};  // closes without a second report
     }
 
     void MatchLogWriter::Write(const MatchLogEvent& event) {
         _line.clear();
         AppendEventLine(_line, event);
-        if (const auto written = _file.Write(_line); !written) {
-            LOG_WARNING("MatchLogWriter: writing to '{}' failed ({}), the rest of this match is not logged", _path.View(), written.error());
-            Abandon();
-            return;
-        }
-        if (const auto flushed = _file.Flush(); !flushed) {
-            LOG_WARNING("MatchLogWriter: writing to '{}' failed ({}), the rest of this match is not logged", _path.View(), flushed.error());
+        _file.Append(_line);
+        _file.Flush();
+        if (const Optional<String> error = _file.TakeError()) {
+            LOG_WARNING("MatchLogWriter: writing to '{}' failed ({}), the rest of this match is not logged", _path.View(), *error);
             Abandon();
         }
     }

@@ -84,4 +84,5 @@ Read by the skills `perf` and `perf-investigate` and by the sentinel step of `to
 - **The seed of a match is random** (`MahjongGame`, `std::random_device`), so `table-frames` plays another deal each run: its draw calls move a little, which is why they are not gated. The arena runs are the same bytes every run; only their time moves.
 - Headless, the present of the SDL software renderer is about 97 % of a frame (5.9 of 6 ms on the owner's M4 Pro), whatever the scene draws; `work_ms` (the frame without the present) is the number that moves with the table's code.
 - The arena writes no trace: it is plain C++ with no engine services (`src/Mahjong/Arena/CLAUDE.md`), so a `ScopedTrace` in it would break that layering. `perf-investigate` of `arena-*` uses the sampling profiler.
+- The web has no benchmark in the set; its profiler is the `web-release-stats` build (`docs/web.md`, "Profiling in the browser").
 - The sentinel (`todo-merge`): `ask` (it is offered after a merge, not run by itself).

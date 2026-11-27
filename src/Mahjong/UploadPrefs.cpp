@@ -1,6 +1,7 @@
 #include "UploadPrefs.h"
 
 #include <BECore/File/File.h>
+#include <BECore/File/TextReader.h>
 #include <BECore/Save/SaveStorage.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Rooms/RoomLimits.h>
@@ -67,15 +68,12 @@ namespace BECore::Mahjong {
         }
         Optional<UploadConsent> consent;
         Optional<String> nickname;
-        size_t position = 0;
-        while (position < text.size()) {
-            size_t end = text.find(kLineEnd, position);
-            if (end == StringView::npos) {
-                end = text.size();
-            }
-            StringView line = text.substr(position, end - position);
-            position = end + 1;
-            if (line.ends_with(kCarriageReturn)) {
+        TextReader reader(text);
+        while (const Optional<StringView> read = reader.ReadLine()) {
+            StringView line = *read;
+            // ReadLine drops the '\r' of a CRLF end only: a last line with no end of line still has its own
+            const bool unterminated = reader.AtEnd() && !text.ends_with(kLineEnd);
+            if (unterminated && line.ends_with(kCarriageReturn)) {
                 line.remove_suffix(1);
             }
             if (line.empty()) {

@@ -1,6 +1,7 @@
 #pragma once
 
-#include <BECore/File/File.h>
+#include <BECore/File/Path.h>
+#include <BECore/File/TextFileWriter.h>
 #include <Mahjong/Game/MatchLog.h>
 
 namespace BECore::Mahjong {
@@ -44,7 +45,9 @@ namespace BECore::Mahjong {
         void Abandon();
         void Write(const MatchLogEvent& event);
 
-        File _file;
+        static constexpr size_t kBufferBytes = 4096;
+
+        TextFileWriter<kBufferBytes> _file;
         Path _path;
         /// The line being written, kept so a steady match allocates nothing per event beyond its growth.
         String _line;

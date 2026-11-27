@@ -2,6 +2,7 @@
 
 #include <BECore/Rooms/ManualClock.h>
 #include <BECore/Rooms/TestRandom.h>
+#include <BECore/Types/Fifo.h>
 #include <Common/JsonDoc.h>
 #include <Common/SharedPtr.h>
 #include <Games/SeatedGameRegistry.h>
@@ -10,7 +11,6 @@
 #include <RoomClient/RoomTransport.h>
 #include <Rooms/RoomHub.h>
 #include <Rooms/RoomLimits.h>
-#include <deque>
 #include <gtest/gtest.h>
 #include <map>
 #include <memory>
@@ -36,7 +36,7 @@ namespace BECore::Mahjong::Tests {
         /// The seat the receiver holds, for the judge: from its `joined`, then from the client (a seat it chose).
         int judgeSeat = -1;
         /// What the client polls.
-        std::deque<RoomTransportEvent> toClient;
+        Fifo<RoomTransportEvent> toClient;
 
         void QueueText(StringView text) {
             RoomTransportEvent event;

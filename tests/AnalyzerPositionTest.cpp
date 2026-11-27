@@ -140,6 +140,17 @@ namespace BECore::Mahjong::Tests {
             return view.has_value() ? String() : view.error();
         }
 
+        String WithCrlf(const String& text) {
+            String result;
+            for (const char symbol : text) {
+                if (symbol == '\n') {
+                    result.push_back('\r');
+                }
+                result.push_back(symbol);
+            }
+            return result;
+        }
+
         // East has 14 tiles and can declare the calling hand with a 5p or a 6p.
         constexpr const char* kDiscardPosition = "hand 1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew Ew\n";
 
@@ -376,6 +387,12 @@ namespace BECore::Mahjong::Tests {
         const String error = ParseError(Format("{}wall 60\n", kTablePosition));
         EXPECT_TRUE(Mentions(error, "line 10")) << error.c_str();
         EXPECT_TRUE(Mentions(error, "64..66")) << error.c_str();
+    }
+
+    TEST(AnalyzerPositionTest, CrlfLineEndsReadAsLfOnesAndKeepTheLineNumbers) {
+        EXPECT_TRUE(SameTableView(Parse(WithCrlf(kTablePosition)), Parse(kTablePosition)));
+        const String error = ParseError(WithCrlf("# a position\n\nseat 0\nbanana 3\n"));
+        EXPECT_TRUE(Mentions(error, "line 4")) << error.c_str();
     }
 
     TEST(AnalyzerPositionTest, ASelfDrawWinNeedsTheDeclarationAndTheDrawnTile) {
