@@ -1,7 +1,7 @@
-#include <BECore/Control/Json.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIInputClicker.h>
 #include <BECore/UI/UIVars.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
@@ -19,6 +19,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
+#include <tests/MahjongOnlineTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -744,9 +745,8 @@ namespace BECore::Mahjong::Tests {
         Frame();
         ASSERT_TRUE(_game->IsOnlineTable());
         const Seat seat = _game->GetOnline().Seat();
-        Json view = _world.Game()->GetSeatView(seat).value();
-        view["format"] = kOnlineViewFormat + 1;
-        _links.Last().QueueText(MakeViewMessage(_game->GetOnline().Room(), seat, _world.Game()->GetStateVersion() + 1, false, view, _world.Game()->GetSeatActions(seat).value()));
+        const String view = BECore::Tests::JsonWith(ViewTextOf(*_world.Game(), seat), "/format", Format("{}", kOnlineViewFormat + 1));
+        _links.Last().QueueText(MakeViewMessage(_game->GetOnline().Room(), seat, _world.Game()->GetStateVersion() + 1, false, view, ActionsTextOf(*_world.Game(), seat)));
         ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
         Frame();
         EXPECT_TRUE(_game->IsSetupOpen());

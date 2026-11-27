@@ -2,6 +2,7 @@
 
 #include <BECore/Rooms/ManualClock.h>
 #include <BECore/Rooms/TestRandom.h>
+#include <Common/JsonDoc.h>
 #include <Common/SharedPtr.h>
 #include <Games/SeatedGameRegistry.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
@@ -13,6 +14,7 @@
 #include <gtest/gtest.h>
 #include <map>
 #include <memory>
+#include <tests/MahjongJsonTestSupport.h>
 #include <tests/MahjongRoomsJudge.h>
 #include <vector>
 
@@ -194,14 +196,16 @@ namespace BECore::Mahjong::Tests {
         /// Judges the text for the seat its receiver holds, then queues it.
         void OnSent(HubLink& link, const String& text) {
             const StringView view(text.data(), text.size());
-            const auto parsed = ParseJson(text);
-            const String type = parsed ? GetJsonString(*parsed, "type").value_or(String()) : String();
+            const BECore::Tests::JsonDoc parsed(view);
+            // a text that is no JSON has no type and no seat
+            String type;
+            Member(parsed.Root(), "type").ReadText(type);
             // The seat of a client is what its `joined` said, then what the client chose; never what a later message claims
-            if (parsed && type == "joined") {
-                link.judgeSeat = static_cast<int>(GetJsonInt(*parsed, "seat").value_or(-1));
+            if (type == "joined") {
+                link.judgeSeat = static_cast<int>(Member(parsed.Root(), "seat").AsInt64().value_or(-1));
             }
             _judge.Text(view, link.judgeSeat);
-            if (parsed && type == "left") {
+            if (type == "left") {
                 link.judgeSeat = -1;
             }
             link.QueueText(text);
