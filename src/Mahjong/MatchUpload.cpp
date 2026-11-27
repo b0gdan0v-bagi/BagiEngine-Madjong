@@ -1,6 +1,5 @@
 #include "MatchUpload.h"
 
-#include <BECore/Control/Json.h>
 #include <Mahjong/MatchLogJson.h>
 
 namespace BECore::Mahjong {
@@ -23,8 +22,7 @@ namespace BECore::Mahjong {
         if (!_recording) {
             return;
         }
-        _buffer.append(DumpJson(EventToJson(event)));
-        _buffer.push_back('\n');
+        AppendEventLine(_buffer, event);
         if (event.kind == MatchLogKind::Settlement) {
             Cut(UploadPieceEnd::Open);
         } else if (event.kind == MatchLogKind::End) {

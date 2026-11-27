@@ -282,11 +282,4 @@ namespace BECore::Mahjong {
         bool _awaitingClose = false;
     };
 
-    /// The session as JSON for the game's store (`url`, `room`, `token`: a secret).
-    [[nodiscard]] Json SessionToJson(const RoomSession& session);
-
-    /// Nullopt for anything that is not an object with a `url`, a `room` that can be a room code and a `token` of the form a room hands
-    /// out. The room comes back in upper case.
-    [[nodiscard]] Optional<RoomSession> SessionFromJson(const Json& json);
-
 }  // namespace BECore::Mahjong

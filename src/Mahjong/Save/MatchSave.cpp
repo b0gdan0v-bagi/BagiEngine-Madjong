@@ -2,14 +2,12 @@
 
 #include <Generated/MatchSave.gen.hpp>
 #include <Mahjong/MatchLogJson.h>
-#include <Mahjong/Online/OnlineClient.h>
+#include <Mahjong/Online/OnlineSession.h>
 #include <Rooms/RoomProtocol.h>
 
 namespace BECore::Mahjong {
 
     namespace {
-
-        constexpr const char* kSettlementBreakdownsKey = "seats";
 
         /// The line number (from 1) of the `index`th event of a text: the lines that are not blank, as `ParseMatchLog` counts them.
         size_t LineOfEvent(StringView text, size_t index) {
@@ -78,13 +76,7 @@ namespace BECore::Mahjong {
             if (event.kind == MatchLogKind::Hand || event.kind == MatchLogKind::End) {
                 continue;
             }
-            Json json = EventToJson(event);
-            if (event.kind == MatchLogKind::Settlement) {
-                json.erase(kSettlementBreakdownsKey);
-            }
-            const auto line = json.dump();
-            text.append(line.data(), line.size());
-            text.push_back('\n');
+            AppendEventLine(text, event, event.kind == MatchLogKind::Settlement ? EventBreakdowns::Omit : EventBreakdowns::Keep);
         }
         return text;
     }
@@ -191,8 +183,7 @@ namespace BECore::Mahjong {
         MahjongOnlineSave save;
         save.name.assign(name.data(), name.size());
         if (session.IsValid()) {
-            const auto text = SessionToJson(session).dump();
-            save.session.assign(text.data(), text.size());
+            save.session = SessionToText(session);
         }
         return save;
     }
@@ -210,11 +201,11 @@ namespace BECore::Mahjong {
             if (IsJsonNestedDeeperThan(text, kMaxJsonNesting)) {
                 return std::unexpected(String("the session is nested too deep"));
             }
-            const std::expected<Json, ControlError> parsed = ParseJson(text);
-            if (!parsed) {
+            JsonTape tape;
+            if (!tape.Parse(text)) {
                 return std::unexpected(String("the session is not JSON"));
             }
-            Optional<RoomSession> session = SessionFromJson(*parsed);
+            Optional<RoomSession> session = SessionFromView(JsonView(tape, 0));
             if (!session) {
                 return std::unexpected(String("the session is not a room with a token"));
             }

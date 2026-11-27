@@ -11,10 +11,6 @@ namespace BECore::Mahjong {
 
         constexpr size_t kMaxNoticeArgBytes = 32;
 
-        constexpr StringView kSessionUrlKey = "url";
-        constexpr StringView kSessionRoomKey = "room";
-        constexpr StringView kSessionTokenKey = "token";
-
         /// The reason of the `left` that answers the player's own `leave`: no notice.
         constexpr StringView kLeftReasonLeft = "left";
 
@@ -556,34 +552,6 @@ namespace BECore::Mahjong {
 
     void OnlineClient::Bump() {
         ++_version;
-    }
-
-    // ---- The session as JSON -----------------------------------------------------------------------------------------------------
-
-    Json SessionToJson(const RoomSession& session) {
-        Json json = Json::object();
-        json[ToStdString(kSessionUrlKey)] = ToStdString(session.url);
-        json[ToStdString(kSessionRoomKey)] = ToStdString(session.room);
-        json[ToStdString(kSessionTokenKey)] = ToStdString(session.token);
-        return json;
-    }
-
-    Optional<RoomSession> SessionFromJson(const Json& json) {
-        const Optional<String> url = GetJsonString(json, kSessionUrlKey);
-        const Optional<String> room = GetJsonString(json, kSessionRoomKey);
-        const Optional<String> token = GetJsonString(json, kSessionTokenKey);
-        if (!url || !room || !token || url->empty()) {
-            return std::nullopt;
-        }
-        const Optional<String> code = NormalizeRoomCode(*room);
-        if (!code || !IsWellFormedToken(*token)) {
-            return std::nullopt;
-        }
-        RoomSession session;
-        session.url = *url;
-        session.room = *code;
-        session.token = *token;
-        return session;
     }
 
 }  // namespace BECore::Mahjong

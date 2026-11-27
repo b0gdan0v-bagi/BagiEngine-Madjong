@@ -1,6 +1,5 @@
 #include "MatchLogWriter.h"
 
-#include <BECore/Control/Json.h>
 #include <BECore/File/File.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Platform.h>
@@ -14,7 +13,7 @@ namespace BECore::Mahjong {
         constexpr const char* kDefaultDirectory = "logs/matches";
         constexpr const char* kFileExtension = ".jsonl";
         /// The first suffix of a second file of the same name (`-2`) and how many files of one name are tried: past the last the name stays
-        /// taken, so the open below (which never replaces a file) fails and the match goes on unlogged.
+        /// taken, so the open below (`CreateNew` refuses a name that exists) fails and the match goes on unlogged.
         constexpr int kFirstCopySuffix = 2;
         constexpr int kMaxCopySuffix = 100000;
 
@@ -118,9 +117,9 @@ namespace BECore::Mahjong {
     }
 
     void MatchLogWriter::Write(const MatchLogEvent& event) {
-        String line = DumpJson(EventToJson(event)).c_str();
-        line.push_back('\n');
-        if (const auto written = _file.Write(line); !written) {
+        _line.clear();
+        AppendEventLine(_line, event);
+        if (const auto written = _file.Write(_line); !written) {
             LOG_WARNING("MatchLogWriter: writing to '{}' failed ({}), the rest of this match is not logged", _path.View(), written.error());
             Abandon();
             return;

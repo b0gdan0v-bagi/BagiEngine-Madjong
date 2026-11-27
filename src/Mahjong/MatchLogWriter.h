@@ -46,6 +46,8 @@ namespace BECore::Mahjong {
 
         File _file;
         Path _path;
+        /// The line being written, kept so a steady match allocates nothing per event beyond its growth.
+        String _line;
     };
 
 }  // namespace BECore::Mahjong

@@ -22,7 +22,8 @@
 |------|---------|
 | `OnlineTable.h/.cpp` | `ListHandActions` (the hand actions of `actions`, no `next_hand`: the `legal` of the viewer's `TableView`); `ReadOnlineView(view, actions, out, scratch)`: the server's `view` and `actions` (untrusted JSON, checked helpers) into plain data with the game's value types; errors name the key; `out` is touched only on success, and both tables keep their lists' capacity. It also refuses what a table of the rules cannot hold (`kViewMax*`: counts and lists over a hand, a set or a pile, `handsTotal` not 8 or 16, no acting seat in a running hand, a win on a discard without the tile in the winner's hand, a won hand without the winner's `breakdown` (`won`, at most `kViewMaxScoreLines` lines; the others' breakdowns are not read)); a good server never sends these, so the format number stays |
 | `OnlineWords.h/.cpp` | every code the client can meet (`kKnownOnlineCodes`) with its key in `config/UIStrings.xml` (`online.*`; the fixed keys: `kFixedOnlineKeys`); several codes share a key where the player can do nothing different; `stale_action` alone is silent |
-| `OnlineClient.h/.cpp` | the model, and `SessionToJson` / `SessionFromJson` |
+| `OnlineClient.h/.cpp` | the model |
+| `OnlineSession.h/.cpp` | the session as the store's text |
 | `TextEntry.h/.cpp` | one bounded text (a room code or a name), its pad of keys, `CharFromKeycode` |
 | `OnlineMirror.h/.cpp` | the table of a view as a display copy (below) |
 | `OnlineScreens.h/.cpp` | the pages and fields over the client, pure |
