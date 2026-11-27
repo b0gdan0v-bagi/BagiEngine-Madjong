@@ -89,8 +89,8 @@ namespace BECore::Mahjong {
 
         /**
          * Takes the HUD's data from the document node @p root (the root element of `MahjongHudValues`; never kept). A document with any error
-         * is refused whole: one `LOG_ERROR` per error, both elements stay hidden, false is returned. `OnAttached` offers the shipped config;
-         * a test without the game's `config/` offers the file.
+         * is refused whole: one `LOG_ERROR` per error, both elements stay hidden, false is returned. `OnAttached` offers the shipped config
+         * and logs one `LOG_ERROR` when there is none; a test without the game's `config/` offers the file.
          */
         bool OfferHudValues(const pugi::xml_node& root);
 

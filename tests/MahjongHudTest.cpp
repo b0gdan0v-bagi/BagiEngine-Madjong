@@ -1,3 +1,4 @@
+#include <BECore/Config/ConfigManager.h>
 #include <BECore/UI/UIDropdown.h>
 #include <BECore/UI/UIVars.h>
 #include <Common/JsonEdit.h>
@@ -1126,6 +1127,27 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Hud()->OfferHudValues(shipped.document_element()));
         LogEvent::Flush();
         EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent"}), 1u) << "the shipped file adds no error line";
+    }
+
+    /// The recorder is a member, so it listens before `SetUp` attaches the HUD (no config of the game is mounted in a test).
+    class MahjongHudNoValuesTest : public MahjongHudTest {
+    protected:
+        BECore::Tests::LogRecorder _recorder;
+    };
+
+    TEST_F(MahjongHudNoValuesTest, AHudAttachedWithoutTheValuesConfigLogsOneErrorAndNoneInLaterFrames) {
+        ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig(kShippedHudValuesName));
+        const auto errors = [this] {
+            LogEvent::Flush();
+            return _recorder.Count(LogLevel::Error, {"MahjongHudComponent", "MahjongHudValues", "MoveLine", "MatchOver"});
+        };
+        EXPECT_EQ(errors(), 1u);
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        Draw();
+        ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
+        Draw();
+        Draw();
+        EXPECT_EQ(errors(), 1u);
     }
 
     // ----- the name of the selected tile -----

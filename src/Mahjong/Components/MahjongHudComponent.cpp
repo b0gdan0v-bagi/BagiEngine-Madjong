@@ -175,6 +175,8 @@ namespace BECore::Mahjong {
         const PoolString name = PoolString::Intern(kHudValuesName);
         if (configs.HasConfig(name)) {
             OfferHudValues(configs.GetConfig(name).GetPugiNode());
+        } else {
+            LOG_ERROR("MahjongHudComponent: no config '{}', MoveLine and MatchOver stay hidden", kHudValuesName);
         }
     }
 

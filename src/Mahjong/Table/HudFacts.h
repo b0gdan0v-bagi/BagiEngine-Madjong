@@ -9,9 +9,10 @@ namespace BECore::Mahjong {
     /**
      * @brief What the HUD's data (`config/MahjongHudValues.xml`) reads of the table: the level `view` of its context
      *
-     * Plain fields only, so a path into it is fully fixed. It is made by `MakeHudFacts` from public data alone (the phases and the move
-     * log), so a value that reads it can never peek at a hidden tile. A field is added here with its test, and the element it shows is
-     * named in the file; the component holds no rule of its own about it.
+     * Plain public flags only: a path into it is fully fixed, and by construction of the type a value that reads it cannot peek at a hidden
+     * tile. `MakeHudFacts` is handed the match and the session, so that it reads only the phases and the move log is a rule, held by
+     * `HudFactsTest`. A field is added here with its test, and the element it shows is named in the file; the component holds no rule of
+     * its own about it.
      */
     struct HudFacts {
         BE_CLASS(HudFacts)
