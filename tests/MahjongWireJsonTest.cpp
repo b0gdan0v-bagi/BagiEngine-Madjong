@@ -316,6 +316,28 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(draws, 0);
     }
 
+    TEST(MahjongWireJsonTest, ATableStateNamesTheThemeBetweenItsSeatsAndItsTurnOnlyWhenGiven) {
+        Match match;
+        ASSERT_TRUE(match.Start(MahjongSettings{}, 3).has_value());
+        const TableView view = MakeTableView(match.Hand(), 0);
+        const auto write = [&](StringView theme) {
+            StateJsonContext context{match};
+            context.viewSeat = 0;
+            context.theme = theme;
+            return Written([&](JsonWriter& writer) { WriteTableState(writer, context, view); });
+        };
+
+        const String themed = write("classic");
+        const size_t seats = themed.find("\"seats\":[");
+        const size_t theme = themed.find(",\"theme\":\"classic\",\"turn\":{");
+        ASSERT_NE(seats, String::npos) << themed.c_str();
+        ASSERT_NE(theme, String::npos) << themed.c_str();
+        EXPECT_LT(seats, theme);
+        EXPECT_EQ(themed.find("\"theme\"", theme + 1), String::npos);
+
+        EXPECT_EQ(write("").find("\"theme\""), String::npos);
+    }
+
     TEST(MahjongWireJsonTest, ASettlementAndMeldsKeepTheirNulls) {
         HandSettlement drawn;
         drawn.kind = ResultKind::Drawn;

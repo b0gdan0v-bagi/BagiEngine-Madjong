@@ -206,6 +206,9 @@ namespace BECore::Mahjong {
             WriteSeat(writer, context, view, other);
         }
         writer.EndArray();
+        if (!context.theme.empty()) {
+            writer.Member("theme", context.theme);
+        }
 
         // The fact of a claim window and its tile are public (the table waits, so the pause shows it); who may claim is not: no `actions`
         // for a seat that cannot, and a `pass` has no `applied`.

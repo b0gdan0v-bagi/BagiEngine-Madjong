@@ -1,6 +1,7 @@
 #pragma once
 
-#include <BECore/Control/Json.h>
+#include <BECore/Control/ControlTypes.h>
+#include <BECore/Control/JsonView.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/FixedWall.h>
 #include <Mahjong/Game/MahjongSettings.h>
@@ -38,18 +39,18 @@ namespace BECore::Mahjong {
 
     /**
      * @brief Reads the `params` of a `set_state` (`src/Mahjong/CLAUDE.md`, "Control API"), one of two forms. A pure function of the
-     *        JSON and the defaults; it touches no game.
+     *        document and the defaults; it touches no game.
      *
      * - `{"deal": {...}, "seed"?, "seats"?, "level"? | "levels"?, "settings"?, "scores"?, "handsPlayed"?}`: a match from a fixed deal.
      *   `deal` is the object `FixedDealFromJson` reads, so a `state` copied out of a match log is a valid `set_state`.
      * - `{"log": "<text of a .jsonl>", "until"?, "seats"?, "level"? | "levels"?}`: the first `until` events of a match log (all when
      *   absent; 0 or more than there are is refused), parsed by `ParseMatchLog`.
      *
-     * Client data: only the checked helpers of `BECore/Control/Json.h`. Anything malformed or impossible (a deal the strict wall
-     * refuses, a `handsPlayed` outside the match, a log that does not parse, a key of the other form, `deal` with `log`, neither,
-     * `level` with `levels`) is `invalid_params` whose text names the member.
+     * Client data: read through `ControlParams.h` and the checked reads of `JsonView`; a present `null` is a wrong value, named in the refusal. Anything malformed or impossible (a deal the strict
+     * wall refuses, a `handsPlayed` outside the match, a log that does not parse, a key of the other form, `deal` with `log`, neither, `level` with `levels`) is `invalid_params` whose text names the
+     * member.
      */
-    [[nodiscard]] std::expected<SetStateRequest, ControlError> ParseSetState(const Json& state, const SetStateDefaults& defaults);
+    [[nodiscard]] std::expected<SetStateRequest, ControlError> ParseSetState(JsonView state, const SetStateDefaults& defaults);
 
     /**
      * @brief Starts the match of `request` on `game`: the position or the log is tried on a scratch `Match` first, and only then the
