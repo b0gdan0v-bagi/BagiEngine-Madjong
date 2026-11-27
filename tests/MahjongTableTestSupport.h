@@ -794,7 +794,7 @@ namespace BECore::Mahjong::Tests {
         const ITexture* _atlasTexture = nullptr;
         const ITexture* _emblemTexture = nullptr;  // the emblem atlas of the seat plates (`MahjongTableComponent::SetEmblemTexture`)
         IntrusivePtr<TurnRecordingRenderer> _renderer;
-        IntrusivePtrAtomic<SceneManager> _manager;
+        IntrusivePtr<SceneManager> _manager;
         MahjongGame* _game = nullptr;
         MahjongTableComponent* _table = nullptr;
     };

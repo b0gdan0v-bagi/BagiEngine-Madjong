@@ -66,7 +66,7 @@ namespace BECore::Mahjong::Tests {
             CoreManager::GetUIStrings().Clear();
         }
 
-        IntrusivePtrAtomic<SceneManager> _manager;
+        IntrusivePtr<SceneManager> _manager;
     };
 
     TEST_F(MahjongGameTest, IsTheActiveGame) {
