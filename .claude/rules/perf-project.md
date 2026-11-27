@@ -79,6 +79,28 @@ Read by the skills `perf` and `perf-investigate` and by the sentinel step of `to
 }
 ```
 
+## Rendering (`/perf-render`)
+
+- **Target** when none is named: `table-frames`, the one benchmark of the set that draws. The game's name in a scenario header is `Mahjong`.
+- **Every command that starts the game**, `perf.py` included, runs with `BAGI_MAHJONG_SAVE_DIR=` set empty: saving is then off, so no saved match takes the table.
+- **Headless counts:** the command of `table-frames`. It makes no call, so it draws what the game starts with, the table under the open `Setup`. A comparison made by hand adds `--call reset '{"seed": 1, "seats": "PCCC"}'`: a fixed deal, the table played up to the person's turn (`CCCC` instead plays the whole hand inside the call and leaves the score table up). The set's command stays as it is.
+- **Windowed run** (batch breaks, uploads, GPU time): `BagiMahjong` of the `profilePreset` and a scenario in the scratchpad.
+
+  ```bash
+  cmake --preset macos-profile && cmake --build --preset macos-profile --target BagiMahjong
+  BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/control/bagi_play.py build/macos-profile/bin/BagiMahjong <scratchpad>/render.jsonl
+  python3 engine/tools/perf/trace_summary.py <scratchpad>/game.json --top 30
+  ```
+
+  ```jsonl
+  {"scenario": 1, "game": "Mahjong", "flags": ["--hidden-window", "--backend=vulkan", "--manual-clock", "--trace=<scratchpad>/game.json"], "title": "render"}
+  {"method": "reset", "params": {"seed": 1, "seats": "PCCC"}}
+  {"method": "step", "params": {"frames": 300}}
+  {"method": "quit"}
+  ```
+
+- **Other screens** are reached with the calls `tools/ui_shots.py` makes for them (before the `step`; a screen that opens needs its motion frames before the next click).
+
 ## Notes
 
 - **The seed of a match is random** (`MahjongGame`, `std::random_device`), so `table-frames` plays another deal each run: its draw calls move a little, which is why they are not gated. The arena runs are the same bytes every run; only their time moves.
