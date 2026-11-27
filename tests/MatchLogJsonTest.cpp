@@ -1,5 +1,6 @@
-#include <BECore/Control/Json.h>
 #include <Common/EngineEnvironment.h>
+#include <Common/JsonDoc.h>
+#include <Common/JsonEdit.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
@@ -7,6 +8,7 @@
 #include <set>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 /** The JSON form of the match log (`MatchLogJson.h`); the events come from matches played by four computers on a `TableSession` with an in-memory `MatchLog`. */
 namespace BECore::Mahjong::Tests {
@@ -74,40 +76,101 @@ namespace BECore::Mahjong::Tests {
             return events.front();
         }
 
-        Json Member(const Json& object, const char* key) {
-            const Json* found = FindJsonMember(object, key);
-            EXPECT_NE(found, nullptr) << "missing member '" << key << "'";
-            return found ? *found : Json();
+        StringView ViewOf(const String& text) {
+            return StringView(text.c_str(), text.size());
         }
 
-        /// The error text of an event read from `json` ("" when it is accepted).
-        String ErrorOf(const Json& json) {
-            const std::expected<MatchLogEvent, String> event = EventFromJson(json);
-            return event ? "" : event.error();
+        String Num(int64_t number) {
+            return Format("{}", number);
         }
 
-        /// `json` with the member `key` replaced by `value`.
-        Json With(Json json, const char* key, Json value) {
-            json[key] = std::move(value);
-            return json;
+        /// The JSON text of a string value, escaped as the writer escapes it.
+        String Quoted(StringView text) {
+            return WriteToText([&](JsonWriter& writer) { writer.Value(text); });
         }
 
-        /// Whether `event` with the member `key` changed to `value` is refused with an error that names `key`.
-        ::testing::AssertionResult ChangedMemberIsRefused(const MatchLogEvent& event, const char* key, Json value) {
-            const String error = ErrorOf(With(EventToJson(event), key, std::move(value)));
-            if (error.empty()) {
-                return ::testing::AssertionFailure() << "'" << key << "' changed and still accepted";
+        String Repeated(char letter, size_t count) {
+            String text;
+            text.append(count, letter);
+            return text;
+        }
+
+        /// The line `doc` with the value at `pointer` replaced by the JSON text `raw` (or added), and the line without that member or item.
+        String With(const String& doc, StringView pointer, const String& raw) {
+            return JsonWith(ViewOf(doc), pointer, ViewOf(raw));
+        }
+
+        String Without(const String& doc, StringView pointer) {
+            return JsonWithout(ViewOf(doc), pointer);
+        }
+
+        ::testing::AssertionResult Has(JsonView object, StringView key) {
+            return object.Find(key).has_value() ? ::testing::AssertionSuccess() : ::testing::AssertionFailure() << "missing member '" << String(key).c_str() << "'";
+        }
+
+        ::testing::AssertionResult IsText(JsonView value, StringView expected) {
+            if (value.IsString() && value.TextEquals(expected)) {
+                return ::testing::AssertionSuccess();
             }
-            if (error.find(key) == String::npos) {
-                return ::testing::AssertionFailure() << "the error does not name '" << key << "': " << error.c_str();
+            return ::testing::AssertionFailure() << "expected \"" << String(expected).c_str() << "\", got " << String(value.Raw()).c_str();
+        }
+
+        ::testing::AssertionResult IsInt(JsonView value, int64_t expected) {
+            const Optional<int64_t> number = value.AsInt64();
+            if (number && *number == expected) {
+                return ::testing::AssertionSuccess();
+            }
+            return ::testing::AssertionFailure() << "expected " << expected << ", got " << String(value.Raw()).c_str();
+        }
+
+        /// The value is exactly the text `expected` (a container whole, in the written order).
+        ::testing::AssertionResult IsRaw(JsonView value, const String& expected) {
+            if (value.IsValid() && value.Raw() == ViewOf(expected)) {
+                return ::testing::AssertionSuccess();
+            }
+            return ::testing::AssertionFailure() << "expected " << expected.c_str() << ", got " << String(value.Raw()).c_str();
+        }
+
+        /// The event of one line of text, or the error text.
+        std::expected<MatchLogEvent, String> ReadEvent(const String& line) {
+            const JsonDoc doc(ViewOf(line));
+            EXPECT_TRUE(doc.IsParsed()) << line.c_str();
+            return EventFromJson(doc);
+        }
+
+        /// The error text of an event read from `line` ("" when it is accepted).
+        String ErrorOf(const String& line) {
+            const std::expected<MatchLogEvent, String> event = ReadEvent(line);
+            return event ? String() : event.error();
+        }
+
+        std::expected<FixedDeal, String> ReadDeal(const String& text) {
+            const JsonDoc doc(ViewOf(text));
+            EXPECT_TRUE(doc.IsParsed()) << text.c_str();
+            return FixedDealFromJson(doc);
+        }
+
+        std::expected<Vector<MatchLogEvent>, String> ParseLog(const String& text) {
+            return ParseMatchLog(ViewOf(text));
+        }
+
+        /// Whether `event` with the member `key` changed to the JSON text `raw` is refused with an error that names `key`.
+        ::testing::AssertionResult ChangedMemberIsRefused(const MatchLogEvent& event, StringView key, const String& raw) {
+            const String error = ErrorOf(With(EventText(event), Format("/{}", key), raw));
+            if (error.empty()) {
+                return ::testing::AssertionFailure() << "'" << String(key).c_str() << "' changed and still accepted";
+            }
+            if (error.find(String(key)) == String::npos) {
+                return ::testing::AssertionFailure() << "the error does not name '" << String(key).c_str() << "': " << error.c_str();
             }
             return ::testing::AssertionSuccess();
         }
 
-        String TextOf(const Vector<MatchLogEvent>& events) {
+        /// The lines of `events` as a log file holds them.
+        String LogText(const Vector<MatchLogEvent>& events) {
             String text;
             for (const MatchLogEvent& event : events) {
-                AppendFormat(text, "{}\n", EventToJson(event).dump());
+                AppendEventLine(text, event);
             }
             return text;
         }
@@ -122,15 +185,12 @@ namespace BECore::Mahjong::Tests {
             for (size_t index = 0; index < events.size(); ++index) {
                 const MatchLogEvent& event = events[index];
                 kinds.insert(event.kind);
-                const std::expected<MatchLogEvent, String> back = EventFromJson(EventToJson(event));
+                const String line = EventText(event);
+                ExpectCanonical(line);
+                EXPECT_EQ(LogText({event}), Format("{}\n", line)) << "the line of the log is the text and a newline";
+                const std::expected<MatchLogEvent, String> back = ReadEvent(line);
                 ASSERT_TRUE(back.has_value()) << "seed " << seed << " event " << index << ": " << back.error().c_str();
                 EXPECT_EQ(*back, event) << "seed " << seed << " event " << index;
-
-                const auto parsed = ParseJson(DumpJson(EventToJson(event)));
-                ASSERT_TRUE(parsed.has_value());
-                const std::expected<MatchLogEvent, String> viaText = EventFromJson(*parsed);
-                ASSERT_TRUE(viaText.has_value()) << viaText.error().c_str();
-                EXPECT_EQ(*viaText, event);
             }
         }
         EXPECT_EQ(kinds.size(), 5u) << "all five kinds of event were seen";
@@ -143,9 +203,10 @@ namespace BECore::Mahjong::Tests {
         event.action = HandAction::MakeDiscard(T("5p"), true);
         for (const SeatKind by : {SeatKind::Person, SeatKind::Computer}) {
             event.by = by;
-            const Json json = EventToJson(event);
-            EXPECT_EQ(Member(json, "by"), by == SeatKind::Person ? "person" : "computer");
-            const auto back = EventFromJson(json);
+            const String line = EventText(event);
+            const JsonDoc json(ViewOf(line));
+            EXPECT_TRUE(IsText(Member(json, "by"), by == SeatKind::Person ? "person" : "computer"));
+            const auto back = ReadEvent(line);
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(*back, event);
         }
@@ -159,9 +220,10 @@ namespace BECore::Mahjong::Tests {
                     continue;
                 }
                 seen.insert(event.action.kind);
-                const Json json = EventToJson(event);
-                EXPECT_EQ(Member(json, "action"), ActionToJson(event.action));
-                EXPECT_EQ(Member(json, "seat"), event.seat);
+                const String line = EventText(event);
+                const JsonDoc json(ViewOf(line));
+                EXPECT_TRUE(IsRaw(Member(json, "action"), WriteToText([&](JsonWriter& writer) { WriteAction(writer, event.action); })));
+                EXPECT_TRUE(IsInt(Member(json, "seat"), event.seat));
             }
         }
         EXPECT_TRUE(seen.count(ActionKind::Discard) > 0);
@@ -176,21 +238,23 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, TheStartLineHasTheDocumentedMembers) {
-        const Json json = EventToJson(StartEvent(kSeed));
-        EXPECT_EQ(Member(json, "event"), "start");
-        EXPECT_EQ(Member(json, "version"), kMatchLogFormatVersion);
-        EXPECT_EQ(Member(json, "seed"), kSeed);
-        EXPECT_EQ(Member(json, "seats"), "CCCC");
-        EXPECT_EQ(Member(json, "levels"), Json::array({5, 5, 5, 5}));
-        EXPECT_EQ(Member(json, "platform"), "unknown") << "a session that was told no origin says so";
-        EXPECT_EQ(Member(json, "build"), "");
-        EXPECT_EQ(Member(json, "gameVersion"), "");
-        const Json settings = Member(json, "settings");
-        EXPECT_EQ(Member(settings, "handsPerMatch"), kShortMatchHands);
-        EXPECT_EQ(Member(settings, "flowers"), false);
-        EXPECT_EQ(Member(settings, "replayDrawnHand"), true);
-        EXPECT_EQ(Member(settings, "limit"), kDefaultLimit);
-        EXPECT_EQ(Member(settings, "startingScore"), kExpectedStartingScore);
+        const String line = EventText(StartEvent(kSeed));
+        ExpectCanonical(line);
+        const JsonDoc json(ViewOf(line));
+        EXPECT_TRUE(IsText(Member(json, "event"), "start"));
+        EXPECT_TRUE(IsInt(Member(json, "version"), kMatchLogFormatVersion));
+        EXPECT_TRUE(IsInt(Member(json, "seed"), kSeed));
+        EXPECT_TRUE(IsText(Member(json, "seats"), "CCCC"));
+        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[5,5,5,5]"));
+        EXPECT_TRUE(IsText(Member(json, "platform"), "unknown")) << "a session that was told no origin says so";
+        EXPECT_TRUE(IsText(Member(json, "build"), ""));
+        EXPECT_TRUE(IsText(Member(json, "gameVersion"), ""));
+        const JsonView settings = Member(json, "settings");
+        EXPECT_TRUE(IsInt(Member(settings, "handsPerMatch"), kShortMatchHands));
+        EXPECT_TRUE(IsRaw(Member(settings, "flowers"), "false"));
+        EXPECT_TRUE(IsRaw(Member(settings, "replayDrawnHand"), "true"));
+        EXPECT_TRUE(IsInt(Member(settings, "limit"), kDefaultLimit));
+        EXPECT_TRUE(IsInt(Member(settings, "startingScore"), kExpectedStartingScore));
     }
 
     TEST_F(MatchLogJsonTest, TheLevelsOfTheStartRoundTripForEveryLevel) {
@@ -198,19 +262,22 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(start.kind, MatchLogKind::Start);
         for (const ComputerLevel level : kAllLevels) {
             start.levels = UniformLevels(level);
-            const Json json = EventToJson(start);
-            EXPECT_EQ(Member(json, "levels"), Json::array({LevelNumber(level), LevelNumber(level), LevelNumber(level), LevelNumber(level)})) << "numbers, never names";
-            EXPECT_EQ(FindJsonMember(json, "level"), nullptr) << "version 4 has no single level";
-            const auto back = EventFromJson(json);
+            const String line = EventText(start);
+            const JsonDoc json(ViewOf(line));
+            const int number = LevelNumber(level);
+            EXPECT_TRUE(IsRaw(Member(json, "levels"), Format("[{},{},{},{}]", number, number, number, number))) << "numbers, never names";
+            EXPECT_FALSE(Has(json, "level")) << "version 4 has no single level";
+            const auto back = ReadEvent(line);
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(back->levels, start.levels);
             EXPECT_EQ(*back, start);
         }
         // Four different levels, each at its own seat
         start.levels = {ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}};
-        const Json json = EventToJson(start);
-        EXPECT_EQ(Member(json, "levels"), Json::array({1, 3, 5, 10}));
-        const auto back = EventFromJson(json);
+        const String line = EventText(start);
+        const JsonDoc json(ViewOf(line));
+        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[1,3,5,10]"));
+        const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(back->levels, start.levels);
         EXPECT_EQ(*back, start);
@@ -221,56 +288,50 @@ namespace BECore::Mahjong::Tests {
         session.SetLogSink(&log);
         const SeatLevels mixed{ComputerLevel::Easy, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel::Normal};
         ASSERT_TRUE(session.StartMatch(MahjongSettings{}, kSeed, kAllComputers, mixed).has_value());
-        const auto parsed = ParseMatchLog(TextOf(log.Events()).c_str());
+        const auto parsed = ParseLog(LogText(log.Events()));
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(parsed->front().levels, mixed);
     }
 
     TEST_F(MatchLogJsonTest, AVersionOneStartHasNoLevelAndReadsAsNormal) {
         const MatchLogEvent start = StartEvent(kSeed);
-        Json json = EventToJson(start);
-        json["version"] = kMatchLogOldestVersion;
-        json.erase("levels");
-        const auto back = EventFromJson(json);
+        const String line = Without(With(EventText(start), "/version", Num(kMatchLogOldestVersion)), "/levels");
+        const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(back->levels, UniformLevels(ComputerLevel::Normal));
         EXPECT_EQ(*back, start);
 
         // A version 1 line does not look at a `level` it should not have.
-        json["level"] = "hard";
-        const auto ignored = EventFromJson(json);
+        const auto ignored = ReadEvent(With(line, "/level", "\"hard\""));
         ASSERT_TRUE(ignored.has_value()) << ignored.error().c_str();
         EXPECT_EQ(ignored->levels, UniformLevels(ComputerLevel::Normal));
     }
 
     TEST_F(MatchLogJsonTest, AStartNeedsFourLevelsOneToTen) {
         const MatchLogEvent start = StartEvent(kSeed);
-        Json without = EventToJson(start);
-        without.erase("levels");
+        const String without = Without(EventText(start), "/levels");
         const String missing = ErrorOf(without);
         EXPECT_NE(missing.find("levels"), String::npos) << missing.c_str();
 
         // A version 4 line that has only the old `level` is refused: it names `levels`
-        Json onlyLevel = without;
-        onlyLevel["level"] = 3;
-        const String old = ErrorOf(onlyLevel);
+        const String old = ErrorOf(With(without, "/level", "3"));
         EXPECT_NE(old.find("levels"), String::npos) << old.c_str();
 
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, 5, 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, 5, 5, 5, 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array()));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, 5, 5, 0})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({11, 5, 5, 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, -1, 5, 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, 5, "5", 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, 5, "normal", 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, 2.5, 5, 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", Json::array({5, nullptr, 5, 5})));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", 5));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "5,5,5,5"));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", nullptr));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", kMatchLogFormatVersion + 1));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", kMatchLogOldestVersion - 1));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,5,5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,5,5,5,5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,5,5,0]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[11,5,5,5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,-1,5,5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,5,\"5\",5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,5,\"normal\",5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,2.5,5,5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "[5,null,5,5]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "5"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "\"5,5,5,5\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "levels", "null"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", Num(kMatchLogFormatVersion + 1)));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", Num(kMatchLogOldestVersion - 1)));
         EXPECT_GT(kMatchLogFormatVersion, kMatchLogSeatLevelsVersion);
     }
 
@@ -284,17 +345,18 @@ namespace BECore::Mahjong::Tests {
         session.SetLogOrigin({MatchPlatform::Web, "a1b2c3d", "0.1.0"});
         const SeatLevels levels{ComputerLevel::Normal, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel::Easy};
         ASSERT_TRUE(session.StartMatch(MahjongSettings{}, kSeed, kDefaultSeatSetup, levels).has_value());
-        const Json json = EventToJson(log.Events().front());
+        const String line = EventText(log.Events().front());
+        const JsonDoc json(ViewOf(line));
         for (const char* key : {"event", "version", "seed", "settings", "seats", "levels", "platform", "build", "gameVersion"}) {
-            EXPECT_NE(FindJsonMember(json, key), nullptr) << key;
+            EXPECT_TRUE(Has(json, key));
         }
-        EXPECT_EQ(Member(json, "version"), kMatchLogFormatVersion);
-        EXPECT_EQ(FindJsonMember(json, "nickname"), nullptr) << "no nickname typed, no member";
-        EXPECT_EQ(Member(json, "seats"), "PCCC");
-        EXPECT_EQ(Member(json, "levels"), Json::array({5, 2, 7, 1}));
-        EXPECT_EQ(Member(json, "platform"), "web");
-        EXPECT_EQ(Member(json, "build"), "a1b2c3d");
-        EXPECT_EQ(Member(json, "gameVersion"), "0.1.0");
+        EXPECT_TRUE(IsInt(Member(json, "version"), kMatchLogFormatVersion));
+        EXPECT_FALSE(Has(json, "nickname")) << "no nickname typed, no member";
+        EXPECT_TRUE(IsText(Member(json, "seats"), "PCCC"));
+        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[5,2,7,1]"));
+        EXPECT_TRUE(IsText(Member(json, "platform"), "web"));
+        EXPECT_TRUE(IsText(Member(json, "build"), "a1b2c3d"));
+        EXPECT_TRUE(IsText(Member(json, "gameVersion"), "0.1.0"));
     }
 
     TEST_F(MatchLogJsonTest, ActionsSayWhetherAPersonOrAComputerActed) {
@@ -312,9 +374,11 @@ namespace BECore::Mahjong::Tests {
         Set<String> seen;
         for (const MatchLogEvent& event : log.Events()) {
             if (event.kind == MatchLogKind::Action) {
-                const Json json = EventToJson(event);
-                seen.insert(FromStdString(Member(json, "by").get<std::string>()));  //-NoStd: nlohmann reads a string as std::string
-                EXPECT_EQ(Member(json, "by"), event.seat == person ? "person" : "computer");
+                const String line = EventText(event);
+                const JsonDoc json(ViewOf(line));
+                const String expected = event.seat == person ? "person" : "computer";
+                EXPECT_TRUE(IsText(Member(json, "by"), ViewOf(expected)));
+                seen.insert(expected);
             }
         }
         EXPECT_EQ(seen, (Set<String>{"person", "computer"}));
@@ -325,12 +389,11 @@ namespace BECore::Mahjong::Tests {
         for (const MatchPlatform platform : {MatchPlatform::Unknown, MatchPlatform::Desktop, MatchPlatform::Web}) {
             for (const MatchLogOrigin& origin : {MatchLogOrigin{platform, "", ""}, MatchLogOrigin{platform, "9f8e7d6", "0.1.0"}}) {
                 start.origin = origin;
-                const Json json = EventToJson(start);
-                const auto back = EventFromJson(json);
+                const auto back = ReadEvent(EventText(start));
                 ASSERT_TRUE(back.has_value()) << back.error().c_str();
                 EXPECT_EQ(back->origin, origin);
                 EXPECT_EQ(*back, start);
-                const auto parsed = ParseMatchLog(TextOf({start}).c_str());
+                const auto parsed = ParseLog(LogText({start}));
                 ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
                 EXPECT_EQ(parsed->front().origin, origin);
             }
@@ -349,19 +412,14 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MatchLogJsonTest, AVersionFourStartReadsWithAnUnknownOrigin) {
         MatchLogEvent start = StartEvent(kSeed);
         start.origin = {MatchPlatform::Web, "abc", "1.0"};
-        Json json = EventToJson(start);
-        json["version"] = 4;
-        json.erase("platform");
-        json.erase("build");
-        json.erase("gameVersion");
-        const auto back = EventFromJson(json);
+        const String line = Without(Without(Without(With(EventText(start), "/version", "4"), "/platform"), "/build"), "/gameVersion");
+        const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(back->origin, MatchLogOrigin{});
         EXPECT_EQ(back->levels, start.levels);
 
         // A version 4 line does not look at origin members it should not have.
-        json["platform"] = "mainframe";
-        const auto ignored = EventFromJson(json);
+        const auto ignored = ReadEvent(With(line, "/platform", "\"mainframe\""));
         ASSERT_TRUE(ignored.has_value()) << ignored.error().c_str();
         EXPECT_EQ(ignored->origin, MatchLogOrigin{});
     }
@@ -370,19 +428,17 @@ namespace BECore::Mahjong::Tests {
         MatchLogEvent start = StartEvent(kSeed);
         start.origin = {MatchPlatform::Desktop, "abc", "1.0"};
         for (const char* key : {"platform", "build", "gameVersion"}) {
-            Json without = EventToJson(start);
-            without.erase(key);
-            const String missing = ErrorOf(without);
+            const String missing = ErrorOf(Without(EventText(start), Format("/{}", key)));
             EXPECT_NE(missing.find(key), String::npos) << key << ": " << missing.c_str();
-            EXPECT_TRUE(ChangedMemberIsRefused(start, key, 5));
-            EXPECT_TRUE(ChangedMemberIsRefused(start, key, nullptr));
-            EXPECT_TRUE(ChangedMemberIsRefused(start, key, Json::array()));
+            EXPECT_TRUE(ChangedMemberIsRefused(start, key, "5"));
+            EXPECT_TRUE(ChangedMemberIsRefused(start, key, "null"));
+            EXPECT_TRUE(ChangedMemberIsRefused(start, key, "[]"));
         }
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "platform", "mainframe"));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "platform", "Desktop")) << "the names are lower case";
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "platform", ""));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", 0));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", kMatchLogFormatVersion + 1));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "platform", "\"mainframe\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "platform", "\"Desktop\"")) << "the names are lower case";
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "platform", "\"\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", "0"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", Num(kMatchLogFormatVersion + 1)));
         EXPECT_EQ(kMatchLogFormatVersion, 7);
         EXPECT_EQ(kMatchLogNicknameVersion, 6);
         EXPECT_EQ(kMatchLogStateVersion, 7);
@@ -390,16 +446,18 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogJsonTest, TheNicknameRoundTripsAndIsWrittenOnlyWhenThereIsOne) {
         MatchLogEvent start = StartEvent(kSeed);
-        EXPECT_EQ(FindJsonMember(EventToJson(start), "nickname"), nullptr);
+        EXPECT_FALSE(Has(JsonDoc(ViewOf(EventText(start))), "nickname"));
         for (const char* nickname : {"Anna", "Anna Lee 7", "\xD0\x90\xD0\xBD\xD0\xBD\xD0\xB0 \xD0\x9F"}) {
             start.origin.nickname = nickname;
-            const Json json = EventToJson(start);
-            EXPECT_EQ(Member(json, "nickname"), nickname);
-            const auto back = EventFromJson(json);
+            const String line = EventText(start);
+            ExpectCanonical(line);
+            const JsonDoc json(ViewOf(line));
+            EXPECT_TRUE(IsText(Member(json, "nickname"), nickname));
+            const auto back = ReadEvent(line);
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(back->origin.nickname, nickname);
             EXPECT_EQ(*back, start);
-            const auto parsed = ParseMatchLog(TextOf({start}).c_str());
+            const auto parsed = ParseLog(LogText({start}));
             ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
             EXPECT_EQ(parsed->front().origin.nickname, nickname);
         }
@@ -408,58 +466,62 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(other == start);
         other.origin.nickname.clear();
         EXPECT_FALSE(other == start);
-        EXPECT_TRUE(EventFromJson(EventToJson(other)).has_value());
-        EXPECT_TRUE(*EventFromJson(EventToJson(other)) == other);
+        EXPECT_TRUE(ReadEvent(EventText(other)).has_value());
+        EXPECT_TRUE(*ReadEvent(EventText(other)) == other);
     }
 
     TEST_F(MatchLogJsonTest, ALineWithBytesThatAreNoUtf8IsWrittenWithTheReplacement) {
         MatchLogEvent start = StartEvent(kSeed);
         start.origin.nickname = "An\xFF"
                                 "na";
-        const String line = DumpJson(EventToJson(start));
+        const String line = EventText(start);
         EXPECT_NE(line.find("An\xEF\xBF\xBD"
                             "na"),
                   String::npos)
             << line.c_str();
-        const std::expected<MatchLogEvent, String> back = EventFromJson(ParseJson(line).value());
+        const std::expected<MatchLogEvent, String> back = ReadEvent(line);
         ASSERT_TRUE(back.has_value());
         EXPECT_EQ(back->origin.nickname, "An\xEF\xBF\xBD"
                                          "na");
     }
 
+    TEST_F(MatchLogJsonTest, ANicknameWithAnEscapeReadsAsTheTextItSays) {
+        const String line = With(EventText(StartEvent(kSeed)), "/nickname", "\"A\\u00e9\\\"b\\\\\"");
+        const auto back = ReadEvent(line);
+        ASSERT_TRUE(back.has_value()) << back.error().c_str();
+        EXPECT_EQ(back->origin.nickname, "A\xC3\xA9\"b\\");
+    }
+
     TEST_F(MatchLogJsonTest, TheNicknameIsCheckedAndAnErrorNamesIt) {
         MatchLogEvent start = StartEvent(kSeed);
         start.origin.nickname = "Anna";
-        const std::string longest(kMaxMatchLogNicknameBytes, 'a');  //-NoStd: the Json input is a std::string
+        const String longest = Repeated('a', kMaxMatchLogNicknameBytes);
         EXPECT_EQ(kMaxMatchLogNicknameBytes, 24u);
-        EXPECT_TRUE(EventFromJson(With(EventToJson(start), "nickname", longest)).has_value());
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", longest + "a")) << "25 bytes";
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", 5));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", nullptr));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Json::array()));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "An\nna"));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", std::string("An\0na", 5)));  //-NoStd: the Json input, with an embedded NUL
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "An\x7F"));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "\t"));
+        EXPECT_TRUE(ReadEvent(With(EventText(start), "/nickname", Quoted(ViewOf(longest)))).has_value());
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Quoted(ViewOf(Format("{}a", longest))))) << "25 bytes";
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "5"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "null"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "[]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Quoted("An\nna")));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Quoted(StringView("An\0na", 5)))) << "an embedded NUL";
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Quoted("An\x7F")));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Quoted("\t")));
     }
 
     TEST_F(MatchLogJsonTest, ABeforeVersionSixStartReadsWithNoNicknameAndIgnoresOne) {
         MatchLogEvent start = StartEvent(kSeed);
         start.origin = {MatchPlatform::Web, "abc", "1.0", ""};
         for (const int version : {5, 4}) {
-            Json json = EventToJson(start);
-            json["version"] = version;
+            String line = With(EventText(start), "/version", Num(version));
             if (version == 4) {
-                json.erase("platform");
-                json.erase("build");
-                json.erase("gameVersion");
+                line = Without(Without(Without(line, "/platform"), "/build"), "/gameVersion");
             }
-            const auto plain = EventFromJson(json);
+            const auto plain = ReadEvent(line);
             ASSERT_TRUE(plain.has_value()) << plain.error().c_str();
             EXPECT_TRUE(plain->origin.nickname.empty());
             // A nickname the version has no place for is not looked at, even one a version 6 reader would refuse.
-            for (const Json& stray : {Json("Anna"), Json(5), Json(std::string(kMaxMatchLogNicknameBytes + 1, 'x'))}) {  //-NoStd: the Json input
-                const auto ignored = EventFromJson(With(json, "nickname", stray));
+            for (const String& stray : {Quoted("Anna"), String("5"), Quoted(ViewOf(Repeated('x', kMaxMatchLogNicknameBytes + 1)))}) {
+                const auto ignored = ReadEvent(With(line, "/nickname", stray));
                 ASSERT_TRUE(ignored.has_value()) << "version " << version << ": " << ignored.error().c_str();
                 EXPECT_TRUE(ignored->origin.nickname.empty());
                 EXPECT_EQ(ignored->origin, plain->origin);
@@ -470,7 +532,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MatchLogJsonTest, AWholeLogWithANicknameInItsStartParsesAndReplays) {
         Vector<MatchLogEvent> events = PlayedLog(kSeed);
         events.front().origin = {MatchPlatform::Web, "a1b2c3d", "0.1.0", "Anna"};
-        const auto parsed = ParseMatchLog(TextOf(events).c_str());
+        const auto parsed = ParseLog(LogText(events));
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(*parsed, events);
         EXPECT_EQ(parsed->front().origin.nickname, "Anna");
@@ -484,44 +546,36 @@ namespace BECore::Mahjong::Tests {
         // A line of version 3, which has one `level` for all seats and no `levels`
         const String line =
             R"({"event":"start","version":3,"seed":41,"settings":{"handsPerMatch":4,"flowers":false,"replayDrawnHand":true,"limit":500,"startingScore":2000},"seats":"PCCC","level":3})";
-        const auto json = ParseJson(line);
-        ASSERT_TRUE(json.has_value());
-        const auto back = EventFromJson(*json);
+        const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(back->levels, UniformLevels(ComputerLevel{3}));
         EXPECT_EQ(back->seed, 41u);
         EXPECT_EQ(back->seats, (SeatSetup{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer}));
 
         // Version 3 needs its number 1..10; `levels` is not looked at
-        for (const Json& bad : {Json(0), Json(11), Json(-1), Json("5"), Json("normal"), Json(2.5), Json(nullptr)}) {
-            const String error = ErrorOf(With(*json, "level", bad));
-            EXPECT_NE(error.find("level"), String::npos) << bad.dump();
+        for (const char* bad : {"0", "11", "-1", "\"5\"", "\"normal\"", "2.5", "null"}) {
+            const String error = ErrorOf(With(line, "/level", bad));
+            EXPECT_NE(error.find("level"), String::npos) << bad;
         }
-        Json without = *json;
-        without.erase("level");
-        EXPECT_NE(ErrorOf(without).find("level"), String::npos);
+        EXPECT_NE(ErrorOf(Without(line, "/level")).find("level"), String::npos);
     }
 
     TEST_F(MatchLogJsonTest, AVersionTwoStartNeedsALevelOfTheTwoNamesAndReadsThemAsOneAndFive) {
         const MatchLogEvent start = StartEvent(kSeed);
-        Json versionTwo = EventToJson(start);
-        versionTwo.erase("levels");
-        versionTwo["version"] = kMatchLogLevelVersion;
+        const String versionTwo = With(Without(EventText(start), "/levels"), "/version", Num(kMatchLogLevelVersion));
         for (const auto& [name, level] : {Pair<const char*, ComputerLevel>{"easy", ComputerLevel::Easy}, Pair<const char*, ComputerLevel>{"normal", ComputerLevel::Normal}}) {
-            const auto back = EventFromJson(With(versionTwo, "level", name));
+            const auto back = ReadEvent(With(versionTwo, "/level", Quoted(name)));
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(back->levels, UniformLevels(level)) << name;
         }
-        Json without = versionTwo;
-        without.erase("level");
-        const String missing = ErrorOf(without);
+        const String missing = ErrorOf(Without(versionTwo, "/level"));
         EXPECT_NE(missing.find("level"), String::npos) << missing.c_str();
         for (const char* bad : {"Easy", "Hard", "easy ", "expert", "", "1", "5"}) {
-            EXPECT_FALSE(EventFromJson(With(versionTwo, "level", bad)).has_value()) << "'" << bad << "'";
+            EXPECT_FALSE(ReadEvent(With(versionTwo, "/level", Quoted(bad))).has_value()) << "'" << bad << "'";
         }
-        EXPECT_FALSE(EventFromJson(With(versionTwo, "level", 1)).has_value()) << "version 2 wrote names, not numbers";
+        EXPECT_FALSE(ReadEvent(With(versionTwo, "/level", "1")).has_value()) << "version 2 wrote names, not numbers";
         // An unknown name is answered with the two names
-        const String unknown = ErrorOf(With(versionTwo, "level", "expert"));
+        const String unknown = ErrorOf(With(versionTwo, "/level", "\"expert\""));
         EXPECT_NE(unknown.find("easy or normal"), String::npos) << unknown.c_str();
         EXPECT_EQ(unknown.find("hard"), String::npos) << unknown.c_str();
     }
@@ -531,21 +585,19 @@ namespace BECore::Mahjong::Tests {
         const MatchLogEvent& start = events.front();
         ASSERT_EQ(start.kind, MatchLogKind::Start);
         ASSERT_EQ(start.levels, UniformLevels(ComputerLevel::Normal));
-        Json hard = With(EventToJson(start), "level", ToStdString(kMatchLogRetiredLevelName));
-        hard.erase("levels");
-        hard["version"] = kMatchLogLevelVersion;
-        const auto back = EventFromJson(hard);
+        const String hard = With(With(Without(EventText(start), "/levels"), "/level", Quoted(kMatchLogRetiredLevelName)), "/version", Num(kMatchLogLevelVersion));
+        const auto back = ReadEvent(hard);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(back->levels, UniformLevels(ComputerLevel::Normal));
         EXPECT_EQ(*back, start);
 
         // The whole file, with its first line written as an old game wrote it, reads back as the same log and replays.
-        String text = FromStdString(hard.dump());
+        String text = hard;
         text += '\n';
         for (size_t index = 1; index < events.size(); ++index) {
-            AppendFormat(text, "{}\n", EventToJson(events[index]).dump());
+            AppendEventLine(text, events[index]);
         }
-        const auto parsed = ParseMatchLog(text);
+        const auto parsed = ParseLog(text);
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(*parsed, events);
         Match replayed;
@@ -554,13 +606,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(replayed.GetPhase(), MatchPhase::Finished);
 
         for (const char* bad : {"HARD", "hard "}) {
-            EXPECT_FALSE(EventFromJson(With(hard, "level", bad)).has_value()) << "'" << bad << "'";
+            EXPECT_FALSE(ReadEvent(With(hard, "/level", Quoted(bad))).has_value()) << "'" << bad << "'";
         }
     }
 
     TEST_F(MatchLogJsonTest, ALineNestedTooDeepIsRefusedWithItsLineNumberAndANormalOneStillReads) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
-        const String first = FromStdString(EventToJson(events[0]).dump());
+        const String first = EventText(events[0]);
         const size_t deep = 10000;
         String bomb;
         bomb.append(deep, '[');
@@ -569,7 +621,7 @@ namespace BECore::Mahjong::Tests {
         text += "\n";
         text += bomb;
         text += "\n";
-        const auto refused = ParseMatchLog(text);
+        const auto refused = ParseLog(text);
         ASSERT_FALSE(refused.has_value());
         EXPECT_TRUE(refused.error().find("line 2:") == 0) << refused.error().c_str();
         EXPECT_NE(refused.error().find("nested deeper"), String::npos) << refused.error().c_str();
@@ -578,17 +630,17 @@ namespace BECore::Mahjong::Tests {
         String at;
         at.append(kMaxJsonNesting, '[');
         at.append(kMaxJsonNesting, ']');
-        const auto atLimit = ParseMatchLog(at);
+        const auto atLimit = ParseLog(at);
         ASSERT_FALSE(atLimit.has_value());
         EXPECT_EQ(atLimit.error().find("nested deeper"), String::npos) << atLimit.error().c_str();
         String over;
         over.append(kMaxJsonNesting + 1, '[');
         over.append(kMaxJsonNesting + 1, ']');
-        const auto beyond = ParseMatchLog(over);
+        const auto beyond = ParseLog(over);
         ASSERT_FALSE(beyond.has_value());
         EXPECT_NE(beyond.error().find("nested deeper"), String::npos) << beyond.error().c_str();
 
-        const auto parsed = ParseMatchLog(TextOf(events).c_str());
+        const auto parsed = ParseLog(LogText(events));
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(*parsed, events);
     }
@@ -596,18 +648,20 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MatchLogJsonTest, TheHandLineListsFourteenTilesForEastAndThirteenForTheOthers) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
         const MatchLogEvent& hand = First(events, MatchLogKind::Hand);
-        const Json json = EventToJson(hand);
-        EXPECT_EQ(Member(json, "event"), "hand");
-        EXPECT_EQ(Member(json, "number"), 0);
-        EXPECT_EQ(Member(json, "east"), hand.east);
-        EXPECT_EQ(Member(json, "roundWind"), "East");
-        EXPECT_EQ(Member(json, "winds").size(), 4u);
-        const Json deal = Member(json, "deal");
-        ASSERT_EQ(deal.size(), 4u);
+        const String line = EventText(hand);
+        ExpectCanonical(line);
+        const JsonDoc json(ViewOf(line));
+        EXPECT_TRUE(IsText(Member(json, "event"), "hand"));
+        EXPECT_TRUE(IsInt(Member(json, "number"), 0));
+        EXPECT_TRUE(IsInt(Member(json, "east"), hand.east));
+        EXPECT_TRUE(IsText(Member(json, "roundWind"), "East"));
+        EXPECT_EQ(Member(json, "winds").Size(), 4u);
+        const JsonView deal = Member(json, "deal");
+        ASSERT_EQ(deal.Size(), 4u);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            const Json concealed = Member(deal[static_cast<size_t>(seat)], "concealed");
-            EXPECT_EQ(concealed.size(), seat == hand.east ? kEastTiles : kOtherTiles) << "seat " << seat;
-            EXPECT_TRUE(Member(deal[static_cast<size_t>(seat)], "bonus").is_array());
+            const JsonView entry = ItemAt(deal, static_cast<size_t>(seat));
+            EXPECT_EQ(Member(entry, "concealed").Size(), seat == hand.east ? kEastTiles : kOtherTiles) << "seat " << seat;
+            EXPECT_TRUE(Member(entry, "bonus").IsArray());
         }
     }
 
@@ -618,24 +672,27 @@ namespace BECore::Mahjong::Tests {
                 if (event.kind != MatchLogKind::Settlement) {
                     continue;
                 }
-                const Json json = EventToJson(event);
-                EXPECT_EQ(Member(json, "event"), "settlement");
-                EXPECT_EQ(Member(json, "scores"), SeatScoresToJson(event.settlement.scores));
-                EXPECT_EQ(Member(json, "deltas"), SeatScoresToJson(event.settlement.deltas));
-                const Json seats = Member(json, "seats");
-                ASSERT_EQ(seats.size(), 4u);
-                for (size_t seat = 0; seat < seats.size(); ++seat) {
-                    EXPECT_EQ(Member(seats[seat], "breakdown"), BreakdownToJson(event.settlement.breakdowns[seat]));
+                const String line = EventText(event);
+                ExpectCanonical(line);
+                const JsonDoc json(ViewOf(line));
+                EXPECT_TRUE(IsText(Member(json, "event"), "settlement"));
+                EXPECT_TRUE(IsRaw(Member(json, "scores"), WriteToText([&](JsonWriter& writer) { WriteSeatScores(writer, event.settlement.scores); })));
+                EXPECT_TRUE(IsRaw(Member(json, "deltas"), WriteToText([&](JsonWriter& writer) { WriteSeatScores(writer, event.settlement.deltas); })));
+                const JsonView seats = Member(json, "seats");
+                ASSERT_EQ(seats.Size(), 4u);
+                for (size_t seat = 0; seat < seats.Size(); ++seat) {
+                    EXPECT_TRUE(IsRaw(Member(ItemAt(seats, seat), "breakdown"), WriteToText([&](JsonWriter& writer) { WriteBreakdown(writer, event.settlement.breakdowns[seat]); })));
                 }
                 if (event.settlement.kind == ResultKind::Win) {
                     won = true;
-                    EXPECT_EQ(Member(json, "kind"), "win");
-                    EXPECT_EQ(Member(json, "winner"), event.settlement.winner);
-                    const Json lines = Member(Member(seats[static_cast<size_t>(event.settlement.winner)], "breakdown"), "lines");
-                    EXPECT_FALSE(lines.empty()) << "the winner's lines are in the log";
+                    EXPECT_TRUE(IsText(Member(json, "kind"), "win"));
+                    EXPECT_TRUE(IsInt(Member(json, "winner"), event.settlement.winner));
+                    const JsonView lines = Member(Member(ItemAt(seats, static_cast<size_t>(event.settlement.winner)), "breakdown"), "lines");
+                    EXPECT_TRUE(lines.IsArray());
+                    EXPECT_GT(lines.Size(), 0u) << "the winner's lines are in the log";
                 } else {
-                    EXPECT_EQ(Member(json, "kind"), "drawn");
-                    EXPECT_TRUE(Member(json, "winner").is_null());
+                    EXPECT_TRUE(IsText(Member(json, "kind"), "drawn"));
+                    EXPECT_TRUE(Member(json, "winner").IsNull()) << "a draw writes its winner as null, not as no member";
                 }
             }
         }
@@ -650,7 +707,10 @@ namespace BECore::Mahjong::Tests {
         event.settlement.east = 3;
         event.settlement.roundWind = Wind::South;
         event.settlement.scores = {10, 20, 30, 40};
-        const auto back = EventFromJson(EventToJson(event));
+        const String line = EventText(event);
+        ExpectCanonical(line);
+        EXPECT_NE(line.find("\"winner\":null"), String::npos) << line.c_str();
+        const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(*back, event);
         EXPECT_EQ(back->settlement.winner, kNoSeat);
@@ -658,11 +718,12 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogJsonTest, AWholeFileIsReadBackAndReplays) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
-        String text = TextOf(events);
+        String text = LogText(events);
+        ExpectCanonical(text);
         const size_t firstBreak = text.find('\n');
         text.insert(firstBreak + 1, "\n   \n");
         text.insert(firstBreak, "\r");
-        const auto parsed = ParseMatchLog(text);
+        const auto parsed = ParseLog(text);
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(*parsed, events);
 
@@ -671,14 +732,14 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(status.has_value()) << "stopped at event " << status.error().index;
         EXPECT_EQ(replayed.GetPhase(), MatchPhase::Finished);
 
-        const auto none = ParseMatchLog("");
+        const auto none = ParseLog("");
         ASSERT_TRUE(none.has_value());
         EXPECT_TRUE(none->empty());
     }
 
     TEST_F(MatchLogJsonTest, AMalformedLineIsAnErrorWithItsLineNumber) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
-        const String valid = FromStdString(EventToJson(events.front()).dump());
+        const String valid = EventText(events.front());
         struct Case {
             String line;
             const char* expected;  // a part of the error text
@@ -687,110 +748,161 @@ namespace BECore::Mahjong::Tests {
             {"[1, 2]", "JSON object"},        {"42", "JSON object"},
             {"{\"seed\": 1}", "event"},       {"{\"event\": \"nonsense\"}", "event"},
             {"{\"event\": 5}", "event"},      {"{\"event\": \"start\", ", "not JSON"},
-            {"this is not JSON", "not JSON"}, {FromStdString(With(EventToJson(First(events, MatchLogKind::Action)), "seat", kBadSeat).dump()), "seat"},
+            {"this is not JSON", "not JSON"}, {With(EventText(First(events, MatchLogKind::Action)), "/seat", Num(kBadSeat)), "seat"},
         };
         for (const Case& test : cases) {
             const String text = Format("{}\n\n{}\n{}\n", valid, test.line, valid);
-            const auto parsed = ParseMatchLog(text);
-            ASSERT_FALSE(parsed.has_value()) << test.line;
+            const auto parsed = ParseLog(text);
+            ASSERT_FALSE(parsed.has_value()) << test.line.c_str();
             EXPECT_EQ(parsed.error().rfind("line 3: ", 0), 0u) << parsed.error().c_str();
-            EXPECT_NE(parsed.error().find(test.expected), String::npos) << test.line << " -> " << parsed.error().c_str();
+            EXPECT_NE(parsed.error().find(test.expected), String::npos) << test.line.c_str() << " -> " << parsed.error().c_str();
         }
-        EXPECT_EQ(ParseMatchLog("{").error().rfind("line 1: ", 0), 0u);
-        EXPECT_EQ(ParseMatchLog(Format("{}\n{}\n[]", valid, valid)).error().rfind("line 3: ", 0), 0u);
+        EXPECT_EQ(ParseLog("{").error().rfind("line 1: ", 0), 0u);
+        EXPECT_EQ(ParseLog(Format("{}\n{}\n[]", valid, valid)).error().rfind("line 3: ", 0), 0u);
     }
 
     TEST_F(MatchLogJsonTest, EveryWrongMemberIsRefusedAndNamed) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
         const MatchLogEvent& start = events.front();
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", "PCC"));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", "PCCX"));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", 4));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "seed", "7"));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "seed", -1));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "settings", Json::object()));
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", kMatchLogFormatVersion + 1));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", "\"PCC\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", "\"PCCX\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", "4"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seed", "\"7\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seed", "-1"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "settings", "{}"));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "version", Num(kMatchLogFormatVersion + 1)));
         {
-            Json settings = EventToJson(start)["settings"];
-            settings["limit"] = "many";
-            const String error = ErrorOf(With(EventToJson(start), "settings", settings));
+            const String error = ErrorOf(With(EventText(start), "/settings/limit", "\"many\""));
             EXPECT_NE(error.find("limit"), String::npos) << error.c_str();
         }
 
         const MatchLogEvent& hand = First(events, MatchLogKind::Hand);
-        EXPECT_TRUE(ChangedMemberIsRefused(hand, "east", kBadSeat));
-        EXPECT_TRUE(ChangedMemberIsRefused(hand, "roundWind", "Middle"));
-        EXPECT_TRUE(ChangedMemberIsRefused(hand, "winds", Json::array()));
-        EXPECT_TRUE(ChangedMemberIsRefused(hand, "winds", Json::array({"East", "South", "West", "Up"})));
-        EXPECT_TRUE(ChangedMemberIsRefused(hand, "deal", Json::array()));
+        EXPECT_TRUE(ChangedMemberIsRefused(hand, "east", Num(kBadSeat)));
+        EXPECT_TRUE(ChangedMemberIsRefused(hand, "roundWind", "\"Middle\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(hand, "winds", "[]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(hand, "winds", "[\"East\",\"South\",\"West\",\"Up\"]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(hand, "deal", "[]"));
         {
-            Json json = EventToJson(hand);
-            json["deal"][1]["concealed"][0] = kBadTile;
-            const String error = ErrorOf(json);
+            const String line = With(EventText(hand), "/deal/1/concealed/0", Quoted(kBadTile));
+            const String error = ErrorOf(line);
             EXPECT_NE(error.find("concealed"), String::npos) << error.c_str();
             EXPECT_NE(error.find(kBadTile), String::npos) << error.c_str();
-            json["deal"][1]["concealed"][0] = 5;
-            EXPECT_NE(ErrorOf(json).find("concealed"), String::npos);
+            EXPECT_NE(ErrorOf(With(line, "/deal/1/concealed/0", "5")).find("concealed"), String::npos);
         }
 
         const MatchLogEvent& action = First(events, MatchLogKind::Action);
-        EXPECT_TRUE(ChangedMemberIsRefused(action, "seat", kBadSeat));
-        EXPECT_TRUE(ChangedMemberIsRefused(action, "seat", "1"));
-        EXPECT_TRUE(ChangedMemberIsRefused(action, "by", "robot"));
-        EXPECT_TRUE(ChangedMemberIsRefused(action, "action", "discard"));
-        EXPECT_TRUE(ChangedMemberIsRefused(action, "action", Json::object()));
-        EXPECT_TRUE(ChangedMemberIsRefused(action, "action", NextHandActionToJson()));
+        EXPECT_TRUE(ChangedMemberIsRefused(action, "seat", Num(kBadSeat)));
+        EXPECT_TRUE(ChangedMemberIsRefused(action, "seat", "\"1\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(action, "by", "\"robot\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(action, "action", "\"discard\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(action, "action", "{}"));
+        EXPECT_TRUE(ChangedMemberIsRefused(action, "action", WriteToText([](JsonWriter& writer) { WriteNextHandAction(writer); })));
         {
-            Json json = EventToJson(action);
-            json["action"] = ActionToJson(HandAction::MakeDiscard(T("5p")));
-            json["action"]["tile"] = kBadTile;
-            EXPECT_NE(ErrorOf(json).find("action"), String::npos);
+            const String discard = WriteToText([](JsonWriter& writer) { WriteAction(writer, HandAction::MakeDiscard(T("5p"))); });
+            const String line = With(With(EventText(action), "/action", discard), "/action/tile", Quoted(kBadTile));
+            EXPECT_NE(ErrorOf(line).find("action"), String::npos);
         }
 
         const MatchLogEvent& settlement = First(events, MatchLogKind::Settlement);
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "scores", "many"));
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "scores", Json::array({1, 2, 3})));
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "deltas", Json::array({1, 2, 3, "x"})));
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "kind", "tie"));
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "winner", kBadSeat));
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "east", nullptr));
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "roundWind", 3));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "scores", "\"many\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "scores", "[1,2,3]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "deltas", "[1,2,3,\"x\"]"));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "kind", "\"tie\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "winner", Num(kBadSeat)));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "east", "null"));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "roundWind", "3"));
 
         const MatchLogEvent& end = events.back();
         ASSERT_EQ(end.kind, MatchLogKind::End);
-        EXPECT_TRUE(ChangedMemberIsRefused(end, "scores", "1,2,3,4"));
-        EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", Json::array({0, 1, 2, kBadSeat})));
-        EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", Json::array({0, 1})));
+        EXPECT_TRUE(ChangedMemberIsRefused(end, "scores", "\"1,2,3,4\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", Format("[0,1,2,{}]", kBadSeat)));
+        EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", "[0,1]"));
 
-        constexpr uint64_t kAboveInt64 = std::numeric_limits<uint64_t>::max();
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "scores", Json::array({kAboveInt64, 0, 0, 0})));
-        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "deltas", Json::array({0, kAboveInt64, 0, 0})));
-        EXPECT_TRUE(ChangedMemberIsRefused(end, "scores", Json::array({0, 0, kAboveInt64, 0})));
-        EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", Json::array({0, 1, 2, kAboveInt64})));
+        const String aboveInt64 = "18446744073709551615";  // the largest uint64_t
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "scores", Format("[{},0,0,0]", aboveInt64)));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "deltas", Format("[0,{},0,0]", aboveInt64)));
+        EXPECT_TRUE(ChangedMemberIsRefused(end, "scores", Format("[0,0,{},0]", aboveInt64)));
+        EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", Format("[0,1,2,{}]", aboveInt64)));
 
         for (const MatchLogEvent* event : {&start, &hand, &action, &settlement, &end}) {
-            Json json = EventToJson(*event);
-            for (const auto& item : json.items()) {
-                if (item.key() == "event" || (event->kind == MatchLogKind::Settlement && item.key() == "seats")) {
+            const String line = EventText(*event);
+            const JsonDoc json(ViewOf(line));
+            for (const JsonMember member : json.Root().Members()) {
+                const String key = member.key.Text() ? String(*member.key.Text()) : String();
+                if (key == "event" || (event->kind == MatchLogKind::Settlement && key == "seats")) {
                     continue;
                 }
-                Json without = json;
-                without.erase(item.key());
-                const String error = ErrorOf(without);
-                EXPECT_FALSE(error.empty()) << "without '" << item.key() << "'";
-                EXPECT_NE(error.find(item.key().c_str()), String::npos) << error.c_str();
+                const String error = ErrorOf(Without(line, Format("/{}", key)));
+                EXPECT_FALSE(error.empty()) << "without '" << key.c_str() << "'";
+                EXPECT_NE(error.find(key), String::npos) << error.c_str();
             }
         }
+    }
+
+    TEST_F(MatchLogJsonTest, TheEdgesOfAnIntAndOfAnInt64AreReadOrRefusedWithTheMemberNamed) {
+        const Vector<MatchLogEvent> events = PlayedLog(kSeed);
+        const MatchLogEvent& start = events.front();
+        const MatchLogEvent& settlement = First(events, MatchLogKind::Settlement);
+        const MatchLogEvent& end = events.back();
+        ASSERT_EQ(end.kind, MatchLogKind::End);
+        constexpr int64_t kIntMax = std::numeric_limits<int>::max();
+        constexpr int64_t kSeedMax = std::numeric_limits<uint32_t>::max();
+        constexpr int64_t kInt64Max = std::numeric_limits<int64_t>::max();
+        const String pastInt64 = "9223372036854775808";  // INT64_MAX + 1: no integer of the tape's
+
+        // A score is an int and a seed a uint32: the edge of each is read and the next number is refused, and so are the largest
+        // INT64 (out of range) and the number past it (not an integer of the tape's).
+        const auto edge = ReadEvent(With(EventText(end), "/scores", Format("[{},{},0,0]", kIntMax, std::numeric_limits<int>::min())));
+        ASSERT_TRUE(edge.has_value()) << edge.error().c_str();
+        EXPECT_EQ(edge->scores[0], std::numeric_limits<int>::max());
+        EXPECT_EQ(edge->scores[1], std::numeric_limits<int>::min());
+        for (const int64_t value : {kIntMax + 1, kInt64Max}) {
+            EXPECT_TRUE(ChangedMemberIsRefused(end, "scores", Format("[0,{},0,0]", value))) << value;
+            EXPECT_TRUE(ChangedMemberIsRefused(settlement, "deltas", Format("[0,0,{},0]", value))) << value;
+            EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", Format("[0,1,2,{}]", value))) << value;
+        }
+        EXPECT_TRUE(ChangedMemberIsRefused(end, "scores", Format("[0,{},0,0]", pastInt64)));
+        EXPECT_TRUE(ChangedMemberIsRefused(settlement, "deltas", Format("[0,0,{},0]", pastInt64)));
+        EXPECT_TRUE(ChangedMemberIsRefused(end, "standings", Format("[0,1,2,{}]", pastInt64)));
+
+        const auto seed = ReadEvent(With(EventText(start), "/seed", Num(kSeedMax)));
+        ASSERT_TRUE(seed.has_value()) << seed.error().c_str();
+        EXPECT_EQ(seed->seed, std::numeric_limits<uint32_t>::max());
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seed", Num(kSeedMax + 1)));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seed", Num(kInt64Max)));
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "seed", pastInt64));
+    }
+
+    TEST_F(MatchLogJsonTest, OfTwoEqualKeysTheFirstIsTheOneRead) {
+        // The tape keeps the first, the DOM of the old reader kept the last; the writer never makes a line with two of a key.
+        const MatchLogEvent start = StartEvent(kSeed);
+        String line = EventText(start);
+        ASSERT_EQ(line.back(), '}');
+        line.pop_back();
+        line += ",\"seed\":99,\"seats\":\"PPPP\",\"levels\":5}";
+        const auto back = ReadEvent(line);
+        ASSERT_TRUE(back.has_value()) << back.error().c_str();
+        EXPECT_EQ(*back, start);
     }
 
     TEST_F(MatchLogJsonTest, TheBreakdownsOfASettlementAreNotRequiredToReadItBack) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
         const MatchLogEvent& settlement = First(events, MatchLogKind::Settlement);
-        Json json = EventToJson(settlement);
-        json.erase("seats");
-        const auto back = EventFromJson(json);
+        const auto back = ReadEvent(Without(EventText(settlement), "/seats"));
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(*back, settlement);
+
+        // The save leaves them out when it writes the line
+        const String saved = EventText(settlement, EventBreakdowns::Omit);
+        ExpectCanonical(saved);
+        EXPECT_FALSE(Has(JsonDoc(ViewOf(saved)), "seats"));
+        EXPECT_EQ(saved, Without(EventText(settlement), "/seats"));
+        String appended;
+        AppendEventLine(appended, settlement, EventBreakdowns::Omit);
+        EXPECT_EQ(appended, Format("{}\n", saved));
+        const auto fromSaved = ReadEvent(saved);
+        ASSERT_TRUE(fromSaved.has_value()) << fromSaved.error().c_str();
+        EXPECT_EQ(*fromSaved, settlement);
     }
 
     // ----- version 7: the position a match began from -----
@@ -810,12 +922,9 @@ namespace BECore::Mahjong::Tests {
             return log.Events().front();
         }
 
-        /// Whether `state` with `change` made on its JSON is refused with an error that names `member`.
-        template <typename Change>
-        ::testing::AssertionResult BrokenStateIsRefused(const MatchLogEvent& start, const char* member, Change change) {
-            Json json = EventToJson(start);
-            change(json["state"]);
-            const String error = ErrorOf(json);
+        /// Whether the line `edited` (a start line with its `state` broken) is refused with an error that names `member`.
+        ::testing::AssertionResult BrokenStateIsRefused(const String& edited, const char* member) {
+            const String error = ErrorOf(edited);
             if (error.empty()) {
                 return ::testing::AssertionFailure() << member << ": accepted";
             }
@@ -833,20 +942,25 @@ namespace BECore::Mahjong::Tests {
             state.deal.liveAfterDeal = liveAfterDeal;
             const MatchLogEvent start = StartFrom(state);
             ASSERT_TRUE(start.state.has_value());
-            const Json json = EventToJson(start);
-            EXPECT_EQ(Member(json, "version"), 7);
-            const Json written = Member(json, "state");
-            EXPECT_EQ(Member(written, "handsPlayed"), 5);
-            EXPECT_EQ(Member(written, "scores"), Json::array({250, 120, -40, 900}));
-            const Json deal = Member(written, "deal");
-            EXPECT_EQ(Member(deal, "east"), 2);
-            EXPECT_EQ(Member(deal, "hands")[1][4], "5m");
-            EXPECT_EQ(Member(deal, "hands")[3].size(), 13u);
-            EXPECT_EQ(Member(deal, "live"), Json::array({"Gd", "Gd", "9m"}));
-            EXPECT_EQ(Member(deal, "loose"), Json::array({"4s", "5s"}));
-            EXPECT_EQ(FindJsonMember(deal, "liveAfterDeal") != nullptr, liveAfterDeal.has_value());
+            const String line = EventText(start);
+            ExpectCanonical(line);
+            const JsonDoc json(ViewOf(line));
+            EXPECT_TRUE(IsInt(Member(json, "version"), 7));
+            const JsonView written = Member(json, "state");
+            EXPECT_TRUE(IsInt(Member(written, "handsPlayed"), 5));
+            EXPECT_TRUE(IsRaw(Member(written, "scores"), "[250,120,-40,900]"));
+            const JsonView deal = Member(written, "deal");
+            EXPECT_TRUE(IsInt(Member(deal, "east"), 2));
+            EXPECT_TRUE(IsText(ItemAt(ItemAt(Member(deal, "hands"), 1), 4), "5m"));
+            EXPECT_EQ(ItemAt(Member(deal, "hands"), 3).Size(), 13u);
+            EXPECT_TRUE(IsRaw(Member(deal, "live"), "[\"Gd\",\"Gd\",\"9m\"]"));
+            EXPECT_TRUE(IsRaw(Member(deal, "loose"), "[\"4s\",\"5s\"]"));
+            EXPECT_EQ(static_cast<bool>(Has(deal, "liveAfterDeal")), liveAfterDeal.has_value());
+            if (liveAfterDeal) {
+                EXPECT_TRUE(IsInt(Member(deal, "liveAfterDeal"), *liveAfterDeal));
+            }
 
-            const auto back = EventFromJson(json);
+            const auto back = ReadEvent(line);
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(*back, start);
             ASSERT_TRUE(back->state.has_value());
@@ -864,7 +978,7 @@ namespace BECore::Mahjong::Tests {
         start.settings.limit = kIntMax;
         start.settings.startingScore = kIntMin;
 
-        const auto back = EventFromJson(EventToJson(start));
+        const auto back = ReadEvent(EventText(start));
 
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(*back, start);
@@ -889,99 +1003,96 @@ namespace BECore::Mahjong::Tests {
         FixedStart state;
         state.deal = MakeFixedDeal(spec, 1);
         const MatchLogEvent start = StartFrom(state, true);
-        const Json json = EventToJson(start);
-        EXPECT_EQ(Member(Member(Member(json, "state"), "deal"), "live"), Json::array({"F1", "F2", "T1"}));
-        const auto back = EventFromJson(json);
+        const String line = EventText(start);
+        ExpectCanonical(line);
+        const JsonDoc json(ViewOf(line));
+        EXPECT_TRUE(IsRaw(Member(Member(Member(json, "state"), "deal"), "live"), "[\"F1\",\"F2\",\"T1\"]"));
+        const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(*back, start);
     }
 
     TEST_F(MatchLogJsonTest, AStartWithoutAPositionIsAVersionSixLineApartFromTheVersion) {
         const MatchLogEvent start = StartEvent(kSeed);
-        Json json = EventToJson(start);
-        EXPECT_EQ(FindJsonMember(json, "state"), nullptr);
-        EXPECT_EQ(Member(json, "version"), 7);
-        json["version"] = 6;
-        const auto back = EventFromJson(json);
+        const String line = EventText(start);
+        const JsonDoc json(ViewOf(line));
+        EXPECT_FALSE(Has(json, "state"));
+        EXPECT_TRUE(IsInt(Member(json, "version"), 7));
+        const auto back = ReadEvent(With(line, "/version", "6"));
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(*back, start) << "version 6 and 7 read the same line the same way";
         constexpr size_t kVersionSixMembers = 9;
         for (const char* key : {"event", "version", "seed", "settings", "seats", "levels", "platform", "build", "gameVersion"}) {
-            EXPECT_NE(FindJsonMember(json, key), nullptr) << key;
+            EXPECT_TRUE(Has(json, key));
         }
-        EXPECT_EQ(json.size(), kVersionSixMembers) << "no member besides those of version 6";
+        EXPECT_EQ(json.Root().Size(), kVersionSixMembers) << "no member besides those of version 6";
     }
 
     TEST_F(MatchLogJsonTest, AStateInAnOlderLineIsNotLookedAt) {
         const MatchLogEvent withState = StartFrom(MakeSamplePosition(1, 3));
         for (const int version : {6, 5, 4}) {
-            Json json = EventToJson(withState);
-            json["version"] = version;
+            String line = With(EventText(withState), "/version", Num(version));
             if (version == 4) {
-                for (const char* member : {"platform", "build", "gameVersion"}) {
-                    json.erase(member);
+                for (const char* member : {"/platform", "/build", "/gameVersion"}) {
+                    line = Without(line, member);
                 }
             }
-            const auto back = EventFromJson(json);
+            const auto back = ReadEvent(line);
             ASSERT_TRUE(back.has_value()) << "version " << version << ": " << back.error().c_str();
             EXPECT_FALSE(back->state.has_value()) << "version " << version;
             // Even a state no reader of version 7 would take is not looked at.
-            json["state"] = "garbage";
-            ASSERT_TRUE(EventFromJson(json).has_value()) << "version " << version;
+            ASSERT_TRUE(ReadEvent(With(line, "/state", "\"garbage\"")).has_value()) << "version " << version;
         }
-        Json current = EventToJson(withState);
-        current["state"] = "garbage";
-        EXPECT_NE(ErrorOf(current).find("state"), String::npos);
+        EXPECT_NE(ErrorOf(With(EventText(withState), "/state", "\"garbage\"")).find("state"), String::npos);
     }
 
     TEST_F(MatchLogJsonTest, AMalformedStateIsRefusedAndNamed) {
         const MatchLogEvent start = StartFrom(MakeSamplePosition(1, 3));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.hands[2]", [](Json& state) { state["deal"]["hands"][2].erase(state["deal"]["hands"][2].begin()); })) << "a missing tile";
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.hands[1]", [](Json& state) { state["deal"]["hands"][1][3] = "9z"; })) << "a bad tile";
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.hands[0]", [](Json& state) { state["deal"]["hands"][0][0] = 7; })) << "a tile that is no text";
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.hands", [](Json& state) { state["deal"]["hands"].erase(state["deal"]["hands"].begin()); })) << "three hands";
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.east", [](Json& state) { state["deal"]["east"] = 5; }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.east", [](Json& state) { state["deal"]["east"] = "1"; }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.live", [](Json& state) { state["deal"]["live"] = Json::array({"1p", "zz"}); }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal.liveAfterDeal", [](Json& state) { state["deal"]["liveAfterDeal"] = "many"; }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal", [](Json& state) { state["deal"] = 3; }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.deal", [](Json& state) { state.erase("deal"); }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.scores", [](Json& state) { state["scores"] = Json::array({1, 2, 3}); })) << "scores of three numbers";
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.scores", [](Json& state) { state["scores"] = Json::array({1, 2, 3, "x"}); }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.scores", [](Json& state) { state.erase("scores"); }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.handsPlayed", [](Json& state) { state["handsPlayed"] = "3"; }));
-        EXPECT_TRUE(BrokenStateIsRefused(start, "state.handsPlayed", [](Json& state) { state.erase("handsPlayed"); }));
-        Json notObject = EventToJson(start);
-        notObject["state"] = Json::array();
-        EXPECT_NE(ErrorOf(notObject).find("state"), String::npos);
+        const String line = EventText(start);
+        EXPECT_TRUE(BrokenStateIsRefused(Without(line, "/state/deal/hands/2/0"), "state.deal.hands[2]")) << "a missing tile";
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/deal/hands/1/3", "\"9z\""), "state.deal.hands[1]")) << "a bad tile";
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/deal/hands/0/0", "7"), "state.deal.hands[0]")) << "a tile that is no text";
+        EXPECT_TRUE(BrokenStateIsRefused(Without(line, "/state/deal/hands/0"), "state.deal.hands")) << "three hands";
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/deal/east", "5"), "state.deal.east"));
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/deal/east", "\"1\""), "state.deal.east"));
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/deal/live", "[\"1p\",\"zz\"]"), "state.deal.live"));
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/deal/liveAfterDeal", "\"many\""), "state.deal.liveAfterDeal"));
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/deal", "3"), "state.deal"));
+        EXPECT_TRUE(BrokenStateIsRefused(Without(line, "/state/deal"), "state.deal"));
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/scores", "[1,2,3]"), "state.scores")) << "scores of three numbers";
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/scores", "[1,2,3,\"x\"]"), "state.scores"));
+        EXPECT_TRUE(BrokenStateIsRefused(Without(line, "/state/scores"), "state.scores"));
+        EXPECT_TRUE(BrokenStateIsRefused(With(line, "/state/handsPlayed", "\"3\""), "state.handsPlayed"));
+        EXPECT_TRUE(BrokenStateIsRefused(Without(line, "/state/handsPlayed"), "state.handsPlayed"));
+        EXPECT_NE(ErrorOf(With(line, "/state", "[]")).find("state"), String::npos);
     }
 
     TEST_F(MatchLogJsonTest, ATileListIsAnArrayOfNotationsOrOneText) {
-        Json deal = FixedDealToJson(MakeSamplePosition(1).deal);
-        const auto reference = FixedDealFromJson(deal);
+        const String deal = FixedDealText(MakeSamplePosition(1).deal);
+        ExpectCanonical(deal);
+        const auto reference = ReadDeal(deal);
         ASSERT_TRUE(reference.has_value()) << reference.error().c_str();
 
-        Json texts = deal;
+        String texts = deal;
         for (size_t seat = 0; seat < kSeatCount; ++seat) {
             String text;
             for (const Tile tile : reference->hands[seat]) {
                 AppendFormat(text, "{}{}", text.empty() ? "" : " ", ToString(tile));
             }
-            texts["hands"][seat] = ToStd(text);
+            texts = With(texts, Format("/hands/{}", seat), Quoted(ViewOf(text)));
         }
-        texts["live"] = "Gd Gd 9m";
-        texts.erase("loose");
-        const auto fromTexts = FixedDealFromJson(texts);
+        texts = Without(With(texts, "/live", "\"Gd Gd 9m\""), "/loose");
+        const auto fromTexts = ReadDeal(texts);
         ASSERT_TRUE(fromTexts.has_value()) << fromTexts.error().c_str();
         FixedDeal want = *reference;
         want.loose.clear();
         EXPECT_TRUE(*fromTexts == want) << "texts of tiles read as the arrays do; a list left out is empty";
 
-        texts["hands"][0] = "1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 9z";
-        const auto bad = FixedDealFromJson(texts);
+        texts = With(texts, "/hands/0", "\"1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 9z\"");
+        const auto bad = ReadDeal(texts);
         ASSERT_FALSE(bad.has_value());
         EXPECT_EQ(bad.error().rfind("hands[0]: ", 0), 0u) << bad.error().c_str();
-        EXPECT_FALSE(FixedDealFromJson(Json::array()).has_value());
+        EXPECT_FALSE(ReadDeal("[]").has_value());
     }
 
     TEST_F(MatchLogJsonTest, AWholeLogOfAMatchFromAPositionReadsBackAndReplaysEqual) {
@@ -1000,7 +1111,9 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
 
-        const auto parsed = ParseMatchLog(TextOf(log.Events()));
+        const String text = LogText(log.Events());
+        ExpectCanonical(text);
+        const auto parsed = ParseLog(text);
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(*parsed, log.Events());
         Match replayed;
