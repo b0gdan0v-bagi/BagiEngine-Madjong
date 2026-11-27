@@ -64,21 +64,27 @@ namespace BECore::Mahjong {
     /// "playing" | "hand_over" | "match_over".
     [[nodiscard]] StringView PhaseName(SessionPhase phase);
 
+    /**
+     * The writers append one value to @p writer, leave no container open and write every object's keys in byte order (the wire of the
+     * room and the control answers are read by text; `MahjongWireJson.h`). A member with no value is an explicit `null`; a member a
+     * writer says it leaves out is absent.
+     */
+
     /// The open melds of a seat as the state lists them.
-    [[nodiscard]] Json MeldsToJson(const Vector<Meld>& melds);
+    void WriteMelds(JsonWriter& writer, const Vector<Meld>& melds);
 
     /// What a finished hand came to, all four hands open: the `result` of the state.
-    [[nodiscard]] Json ResultToJson(const HandModel& hand);
+    void WriteResult(JsonWriter& writer, const HandModel& hand);
 
     /// The settlement `next_hand` answers: the outcome and the money, not the breakdowns (they are in `result`).
-    [[nodiscard]] Json SettlementToJson(const HandSettlement& settlement);
+    void WriteSettlement(JsonWriter& writer, const HandSettlement& settlement);
 
     /// One entry of `seats`. `view` is the view of `context.viewSeat` (of any seat for a spectator, whose own tiles are not read); the
     /// melds of the viewing seat are its own, with the concealed kongs. Reads of the other hands: their size only.
-    [[nodiscard]] Json SeatToJson(const StateJsonContext& context, const TableView& view, Seat seat);
+    void WriteSeat(JsonWriter& writer, const StateJsonContext& context, const TableView& view, Seat seat);
 
     /// The whole state object from `view`; `kind`, `level` and `levels` only when the context has them, `result` when `context.phase` is
     /// not `Playing`.
-    [[nodiscard]] Json TableStateToJson(const StateJsonContext& context, const TableView& view);
+    void WriteTableState(JsonWriter& writer, const StateJsonContext& context, const TableView& view);
 
 }  // namespace BECore::Mahjong
