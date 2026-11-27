@@ -1,0 +1,14 @@
+{"event":"start","level":"normal","seats":"PCCC","seed":4063587168,"settings":{"flowers":false,"handsPerMatch":8,"limit":500,"replayDrawnHand":true,"startingScore":2000},"version":2}
+{"deal":[{"bonus":[],"concealed":["2p","6p","7p","8p","9p","3s","4s","7s","5m","8m","8m","Ew","Ew","Ww"]},{"bonus":[],"concealed":["4p","7p","1s","2s","4s","5s","5s","6s","4m","5m","8m","Wd","Gd"]},{"bonus":[],"concealed":["1p","3p","3p","6p","9p","2s","9s","9s","6m","7m","9m","Ww","Nw"]},{"bonus":[],"concealed":["3p","3p","4p","8p","2s","6s","1m","1m","7m","Nw","Rd","Rd","Wd"]}],"east":0,"event":"hand","number":0,"roundWind":"East","winds":["East","South","West","North"]}
+{"action":{"declareCalling":false,"tile":"Ww","type":"discard"},"by":"person","event":"action","seat":0}
+{"action":{"declareCalling":false,"tile":"Gd","type":"discard"},"by":"computer","event":"action","seat":1}
+{"action":{"declareCalling":false,"tile":"Ww","type":"discard"},"by":"computer","event":"action","seat":2}
+{"action":{"declareCalling":false,"tile":"Nw","type":"discard"},"by":"computer","event":"action","seat":3}
+{"action":{"claim":"pung","type":"claim"},"by":"computer","event":"action","seat":2}
+{"action":{"declareCalling":false,"tile":"9p","type":"discard"},"by":"computer","event":"action","seat":2}
+{"action":{"declareCalling":false,"tile":"Wd","type":"discard"},"by":"computer","event":"action","seat":3}
+{"action":{"declareCalling":false,"tile":"Gd","type":"discard"},"by":"person","event":"action","seat":0}
+{"action":{"declareCalling":false,"tile":"Wd","type":"discard"},"by":"computer","event":"action","seat":1}
+{"action":{"declareCalling":false,"tile":"3p","type":"discard"},"by":"computer","event":"action","seat":2}
+{"action":{"claim":"pung","type":"claim"},"by":"computer","event":"action","seat":3}
+{"action":{"declareCalling":false,"tile":"1m","type":"discard"},"by":"computer","event":"action","seat":3}
