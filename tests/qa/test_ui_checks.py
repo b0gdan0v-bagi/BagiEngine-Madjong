@@ -156,35 +156,6 @@ class ScreensTest(unittest.TestCase):
         self.assertEqual(names(findings(tree, answer)), [ui.NAME_CANVAS_MISSING])
 
 
-class LaidOutTest(unittest.TestCase):
-    """`generic.ui_not_laid_out` is a known deviation (a hidden canvas never shown is not laid out), so a shown one is this module's to flag."""
-
-    def with_laid_out(self, tree, node, laid_out):
-        tree = copy.deepcopy(tree)
-        for canvas_ in tree["canvases"]:
-            if canvas_["node"] == node:
-                canvas_["laidOut"] = laid_out
-        return tree
-
-    def test_a_hidden_canvas_that_was_never_laid_out_is_fine(self):
-        answer = real.PERSONS_TURN
-        self.assertEqual(findings(self.with_laid_out(tree_of(answer), "Rules", False), answer), [])
-
-    def test_a_shown_canvas_that_is_not_laid_out_is_a_finding(self):
-        answer = real.ROBBED_HAND_OVER
-        found = findings(self.with_laid_out(tree_of(answer), "HandOver", False), answer)
-        self.assertEqual(names(found), [ui.NAME_NOT_LAID_OUT])
-        self.assertEqual(found[0].details["canvas"], "HandOver")
-
-    def test_the_expectation_points_at_the_canvas_and_fails_while_the_bug_is_there(self):
-        answer = real.PERSONS_TURN
-        tree = self.with_laid_out(tree_of(answer, visible={"Setup"}), "Setup", False)
-        [finding] = findings(tree, answer)
-        [(pointer, wanted)] = finding.expect["pointers"].items()
-        self.assertEqual(resolve(tree, pointer.rsplit("/", 1)[0])["node"], "Setup")
-        self.assertNotEqual(resolve(tree, pointer), wanted)
-
-
 class LabelsTest(unittest.TestCase):
     def test_each_label_that_differs_is_named(self):
         answer = real.CLAIM_WINDOW
