@@ -169,6 +169,8 @@ namespace BECore::Mahjong::Tests {
         void ForEveryStateOfAMatch(Mode mode, uint32_t seed, TCheck&& check) {
             MahjongSettings settings;
             settings.handsPerMatch = 4;
+            // A drawn hand that is dealt again would never end a match played without a win.
+            settings.replayDrawnHand = false;
             Match match;
             ASSERT_TRUE(match.Start(settings, seed).has_value());
             MahjongRng rng(seed);
@@ -333,7 +335,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(seats, String::npos) << themed.c_str();
         ASSERT_NE(theme, String::npos) << themed.c_str();
         EXPECT_LT(seats, theme);
-        EXPECT_EQ(themed.find("\"theme\"", theme + 1), String::npos);
+        EXPECT_EQ(themed.find("\"theme\"", theme + 2), String::npos);
 
         EXPECT_EQ(write("").find("\"theme\""), String::npos);
     }

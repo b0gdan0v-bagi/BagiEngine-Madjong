@@ -61,7 +61,7 @@ namespace BECore::Mahjong::Tests {
             client.Update(world.Now());
             game->SyncOnlineTable();
         };
-        const auto pump = [&](const std::function<bool()>& done) {
+        const auto pump = [&](const FunctionRef<bool()> done) {
             for (int count = 0; count < 2000 && !done(); ++count) {
                 step();
             }
