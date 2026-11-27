@@ -1,4 +1,3 @@
-#include <BECore/Control/Json.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonDoc.h>
 #include <Common/TempPath.h>
@@ -11,6 +10,7 @@
 #include <gtest/gtest.h>
 #include <regex>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
 #include <vector>
 
@@ -354,13 +354,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(NameOf(game->GetMatchLog().FilePath()).find(Format("_seed{}", seed).c_str()), String::npos);
 
         const Path first = game->GetMatchLog().FilePath();
-        ASSERT_TRUE(game->AsControllable()->Reset(ParseJson(R"({"seed": 5, "seats": "PCCC"})").value()).has_value());
+        ASSERT_TRUE(ResetText(*game->AsControllable(), R"({"seed": 5, "seats": "PCCC"})").has_value());
         EXPECT_NE(game->GetMatchLog().FilePath(), first);
 
         const uint32_t again = StartWithEastAtSeat0(*game);
-        const Json actions = game->AsControllable()->GetActions().value();
-        ASSERT_FALSE(actions.empty());
-        ASSERT_TRUE(game->AsControllable()->PerformAction(actions.front()).has_value());
+        const ControlReply actions = ActionsOf(*game->AsControllable());
+        ASSERT_FALSE(IsEmptyList(actions.View()));
+        const String listed(ItemAt(actions.View(), 0).Raw());
+        ASSERT_TRUE(PerformActionText(*game->AsControllable(), listed).has_value());
 
         const auto events = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
@@ -369,7 +370,7 @@ namespace BECore::Mahjong::Tests {
         const auto person = std::find_if(events->begin(), events->end(), [](const MatchLogEvent& event) { return event.kind == MatchLogKind::Action && event.by == SeatKind::Person; });
         ASSERT_NE(person, events->end()) << "the person's action is not in the log";
         EXPECT_EQ(person->seat, kSeat0);
-        EXPECT_EQ(ActionToJson(person->action), actions.front());
+        EXPECT_EQ(ActionText(person->action), listed);
         EXPECT_TRUE(std::any_of(person, events->end(), [](const MatchLogEvent& event) { return event.kind == MatchLogKind::Action && event.by == SeatKind::Computer; }));
     }
 
@@ -384,7 +385,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(origin.build.empty());
         EXPECT_EQ(origin, MakeMatchOrigin(kBrowserBuild));
 
-        ASSERT_TRUE(game->AsControllable()->Reset(ParseJson(R"({"seed": 5, "seats": "PCCC"})").value()).has_value());
+        ASSERT_TRUE(ResetText(*game->AsControllable(), R"({"seed": 5, "seats": "PCCC"})").has_value());
         const auto again = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(again.has_value()) << again.error().c_str();
         EXPECT_EQ(again->front().origin, origin);
@@ -404,23 +405,24 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(silent->GetMatchLog().IsOpen());
 
         for (int step = 0; step < kControlStepLimit; ++step) {
-            const Json state = logged->AsControllable()->GetState().value();
-            ASSERT_EQ(state, silent->AsControllable()->GetState().value()) << "step " << step;
-            if (state["phase"] != "playing") {
+            const ControlReply state = StateOf(*logged->AsControllable());
+            ASSERT_EQ(String(state.Text()), String(StateOf(*silent->AsControllable()).Text())) << "step " << step;
+            if (Str(Required(state.View(), "phase")) != "playing") {
                 break;
             }
-            const Json actions = logged->AsControllable()->GetActions().value();
-            ASSERT_EQ(actions, silent->AsControllable()->GetActions().value());
-            if (actions.empty()) {
+            const ControlReply actions = ActionsOf(*logged->AsControllable());
+            ASSERT_EQ(String(actions.Text()), String(ActionsOf(*silent->AsControllable()).Text()));
+            if (IsEmptyList(actions.View())) {
                 break;
             }
-            const auto a = logged->AsControllable()->PerformAction(actions.front());
-            const auto b = silent->AsControllable()->PerformAction(actions.front());
+            const String first(ItemAt(actions.View(), 0).Raw());
+            const auto a = PerformActionText(*logged->AsControllable(), first);
+            const auto b = PerformActionText(*silent->AsControllable(), first);
             ASSERT_TRUE(a.has_value());
             ASSERT_TRUE(b.has_value());
             EXPECT_EQ(*a, *b);
         }
-        EXPECT_NE(logged->AsControllable()->GetState().value()["phase"], "playing") << "the hand was played to its end";
+        EXPECT_NE(Str(Required(StateOf(*logged->AsControllable()).View(), "phase")), "playing") << "the hand was played to its end";
     }
 
     TEST(MatchLogDirectoryTest, TheDefaultFolderIsLogsMatchesAndNoneInTheBrowser) {

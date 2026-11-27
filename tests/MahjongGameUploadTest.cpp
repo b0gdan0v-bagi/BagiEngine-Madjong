@@ -1,13 +1,16 @@
 #include <BECore/GameManager/CoreManager.h>
 #include <Common/EngineEnvironment.h>
+#include <Common/JsonEdit.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
+#include <Games/GameText.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
 #include <regex>
 #include <tests/FixedWall.h>
+#include <tests/MahjongJsonTestSupport.h>
 
 /**
  * The game owns the recorder of the tester upload (`MahjongGame::GetUpload()`, `MatchUpload.h`) in the chain of its session. The game
@@ -173,9 +176,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameUploadTest, APositionSetByTheControlIsNotUploadedAndItsFileLogReplays) {
         Upload();
-        Json request = Json::object();
-        request["deal"] = FixedDealToJson(MakeSamplePosition().deal);
-        ASSERT_TRUE(game->AsControllable()->SetState(request).has_value());
+        ASSERT_TRUE(SetStateText(*game->AsControllable(), JsonWith("{}", "/deal", FixedDealText(MakeSamplePosition().deal))).has_value());
         EXPECT_FALSE(game->GetUpload().IsRecording());
         ASSERT_NO_FATAL_FAILURE(PlayMatch());
         game->Stop();
@@ -200,11 +201,9 @@ namespace BECore::Mahjong::Tests {
         const String text = ReadFile(game->GetMatchLog().FilePath());
 
         Upload();
-        Json request = Json::object();
-        request["log"] = MakeJsonString(StringView(text.c_str(), text.size()));
-        request["seats"] = "PPPP";
-        request["until"] = kEventsKept;
-        ASSERT_TRUE(game->AsControllable()->SetState(request).has_value());
+        const String quoted = WriteToText([&](JsonWriter& writer) { writer.Value(StringView(text.c_str(), text.size())); });
+        const String request = JsonWith(Format("{{\"seats\": \"PPPP\", \"until\": {}}}", kEventsKept), "/log", quoted);
+        ASSERT_TRUE(SetStateText(*game->AsControllable(), request).has_value());
         EXPECT_FALSE(game->GetUpload().IsRecording());
         game->Stop();
         EXPECT_TRUE(sink.pieces.empty());
