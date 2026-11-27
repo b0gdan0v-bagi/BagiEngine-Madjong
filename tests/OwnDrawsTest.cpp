@@ -648,6 +648,7 @@ namespace BECore::Mahjong::Tests {
         // are looked at, so a hand still not waiting after the second wins nothing more. At depth 1 only the first sum is left.
         constexpr int kWall = 12;
         constexpr int kUnseenAtRoot = 122;
+        constexpr double kImprovingCopies = 2 + 3 + 3;  // the unseen copies of Ew, Nw and Wd
         constexpr int kUnseenAfterAnImprovement = 121;
         const TableView view = MakeView("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Nw Wd Sw", "", kWall);
         TileCounts left = CountTiles(view.own.concealed);
@@ -706,7 +707,7 @@ namespace BECore::Mahjong::Tests {
         const double firstDraw = (2.0 / kUnseenAtRoot) * waitingWins(1, c1) + 2.0 * (3.0 / kUnseenAtRoot) * waitingWins(1, c2);
         const double secondDraw = (2.0 / kUnseenAtRoot) * waitingWins(2, c1) + 2.0 * (3.0 / kUnseenAtRoot) * waitingWins(2, c2);
         const double expectedDepth1 = firstDraw;
-        const double expectedDepth2 = firstDraw + (kUnseenAtRoot - 8.0) / kUnseenAtRoot * secondDraw;
+        const double expectedDepth2 = firstDraw + (kUnseenAtRoot - kImprovingCopies) / kUnseenAtRoot * secondDraw;
 
         const Vector<DiscardValue> depth1 = ValueDiscards(view, 1);
         const Vector<DiscardValue> depth2 = ValueDiscards(view, 2);
