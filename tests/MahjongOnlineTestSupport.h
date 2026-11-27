@@ -11,8 +11,7 @@
  * `PerformSeatAction`); a test reads the texts it makes. Header only.
  *
  * Written against the `ISeatedGame` of the engine (`Games/CLAUDE.md`, "Seats": `Start(seed, JsonView)`, answers that write themselves through
- * `WriteJson`, `ChooseComputerAction(seat, JsonWriter&)`, `PerformSeatAction(seat, JsonView)`). `MahjongSeatedGame` has that shape only after
- * the stage that moves it onto the engine's JSON, so until then nothing here compiles: the bodies are confirmed against the real class then.
+ * `WriteJson`, `ChooseComputerAction(seat, JsonWriter&)`, `PerformSeatAction(seat, JsonView)`), which `MahjongSeatedGame` implements.
  */
 namespace BECore::Mahjong::Tests {
 
