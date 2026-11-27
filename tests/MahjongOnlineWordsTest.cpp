@@ -1,8 +1,8 @@
+#include <BECore/File/TextReader.h>
 #include <Common/Printers.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Table/Words.h>
-#include <filesystem>
-#include <fstream>
 #include <gtest/gtest.h>
 #include <map>
 #include <set>
@@ -50,14 +50,14 @@ namespace BECore::Mahjong::Tests {
 
         /// The text of every `StringView k...Key = "online.…"` line of `OnlineWords.h`, read from the source tree like the shipped strings.
         Set<String> FixedKeyLiteralsOfTheHeader() {
-            const std::filesystem::path header = std::filesystem::path(__FILE__).parent_path().parent_path() / "src" / "Mahjong" / "Online" / "OnlineWords.h";  //-NoStd: a path
-            std::ifstream in(header);                                                                                                                           //-NoStd: a stream
+            const Path header = Path(__FILE__).Parent().Parent() / "src" / "Mahjong" / "Online" / "OnlineWords.h";
+            const String source = BECore::Tests::ReadFile(header);
+            TextReader reader(source);
             const String declaration = "inline constexpr StringView k";
             const String keyPrefix = "Key = \"online.";
             Set<String> literals;
-            char buffer[512];
-            while (in.getline(buffer, sizeof(buffer))) {
-                const String line = buffer;
+            while (const Optional<StringView> next = reader.ReadLine()) {
+                const String line(next->data(), next->size());
                 const size_t start = line.find(declaration);
                 const size_t equals = start == String::npos ? String::npos : line.find(keyPrefix, start);
                 if (equals == String::npos) {

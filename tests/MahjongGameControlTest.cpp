@@ -1,6 +1,7 @@
 #include <BECore/Control/Json.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <Common/EngineEnvironment.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongGameControl.h>
 #include <Mahjong/MahjongStateJson.h>
@@ -1493,13 +1494,6 @@ namespace BECore::Mahjong::Tests {
             return request;
         }
 
-        String ReadWholeFile(const std::filesystem::path& path) {  //-NoStd: a file of the match log
-            std::ifstream file(path, std::ios::binary);            //-NoStd: a stream
-            std::stringstream text;                                //-NoStd: a stream
-            text << file.rdbuf();
-            return FromStdString(text.str());
-        }
-
     }  // namespace
 
     class MahjongGameSetStateLogTest : public MahjongGameSetStateTest {
@@ -1667,11 +1661,11 @@ namespace BECore::Mahjong::Tests {
         const size_t cut = AfterHand(kHandsBeforeTheCut) + kActionsIntoTheHand;
         const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeople, cut);
         ASSERT_NO_FATAL_FAILURE(Set(LogRequest(TextOf(events, events.size()), options.c_str())));
-        const std::filesystem::path file = game->GetMatchLog().Path();  //-NoStd: the path of the match log file
-        ASSERT_FALSE(file.empty());
+        const Path file = game->GetMatchLog().FilePath();
+        ASSERT_FALSE(file.Empty());
         ASSERT_NO_FATAL_FAILURE(PlayOut());
 
-        const String written = ReadWholeFile(file);
+        const String written = BECore::Tests::ReadFile(file);
         const auto read = ParseMatchLog(StringView(written.c_str(), written.size()));
         ASSERT_TRUE(read.has_value()) << read.error().c_str();
         ASSERT_GT(read->size(), cut);

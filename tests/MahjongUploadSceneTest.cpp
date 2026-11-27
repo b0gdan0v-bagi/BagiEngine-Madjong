@@ -16,8 +16,6 @@
  */
 namespace BECore::Mahjong::Tests {
 
-    namespace fs = std::filesystem;
-
     namespace {
 
         constexpr const char* kConsent = "Consent";
@@ -88,21 +86,13 @@ namespace BECore::Mahjong::Tests {
             Vector<UploadPiece> pieces;
         };
 
-        String ReadFile(const fs::path& path) {
-            std::ifstream file(path, std::ios::binary);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
-        }
-
     }  // namespace
 
     class MahjongUploadSceneTest : public MahjongOnlineTableTestBase {
     protected:
         void SetUp() override {
             _prefsFolder = BECore::Tests::TestTempDirectory(kFolderStem);
-            fs::remove_all(_prefsFolder);
-            fs::create_directories(_prefsFolder);
+            BECore::Tests::MakeEmptyDirectory(_prefsFolder);
             MahjongOnlineTableTestBase::SetUp();
             MahjongUploadComponent::Overrides& overrides = MahjongUploadComponent::TestOverrides();
             overrides.poster = &_poster;
@@ -113,8 +103,7 @@ namespace BECore::Mahjong::Tests {
         void TearDown() override {
             MahjongUploadComponent::TestOverrides() = {};
             MahjongOnlineTableTestBase::TearDown();
-            std::error_code error;
-            fs::remove_all(_prefsFolder, error);
+            BECore::Tests::RemoveDirectory(_prefsFolder);
         }
 
         MahjongUploadComponent& Component() const {
@@ -135,7 +124,7 @@ namespace BECore::Mahjong::Tests {
             return canvas && canvas->TakesInput();
         }
 
-        fs::path PrefsFile() const {
+        Path PrefsFile() const {
             return _prefsFolder / "upload.txt";
         }
 
@@ -253,7 +242,7 @@ namespace BECore::Mahjong::Tests {
 
         AnsweringPoster _poster;
         KeptSink _kept;  // outlives the game that is stopped in `TearDown`
-        fs::path _prefsFolder;
+        Path _prefsFolder;
     };
 
     TEST_F(MahjongUploadSceneTest, WhereThePageCannotPostNothingIsDoneNoScreenNoFileNoRecording) {
@@ -269,7 +258,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetUploadPrefs(), UploadPrefs());
         EmitAction("MahjongUploadAccept");  // a stale click finds nothing
         Frames();
-        EXPECT_FALSE(fs::exists(PrefsFile()));
+        EXPECT_FALSE(BECore::Tests::PathExists(PrefsFile()));
         EXPECT_TRUE(_poster.posts.empty());
         EXPECT_EQ(_game->GetUpload().Consent(), UploadConsent::Unasked);
     }
@@ -279,7 +268,7 @@ namespace BECore::Mahjong::Tests {
         Frames();
         EXPECT_FALSE(Component().IsRunning());
         EXPECT_FALSE(ConsentShown());
-        EXPECT_FALSE(fs::exists(PrefsFile()));
+        EXPECT_FALSE(BECore::Tests::PathExists(PrefsFile()));
     }
 
     TEST_F(MahjongUploadSceneTest, TheQuestionIsUpWhileTheConsentIsUnaskedAndNothingIsSentEvenWhenAMatchIsPlayed) {
@@ -289,7 +278,7 @@ namespace BECore::Mahjong::Tests {
         Frames(5);
         EXPECT_FALSE(_game->GetUpload().IsRecording());
         EXPECT_TRUE(_poster.posts.empty());
-        EXPECT_FALSE(fs::exists(PrefsFile())) << "nothing is stored before the answer";
+        EXPECT_FALSE(BECore::Tests::PathExists(PrefsFile())) << "nothing is stored before the answer";
         EXPECT_TRUE(ConsentShown());
     }
 
@@ -495,7 +484,7 @@ namespace BECore::Mahjong::Tests {
         Frames();
         EXPECT_FALSE(EntryShown());
         EXPECT_EQ(_game->GetUploadPrefs(), UploadPrefs());
-        EXPECT_FALSE(fs::exists(PrefsFile()));
+        EXPECT_FALSE(BECore::Tests::PathExists(PrefsFile()));
     }
 
     TEST_F(MahjongUploadSceneTest, WherePostingIsAvailableTheRowsAreOnThePageAndTheSegmentedFollowsTheConsent) {

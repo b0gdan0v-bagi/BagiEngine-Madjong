@@ -4,6 +4,7 @@
 #include <Common/LogRecorder.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Events/SceneEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/MoveText.h>
@@ -1935,7 +1936,7 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             _folder = TestTempDirectory("BagiMahjongHudContinueTest");
-            std::filesystem::remove_all(_folder);
+            BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
             {
                 IntrusivePtr<MahjongGame> saver = New<MahjongGame>();
@@ -1946,18 +1947,17 @@ namespace BECore::Mahjong::Tests {
                 _savedState = StateOf(*saver);
                 saver->FlushSave();
             }
-            ASSERT_TRUE(std::filesystem::exists(MatchFile()));
+            ASSERT_TRUE(BECore::Tests::PathExists(MatchFile()));
             MahjongHudTest::SetUp();
         }
 
         void TearDown() override {
             MahjongHudTest::TearDown();  // the game stops: its last flush still goes to the folder
-            SetMatchSaveDirectory(std::filesystem::path());
-            std::error_code error;
-            std::filesystem::remove_all(_folder, error);
+            SetMatchSaveDirectory(Path());
+            BECore::Tests::RemoveDirectory(_folder);
         }
 
-        std::filesystem::path MatchFile() const {
+        Path MatchFile() const {
             return _folder / "match.save";
         }
 
@@ -1968,10 +1968,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         String ReadMatchFile() const {
-            std::ifstream file(MatchFile(), std::ios::binary);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
+            return BECore::Tests::ReadFile(MatchFile());
         }
 
         static Json StateOf(MahjongGame& game) {
@@ -1982,7 +1979,7 @@ namespace BECore::Mahjong::Tests {
             return json;
         }
 
-        std::filesystem::path _folder;
+        Path _folder;
         Json _savedState;
     };
 

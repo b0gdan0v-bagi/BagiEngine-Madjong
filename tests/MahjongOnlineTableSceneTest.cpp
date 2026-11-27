@@ -4,6 +4,7 @@
 #include <BECore/UI/UIVars.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Save/MatchSave.h>
@@ -152,15 +153,17 @@ namespace BECore::Mahjong::Tests {
         /// The files of the save folder that hold the match, by name.
         Vector<Pair<String, String>> MatchSlot() const {
             Vector<Pair<String, String>> files;
-            for (const auto& entry : std::filesystem::directory_iterator(_folder)) {
-                const String name = FromStdString(entry.path().filename().string());
-                if (name.find(String(kMatchSlot.data(), kMatchSlot.size())) == String::npos) {
-                    continue;
+            Vector<String> names;
+            [[maybe_unused]] const auto walked = WalkDirectory(_folder, WalkMode::Folder, [&names](StringView entry, FileKind kind) {
+                const String name(entry.data(), entry.size());
+                if (kind == FileKind::File && name.find(String(kMatchSlot.data(), kMatchSlot.size())) != String::npos) {
+                    names.push_back(name);
                 }
-                std::ifstream in(entry.path(), std::ios::binary);
-                std::ostringstream content;
-                content << in.rdbuf();
-                files.emplace_back(name, FromStdString(content.str()));
+                return true;
+            });
+            std::sort(names.begin(), names.end());
+            for (const String& name : names) {
+                files.emplace_back(name, BECore::Tests::ReadFile(_folder / name));
             }
             return files;
         }

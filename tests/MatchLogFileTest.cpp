@@ -1,6 +1,7 @@
 #include <BECore/Control/Json.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/BuildInfo.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchLogJson.h>
@@ -15,7 +16,6 @@
 namespace BECore::Mahjong::Tests {
 
     using namespace BECore::Tests;
-    namespace fs = std::filesystem;
 
     namespace {
 
@@ -34,8 +34,8 @@ namespace BECore::Mahjong::Tests {
         constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         /// The folder under the temporary directory that every test of the process writes its logs into (and that goes at the end).
-        fs::path& SessionFolder() {
-            static fs::path folder;
+        Path& SessionFolder() {
+            static Path folder;
             return folder;
         }
 
@@ -50,33 +50,33 @@ namespace BECore::Mahjong::Tests {
             }
 
             void TearDown() override {
-                std::error_code error;
-                fs::remove_all(SessionFolder(), error);
+                RemoveDirectory(SessionFolder());
                 SetMatchLogDirectory(_before);
             }
 
         private:
-            fs::path _before;
+            Path _before;
         };
 
         [[maybe_unused]] ::testing::Environment* const kMatchLogFolderEnvironment = ::testing::AddGlobalTestEnvironment(new MatchLogFolderEnvironment);
 
-        String ReadFile(const fs::path& path) {
-            std::ifstream file(path);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
-        }
-
         /// The files of `folder`, by name.
-        Vector<fs::path> FilesIn(const fs::path& folder) {
-            Vector<fs::path> files;
-            std::error_code error;
-            for (fs::directory_iterator it(folder, error); !error && it != fs::directory_iterator(); it.increment(error)) {
-                files.push_back(it->path());
-            }
+        Vector<Path> FilesIn(const Path& folder) {
+            Vector<Path> files;
+            [[maybe_unused]] const auto walked = WalkDirectory(folder, WalkMode::Folder, [&](StringView name, FileKind) {
+                files.push_back(folder / name);
+                return true;
+            });
             std::sort(files.begin(), files.end());
             return files;
+        }
+
+        String NameOf(const Path& file) {
+            return String(file.Filename().View());
+        }
+
+        String StemOf(const Path& file) {
+            return String(file.Stem().View());
         }
 
         Vector<String> LinesOf(const String& text) {
@@ -171,10 +171,10 @@ namespace BECore::Mahjong::Tests {
                 SetMatchLogDirectory(_before);
             }
 
-            fs::path folder;
+            Path folder;
 
         private:
-            fs::path _before;
+            Path _before;
         };
 
         String Str(const Json& json) {
@@ -184,8 +184,8 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST_F(MatchLogFileTest, TheEnvironmentPointsTheLogsAtATemporaryFolder) {
-        EXPECT_FALSE(SessionFolder().empty());
-        EXPECT_TRUE(folder.string().starts_with(SessionFolder().string()));
+        EXPECT_FALSE(SessionFolder().Empty());
+        EXPECT_TRUE(folder.IsUnder(SessionFolder()));
     }
 
     TEST_F(MatchLogFileTest, AMatchIsOneFileOfJsonLinesOneForEveryEvent) {
@@ -193,10 +193,10 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(table.Start());
         table.PlayMatch();
 
-        const Vector<fs::path> files = FilesIn(folder);
+        const Vector<Path> files = FilesIn(folder);
         ASSERT_EQ(files.size(), 1u);
-        EXPECT_TRUE(std::regex_match(files[0].filename().string(), std::regex(kFileNamePattern))) << files[0].filename().string();
-        EXPECT_EQ(files[0], table.writer.Path());
+        EXPECT_TRUE(std::regex_match(ToStdString(NameOf(files[0])), std::regex(kFileNamePattern))) << NameOf(files[0]).c_str();
+        EXPECT_EQ(files[0], table.writer.FilePath());
         EXPECT_FALSE(table.writer.IsOpen()) << "the file is closed at End";
 
         const Vector<String> lines = LinesOf(ReadFile(files[0]));
@@ -217,7 +217,7 @@ namespace BECore::Mahjong::Tests {
         table.PlayMatch();
         ASSERT_EQ(table.match.History().size(), static_cast<size_t>(kShortMatchHands));
 
-        const Vector<fs::path> files = FilesIn(folder);
+        const Vector<Path> files = FilesIn(folder);
         ASSERT_EQ(files.size(), 1u);
         const auto events = ParseMatchLog(ReadFile(files[0]).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
@@ -231,27 +231,27 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogFileTest, TheSameSeedInTheSameSecondGetsAFileOfItsOwn) {
         WrittenTable table;
-        Vector<fs::path> paths;
+        Vector<Path> paths;
         for (int start = 0; start < kStartsInARow; ++start) {
             ASSERT_NO_FATAL_FAILURE(table.Start());
-            paths.push_back(table.writer.Path());
+            paths.push_back(table.writer.FilePath());
         }
-        const Vector<fs::path> files = FilesIn(folder);
+        const Vector<Path> files = FilesIn(folder);
         EXPECT_EQ(files.size(), static_cast<size_t>(kStartsInARow));
         std::sort(paths.begin(), paths.end());
         EXPECT_EQ(std::unique(paths.begin(), paths.end()), paths.end()) << "two matches share a file";
         const std::regex fileName(kFileNamePattern);
-        for (const fs::path& file : files) {
-            EXPECT_TRUE(std::regex_match(file.filename().string(), fileName)) << file.filename().string();
+        for (const Path& file : files) {
+            EXPECT_TRUE(std::regex_match(ToStdString(NameOf(file)), fileName)) << NameOf(file).c_str();
         }
         // the suffix exists exactly for the files that share their second with an earlier one
         Vector<String> stamps;
-        for (const fs::path& file : files) {
-            stamps.push_back(FromStdString(file.filename().string().substr(0, kExampleStamp.size())));
+        for (const Path& file : files) {
+            stamps.push_back(NameOf(file).substr(0, kExampleStamp.size()));
         }
         std::sort(stamps.begin(), stamps.end());
         const auto distinctStamps = static_cast<size_t>(std::unique(stamps.begin(), stamps.end()) - stamps.begin());
-        const auto suffixed = static_cast<size_t>(std::count_if(files.begin(), files.end(), [](const fs::path& file) { return file.stem().string().find("-", kExampleStem.size()) != String::npos; }));
+        const auto suffixed = static_cast<size_t>(std::count_if(files.begin(), files.end(), [](const Path& file) { return StemOf(file).find("-", kExampleStem.size()) != String::npos; }));
         EXPECT_EQ(suffixed, files.size() - distinctStamps);
     }
 
@@ -260,23 +260,22 @@ namespace BECore::Mahjong::Tests {
         WrittenTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start());
         table.PlayMatch();
-        EXPECT_TRUE(table.writer.Path().empty());
+        EXPECT_TRUE(table.writer.FilePath().Empty());
         EXPECT_FALSE(table.writer.IsOpen());
-        EXPECT_FALSE(fs::exists(folder));
+        EXPECT_FALSE(PathExists(folder));
         EXPECT_EQ(table.match.History().size(), static_cast<size_t>(kShortMatchHands));
     }
 
     TEST_F(MatchLogFileTest, AFolderThatCannotBeMadeDoesNotStopTheMatch) {
-        std::error_code error;
-        fs::create_directories(folder, error);
-        const fs::path blocker = folder / "not-a-folder";
-        std::ofstream(blocker) << "a regular file where the folder should be";
+        MakeDirectory(folder);
+        const Path blocker = folder / "not-a-folder";
+        WriteFile(blocker, "a regular file where the folder should be");
         SetMatchLogDirectory(blocker / "matches");
 
         WrittenTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start());
         table.PlayMatch();
-        EXPECT_TRUE(table.writer.Path().empty());
+        EXPECT_TRUE(table.writer.FilePath().Empty());
         EXPECT_FALSE(table.writer.IsOpen());
         EXPECT_EQ(table.match.History().size(), static_cast<size_t>(kShortMatchHands));
         EXPECT_EQ(FilesIn(folder).size(), 1u) << "only the blocker";
@@ -293,7 +292,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(table.session.GetPhase(), SessionPhase::HandOver);
         ASSERT_TRUE(table.writer.IsOpen());
 
-        const auto events = ParseMatchLog(ReadFile(table.writer.Path()).c_str());
+        const auto events = ParseMatchLog(ReadFile(table.writer.FilePath()).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
         EXPECT_EQ(events->size(), table.tee.Log().Events().size()) << "every line is flushed when it is written";
         EXPECT_EQ(events->front().kind, MatchLogKind::Start);
@@ -305,10 +304,10 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MatchLogFileTest, ANewMatchClosesTheFileOfTheOldOne) {
         WrittenTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start(kSeed));
-        const fs::path first = table.writer.Path();
+        const Path first = table.writer.FilePath();
         table.session.RunComputers();
         ASSERT_NO_FATAL_FAILURE(table.Start(kSeed + 1));
-        EXPECT_NE(table.writer.Path(), first);
+        EXPECT_NE(table.writer.FilePath(), first);
         EXPECT_EQ(FilesIn(folder).size(), 2u);
         const auto events = ParseMatchLog(ReadFile(first).c_str());
         ASSERT_TRUE(events.has_value());
@@ -340,19 +339,19 @@ namespace BECore::Mahjong::Tests {
         auto game = New<MahjongGame>();
         const uint32_t seed = StartWithEastAtSeat0(*game);
         ASSERT_TRUE(game->GetMatchLog().IsOpen());
-        EXPECT_EQ(game->GetMatchLog().Path().parent_path(), folder);
-        EXPECT_NE(game->GetMatchLog().Path().filename().string().find(Format("_seed{}", seed).c_str()), String::npos);
+        EXPECT_EQ(game->GetMatchLog().FilePath().Parent(), folder);
+        EXPECT_NE(NameOf(game->GetMatchLog().FilePath()).find(Format("_seed{}", seed).c_str()), String::npos);
 
-        const fs::path first = game->GetMatchLog().Path();
+        const Path first = game->GetMatchLog().FilePath();
         ASSERT_TRUE(game->AsControllable()->Reset(ParseJson(R"({"seed": 5, "seats": "PCCC"})").value()).has_value());
-        EXPECT_NE(game->GetMatchLog().Path(), first);
+        EXPECT_NE(game->GetMatchLog().FilePath(), first);
 
         const uint32_t again = StartWithEastAtSeat0(*game);
         const Json actions = game->AsControllable()->GetActions().value();
         ASSERT_FALSE(actions.empty());
         ASSERT_TRUE(game->AsControllable()->PerformAction(actions.front()).has_value());
 
-        const auto events = ParseMatchLog(ReadFile(game->GetMatchLog().Path()).c_str());
+        const auto events = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
         EXPECT_EQ(events->front().kind, MatchLogKind::Start);
         EXPECT_EQ(events->front().seed, again);
@@ -366,7 +365,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongGameLogTest, TheStartLineOfAFileTheGameWroteSaysWhereAndByWhichBuildItWasPlayed) {
         auto game = New<MahjongGame>();
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
-        const auto events = ParseMatchLog(ReadFile(game->GetMatchLog().Path()).c_str());
+        const auto events = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
         const MatchLogOrigin& origin = events->front().origin;
         EXPECT_EQ(origin.platform, MatchPlatform::Desktop) << "a desktop build of the tests";
@@ -375,7 +374,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(origin, MakeMatchOrigin(kBrowserBuild));
 
         ASSERT_TRUE(game->AsControllable()->Reset(ParseJson(R"({"seed": 5, "seats": "PCCC"})").value()).has_value());
-        const auto again = ParseMatchLog(ReadFile(game->GetMatchLog().Path()).c_str());
+        const auto again = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(again.has_value()) << again.error().c_str();
         EXPECT_EQ(again->front().origin, origin);
     }
@@ -414,8 +413,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MatchLogDirectoryTest, TheDefaultFolderIsLogsMatchesAndNoneInTheBrowser) {
-        EXPECT_EQ(DefaultMatchLogDirectory(false), fs::path("logs/matches"));
-        EXPECT_TRUE(DefaultMatchLogDirectory(true).empty());
+        EXPECT_EQ(DefaultMatchLogDirectory(false), Path("logs/matches"));
+        EXPECT_TRUE(DefaultMatchLogDirectory(true).Empty());
     }
 
 }  // namespace BECore::Mahjong::Tests

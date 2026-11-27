@@ -2,6 +2,7 @@
 #include <BECore/GameManager/CoreManager.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchLogJson.h>
@@ -13,7 +14,6 @@
 namespace BECore::Mahjong::Tests {
 
     using namespace BECore::Tests;
-    namespace fs = std::filesystem;
 
     namespace {
 
@@ -35,7 +35,7 @@ namespace BECore::Mahjong::Tests {
         public:
             void SetUp() override {
                 _before = MatchSaveDirectory();
-                SetMatchSaveDirectory(fs::path());
+                SetMatchSaveDirectory(Path());
             }
 
             void TearDown() override {
@@ -43,20 +43,13 @@ namespace BECore::Mahjong::Tests {
             }
 
         private:
-            fs::path _before;
+            Path _before;
         };
 
         [[maybe_unused]] ::testing::Environment* const kSavingOffEnvironment = ::testing::AddGlobalTestEnvironment(new SavingOffEnvironment);
 
         Json Parse(const char* text) {
             return ParseJson(text).value();
-        }
-
-        String ReadFile(const fs::path& path) {
-            std::ifstream file(path, std::ios::binary);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
         }
 
         String Str(const Json& json) {
@@ -73,16 +66,15 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_TRUE(LoadShippedStrings(CoreManager::GetUIStrings()).empty());
                 EXPECT_TRUE(LoadShippedThemes(CoreManager::GetUIThemes()).empty());
                 folder = TestTempDirectory(kFolderPrefix);
-                fs::remove_all(folder);
+                RemoveDirectory(folder);
                 SetMatchSaveDirectory(folder);
             }
 
             void TearDown() override {
-                SetMatchSaveDirectory(fs::path());
+                SetMatchSaveDirectory(Path());
                 SetMatchSaveStorage(std::nullopt);
                 SetSaveChangedHandler({});
-                std::error_code error;
-                fs::remove_all(folder, error);
+                RemoveDirectory(folder);
                 CoreManager::GetUIStrings().Clear();
                 CoreManager::GetUIThemes().Clear();
             }
@@ -181,7 +173,7 @@ namespace BECore::Mahjong::Tests {
                 return events ? *events : Vector<MatchLogEvent>();
             }
 
-            fs::path Slot(const char* name) const {
+            Path Slot(const char* name) const {
                 return folder / name;
             }
 
@@ -204,21 +196,21 @@ namespace BECore::Mahjong::Tests {
 
             /// The files in the save folder (none while the folder is not made).
             int FilesInFolder() const {
-                std::error_code error;
                 int count = 0;
-                for (fs::directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
+                [[maybe_unused]] const auto walked = WalkDirectory(folder, WalkMode::Folder, [&count](StringView, FileKind) {
                     ++count;
-                }
+                    return true;
+                });
                 return count;
             }
 
-            fs::path folder;
+            Path folder;
         };
 
     }  // namespace
 
     TEST(MahjongSaveEnvironmentTest, SavingIsOffForTestsThatDoNotSwitchItOn) {
-        EXPECT_TRUE(MatchSaveDirectory().empty());
+        EXPECT_TRUE(MatchSaveDirectory().Empty());
     }
 
     TEST_F(MahjongSaveGameTest, TheSlotIsWrittenByFlushOnceForABurstOfPlay) {
@@ -229,32 +221,32 @@ namespace BECore::Mahjong::Tests {
         SetSaveChangedHandler([&notified] { ++notified; });
         IntrusivePtr<MahjongGame> game = NewGame();
         Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");  // a whole hand of computers is thousands of events
-        EXPECT_FALSE(fs::exists(Slot(kMatchFile)));
+        EXPECT_FALSE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, 0) << "the burst of play writes nothing by itself";
 
         // First flush: the match slot once (however many events there were) plus the prefs slot once, because the seats "CCCC" differ
         // from the default "PCCC" the game starts with: 1 + 1.
         constexpr int kFirstFlushWrites = 2;
         game->FlushSave();
-        ASSERT_TRUE(fs::exists(Slot(kMatchFile)));
+        ASSERT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, kFirstFlushWrites);
 
-        fs::remove(Slot(kMatchFile));
+        RemoveFileIfPresent(Slot(kMatchFile));
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(Slot(kMatchFile))) << "nothing changed, so nothing is written";
+        EXPECT_FALSE(PathExists(Slot(kMatchFile))) << "nothing changed, so nothing is written";
         EXPECT_EQ(notified, kFirstFlushWrites);
 
         // `next_hand` moves the recorder's counter: the match slot again, once; the prefs are as saved: +1.
         NextHand(*game);
         game->FlushSave();
-        EXPECT_TRUE(fs::exists(Slot(kMatchFile)));
+        EXPECT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, kFirstFlushWrites + 1);
 
         // `Stop` flushes whatever changed: the next hand is the match slot once more, nothing else: +1.
-        fs::remove(Slot(kMatchFile));
+        RemoveFileIfPresent(Slot(kMatchFile));
         NextHand(*game);
         game->Stop();  // the game ends: whatever changed is written
-        EXPECT_TRUE(fs::exists(Slot(kMatchFile)));
+        EXPECT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, kFirstFlushWrites + 2);
     }
 
@@ -395,12 +387,12 @@ namespace BECore::Mahjong::Tests {
 
         for (int hand = 0; hand < kMatchHands && Str(State(*game)["phase"]) != "match_over"; ++hand) {
             game->FlushSave();
-            EXPECT_TRUE(fs::exists(Slot(kMatchFile))) << hand;
+            EXPECT_TRUE(PathExists(Slot(kMatchFile))) << hand;
             NextHand(*game);
         }
         ASSERT_EQ(Str(State(*game)["phase"]), "match_over");
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(Slot(kMatchFile)));
+        EXPECT_FALSE(PathExists(Slot(kMatchFile)));
         EXPECT_FALSE(StartedGame()->CanContinue());
     }
 
@@ -462,21 +454,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(ReadFile(Slot(kMatchFile)), saved);
 
         // Reset() records too
-        fs::remove(Slot(kMatchFile));
+        RemoveFileIfPresent(Slot(kMatchFile));
         IntrusivePtr<MahjongGame> fourth = NewGame();
         fourth->Reset();
         fourth->FlushSave();
-        EXPECT_TRUE(fs::exists(Slot(kMatchFile)));
+        EXPECT_TRUE(PathExists(Slot(kMatchFile)));
     }
 
     TEST_F(MahjongSaveGameTest, TheBackgroundMatchOfStartIsNotRecordedWhenNothingIsSaved) {
         IntrusivePtr<MahjongGame> game = StartedGame();
         EXPECT_FALSE(game->CanContinue());
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(Slot(kMatchFile)));
+        EXPECT_FALSE(PathExists(Slot(kMatchFile)));
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
         game->FlushSave();
-        EXPECT_TRUE(fs::exists(Slot(kMatchFile)));
+        EXPECT_TRUE(PathExists(Slot(kMatchFile)));
     }
 
     TEST_F(MahjongSaveGameTest, APositionSetByTheControlIsSavedAndContinues) {
@@ -489,7 +481,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(game->AsControllable()->SetState(request).has_value());
         PlayFirstActions(*game, 1);
         game->FlushSave();
-        ASSERT_TRUE(fs::exists(Slot(kMatchFile)));
+        ASSERT_TRUE(PathExists(Slot(kMatchFile)));
 
         IntrusivePtr<MahjongGame> second = StartedGame();
         ASSERT_TRUE(second->CanContinue());
@@ -502,14 +494,14 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongSaveGameTest, ALogSetByTheControlIsSavedAndContinues) {
         IntrusivePtr<MahjongGame> game = NewGame();
         Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");
-        const String text = ReadFile(game->GetMatchLog().Path());
+        const String text = ReadFile(game->GetMatchLog().FilePath());
         Json request = Json::object();
         request["log"] = MakeJsonString(StringView(text.c_str(), text.size()));
         request["seats"] = "PPPP";
         request["until"] = kEventsKept;
         ASSERT_TRUE(game->AsControllable()->SetState(request).has_value());
         game->FlushSave();
-        ASSERT_TRUE(fs::exists(Slot(kMatchFile)));
+        ASSERT_TRUE(PathExists(Slot(kMatchFile)));
 
         IntrusivePtr<MahjongGame> second = StartedGame();
         ASSERT_TRUE(second->CanContinue());
@@ -541,7 +533,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(second->GetSettings().limit, MahjongSettings{}.limit);
         EXPECT_EQ(second->GetLevels()[0], ComputerLevel::Easy);
         EXPECT_EQ(second->GetAnimationSpeed(), AnimationSpeed::Slow);
-        EXPECT_FALSE(fs::exists(Slot(kMatchFile)));
+        EXPECT_FALSE(PathExists(Slot(kMatchFile)));
     }
 
     TEST_F(MahjongSaveGameTest, TheThemeIsKeptAndAppliedAtEveryStart) {
@@ -653,7 +645,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_GT(good.size(), 2u);
 
         {
-            std::ofstream(Slot(kMatchFile), std::ios::binary) << "this is not a save";
+            WriteFile(Slot(kMatchFile), "this is not a save");
             ExpectNotOffered("garbage");
         }
         {
@@ -742,9 +734,9 @@ namespace BECore::Mahjong::Tests {
         game->SetAnimationSpeed(AnimationSpeed::Slow);
         game->SetOnlineName("Ann");
         game->FlushSave();
-        EXPECT_TRUE(fs::exists(Slot(kMatchFile)));
-        EXPECT_TRUE(fs::exists(Slot(kPrefsFile)));
-        EXPECT_TRUE(fs::exists(Slot(kOnlineFile)));
+        EXPECT_TRUE(PathExists(Slot(kMatchFile)));
+        EXPECT_TRUE(PathExists(Slot(kPrefsFile)));
+        EXPECT_TRUE(PathExists(Slot(kOnlineFile)));
 
         IntrusivePtr<MahjongGame> second = StartedGame();
         EXPECT_TRUE(second->CanContinue());
@@ -806,7 +798,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, SavesAreRememberedWhenSavingIsOnAndTheStorageKeepsThem) {
         EXPECT_TRUE(StartedGame()->SavesAreRemembered()) << "a desktop folder";
-        SetMatchSaveDirectory(fs::path());
+        SetMatchSaveDirectory(Path());
         EXPECT_FALSE(StartedGame()->SavesAreRemembered()) << "saving is off";
         SetMatchSaveStorage(SaveStorageState::Persistent);
         EXPECT_FALSE(StartedGame()->SavesAreRemembered()) << "saving is off, whatever the storage is";
@@ -822,7 +814,7 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<MahjongGame> game = StartedGame();
         Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");
         game->FlushSave();
-        ASSERT_TRUE(fs::exists(Slot(kMatchFile)));
+        ASSERT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_GT(notified, 0) << "a slot was written";
 
         const int afterWrite = notified;
@@ -834,7 +826,7 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_EQ(game->GetSession().GetPhase(), SessionPhase::MatchOver);
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(Slot(kMatchFile))) << "the finished match's slot is deleted";
+        EXPECT_FALSE(PathExists(Slot(kMatchFile))) << "the finished match's slot is deleted";
         EXPECT_GT(notified, afterWrite) << "and the delete is told too";
     }
 

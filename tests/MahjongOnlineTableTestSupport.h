@@ -25,7 +25,7 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             _folder = TestTempDirectory(::testing::UnitTest::GetInstance()->current_test_suite()->name());
-            std::filesystem::remove_all(_folder);
+            BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
             MahjongTableTestBase::SetUp();
             ASSERT_TRUE(_game->SetOnlineSettings(ClientSettings()));
@@ -40,9 +40,8 @@ namespace BECore::Mahjong::Tests {
         void TearDown() override {
             _others.clear();
             MahjongTableTestBase::TearDown();
-            SetMatchSaveDirectory(std::filesystem::path());
-            std::error_code error;
-            std::filesystem::remove_all(_folder, error);
+            SetMatchSaveDirectory(Path());
+            BECore::Tests::RemoveDirectory(_folder);
         }
 
         /// One frame as the application runs it: the clock of the world, the others read what came, the scene updates and draws.
@@ -130,7 +129,7 @@ namespace BECore::Mahjong::Tests {
         MahjongHubWorld _world;
         HubClientLinks _links;
         Vector<UniquePtr<HubPlayer>> _others;
-        std::filesystem::path _folder;
+        Path _folder;
     };
 
 }  // namespace BECore::Mahjong::Tests

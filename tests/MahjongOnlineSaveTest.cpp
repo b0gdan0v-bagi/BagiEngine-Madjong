@@ -1,6 +1,7 @@
 #include <BECore/GameManager/CoreManager.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/MahjongGame.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongHubTransport.h>
@@ -9,7 +10,6 @@
 namespace BECore::Mahjong::Tests {
 
     using namespace BECore::Tests;
-    namespace fs = std::filesystem;
     using std::chrono::milliseconds;
 
     namespace {
@@ -29,14 +29,13 @@ namespace BECore::Mahjong::Tests {
             void SetUp() override {
                 EXPECT_TRUE(LoadShippedStrings(CoreManager::GetUIStrings()).empty());
                 folder = TestTempDirectory(kFolderPrefix);
-                fs::remove_all(folder);
+                RemoveDirectory(folder);
                 SetMatchSaveDirectory(folder);
             }
 
             void TearDown() override {
-                SetMatchSaveDirectory(fs::path());
-                std::error_code error;
-                fs::remove_all(folder, error);
+                SetMatchSaveDirectory(Path());
+                RemoveDirectory(folder);
                 CoreManager::GetUIStrings().Clear();
             }
 
@@ -111,7 +110,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(store.SaveOnline(save));
             }
 
-            fs::path folder;
+            Path folder;
             // The links come before the games that use them, and the world outlives them
             MahjongHubWorld world;
             HubClientLinks links;
@@ -147,7 +146,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(game->StoredOnline().session.IsValid());
         EXPECT_TRUE(game->IsSetupOpen()) << "the game plays on";
         game->FlushSave();
-        EXPECT_TRUE(fs::exists(folder / kOnlineFile)) << "the file stays until a choice replaces it";
+        EXPECT_TRUE(PathExists(folder / kOnlineFile)) << "the file stays until a choice replaces it";
         EXPECT_EQ(Slot().error().kind, SaveProblemKind::Broken);
     }
 
@@ -184,29 +183,29 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<MahjongGame> game = StartedGame();
         game->SetOnlineName("Ann");
         game->FlushSave();
-        ASSERT_TRUE(fs::exists(folder / kOnlineFile));
+        ASSERT_TRUE(PathExists(folder / kOnlineFile));
         game->SetOnlineName("");
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(folder / kOnlineFile));
+        EXPECT_FALSE(PathExists(folder / kOnlineFile));
     }
 
     TEST_F(MahjongOnlineSaveTest, TheSameFlushWritesNothingTwice) {
         IntrusivePtr<MahjongGame> game = StartedGame();
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(folder / kOnlineFile)) << "nothing chosen, nothing written";
+        EXPECT_FALSE(PathExists(folder / kOnlineFile)) << "nothing chosen, nothing written";
         game->SetOnlineName("Ann");
         game->FlushSave();
-        ASSERT_TRUE(fs::exists(folder / kOnlineFile));
+        ASSERT_TRUE(PathExists(folder / kOnlineFile));
 
-        fs::remove(folder / kOnlineFile);
+        RemoveFileIfPresent(folder / kOnlineFile);
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(folder / kOnlineFile)) << "the name did not move: no second write";
+        EXPECT_FALSE(PathExists(folder / kOnlineFile)) << "the name did not move: no second write";
         game->SetOnlineName("Ann");
         game->FlushSave();
-        EXPECT_FALSE(fs::exists(folder / kOnlineFile)) << "the same name is no move";
+        EXPECT_FALSE(PathExists(folder / kOnlineFile)) << "the same name is no move";
         game->SetOnlineName("Bob");
         game->FlushSave();
-        EXPECT_TRUE(fs::exists(folder / kOnlineFile));
+        EXPECT_TRUE(PathExists(folder / kOnlineFile));
 
         const std::expected<OnlineValues, SaveProblem> loaded = Slot();
         ASSERT_TRUE(loaded.has_value());
