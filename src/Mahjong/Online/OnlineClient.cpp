@@ -1,7 +1,8 @@
 #include "OnlineClient.h"
 
-#include <BECore/Control/Json.h>
-#include <Mahjong/Online/MahjongSeatedGame.h>
+#include <BECore/Control/ControlParams.h>
+#include <BECore/Control/JsonWriter.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomCode.h>
 
@@ -60,8 +61,15 @@ namespace BECore::Mahjong {
             SetNoticeForCode(RoomErrors::kBadName);
             return false;
         }
-        const Json json = Json::object({{ToStdString(kHandsOptionKey), options.hands}, {ToStdString(kLevelOptionKey), options.level}, {ToStdString(kHintsAllowedKey), options.hintsAllowed}});
-        const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, json, options.isPublic));
+        // The keys in byte order, as the room's options have always been written
+        String optionsText;
+        JsonWriter writer(optionsText);
+        writer.BeginObject();
+        writer.Member(kHandsOptionKey, options.hands);
+        writer.Member(kHintsAllowedKey, options.hintsAllowed);
+        writer.Member(kLevelOptionKey, options.level);
+        writer.EndObject();
+        const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, optionsText, options.isPublic));
         if (sent) {
             _requesting = true;
             _hosted = options;
@@ -165,11 +173,21 @@ namespace BECore::Mahjong {
         if (_stage != OnlineStage::Game || !_tableIsLatest || index >= _table.actions.size()) {
             return false;
         }
-        const Json& actions = _client.GetActions();
-        if (!actions.is_array() || index >= actions.size()) {
+        // Parsed again: a tape borrows the text, which the client replaces with every view
+        if (!_actionsTape.Parse(_client.GetActionsText())) {
             return false;
         }
-        return Report(_client.SendAction(actions[index]));
+        const JsonView actions(_actionsTape, 0);
+        if (!actions.IsArray() || index >= actions.Size()) {
+            return false;
+        }
+        size_t at = 0;
+        for (const JsonView item : actions.Items()) {
+            if (at++ == index) {
+                return Report(_client.SendAction(item.Raw()));
+            }
+        }
+        return false;
     }
 
     bool OnlineClient::Leave() {
@@ -283,12 +301,21 @@ namespace BECore::Mahjong {
     }
 
     bool OnlineClient::OnView() {
-        const Json& view = _client.GetView();
-        if (!_client.HasView() || !view.is_object() || view.empty()) {
+        if (!_client.HasView()) {
+            return true;
+        }
+        const bool viewParsed = _viewTape.Parse(_client.GetViewText()).has_value();
+        const JsonView view(_viewTape, 0);
+        if (viewParsed && (!view.IsObject() || view.Size() == 0)) {
             // The room says `view {}` while nobody has started the game: there is no table yet
             return true;
         }
-        const std::expected<void, OnlineViewError> read = ReadOnlineView(view, _client.GetActions(), _table, _scratch);
+        std::expected<void, OnlineViewError> read;
+        if (!viewParsed || !_actionsTape.Parse(_client.GetActionsText())) {
+            read = std::unexpected(OnlineViewError{OnlineViewErrorKind::Malformed, viewParsed ? "actions: not JSON" : "view: not JSON"});
+        } else {
+            read = ReadOnlineView(view, JsonView(_actionsTape, 0), _table, _scratch);
+        }
         if (read) {
             _hasTable = true;
             _tableIsLatest = true;
@@ -347,19 +374,32 @@ namespace BECore::Mahjong {
             room.free = std::max(0, listing.seats - listing.taken);
             room.hands.reset();
             room.level.reset();
-            room.hintsAllowed = GetJsonBool(listing.options, kHintsAllowedKey);
-            if (const Optional<int64_t> hands = GetJsonInt(listing.options, kHandsOptionKey); hands && (*hands == kShortMatchHands || *hands == kFullMatchHands)) {
-                room.hands = static_cast<int>(*hands);
-            }
-            if (const Optional<int64_t> level = GetJsonInt(listing.options, kLevelOptionKey); level && *level >= kMinLevel && *level <= kMaxLevel) {
-                room.level = static_cast<int>(*level);
-            }
+            const RoomOptions options = ReadRoomOptions(listing.options);
+            room.hintsAllowed = options.hintsAllowed;
+            room.hands = options.hands;
+            room.level = options.level;
         }
         _rooms.rooms.resize(count);
         _rooms.loaded = true;
         _rooms.pending = false;
         _rooms.more = list.more;
         Bump();
+    }
+
+    OnlineClient::RoomOptions OnlineClient::ReadRoomOptions(StringView text) {
+        RoomOptions options;
+        if (!_optionsTape.Parse(text)) {
+            return options;
+        }
+        const JsonView object(_optionsTape, 0);
+        options.hintsAllowed = GetParamBool(object, kHintsAllowedKey);
+        if (const Optional<int64_t> hands = GetParamInt(object, kHandsOptionKey); hands && (*hands == kShortMatchHands || *hands == kFullMatchHands)) {
+            options.hands = static_cast<int>(*hands);
+        }
+        if (const Optional<int64_t> level = GetParamInt(object, kLevelOptionKey); level && *level >= kMinLevel && *level <= kMaxLevel) {
+            options.level = static_cast<int>(*level);
+        }
+        return options;
     }
 
     void OnlineClient::OnLeft(const RoomClientEvent& event) {
@@ -447,7 +487,7 @@ namespace BECore::Mahjong {
             seat.away = human && !from.connected;
         }
         _lobby.canStart = _lobbyHost && source.phase == RoomPhase::Lobby;
-        _lobby.hintsAllowed = GetJsonBool(source.options, kHintsAllowedKey);
+        _lobby.hintsAllowed = ReadRoomOptions(source.options).hintsAllowed;
         Bump();
     }
 

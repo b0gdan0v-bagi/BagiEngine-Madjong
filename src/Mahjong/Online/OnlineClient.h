@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Control/JsonTape.h>
 #include <BECore/Utils/MoveOnlyFunction.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/MahjongSettings.h>
@@ -211,7 +212,7 @@ namespace BECore::Mahjong {
             return _rooms;
         }
 
-        /// For what the model does not copy (the breakdown lines of a result in `GetView()`).
+        /// For what the model does not copy (the texts of the view and the actions).
         [[nodiscard]] const RoomClient& Client() const {
             return _client;
         }
@@ -227,6 +228,15 @@ namespace BECore::Mahjong {
         void OnLeft(const RoomClientEvent& event);
         void OnRoomList();
         void OnClosed(const RoomClientEvent& event);
+
+        /// What the public options of a room (the text a listing or the lobby carries) say; a member that is missing, of another type or
+        /// out of range is none, so an older or a hostile server reads as "does not say".
+        struct RoomOptions {
+            Optional<bool> hintsAllowed;
+            Optional<int> hands;
+            Optional<int> level;
+        };
+        RoomOptions ReadRoomOptions(StringView text);
         /// Closes a connection that has no room and no request, and brings the lobby and the stage up to date.
         void Settle();
         void SyncLobby();
@@ -257,6 +267,10 @@ namespace BECore::Mahjong {
         Vector<RoomClientEvent> _discarded;
         OnlineTable _table;
         OnlineTable _scratch;
+        /// Kept so that a read allocates nothing in the steady state; each borrows the text of the client only while a call reads it.
+        JsonTape _viewTape;
+        JsonTape _actionsTape;
+        JsonTape _optionsTape;
         bool _hasTable = false;
         /// `_table` is the latest view of the client: false after a view that was not read, until the next good one.
         bool _tableIsLatest = false;
