@@ -387,7 +387,7 @@ namespace BECore::Mahjong::Tests {
             CoreManager::GetRendererManager().SetRenderer(_renderer);
 
             XmlDeserializer deserializer;
-            ASSERT_TRUE(LoadShippedScene(deserializer)) << ShippedSceneConfig().string();
+            ASSERT_TRUE(LoadShippedScene(deserializer)) << ShippedSceneConfig().CStr();
             _manager = New<SceneManager>();
             _manager->Deserialize(deserializer);
             ASSERT_FALSE(deserializer.HasErrors());

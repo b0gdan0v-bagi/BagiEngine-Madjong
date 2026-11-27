@@ -50,7 +50,7 @@ namespace BECore::Mahjong::Tests {
         void SetUp() override {
             EXPECT_TRUE(LoadShippedStrings(CoreManager::GetUIStrings()).empty());
             XmlDeserializer deserializer;
-            ASSERT_TRUE(LoadShippedScene(deserializer)) << ShippedSceneConfig().string();
+            ASSERT_TRUE(LoadShippedScene(deserializer)) << ShippedSceneConfig().CStr();
             _manager = New<SceneManager>();
             _manager->Deserialize(deserializer);
             ASSERT_FALSE(deserializer.HasErrors());

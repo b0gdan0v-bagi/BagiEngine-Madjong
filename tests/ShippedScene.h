@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/File/Path.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Scene/SceneNodeFiles.h>
 #include <gtest/gtest.h>
@@ -7,15 +8,15 @@
 // A game's content is not mounted in the test environment: the files are read from the source tree and `<node ref>` is expanded as the engine loads it.
 namespace BECore::Mahjong::Tests {
 
-    inline std::filesystem::path ShippedConfigDirectory() {
-        return std::filesystem::path(__FILE__).parent_path().parent_path() / "config";
+    inline Path ShippedConfigDirectory() {
+        return Path(__FILE__).Parent().Parent() / "config";
     }
 
-    inline std::filesystem::path ShippedSceneConfig() {
+    inline Path ShippedSceneConfig() {
         return ShippedConfigDirectory() / "SceneConfig.xml";
     }
 
-    inline std::filesystem::path ShippedNodesDirectory() {
+    inline Path ShippedNodesDirectory() {
         return ShippedConfigDirectory() / "nodes";
     }
 

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <BECore/Config/XmlConfig.h>
+#include <BECore/File/Path.h>
 #include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIStrings.h>
-#include <filesystem>
 #include <gtest/gtest.h>
 #include <set>
 #include <string>
@@ -12,8 +12,8 @@
 // The shipped string table is read from the source tree: a game's content is not mounted in the test environment.
 namespace BECore::Mahjong::Tests {
 
-    inline std::filesystem::path ShippedStringsPath() {
-        return std::filesystem::path(__FILE__).parent_path().parent_path() / "config" / "UIStrings.xml";
+    inline Path ShippedStringsPath() {
+        return Path(__FILE__).Parent().Parent() / "config" / "UIStrings.xml";
     }
 
     /// Replaces the contents of `strings` by the shipped `config/UIStrings.xml` and returns what `LoadFromXml` complained about (empty when the file is sound).

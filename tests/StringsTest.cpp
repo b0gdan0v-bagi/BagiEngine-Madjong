@@ -1,4 +1,6 @@
+#include <BECore/File/File.h>
 #include <Common/Printers.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/Tile.h>
 #include <Mahjong/Table/ActionButtons.h>
@@ -14,15 +16,8 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        String ReadFile(const std::filesystem::path& path) {
-            std::ifstream file(path, std::ios::binary);
-            std::stringstream text;
-            text << file.rdbuf();
-            return FromStdString(text.str());
-        }
-
-        std::filesystem::path GameRoot() {
-            return std::filesystem::path(__FILE__).parent_path().parent_path();
+        Path GameRoot() {
+            return Path(__FILE__).Parent().Parent();
         }
 
         /// The shipped scene with its node files expanded (`ShippedScene.h`).
@@ -51,16 +46,19 @@ namespace BECore::Mahjong::Tests {
         Set<String> KeysNamedInCode() {
             Set<String> keys;
             const std::regex literal(R"re("([a-z]+(?:\.[A-Za-z0-9]+)+)")re");
-            for (const auto& entry : std::filesystem::recursive_directory_iterator(GameRoot() / "src" / "Mahjong")) {
-                const String extension = FromStdString(entry.path().extension().string());
-                if (!entry.is_regular_file() || (extension != ".h" && extension != ".cpp")) {
-                    continue;
+            const Path sources = GameRoot() / "src" / "Mahjong";
+            const auto walked = WalkDirectory(sources, WalkMode::Tree, [&](StringView entry, FileKind kind) {
+                const StringView extension = PathExtension(entry);
+                if (kind != FileKind::File || (extension != ".h" && extension != ".cpp")) {
+                    return true;
                 }
-                const std::string text = ToStdString(ReadFile(entry.path()));  //-NoStd: std::regex runs over std::string
+                const std::string text = ToStdString(BECore::Tests::ReadFile(sources / entry));  //-NoStd: std::regex runs over std::string
                 for (auto it = std::sregex_iterator(text.begin(), text.end(), literal); it != std::sregex_iterator(); ++it) {
                     keys.insert(FromStdString((*it)[1].str()));
                 }
-            }
+                return true;
+            });
+            EXPECT_TRUE(walked.has_value()) << "src/Mahjong cannot be listed";
             return keys;
         }
 
@@ -196,7 +194,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(StringsTest, EveryReferenceOfTheSceneIsInBothLanguages) {
         const std::string text = ToStdString(SceneText());  //-NoStd: std::regex runs over std::string
-        ASSERT_FALSE(text.empty()) << ShippedSceneConfig().string();
+        ASSERT_FALSE(text.empty()) << ShippedSceneConfig().CStr();
         // Looked up in the entries of each language: `Find` falls back to the default language and would hide a missing translation
         Map<String, Set<String>> keysOf;
         for (const LanguageEntries& language : ReadShippedEntries()) {

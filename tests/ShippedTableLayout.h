@@ -1,20 +1,22 @@
 #pragma once
 
+#include <BECore/File/File.h>
+#include <BECore/File/Path.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
 #include <gtest/gtest.h>
 
 // The game's `config/` is not mounted in the test environment, so the file is read from the source tree, as `ShippedScene.h` does for the scene.
 namespace BECore::Mahjong::Tests {
 
-    inline std::filesystem::path ShippedTableLayoutFile() {
-        return std::filesystem::path(__FILE__).parent_path().parent_path() / "config" / "TableLayout.xml";
+    inline Path ShippedTableLayoutFile() {
+        return Path(__FILE__).Parent().Parent() / "config" / "TableLayout.xml";
     }
 
     /// Loads the shipped file into `document`; false (and a failure of the test) when it cannot be read.
     inline bool LoadShippedTableLayoutDocument(pugi::xml_document& document) {
-        const pugi::xml_parse_result result = document.load_file(ShippedTableLayoutFile().c_str());
+        const pugi::xml_parse_result result = document.load_file(ShippedTableLayoutFile().CStr());
         if (!result) {
-            ADD_FAILURE() << ShippedTableLayoutFile().string() << ": " << result.description();
+            ADD_FAILURE() << ShippedTableLayoutFile().CStr() << ": " << result.description();
         }
         return static_cast<bool>(result);
     }
