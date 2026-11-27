@@ -1,5 +1,6 @@
 #include "UploadPrefs.h"
 
+#include <BECore/File/File.h>
 #include <BECore/Save/SaveStorage.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Rooms/RoomLimits.h>
@@ -13,7 +14,6 @@ namespace BECore::Mahjong {
         constexpr StringView kUnasked = "unasked";
         constexpr StringView kGranted = "granted";
         constexpr StringView kDeclined = "declined";
-        constexpr StringView kTempSuffix = ".tmp";
         constexpr char kLineEnd = '\n';
         constexpr char kCarriageReturn = '\r';
         constexpr char kAssign = '=';
@@ -55,8 +55,8 @@ namespace BECore::Mahjong {
             return entry.Text();
         }
 
-        std::filesystem::path FileOf(const std::filesystem::path& directory) {
-            return directory / ToStd(kUploadPrefsFile);
+        Path FileOf(const Path& directory) {
+            return directory / kUploadPrefsFile;
         }
 
     }  // namespace
@@ -126,53 +126,30 @@ namespace BECore::Mahjong {
         return text;
     }
 
-    UploadPrefs LoadUploadPrefs(const std::filesystem::path& directory) {
-        if (directory.empty()) {
+    UploadPrefs LoadUploadPrefs(const Path& directory) {
+        if (directory.Empty()) {
             return {};
         }
-        std::ifstream file(FileOf(directory), std::ios::binary);
-        if (!file) {
+        // A file over the limit is refused before it is read, and reads as the defaults like any damaged one
+        const std::expected<String, String> text = ReadTextFile(FileOf(directory), kMaxUploadPrefsBytes);
+        if (!text) {
             return {};
         }
-        // One byte more than the limit tells a file that is too big from one that just fits
-        String bytes(kMaxUploadPrefsBytes + 1, '\0');
-        file.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        bytes.resize(static_cast<size_t>(file.gcount()));
-        return ParseUploadPrefs(bytes);
+        return ParseUploadPrefs(*text);
     }
 
-    bool StoreUploadPrefs(const std::filesystem::path& directory, const UploadPrefs& prefs) {
-        if (directory.empty()) {
+    bool StoreUploadPrefs(const Path& directory, const UploadPrefs& prefs) {
+        if (directory.Empty()) {
             return false;
         }
-        std::error_code error;
-        std::filesystem::create_directories(directory, error);
-        const std::filesystem::path target = FileOf(directory);
-        std::filesystem::path temp = target;
-        temp += ToStd(kTempSuffix);
-        const String text = FormatUploadPrefs(prefs);
-        {
-            std::ofstream file(temp, std::ios::binary | std::ios::trunc);
-            if (!file) {
-                return false;
-            }
-            file.write(text.data(), static_cast<std::streamsize>(text.size()));
-            file.close();
-            if (file.fail()) {
-                std::filesystem::remove(temp, error);
-                return false;
-            }
-        }
-        std::filesystem::rename(temp, target, error);
-        if (error) {
-            std::filesystem::remove(temp, error);
+        if (!WriteFileAtomically(FileOf(directory), FormatUploadPrefs(prefs))) {
             return false;
         }
         NotifySaveChanged();
         return true;
     }
 
-    std::filesystem::path UploadPrefsFolder() {
+    Path UploadPrefsFolder() {
         return PersistentSaveDirectory();
     }
 

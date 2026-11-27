@@ -1,6 +1,7 @@
 #include "MatchLogWriter.h"
 
 #include <BECore/Control/Json.h>
+#include <BECore/File/File.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Platform.h>
 #include <chrono>
@@ -17,8 +18,8 @@ namespace BECore::Mahjong {
         constexpr int kFirstCopySuffix = 2;
         constexpr int kMaxCopySuffix = 100000;
 
-        std::filesystem::path& Directory() {
-            static std::filesystem::path directory = DefaultMatchLogDirectory(kBrowserBuild);
+        Path& Directory() {
+            static Path directory = DefaultMatchLogDirectory(kBrowserBuild);
             return directory;
         }
 
@@ -37,30 +38,29 @@ namespace BECore::Mahjong {
             return text;
         }
 
-        std::filesystem::path FreeFileName(const std::filesystem::path& directory, uint32_t seed) {
+        Path FreeFileName(const Path& directory, uint32_t seed) {
             const String stem = Format("{}_seed{}", TimeStamp(), seed);
-            std::filesystem::path path = directory / Format("{}{}", stem, kFileExtension).c_str();
-            std::error_code error;
-            for (int copy = kFirstCopySuffix; std::filesystem::exists(path, error) && copy < kMaxCopySuffix; ++copy) {
-                path = directory / Format("{}-{}{}", stem, copy, kFileExtension).c_str();
+            Path path = directory / Format("{}{}", stem, kFileExtension);
+            for (int copy = kFirstCopySuffix; GetFileInfo(path).has_value() && copy < kMaxCopySuffix; ++copy) {
+                path = directory / Format("{}-{}{}", stem, copy, kFileExtension);
             }
             return path;
         }
 
     }  // namespace
 
-    std::filesystem::path DefaultMatchLogDirectory(bool browser) {
+    Path DefaultMatchLogDirectory(bool browser) {
         if (browser) {
             return {};
         }
-        return kDefaultDirectory;
+        return Path(kDefaultDirectory);
     }
 
-    const std::filesystem::path& MatchLogDirectory() {
+    const Path& MatchLogDirectory() {
         return Directory();
     }
 
-    void SetMatchLogDirectory(std::filesystem::path directory) {
+    void SetMatchLogDirectory(Path directory) {
         Directory() = std::move(directory);
     }
 
@@ -73,7 +73,7 @@ namespace BECore::Mahjong {
             Close();
             Open(event);
         }
-        if (_file.is_open()) {
+        if (_file.IsOpen()) {
             Write(event);
         }
         if (event.kind == MatchLogKind::End) {
@@ -82,41 +82,52 @@ namespace BECore::Mahjong {
     }
 
     void MatchLogWriter::Open(const MatchLogEvent& start) {
-        _path.clear();
-        const std::filesystem::path& directory = MatchLogDirectory();
-        if (directory.empty()) {
+        _path.Clear();
+        const Path& directory = MatchLogDirectory();
+        if (directory.Empty()) {
             return;
         }
-        std::error_code error;
-        std::filesystem::create_directories(directory, error);
-        if (error) {
-            LOG_WARNING("MatchLogWriter: the folder '{}' could not be made ({}), this match is not logged", directory.string(), error.message());
+        if (const auto made = CreateDirectories(directory); !made) {
+            LOG_WARNING("MatchLogWriter: the folder '{}' could not be made ({}), this match is not logged", directory.View(), made.error());
             return;
         }
-        const std::filesystem::path path = FreeFileName(directory, start.seed);
-        _file.open(path, std::ios::out | std::ios::noreplace);  // never replaces a file (two processes may pick one name)
-        if (!_file.is_open()) {
-            _file.clear();
-            LOG_WARNING("MatchLogWriter: the file '{}' could not be opened, this match is not logged", path.string());
+        const Path path = FreeFileName(directory, start.seed);
+        // CreateNew never replaces a file (two processes may pick one name)
+        auto opened = File::Open(path, FileMode::CreateNew);
+        if (!opened) {
+            LOG_WARNING("MatchLogWriter: the file '{}' could not be opened ({}), this match is not logged", path.View(), opened.error());
             return;
         }
+        _file = eastl::move(*opened);
         _path = path;
-        LOG_INFO("MatchLogWriter: the match is logged to {}", path.string());
+        LOG_INFO("MatchLogWriter: the match is logged to {}", path.View());
     }
 
     void MatchLogWriter::Close() {
-        if (_file.is_open()) {
-            _file.close();
+        if (!_file.IsOpen()) {
+            return;
         }
-        _file.clear();
+        // The close is where a deferred write error shows
+        if (const auto closed = _file.Close(); !closed) {
+            LOG_WARNING("MatchLogWriter: closing '{}' failed ({}), the log may be incomplete", _path.View(), closed.error());
+        }
+    }
+
+    void MatchLogWriter::Abandon() {
+        _file = File();  // closes without a second report
     }
 
     void MatchLogWriter::Write(const MatchLogEvent& event) {
-        _file << DumpJson(EventToJson(event)).c_str() << '\n';
-        _file.flush();
-        if (!_file) {
-            LOG_WARNING("MatchLogWriter: writing to '{}' failed, the rest of this match is not logged", _path.string());
-            Close();
+        String line = DumpJson(EventToJson(event)).c_str();
+        line.push_back('\n');
+        if (const auto written = _file.Write(line); !written) {
+            LOG_WARNING("MatchLogWriter: writing to '{}' failed ({}), the rest of this match is not logged", _path.View(), written.error());
+            Abandon();
+            return;
+        }
+        if (const auto flushed = _file.Flush(); !flushed) {
+            LOG_WARNING("MatchLogWriter: writing to '{}' failed ({}), the rest of this match is not logged", _path.View(), flushed.error());
+            Abandon();
         }
     }
 

@@ -10,8 +10,8 @@ namespace BECore::Mahjong {
         constexpr const char* kDefaultDirectory = "saves";
         constexpr const char* kDirectoryVariable = "BAGI_MAHJONG_SAVE_DIR";
 
-        std::filesystem::path& Directory() {
-            static std::filesystem::path directory = DefaultMatchSaveDirectory(kBrowserBuild, std::getenv(kDirectoryVariable));
+        Path& Directory() {
+            static Path directory = DefaultMatchSaveDirectory(kBrowserBuild, std::getenv(kDirectoryVariable));
             return directory;
         }
 
@@ -37,21 +37,21 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    std::filesystem::path DefaultMatchSaveDirectory(bool browser, const char* fromEnvironment) {
+    Path DefaultMatchSaveDirectory(bool browser, const char* fromEnvironment) {
         if (browser) {
-            return std::filesystem::path(kWebSaveDirectory.begin(), kWebSaveDirectory.end());
+            return Path(kWebSaveDirectory);
         }
         if (fromEnvironment != nullptr) {
-            return fromEnvironment;
+            return Path(fromEnvironment);
         }
-        return kDefaultDirectory;
+        return Path(kDefaultDirectory);
     }
 
-    const std::filesystem::path& MatchSaveDirectory() {
+    const Path& MatchSaveDirectory() {
         return Directory();
     }
 
-    void SetMatchSaveDirectory(std::filesystem::path directory) {
+    void SetMatchSaveDirectory(Path directory) {
         Directory() = std::move(directory);
     }
 
@@ -64,18 +64,18 @@ namespace BECore::Mahjong {
         StorageOverride() = state;
     }
 
-    bool MatchSaveStore::Open(const std::filesystem::path& directory) {
+    bool MatchSaveStore::Open(const Path& directory) {
         if (_asked && directory == _directory) {
             return _ready;
         }
         _asked = true;
         _directory = directory;
         _ready = false;
-        if (directory.empty()) {
+        if (directory.Empty()) {
             return false;
         }
         if (!_service.Initialize(directory)) {
-            LOG_WARNING("MatchSaveStore: the folder '{}' could not be made, nothing is saved", directory.string());
+            LOG_WARNING("MatchSaveStore: the folder '{}' could not be made, nothing is saved", directory.View());
             return false;
         }
         _ready = true;

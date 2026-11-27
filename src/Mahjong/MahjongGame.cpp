@@ -116,8 +116,8 @@ namespace BECore::Mahjong {
         }
     }
 
-    const std::filesystem::path& MahjongGame::SaveDirectory() const {
-        static const std::filesystem::path none;  // by reference: a path by value would allocate in every `FlushSave()`
+    const Path& MahjongGame::SaveDirectory() const {
+        static const Path none;  // by reference: a path by value would allocate in every `FlushSave()`
         return _storage == SaveStorageState::NotRemembered ? none : MatchSaveDirectory();
     }
 

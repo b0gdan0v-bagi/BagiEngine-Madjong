@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/File/Path.h>
 #include <BECore/Scene/IComponent.h>
 #include <Mahjong/WebUploadSink.h>
 
@@ -42,9 +43,9 @@ namespace BECore::Mahjong {
     public:
         /// What a test replaces (a field left empty is the real thing); set before the scene is made and cleared after.
         struct Overrides {
-            IWebPoster* poster = nullptr;            ///< not owned
-            Optional<std::filesystem::path> folder;  ///< the folder of `upload.txt` (empty path: nowhere)
-            Optional<bool> remembered;               ///< `MahjongGame::SavesAreRemembered()`
+            IWebPoster* poster = nullptr;  ///< not owned
+            Optional<Path> folder;         ///< the folder of `upload.txt` (empty path: nowhere)
+            Optional<bool> remembered;     ///< `MahjongGame::SavesAreRemembered()`
         };
         [[nodiscard]] static Overrides& TestOverrides() noexcept;
 
@@ -95,7 +96,7 @@ namespace BECore::Mahjong {
         EngineWebPoster _enginePoster;
         WebUploadSink _sink;
         IWebPoster* _poster = nullptr;
-        std::filesystem::path _folder;
+        Path _folder;
         bool _remembered = false;
         bool _started = false;  ///< `TakeOver` was tried (once)
         bool _running = false;  ///< it succeeded
