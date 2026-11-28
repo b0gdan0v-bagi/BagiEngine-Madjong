@@ -55,9 +55,7 @@ namespace BECore::Mahjong::Tests {
             }
             AdvanceTime(kFrameSeconds);
             Draw();
-            if (!_links.links.empty() && _game->GetOnline().Seat() >= 0) {
-                _links.Last().judgeSeat = _game->GetOnline().Seat();
-            }
+            _world.SetChosenSeat(_links, _game->GetOnline().Seat());
         }
 
         template <typename Done>

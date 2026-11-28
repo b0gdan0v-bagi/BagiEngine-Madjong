@@ -719,9 +719,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The seat the game's client holds is the seat the judge compares its views with (a seat it chose is not in its `joined`).
         void TellTheJudge() {
-            if (!_links.links.empty() && _game->GetOnline().Seat() >= 0) {
-                _links.Last().judgeSeat = _game->GetOnline().Seat();
-            }
+            _world.SetChosenSeat(_links, _game->GetOnline().Seat());
         }
 
         /// Only the others read what came: the scene shows what it showed. False when @p done did not come true within the limit.

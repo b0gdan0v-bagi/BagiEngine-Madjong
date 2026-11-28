@@ -3,6 +3,7 @@
 #include <Mahjong/Online/OnlineSession.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
+#include <Rooms/RoomLimits.h>
 #include <gtest/gtest.h>
 #include <set>
 #include <tests/MahjongControlTestSupport.h>
@@ -345,7 +346,7 @@ namespace BECore::Mahjong::Tests {
         ExpectNoNotice(guest);
 
         // past the grace a computer plays the seat; the guest, who cannot connect, still holds the old table
-        for (int second = 0; second < static_cast<int>(MahjongHubWorld::kGrace.count()) + 5; ++second) {
+        for (int second = 0; second < static_cast<int>(BECore::RoomLimits::kReconnectGrace.count()) + 5; ++second) {
             Step(world, players, false, seconds(1));
         }
         EXPECT_GT(world.Game()->GetStateVersion(), frozenVersion) << "a computer plays the absent seat after the grace";
