@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/OldLogSupport.h>
 #include <tests/SessionTestSupport.h>
 
@@ -14,8 +15,6 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr uint32_t kSeed = 41;
-        /// The most hands a loop plays before it gives up (a match is 8 or 16 counted hands, a replayed draw adds some).
-        constexpr int kHandLimitPerMatch = 200;
         /// The tiles on the table at the deal: East 14, the others 13.
         constexpr size_t kEastTiles = 14;
         constexpr size_t kOtherTiles = 13;
@@ -40,16 +39,7 @@ namespace BECore::Mahjong::Tests {
             /// The computers play every hand to the end; returns the steps taken.
             int PlayMatch() {
                 int steps = 0;
-                for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver; ++hands) {
-                    EXPECT_LT(hands, kHandLimitPerMatch) << "the match does not end";
-                    if (hands >= kHandLimitPerMatch) {
-                        break;
-                    }
-                    steps += session.RunComputers();
-                    if (session.GetPhase() == SessionPhase::HandOver) {
-                        EXPECT_TRUE(session.NextHand().has_value());
-                    }
-                }
+                EXPECT_TRUE(PlayOutMatch(session, &steps));
                 return steps;
             }
         };

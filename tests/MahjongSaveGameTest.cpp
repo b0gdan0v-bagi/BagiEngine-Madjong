@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/MahjongControlTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/ShippedThemes.h>
 #include <tests/StringsTestSupport.h>
 
@@ -24,8 +25,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kPersonActions = 2;
         constexpr int kMatchHands = 8;
         constexpr int kEventsKept = 20;
-        /// A match of 8 hands needs 8; far more than any match plays.
-        constexpr int kHandLimitPerMatch = 200;
         constexpr const char* kFolderPrefix = "BagiMahjongSaveGameTest";
         constexpr const char* kMatchFile = "match.save";
         constexpr const char* kPrefsFile = "settings.save";
@@ -710,11 +709,7 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;
         ASSERT_TRUE(session.StartMatch(settings, kSeed, SeatSetup{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer}).has_value());
-        for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-            session.RunComputers();
-            ASSERT_TRUE(session.NextHand().has_value());
-        }
-        ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+        ASSERT_TRUE(PlayOutMatch(session));
         ASSERT_TRUE(recorder.Finished());
         ASSERT_NO_FATAL_FAILURE(WriteMatch(recorder.Events()));
         ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a finished match"));

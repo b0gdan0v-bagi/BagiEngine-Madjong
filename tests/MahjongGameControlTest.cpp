@@ -10,6 +10,7 @@
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/ShippedThemes.h>
 #include <tests/StringsTestSupport.h>
 
@@ -26,7 +27,6 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kSeed = 7;
         constexpr int kSeedsToSearch = 200;
         constexpr int kActionLimitPerMatch = 20000;
-        constexpr int kHandLimitPerMatch = 200;
         constexpr int kStepsToAClaimWindow = 300;
         constexpr int kMovesChecked = 12;
         constexpr int64_t kMaxSeed = 4294967295;
@@ -1461,13 +1461,7 @@ namespace BECore::Mahjong::Tests {
             played->SetSettings(settings);
             EXPECT_TRUE(played->StartMatch(kLogSeed).has_value());
             TableSession& session = played->GetLocalSession();
-            for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-                session.RunComputers();
-                if (session.GetPhase() == SessionPhase::HandOver) {
-                    EXPECT_TRUE(session.NextHand().has_value());
-                }
-            }
-            EXPECT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+            EXPECT_TRUE(PlayOutMatch(session));
             played->GetLocalSession().SetLogSink(nullptr);
             return log.Events();
         }

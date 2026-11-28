@@ -4,6 +4,7 @@
 #include <Mahjong/WebUploadSink.h>
 #include <gtest/gtest.h>
 #include <map>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
 #include <vector>
 
@@ -14,7 +15,6 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr uint32_t kSeed = 41;
-        constexpr int kStatusOk = 200;
         constexpr int kStatusBadRequest = 400;
         constexpr int kStatusUnauthorized = 401;
         constexpr int kStatusNotFound = 404;
@@ -23,57 +23,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStatusTooMany = 429;
         constexpr int kStatusUnavailable = 503;
         constexpr double kStart = 1000.0;
-
-        /// What the page would answer to the post in flight; the test sets it, `Poll` hands it out once
-        class FakePoster final : public IWebPoster {
-        public:
-            struct Post {
-                String path;
-                String body;
-            };
-
-            [[nodiscard]] bool Available() const override {
-                return available;
-            }
-
-            std::expected<WebPostId, String> Start(StringView path, StringView body) override {
-                if (refuseStart) {
-                    return std::unexpected(String("refused"));
-                }
-                posts.push_back({String(path.data(), path.size()), String(body.data(), body.size())});
-                pending = static_cast<WebPostId>(posts.size());
-                answered = false;
-                return pending;
-            }
-
-            WebPostResult Poll(WebPostId id) override {
-                ++polls;
-                EXPECT_EQ(id, pending) << "only the last post is waited for";
-                if (!answered) {
-                    return {WebPostStatus::Pending, 0};
-                }
-                return answer;
-            }
-
-            /// The server answers the post in flight with `status`
-            void Answer(int status) {
-                answer = {WebPostStatus::Done, status};
-                answered = true;
-            }
-
-            void AnswerFailed() {
-                answer = {WebPostStatus::Failed, 0};
-                answered = true;
-            }
-
-            bool available = true;
-            bool refuseStart = false;
-            Vector<Post> posts;
-            WebPostId pending = 0;
-            bool answered = false;
-            WebPostResult answer;
-            int polls = 0;
-        };
 
         UploadPiece Piece(const char* id, uint32_t index, const char* lines = "{\"event\":\"x\"}\n", UploadPieceEnd end = UploadPieceEnd::Open) {
             UploadPiece piece;
@@ -85,7 +34,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         struct SinkFixture {
-            FakePoster poster;
+            FakeUploadPoster poster;
             WebUploadSink sink;
 
             SinkFixture() {
@@ -422,13 +371,7 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;
         ASSERT_TRUE(session.StartMatch(settings, kSeed, kAllComputers).has_value());
-        for (int guard = 0; session.GetPhase() != SessionPhase::MatchOver && guard < 200; ++guard) {
-            session.RunComputers();
-            if (session.GetPhase() == SessionPhase::HandOver) {
-                ASSERT_TRUE(session.NextHand().has_value());
-            }
-        }
-        ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+        ASSERT_TRUE(PlayOutMatch(session));
 
         // The server is unavailable once, then answers; a piece posted twice is the same bytes
         double now = kStart;
@@ -437,7 +380,7 @@ namespace BECore::Mahjong::Tests {
         for (int frame = 0; frame < 100 && fixture.sink.QueuedPieces() > 0; ++frame) {
             fixture.sink.Pump(now);
             while (fixture.poster.posts.size() > seen) {
-                const FakePoster::Post& post = fixture.poster.posts[seen++];
+                const FakeUploadPoster::Post& post = fixture.poster.posts[seen++];
                 const auto [at, inserted] = byPath.emplace(post.path, post.body);
                 EXPECT_TRUE(inserted || at->second == post.body) << post.path;
             }

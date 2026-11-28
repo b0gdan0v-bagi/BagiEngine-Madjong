@@ -14,6 +14,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
 #include <vector>
 
@@ -25,7 +26,6 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr uint32_t kSeed = 41;
-        constexpr int kHandLimitPerMatch = 200;
         constexpr int kSeedsToSearch = 200;
         constexpr int kStartsInARow = 3;
         constexpr int kControlStepLimit = 400;
@@ -127,13 +127,7 @@ namespace BECore::Mahjong::Tests {
 
             /// The computers play every hand to the end.
             void PlayMatch() {
-                for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-                    session.RunComputers();
-                    if (session.GetPhase() == SessionPhase::HandOver) {
-                        EXPECT_TRUE(session.NextHand().has_value());
-                    }
-                }
-                EXPECT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+                EXPECT_TRUE(PlayOutMatch(session));
             }
         };
 

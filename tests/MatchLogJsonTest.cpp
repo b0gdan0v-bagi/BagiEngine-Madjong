@@ -10,6 +10,7 @@
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
 
 /** The JSON form of the match log (`MatchLogJson.h`); the events come from matches played by four computers on a `TableSession` with an in-memory `MatchLog`. */
@@ -21,7 +22,6 @@ namespace BECore::Mahjong::Tests {
 
         constexpr uint32_t kSeed = 41;
         constexpr int kSeedsToPlay = 3;
-        constexpr int kHandLimitPerMatch = 200;
         constexpr size_t kEastTiles = 14;
         constexpr size_t kOtherTiles = 13;
         constexpr int kBadSeat = 7;
@@ -48,12 +48,7 @@ namespace BECore::Mahjong::Tests {
             TableSession session(match);
             MatchLog log;
             StartLoggedMatch(session, log, seed);
-            for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-                session.RunComputers();
-                if (session.GetPhase() == SessionPhase::HandOver) {
-                    EXPECT_TRUE(session.NextHand().has_value());
-                }
-            }
+            EXPECT_TRUE(PlayOutMatch(session));
             return log.Events();
         }
 
@@ -1149,13 +1144,7 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;
         ASSERT_TRUE(session.StartMatch(settings, kSeed, kAllComputers, UniformLevels(kDefaultLevel), MakeSamplePosition(3, 5)).has_value());
-        for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-            session.RunComputers();
-            if (session.GetPhase() == SessionPhase::HandOver) {
-                ASSERT_TRUE(session.NextHand().has_value());
-            }
-        }
-        ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+        ASSERT_TRUE(PlayOutMatch(session));
 
         const String text = LogText(log.Events());
         ExpectCanonical(text);

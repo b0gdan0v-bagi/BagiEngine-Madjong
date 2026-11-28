@@ -8,6 +8,7 @@
 #include <Mahjong/Save/MatchSave.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 
 /**
  * The bytes of the match log against logs the old writer (the nlohmann DOM, keys sorted, compact) wrote: `tests/golden/match_*.jsonl` are real
@@ -40,15 +41,6 @@ namespace BECore::Mahjong::Tests {
             static void SetUpTestSuite() {
                 EngineEnvironment::EnsureCoreServices();
             }
-        };
-
-        class FakeSink final : public IMatchUploadSink {
-        public:
-            void Send(const UploadPiece& piece) override {
-                pieces.push_back(piece);
-            }
-
-            Vector<UploadPiece> pieces;
         };
 
         StringView View(const String& text) {
@@ -188,7 +180,7 @@ namespace BECore::Mahjong::Tests {
         for (const char* file : kByteFixtures) {
             const String text = FixtureText(file);
             const Vector<MatchLogEvent> events = WithBreakdowns(file, EventsOf(text));
-            FakeSink sink;
+            FakeUploadSink sink;
             MatchUploader uploader;
             uploader.SetSink(&sink);
             uploader.SetMatchIdSource([] { return String("golden"); });

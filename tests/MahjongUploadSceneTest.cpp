@@ -7,6 +7,7 @@
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -26,7 +27,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kNickname = "Anna";
         constexpr float kFrameStep = 1.0f / 60.0f;
         constexpr int kPumpFrames = 400;
-        constexpr int kMostHands = 200;
         constexpr int kRoomVersions = 10;
         constexpr const char* kOptions = "Options";
         constexpr const char* kEntry = "OnlineEntry";
@@ -37,46 +37,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kUploadRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
         constexpr const char* kUploadControls[] = {"UploadSend", "UploadKeep", "NicknameField"};
         constexpr float kDesignPlateHeight = 448.0f;
-
-        /// The page: answers 200 to every post the moment it is asked, and keeps what was posted
-        class AnsweringPoster final : public IWebPoster {
-        public:
-            struct Post {
-                String path;
-                String body;
-            };
-
-            [[nodiscard]] bool Available() const override {
-                return available;
-            }
-            std::expected<WebPostId, String> Start(StringView path, StringView body) override {
-                posts.push_back({String(path.data(), path.size()), String(body.data(), body.size())});
-                return static_cast<WebPostId>(posts.size());
-            }
-            WebPostResult Poll(WebPostId /*id*/) override {
-                return {WebPostStatus::Done, 200};
-            }
-
-            /// The bodies in the order they were posted, put together
-            [[nodiscard]] String Assembled() const {
-                String all;
-                for (const Post& post : posts) {
-                    all.append(post.body.data(), post.body.size());
-                }
-                return all;
-            }
-
-            bool available = true;
-            Vector<Post> posts;
-        };
-
-        class KeptSink final : public IMatchUploadSink {
-        public:
-            void Send(const UploadPiece& piece) override {
-                pieces.push_back(piece);
-            }
-            Vector<UploadPiece> pieces;
-        };
 
     }  // namespace
 
@@ -90,6 +50,7 @@ namespace BECore::Mahjong::Tests {
             overrides.poster = &_poster;
             overrides.folder = _prefsFolder;
             overrides.remembered = true;
+            _poster.statusAtOnce = kStatusOk;
         }
 
         void TearDown() override {
@@ -139,14 +100,7 @@ namespace BECore::Mahjong::Tests {
             settings.handsPerMatch = kShortMatchHands;
             _game->SetSettings(settings);
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-            TableSession& session = _game->GetSession();
-            for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kMostHands; ++hands) {
-                session.RunComputers();
-                if (session.GetPhase() == SessionPhase::HandOver) {
-                    ASSERT_TRUE(session.NextHand().has_value());
-                }
-            }
-            ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+            ASSERT_TRUE(PlayOutMatch(_game->GetSession()));
         }
 
         /// Frames until the sink has nothing queued and no post in flight
@@ -164,12 +118,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(path.rfind("/matches/", 0), 0U) << path;
                 EXPECT_EQ(path.substr(path.rfind('/') + 1), BECore::ToString(i)) << "the pieces go in order";
             }
-            const String all = _poster.Assembled();
-            const auto events = ParseMatchLog(StringView(all.c_str(), all.size()));
-            ASSERT_TRUE(events.has_value()) << events.error().c_str();
-            Match replayed;
-            const ReplayStatus status = ReplayMatchLog(*events, replayed);
-            EXPECT_TRUE(status.has_value());
+            ASSERT_TRUE(ExpectReplays(_poster.Assembled()));
         }
 
         /// The question answered with Send and the page `Options` up over the table, drawn
@@ -218,8 +167,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(EntryShown());
         }
 
-        AnsweringPoster _poster;
-        KeptSink _kept;  // outlives the game that is stopped in `TearDown`
+        FakeUploadPoster _poster;
+        FakeUploadSink _kept;  // outlives the game that is stopped in `TearDown`
         Path _prefsFolder;
     };
 
