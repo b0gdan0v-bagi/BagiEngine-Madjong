@@ -36,6 +36,7 @@ A helper is included as `<tests/Name.h>` (the repository root is the include roo
 | `MahjongHubTransport.h` | `MahjongHubWorld`: a `RoomHub` with `mahjong`, a manual clock, in-memory transports for `RoomClient`s, every received text judged; `MakeClientSettings(links)` (also for `MahjongGame::SetOnlineSettings`); `HubPlayer`: an `OnlineClient` that plays the first listed action. (`MahjongOnlineClient` uses the engine's `FakeRoomTransport.h`) |
 | `RectTestSupport.h` | rects, no scene: `SameRect(a, b, tolerance)` (`kLayoutTolerance`, `kDrawCallTolerance`), `Overlaps`, `Apart`, `Holds`, `InView`, `Grown`, `OnGridWithin`, `ViewSize`, `kMinTouch` |
 | `UiStyleTestSupport.h` | `SameColor`, `SameRect(a, b)` (a draw call against its slot), `PaletteColor(role)` (the `classic` colour of the shipped theme file, without services; an element holds it only after a draw), `GapBelow`, `ZonePlates` (the geometry the HUD keeps clear of); the theme checks: `ContrastRatio`, `Distance`, `TableMarks()`, `Over`, `Token`, their minimums and `kKnownLowContrastPairs` (pairs of `classic` only, never held to the ratio) |
+| `AtlasTestSupport.h` | an atlas from the source tree: `GameRoot`, `ExpectRgbaPngOfSize` (the PNG header only), `ReadLibrarySprites(prefix)` of `config/TextureLibrary.xml` |
 
 ## Files
 
