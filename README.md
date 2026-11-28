@@ -54,6 +54,12 @@ Hosting (Railway, the settings, the proxy): the engine README, "Hosting the room
 
 Pick `Person` or `Computer` for each seat, then `Start`. Click a tile of your hand to discard it; everything else (`Mahjong!`, `Pung`, `Kong`, `Chow`, `Add to pung`, `Pass`, the `Ready hand` switch) is a button that shows only when it is legal. **Hints** show the tiles your waiting hand needs and what a computer would do in your place; they never play for you. The match and the seat choice are saved as you play (`saves/`), so the game offers `Continue`.
 
+## Third-party content
+
+The game adds nothing of others to a build: the tile, emblem, UI icon and web app icon pictures are drawn by the `tools/make_*.py` scripts (with a rasterizer and a bitmap font of this repository), it has no sound or font file and no library beyond the engine's, and the `package.json` files only pin the SDK that deploys, of which nothing reaches the page. So there is no `THIRD_PARTY_NOTICES.md` here. Notices come from the engine's table, `engine/THIRD_PARTY_NOTICES.md`: a build writes `THIRD_PARTY_NOTICES.txt` next to the desktop executable, the web package publishes `third-party-notices.txt`, linked from the loading panel of the engine's page, and ctest `BagiMahjongThirdPartyNotices` checks the built file.
+
+The first thing of others that ships (a library, font, picture or sound; an accepted `artgen` asset too, under its model's licence: "Generated content" of the engine's table) goes in the same commit into a new root `THIRD_PARTY_NOTICES.md` with the tables of the engine's file, paths from the game root. Then run `cmake --preset <p>` again: the file is looked for at configure time.
+
 ## Layout
 
 | Path | What |
