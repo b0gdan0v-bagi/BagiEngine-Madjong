@@ -94,8 +94,9 @@ namespace BECore::Mahjong::Tests {
         /// The title of the card of the advice of seat 0's table now.
         String AdviceTitle() const {
             const TableView view = MakeTableView(Hand(), kSeat0);
-            const String text = AdviceText(CoreManager::GetUIStrings(), view, *AdviceFor(view));
-            return text;
+            const Optional<HandAction> advice = AdviceFor(view);
+            EXPECT_TRUE(advice.has_value());
+            return advice ? AdviceText(CoreManager::GetUIStrings(), view, *advice) : String();
         }
 
         /// A discard of the person at seat 0 that `JudgeMove` says differs, or nothing.

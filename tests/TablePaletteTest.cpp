@@ -1,4 +1,5 @@
 #include <BECore/UI/UIThemes.h>
+#include <Common/Require.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <gtest/gtest.h>
 #include <tests/UiStyleTestSupport.h>
@@ -7,6 +8,8 @@
 namespace BECore::Mahjong::Tests {
 
     namespace {
+
+        using BECore::Tests::Require;
 
         /// The token of each field of the palette, in the order of the struct.
         struct FieldToken {
@@ -61,23 +64,23 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TablePaletteTest, ATokenNoThemeHasIsTheLoudColourAndTheOthersAreKept) {
         UIThemes themes;
-        FillTheme(themes, "one", 10);
+        ASSERT_NO_FATAL_FAILURE(FillTheme(themes, "one", 10));
         UIThemes without;  // the same colours but for the felt
         for (const FieldToken& field : kFields) {
             if (StringView(field.token) != "felt") {
-                ASSERT_TRUE(without.Set("one"_intern, field.token, *themes.Find(field.token)));
+                ASSERT_TRUE(without.Set("one"_intern, field.token, Require(themes.Find(field.token))));
             }
         }
 
         const TablePalette palette = MakeTablePalette(without);
         EXPECT_TRUE(SameColor(palette.felt, kMissingTokenColor));
-        EXPECT_TRUE(SameColor(palette.feltRim, *themes.Find("feltRim")));
+        EXPECT_TRUE(SameColor(palette.feltRim, Require(themes.Find("feltRim"))));
     }
 
     TEST(TablePaletteTest, ASwitchToAThemeWithOtherColoursChangesEveryField) {
         UIThemes themes;
-        FillTheme(themes, "one", 10);
-        FillTheme(themes, "two", 100);
+        ASSERT_NO_FATAL_FAILURE(FillTheme(themes, "one", 10));
+        ASSERT_NO_FATAL_FAILURE(FillTheme(themes, "two", 100));
         const TablePalette first = MakeTablePalette(themes);
 
         ASSERT_TRUE(themes.SetTheme("two"_intern));
