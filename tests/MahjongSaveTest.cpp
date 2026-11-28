@@ -652,11 +652,15 @@ namespace BECore::Mahjong::Tests {
         const size_t firstBreak = current.find('\n');
         ASSERT_NE(firstBreak, String::npos);
         const String startLine = current.substr(0, firstBreak);
-        ASSERT_NE(startLine.find("\"version\":7"), String::npos) << startLine;
-        ASSERT_NE(startLine.find("\"levels\":[3,3,3,3]"), String::npos) << startLine;
+        const String writtenVersion = Format("\"version\":{}", kMatchLogFormatVersion);
+        const String oldVersion = Format("\"version\":{}", kMatchLogNumberLevelVersion);
+        const String writtenLevels = "\"levels\":[3,3,3,3]";
+        const String oldLevel = "\"level\":3";
+        ASSERT_NE(startLine.find(writtenVersion), String::npos) << startLine;
+        ASSERT_NE(startLine.find(writtenLevels), String::npos) << startLine;
         String old = startLine;
-        old.replace(old.find("\"version\":7"), 11, "\"version\":3");
-        old.replace(old.find("\"levels\":[3,3,3,3]"), 18, "\"level\":3");
+        old.replace(old.find(writtenVersion), writtenVersion.size(), oldVersion);
+        old.replace(old.find(writtenLevels), writtenLevels.size(), oldLevel);
         const String oldText = Format("{}{}", old, current.substr(firstBreak));
 
         const auto parsed = ParseMatchSaveText(oldText);

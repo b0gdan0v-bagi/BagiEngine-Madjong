@@ -23,6 +23,10 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStatusTooMany = 429;
         constexpr int kStatusUnavailable = 503;
         constexpr double kStart = 1000.0;
+        /// How many pieces of the longest body the queue's bytes hold.
+        constexpr uint32_t kLongestPiecesQueued = WebUploadSink::kMaxQueuedBytes / kWebPostMaxBodyBytes;
+        // The byte bound case fills the queue with two matches of equal halves, of two pieces or more, before the count bound can act
+        static_assert(kLongestPiecesQueued >= 4 && kLongestPiecesQueued % 2 == 0 && kLongestPiecesQueued < WebUploadSink::kMaxQueuedPieces);
 
         UploadPiece Piece(const char* id, uint32_t index, const char* lines = "{\"event\":\"x\"}\n", UploadPieceEnd end = UploadPieceEnd::Open) {
             UploadPiece piece;
@@ -226,7 +230,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(WebUploadSinkTest, TheQueueIsBoundedAndTheOldestMatchWaitingGoesFirst) {
         SinkFixture fixture;
-        // Pieces count: 64 in all; the 65th pushes the oldest match out
+        // The bound of pieces
         fixture.sink.Send(Piece("old", 0));
         fixture.sink.Send(Piece("old", 1));
         for (uint32_t index = 0; index < WebUploadSink::kMaxQueuedPieces - 2; ++index) {
@@ -241,23 +245,24 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(fixture.poster.posts.empty());
         EXPECT_EQ(fixture.poster.posts[0].path, "/matches/new/0");
 
-        // Bytes: pieces of 1 MiB, four fit
+        // The bound of bytes
         SinkFixture heavy;
-        UploadPiece megabyte = Piece("m", 0);
-        megabyte.lines.assign(1024 * 1024 - 1, 'x');
-        megabyte.lines.push_back('\n');
-        for (uint32_t index = 0; index < 4; ++index) {
-            megabyte.index = index;
-            megabyte.matchId = index < 2 ? "first" : "second";
-            heavy.sink.Send(megabyte);
+        UploadPiece longest = Piece("m", 0);
+        longest.lines.assign(kWebPostMaxBodyBytes - 1, 'x');
+        longest.lines.push_back('\n');
+        constexpr uint32_t kHalf = kLongestPiecesQueued / 2;
+        for (uint32_t index = 0; index < kLongestPiecesQueued; ++index) {
+            longest.index = index;
+            longest.matchId = index < kHalf ? "first" : "second";
+            heavy.sink.Send(longest);
         }
-        EXPECT_EQ(heavy.sink.QueuedPieces(), 4U);
-        megabyte.matchId = "third";
-        megabyte.index = 0;
-        heavy.sink.Send(megabyte);
-        EXPECT_EQ(heavy.sink.QueuedPieces(), 3U) << "the first match, 2 MiB, is pushed out for the 5th MiB";
+        EXPECT_EQ(heavy.sink.QueuedPieces(), kLongestPiecesQueued);
+        longest.matchId = "third";
+        longest.index = 0;
+        heavy.sink.Send(longest);
+        EXPECT_EQ(heavy.sink.QueuedPieces(), kHalf + 1) << "the first match, " << kHalf << " pieces, is pushed out for one piece more than the bytes hold";
         EXPECT_EQ(heavy.sink.Counters().droppedMatches, 1U);
-        EXPECT_EQ(heavy.sink.Counters().droppedPieces, 2U);
+        EXPECT_EQ(heavy.sink.Counters().droppedPieces, kHalf);
 
         // A match alone that outgrows the bound is dropped itself
         SinkFixture alone;

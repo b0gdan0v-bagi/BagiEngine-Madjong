@@ -176,8 +176,8 @@ namespace BECore::Mahjong::Arena {
         ASSERT_GT(result.counters.rows, 0);
         const String report = FormatChartsReport(result);
         const String markdown = FormatChartsMarkdown(result);
-        EXPECT_EQ(Fnv1a64(report), kGoldenReportHash);
-        EXPECT_EQ(Fnv1a64(markdown), kGoldenMarkdownHash);
+        EXPECT_EQ(Fnv1a64(report), kGoldenReportHash) << report.c_str();
+        EXPECT_EQ(Fnv1a64(markdown), kGoldenMarkdownHash) << markdown.c_str();
     }
 
     TEST(ArenaChartsRunTest, TheSameResultAtAnyNumberOfJobs) {
