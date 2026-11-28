@@ -13,6 +13,7 @@
 #include <BECore/UI/UIVars.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/RecordingRenderer.h>
+#include <Common/Require.h>
 #include <Common/UILayoutMatrix.h>
 #include <Events/InputEvents.h>
 #include <Games/GameManager.h>
@@ -599,7 +600,12 @@ namespace BECore::Mahjong::Tests {
 
         /// The canvas on the node `node` of the scene; null when there is none.
         IntrusivePtr<UICanvasComponent> Canvas(const char* node) const {
-            for (const auto& child : _manager->GetSceneByName("MahjongScene"_intern)->GetRootNode().GetChildren()) {
+            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            if (scene == nullptr) {
+                ADD_FAILURE() << "no scene MahjongScene";
+                return {};
+            }
+            for (const auto& child : scene->GetRootNode().GetChildren()) {
                 if (child->GetName() == PoolString::Intern(node)) {
                     return child->GetComponent<UICanvasComponent>();
                 }
@@ -707,15 +713,15 @@ namespace BECore::Mahjong::Tests {
             const bool open = allFaces || slot.seat == faceSeat;
             switch (slot.role) {
                 case SlotRole::HandTile:
-                    return open ? Optional<Tile>(held.concealed[slot.index]) : std::nullopt;
+                    return open ? Optional<Tile>(At(held.concealed, slot.index)) : std::nullopt;
                 case SlotRole::MeldTile: {
-                    const Meld& meld = held.melds[slot.index];
+                    const Meld& meld = At(held.melds, slot.index);
                     return (!meld.concealed || open) ? Optional<Tile>(LaidTile(meld, slot.part)) : std::nullopt;
                 }
                 case SlotRole::BonusTile:
-                    return held.bonus[slot.index];
+                    return At(held.bonus, slot.index);
                 case SlotRole::DiscardTile:
-                    return Hand().Discards()[slot.index].tile;
+                    return At(Hand().Discards(), slot.index).tile;
                 case SlotRole::WallStack:
                     break;
             }
@@ -769,7 +775,8 @@ namespace BECore::Mahjong::Tests {
             int faceUp = 0;
             for (size_t i = 0; i < calls.size() && i < layout.slots.size(); ++i) {
                 const TileSlot& slot = layout.slots[i];
-                const bool isBack = calls[i].source->x == BackRect().x && calls[i].source->y == BackRect().y;
+                const Rect& source = Require(calls[i].source);
+                const bool isBack = source.x == BackRect().x && source.y == BackRect().y;
                 if (slot.role == SlotRole::HandTile && slot.seat == seat && !isBack) {
                     ++faceUp;
                 }

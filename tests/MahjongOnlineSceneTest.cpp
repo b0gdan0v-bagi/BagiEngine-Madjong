@@ -699,6 +699,9 @@ namespace BECore::Mahjong::Tests {
             BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
             MahjongOnlineSceneTest::SetUp();
+            if (HasFatalFailure()) {
+                return;
+            }
             ASSERT_TRUE(_game->SetOnlineSettings(_world.MakeClientSettings(_links)));
         }
 

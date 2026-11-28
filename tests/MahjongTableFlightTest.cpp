@@ -73,6 +73,9 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             MahjongTableTestBase::SetUp();
+            if (HasFatalFailure()) {
+                return;
+            }
             UseFlights();
         }
 
