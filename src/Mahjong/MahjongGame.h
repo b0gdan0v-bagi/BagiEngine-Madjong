@@ -46,7 +46,8 @@ namespace BECore::Mahjong {
         /// Applies the saved choices of `Setup` and opens the panel over a match: the saved one when it replays (`CanContinue()`), else a
         /// random one that is not saved (the panel's `Start` begins the one that is).
         void Start() override;
-        /// Writes what changed (`FlushSave()`).
+        /// Closes the online panel, writes what changed (`FlushSave()`) and gives up the match being recorded for upload (an `Abandoned`
+        /// piece).
         void Stop() override;
         void Reset() override;
 

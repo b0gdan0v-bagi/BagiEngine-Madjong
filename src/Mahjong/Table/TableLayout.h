@@ -287,8 +287,10 @@ namespace BECore::Mahjong {
     [[nodiscard]] Rect BoundsOfMeld(const TableLayout& layout, Seat seat, int meldIndex);
 
     /// The index (in the viewer's concealed tiles) of the hand tile for a click at (x, y). Forgiving: the region is the unraised strip of
-    /// the hand, from the top of the tiles to the bottom of the view and from the first tile's left edge to the last one's right edge;
-    /// inside it the tile nearest in x wins (the later one on an overlap or a tie). The bonus row and the melds lie outside it.
+    /// the hand, from the top of the tiles to a margin under them at the scale of the tile (`kEdge` in the source) and from the first
+    /// tile's left edge to the last one's right edge. The margin reaches the bottom of the fitted table only where the hand lies on the
+    /// rim; the region does not follow the view's own bottom. Inside the region the tile nearest in x wins (the later one on an overlap or
+    /// a tie). The bonus row and the melds lie outside it.
     [[nodiscard]] Optional<int> HitHandTile(const TableLayout& layout, float x, float y);
 
 }  // namespace BECore::Mahjong

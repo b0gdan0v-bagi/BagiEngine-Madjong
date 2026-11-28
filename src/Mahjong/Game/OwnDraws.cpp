@@ -30,10 +30,9 @@ namespace BECore::Mahjong {
         /// What the search asks about one concealed hand again and again, made on first use. A hand meets itself on lines that differ
         /// only in what was drawn, so each part is a pure function of the counts and the evaluator's melds.
         ///
-        /// Worth it (depth 2, seeds 4000..4003, sampled in Debug and in Release): `Shanten` was two thirds of a decision, from the
-        /// probes of `ImprovingTiles` and the discards of the draws, and the same hands come back; `WinningTiles` and the standing score
-        /// of a hand likewise. Not worth it: the score of a win (`WinScore`, 3 % of a decision) depends on the line too. Not done: skipping
-        /// `WinningTiles` for a hand whose shanten is above 0, because seven pairs and thirteen orphans wait with a high shanten.
+        /// The shanten, the winning tiles and the standing score of one hand come back on many lines, so they are kept; the score of a
+        /// win (`WinScore`) depends on the line, so it is not. `WinningTiles` is not skipped for a hand whose shanten is above 0,
+        /// because seven pairs and thirteen orphans wait with a high shanten.
         struct HandFacts {
             /// `Shanten` of the hand.
             Optional<int> shanten;

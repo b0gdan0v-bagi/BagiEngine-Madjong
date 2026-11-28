@@ -14,8 +14,9 @@
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
-/// The server's own position is laid by a test (`LayOnServer`: the room's match is replaced and the client is cut and comes back, which sends it a
-/// fresh view), so the oracle is `MakeTableView` of the server's hand for the viewer's seat.
+/// The server's own position is laid by a test (`LayOnServer`: the hand of the room's match is replaced and announced with `AnnounceChange()`;
+/// the hub sends the new view at its next tick, and no connection is cut), so the oracle is `MakeTableView` of the server's hand for the viewer's
+/// seat.
 namespace BECore::Mahjong::Tests {
 
     namespace {

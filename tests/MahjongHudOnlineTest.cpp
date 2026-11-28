@@ -1,19 +1,19 @@
 #include <BECore/UI/UIDropdown.h>
 #include <BECore/UI/UIVars.h>
+#include <CoreSDL/SDLEvents.h>
+#include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Table/Words.h>
-#include <initializer_list>
 #include <tests/MahjongButtonSupport.h>
-#include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/StringsTestSupport.h>
-#include <vector>
 
 /**
- * The node files `Online` and `OnlineEntry` of the shipped scene (`config/nodes/MahjongOnline.xml`, `MahjongOnlineEntry.xml`) with no
- * component behind them: every page is a set of elements shown by name (what the online component does later) and passes the size
- * matrix in both languages with the longest texts.
+ * The node files `Online` and `OnlineEntry` of the shipped scene (`config/nodes/MahjongOnline.xml`, `MahjongOnlineEntry.xml`): the
+ * actions and values of their controls, their words in the languages, and the size matrix over every page as `MahjongOnlineComponent`
+ * shows it in a room of the in-memory hub or on the way to one, with the longest texts in place of the ones it wrote.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -41,25 +41,6 @@ namespace BECore::Mahjong::Tests {
         };
         constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
-        /// The elements the pages of the panel show and hide among themselves (the rest of the canvas is always there).
-        const char* const kPageElements[] = {
-            "OnlineTitleMenu", "OnlineTitleHost",  "OnlineTitleJoin", "OnlineTitleLobby", "OnlineNotice",     "OnlineStatus",    "OnlineWaiting",  "OnlineHostLine", "OnlineMenuHost",
-            "OnlineMenuJoin",  "OnlineMenuReturn", "OnlineNameRow",   "OnlineCodeRow",    "OnlineHandsRow",   "OnlineLevelRow",  "OnlineHintsRow", "OnlineSeatRow0", "OnlineSeatRow1",
-            "OnlineSeatRow2",  "OnlineSeatRow3",   "OnlineSit0",      "OnlineSit1",       "OnlineSit2",       "OnlineSit3",      "OnlineGap",      "OnlineButtons",  "OnlineCreate",
-            "OnlineEnter",     "OnlineStart",      "OnlineLeave",     "OnlineCopy",       "OnlineTitleRooms", "OnlineMenuRooms", "OnlineOpenRow",  "OnlineRoomRow0", "OnlineRoomRow1",
-            "OnlineRoomRow2",  "OnlineRefresh",    "OnlineMore",      "OnlineRoomsHost",  "OnlineRoomsBack",
-        };
-
-        /// The page `Menu` (with `Return` offered), `Host`, `Join` and the `Lobby` (a seat that can be taken on every row, the host's `Start`): the elements each shows.
-        const Vector<const char*> kMenuPage = {"OnlineTitleMenu", "OnlineMenuHost", "OnlineMenuJoin", "OnlineMenuRooms", "OnlineMenuReturn"};
-        const Vector<const char*> kHostPage = {"OnlineTitleHost", "OnlineNameRow", "OnlineHandsRow", "OnlineLevelRow", "OnlineHintsRow", "OnlineOpenRow", "OnlineGap", "OnlineButtons", "OnlineCreate"};
-        const Vector<const char*> kJoinPage = {"OnlineTitleJoin", "OnlineNameRow", "OnlineCodeRow", "OnlineGap", "OnlineButtons", "OnlineEnter"};
-        const Vector<const char*> kLobbyPage = {"OnlineTitleLobby", "OnlineSeatRow0", "OnlineSeatRow1", "OnlineSeatRow2", "OnlineSeatRow3", "OnlineSit0", "OnlineSit1",
-                                                "OnlineSit2",       "OnlineSit3",     "OnlineGap",      "OnlineButtons",  "OnlineStart",    "OnlineCopy", "OnlineLeave"};
-        /// The `Rooms` page with three rows on the first of several pages, and with an empty list (the offer to host).
-        const Vector<const char*> kRoomsPage = {"OnlineTitleRooms", "OnlineNameRow", "OnlineRoomRow0", "OnlineRoomRow1", "OnlineRoomRow2",
-                                                "OnlineGap",        "OnlineButtons", "OnlineRefresh",  "OnlineMore",     "OnlineRoomsBack"};
-        const Vector<const char*> kRoomsEmptyPage = {"OnlineTitleRooms", "OnlineNameRow", "OnlineGap", "OnlineButtons", "OnlineRefresh", "OnlineRoomsHost", "OnlineRoomsBack"};
         /// The lines that take the place under the title, one at a time.
         const char* const kInfoLines[] = {"OnlineNotice", "OnlineStatus", "OnlineWaiting", "OnlineHostLine"};
 
@@ -77,7 +58,7 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    class MahjongHudOnlineTest : public MahjongTableTestBase {
+    class MahjongHudOnlineTest : public MahjongOnlineTableTestBase {
     protected:
         void Prepare() {
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
@@ -85,20 +66,49 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
+        const OnlineScreens& Screens() const {
+            return Require(MahjongOnlineComponent::GetActive()).Screens();
+        }
+
+        /// Whether the element is shown: the style is asked, as a hidden canvas keeps the rects of its last layout.
+        bool ItemShown(const char* node, const char* element) const {
+            const UIElement* found = Element(node, element);
+            return found != nullptr && found->style.visible;
+        }
+
+        /// `Setup` over a started match, then the panel opened by its button, as a player does it.
+        void OpenPanel() {
+            ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+            _game->OpenSetup();
+            Draw();
+            ASSERT_TRUE(ClickElement("Setup", "SetupOnline"));
+            Frame();
+            ASSERT_EQ(Screens().Page(), OnlinePage::Menu);
+        }
+
+        /// A click on a control of the panel and the frame in which the component answers it.
+        void Press(const char* node, const char* element) {
+            ASSERT_TRUE(ClickElement(node, element)) << element;
+            Frame();
+        }
+
+        void PressEscape() {
+            SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+            Frame();
+        }
+
+        /// Another person hosts a room that others can list.
+        void HostAnOpenRoom(const char* name) {
+            _others.push_back(MakeUnique<HubPlayer>(_world));
+            HubPlayer& host = *_others.back();
+            ASSERT_TRUE(host.Client().Host(kUrl, name, OnlineRoomOptions{kShortMatchHands, kMinLevel, true, true}));
+            ASSERT_TRUE(PumpUntil([&] { return host.Client().Stage() == OnlineStage::Lobby; }));
+        }
+
         void SetCanvasShown(const char* node, bool shown) {
             Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
             ASSERT_NE(scene, nullptr);
             ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), shown));
-        }
-
-        /// Shows exactly these elements of @p kPageElements (the rest of them hidden).
-        void ShowOnly(const Vector<const char*>& shown, const char* infoLine = nullptr) {
-            const auto canvas = Canvas(kOnline);
-            ASSERT_TRUE(canvas);
-            for (const char* name : kPageElements) {
-                const bool visible = std::find_if(shown.begin(), shown.end(), [&](const char* s) { return String(s) == name; }) != shown.end() || (infoLine != nullptr && String(infoLine) == name);
-                ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(name), visible)) << name;
-            }
         }
 
         /// The longest text each variable of the panel can have in the current language: the notices by code points among every known code, the seat texts among every
@@ -162,6 +172,53 @@ namespace BECore::Mahjong::Tests {
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), air);
             EXPECT_TRUE(cut.empty()) << node << ": " << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+            Draw();  // the checks laid the canvas out for other windows: the next click needs the rects of this one
+        }
+
+        /// The page the component shows now passes the matrix in every language with the longest texts, with each line that can stand
+        /// under the title and with none. The visibility of the lines is put back: the component writes one only when it changes.
+        void ExpectThePageFitsWithTheLongestTexts(const char* page) {
+            ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+                SCOPED_TRACE(Format("{} {}", page, language.ToStringView().data()).c_str());
+                Frame();  // the component words the page in this language, so the longest texts go in after it
+                SetWorstVars();
+                const auto canvas = Canvas(kOnline);
+                ASSERT_TRUE(canvas);
+                Array<bool, std::size(kInfoLines)> shown{};
+                for (size_t i = 0; i < std::size(kInfoLines); ++i) {
+                    shown[i] = ItemShown(kOnline, kInfoLines[i]);
+                }
+                // The index past the last line shows none
+                for (size_t line = 0; line <= std::size(kInfoLines); ++line) {
+                    SCOPED_TRACE(line < std::size(kInfoLines) ? kInfoLines[line] : "no line");
+                    for (size_t i = 0; i < std::size(kInfoLines); ++i) {
+                        ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(kInfoLines[i]), i == line)) << kInfoLines[i];
+                    }
+                    ExpectTheCanvasFits(kOnline);
+                }
+                for (size_t i = 0; i < std::size(kInfoLines); ++i) {
+                    ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(kInfoLines[i]), shown[i])) << kInfoLines[i];
+                }
+            });
+        }
+
+        /// The keys of the pad that are shown are touch targets at the design size; returns how many are shown.
+        size_t ExpectTheShownKeysAreTouchTargets() {
+            const auto canvas = Canvas(kEntry);
+            EXPECT_TRUE(canvas);
+            if (!canvas) {
+                return 0;
+            }
+            canvas->UpdateLayout(kViewWidth, kViewHeight);
+            size_t shown = 0;
+            for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
+                const String name = Format("PadKey{}", key);
+                if (ItemShown(kEntry, name.c_str())) {
+                    ++shown;
+                    EXPECT_GE(Require(Element(kEntry, name.c_str())).rect.h, kMinControlHeight) << name.c_str() << " at the design size";
+                }
+            }
+            return shown;
         }
 
         String Text(const char* node, const char* element) const {
@@ -266,59 +323,136 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongHudOnlineTest, EveryPageOfThePanelPassesTheSizeMatrixInEveryLanguageWithTheLongestTexts) {
-        ASSERT_NO_FATAL_FAILURE(Prepare());
-        ASSERT_NO_FATAL_FAILURE(SetCanvasShown(kOnline, true));
-        struct Page {
-            const char* label;
-            const Vector<const char*>* shown;
-        };
-        const Page pages[] = {{"Menu", &kMenuPage}, {"Host", &kHostPage}, {"Join", &kJoinPage}, {"Lobby", &kLobbyPage}, {"Rooms", &kRoomsPage}, {"RoomsEmpty", &kRoomsEmptyPage}};
-        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
-            SCOPED_TRACE(language.ToStringView().data());
-            SetWorstVars();
-            for (const Page& page : pages) {
-                // every line that can stand under the title, then none
-                Vector<const char*> lines(std::begin(kInfoLines), std::end(kInfoLines));
-                lines.push_back(nullptr);
-                for (const char* line : lines) {
-                    SCOPED_TRACE(Format("{} {}", page.label, line != nullptr ? line : "no line").c_str());
-                    ASSERT_NO_FATAL_FAILURE(ShowOnly(*page.shown, line));
-                    ExpectTheCanvasFits(kOnline);
-                }
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        {
+            ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuHost"));
+            ASSERT_EQ(Screens().Page(), OnlinePage::Host);
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineCreate"));
+            ASSERT_NO_FATAL_FAILURE(ExpectThePageFitsWithTheLongestTexts("host"));
+        }
+        {
+            ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineCreate"));
+            ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Lobby().canStart; }));
+            Frame();
+            ASSERT_EQ(Screens().Page(), OnlinePage::Lobby);
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineStart"));
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineCopy"));
+            for (const char* sit : {"OnlineSit1", "OnlineSit2", "OnlineSit3"}) {
+                ASSERT_TRUE(ItemShown(kOnline, sit)) << sit << ": the seat is free";
             }
-        });
+            ASSERT_NO_FATAL_FAILURE(ExpectThePageFitsWithTheLongestTexts("lobby of the host"));
+        }
+        {
+            _game->GetOnline().Disconnect();  // the session is kept, so the menu offers the way back
+            Frame();
+            ASSERT_EQ(Screens().Page(), OnlinePage::Menu);
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineMenuReturn"));
+            ASSERT_NO_FATAL_FAILURE(ExpectThePageFitsWithTheLongestTexts("menu"));
+        }
+        {
+            ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuJoin"));
+            ASSERT_EQ(Screens().Page(), OnlinePage::Join);
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineCodeRow"));
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineEnter"));
+            ASSERT_NO_FATAL_FAILURE(ExpectThePageFitsWithTheLongestTexts("join"));
+            PressEscape();
+        }
+        {
+            ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuRooms"));
+            ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Rooms().loaded; }));
+            Frame();
+            ASSERT_EQ(Screens().Page(), OnlinePage::Rooms);
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineRoomsHost"));
+            ASSERT_FALSE(ItemShown(kOnline, "OnlineRoomRow0"));
+            ASSERT_NO_FATAL_FAILURE(ExpectThePageFitsWithTheLongestTexts("rooms, an empty list"));
+        }
+        {
+            // One more than a page holds
+            for (const char* name : {"Ann", "Bo", "Cy", "Di"}) {
+                ASSERT_NO_FATAL_FAILURE(HostAnOpenRoom(name));
+            }
+            ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRefresh"));
+            ASSERT_TRUE(PumpUntil([&] { return !_game->GetOnline().Rooms().pending; }));
+            Frame();
+            ASSERT_EQ(Screens().Page(), OnlinePage::Rooms);
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineRoomRow2"));
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineMore"));
+            ASSERT_NO_FATAL_FAILURE(ExpectThePageFitsWithTheLongestTexts("rooms, several pages"));
+        }
+        {
+            ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRoomRow0"));
+            ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Stage() == OnlineStage::Lobby && !_game->GetOnline().Lobby().room.empty(); }));
+            Frame();
+            ASSERT_EQ(Screens().Page(), OnlinePage::Lobby);
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineWaiting"));
+            ASSERT_FALSE(ItemShown(kOnline, "OnlineStart"));
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineSeatRow0"));
+            ASSERT_TRUE(ItemShown(kOnline, "OnlineSit2"));
+            ASSERT_NO_FATAL_FAILURE(ExpectThePageFitsWithTheLongestTexts("lobby of a guest"));
+        }
     }
 
     TEST_F(MahjongHudOnlineTest, TheEntryPageHoldsAllFortyEightKeysInEveryLanguageAndEveryKeyIsATouchTarget) {
-        ASSERT_NO_FATAL_FAILURE(Prepare());
-        ASSERT_NO_FATAL_FAILURE(SetCanvasShown(kEntry, true));
-        const auto canvas = Canvas(kEntry);
-        ASSERT_TRUE(canvas);
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuJoin"));
+
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineName"));
+        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
+        ASSERT_EQ(Screens().Focus(), OnlineField::Name);
+        ASSERT_TRUE(ItemShown(kEntry, "EntryCaptionName"));
+        ASSERT_FALSE(ItemShown(kEntry, "EntryPaste"));
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
-            SCOPED_TRACE(language.ToStringView().data());
+            SCOPED_TRACE(Format("name {}", language.ToStringView().data()).c_str());
+            Frame();
             SetWorstVars();
-            for (const bool code : {false, true}) {
-                SCOPED_TRACE(code ? "code" : "name");
-                ASSERT_TRUE(canvas->SetElementVisible("EntryCaptionName"_intern, !code));
-                ASSERT_TRUE(canvas->SetElementVisible("EntryCaptionCode"_intern, code));
-                // the Paste key belongs to the room code pad (its note is held with a pad of 32 keys, the code pad's own, in MahjongOnlineSceneTest)
-                ASSERT_TRUE(canvas->SetElementVisible("EntryPaste"_intern, code));
-                Draw();
-                canvas->UpdateLayout(kViewWidth, kViewHeight);
-                for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
-                    const UIElement* element = Element(kEntry, Format("PadKey{}", key).c_str());
-                    ASSERT_NE(element, nullptr) << key;
-                    EXPECT_GE(element->rect.h, kMinControlHeight) << "PadKey" << key << " at the design size";
-                }
-                ExpectTheCanvasFits(kEntry, kKeyAir);
+            Draw();
+            EXPECT_EQ(ExpectTheShownKeysAreTouchTargets(), Screens().Pad().size());
+            ExpectTheCanvasFits(kEntry, kKeyAir);
+
+            // A language with more letters fills the node file: every key and row of it, then back to what the component showed
+            const auto canvas = Canvas(kEntry);
+            ASSERT_TRUE(canvas);
+            Vector<Pair<String, bool>> pad;
+            for (size_t row = 0; row < TextEntry::kPadRowCount; ++row) {
+                const String name = Format("PadRow{}", row);
+                pad.push_back({name, ItemShown(kEntry, name.c_str())});
             }
+            for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
+                const String name = Format("PadKey{}", key);
+                pad.push_back({name, ItemShown(kEntry, name.c_str())});
+            }
+            for (const auto& [name, shown] : pad) {
+                ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(name.c_str()), true)) << name.c_str();
+            }
+            Draw();
+            EXPECT_EQ(ExpectTheShownKeysAreTouchTargets(), TextEntry::kPadMaxKeys);
+            ExpectTheCanvasFits(kEntry, kKeyAir);
+            for (const auto& [name, shown] : pad) {
+                ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(name.c_str()), shown)) << name.c_str();
+            }
+        });
+
+        // Done is back on the form, and the code field opens the pad of the room code (its note: `MahjongOnlineSceneTest`)
+        ASSERT_NO_FATAL_FAILURE(Press(kEntry, "EntryDone"));
+        ASSERT_EQ(Screens().Page(), OnlinePage::Join);
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineCode"));
+        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
+        ASSERT_EQ(Screens().Focus(), OnlineField::Code);
+        ASSERT_TRUE(ItemShown(kEntry, "EntryCaptionCode"));
+        ASSERT_TRUE(ItemShown(kEntry, "EntryPaste"));
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(Format("code {}", language.ToStringView().data()).c_str());
+            Frame();
+            SetWorstVars();
+            Draw();
+            EXPECT_EQ(ExpectTheShownKeysAreTouchTargets(), Screens().Pad().size());
+            ExpectTheCanvasFits(kEntry, kKeyAir);
         });
     }
 
     TEST_F(MahjongHudOnlineTest, ThePagesSayTheirWordsInTheLanguageOfTheGame) {
         ASSERT_NO_FATAL_FAILURE(Prepare());
         ASSERT_NO_FATAL_FAILURE(SetCanvasShown(kOnline, true));
-        ASSERT_NO_FATAL_FAILURE(ShowOnly(Vector<const char*>{}));
         CoreManager::GetUIVars().Set("onlineRoom"_intern, "K7M2Q");
         Draw();
         EXPECT_EQ(Text(kOnline, "OnlineTitleMenu"), "Play online");

@@ -11,7 +11,7 @@ namespace BECore::Mahjong {
     /**
      * The colours the table paints itself (the felt and what frames it, the rack under the viewer's hand, the seat plates and the centre
      * panel), read from the current theme of `config/UIThemes.xml`. A plain value: it knows no scene, so it is made again when the version
-     * of the table moves. The marks of the table are not here: they sit on tiles no theme changes (`UiPalette.h`).
+     * of the themes moves (`UIThemes::GetVersion()`). The marks of the table are not here: they sit on tiles no theme changes (`UiPalette.h`).
      */
     struct TablePalette {
         Color felt;

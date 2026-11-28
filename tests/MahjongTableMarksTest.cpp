@@ -1573,7 +1573,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MahjongTableMarksTest, WithoutTheEmblemAtlasThePlatesAreDrawnAsBeforeAndTheCallingRingIsAFrame) {
+    TEST_F(MahjongTableMarksTest, WithoutTheEmblemAtlasThePlatesAreDrawnWithoutEmblemsAndTheCallingRingIsAFrame) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _table->SetEmblemTexture({});
         Lay(UpgradeModel({kSeat2}));

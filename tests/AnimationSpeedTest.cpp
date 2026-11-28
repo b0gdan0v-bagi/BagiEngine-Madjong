@@ -10,7 +10,7 @@ namespace BECore::Mahjong::Tests {
     // A flight stays inside the pause of the computers at every speed: the factor scales both
     static_assert(kTileFlightSeconds < kComputerStepSeconds);
 
-    TEST(AnimationSpeedTest, NormalIsTheTableAsItWasAndSlowIsLongerAndFasterIsShorter) {
+    TEST(AnimationSpeedTest, NormalHasTheFactorOneAndSlowIsLongerAndFasterIsShorter) {
         EXPECT_EQ(kDefaultAnimationSpeed, AnimationSpeed::Normal);
         EXPECT_FLOAT_EQ(SpeedFactor(AnimationSpeed::Normal), 1.0f);
         EXPECT_GT(SpeedFactor(AnimationSpeed::Slow), 1.0f);

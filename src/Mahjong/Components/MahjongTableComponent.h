@@ -56,7 +56,7 @@ namespace BECore::Mahjong {
      * (`MakeTableLayout`, for the active view of the scene), then draws the slots with the tile atlas (loaded once in `OnAttached`). Only the
      * felt is drawn when the active game is not Mahjong or its match is not started. Without an atlas texture (a test gives none) the
      * tiles are coloured rectangles, so the layout stays visible. The felt is one soft picture stretched over whichever view is active; its
-     * vignette hides that the wide and the narrow view are not its design aspect (no screenshot of those two views was looked at).
+     * vignette hides that the wide and the narrow view are not its design aspect.
      *
      * **The zones come from data.** `OnAttached` takes the spec from the config `TableLayout`; the draw polls the file stamp on the wall
      * clock (a paused table or an open modal keep polling) and offers the document also when the stamp did not change, so an unsaved edit

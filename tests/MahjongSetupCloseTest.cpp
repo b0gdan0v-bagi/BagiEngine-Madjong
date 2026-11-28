@@ -3,6 +3,10 @@
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 
+/**
+ * Closing a panel over the table without applying anything: the cross of `Setup` (its place in the title band too) and the Escape key, on
+ * `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were.
+ */
 namespace BECore::Mahjong::Tests {
 
     namespace {

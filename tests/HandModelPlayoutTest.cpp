@@ -218,8 +218,9 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelPlayoutTest, RandomLegalPlayKeepsEveryInvariantAndEveryHandEnds) {
         Outcome outcome;
         for (uint32_t seed = 0; seed < kSeedCount; ++seed) {
-            // Even seeds are played by the winner, odd seeds by the player who never wins: a drawn hand is certain for the latter.
-            // The flowers setting and the seat of East follow the seed too, so each combination is played in both modes.
+            // Seeds go in blocks of `2 * kSeatCount`: one block is played by the winner, the next by the player who never wins (a drawn
+            // hand is certain for it), and so on. The flowers setting and the seat of East follow the seed inside a block, so each
+            // combination is played in both modes.
             const Mode mode = (seed / (2 * kSeatCount)) % 2 == 0 ? Mode::SeekWin : Mode::NeverWin;
             ASSERT_TRUE(Playout(seed, mode, outcome, seed < kBruteForceSeedCount)) << "seed " << seed;
         }

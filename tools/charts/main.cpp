@@ -1,5 +1,6 @@
-// BagiMahjongCharts: the tables of when a claim gains points over passing (docs/charts-claims.md). All the work is in
-// src/Mahjong/Arena/ArenaChartsCli; this file only hands over the arguments and writes the streams.
+// BagiMahjongCharts: the tables of when a claim gains points over passing (docs/charts-claims.md) and, with --kind=discards, of the
+// discard of a turn (docs/charts-discards.md). All the work is in src/Mahjong/Arena/ArenaChartsCli; this file only hands over the
+// arguments and writes the streams.
 #include <Mahjong/Arena/ArenaChartsCli.h>
 #include <cstdio>
 

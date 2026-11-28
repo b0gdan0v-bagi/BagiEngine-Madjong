@@ -29,8 +29,7 @@ namespace BECore::Mahjong::Tests {
 
     /**
      * Seat 1 (`seat1`, two 5p among its tiles) is to act with an open pung of 5p and the fourth 5p drawn: East discards a 5p, seat 1 claims
-     * the pung, a lap of discards goes round and seat 1 draws the fifth tile of the wall. The seats in `declaring` declare the calling hand
-     * in that lap (the hand has to be waiting). Seats 2 and 3 hold `seat2` and `seat3`.
+     * the pung, a lap of discards goes round and seat 1 draws the fifth tile of the wall. Seats 2 and 3 hold `seat2` and `seat3`.
      */
     inline FixedWallSpec OpenPungSpec(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3) {
         FixedWallSpec spec;
@@ -43,6 +42,8 @@ namespace BECore::Mahjong::Tests {
         return spec;
     }
 
+    /// `OpenPungSpec` played to the draw of seat 1. The seats in `declaring` declare the calling hand in the lap (the hand has to be
+    /// waiting).
     inline HandModel OpenPungModel(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, std::initializer_list<Seat> declaring = {}) {
         HandModel model = MakeModel(OpenPungSpec(seat1, seat2, seat3));
         EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
