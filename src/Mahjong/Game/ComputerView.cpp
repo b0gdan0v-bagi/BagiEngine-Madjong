@@ -71,6 +71,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     TableView MakeTableView(const HandModel& model, Seat seat) {
+        BE_PROFILE_SCOPE("Computer::TableView");
         TableView view;
         if (!IsSeat(seat)) {
             return view;

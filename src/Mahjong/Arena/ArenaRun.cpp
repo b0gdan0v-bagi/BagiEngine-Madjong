@@ -66,6 +66,7 @@ namespace BECore::Mahjong::Arena {
         /// Plays the seed `config.first + index` for every focus player into `plays[f]` (`f` the place in the focus list). An empty
         /// string is done; else the error of the first focus player whose hand failed.
         String PlaySeed(const ArenaConfig& config, const ArenaHandPlayer& playHand, int index, const WorldLoop& worlds, Span<SeedPlay> plays) {
+            BE_PROFILE_SCOPE("Arena::Seed");
             ArenaPlayers players;
             players.fill(config.others);
             const uint32_t seed = config.first + static_cast<uint32_t>(index);

@@ -27,6 +27,7 @@ namespace BECore::Mahjong::Arena {
         BE_REFLECT_FIELD bool _check = false;
         BE_REFLECT_FIELD bool _tableStats = false;
         BE_REFLECT_FIELD bool _json = false;
+        BE_REFLECT_FIELD Optional<String> _trace;
         BE_REFLECT_FIELD bool _help = false;
     };
 
