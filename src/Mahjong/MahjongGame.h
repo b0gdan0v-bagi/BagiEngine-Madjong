@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Events/SubscriptionHolder.h>
 #include <Games/IGame.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Match.h>
@@ -31,7 +32,7 @@ namespace BECore::Mahjong {
      * neither**. `GetSettings()`, `GetSeats()`, `GetLevels()`, the language, the theme, the hints mode and the animation speed are kept across
      * `Reset()` and `StartMatch`. Contracts of each part: `src/Mahjong/CLAUDE.md`.
      */
-    class MahjongGame : public IGame {
+    class MahjongGame : public IGame, public SubscriptionHolder {
         BE_CLASS(MahjongGame)
     public:
         MahjongGame();
@@ -44,10 +45,11 @@ namespace BECore::Mahjong {
         IControllableGame* AsControllable() override;
 
         /// Applies the saved choices of `Setup` and opens the panel over a match: the saved one when it replays (`CanContinue()`), else a
-        /// random one that is not saved (the panel's `Start` begins the one that is).
+        /// random one that is not saved (the panel's `Start` begins the one that is). From here to `Stop()` entering the background calls
+        /// `FlushSave()`.
         void Start() override;
-        /// Closes the online panel, writes what changed (`FlushSave()`) and gives up the match being recorded for upload (an `Abandoned`
-        /// piece).
+        /// Closes the online panel, writes what changed (`FlushSave()`), ends the flush on entering the background and gives up the match
+        /// being recorded for upload (an `Abandoned` piece).
         void Stop() override;
         void Reset() override;
 

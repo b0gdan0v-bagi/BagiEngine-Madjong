@@ -1,4 +1,5 @@
 #include <BECore/GameManager/CoreManager.h>
+#include <BECore/Lifecycle/LifecycleEvents.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonEdit.h>
 #include <Common/TempPath.h>
@@ -819,6 +820,41 @@ namespace BECore::Mahjong::Tests {
         game->FlushSave();
         EXPECT_FALSE(PathExists(Slot(kMatchFile))) << "the finished match's slot is deleted";
         EXPECT_GT(notified, afterWrite) << "and the delete is told too";
+    }
+
+    TEST_F(MahjongSaveGameTest, EnteringTheBackgroundSavesWhatChangedSinceTheLastFrame) {
+        IntrusivePtr<MahjongGame> game = StartedGame();
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
+        game->FlushSave();  // the last frame
+        const String lastFrame = ReadFile(Slot(kMatchFile));
+        ASSERT_FALSE(lastFrame.empty());
+
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+        game->SetAnimationSpeed(AnimationSpeed::Slow);
+        LifecycleEvents::EnterBackgroundEvent::Emit();
+        EXPECT_NE(ReadFile(Slot(kMatchFile)), lastFrame);
+
+        IntrusivePtr<MahjongGame> second = StartedGame();
+        EXPECT_TRUE(second->CanContinue());
+        EXPECT_EQ(State(*second), State(*game));
+        EXPECT_EQ(second->GetAnimationSpeed(), AnimationSpeed::Slow);
+    }
+
+    TEST_F(MahjongSaveGameTest, EnteringTheBackgroundWritesNothingBeforeStartOrAfterStop) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        game->SetAnimationSpeed(AnimationSpeed::Slow);
+        LifecycleEvents::EnterBackgroundEvent::Emit();
+        EXPECT_EQ(FilesInFolder(), 0) << "a game that has not read its slots must not overwrite them";
+
+        game->Start();
+        game->SetAnimationSpeed(AnimationSpeed::Slow);
+        game->Stop();
+        const String atStop = ReadFile(Slot(kPrefsFile));
+        ASSERT_FALSE(atStop.empty());
+        game->SetAnimationSpeed(AnimationSpeed::Fast);
+        LifecycleEvents::EnterBackgroundEvent::Emit();
+        EXPECT_EQ(ReadFile(Slot(kPrefsFile)), atStop);
     }
 
 }  // namespace BECore::Mahjong::Tests

@@ -17,6 +17,7 @@ Plain C++ with reflected states: `MatchSave.*` has no scene and no disk, `MatchS
 
 - The session's sink is a `MatchRecorder`: it forwards every event to the `MatchLogWriter` and keeps the events of the current match. **No file is written from that hook.**
 - `MahjongGame::FlushSave()` writes, called by `Stop()` and once per frame by `MahjongHudComponent` (`SceneUpdateEvent`). A burst of computer steps is one write; "after every action" means "at the end of the frame that made it". A flush is cheap even for a 16-hand match, so there is no throttle.
+- A started game (`Start()` to `Stop()`) also calls it on `LifecycleEvents::EnterBackgroundEvent`: no frame follows, and a phone may kill the process without `Stop()`. In the browser the event comes only at `beforeunload` (a tab that is only hidden gets none), and that last write reaches IndexedDB best effort through the `pagehide` sync.
 - Each write and delete calls the engine's `NotifySaveChanged()` (inside `SaveGameService`), which flushes the folder to IndexedDB soon, at once when the tab is hidden: the last complete save is the one on disk at `pagehide`. The game adds nothing.
 - It writes only a match that **is being recorded** (`IsRecording()`, not the counter alone: an unrecorded background match moves the counter too); a finished match deletes the slot, so it is never offered. The prefs are written only when they differ from the last copy written or loaded. A failed write is one warning, not retried until something changes.
 
