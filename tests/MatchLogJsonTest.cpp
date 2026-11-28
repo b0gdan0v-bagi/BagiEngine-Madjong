@@ -1,6 +1,7 @@
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonDoc.h>
 #include <Common/JsonEdit.h>
+#include <Common/Require.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
@@ -70,7 +71,7 @@ namespace BECore::Mahjong::Tests {
             return log.Events().front();
         }
 
-        /// The first event of `kind`.
+        /// The first event of `kind`; a failure and a blank event when there is none.
         const MatchLogEvent& First(const Vector<MatchLogEvent>& events, MatchLogKind kind) {
             for (const MatchLogEvent& event : events) {
                 if (event.kind == kind) {
@@ -78,7 +79,7 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             ADD_FAILURE() << "no event of kind " << Name(kind);
-            return events.front();
+            return Require(static_cast<const MatchLogEvent*>(nullptr));
         }
 
         StringView ViewOf(const String& text) {
@@ -301,7 +302,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(session.StartMatch(MahjongSettings{}, kSeed, kAllComputers, mixed).has_value());
         const auto parsed = ParseLog(LogText(log.Events()));
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
-        EXPECT_EQ(parsed->front().levels, mixed);
+        EXPECT_EQ(At(*parsed, 0).levels, mixed);
     }
 
     TEST_F(MatchLogJsonTest, AVersionOneStartHasNoLevelAndReadsAsNormal) {
@@ -360,7 +361,7 @@ namespace BECore::Mahjong::Tests {
         session.SetLogOrigin({MatchPlatform::Web, "a1b2c3d", "0.1.0"});
         const SeatLevels levels{ComputerLevel::Normal, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel::Easy};
         ASSERT_TRUE(session.StartMatch(MahjongSettings{}, kSeed, kDefaultSeatSetup, levels).has_value());
-        const String line = EventText(log.Events().front());
+        const String line = EventText(At(log.Events(), 0));
         const JsonDoc json(ViewOf(line));
         for (const char* key : {"event", "version", "seed", "settings", "seats", "levels", "platform", "build", "gameVersion"}) {
             EXPECT_TRUE(Has(json, key));
@@ -412,7 +413,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(*back, start);
                 const auto parsed = ParseLog(LogText({start}));
                 ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
-                EXPECT_EQ(parsed->front().origin, origin);
+                EXPECT_EQ(At(*parsed, 0).origin, origin);
             }
         }
         MatchLogEvent other = start;
@@ -482,15 +483,16 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(*back, start);
             const auto parsed = ParseLog(LogText({start}));
             ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
-            EXPECT_EQ(parsed->front().origin.nickname, nickname);
+            EXPECT_EQ(At(*parsed, 0).origin.nickname, nickname);
         }
         MatchLogEvent other = start;
         other.origin.nickname = "Boris";
         EXPECT_FALSE(other == start);
         other.origin.nickname.clear();
         EXPECT_FALSE(other == start);
-        EXPECT_TRUE(ReadEvent(EventText(other)).has_value());
-        EXPECT_TRUE(*ReadEvent(EventText(other)) == other);
+        const auto otherBack = ReadEvent(EventText(other));
+        ASSERT_TRUE(otherBack.has_value()) << otherBack.error().c_str();
+        EXPECT_TRUE(*otherBack == other);
     }
 
     TEST_F(MatchLogJsonTest, ALineWithBytesThatAreNoUtf8IsWrittenWithTheReplacement) {
@@ -562,11 +564,12 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogJsonTest, AWholeLogWithANicknameInItsStartParsesAndReplays) {
         Vector<MatchLogEvent> events = PlayedLog(kSeed);
+        ASSERT_FALSE(events.empty());
         events.front().origin = {MatchPlatform::Web, "a1b2c3d", "0.1.0", "Anna"};
         const auto parsed = ParseLog(LogText(events));
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(*parsed, events);
-        EXPECT_EQ(parsed->front().origin.nickname, "Anna");
+        EXPECT_EQ(At(*parsed, 0).origin.nickname, "Anna");
         Match replayed;
         const ReplayStatus status = ReplayMatchLog(*parsed, replayed);
         ASSERT_TRUE(status.has_value()) << "stopped at event " << status.error().index;
@@ -616,6 +619,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogJsonTest, AVersionTwoStartThatNamesHardReadsAsNormal) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
+        ASSERT_FALSE(events.empty());
         const MatchLogEvent& start = events.front();
         ASSERT_EQ(start.kind, MatchLogKind::Start);
         ASSERT_EQ(start.levels, UniformLevels(ComputerLevel::Normal));
@@ -646,6 +650,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogJsonTest, ALineNestedTooDeepIsRefusedWithItsLineNumberAndANormalOneStillReads) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
+        ASSERT_FALSE(events.empty());
         const String first = EventText(events[0]);
         const size_t deep = 10000;
         String bomb;
@@ -755,6 +760,7 @@ namespace BECore::Mahjong::Tests {
         String text = LogText(events);
         ExpectCanonical(text);
         const size_t firstBreak = text.find('\n');
+        ASSERT_NE(firstBreak, String::npos);
         text.insert(firstBreak + 1, "\n   \n");
         text.insert(firstBreak, "\r");
         const auto parsed = ParseLog(text);
@@ -773,6 +779,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogJsonTest, AMalformedLineIsAnErrorWithItsLineNumber) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
+        ASSERT_FALSE(events.empty());
         const String valid = EventText(events.front());
         struct Case {
             String line;
@@ -791,12 +798,17 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(parsed.error().rfind("line 3: ", 0), 0u) << parsed.error().c_str();
             EXPECT_NE(parsed.error().find(test.expected), String::npos) << test.line.c_str() << " -> " << parsed.error().c_str();
         }
-        EXPECT_EQ(ParseLog("{").error().rfind("line 1: ", 0), 0u);
-        EXPECT_EQ(ParseLog(Format("{}\n{}\n[]", valid, valid)).error().rfind("line 3: ", 0), 0u);
+        const auto open = ParseLog("{");
+        ASSERT_FALSE(open.has_value());
+        EXPECT_EQ(open.error().rfind("line 1: ", 0), 0u) << open.error().c_str();
+        const auto notAnObject = ParseLog(Format("{}\n{}\n[]", valid, valid));
+        ASSERT_FALSE(notAnObject.has_value());
+        EXPECT_EQ(notAnObject.error().rfind("line 3: ", 0), 0u) << notAnObject.error().c_str();
     }
 
     TEST_F(MatchLogJsonTest, EveryWrongMemberIsRefusedAndNamed) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
+        ASSERT_FALSE(events.empty());
         const MatchLogEvent& start = events.front();
         EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", "\"PCC\""));
         EXPECT_TRUE(ChangedMemberIsRefused(start, "seats", "\"PCCX\""));
@@ -875,6 +887,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchLogJsonTest, TheEdgesOfAnIntAndOfAnInt64AreReadOrRefusedWithTheMemberNamed) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
+        ASSERT_FALSE(events.empty());
         const MatchLogEvent& start = events.front();
         const MatchLogEvent& settlement = First(events, MatchLogKind::Settlement);
         const MatchLogEvent& end = events.back();
@@ -955,7 +968,7 @@ namespace BECore::Mahjong::Tests {
             settings.handsPerMatch = kShortMatchHands;
             settings.flowers = flowers;
             EXPECT_TRUE(session.StartMatch(settings, kSeed, kDefaultSeatSetup, UniformLevels(kDefaultLevel), state).has_value());
-            return log.Events().front();
+            return At(log.Events(), 0);
         }
 
         /// Whether the line `edited` (a start line with its `state` broken) is refused with an error that names `member`.

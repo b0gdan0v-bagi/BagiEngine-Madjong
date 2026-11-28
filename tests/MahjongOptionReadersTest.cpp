@@ -1,9 +1,12 @@
+#include <Common/Require.h>
 #include <Mahjong/MahjongOptions.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongJsonTestSupport.h>
 
 /** The readers of the options of `reset`, `set_state` and the room's `Start` (`MahjongOptions.h`), each alone. */
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::Require;
 
     namespace {
 
@@ -26,9 +29,9 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(MahjongOptionReadersTest, ASeedIsReadWithinItsRange) {
-        EXPECT_EQ(ReadSeedOption(Parse("{}"), 7).value(), 7U);
-        EXPECT_EQ(ReadSeedOption(Parse("{\"seed\":0}"), 7).value(), 0U);
-        EXPECT_EQ(ReadSeedOption(Parse("{\"seed\":4294967295}"), 7).value(), 4294967295U);
+        EXPECT_EQ(Require(ReadSeedOption(Parse("{}"), 7)), 7U);
+        EXPECT_EQ(Require(ReadSeedOption(Parse("{\"seed\":0}"), 7)), 0U);
+        EXPECT_EQ(Require(ReadSeedOption(Parse("{\"seed\":4294967295}"), 7)), 4294967295U);
         ExpectRefused(ReadSeedOption(Parse("{\"seed\":4294967296}"), 7), kSeedText);
         ExpectRefused(ReadSeedOption(Parse("{\"seed\":-1}"), 7), kSeedText);
         ExpectRefused(ReadSeedOption(Parse("{\"seed\":\"3\"}"), 7), kSeedText);
