@@ -42,8 +42,6 @@ namespace BECore::Mahjong::Tests {
         // Seat 1 waits on the 5p (4p 6p, a pair of south winds) and has declared; seat 0 is to act at the end of the two laps below.
         constexpr const char* kViewerHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Ew Gd Rd Wd";
         constexpr const char* kWaitingHand = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Sw Sw";
-        constexpr const char* kSeat2Hand = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd";
-        constexpr const char* kSeat3Hand = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd";
 
         /**
          * Lap 1: Ew (seat 0), Rd (seat 1), Nw (seat 2), Ww (seat 3). Lap 2: Gd (seat 0), Wd (seat 1, declaring), 9m (seat 2), Ew (seat 3).
@@ -60,7 +58,7 @@ namespace BECore::Mahjong::Tests {
             return spec;
         }
 
-        HandModel TwoLapsModel(const char* seat2 = kSeat2Hand, const char* seat3 = kSeat3Hand, const char* tail = "1p 2p") {
+        HandModel TwoLapsModel(const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, const char* tail = "1p 2p") {
             HandModel model = MakeModel(TwoLapsSpec(seat2, seat3, tail));
             EXPECT_TRUE(Lap(model, "Ew Rd Nw Ww"));
             EXPECT_TRUE(Lap(model, "Gd Wd 9m Ew", {kSeat1}));

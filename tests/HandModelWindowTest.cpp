@@ -12,25 +12,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        // Seat 3 discards 4p: seat 0 can chow it (3p 5p), seat 1 pung it (4p 4p), seat 2 has declared a calling hand that waits on it.
-        constexpr const char* kPriorityTile = "4p";
-        constexpr const char* kPriorityChow = "3p";
-
-        HandModel PriorityWindow() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "3p 5p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww Gd";
-            spec.hands[kSeat1] = "4p 4p 7p 1s 4s 7s 2m 5m 8m Sw Ww Rd 9p";
-            spec.hands[kSeat2] = "3p 5p 4s 5s 6s 7m 8m 9m Ew Ew Ew 1m 1m";
-            spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
-            spec.live = Format("Wd Gd Nw {}", kPriorityTile);
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
-            EXPECT_TRUE(model.GetHand(kSeat2).callingDeclared);
-            EXPECT_EQ(model.CurrentSeat(), kSeat3);
-            EXPECT_TRUE(model.Discard(kSeat3, T(kPriorityTile)).has_value());
-            return model;
-        }
-
         // Seat 0 draws 5p and discards it: seat 1 can chow it (4p 6p), seat 2 can claim the kong (5p 5p 5p).
         HandModel KongWindow() {
             FixedWallSpec spec;
@@ -70,7 +51,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(HandModelWindowTest, NoWindowSettledYetMeansNoRecord) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         EXPECT_FALSE(model.LastClaimWindow().has_value());  // the window is open, not settled
 
@@ -80,10 +61,10 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelWindowTest, APungBeatsAChowAndTheChowIsRecordedAsBeaten) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
 
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
         ASSERT_TRUE(model.Pass(kSeat2).has_value());
         EXPECT_FALSE(model.LastClaimWindow().has_value());
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
@@ -92,22 +73,22 @@ namespace BECore::Mahjong::Tests {
         const ClaimWindowResult& window = *model.LastClaimWindow();
         EXPECT_EQ(window.serial, 1);
         EXPECT_EQ(window.from, kSeat3);
-        EXPECT_EQ(window.tile, T(kPriorityTile));
+        EXPECT_EQ(window.tile, T(kContestedTile));
         EXPECT_EQ(window.winner, kSeat1);
         EXPECT_EQ(window.winningKind, ClaimKind::Pung);
         ASSERT_EQ(window.beaten.size(), 1u);  // the pass of seat 2 is no claim
         EXPECT_EQ(window.beaten[0].seat, kSeat0);
         EXPECT_EQ(window.beaten[0].kind, ClaimKind::Chow);
-        EXPECT_EQ(window.beaten[0].chowFirst, T(kPriorityChow));
+        EXPECT_EQ(window.beaten[0].chowFirst, T(kContestedChowFirst));
     }
 
     TEST(HandModelWindowTest, AMahjongBeatsAPungAndAChowAndTheRecordSurvivesTheEndOfTheHand) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
 
         // The mahjong comes last: once it is claimed nobody else is asked (it cannot be beaten).
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
         ASSERT_TRUE(model.Claim(kSeat2, ClaimKind::Mahjong).has_value());
 
         EXPECT_EQ(model.GetPhase(), Phase::Finished);
@@ -115,13 +96,13 @@ namespace BECore::Mahjong::Tests {
         const ClaimWindowResult& window = *model.LastClaimWindow();
         EXPECT_EQ(window.serial, 1);
         EXPECT_EQ(window.from, kSeat3);
-        EXPECT_EQ(window.tile, T(kPriorityTile));
+        EXPECT_EQ(window.tile, T(kContestedTile));
         EXPECT_EQ(window.winner, kSeat2);
         EXPECT_EQ(window.winningKind, ClaimKind::Mahjong);
         ASSERT_EQ(window.beaten.size(), 2u);  // in seat order, whatever the order of the decisions
         EXPECT_EQ(window.beaten[0].seat, kSeat0);
         EXPECT_EQ(window.beaten[0].kind, ClaimKind::Chow);
-        EXPECT_EQ(window.beaten[0].chowFirst, T(kPriorityChow));
+        EXPECT_EQ(window.beaten[0].chowFirst, T(kContestedChowFirst));
         EXPECT_EQ(window.beaten[1].seat, kSeat1);
         EXPECT_EQ(window.beaten[1].kind, ClaimKind::Pung);
         EXPECT_FALSE(window.beaten[1].chowFirst.IsValid());
@@ -170,7 +151,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelWindowTest, WhenEveryonePassesThereIsNoWinnerAndNoBeatenClaim) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
 
         for (const Seat seat : model.PendingClaimSeats()) {
@@ -181,13 +162,13 @@ namespace BECore::Mahjong::Tests {
         const ClaimWindowResult& window = *model.LastClaimWindow();
         EXPECT_EQ(window.serial, 1);
         EXPECT_EQ(window.from, kSeat3);
-        EXPECT_EQ(window.tile, T(kPriorityTile));
+        EXPECT_EQ(window.tile, T(kContestedTile));
         EXPECT_EQ(window.winner, kNoSeat);
         EXPECT_TRUE(window.beaten.empty());
     }
 
     TEST(HandModelWindowTest, AwaitsClaimIsEveryPendingSeatAndNoOtherAndNobodyOutsideAWindow) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
 
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -206,12 +187,12 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelWindowTest, ALoneClaimerBeatsNobody) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
 
         ASSERT_TRUE(model.Pass(kSeat2).has_value());
         ASSERT_TRUE(model.Pass(kSeat1).has_value());
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
 
         ASSERT_TRUE(model.LastClaimWindow().has_value());
         EXPECT_EQ(model.LastClaimWindow()->winner, kSeat0);
@@ -247,12 +228,12 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelWindowTest, ARefusedClaimLeavesTheWindowAndTheRecordAlone) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
         const String decided = Snapshot(model);
 
-        EXPECT_EQ(Error(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow))), HandError::AlreadyDecided);
+        EXPECT_EQ(Error(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst))), HandError::AlreadyDecided);
         EXPECT_EQ(Error(model.Pass(kSeat0)), HandError::AlreadyDecided);
         EXPECT_EQ(Error(model.Claim(kSeat3, ClaimKind::Pung)), HandError::NotYourTurn);
         EXPECT_EQ(Error(model.Claim(kSeat1, ClaimKind::Mahjong)), HandError::NotCalling);

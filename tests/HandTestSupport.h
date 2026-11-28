@@ -16,8 +16,8 @@
 
 /**
  * What the tests of a `HandModel` share, and several other test files with them: the seat names, a snapshot of everything an
- * action could change, a lap of discards, the checks of `LegalActions` against `Apply` and the chooser that plays a hand with
- * random legal actions. Header only. What differs between the files (the quiet hands, the specs) stays in them.
+ * action could change, a lap of discards, the quiet table and the claim windows that several files set up, the checks of
+ * `LegalActions` against `Apply` and the chooser that plays a hand with random legal actions. Header only.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -119,6 +119,56 @@ namespace BECore::Mahjong::Tests {
             }
         }
         return ::testing::AssertionSuccess();
+    }
+
+    // ----- the quiet table and its claim windows -----
+
+    // The quiet table, a hand per seat: no pair and no two tiles of a suit near each other, so no seat is waiting. The seats share
+    // winds and single honours.
+    inline constexpr const char* kQuiet0 = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ww Nw Gd";
+    inline constexpr const char* kQuiet1East = "2p 5p 8p 2s 5s 8s 2m 5m 8m Sw Ww Nw Ew";
+    inline constexpr const char* kQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd";
+    inline constexpr const char* kQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd";
+
+    /// The quiet table with nothing laid in the wall.
+    inline FixedWallSpec QuietSpec() {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = kQuiet0;
+        spec.hands[kSeat1] = kQuiet1East;
+        spec.hands[kSeat2] = kQuiet2;
+        spec.hands[kSeat3] = kQuiet3;
+        return spec;
+    }
+
+    /// East draws the 5p, then the 9m comes. Seat 1 can chow the 5p with its 4p 6p; seat 2 holds the same two tiles but is not the
+    /// next seat.
+    inline FixedWallSpec ChowSpec() {
+        FixedWallSpec spec = QuietSpec();
+        spec.hands[kSeat1] = "4p 6p 2s 5s 8s 2m 5m 8m Sw Ww Nw Rd Wd";
+        spec.hands[kSeat2] = "4p 6p 3s 6s 9s 3m 6m 9m Sw Ww Nw Rd Wd";
+        spec.hands[kSeat3] = "3p 8p 3s 6s 9s 3m 6m 9m Sw Ww Nw Rd Wd";
+        spec.live = "5p 9m";
+        return spec;
+    }
+
+    inline constexpr const char* kContestedTile = "4p";
+    inline constexpr const char* kContestedChowFirst = "3p";
+
+    /// Seat 3 has just discarded `kContestedTile` into a window with every kind of claim: seat 0 can chow it from
+    /// `kContestedChowFirst`, seat 1 can pung it, seat 2 has declared a calling hand that waits on it.
+    inline HandModel ContestedWindow() {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = "3p 5p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww Gd";
+        spec.hands[kSeat1] = "4p 4p 7p 1s 4s 7s 2m 5m 8m Sw Ww Rd 9p";
+        spec.hands[kSeat2] = "3p 5p 4s 5s 6s 7m 8m 9m Ew Ew Ew 1m 1m";
+        spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
+        spec.live = Format("Wd Gd Nw {}", kContestedTile);
+        HandModel model = MakeModel(spec);
+        EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
+        EXPECT_TRUE(model.GetHand(kSeat2).callingDeclared);
+        EXPECT_EQ(model.CurrentSeat(), kSeat3);
+        EXPECT_TRUE(model.Discard(kSeat3, T(kContestedTile)).has_value());
+        return model;
     }
 
     /// Every action of every seat's list is accepted by `Apply` (on a copy, so that each is tried from the same state).

@@ -19,22 +19,9 @@ namespace BECore::Mahjong::Tests {
         constexpr Seat kNoSuchSeat = kSeatCount;
         constexpr size_t kTilesInHand = static_cast<size_t>(kDealtTiles);
 
-        // The four quiet hands, one per seat. They hold no pair and no two tiles near each other in a suit, so no hand is waiting.
-        constexpr const char* kQuiet0 = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ww Nw Gd";
-        constexpr const char* kQuiet1East = "2p 5p 8p 2s 5s 8s 2m 5m 8m Sw Ww Nw Ew";
-
         constexpr const char* kRed = "Rd";
         constexpr const char* kEast = "Ew";
         constexpr const char* kFifth = "5p";
-
-        FixedWallSpec QuietSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kQuiet0;
-            spec.hands[kSeat1] = kQuiet1East;
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
-            return spec;
-        }
 
         size_t Count(const Vector<HandAction>& actions, ActionKind kind) {
             size_t count = 0;
@@ -63,7 +50,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec WaitingSpec(const String& live) {
             FixedWallSpec spec = QuietSpec();
             spec.hands[kSeat0] = kWaitingEast;
-            spec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
+            spec.hands[kSeat1] = kQuiet1;
             spec.live = live;
             return spec;
         }

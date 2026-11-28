@@ -276,14 +276,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(CountVisibleCopies(chow, T("3p")), 0);
 
         // East draws the fourth east wind and declares the kong: nothing of it is visible.
-        FixedWallSpec kongSpec;
-        kongSpec.hands[kSeat0] = "Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd";
-        kongSpec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-        kongSpec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Wd";
-        kongSpec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Gd";
-        kongSpec.live = "Ew";
-        kongSpec.loose = "8p 4s";
-        HandModel kong = MakeModel(kongSpec);
+        HandModel kong = MakeModel(ConcealedKongSpec());
         ASSERT_TRUE(kong.DeclareConcealedKong(kSeat0, T("Ew")).has_value());
         ASSERT_EQ(kong.GetHand(kSeat0).melds.size(), 1u);
 

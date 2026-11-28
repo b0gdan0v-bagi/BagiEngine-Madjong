@@ -10,11 +10,9 @@
 
 namespace BECore::Mahjong::Tests {
 
-    // The hands of the other three seats. They hold no pair and no two suit tiles near each other, so no discard of a quiet seat (or of
-    // a draw listed in a test) opens a claim window; honours are single in each hand.
+    // The hands of the other three seats (`kQuiet2` and `kQuiet3` are in `HandTestSupport.h`). They hold no pair and no two suit tiles
+    // near each other, so no discard of a quiet seat (or of a draw listed in a test) opens a claim window; honours are single in each hand.
     inline constexpr const char* kQuiet1 = "2p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-    inline constexpr const char* kQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd";
-    inline constexpr const char* kQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd";
 
     /// East holds `east` (13 tiles), the others the quiet hands; `live` is the start of the live wall.
     inline FixedWallSpec SpecOf(const char* east, const String& live) {
@@ -24,6 +22,22 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat2] = kQuiet2;
         spec.hands[kSeat3] = kQuiet3;
         spec.live = live;
+        return spec;
+    }
+
+    /// East holds three east winds, `live` is the start of the live wall. Seats 2 and 3 hold no south wind, so a test may give East
+    /// all four of them.
+    inline FixedWallSpec KongTableSpec(const String& live = {}) {
+        FixedWallSpec spec = SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", live);
+        spec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Wd";
+        spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Gd";
+        return spec;
+    }
+
+    /// East draws the fourth east wind at once and can declare the concealed kong; the loose tiles are `8p 4s`.
+    inline FixedWallSpec ConcealedKongSpec() {
+        FixedWallSpec spec = KongTableSpec("Ew");
+        spec.loose = "8p 4s";
         return spec;
     }
 

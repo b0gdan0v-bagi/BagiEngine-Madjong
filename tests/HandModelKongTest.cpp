@@ -10,7 +10,7 @@
  * The two kongs of a seat's own turn (the open kong of a claim has `HandModelClaimTest`) and the robbing window. Pure logic: no
  * engine services.
  *
- * The hands below are built so that a discard opens a window only where a test means it to: no two equal tiles in the hands of
+ * The hands are built so that a discard opens a window only where a test means it to: no two equal tiles in the hands of
  * different seats that a lap could discard, and the laps discard honours.
  */
 namespace BECore::Mahjong::Tests {
@@ -21,43 +21,18 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kTilesInKong = static_cast<size_t>(kCopiesPerTile);
         constexpr size_t kMeldedByKong = 3;
 
-        // With `kQuiet1`, the quiet hands of the other seats: no pair, and none of the tiles of East's kongs.
-        constexpr const char* kKongQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Wd";
-        constexpr const char* kKongQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Gd";
-
-        // East holds three east winds and draws the fourth.
-        constexpr const char* kEastKong = "Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd";
         constexpr const char* kEast = "Ew";
-        constexpr const char* kLoose = "8p";
+        constexpr const char* kLoose = "8p";  // the first loose tile of `ConcealedKongSpec`
 
         // East waits on the red dragon (a pair wait) with three east winds in hand and declares on its first discard.
         constexpr const char* kWaitingEast = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
         constexpr const char* kWaitingTile = "Rd";
         constexpr const char* kFirstDiscard = "9p";
 
-        FixedWallSpec KongQuietSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEastKong;
-            spec.hands[kSeat1] = kQuiet1;
-            spec.hands[kSeat2] = kKongQuiet2;
-            spec.hands[kSeat3] = kKongQuiet3;
-            return spec;
-        }
-
         /// The tiles of a hand as the model counts them: the concealed ones and three for each meld, so that it is 14 for the seat to
         /// act and 13 for the others whatever the kongs.
         size_t HeldTiles(const PlayerHand& hand) {
             return hand.concealed.size() + kMeldedByKong * hand.melds.size();
-        }
-
-        // ----- the concealed kong -----
-
-        // East draws the fourth east wind at once; the loose tile it gets after the kong is `kLoose`.
-        FixedWallSpec ConcealedKongSpec() {
-            FixedWallSpec spec = KongQuietSpec();
-            spec.live = kEast;
-            spec.loose = Format("{} 4s", kLoose);
-            return spec;
         }
 
         // ----- the upgraded kong -----
@@ -97,12 +72,8 @@ namespace BECore::Mahjong::Tests {
         // East declares on its first discard, the others discard, East draws the fourth east wind, declares the kong and draws the red
         // dragon from the reserve.
         FixedWallSpec LooseWinSpec() {
-            FixedWallSpec spec;
+            FixedWallSpec spec = KongTableSpec(Format("{} Wd Gd Nw {}", kFirstDiscard, kEast));
             spec.hands[kSeat0] = kWaitingEast;
-            spec.hands[kSeat1] = kQuiet1;
-            spec.hands[kSeat2] = kKongQuiet2;
-            spec.hands[kSeat3] = kKongQuiet3;
-            spec.live = Format("{} Wd Gd Nw {}", kFirstDiscard, kEast);
             spec.loose = Format("{} Sw 1m", kWaitingTile);
             return spec;
         }
@@ -191,7 +162,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelKongTest, AKongOutsideTheDiscardPhaseIsRefused) {
-        FixedWallSpec spec = KongQuietSpec();
+        FixedWallSpec spec = KongTableSpec();
         spec.liveAfterDeal = 0;
         HandModel finished = MakeModel(spec);
         ASSERT_EQ(finished.GetPhase(), Phase::Finished);
