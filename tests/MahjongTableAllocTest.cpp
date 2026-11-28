@@ -10,6 +10,7 @@
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/TableLayoutPoll.h>
+#include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/UploadPrefs.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
@@ -150,8 +151,38 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableAllocTest : public SteadyFrameChecks<MahjongTableTestBase> {
     protected:
-        /// A few pauses: the one in progress, and the claim windows between it and the next discard turn
-        static constexpr int kPauseFrameLimit = 8 * static_cast<int>(kComputerStepSeconds / kStepSeconds);
+        /// The frames of one pause of the computers, and a frame budget in which the pause of any phase comes up
+        static constexpr int kFramesOfAPause = static_cast<int>(kComputerStepSeconds / kStepSeconds) + 2;
+        static constexpr int kPauseFrameLimit = 40 * kFramesOfAPause;
+        /// East: a discard of the drawn 9p leaves a hand that waits on the red dragon, so `Declare` is offered
+        static constexpr const char* kDeclaringEast = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
+
+        /// The discard turn of the person at seat 0 with `Declare` on offer
+        void StartDeclaringTurn() {
+            ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+            Lay(MakeModel(SpecOf(kDeclaringEast, "9p")));
+            Draw();
+            ASSERT_TRUE(_game->GetSession().ActorIsPerson());
+            ASSERT_TRUE(_table->GetButtons()[ButtonKind::Declare].shown);
+        }
+
+        /// The cover of a hot seat over East's turn: the second person looked last
+        void CoverEastsTurn() {
+            ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
+            Lay(OpenPungModel(kSeat1Hand));  // the discard turn of the second person
+            _game->GetSession().Reveal();
+            Lay(MakeModel(SpecOf(kDeclaringEast, "9p")));
+            SettleTransitions();
+            ASSERT_EQ(_game->GetSession().Viewer(), kSeat1);
+            ASSERT_TRUE(_game->GetSession().HandoffPending());
+            ASSERT_TRUE(CoverShown());
+        }
+
+        /// The gold bars of the hints under the tiles whose discard declares, in the last frame
+        [[nodiscard]] size_t DeclareBars() const {
+            return static_cast<size_t>(
+                eastl::count_if(_renderer->calls.begin(), _renderer->calls.end(), [](const DrawCall& call) { return call.kind == DrawKind::Rect && SameColor(call.color, kDeclareMark); }));
+        }
 
         /// Steps the computers into the hand, up to the turn of a person
         void StepIntoTheHand() {
@@ -162,17 +193,17 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// Frames until a computer's action leaves a computer to discard: the pause before that starts there, so the measured frames
-        /// fit inside it. The pause of a claim window is not this state
-        void BeginComputerPause() {
+        /// Frames until a computer's action leaves the hand in @p phase: the pause before the next one starts there, so the measured
+        /// frames fit inside it
+        void BeginComputerPause(Phase phase = Phase::Discard) {
             const TableSession& session = _game->GetSession();
             const uint64_t version = session.Version();
-            for (int frame = 0; frame < kPauseFrameLimit && (session.Version() == version || Hand().GetPhase() != Phase::Discard); ++frame) {
+            for (int frame = 0; frame < kPauseFrameLimit && (session.Version() == version || Hand().GetPhase() != phase); ++frame) {
                 SteadyFrame();
             }
             ASSERT_NE(session.Version(), version);
             ASSERT_EQ(session.GetPhase(), SessionPhase::Playing);
-            ASSERT_EQ(Hand().GetPhase(), Phase::Discard);
+            ASSERT_EQ(Hand().GetPhase(), phase);
         }
 
         /// Plays the hand to its end, the person taking the first action on offer
@@ -231,7 +262,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_renderer->turned.size(), turned.size());
     }
 
-    TEST_F(MahjongTableAllocTest, ATableDrawnAgainUnchangedAllocatesNothing) {
+    /// The update runs `PlayComputers`, which holds the step it has begun until the pause is over
+    TEST_F(MahjongTableAllocTest, AComputersPauseAllocatesNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         StepIntoTheHand();
         ASSERT_FALSE(_game->GetMatch().Hand().Discards().empty());
@@ -239,6 +271,22 @@ namespace BECore::Mahjong::Tests {
         InBothLanguages([&](const String& language) {
             ASSERT_NO_FATAL_FAILURE(BeginComputerPause());
             ExpectSteadyPause(language);
+            const uint64_t version = _game->GetSession().Version();
+            for (int frame = 0; frame < kFramesOfAPause && _game->GetSession().Version() == version; ++frame) {
+                SteadyFrame();
+            }
+            EXPECT_NE(_game->GetSession().Version(), version) << language.c_str() << ": the measured frames were no pause of a computer";
+        });
+    }
+
+    // mahjong-frame-allocs: `ComputerTable::NextActor` makes `PendingClaimSeats()` for each `Actor()` of `PlayComputers`, `PublishScreen` and `OnDraw`
+    TEST_F(MahjongTableAllocTest, DISABLED_AComputersPauseInAClaimWindowAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+
+        InBothLanguages([&](const String& language) {
+            ASSERT_NO_FATAL_FAILURE(BeginComputerPause(Phase::Claim));
+            ExpectSteadyPause(language);
+            EXPECT_EQ(Hand().GetPhase(), Phase::Claim) << language.c_str();
         });
     }
 
@@ -347,6 +395,108 @@ namespace BECore::Mahjong::Tests {
             ExpectSteadyPause(language);
             EXPECT_TRUE(OnScreen("TileHover", "TileHoverPlate")) << language.c_str();
         });
+    }
+
+    TEST_F(MahjongTableAllocTest, APersonsTurnWithTheHintsOfADeclaringHandAllocatesNothingInTheWholeFrame) {
+        _game->SetHintsMode(HintsMode::Hints);
+        ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
+        ASSERT_EQ(DeclareBars(), 2u);
+        ExpectSteadyFrameInBothLanguages("the bars");
+        EXPECT_EQ(DeclareBars(), 2u);
+
+        EmitAction("MahjongHintAdvice");
+        Draw();
+        ASSERT_TRUE(OnScreen("Hints", "AdviceText"));
+        ExpectSteadyFrameInBothLanguages("the advice");
+        EXPECT_TRUE(OnScreen("Hints", "AdviceText"));
+        EXPECT_EQ(DeclareBars(), 2u);
+    }
+
+    // mahjong-frame-allocs: `ComputerTable::NextActor` makes `PendingClaimSeats()` for each `Actor()` of `PlayComputers`, `PublishScreen` and `OnDraw`
+    TEST_F(MahjongTableAllocTest, DISABLED_AClaimWindowThePersonIsAskedInAllocatesNothingInTheWholeFrame) {
+        constexpr SeatSetup kPersonSecond{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
+        ASSERT_NO_FATAL_FAILURE(Start(kPersonSecond));
+        HandModel model = MakeModel(OpenPungSpec(kSeat1Hand));
+        ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+        Lay(model);
+        Draw();
+        ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
+        ASSERT_TRUE(_table->GetButtons()[ButtonKind::Pass].shown);
+
+        ExpectSteadyFrameInBothLanguages();
+
+        EXPECT_EQ(Hand().GetPhase(), Phase::Claim);
+        EXPECT_TRUE(_table->GetButtons()[ButtonKind::Pass].shown);
+    }
+
+    TEST_F(MahjongTableAllocTest, ATileSelectedByATapAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
+        TapHandTile(0);
+        Draw();
+        ASSERT_TRUE(_table->SelectedHandIndex().has_value());
+        ASSERT_TRUE(OnScreen("Hud", "SelectedTile"));
+
+        ExpectSteadyFrameInBothLanguages();
+
+        EXPECT_TRUE(_table->SelectedHandIndex().has_value());
+        EXPECT_TRUE(OnScreen("Hud", "SelectedTile"));
+    }
+
+    TEST_F(MahjongTableAllocTest, APersonsTurnAllocatesNothingInTheWholeFrameInEveryShapeAndWithTheCompactButtons) {
+        ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
+        const Pair<MatrixWindow, const char*> windows[] = {{DesignWindowOf(TableShape::Portrait), "Actions"},
+                                                           {DesignWindowOf(TableShape::Narrow), "Actions"},
+                                                           {DesignWindowOf(TableShape::Wide), "Actions"},
+                                                           {MakePhoneWindow(915.0f, 330.0f, 2.6f), "Actions"},
+                                                           {CompactWindows().front(), "ActionsCompact"}};
+        for (const auto& [window, buttons] : windows) {
+            SetWindow(*_renderer, window);
+            const auto expectTheTurn = [&] {
+                EXPECT_EQ(_table->GetLayout().shape, ShapeOf(window)) << window.label.c_str();
+                EXPECT_TRUE(Require(Canvas(buttons)).TakesInput()) << window.label.c_str();
+                EXPECT_TRUE(OnScreen(buttons, "Declare")) << window.label.c_str();
+                EXPECT_TRUE(_game->GetSession().ActorIsPerson()) << window.label.c_str();
+            };
+            SettleTransitions();
+            expectTheTurn();
+
+            ExpectSteadyFrameInBothLanguages(window.label.c_str());
+
+            expectTheTurn();
+        }
+    }
+
+    TEST_F(MahjongTableAllocTest, TheHotSeatCoverInEnglishAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(CoverEastsTurn());
+
+        ExpectSteadyFrames("en");
+
+        EXPECT_TRUE(_game->GetSession().HandoffPending());
+        EXPECT_TRUE(CoverShown());
+    }
+
+    // mahjong-frame-allocs: `MahjongTable::PublishScreen` words `SeatName` in every frame under the cover; the Russian name of East outgrows a string's own buffer
+    TEST_F(MahjongTableAllocTest, DISABLED_TheHotSeatCoverInRussianAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(CoverEastsTurn());
+        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+
+        ExpectSteadyFrames("ru");
+
+        EXPECT_TRUE(_game->GetSession().HandoffPending());
+        EXPECT_TRUE(CoverShown());
+        ASSERT_TRUE(_game->SetLanguage("en"_intern));
+    }
+
+    // mahjong-frame-allocs: `MahjongTable::OnDraw` asks `LegalActions` in every frame while `Declare` is on
+    TEST_F(MahjongTableAllocTest, DISABLED_DeclareSwitchedOnAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
+        ASSERT_TRUE(ClickElement("Actions", "Declare"));
+        Draw();
+        ASSERT_TRUE(_table->DeclareNext());
+
+        ExpectSteadyFrameInBothLanguages();
+
+        EXPECT_TRUE(_table->DeclareNext());
     }
 
     /// A person's turn with the card of the advice up: the buttons on offer are made again only when the session moved (`LegalActions`
