@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
@@ -6,6 +7,8 @@
 
 /** The recorder of a match (`Game/MatchLog.h`) and its hook in `TableSession`. Pure logic: no engine services, an in-memory `MatchLog`. */
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::At;
 
     namespace {
 
@@ -68,6 +71,9 @@ namespace BECore::Mahjong::Tests {
         PlayedMatch Play(uint32_t seed, ComputerLevel level = kDefaultLevel) {
             LoggedTable table;
             table.Start(kAllComputers, seed, ShortMatch(), level);
+            if (::testing::Test::HasFatalFailure()) {
+                return {};
+            }
             PlayedMatch played;
             played.steps = table.PlayMatch();
             played.events = table.log.Events();
@@ -187,7 +193,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MatchLogTest, TheStartEventHoldsTheLevelOfTheSession) {
-        EXPECT_EQ(Play(kSeed).events.front().levels, UniformLevels(kDefaultLevel));
+        EXPECT_EQ(At(Play(kSeed).events, 0).levels, UniformLevels(kDefaultLevel));
         for (const ComputerLevel level : kAllLevels) {
             const PlayedMatch played = Play(kSeed, level);
             ASSERT_FALSE(played.events.empty());
@@ -201,12 +207,12 @@ namespace BECore::Mahjong::Tests {
         LoggedTable table;
         EXPECT_EQ(table.session.LogOrigin(), MatchLogOrigin{}) << "unknown, empty, empty until told";
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
-        EXPECT_EQ(table.log.Events().front().origin, MatchLogOrigin{});
+        EXPECT_EQ(At(table.log.Events(), 0).origin, MatchLogOrigin{});
 
         table.session.SetLogOrigin(origin);
         table.log.Clear();
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
-        EXPECT_EQ(table.log.Events().front().origin, origin);
+        EXPECT_EQ(At(table.log.Events(), 0).origin, origin);
         table.PlayMatch();
 
         // A later match is stamped as well, and the origin follows a change.
@@ -214,7 +220,7 @@ namespace BECore::Mahjong::Tests {
         table.session.SetLogOrigin(changed);
         table.log.Clear();
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers, kSeed + 1));
-        EXPECT_EQ(table.log.Events().front().origin, changed);
+        EXPECT_EQ(At(table.log.Events(), 0).origin, changed);
     }
 
     TEST(MatchLogTest, TheNicknameOfTheOriginIsStampedAndCompared) {
@@ -222,8 +228,8 @@ namespace BECore::Mahjong::Tests {
         LoggedTable table;
         table.session.SetLogOrigin(origin);
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
-        EXPECT_EQ(table.log.Events().front().origin, origin);
-        EXPECT_EQ(table.log.Events().front().origin.nickname, "Anna");
+        EXPECT_EQ(At(table.log.Events(), 0).origin, origin);
+        EXPECT_EQ(At(table.log.Events(), 0).origin.nickname, "Anna");
         EXPECT_FALSE(origin == (MatchLogOrigin{MatchPlatform::Web, "a1b2c3d", "0.1.0", ""}));
         EXPECT_FALSE(origin == (MatchLogOrigin{MatchPlatform::Web, "a1b2c3d", "0.1.0", "Boris"}));
     }
@@ -244,8 +250,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MatchLogTest, TheStartsOfTwoLevelsAreUnequal) {
-        const MatchLogEvent normal = Play(kSeed, ComputerLevel::Normal).events.front();
-        const MatchLogEvent easy = Play(kSeed, ComputerLevel::Easy).events.front();
+        const MatchLogEvent normal = At(Play(kSeed, ComputerLevel::Normal).events, 0);
+        const MatchLogEvent easy = At(Play(kSeed, ComputerLevel::Easy).events, 0);
         EXPECT_FALSE(normal == easy);
         MatchLogEvent same = normal;
         EXPECT_TRUE(normal == same);
@@ -455,10 +461,11 @@ namespace BECore::Mahjong::Tests {
         LoggedTable table;
         ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed, kAllComputers, UniformLevels(kDefaultLevel), MakeSamplePosition(2)).has_value());
         table.PlayMatch();
+        ASSERT_FALSE(table.log.Events().empty());
+        ASSERT_TRUE(table.log.Events().front().state.has_value());
 
         // Two tiles swapped between seats: still a deal the wall takes, but not the hand the log's Hand event holds.
         Vector<MatchLogEvent> swapped = table.log.Events();
-        ASSERT_TRUE(swapped[0].state.has_value());
         eastl::swap(swapped[0].state->deal.hands[0][0], swapped[0].state->deal.hands[1][0]);
         Match first;
         ReplayStatus status = ReplayMatchLog(swapped, first);
@@ -517,6 +524,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(status.error().problem, ReplayProblem::NoStart);
 
         const PlayedMatch played = Play(kSeed);
+        ASSERT_FALSE(played.events.empty());
         Vector<MatchLogEvent> headless(played.events.begin() + 1, played.events.end());
         status = ReplayMatchLog(headless, match);
         ASSERT_FALSE(status.has_value());
@@ -532,6 +540,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MatchLogTest, AStartBeyondTheBoundsIsRefusedAtTheStartEventAndOneAtTheBoundsIsNot) {
         const PlayedMatch played = Play(kSeed);
+        ASSERT_FALSE(played.events.empty());
         constexpr int kIntMax = std::numeric_limits<int>::max();
         constexpr int kIntMin = std::numeric_limits<int>::min();
         const auto refusedAtStart = [&played](auto change, ReplayProblem expected) {
@@ -585,7 +594,7 @@ namespace BECore::Mahjong::Tests {
         // Seat 0 is a person; whoever is East, the computers play on until seat 0 is asked.
         ASSERT_TRUE(table.session.ActorIsPerson());
         const Seat actor = table.session.Actor();
-        const HandAction action = table.match.Hand().LegalActions(actor).front();
+        const HandAction action = At(table.match.Hand().LegalActions(actor), 0);
         ASSERT_TRUE(table.session.PerformPerson(action).has_value());
         ASSERT_EQ(table.log.Events().size(), before + 1);
         const MatchLogEvent& event = table.log.Events().back();
@@ -702,6 +711,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MatchLogTest, AWatcherChangesNeitherTheMatchNorTheEcho) {
         const PlayedMatch played = Play(kSeed);
+        ASSERT_FALSE(played.events.empty());
         Vector<size_t> added;
         const Vector<MatchLogEvent> log = WithPassesOfSettledWindows(played.events, added);
 

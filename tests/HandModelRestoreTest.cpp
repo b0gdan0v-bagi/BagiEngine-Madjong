@@ -285,6 +285,7 @@ namespace BECore::Mahjong::Tests {
                     return;
                 }
                 if (model.GetPhase() == Phase::Finished) {
+                    ASSERT_TRUE(model.Result().has_value()) << where;
                     coverage.finishedWins += model.Result()->kind == ResultKind::Win ? 1 : 0;
                     break;
                 }
@@ -346,6 +347,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(half.GetClaimStatus(kSeat3), ClaimStatus::Passed);
         ASSERT_TRUE(half.Claim(kSeat2, ClaimKind::Mahjong).has_value());
         EXPECT_EQ(half.GetPhase(), Phase::Finished);
+        ASSERT_TRUE(half.Result().has_value());
         EXPECT_EQ(half.Result()->source, WinSource::RobbedKong);
         EXPECT_EQ(Describe(RestoredCopy(half, "the robbed hand").Capture()), Describe(half.Capture()));
 
@@ -366,7 +368,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(kong.DeclareConcealedKong(kSeat0, T("1p")).has_value());
         const HandModel afterKong = RestoredCopy(kong, "after a concealed kong");
         EXPECT_TRUE(afterKong.DrawnTile(kSeat0).IsValid());
-        EXPECT_EQ(afterKong.GetHand(kSeat0).melds.size(), 1U);
+        ASSERT_EQ(afterKong.GetHand(kSeat0).melds.size(), 1U);
         EXPECT_TRUE(afterKong.GetHand(kSeat0).melds[0].concealed);
         ASSERT_NO_FATAL_FAILURE(PlayAlike(kong, afterKong, 9, kContinuationSteps, "after a concealed kong"));
 
@@ -375,6 +377,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(done.UpgradeKong(kSeat1, T("5p")).has_value());
         ASSERT_EQ(done.GetPhase(), Phase::Discard);
         const HandModel afterUpgrade = RestoredCopy(done, "after an upgrade");
+        ASSERT_EQ(afterUpgrade.GetHand(kSeat1).melds.size(), 1U);
         EXPECT_EQ(afterUpgrade.GetHand(kSeat1).melds[0].kind, MeldKind::Kong);
         ASSERT_NO_FATAL_FAILURE(PlayAlike(done, afterUpgrade, 10, kContinuationSteps, "after an upgrade"));
     }
@@ -391,6 +394,8 @@ namespace BECore::Mahjong::Tests {
             }
             const HandModel restored = RestoredCopy(model, Format("seed {}", seed));
             EXPECT_EQ(restored.GetPhase(), Phase::Finished);
+            ASSERT_TRUE(model.Result().has_value());
+            ASSERT_TRUE(restored.Result().has_value());
             EXPECT_EQ(restored.Result()->kind, model.Result()->kind);
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 EXPECT_TRUE(restored.LegalActions(seat).empty());
@@ -461,6 +466,7 @@ namespace BECore::Mahjong::Tests {
         }
         const HandModel display = HandModel::ForDisplay(model.Capture());
         EXPECT_EQ(display.GetPhase(), Phase::Finished);
+        ASSERT_TRUE(model.Result().has_value());
         ASSERT_TRUE(display.Result().has_value());
         EXPECT_EQ(display.Result()->kind, model.Result()->kind);
         EXPECT_EQ(display.Result()->winningTile, model.Result()->winningTile);

@@ -249,6 +249,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ScoreTextTest, OnlyTheTableWithOnePersonMarksHimAsYou) {
         const HandModel model = PlayToSelfDrawWin();
+        ASSERT_TRUE(model.Result().has_value());
         const HandSettlement settlement = SettleHand(model);
 
         const ScoreTable none = FormatScoreTable(En(), settlement, *model.Result(), TotalsAfter(settlement), kNoPeople);
@@ -323,7 +324,7 @@ namespace BECore::Mahjong::Tests {
 
         lines.resize(kMaxScoreLines);
         const ScoreTable exact = FormatScoreTable(En(), MadeUpWin(lines), HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kNoPeople);
-        EXPECT_EQ(exact.lines.size(), static_cast<size_t>(kMaxScoreLines)) << "exactly sixteen lines are all shown";
+        ASSERT_EQ(exact.lines.size(), static_cast<size_t>(kMaxScoreLines)) << "exactly sixteen lines are all shown";
         EXPECT_STREQ(exact.lines.back().c_str(), "Bonus tile (Flower 1): 4");
     }
 
@@ -345,6 +346,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ScoreTextTest, TheWorkedSelfDrawFormatsToTheExpectedRowsInRussian) {
         const HandModel model = PlayToSelfDrawWin();
+        ASSERT_TRUE(model.Result().has_value());
         const HandSettlement settlement = SettleHand(model);
 
         const ScoreTable table = FormatScoreTable(Ru(), settlement, *model.Result(), TotalsAfter(settlement), kDefaultSeatSetup);
@@ -433,6 +435,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ScoreTextTest, TheWinningTilesAreTheMeldsThenTheConcealedTilesWithTheWinningTileLast) {
         const HandModel model = PlayToSelfDrawWin();
+        ASSERT_TRUE(model.Result().has_value());
         const HandSettlement settlement = SettleHand(model);
         const PlayerHand& hand = model.GetHand(kSeat1);
         ASSERT_EQ(hand.concealed.size(), 14u);

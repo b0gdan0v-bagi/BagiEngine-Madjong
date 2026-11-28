@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <EASTL/algorithm.h>
 #include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerTurn.h>
@@ -13,6 +14,8 @@
 #include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::Require;
 
     namespace {
 
@@ -590,7 +593,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(values.front().tile, T("Rd"));
         const DiscardValue* dragon = Find(values, "Rd");
         ASSERT_NE(dragon, nullptr);
-        EXPECT_GT(Find(values, "5m")->winChance, 0);
+        EXPECT_GT(Require(Find(values, "5m")).winChance, 0);
         EXPECT_GT(values.front().expected, dragon->expected);
         // The dragon discard wins more often (6 copies against 5) and the kept dragon pung wins for more.
         EXPECT_GT(dragon->winChance, values.front().winChance);

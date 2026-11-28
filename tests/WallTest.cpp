@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <EASTL/algorithm.h>
 #include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/MahjongSettings.h>
@@ -7,6 +8,10 @@
 #include <gtest/gtest.h>
 
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::At;
+    using BECore::Tests::Back;
+    using BECore::Tests::Require;
 
     namespace {
 
@@ -225,8 +230,8 @@ namespace BECore::Mahjong::Tests {
         const Wall wall = Wall::FromOrder(Sequence(kShortWallSize));
         EXPECT_EQ(Ids(wall.LooseTiles()), (Vector<int>{0, 1}));
         EXPECT_EQ(wall.LiveCount(), kShortWallSize - kLooseTiles - kDeadWallTiles);
-        EXPECT_EQ(wall.LiveTiles().front().Id(), 2);
-        EXPECT_EQ(wall.LiveTiles().back().Id(), 15);
+        EXPECT_EQ(At(wall.LiveTiles(), 0).Id(), 2);
+        EXPECT_EQ(Back(wall.LiveTiles()).Id(), 15);
         EXPECT_EQ(Ids(wall.DeadWall()), (Vector<int>{16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29}));
     }
 
@@ -253,7 +258,7 @@ namespace BECore::Mahjong::Tests {
         // The live tail was tile 15 (the one just before the dead wall); it joins the back of the reserve.
         EXPECT_EQ(Ids(wall.LooseTiles()), (Vector<int>{1, 15}));
         EXPECT_EQ(wall.LiveCount(), kShortWallSize - kLooseTiles - kDeadWallTiles - 1);
-        EXPECT_EQ(wall.LiveTiles().back().Id(), 14);
+        EXPECT_EQ(Back(wall.LiveTiles()).Id(), 14);
 
         const Optional<Tile> second = wall.DrawLoose();
         ASSERT_TRUE(second.has_value());
@@ -266,12 +271,12 @@ namespace BECore::Mahjong::Tests {
     TEST(WallTest, RegularDrawsAndLooseRefillsMeetWithoutOverlap) {
         Wall wall = Wall::FromOrder(Sequence(kShortWallSize));
         // Live is 2..15. Two regular draws take 2, 3; a loose draw moves the tail 15 into the reserve.
-        EXPECT_EQ(wall.Draw()->Id(), 2);
-        EXPECT_EQ(wall.Draw()->Id(), 3);
-        EXPECT_EQ(wall.DrawLoose()->Id(), 0);
+        EXPECT_EQ(Require(wall.Draw()).Id(), 2);
+        EXPECT_EQ(Require(wall.Draw()).Id(), 3);
+        EXPECT_EQ(Require(wall.DrawLoose()).Id(), 0);
         EXPECT_EQ(wall.LiveCount(), kShortWallSize - kLooseTiles - kDeadWallTiles - 2 - 1);
-        EXPECT_EQ(wall.Draw()->Id(), 4);
-        EXPECT_EQ(wall.LiveTiles().back().Id(), 14);
+        EXPECT_EQ(Require(wall.Draw()).Id(), 4);
+        EXPECT_EQ(Back(wall.LiveTiles()).Id(), 14);
     }
 
     TEST(WallTest, LooseDrawsBeyondWhatTheLiveWallCanRefillShrinkTheReserve) {
@@ -279,18 +284,18 @@ namespace BECore::Mahjong::Tests {
         Wall wall = Wall::FromOrder(Sequence(18));
         ASSERT_EQ(wall.LiveCount(), 2U);
 
-        EXPECT_EQ(wall.DrawLoose()->Id(), 0);  // refill takes 3
+        EXPECT_EQ(Require(wall.DrawLoose()).Id(), 0);  // refill takes 3
         EXPECT_EQ(wall.LiveCount(), 1U);
         EXPECT_EQ(wall.LooseCount(), 2U);
-        EXPECT_EQ(wall.DrawLoose()->Id(), 1);  // refill takes 2
+        EXPECT_EQ(Require(wall.DrawLoose()).Id(), 1);  // refill takes 2
         EXPECT_EQ(wall.LiveCount(), 0U);
         EXPECT_EQ(wall.LooseCount(), 2U);
         EXPECT_EQ(Ids(wall.LooseTiles()), (Vector<int>{3, 2}));
 
         // The live wall is empty: the reserve is not refilled any more and shrinks.
-        EXPECT_EQ(wall.DrawLoose()->Id(), 3);
+        EXPECT_EQ(Require(wall.DrawLoose()).Id(), 3);
         EXPECT_EQ(wall.LooseCount(), 1U);
-        EXPECT_EQ(wall.DrawLoose()->Id(), 2);
+        EXPECT_EQ(Require(wall.DrawLoose()).Id(), 2);
         EXPECT_EQ(wall.LooseCount(), 0U);
         EXPECT_FALSE(wall.DrawLoose().has_value());
         EXPECT_FALSE(wall.Draw().has_value());

@@ -168,7 +168,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(step.has_value());
         EXPECT_EQ(step.error(), HandError::WrongPhase);
         EXPECT_EQ(Error(table.session.PerformPerson(HandAction::MakePass())), HandError::WrongPhase);
-        EXPECT_EQ(table.session.NextHand().error(), MatchError::NotInHand);
+        const auto next = table.session.NextHand();
+        ASSERT_FALSE(next.has_value());
+        EXPECT_EQ(next.error(), MatchError::NotInHand);
         EXPECT_EQ(table.session.RunComputers(), 0);
         EXPECT_FALSE(table.session.LastSettlement().has_value());
         EXPECT_EQ(table.session.Version(), 0u);
@@ -1174,12 +1176,18 @@ namespace BECore::Mahjong::Tests {
         const Optional<ComputerStepJob> job = other.session.BeginComputerStep();
         ASSERT_TRUE(job.has_value());
 
-        EXPECT_EQ(remote.session.StepComputer().error(), HandError::WrongPhase);
+        const StepResult step = remote.session.StepComputer();
+        ASSERT_FALSE(step.has_value());
+        EXPECT_EQ(step.error(), HandError::WrongPhase);
         EXPECT_FALSE(remote.session.BeginComputerStep().has_value());
         EXPECT_FALSE(remote.session.FinishComputerStep(*job).has_value());
         EXPECT_EQ(remote.session.RunComputers(), 0);
-        EXPECT_EQ(remote.session.PerformPerson(HandAction::MakePass()).error(), HandError::NotYourTurn);
-        EXPECT_EQ(remote.session.NextHand().error(), MatchError::NotInHand);
+        const HandStatus acted = remote.session.PerformPerson(HandAction::MakePass());
+        ASSERT_FALSE(acted.has_value());
+        EXPECT_EQ(acted.error(), HandError::NotYourTurn);
+        const auto next = remote.session.NextHand();
+        ASSERT_FALSE(next.has_value());
+        EXPECT_EQ(next.error(), MatchError::NotInHand);
         remote.session.Reveal();
 
         EXPECT_EQ(remote.session.Version(), version);
@@ -1206,7 +1214,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(remote.session.GetPhase(), SessionPhase::HandOver);
         EXPECT_EQ(remote.session.Actor(), kNoSeat);
         EXPECT_FALSE(remote.session.ActorIsPerson());
-        EXPECT_EQ(remote.session.PerformPerson(HandAction::MakePass()).error(), HandError::WrongPhase);
+        const HandStatus acted = remote.session.PerformPerson(HandAction::MakePass());
+        ASSERT_FALSE(acted.has_value());
+        EXPECT_EQ(acted.error(), HandError::WrongPhase);
     }
 
     TEST(TableSessionTest, AStartLeavesRemoteMode) {

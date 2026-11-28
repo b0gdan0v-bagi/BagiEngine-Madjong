@@ -266,6 +266,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(move.tile, T("5p"));
         EXPECT_EQ(move.from, kNoSeat);
         EXPECT_EQ(move.meld, 0);
+        ASSERT_EQ(model.GetHand(kSeat1).melds.size(), 1u);
         EXPECT_EQ(model.GetHand(kSeat1).melds[0].kind, MeldKind::Kong);
     }
 
