@@ -18,8 +18,9 @@
 #include <tests/UiStyleTestSupport.h>
 
 /**
- * The hints of the shipped scene (`Components/MahjongHintsComponent.h`, `Table/Hints.h`): the switch `Hints` On | Off of the page
- * `Options`, which the component answers and the game keeps (`MahjongGame::HintsOn()`), and the waiting row in the top left corner. Fixed
+ * The hints of the shipped scene (`Components/MahjongHintsComponent.h`, `Table/Hints.h`): the row `Off` / `Hints` / `Coach` of the page
+ * `Options`, which the component answers and the game keeps (`MahjongGame::GetHintsMode()`), the waiting row in the top left corner, the
+ * marks of the viewer's tiles, the button and the sentence of the advice, and the card of the coach with the reasons of an advice. Fixed
  * hands (`FixedWall.h`) are laid into the hand in progress; the pure helper has its own test (`HintsTest`).
  */
 namespace BECore::Mahjong::Tests {

@@ -18,8 +18,8 @@ namespace BECore::Mahjong {
     /// The copies of `tile` the seat cannot see (`kCopiesPerTile - view.visible`, never below 0); 0 for a tile that is not playable.
     [[nodiscard]] int UnseenCopies(const TableView& view, Tile tile) noexcept;
 
-    /// Whether a pung of `tile` scores a double for the seat: a dragon, the seat's own wind or the round wind. The one place of the rule
-    /// (`KeepValue` and the claims use it).
+    /// Whether a pung of `tile` scores a double for the seat: a dragon, the seat's own wind or the round wind. The computer and the
+    /// arena ask it; the scoring states the same rule on its own (`AddSetDoubles`, `PairPoints`).
     [[nodiscard]] bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind) noexcept;
 
     /// The number of melds the seat has (the `meldCount` of the shanten functions).

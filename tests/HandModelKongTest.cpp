@@ -10,8 +10,9 @@
  * The two kongs of a seat's own turn (the open kong of a claim has `HandModelClaimTest`) and the robbing window. Pure logic: no
  * engine services.
  *
- * The hands are built so that a discard opens a window only where a test means it to: no two equal tiles in the hands of
- * different seats that a lap could discard, and the laps discard honours.
+ * The hands are built so that a discard opens a window only where a test means it to: no other seat holds a pair of a tile a
+ * lap discards, nor the next seat two tiles that make a chow with it. Hands of different seats may share single tiles; the laps
+ * discard mostly honours.
  */
 namespace BECore::Mahjong::Tests {
 

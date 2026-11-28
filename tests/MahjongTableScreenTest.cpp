@@ -14,11 +14,11 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// The height of an action button of `Actions` in view units (the one place is `kActionButtonHeight`): 32 px, the engine's touch
-        /// minimum, from a window of 732 x 412 px; below that the buttons are in `ActionsCompact`.
+        /// The height of an action button of `Actions` in view units (the one place is `kActionButtonHeight`): a touch target from the
+        /// window `kSmallestActionsWindowWidth` x `kSmallestActionsWindowHeight` up; in a smaller one the buttons are in `ActionsCompact`.
         constexpr float kButtonHeight = kActionButtonHeight;
-        /// The smallest window that keeps `Actions`: one pixel above the boundary of `NeedsCompactActions` (731.4 x 411.4), whose
-        /// aspect is 16:9.
+        /// The smallest window of the design aspect that keeps `Actions`: the first whole pixels above the boundary of
+        /// `NeedsCompactActions`.
         constexpr float kSmallestActionsWindowWidth = 732.0f;
         constexpr float kSmallestActionsWindowHeight = 412.0f;
         /// The height of the line of the word at the top of a button; the pictures of tiles lie below it.
@@ -547,8 +547,8 @@ namespace BECore::Mahjong::Tests {
         compact->UpdateLayout(kViewWidth, kViewHeight);
         const Vector<UIVariant>& variants = compact->GetLayout().variants;
 
-        // k buttons to a line need k * width + (k - 1) * spacing of the safe area, which is at least 82 % of the canvas. A canvas up to the width
-        // where k buttons stop fitting holds k - 1 to a line, so the claim window's buttons make ceil(count / (k - 1)) lines, and a stack has
+        // k buttons to a line need k * width + (k - 1) * spacing of the safe area, which is at least `kCompactSafeShare` of the canvas. A canvas up to
+        // the width where k buttons stop fitting holds k - 1 to a line, so the claim window's buttons make ceil(count / (k - 1)) lines, and a stack has
         // the height it is given. The variants run from the widest threshold to the narrowest (a later one wins); the file's own height is
         // the one line of a canvas wide enough for all of them. The table of `TouchRegime.h` (what the rule measures) is held to the file
         // and to this arithmetic, so the rule and the scene cannot drift.

@@ -98,6 +98,8 @@ namespace BECore::Mahjong::Tests {
         return model;
     }
 
+    /// `OpenPungSpec` played to the draw of seat 1. The seats in `declaring` declare the calling hand in the lap (the hand has to be
+    /// waiting).
     inline HandModel OpenPungModel(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, std::initializer_list<Seat> declaring = {}) {
         return PlayOpenPung(OpenPungSpec(seat1, seat2, seat3), declaring);
     }

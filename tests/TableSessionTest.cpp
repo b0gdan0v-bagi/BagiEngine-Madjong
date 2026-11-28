@@ -40,7 +40,7 @@ namespace BECore::Mahjong::Tests {
             return legal.front();
         }
 
-        /// A search at the cheapest setting: one world, two candidates (a whole hand takes a few seconds in Debug).
+        /// A search at the cheapest setting, so that the cases that play it stay short in a Debug build.
         LevelProfile SearchProfile() {
             LevelProfile profile = kNormalProfile;
             profile.searchWorlds = 1;

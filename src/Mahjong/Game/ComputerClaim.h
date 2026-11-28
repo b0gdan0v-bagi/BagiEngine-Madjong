@@ -106,10 +106,12 @@ namespace BECore::Mahjong {
     /**
      * @brief The action of a seat that has to decide a window (`Phase::Claim` or `Phase::RobKong`, `view.legal` holds `Pass`).
      *
-     * The first rule that applies wins (`ClaimStep`; the rules in order: `Game/CLAUDE.md`, "Computer player"). With `profile.searchWorlds`
-     * above 0 the search (`ComputerSearch.h`) runs after step 2 and may replace the choice of steps 3 and 4. With `profile.ownDrawsClaimDepth` above 0 the value of each answer (`ValueClaims`,
-     * `OwnDraws.h`) decides instead of steps 3 and 4: a claim only when worth strictly more than the pass, no rng. A claim is acceptable when `RateClaim` lowers the shanten, or keeps it for a pung or
-     * kong of a value tile (`IsValueTile`) while `profile.takeValueClaimsAtEqualShanten`; with `profile.skipClaimPercent` a roll passes the claim that was chosen.
+     * The first rule that applies wins (`ClaimStep`; the rules in order: `Game/CLAUDE.md`, "Computer player"). After step 2, with
+     * `profile.ownDrawsClaimDepth` above 0 the value of each answer (`ValueClaims`, `OwnDraws.h`) decides instead of steps 3 and 4 (a
+     * claim only when worth strictly more than the pass, no rng), and no search runs unless it values nothing. Only then, with
+     * `profile.searchWorlds` above 0, the search (`ComputerSearch.h`) may replace the choice of steps 3 and 4. A claim is acceptable when
+     * `RateClaim` lowers the shanten, or keeps it for a pung or kong of a value tile (`IsValueTile`) while
+     * `profile.takeValueClaimsAtEqualShanten`; with `profile.skipClaimPercent` a roll passes the claim that was chosen.
      *
      * With `profile.weighted` the claim is chosen and gated by the weights (`ComputerWeights.h`) instead of steps 3 and 4, and the roll of
      * `skipClaimPercent` follows as ever.

@@ -11,7 +11,7 @@
   there is a load error (engine/src/Modules/BECore/Values/CLAUDE.md).
 -->
 <MahjongHudValues>
-  <context view="HudFacts"/>
-  <moveLineShown from="view.hasLastMove"/>
-  <matchOverShown from="view.matchOver"/>
+  <context view="HudFacts" />
+  <moveLineShown from="view.hasLastMove" />
+  <matchOverShown from="view.matchOver" />
 </MahjongHudValues>

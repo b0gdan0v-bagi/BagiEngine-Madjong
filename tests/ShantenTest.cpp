@@ -11,7 +11,7 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         /// Hands of the cheap properties (at most one `Shanten` and one `Decompose` probe per kind), and of the ones that call `Shanten`
-        /// for every kind added or taken away (about 70 searches a hand, 2 to 6 microseconds each in Debug).
+        /// for every kind added or taken away (about 70 searches a hand).
         constexpr int kHandsPerProperty = 2000;
         constexpr int kHandsPerProbingProperty = 2000;
         /// The property that adds every kind and discards every kind held (about 400 searches a hand) runs on fewer hands.

@@ -9,4 +9,4 @@
   starting with ws:// or wss://: the browser has no server address and the Online button of Setup is hidden. The file is packed
   into the .data package of the page, so an edit needs the web build again.
 -->
-<root webServer="wss://rooms-mahjong.bagiz.dev"/>
+<root webServer="wss://rooms-mahjong.bagiz.dev" />

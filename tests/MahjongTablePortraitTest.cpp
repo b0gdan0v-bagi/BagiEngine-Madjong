@@ -388,8 +388,8 @@ namespace BECore::Mahjong::Tests {
             (rule ? compact : plain)++;
         }
         EXPECT_GT(compact, 0u) << "a narrow portrait window shows the compact row";
-        EXPECT_GT(plain, 0u) << "a phone's 68-unit buttons are touch targets without it";
-        // A phone of 390 pt keeps `Actions` (the button is 68 x 0.5417 = 36.8 pt), a 300 pt window does not
+        EXPECT_GT(plain, 0u) << "a phone's portrait buttons are touch targets without it";
+        // A phone keeps `Actions` (the higher buttons of the portrait table are touch targets at its width), the narrow window does not
         EXPECT_FALSE(IsCompactWindow(MakePhoneWindow(390.0f, 844.0f, 3.0f)));
         EXPECT_TRUE(IsCompactWindow(NarrowPortraitWindow()));
     }
@@ -423,8 +423,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_table->FlightCount(), 0u);
     }
 
-    /// Three steps of the computers in `window` (the clock of the table has run 0.3 s after each; a fourth would make the component step on
-    /// its own), every tile in the air inside the output: seat 1, on the right, draws and discards in the second.
+    /// Three steps of the computers in `window`, every tile in the air inside the output: seat 1, on the right, draws and discards in the
+    /// second. Three steps of one flight each stay short of the computers' pause on the clock of the table; a fourth would reach it, and the
+    /// component would step on its own.
     void MahjongTablePortraitTest::FlyThreeSteps(const MatrixWindow& window) {
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));

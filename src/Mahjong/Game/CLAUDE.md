@@ -9,7 +9,7 @@ Classic Chinese mahjong for four seats. No scene, no renderer, no JSON: a test d
 | `Tile`, `TileSet` | tile ids (the ranges: `Tile.h`), predicates, notation `1p 9s 5m Ew Rd F1 T4` (`ToString` / `TryParse` / `ParseTiles`); `BuildTileSet(flowers)` 136 / 144 |
 | `MahjongRng.h` | seeded mt19937 with `Below` / `RollDie` / `Roll2d6` / hand-written Fisher-Yates. **Never `std::shuffle` or `std::*_distribution`**: one seed must give one game on every platform |
 | `Seats` | `Seat` 0..3 counter-clockwise, `kNoSeat`, `MakeSeatWinds`, `DecideEast` / `RollSeatWinds` |
-| `Wall`, `Deal`, `PlayerHand.h` | the ring, the break, loose reserve / live wall / dead wall, `Wall::FromParts` (a wall from its three lists exactly); `DealHands`; `Meld`, `PlayerHand` |
+| `Wall`, `Deal`, `PlayerHand.h` | the ring, the break, loose reserve / live wall / dead wall, `Wall::FromParts`; `DealHands`; `Meld`, `PlayerHand` |
 | `FixedWall` | `FixedDeal` / `FixedStart`: a wall laid out tile by tile; `BuildFixedWall` (lenient, with the problems), `TryBuildFixedWall` (strict) |
 | `HandShape`, `Shanten` | pure functions on tile counts: `Decompose`, `IsWaiting`, `WinningTiles`, seven pairs, thirteen orphans; `Shanten` (four sets and a pair only) |
 | `HandModel` | one hand from the deal to a result (below) |
@@ -56,7 +56,7 @@ The break, the loose reserve (refilled from the live tail) and the dead wall (ne
 
 ### Scoring readings decided by the owner (2026-11-08)
 
-Each is one place to change: no points = nothing but the 20 (`AddNoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `kObviouslyLastCopies`); calling in the first hand = with the first discard; terminals everywhere counts the pair and chows with 1/9; a winning discard opens its set, a self-draw does not (`AddDecompositionReadings`); a flower both own and round doubles twice; order is points x 2^doubles, then the limit, then round up; only winning tile = the 13 wait on that one kind; limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set and pair one suit, four kongs open or concealed; a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. Flowers are never offered to a player (`flowers = false`; only the control `reset` turns them on).
+Each is one place to change: no points = nothing but the 20 (`AddNoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `kObviouslyLastCopies`); calling in the first hand = with the first discard; terminals everywhere counts the pair and chows with 1/9; a winning discard opens its set, a self-draw does not (`AddDecompositionReadings`); a flower both own and round doubles twice; order is points x 2^doubles, then the limit, then round up; only winning tile = the 13 wait on that one kind; limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set is a pung or kong of the pair's suit, four kongs open or concealed; a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. Flowers are never offered to a player (`flowers = false`; only the control `reset` turns them on).
 
 ## Match
 

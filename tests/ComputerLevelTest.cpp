@@ -306,7 +306,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(ComputerLevelTest, NormalPlaysTheMatchesItPlayedBeforeLevelsExisted) {
+    TEST(ComputerLevelTest, NormalKeepsTheGoldenScoresOfSeeds700To703) {
         for (int index = 0; index < kGoldenMatchCount; ++index) {
             const uint32_t seed = kFirstGoldenSeed + static_cast<uint32_t>(index);
             Match match;

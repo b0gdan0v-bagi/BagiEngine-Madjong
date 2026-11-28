@@ -110,8 +110,6 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// The longest texts of the screens in the current language of `strings`: the real formatters over every winner, East, kind of win, seat of the
-        /// discarder, seat of the one person (the mark of "you") and winning tile, the longest found by code points.
         /// The tiles a line of this kind can name: a set or a pair any tile of the hand, a bonus line a flower or a season, a dragon set a dragon, a wind set a wind.
         bool CanNameTile(ScoreKind kind, Tile tile) {
             switch (kind) {
@@ -165,6 +163,8 @@ namespace BECore::Mahjong::Tests {
             Tile tile;          // the winning tile with the longest name (not a flower)
         };
 
+        /// The longest texts of the screens in the current language of `strings`: the real formatters over every winner, East, kind of win, seat of the
+        /// discarder, seat of the one person (the mark of "you") and winning tile, the longest found by code points.
         WorstTexts FindWorstTexts(const UIStrings& strings) {
             WorstTexts worst;
             worst.tile = LongestTile(strings, [](Tile tile) { return !tile.IsBonus(); });

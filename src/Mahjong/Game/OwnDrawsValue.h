@@ -26,17 +26,16 @@ namespace BECore::Mahjong {
 
     /**
      * The chance, in thousandths, that another seat wins in one round (the three other seats act once), by the number of the other seats
-     * that have declared the calling hand (0..3). Measured with the arena's `--table-stats` (`docs/own-draws-ev.md`, "The constants and
-     * the command that reproduces them"): the number of declared opponents grows during the horizon, so the survival after two rounds
-     * is lower than `(1 - h)^2`.
+     * that have declared the calling hand (0..3). The model holds that number for the whole horizon, while at a table it grows, so the
+     * real survival after two rounds is lower than `(1 - h)^2`. Source: `docs/own-draws-ev.md`, "The constants and the command that
+     * reproduces them".
      */
     inline constexpr int kOpponentWinPerRoundPermille[kSeatCount] = {7, 188, 336, 475};
 
     /**
      * How often an opponent's discard is a winning kind of a declared, waiting seat, in thousandths of what the unseen copies predict
      * (a share `unseen winning copies / unseen total` of a random unseen tile is 1000). Below 1000 because the opponents hold back
-     * the tiles that are dangerous to a declared seat. The `hit per mille` of `discard of another` in
-     * `BagiMahjongArena --table-stats --first=4000 --seeds=1000 --jobs=14` (Release; `docs/own-draws-ev.md`, slice 2).
+     * the tiles that are dangerous to a declared seat. Source: `docs/own-draws-ev.md`, "Slice 2: the hit rate of a discard".
      */
     inline constexpr int kDiscardHitPermille = 806;
 
@@ -49,8 +48,8 @@ namespace BECore::Mahjong {
         int loser = 0;
     };
 
-    /// The winner's score and the standing score of a seat that did not win, measured by the same command (`docs/own-draws-ev.md`):
-    /// East and the other seats do not differ significantly, so one pair serves both.
+    /// The winner's score and the standing score of a seat that did not win. East and the other seats do not differ significantly, so
+    /// one pair serves both. Source: `docs/own-draws-ev.md`, "The constants and the command that reproduces them".
     inline constexpr TypicalScores kTypicalScoresEast{45, 9};
     inline constexpr TypicalScores kTypicalScoresOther{45, 9};
 

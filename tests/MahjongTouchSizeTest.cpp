@@ -897,14 +897,14 @@ namespace BECore::Mahjong::Tests {
         auto actions = Canvas("Actions");
         ASSERT_TRUE(compact && actions);
         ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "ActionsCompact"_intern, true));
-        // The narrow view (aspect up to 1.55: 640 x 428 and the 4:3 and 3:2 windows below it) has buttons of 33 px or more from 640 x 480 up, and a bar
-        // under the table that holds the row (72 px) only in a window that is nearly square: 600 x 580 has one of 76.7 px, 600 x 570 of 71.7; 620 x 600
-        // has buttons of 32.1 px. 480 x 360 and 500 x 400 are narrow and small but have a bar of 9 and 22 px: `Actions` stays there
+        // Windows on both sides of the boundaries of the rule. The narrow view (640 x 428 and the 4:3 and 3:2 windows) has buttons big enough from
+        // 640 x 480 up, and a bar under the table that holds the row only in a window that is nearly square: 600 x 580 has such a bar, 600 x 570
+        // does not, and 620 x 600 has buttons big enough. 480 x 360 and 500 x 400 are narrow and small but their bar is too low: `Actions` stays
         const MatrixWindow windows[] = {WindowOf(731.0f, 411.0f), WindowOf(720.0f, 405.0f), WindowOf(700.0f, 420.0f), WindowOf(1000.0f, 400.0f), WindowOf(640.0f, 360.0f), WindowOf(640.0f, 428.0f),
                                         WindowOf(640.0f, 427.0f), WindowOf(640.0f, 480.0f), WindowOf(600.0f, 420.0f), WindowOf(480.0f, 360.0f),  WindowOf(500.0f, 400.0f), WindowOf(627.0f, 480.0f),
                                         WindowOf(626.0f, 480.0f), WindowOf(600.0f, 700.0f), WindowOf(480.0f, 700.0f), WindowOf(1000.0f, 700.0f), WindowOf(300.0f, 800.0f), WindowOf(320.0f, 900.0f),
                                         WindowOf(610.0f, 600.0f), WindowOf(620.0f, 600.0f), WindowOf(600.0f, 580.0f), WindowOf(600.0f, 570.0f),  WindowOf(560.0f, 550.0f), WindowOf(600.0f, 540.0f)};
-        MatrixWindow phone = WindowOf(2532.0f, 1170.0f);  // a landscape phone at density 3: 844 x 390 window units, a button of 30.3 units
+        MatrixWindow phone = WindowOf(2532.0f, 1170.0f);  // a landscape phone at density 3 (844 x 390 window units): its buttons are small
         phone.pixelDensity = 3.0f;
 
         size_t compactWindows = 0;
@@ -951,25 +951,25 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(IsCompactWindow(WindowOf(1000.0f, 400.0f)));
         EXPECT_FALSE(IsCompactWindow(phone));
         EXPECT_FALSE(IsCompactWindow(WindowOf(640.0f, 428.0f))) << "narrow: the table fills the height, no bar";
-        EXPECT_FALSE(IsCompactWindow(WindowOf(640.0f, 480.0f))) << "narrow: the buttons are 33 px";
+        EXPECT_FALSE(IsCompactWindow(WindowOf(640.0f, 480.0f))) << "narrow: the buttons are big enough";
         EXPECT_FALSE(IsCompactWindow(WindowOf(600.0f, 420.0f)));
         EXPECT_FALSE(IsCompactWindow(WindowOf(480.0f, 360.0f)));
         EXPECT_FALSE(IsCompactWindow(WindowOf(500.0f, 400.0f)));
         EXPECT_FALSE(IsCompactWindow(WindowOf(627.0f, 480.0f)));
         EXPECT_FALSE(IsCompactWindow(WindowOf(650.0f, 500.0f)));
-        EXPECT_TRUE(IsCompactWindow(WindowOf(kCompactWindowWidth, kCompactWindowHeight))) << "a button of 31.6 px on a bar of 83 px";
-        EXPECT_FALSE(IsCompactWindow(WindowOf(620.0f, 600.0f))) << "a button of 32.1 px";
-        EXPECT_TRUE(IsCompactWindow(WindowOf(600.0f, 580.0f))) << "a bar of 76.7 px for a row of 73 px";
-        EXPECT_FALSE(IsCompactWindow(WindowOf(600.0f, 570.0f))) << "a bar of 71.7 px";
+        EXPECT_TRUE(IsCompactWindow(WindowOf(kCompactWindowWidth, kCompactWindowHeight))) << "small buttons and a bar that holds the row";
+        EXPECT_FALSE(IsCompactWindow(WindowOf(620.0f, 600.0f))) << "the buttons are big enough";
+        EXPECT_TRUE(IsCompactWindow(WindowOf(600.0f, 580.0f))) << "the bar holds the row";
+        EXPECT_FALSE(IsCompactWindow(WindowOf(600.0f, 570.0f))) << "the bar is lower than the row";
         EXPECT_TRUE(IsCompactWindow(WindowOf(560.0f, 550.0f)));
         EXPECT_FALSE(IsCompactWindow(WindowOf(600.0f, 540.0f)));
-        // The portrait table fills the width of a window, so its 68 unit buttons are bigger than the landscape table's in the same window: 480 x 700 has
-        // buttons of 37 px, and 480 x 480 of 25.5 px but no bar under the table, where `Actions` stays
+        // The portrait table fills the width of a window, so its buttons are bigger than the landscape table's in the same window: they are big
+        // enough in 480 x 700; in 480 x 480 they are small, but there is no bar under the table and `Actions` stays
         EXPECT_FALSE(IsCompactWindow(WindowOf(480.0f, 480.0f)));
         EXPECT_TRUE(ActionButtonsAreUnderTheMinimum(WindowOf(480.0f, 480.0f)));
         EXPECT_FALSE(IsCompactWindow(WindowOf(480.0f, 700.0f)));
         EXPECT_FALSE(ActionButtonsAreUnderTheMinimum(WindowOf(480.0f, 700.0f)));
-        // A portrait window narrower than 340 px has them under the minimum (68 x 300 / 720 = 28 px) and a bar that holds the row
+        // A portrait window as narrow as these has them under the minimum and a bar that holds the row
         EXPECT_TRUE(IsCompactWindow(WindowOf(300.0f, 800.0f)));
         EXPECT_TRUE(IsCompactWindow(WindowOf(320.0f, 900.0f)));
         EXPECT_GT(compactWindows, 0u);
@@ -977,11 +977,10 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTouchSizeTest, EveryWindowOfTheMatrixKeepsActionsAndOnlyTheNearSquareNarrowWindowsShowTheCompactRow) {
-        // The buttons of `Actions` are 56 units of the table's fit and the rule says where that is too small and the bar under the table holds the
-        // row. The matrix has the short side of 480 px at the least: the landscape and the wide table are 720 high, so a button is 37 px there, and
-        // the narrow table (768 high, 1080 wide) gives 33 px in 640 x 480 and 35 in 720 x 480, so none of them is small. In a portrait window the buttons
-        // are 68 units on a 720 wide table, so only the 1:1 window of 480 px has them under the minimum (25.5 px), and the table fills it to the sides and
-        // the bottom: no bar, `Actions` stays at both user scales (the known deviation of the portrait table)
+        // The buttons of `Actions` scale with the fit of the table, and the rule says where they are too small and the bar under the table holds
+        // the row. No window of the matrix is so small that the landscape, wide or narrow table has small buttons. The portrait table is fitted to
+        // the width, so only the 1:1 window has them under the minimum, and the table fills it to the sides and the bottom: no bar, `Actions`
+        // stays at both user scales (the known deviation of the portrait table)
         size_t roomyWindows = 0;
         size_t smallWindows = 0;
         ForEachMatrixWindow([&](const MatrixWindow& window) {
@@ -998,7 +997,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(roomyWindows, 0u);
         EXPECT_EQ(smallWindows, 3u) << "only the 1:1 window of 480 px keeps Actions small, in its three simulations";
 
-        // The narrow windows the matrix lacks: no button is small (the tablet 1024 x 768 at density 2 has 53 units of 32)
+        // The narrow windows the matrix lacks: no button is small
         for (const MatrixWindow& window : NarrowWindows()) {
             EXPECT_EQ(ShapeOf(window), TableShape::Narrow) << window.label.c_str();
             EXPECT_FALSE(ActionButtonsAreUnderTheMinimum(window)) << window.label.c_str();
@@ -1011,7 +1010,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(IsCompactWindow(compactWindow));
         EXPECT_FALSE(ActionsStaysSmall(compactWindow, 1.0f));
         EXPECT_TRUE(ActionsMayBeSmall(compactWindow));
-        // With side insets the row would be lifted by 24 px above a bar of 83 px that holds 73: `Actions` stays at the table's 31.6 px, clear of the hand
+        // With side insets the safe area would lift the row out of the bar that holds it without them: `Actions` stays, small as it is, clear of
+        // the hand
         const MatrixWindow insetWindow = MakePhoneWindow(kCompactWindowWidth, kCompactWindowHeight, 1.0f, SafeAreaSimulation::SideInsets);
         EXPECT_GT(BottomInsetOf(insetWindow), 0.0f);
         EXPECT_FALSE(IsCompactWindow(insetWindow));

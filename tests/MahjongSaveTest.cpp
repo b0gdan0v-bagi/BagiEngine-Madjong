@@ -479,7 +479,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(withoutHands.Events()[settlement].settlement.breakdowns[0].score, whole[settlement].settlement.breakdowns[0].score);
     }
 
-    TEST(MahjongSaveTest, ReplayingWithoutAnEchoIsAsBefore) {
+    TEST(MahjongSaveTest, ReplayingWithAndWithoutAnEchoGivesTheSameMatch) {
         const Vector<MatchLogEvent> whole = WholeLog();
         Match plain;
         Match echoed;
