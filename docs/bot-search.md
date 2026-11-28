@@ -64,10 +64,13 @@ kSearchCandidates = 4
 kSearchMargin     = 30      (tenths of a standard error)
 ```
 
+The arena commands of this document are written for the current program; a build that does not take `--name=value` takes
+`--name value`.
+
 **Worlds and candidates: the time rule.** The rule fixed before the measurement: the slowest decision (the first discard of 14
 tiles with the full candidate count) takes at most 0.3 s in a Debug build: the table thinks in the background and waits for the
 answer (the pause is a floor, never a ceiling), so this is the reference for a pause that is not stretched, and `kComputerStepSeconds` is 1.0 s. A budget is a count of rollouts, never a clock, so a seed stays one match. Measured with a
-Debug `BagiMahjongArena` at `--jobs 1` (summed thread time over-counts, see `docs/bot-arena.md`), `--others normal`, seeds 4000 ..
+Debug `BagiMahjongArena` at `--jobs=1` (summed thread time over-counts, see `docs/bot-arena.md`), `--others=normal`, seeds 4000 ..
 4015 (margin 0: the cost of a decision is the same at any margin; 727 search decisions for 2 x 4, 724, 710, 706 and 723 for the
 other shapes of the table, so the means are of slightly different samples), each decision timed with a temporary stderr print (not committed) in two runs, and the table gives the
 smaller of the two times of each decision (the machine was shared with other sessions, so a single run has contention spikes):
@@ -89,10 +92,10 @@ end of the wall costs about 110 ms in Debug, and eight of them in one decision w
 had none such. The cost of sampling a declared opponent (about 3 ms a world in Debug at 400 tries) is not what dominates, the
 rollouts are, so `kWorldDeclaredTries` was not changed.
 
-In Release a search decision of the shipped budget costs **9.87 ms** on average (12 seeds, `--jobs 1`, 555 decisions) against
+In Release a search decision of the shipped budget costs **9.87 ms** on average (12 seeds, `--jobs=1`, 555 decisions) against
 **74 us** for a decision of a Normal player in the same run, about 130 times; Debug to Release is about 7 times.
 
-**The margin** is not set by time. It was looked at on the exploration range, seeds 4000 .. 4999, 1000 seeds, `--others normal`,
+**The margin** is not set by time. It was looked at on the exploration range, seeds 4000 .. 4999, 1000 seeds, `--others=normal`,
 Release (paired difference to Normal; the range is free to look at, and nothing was tuned on the decision and confirmation
 ranges):
 
@@ -115,7 +118,7 @@ before the decision range was played, and a larger margin would only have moved 
 
 ## The head-to-head numbers
 
-Release, `BagiMahjongArena --jobs 14`, `--focus normal,normal:searchWorlds=<S>,searchCandidates=4,searchMargin=30 --others normal`,
+Release, `BagiMahjongArena --jobs=14`, `--focus=normal,normal:searchWorlds=<S>,searchCandidates=4,searchMargin=30 --others=normal`,
 so the paired row is the search player against Normal on the same walls (4000 hands per player for 1000 seeds, 1000 for 250). Each
 run was played once, as it stands, with the knobs and the budget fixed before. The wall time is that of the run on a 14-core
 machine that was shared with other sessions. The full reports are the working files of the entry, not committed; every number
@@ -123,8 +126,8 @@ below is from them.
 
 | range | worlds | seeds | points/hand (paired) | wins % (paired) | wall time |
 |---|---|---|---|---|---|
-| decision, `--first 30000` | 2 (1x) | 1000 | -3.07 +- 3.28 | -1.45 +- 0.95, significant | 45 s |
-| confirmation, `--first 60000` | 2 (1x) | 1000 | -3.38 +- 3.44 | -1.55 +- 0.99, significant | 51 s |
+| decision, `--first=30000` | 2 (1x) | 1000 | -3.07 +- 3.28 | -1.45 +- 0.95, significant | 45 s |
+| confirmation, `--first=60000` | 2 (1x) | 1000 | -3.38 +- 3.44 | -1.55 +- 0.99, significant | 51 s |
 | decision | 8 (4x) | 1000 | +0.56 +- 3.04 | +0.07 +- 0.86 | 181 s |
 | confirmation | 8 (4x) | 1000 | -0.62 +- 2.77 | -0.23 +- 0.85 | 220 s |
 | decision | 32 (16x) | 250 | -2.37 +- 6.31 | +0.20 +- 1.78 | 196 s |
@@ -134,7 +137,7 @@ Wins of the search player in its 4000 hands: 23.52 % (decision) and 23.43 % (con
 25); with 8 worlds 25.05 % and 24.75 %; with 32 worlds 25.10 % and 25.40 % (on 1000 hands each, interval about +-1.7). The
 declared share of the search player at 1x was 52.75 % and 54.45 % against Normal's 54.50 % and 57.23 %.
 
-**Against three random seats** (`--others random`, `--first 30000 --seeds 250`, 1x, 11 s), the condition that the search is not
+**Against three random seats** (`--others=random`, `--first=30000 --seeds=250`, 1x, 11 s), the condition that the search is not
 worse than Normal there:
 
 | player | wins % | points/hand |
@@ -200,7 +203,7 @@ The worlds of a decision do not depend on each other, so the arena can play them
 in any order on any threads, then `Finish`); `Step()` plays the same code, so the answer is the same whatever the order or the number
 of threads. `Game/` starts no thread, and the game stays single-threaded (a thinking seat on several threads is not built, and the
 web build has none). The loop of the arena is `WorldThreads` (`Arena/ArenaWorlds.h`: a pool of `threads - 1` threads and the
-caller, one `ForEach` at a time). The split: `--jobs N` is N threads in all; `min(N, seeds)` seed threads each own
+caller, one `ForEach` at a time). The split: `--jobs=N` is N threads in all; `min(N, seeds)` seed threads each own
 `N / seedThreads` threads for the worlds of their search decisions, so the worlds level appears only when there are fewer seeds
 than cores (`docs/bot-arena.md`, "Threads").
 
@@ -209,7 +212,7 @@ of each other), on a machine with 14 logical cores (10 performance and 4 efficie
 that the other sessions left at 85 to 90 % idle before each run:
 
 ```bash
-$A --seeds 1 --first 4000 --others normal --focus normal:searchWorlds=256,searchCandidates=4,searchMargin=30 --jobs N
+$A --seeds=1 --first=4000 --others=normal --focus=normal:searchWorlds=256,searchCandidates=4,searchMargin=30 --jobs=N
 ```
 
 | `--jobs` | wall time | speedup | per thread |
@@ -225,7 +228,7 @@ All 33 reports of the runs made for this table (the quiet sets and the loaded on
 is four hands, each decision 256 worlds x up to 4 candidates. The speedup follows the threads while they are performance cores
 (91 % of the line at 8) and falls below the 14 cores because four of them are efficiency cores, each world is played whole, so the
 end of every decision waits for the slowest thread, and many decisions have fewer than 4 candidates. Time it on a quiet machine: a
-first set of these runs, while other sessions ran their tests, gave 15 s at `--jobs 14`, slower than at 8.
+first set of these runs, while other sessions ran their tests, gave 15 s at `--jobs=14`, slower than at 8.
 
 ## The cost of a rollout
 
@@ -313,14 +316,14 @@ search (`Searcher::Walk` in `Shanten.cpp`) is the top of the stack in 79 % of th
 ```bash
 cmake --preset macos-release && cmake --build --preset macos-release --target BagiMahjongArena
 A=build/macos-release/bin/BagiMahjongArena
-$A --first 30000 --seeds 1000 --jobs 14 --others normal \
-   --focus normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30         # decision range (45 s)
-$A --first 60000 --seeds 1000 --jobs 14 --others normal --focus normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30
-$A --first 30000 --seeds 250  --jobs 14 --others random --focus normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30
+$A --first=30000 --seeds=1000 --jobs=14 --others=normal \
+   --focus=normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30         # decision range (45 s)
+$A --first=60000 --seeds=1000 --jobs=14 --others=normal --focus=normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30
+$A --first=30000 --seeds=250  --jobs=14 --others=random --focus=normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30
 ```
 
-`searchWorlds=8` and `searchWorlds=32` are 4 times and 16 times (the 32-world runs used `--seeds 250` on both ranges).
-The Debug time rule needs the Debug arena (`build/macos-debug/bin/BagiMahjongArena`) at `--jobs 1`.
+`searchWorlds=8` and `searchWorlds=32` are 4 times and 16 times (the 32-world runs used `--seeds=250` on both ranges).
+The Debug time rule needs the Debug arena (`build/macos-debug/bin/BagiMahjongArena`) at `--jobs=1`.
 
 ## What was decided
 
@@ -336,11 +339,11 @@ search win" above; none is built.
 
 The entry `mahjong-search-levels` fills the scale 1..10 (`ComputerLevel.h`) and measures it. This section is its record, added as the
 work goes; the verdict above is the first entry's and stays as history. Rules fixed before any number was seen: the opponents are
-three Normal seats (`--others 5`); the **knobs are tuned only on the exploration range** (`--first 4000`, 1000 seeds); the decision
-range is `--first 100000` and the confirmation range `--first 130000` (1000 seeds each, played once as they stand); a level is
+three Normal seats (`--others=5`); the **knobs are tuned only on the exploration range** (`--first=4000`, 1000 seeds); the decision
+range is `--first=100000` and the confirmation range `--first=130000` (1000 seeds each, played once as they stand); a level is
 "stronger than the level below" only when, on **both** the decision and the confirmation range, the paired difference of points a
 hand and of wins % is significant and positive and the pooled (mean of the two) difference is positive; anything else is reported as
-"not significantly above". All runs below are Release, `--jobs 14`, `A=build/macos-release/bin/BagiMahjongArena`, on a machine shared with
+"not significantly above". All runs below are Release, `--jobs=14`, `A=build/macos-release/bin/BagiMahjongArena`, on a machine shared with
 other sessions (the wall times are indicative).
 
 The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule on these two ranges and are **not stronger than Normal**: more points a hand, no more wins ("The judged run (stage 4)" there).
@@ -348,9 +351,9 @@ The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule 
 ### Levels 1..5 against three Normal seats (step 1: the scale today)
 
 ```bash
-$A --first 4000   --seeds 1000 --jobs 14 --others 5 --focus 1,2,3,4,5      # exploration (6.3 s)
-$A --first 100000 --seeds 1000 --jobs 14 --others 5 --focus 1,2,3,4,5      # decision (5.6 s)
-$A --first <r> --seeds 1000 --jobs 14 --others 5 --focus 1,2               # the adjacent pairs, also 2,3  3,4  4,5
+$A --first=4000   --seeds=1000 --jobs=14 --others=5 --focus=1,2,3,4,5      # exploration (6.3 s)
+$A --first=100000 --seeds=1000 --jobs=14 --others=5 --focus=1,2,3,4,5      # decision (5.6 s)
+$A --first=<r> --seeds=1000 --jobs=14 --others=5 --focus=1,2               # the adjacent pairs, also 2,3  3,4  4,5
 ```
 
 Wins % and points a hand with the 95 % interval (4000 hands per level); the interval of Normal is 0 on points by the mirror identity
@@ -366,7 +369,7 @@ Wins % and points a hand with the 95 % interval (4000 hands per level); the inte
 
 The numbers the entry quoted (6.7 / 12.8 / 17.8 / 23.3 / 25 %) were 300 seeds; on 1000 seeds the wins are 7.3 / 13.5 / 17.5 / 22.0 /
 25.0 on the exploration range and 7.2 / 13.7 / 18.6 / 21.8 / 25.0 on the decision range. The paired difference of each level to the one
-below (`--focus <k>,<k+1>`, same walls; every row significant):
+below (`--focus=<k>,<k+1>`, same walls; every row significant):
 
 | step | exploration points/hand | exploration wins % | decision points/hand | decision wins % |
 |---|---|---|---|---|
@@ -389,8 +392,8 @@ shape in one run:
 
 ```bash
 for W in 2 4 8; do
-  $A --first 4000 --seeds 1000 --jobs 14 --others 5 --focus \
-     5,5:searchWorlds=$W,searchCandidates=4,searchMargin=0,5:searchWorlds=$W,searchCandidates=4,searchMargin=10,5:searchWorlds=$W,searchCandidates=4,searchMargin=30
+  $A --first=4000 --seeds=1000 --jobs=14 --others=5 \
+     --focus=5,5:searchWorlds=$W,searchCandidates=4,searchMargin=0,5:searchWorlds=$W,searchCandidates=4,searchMargin=10,5:searchWorlds=$W,searchCandidates=4,searchMargin=30
 done                                                                       # 180 s, 340 s, 586 s of wall time
 ```
 
@@ -441,8 +444,8 @@ The question of the top of the scale (levels 6..10). Fixed before any number was
 
 ```bash
 for S in "2 4" "4 2" "3 3"; do set -- $S                        # W=$1, C=$2
-  $A --first 4000 --seeds 1000 --jobs 14 --others 5 --focus \
-     5,5:searchWorlds=$1,searchCandidates=$2,searchMargin=30,5:searchWorlds=$1,searchCandidates=$2,searchMargin=60,5:searchWorlds=$1,searchCandidates=$2,searchMargin=100
+  $A --first=4000 --seeds=1000 --jobs=14 --others=5 \
+     --focus=5,5:searchWorlds=$1,searchCandidates=$2,searchMargin=30,5:searchWorlds=$1,searchCandidates=$2,searchMargin=60,5:searchWorlds=$1,searchCandidates=$2,searchMargin=100
 done                                                            # 177 s, 190 s, 183 s of wall time
 ```
 
@@ -462,10 +465,10 @@ Exploration range, 1000 seeds (Normal: 25.00 %, 0 points, 55.77 % declared, 45.4
 
 All nine are below Normal on points and on wins; none is above 0 even by its sign. The 2 x 4 / 30 row is the same bytes as in WP 1's table. The margin does not matter from 30 on (the rows of a shape are within each other's noise; they only move towards Normal's declared share); the shape matters a little (4 x 2 and 3 x 3 are closer to Normal than 2 x 4, whose wins are significantly below).
 
-**Debug time of the shapes** (Debug arena at `--jobs 1 --time`, `--others 5`, seeds 4000 .. 4015, margin 30, each decision timed with a temporary stderr print that was not committed; two runs, the smaller time of each decision, as in "The budget"; the machine was otherwise quiet):
+**Debug time of the shapes** (Debug arena at `--jobs=1 --time`, `--others=5`, seeds 4000 .. 4015, margin 30, each decision timed with a temporary stderr print that was not committed; two runs, the smaller time of each decision, as in "The budget"; the machine was otherwise quiet):
 
 ```bash
-$A --first 4000 --seeds 16 --jobs 1 --time --others 5 --focus 5:searchWorlds=<W>,searchCandidates=<C>,searchMargin=30     # twice
+$A --first=4000 --seeds=16 --jobs=1 --time --others=5 --focus=5:searchWorlds=<W>,searchCandidates=<C>,searchMargin=30     # twice
 ```
 
 | worlds x candidates | decisions | worst decision | mean decision |
@@ -479,8 +482,8 @@ All three are under 0.3 s on this sample, so none is out by the rule as written.
 **The best two by the paired points** are 3 x 3 / 30 (-0.85) and 3 x 3 / 60 (-0.94). They, and for the record 8 worlds x 4 candidates / 30 (over the time rule: 469 to 757 ms in Debug, "The budget"), were played once on the decision range, 1000 seeds:
 
 ```bash
-$A --first 100000 --seeds 1000 --jobs 14 --others 5 --focus \
-   5,5:searchWorlds=3,searchCandidates=3,searchMargin=30,5:searchWorlds=3,searchCandidates=3,searchMargin=60,5:searchWorlds=8,searchCandidates=4,searchMargin=30     # 376 s
+$A --first=100000 --seeds=1000 --jobs=14 --others=5 \
+   --focus=5,5:searchWorlds=3,searchCandidates=3,searchMargin=30,5:searchWorlds=3,searchCandidates=3,searchMargin=60,5:searchWorlds=8,searchCandidates=4,searchMargin=30     # 376 s
 ```
 
 | variant | wins % | points/hand | paired points/hand | paired wins % |
@@ -522,14 +525,14 @@ Decided by the rule written before the numbers (plan, WP 3), from the two sectio
 ### The whole scale measured (step 5: the shipped table 1..10)
 
 The table of `ComputerLevel.h` as it ships (WP 3: levels 1..4 skip knobs, 5..10 `kNormalProfile`), against three Normal seats
-(`--others 5`), 1000 seeds on each of two ranges that nothing was tuned on, each played once as it stands. Release,
-`--jobs 14`, `A=build/macos-release/bin/BagiMahjongArena`:
+(`--others=5`), 1000 seeds on each of two ranges that nothing was tuned on, each played once as it stands. Release,
+`--jobs=14`, `A=build/macos-release/bin/BagiMahjongArena`:
 
 ```bash
 for R in 100000 130000; do                                                  # decision, confirmation
-  $A --first $R --seeds 1000 --jobs 14 --others 5 --focus 1,2,3,4,5,6,7,8,9,10    # 13.7 s, 20.7 s of wall time
-  for P in 1,2 2,3 3,4 4,5; do $A --first $R --seeds 1000 --jobs 14 --others 5 --focus $P; done   # the adjacent paired rows
-  $A --first $R --seeds 1000 --jobs 14 --others 5 --focus 5,6,7,8,9,10      # 6..10 against 5
+  $A --first=$R --seeds=1000 --jobs=14 --others=5 --focus=1,2,3,4,5,6,7,8,9,10    # 13.7 s, 20.7 s of wall time
+  for P in 1,2 2,3 3,4 4,5; do $A --first=$R --seeds=1000 --jobs=14 --others=5 --focus=$P; done   # the adjacent paired rows
+  $A --first=$R --seeds=1000 --jobs=14 --others=5 --focus=5,6,7,8,9,10      # 6..10 against 5
 done
 ```
 
@@ -553,7 +556,7 @@ Wins % and points a hand with the 95 % interval (4000 hands per level). Level 5 
 | 4 | 21.77 +- 1.04 | -8.99 +- 3.69 | 21.77 +- 1.06 | -8.56 +- 3.49 |
 | 5 to 10 (Normal, one player) | 24.98 +- 0.05 | 0.00 +- 0.00 | 24.95 +- 0.07 | 0.00 +- 0.00 |
 
-The paired difference of each level to the one below (`--focus <k>,<k+1>`, same walls), both ranges side by side and pooled (the
+The paired difference of each level to the one below (`--focus=<k>,<k+1>`, same walls), both ranges side by side and pooled (the
 mean of the two):
 
 | step | decision points/hand | decision wins % | confirmation points/hand | confirmation wins % | pooled points/hand | pooled wins % | verdict |
@@ -563,7 +566,7 @@ mean of the two):
 | 3 to 4 | +8.26 +- 3.13 | +3.20 +- 0.94 | +13.48 +- 3.30 | +4.78 +- 1.00 | +10.87 | +3.99 | above |
 | 4 to 5 | +8.99 +- 3.69 | +3.20 +- 1.04 | +8.56 +- 3.49 | +3.17 +- 1.06 | +8.78 | +3.19 | above |
 | 5 to 6 | +0.00 +- 0.00 | +0.00 +- 0.00 | +0.00 +- 0.00 | +0.00 +- 0.00 | 0 | 0 | not significantly above |
-| 6 to 7, 7 to 8, 8 to 9, 9 to 10 | identical profiles: 0 and 0 as 5 to 6 (the five rows of `--focus 5,6,7,8,9,10` are all +0.00) | | | | 0 | 0 | not significantly above |
+| 6 to 7, 7 to 8, 8 to 9, 9 to 10 | identical profiles: 0 and 0 as 5 to 6 (the five rows of `--focus=5,6,7,8,9,10` are all +0.00) | | | | 0 | 0 | not significantly above |
 
 (Every "above" row is marked `significant` by the arena on points and on wins on both ranges, and the pooled values are positive.)
 The steps shrink towards Normal as in step 1 (17.6, 12.9, 10.9, 8.8 points pooled; on the confirmation range 2 to 3 is 11.5 and 3 to 4
@@ -573,8 +576,8 @@ confirmation). The declared share runs 17 / 32 /
 level.
 
 **Time.** There is no search level, so there is no Release decision time of a search level to record (the arena's `--time` is read at
-`--jobs 1` for a search profile; the time rule and the Debug figures of the shapes that would fit it are in "Above Normal"). A run
-of the whole table plays 5 distinct players; the wall time of one range at `--jobs 14` is above.
+`--jobs=1` for a search profile; the time rule and the Debug figures of the shapes that would fit it are in "Above Normal"). A run
+of the whole table plays 5 distinct players; the wall time of one range at `--jobs=14` is above.
 
 ## The oracle ladder: ceilings above Normal
 
@@ -583,15 +586,15 @@ Players that exist only in `BagiMahjongArena` (`oracle-acceptance`, `oracle-hand
 reading, **fixed before any number was seen**; the numbers and their class are written below it after the three ranges are played. A
 change after a number has been seen is a named deviation in the record.
 
-**Setup.** Release, `--others 5` (three Normal seats), `--jobs 14`, 1000 seeds a range, each range played once as it stands. Ranges:
-**exploration** `--first 4000`, **decision** `--first 100000`, **confirmation** `--first 130000` (the ranges of "Levels"; nothing is
+**Setup.** Release, `--others=5` (three Normal seats), `--jobs=14`, 1000 seeds a range, each range played once as it stands. Ranges:
+**exploration** `--first=4000`, **decision** `--first=100000`, **confirmation** `--first=130000` (the ranges of "Levels"; nothing is
 tuned on any of them: the variants are the list below). The first focus player is always `5` (Normal); every variant is read by its
 paired difference to it (same walls, the seed is the unit, the arena's `significant`). The three groups of one range, with `A` the
 Release arena:
 
-- `cheap`: `A --first <F> --seeds 1000 --others 5 --jobs 14 --focus 5,oracle-acceptance,oracle-defence`
-- `w2`: `--focus 5,normal:searchWorlds=2,searchCandidates=4,searchMargin=30,oracle-hands,oracle-whole`
-- `w8`: `--focus 5,normal:searchWorlds=8,searchCandidates=4,searchMargin=30,oracle-hands:searchWorlds=8,oracle-hands:searchWorlds=8,searchMargin=10,oracle-whole:searchWorlds=8`
+- `cheap`: `A --first=<F> --seeds=1000 --others=5 --jobs=14 --focus=5,oracle-acceptance,oracle-defence`
+- `w2`: `--focus=5,normal:searchWorlds=2,searchCandidates=4,searchMargin=30,oracle-hands,oracle-whole`
+- `w8`: `--focus=5,normal:searchWorlds=8,searchCandidates=4,searchMargin=30,oracle-hands:searchWorlds=8,oracle-hands:searchWorlds=8,searchMargin=10,oracle-whole:searchWorlds=8`
 
 **Every variant** (none is added or dropped after a result; each is played on all three ranges):
 
@@ -629,7 +632,7 @@ part of a verdict.
 A negative oracle (worse than Normal) is a result, not an error: that information does not help that kind of player.
 
 **Sanity, not a verdict.** D is expected within 0 to +8 points a hand (the old harness: +1 to +4); outside it, the record says how the
-definition differs. The 20-seed runs at `--jobs 1` and `--jobs 14` of every variant must be the same bytes, and the first-check numbers
+definition differs. The 20-seed runs at `--jobs=1` and `--jobs=14` of every variant must be the same bytes, and the first-check numbers
 of `bot-arena.md` must not move.
 
 **Consequences, written by class before the numbers:**
@@ -654,9 +657,9 @@ of `bot-arena.md` must not move.
 ### The record: the ceilings measured
 
 The reading above was played as written: three groups on three ranges, each once, nothing added, dropped or retuned after a number
-(no deviation). All nine runs exited 0, the 20-seed runs of the three groups are the same bytes at `--jobs 1` and `--jobs 14`, and
+(no deviation). All nine runs exited 0, the 20-seed runs of the three groups are the same bytes at `--jobs=1` and `--jobs=14`, and
 the plain players did not move (`bot-arena.md`, "The first check"; the baselines of the arena before and after the branch are
-equal). Release, `--others 5`, 1000 seeds a range (4000 hands a focus player); "sig." is the arena's `significant`; `+-` is the 95 %
+equal). Release, `--others=5`, 1000 seeds a range (4000 hands a focus player); "sig." is the arena's `significant`; `+-` is the 95 %
 interval. The own row of a variant and its paired row to Normal show the same points a hand, because Normal's own row is 0.00 by
 the mirror identity; the paired wins is the own wins minus Normal's (24.95 to 25.00 %). The pooled row is the mean of decision and
 confirmation with the half-width `sqrt(h1^2 + h2^2) / 2` of the two rows (exploration is never pooled), and "upper" is the mean
@@ -781,11 +784,11 @@ the reports are working files under `build/oracle-ladder/` (git-ignored), `O` th
 
 ```bash
 for R in "explore 4000" "decision 100000" "confirm 130000"; do set -- $R
-  $A --first $2 --seeds 1000 --others 5 --jobs 14 --focus 5,oracle-acceptance,oracle-defence > $O/$1-cheap.txt                # 7, 4, 4 s
-  $A --first $2 --seeds 1000 --others 5 --jobs 14 --focus 5,normal:searchWorlds=2,searchCandidates=4,searchMargin=30,oracle-hands,oracle-whole > $O/$1-w2.txt   # 193, 132, 125 s
-  $A --first $2 --seeds 1000 --others 5 --jobs 14 --focus 5,normal:searchWorlds=8,searchCandidates=4,searchMargin=30,oracle-hands:searchWorlds=8,oracle-hands:searchWorlds=8,searchMargin=10,oracle-whole:searchWorlds=8 > $O/$1-w8.txt   # 650, 643, 799 s
+  $A --first=$2 --seeds=1000 --others=5 --jobs=14 --focus=5,oracle-acceptance,oracle-defence > $O/$1-cheap.txt                # 7, 4, 4 s
+  $A --first=$2 --seeds=1000 --others=5 --jobs=14 --focus=5,normal:searchWorlds=2,searchCandidates=4,searchMargin=30,oracle-hands,oracle-whole > $O/$1-w2.txt   # 193, 132, 125 s
+  $A --first=$2 --seeds=1000 --others=5 --jobs=14 --focus=5,normal:searchWorlds=8,searchCandidates=4,searchMargin=30,oracle-hands:searchWorlds=8,oracle-hands:searchWorlds=8,searchMargin=10,oracle-whole:searchWorlds=8 > $O/$1-w8.txt   # 650, 643, 799 s
 done
-# determinism: the same three focus lists with --first 4000 --seeds 20 at --jobs 1 and --jobs 14: cmp is empty
+# determinism: the same three focus lists with --first=4000 --seeds=20 at --jobs=1 and --jobs=14: cmp is empty
 ```
 
 (The wall times are of this machine, indicative.) Only the pooled rows and the classes are computed here, from the rows; every other
