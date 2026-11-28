@@ -90,12 +90,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         String Text(const char* node, const char* element) const {
-            const UIElement* found = Element(node, element);
-            if (found != nullptr && found->Cast<UIDropdown>() != nullptr) {
-                const UIElement* chosen = found->Cast<UIDropdown>()->FindChosenOption();  // the header shows the chosen option
-                return chosen != nullptr ? DisplayText(chosen) : String("<none chosen>");
-            }
-            return DisplayText(found);
+            return DropdownAwareText(Element(node, element));
         }
 
         /// The Russian words of the winds, written out here and not taken from the table
@@ -127,28 +122,12 @@ namespace BECore::Mahjong::Tests {
             return Var("handsChoice");
         }
 
-        bool HandsSelected(const char* segment) const {
-            const UIElement* element = Element("Setup", segment);
-            const auto* button = element != nullptr ? element : nullptr;
-            return button != nullptr && button->selected;
-        }
-
         static void ExpectSameSettings(const MahjongSettings& actual, const MahjongSettings& expected) {
             EXPECT_EQ(actual.handsPerMatch, expected.handsPerMatch);
             EXPECT_EQ(actual.flowers, expected.flowers);
             EXPECT_EQ(actual.replayDrawnHand, expected.replayDrawnHand);
             EXPECT_EQ(actual.limit, expected.limit);
             EXPECT_EQ(actual.startingScore, expected.startingScore);
-        }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool OptionsShown() const {
-            const auto canvas = Canvas("Options");
-            return canvas && canvas->TakesInput();
         }
 
         MahjongHudComponent* Hud() const {
@@ -1674,8 +1653,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(SetupShown());
         EXPECT_EQ(HandsChoiceVar(), "16");
-        EXPECT_TRUE(HandsSelected("Hands16"));
-        EXPECT_FALSE(HandsSelected("Hands8"));
+        EXPECT_TRUE(Selected("Setup", "Hands16"));
+        EXPECT_FALSE(Selected("Setup", "Hands8"));
         EXPECT_EQ(Hud()->PendingHands(), 16);
 
         _game->CloseSetup();
@@ -1687,8 +1666,8 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_EQ(HandsChoiceVar(), "8");
-        EXPECT_FALSE(HandsSelected("Hands16"));
-        EXPECT_TRUE(HandsSelected("Hands8"));
+        EXPECT_FALSE(Selected("Setup", "Hands16"));
+        EXPECT_TRUE(Selected("Setup", "Hands8"));
         EXPECT_EQ(Hud()->PendingHands(), 8);
     }
 
@@ -1703,8 +1682,8 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_EQ(HandsChoiceVar(), "12");
-        EXPECT_FALSE(HandsSelected("Hands16"));
-        EXPECT_FALSE(HandsSelected("Hands8"));
+        EXPECT_FALSE(Selected("Setup", "Hands16"));
+        EXPECT_FALSE(Selected("Setup", "Hands8"));
         EXPECT_EQ(Hud()->PendingHands(), 12);
     }
 
@@ -1720,8 +1699,8 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(Hud()->PendingHands(), 8);
         EXPECT_EQ(HandsChoiceVar(), "8");
-        EXPECT_TRUE(HandsSelected("Hands8"));
-        EXPECT_FALSE(HandsSelected("Hands16"));
+        EXPECT_TRUE(Selected("Setup", "Hands8"));
+        EXPECT_FALSE(Selected("Setup", "Hands16"));
         EXPECT_EQ(_game->GetSettings().handsPerMatch, 16) << "nothing is decided before Start";
         ExpectSameSettings(_game->GetSettings(), settings);
         EXPECT_EQ(_game->GetSession().Version(), version);
@@ -1733,8 +1712,8 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(Hud()->PendingHands(), 16);
         EXPECT_EQ(HandsChoiceVar(), "16");
-        EXPECT_TRUE(HandsSelected("Hands16"));
-        EXPECT_FALSE(HandsSelected("Hands8"));
+        EXPECT_TRUE(Selected("Setup", "Hands16"));
+        EXPECT_FALSE(Selected("Setup", "Hands8"));
     }
 
     TEST_F(MahjongHudTest, StartAfterTheShortGameBeginsAMatchOfEightHandsWithTheSeatsOfTheSameVisit) {
@@ -1806,7 +1785,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(SetupShown());
         EXPECT_EQ(Hud()->PendingHands(), 8);
         EXPECT_EQ(HandsChoiceVar(), "8");
-        EXPECT_TRUE(HandsSelected("Hands8"));
+        EXPECT_TRUE(Selected("Setup", "Hands8"));
 
         ASSERT_TRUE(ClickElement("Setup", "Start"));  // without touching the choice
         Draw();
@@ -1823,7 +1802,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(SetupShown());
         EXPECT_EQ(Hud()->PendingHands(), 16);
         EXPECT_EQ(HandsChoiceVar(), "16");
-        EXPECT_TRUE(HandsSelected("Hands16"));
+        EXPECT_TRUE(Selected("Setup", "Hands16"));
     }
 
     TEST_F(MahjongHudTest, AValueThatIsNeitherSixteenNorEightChangesNothingAndNeitherDoesAClosedPanel) {

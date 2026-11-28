@@ -118,8 +118,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         bool ConsentShown() const {
-            const auto canvas = Canvas(kConsent);
-            return canvas && canvas->TakesInput();
+            return CanvasShown(kConsent);
         }
 
         Path PrefsFile() const {
@@ -195,19 +194,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(OptionsShown());
         }
 
-        bool OptionsShown() const {
-            const auto canvas = Canvas(kOptions);
-            return canvas && canvas->TakesInput();
-        }
-
         bool EntryShown() const {
-            const auto canvas = Canvas(kEntry);
-            return canvas && canvas->TakesInput();
-        }
-
-        bool Selected(const char* segment) const {
-            const UIElement* element = Element(kOptions, segment);
-            return element != nullptr && element->selected;
+            return CanvasShown(kEntry);
         }
 
         /// The pad key whose letter is @p letter (the pad is the name pad of the language); the index, else -1
@@ -490,8 +478,8 @@ namespace BECore::Mahjong::Tests {
         _game->CloseSetup();
         _game->OpenOptions();
         Frames();
-        EXPECT_FALSE(Selected(kSend));
-        EXPECT_FALSE(Selected(kKeep)) << "neither is selected while the question is up";
+        EXPECT_FALSE(Selected(kOptions, kSend));
+        EXPECT_FALSE(Selected(kOptions, kKeep)) << "neither is selected while the question is up";
         EXPECT_TRUE(ConsentShown());
         EmitAction("MahjongSetUpload", "on");  // under the question: stale
         Frames();
@@ -503,14 +491,14 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(Require(Element(kOptions, row)).rect.IsEmpty()) << row;
         }
         EXPECT_GT(Require(Element(kOptions, "Plate")).rect.h, kDesignPlateHeight) << "the plate grew by the rows";
-        EXPECT_TRUE(Selected(kSend));
-        EXPECT_FALSE(Selected(kKeep));
+        EXPECT_TRUE(Selected(kOptions, kSend));
+        EXPECT_FALSE(Selected(kOptions, kKeep));
         ASSERT_TRUE(ClickElement(kOptions, kKeep));
         Frames();
         EXPECT_EQ(Stored().consent, UploadConsent::Declined);
         EXPECT_EQ(_game->GetUpload().Consent(), UploadConsent::Declined);
-        EXPECT_TRUE(Selected(kKeep));
-        EXPECT_FALSE(Selected(kSend));
+        EXPECT_TRUE(Selected(kOptions, kKeep));
+        EXPECT_FALSE(Selected(kOptions, kSend));
         ASSERT_TRUE(ClickElement(kOptions, kSend));
         Frames();
         EXPECT_EQ(Stored().consent, UploadConsent::Granted);

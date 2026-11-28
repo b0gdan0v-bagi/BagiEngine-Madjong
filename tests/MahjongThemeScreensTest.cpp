@@ -193,11 +193,6 @@ namespace BECore::Mahjong::Tests {
             });
         }
 
-        bool Shown(const char* node) const {
-            const auto canvas = Canvas(node);
-            return canvas && canvas->TakesInput();
-        }
-
         /// Plays the match to its end between computers.
         void PlayMatchToTheEnd() {
             constexpr int kHandsToTry = 40;
@@ -222,30 +217,30 @@ namespace BECore::Mahjong::Tests {
         _game->CloseSetup();
 
         _game->OpenSetup();
-        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(Shown("Setup")); });
+        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("Setup")); });
 
         _game->CloseSetup();
         _game->OpenOptions();
-        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(Shown("Options")); });
+        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("Options")); });
 
         _game->CloseOptions();
         _game->OpenRules();
-        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(Shown("Rules")); });
+        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("Rules")); });
 
         _game->CloseRules();
         _game->OpenSetup();
         _game->OpenOnline();
-        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(Shown("Online")); });
+        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("Online")); });
     }
 
     TEST_F(MahjongThemeScreensTest, TheScoreTableAndTheStandingsDrawWithNoMissingTokenInEveryTheme) {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         _game->CloseSetup();
         _game->GetSession().RunComputers();
-        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(Shown("HandOver")); });
+        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("HandOver")); });
 
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
-        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(Shown("MatchOver")); });
+        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("MatchOver")); });
     }
 
     // ----- legible text -----

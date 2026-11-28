@@ -92,12 +92,6 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// The canvas on `node` is the one on screen: shown and taking input.
-        bool Shown(const char* node) const {
-            const auto canvas = Canvas(node);
-            return canvas && canvas->TakesInput();
-        }
-
         /// Every tile is drawn at its slot, and the hands and melds of the side seats are turned. `windows` are design windows: a draw call is
         /// compared with its slot exactly.
         void ExpectEveryTileAtItsSlotAndTheSideSeatsTurned(const Vector<MatrixWindow>& windows) {

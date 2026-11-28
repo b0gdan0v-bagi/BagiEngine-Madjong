@@ -106,12 +106,6 @@ namespace BECore::Mahjong::Tests {
             return variable;
         }
 
-        /// Whether the canvas on `node` is the one on screen: shown and taking input (a hidden canvas keeps the rects of its last layout).
-        bool CanvasShown(const char* node) const {
-            const auto canvas = Canvas(node);
-            return canvas && canvas->TakesInput();
-        }
-
         /// The buttons on screen in the canvas `ActionsCompact`, by kind: the canvas is shown and the button has a rect.
         Vector<ButtonKind> OnCompactScreen() const {
             Vector<ButtonKind> shown;

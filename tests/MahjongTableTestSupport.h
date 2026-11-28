@@ -762,10 +762,29 @@ namespace BECore::Mahjong::Tests {
             return found;
         }
 
-        /// Whether the cover of a hot seat is shown: a canvas that is shown takes the input (a hidden one keeps its old rects).
-        bool CoverShown() const {
-            const auto canvas = Canvas("Handoff");
+        /// Whether the canvas on `node` is on screen: a canvas that is shown takes the input (a hidden one keeps the rects of its last layout).
+        bool CanvasShown(const char* node) const {
+            const auto canvas = Canvas(node);
             return canvas && canvas->TakesInput();
+        }
+
+        bool SetupShown() const {
+            return CanvasShown("Setup");
+        }
+
+        bool OptionsShown() const {
+            return CanvasShown("Options");
+        }
+
+        /// Whether the cover of a hot seat is shown.
+        bool CoverShown() const {
+            return CanvasShown("Handoff");
+        }
+
+        /// Whether the element is drawn selected (the chosen segment, a switch that is on).
+        bool Selected(const char* node, const char* element) const {
+            const UIElement* found = Element(node, element);
+            return found != nullptr && found->selected;
         }
 
         /// Whether the element is on screen: it has a rect after the last draw (a hidden element or canvas has none).

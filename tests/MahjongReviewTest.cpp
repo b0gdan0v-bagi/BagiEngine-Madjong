@@ -42,13 +42,11 @@ namespace BECore::Mahjong::Tests {
     class MahjongReviewTest : public MahjongTableTestBase {
     protected:
         bool ReviewShown() const {
-            const auto canvas = Canvas("Review");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("Review");
         }
 
         bool BarShown() const {
-            const auto canvas = Canvas("ReviewAction");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("ReviewAction");
         }
 
         MahjongHudComponent* Hud() const {

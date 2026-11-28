@@ -103,12 +103,6 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(Hand().GetHand(kSeat1).melds.empty()) << "the computer at seat 1 claimed the pung";
         }
 
-        /// Whether the canvas on `node` is shown (a canvas that is shown takes the input).
-        bool Shown(const char* node) const {
-            const auto canvas = Canvas(node);
-            return canvas && canvas->TakesInput();
-        }
-
         Rect PlateOf(Seat seat) const {
             return _table->GetLayout().zones.seatPlates[seat];
         }
@@ -471,9 +465,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
         EXPECT_TRUE(_table->HandOverHeld());
         Draw();
-        EXPECT_FALSE(Shown("HandOver"));
-        EXPECT_FALSE(Shown("HandOverAction"));
-        EXPECT_TRUE(Shown("HudMenu")) << "the score table is not up, so the menu stays";
+        EXPECT_FALSE(CanvasShown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOverAction"));
+        EXPECT_TRUE(CanvasShown("HudMenu")) << "the score table is not up, so the menu stays";
         EXPECT_FALSE(Var("handOverHeadline").empty()) << "the words are published at once";
         EXPECT_EQ(_table->FlightCount(), 1u);
         EXPECT_TRUE(Framed(kSeat0));
@@ -482,16 +476,16 @@ namespace BECore::Mahjong::Tests {
         AdvanceTime(kClaimLostSeconds - kEndOfPeriod);
         Draw();
         EXPECT_TRUE(_table->HandOverHeld());
-        EXPECT_FALSE(Shown("HandOver"));
-        EXPECT_FALSE(Shown("HandOverAction"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOverAction"));
         EXPECT_EQ(_table->FlightCount(), 0u) << "the tile has landed long ago";
 
         AdvanceTime(kEndOfPeriod);
         Draw();
         EXPECT_FALSE(_table->HandOverHeld());
-        EXPECT_TRUE(Shown("HandOver"));
-        EXPECT_TRUE(Shown("HandOverAction"));
-        EXPECT_FALSE(Shown("HudMenu"));
+        EXPECT_TRUE(CanvasShown("HandOver"));
+        EXPECT_TRUE(CanvasShown("HandOverAction"));
+        EXPECT_FALSE(CanvasShown("HudMenu"));
         ExpectNoMarks();
 
         const size_t settled = _game->GetMatch().History().size();
@@ -499,7 +493,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetMatch().History().size(), settled + 1);
         EXPECT_EQ(Session().GetPhase(), SessionPhase::Playing);
         Draw();
-        EXPECT_FALSE(Shown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
     }
 
     TEST_F(MahjongTableLostClaimTest, ThePersonsPungBeatenByAMahjongSettledByTheControlApiHoldsNothing) {
@@ -512,8 +506,8 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_FALSE(_table->HandOverHeld());
         Draw();
-        EXPECT_TRUE(Shown("HandOver"));
-        EXPECT_TRUE(Shown("HandOverAction"));
+        EXPECT_TRUE(CanvasShown("HandOver"));
+        EXPECT_TRUE(CanvasShown("HandOverAction"));
         EXPECT_TRUE(Framed(kSeat0)) << "the marks of the window show all the same";
     }
 
@@ -530,7 +524,7 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_FALSE(_table->HandOverHeld());
         Draw();
-        EXPECT_TRUE(Shown("HandOver"));
+        EXPECT_TRUE(CanvasShown("HandOver"));
         EXPECT_TRUE(Framed(kSeat1)) << "the marks show, the score table does not wait";
     }
 
@@ -538,7 +532,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(PersonChowsAndAComputerPungs());
         EXPECT_FALSE(_table->HandOverHeld());
         Draw();
-        EXPECT_FALSE(Shown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
         EXPECT_NE(Session().GetPhase(), SessionPhase::HandOver);
     }
 
@@ -550,7 +544,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_table->HandOverHeld()) << "no frame has passed";
         EXPECT_NE(Session().GetPhase(), SessionPhase::HandOver);
         Draw();
-        EXPECT_FALSE(Shown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
         // A later hand that ends by itself is not held by what is left
         EXPECT_FALSE(_table->HandOverHeld());
     }
@@ -561,7 +555,7 @@ namespace BECore::Mahjong::Tests {
         _game->Reset();
         EXPECT_FALSE(_table->HandOverHeld());
         Draw();
-        EXPECT_FALSE(Shown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
     }
 
     TEST_F(MahjongTableLostClaimTest, TheHoldStandsStillWhileTheSeatChoiceOrTheRulesAreOpenAndGoesOnAfter) {
@@ -587,7 +581,7 @@ namespace BECore::Mahjong::Tests {
             AdvanceTime(kEndOfPeriod);
             EXPECT_FALSE(_table->HandOverHeld());
             Draw();
-            EXPECT_TRUE(Shown("HandOver"));
+            EXPECT_TRUE(CanvasShown("HandOver"));
         }
     }
 

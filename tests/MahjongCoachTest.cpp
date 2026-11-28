@@ -10,6 +10,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RectTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -25,10 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kPaired = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 5p Rd Ew";
         constexpr const char* kDrawn = "Nw";
         constexpr float kOutputs[][2] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}};
-
-        bool Inside(const Rect& inner, const Rect& outer) {
-            return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
-        }
 
         /// A note made by hand with the longest words of the notes: the advised claim, the taken discard of the longest tile name, the biggest numbers.
         CoachNote LongNote(const char* advisedTile, const char* takenTile) {
@@ -476,12 +473,12 @@ namespace BECore::Mahjong::Tests {
             const UIElement* panel = Element("HintsWhy", "CoachCard");
             ASSERT_NE(panel, nullptr);
             const TableLayout layout = MakeTableLayout(TableInput{}, DesignWidthOf(shape), DesignHeightOf(shape));
-            EXPECT_TRUE(Inside(panel->rect, layout.zones.wall)) << "on the ring";
+            EXPECT_TRUE(Holds(layout.zones.wall, panel->rect, 0.0f)) << "on the ring";
             for (const char* name : {"CardTitle", "CardHead", "CardRow0", "CardRow1", "CardFoot0"}) {
                 const UIElement* part = Element("HintsWhy", name);
                 ASSERT_NE(part, nullptr) << name;
                 ASSERT_GT(part->rect.w, 0.0f) << name;
-                EXPECT_TRUE(Inside(part->rect, panel->rect)) << name;
+                EXPECT_TRUE(Holds(panel->rect, part->rect, 0.0f)) << name;
                 EXPECT_FALSE(part->IsHitTestable()) << name << " takes no input";
             }
             EXPECT_EQ(Require(Element("HintsWhy", "CardRow2")).rect.w, 0.0f) << "a note has two rows";

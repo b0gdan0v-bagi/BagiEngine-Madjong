@@ -126,9 +126,9 @@ namespace BECore::Mahjong::Tests {
         for (const MatrixWindow& window : windows) {
             ASSERT_NO_FATAL_FAILURE(StartWith(window, kPersonAtSeat1, ClaimWindowModel()));
             const bool rule = IsCompactWindow(window);
-            EXPECT_EQ(Shown("Actions"), !rule) << window.label.c_str();
-            EXPECT_EQ(Shown("HintsButton"), !rule) << window.label.c_str() << ": the button of the hints goes with `Actions`";
-            EXPECT_EQ(Shown("ActionsCompact"), rule) << window.label.c_str();
+            EXPECT_EQ(CanvasShown("Actions"), !rule) << window.label.c_str();
+            EXPECT_EQ(CanvasShown("HintsButton"), !rule) << window.label.c_str() << ": the button of the hints goes with `Actions`";
+            EXPECT_EQ(CanvasShown("ActionsCompact"), rule) << window.label.c_str();
             (rule ? compact : plain)++;
         }
         EXPECT_GT(compact, 0u) << "a narrow portrait window shows the compact row";

@@ -123,8 +123,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         bool ButtonShown() const {
-            const auto canvas = Canvas("HintsButton");
-            return canvas && canvas->TakesInput() && OnScreen("HintsButton", "HintButton");
+            return CanvasShown("HintsButton") && OnScreen("HintsButton", "HintButton");
         }
 
         bool AdviceShown() const {

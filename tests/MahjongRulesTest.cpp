@@ -36,23 +36,15 @@ namespace BECore::Mahjong::Tests {
     protected:
         /// Whether the modal pages are up: a canvas that is shown takes the input.
         bool RulesShown() const {
-            const auto canvas = Canvas("Rules");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("Rules");
         }
 
         bool BarShown() const {
-            const auto canvas = Canvas("RulesAction");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("RulesAction");
         }
 
         bool MenuShown() const {
-            const auto canvas = Canvas("HudMenu");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("HudMenu");
         }
 
         String Text(const char* node, const char* element) const {
@@ -459,10 +451,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(_game->HintsOn());
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
-        const auto button = [this] {
-            const auto canvas = Canvas("HintsButton");
-            return canvas && canvas->TakesInput() && OnScreen("HintsButton", "HintButton");
-        };
+        const auto button = [this] { return CanvasShown("HintsButton") && OnScreen("HintsButton", "HintButton"); };
         EXPECT_EQ(RectsOf(kDeclareMark).size(), 2u) << "the 9p and the east wind declare the calling hand";
         EXPECT_TRUE(button()) << "the person has a choice to ask advice about";
 

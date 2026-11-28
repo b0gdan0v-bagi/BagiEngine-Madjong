@@ -72,11 +72,6 @@ namespace BECore::Mahjong::Tests {
             return Require(MahjongOnlineComponent::GetActive()).Screens();
         }
 
-        bool CanvasShown(const char* node) const {
-            const auto canvas = Canvas(node);
-            return canvas && canvas->TakesInput();
-        }
-
         /// Whether the component shows the element (a hidden canvas keeps the rects of its last layout, so the style is asked).
         bool ItemShown(const char* node, const char* element) const {
             const UIElement* found = Element(node, element);
