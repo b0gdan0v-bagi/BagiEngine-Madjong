@@ -9,9 +9,6 @@
 /// What the tests of the hints, the coach and the calling marks share; no scene (the scene's card is `CoachCardTestSupport.h`).
 namespace BECore::Mahjong::Tests {
 
-    // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
-    inline constexpr const char* kTwoSidedWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
-
     /// East has thrown the red dragon that completes seat 1, which has declared the calling hand.
     inline HandModel WonWindowModel() {
         HandModel model = MakeModel(SouthWindowSpec("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "9p Wd Gd Nw Rd"));

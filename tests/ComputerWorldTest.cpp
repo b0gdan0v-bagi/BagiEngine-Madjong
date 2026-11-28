@@ -22,8 +22,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kFrequencyWorlds = 1500;
         /// How far the mean number of copies of a kind in an opponent's hand may be from its expectation (about 4 sigma).
         constexpr double kFrequencyTolerance = 0.07;
-        constexpr uint32_t kRngDraws = 3;
-        constexpr uint32_t kRngRange = 1000000000;
         /// A declared opponent with at least this many melds (4 hidden tiles or fewer) waits in the sample almost always; with 2 melds (7 hidden
         /// tiles) about half of the samples do, with fewer almost never.
         constexpr int kMeldsThatWaitEasily = 3;
@@ -148,15 +146,6 @@ namespace BECore::Mahjong::Tests {
             AppendFormat(text, " | drawn {} pending {}", ToString(state.drawnTile), ToString(state.pendingTile));
             for (const PlayerHand& hand : state.hands) {
                 AppendFormat(text, " | {} calling {}", MeldsText(hand.melds), hand.callingAtDiscardCount);
-            }
-            return text;
-        }
-
-        /// The next numbers of a copy of `rng`, to tell whether two generators stand in the same place.
-        String RngState(MahjongRng rng) {
-            String text;
-            for (uint32_t i = 0; i < kRngDraws; ++i) {
-                AppendFormat(text, "{} ", rng.Below(kRngRange));
             }
             return text;
         }

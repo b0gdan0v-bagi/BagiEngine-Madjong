@@ -29,9 +29,8 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         // The hands of the waiting row (the same shapes as in `HintsTest`); East is the person at seat 0, holds the 13 tiles and draws one more.
-        constexpr const char* kSingleWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";    // waits on Ew
-        constexpr const char* kTwoSidedWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";  // waits on 4p and 7p
-        constexpr const char* kOrphansWait = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd";   // waits on all thirteen
+        constexpr const char* kSingleWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";   // waits on Ew
+        constexpr const char* kOrphansWait = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd";  // waits on all thirteen
         constexpr int kWaitCells = kMaxWaitingTiles;
 
         /// What the canvas shows: the notation of each tile of a shown cell and its count text.

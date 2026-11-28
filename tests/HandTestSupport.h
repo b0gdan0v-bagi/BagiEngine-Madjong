@@ -246,6 +246,26 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    /// Swaps a concealed tile of `seat` with a tile of the live wall of another kind, so that what the other seats see of `state`
+    /// stays. A failure when there is no such pair.
+    [[nodiscard]] inline ::testing::AssertionResult SwapHiddenTile(HandState& state, Seat seat) {
+        PlayerHand& hand = state.hands[static_cast<size_t>(seat)];
+        for (const Tile hidden : hand.concealed) {
+            for (Tile& live : state.live) {
+                if (hidden == live) {
+                    continue;
+                }
+                if (!hand.RemoveConcealed(hidden)) {
+                    return ::testing::AssertionFailure() << "seat " << seat << " cannot give up " << ToStd(ToString(hidden));
+                }
+                hand.AddConcealed(live);
+                live = hidden;
+                return ::testing::AssertionSuccess();
+            }
+        }
+        return ::testing::AssertionFailure() << "seat " << seat << " has no tile to swap with the live wall";
+    }
+
     // ----- playing a hand with random legal actions -----
 
     /// Begins `model` as the hand of `seed`: flowers on odd seeds, East at a seat that follows the seed, the east round, the wall

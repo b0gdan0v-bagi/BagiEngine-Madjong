@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
@@ -39,6 +40,28 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = KongTableSpec("Ew");
         spec.loose = "8p 4s";
         return spec;
+    }
+
+    // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
+    inline constexpr const char* kTwoSidedWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
+
+    // East waits on the red dragon (123p 456s 789m and three east winds). On that live wall it draws the 9p first and the red dragon
+    // as its second draw.
+    inline constexpr const char* kRedDragonHand = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
+    inline constexpr const char* kRedDragonLive = "9p Wd Gd Nw Rd";
+
+    /// East has declared `kRedDragonHand` with its discard of the 9p and has drawn the red dragon, which wins.
+    inline HandModel RedDragonWinModel() {
+        HandModel model = MakeModel(SpecOf(kRedDragonHand, kRedDragonLive));
+        EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
+        return model;
+    }
+
+    /// East has declared the waiting `hand` (it draws a green dragon on its first turn and discards it) and has drawn `fourth`.
+    inline HandModel DeclaredPungModel(const char* hand, const char* fourth) {
+        HandModel model = MakeModel(SpecOf(hand, Format("Gd Wd Gd Nw {}", fourth)));
+        EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
+        return model;
     }
 
     // The window seat 1 (South) is asked in: East throws at it, and seats 2 and 3 hold no wind and claim nothing the cases look at.
@@ -205,6 +228,29 @@ namespace BECore::Mahjong::Tests {
             return differs("legal");
         }
         return differs("a member the helper does not name");
+    }
+
+    /// The next numbers of a copy of `rng`, to tell whether two generators stand in the same place.
+    inline String RngState(MahjongRng rng) {
+        constexpr int kDraws = 3;
+        constexpr uint32_t kRange = 1000000000;
+        String text;
+        for (int i = 0; i < kDraws; ++i) {
+            AppendFormat(text, "{} ", rng.Below(kRange));
+        }
+        return text;
+    }
+
+    /// Whether `rng` stands where a fresh generator of `seed` does: nothing was drawn from it.
+    inline bool IsUntouched(const MahjongRng& rng, uint32_t seed) {
+        return RngState(rng) == RngState(MahjongRng(seed));
+    }
+
+    /// A `WorldLoop` on the calling thread from the last index to the first (the forward one is `Tools::SerialWorldLoop`).
+    inline void ReversedWorldLoop(int count, const std::function<void(int)>& body) {  //-NoStd: the body type of `WorldLoop`
+        for (int i = count - 1; i >= 0; --i) {
+            body(i);
+        }
     }
 
     /// `profile` with the weighted choosers switched on.

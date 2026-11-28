@@ -264,22 +264,7 @@ namespace BECore::Mahjong::Arena {
         ASSERT_TRUE(ReplayMatchLog(Vector<MatchLogEvent>(events.begin(), events.begin() + static_cast<ptrdiff_t>(first)), match).has_value());
         const Seat seat = events[first].seat;
         HandState state = match.Hand().Capture();
-        // Swap a concealed tile of another seat with a live-wall tile of another kind: what the person sees stays.
-        const Seat other = (seat + 1) % kSeatCount;
-        bool swapped = false;
-        for (size_t h = 0; h < state.hands[static_cast<size_t>(other)].concealed.size() && !swapped; ++h) {
-            for (size_t l = 0; l < state.live.size() && !swapped; ++l) {
-                const Tile hidden = state.hands[static_cast<size_t>(other)].concealed[h];
-                if (hidden == state.live[l]) {
-                    continue;
-                }
-                ASSERT_TRUE(state.hands[static_cast<size_t>(other)].RemoveConcealed(hidden));
-                state.hands[static_cast<size_t>(other)].AddConcealed(state.live[l]);
-                state.live[l] = hidden;
-                swapped = true;
-            }
-        }
-        ASSERT_TRUE(swapped);
+        ASSERT_TRUE(SwapHiddenTile(state, (seat + 1) % kSeatCount));
         const std::expected<HandModel, String> changed = HandModel::Restore(state);
         ASSERT_TRUE(changed.has_value()) << changed.error().c_str();
         ASSERT_NE(Snapshot(match.Hand()), Snapshot(*changed));

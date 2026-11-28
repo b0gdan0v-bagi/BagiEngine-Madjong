@@ -15,18 +15,8 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStepsPerHand = 120;
         constexpr uint32_t kRandomFirstSeed = 900;
 
-        // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
-        constexpr const char* kTwoSided = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
-
         const HandAction kPass = HandAction::MakePass();
         const HandAction kPung = HandAction::MakeClaim(ClaimKind::Pung);
-
-        /// East has declared the waiting `hand` and then draws `fourth`.
-        HandModel DeclaredPungModel(const char* hand, const char* fourth) {
-            HandModel model = MakeModel(SpecOf(hand, Format("Gd Wd Gd Nw {}", fourth)));
-            EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
-            return model;
-        }
 
         const TurnExplanation& TurnOf(const Optional<Explanation>& explained) {
             EXPECT_TRUE(explained.has_value() && explained->turn.has_value());
@@ -204,7 +194,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerExplainTest, KeepingTheWaitOfADeclaredHandIsExplainedByTheCopies) {
         // 123s 456s 789m 5p 6p Ew Ew (declared) draws a second 6p: discarding it keeps the wait on 4p and 7p, discarding the 5p turns it
         // into the pair wait.
-        HandModel model = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
+        HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p"));
         ASSERT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         const TableView view = MakeTableView(model, kSeat0);
@@ -280,10 +270,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerExplainTest, AWinNeedsOnlyTheStep) {
-        // East waits on the red dragon, declares with the 9p it draws and draws the red dragon two laps later.
-        HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
-        const TableView view = MakeTableView(model, kSeat0);
+        const TableView view = MakeTableView(RedDragonWinModel(), kSeat0);
 
         const TurnExplanation turn = TurnOf(ExplainAdvice(view));
 
@@ -453,7 +440,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerExplainTest, NothingToExplainWhenNothingIsListed) {
         EXPECT_FALSE(ExplainAdvice(TableView{}).has_value());
-        const HandModel model = MakeModel(SpecOf(kTwoSided, "Gd"));
+        const HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd"));
         EXPECT_FALSE(ExplainAdvice(MakeTableView(model, kSeat1)).has_value());  // East acts
     }
 
@@ -626,7 +613,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerExplainTest, WithNoDeclaredOpponentEveryOptionIsSafe) {
-        const HandModel model = MakeModel(SpecOf(kTwoSided, "Gd"));
+        const HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd"));
         const Optional<Explanation> explained = ExplainAdvice(MakeTableView(model, kSeat0));
 
         const TurnExplanation& turn = TurnOf(explained);

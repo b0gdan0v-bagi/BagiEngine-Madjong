@@ -25,7 +25,7 @@ namespace BECore::Mahjong::Tests {
 
         // Three sets, a pair of 9s and the open-ended 4p 5p (a wait on 3p and 6p, eight copies); Nw is the tile to throw. Discarding Nw
         // declares the calling hand.
-        constexpr const char* kTwoSidedWait = "1p 2p 3p 4s 5s 6s 7m 8m 9m 4p 5p 9s 9s Nw";
+        constexpr const char* kOpenEndedWait = "1p 2p 3p 4s 5s 6s 7m 8m 9m 4p 5p 9s 9s Nw";
 
         // Three sets, a pair of 9s and 2p 4p, which wait on 3p only. The fourth 3p is the one in the set 1p 2p 3p and the other three lie
         // in the pile: the wait cannot win. Drawing a 4p would make a better wait (2p 4p 4p: discard the 2p, 4p 4p and 9s 9s are a pair
@@ -57,7 +57,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(OwnDrawsDeclareTest, AGoodWaitDeclaresNowBecauseLaterLosesARound) {
-        const TableView view = MakeView(kTwoSidedWait);
+        const TableView view = MakeView(kOpenEndedWait);
         ASSERT_TRUE(Declares(view));
         const Vector<DiscardValue> now = ValueWaits(view);
         const Vector<DiscardValue> later = ValueLater(view, kModel);
@@ -109,7 +109,7 @@ namespace BECore::Mahjong::Tests {
         skipping.skipDeclarationPercent = kAlwaysPercent;
         LevelProfile skippingAndValued = skipping;
         skippingAndValued.ownDrawsDeclareDepth = kDepth;
-        for (const TableView& view : {MakeView(kTwoSidedWait), MakeView(kDeadWait, kDeadWaitPile)}) {
+        for (const TableView& view : {MakeView(kOpenEndedWait), MakeView(kDeadWait, kDeadWaitPile)}) {
             MahjongRng normal(kRngSeed);
             MahjongRng valued(kRngSeed);
             const TurnDecision expected = DecideTurn(view, normal, skipping);
@@ -121,7 +121,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(OwnDrawsDeclareTest, NothingIsValuedLaterWithoutADeclaringDiscardOrADepthOrAnOwnTurn) {
-        const TableView view = MakeView(kTwoSidedWait);
+        const TableView view = MakeView(kOpenEndedWait);
         EXPECT_FALSE(ValueLater(view, kModel).empty());
         EXPECT_TRUE(ValueLater(view, OwnDrawsModel{}).empty());
 
@@ -137,7 +137,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(OwnDrawsDeclareTest, ADiscardThatDoesNotWaitIsValuedAsByValueDiscards) {
         // Throwing a tile of a set leaves a hand that does not wait: the root rule is not asked, the value is `ValueDiscards`'.
-        const TableView view = MakeView(kTwoSidedWait);
+        const TableView view = MakeView(kOpenEndedWait);
         const Vector<DiscardValue> later = ValueLater(view, kModel);
         const Vector<DiscardValue> plain = ValueDiscards(view, kModel);
         for (const DiscardValue& value : later) {

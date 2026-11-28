@@ -108,9 +108,7 @@ namespace BECore::Mahjong::Tests {
             cases.push_back(TurnCase("keepWaiting", keeping, kSeat0, TurnStep::KeepWaiting));
             cases.push_back(TurnCase("concealedKong", MakeModel(SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", "Ew")), kSeat0, TurnStep::Kong));
             cases.push_back(TurnCase("upgradeKong", OpenPungModel("5p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd"), kSeat1, TurnStep::Kong));
-            HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            EXPECT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
-            cases.push_back(TurnCase("win", winning, kSeat0, TurnStep::DeclareWin));
+            cases.push_back(TurnCase("win", RedDragonWinModel(), kSeat0, TurnStep::DeclareWin));
             cases.push_back(ClaimCase("claimPung", SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
             cases.push_back(ClaimCase("claimChow", SouthWindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
             cases.push_back(ClaimCase("claimWithAlternatives", SouthWindowModel("4p 6p 5p 5p 1s 2s 3s 7s 8s 9s Nw Nw Wd", "5p"), kSeat1, ClaimStep::Claim));

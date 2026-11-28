@@ -117,13 +117,6 @@ namespace BECore::Mahjong::Tests {
             return MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew", "Ew"));
         }
 
-        // East waits on the red dragon, declares with the 9p it draws and draws the red dragon two laps later.
-        HandModel WinningModel() {
-            HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
-            return model;
-        }
-
         // East draws the red dragon into 123s 456s 789m 5p 6p 9p Nw: shanten 1 whichever of 9p, Nw and Rd goes.
         HandModel DiscardModel() {
             return MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 9p Nw", "Rd"));
@@ -403,7 +396,7 @@ namespace BECore::Mahjong::Tests {
             return profile;
         }();
 
-        const HandModel winning = WinningModel();
+        const HandModel winning = RedDragonWinModel();
         ASSERT_TRUE(Has(MakeTableView(winning, kSeat0).legal, HandAction::MakeDeclareWin()));
         // Seat 1 waits on the red dragon and on 4p, has declared, and East throws the red dragon.
         HandModel window = MakeModel(SouthWindowSpec("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "9p Wd Gd Nw Rd"));
@@ -438,35 +431,31 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerLevelTest, TheNormalProfileDrawsNoNumberWhereNothingIsTied) {
         // The declaration, the discard of the dead red dragon and the pung have one best answer: the rng is where it began.
-        const auto untouched = [](MahjongRng& used) {
-            MahjongRng fresh(kRngSeed);
-            return used.Below(1000000) == fresh.Below(1000000);
-        };
         {
             const TableView view = MakeTableView(DeclarationModel(), kSeat0);
             MahjongRng rng(kRngSeed);
             ASSERT_EQ(ChooseTurnAction(view, rng, kNormalProfile), HandAction::MakeDiscard(T("6p"), true));
-            EXPECT_TRUE(untouched(rng));
+            EXPECT_TRUE(IsUntouched(rng, kRngSeed));
         }
         {
             TableView view = MakeTableView(DiscardModel(), kSeat0);
             view.visible[T("Rd").Id()] = kCopiesPerTile;
             MahjongRng rng(kRngSeed);
             ASSERT_EQ(ChooseTurnAction(view, rng, kNormalProfile), HandAction::MakeDiscard(T("Rd")));
-            EXPECT_TRUE(untouched(rng));
+            EXPECT_TRUE(IsUntouched(rng, kRngSeed));
         }
         {
             const TableView view = MakeTableView(SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
             MahjongRng rng(kRngSeed);
             ASSERT_EQ(ChooseClaimAction(view, rng, kNormalProfile), HandAction::MakeClaim(ClaimKind::Pung));
-            EXPECT_TRUE(untouched(rng));
+            EXPECT_TRUE(IsUntouched(rng, kRngSeed));
         }
         {
             // A profile that has a knob on does draw: the skipped claim moved the stream.
             const TableView view = MakeTableView(SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
             MahjongRng rng(kRngSeed);
             ASSERT_EQ(ChooseClaimAction(view, rng, Always(&LevelProfile::skipClaimPercent)), HandAction::MakePass());
-            EXPECT_FALSE(untouched(rng));
+            EXPECT_FALSE(IsUntouched(rng, kRngSeed));
         }
     }
 

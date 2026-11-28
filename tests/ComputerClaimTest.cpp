@@ -518,11 +518,10 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerClaimTest, TheKongOfAWaitingHandDrawsNothingFromTheRng) {
         const TableView view = OpenWaitingKongView(SouthWindowModel(kWaitingOnPung, "Rd"));
         MahjongRng used(kRngSeed);
-        MahjongRng fresh(kRngSeed);
 
         (void)DecideClaim(view, used, ByPoints());
 
-        EXPECT_EQ(used.Below(1000), fresh.Below(1000));
+        EXPECT_TRUE(IsUntouched(used, kRngSeed));
     }
 
 }  // namespace BECore::Mahjong::Tests

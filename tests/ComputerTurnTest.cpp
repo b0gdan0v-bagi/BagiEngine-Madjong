@@ -35,28 +35,6 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        // A hand that waits on 4p and 7p (8 copies) with a pair of east winds; its fourteenth tile is drawn by the test.
-        constexpr const char* kTwoSided = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
-
-        // ----- the win -----
-
-        // East waits on the red dragon, declares with the 9p it draws and draws the red dragon two laps later.
-        HandModel WinningModel() {
-            HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
-            return model;
-        }
-
-        // ----- the kongs -----
-
-        // East has declared the waiting `hand` (it draws a Gd on its first turn and discards it) and then draws `fourth`.
-        HandModel DeclaredPungModel(const char* hand, const char* fourth) {
-            FixedWallSpec spec = SpecOf(hand, Format("Gd Wd Gd Nw {}", fourth));
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
-            return model;
-        }
-
         bool IsKong(const HandAction& action) {
             return action.kind == ActionKind::ConcealedKong || action.kind == ActionKind::UpgradeKong;
         }
@@ -66,7 +44,7 @@ namespace BECore::Mahjong::Tests {
     // ----- 1. the win -----
 
     TEST(ComputerTurnTest, TakesTheWinWhenItIsListedEvenThoughADiscardThatKeepsTheHandWaitingIsListedToo) {
-        const HandModel model = WinningModel();
+        const HandModel model = RedDragonWinModel();
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         const TableView view = MakeTableView(model, kSeat0);
         ASSERT_TRUE(Has(view.legal, HandAction::MakeDeclareWin()));
@@ -121,7 +99,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerTurnTest, AfterTheDeclarationItDiscardsTheDrawnTileAndKeepsTheWait) {
         // East waits on the red dragon (123p 456s 789m Ew Ew Ew Rd), has declared, and draws a white dragon: only that tile can go.
-        const FixedWallSpec spec = SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Wd");
+        const FixedWallSpec spec = SpecOf(kRedDragonHand, "9p Wd Gd Nw Wd");
         HandModel model = MakeModel(spec);
         ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
         ASSERT_TRUE(model.GetHand(kSeat0).callingDeclared);
@@ -135,7 +113,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerTurnTest, AfterTheDeclarationItKeepsTheWaitWithTheMostUnseenCopies) {
         // 123s 456s 789m 5p 6p Ew Ew waits on 4p and 7p; the declared hand draws a second 6p. Discarding the 6p keeps the two-sided
         // wait (8 copies), discarding the 5p turns it into a pair wait on 6p and Ew (2 + 2).
-        FixedWallSpec spec = SpecOf(kTwoSided, "Gd Wd Gd Nw 6p");
+        FixedWallSpec spec = SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p");
         HandModel model = MakeModel(spec);
         ASSERT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
@@ -312,12 +290,6 @@ namespace BECore::Mahjong::Tests {
             profile.ownDrawsDiscardWins = discardWins;
             return profile;
         }
-
-        /// Whether `rng` is where a fresh generator of `seed` is.
-        bool IsUntouched(MahjongRng& rng, uint32_t seed) {
-            MahjongRng fresh(seed);
-            return rng.Below(kRngProbeRange) == fresh.Below(kRngProbeRange);
-        }
     }  // namespace
 
     TEST(ComputerTurnTest, TheDepthKnobPlaysTheBestValuedDiscardWhereNormalBreaksTheValuePung) {
@@ -433,7 +405,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerTurnTest, AcceptanceCountsTheUnseenCopiesOfTheImprovingTiles) {
         TableView view;
-        const TileCounts counts = CountTiles(ParseTiles(kTwoSided).value());
+        const TileCounts counts = CountTiles(ParseTiles(kTwoSidedWait).value());
 
         EXPECT_EQ(AcceptanceOf(view, counts, 0), 8);  // 4p and 7p
 
@@ -503,7 +475,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(ComputerTurnTest, DecideTurnNamesTheRuleThatDecided) {
-        const HandModel win = WinningModel();
+        const HandModel win = RedDragonWinModel();
         EXPECT_EQ(Decision(win, kSeat0).step, TurnStep::DeclareWin);
 
         const HandModel declare = MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew", "Ew"));
@@ -516,7 +488,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(konged.step, TurnStep::Kong);
         EXPECT_EQ(konged.action, HandAction::MakeConcealedKong(T("Ew")));
 
-        HandModel keeping = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
+        HandModel keeping = MakeModel(SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p"));
         ASSERT_TRUE(Lap(keeping, "Gd Wd Gd Nw", {kSeat0}));
         const TurnDecision kept = Decision(keeping, kSeat0);
         EXPECT_EQ(kept.step, TurnStep::KeepWaiting);
