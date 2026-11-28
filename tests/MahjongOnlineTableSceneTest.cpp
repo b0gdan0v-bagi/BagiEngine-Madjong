@@ -148,6 +148,9 @@ namespace BECore::Mahjong::Tests {
                     other->ActFirst();
                 }
                 ViewerActsThroughTheScene();
+                if (::testing::Test::HasFatalFailure()) {
+                    return false;
+                }
             }
             return false;
         }
@@ -246,7 +249,9 @@ namespace BECore::Mahjong::Tests {
         for (int step = 0; step < kPumpLimit && local.GetPhase() != SessionPhase::HandOver; ++step) {
             local.RunComputers();
             if (local.GetPhase() == SessionPhase::Playing) {
-                ASSERT_TRUE(local.PerformPerson(_game->GetLocalMatch().Hand().LegalActions(local.Actor()).front()).has_value());
+                const auto legal = _game->GetLocalMatch().Hand().LegalActions(local.Actor());
+                ASSERT_FALSE(legal.empty());
+                ASSERT_TRUE(local.PerformPerson(legal.front()).has_value());
             }
         }
         ASSERT_EQ(local.GetPhase(), SessionPhase::HandOver);
@@ -301,7 +306,7 @@ namespace BECore::Mahjong::Tests {
         ShowOnlineTable(_game->GetMatch(), _game->GetSession(), state, false);
         Frame();
         Frame();
-        EXPECT_EQ(_game->GetMatch().Hand().Result()->winner, 1);
+        EXPECT_EQ(Require(_game->GetMatch().Hand().Result()).winner, 1);
         EXPECT_TRUE(_game->IsOnlineTable());
     }
 
@@ -539,13 +544,13 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartRoom());
         ASSERT_TRUE(PlayToHandOver());
         Frame();
-        ASSERT_TRUE(Canvas("HandOverAction")->TakesInput());
+        ASSERT_TRUE(Require(Canvas("HandOverAction")).TakesInput());
         EXPECT_FALSE(_game->CanReview()) << "a display session logs nothing";
         EXPECT_FALSE(OnScreen("HandOverAction", "ReviewHand"));
         EmitAction("MahjongReview");
         Frame();
         EXPECT_FALSE(_game->IsReviewOpen());
-        EXPECT_TRUE(Canvas("HandOver")->TakesInput());
+        EXPECT_TRUE(Require(Canvas("HandOver")).TakesInput());
     }
 
     TEST_F(MahjongOnlineTableSceneTest, TheReadyCheckDisablesTheButtonCountsTheReadersAndTheNextHandOpensItAgain) {
@@ -553,7 +558,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(PlayToHandOver());
         Frame();
         const Seat viewer = Viewer();
-        ASSERT_TRUE(Canvas("HandOver")->TakesInput());
+        ASSERT_TRUE(Require(Canvas("HandOver")).TakesInput());
         ASSERT_TRUE(OnScreen("HandOverAction", "NextHand"));
         EXPECT_FALSE(NextHandDisabled());
         EXPECT_FALSE(OnScreen("HandOver", "HandCoachRow")) << "nobody has read the plate yet";
@@ -578,7 +583,7 @@ namespace BECore::Mahjong::Tests {
         // The others read the plate (each acts again when a view with a ready flag more comes): the next hand is dealt and the plate and the count go
         ASSERT_TRUE(PlayUntil([&] { return _game->GetSession().GetPhase() != SessionPhase::HandOver; }, false));
         Frame();
-        EXPECT_FALSE(Canvas("HandOver")->TakesInput());
+        EXPECT_FALSE(Require(Canvas("HandOver")).TakesInput());
         EXPECT_FALSE(NextHandDisabled()) << "the next hand's plate starts with an enabled button";
         EXPECT_EQ(eastl::count(Table().ready.begin(), Table().ready.end(), true), 0) << "the count went with the hand";
     }
@@ -591,6 +596,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(PlayUntil([&] { return _game->GetSession().GetPhase() != SessionPhase::Playing; }, true, kMatchFrames)) << "hand " << hands;
             if (_game->GetSession().GetPhase() == SessionPhase::HandOver) {
                 Frame();
+                ASSERT_TRUE(Table().result.has_value());
                 const OnlineResult& result = *Table().result;
                 const Match& match = _game->GetMatch();
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -609,7 +615,7 @@ namespace BECore::Mahjong::Tests {
                     }
                     ASSERT_GT(shown, 0) << "the winning hand is on the plate";
                     ASSERT_TRUE(OnScreen("HandOver", Format("WinTileMark{}", shown - 1).c_str()));
-                    const UIImageComponent* last = Element("HandOver", Format("WinTile{}", shown - 1).c_str())->GetComponent<UIImageComponent>();
+                    const UIImageComponent* last = Require(Element("HandOver", Format("WinTile{}", shown - 1).c_str())).GetComponent<UIImageComponent>();
                     ASSERT_NE(last, nullptr);
                     EXPECT_EQ(last->sprite, PoolString::Intern(SpriteName(result.winningTile)));
                 } else {
@@ -674,7 +680,7 @@ namespace BECore::Mahjong::Tests {
         Frame();
         Frame();
         ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
-        ASSERT_TRUE(Canvas("HandOver")->TakesInput());
+        ASSERT_TRUE(Require(Canvas("HandOver")).TakesInput());
         const Match& match = _game->GetMatch();
         ASSERT_NE(SettleHand(match.Hand()).breakdowns[kSeat1].score, truth.breakdowns[kSeat1].score) << "the display hand scores this hand otherwise: the test needs it";
 
@@ -743,7 +749,7 @@ namespace BECore::Mahjong::Tests {
         Frame();
         EXPECT_TRUE(_game->IsOnlineTable());
         EXPECT_EQ(_game->GetOnline().Stage(), OnlineStage::Game) << "the link came back by itself";
-        EXPECT_TRUE(Canvas("MatchOver")->TakesInput());
+        EXPECT_TRUE(Require(Canvas("MatchOver")).TakesInput());
         EXPECT_GT(_ownFacesSeen, 0);
         EXPECT_GT(_otherFacesSeen, 0) << "the hands of the others were drawn face up once a hand was over, and then only";
         EXPECT_EQ(_game->GetLocalSession().StartCount(), localStarts) << "the local match was never touched";

@@ -69,7 +69,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         const OnlineScreens& Screens() const {
-            return MahjongOnlineComponent::GetActive()->Screens();
+            return Require(MahjongOnlineComponent::GetActive()).Screens();
         }
 
         bool CanvasShown(const char* node) const {
@@ -137,7 +137,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit(node, output.width, output.height, air);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas(node), air);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), air);
             EXPECT_TRUE(cut.empty()) << node << ": " << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
             Draw();  // the checks laid the canvas out for other windows: the next click needs the rects of this one
         }
@@ -252,14 +252,14 @@ namespace BECore::Mahjong::Tests {
         Act("MahjongOnlineLevel", "11");
         EXPECT_EQ(Var("onlineHands"), "8");
         EXPECT_EQ(Var("onlineLevel"), "7");
-        EXPECT_TRUE(Element(kOnline, "OnlineHands8")->selected);
+        EXPECT_TRUE(Require(Element(kOnline, "OnlineHands8")).selected);
 
         EXPECT_EQ(Var("onlineHints"), "off") << "hints are not allowed unless the host says so";
-        EXPECT_TRUE(Element(kOnline, "OnlineHintsOff")->selected);
+        EXPECT_TRUE(Require(Element(kOnline, "OnlineHintsOff")).selected);
         Act("MahjongOnlineHints", "allowed");
         EXPECT_EQ(Var("onlineHints"), "allowed");
-        EXPECT_TRUE(Element(kOnline, "OnlineHintsAllowed")->selected);
-        EXPECT_FALSE(Element(kOnline, "OnlineHintsOff")->selected);
+        EXPECT_TRUE(Require(Element(kOnline, "OnlineHintsAllowed")).selected);
+        EXPECT_FALSE(Require(Element(kOnline, "OnlineHintsOff")).selected);
         Act("MahjongOnlineHints", "coach");  // not offered
         Act("MahjongOnlineHints", "");
         EXPECT_EQ(Var("onlineHints"), "allowed");
@@ -491,7 +491,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(CoreManager::GetClipboard().HasPending());
 
         // A new scene with its own component and the same code pad open: only the token tells it from the one that asked
-        SetUp();
+        ASSERT_NO_FATAL_FAILURE(SetUp());
         ASSERT_NO_FATAL_FAILURE(OpenTheCodePad());
         ASSERT_NE(MahjongOnlineComponent::GetActive(), nullptr);
         ASSERT_TRUE(CoreManager::GetClipboard().HasPending());
@@ -1368,13 +1368,13 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
         EXPECT_TRUE(ItemShown(kOnline, "OnlineOpenRow"));
         EXPECT_EQ(Var("onlineOpen"), "code");
-        EXPECT_TRUE(Element(kOnline, "OnlineOpenCode")->selected);
+        EXPECT_TRUE(Require(Element(kOnline, "OnlineOpenCode")).selected);
         Act("MahjongOnlineOpen", "everyone");  // not offered
         Act("MahjongOnlineOpen", "");
         EXPECT_EQ(Var("onlineOpen"), "code");
         Act("MahjongOnlineOpen", "open");
         EXPECT_EQ(Var("onlineOpen"), "open");
-        EXPECT_TRUE(Element(kOnline, "OnlineOpenOpen")->selected);
+        EXPECT_TRUE(Require(Element(kOnline, "OnlineOpenOpen")).selected);
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
         ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Stage() == OnlineStage::Lobby; }, all));
         const String code = Var("onlineRoom");
