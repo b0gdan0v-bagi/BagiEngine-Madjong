@@ -139,6 +139,10 @@ if(ENGINE_BUILD_TESTS)
         endif()
     endif()
 
+    # A release reads cooked content: a config that the cook cannot read, or reads differently from the XML, has to fail here and not
+    # on the release machine (ctest entry BagiMahjongCookVerify)
+    be_add_game_cook_test(BagiMahjong)
+
     # Starts BagiMahjongServer on a free port and plays hands from Python over real sockets (ctest entry BagiMahjongRoomSmoke), the model is
     # BagiRoomServerSmoke of the engine. Does not build the executable (a missing one is a skip, exit code 77). The long TIMEOUT is its own: the todo
     # workers load all cores and three scenarios play whole hands in Debug; the script ends itself

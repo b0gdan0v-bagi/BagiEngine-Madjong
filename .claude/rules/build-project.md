@@ -58,7 +58,7 @@ The common configure triggers (the skill states them; this repository adds the o
 
 | Preset | Entries |
 |--------|---------|
-| `<p>` | all but label `extended`: `unit` (the shards, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`) |
+| `<p>` | all but label `extended`: `unit` (the shards, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongCookVerify`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`) |
 | `<p>-all` | every entry: also `extended` (`MahjongTypesCheck`, `MahjongIncludesCheck`, `MahjongPoolStringsCheck`, `MahjongLogCalls`, the engine's room server tests) |
 | `<p>-fast` | `<p>` without `smoke` and `scenario`: the `unit` entries |
 | `<p>-smoke` | label `smoke` only, the `extended` one included (the engine's `BagiRoomServerSmoke`) |
@@ -69,6 +69,8 @@ The common configure triggers (the skill states them; this repository adds the o
 One case alone, from `build/<p>` (the data paths of the tests are relative to it): `bin/MahjongTests --gtest_filter=Suite.Case`. A leak between cases shows in the whole binary in one process, `bin/MahjongTests --gtest_shuffle --gtest_repeat=3` (long in Debug: run it in the background).
 
 `BagiMahjongControlSmoke` (`be_add_game_control_tests(BagiMahjong SCRIPT tests/control_smoke.py)` in `CMakeLists.txt`) starts `BagiMahjong --headless --control` (no window) on a free port, once on the real clock and once with `--manual-clock`, and plays over WebSocket. On the real clock every request takes a frame (slow in Debug in the headless software renderer), so that run plays a short scenario (one hand, the state push, a `step`, the pages of the rules, a screenshot); everything else runs on the manual clock, where a request without a `step` draws nothing. In the parallel `ctest --preset <p>` it takes about 100 to 110 s in Debug on a loaded Mac (about 70 s by hand), under the engine's `TIMEOUT` of 120 s, with none of its own: a check added to the real clock is paid in frames. It does not build the executable: `cmake --build --preset <p> --target BagiMahjong MahjongTests` first (a missing executable is a skip, exit code 77). It runs by hand as `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
+
+`BagiMahjongCookVerify` (`be_add_game_cook_test(BagiMahjong)` in `CMakeLists.txt`) runs `BagiMahjong` with `--cook-verify` and no window, cooking into `build/<p>/cook-verify/BagiMahjong` (`config/CLAUDE.md`, "The release cook"); it does not build the executable either, and a missing one is a skip.
 
 **Sanitizers** (`engine/cmake/CLAUDE.md`, "Sanitizers and fuzzing"). `macos-asan` builds the game and the engine with AddressSanitizer and UBSan; a report stops the process, so it fails its test. By explicit name or for a QA request only:
 

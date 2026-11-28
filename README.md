@@ -24,7 +24,7 @@ The commit identity is local: set `user.email` / `user.name` in every new clone,
 export PATH="$PWD/engine/.venv/bin:$PATH"     # the reflection generator needs jinja2
 cmake --preset macos-debug                    # the engine's presets; list: cmake --list-presets
 cmake --build --preset macos-debug
-ctest --preset macos-debug                    # MahjongTests and the headless control API smoke
+ctest --preset macos-debug                    # MahjongTests, the headless control API smoke and the cook check of config/
 build/macos-debug/bin/BagiMahjong
 ```
 
@@ -33,6 +33,7 @@ build/macos-debug/bin/BagiMahjong
 - **EV analyzer** (Release, `docs/ev-analyzer.md`): the expected points of every legal action of one position.
 - **Browser** (Emscripten, `docs/web.md`): build, smoke, deploy. Saves (choices, `Continue`, the room session) are kept in the site's IndexedDB, none in a private window; no match log file or control API there. In the page, finished matches (moves and score, an optional nickname) are sent to the service when the tester says yes; it can be switched off in Options (`docs/tester-match-logs.md`).
 - **Tile art:** `python3 tools/make_tiles.py` (`--check` tells whether the committed atlas is up to date).
+- **Release content** (binary configs; written down, not run, the owner's step): `cmake --preset macos-release`, then `cmake --build --preset macos-release --target BagiMahjongCook`. Ship `build/macos-release/cooked/BagiMahjong/layer0/config` in place of `engine/config` and `layer1/config` in place of `config/`. Cook with the build that ships, and again after every change of a config or of the engine (what is cooked: `config/CLAUDE.md`, "The release cook").
 
 ## Online play
 

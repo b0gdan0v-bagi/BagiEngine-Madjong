@@ -18,6 +18,15 @@ The nodes in order with their layers: `kSceneNodes` (`tests/MahjongSceneFilesTes
 
 `Online` (layer 32) and `OnlineEntry` (33) are modal `Screen` canvases like `Setup`; `Online` holds the five pages (`Menu`, `Host`, `Join`, `Lobby`, `Rooms`) on one plate (the component shows them by element name), `OnlineEntry` the 48 keys of the pad. Their header comments say what shows when and why the keys stay eight to a row.
 
+## The release cook
+
+A release can ship binary content: the game's executable cooks `config/` and reads the result back against the XML (`../engine/src/Modules/BECore/Cook/CLAUDE.md`). The ctest `BagiMahjongCookVerify` does both, so a config the release cannot read fails here. It does not catch a `SceneConfig.xml` or a node file that does not parse (the cook only copies it): `MahjongTests` does.
+
+- **Cooked:** `ApplicationConfig`, `SceneConfig` and the node files, `TextureLibrary`, `MahjongHudValues`, `MahjongOnlineConfig`.
+- **Stay XML:** `TableLayout` (its own reader over the XML document, and the table reloads it while it runs with `ReloadConfig`, which refuses a `.bin`: its bullet in "Files"); `UIStrings` and `UIThemes` (the engine reads them by hand through `GetConfig`, which gives nothing for a binary config).
+- `*.md` files, this one included, are left out of the cooked folder.
+- A new reflected config gets a `CookableConfig<T>` registrar beside its type once the verify passes with it.
+
 ## Words
 
 The label `SelectedTile` (node `Hud`) says `{selectedTileText}` (key `table.selectedTile`), above the viewer's hand; the table component shows it only while a tile is selected.
