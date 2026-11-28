@@ -42,7 +42,7 @@ The common configure triggers (the skill states them; this repository adds the o
 ### Failure hints
 
 - A missing `engine/external/*` (the submodule is not initialised): `git -C engine submodule update --init`.
-- A missing `jinja2` (the reflection generator): `CI/setup_venv.*` creates `engine/.venv`; `engine/.venv/bin` must be on `PATH` for `cmake --preset` (`export PATH="$PWD/engine/.venv/bin:$PATH"`, as the README does).
+- A missing `jinja2` (the reflection generator): run `CI/setup_venv.*` (see "Setup") and configure again; configure takes `engine/.venv` by itself when it exists.
 - `glslc not found`: install the Vulkan SDK or set `VULKAN_SDK` in `CMakeUserPresets.json` (see "Local overrides").
 
 ### Gotchas
@@ -195,7 +195,7 @@ Fields the `clang-format` skill reads (the `strip-pch-includes` skill uses `Pyth
 | Format scope | the folders `--all` covers (also for `strip-pch-includes`) | `src/`, `config/`, `tests/` (`--all` covers `tests/` here) |
 | Ignore file | the `.clang-format-ignore` in the root of `<R>`: required, one path or prefix per line, `#` comments, not merged with a default | the game's own: `engine/`, `build/`, `.venv/` |
 | `--root` | never left out where it matters | **required**: without `--root .` the scripts format the engine |
-| Launcher | whether a GUI runs the same scripts | none, see "Launcher" |
+| Setup | the script that makes a checkout ready | `CI/setup_venv.sh`, `.ps1`, `.bat`, see "Setup" |
 
 The commands, written with the values of this game (run from the repository root):
 
@@ -239,6 +239,12 @@ The engine's rules for includes and types hold here. The four ctests below are `
 | Pool strings check | `python3 engine/CI/scripts/check_pool_strings.py --root . --allowlist CI/pool_strings_allowlist.txt`; ctest `MahjongPoolStringsCheck`. A text known in code is a named `_intern` constant (`struct Ids` of the `.cpp`, a shared header for a text of two files); an allowlist row carries a reason and a row that matches nothing fails |
 | Log calls check | `cmake -P CI/check_log_calls.cmake`; ctest `MahjongLogCalls`. Log with `LOG_X("... {}", args)`, never `LOG_X(Format(...))` or a `_format` literal (`src`, `tests`, `tools`). The fix: `python3 engine/tools/codemod/codemod.py --root <folder> --family log` on the named folder (a blocking line it lists is edited by hand), then a build |
 
-## Launcher
+## Setup
 
-none. The engine launcher (`!start.cmd`, `!start.command`) is the engine repository's; this game has none.
+`CI/setup_venv.sh` (macOS, Linux), `CI/setup_venv.ps1` and `CI/setup_venv.bat` (Windows) make a checkout ready, in this order:
+
+1. `engine/` is fetched (`git submodule update --init --recursive engine`) when the engine's script is missing.
+2. `engine/CI/setup_venv.*` runs with the same arguments (its steps: `engine/.claude/rules/build-project.md`, "Setup").
+3. The game's `requirements.txt` (none today) goes into `engine/.venv`, with `uv pip` when `uv` is installed, else with the venv's `pip`.
+
+`--no-login` (the `.ps1` also takes `-NoLogin`) skips the todo sign-in offer; a `TODO_API_URL` line in the game root's `.env` counts as signed in. The game has no double-click entry of its own: `!start.command` and `!start.cmd` in `engine/` wrap the engine repository's own script.
