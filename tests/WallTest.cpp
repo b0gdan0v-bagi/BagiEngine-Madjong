@@ -6,6 +6,7 @@
 #include <Mahjong/Game/TileSet.h>
 #include <Mahjong/Game/Wall.h>
 #include <gtest/gtest.h>
+#include <tests/FixedWall.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -21,12 +22,6 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kFullWallWithBonus = 144;
         constexpr size_t kShortWallSize = 30;
 
-        MahjongSettings Settings(bool flowers) {
-            MahjongSettings settings;
-            settings.flowers = flowers;
-            return settings;
-        }
-
         /// Tiles with distinct ids 0..count-1 (count <= 42) in that order, to see which tile a draw took.
         Vector<Tile> Sequence(size_t count) {
             Vector<Tile> tiles;
@@ -34,29 +29,6 @@ namespace BECore::Mahjong::Tests {
                 tiles.push_back(Tile{static_cast<uint8_t>(i)});
             }
             return tiles;
-        }
-
-        /// Every tile of a wall: the reserve, the live wall, the dead wall (a copy is taken; the wall is not changed).
-        Vector<int> AllTiles(const Wall& wall) {
-            Vector<int> ids;
-            for (const Tile tile : wall.LooseTiles()) {
-                ids.push_back(tile.Id());
-            }
-            for (const Tile tile : wall.LiveTiles()) {
-                ids.push_back(tile.Id());
-            }
-            for (const Tile tile : wall.DeadWall()) {
-                ids.push_back(tile.Id());
-            }
-            return ids;
-        }
-
-        Vector<int> Ids(const Vector<Tile>& tiles) {
-            Vector<int> ids;
-            for (const Tile tile : tiles) {
-                ids.push_back(tile.Id());
-            }
-            return ids;
         }
 
     }  // namespace
@@ -71,14 +43,14 @@ namespace BECore::Mahjong::Tests {
 
     TEST(WallTest, RingHas136Tiles) {
         MahjongRng rng(kSeed);
-        const Wall wall = MakeWall(rng, Settings(false), 0);
+        const Wall wall = MakeWall(rng, SettingsWithFlowers(false), 0);
         EXPECT_EQ(wall.Remaining(), kFullWall);
-        EXPECT_EQ(AllTiles(wall).size(), kFullWall);
+        EXPECT_EQ(WallTileIds(wall).size(), kFullWall);
     }
 
     TEST(WallTest, RingHas144TilesWithFlowers) {
         MahjongRng rng(kSeed);
-        const Wall wall = MakeWall(rng, Settings(true), 0);
+        const Wall wall = MakeWall(rng, SettingsWithFlowers(true), 0);
         EXPECT_EQ(wall.Remaining(), kFullWallWithBonus);
         EXPECT_EQ(wall.LiveCount(), kFullWallWithBonus - kLooseTiles - kDeadWallTiles);
     }
@@ -86,10 +58,10 @@ namespace BECore::Mahjong::Tests {
     TEST(WallTest, RingHoldsTheWholeSet) {
         for (const bool flowers : {false, true}) {
             MahjongRng rng(kSeed);
-            const Wall wall = MakeWall(rng, Settings(flowers), 0);
-            Vector<int> ids = AllTiles(wall);
+            const Wall wall = MakeWall(rng, SettingsWithFlowers(flowers), 0);
+            Vector<int> ids = WallTileIds(wall);
             std::sort(ids.begin(), ids.end());
-            Vector<int> expected = Ids(BuildTileSet(flowers));
+            Vector<int> expected = TileIds(BuildTileSet(flowers));
             std::sort(expected.begin(), expected.end());
             EXPECT_EQ(ids, expected);
         }
@@ -171,7 +143,7 @@ namespace BECore::Mahjong::Tests {
         // Pins the order of the rolls: the shuffle, East's dice, the owner's dice; then the ring is read from the break index.
         for (const bool flowers : {false, true}) {
             MahjongRng rng(kSeed);
-            const Wall wall = MakeWall(rng, Settings(flowers), 0);
+            const Wall wall = MakeWall(rng, SettingsWithFlowers(flowers), 0);
 
             MahjongRng replay(kSeed);
             Vector<Tile> ring = BuildTileSet(flowers);
@@ -181,7 +153,7 @@ namespace BECore::Mahjong::Tests {
             const int index = BreakIndex(eastDice, ownerDice, StacksPerSide(flowers));
             std::rotate(ring.begin(), ring.begin() + index, ring.end());
 
-            EXPECT_EQ(AllTiles(wall), Ids(ring));
+            EXPECT_EQ(WallTileIds(wall), TileIds(ring));
             EXPECT_EQ(wall.GetBreak().eastDice, eastDice);
             EXPECT_EQ(wall.GetBreak().ownerDice, ownerDice);
             EXPECT_EQ(wall.GetBreak().index, index);
@@ -191,10 +163,10 @@ namespace BECore::Mahjong::Tests {
     TEST(WallTest, BreakSeatFollowsEast) {
         MahjongRng first(kSeed);
         MahjongRng second(kSeed);
-        const Wall atSeatZero = MakeWall(first, Settings(false), 0);
-        const Wall atSeatTwo = MakeWall(second, Settings(false), 2);
+        const Wall atSeatZero = MakeWall(first, SettingsWithFlowers(false), 0);
+        const Wall atSeatTwo = MakeWall(second, SettingsWithFlowers(false), 2);
         // The tiles do not depend on who is East; the broken wall is counted from East's own.
-        EXPECT_EQ(AllTiles(atSeatZero), AllTiles(atSeatTwo));
+        EXPECT_EQ(WallTileIds(atSeatZero), WallTileIds(atSeatTwo));
         EXPECT_EQ(atSeatZero.GetBreak().seat, BreakSide(atSeatZero.GetBreak().eastDice));
         EXPECT_EQ(atSeatTwo.GetBreak().seat, (2 + BreakSide(atSeatTwo.GetBreak().eastDice)) % kSeatCount);
     }
@@ -202,22 +174,22 @@ namespace BECore::Mahjong::Tests {
     TEST(WallTest, SameSeedSameWall) {
         MahjongRng first(kSeed);
         MahjongRng second(kSeed);
-        EXPECT_EQ(AllTiles(MakeWall(first, Settings(false), 0)), AllTiles(MakeWall(second, Settings(false), 0)));
+        EXPECT_EQ(WallTileIds(MakeWall(first, SettingsWithFlowers(false), 0)), WallTileIds(MakeWall(second, SettingsWithFlowers(false), 0)));
     }
 
     TEST(WallTest, DifferentSeedsGiveDifferentWalls) {
         MahjongRng reference(kSeed);
-        const Vector<int> expected = AllTiles(MakeWall(reference, Settings(false), 0));
+        const Vector<int> expected = WallTileIds(MakeWall(reference, SettingsWithFlowers(false), 0));
         for (uint32_t seed = kSeed + 1; seed < kSeed + kSeedsToTry; ++seed) {
             MahjongRng rng(seed);
-            EXPECT_NE(AllTiles(MakeWall(rng, Settings(false), 0)), expected) << "seed " << seed;
+            EXPECT_NE(WallTileIds(MakeWall(rng, SettingsWithFlowers(false), 0)), expected) << "seed " << seed;
         }
     }
 
     TEST(WallTest, RightAfterMakeWall) {
         for (const bool flowers : {false, true}) {
             MahjongRng rng(kSeed);
-            const Wall wall = MakeWall(rng, Settings(flowers), 0);
+            const Wall wall = MakeWall(rng, SettingsWithFlowers(flowers), 0);
             const size_t total = flowers ? kFullWallWithBonus : kFullWall;
             EXPECT_EQ(wall.LooseCount(), kLooseTiles);
             EXPECT_EQ(wall.DeadWallSize(), kDeadWallTiles);
@@ -228,11 +200,11 @@ namespace BECore::Mahjong::Tests {
 
     TEST(WallTest, FromOrderSplitsLooseLiveAndDead) {
         const Wall wall = Wall::FromOrder(Sequence(kShortWallSize));
-        EXPECT_EQ(Ids(wall.LooseTiles()), (Vector<int>{0, 1}));
+        EXPECT_EQ(TileIds(wall.LooseTiles()), (Vector<int>{0, 1}));
         EXPECT_EQ(wall.LiveCount(), kShortWallSize - kLooseTiles - kDeadWallTiles);
         EXPECT_EQ(At(wall.LiveTiles(), 0).Id(), 2);
         EXPECT_EQ(Back(wall.LiveTiles()).Id(), 15);
-        EXPECT_EQ(Ids(wall.DeadWall()), (Vector<int>{16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29}));
+        EXPECT_EQ(TileIds(wall.DeadWall()), (Vector<int>{16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29}));
     }
 
     TEST(WallTest, DrawsComeInOrderAndNeverTouchTheLast14) {
@@ -256,14 +228,14 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(first.has_value());
         EXPECT_EQ(first->Id(), 0);
         // The live tail was tile 15 (the one just before the dead wall); it joins the back of the reserve.
-        EXPECT_EQ(Ids(wall.LooseTiles()), (Vector<int>{1, 15}));
+        EXPECT_EQ(TileIds(wall.LooseTiles()), (Vector<int>{1, 15}));
         EXPECT_EQ(wall.LiveCount(), kShortWallSize - kLooseTiles - kDeadWallTiles - 1);
         EXPECT_EQ(Back(wall.LiveTiles()).Id(), 14);
 
         const Optional<Tile> second = wall.DrawLoose();
         ASSERT_TRUE(second.has_value());
         EXPECT_EQ(second->Id(), 1);
-        EXPECT_EQ(Ids(wall.LooseTiles()), (Vector<int>{15, 14}));
+        EXPECT_EQ(TileIds(wall.LooseTiles()), (Vector<int>{15, 14}));
         EXPECT_EQ(wall.LiveCount(), kShortWallSize - kLooseTiles - kDeadWallTiles - 2);
         EXPECT_EQ(wall.DeadWallSize(), kDeadWallTiles);
     }
@@ -290,7 +262,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Require(wall.DrawLoose()).Id(), 1);  // refill takes 2
         EXPECT_EQ(wall.LiveCount(), 0U);
         EXPECT_EQ(wall.LooseCount(), 2U);
-        EXPECT_EQ(Ids(wall.LooseTiles()), (Vector<int>{3, 2}));
+        EXPECT_EQ(TileIds(wall.LooseTiles()), (Vector<int>{3, 2}));
 
         // The live wall is empty: the reserve is not refilled any more and shrinks.
         EXPECT_EQ(Require(wall.DrawLoose()).Id(), 3);
@@ -301,7 +273,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(wall.Draw().has_value());
         // Through all of it the dead wall stayed whole.
         EXPECT_EQ(wall.DeadWallSize(), kDeadWallTiles);
-        EXPECT_EQ(Ids(wall.DeadWall()), (Vector<int>{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}));
+        EXPECT_EQ(TileIds(wall.DeadWall()), (Vector<int>{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}));
         EXPECT_EQ(wall.Remaining(), kDeadWallTiles);
     }
 
@@ -324,7 +296,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(WallTest, DrainingAFullWallLeavesExactlyTheDeadWall) {
         MahjongRng rng(kSeed);
-        Wall wall = MakeWall(rng, Settings(false), 0);
+        Wall wall = MakeWall(rng, SettingsWithFlowers(false), 0);
         const Vector<Tile> dead(wall.DeadWall().begin(), wall.DeadWall().end());
         size_t taken = 0;
         while (wall.Draw().has_value()) {
@@ -361,7 +333,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(WallTest, FromPartsOfAWallsPartsIsTheSameWall) {
         MahjongRng rng(kSeed);
-        Wall wall = MakeWall(rng, Settings(true), 0);
+        Wall wall = MakeWall(rng, SettingsWithFlowers(true), 0);
         ASSERT_TRUE(wall.Draw().has_value());
         ASSERT_TRUE(wall.DrawLoose().has_value());
         Wall rebuilt = Wall::FromParts(wall.LooseTiles(), wall.LiveTiles(), wall.DeadWall());

@@ -1042,11 +1042,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AStartFromAPositionWithFlowersKeepsTheBonusTiles) {
-        FixedWallSpec spec;
-        spec.hands[0] = "1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s";
-        spec.hands[1] = "1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw";
-        spec.hands[2] = "1p 2p 3p 4p 5p 6p 7p 8p 9p Rd Wd Gd Ew";
-        spec.hands[3] = "5s 6s 7s 8s 9s 1m 2m 3m 4m 5m 6m 7m 8m";
+        FixedWallSpec spec = MakeSampleHandsSpec();
         spec.live = "F1 F2 T1";
         spec.loose = "T2";
         FixedStart state;

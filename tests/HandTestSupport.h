@@ -32,6 +32,7 @@ namespace BECore::Mahjong::Tests {
 
     /// The starting score of a seat, written out and not taken from the header (2000), for the tests of a match.
     inline constexpr int kExpectedStartingScore = 2000;
+    inline constexpr int kTableTotal = kSeatCount * kExpectedStartingScore;
 
     /// Not a positive multiple of 4, so `StartMatch` refuses it as `BadSettings`.
     inline constexpr int kUnplayableHandsPerMatch = 6;

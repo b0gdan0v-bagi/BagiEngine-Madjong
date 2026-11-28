@@ -5,8 +5,6 @@
 
 namespace BECore::Mahjong::Tests {
 
-    inline constexpr int kTableTotal = kSeatCount * kExpectedStartingScore;
-
     /// Match number `index` of a table: bit 0 flowers, bit 1 the short game, bit 2 a drawn hand counts (no replay).
     inline MahjongSettings SettingsOf(int index) {
         MahjongSettings settings;
