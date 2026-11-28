@@ -5,10 +5,10 @@
 
 The game is started twice, once on the real clock and once with --manual-clock (game time moves only on `step`), headless (no window).
 On the real clock every request waits for a frame, and a frame is slow in Debug (the SDL software renderer), so that run plays only a short
-scenario of a running game: one whole hand chosen at random among `list_actions`, the push of a state change, a `step` as a wait for frames,
-the pages of the rules and a screenshot of the table.
-On the manual clock, where a request without a `step` draws no frame, the run plays the methods of the control API, the same hand, and a match of
-eight hands between four computers driven by `next_hand` alone; `set_state` (a robbing window, the last hand, a log prefix, bad requests); then the scene: the UI tree (the HUD, the seat choice closed by a reset,
+scenario of a running game: the push of a state change after an action, a `step` as a wait for frames, clicks on screens whose show ended by
+wall time (on the way to the pages of the rules and out of them) and a screenshot of the table.
+On the manual clock, where a request without a `step` draws no frame, the run plays the methods of the control API, one whole hand chosen at
+random among `list_actions` and a match of eight hands between four computers driven by `next_hand` alone; `set_state` (a robbing window, the last hand, a log prefix, bad requests); then the scene: the UI tree (the HUD, the seat choice closed by a reset,
 the score table of a finished hand and the standings of a finished match, shown and hidden by the game), the pages of the rules, a screenshot
 of the table and the screenshots of two seeds. Then the games are started again on the same save folder (a real restart: the previous game
 quits first) to see the match saved by one come back in the next with `Continue`, a finished match not offered, and a broken save ignored.
@@ -548,6 +548,19 @@ def element_text(tree: dict[str, Any], node: str, name: str) -> str:
     return found["text"]
 
 
+def open_rules_screen(client: BagiControlClient) -> dict[str, Any]:
+    """From a table in play, the Options page and its Rules button to the pages of the rules; returns the UI tree with them shown."""
+    clicked = client.call("ui_click", {"name": "Options", "canvas": "HudMenu"})
+    check(clicked["consumed"] and clicked["action"] == "MahjongOptions", f"the click on Options was not taken: {clicked}")
+    client.call("step", {"frames": SETTLE_FRAMES})  # the page is shown by the next frames
+    let_motion_finish(client)  # and takes the click once it has risen
+    clicked = client.call("ui_click", {"name": "OptionsRules", "canvas": "Options"})
+    check(clicked["consumed"] and clicked["action"] == "MahjongRules", f"the click on Rules was not taken: {clicked}")
+    shown, tree = screens_shown(client)
+    check(shown == RULES_SCREENS, f"the Rules button shows {sorted(shown)}")
+    return tree
+
+
 def check_rules_screen(client: BagiControlClient) -> None:
     """The Options button of the HUD opens the page, its Rules button the pages of the rules, Next turns them, Close closes them; the
     match does not move meanwhile."""
@@ -558,14 +571,7 @@ def check_rules_screen(client: BagiControlClient) -> None:
     button = find_ui_element(tree, "Options")
     check(button is not None and button["action"] == "MahjongOptions", f"the HUD has no Options button: {button}")
 
-    clicked = client.call("ui_click", {"name": "Options", "canvas": "HudMenu"})
-    check(clicked["consumed"] and clicked["action"] == "MahjongOptions", f"the click on Options was not taken: {clicked}")
-    client.call("step", {"frames": SETTLE_FRAMES})  # the page is shown by the next frames
-    let_motion_finish(client)  # and takes the click once it has risen
-    clicked = client.call("ui_click", {"name": "OptionsRules", "canvas": "Options"})
-    check(clicked["consumed"] and clicked["action"] == "MahjongRules", f"the click on Rules was not taken: {clicked}")
-    shown, tree = screens_shown(client)
-    check(shown == RULES_SCREENS, f"the Rules button shows {sorted(shown)}")
+    tree = open_rules_screen(client)
     menu = next(canvas for canvas in tree["canvases"] if canvas["node"] == "HudMenu")
     check(not menu["visible"], "the buttons of the HUD are still shown over the pages of the rules")
     title = element_text(tree, "Rules", "Title")
@@ -590,15 +596,22 @@ def check_rules_screen(client: BagiControlClient) -> None:
     check(get_state(client)["version"] == version, "the match moved while the pages of the rules were open and closed")
 
     # An action of the control API is a controller that plays: it closes the pages
-    client.call("ui_click", {"name": "Options", "canvas": "HudMenu"})
-    client.call("step", {"frames": SETTLE_FRAMES})
-    let_motion_finish(client)
-    client.call("ui_click", {"name": "OptionsRules", "canvas": "Options"})
-    shown, _ = screens_shown(client)
-    check(shown == RULES_SCREENS, f"the Rules button shows {sorted(shown)} the second time")
+    open_rules_screen(client)
     client.call("perform_action", client.call("list_actions")["actions"][0])
     shown, _ = screens_shown(client)
     check(shown == set(), f"a control action left {sorted(shown)} on the screen")
+
+
+def check_click_after_show(client: BagiControlClient) -> None:
+    """Two screens in turn take a click once their show has finished: the Options page, then the pages of the rules."""
+    client.call("reset", {"seed": SEED, "seats": "PCCC", "hands": SHORT_MATCH_HANDS})
+    shown, _ = screens_shown(client)
+    check(shown == set(), f"a table in play shows {sorted(shown)}")
+    open_rules_screen(client)
+    clicked = client.call("ui_click", {"name": "RulesClose"})
+    check(clicked["consumed"] and clicked["action"] == "MahjongRulesClose", f"the click on Close was not taken: {clicked}")
+    shown, _ = screens_shown(client)
+    check(shown == set(), f"Close left {sorted(shown)} on the screen")
 
 
 def table_colors(client: BagiControlClient, seed: int) -> Any:
@@ -635,8 +648,7 @@ def run_real_clock_scenario(client: BagiControlClient, headless: bool) -> None:
 
 
 def play_real_clock_scenario(client: BagiControlClient, headless: bool) -> None:
-    """Short on purpose: every request here costs a frame, and the whole script has the engine's ctest `TIMEOUT`."""
-    play_whole_hand(client)
+    """Short on purpose: every request here costs a frame, and the whole script has one ctest `TIMEOUT` (`CMakeLists.txt`)."""
     check_state_is_pushed(client)
 
     # On the real clock a step is a wait for frames that run anyway
@@ -644,7 +656,7 @@ def play_real_clock_scenario(client: BagiControlClient, headless: bool) -> None:
     after = client.call("step", {"frames": 3})["frame"]
     check(after >= before + 3, f"step 3 moved the frame from {before} to {after}")
 
-    check_rules_screen(client)
+    check_click_after_show(client)
     if headless:
         check_table_screenshot(client)
 

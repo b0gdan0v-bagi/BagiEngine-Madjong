@@ -124,6 +124,11 @@ if(ENGINE_BUILD_TESTS)
     # without the control server (ENGINE_WITH_REMOTE_CONTROL=OFF) the smoke could never connect
     if(ENGINE_WITH_REMOTE_CONTROL)
         be_add_game_control_tests(BagiMahjong SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/tests/control_smoke.py)
+        # Debug: about 60 s alone, about 90 to 95 s in the parallel ctest --preset macos-debug. More room than the engine's TIMEOUT:
+        # several worker folders building and testing at once slow every frame
+        if(Python3_FOUND)
+            set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 150)
+        endif()
         if(MAHJONG_QA_TESTS AND Python3_FOUND)
             # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
             # (the same calls with the generic checks and tests/qa/invariants.py); a new file needs no edit here
