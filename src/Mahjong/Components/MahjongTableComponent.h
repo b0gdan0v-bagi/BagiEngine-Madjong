@@ -1,6 +1,5 @@
 #pragma once
 
-#include <BECore/File/Path.h>
 #include <BECore/Renderer/IRenderer.h>
 #include <BECore/Renderer/ITexture.h>
 #include <BECore/Resource/ResourceHandle.h>
@@ -11,7 +10,6 @@
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/DangerMarks.h>
 #include <Mahjong/Table/TableLayout.h>
-#include <Mahjong/Table/TableLayoutPoll.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/TileAtlas.h>
@@ -19,8 +17,13 @@
 
 namespace BECore {
 
+    class ConfigManager;
     class IRenderer;
     struct UILayoutContext;
+
+    namespace ConfigEvents {
+        struct ConfigChangedEvent;
+    }
 
     namespace InputEvents {
         struct ActionEvent;
@@ -41,9 +44,6 @@ namespace BECore::Mahjong {
     /// claim marks with it (`Table/AnimationSpeed.h`).
     inline constexpr float kComputerStepSeconds = 1.0f;
 
-    /// Seconds of the engine clock (`CoreManager::GetTime()`) between looks at `config/TableLayout.xml`.
-    inline constexpr float kTableLayoutPollSeconds = 0.5f;
-
     /// The nodes whose `SceneView` canvas gets the regions of the table (`PublishRegions`), by the names of the scene file.
     inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
@@ -59,10 +59,9 @@ namespace BECore::Mahjong {
      * tiles are coloured rectangles, so the layout stays visible. The felt is one soft picture stretched over whichever view is active; its
      * vignette hides that the wide and the narrow view are not its design aspect.
      *
-     * **The zones come from data.** `OnAttached` takes the spec from the config `TableLayout`; the draw polls the file stamp on the wall
-     * clock (a paused table or an open modal keep polling) and offers the document also when the stamp did not change, so an unsaved edit
-     * of the Config Editor shows. Only a spec that passes `CheckTableLayoutSpec` replaces the active one; a refusal is logged once per
-     * distinct text.
+     * **The zones come from data.** The config `TableLayout` is offered to `OfferTableLayoutSpec` at attach and on each
+     * `ConfigChangedEvent` of that name, taken with a plain `Subscribe` so that a change made while the scene is not active is not lost.
+     * Only a spec that passes `CheckTableLayoutSpec` replaces the active one; a refusal is logged once per distinct text.
      *
      * **The regions** of the layout just built (`MakeTableRegions`) go to the canvases of `kRegionNodes`. The `Table` node is first in the
      * scene, so they are set before those canvases lay out in the same frame; a node the scene lacks is looked for again at the next draw.
@@ -121,6 +120,12 @@ namespace BECore::Mahjong {
         /// chow on offer or with several and the pointer on none.
         [[nodiscard]] const ChowTakes& GetChowTakes() const noexcept {
             return _chowTakes;
+        }
+
+        /// Reads the configs from `configs`, which the table does not own, instead of `CoreManager`'s (a test over a `config` folder of its
+        /// own); null goes back to `CoreManager`'s. Reads nothing by itself.
+        void UseConfigManager(ConfigManager* configs) noexcept {
+            _configManager = configs;
         }
 
         /// Draws with `texture` (made from pixels, `IRenderer::CreateTexture()`) instead of the atlas from the file; a test hands one.
@@ -190,6 +195,7 @@ namespace BECore::Mahjong {
         void OnAction(const InputEvents::ActionEvent& event);
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
         void OnApplicationCleanUp();
+        void OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event);
 
         /// The felt texture for `renderer`, made on first use and again for another renderer (`GetId()`) or when the felt colour of the palette
         /// is not the one it was made with; null when the renderer gave none.
@@ -199,11 +205,10 @@ namespace BECore::Mahjong {
         /// Frees the felt texture, with the GPU idle when the renderer is the one that made it.
         void ReleaseFelt();
 
-        /// Offers the config `TableLayout` to `OfferTableLayoutSpec` (the node is never kept: a reload invalidates it); a refusal is logged once
-        /// per distinct text. False when the game has no such config.
-        bool OfferTableLayoutConfig();
-        void LoadTableLayoutSpec();
-        void PollTableLayoutSpec();
+        [[nodiscard]] ConfigManager& Configs() const;
+        /// Offers the config `TableLayout`, if there is one, to `OfferTableLayoutSpec` (the node is never kept: a reload invalidates it); a
+        /// refusal is logged once per distinct text.
+        void OfferTableLayoutConfig();
 
         /// The game when a person has to act and can (Playing, a person to act, no cover), else null.
         [[nodiscard]] MahjongGame* PersonToAct() const;
@@ -406,9 +411,8 @@ namespace BECore::Mahjong {
         Vector<PoolString> _regionNames;                                           // and the interned names of them, in the same order
         Array<IntrusivePtr<UICanvasComponent>, kRegionNodeCount> _regionCanvases;  // the canvases of `kRegionNodes`, null for a node the scene lacks
 
-        TableLayoutPoll _layoutPoll;  // the clock of the looks, the stamp of the file loaded, the document offered last
-        Path _layoutFile;             // the file of the config `TableLayout`, kept so a look makes no path copy (`GetConfigFilePath` returns one)
-        String _layoutRefused;        // the text of the refusal logged last, empty when the last offer was not refused
+        ConfigManager* _configManager = nullptr;  // null: `CoreManager`'s
+        String _layoutRefused;                    // the text of the refusal logged last, empty when the last offer was not refused
         static MahjongTableComponent* s_active;
     };
 
