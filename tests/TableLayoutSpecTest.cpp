@@ -9,21 +9,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Reads the shipped file before the first test, so a broken file fails at once and the same way for every test, and makes it the
-        /// active spec of the whole binary (`MakeTableLayout` without a spec reads it).
-        class ShippedTableLayoutEnvironment final : public ::testing::Environment {
-        public:
-            void SetUp() override {
-                SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
-            }
-
-            void TearDown() override {
-                SetActiveTableLayoutSpec(nullptr);
-            }
-        };
-
-        [[maybe_unused]] ::testing::Environment* const kShippedTableLayoutEnvironment = ::testing::AddGlobalTestEnvironment(new ShippedTableLayoutEnvironment);
-
         constexpr const char* kSeatZones = "<Hand x=\"0.25\" y=\"0.5\" w=\"0.125\" h=\"0.0625\"/>"
                                            "<Melds x=\"0.25\" y=\"0.5\" w=\"0.125\" h=\"0.0625\"/>"
                                            "<Bonus x=\"0.25\" y=\"0.5\" w=\"0.125\" h=\"0.0625\"/>"
@@ -37,14 +22,15 @@ namespace BECore::Mahjong::Tests {
         String ShapeXml(const String& name, const String& extra = {}) {
             String text = Format("<Shape name=\"{}\">", name);
             for (int position = 0; position < kSeatCount; ++position) {
-                text += SeatXml(position);
+                AppendFormat(text, "{}", SeatXml(position));
             }
-            return text + "<Wall x=\"0.25\" y=\"0.5\" w=\"0.5\" h=\"0.25\"/>" + extra + "</Shape>";
+            AppendFormat(text, "<Wall x=\"0.25\" y=\"0.5\" w=\"0.5\" h=\"0.25\"/>{}</Shape>", extra);
+            return text;
         }
 
         /// A complete file: the four shapes, Wide like Landscape. A test breaks it by replacing a piece.
         String FileXml() {
-            return "<TableLayout>" + ShapeXml("Landscape") + ShapeXml("Portrait") + ShapeXml("Narrow") + "<Shape name=\"Wide\" like=\"Landscape\" inset=\"0.125\"/></TableLayout>";
+            return Format("<TableLayout>{}{}{}<Shape name=\"Wide\" like=\"Landscape\" inset=\"0.125\"/></TableLayout>", ShapeXml("Landscape"), ShapeXml("Portrait"), ShapeXml("Narrow"));
         }
 
         String Replaced(String text, const String& from, const String& to) {
@@ -253,13 +239,13 @@ namespace BECore::Mahjong::Tests {
             for (int position = 0; position < kSeatCount; ++position) {
                 const SeatSpec& seat = zones->seats[static_cast<size_t>(position)];
                 const String where = Format("{} seat {}", name, position);
-                ExpectInUnitRange(seat.hand.rect, where + " hand");
-                ExpectInUnitRange(seat.melds.rect, where + " melds");
-                ExpectInUnitRange(seat.bonus.rect, where + " bonus");
-                ExpectInUnitRange(seat.discards.rect, where + " discards");
-                ExpectInUnitRange(seat.plate, where + " plate");
+                ExpectInUnitRange(seat.hand.rect, Format("{} hand", where));
+                ExpectInUnitRange(seat.melds.rect, Format("{} melds", where));
+                ExpectInUnitRange(seat.bonus.rect, Format("{} bonus", where));
+                ExpectInUnitRange(seat.discards.rect, Format("{} discards", where));
+                ExpectInUnitRange(seat.plate, Format("{} plate", where));
             }
-            ExpectInUnitRange(zones->wall, name + " wall");
+            ExpectInUnitRange(zones->wall, Format("{} wall", name));
         }
     }
 
@@ -345,9 +331,9 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(TableLayoutSpecTest, ARepeatedThingIsAnError) {
-        ExpectError(Replaced(FileXml(), SeatXml(1), SeatXml(1) + SeatXml(1)), {"seat 1", "given twice"});
+        ExpectError(Replaced(FileXml(), SeatXml(1), Format("{}{}", SeatXml(1), SeatXml(1))), {"seat 1", "given twice"});
         ExpectError(Replaced(FileXml(), "<Seat position=\"3\">", "<Seat position=\"3\"><Plate x=\"0.25\" y=\"0.5\" w=\"0.125\" h=\"0.0625\"/>"), {"seat 3", "'Plate' is given twice"});
-        ExpectError(Replaced(FileXml(), "<Shape name=\"Wide\"", ShapeXml("Narrow") + "<Shape name=\"Wide\""), {"shape 'Narrow' is given twice"});
+        ExpectError(Replaced(FileXml(), "<Shape name=\"Wide\"", Format("{}<Shape name=\"Wide\"", ShapeXml("Narrow"))), {"shape 'Narrow' is given twice"});
     }
 
     TEST(TableLayoutSpecTest, AnUnknownNameIsAnError) {
@@ -377,7 +363,7 @@ namespace BECore::Mahjong::Tests {
         ExpectError(Replaced(FileXml(), wide, "<Shape name=\"Wide\" like=\"Wide\"/>"), {"shape 'Wide'", "'like' itself"});
         ExpectError(Replaced(FileXml(), ShapeXml("Narrow"), "<Shape name=\"Narrow\" like=\"Wide\"/>"), {"shape 'Narrow'", "itself 'like'"});
         ExpectError(Replaced(FileXml(), wide, "<Shape name=\"Wide\" like=\"Landscape\" inset=\"3\"/>"), {"shape 'Wide'", "attribute 'inset'", "outside 0..1"});
-        ExpectError(Replaced(FileXml(), wide, "<Shape name=\"Wide\" like=\"Landscape\">" + SeatXml(0) + "</Shape>"), {"shape 'Wide'", "no zones of its own"});
+        ExpectError(Replaced(FileXml(), wide, Format("<Shape name=\"Wide\" like=\"Landscape\">{}</Shape>", SeatXml(0))), {"shape 'Wide'", "no zones of its own"});
         ExpectError(Replaced(FileXml(), "<Shape name=\"Portrait\">", "<Shape name=\"Portrait\" inset=\"0.1\">"), {"shape 'Portrait'", "'inset'"});
     }
 
@@ -393,7 +379,7 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kFreeXml = "<Free name=\"table.hint\" x=\"0.0625\" y=\"0.5\" w=\"0.125\" h=\"0.25\"/>";
 
         String FreeXml(const String& name, const String& rect = "x=\"0.0625\" y=\"0.5\" w=\"0.125\" h=\"0.25\"") {
-            return "<Free name=\"" + name + "\" " + rect + "/>";
+            return Format("<Free name=\"{}\" {}/>", name, rect);
         }
 
         /// A region on ground that no tile of the shipped Landscape table reaches: the corner above the left seat's hand and left of the top seat's.

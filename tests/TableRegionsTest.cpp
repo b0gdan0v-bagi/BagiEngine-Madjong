@@ -78,9 +78,9 @@ namespace BECore::Mahjong::Tests {
                     ExpectSameRect(regions[static_cast<size_t>(position)].rect, layout.zones.seatPlates[SeatAtPosition(viewer, position)], Format("{} plate {}", where, position));
                 }
                 EXPECT_STREQ(regions[kSeatCount].name.c_str(), "table.centerPanel");
-                ExpectSameRect(regions[kSeatCount].rect, layout.zones.centerPanel, where + " centre panel");
+                ExpectSameRect(regions[kSeatCount].rect, layout.zones.centerPanel, Format("{} centre panel", where));
                 EXPECT_STREQ(regions[kSeatCount + 1].name.c_str(), "table.wall");
-                ExpectSameRect(regions[kSeatCount + 1].rect, layout.zones.wall, where + " wall");
+                ExpectSameRect(regions[kSeatCount + 1].rect, layout.zones.wall, Format("{} wall", where));
             }
         }
     }
@@ -127,7 +127,7 @@ namespace BECore::Mahjong::Tests {
                     const FreeRegion& region = zones->freeRegions[index];
                     const TableRegion& made = regions[kSeatCount + 2 + index];
                     EXPECT_STREQ(made.name.c_str(), region.name.c_str());
-                    ExpectSameRect(made.rect, FittedByHand(spec, region.rect, view), Where(view, viewer) + " " + region.name.c_str());
+                    ExpectSameRect(made.rect, FittedByHand(spec, region.rect, view), Format("{} {}", Where(view, viewer), region.name.c_str()));
                     EXPECT_GE(made.rect.x, viewRect.x - kLayoutTolerance) << region.name.c_str();
                     EXPECT_GE(made.rect.y, viewRect.y - kLayoutTolerance) << region.name.c_str();
                     EXPECT_LE(made.rect.x + made.rect.w, viewRect.w + kLayoutTolerance) << region.name.c_str();

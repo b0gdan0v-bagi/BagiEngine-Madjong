@@ -216,7 +216,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(CenterPanelRects, TheLightRunsAlongTheEdgeOfItsSideAndTheDealerMarkLiesOnTheInnerBoundaryOfItsCellForAnyPanelSize) {
+    TEST(CenterPanelTest, TheLightRunsAlongTheEdgeOfItsSideAndTheDealerMarkLiesOnTheInnerBoundaryOfItsCellForAnyPanelSize) {
         for (const float scale : {1.0f, 0.5f, 1.75f}) {
             const Rect panel(472.0f * scale + 10.0f, 282.0f * scale + 20.0f, 336.0f * scale, 140.0f * scale);
             const float width = 4.0f * scale;

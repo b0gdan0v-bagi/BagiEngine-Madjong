@@ -2,6 +2,7 @@
 
 #include <BECore/File/File.h>
 #include <BECore/File/Path.h>
+#include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
 #include <gtest/gtest.h>
 
@@ -39,6 +40,23 @@ namespace BECore::Mahjong::Tests {
         static const TableLayoutSpec spec = ReadShippedTableLayout().spec;
         return spec;
     }
+
+    /// Makes the shipped spec the active one of the whole binary (`MakeTableLayout` without a spec reads it), reading it before the first
+    /// test, so a broken file fails at once and the same way for every test.
+    class ShippedTableLayoutEnvironment final : public ::testing::Environment {
+    public:
+        void SetUp() override {
+            SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
+        }
+
+        void TearDown() override {
+            SetActiveTableLayoutSpec(nullptr);
+        }
+    };
+
+    /// Registered by the header, so a file that leans on the active spec has it whatever other files the binary links; `inline` makes it one
+    /// registration for all of them.
+    inline ::testing::Environment* const kShippedTableLayoutEnvironment = ::testing::AddGlobalTestEnvironment(new ShippedTableLayoutEnvironment);
 
     /// The shipped spec with two more free regions in each shape, `test.first` and `test.second`, on ground no tile of the worst-case table
     /// reaches (a spec that passes `CheckTableLayoutSpec`): the pure tests of how regions are fitted and published do not depend on which
