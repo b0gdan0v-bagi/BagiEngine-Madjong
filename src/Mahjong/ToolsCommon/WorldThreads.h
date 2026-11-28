@@ -4,7 +4,7 @@
 
 namespace BECore::Mahjong::Tools {
 
-    /// The most threads of any tool's `--jobs`; the front ends map `--jobs 0` to the hardware concurrency, capped by this.
+    /// The most threads of any tool's `--jobs`; the front ends map `--jobs=0` to the hardware concurrency, capped by this.
     inline constexpr int kMaxJobs = 256;
 
     /// A `WorldLoop` that plays the indexes on the calling thread, in order.

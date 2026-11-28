@@ -105,9 +105,9 @@ about one shanten step (`wShanten` 4400) for a difference of one point: the scal
 
 - **Training seeds** are `>= 200000` only; generation g plays a slice of its own above that bound. The tuner (stage 2) refuses to
   train anywhere else.
-- **Exploration range**, `--first 4000`, 1000 seeds: may be looked at, and is the monitoring call of the curve (the mean against
+- **Exploration range**, `--first=4000`, 1000 seeds: may be looked at, and is the monitoring call of the curve (the mean against
   three Normal seats). **Never used to choose.**
-- **Decision range**, `--first 100000`, and **confirmation range**, `--first 130000`, 1000 seeds each: played **once** with the final
+- **Decision range**, `--first=100000`, and **confirmation range**, `--first=130000`, 1000 seeds each: played **once** with the final
   weights (the ranges of `docs/bot-search.md`, "Levels"); the tool refuses to play a judged range twice for the same weights.
 - **The weights that are judged** are the last generation's mean, rounded, fixed by this rule before the judged run: never the best
   generation by a monitored number.
@@ -145,9 +145,12 @@ per weight (the start sigma is 0.5, 2.0 for a weight that starts at 0), the reco
 earlier updates collapsed to the floor (0.05) is back at the start's in 11 ties (17 for a weight that starts at 0). Any other generation
 is the update above, and a twin among better ones stays in the elite as before. The start stays Normal.
 
-**One generation is two arena calls.** Training: `--focus <mean>,<c1>,..,<cN> --others <mean> --first <200000 + g * seeds> --seeds
-<seeds> --jobs 0 --json` (the mean first: the baseline of the paired rows; every other seat the mean). Monitoring: `--focus
-normal,<new mean> --others normal --first 4000 --seeds <monitor seeds> --json`, read as the paired row of the new mean against
+The arena commands of this document are written for the current program; a build that does not take `--name=value` takes
+`--name value`. The options of `tools/mahjong_tune.py` are its own and are written with a space.
+
+**One generation is two arena calls.** Training: `--focus=<mean>,<c1>,..,<cN> --others=<mean> --first=<200000 + g * seeds>
+--seeds=<seeds> --jobs=0 --json` (the mean first: the baseline of the paired rows; every other seat the mean). Monitoring:
+`--focus=normal,<new mean> --others=normal --first=4000 --seeds=<monitor seeds> --json`, read as the paired row of the new mean against
 Normal on the exploration range (it is looked at and **never used to choose**: the update reads the training call only). Before
 generation 0 the start mean is monitored once and must score exactly 0 on points and wins, else the tool stops ("the start weights
 are not Normal's"): a check that the weighted path with the defaults is Normal's.
@@ -344,15 +347,15 @@ owner's decision.
 
 The weighted seat rates every kind held (Normal rates the lowest-shanten ones) and, in a claim window, the best discard of each
 claim by the weighted rating, so it is dearer per decision. Measured on 2026-11-16, Release `BagiMahjongArena` (`macos-release`), Apple
-M4 Pro, 14 logical cores (10 performance, 4 efficiency), other work on the machine, `--jobs 0` (all cores), `--others normal --first
-4000 --seeds 1000 --time` (4000 hands of each focus player, 1000 seeds, 4 rotations):
+M4 Pro, 14 logical cores (10 performance, 4 efficiency), other work on the machine, `--jobs=0` (all cores), `--others=normal
+--first=4000 --seeds=1000 --time` (4000 hands of each focus player, 1000 seeds, 4 rotations):
 
 | run | wall time | hands a second | us a decision, the focus seat |
 |---|---|---|---|
-| `--focus normal,normal:weighted=1`, first | 7.83 s | 1020 | 219 and 405 |
+| `--focus=normal,normal:weighted=1`, first | 7.83 s | 1020 | 219 and 405 |
 | the same, second | 8.13 s | 984 | 280 and 507 |
-| `--focus normal` alone | 3.25 s | 1230 | 229 |
-| `--focus normal:weighted=1` alone | 4.32 s | 926 | 477 |
+| `--focus=normal` alone | 3.25 s | 1230 | 229 |
+| `--focus=normal:weighted=1` alone | 4.32 s | 926 | 477 |
 
 A decision of the weighted seat takes about 1.8 to 2.1 times Normal's (the table sums the threads' microseconds and `--time`
 reads a clock around every decision, so the absolute numbers are higher than a run without it), and a run in which one seat of
@@ -366,7 +369,7 @@ real generation.
 
 Measured on 2026-11-16, the same Release arena and machine, **load average 33 to 100 from the other workers of the loop** (it fell
 and rose between runs; a repeat of each number is given, and the cost of a depth is read by orders of magnitude, not by the
-decimals). `--others normal --first 4000 --seeds 500 --jobs 0 --time`, one focus player a run (2000 hands, 500 seeds, 4 rotations);
+decimals). `--others=normal --first=4000 --seeds=500 --jobs=0 --time`, one focus player a run (2000 hands, 500 seeds, 4 rotations);
 the value weights are 4, `weightedValueDepth` is the `d` of the row:
 
 | focus | wall time (two runs) | hands a second | us a decision, the focus seat |

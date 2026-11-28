@@ -61,7 +61,7 @@ namespace BECore::Mahjong::Arena {
 
         /// The option and the count of seeds that every run of the program in this file uses.
         Args FewSeeds(std::initializer_list<StringView> more = {}) {
-            Args args{"--seeds", "3"};
+            Args args{"--seeds=3"};
             for (const StringView argument : more) {
                 args.push_back(argument);
             }
@@ -85,7 +85,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaCliTest, EveryOptionIsRead) {
-        const ArenaArgs parsed = ArgsOf({"--focus", "easy", "--others", "normal", "--first", "17", "--seeds", "3", "--time"});
+        const ArenaArgs parsed = ArgsOf({"--focus=easy", "--others=normal", "--first=17", "--seeds=3", "--time"});
         ASSERT_EQ(parsed.config.focus.size(), size_t{1});
         EXPECT_EQ(parsed.config.focus[0].name, "easy");
         EXPECT_FALSE(parsed.config.others.random);
@@ -95,12 +95,12 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(parsed.config.timing);
         EXPECT_FALSE(parsed.help);
         EXPECT_EQ(parsed.config.jobs, kDefaultJobs);
-        EXPECT_EQ(ArgsOf({"--jobs", "4"}).config.jobs, 4);
-        EXPECT_EQ(ArgsOf({"--jobs", "256"}).config.jobs, kMaxJobs);
+        EXPECT_EQ(ArgsOf({"--jobs=4"}).config.jobs, 4);
+        EXPECT_EQ(ArgsOf({"--jobs=256"}).config.jobs, kMaxJobs);
     }
 
     TEST(ArenaCliTest, JobsZeroIsTheHardwareConcurrency) {
-        const int jobs = ArgsOf({"--jobs", "0"}).config.jobs;
+        const int jobs = ArgsOf({"--jobs=0"}).config.jobs;
         EXPECT_GE(jobs, 1);
         EXPECT_LE(jobs, kMaxJobs);
         const unsigned cores = Thread::HardwareConcurrency();
@@ -110,13 +110,13 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaCliTest, TheFocusListHoldsSeveralPlayersAndKnobs) {
-        const ArenaArgs plain = ArgsOf({"--focus", "normal,easy,normal,random"});
+        const ArenaArgs plain = ArgsOf({"--focus=normal,easy,normal,random"});
         ASSERT_EQ(plain.config.focus.size(), size_t{4});
         EXPECT_EQ(plain.config.focus[0].name, "normal");
         EXPECT_EQ(plain.config.focus[3].name, "random");
         EXPECT_TRUE(plain.config.focus[3].random);
         // A part that sets a knob (no colon) goes on the spec before it; a part with a colon, or a level, starts a new player.
-        const ArenaArgs knobs = ArgsOf({"--focus", "normal,easy:skipClaimPercent=20,skipDeclarationPercent=10,easy,normal:skipAcceptancePercent=5"});
+        const ArenaArgs knobs = ArgsOf({"--focus=normal,easy:skipClaimPercent=20,skipDeclarationPercent=10,easy,normal:skipAcceptancePercent=5"});
         ASSERT_EQ(knobs.config.focus.size(), size_t{4});
         EXPECT_EQ(knobs.config.focus[1].name, "easy:skipClaimPercent=20,skipDeclarationPercent=10");
         EXPECT_EQ(knobs.config.focus[1].profile.skipClaimPercent, 20);
@@ -125,36 +125,38 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(knobs.config.focus[3].profile.skipAcceptancePercent, 5);
     }
 
-    TEST(ArenaCliTest, HelpWinsOverTheRest) {
+    TEST(ArenaCliTest, HelpWinsWhereverItStands) {
         EXPECT_TRUE(ArgsOf({"--help"}).help);
-        EXPECT_TRUE(ArgsOf({"--seeds", "5", "--help"}).help);
-        // Everything after --help is not looked at, so the usage is always available.
-        EXPECT_TRUE(ArgsOf({"--help", "--nonsense"}).help);
+        EXPECT_TRUE(ArgsOf({"--seeds=5", "--help"}).help);
+        // Neither a bad value nor a misspelt option stands in the way of the usage.
+        EXPECT_TRUE(ArgsOf({"--help", "--sedes=5"}).help);
+        EXPECT_TRUE(ArgsOf({"--seeds=many", "--help", "--jobs"}).help);
+        EXPECT_FALSE(ArgsOf({"--help=false"}).help);
     }
 
     TEST(ArenaCliTest, TheOraclePlayersAreReadInTheFocusListAndAsOthers) {
-        const ArenaArgs single = ArgsOf({"--focus", "5,oracle-defence"});
+        const ArenaArgs single = ArgsOf({"--focus=5,oracle-defence"});
         ASSERT_EQ(single.config.focus.size(), size_t{2});
         EXPECT_EQ(single.config.focus[1].name, "oracle-defence");
         EXPECT_EQ(single.config.focus[1].oracle, OracleKind::Defence);
         // A knob continuation goes on the oracle before it: one player, not two.
-        const ArenaArgs knobs = ArgsOf({"--focus", "5,oracle-hands:searchWorlds=8,searchMargin=10,oracle-whole"});
+        const ArenaArgs knobs = ArgsOf({"--focus=5,oracle-hands:searchWorlds=8,searchMargin=10,oracle-whole"});
         ASSERT_EQ(knobs.config.focus.size(), size_t{3});
         EXPECT_EQ(knobs.config.focus[1].name, "oracle-hands:searchWorlds=8,searchMargin=10");
         EXPECT_EQ(knobs.config.focus[1].oracle, OracleKind::Hands);
         EXPECT_EQ(knobs.config.focus[1].profile.searchWorlds, 8);
         EXPECT_EQ(knobs.config.focus[1].profile.searchMargin, 10);
         EXPECT_EQ(knobs.config.focus[2].oracle, OracleKind::WholeHand);
-        EXPECT_EQ(ArgsOf({"--others", "oracle-acceptance"}).config.others.oracle, OracleKind::Acceptance);
+        EXPECT_EQ(ArgsOf({"--others=oracle-acceptance"}).config.others.oracle, OracleKind::Acceptance);
     }
 
     TEST(ArenaCliTest, ABadOracleNameIsRefusedAndNamesTheOracles) {
-        const String error = ErrorOf({"--focus", "5,oracle-nothing"});
+        const String error = ErrorOf({"--focus=5,oracle-nothing"});
         EXPECT_NE(error.find("--focus:"), String::npos) << error;
         EXPECT_NE(error.find("oracle-nothing"), String::npos) << error;
         EXPECT_NE(error.find("oracle-defence"), String::npos) << error;
         ArenaCliOutput output;
-        EXPECT_EQ(RunProgram({"--others", "oracle-nothing"}, output), kExitBadArguments);
+        EXPECT_EQ(RunProgram({"--others=oracle-nothing"}, output), kExitBadArguments);
         EXPECT_TRUE(output.out.empty());
         EXPECT_TRUE(Contains(output.err, "oracle-nothing")) << output.err.c_str();
     }
@@ -162,17 +164,18 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaCliTest, TheNumberOfSeedsHasAnUpperBoundAndTheProgramRunsNothingPastIt) {
         for (const char* seeds : {"2000000000", "1000001"}) {
             ArenaCliOutput output;
-            EXPECT_EQ(RunProgram({"--seeds", seeds}, output), kExitBadArguments) << seeds;
+            const String option = Format("--seeds={}", seeds);
+            EXPECT_EQ(RunProgram({option}, output), kExitBadArguments) << seeds;
             EXPECT_TRUE(output.out.empty()) << seeds;
             EXPECT_TRUE(Contains(output.err, Format("the number of seeds is {}, it must be from 1 to {}", seeds, kMaxSeeds))) << output.err.c_str();
         }
         // The bound itself is accepted (not run here), and so is the largest product of seeds and focus players.
-        EXPECT_EQ(ArgsOf({"--seeds", "1000000"}).config.count, kMaxSeeds);
-        EXPECT_EQ(ArgsOf({"--seeds", "500000", "--focus", "normal,easy"}).config.focus.size(), size_t{2});
+        EXPECT_EQ(ArgsOf({"--seeds=1000000"}).config.count, kMaxSeeds);
+        EXPECT_EQ(ArgsOf({"--seeds=500000", "--focus=normal,easy"}).config.focus.size(), size_t{2});
         // Every focus player keeps a result per seed, so a long list reaches the same allocation as a large count.
-        const String product = ErrorOf({"--seeds", "500001", "--focus", "normal,easy"});
+        const String product = ErrorOf({"--seeds=500001", "--focus=normal,easy"});
         EXPECT_NE(product.find("500001 seeds for 2 focus players are 1000002 results to keep, at most 1000000"), String::npos) << product.c_str();
-        EXPECT_NE(ErrorOf({"--table-stats", "--seeds", "1000001"}).find("it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--table-stats", "--seeds=1000001"}).find("it must be from 1 to 1000000"), String::npos);
     }
 
     TEST(ArenaCliTest, TheReportCountsTheHandsOfAHugeRunWithoutOverflow) {
@@ -186,40 +189,68 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaCliTest, BadArgumentsAreRefusedWithAMessageThatNamesThem) {
-        EXPECT_NE(ErrorOf({"--verbose"}).find("unknown argument \"--verbose\""), String::npos);
-        EXPECT_NE(ErrorOf({"normal"}).find("unknown argument \"normal\""), String::npos);
-        EXPECT_NE(ErrorOf({"--focus"}).find("--focus needs a value"), String::npos);
-        EXPECT_NE(ErrorOf({"--others"}).find("--others needs a value"), String::npos);
-        EXPECT_NE(ErrorOf({"--first"}).find("--first needs a value"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds"}).find("--seeds needs a value"), String::npos);
-        EXPECT_NE(ErrorOf({"--jobs"}).find("--jobs needs a value"), String::npos);
-        EXPECT_NE(ErrorOf({"--jobs", "many"}).find("--jobs: \"many\" is not a whole number from 0 to 256"), String::npos);
-        EXPECT_NE(ErrorOf({"--jobs", "-1"}).find("is not a whole number from 0 to 256"), String::npos);
-        EXPECT_NE(ErrorOf({"--jobs", "257"}).find("is not a whole number from 0 to 256"), String::npos);
-        EXPECT_NE(ErrorOf({"--jobs", "2x"}).find("--jobs:"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "0"}).find("at least 1"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "-5"}).find("at least 1"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "2000000000"}).find("the number of seeds is 2000000000, it must be from 1 to 1000000"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "1000001"}).find("the number of seeds is 1000001, it must be from 1 to 1000000"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "many"}).find("--seeds: \"many\" is not a whole number"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "3x"}).find("is not a whole number"), String::npos);
-        EXPECT_NE(ErrorOf({"--first", "-1"}).find("--first: \"-1\" is not a whole number"), String::npos);
-        EXPECT_NE(ErrorOf({"--first", "4294967296"}).find("is not a whole number"), String::npos);
-        EXPECT_NE(ErrorOf({"--focus", "Normal"}).find("--focus: unknown player \"Normal\""), String::npos);
-        EXPECT_NE(ErrorOf({"--focus", "normal,"}).find("empty player spec"), String::npos);
-        EXPECT_NE(ErrorOf({"--focus", "easy:skipClaimPercent=200"}).find("outside 0..100"), String::npos);
-        EXPECT_NE(ErrorOf({"--focus", "skipClaimPercent=20"}).find("unknown player"), String::npos);
-        EXPECT_NE(ErrorOf({"--others", "medium"}).find("--others: unknown player \"medium\""), String::npos);
+        for (const StringView option : {"--focus", "--others", "--first", "--seeds", "--jobs", "--logs", "--differences"}) {
+            EXPECT_EQ(ErrorOf({option}), Format("{}: needs a value", option));
+        }
+        EXPECT_EQ(ErrorOf({"--jobs=many"}), "--jobs: Invalid integer value 'many'");
+        EXPECT_EQ(ErrorOf({"--jobs=2x"}), "--jobs: Invalid integer value '2x'");
+        EXPECT_EQ(ErrorOf({"--jobs=-1"}), Format("--jobs: Value -1 is outside the range [0, {}]", kMaxJobs));
+        const String pastJobs = Format("--jobs={}", kMaxJobs + 1);
+        EXPECT_EQ(ErrorOf({pastJobs}), Format("--jobs: Value {} is outside the range [0, {}]", kMaxJobs + 1, kMaxJobs));
+        EXPECT_NE(ErrorOf({"--seeds=0"}).find("at least 1"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds=-5"}).find("at least 1"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds=2000000000"}).find("the number of seeds is 2000000000, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds=1000001"}).find("the number of seeds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_EQ(ErrorOf({"--seeds=many"}), "--seeds: Invalid integer value 'many'");
+        EXPECT_EQ(ErrorOf({"--seeds=3x"}), "--seeds: Invalid integer value '3x'");
+        EXPECT_NE(ErrorOf({"--first=-1"}).find("--first: Invalid integer value '-1'"), String::npos);
+        EXPECT_EQ(ErrorOf({"--first=4294967296"}), "--first: Invalid integer value '4294967296' (out of range)");
+        EXPECT_NE(ErrorOf({"--focus=Normal"}).find("--focus: unknown player \"Normal\""), String::npos);
+        EXPECT_NE(ErrorOf({"--focus=normal,"}).find("empty player spec"), String::npos);
+        EXPECT_NE(ErrorOf({"--focus=easy:skipClaimPercent=200"}).find("outside 0..100"), String::npos);
+        EXPECT_NE(ErrorOf({"--focus=skipClaimPercent=20"}).find("unknown player"), String::npos);
+        EXPECT_NE(ErrorOf({"--others=medium"}).find("--others: unknown player \"medium\""), String::npos);
+        EXPECT_NE(ErrorOf({"--others="}).find("--others: "), String::npos);
+        EXPECT_EQ(ErrorOf({"--time=no"}), "--time: Invalid boolean value 'no'");
+    }
+
+    TEST(ArenaCliTest, AValueAfterASpaceIsNoValue) {
+        EXPECT_EQ(ErrorOf({"--seeds", "3"}), "--seeds: needs a value");
+        EXPECT_EQ(ErrorOf({"--focus", "easy"}), "--focus: needs a value");
+    }
+
+    TEST(ArenaCliTest, TheFirstOfARepeatedOptionWins) {
+        const ArenaArgs parsed = ArgsOf({"--seeds=3", "--focus=easy", "--seeds=5", "--focus=normal"});
+        EXPECT_EQ(parsed.config.count, kFewSeeds);
+        ASSERT_EQ(parsed.config.focus.size(), size_t{1});
+        EXPECT_EQ(parsed.config.focus[0].name, "easy");
+    }
+
+    TEST(ArenaCliTest, AnArgumentThatIsNoOptionIsIgnoredAndAMisspeltOneIsRefused) {
+        const ArenaArgs parsed = ArgsOf({"--verbose", "easy", "-seeds=3"});
+        EXPECT_EQ(parsed.config.count, kDefaultSeedCount);
+        ASSERT_EQ(parsed.config.focus.size(), size_t{1});
+        EXPECT_EQ(parsed.config.focus[0].name, "normal");
+        EXPECT_EQ(ErrorOf({"--seed=3"}), "--seed: Unknown flag '--seed', did you mean '--seeds'?");
+    }
+
+    TEST(ArenaCliTest, ASwitchSetToFalseIsOff) {
+        const ArenaArgs parsed = ArgsOf({"--time=false", "--json=false", "--table-stats=false", "--check=false", "--focus=easy"});
+        EXPECT_FALSE(parsed.config.timing);
+        EXPECT_FALSE(parsed.json);
+        EXPECT_FALSE(parsed.tableStats);
+        EXPECT_FALSE(parsed.check);
+        EXPECT_TRUE(ArgsOf({"--time=true"}).config.timing);
     }
 
     TEST(ArenaCliTest, ARangeThatRunsPastTheLargestSeedIsRefused) {
-        EXPECT_TRUE(Parse({"--first", "4294967295", "--seeds", "1"}).has_value());
-        EXPECT_NE(ErrorOf({"--first", "4294967295", "--seeds", "2"}).find("run past the largest seed"), String::npos);
+        EXPECT_TRUE(Parse({"--first=4294967295", "--seeds=1"}).has_value());
+        EXPECT_NE(ErrorOf({"--first=4294967295", "--seeds=2"}).find("run past the largest seed"), String::npos);
     }
 
     TEST(ArenaCliTest, TheUsageSaysTheDefaultsAndTheIntervalRule) {
         const String usage = ArenaUsage();
-        for (const StringView option : {"--focus", "--others", "--first", "--seeds", "--jobs", "--time", "--help"}) {
+        for (const StringView option : {"--focus=LIST", "--others=SPEC", "--first=N", "--seeds=COUNT", "--jobs=N", "--time", "--help"}) {
             EXPECT_TRUE(Contains(usage, option)) << ToStd(option);
         }
         EXPECT_TRUE(Contains(usage, "default 4000"));
@@ -242,16 +273,16 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaCliTest, ABadArgumentExitsWithTwoAndPlaysNothing) {
         ArenaCliOutput output;
-        EXPECT_EQ(RunProgram({"--seeds", "0"}, output), kExitBadArguments);
+        EXPECT_EQ(RunProgram({"--seeds=0"}, output), kExitBadArguments);
         EXPECT_EQ(kExitBadArguments, 2);
         EXPECT_TRUE(output.out.empty());
         EXPECT_TRUE(Contains(output.err, "error: the number of seeds is 0, it must be at least 1")) << output.err.c_str();
         EXPECT_TRUE(Contains(output.err, "usage: BagiMahjongArena")) << output.err.c_str();
         EXPECT_FALSE(Contains(output.err, "Bot arena"));
         ArenaCliOutput jobs;
-        EXPECT_EQ(RunProgram({"--jobs", "300"}, jobs), kExitBadArguments);
+        EXPECT_EQ(RunProgram({"--jobs=300"}, jobs), kExitBadArguments);
         EXPECT_TRUE(jobs.out.empty());
-        EXPECT_TRUE(Contains(jobs.err, "error: --jobs: \"300\" is not a whole number from 0 to 256")) << jobs.err.c_str();
+        EXPECT_TRUE(Contains(jobs.err, "error: --jobs: Value 300 is outside the range [0, 256]")) << jobs.err.c_str();
         EXPECT_TRUE(Contains(jobs.err, "usage: BagiMahjongArena"));
     }
 
@@ -272,15 +303,15 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaCliTest, TheSameArgumentsGiveTheSameBytes) {
         ArenaCliOutput first;
         ArenaCliOutput second;
-        EXPECT_EQ(RunProgram(FewSeeds({"--focus", "normal,easy"}), first), kExitOk);
-        EXPECT_EQ(RunProgram(FewSeeds({"--focus", "normal,easy"}), second), kExitOk);
+        EXPECT_EQ(RunProgram(FewSeeds({"--focus=normal,easy"}), first), kExitOk);
+        EXPECT_EQ(RunProgram(FewSeeds({"--focus=normal,easy"}), second), kExitOk);
         EXPECT_FALSE(first.out.empty());
         EXPECT_EQ(first.out, second.out);
     }
 
     TEST(ArenaCliTest, SeveralFocusPlayersGetThePairedTable) {
         ArenaCliOutput output;
-        EXPECT_EQ(RunProgram(FewSeeds({"--focus", "normal,easy:skipClaimPercent=20", "--others", "normal", "--first", "17"}), output), kExitOk);
+        EXPECT_EQ(RunProgram(FewSeeds({"--focus=normal,easy:skipClaimPercent=20", "--others=normal", "--first=17"}), output), kExitOk);
         EXPECT_TRUE(Contains(output.out, "seeds 17 .. 19")) << output.out.c_str();
         EXPECT_TRUE(Contains(output.out, "focus: normal, easy:skipClaimPercent=20; others: normal"));
         EXPECT_TRUE(Contains(output.out, "paired difference against normal (the same seeds)"));
@@ -288,23 +319,23 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaCliTest, TheThreadsDoNotChangeTheBytes) {
         ArenaCliOutput single;
-        EXPECT_EQ(RunProgram(FewSeeds({"--focus", "normal,easy", "--jobs", "1"}), single), kExitOk);
+        EXPECT_EQ(RunProgram(FewSeeds({"--focus=normal,easy", "--jobs=1"}), single), kExitOk);
         EXPECT_FALSE(single.out.empty());
-        for (const StringView jobs : {"2", "5", "0"}) {
+        for (const StringView jobs : {"--jobs=2", "--jobs=5", "--jobs=0"}) {
             ArenaCliOutput threaded;
-            EXPECT_EQ(RunProgram(FewSeeds({"--focus", "normal,easy", "--jobs", jobs}), threaded), kExitOk) << ToStd(jobs);
-            EXPECT_EQ(threaded.out, single.out) << "jobs " << ToStd(jobs);
+            EXPECT_EQ(RunProgram(FewSeeds({"--focus=normal,easy", jobs}), threaded), kExitOk) << ToStd(jobs);
+            EXPECT_EQ(threaded.out, single.out) << ToStd(jobs);
             EXPECT_TRUE(threaded.err.empty());
         }
     }
 
     TEST(ArenaCliTest, TheWorldsOfOneSeedDoNotChangeTheBytes) {
-        constexpr StringView kSearchFocus = "normal:searchWorlds=2,searchCandidates=2,searchMargin=0";
+        constexpr StringView kSearchFocus = "--focus=normal:searchWorlds=2,searchCandidates=2,searchMargin=0";
         ArenaCliOutput single;
-        EXPECT_EQ(RunProgram({"--seeds", "1", "--focus", kSearchFocus, "--jobs", "1"}, single), kExitOk);
+        EXPECT_EQ(RunProgram({"--seeds=1", kSearchFocus, "--jobs=1"}, single), kExitOk);
         EXPECT_FALSE(single.out.empty());
         ArenaCliOutput threaded;
-        EXPECT_EQ(RunProgram({"--seeds", "1", "--focus", kSearchFocus, "--jobs", "3"}, threaded), kExitOk);
+        EXPECT_EQ(RunProgram({"--seeds=1", kSearchFocus, "--jobs=3"}, threaded), kExitOk);
         EXPECT_EQ(threaded.out, single.out);
         EXPECT_TRUE(threaded.err.empty());
     }
@@ -322,16 +353,16 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaCliTest, TheJsonOptionIsReadAndRefusedWithTheOptionsThatPrintOtherThings) {
         EXPECT_FALSE(ArgsOf({}).json);
         EXPECT_TRUE(ArgsOf({"--json"}).json);
-        EXPECT_TRUE(ArgsOf({"--focus", "normal,easy", "--json", "--seeds", "2"}).json);
+        EXPECT_TRUE(ArgsOf({"--focus=normal,easy", "--json", "--seeds=2"}).json);
         for (const StringView other : {"--check", "--table-stats", "--time"}) {
             const String error = ErrorOf({"--json", other});
             EXPECT_NE(error.find(String("--json cannot be used with ") + String(other)), String::npos) << error;
             EXPECT_FALSE(Parse({other, "--json"}).has_value()) << ToStd(other);
         }
-        EXPECT_NE(ErrorOf({"--json", "--logs", "x"}).find("--json cannot be used with --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--json"}).find("--json cannot be used with --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--json", "--differences", "2"}).find("--json cannot be used with --differences"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--check", "--json"}).find("--json cannot be used with"), String::npos);
+        EXPECT_NE(ErrorOf({"--json", "--logs=x"}).find("--json cannot be used with --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--json"}).find("--json cannot be used with --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--json", "--differences=2"}).find("--json cannot be used with --differences"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--check", "--json"}).find("--json cannot be used with"), String::npos);
         ArenaCliOutput output;
         EXPECT_EQ(RunProgram({"--json", "--time"}, output), kExitBadArguments);
         EXPECT_TRUE(output.out.empty());
@@ -340,7 +371,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaCliTest, JsonPrintsTheDocumentOfTheSameRunAndTheTextStaysWithoutIt) {
-        const Args players{"--focus", "normal,easy", "--others", "normal"};
+        const Args players{"--focus=normal,easy", "--others=normal"};
         Args jsonArgs = FewSeeds();
         jsonArgs.insert(jsonArgs.end(), players.begin(), players.end());
         const ArenaArgs parsed = ArgsOf(jsonArgs);
@@ -366,10 +397,10 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaCliTest, TheThreadsDoNotChangeTheJsonBytes) {
         ArenaCliOutput single;
-        EXPECT_EQ(RunProgram(FewSeeds({"--focus", "normal,easy", "--json", "--jobs", "1"}), single), kExitOk);
+        EXPECT_EQ(RunProgram(FewSeeds({"--focus=normal,easy", "--json", "--jobs=1"}), single), kExitOk);
         EXPECT_FALSE(single.out.empty());
         ArenaCliOutput threaded;
-        EXPECT_EQ(RunProgram(FewSeeds({"--focus", "normal,easy", "--json", "--jobs", "3"}), threaded), kExitOk);
+        EXPECT_EQ(RunProgram(FewSeeds({"--focus=normal,easy", "--json", "--jobs=3"}), threaded), kExitOk);
         EXPECT_EQ(threaded.out, single.out);
         EXPECT_TRUE(threaded.err.empty());
     }
@@ -378,35 +409,40 @@ namespace BECore::Mahjong::Arena {
         const ArenaArgs plain = ArgsOf({});
         EXPECT_FALSE(plain.logMode);
         EXPECT_FALSE(plain.check);
-        const ArenaArgs logs = ArgsOf({"--logs", "logs/matches"});
+        const ArenaArgs logs = ArgsOf({"--logs=logs/matches"});
         EXPECT_TRUE(logs.logMode);
         EXPECT_FALSE(logs.check);
         EXPECT_EQ(logs.logsPath, "logs/matches");
-        const ArenaArgs checked = ArgsOf({"--check", "--logs", "one.jsonl"});
+        const ArenaArgs checked = ArgsOf({"--check", "--logs=one.jsonl"});
         EXPECT_TRUE(checked.logMode);
         EXPECT_TRUE(checked.check);
         EXPECT_EQ(checked.logsPath, "one.jsonl");
         // The bots of the analysis are named by --focus, as for the games.
-        const ArenaArgs focused = ArgsOf({"--logs", "x", "--focus", "easy,normal"});
+        const ArenaArgs focused = ArgsOf({"--logs=x", "--focus=easy,normal"});
         EXPECT_EQ(focused.config.focus.size(), size_t{2});
-        EXPECT_TRUE(ArgsOf({"--logs", "x", "--jobs", "3"}).logMode);
+        EXPECT_TRUE(ArgsOf({"--logs=x", "--jobs=3"}).logMode);
+        // An empty path is still the log mode, so no seed is played in its place.
+        const ArenaArgs empty = ArgsOf({"--logs="});
+        EXPECT_TRUE(empty.logMode);
+        EXPECT_TRUE(empty.logsPath.empty());
     }
 
     TEST(ArenaCliTest, TheLogModeRefusesTheOptionsThatPlaySeeds) {
-        EXPECT_NE(ErrorOf({"--logs", "x", "--first", "5"}).find("--first cannot be used with --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "5", "--logs", "x"}).find("--seeds cannot be used with --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--others", "normal"}).find("--others cannot be used with --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--time"}).find("--time cannot be used with --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--focus", "normal,random"}).find("--focus: random is no bot to compare with"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--first=5"}).find("--first cannot be used with --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--seeds=5", "--logs=x"}).find("--seeds cannot be used with --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--others=normal"}).find("--others cannot be used with --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--time"}).find("--time cannot be used with --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--focus=normal,random"}).find("--focus: random is no bot to compare with"), String::npos);
         EXPECT_NE(ErrorOf({"--check"}).find("--check needs --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs"}).find("--logs needs a value"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs"}).find("--logs: needs a value"), String::npos);
     }
 
     TEST(ArenaCliTest, TheLogModeRefusesAnOracleWithoutAReport) {
         for (const char* oracle : {"oracle-acceptance", "oracle-hands", "oracle-whole", "oracle-defence"}) {
             for (const String focus : {String(oracle), String("normal,") + oracle}) {
                 ArenaCliOutput output;
-                EXPECT_EQ(RunLogs({"--logs", "folder", "--focus", StringView(focus)}, SourceOf(SomeLogs()), output), kExitBadArguments) << focus.c_str();
+                const String option = Format("--focus={}", focus);
+                EXPECT_EQ(RunLogs({"--logs=folder", option}, SourceOf(SomeLogs()), output), kExitBadArguments) << focus.c_str();
                 EXPECT_TRUE(output.out.empty()) << focus.c_str();
                 EXPECT_TRUE(Contains(output.err, Format("--focus: {} is no bot to compare with: an oracle needs the real hand, a log position is a view", oracle))) << output.err.c_str();
             }
@@ -415,14 +451,14 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaCliTest, TheUsageSaysTheLogMode) {
         const String usage = ArenaUsage();
-        EXPECT_TRUE(Contains(usage, "--logs PATH"));
+        EXPECT_TRUE(Contains(usage, "--logs=PATH"));
         EXPECT_TRUE(Contains(usage, "--check"));
         EXPECT_TRUE(Contains(usage, "ok<TAB>name or bad<TAB>name<TAB>reason"));
     }
 
     TEST(ArenaCliTest, CheckPrintsOneLinePerFileInNameOrderAndExitsOkWhenFilesAreBad) {
         ArenaCliOutput output;
-        EXPECT_EQ(RunLogs({"--logs", "folder", "--check"}, SourceOf(SomeLogs()), output), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--check"}, SourceOf(SomeLogs()), output), kExitOk);
         EXPECT_TRUE(output.err.empty());
         const String text(output.out.c_str());
         EXPECT_EQ(text.rfind("bad\ta/broken.jsonl\tunreadable: line 1: not JSON", 0), size_t{0}) << text;
@@ -433,30 +469,30 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaCliTest, TheSummaryIsPrintedWithoutCheckAndDoesNotDependOnTheOrderOfTheSource) {
         Vector<LogFile> files = SomeLogs();
         ArenaCliOutput one;
-        EXPECT_EQ(RunLogs({"--logs", "folder"}, SourceOf(files), one), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder"}, SourceOf(files), one), kExitOk);
         EXPECT_TRUE(Contains(one.out, "files read        3\n"));
         EXPECT_TRUE(Contains(one.out, "replayed          2\n"));
         EXPECT_TRUE(Contains(one.out, "matches           complete 1, abandoned 1\n"));
         EXPECT_TRUE(Contains(one.out, "  a/broken.jsonl: unreadable: line 1:"));
         eastl::reverse(files.begin(), files.end());
         ArenaCliOutput other;
-        EXPECT_EQ(RunLogs({"--logs", "folder"}, SourceOf(files), other), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder"}, SourceOf(files), other), kExitOk);
         EXPECT_EQ(other.out, one.out);
     }
 
     TEST(ArenaCliTest, TheDifferencesOptionIsReadAndNeedsTheLogMode) {
-        EXPECT_EQ(ArgsOf({"--logs", "x"}).differences, kDefaultDifferences);
-        EXPECT_EQ(ArgsOf({"--logs", "x", "--differences", "0"}).differences, 0);
-        EXPECT_EQ(ArgsOf({"--differences", "7", "--logs", "x"}).differences, 7);
-        EXPECT_NE(ErrorOf({"--differences", "3"}).find("--differences needs --logs"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--differences", "-1"}).find("--differences: \"-1\" is not a whole number"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--differences", "many"}).find("--differences: \"many\" is not a whole number"), String::npos);
-        EXPECT_NE(ErrorOf({"--logs", "x", "--differences"}).find("--differences needs a value"), String::npos);
+        EXPECT_EQ(ArgsOf({"--logs=x"}).differences, kDefaultDifferences);
+        EXPECT_EQ(ArgsOf({"--logs=x", "--differences=0"}).differences, 0);
+        EXPECT_EQ(ArgsOf({"--differences=7", "--logs=x"}).differences, 7);
+        EXPECT_NE(ErrorOf({"--differences=3"}).find("--differences needs --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--differences=-1"}).find("--differences: Value -1 is outside the range [0, 2147483647]"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--differences=many"}).find("--differences: Invalid integer value 'many'"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--differences"}).find("--differences: needs a value"), String::npos);
     }
 
     TEST(ArenaCliTest, TheUsageSaysWhatTheLogReportHolds) {
         const String usage = ArenaUsage();
-        EXPECT_TRUE(Contains(usage, "--differences N"));
+        EXPECT_TRUE(Contains(usage, "--differences=N"));
         EXPECT_TRUE(Contains(usage, "the agreement of the people with the bots"));
         EXPECT_TRUE(Contains(usage, "the logged results by the level of the computers met"));
         EXPECT_TRUE(Contains(usage, "plays whole matches in threads"));
@@ -464,7 +500,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaCliTest, TheLogReportFollowsTheSummaryAndTheThreadsDoNotChangeTheBytes) {
         ArenaCliOutput single;
-        EXPECT_EQ(RunLogs({"--logs", "folder", "--jobs", "1"}, SourceOf(SomeLogs()), single), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--jobs=1"}, SourceOf(SomeLogs()), single), kExitOk);
         EXPECT_TRUE(single.err.empty());
         const String text(single.out.c_str());
         const size_t summary = text.find("Match logs\n");
@@ -475,25 +511,25 @@ namespace BECore::Mahjong::Arena {
         EXPECT_LT(summary, agreement);
         EXPECT_LT(agreement, real);
         EXPECT_LT(real, differences);
-        for (const StringView jobs : {"2", "5", "0"}) {
+        for (const StringView jobs : {"--jobs=2", "--jobs=5", "--jobs=0"}) {
             ArenaCliOutput threaded;
-            EXPECT_EQ(RunLogs({"--logs", "folder", "--jobs", jobs}, SourceOf(SomeLogs()), threaded), kExitOk) << ToStd(jobs);
-            EXPECT_EQ(threaded.out, single.out) << "jobs " << ToStd(jobs);
+            EXPECT_EQ(RunLogs({"--logs=folder", jobs}, SourceOf(SomeLogs()), threaded), kExitOk) << ToStd(jobs);
+            EXPECT_EQ(threaded.out, single.out) << ToStd(jobs);
         }
     }
 
     TEST(ArenaCliTest, TheDifferencesOptionCapsTheListAndCheckPrintsNoReport) {
         ArenaCliOutput none;
-        EXPECT_EQ(RunLogs({"--logs", "folder", "--focus", "easy", "--differences", "0"}, SourceOf(SomeLogs()), none), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--focus=easy", "--differences=0"}, SourceOf(SomeLogs()), none), kExitOk);
         EXPECT_TRUE(Contains(none.out, " listed (log order)\n"));
         EXPECT_TRUE(Contains(none.out, ", 0 listed"));
         EXPECT_FALSE(Contains(none.out, "--hand"));
         ArenaCliOutput one;
-        EXPECT_EQ(RunLogs({"--logs", "folder", "--focus", "easy", "--differences", "1"}, SourceOf(SomeLogs()), one), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--focus=easy", "--differences=1"}, SourceOf(SomeLogs()), one), kExitOk);
         EXPECT_TRUE(Contains(one.out, ", 1 listed"));
         EXPECT_EQ(std::count(one.out.begin(), one.out.end(), '\n') - std::count(none.out.begin(), none.out.end(), '\n'), 2);
         ArenaCliOutput checked;
-        EXPECT_EQ(RunLogs({"--logs", "folder", "--check", "--differences", "1"}, SourceOf(SomeLogs()), checked), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--check", "--differences=1"}, SourceOf(SomeLogs()), checked), kExitOk);
         EXPECT_FALSE(Contains(checked.out, "Agreement"));
     }
 
@@ -501,7 +537,7 @@ namespace BECore::Mahjong::Arena {
         const LogSource missing = [](StringView path) -> std::expected<Vector<LogFile>, String> { return std::unexpected(Format("cannot read \"{}\"", String(path.data(), path.size()))); };
         for (const bool check : {true, false}) {
             ArenaCliOutput output;
-            Args args{"--logs", "nowhere"};
+            Args args{"--logs=nowhere"};
             if (check) {
                 args.push_back("--check");
             }
@@ -510,7 +546,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(output.err, "error: cannot read \"nowhere\"\n");
         }
         ArenaCliOutput output;
-        EXPECT_EQ(RunProgram({"--logs", "x"}, output), kExitCannotRead);
+        EXPECT_EQ(RunProgram({"--logs=x"}, output), kExitCannotRead);
         EXPECT_TRUE(output.out.empty());
     }
 
@@ -521,27 +557,28 @@ namespace BECore::Mahjong::Arena {
             return Vector<LogFile>{};
         };
         ArenaCliOutput output;
-        EXPECT_EQ(RunLogs({"--logs", "x", "--seeds", "3"}, watching, output), kExitBadArguments);
+        EXPECT_EQ(RunLogs({"--logs=x", "--seeds=3"}, watching, output), kExitBadArguments);
         EXPECT_FALSE(read);
         EXPECT_TRUE(output.out.empty());
         EXPECT_TRUE(Contains(output.err, "--seeds cannot be used with --logs"));
     }
 
     TEST(ArenaCliTest, TableStatsParsesAndExcludesThePlayers) {
-        const ArenaArgs parsed = ArgsOf({"--table-stats", "--first", "10", "--seeds", "5", "--jobs", "2"});
+        const ArenaArgs parsed = ArgsOf({"--table-stats", "--first=10", "--seeds=5", "--jobs=2"});
         EXPECT_TRUE(parsed.tableStats);
         EXPECT_EQ(parsed.config.first, 10U);
         EXPECT_EQ(parsed.config.count, 5);
         EXPECT_EQ(parsed.config.jobs, 2);
         EXPECT_FALSE(ArgsOf({}).tableStats);
-        for (const StringView other : {"--focus", "--others"}) {
-            const String error = ErrorOf({"--table-stats", other, "normal"});
+        for (const StringView other : {"--focus=normal", "--others=normal"}) {
+            const String error = ErrorOf({"--table-stats", other});
+            const StringView name = other.substr(0, other.find('='));
             EXPECT_NE(error.find("--table-stats"), String::npos) << error;
-            EXPECT_NE(error.find(String(other)), String::npos) << error;
-            EXPECT_FALSE(Parse({other, "normal", "--table-stats"}).has_value());
+            EXPECT_NE(error.find(String(name)), String::npos) << error;
+            EXPECT_FALSE(Parse({other, "--table-stats"}).has_value());
         }
         EXPECT_FALSE(Parse({"--table-stats", "--time"}).has_value());
-        EXPECT_NE(ErrorOf({"--table-stats", "--logs", "x"}).find("--table-stats cannot be used with --logs"), String::npos);
+        EXPECT_NE(ErrorOf({"--table-stats", "--logs=x"}).find("--table-stats cannot be used with --logs"), String::npos);
     }
 
     TEST(ArenaCliTest, TableStatsPrintsTheStatisticsAtAnyJobs) {
@@ -551,7 +588,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_FALSE(Contains(single.out, "Bot arena"));
         EXPECT_TRUE(single.err.empty());
         ArenaCliOutput threaded;
-        EXPECT_EQ(RunProgram(FewSeeds({"--table-stats", "--jobs", "3"}), threaded), kExitOk);
+        EXPECT_EQ(RunProgram(FewSeeds({"--table-stats", "--jobs=3"}), threaded), kExitOk);
         EXPECT_EQ(threaded.out, single.out);
         EXPECT_TRUE(Contains(ArenaUsage(), "--table-stats"));
     }

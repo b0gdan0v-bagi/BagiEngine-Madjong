@@ -44,7 +44,7 @@ argv = sys.argv[1:]
 with open({calls!r}, "a") as calls:
     calls.write(json.dumps(argv) + "\\n")
 count = sum(1 for _ in open({calls!r}))
-options = {{argv[i]: argv[i + 1] for i in range(0, len(argv) - 1, 2) if argv[i].startswith("--")}}
+options = dict(argument.split("=", 1) for argument in argv if "=" in argument)
 if count - 1 == config.get("failOnCall"):
     print("the fake arena fails on purpose", file=sys.stderr)
     sys.exit(1)
@@ -121,7 +121,7 @@ config = json.load(open({config!r}))
 argv = sys.argv[1:]
 with open({calls!r}, "a") as calls:
     calls.write(json.dumps(argv) + "\\n")
-options = {{argv[i]: argv[i + 1] for i in range(0, len(argv) - 1, 2) if argv[i].startswith("--")}}
+options = dict(argument.split("=", 1) for argument in argv if "=" in argument)
 others = options["--others"]
 count = 1 if options["--focus"] == "normal" else 2
 judgement = "B" if count == 1 else ("A" if others == "normal" else "C")
@@ -728,7 +728,7 @@ class JudgeTest(unittest.TestCase):
         result = []
         for line in self.calls_path.read_text(encoding="utf-8").splitlines():
             argv = json.loads(line)
-            result.append({argv[i]: argv[i + 1] for i in range(0, len(argv) - 1, 2) if argv[i].startswith("--")} | {"json": argv[-1] == "--json"})
+            result.append(dict(argument.split("=", 1) for argument in argv if "=" in argument) | {"json": argv[-1] == "--json"})
         return result
 
     def test_six_calls_and_the_verdict_stronger(self) -> None:
@@ -901,7 +901,7 @@ class TrainTest(unittest.TestCase):
         calls = []
         for line in self.calls_path.read_text(encoding="utf-8").splitlines():
             argv = json.loads(line)
-            call = {argv[i]: argv[i + 1] for i in range(0, len(argv) - 1, 2) if argv[i] != "--json" and argv[i].startswith("--")}
+            call = dict(argument.split("=", 1) for argument in argv if "=" in argument)
             call["--json"] = argv[-1] == "--json"
             calls.append(call)
         return calls

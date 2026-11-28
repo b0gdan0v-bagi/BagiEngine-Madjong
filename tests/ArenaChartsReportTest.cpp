@@ -168,45 +168,75 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaChartsReportTest, BadArgumentsAreAnErrorThatNamesTheOption) {
-        EXPECT_NE(ErrorOf({"--seeds", "0"}).find("--seeds"), String::npos);
-        EXPECT_NE(ErrorOf({"--worlds", "0"}).find("--worlds"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "1000001"}).find("the number of seeds is 1000001, it must be from 1 to 1000000"), String::npos);
-        EXPECT_NE(ErrorOf({"--worlds", "1000001"}).find("the number of worlds is 1000001, it must be from 1 to 1000000"), String::npos);
-        EXPECT_NE(ErrorOf({"--worlds", "2000000000"}).find("the number of worlds is 2000000000"), String::npos);
+        EXPECT_EQ(ErrorOf({"--seeds=0"}), "--seeds: Value 0 is outside the range [1, 2147483647]");
+        EXPECT_EQ(ErrorOf({"--worlds=0"}), "--worlds: Value 0 is outside the range [1, 2147483647]");
+        EXPECT_NE(ErrorOf({"--seeds=1000001"}).find("the number of seeds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--worlds=1000001"}).find("the number of worlds is 1000001, it must be from 1 to 1000000"), String::npos);
+        EXPECT_NE(ErrorOf({"--worlds=2000000000"}).find("the number of worlds is 2000000000"), String::npos);
         // The bounds themselves are accepted (not run here).
-        const std::expected<ChartsArgs, String> largest = Parse({"--seeds", "1000000", "--worlds", "1000000"});
+        const std::expected<ChartsArgs, String> largest = Parse({"--seeds=1000000", "--worlds=1000000"});
         ASSERT_TRUE(largest.has_value()) << (largest.has_value() ? "" : largest.error().c_str());
         EXPECT_EQ(largest->config.count, kMaxSeeds);
         EXPECT_EQ(largest->config.worlds, kMaxChartWorlds);
-        EXPECT_NE(ErrorOf({"--jobs", "300"}).find("--jobs"), String::npos);
-        EXPECT_NE(ErrorOf({"--first", "-1"}).find("--first"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds", "many"}).find("--seeds"), String::npos);
-        EXPECT_NE(ErrorOf({"--seeds"}).find("--seeds"), String::npos);
-        EXPECT_NE(ErrorOf({"--turbo"}).find("--turbo"), String::npos);
+        EXPECT_NE(ErrorOf({"--first=-1"}).find("--first: Invalid integer value '-1'"), String::npos);
+        EXPECT_EQ(ErrorOf({"--seeds=many"}), "--seeds: Invalid integer value 'many'");
+        EXPECT_EQ(ErrorOf({"--seeds"}), "--seeds: needs a value");
         // Seeds that run past the largest seed are the range's fault, not one option's.
-        EXPECT_FALSE(ErrorOf({"--first", "4294967295", "--seeds", "2"}).empty());
+        EXPECT_FALSE(ErrorOf({"--first=4294967295", "--seeds=2"}).empty());
+    }
+
+    TEST(ArenaChartsReportTest, TheThreadsAreAcceptedUpToTheMaximum) {
+        const String largest = Format("--jobs={}", kMaxJobs);
+        const std::expected<ChartsArgs, String> parsed = Parse({largest});
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        EXPECT_EQ(parsed->config.jobs, kMaxJobs);
+        const String past = Format("--jobs={}", kMaxJobs + 1);
+        EXPECT_EQ(ErrorOf({past}), Format("--jobs: Value {} is outside the range [0, {}]", kMaxJobs + 1, kMaxJobs));
+        EXPECT_EQ(ErrorOf({"--jobs=-1"}), Format("--jobs: Value -1 is outside the range [0, {}]", kMaxJobs));
+    }
+
+    TEST(ArenaChartsReportTest, AValueAfterASpaceIsNoValue) {
+        EXPECT_EQ(ErrorOf({"--seeds", "3"}), "--seeds: needs a value");
+        EXPECT_EQ(ErrorOf({"--kind", "discards"}), "--kind: needs a value");
+    }
+
+    TEST(ArenaChartsReportTest, TheFirstOfARepeatedOptionWins) {
+        const std::expected<ChartsArgs, String> parsed = Parse({"--seeds=3", "--seeds=5"});
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        EXPECT_EQ(parsed->config.count, 3);
+    }
+
+    TEST(ArenaChartsReportTest, AnArgumentThatIsNoOptionIsIgnoredAndAMisspeltOneIsRefused) {
+        const std::expected<ChartsArgs, String> parsed = Parse({"--verbose", "discards", "-seeds=3"});
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        EXPECT_EQ(parsed->kind, ChartKind::Claims);
+        EXPECT_EQ(parsed->config.count, kDefaultChartSeeds);
+        EXPECT_EQ(ErrorOf({"--seed=3"}), "--seed: Unknown flag '--seed', did you mean '--seeds'?");
     }
 
     TEST(ArenaChartsReportTest, TheProgramRefusesBadArgumentsWithTheUsageAndExitTwo) {
         ArenaCliOutput output;
-        EXPECT_EQ(RunProgram({"--worlds", "0"}, output), kExitBadArguments);
+        EXPECT_EQ(RunProgram({"--worlds=0"}, output), kExitBadArguments);
         EXPECT_TRUE(output.out.empty());
         EXPECT_TRUE(Contains(output.err, "--worlds"));
         EXPECT_TRUE(Contains(output.err, "usage: BagiMahjongCharts"));
     }
 
-    TEST(ArenaChartsReportTest, HelpWinsAndExitsZero) {
+    TEST(ArenaChartsReportTest, HelpWinsWhereverItStandsAndExitsZero) {
         ArenaCliOutput output;
-        EXPECT_EQ(RunProgram({"--help", "--seeds", "0"}, output), kExitOk);
+        EXPECT_EQ(RunProgram({"--seeds=many", "--help", "--worlds=0"}, output), kExitOk);
         EXPECT_TRUE(output.err.empty());
         EXPECT_TRUE(Contains(output.out, "usage: BagiMahjongCharts"));
-        for (const StringView option : {"--first", "--seeds", "--worlds", "--jobs", "--markdown"}) {
+        for (const StringView option : {"--kind=KIND", "--first=N", "--seeds=COUNT", "--worlds=N", "--jobs=N", "--markdown", "--help"}) {
             EXPECT_TRUE(Contains(output.out, option)) << option.data();
         }
+        const std::expected<ChartsArgs, String> refused = Parse({"--help=false"});
+        ASSERT_TRUE(refused.has_value()) << refused.error().c_str();
+        EXPECT_FALSE(refused->help);
     }
 
     TEST(ArenaChartsReportTest, ArgumentsFillTheConfigAndJobsZeroIsTheHardware) {
-        const std::expected<ChartsArgs, String> parsed = Parse({"--first", "7", "--seeds", "3", "--worlds", "9", "--jobs", "0", "--markdown"});
+        const std::expected<ChartsArgs, String> parsed = Parse({"--first=7", "--seeds=3", "--worlds=9", "--jobs=0", "--markdown"});
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_EQ(parsed->config.first, 7U);
         EXPECT_EQ(parsed->config.count, 3);
@@ -222,19 +252,19 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaChartsReportTest, ATinyRealRunGivesTheSameBytesAtOneAndSeveralJobs) {
-        const String first = Format("{}", kRealFirstSeed);
-        const String seeds = Format("{}", kRealSeeds);
-        const String worlds = Format("{}", kRealWorlds);
-        const String many = Format("{}", kManyJobs);
+        const String first = Format("--first={}", kRealFirstSeed);
+        const String seeds = Format("--seeds={}", kRealSeeds);
+        const String worlds = Format("--worlds={}", kRealWorlds);
+        const String many = Format("--jobs={}", kManyJobs);
         ArenaCliOutput one;
         ArenaCliOutput several;
-        ASSERT_EQ(RunProgram({"--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", "1"}, one), kExitOk) << one.err.c_str();
-        ASSERT_EQ(RunProgram({"--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", many}, several), kExitOk) << several.err.c_str();
+        ASSERT_EQ(RunProgram({first, seeds, worlds, "--jobs=1"}, one), kExitOk) << one.err.c_str();
+        ASSERT_EQ(RunProgram({first, seeds, worlds, many}, several), kExitOk) << several.err.c_str();
         EXPECT_FALSE(one.out.empty());
         EXPECT_EQ(one.out, several.out);
         EXPECT_TRUE(Contains(one.out, "Main table: kind x shanten before x stage of the wall"));
         ArenaCliOutput markdown;
-        ASSERT_EQ(RunProgram({"--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", many, "--markdown"}, markdown), kExitOk) << markdown.err.c_str();
+        ASSERT_EQ(RunProgram({first, seeds, worlds, many, "--markdown"}, markdown), kExitOk) << markdown.err.c_str();
         EXPECT_TRUE(Contains(markdown.out, "| class | claims | rows | seeds | gain +- 95 % | |"));
     }
 
@@ -292,17 +322,18 @@ namespace BECore::Mahjong::Arena {
         const std::expected<ChartsArgs, String> defaults = Parse({});
         ASSERT_TRUE(defaults.has_value());
         EXPECT_EQ(defaults->kind, ChartKind::Claims);
-        const std::expected<ChartsArgs, String> claims = Parse({"--kind", "claims"});
+        const std::expected<ChartsArgs, String> claims = Parse({"--kind=claims"});
         ASSERT_TRUE(claims.has_value());
         EXPECT_EQ(claims->kind, ChartKind::Claims);
-        const std::expected<ChartsArgs, String> discards = Parse({"--seeds", "3", "--kind", "discards"});
+        const std::expected<ChartsArgs, String> discards = Parse({"--seeds=3", "--kind=discards"});
         ASSERT_TRUE(discards.has_value());
         EXPECT_EQ(discards->kind, ChartKind::Discards);
         EXPECT_EQ(discards->config.count, 3);
-        EXPECT_NE(ErrorOf({"--kind", "turns"}).find("--kind"), String::npos);
-        EXPECT_NE(ErrorOf({"--kind"}).find("--kind"), String::npos);
+        EXPECT_NE(ErrorOf({"--kind=turns"}).find("--kind"), String::npos);
+        EXPECT_NE(ErrorOf({"--kind="}).find("--kind"), String::npos);
+        EXPECT_EQ(ErrorOf({"--kind"}), "--kind: needs a value");
         ArenaCliOutput output;
-        EXPECT_EQ(RunProgram({"--kind", "turns"}, output), kExitBadArguments);
+        EXPECT_EQ(RunProgram({"--kind=turns"}, output), kExitBadArguments);
         EXPECT_TRUE(output.out.empty());
         EXPECT_TRUE(Contains(output.err, "--kind"));
         ArenaCliOutput missing;
@@ -321,31 +352,31 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaChartsReportTest, ATinyRealDiscardRunGivesTheSameBytesAtOneAndSeveralJobs) {
-        const String first = Format("{}", kRealFirstSeed);
-        const String seeds = Format("{}", kRealSeeds);
-        const String worlds = Format("{}", kRealWorlds);
-        const String many = Format("{}", kManyJobs);
+        const String first = Format("--first={}", kRealFirstSeed);
+        const String seeds = Format("--seeds={}", kRealSeeds);
+        const String worlds = Format("--worlds={}", kRealWorlds);
+        const String many = Format("--jobs={}", kManyJobs);
         ArenaCliOutput one;
         ArenaCliOutput several;
-        ASSERT_EQ(RunProgram({"--kind", "discards", "--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", "1"}, one), kExitOk) << one.err.c_str();
-        ASSERT_EQ(RunProgram({"--kind", "discards", "--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", many}, several), kExitOk) << several.err.c_str();
+        ASSERT_EQ(RunProgram({"--kind=discards", first, seeds, worlds, "--jobs=1"}, one), kExitOk) << one.err.c_str();
+        ASSERT_EQ(RunProgram({"--kind=discards", first, seeds, worlds, many}, several), kExitOk) << several.err.c_str();
         EXPECT_FALSE(one.out.empty());
         EXPECT_EQ(one.out, several.out);
         EXPECT_TRUE(Contains(one.out, "Discard charts: "));
         EXPECT_TRUE(Contains(one.out, "Main table: value held x shanten after Normal's discard x cost of the valued discard"));
         ArenaCliOutput markdown;
-        ASSERT_EQ(RunProgram({"--kind", "discards", "--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", many, "--markdown"}, markdown), kExitOk) << markdown.err.c_str();
+        ASSERT_EQ(RunProgram({"--kind=discards", first, seeds, worlds, many, "--markdown"}, markdown), kExitOk) << markdown.err.c_str();
         EXPECT_TRUE(Contains(markdown.out, "| class | rows | seeds | gain +- 95 % | |"));
     }
 
     TEST(ArenaChartsReportTest, TheDefaultKindIsTheClaimReportAndNamingItGivesTheSameBytes) {
-        const String first = Format("{}", kRealFirstSeed);
-        const String seeds = Format("{}", kRealSeeds);
-        const String worlds = Format("{}", kRealWorlds);
+        const String first = Format("--first={}", kRealFirstSeed);
+        const String seeds = Format("--seeds={}", kRealSeeds);
+        const String worlds = Format("--worlds={}", kRealWorlds);
         ArenaCliOutput plain;
         ArenaCliOutput named;
-        ASSERT_EQ(RunProgram({"--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", "1"}, plain), kExitOk) << plain.err.c_str();
-        ASSERT_EQ(RunProgram({"--kind", "claims", "--first", first, "--seeds", seeds, "--worlds", worlds, "--jobs", "1"}, named), kExitOk) << named.err.c_str();
+        ASSERT_EQ(RunProgram({first, seeds, worlds, "--jobs=1"}, plain), kExitOk) << plain.err.c_str();
+        ASSERT_EQ(RunProgram({"--kind=claims", first, seeds, worlds, "--jobs=1"}, named), kExitOk) << named.err.c_str();
         EXPECT_TRUE(Contains(plain.out, "Claim charts: "));
         EXPECT_EQ(plain.out, named.out);
     }

@@ -5,7 +5,7 @@
 `BagiMahjongCharts` answers one question over many hands: **in a claim window, when does a claim gain points over passing, and where
 does the Normal player's rule disagree?** It is the poker chart of `docs/ev-analyzer.md` made for a whole class of positions: a table
 of classes (kind of claim, tile, shanten before, stage of the wall, ...) with the mean points a claim gains over `Pass`, its 95 percent
-interval and the number of decisions behind it. The same program with `--kind discards` charts the own-turn discard instead
+interval and the number of decisions behind it. The same program with `--kind=discards` charts the own-turn discard instead
 (`docs/charts-discards.md`).
 
 How the numbers are made:
@@ -66,12 +66,13 @@ differently for either.
 export PATH="$PWD/engine/.venv/bin:$PATH"          # the reflection generator needs jinja2
 cmake --preset macos-release
 cmake --build --preset macos-release --target BagiMahjongCharts
-build/macos-release/bin/BagiMahjongCharts --first 1 --seeds 4 --worlds 50 --jobs 0
+build/macos-release/bin/BagiMahjongCharts --first=1 --seeds=4 --worlds=50 --jobs=0
 ```
 
-Options: `--first` (the first seed), `--seeds` (one hand each; 1 to `kMaxSeeds` = 1 000 000), `--worlds` (per window; 1 to `kMaxChartWorlds` = 1 000 000), `--jobs` (threads in all, 0 = one per core; whole
+Options: `--first=N` (the first seed), `--seeds=COUNT` (one hand each; 1 to `kMaxSeeds` = 1 000 000), `--worlds=N` (per window; 1 to `kMaxChartWorlds` = 1 000 000), `--jobs=N` (threads in all, 0 = one per core; whole
 seeds each, so it helps up to the number of seeds), `--markdown` (the tables as markdown: the numbers of this doc are pasted from it,
-never typed), `--help`. The same arguments give the same bytes at any `--jobs`. Exit codes as the arena: 0, 1 (a refused action or a
+never typed), `--help`. A value is written `--name=value`, the first of a repeated option wins, an argument that is no option is
+ignored and a misspelt one is an error. The same arguments give the same bytes at any `--jobs`. Exit codes as the arena: 0, 1 (a refused action or a
 window that cannot be measured: a defect, the seed is printed), 2 (bad arguments). The program is not part of `ctest`; the code
 (`src/Mahjong/Arena/ArenaCharts*`) is tested by `ArenaChartsClassesTest`, `ArenaChartsWindowsTest`, `ArenaChartsRunTest` and
 `ArenaChartsReportTest`. Run it in Release: a window costs `--worlds` rollouts of whole hands.
@@ -84,8 +85,8 @@ runs below are on a range that is not used for anything else; of their output on
 
 | Range | Command | Seeds | Worlds |
 |-------|---------|-------|--------|
-| discovery | `BagiMahjongCharts --first 200000 --seeds 2400 --worlds 100 --jobs 12 --markdown` | 200000 .. 202399 | 100 |
-| confirmation | `BagiMahjongCharts --first 300000 --seeds 2400 --worlds 100 --jobs 12 --markdown` | 300000 .. 302399 | 100 |
+| discovery | `BagiMahjongCharts --first=200000 --seeds=2400 --worlds=100 --jobs=12 --markdown` | 200000 .. 202399 | 100 |
+| confirmation | `BagiMahjongCharts --first=300000 --seeds=2400 --worlds=100 --jobs=12 --markdown` | 300000 .. 302399 | 100 |
 
 - The two ranges are disjoint, of the same size and with the same worlds; neither touches the cost range (100000 .. 100019). The
   discovery range is run first and read first. The confirmation range is run once, with the same build, and nothing is tuned between
@@ -96,7 +97,7 @@ runs below are on a range that is not used for anything else; of their output on
   seeds and rows are worth more than more worlds ("Cost" below).
 - The discovery range is expected to hold about 20 000 rows (nine a seed). A kong cell, and any cell the thirds of the wall thin
   out, may stay `few`: that is a result.
-- `--jobs 12` is the threads of one run on a machine that other loops share; the output does not depend on it.
+- `--jobs=12` is the threads of one run on a machine that other loops share; the output does not depend on it.
 - **How a finding is read.** The cells read are every cell of the main table and of the five one-way tables, each as its whole, its
   `Normal takes` sub-row and its `Normal passes` sub-row. A class **holds** when it is `significant` in the discovery range and its
   confirmation mean has the same sign and is `significant` too. A class that holds is a **finding**. A class that is `significant` in
@@ -108,7 +109,7 @@ runs below are on a range that is not used for anything else; of their output on
 
 ## Cost
 
-`BagiMahjongCharts --first 100000 --seeds 20 --worlds W --jobs 10` in Release (`macos-release`, 14 cores, shared with other loops:
+`BagiMahjongCharts --first=100000 --seeds=20 --worlds=W --jobs=10` in Release (`macos-release`, 14 cores, shared with other loops:
 load average 27 to 56 during the runs), run before the protocol was fixed; only the counters and the times are used. `user` is the CPU time
 of all the threads.
 
@@ -288,11 +289,12 @@ same way as item 2 above.
 Run on 2026-11-15 with `BagiMahjongCharts` built in Release from the sources of commit `61785ae` (the commit that follows it adds this
 document's protocol and nothing else), on a machine shared with other loops: the discovery run took 999 s and the confirmation run
 1082 s with 12 threads, load average 27 to 78. Both runs exit with code 0, `not analysable 0`. The numbers below are the program's
-output, pasted unchanged (the tables of the two ranges are the same classes, so a cell is found by its name in both).
+output, pasted unchanged (the tables of the two ranges are the same classes, so a cell is found by its name in both). The commands of
+this document are written for the current program; the build of that commit takes `--name value`.
 
 ### Discovery range
 
-`build/macos-release/bin/BagiMahjongCharts --first 200000 --seeds 2400 --worlds 100 --jobs 12 --markdown`
+`build/macos-release/bin/BagiMahjongCharts --first=200000 --seeds=2400 --worlds=100 --jobs=12 --markdown`
 
 Claim charts: seeds 200000 .. 202399 (2400 seeds), 100 worlds per window.
 
@@ -487,7 +489,7 @@ caveat: against three Normal bots, hidden tiles uniform, the points of this hand
 
 ### Confirmation range
 
-`build/macos-release/bin/BagiMahjongCharts --first 300000 --seeds 2400 --worlds 100 --jobs 12 --markdown`
+`build/macos-release/bin/BagiMahjongCharts --first=300000 --seeds=2400 --worlds=100 --jobs=12 --markdown`
 
 Claim charts: seeds 300000 .. 302399 (2400 seeds), 100 worlds per window.
 

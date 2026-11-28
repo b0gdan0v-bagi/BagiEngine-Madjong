@@ -19,10 +19,11 @@ The entry `mahjong-own-draws-ev`: a computer seat rates each discard (and claim,
 
 ## The constants and the command that reproduces them
 
-`BagiMahjongArena --table-stats` (Release, `A` is the arena binary): four Normal seats, each seed played once.
+`BagiMahjongArena --table-stats` (Release, `A` is the arena binary): four Normal seats, each seed played once. The arena commands of
+this document are written for the current program; a build that does not take `--name=value` takes `--name value`.
 
 ```bash
-$A --table-stats --first 4000 --seeds 1000 --jobs 14        # 0.7 s; the same bytes at --jobs 1
+$A --table-stats --first=4000 --seeds=1000 --jobs=14        # 0.7 s; the same bytes at --jobs=1
 ```
 
 ```
@@ -55,10 +56,10 @@ A round is the stretch between an own turn of a seat and its next one; a turn co
 
 ## Debug time
 
-The rule of `docs/bot-search.md` ("The budget"): the slowest decision at most 0.3 s in Debug. Debug arena at `--jobs 1 --time --others 5`, seeds 4000 .. 4015 (the focus seat plays all four rotations), each decision timed with a temporary stderr print (not committed), two runs, the smaller time of each decision; the machine was shared with other sessions.
+The rule of `docs/bot-search.md` ("The budget"): the slowest decision at most 0.3 s in Debug. Debug arena at `--jobs=1 --time --others=5`, seeds 4000 .. 4015 (the focus seat plays all four rotations), each decision timed with a temporary stderr print (not committed), two runs, the smaller time of each decision; the machine was shared with other sessions.
 
 ```bash
-$D --first 4000 --seeds 16 --jobs 1 --time --others 5 --focus 5:ownDrawsDepth=<D>,ownDrawsPickWait=1      # twice
+$D --first=4000 --seeds=16 --jobs=1 --time --others=5 --focus=5:ownDrawsDepth=<D>,ownDrawsPickWait=1      # twice
 ```
 
 | variant | decisions | worst decision | mean decision | the rule |
@@ -73,12 +74,12 @@ Depth 3 and 4 were timed on the first hand of seed 4000 only (depth 4 once, dept
 
 ## The ranges
 
-Release arena, `--others 5` (three Normal seats), each variant paired with Normal on the same seeds. "sig." is the arena's `significant`.
+Release arena, `--others=5` (three Normal seats), each variant paired with Normal on the same seeds. "sig." is the arena's `significant`.
 
-**Exploration range** (`--first 4000 --seeds 1000 --jobs 14`):
+**Exploration range** (`--first=4000 --seeds=1000 --jobs=14`):
 
 ```bash
-$A --first 4000 --seeds 1000 --jobs 14 --others 5 --focus 5,5:ownDrawsPickWait=1,5:ownDrawsDepth=1,5:ownDrawsDepth=1,ownDrawsPickWait=1
+$A --first=4000 --seeds=1000 --jobs=14 --others=5 --focus=5,5:ownDrawsPickWait=1,5:ownDrawsDepth=1,5:ownDrawsDepth=1,ownDrawsPickWait=1
 ```
 
 | variant | wins % | points/hand | declared % | avg win score | paired points/hand | paired wins % |
@@ -90,10 +91,10 @@ $A --first 4000 --seeds 1000 --jobs 14 --others 5 --focus 5,5:ownDrawsPickWait=1
 
 The pick-wait alone is the best variant by the paired points (-0.41), so it alone went to the decision range. (Fitted `h`, same range: pick-wait -0.36 +- 1.12 against -0.41, within noise; depth 1 -8.77 +- 4.30 sig., depth 1 + pick-wait -7.25 +- 4.50 sig.)
 
-**Decision range** (`--first 100000 --seeds 1000 --jobs 14`, played once):
+**Decision range** (`--first=100000 --seeds=1000 --jobs=14`, played once):
 
 ```bash
-$A --first 100000 --seeds 1000 --jobs 14 --others 5 --focus 5,5:ownDrawsPickWait=1
+$A --first=100000 --seeds=1000 --jobs=14 --others=5 --focus=5,5:ownDrawsPickWait=1
 ```
 
 | variant | wins % | points/hand | avg win score | paired points/hand | paired wins % |
@@ -101,7 +102,7 @@ $A --first 100000 --seeds 1000 --jobs 14 --others 5 --focus 5,5:ownDrawsPickWait
 | Normal | 24.98 | 0 | 44.58 | | |
 | pick-wait | 24.90 +- 0.34 | -0.03 +- 1.00 | 44.60 | -0.03 +- 1.00 | -0.07 +- 0.34 |
 
-The paired points are not significantly above 0, so by the rule the confirmation range (`--first 130000`) is not played, and the random-seat range was not needed. No range was replayed with other numbers.
+The paired points are not significantly above 0, so by the rule the confirmation range (`--first=130000`) is not played, and the random-seat range was not needed. No range was replayed with other numbers.
 
 ## The verdict
 
@@ -120,7 +121,7 @@ The gate is the result: no variant inside the time rule is positive, and the par
 
 ## Slice 2: the hit rate of a discard
 
-`--table-stats` also prints, for a declared, waiting seat, the tiles it could win on: an exposure is one discard of another seat (taken from the state before the discard, the seat's own view) or one of the seat's own draws; the expected hits are the sum of `unseen winning copies / unseen total` over the exposures. Measured with `$A --table-stats --first 4000 --seeds 1000 --jobs 14` (Release, 1.4 s):
+`--table-stats` also prints, for a declared, waiting seat, the tiles it could win on: an exposure is one discard of another seat (taken from the state before the discard, the seat's own view) or one of the seat's own draws; the expected hits are the sum of `unseen winning copies / unseen total` over the exposures. Measured with `$A --table-stats --first=4000 --seeds=1000 --jobs=14` (Release, 1.4 s):
 
 ```
                         exposures  expected hits       hits  hit per mille
@@ -128,11 +129,11 @@ discard of another          16884       990.68        798        805.5
 own draw (check)             4627       273.39        238        870.6
 ```
 
-`kDiscardHitPermille` is 806 (the discard row). The own draw is the check and should be about 1000 by the nature of the wall; it is 871 here and 888 on `--first 20000 --seeds 6000` (the discard row 803 there), so it is below 1000 by 4 standard errors. The count is right (a hand worked out by hand in `ArenaTableTest`); the likely reason is that the opponents hold back the winning kinds of a declared seat, so the unseen copies are over-represented in their hands, not in the wall. That is the same effect that makes the discard rate lower, and it is a hypothesis, not measured. This run also differs slightly from the slice 1 table above (761 wins on a discard against 763): Normal moved between the slices; the slice 2 rows are measured on the code of this branch.
+`kDiscardHitPermille` is 806 (the discard row). The own draw is the check and should be about 1000 by the nature of the wall; it is 871 here and 888 on `--first=20000 --seeds=6000` (the discard row 803 there), so it is below 1000 by 4 standard errors. The count is right (a hand worked out by hand in `ArenaTableTest`); the likely reason is that the opponents hold back the winning kinds of a declared seat, so the unseen copies are over-represented in their hands, not in the wall. That is the same effect that makes the discard rate lower, and it is a hypothesis, not measured. This run also differs slightly from the slice 1 table above (761 wins on a discard against 763): Normal moved between the slices; the slice 2 rows are measured on the code of this branch.
 
 ### The evaluator made fast (WP 3)
 
-The search of one call keeps, per concealed hand, the `Shanten`, the improving kinds, the winning kinds, the standing value and the discards that leave the lowest shanten (`HandFacts`), a hash table for the memo, and the number of copies drawn on the line; the sampled profile before it said `Shanten` was two thirds of a decision. A golden table of 11 positions (`OwnDrawsTest`: depth 1 and 2, `ValueWaits`, the held hand with and without a loose tile) was written against the old code and does not move. Debug, `--jobs 1 --time`, seeds 4000 .. 4003, focus `5:ownDrawsDepth=2`, others `5`, the machine shared (two runs each):
+The search of one call keeps, per concealed hand, the `Shanten`, the improving kinds, the winning kinds, the standing value and the discards that leave the lowest shanten (`HandFacts`), a hash table for the memo, and the number of copies drawn on the line; the sampled profile before it said `Shanten` was two thirds of a decision. A golden table of 11 positions (`OwnDrawsTest`: depth 1 and 2, `ValueWaits`, the held hand with and without a loose tile) was written against the old code and does not move. Debug, `--jobs=1 --time`, seeds 4000 .. 4003, focus `5:ownDrawsDepth=2`, others `5`, the machine shared (two runs each):
 
 | | mean decision | slowest decision |
 |---|---|---|
@@ -143,14 +144,14 @@ The first discard of 14 tiles is still 2.2 times over the 0.3 s of the time rule
 
 ## Slice 2: the measurement
 
-Played by the rule written before any number (`todo-loop-mahjong-own-draws-ev-2`, "The rule of the verdict"): players against three Normal seats (`--others 5`), paired with Normal, Release, `--jobs 14`; the exploration range `--first 4000 --seeds 1000` with the seven rows below and nothing else; the decision range `--first 100000 --seeds 1000` for the one row the rule picks; the confirmation range (`--first 130000`) and the random-seat range (`--others random --first 30000 --seeds 250`) only if the decision range allows. Normal's own row moved from slice 1's (avg win score 45.93 here against 45.46, see "the hit rate of a discard"); every row below is measured on the code of this branch. **The constants were not retuned:** `kDiscardHitPermille` is the rate measured by `--table-stats` (806), `kOpponentWinPerRoundPermille` and the typical scores are slice 1's, and no row asked for it: the one row that is positive on points and not significantly negative on wins is X6, whose gap is the depth, not a constant. No default was changed, **every knob stays off in every level**.
+Played by the rule written before any number (`todo-loop-mahjong-own-draws-ev-2`, "The rule of the verdict"): players against three Normal seats (`--others=5`), paired with Normal, Release, `--jobs=14`; the exploration range `--first=4000 --seeds=1000` with the seven rows below and nothing else; the decision range `--first=100000 --seeds=1000` for the one row the rule picks; the confirmation range (`--first=130000`) and the random-seat range (`--others=random --first=30000 --seeds=250`) only if the decision range allows. Normal's own row moved from slice 1's (avg win score 45.93 here against 45.46, see "the hit rate of a discard"); every row below is measured on the code of this branch. **The constants were not retuned:** `kDiscardHitPermille` is the rate measured by `--table-stats` (806), `kOpponentWinPerRoundPermille` and the typical scores are slice 1's, and no row asked for it: the one row that is positive on points and not significantly negative on wins is X6, whose gap is the depth, not a constant. No default was changed, **every knob stays off in every level**.
 
 ### Debug time
 
-The time rule (a): the slowest decision at most 0.3 s in Debug, `--jobs 1 --time`, seeds 4000 .. 4015, two runs, the smaller of the two slowest decisions (the `slowest us` column of the arena, so no temporary print this time). Depth 3 on seeds 4000 .. 4003 only. The four runs were played side by side on one machine (one thread each, the machine shared), so the times are a little high; none is near the limit.
+The time rule (a): the slowest decision at most 0.3 s in Debug, `--jobs=1 --time`, seeds 4000 .. 4015, two runs, the smaller of the two slowest decisions (the `slowest us` column of the arena, so no temporary print this time). Depth 3 on seeds 4000 .. 4003 only. The four runs were played side by side on one machine (one thread each, the machine shared), so the times are a little high; none is near the limit.
 
 ```bash
-$D --first 4000 --seeds <16 | 4> --jobs 1 --time --others 5 --focus 5:<knobs>        # twice
+$D --first=4000 --seeds=<16 | 4> --jobs=1 --time --others=5 --focus=5:<knobs>        # twice
 ```
 
 | variant | decisions | slowest decision (run 1 / run 2) | mean decision | rule (a) |
@@ -164,7 +165,7 @@ The discard wins cost nothing measurable. The slowest decision is the first disc
 
 ### The timing of 1000 seeds, estimated from 20
 
-Release, `$A --first 4000 --seeds 20 --jobs 14 --others 5 --focus 5:<knobs>`, wall time, and what the same row then took on 1000 seeds (20 seeds fill 14 threads in two waves, so the estimate of 50 times is about twice too high):
+Release, `$A --first=4000 --seeds=20 --jobs=14 --others=5 --focus=5:<knobs>`, wall time, and what the same row then took on 1000 seeds (20 seeds fill 14 threads in two waves, so the estimate of 50 times is about twice too high):
 
 | row | 20 seeds | x50 estimate | played in |
 |---|---|---|---|
@@ -181,10 +182,10 @@ No row was over the 20 minutes, so X6 was played. Depth 4 was not played (slice 
 ### The exploration range
 
 ```bash
-$A --first 4000 --seeds 1000 --jobs 14 --others 5 --focus 5,5:ownDrawsDepth=2,5:ownDrawsDepth=2,ownDrawsDiscardWins=1,5:ownDrawsPickWait=1,ownDrawsDiscardWins=1   # X1, X2, X5
-$A ... --focus 5,5:ownDrawsClaimDepth=2,ownDrawsDiscardWins=1,5:ownDrawsDeclareDepth=2,ownDrawsDiscardWins=1                                                      # X3, X4
-$A ... --focus 5,5:ownDrawsDepth=3,ownDrawsDiscardWins=1                                                                                                          # X6
-$A ... --focus 5,5:ownDrawsDepth=2,ownDrawsDiscardWins=1,ownDrawsClaimDepth=2                                                                                     # X7
+$A --first=4000 --seeds=1000 --jobs=14 --others=5 --focus=5,5:ownDrawsDepth=2,5:ownDrawsDepth=2,ownDrawsDiscardWins=1,5:ownDrawsPickWait=1,ownDrawsDiscardWins=1   # X1, X2, X5
+$A ... --focus=5,5:ownDrawsClaimDepth=2,ownDrawsDiscardWins=1,5:ownDrawsDeclareDepth=2,ownDrawsDiscardWins=1                                                      # X3, X4
+$A ... --focus=5,5:ownDrawsDepth=3,ownDrawsDiscardWins=1                                                                                                          # X6
+$A ... --focus=5,5:ownDrawsDepth=2,ownDrawsDiscardWins=1,ownDrawsClaimDepth=2                                                                                     # X7
 ```
 
 The settings the rule left to the numbers, decided from them and written before the later rows were played: X2's paired points (+5.41) are above X1's (+5.37), so X3 and X4 are played **with** `ownDrawsDiscardWins=1`; X6 is the depth-3 version of X2 (`ownDrawsDepth=3,ownDrawsDiscardWins=1`); X7 holds the knobs whose own row is above 0: the depth (X1, X2, X6; the best depth played is 2: +5.41 against +5.26), the discard wins (X2 above X1) and the claims (X3, +0.17), at depth 2; the declaration (X4, -2.19) and the pick-wait (X5, -0.60) are out.
@@ -205,7 +206,7 @@ Seven rows are seven tries on one range, so the three "significant" rows on poin
 ### The decision range
 
 ```bash
-$A --first 100000 --seeds 1000 --jobs 14 --others 5 --focus 5,5:ownDrawsDepth=3,ownDrawsDiscardWins=1      # about 3 minutes
+$A --first=100000 --seeds=1000 --jobs=14 --others=5 --focus=5,5:ownDrawsDepth=3,ownDrawsDiscardWins=1      # about 3 minutes
 ```
 
 | row | wins % | points/hand | declared % | avg win score | paired points/hand | paired wins % |
@@ -242,7 +243,7 @@ Two things `--table-stats` counted other than its text said, both changed, and t
 - **An own turn is a turn.** A seat's `Discard` decision opens a turn only when another seat has moved since its last one (or it is the seat's first): the action after its own concealed or upgraded kong is the same turn, because no round of the other seats lies between. A claim still opens one (the discard of another seat came before it).
 - **The standing score has the hand as its unit.** The header says "over the hands", and the three losers of a hand were fed as three samples, which the interval treats as independent. Now each won hand gives one sample per row: East's score when East lost, and the mean of the other seats that lost (two, or three when East won). A sample is stored as the sum times `kStandingScale` (6, so one, two or three seats divide whole), the report divides by it: integers only, the same bytes at any `--jobs`. The pooled mean is a mean over hands, not over seats.
 
-Re-measured on the same seeds as the table above, `$A --table-stats --first 4000 --seeds 1000 --jobs 14` (Release; the same bytes at `--jobs 1`). "Before" is the tree just before this change (Normal has moved since the table above, so it differs from it in the later digits as well); "after" counts the turns and the hands as above:
+Re-measured on the same seeds as the table above, `$A --table-stats --first=4000 --seeds=1000 --jobs=14` (Release; the same bytes at `--jobs=1`). "Before" is the tree just before this change (Normal has moved since the table above, so it differs from it in the later digits as well); "after" counts the turns and the hands as above:
 
 | d | turns before / after | h per mille before / after | survival % after 4 rounds before / after |
 |---|---|---|---|

@@ -1,7 +1,10 @@
 #include "ArenaCli.h"
 
+#include <Generated/ArenaFlags.gen.hpp>
+#include <Mahjong/Arena/ArenaFlags.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <Mahjong/Arena/ArenaTester.h>
+#include <Mahjong/ToolsCommon/CliFlags.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Arena {
@@ -69,23 +72,24 @@ namespace BECore::Mahjong::Arena {
                       "Plays the computer players with no window. For each focus player and each seat in turn the focus player plays the hand of a\n"
                       "seed against three others; the same seeds are played for every focus player. Prints a table with 95 percent intervals.\n"
                       "\n"
-                      "options:\n"
-                      "  {focus} LIST    the focus players, separated by commas: random, a level ({levels}), or a level with knobs\n"
+                      "options (a value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored,\n"
+                      "and a misspelt one is an error):\n"
+                      "  {focus}=LIST    the focus players, separated by commas: random, a level ({levels}), or a level with knobs\n"
                       "                  (easy:skipClaimPercent=20,skipDeclarationPercent=10), or an oracle that cheats and exists only here (oracle-acceptance,\n"
                       "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8); default {focusDefault}\n"
-                      "  {others} SPEC   the player on the three other seats; default {othersDefault}\n"
-                      "  {first} N       the first seed; default {firstDefault}\n"
-                      "  {seeds} COUNT   the number of seeds (at most {maxSeeds}; seeds times focus players too), four hands per focus player per seed;\n"
+                      "  {others}=SPEC   the player on the three other seats; default {othersDefault}\n"
+                      "  {first}=N       the first seed; default {firstDefault}\n"
+                      "  {seeds}=COUNT   the number of seeds (at most {maxSeeds}; seeds times focus players too), four hands per focus player per seed;\n"
                       "                  default {seedsDefault}\n"
-                      "  {jobs} N        N threads in all (1 to {maxJobs}; 0 is one per core): the seeds first; when there are fewer seeds than threads, the\n"
+                      "  {jobs}=N        N threads in all (1 to {maxJobs}; 0 is one per core): the seeds first; when there are fewer seeds than threads, the\n"
                       "                  rest play the worlds of a search decision; the report is the same bytes whatever N is; default {jobsDefault}\n"
                       "  {time}          also print the time per decision (wall clock: the one number that differs between runs)\n"
-                      "  {logs} PATH     read the match logs (*.jsonl) of a folder, or one file, instead of playing: replays each, prints a summary of the\n"
+                      "  {logs}=PATH     read the match logs (*.jsonl) of a folder, or one file, instead of playing: replays each, prints a summary of the\n"
                       "                  ones that replay, the agreement of the people with the bots ({focus}), the logged results by the level of the computers met and the\n"
                       "                  differences; {jobs} plays whole matches in threads, the same bytes whatever N is; {first}, {seeds}, {others} and {time} are not used with it; {focus} then "
                       "names the bots the people are\n"
                       "                  compared with (no random)\n"
-                      "  {differences} N list the first N differences between the people and the first bot of {focus}; default {differencesDefault}, 0 lists none\n"
+                      "  {differences}=N list the first N differences between the people and the first bot of {focus}; default {differencesDefault}, 0 lists none\n"
                       "                  (the count of all is always printed)\n"
                       "  {check}         with {logs}: only one line per file, ok<TAB>name or bad<TAB>name<TAB>reason (exit {ok} even when files are bad)\n"
                       "  {tableStats}    instead of the table of players: plays the seeds once with four normal seats and prints the table statistics\n"
@@ -110,97 +114,40 @@ namespace BECore::Mahjong::Arena {
     }
 
     std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args) {
+        ArenaFlags flags;
+        const Optional<String> error = Tools::ReadFlags(args, flags);
         ArenaArgs parsed;
-        const std::expected<ArenaPlayer, String> defaultFocus = ParseArenaPlayer(kDefaultFocusSpec);
-        const std::expected<ArenaPlayer, String> defaultOthers = ParseArenaPlayer(kDefaultOthersSpec);
-        ASSERT(defaultFocus.has_value() && defaultOthers.has_value());
-        parsed.config.focus.push_back(*defaultFocus);
-        parsed.config.others = *defaultOthers;
-        bool gaveFirst = false;
-        bool gaveSeeds = false;
-        bool gaveOthers = false;
-        bool gaveDifferences = false;
-        bool timeGiven = false;
-        bool playersGiven = false;
-        for (size_t index = 0; index < args.size(); ++index) {
-            const StringView option = args[index];
-            if (option == kHelpOption) {
-                parsed.help = true;
-                return parsed;
-            }
-            if (option == kTimeOption) {
-                parsed.config.timing = true;
-                timeGiven = true;
-                continue;
-            }
-            if (option == kTableStatsOption) {
-                parsed.tableStats = true;
-                continue;
-            }
-            if (option == kCheckOption) {
-                parsed.check = true;
-                continue;
-            }
-            if (option == kJsonOption) {
-                parsed.json = true;
-                continue;
-            }
-            const bool takesValue =
-                option == kFocusOption || option == kOthersOption || option == kFirstOption || option == kSeedsOption || option == kJobsOption || option == kLogsOption || option == kDifferencesOption;
-            if (!takesValue) {
-                return std::unexpected(Format("unknown argument \"{}\"", option));
-            }
-            if (index + 1 >= args.size()) {
-                return std::unexpected(Format("{} needs a value", option));
-            }
-            const StringView value = args[++index];
-            playersGiven = playersGiven || option == kFocusOption || option == kOthersOption;
-            if (option == kFocusOption) {
-                std::expected<Vector<ArenaPlayer>, String> focus = ParseFocusList(value);
-                if (!focus.has_value()) {
-                    return std::unexpected(focus.error());
-                }
-                parsed.config.focus = std::move(*focus);
-            } else if (option == kDifferencesOption) {
-                gaveDifferences = true;
-                const std::expected<int, String> count = Tools::ParseRanged<int>(option, value, 0, std::numeric_limits<int>::max());
-                if (!count.has_value()) {
-                    return std::unexpected(count.error());
-                }
-                parsed.differences = *count;
-            } else if (option == kLogsOption) {
-                parsed.logMode = true;
-                parsed.logsPath.assign(value.data(), value.size());
-            } else if (option == kOthersOption) {
-                gaveOthers = true;
-                std::expected<ArenaPlayer, String> others = ParseArenaPlayer(value);
-                if (!others.has_value()) {
-                    return std::unexpected(Format("{}: {}", option, others.error().c_str()));
-                }
-                parsed.config.others = std::move(*others);
-            } else if (option == kFirstOption) {
-                gaveFirst = true;
-                const std::expected<uint32_t, String> first = Tools::ParseRanged<uint32_t>(option, value, 0, std::numeric_limits<uint32_t>::max());
-                if (!first.has_value()) {
-                    return std::unexpected(first.error());
-                }
-                parsed.config.first = *first;
-            } else if (option == kJobsOption) {
-                const std::expected<int, String> jobs = Tools::ParseJobs(option, value);
-                if (!jobs.has_value()) {
-                    return std::unexpected(jobs.error());
-                }
-                parsed.config.jobs = *jobs;
-            } else {
-                gaveSeeds = true;
-                // Not checked against 1 here: `ValidateArenaConfig` refuses 0 and a negative number with its own sentence.
-                const Optional<int> count = Tools::ParseWhole<int>(value);
-                if (!count.has_value()) {
-                    return std::unexpected(Tools::NotWholeNumber(option, value, 1, std::numeric_limits<int>::max()));
-                }
-                parsed.config.count = *count;
-            }
+        if (flags._help) {
+            parsed.help = true;
+            return parsed;
         }
+        if (error.has_value()) {
+            return std::unexpected(*error);
+        }
+        const StringView focusList = flags._focus.has_value() ? StringView(*flags._focus) : kDefaultFocusSpec;
+        std::expected<Vector<ArenaPlayer>, String> focus = ParseFocusList(focusList);
+        if (!focus.has_value()) {
+            return std::unexpected(focus.error());
+        }
+        parsed.config.focus = std::move(*focus);
+        const StringView othersSpec = flags._others.has_value() ? StringView(*flags._others) : kDefaultOthersSpec;
+        std::expected<ArenaPlayer, String> others = ParseArenaPlayer(othersSpec);
+        if (!others.has_value()) {
+            return std::unexpected(Format("{}: {}", kOthersOption, others.error().c_str()));
+        }
+        parsed.config.others = std::move(*others);
+        parsed.config.first = flags._first.value_or(parsed.config.first);
+        parsed.config.count = flags._seeds.value_or(parsed.config.count);
+        parsed.config.jobs = Tools::ResolveJobs(flags._jobs);
+        parsed.config.timing = flags._time;
+        parsed.logMode = flags._logs.has_value();
+        if (flags._logs.has_value()) {
+            parsed.logsPath = std::move(*flags._logs);
+        }
+        parsed.check = flags._check;
+        parsed.differences = flags._differences.value_or(parsed.differences);
+        parsed.tableStats = flags._tableStats;
+        parsed.json = flags._json;
         if (parsed.json) {
             if (parsed.logMode) {
                 return std::unexpected(NotWithJson(kLogsOption, "the logs are summarised as text"));
@@ -208,17 +155,17 @@ namespace BECore::Mahjong::Arena {
             if (parsed.check) {
                 return std::unexpected(NotWithJson(kCheckOption, "it prints one line per log file"));
             }
-            if (gaveDifferences) {
+            if (flags._differences.has_value()) {
                 return std::unexpected(NotWithJson(kDifferencesOption, "it lists the differences of the log mode"));
             }
             if (parsed.tableStats) {
                 return std::unexpected(NotWithJson(kTableStatsOption, "its statistics are text only"));
             }
-            if (timeGiven) {
+            if (flags._time) {
                 return std::unexpected(NotWithJson(kTimeOption, "the time of a decision is not deterministic and not in the document"));
             }
         }
-        if (parsed.tableStats && (playersGiven || timeGiven)) {
+        if (parsed.tableStats && (flags._focus.has_value() || flags._others.has_value() || flags._time)) {
             return std::unexpected(Format("{} plays four normal seats on its own and does not go with {}, {} or {}", kTableStatsOption, kFocusOption, kOthersOption, kTimeOption));
         }
         if (parsed.tableStats && parsed.logMode) {
@@ -227,18 +174,18 @@ namespace BECore::Mahjong::Arena {
         if (parsed.check && !parsed.logMode) {
             return std::unexpected(Format("{} needs {}", kCheckOption, kLogsOption));
         }
-        if (gaveDifferences && !parsed.logMode) {
+        if (flags._differences.has_value() && !parsed.logMode) {
             return std::unexpected(Format("{} needs {}", kDifferencesOption, kLogsOption));
         }
         if (parsed.logMode) {
             const StringView why = "it plays seeds, and the logs are already played";
-            if (gaveFirst) {
+            if (flags._first.has_value()) {
                 return std::unexpected(NotWithLogs(kFirstOption, why));
             }
-            if (gaveSeeds) {
+            if (flags._seeds.has_value()) {
                 return std::unexpected(NotWithLogs(kSeedsOption, why));
             }
-            if (gaveOthers) {
+            if (flags._others.has_value()) {
                 return std::unexpected(NotWithLogs(kOthersOption, why));
             }
             if (parsed.config.timing) {

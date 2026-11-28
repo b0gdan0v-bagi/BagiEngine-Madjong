@@ -50,7 +50,7 @@ namespace BECore::Mahjong::Arena {
     };
     using PhaseCounts = Array<PhaseCount, kTesterPhaseCount>;
 
-    /// The numbers are those of `Analyzer::PositionFromLog` (hand 1-based, action index 0-based), so `--log <log> --hand K --action I`
+    /// The numbers are those of `Analyzer::PositionFromLog` (hand 1-based, action index 0-based), so `--log=<log> --hand=K --action=I`
     /// of the analyzer opens it.
     struct TesterDifference {
         String log;

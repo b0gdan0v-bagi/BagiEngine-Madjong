@@ -34,26 +34,28 @@ Run it in Release: a Debug build is many times slower. It is not part of `ctest`
 tested by `AnalyzerRunTest`, `AnalyzerPositionTest`, `AnalyzerReportTest` and `AnalyzerCliTest` in `MahjongTests`.
 
 ```bash
-$A --log logs/matches/<file>.jsonl --hand 1 --action 17          # one decision of a match the game wrote
-$A --log logs/matches/<file>.jsonl --hand 1 --seat 0 --worlds 1000   # every decision of seat 0 in hand 1, a quick scan
-$A --position table.txt --jobs 0                                  # a hand-written position; --position - reads the standard input
-$A --position table.txt --json                                    # one JSON object on one line
+$A --log=logs/matches/<file>.jsonl --hand=1 --action=17          # one decision of a match the game wrote
+$A --log=logs/matches/<file>.jsonl --hand=1 --seat=0 --worlds=1000   # every decision of seat 0 in hand 1, a quick scan
+$A --position=table.txt --jobs=0                                  # a hand-written position; --position=- reads the standard input
+$A --position=table.txt --json                                    # one JSON object on one line
 ```
 
-Options: `--log FILE` with `--hand K` and `--action I` or `--seat S`; `--position FILE`; `--worlds N` (1 to 1,000,000; default 16000),
-`--seed N` (default 1), `--jobs N` (1 to 256; 0 is one thread per core; default 1), `--json`, `--help`. A bad combination (`--log` with
-`--position`, `--log` without `--hand`, `--action` with `--seat`) is a bad argument that names the problem. Exit code 0 is done, 1 a
-position could not be read or analyzed (the error is printed; reports made before it stay), 2 bad arguments.
+Options: `--log=FILE` with `--hand=K` and `--action=I` or `--seat=S`; `--position=FILE`; `--worlds=N` (1 to 1,000,000; default 16000),
+`--seed=N` (default 1), `--jobs=N` (1 to 256; 0 is one thread per core; default 1), `--json`, `--help`. A value is written
+`--name=value` (the shell does not expand a `~` after the `=`: write `$HOME`); the first of a repeated option wins; an argument that is
+no option is ignored and a misspelt one is an error. A bad value or combination (`--log` with `--position`, `--log` without `--hand`,
+`--action` with `--seat`) is a bad argument that names the problem. Exit code 0 is done, 1 a position could not be read or analyzed
+(the error is printed; reports made before it stay), 2 bad arguments.
 
-**Threads.** `--jobs N` plays the worlds on N threads (`WorldThreads`), and the output is the same bytes at any N: the values are summed
-in world order. `--jobs 0` is the way to run it.
+**Threads.** `--jobs=N` plays the worlds on N threads (`WorldThreads`), and the output is the same bytes at any N: the values are summed
+in world order. `--jobs=0` is the way to run it.
 
 ## Where a position comes from
 
-**A match log** (`logs/matches/<time>_seed<seed>.jsonl`, written by the game; `src/Mahjong/CLAUDE.md`, "Match log"). `--hand K` is the
+**A match log** (`logs/matches/<time>_seed<seed>.jsonl`, written by the game; `src/Mahjong/CLAUDE.md`, "Match log"). `--hand=K` is the
 hand, counted **from 1**: hand K is what happens after K-1 settlements, so a log without `Hand` events is numbered the same, and a
-replayed drawn hand has a number of its own. `--action I` is the decision, counted **from 0** among the `Action` events of that hand
-in log order; the passes of a claim window are decisions too. `--seat S` (0..3) is every decision of that seat in the hand, one report
+replayed drawn hand has a number of its own. `--action=I` is the decision, counted **from 0** among the `Action` events of that hand
+in log order; the passes of a claim window are decisions too. `--seat=S` (0..3) is every decision of that seat in the hand, one report
 after another; a decision with a single legal action has nothing to compare and is printed as one `skipped:` line. The log is replayed to the
 decision and the position is reduced to the **view of the seat that acted**: what the program uses is the seat's own tiles and the public
 table, never the other hands, even though the log holds the deal. The report marks `logged` on the action the log's player took.
@@ -120,7 +122,7 @@ claim pung                  -3.48      4.45     -27.12      5.95     -27.12     
   still the right habit, because it is the quantity one asks about.
 - **note:** `best`, `Normal`, `logged`, and `worse than best`, `better than Normal`, `worse than Normal` only where that interval excludes 0.
 - **Many rows are many chances.** With 13 rows and a 95 percent interval, one `worse than` among rows that are all alike is expected by
-  chance (about one in 20 per row). Look at the size of the difference and at whether a second seed (`--seed 2`) says the same.
+  chance (about one in 20 per row). Look at the size of the difference and at whether a second seed (`--seed=2`) says the same.
 - **`vs best` is biased a little in favor of the others being worse**: the best row was picked by the same worlds, so its mean is
   the maximum of noisy means. It matters for rows close to the best and small worlds; a second run with another seed is an unbiased check.
 - A row of a win is exact (the points of the win do not depend on the unseen tiles) and its interval is 0.
@@ -148,7 +150,7 @@ single legal action as `{"skipped": "single legal action", ...}`. A reader (a ch
 
 ## How many worlds
 
-Measured in Release on an Apple M4 Pro (14 cores), `--jobs 0`, `--seed 1`, eight positions: six decisions of hand 1 of one match log
+Measured in Release on an Apple M4 Pro (14 cores), `--jobs=0`, `--seed=1`, eight positions: six decisions of hand 1 of one match log
 (the first seat's early discard, a late discard, a discard that can win, a chow window, a pung window, a late chow window) and two
 written by hand (a window with a chow and a pung, a declared hand). The figure is the half-width (the `+-` column) of the **median
 row** of each table, in points; the exact row of the win in the position with a win has 0. The procedure is the program itself with
@@ -195,11 +197,11 @@ Wall time in seconds (14 threads):
 
 The half-width falls with the square root of the worlds (four times the worlds, half the width) and the time is linear in worlds
 times actions. **The default is 16000 worlds**: it gives about 2 points on a typical action (1.6 to 2.6 in seven of the eight
-positions), at 1 to 50 seconds on 14 cores. A scan of a whole hand wants `--worlds 1000` (about 7 points of half-width: enough to
+positions), at 1 to 50 seconds on 14 cores. A scan of a whole hand wants `--worlds=1000` (about 7 points of half-width: enough to
 see a blunder of 20 points, not one of 3) and a second look at the interesting decisions at the default. The declared hand, which
 is a hand of many points, has a spread ten times larger and needs ten times the width (or a hundred times the worlds) for the same
 claim; the half-width scales with the standard deviation of the points. A larger count is
 a longer wait, not a different answer: the numbers above 16000 are the same experiment with a smaller error.
 
-Checks of the bytes: the same arguments twice give the same bytes; `--jobs 1`, `--jobs 0` and `--jobs 5` give the same bytes (the 16000
-worlds of a claim of two rows take 8 s at `--jobs 0` and 80 s at `--jobs 1`).
+Checks of the bytes: the same arguments twice give the same bytes; `--jobs=1`, `--jobs=0` and `--jobs=5` give the same bytes (the 16000
+worlds of a claim of two rows take 8 s at `--jobs=0` and 80 s at `--jobs=1`).

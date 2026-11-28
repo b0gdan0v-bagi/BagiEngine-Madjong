@@ -18,10 +18,12 @@ namespace BECore::Mahjong::Tests {
         constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         constexpr int kHandLimit = 200;
         constexpr uint32_t kMatchSeed = 41;
-        constexpr const char* kWorlds = "12";
-        constexpr const char* kFewWorlds = "2";
+        constexpr const char* kWorlds = "--worlds=12";
+        constexpr const char* kFewWorlds = "--worlds=2";
         constexpr const char* kLogName = "match.jsonl";
+        constexpr const char* kLogArg = "--log=match.jsonl";
         constexpr const char* kPositionName = "table.txt";
+        constexpr const char* kPositionArg = "--position=table.txt";
         constexpr int kOtherJobs = 3;
 
         // Seat 0 answers a 5p of seat 3 with a pung or a chow.
@@ -138,7 +140,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(AnalyzerCliTest, TheDefaultsAreTheDefaultsOfTheConfigAndEveryOptionIsRead) {
-        const Args minimal{"--position", kPositionName};
+        const Args minimal{kPositionArg};
         const std::expected<Analyzer::AnalyzerArgs, String> defaults = Parse(minimal);
         ASSERT_TRUE(defaults.has_value());
         EXPECT_EQ(defaults->positionFile, kPositionName);
@@ -148,7 +150,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(defaults->json);
         EXPECT_FALSE(defaults->help);
 
-        const Args oneDecision{"--log", kLogName, "--hand", "2", "--action", "5", "--worlds", "30", "--seed", "9", "--jobs", "2", "--json"};
+        const Args oneDecision{kLogArg, "--hand=2", "--action=5", "--worlds=30", "--seed=9", "--jobs=2", "--json"};
         const std::expected<Analyzer::AnalyzerArgs, String> decision = Parse(oneDecision);
         ASSERT_TRUE(decision.has_value()) << decision.error().c_str();
         EXPECT_EQ(decision->logFile, kLogName);
@@ -161,26 +163,29 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(decision->jobs, 2);
         EXPECT_TRUE(decision->json);
 
-        const std::expected<Analyzer::AnalyzerArgs, String> seat = Parse({"--log", kLogName, "--hand", "1", "--seat", "3"});
+        const std::expected<Analyzer::AnalyzerArgs, String> seat = Parse({kLogArg, "--hand=1", "--seat=3"});
         ASSERT_TRUE(seat.has_value());
         ASSERT_TRUE(seat->seat.has_value());
         EXPECT_EQ(*seat->seat, 3);
         EXPECT_FALSE(seat->action.has_value());
 
-        const std::expected<Analyzer::AnalyzerArgs, String> allCores = Parse({"--position", kPositionName, "--jobs", "0"});
+        const std::expected<Analyzer::AnalyzerArgs, String> allCores = Parse({kPositionArg, "--jobs=0"});
         ASSERT_TRUE(allCores.has_value());
         EXPECT_GE(allCores->jobs, 1);
         EXPECT_LE(allCores->jobs, Analyzer::kMaxJobs);
     }
 
-    TEST(AnalyzerCliTest, HelpWinsOverEverythingAfterItAndAnalyzesNothing) {
-        const std::expected<Analyzer::AnalyzerArgs, String> parsed = Parse({"--help", "--bogus"});
-        ASSERT_TRUE(parsed.has_value());
+    TEST(AnalyzerCliTest, HelpWinsWhereverItStandsAndAnalyzesNothing) {
+        const std::expected<Analyzer::AnalyzerArgs, String> parsed = Parse({"--hand=x", "--worlds", "--help"});
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
         EXPECT_TRUE(parsed->help);
+        const std::expected<Analyzer::AnalyzerArgs, String> off = Parse({kPositionArg, "--help=false"});
+        ASSERT_TRUE(off.has_value()) << off.error().c_str();
+        EXPECT_FALSE(off->help);
         const CliRun run = RunCli({"--help"});
         EXPECT_EQ(run.code, Analyzer::kExitOk);
         EXPECT_TRUE(Has(run.out, "usage: BagiMahjongAnalyzer"));
-        EXPECT_TRUE(Has(run.out, "--worlds"));
+        EXPECT_TRUE(Has(run.out, "--worlds=N"));
         EXPECT_TRUE(run.err.empty());
     }
 
@@ -190,24 +195,21 @@ namespace BECore::Mahjong::Tests {
             const char* message;
         };
         const Case cases[] = {
-            {{}, "give the position"},
-            {{"--bogus"}, "unknown argument \"--bogus\""},
-            {{"--position"}, "--position needs a value"},
-            {{"--log", kLogName, "--position", kPositionName}, "cannot be combined"},
-            {{"--log", kLogName, "--action", "0"}, "--log needs --hand"},
-            {{"--log", kLogName, "--hand", "1"}, "needs --action I"},
-            {{"--log", kLogName, "--hand", "1", "--action", "0", "--seat", "1"}, "--action and --seat cannot be combined"},
-            {{"--position", kPositionName, "--hand", "1"}, "--hand is for --log"},
-            {{"--position", kPositionName, "--action", "1"}, "--action is for --log"},
-            {{"--position", kPositionName, "--seat", "1"}, "--seat is for --log"},
-            {{"--log", kLogName, "--hand", "0", "--action", "0"}, "--hand: \"0\" is not a whole number from 1"},
-            {{"--log", kLogName, "--hand", "x", "--action", "0"}, "--hand: \"x\""},
-            {{"--log", kLogName, "--hand", "1", "--action", "-1"}, "--action: \"-1\""},
-            {{"--log", kLogName, "--hand", "1", "--seat", "4"}, "--seat: \"4\" is not a whole number from 0 to 3"},
-            {{"--position", kPositionName, "--worlds", "0"}, "--worlds: \"0\" is not a whole number from 1"},
-            {{"--position", kPositionName, "--worlds", "2000000"}, "--worlds: \"2000000\""},
-            {{"--position", kPositionName, "--seed", "-5"}, "--seed: \"-5\""},
-            {{"--position", kPositionName, "--jobs", "100000"}, "--jobs: \"100000\""},
+            {{}, "give the position: --log=FILE"},
+            {{"--positon=table.txt"}, "--positon: Unknown flag '--positon', did you mean '--position'?"},
+            {{"--position"}, "--position: needs a value"},
+            {{"--position", kPositionName}, "--position: needs a value"},
+            {{kPositionArg, "--worlds", "30"}, "--worlds: needs a value"},
+            {{kLogArg, kPositionArg}, "cannot be combined"},
+            {{kLogArg, "--action=0"}, "--log needs --hand"},
+            {{kLogArg, "--hand=1"}, "needs --action=I"},
+            {{kLogArg, "--hand=1", "--action=0", "--seat=1"}, "--action and --seat cannot be combined"},
+            {{kPositionArg, "--hand=1"}, "--hand is for --log"},
+            {{kPositionArg, "--action=1"}, "--action is for --log"},
+            {{kPositionArg, "--seat=1"}, "--seat is for --log"},
+            {{kLogArg, "--hand=x", "--action=0"}, "--hand: Invalid integer value 'x'"},
+            {{kPositionArg, "--seed=-5"}, "--seed: Invalid integer value '-5'"},
+            {{kPositionArg, "--seed=4294967296"}, "--seed: Invalid integer value '4294967296' (out of range)"},
         };
         for (const Case& item : cases) {
             EXPECT_TRUE(Has(ErrorOf(item.args), item.message)) << item.message;
@@ -219,13 +221,53 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(AnalyzerCliTest, TheEndsOfEveryRangeAreAcceptedAndOnePastThemIsRefused) {
+        struct Range {
+            const char* option;
+            int smallest;
+            int largest;
+        };
+        const Range ranges[] = {
+            {"--seat", 0, kSeatCount - 1},
+            {"--worlds", Analyzer::kMinWorlds, Analyzer::kMaxWorlds},
+            {"--jobs", 0, Analyzer::kMaxJobs},
+        };
+        for (const Range& range : ranges) {
+            // `--seat` is read only with a log, the others with any source.
+            const auto parse = [&range](int value) {
+                const String argument = Format("{}={}", range.option, value);
+                return StringView(range.option) == "--seat" ? Parse({kLogArg, "--hand=1", argument}) : Parse({kPositionArg, argument});
+            };
+            for (const int value : {range.smallest, range.largest}) {
+                const std::expected<Analyzer::AnalyzerArgs, String> parsed = parse(value);
+                EXPECT_TRUE(parsed.has_value()) << range.option << " " << value;
+            }
+            for (const int value : {range.smallest - 1, range.largest + 1}) {
+                const std::expected<Analyzer::AnalyzerArgs, String> parsed = parse(value);
+                ASSERT_FALSE(parsed.has_value()) << range.option << " " << value;
+                EXPECT_EQ(parsed.error(), Format("{}: Value {} is outside the range [{}, {}]", range.option, value, range.smallest, range.largest));
+            }
+        }
+        // The hand and the action have no upper end of their own: the log says what exists.
+        EXPECT_TRUE(Parse({kLogArg, "--hand=1", "--action=0"}).has_value());
+        EXPECT_EQ(ErrorOf({kLogArg, "--hand=0", "--action=0"}), "--hand: Value 0 is outside the range [1, 2147483647]");
+        EXPECT_EQ(ErrorOf({kLogArg, "--hand=1", "--action=-1"}), "--action: Value -1 is outside the range [0, 2147483647]");
+    }
+
+    TEST(AnalyzerCliTest, TheFirstOfARepeatedFlagWinsAndAnArgumentThatIsNoFlagIsIgnored) {
+        const std::expected<Analyzer::AnalyzerArgs, String> parsed = Parse({kPositionArg, "--verbose", "normal", "-worlds=7", "--worlds=3", "--worlds=4"});
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        EXPECT_EQ(parsed->positionFile, kPositionName);
+        EXPECT_EQ(parsed->config.worlds, 3);
+    }
+
     TEST(AnalyzerCliTest, OneLogDecisionGivesTheHeaderAndARowPerLegalAction) {
         const std::expected<Vector<MatchLogEvent>, String> events = ParseMatchLog(CompleteLog());
         ASSERT_TRUE(events.has_value());
         const std::expected<Analyzer::LogPosition, String> position = Analyzer::PositionFromLog(*events, 1, 0);
         ASSERT_TRUE(position.has_value());
 
-        const CliRun run = RunCli({"--log", kLogName, "--hand", "1", "--action", "0", "--worlds", kWorlds});
+        const CliRun run = RunCli({kLogArg, "--hand=1", "--action=0", kWorlds});
         EXPECT_EQ(run.code, Analyzer::kExitOk) << run.err;
         EXPECT_TRUE(run.err.empty());
         EXPECT_TRUE(Has(run.out, "EV of every legal action"));
@@ -243,12 +285,12 @@ namespace BECore::Mahjong::Tests {
             for (const Analyzer::LogPosition& decision : decisions) {
                 compared += decision.view.legal.size() > 1 ? 1 : 0;
             }
-            const String seatText = Format("{}", seat);
-            const CliRun text = RunCli({"--log", kLogName, "--hand", "1", "--seat", seatText, "--worlds", kFewWorlds});
+            const String seatArg = Format("--seat={}", seat);
+            const CliRun text = RunCli({kLogArg, "--hand=1", seatArg, kFewWorlds});
             EXPECT_EQ(text.code, Analyzer::kExitOk) << text.err;
             EXPECT_EQ(Count(text.out, "position:"), compared) << "seat " << seat;
             EXPECT_EQ(Count(text.out, "skipped: "), decisions.size() - compared) << "seat " << seat;
-            const CliRun json = RunCli({"--log", kLogName, "--hand", "1", "--seat", seatText, "--worlds", kFewWorlds, "--json"});
+            const CliRun json = RunCli({kLogArg, "--hand=1", seatArg, kFewWorlds, "--json"});
             EXPECT_EQ(json.code, Analyzer::kExitOk);
             EXPECT_EQ(Count(json.out, "\n"), decisions.size());
             EXPECT_EQ(Count(json.out, "\"skipped\":"), decisions.size() - compared);
@@ -257,7 +299,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(AnalyzerCliTest, TheJsonModeIsOneObjectPerLineThatParses) {
-        const CliRun run = RunCli({"--log", kLogName, "--hand", "1", "--action", "0", "--worlds", kWorlds, "--json"});
+        const CliRun run = RunCli({kLogArg, "--hand=1", "--action=0", kWorlds, "--json"});
         ASSERT_EQ(run.code, Analyzer::kExitOk) << run.err;
         ASSERT_EQ(Count(run.out, "\n"), 1U);
         const ParsedDoc json{StringView(run.out.c_str(), run.out.size())};
@@ -283,13 +325,16 @@ namespace BECore::Mahjong::Tests {
             const char* golden;
             Args args;
         };
+        const String claimsLogArg = Format("--log={}", kClaimsLog);
+        const String claimFileArg = Format("--position={}", kClaimFile);
+        const String oddFileArg = Format("--position={}", kOddName);
         const Vector<Case> cases = {
-            {"analysis_claim_chow.json", {"--log", kClaimsLog, "--hand", "1", "--action", "21", "--worlds", "6", "--seed", "5", "--json"}},
-            {"analysis_discard.json", {"--log", kClaimsLog, "--hand", "1", "--action", "0", "--worlds", "6", "--seed", "5", "--json"}},
-            {"analysis_claim_mahjong.json", {"--log", kClaimsLog, "--hand", "1", "--action", "78", "--worlds", "6", "--seed", "5", "--json"}},
-            {"analysis_one_world.json", {"--log", kClaimsLog, "--hand", "1", "--action", "21", "--worlds", "1", "--seed", "5", "--json"}},
-            {"analysis_position.json", {"--position", kClaimFile, "--worlds", "6", "--seed", "5", "--json"}},
-            {"analysis_source_escapes.json", {"--position", kOddName, "--worlds", "6", "--seed", "5", "--json"}},
+            {"analysis_claim_chow.json", {claimsLogArg, "--hand=1", "--action=21", "--worlds=6", "--seed=5", "--json"}},
+            {"analysis_discard.json", {claimsLogArg, "--hand=1", "--action=0", "--worlds=6", "--seed=5", "--json"}},
+            {"analysis_claim_mahjong.json", {claimsLogArg, "--hand=1", "--action=78", "--worlds=6", "--seed=5", "--json"}},
+            {"analysis_one_world.json", {claimsLogArg, "--hand=1", "--action=21", "--worlds=1", "--seed=5", "--json"}},
+            {"analysis_position.json", {claimFileArg, "--worlds=6", "--seed=5", "--json"}},
+            {"analysis_source_escapes.json", {oddFileArg, "--worlds=6", "--seed=5", "--json"}},
         };
         for (const Case& item : cases) {
             const CliRun run = RunWith(reader, item.args);
@@ -320,9 +365,9 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(AnalyzerCliTest, TheBytesAreTheSameAtAnyNumberOfJobs) {
-        const String jobs = Format("{}", kOtherJobs);
+        const String jobs = Format("--jobs={}", kOtherJobs);
         for (const bool json : {false, true}) {
-            Args one{"--log", kLogName, "--hand", "1", "--action", "2", "--worlds", kWorlds, "--seed", "5", "--jobs", "1"};
+            Args one{kLogArg, "--hand=1", "--action=2", kWorlds, "--seed=5", "--jobs=1"};
             Args several = one;
             several.back() = jobs;
             if (json) {
@@ -337,16 +382,16 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(first.out, second.out) << (json ? "json" : "text");
             EXPECT_EQ(first.out, RunCli(one).out);
         }
-        const CliRun claim = RunCli({"--position", kPositionName, "--worlds", kWorlds, "--jobs", "1"});
-        EXPECT_EQ(claim.out, RunCli({"--position", kPositionName, "--worlds", kWorlds, "--jobs", jobs.c_str()}).out);
+        const CliRun claim = RunCli({kPositionArg, kWorlds, "--jobs=1"});
+        EXPECT_EQ(claim.out, RunCli({kPositionArg, kWorlds, jobs}).out);
     }
 
     TEST(AnalyzerCliTest, ALogWithoutItsHandEventsGivesTheSameBytes) {
         const Analyzer::FileReader reader = ReaderOf({{"complete.jsonl", CompleteLog()}, {"bare.jsonl", PlayedLogText(false)}});
         ASSERT_NE(CompleteLog(), PlayedLogText(false));
-        for (const char* seat : {"0", "2"}) {
-            const CliRun complete = RunWith(reader, {"--log", "complete.jsonl", "--hand", "2", "--seat", seat, "--worlds", kFewWorlds});
-            const CliRun bare = RunWith(reader, {"--log", "bare.jsonl", "--hand", "2", "--seat", seat, "--worlds", kFewWorlds});
+        for (const char* seat : {"--seat=0", "--seat=2"}) {
+            const CliRun complete = RunWith(reader, {"--log=complete.jsonl", "--hand=2", seat, kFewWorlds});
+            const CliRun bare = RunWith(reader, {"--log=bare.jsonl", "--hand=2", seat, kFewWorlds});
             ASSERT_EQ(complete.code, Analyzer::kExitOk) << complete.err;
             ASSERT_EQ(bare.code, Analyzer::kExitOk) << bare.err;
             // The report names the file it came from: that is the one line allowed to differ.
@@ -359,7 +404,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(AnalyzerCliTest, AHandWrittenPositionIsReadThroughTheReader) {
-        const CliRun run = RunCli({"--position", kPositionName, "--worlds", kWorlds});
+        const CliRun run = RunCli({kPositionArg, kWorlds});
         EXPECT_EQ(run.code, Analyzer::kExitOk) << run.err;
         EXPECT_TRUE(Has(run.out, Format("position: {}", kPositionName)));
         EXPECT_TRUE(Has(run.out, "claim pung"));
@@ -369,23 +414,23 @@ namespace BECore::Mahjong::Tests {
 
     TEST(AnalyzerCliTest, AFailureStopsWithExitOneAndNamesWhatFailed) {
         const Analyzer::FileReader reader = ReaderOf({{kLogName, CompleteLog()}, {"bad.txt", "seat 0\nhand 1p 2p 3p\nfrobnicate 3\n"}, {"empty.jsonl", ""}, {"junk.jsonl", "not json\n"}});
-        const CliRun badText = RunWith(reader, {"--position", "bad.txt"});
+        const CliRun badText = RunWith(reader, {"--position=bad.txt"});
         EXPECT_EQ(badText.code, Analyzer::kExitAnalysisFailed);
         EXPECT_TRUE(badText.out.empty());
         EXPECT_TRUE(Has(badText.err, "bad.txt: line ")) << badText.err;
 
-        const CliRun missing = RunWith(reader, {"--position", "absent.txt"});
+        const CliRun missing = RunWith(reader, {"--position=absent.txt"});
         EXPECT_EQ(missing.code, Analyzer::kExitAnalysisFailed);
         EXPECT_TRUE(Has(missing.err, "no such file"));
 
-        const CliRun junk = RunWith(reader, {"--log", "junk.jsonl", "--hand", "1", "--action", "0"});
+        const CliRun junk = RunWith(reader, {"--log=junk.jsonl", "--hand=1", "--action=0"});
         EXPECT_EQ(junk.code, Analyzer::kExitAnalysisFailed);
         EXPECT_TRUE(Has(junk.err, "junk.jsonl"));
 
-        const CliRun farHand = RunWith(reader, {"--log", kLogName, "--hand", "99", "--action", "0"});
+        const CliRun farHand = RunWith(reader, {kLogArg, "--hand=99", "--action=0"});
         EXPECT_EQ(farHand.code, Analyzer::kExitAnalysisFailed);
         EXPECT_TRUE(Has(farHand.err, kLogName));
-        const CliRun farAction = RunWith(reader, {"--log", kLogName, "--hand", "1", "--action", "99999"});
+        const CliRun farAction = RunWith(reader, {kLogArg, "--hand=1", "--action=99999"});
         EXPECT_EQ(farAction.code, Analyzer::kExitAnalysisFailed);
     }
 

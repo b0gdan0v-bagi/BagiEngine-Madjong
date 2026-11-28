@@ -6,7 +6,7 @@
     python3 tools/collect_logs.py --store URL --user NAME --delete-id ID
     python3 tools/collect_logs.py --forget-nickname NAME [--store URL --user NAME]
 
-For every `--from` folder it runs `<verifier> --logs FOLDER --check` (the output of `BagiMahjongArena`: one line per `*.jsonl` file,
+For every `--from` folder it runs `<verifier> --logs=FOLDER --check` (the output of `BagiMahjongArena`: one line per `*.jsonl` file,
 `ok<TAB>name` or `bad<TAB>name<TAB>reason`; any program that prints that format will do), hashes every file (the SHA-256 of its bytes is its
 identity), copies the new `ok` ones to `<to>/<first 16 hex digits of the hash>.jsonl` (never over an existing file; the same bytes from two
 places are one file) and keeps `<to>/index.json`: per hash the file name (a dropped log has none), the first source it came from, the status
@@ -107,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="a folder of *.jsonl match logs (searched recursively); repeat for more")
     parser.add_argument("--to", type=Path, default=DEFAULT_TO, help=f"the folder of the collected logs (default {DEFAULT_TO.relative_to(ROOT)}); outside git or git-ignored")
     parser.add_argument("--verifier", type=Path, default=default_verifier(),
-                        help="the program that prints the `--logs DIR --check` format (default: the arena in build/)")
+                        help="the program that prints the `--logs=DIR --check` format (default: the arena in build/)")
     parser.add_argument("--recheck", action="store_true", help="verify the kept files again and move the ones that no longer replay to dropped")
     parser.add_argument("--store", metavar="URL", help="the web service that holds the matches posted by testers; its matches are downloaded to --downloaded")
     parser.add_argument("--user", default="", help=f"the user name for HTTP Basic; the password is read from ${PASSWORD_VARIABLE} (${TOKEN_VARIABLE} sends a bearer token instead)")
@@ -172,7 +172,7 @@ def parse_check_output(text: str) -> list[Verdict]:
 
 def verify_folder(verifier: Path, folder: Path) -> list[Verdict]:
     try:
-        result = subprocess.run([str(verifier), "--logs", str(folder), "--check"], capture_output=True, text=True)
+        result = subprocess.run([str(verifier), f"--logs={folder}", "--check"], capture_output=True, text=True)
     except OSError as error:
         raise CollectError(f"the verifier {verifier} cannot be run: {error}") from error
     if result.returncode != 0:
