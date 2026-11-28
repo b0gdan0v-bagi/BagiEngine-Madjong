@@ -1,4 +1,5 @@
 #include <BECore/Renderer/RendererManager.h>
+#include <Events/RenderEvents.h>
 #include <Mahjong/Table/TableLook.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/Table/WindMarks.h>
@@ -204,6 +205,49 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(_renderer->calls[0].kind, DrawKind::Texture) << "a felt made by this renderer";
         EXPECT_NE(_renderer->calls[0].texture, _atlasTexture);
         EXPECT_FLOAT_EQ(_renderer->calls[0].texture->GetWidth(), static_cast<float>(kFeltTextureWidth));
+    }
+
+    TEST_F(MahjongTableUiTest, ALostGpuDeviceMakesTheFeltAgainOnce) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        ASSERT_EQ(_renderer->calls[0].kind, DrawKind::Texture);
+        // Held, so that the new felt cannot take the address of the old one
+        const IntrusivePtr<const ITexture> lost(_renderer->calls[0].texture);
+        const uint32_t made = _renderer->texturesCreated;
+
+        RenderEvents::DeviceResetEvent::Emit(false);
+
+        EXPECT_EQ(lost->GetRefCount(), 1) << "dropped before the event returns, not at the next draw";
+        EXPECT_EQ(_renderer->texturesCreated, made);
+
+        Draw();
+
+        EXPECT_EQ(_renderer->texturesCreated, made + 1);
+        ASSERT_EQ(_renderer->calls[0].kind, DrawKind::Texture);
+        const ITexture* felt = _renderer->calls[0].texture;
+        EXPECT_NE(felt, lost.Get());
+        EXPECT_FLOAT_EQ(felt->GetWidth(), static_cast<float>(kFeltTextureWidth));
+        EXPECT_FLOAT_EQ(felt->GetHeight(), static_cast<float>(kFeltTextureHeight));
+
+        Draw();
+        Draw();
+
+        EXPECT_EQ(_renderer->texturesCreated, made + 1) << "made once after the loss";
+        EXPECT_EQ(_renderer->calls[0].texture, felt);
+    }
+
+    TEST_F(MahjongTableUiTest, AResetOfTheRenderTargetsAloneKeepsTheFelt) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        ASSERT_EQ(_renderer->calls[0].kind, DrawKind::Texture);
+        const IntrusivePtr<const ITexture> felt(_renderer->calls[0].texture);
+        const uint32_t made = _renderer->texturesCreated;
+
+        RenderEvents::DeviceResetEvent::Emit(true);
+        Draw();
+
+        EXPECT_EQ(_renderer->texturesCreated, made);
+        EXPECT_EQ(_renderer->calls[0].texture, felt.Get());
     }
 
     TEST_F(MahjongTableUiTest, TheRimIsFourRectanglesAlongTheEdgeAfterTheFelt) {

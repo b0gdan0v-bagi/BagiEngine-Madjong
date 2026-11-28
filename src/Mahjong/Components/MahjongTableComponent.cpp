@@ -17,6 +17,7 @@
 #include <Events/ApplicationEvents.h>
 #include <Events/ConfigEvents.h>
 #include <Events/InputEvents.h>
+#include <Events/RenderEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableComponent.gen.hpp>
 #include <Mahjong/Components/MahjongHintsComponent.h>
@@ -437,6 +438,15 @@ namespace BECore::Mahjong {
         ReleaseFelt();
     }
 
+    void MahjongTableComponent::OnDeviceReset(const RenderEvents::DeviceResetEvent& event) {
+        if (event.targetsOnly) {
+            return;  // only what was drawn into render targets is lost, the felt is made from pixels
+        }
+        // Not left to the next draw: the renderer backend subscribed first, so it is called after this and makes its textures again under
+        // the names of the lost ones; destroying the old felt after that would free a live texture
+        ReleaseFelt();
+    }
+
     void MahjongTableComponent::RefreshPalette() {
         const UIThemes& themes = CoreManager::GetUIThemes();
         if (themes.GetVersion() != _paletteVersion) {
@@ -455,7 +465,7 @@ namespace BECore::Mahjong {
             _felt = {};  // made by another renderer, which has its own way of freeing it
             _feltRenderer = renderer.GetId();
             _feltColor = _palette.felt;
-            // Once per renderer and colour, even when it fails (the flat felt is drawn then)
+            // A failure is not retried until the renderer, the colour or the device changes (the flat felt is drawn then)
             const FeltPixels pixels = MakeFeltPixels(kFeltTextureWidth, kFeltTextureHeight, _palette.felt);
             _felt = renderer.CreateTexture(pixels.rgba.data(), pixels.width, pixels.height);
         }
@@ -475,6 +485,7 @@ namespace BECore::Mahjong {
         OfferTableLayoutConfig();
         Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableComponent::OnApplicationCleanUp>(this);
         Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongTableComponent::OnConfigChanged>(this);
+        Subscribe<RenderEvents::DeviceResetEvent, &MahjongTableComponent::OnDeviceReset>(this);
         SubscribeInScene<InputEvents::ActionEvent, &MahjongTableComponent::OnAction>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongTableComponent::OnUpdate>(this);
     }
