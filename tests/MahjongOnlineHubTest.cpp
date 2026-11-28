@@ -5,7 +5,6 @@
 #include <Rooms/RoomErrors.h>
 #include <Rooms/RoomLimits.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongHubTransport.h>
 #include <tests/MahjongOnlineTestSupport.h>
@@ -216,8 +215,6 @@ namespace BECore::Mahjong::Tests {
         ExpectJudgedClean(world.Judge());
     }
 
-    // ----- (b) four people -----
-
     TEST(MahjongOnlineHubTest, TheTablesOfARoomSayWhatTheHostChoseAboutHints) {
         for (const bool allowed : {true, false}) {
             MahjongHubWorld world;
@@ -234,6 +231,8 @@ namespace BECore::Mahjong::Tests {
             ExpectJudgedClean(world.Judge());
         }
     }
+
+    // ----- (b) four people -----
 
     TEST(MahjongOnlineHubTest, FourPeopleReadEveryViewTheAdapterGivesTheirSeatAtEveryVersionToTheFirstHandOver) {
         MahjongHubWorld world;

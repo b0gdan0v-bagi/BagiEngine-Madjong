@@ -2,7 +2,6 @@
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongOnlineTestSupport.h>
@@ -501,8 +500,8 @@ namespace BECore::Mahjong::Tests {
             }
             if (move.seat == viewer) {
                 // The own melds are listed as the model keeps them.
-                const Vector<HandMove> real_moves = VisibleMoves(real);
-                for (const HandMove& want : real_moves) {
+                const Vector<HandMove> realMoves = VisibleMoves(real);
+                for (const HandMove& want : realMoves) {
                     if (SameMove(want, move) && want.meld == move.meld) {
                         return;
                     }
@@ -642,7 +641,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(melds[static_cast<size_t>(moves[0].meld)].concealed);
     }
 
-    TEST(MahjongOnlineMirrorTest, AFirstTableAndANewHandStartTheLogEmpty) {
+    TEST(MahjongOnlineMirrorTest, AFirstTableAndAResetStartTheLogEmpty) {
         MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int step = 0; step < 10; ++step) {
             ASSERT_TRUE(StepOnce(game));

@@ -6,19 +6,14 @@
 #include <memory>
 #include <tests/MahjongHubTransport.h>
 #include <tests/MahjongTableTestSupport.h>
-#include <vector>
 
-// The scene beside a hub world, for the suites that play in a room through the screens or at its table (`MahjongTableAllocTest` among them).
+// The scene beside a hub world, for the suites that play in a room through the screens or at its table.
 namespace BECore::Mahjong::Tests {
 
-    namespace {
-
-        constexpr int kPumpLimit = 2000;
-        constexpr float kFrameSeconds = 1.0f / 60.0f;
-        constexpr StringView kUrl = "ws://hub.test";
-        constexpr const char* kHostName = "Ann";
-
-    }  // namespace
+    inline constexpr int kPumpLimit = 2000;
+    inline constexpr float kFrameSeconds = 1.0f / 60.0f;
+    inline constexpr StringView kUrl = "ws://hub.test";
+    inline constexpr const char* kHostName = "Ann";
 
     /// A fixture of the scene (@p TFixture: a `MahjongTableTestBase`) beside a hub world: the game's client on the transports of the world,
     /// its save in a temp folder, and frames that move the world, the other people of the room and the scene.

@@ -743,7 +743,7 @@ namespace BECore::Mahjong::Tests {
         const String code = Var("onlineRoom");
         ASSERT_EQ(code.size(), RoomLimits::kRoomCodeLength);
         EXPECT_EQ(code, String(_game->GetOnline().Room().c_str()));
-        EXPECT_EQ(Text(kOnline, "OnlineTitleLobby"), "Room " + code);
+        EXPECT_EQ(Text(kOnline, "OnlineTitleLobby"), Format("Room {}", code));
         EXPECT_TRUE(ItemShown(kOnline, "OnlineTitleLobby"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineNameRow"));
         EXPECT_EQ(SeatText(0), "Anna (you)");
@@ -919,7 +919,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(bo.Client().Host(kUrl, "Bo", OnlineRoomOptions{}));
         ASSERT_TRUE(PumpUntil([&] { return bo.Client().Stage() == OnlineStage::Lobby; }, {&bo}));
         const String boRoom(bo.Client().Room().c_str());
-        _clipboard->SetContent(("Join my room " + boRoom + ", please").c_str());
+        _clipboard->SetContent(Format("Join my room {}, please", boRoom).c_str());
         ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
         Draw();
@@ -1078,7 +1078,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_EQ(Screens().Page(), OnlinePage::Menu);
         EXPECT_TRUE(ItemShown(kOnline, "OnlineMenuReturn"));
-        EXPECT_EQ(Text(kOnline, "OnlineMenuReturn"), "Return to room " + code);
+        EXPECT_EQ(Text(kOnline, "OnlineMenuReturn"), Format("Return to room {}", code));
         ASSERT_TRUE(ClickElement(kOnline, "OnlineMenuReturn"));
         ASSERT_TRUE(PumpUntil([&] { return _game->IsOnlineTable(); }, {&bo}));
         EXPECT_FALSE(Screens().IsOpen()) << "the table of the room, not the lobby";
@@ -1107,7 +1107,7 @@ namespace BECore::Mahjong::Tests {
         _game->GetOnline().Disconnect();
         ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Menu; }));
         ASSERT_TRUE(ItemShown(kOnline, "OnlineMenuReturn"));
-        EXPECT_EQ(Text(kOnline, "OnlineMenuReturn"), "Return to room " + code);
+        EXPECT_EQ(Text(kOnline, "OnlineMenuReturn"), Format("Return to room {}", code));
 
         ASSERT_TRUE(ClickElement(kOnline, "OnlineMenuReturn"));
         ASSERT_TRUE(PumpUntil([&] { return !Notice().empty(); }));

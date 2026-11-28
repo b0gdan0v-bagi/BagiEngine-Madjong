@@ -88,7 +88,7 @@ namespace BECore::Mahjong::Tests {
         inline void CheckNumber(JsonView object, const char* key, const String& where, Offences& offences) {
             const JsonView number = Member(object, key);
             if (number.IsValid() && !number.IsInteger()) {
-                Offend(offences, where + "." + key, "is not an integer");
+                Offend(offences, Format("{}.{}", where, key), "is not an integer");
             }
         }
 
@@ -99,7 +99,7 @@ namespace BECore::Mahjong::Tests {
             CheckList(meld, "tiles", IsString, "tiles", where, offences);
             const JsonView concealed = Member(meld, "concealed");
             if (!concealed.IsBool()) {
-                Offend(offences, where + ".concealed", "is not a boolean");
+                Offend(offences, Format("{}.concealed", where), "is not a boolean");
             } else if (mustBeOpen && concealed.AsBool().value_or(false)) {
                 Offend(offences, where, "is a concealed meld of another seat");
             }
@@ -108,7 +108,7 @@ namespace BECore::Mahjong::Tests {
         inline void CheckMelds(JsonView owner, const String& where, bool mustBeOpen, Offences& offences) {
             const JsonView melds = Member(owner, "melds");
             if (!melds.IsArray()) {
-                Offend(offences, where + ".melds", "is not a list");
+                Offend(offences, Format("{}.melds", where), "is not a list");
                 return;
             }
             size_t index = 0;
@@ -136,7 +136,7 @@ namespace BECore::Mahjong::Tests {
             }
             const JsonView seats = Member(result, "seats");
             if (!seats.IsArray() || seats.Size() != kJudgedSeatCount) {
-                Offend(offences, where + ".seats", "is not a list of four");
+                Offend(offences, Format("{}.seats", where), "is not a list of four");
                 return;
             }
             int index = 0;
@@ -148,7 +148,7 @@ namespace BECore::Mahjong::Tests {
                 CheckList(entry, "concealed", IsString, "tiles", at, offences);
                 CheckList(entry, "bonus", IsString, "tiles", at, offences);
                 CheckMelds(entry, at, false, offences);
-                CheckKeys(Member(entry, "breakdown"), at + ".breakdown", {"won", "lines", "points", "doubles", "raw", "score", "limitHand"}, {}, offences);
+                CheckKeys(Member(entry, "breakdown"), Format("{}.breakdown", at), {"won", "lines", "points", "doubles", "raw", "score", "limitHand"}, {}, offences);
             }
         }
 
@@ -175,9 +175,6 @@ namespace BECore::Mahjong::Tests {
             }
             for (const char* key : {"wall", "east", "handsPlayed", "handsTotal", "version", "format"}) {
                 CheckNumber(state, key, where, offences);
-            }
-            if (!Member(state, "wall").IsInteger()) {
-                Offend(offences, "view.wall", "is not a count");
             }
             CheckList(state, "hand", IsString, "tiles", where, offences);
             CheckKeys(Member(state, "turn"), "view.turn", {"phase", "current", "pendingTile", "yourTurn"}, {}, offences);
@@ -331,12 +328,12 @@ namespace BECore::Mahjong::Tests {
         } else if (name == "pong") {
             CheckKeys(root, "pong", {"v", "type"}, {}, offences);
         } else {
-            offences.push_back("message: has the type '" + name + "' that the protocol does not send");
+            offences.push_back(Format("message: has the type '{}' that the protocol does not send", name));
         }
         return offences;
     }
 
-    /// The verdicts over a whole run: how many texts were judged, how many frames were not text, and every offence found.
+    /// The verdicts over a whole run: how many texts were judged and every offence found.
     class RoomsJudgeLog {
     public:
         /// Judges @p text for the client of @p seat; the offences are kept and returned.
@@ -347,17 +344,8 @@ namespace BECore::Mahjong::Tests {
             return offences;
         }
 
-        /// A frame that is not text (binary) was received: the protocol has none.
-        void NonTextFrame() {
-            ++_nonText;
-        }
-
         [[nodiscard]] size_t Texts() const {
             return _texts;
-        }
-
-        [[nodiscard]] size_t NonText() const {
-            return _nonText;
         }
 
         [[nodiscard]] const Vector<String>& Offences() const {
@@ -366,14 +354,12 @@ namespace BECore::Mahjong::Tests {
 
     private:
         size_t _texts = 0;
-        size_t _nonText = 0;
         Vector<String> _offences;
     };
 
-    /// The judge saw texts and nothing but texts, and found no offence in any of them.
+    /// The judge saw texts and found no offence in any of them.
     inline void ExpectJudgedClean(const RoomsJudgeLog& log) {
         EXPECT_GT(log.Texts(), 0u);
-        EXPECT_EQ(log.NonText(), 0u);
         EXPECT_TRUE(log.Offences().empty()) << (log.Offences().empty() ? "" : log.Offences().front().c_str());
     }
 

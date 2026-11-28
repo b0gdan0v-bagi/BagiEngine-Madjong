@@ -4,8 +4,6 @@
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Table/Words.h>
 #include <gtest/gtest.h>
-#include <map>
-#include <set>
 #include <tests/StringsTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
