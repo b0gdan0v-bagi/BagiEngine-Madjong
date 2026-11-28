@@ -629,6 +629,13 @@ namespace BECore::Mahjong::Tests {
             _game->GetSession().MarkChanged();  // as a move would: what the components keep by the version is made again
         }
 
+        /// Draws the frame after a change made on the model itself (`Hand().Discard(...)`), which bypasses the session: without a new
+        /// version the components keep what they made. `Lay` needs none of it, a `Draw` follows it.
+        void MarkChangedAndDraw() {
+            _game->GetSession().MarkChanged();
+            Draw();
+        }
+
         /// Whether `handler` is the table or the hints: the two pointer targets of the scene's own, which a press passes through to the table.
         bool IsOwnPointerTarget(const IUIInputHandler* handler) const {
             return handler != nullptr && (handler == static_cast<const IUIInputHandler*>(_table) || handler == static_cast<const IUIInputHandler*>(MahjongHintsComponent::GetActive()));
@@ -755,10 +762,6 @@ namespace BECore::Mahjong::Tests {
             return found;
         }
 
-        static void CollectControls(const UIElement& element, Vector<const UIElement*>& found) {
-            CollectTextControls(element, found);
-        }
-
         /// Whether the cover of a hot seat is shown: a canvas that is shown takes the input (a hidden one keeps its old rects).
         bool CoverShown() const {
             const auto canvas = Canvas("Handoff");
@@ -808,7 +811,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(canvas) << node;
             canvas->UpdateLayout(outputWidth, outputHeight);
             Vector<const UIElement*> controls;
-            CollectControls(canvas->GetRoot(), controls);
+            CollectTextControls(canvas->GetRoot(), controls);
             const float scale = canvas->GetLayout().GetResolved().scale;
             for (const UIElement* control : controls) {
                 if (control->rect.IsEmpty()) {

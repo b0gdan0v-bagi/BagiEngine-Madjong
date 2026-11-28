@@ -65,18 +65,6 @@ namespace BECore::Mahjong::Tests {
             return OnScreen("HintsWhy", "CoachCard") && _game->GetCoach().Note().has_value() && CardVars() == ExpectedLines();
         }
 
-        String NoteVar(size_t index) const {
-            return CardVars()[index];
-        }
-
-        Vector<String> NoteVars() const {
-            return CardVars();
-        }
-
-        bool NoNoteText() const {
-            return NoCardText();
-        }
-
         /// The tally of the game as the card says it.
         String Tally() const {
             const TableSession& session = _game->GetSession();
@@ -136,15 +124,15 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongCoachTest, ADifferingDiscardPutsTheNoteUpOnScreenAndInTheVariables) {
         ASSERT_NO_FATAL_FAILURE(StartEast(HintsMode::Coach));
         EXPECT_FALSE(NoteShown());
-        EXPECT_TRUE(NoNoteText());
+        EXPECT_TRUE(NoCardText());
         ASSERT_TRUE(Discard("5p"));
         Draw();
 
         ASSERT_TRUE(_game->GetCoach().Note().has_value());
         EXPECT_TRUE(NoteShown());
-        EXPECT_EQ(NoteVars(), ExpectedLines());
-        EXPECT_FALSE(NoteVar(0).empty());
-        EXPECT_FALSE(NoteVar(2).empty());
+        EXPECT_EQ(CardVars(), ExpectedLines());
+        EXPECT_FALSE(CardVars()[0].empty());
+        EXPECT_FALSE(CardVars()[2].empty());
     }
 
     TEST_F(MahjongCoachTest, ALanguageSwitchWordsTheNoteAgain) {
@@ -154,8 +142,8 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();
             EXPECT_TRUE(NoteShown());
-            EXPECT_EQ(NoteVars(), ExpectedLines());
-            seen.push_back(NoteVars());
+            EXPECT_EQ(CardVars(), ExpectedLines());
+            seen.push_back(CardVars());
         });
         ASSERT_GE(seen.size(), 2u);
         EXPECT_NE(seen[0], seen[1]);
@@ -169,7 +157,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             EXPECT_FALSE(_game->GetCoach().Note().has_value());
             EXPECT_FALSE(NoteShown());
-            EXPECT_TRUE(NoNoteText());
+            EXPECT_TRUE(NoCardText());
             EXPECT_EQ(_game->GetCoach().MatchTally().moves, 1);
             EXPECT_EQ(_game->GetCoach().MatchTally().agreed, 1);
         }
@@ -190,7 +178,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             EXPECT_FALSE(_game->GetCoach().Note().has_value());
             EXPECT_FALSE(NoteShown());
-            EXPECT_TRUE(NoNoteText());
+            EXPECT_TRUE(NoCardText());
         }
     }
 
@@ -205,7 +193,7 @@ namespace BECore::Mahjong::Tests {
         _game->GetSession().Reveal();
         Draw();
         EXPECT_FALSE(NoteShown());
-        EXPECT_TRUE(NoNoteText());
+        EXPECT_TRUE(NoCardText());
     }
 
     TEST_F(MahjongCoachTest, AModeSwitchToHintsOrOffTakesTheNoteDown) {
@@ -215,7 +203,7 @@ namespace BECore::Mahjong::Tests {
             _game->SetHintsMode(mode);
             Draw();
             EXPECT_FALSE(NoteShown());
-            EXPECT_TRUE(NoNoteText());
+            EXPECT_TRUE(NoCardText());
             EXPECT_FALSE(_game->GetCoach().Note().has_value());
         }
     }
@@ -224,10 +212,10 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongCoachTest, TheNoteOutlivesTheComputersTurnsAndASteadyFrameChangesNothing) {
         ASSERT_NO_FATAL_FAILURE(PutNoteUp());
-        const Vector<String> words = NoteVars();
+        const Vector<String> words = CardVars();
         ASSERT_NO_FATAL_FAILURE(ToThePersonsNextTurn());
         EXPECT_TRUE(NoteShown()) << "the computers moved, the person has not";
-        EXPECT_EQ(NoteVars(), words);
+        EXPECT_EQ(CardVars(), words);
 
         const uint64_t version = CoreManager::GetUIVars().GetVersion();
         Draw();
@@ -239,7 +227,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(PutNoteUp());
         ClickTheFelt();
         EXPECT_FALSE(NoteShown());
-        EXPECT_TRUE(NoNoteText()) << "nothing of the note stays in a variable";
+        EXPECT_TRUE(NoCardText()) << "nothing of the note stays in a variable";
         EXPECT_FALSE(_game->GetCoach().Note().has_value());
     }
 
@@ -253,7 +241,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongCoachTest, TheNextAcceptedActionReplacesTheNoteOrTakesItDown) {
         ASSERT_NO_FATAL_FAILURE(PutNoteUp());
         ASSERT_NO_FATAL_FAILURE(ToThePersonsNextTurn());
-        const Vector<String> first = NoteVars();
+        const Vector<String> first = CardVars();
 
         const TableView view = MakeTableView(Hand(), kSeat0);
         const Optional<HandAction> advice = AdviceFor(view);
@@ -261,7 +249,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->GetSession().PerformPerson(*advice).has_value());
         Draw();
         EXPECT_FALSE(NoteShown()) << "a move that agrees leaves no note";
-        EXPECT_TRUE(NoNoteText());
+        EXPECT_TRUE(NoCardText());
 
         ASSERT_NO_FATAL_FAILURE(PutNoteUp());
         ASSERT_NO_FATAL_FAILURE(ToThePersonsNextTurn());
@@ -270,7 +258,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->GetSession().PerformPerson(*differing).has_value());
         Draw();
         EXPECT_TRUE(NoteShown());
-        EXPECT_EQ(NoteVars(), ExpectedLines()) << "the words of the new note";
+        EXPECT_EQ(CardVars(), ExpectedLines()) << "the words of the new note";
     }
 
     TEST_F(MahjongCoachTest, OnePressOfHintTakesTheNoteDownAndPutsTheAdviceOnTheCard) {
@@ -283,7 +271,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->GetCoach().Note().has_value());
         EXPECT_FALSE(OnScreen("Hints", "AdviceText")) << "in Coach the sentence is the title of the card";
         EXPECT_TRUE(OnScreen("HintsWhy", "CoachCard")) << "the same press puts the advice on the card";
-        EXPECT_EQ(NoteVar(0), AdviceTitle());
+        EXPECT_EQ(CardVars()[0], AdviceTitle());
     }
 
     TEST_F(MahjongCoachTest, WithTheSwitchOnTheNoteOfTheLastMoveGoesFirstAndTheAdviceComesOnceItIsTakenDown) {
@@ -291,7 +279,7 @@ namespace BECore::Mahjong::Tests {
         EmitAction("MahjongHintAdvice");
         Draw();
         ASSERT_TRUE(OnScreen("HintsWhy", "CoachCard"));
-        ASSERT_EQ(NoteVar(0), AdviceTitle());
+        ASSERT_EQ(CardVars()[0], AdviceTitle());
         ASSERT_TRUE(Discard("5p"));
         Draw();
         ASSERT_TRUE(NoteShown());
@@ -302,7 +290,7 @@ namespace BECore::Mahjong::Tests {
         ClickTheFelt();
         EXPECT_FALSE(NoteShown());
         EXPECT_TRUE(OnScreen("HintsWhy", "CoachCard"));
-        EXPECT_EQ(NoteVar(0), AdviceTitle()) << "the advice of the new turn comes once the note is down";
+        EXPECT_EQ(CardVars()[0], AdviceTitle()) << "the advice of the new turn comes once the note is down";
         EXPECT_FALSE(OnScreen("Hints", "AdviceText"));
     }
 
@@ -311,7 +299,7 @@ namespace BECore::Mahjong::Tests {
         EmitAction("MahjongHintAdvice");
         Draw();
         ASSERT_TRUE(OnScreen("HintsWhy", "CoachCard"));
-        ASSERT_EQ(NoteVar(0), AdviceTitle());
+        ASSERT_EQ(CardVars()[0], AdviceTitle());
         EXPECT_TRUE(OnScreen("HintsWhy", "CardClose")) << "the card says it closes on a press";
         const Rect card = Require(Element("HintsWhy", "CoachCard")).rect;
 
@@ -333,14 +321,14 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
         EXPECT_FALSE(NoteShown());
-        EXPECT_TRUE(NoNoteText());
+        EXPECT_TRUE(NoCardText());
         EXPECT_FALSE(_game->GetCoach().Note().has_value());
 
         ASSERT_NO_FATAL_FAILURE(PutNoteUp());
         ASSERT_TRUE(_game->StartMatch(11).has_value());
         Draw();
         EXPECT_FALSE(NoteShown());
-        EXPECT_TRUE(NoNoteText());
+        EXPECT_TRUE(NoCardText());
     }
 
     TEST_F(MahjongCoachTest, ASetupOrRulesScreenOverTheTableTakesTheNoteDown) {
@@ -356,7 +344,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenRules();
         Draw();
         EXPECT_FALSE(NoteShown());
-        EXPECT_TRUE(NoNoteText());
+        EXPECT_TRUE(NoCardText());
     }
 
     // ----- what the note is -----
@@ -396,7 +384,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(Discard("5p"));
                 Draw();
                 ASSERT_TRUE(NoteShown());
-                lines = NoteVars();
+                lines = CardVars();
             }();
             return lines;
         };

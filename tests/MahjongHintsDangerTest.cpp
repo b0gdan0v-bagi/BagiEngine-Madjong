@@ -85,15 +85,6 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// The model was changed behind the session's back (`Lay`), which the component cannot see: a flip of the flag makes it look again.
-        void Refresh() {
-            const bool flag = _game->HintsOn();
-            _game->SetHintsOn(!flag);
-            Draw();
-            _game->SetHintsOn(flag);
-            Draw();
-        }
-
         /// Every bar of the three danger colours, in draw order.
         Vector<Rect> DangerBars() const {
             Vector<Rect> bars;
@@ -239,7 +230,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(DangerBars().empty());
 
         Lay(PlayedModel(false));
-        Refresh();
+        Draw();
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
         EXPECT_TRUE(DangerBars().empty()) << "nobody has declared";
     }
@@ -260,7 +251,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(DangerBars().empty());
 
         _game->GetSession().Reveal();
-        Refresh();
+        Draw();
         EXPECT_EQ(DangerBars().size(), kSafeCount + kRiskyCount + kDangerousCount);
     }
 

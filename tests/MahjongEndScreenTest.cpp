@@ -1463,7 +1463,7 @@ namespace BECore::Mahjong::Tests {
         auto plate = Canvas("HandOver");
         ASSERT_TRUE(plate);
         Vector<const UIElement*> controls;
-        CollectControls(plate->GetRoot(), controls);
+        CollectTextControls(plate->GetRoot(), controls);
         for (const UIElement* control : controls) {
             EXPECT_FALSE(control->IsInteractive()) << control->name.ToStringView().data() << ": the plate is text, the button is in HandOverAction";
         }

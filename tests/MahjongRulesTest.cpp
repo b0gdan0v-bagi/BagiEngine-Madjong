@@ -785,7 +785,7 @@ namespace BECore::Mahjong::Tests {
         auto plate = Canvas("Rules");
         ASSERT_TRUE(plate);
         Vector<const UIElement*> controls;
-        CollectControls(plate->GetRoot(), controls);
+        CollectTextControls(plate->GetRoot(), controls);
         for (const UIElement* control : controls) {
             EXPECT_FALSE(control->IsInteractive()) << control->name.ToStringView().data() << ": the pages are text, the buttons are in RulesAction";
         }

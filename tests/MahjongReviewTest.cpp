@@ -475,7 +475,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(left, 0.0f);
 
         Vector<const UIElement*> controls;
-        CollectControls(Require(Canvas("Review")).GetRoot(), controls);
+        CollectTextControls(Require(Canvas("Review")).GetRoot(), controls);
         for (const UIElement* control : controls) {
             EXPECT_FALSE(control->IsInteractive()) << control->name.ToStringView().data() << ": the page is text, the buttons are in ReviewAction";
         }
