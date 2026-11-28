@@ -1,4 +1,5 @@
 #include <Mahjong/Table/CallingMarks.h>
+#include <Mahjong/Table/CenterPanel.h>
 #include <Mahjong/Table/EmblemAtlas.h>
 #include <Mahjong/Table/SeatPlates.h>
 #include <Mahjong/Table/UiPalette.h>
@@ -22,9 +23,6 @@ namespace BECore::Mahjong::Tests {
         /// Seats 0 and 1 wait on the 5p with a pair of winds (seats 2 and 3 wait as `kSeat2Waits` and `kSeat3Waits`).
         constexpr const char* kWaitingHand0 = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Sw Sw";
         constexpr const char* kWaitingHand1 = "4p 6p 1m 2m 3m 4s 5s 6s 7m 8m 9m Nw Nw";
-        /// Times that a blink period (`kClaimBlinkSeconds`) divides exactly in floats: 0.375 s is in the off half, 0.125 s ends it.
-        constexpr float kOffHalf = 0.375f;
-        constexpr float kEndOfPeriod = 0.125f;
         /// Seat 1 holds a pair of red dragons and a hand that a pung of them brings no further from winning: it claims (`ComputerClaimTest`).
         constexpr const char* kSeat1HoldsRedPair = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw Rd Rd";
 
@@ -381,20 +379,9 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// The mark of the dealer at screen position `position` in the design view (the panel is 472, 282, 336 x 140; the top and the bottom cell
-        /// 32 high, a side cell 108 wide): on the boundary of the cell toward the middle.
-        static Rect DealerMarkAt(int position) {
-            const float thickness = kDealerMarkHeight;
-            switch (position) {
-                case 1:
-                    return Rect(808.0f - 108.0f - thickness, 314.0f, thickness, 76.0f);
-                case 2:
-                    return Rect(472.0f, 314.0f, 336.0f, thickness);
-                case 3:
-                    return Rect(472.0f + 108.0f, 314.0f, thickness, 76.0f);
-                default:
-                    return Rect(472.0f, 422.0f - 32.0f - thickness, 336.0f, thickness);
-            }
+        /// The mark of the dealer at screen position `position` on the panel of the last layout (the design view: a unit is a pixel).
+        Rect DealerMarkAt(int position) const {
+            return PanelDealerMark(_table->GetLayout().zones.centerPanel, position, kDealerMarkHeight);
         }
 
         /// The light is on exactly the side of `turn` (no seat: none) and the mark of the dealer in exactly the cell of `dealer`, each drawn once,
