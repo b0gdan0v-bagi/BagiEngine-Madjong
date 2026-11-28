@@ -12,8 +12,8 @@ namespace BECore::Mahjong::Tests {
         struct Probe {
             explicit Probe(int count) : played(static_cast<size_t>(count)), workers(0) {}
 
-            Vector<std::atomic<int>> played;  //-NoStd: one counter per index, touched from every thread
-            std::atomic<int> workers;         //-NoStd: the workers made, counted from every thread
+            Vector<std::atomic<int>> played;
+            std::atomic<int> workers;  // the workers made
             Vector<int> failing;
             /// A failing index at or below this one waits before it reports, so a higher index fails first.
             int slowFailure = -1;
@@ -23,7 +23,7 @@ namespace BECore::Mahjong::Tests {
                 for (const int failed : failing) {
                     if (failed == index) {
                         if (index == slowFailure) {
-                            std::this_thread::sleep_for(std::chrono::milliseconds(60));  //-NoStd: holds the lowest failure back
+                            std::this_thread::sleep_for(std::chrono::milliseconds(60));
                         }
                         return Format("seed {} failed", index);
                     }
