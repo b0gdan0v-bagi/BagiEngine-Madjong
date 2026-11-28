@@ -4,10 +4,13 @@
     python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong
 
 The game is started twice, once on the real clock and once with --manual-clock (game time moves only on `step`), headless (no window).
-Both runs play the same scenario: the methods of the control API, one whole hand chosen at random among `list_actions`, and a match of
+On the real clock every request waits for a frame, and a frame is slow in Debug (the SDL software renderer), so that run plays only a short
+scenario of a running game: one whole hand chosen at random among `list_actions`, the push of a state change, a `step` as a wait for frames,
+the pages of the rules and a screenshot of the table.
+On the manual clock, where a request without a `step` draws no frame, the run plays the methods of the control API, the same hand, and a match of
 eight hands between four computers driven by `next_hand` alone; `set_state` (a robbing window, the last hand, a log prefix, bad requests); then the scene: the UI tree (the HUD, the seat choice closed by a reset,
-the score table of a finished hand and the standings of a finished match, shown and hidden by the game), a screenshot of the table and,
-on the manual clock, the screenshots of two seeds. Then the games are started again on the same save folder (a real restart: the previous game
+the score table of a finished hand and the standings of a finished match, shown and hidden by the game), the pages of the rules, a screenshot
+of the table and the screenshots of two seeds. Then the games are started again on the same save folder (a real restart: the previous game
 quits first) to see the match saved by one come back in the next with `Continue`, a finished match not offered, and a broken save ignored.
 The helpers are the engine's (tools/control/tests/smoke.py).
 Exit code: 0 passed, 1 failed, 77 skipped (the executable does not exist; ctest reads 77 as "skipped").
@@ -146,8 +149,16 @@ def check_hand_over(client: BagiControlClient, state: dict[str, Any]) -> None:
     expect_error("illegal_action", lambda: client.call("perform_action", {"type": "next_hand"}), "next_hand while a hand is played")
 
 
+def play_whole_hand(client: BagiControlClient) -> None:
+    """One whole hand of a person against computers, chosen at random among the listed actions (a seeded generator: the same hand every run)."""
+    client.call("reset", {"seed": SEED, "seats": "PCCC", "hands": SHORT_MATCH_HANDS})
+    over = play_one_hand(client, random.Random(SEED))
+    check_hand_over(client, over)
+
+
 def play_mahjong(client: BagiControlClient) -> None:
-    """The part of the scenario that does not depend on the clock: the methods, one whole hand, a match, and the garbage handling."""
+    """The methods, one whole hand, whole matches, `set_state` and the garbage handling: many requests and no look at the screen,
+    for the manual clock, where a request without a `step` draws no frame."""
     pong = client.call("ping")
     check(pong.get("pong") is True and isinstance(pong.get("protocol"), int), f"ping answered {pong}")
 
@@ -199,11 +210,7 @@ def play_mahjong(client: BagiControlClient) -> None:
     check(reply.get("id") is None, "a request that cannot be parsed has no id to answer with")
     check(client.call("ping").get("pong") is True, "the connection broke after garbage")
 
-    # One whole hand, chosen at random among the listed actions (a seeded generator: the same hand every run)
-    client.call("reset", options)
-    rng = random.Random(SEED)
-    over = play_one_hand(client, rng)
-    check_hand_over(client, over)
+    play_whole_hand(client)
 
     # A whole match of computers: next_hand is the only call, the points stay 4 x 2000
     client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS})
@@ -436,7 +443,7 @@ def check_state_is_pushed(client: BagiControlClient) -> None:
 
 def let_motion_finish(client: BagiControlClient) -> None:
     """Gives a screen that has just opened the time to finish its show: one long frame on the manual clock, a wait and a frame on the real one.
-    Every request of the control API takes a frame and a frame of a screen about a second in Debug (the SDL software renderer): none is spent on what the show does not need."""
+    A frame of a screen is slow in Debug (the SDL software renderer) and on the real clock every request takes one: none is spent on what the show does not need."""
     if RealClock.running:
         time.sleep(MOTION_WAIT_SECONDS)
         client.call("step", {"frames": 1})
@@ -517,7 +524,7 @@ def check_screens_follow_the_game(client: BagiControlClient, rng: random.Random)
     for _ in range(HAND_LIMIT_PER_MATCH):
         if phase == "match_over":
             break
-        phase = client.call("perform_action", {"type": "next_hand"})["outcome"]["phase"]  # one call a hand: each takes a frame
+        phase = client.call("perform_action", {"type": "next_hand"})["outcome"]["phase"]
     shown, tree = screens_shown(client)
     check(shown == {"MatchOver"}, f"a finished match shows {sorted(shown)}")
     place = find_ui_element(tree, "StandingPlace0")
@@ -628,7 +635,8 @@ def run_real_clock_scenario(client: BagiControlClient, headless: bool) -> None:
 
 
 def play_real_clock_scenario(client: BagiControlClient, headless: bool) -> None:
-    play_mahjong(client)
+    """Short on purpose: every request here costs a frame, and the whole script has the engine's ctest `TIMEOUT`."""
+    play_whole_hand(client)
     check_state_is_pushed(client)
 
     # On the real clock a step is a wait for frames that run anyway
@@ -636,7 +644,6 @@ def play_real_clock_scenario(client: BagiControlClient, headless: bool) -> None:
     after = client.call("step", {"frames": 3})["frame"]
     check(after >= before + 3, f"step 3 moved the frame from {before} to {after}")
 
-    check_screens_follow_the_game(client, random.Random(SEED + 2))
     check_rules_screen(client)
     if headless:
         check_table_screenshot(client)
