@@ -29,17 +29,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableUiTest : public MahjongTableTestBase {
     protected:
-        /// The rectangles drawn in exactly this colour, in the order drawn.
-        Vector<DrawCall> RectsOf(const Color& color) const {
-            Vector<DrawCall> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && SameColor(call.color, color)) {
-                    found.push_back(call);
-                }
-            }
-            return found;
-        }
-
         /// A hand of four computers played until it has an open set, a bonus tile and discards (a copy of the model: any viewer can lay it).
         HandModel TableWithMeldBonusAndDiscards() {
             for (uint32_t seed = 1; seed <= kSeedsToTry; ++seed) {
@@ -85,8 +74,8 @@ namespace BECore::Mahjong::Tests {
         WindMark MarkDrawnOn(const TileSlot& slot) const {
             const float bar = kWindMarkBarHeight * LayoutScale(kViewWidth, kViewHeight);
             const auto covers = [&](const Color& color, float x0, float x1) {
-                for (const DrawCall& call : RectsOf(color)) {
-                    if (call.rect.y == slot.rect.y && call.rect.h == bar && call.rect.x == x0 && call.rect.x + call.rect.w == x1) {
+                for (const Rect& rect : RectsOf(color)) {
+                    if (rect.y == slot.rect.y && rect.h == bar && rect.x == x0 && rect.x + rect.w == x1) {
                         return true;
                     }
                 }
@@ -224,16 +213,16 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         ASSERT_GE(_renderer->calls.size(), 9u);
-        const Vector<DrawCall> rim = RectsOf(Palette().feltRim);
+        const Vector<Rect> rim = RectsOf(Palette().feltRim);
         ASSERT_EQ(rim.size(), 4u);
         for (size_t i = 0; i < rim.size(); ++i) {
-            EXPECT_EQ(rim[i].rect.x, _renderer->calls[1 + i].rect.x) << "the rim is drawn right after the felt";
-            EXPECT_EQ(rim[i].rect.y, _renderer->calls[1 + i].rect.y);
+            EXPECT_EQ(rim[i].x, _renderer->calls[1 + i].rect.x) << "the rim is drawn right after the felt";
+            EXPECT_EQ(rim[i].y, _renderer->calls[1 + i].rect.y);
         }
         float area = 0.0f;
-        for (const DrawCall& side : rim) {
-            area += side.rect.w * side.rect.h;
-            EXPECT_TRUE(side.rect.w == 8.0f || side.rect.h == 8.0f) << "a rim side is 8 units wide";
+        for (const Rect& side : rim) {
+            area += side.w * side.h;
+            EXPECT_TRUE(side.w == 8.0f || side.h == 8.0f) << "a rim side is 8 units wide";
         }
         const float inner = (kViewWidth - 16.0f) * (kViewHeight - 16.0f);
         EXPECT_FLOAT_EQ(area, kViewWidth * kViewHeight - inner);
@@ -243,18 +232,18 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
 
-        const Vector<DrawCall> lip = RectsOf(Palette().feltLip);
+        const Vector<Rect> lip = RectsOf(Palette().feltLip);
         ASSERT_EQ(lip.size(), 4u);
         float area = 0.0f;
         for (size_t i = 0; i < lip.size(); ++i) {
-            EXPECT_EQ(lip[i].rect.x, _renderer->calls[5 + i].rect.x) << "the lip is drawn right after the rim";
-            EXPECT_EQ(lip[i].rect.y, _renderer->calls[5 + i].rect.y);
-            EXPECT_TRUE(lip[i].rect.w == 2.0f || lip[i].rect.h == 2.0f) << "a lip bar is 2 units wide";
-            EXPECT_GE(lip[i].rect.x, 8.0f) << "inside the rim";
-            EXPECT_GE(lip[i].rect.y, 8.0f);
-            EXPECT_LE(lip[i].rect.x + lip[i].rect.w, kViewWidth - 8.0f);
-            EXPECT_LE(lip[i].rect.y + lip[i].rect.h, kViewHeight - 8.0f);
-            area += lip[i].rect.w * lip[i].rect.h;
+            EXPECT_EQ(lip[i].x, _renderer->calls[5 + i].rect.x) << "the lip is drawn right after the rim";
+            EXPECT_EQ(lip[i].y, _renderer->calls[5 + i].rect.y);
+            EXPECT_TRUE(lip[i].w == 2.0f || lip[i].h == 2.0f) << "a lip bar is 2 units wide";
+            EXPECT_GE(lip[i].x, 8.0f) << "inside the rim";
+            EXPECT_GE(lip[i].y, 8.0f);
+            EXPECT_LE(lip[i].x + lip[i].w, kViewWidth - 8.0f);
+            EXPECT_LE(lip[i].y + lip[i].h, kViewHeight - 8.0f);
+            area += lip[i].w * lip[i].h;
         }
         const float inner = (kViewWidth - 16.0f) * (kViewHeight - 16.0f);
         const float innerOfLip = (kViewWidth - 20.0f) * (kViewHeight - 20.0f);
@@ -332,8 +321,8 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         const TableLayout& layout = _table->GetLayout();
-        const Vector<DrawCall> tight = RectsOf(kTileShadow);
-        const Vector<DrawCall> soft = RectsOf(kTileShadowSoft);
+        const Vector<Rect> tight = RectsOf(kTileShadow);
+        const Vector<Rect> soft = RectsOf(kTileShadowSoft);
         ASSERT_EQ(static_cast<int>(tight.size()), NotWallStacks(layout));
         ASSERT_EQ(soft.size(), tight.size()) << "one pair per tile";
         // Every tight layer comes right after its soft one
@@ -350,15 +339,15 @@ namespace BECore::Mahjong::Tests {
             if (slot.role == SlotRole::WallStack) {
                 continue;
             }
-            EXPECT_EQ(tight[next].rect.x, slot.rect.x + 2.0f);
-            EXPECT_EQ(tight[next].rect.y, slot.rect.y + 2.0f);
-            EXPECT_EQ(tight[next].rect.w, slot.rect.w);
-            EXPECT_EQ(tight[next].rect.h, slot.rect.h);
+            EXPECT_EQ(tight[next].x, slot.rect.x + 2.0f);
+            EXPECT_EQ(tight[next].y, slot.rect.y + 2.0f);
+            EXPECT_EQ(tight[next].w, slot.rect.w);
+            EXPECT_EQ(tight[next].h, slot.rect.h);
             // The soft layer reaches past the tight one on every side and is drawn before it
-            EXPECT_LT(soft[next].rect.x, tight[next].rect.x);
-            EXPECT_LT(soft[next].rect.y, tight[next].rect.y);
-            EXPECT_GT(soft[next].rect.x + soft[next].rect.w, tight[next].rect.x + tight[next].rect.w);
-            EXPECT_GT(soft[next].rect.y + soft[next].rect.h, tight[next].rect.y + tight[next].rect.h);
+            EXPECT_LT(soft[next].x, tight[next].x);
+            EXPECT_LT(soft[next].y, tight[next].y);
+            EXPECT_GT(soft[next].x + soft[next].w, tight[next].x + tight[next].w);
+            EXPECT_GT(soft[next].y + soft[next].h, tight[next].y + tight[next].h);
             EXPECT_LT(kTileShadowSoft.a, kTileShadow.a) << "the wider layer is the fainter";
             ++next;
         }
@@ -656,9 +645,9 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(claimed->seat, claimer);
             ASSERT_NE(claimed->rotation, 0.0f);
             EXPECT_EQ(claimed->claimEdge, Edge::Bottom) << "seat 0, where the claim came from, is at the bottom of the screen";
-            const Vector<DrawCall> bars = RectsOf(kClaimedEdge);
+            const Vector<Rect> bars = RectsOf(kClaimedEdge);
             ASSERT_EQ(bars.size(), 1u) << "seat " << claimer;
-            const Rect& bar = bars[0].rect;
+            const Rect& bar = bars[0];
             const Rect& tile = claimed->rect;
             EXPECT_GE(bar.x, tile.x);
             EXPECT_LE(bar.x + bar.w, tile.x + tile.w);

@@ -116,15 +116,6 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(Hand().GetHand(kSeat1).melds.empty()) << "the computer at seat 1 claimed the pung";
         }
 
-        /// The rectangles drawn in `color`: a rect's own, and the box of the vertices of that colour in a geometry call (the frame and the blink of a plate are rounded layers of their own).
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
-                found.push_back(draw.rect);
-            }
-            return found;
-        }
-
         /// Whether the canvas on `node` is shown (a canvas that is shown takes the input).
         bool Shown(const char* node) const {
             const auto canvas = Canvas(node);

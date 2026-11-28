@@ -12,7 +12,6 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
-#include <tests/UiStyleTestSupport.h>
 
 /// The server's own position is laid by a test (`LayOnServer`: the hand of the room's match is replaced and announced with `AnnounceChange()`;
 /// the hub sends the new view at its next tick, and no connection is cut), so the oracle is `MakeTableView` of the server's hand for the viewer's
@@ -113,16 +112,6 @@ namespace BECore::Mahjong::Tests {
         /// What the server tells the viewer's seat, as its own view: the oracle of every hint.
         TableView ServerView() const {
             return MakeTableView(_world.Game()->GetMatch().Hand(), kHostSeat);
-        }
-
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && SameColor(call.color, color)) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
         }
 
         size_t DangerBarCount(DangerMark grade) const {

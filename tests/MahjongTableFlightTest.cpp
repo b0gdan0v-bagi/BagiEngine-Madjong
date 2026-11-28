@@ -364,16 +364,6 @@ namespace BECore::Mahjong::Tests {
             return model;
         }
 
-        /// The rectangles drawn in `color` in the last frame, in the order drawn: a rect's own, or the box of the vertices of that colour in a geometry call (the base, the tint and the frame of a
-        /// seat plate are one mesh).
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
-                found.push_back(draw.rect);
-            }
-            return found;
-        }
-
         /// `color` is drawn exactly once in the last frame, at `rect`.
         void ExpectOneRectAt(const Color& color, const Rect& rect, const char* what) const {
             const Vector<Rect> found = RectsOf(color);

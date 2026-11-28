@@ -94,16 +94,6 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && SameColor(call.color, color)) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
-        }
-
         /// Every bar of the three danger colours, in draw order.
         Vector<Rect> DangerBars() const {
             Vector<Rect> bars;

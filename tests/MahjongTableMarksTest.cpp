@@ -60,24 +60,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableMarksTest : public MahjongTableTestBase {
     protected:
-        /// The index in `_renderer->calls` of each draw of `color`: a rect of it, or a geometry call with a vertex of it (the tint and the frame of a plate are layers of its mesh).
-        Vector<size_t> CallsOf(const Color& color) const {
-            Vector<size_t> found;
-            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
-                found.push_back(draw.call);
-            }
-            return found;
-        }
-
-        /// The rectangles of those draws, in the order drawn: a rect's own, or the box of the vertices of `color` in a geometry call.
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
-                found.push_back(draw.rect);
-            }
-            return found;
-        }
-
         const TileSlot* SlotOf(SlotRole role, Seat seat, int index, int part = 0) const {
             for (const TileSlot& slot : _table->GetLayout().slots) {
                 if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {

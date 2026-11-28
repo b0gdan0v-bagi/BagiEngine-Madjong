@@ -66,17 +66,6 @@ namespace BECore::Mahjong::Tests {
             return image != nullptr ? String(image->sprite.ToStringView().data(), image->sprite.ToStringView().size()) : String("<none>");
         }
 
-        /// The rectangles drawn in `color` by the last draw.
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && call.color.r == color.r && call.color.g == color.g && call.color.b == color.b && call.color.a == color.a) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
-        }
-
         MahjongHudComponent* Hud() const {
             return MahjongHudComponent::GetActive();
         }
@@ -483,7 +472,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(button()) << "no hint button under the dim of the pages";
 
         ASSERT_NO_FATAL_FAILURE(PressBar("RulesClose"));
-        EXPECT_EQ(RectsOf(kDeclareMark).size(), 2u);
+        // The page is still leaving (the clock stands still), and the accent bar of each of its lines is geometry in the gold of the mark
+        constexpr size_t kLeavingLineBars = 4;
+        const Vector<size_t> gold = CallsOf(kDeclareMark);
+        EXPECT_EQ(std::count_if(gold.begin(), gold.end(), [this](size_t call) { return _renderer->calls[call].kind == DrawKind::Rect; }), 2) << "the marks are back under the hand";
+        EXPECT_EQ(gold.size(), 2u + kLeavingLineBars) << "and nothing else is gold but the leaving bars";
         EXPECT_TRUE(button());
     }
 

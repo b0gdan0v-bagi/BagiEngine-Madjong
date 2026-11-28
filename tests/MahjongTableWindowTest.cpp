@@ -51,15 +51,6 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// The rectangles drawn in `color`: a rect's own, or the box of the vertices of that colour in a geometry call (the tint of a seat plate is a layer of its mesh).
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
-                found.push_back(draw.rect);
-            }
-            return found;
-        }
-
         /// Where the mark lies when it is behind the hand of `seat`.
         Rect MarkOf(Seat seat) const {
             const Rect bounds = BoundsOf(_table->GetLayout(), SlotRole::HandTile, seat);

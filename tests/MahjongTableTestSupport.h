@@ -519,6 +519,24 @@ namespace BECore::Mahjong::Tests {
             return calls;
         }
 
+        /// The index in the recorded calls of each draw of `color` in the last frame, in the order drawn (`MarksOf`: a rect or a geometry call).
+        Vector<size_t> CallsOf(const Color& color) const {
+            Vector<size_t> found;
+            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
+                found.push_back(draw.call);
+            }
+            return found;
+        }
+
+        /// The rectangles of those draws, in output pixels.
+        Vector<Rect> RectsOf(const Color& color) const {
+            Vector<Rect> found;
+            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
+                found.push_back(draw.rect);
+            }
+            return found;
+        }
+
         const HandModel& Hand() const {
             return _game->GetMatch().Hand();
         }

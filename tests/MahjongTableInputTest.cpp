@@ -18,7 +18,7 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// Seat 0 waits on Rd (a single); drawing 9p it can discard 9p or Rd and still wait, no other tile.
         constexpr const char* kWaitingHand = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
-        constexpr int kTilesThatCannotDeclare = kDealtTiles + 1 - 2;
+        constexpr size_t kTilesThatCannotDeclare = kDealtTiles + 1 - 2;
         /// Steps that fit in no pause: a fraction of the pause per event.
         constexpr float kPauseFraction = 0.4f;
         constexpr float kLongFrame = 100.0f;
@@ -32,16 +32,6 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(Start(seats));
             Lay(MakeModel(SpecOf(seat0Hand, "9p"), eastSeat));
             Draw();
-        }
-
-        /// The rectangles drawn in the colour of the veil over a tile that cannot declare.
-        int VeilCalls() const {
-            int veils = 0;
-            for (const DrawCall& call : _renderer->calls) {
-                const bool veil = call.kind == DrawKind::Rect && SameColor(call.color, kVeil);
-                veils += veil ? 1 : 0;
-            }
-            return veils;
         }
     };
 
@@ -145,10 +135,10 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableInputTest, ATileWhoseDeclaringDiscardIsNotLegalIsDimmedAndDoesNothingWhileDeclaring) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, kWaitingHand));
-        EXPECT_EQ(VeilCalls(), 0);
+        EXPECT_TRUE(RectsOf(kVeil).empty());
         EmitAction("MahjongDeclare", "on");
         Draw();
-        EXPECT_EQ(VeilCalls(), kTilesThatCannotDeclare) << "a veil over each tile that cannot declare, none over 9p and Rd";
+        EXPECT_EQ(RectsOf(kVeil).size(), kTilesThatCannotDeclare) << "a veil over each tile that cannot declare, none over 9p and Rd";
 
         const String before = Snapshot(Hand());
         ClickHandTile(IndexOf(kSeat0, T("Ew")));
@@ -555,7 +545,7 @@ namespace BECore::Mahjong::Tests {
             }
         }
         EXPECT_EQ(veilsAtRaised, 1);
-        EXPECT_EQ(VeilCalls(), kTilesThatCannotDeclare);
+        EXPECT_EQ(RectsOf(kVeil).size(), kTilesThatCannotDeclare);
     }
 
     TEST_F(MahjongTableInputTest, AnUnchangedFrameWithASelectionDoesNotMoveTheVariables) {

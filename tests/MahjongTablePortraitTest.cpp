@@ -2,7 +2,6 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
-#include <tests/UiStyleTestSupport.h>
 
 /**
  * The fixture's renderer stands for the window (`SetWindow`). In the design window (720 x 1280 at density 1) the view is the output, so a rect of a draw
@@ -83,17 +82,6 @@ namespace BECore::Mahjong::Tests {
         static Pair<float, float> OutCentre(const MatrixWindow& window, const Rect& rect) {
             const Rect out = Out(window, rect);
             return {out.x + out.w * 0.5f, out.y + out.h * 0.5f};
-        }
-
-        /// The rectangles drawn in `color` (output pixels), in the order drawn.
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && SameColor(call.color, color)) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
         }
 
         /// How many of `expected` (view units, carried through the fit of the window) are among the rects drawn in `color`.

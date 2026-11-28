@@ -159,17 +159,6 @@ namespace BECore::Mahjong::Tests {
             return OnScreen("Hints", "AdviceText");
         }
 
-        /// The rectangles drawn in `color`, in the order of the draw calls.
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && call.color.r == color.r && call.color.g == color.g && call.color.b == color.b && call.color.a == color.a) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
-        }
-
         /// The marks under the hand: for each slot of the viewer's hand whose tile is in `tiles`, the bar the component should draw.
         Vector<Rect> ExpectedBars(const Array<bool, kTileIdCount>& tiles) const {
             Vector<Rect> bars;
