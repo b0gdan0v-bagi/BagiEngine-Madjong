@@ -5,7 +5,8 @@
 
 /**
  * Escape and the system Back on the screens of a hand and on the rules (`Components/CLAUDE.md`, "Back is Escape"): the rules close, the score
- * table and the standings do what their button does, the hot-seat cover takes the press and stays. Every case runs once with each of the two.
+ * table and the standings do what their button does, the hot-seat cover takes the press and stays. Those cases run once with each of the two.
+ * `Setup` over a finished match is where the two part: Escape closes it, Back is left to the system and quits.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -21,26 +22,11 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    class MahjongBackScreensTest : public MahjongTableTestBase, public ::testing::WithParamInterface<PressWay> {
+    class MahjongBackScreensFixture : public MahjongTableTestBase {
     protected:
         void TearDown() override {
             MahjongTableTestBase::TearDown();
             EXPECT_EQ(BackHandlers(), 0u) << "a scene torn down leaves no Back handler, whatever it showed";
-        }
-
-        /// One press with no frame after it. A Back must be taken: one that is not quits the app.
-        void PressNoDraw() {
-            if (GetParam() == PressWay::Back) {
-                EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack());
-            } else {
-                SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
-            }
-            EXPECT_EQ(_quits.quits, 0);
-        }
-
-        void Press() {
-            PressNoDraw();
-            Draw();
         }
 
         void StartShortMatch(const SeatSetup& seats) {
@@ -81,6 +67,36 @@ namespace BECore::Mahjong::Tests {
         }
 
         QuitCounter _quits;
+    };
+
+    class MahjongBackScreensTest : public MahjongBackScreensFixture, public ::testing::WithParamInterface<PressWay> {
+    protected:
+        /// One press with no frame after it. A Back must be taken: one that is not quits the app.
+        void PressNoDraw() {
+            if (GetParam() == PressWay::Back) {
+                EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack());
+            } else {
+                SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+            }
+            EXPECT_EQ(_quits.quits, 0);
+        }
+
+        void Press() {
+            PressNoDraw();
+            Draw();
+        }
+    };
+
+    class MahjongBackQuitsTest : public MahjongBackScreensFixture {
+    protected:
+        /// A finished match with `Setup` over it, opened by a Back on the standings; no frame since that press.
+        void BackFromTheStandings() {
+            ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
+            ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
+            ASSERT_TRUE(CoreManager::GetLifecycle().HandleBack());
+            ASSERT_TRUE(_game->IsSetupOpen());
+            ASSERT_EQ(_quits.quits, 0);
+        }
     };
 
     TEST_P(MahjongBackScreensTest, TheRulesCloseFromAnyPageAndOnTheBareTableBackQuitsAgain) {
@@ -182,7 +198,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsSetupOpen());
         EXPECT_TRUE(SetupShown());
 
-        Press();
+        if (GetParam() == PressWay::Back) {
+            ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
+            Draw();
+        } else {
+            Press();
+        }
         EXPECT_FALSE(_game->IsSetupOpen());
         EXPECT_TRUE(CanvasShown("MatchOver"));
         EXPECT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
@@ -240,6 +261,41 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetSession().Version(), version);
         Draw();
         EXPECT_TRUE(CoverShown());
+    }
+
+    TEST_F(MahjongBackQuitsTest, BackOnTheSeatChoiceOverAFinishedMatchQuitsWithThePanelUp) {
+        ASSERT_NO_FATAL_FAILURE(BackFromTheStandings());
+        Draw();
+        ASSERT_TRUE(SetupShown());
+        EXPECT_EQ(BackHandlers(), 0u);
+
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        Draw();
+        EXPECT_EQ(_quits.quits, 1);
+        EXPECT_TRUE(SetupShown());
+    }
+
+    TEST_F(MahjongBackQuitsTest, ASecondBackBeforeAFrameQuitsToo) {
+        ASSERT_NO_FATAL_FAILURE(BackFromTheStandings());
+
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        EXPECT_EQ(_quits.quits, 1);
+        EXPECT_TRUE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongBackQuitsTest, TheRulesOverThatSeatChoiceTakeOneBackAndTheNextQuits) {
+        ASSERT_NO_FATAL_FAILURE(BackFromTheStandings());
+        _game->OpenRules();
+        Draw();
+
+        EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack());
+        EXPECT_FALSE(_game->IsRulesOpen());
+        EXPECT_TRUE(_game->IsSetupOpen());
+        EXPECT_EQ(_quits.quits, 0);
+
+        Draw();
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        EXPECT_EQ(_quits.quits, 1);
     }
 
     INSTANTIATE_TEST_SUITE_P(MahjongBackScreens, MahjongBackScreensTest, ::testing::Values(PressWay::Escape, PressWay::Back),

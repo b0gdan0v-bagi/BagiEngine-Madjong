@@ -449,6 +449,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Var("plateName0"), "Seat 1 You") << "the plates are the local game's again";
     }
 
+    TEST_F(MahjongOnlineTableSceneTest, BackStillQuitsOnTheFirstSeatChoiceThatComesBackAfterARoom) {
+        _game->Start();
+        Frame();
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        ASSERT_TRUE(_game->GetOnline().Leave());
+        ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
+        Frame();
+        Frame();
+        ASSERT_TRUE(SetupShown());
+        const QuitCounter counter;
+
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        EXPECT_EQ(counter.quits, 1);
+    }
+
     TEST_F(MahjongOnlineTableSceneTest, TheConnectionLostShowsAStatusLineOverTheFrozenTableAndTheTableGoesOnWhenItIsBack) {
         ASSERT_NO_FATAL_FAILURE(StartRoom());
         ASSERT_TRUE(PlayUntil([&] { return Hand().Discards().size() >= 4 && _game->GetSession().GetPhase() == SessionPhase::Playing; }));

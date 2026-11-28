@@ -142,6 +142,7 @@ namespace BECore::Mahjong {
         }
         OpenSetup();
         _canContinue = resumed;
+        _dealtUnseen = !resumed;  // after the deal, whose start closes the panel and so clears it
         // Only now, with the slots read: an earlier flush would write the defaults over them
         UnsubscribeAll();
         Subscribe<LifecycleEvents::EnterBackgroundEvent, &MahjongGame::FlushSave>(this);
@@ -290,8 +291,10 @@ namespace BECore::Mahjong {
         ++_roomTables;
         SyncRoomCoach(true);
         const bool offer = _canContinue;
+        const bool dealtUnseen = _dealtUnseen;
         CloseSetup();
         _canContinue = offer;  // the saved match is still there for when the room is left
+        _dealtUnseen = dealtUnseen;
         CloseRules();
         CloseReview();
         CloseOnline();

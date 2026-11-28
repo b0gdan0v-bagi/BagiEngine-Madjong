@@ -68,7 +68,9 @@ namespace BECore::Mahjong {
      * screen does what its button does: it closes (the rules from any page), the score table `NextHand`, the standings `NewGame`. The cover
      * takes the press and stays, so no hand is shown. So does an end screen while its button cannot be pressed: the score table is held back
      * (`HandOverHeld`), the consent question lies over it, or in a room the button would send nothing. The component keeps a Back handler on
-     * the stack only while one of these screens is up, as of the last draw.
+     * the stack only while one of these screens is up, as of the last draw. One exception, for Back alone: on `Setup` as the topmost screen
+     * with `MahjongGame::NothingToLose()` the press is not taken (no handler is kept, and one still held from the last draw passes it on),
+     * so the app quits and Back cannot go round between the standings and `Setup`.
      *
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
