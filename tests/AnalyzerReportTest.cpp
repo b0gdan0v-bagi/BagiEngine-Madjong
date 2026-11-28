@@ -3,21 +3,20 @@
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
+#include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
 
 namespace BECore::Mahjong::Analyzer {
 
     namespace {
 
+        using Tests::T;
+
         constexpr int kHandWorlds = 100;
         constexpr uint32_t kSeed = 7;
         /// The run that made `tests/golden/analysis_*.json`.
         constexpr int kGoldenWorlds = 6;
         constexpr uint32_t kGoldenSeed = 5;
-
-        Tile T(StringView text) {
-            return TryParse(text).value();
-        }
 
         Tools::MeanInterval Interval(double mean, double half, size_t n = kHandWorlds) {
             Tools::MeanInterval interval;
@@ -113,10 +112,6 @@ namespace BECore::Mahjong::Analyzer {
         using Tests::Member;
         using Tests::ParsedDoc;
 
-        String Str(const String& text) {
-            return String(text.c_str(), text.size());
-        }
-
         bool Has(const String& text, StringView part) {
             return StringView(text).find(part) != StringView::npos;
         }
@@ -141,17 +136,17 @@ namespace BECore::Mahjong::Analyzer {
     }  // namespace
 
     TEST(AnalyzerReportTest, EveryKindOfActionHasOneNotation) {
-        EXPECT_EQ(Str(ActionNotation(HandAction::MakeDiscard(T("5p")))), "discard 5p");
-        EXPECT_EQ(Str(ActionNotation(HandAction::MakeDiscard(T("Rd"), true))), "discard Rd declare");
-        EXPECT_EQ(Str(ActionNotation(HandAction::MakeDeclareWin())), "win");
-        EXPECT_EQ(Str(ActionNotation(HandAction::MakeConcealedKong(T("5p")))), "kong 5p concealed");
-        EXPECT_EQ(Str(ActionNotation(HandAction::MakeUpgradeKong(T("2m")))), "upgrade 2m");
-        EXPECT_EQ(Str(ActionNotation(kChow)), "claim chow 3s-4s-5s");
-        EXPECT_EQ(Str(ActionNotation(HandAction::MakeClaim(ClaimKind::Chow, T("7m")))), "claim chow 7m-8m-9m");
-        EXPECT_EQ(Str(ActionNotation(kPung)), "claim pung");
-        EXPECT_EQ(Str(ActionNotation(kKong)), "claim kong");
-        EXPECT_EQ(Str(ActionNotation(kMahjong)), "claim mahjong");
-        EXPECT_EQ(Str(ActionNotation(kPass)), "pass");
+        EXPECT_EQ(ActionNotation(HandAction::MakeDiscard(T("5p"))), "discard 5p");
+        EXPECT_EQ(ActionNotation(HandAction::MakeDiscard(T("Rd"), true)), "discard Rd declare");
+        EXPECT_EQ(ActionNotation(HandAction::MakeDeclareWin()), "win");
+        EXPECT_EQ(ActionNotation(HandAction::MakeConcealedKong(T("5p"))), "kong 5p concealed");
+        EXPECT_EQ(ActionNotation(HandAction::MakeUpgradeKong(T("2m"))), "upgrade 2m");
+        EXPECT_EQ(ActionNotation(kChow), "claim chow 3s-4s-5s");
+        EXPECT_EQ(ActionNotation(HandAction::MakeClaim(ClaimKind::Chow, T("7m"))), "claim chow 7m-8m-9m");
+        EXPECT_EQ(ActionNotation(kPung), "claim pung");
+        EXPECT_EQ(ActionNotation(kKong), "claim kong");
+        EXPECT_EQ(ActionNotation(kMahjong), "claim mahjong");
+        EXPECT_EQ(ActionNotation(kPass), "pass");
     }
 
     TEST(AnalyzerReportTest, TheTextOfAClaimPositionIsTheGoldenText) {
@@ -180,12 +175,12 @@ namespace BECore::Mahjong::Analyzer {
                               "claim pung                   1.23      0.61      -2.27      1.50      +0.00      0.40  logged, worse than best\n"
                               "claim kong                   0.50                -3.00                -0.73\n"
                               "claim mahjong               -1.00      0.30      -4.50      0.60      -2.23      0.50  worse than best, worse than Normal\n";
-        EXPECT_EQ(Str(text), golden);
+        EXPECT_EQ(text, golden);
     }
 
     TEST(AnalyzerReportTest, TheSameInputGivesTheSameBytes) {
-        EXPECT_EQ(Str(FormatAnalysisReport(ClaimView(), ClaimAnalysis(), LogLabel())), Str(FormatAnalysisReport(ClaimView(), ClaimAnalysis(), LogLabel())));
-        EXPECT_EQ(Str(FormatAnalysisJson(ClaimView(), ClaimAnalysis(), LogLabel())), Str(FormatAnalysisJson(ClaimView(), ClaimAnalysis(), LogLabel())));
+        EXPECT_EQ(FormatAnalysisReport(ClaimView(), ClaimAnalysis(), LogLabel()), FormatAnalysisReport(ClaimView(), ClaimAnalysis(), LogLabel()));
+        EXPECT_EQ(FormatAnalysisJson(ClaimView(), ClaimAnalysis(), LogLabel()), FormatAnalysisJson(ClaimView(), ClaimAnalysis(), LogLabel()));
     }
 
     TEST(AnalyzerReportTest, RowsAreSortedByTheMeanAndTheOrderOfLegalBreaksATie) {
@@ -255,7 +250,7 @@ namespace BECore::Mahjong::Analyzer {
         EXPECT_EQ(std::count(line.begin(), line.end(), '\n'), 0);
         const String golden =
             R"({"actionIndex":17,"actions":[{"action":{"claim":"chow","first":"3s","type":"claim"},"best":true,"ev":3.5,"half":0.7,"logged":false,"normal":false,"text":"claim chow 3s-4s-5s","vsBest":null,"vsNormal":{"half":0.9,"mean":2.27,"significant":true}},{"action":{"type":"pass"},"best":false,"ev":1.23,"half":0.5,"logged":false,"normal":true,"text":"pass","vsBest":{"half":0.8,"mean":-2.27,"significant":true},"vsNormal":null},{"action":{"claim":"pung","type":"claim"},"best":false,"ev":1.23,"half":0.61,"logged":true,"normal":false,"text":"claim pung","vsBest":{"half":1.5,"mean":-2.27,"significant":true},"vsNormal":{"half":0.4,"mean":0.0,"significant":false}},{"action":{"claim":"kong","type":"claim"},"best":false,"ev":0.5,"half":null,"logged":false,"normal":false,"text":"claim kong","vsBest":{"half":null,"mean":-3.0,"significant":false},"vsNormal":{"half":null,"mean":-0.73,"significant":false}},{"action":{"claim":"mahjong","type":"claim"},"best":false,"ev":-1.0,"half":0.3,"logged":false,"normal":false,"text":"claim mahjong","vsBest":{"half":0.6,"mean":-4.5,"significant":true},"vsNormal":{"half":0.5,"mean":-2.23,"significant":true}}],"hand":3,"hiddenTiles":"uniform","intervalZ":1.96,"liveTiles":70,"logged":{"claim":"pung","type":"claim"},"normalSeed":1,"opponentLevel":5,"opponents":"normal","own":"3s 4s 5p 5p 7s 8s 2m 3m 4m Nw","pending":"5p","phase":"Claim","points":"this hand","roundWind":"South","seat":2,"seatAfterAction":"normal","seatWind":"West","seed":7,"source":"logs/matches/a.jsonl","version":1,"worldsAsked":100,"worldsDropped":2,"worldsPlayed":98})";
-        EXPECT_EQ(Str(line), golden);
+        EXPECT_EQ(line, golden);
         Tests::ExpectCanonical(StringView(line.c_str(), line.size()));
     }
 

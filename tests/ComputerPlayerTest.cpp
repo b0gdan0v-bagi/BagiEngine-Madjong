@@ -4,7 +4,6 @@
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/Shanten.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>

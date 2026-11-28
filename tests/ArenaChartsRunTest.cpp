@@ -414,12 +414,11 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaChartsRunTest, AWindowThatCannotBeAnalysedIsCountedAsDroppedAndMeasuredOnesAsRows) {
-        const ChartsHandSource source = [](uint32_t seed) -> std::expected<ClaimWindows, String> {
+        const ChartsHandSource source = [](uint32_t) -> std::expected<ClaimWindows, String> {
             ClaimWindows windows;
             windows.claimWindows = 2;
             windows.windows.push_back({0, ChowAndPungWindow(false)});
             windows.windows.push_back({1, ChowAndPungWindow(true)});
-            (void)seed;
             return windows;
         };
         const ChartsResult result = [&] {

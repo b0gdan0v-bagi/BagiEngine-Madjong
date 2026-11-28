@@ -91,7 +91,7 @@ namespace BECore::Mahjong::Tests {
                 text = Format("{}|{}|{}|{}|{}|{},{},{}", static_cast<int>(turn.step), ToString(turn.action.tile), turn.shantenBefore, Digest(turn.chosen), turn.equalChoices, turn.kongShantenAfter,
                               turn.kongAcceptanceBefore, turn.kongAcceptanceAfter);
                 for (const TurnOption& option : turn.alternatives) {
-                    text += "|" + Digest(option);
+                    AppendFormat(text, "|{}", Digest(option));
                 }
                 for (const TileCopies& wait : turn.waits) {
                     AppendFormat(text, "|{}x{}", ToString(wait.tile), wait.unseen);
@@ -100,7 +100,7 @@ namespace BECore::Mahjong::Tests {
                 const ClaimExplanation& claim = *explained->claim;
                 text = Format("{}|{}|{}", static_cast<int>(claim.step), claim.shantenBefore, (claim.chosen.has_value() ? Digest(*claim.chosen) : "-"));
                 for (const RatedClaim& option : claim.alternatives) {
-                    text += "|" + Digest(option);
+                    AppendFormat(text, "|{}", Digest(option));
                 }
                 for (const TileCopies& wait : claim.waits) {
                     AppendFormat(text, "|{}x{}", ToString(wait.tile), wait.unseen);

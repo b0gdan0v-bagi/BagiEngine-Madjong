@@ -202,7 +202,7 @@ namespace BECore::Mahjong::Tests {
                     MahjongRng used(rngSeed);
                     MahjongRng fresh(rngSeed);
                     const TurnDecision decision = DecideTurn(view, used, on);
-                    (void)DecideTurn(view, fresh, kNormalProfile);
+                    [[maybe_unused]] const auto normalDecision = DecideTurn(view, fresh, kNormalProfile);
                     EXPECT_TRUE(Has(view.legal, decision.action)) << "hand " << index << " turn " << turn;
                     EXPECT_EQ(used.Below(kRngProbe), fresh.Below(kRngProbe)) << "the rng is where Normal's step 2 leaves it";
                     later += (decision.step == TurnStep::Discard && !decision.action.declareCalling) ? 1 : 0;

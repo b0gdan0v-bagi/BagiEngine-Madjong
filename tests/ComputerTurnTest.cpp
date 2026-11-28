@@ -8,7 +8,6 @@
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/OwnDraws.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
@@ -787,8 +786,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(DecideWith(view, false), HandAction::MakeDiscard(T("5m"), true));
     }
 
-    TEST(ComputerTurnTest, TheRatingsTheClaimsUseHaveTheKnobOffByDefault) {
-        // `RateClaim` and `BestDiscardRating` called by the claims have the knob off by default: the numbers do not move with a declared seat.
+    TEST(ComputerTurnTest, BestDiscardRatingHasTheKnobOffByDefault) {
+        // Called without `readDanger`, as the claims call it: the numbers do not move with a declared seat.
         TableView view = DangerView(kThreeLoneTiles);
         const TileCounts counts = CountTiles(view.own.concealed);
         const DiscardRating plain = BestDiscardRating(counts, 0, view);
