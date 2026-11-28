@@ -1,3 +1,5 @@
+#include <BECore/Lifecycle/AppLifecycle.h>
+#include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
@@ -491,6 +493,35 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Session().GetPhase(), SessionPhase::Playing);
         Draw();
         EXPECT_FALSE(CanvasShown("HandOver"));
+    }
+
+    TEST_F(MahjongTableLostClaimTest, EscapeAndBackAreTakenWhileTheScoreTableWaitsAndSettleTheHandAfterwards) {
+        AppLifecycle& lifecycle = CoreManager::GetLifecycle();
+        for (const bool back : {false, true}) {
+            SCOPED_TRACE(back ? "Back" : "Escape");
+            ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
+            Draw();
+            ASSERT_TRUE(_table->HandOverHeld());
+            const size_t settled = _game->GetMatch().History().size();
+            const QuitCounter counter;
+
+            EXPECT_TRUE(lifecycle.HandleBack()) << "the plate is not up yet, and a Back nobody takes would quit";
+            SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+            EXPECT_EQ(_game->GetMatch().History().size(), settled);
+            EXPECT_EQ(Session().GetPhase(), SessionPhase::HandOver);
+
+            AdvanceTime(kClaimLostSeconds);
+            Draw();
+            ASSERT_FALSE(_table->HandOverHeld());
+            if (back) {
+                EXPECT_TRUE(lifecycle.HandleBack());
+            } else {
+                SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+            }
+            EXPECT_EQ(_game->GetMatch().History().size(), settled + 1);
+            EXPECT_EQ(Session().GetPhase(), SessionPhase::Playing);
+            EXPECT_EQ(counter.quits, 0);
+        }
     }
 
     TEST_F(MahjongTableLostClaimTest, ThePersonsPungBeatenByAMahjongSettledByTheControlApiHoldsNothing) {

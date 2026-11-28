@@ -1,14 +1,13 @@
 #include <BECore/Lifecycle/AppLifecycle.h>
 #include <CoreSDL/SDLEvents.h>
-#include <Events/ApplicationEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 
 /**
  * Closing a panel over the table without applying anything: the cross of `Setup` (its place in the title band too), the Escape key and the
- * system Back, on `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were. With no such panel up
- * Back is nobody's and the app quits.
+ * system Back, on `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were. On the bare table Back
+ * is nobody's and the app quits. The screens of a hand and the rules: `MahjongBackScreensTest.cpp`.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -25,18 +24,6 @@ namespace BECore::Mahjong::Tests {
         size_t BackHandlers() {
             return CoreManager::GetLifecycle().GetBackHandlerCount();
         }
-
-        struct QuitCounter : public SubscriptionHolder {
-            int quits = 0;
-
-            QuitCounter() {
-                Subscribe<ApplicationEvents::QuitEvent, &QuitCounter::OnQuit>(this);
-            }
-
-            void OnQuit() {
-                ++quits;
-            }
-        };
 
         /// What a close must not move: the choices the game keeps for the next match and the match on the table.
         struct GameFacts {
@@ -124,7 +111,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(FactsOfTheGame(), before);
     }
 
-    TEST_F(MahjongSetupCloseTest, OtherKeysAndAHeldEscapeCloseNothingAndEscapeWithNoPanelDoesNothing) {
+    TEST_F(MahjongSetupCloseTest, OtherKeysAndAHeldEscapeCloseNothingAndEscapeOnTheBareTableDoesNothing) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenSetup();
         Draw();
@@ -137,12 +124,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(SetupShown());
 
         _game->CloseSetup();
-        _game->OpenRules();
         Draw();
         const GameFacts before = FactsOfTheGame();
         PressKey(SDLK_ESCAPE);
         Draw();
-        EXPECT_TRUE(_game->IsRulesOpen()) << "the rules screen has its own Close";
+        EXPECT_FALSE(_game->IsTablePaused()) << "nothing opens";
         EXPECT_EQ(FactsOfTheGame(), before);
     }
 

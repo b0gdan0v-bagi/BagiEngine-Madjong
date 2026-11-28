@@ -17,6 +17,7 @@
 #include <Mahjong/Components/ColorTokens.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Table/AnimationSpeed.h>
@@ -157,6 +158,32 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
+        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, HandOver, Standings, Cover)
+
+        /// The screen the next Escape or Back goes to, the topmost by the layers of the node files; the online pages are not the HUD's.
+        BackScreen TopBackScreen(const MahjongGame& game) {
+            if (game.IsReviewOpen()) {
+                return BackScreen::Review;
+            }
+            if (game.IsRulesOpen()) {
+                return BackScreen::Rules;
+            }
+            if (game.IsOptionsOpen()) {
+                return BackScreen::Options;
+            }
+            if (game.IsSetupOpen()) {
+                return BackScreen::Setup;
+            }
+            if (game.GetSession().GetPhase() == SessionPhase::HandOver) {
+                return BackScreen::HandOver;
+            }
+            // The match, not the session: `SessionPhase::MatchOver` is also a match not started
+            if (game.GetMatch().GetPhase() == MatchPhase::Finished) {
+                return BackScreen::Standings;
+            }
+            return game.GetSession().HandoffPending() ? BackScreen::Cover : BackScreen::None;
+        }
+
     }  // namespace
 
     MahjongHudComponent* MahjongHudComponent::s_active = nullptr;
@@ -281,8 +308,8 @@ namespace BECore::Mahjong {
         PublishRules(game);
         PublishReview(game);
         ApplyValues();
-        const bool closable = game != nullptr && (game->IsReviewOpen() || game->IsOptionsOpen() || game->IsSetupOpen());
-        _back.Sync(closable, [this] { return IsEnabled() && IsSceneActive() && TakeEscape(); });
+        const bool wantsBack = game != nullptr && TopBackScreen(*game) != BackScreen::None;
+        _back.Sync(wantsBack, [this] { return IsEnabled() && IsSceneActive() && TakeEscape(); });
     }
 
     void MahjongHudComponent::PublishNumbers(const MahjongGame* game) {
@@ -766,16 +793,60 @@ namespace BECore::Mahjong {
         if (const MahjongOnlineComponent* online = MahjongOnlineComponent::GetActive(); online != nullptr && online->IsNicknameEntryOpen()) {
             return false;  // so does the nickname pad over `Options`: it goes back to the page
         }
-        if (game->IsReviewOpen()) {
-            game->CloseReview();
-        } else if (game->IsOptionsOpen()) {
-            game->CloseOptions();
-        } else if (game->IsSetupOpen()) {
-            game->CloseSetup();
-        } else {
-            return false;
+        // The modal of the question covers the buttons of the end screens
+        const MahjongUploadComponent* upload = MahjongUploadComponent::GetActive();
+        const bool questionUp = upload != nullptr && upload->IsConsentShown();
+        switch (TopBackScreen(*game)) {
+            case BackScreen::None:
+                return false;
+            case BackScreen::Review:
+                game->CloseReview();
+                break;
+            case BackScreen::Rules:
+                game->CloseRules();
+                break;
+            case BackScreen::Options:
+                game->CloseOptions();
+                break;
+            case BackScreen::Setup:
+                game->CloseSetup();
+                break;
+            case BackScreen::HandOver: {
+                const MahjongTableComponent* table = MahjongTableComponent::GetActive();
+                if (!questionUp && (table == nullptr || !table->HandOverHeld())) {
+                    PressNextHand(*game);
+                }
+                break;
+            }
+            case BackScreen::Standings:
+                if (!questionUp) {
+                    PressNewGame(*game);
+                }
+                break;
+            case BackScreen::Cover:
+                break;  // taken with nothing done: no hand may be shown, and a Back nobody takes quits
         }
         return true;
+    }
+
+    void MahjongHudComponent::PressNewGame(MahjongGame& game) {
+        if (game.IsOnlineTable()) {
+            LeaveRoom(game);  // the end of the table, not the press, opens `Setup`
+        } else {
+            game.OpenSetup();
+        }
+    }
+
+    void MahjongHudComponent::PressNextHand(MahjongGame& game) {
+        if (game.IsOnlineTable()) {
+            SendNextHand(game);
+            return;
+        }
+        game.CloseReview();
+        // Out of date when the hand is no longer over (a control client played on, or a second click)
+        if (game.GetSession().GetPhase() == SessionPhase::HandOver && !game.GetSession().NextHand().has_value()) {
+            LOG_WARNING("MahjongHudComponent: the finished hand could not be settled");
+        }
     }
 
     void MahjongHudComponent::LeaveRoom(MahjongGame& game) {
@@ -805,11 +876,7 @@ namespace BECore::Mahjong {
         }
         const StringView action = event.action.ToStringView();
         if (action == kNewGameAction) {
-            if (game->IsOnlineTable()) {
-                LeaveRoom(*game);  // the end of the table, not the click, opens `Setup`
-            } else {
-                game->OpenSetup();
-            }
+            PressNewGame(*game);
             return;
         }
         if (action == kOptionsAction) {
@@ -896,15 +963,7 @@ namespace BECore::Mahjong {
             return;
         }
         if (action == kNextHandAction) {
-            if (game->IsOnlineTable()) {
-                SendNextHand(*game);
-                return;
-            }
-            game->CloseReview();
-            // Out of date when the hand is no longer over (a control client played on, or a second click)
-            if (game->GetSession().GetPhase() == SessionPhase::HandOver && !game->GetSession().NextHand().has_value()) {
-                LOG_WARNING("MahjongHudComponent: the finished hand could not be settled");
-            }
+            PressNextHand(*game);
             return;
         }
         // The rest belongs to the panel: a click that reached it while it is not open is out of date

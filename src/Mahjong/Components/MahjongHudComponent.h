@@ -63,8 +63,12 @@ namespace BECore::Mahjong {
      * while the page is closed, changes nothing (the variable `themeChoice` shows the theme the game really has).
      * The level is not set here: it is a choice of each computer seat on `Setup`.
      *
-     * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). The
-     * component keeps a Back handler on the stack only while the review, `Options` or `Setup` is open, as of the last draw.
+     * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). One
+     * press is one step on the topmost of: the review, the rules, `Options`, `Setup`, the score table or the standings, the hot-seat cover. A
+     * screen does what its button does: it closes (the rules from any page), the score table `NextHand`, the standings `NewGame`. The cover
+     * takes the press and stays, so no hand is shown. So does an end screen while its button cannot be pressed: the score table is held back
+     * (`HandOverHeld`), the consent question lies over it, or in a room the button would send nothing. The component keeps a Back handler on
+     * the stack only while one of these screens is up, as of the last draw.
      *
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
@@ -150,8 +154,8 @@ namespace BECore::Mahjong {
         void OnAction(const InputEvents::ActionEvent& event);
         /// Escape (a held one once) is `TakeEscape()`.
         void OnKeyDown(const SDLEvents::KeyDownEvent& event);
-        /// Escape or Back: closes the review while it is open, else the page `Options`, else `Setup` (the same as `MahjongSetupClose`). False,
-        /// with nothing changed, when none of them is open and while the online panel or the nickname pad is up: the press is
+        /// Escape or Back (the class comment, "Escape and Back"). True when one of its screens took the press, whether or not anything changed.
+        /// False, with nothing changed, when none of them is up and while the online panel or the nickname pad is: the press is
         /// `MahjongOnlineComponent`'s then.
         bool TakeEscape();
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
@@ -172,6 +176,10 @@ namespace BECore::Mahjong {
         static bool CanSendNextHand(const OnlineClient& client);
         /// Disables (or enables) the button `NextHand`: in a room after the own `next_hand`, while the link is down.
         void SetNextHandDisabled(bool disabled);
+        /// What the button `NewGame` does: opens `Setup`, in a room leaves the room.
+        void PressNewGame(MahjongGame& game);
+        /// What the button `NextHand` does: in a room sends the server's `next_hand`, else closes the review, settles the hand and deals on.
+        void PressNextHand(MahjongGame& game);
         void LeaveRoom(MahjongGame& game);
         void SendNextHand(MahjongGame& game);
         /// Takes the setup of the game into the pending choices when the panel opens.
