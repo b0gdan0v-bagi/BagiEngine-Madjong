@@ -8,6 +8,7 @@
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ReviewPage.h>
+#include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/TableLayoutPoll.h>
 #include <Mahjong/Table/UiPalette.h>
@@ -219,6 +220,20 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(session.PerformPerson(view.legal.front()).has_value());
             }
             ASSERT_EQ(session.GetPhase(), SessionPhase::HandOver);
+        }
+
+        /// A modal screen over a match, in both languages: up and taking the input before and after, and nothing played behind it
+        void ExpectSteadyScreen(const char* node, const char* element) {
+            const uint64_t version = _game->GetSession().Version();
+            const auto expectTheScreen = [&] {
+                EXPECT_TRUE(Require(Canvas(node)).TakesInput()) << node;
+                EXPECT_TRUE(OnScreen(node, element)) << node << " " << element;
+                EXPECT_EQ(_game->GetSession().Version(), version) << node;
+            };
+            SettleTransitions();
+            expectTheScreen();
+            ExpectSteadyFrameInBothLanguages(node);
+            expectTheScreen();
         }
 
         /// `ExpectSteadyFrames` of a table of computers: the frames are those of one pause, nothing is played in them
@@ -497,6 +512,49 @@ namespace BECore::Mahjong::Tests {
         ExpectSteadyFrameInBothLanguages();
 
         EXPECT_TRUE(_table->DeclareNext());
+    }
+
+    TEST_F(MahjongTableAllocTest, SetupOverAMatchAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->OpenSetup();
+
+        ExpectSteadyScreen("Setup", "SetupClose");
+    }
+
+    TEST_F(MahjongTableAllocTest, ThePageOptionsAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->OpenOptions();
+
+        ExpectSteadyScreen("Options", "Back");
+    }
+
+    TEST_F(MahjongTableAllocTest, EveryPageOfTheRulesAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->OpenRules();
+        const MahjongHudComponent& hud = Require(MahjongHudComponent::GetActive());
+        for (int page = 0; page < RulesPageCount(); ++page) {
+            SCOPED_TRACE(page);
+            Draw();  // the screen takes the actions of its pager once it is published
+            ASSERT_EQ(hud.CurrentRulesPage(), page);
+            ExpectSteadyScreen("Rules", "Title");
+            EXPECT_EQ(hud.CurrentRulesPage(), page);
+            EmitAction("MahjongRulesNext");
+        }
+    }
+
+    TEST_F(MahjongTableAllocTest, TheStandingsOfAFinishedMatchAllocateNothingInTheWholeFrame) {
+        MahjongSettings settings = _game->GetSettings();
+        settings.handsPerMatch = kRoundsPerMatch;
+        _game->SetSettings(settings);
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        for (int hand = 0; hand < kActionLimit && _game->GetMatch().GetPhase() != MatchPhase::Finished; ++hand) {
+            _game->GetSession().RunComputers();
+            ASSERT_TRUE(_game->GetSession().NextHand().has_value());
+        }
+        ASSERT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
+        Draw();
+
+        ExpectSteadyScreen("MatchOver", "StandingName0");
     }
 
     /// A person's turn with the card of the advice up: the buttons on offer are made again only when the session moved (`LegalActions`
