@@ -38,31 +38,31 @@ The weights of the weighted player are tuned by self-play with `python3 tools/ma
 Commands (`A` is `build/macos-release/bin/BagiMahjongArena`; every run prints the same bytes twice, `--time` apart):
 
 ```bash
-A --focus normal --others random --first 4000 --seeds 1000         # one player against three random seats
-A --focus easy --others normal --seeds 1000                        # head to head: easy against three normal seats
-A --focus normal,easy --others random --seeds 1000                 # several players on the same walls, with the paired rows
-A --focus normal,normal:skipClaimPercent=20 --others normal        # a profile with knobs against the plain Normal
-A --focus normal --seeds 100 --time                                # add the time per decision
-A --focus normal,normal:searchWorlds=8 --others normal --seeds 1000 --jobs 0   # all the cores, the same bytes as --jobs 1
-A --focus normal,normal:weighted=1 --others normal --seeds 20 --json   # the report as one JSON document
-A --table-stats --first 4000 --seeds 1000 --jobs 14                # the table constants of the own-draws value (below)
+A --focus=normal --others=random --first=4000 --seeds=1000         # one player against three random seats
+A --focus=easy --others=normal --seeds=1000                        # head to head: easy against three normal seats
+A --focus=normal,easy --others=random --seeds=1000                 # several players on the same walls, with the paired rows
+A --focus=normal,normal:skipClaimPercent=20 --others=normal        # a profile with knobs against the plain Normal
+A --focus=normal --seeds=100 --time                                # add the time per decision
+A --focus=normal,normal:searchWorlds=8 --others=normal --seeds=1000 --jobs=0   # all the cores, the same bytes as --jobs=1
+A --focus=normal,normal:weighted=1 --others=normal --seeds=20 --json   # the report as one JSON document
+A --table-stats --first=4000 --seeds=1000 --jobs=14                # the table constants of the own-draws value (below)
 ```
 
-Options: `--focus LIST` (default `normal`), `--others SPEC` (default `random`), `--first N` (default 4000), `--seeds COUNT` (default 250: 1000
-hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--help`. `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
+Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
+hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
 printed), 2 is a bad argument (printed with the usage).
 
-**Threads.** `--jobs N` is N threads in all (1 to 256; `--jobs 0` is one thread per core, the hardware concurrency). The seeds come first: a seed is played whole by
+**Threads.** `--jobs=N` is N threads in all (1 to 256; `--jobs=0` is one thread per core, the hardware concurrency). The seeds come first: a seed is played whole by
 one thread (all focus players, all four rotations) into a result slot of its own, and the slots are merged in seed order, so the report is the
 same bytes at any N (only the `--time` table differs between runs, as always). When there are fewer seeds than N, each seed thread also owns
 `N / seeds` threads (the integer division) that play the worlds of a search decision (`WorldThreads`), so the total never exceeds N and a
 one-seed job uses all the cores; the worlds are summed in world order, so the answer is the same bytes too. `--time` prints the mean and the slowest decision of each player (`slowest us`) and is the wall time of a
 decision: with the worlds level it is lower than the work in it, and the table sums the threads' microseconds, so it is not the wall time of the run. A hand the rules refuse stops the run, and the error printed is that of the lowest seed that
 failed, whatever N is. The default stays 1. A search player (`searchWorlds`) plays hundreds of Normal decisions for each of its own, so use
-`--jobs` for those runs; for the players without a search (`normal` and `easy`), on 14 cores in Debug, `--seeds 150` of two focus
-players against `--others normal` takes 2.8 s instead of 21 s (against `--others random`: 2.5 s instead of 9.7 s). Time a decision at `--jobs 1`: the `--time` table sums the microseconds of all the threads, which
+`--jobs` for those runs; for the players without a search (`normal` and `easy`), on 14 cores in Debug, `--seeds=150` of two focus
+players against `--others=normal` takes 2.8 s instead of 21 s (against `--others=random`: 2.5 s instead of 9.7 s). Time a decision at `--jobs=1`: the `--time` table sums the microseconds of all the threads, which
 over-counts when the threads contend (shared cores, efficiency cores), so the Debug rule of 0.3 s for the slowest search decision
-(`docs/bot-search.md`) is not read from a `--jobs 14` run.
+(`docs/bot-search.md`) is not read from a `--jobs=14` run.
 
 A player is `random`, a level `1` .. `10` (`easy` and `normal` are the names of 1 and 5), or a level with knobs of `LevelProfile`, `<level>:<knob>=<value>,...` (the knobs are
 `skipAcceptancePercent`, `skipDeclarationPercent`, `skipClaimPercent` (0..100), `takeValueClaimsAtEqualShanten` `waitingKongByPoints` (0 or 1, on in Normal: a waiting hand weighs a kong that keeps its wait by points, `ComputerClaim.h`) and `readDanger` (0 or 1: the danger tie-break against declared opponents, `DiscardDanger.h`; the own-draws knobs, `ownDrawsDepth`, `ownDrawsPickWait`, `ownDrawsDiscardWins`, `ownDrawsClaimDepth` and `ownDrawsDeclareDepth`, are rated in `docs/own-draws-ev.md`), the twelve of the weighted player (`weighted` 0 or 1, the ten weights `wShanten`, `wAcceptance`, `wKeep`, `wSafe`, `wClaimRank`, `wClaimValue`, `wClaimMargin`, `wClaimWall`, `wValueDiscard` and `wValueClaim`, each 0..65535, and `weightedValueDepth`, 0..`kOwnDrawsMaxDepth`: the horizon of the two value weights, read only when one is above 0; their defaults play as Normal: `docs/bot-weights.md`) and the three knobs of
@@ -81,9 +81,9 @@ They are those of `ComputerStrengthTest`, so the old numbers come out exactly:
 - **Walls.** The seed `s` is the wall `MakeWall(MahjongRng(s), default settings, east)` with `east = s % 4`, round wind East, flowers
   off, one hand per seed. Every focus player plays the same walls, so any two of them can be compared hand by hand.
 - **Seats.** For each seed the focus player plays each of the four seats in turn, against the "others" on the other three: four
-  hands (one per seat, the rotations) per seed, so `--seeds 1000` is 4000 hands per focus player. A computer on seat `i` is
+  hands (one per seat, the rotations) per seed, so `--seeds=1000` is 4000 hands per focus player. A computer on seat `i` is
   `ComputerPlayer(SeatSeed(seed, i), level)`; the random seats share one `MahjongRng(seed * 13 + 5)`.
-- **Seeds.** `--first 4000 --seeds 1000` is the seeds 4000 .. 4999. The seeds are a range you give, not a random draw, so a run is
+- **Seeds.** `--first=4000 --seeds=1000` is the seeds 4000 .. 4999. The seeds are a range you give, not a random draw, so a run is
   reproducible; the numbers below are for 4000 .. 4999.
 - **Points** are the change of the focus seat in the hand (`deltas` of `SettleHand`); a drawn hand pays nothing.
 
@@ -99,23 +99,23 @@ They are those of `ComputerStrengthTest`, so the old numbers come out exactly:
 - **The interval shrinks with the square root of the number of seeds:** to make a half-width ten times smaller you need a hundred
   times the seeds. A difference of 1 point a hand needs thousands of seeds, a few seconds of Release each thousand.
 - **Do not pick the range after you have seen the result** (nor the knob value, nor the other player): decide the seeds first, or take
-  a second range (`--first 20000`) to confirm what the first one suggests.
+  a second range (`--first=20000`) to confirm what the first one suggests.
 - **One `significant` row among twenty tried is expected by chance** (95 percent is one in twenty). Every knob value you try is one more
   try.
 - Wins %, drawn % and declared % are per-seed means in the same way, not a binomial interval over the hands.
 
 ## Logs of real games
 
-`A --logs PATH` reads match logs (`*.jsonl`, a folder searched recursively, or one file) instead of playing; what a log holds and how
-the logs of testers are collected: `docs/tester-match-logs.md`. Options with it: `--check`, `--focus LIST` (the bots the people are
-compared with; default `normal`; `random` and the oracles are refused), `--differences N` (default 20; 0 lists none, the count of all is always
-printed), `--jobs N`; `--first`, `--seeds`, `--others` and `--time` are refused. Exit code 0 done (also when files do not replay: they
+`A --logs=PATH` reads match logs (`*.jsonl`, a folder searched recursively, or one file) instead of playing; what a log holds and how
+the logs of testers are collected: `docs/tester-match-logs.md`. Options with it: `--check`, `--focus=LIST` (the bots the people are
+compared with; default `normal`; `random` and the oracles are refused), `--differences=N` (default 20; 0 lists none, the count of all is always
+printed), `--jobs=N`; `--first`, `--seeds`, `--others` and `--time` are refused. Exit code 0 done (also when files do not replay: they
 are counted), 1 the path cannot be read, 2 a bad argument.
 
 ```bash
-A --logs logs/matches --check                                  # one line per file: ok<TAB>name or bad<TAB>name<TAB>reason
-A --logs logs/collected --focus normal,easy --jobs 0           # the corpus, the agreement, the real-game numbers, the differences
-A --logs logs/matches/2026-11-09T18-30-10_seed1.jsonl --differences 0
+A --logs=logs/matches --check                                  # one line per file: ok<TAB>name or bad<TAB>name<TAB>reason
+A --logs=logs/collected --focus=normal,easy --jobs=0           # the corpus, the agreement, the real-game numbers, the differences
+A --logs=logs/matches/2026-11-09T18-30-10_seed1.jsonl --differences=0
 ```
 
 - **`--check`** prints nothing but those lines, in name order, and exits 0 even when files are bad (`tools/collect_logs.py` relies on this
@@ -133,22 +133,22 @@ A --logs logs/matches/2026-11-09T18-30-10_seed1.jsonl --differences 0
   calling in that hand) and the average winning score; the same definitions as the arena's own table. The group is the level 1..10 when
   all the computers of the table have one level, else `mixed`; the match is the unit of the intervals; a hand that was not finished is
   not counted. Put beside each row the arena run with the computers of that level on the other seats, for example
-  `A --focus normal --others <L> --first 4000 --seeds 1000`: the arena player takes each seat in turn, so as strong as the others it wins
+  `A --focus=normal --others=<L> --first=4000 --seeds=1000`: the arena player takes each seat in turn, so as strong as the others it wins
   25 % of the hands. The sample of testers is small and the walls differ: read the order of magnitude.
 - **Differences.** Where a person's action differs from the first bot, in log order: the log, the hand (from 1), the action index (from
   0), the seat, both actions in the notation of the analyzer, and the line `--log NAME --hand K --action I` for `BagiMahjongAnalyzer`.
-- **`--jobs N`** plays whole matches in threads into slots of their own and merges them in name order: the same bytes at any N, and for
+- **`--jobs=N`** plays whole matches in threads into slots of their own and merges them in name order: the same bytes at any N, and for
   files in any order (the report sorts by name). A match that replayed but whose positions cannot be built is named and counted, not
   hidden; its real-game numbers, which need no positions, still count.
 
 ## The first check
 
 The first check reproduces the numbers of the Hard-lever measurements of `mahjong-computer-difficulty` (made with a throw-away harness
-that the arena replaces). Seeds 4000 .. 4999, Release, on the machine it was written on (one thread, the default `--jobs 1`): the run of
+that the arena replaces). Seeds 4000 .. 4999, Release, on the machine it was written on (one thread, the default `--jobs=1`): the run of
 1000 seeds takes 3.9 s for one focus player (60 seeds 0.26 s, 250 seeds 1.0 s, three focus players on 1000 seeds 12 s); `--jobs` divides
 these by about the number of cores and does not change a byte of the report.
 
-**(1) Normal against three random seats**, `A --focus normal --others random --first 4000 --seeds 1000`:
+**(1) Normal against three random seats**, `A --focus=normal --others=random --first=4000 --seeds=1000`:
 
 ```
 player                    hands            wins %           points/hand     drawn %  declared %   avg win score
@@ -157,14 +157,14 @@ normal                     4000     82.20 +- 1.20        155.16 +- 4.67       10
 ```
 
 That is 3288 wins of 4000 (82.20 %), 620620 points (155.155 a hand), 427 drawn hands (10.68 %) and an average winning score of 43,
-exactly the numbers of the old harness. The 60-seed run (`--seeds 60`) gives 186 wins of 240 (77.50 %) and +31730 points (132.21 a
+exactly the numbers of the old harness. The 60-seed run (`--seeds=60`) gives 186 wins of 240 (77.50 %) and +31730 points (132.21 a
 hand), the numbers of `ComputerStrengthTest`. Since Normal takes a kong that keeps its wait by points (`waitingKongByPoints`,
 2026-11-12) the same run gives 82.20 % wins, 156.91 points a hand, 10.65 % drawn; the 60 seeds 187 wins and +34090 points.
 Since a claim window settles as soon as no seat still to decide can beat the best claim (2026-11-12: fewer decisions, so other
 rng draws, the same strength) it gives 82.33 % wins, 157.50 points a hand, 10.55 % drawn; the 60 seeds 190 wins and +35270 points
 (`ArenaRunTest`). The tables of this file before that date are the older Normal.
 
-**(2) Normal against three Normal seats**, `A --focus normal --others normal --first 4000 --seeds 1000`:
+**(2) Normal against three Normal seats**, `A --focus=normal --others=normal --first=4000 --seeds=1000`:
 
 ```
 player                    hands            wins %           points/hand     drawn %  declared %   avg win score
@@ -177,7 +177,7 @@ seats turned, so the focus player wins exactly once in each of them). The 0 draw
 four Normal players (they all build a hand, and not one of the 1000 games ran the wall out), not a property of the arena: against
 random seats 427 of the same walls are drawn. It is the same as the old harness found ("drawn hands 0 in that setup").
 
-**(3) Easy, new numbers** (not expected from before): `A --focus easy --others random ...` and `A --focus easy --others normal ...`
+**(3) Easy, new numbers** (not expected from before): `A --focus=easy --others=random ...` and `A --focus=easy --others=normal ...`
 
 ```
 easy against three random seats
@@ -192,7 +192,7 @@ easy                       4000      7.33 +- 0.78        -47.92 +- 2.85        0
 
 Easy wins about half of Normal's wins against random seats (1618 wins against 3288) and earns half the points, and against three
 Normal seats it wins 293 of its 4000 hands (a fair share would be 1000) and loses 48 points a hand. With both on the same walls
-(`--focus normal,easy --others random`) the paired row is -77.82 +- 6.30 points a hand and -41.75 +- 1.90 wins %, both `significant`.
+(`--focus=normal,easy --others=random`) the paired row is -77.82 +- 6.30 points a hand and -41.75 +- 1.90 wins %, both `significant`.
 
 **(4) One of the Hard levers, the suit focus** (lever A of the entry's measurements: aim at one suit when the hand holds at least 5 tiles
 of it, with a tolerance of 6 copies of acceptance, off-suit claims not passed). The lever is not in the tree: it was applied in a
@@ -237,7 +237,7 @@ Read the columns together with the win rate: a player can win often and still gi
 (The Suphx paper, arXiv 2003.13590, reads the win rate with the deal-in rate for the same reason.) The table is always printed; the main
 table and the paired table are the same bytes with or without it.
 
-Normal and Easy against three Normal seats, `A --focus normal,easy --others normal --first 4000 --seeds 1000`, Release (the main-table
+Normal and Easy against three Normal seats, `A --focus=normal,easy --others=normal --first=4000 --seeds=1000`, Release (the main-table
 lines are those of "The first check" (2) and (3)):
 
 ```
@@ -263,7 +263,7 @@ half a point of about nine.
 A knob is a field of `LevelProfile` (`src/Mahjong/Game/ComputerLevel.h`) that the choosers read. To make it a thing the arena can set from
 the command line, add one row to `kProfileKnobs` in `src/Mahjong/Arena/ArenaPlayer.h` (the name of the field, a pointer to it, the largest
 value) and raise `kProfileFieldCount`; the structured binding in `ArenaPlayer.cpp` that names every field stops compiling until it
-lists the new one, and `ArenaPlayerTest` fails when a row does not move its own field. Then `--focus normal,normal:<knob>=<value>`
+lists the new one, and `ArenaPlayerTest` fails when a row does not move its own field. Then `--focus=normal,normal:<knob>=<value>`
 measures it against Normal, paired.
 
 ## Oracle players (arena only)
@@ -287,7 +287,7 @@ and the reading rules are in `docs/bot-search.md`.
 
 ## The danger tie-break (`readDanger`)
 
-`A --focus normal,normal:readDanger=1 --others normal --jobs 0 --seeds 1000 --first F`, Release, paired against plain Normal (decided
+`A --focus=normal,normal:readDanger=1 --others=normal --jobs=0 --seeds=1000 --first=F`, Release, paired against plain Normal (decided
 before the run: on in Normal only if wins and points are not negative beyond their interval on both ranges and the pooled points are
 not below 0):
 

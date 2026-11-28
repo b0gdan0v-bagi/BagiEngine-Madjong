@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of tools/collect_logs.py with a fake verifier (a script that prints the `--logs DIR --check` format) and temp folders; no build.
+"""Tests of tools/collect_logs.py with a fake verifier (a script that prints the `--logs=DIR --check` format) and temp folders; no build.
 
     python3 tests/collect_logs_test.py
 
@@ -28,7 +28,8 @@ import collect_logs  # noqa: E402
 
 FAKE_VERIFIER = """#!{python}
 import json, os, sys
-folder = sys.argv[2]
+option, folder = sys.argv[1].split("=", 1)
+assert option == "--logs"
 words = json.load(open(os.environ["FAKE_VERIFIER_BAD"]))
 if os.environ.get("FAKE_VERIFIER_FAIL"):
     print("the fake verifier fails", file=sys.stderr)

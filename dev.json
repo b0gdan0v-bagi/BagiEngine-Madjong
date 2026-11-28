@@ -14,7 +14,7 @@
             "run": ["{python}", "engine/tools/web/serve.py", "--root", "dist"],
             "url": "http://localhost:8080"
         },
-        { "name": "arena", "label": "Bot arena (Release)", "prefer": "release", "target": "BagiMahjongArena", "run": ["{bin}/BagiMahjongArena{exe}", "--focus", "normal", "--others", "random", "--seeds", "200"] },
+        { "name": "arena", "label": "Bot arena (Release)", "prefer": "release", "target": "BagiMahjongArena", "run": ["{bin}/BagiMahjongArena{exe}", "--focus=normal", "--others=random", "--seeds=200"] },
         { "name": "analyzer", "label": "EV analyzer (Release)", "prefer": "release", "target": "BagiMahjongAnalyzer", "run": ["{bin}/BagiMahjongAnalyzer{exe}", "--help"] }
     ],
     "chains": [

@@ -82,7 +82,7 @@ still be played (no `end`, last piece not empty) is kept as `<id>.part`, which t
 kept once per state), and is deleted on the server, and becomes `<id>.jsonl`, when it ends or when its piece count did not change for
 `--idle-hours` (default 24). The folder then goes through the flow
 below, as does any `--from DIR` (`--from DIR [--from DIR ...] [--to logs/collected] [--verifier build/macos-release/bin/BagiMahjongArena] [--recheck]`;
-standard library only). For each folder it runs the arena's `--logs DIR --check` and copies the logs that replay to
+standard library only). For each folder it runs the arena's `--logs=DIR --check` and copies the logs that replay to
 `logs/collected/<16 hex digits of the SHA-256>.jsonl`, each once, and keeps `logs/collected/index.json` (per hash: file, first source,
 `kept` or `dropped`, the reason for a dropped one). **A log that does not replay is never dropped silently:** it is not copied, it is
 in the index as `dropped` with its reason, and the summary on stdout counts it and lists it by reason. `--recheck` verifies the kept
@@ -92,7 +92,7 @@ arguments.
 
 ## How to analyse
 
-`BagiMahjongArena --logs PATH` (a folder, searched for `*.jsonl`, or one file) reads logs instead of playing; the options and the
+`BagiMahjongArena --logs=PATH` (a folder, searched for `*.jsonl`, or one file) reads logs instead of playing; the options and the
 formats are in `docs/bot-arena.md`, "Logs of real games". It prints, in this order:
 
 1. **The corpus**: files read, replayed and dropped (with the reason kind), matches complete and abandoned, hands, person and computer
@@ -114,7 +114,7 @@ Read the numbers with these limits in mind:
 - The unit of every interval is the **match**, not the decision or the hand (the decisions of one match are not independent).
 - A hand that was not finished (a given-up match) is not counted in the real-game numbers.
 - **Which arena run to put beside the real-game numbers.** For the row of level L, run the arena with the computers at that level on all
-  other seats, for the bot whose strength you want to compare the people with: `A --focus normal --others L --first 4000 --seeds 1000`
+  other seats, for the bot whose strength you want to compare the people with: `A --focus=normal --others=L --first=4000 --seeds=1000`
   (`L` the level of the row). The arena player sits at each of the four seats in turn, so its share of wins at an all-`L` table is
   25 % by the mirror identity when it is as strong as the others; the testers' win % and points a hand against the same computers can be
   read against that. The sample of testers is small and their hands are not the arena's walls: do not compare to a decimal.

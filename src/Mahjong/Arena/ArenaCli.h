@@ -41,11 +41,12 @@ namespace BECore::Mahjong::Arena {
     /**
      * @brief Reads the arguments (without the name of the program).
      *
-     * The options are `ArenaUsage()` and `docs/bot-arena.md`. `--help` wins over everything after it. `--table-stats` (the constants of
-     * the own-draws value, `docs/own-draws-ev.md`) refuses `--focus`, `--others`, `--time` and `--logs`; `--json` (the report of the
-     * played seeds as a document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and `--time`; the log mode (`--logs`)
-     * refuses the options that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then
-     * plays whole matches. A bad argument is an error text that names it.
+     * The options are `ArenaUsage()` and `docs/bot-arena.md`, written `--name=value` (the flags of `ArenaFlags`; what is ignored:
+     * `Tools::ReadFlags`). `--help` wins wherever it stands. `--table-stats` (the constants of the own-draws value,
+     * `docs/own-draws-ev.md`) refuses `--focus`, `--others`, `--time` and `--logs`; `--json` (the report of the played seeds as a
+     * document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and `--time`; the log mode (`--logs`) refuses the options
+     * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches. A bad
+     * argument is an error text that names it.
      */
     [[nodiscard]] std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args);
 
