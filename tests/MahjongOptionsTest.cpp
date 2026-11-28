@@ -39,16 +39,12 @@ namespace BECore::Mahjong::Tests {
             {"SpeedRow", "SpeedCaption", 96.0f, "SpeedChoice", "speedChoice", "MahjongSetSpeed", 3, {"SpeedSlow", "SpeedNormal", "SpeedFast"}, {"slow", "normal", "fast"}, 1},
             {"ThemeRow", "ThemeCaption", 96.0f, "ThemeChoice", "themeChoice", "MahjongSetTheme", 2, {"ThemeClassic", "ThemeNavy"}, {"classic", "navy"}, 0},
         };
-        constexpr size_t kRowCount = sizeof(kRows) / sizeof(kRows[0]);
+        constexpr size_t kRowCount = std::size(kRows);
 
         /// The row of the speed is also checked against its enum: the segments in the order of `EnumUtils<AnimationSpeed>::Values()`.
-        constexpr const char* kSpeedRow = "SpeedRow";
-        constexpr const char* kSpeedCaption = "SpeedCaption";
-        constexpr const char* kSpeedChoice = "SpeedChoice";
-        constexpr size_t kPageRowCount = kRowCount;
-
-        constexpr const char* kSpeedSegments[] = {"SpeedSlow", "SpeedNormal", "SpeedFast"};
-        static_assert(sizeof(kSpeedSegments) / sizeof(kSpeedSegments[0]) == EnumUtils<AnimationSpeed>::Count());
+        constexpr const PageRow& kSpeed = kRows[2];
+        static_assert(StringView(kSpeed.row) == StringView("SpeedRow"));
+        static_assert(kSpeed.count == EnumUtils<AnimationSpeed>::Count());
 
         /// Everything that takes input or shows a word on the page, for the matrix tests.
         Vector<const char*> Controls() {
@@ -62,7 +58,9 @@ namespace BECore::Mahjong::Tests {
         }
 
         constexpr float kRowPadding = 4.0f;
-        constexpr float kRoomyPlateHeight = kModalPadding * 2.0f + kModalTitleHeight + 64.0f * kPageRowCount + kMainButtonHeight + kModalGap * (kPageRowCount + 2);
+        /// The height of a row where the page has room (`MahjongOptions.xml`)
+        constexpr float kRowHeight = 64.0f;
+        constexpr float kRoomyPlateHeight = kModalPadding * 2.0f + kModalTitleHeight + kRowHeight * kRowCount + kMainButtonHeight + kModalGap * (kRowCount + 2);
 
         MatrixWindow DesignWindow() {
             MatrixWindow window;
@@ -144,20 +142,8 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(ButtonValue(button).ToStringView(), row.values[index]) << row.segments[index];
             }
         }
-        for (const char* name : {kSpeedRow, kSpeedCaption}) {
-            EXPECT_NE(Element("Options", name), nullptr) << name;
-        }
-        const UIElement* speedFound = Element("Options", kSpeedChoice);
-        const auto* speedGroup = speedFound != nullptr ? speedFound->Cast<UISegmented>() : nullptr;
-        ASSERT_NE(speedGroup, nullptr);
-        EXPECT_EQ(speedGroup->bind, "speedChoice"_intern);
-        ASSERT_EQ(speedGroup->children.size(), EnumUtils<AnimationSpeed>::Count()) << "one segment per speed, slowest first";
-        for (size_t index = 0; index < EnumUtils<AnimationSpeed>::Count(); ++index) {
-            const UIElement* segment = speedGroup->children[index].Get();
-            ASSERT_NE(segment, nullptr) << index;
-            EXPECT_EQ(segment->name.ToStringView(), kSpeedSegments[index]);
-            EXPECT_EQ(ButtonAction(segment), "MahjongSetSpeed"_intern);
-            EXPECT_EQ(ButtonValue(segment).ToStringView(), SpeedText(EnumUtils<AnimationSpeed>::Values()[index]).data());
+        for (size_t index = 0; index < kSpeed.count; ++index) {
+            EXPECT_EQ(StringView(kSpeed.values[index]), SpeedText(EnumUtils<AnimationSpeed>::Values()[index]).data()) << "one segment per speed, slowest first";
         }
         ASSERT_TRUE(IsButton(Element("Options", "Back")));
         EXPECT_EQ(ButtonAction(Element("Options", "Back")), "MahjongOptionsBack"_intern);
@@ -199,7 +185,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Text("HintsOff"), Tr(strings, "setup.off").c_str());
             EXPECT_EQ(Text("HintsHints"), Tr(strings, "options.hintsHints").c_str());
             EXPECT_EQ(Text("HintsCoach"), Tr(strings, "options.hintsCoach").c_str());
-            EXPECT_EQ(Text(kSpeedCaption), Tr(strings, "options.speed").c_str());
+            EXPECT_EQ(Text(kSpeed.caption), Tr(strings, "options.speed").c_str());
             EXPECT_EQ(Text("SpeedSlow"), Tr(strings, "options.speedSlow").c_str());
             EXPECT_EQ(Text("SpeedNormal"), Tr(strings, "options.speedNormal").c_str());
             EXPECT_EQ(Text("SpeedFast"), Tr(strings, "options.speedFast").c_str());
@@ -221,10 +207,11 @@ namespace BECore::Mahjong::Tests {
         bands.push_back("ButtonRow");
 
         const CanvasScaleMode modes[] = {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize};
+        const float userScales[] = {1.0f, 1.5f};
         size_t cases = 0;
         ForEachMatrixWindow([&](const MatrixWindow& window) {
             for (const CanvasScaleMode mode : modes) {
-                for (const float userScale : {1.0f, 1.5f}) {
+                for (const float userScale : userScales) {
                     const String label = Format("{} {} x{}", window.label.c_str(), EnumUtils<CanvasScaleMode>::ToString(mode).data(), userScale).c_str();
                     const UICanvasResolved resolved = LayOutInWindow(*page, window, mode, userScale);
                     const UIElement* plate = Element("Options", "Plate");
@@ -263,7 +250,7 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         });
-        EXPECT_EQ(cases, BECore::Tests::UILayoutMatrix().size() * 6);
+        EXPECT_EQ(cases, BECore::Tests::UILayoutMatrix().size() * std::size(modes) * std::size(userScales));
     }
 
     TEST_F(MahjongOptionsTest, ThePageIsTheModalAnatomyWhereThereIsRoomAndTheTwoVariantsGiveWayInASmallCanvas) {
@@ -274,7 +261,7 @@ namespace BECore::Mahjong::Tests {
         LayOutInWindow(*page, DesignWindow());
         const Rect plate = Require(Element("Options", "Plate")).rect;
         EXPECT_NEAR(plate.h, kRoomyPlateHeight, 0.01f);
-        EXPECT_NEAR(plate.h, 448.0f, 0.01f);
+        EXPECT_NEAR(plate.h, Require(Require(Element("Options", "Plate")).style.rect.maxHeight).value, 0.01f);
         EXPECT_TRUE(SameColor(Require(Element("Options", "Plate")).color, PaletteColor("surface")));
         EXPECT_TRUE(SameColor(Require(Element("Options", "Dim")).color, PaletteColor("scrim")));
         const UIElement* title = Element("Options", "Title");
@@ -289,7 +276,7 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(entry.row);
             const UIElement* row = Element("Options", entry.row);
             ASSERT_NE(row, nullptr);
-            EXPECT_NEAR(row->rect.h, 64.0f, 0.01f);
+            EXPECT_NEAR(row->rect.h, kRowHeight, 0.01f);
             EXPECT_TRUE(SameColor(row->color, PaletteColor("surfaceRaised")));
             EXPECT_EQ(GapBelow(*above, row->rect), kModalGap);
             above = &row->rect;
@@ -328,7 +315,7 @@ namespace BECore::Mahjong::Tests {
         // A canvas of 320 units (a 480 px window at the user scale 1.5): no title, narrower captions, the plate the whole safe width
         LayOutInWindow(*page, WindowOf(480.0f, 480.0f), CanvasScaleMode::ConstantPixelSize, 1.5f);
         EXPECT_TRUE(Require(Element("Options", "Title")).rect.IsEmpty());
-        EXPECT_TRUE(Require(Element("Options", kSpeedCaption)).rect.IsEmpty()) << "the caption of the speed gives its room to the three words";
+        EXPECT_TRUE(Require(Element("Options", kSpeed.caption)).rect.IsEmpty()) << "the caption of the speed gives its room to the three words";
         EXPECT_TRUE(Require(Element("Options", "ThemeCaption")).rect.IsEmpty()) << "and so does the theme's";
         EXPECT_NEAR(Require(Element("Options", "Plate")).rect.w, page->GetLayout().GetResolved().contentBounds.w, 0.01f);
         for (const PageRow& row : kRows) {
@@ -340,7 +327,7 @@ namespace BECore::Mahjong::Tests {
         LayOutInWindow(*page, WindowOf(480.0f, 853.0f), CanvasScaleMode::ConstantPixelSize, 1.5f);
         EXPECT_FALSE(Require(Element("Options", "Title")).rect.IsEmpty());
         EXPECT_TRUE(Require(Element("Options", "HintsCaption")).rect.IsEmpty()) << "the three words of the hints need the room of the caption";
-        EXPECT_LT(Require(Element("Options", "LanguageCaption")).rect.w, 112.0f);
+        EXPECT_LT(Require(Element("Options", "LanguageCaption")).rect.w, kRows[0].captionWidth);
     }
 
     TEST_F(MahjongOptionsTest, ThePageIsACardWithTheThreeGroupsOnRaisedRowsAndTheButtonsOfTheirRoles) {
@@ -431,11 +418,11 @@ namespace BECore::Mahjong::Tests {
         for (size_t index = 0; index < EnumUtils<AnimationSpeed>::Count(); ++index) {
             const AnimationSpeed speed = EnumUtils<AnimationSpeed>::Values()[index];
             SCOPED_TRACE(SpeedText(speed).data());
-            ASSERT_TRUE(ClickElement("Options", kSpeedSegments[index]));
+            ASSERT_TRUE(ClickElement("Options", kSpeed.segments[index]));
             Draw();
             EXPECT_EQ(_game->GetAnimationSpeed(), speed);
             EXPECT_EQ(Var("speedChoice"), SpeedText(speed).data());
-            EXPECT_TRUE(Selected("Options", kSpeedSegments[index]));
+            EXPECT_TRUE(Selected("Options", kSpeed.segments[index]));
         }
         EXPECT_FALSE(Selected("Options", "SpeedNormal"));
         EXPECT_EQ(_game->GetAnimationSpeed(), AnimationSpeed::Fast);

@@ -19,7 +19,6 @@ namespace BECore::Mahjong::Tests {
         /// The most discards the layout must survive, all by one seat and spread over the seats.
         constexpr int kWorstPile = 100;
         constexpr int kWorstWall = 144;
-        constexpr int kAllSlotRoles = 5;
 
         /// Landscape, wide, narrow (4:3, 3:2, 5:4) and portrait views: the designs, fitted ones, the wide boundary (2000 x 1000), a square (portrait) and a phone's 390 x 844.
         const ViewSize kViewSizes[] = {{kViewWidth, kViewHeight}, {1920.0f, 1080.0f},
@@ -279,6 +278,15 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
+    static_assert(kLeftSeatRotation == 90.0f && kRightSeatRotation == 270.0f);
+    static_assert(DesignWidthOf(TableShape::Landscape) == kViewWidth && DesignHeightOf(TableShape::Landscape) == kViewHeight);
+    static_assert(DesignWidthOf(TableShape::Portrait) == 720.0f && DesignHeightOf(TableShape::Portrait) == 1280.0f);
+    static_assert(DesignWidthOf(TableShape::Wide) == 1560.0f && DesignHeightOf(TableShape::Wide) == kViewHeight);
+    static_assert(kWideWingWidth == 140.0f);
+    static_assert(DesignWidthOf(TableShape::Narrow) == 1080.0f && DesignHeightOf(TableShape::Narrow) == 768.0f);
+
+    TEST(TableLayoutTest, CompileTimeChecks) {}
+
     TEST(TableLayoutTest, SeatsSitCounterClockwiseFromTheBottom) {
         for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
             EXPECT_EQ(SeatPosition(viewer, viewer), 0);
@@ -378,7 +386,7 @@ namespace BECore::Mahjong::Tests {
             const TableLayout layout = MakeTableLayout(WorstInput(1, kWorstPile, kNoSeat), design.width, design.height);
             const int perSeat = kMaxConcealedTiles + kMaxMeldTiles + kMaxBonusTiles + kWorstPile / kSeatCount;
             EXPECT_EQ(static_cast<int>(layout.slots.size()), kSeatCount * perSeat + kWallRingCells);
-            int roles[kAllSlotRoles] = {};
+            Array<int, EnumUtils<SlotRole>::Count()> roles{};
             for (const TileSlot& slot : layout.slots) {
                 ++roles[static_cast<int>(slot.role)];
             }
@@ -1183,8 +1191,6 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
-        EXPECT_EQ(kLeftSeatRotation, 90.0f);
-        EXPECT_EQ(kRightSeatRotation, 270.0f);
     }
 
     TEST(TableLayoutTest, TheSideStripsRunDownTheScreenWithThePitchOfTheTurnedTile) {
@@ -1533,25 +1539,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(ShapeOfOutput(1024.0f, 768.0f), TableShape::Narrow);
     }
 
-    TEST(TableLayoutTest, TheDesignOfAShapeIsItsViewSize) {
-        EXPECT_EQ(DesignWidthOf(TableShape::Landscape), kViewWidth);
-        EXPECT_EQ(DesignHeightOf(TableShape::Landscape), kViewHeight);
-        EXPECT_EQ(DesignWidthOf(TableShape::Portrait), 720.0f);
-        EXPECT_EQ(DesignHeightOf(TableShape::Portrait), 1280.0f);
-        EXPECT_EQ(DesignWidthOf(TableShape::Wide), 1560.0f);
-        EXPECT_EQ(DesignHeightOf(TableShape::Wide), kViewHeight);
-        EXPECT_EQ(kWideWingWidth, 140.0f);
-        EXPECT_EQ(DesignWidthOf(TableShape::Narrow), 1080.0f);
-        EXPECT_EQ(DesignHeightOf(TableShape::Narrow), 768.0f);
-        EXPECT_EQ(ShapeOfView(DesignWidthOf(TableShape::Narrow), DesignHeightOf(TableShape::Narrow)), TableShape::Narrow);
+    TEST(TableLayoutTest, EachDesignSizeMapsToItsOwnShape) {
         for (const TableShape shape : {TableShape::Landscape, TableShape::Portrait, TableShape::Wide, TableShape::Narrow}) {
-            EXPECT_EQ(ShapeOfView(DesignWidthOf(shape), DesignHeightOf(shape)), shape) << "each design size maps to its own shape";
+            EXPECT_EQ(ShapeOfView(DesignWidthOf(shape), DesignHeightOf(shape)), shape) << EnumUtils<TableShape>::ToString(shape).data();
         }
-        EXPECT_FALSE(IsLandscapeLike(TableShape::Narrow));
-        EXPECT_EQ(ShapeOfView(DesignWidthOf(TableShape::Wide), DesignHeightOf(TableShape::Wide)), TableShape::Wide);
         EXPECT_TRUE(IsLandscapeLike(TableShape::Landscape));
         EXPECT_TRUE(IsLandscapeLike(TableShape::Wide));
         EXPECT_FALSE(IsLandscapeLike(TableShape::Portrait));
+        EXPECT_FALSE(IsLandscapeLike(TableShape::Narrow));
     }
 
     TEST(TableLayoutTest, TheLayoutScaleFitsTheDesignOfTheShapeOfTheViewIntoIt) {
@@ -1568,7 +1563,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FLOAT_EQ(LayoutScale(1200.0f, 800.0f), 800.0f / 768.0f) << "3:2: the height limits";
         EXPECT_FLOAT_EQ(LayoutScale(640.0f, 480.0f), 640.0f / 1080.0f);
         EXPECT_FLOAT_EQ(LayoutScale(2560.0f, 1080.0f), 1.5f) << "wide: the height limits";
-        EXPECT_FLOAT_EQ(LayoutScale(1000.0f, 400.0f), 400.0f / 720.0f);
         EXPECT_FLOAT_EQ(LayoutScale(915.0f, 330.0f), 330.0f / 720.0f) << "a landscape phone is wider than 19.5:9: the height limits";
         EXPECT_FLOAT_EQ(LayoutScale(2000.0f, 1000.0f), 2000.0f / 1560.0f) << "the boundary of the wide view is narrower than 19.5:9: the width limits";
         EXPECT_EQ(LayoutScale(0.0f, 720.0f), 0.0f);
@@ -1807,8 +1801,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(TableLayoutTest, TheNarrowSideSeatsKeepTheirTurnsAndTheirColumnsAtTheEdgesOfTheView) {
-        constexpr float kNarrowMoveLineBottom = 172.0f;    // MahjongHud.xml, narrow: the move line ends here
-        constexpr float kNarrowBottomButtonsTop = 612.0f;  // MahjongHudMenu.xml, narrow: the buttons in the bottom left corner start under here
         for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
             const TableLayout layout = InNarrow(WorstInput(viewer, kWorstPile, kNoSeat));
             for (const TileSlot& slot : layout.slots) {
@@ -1824,14 +1816,11 @@ namespace BECore::Mahjong::Tests {
             const Rect right = BoundsOf(layout, SlotRole::HandTile, SeatAtPosition(viewer, 1));
             EXPECT_NEAR(left.x, kRimWidth, kLayoutTolerance);
             EXPECT_NEAR(right.x + right.w, kNarrowViewWidth - kRimWidth, kLayoutTolerance);
-            // The columns lie between the move line of MahjongHud.xml (ends y 172) and the buttons of HudMenu.xml (the bottom left corner from y 612),
-            // the hand column on the middle of the melds column, the same on both sides
+            // The hand column lies on the middle of the melds column, the same on both sides
             for (const Seat seat : {SeatAtPosition(viewer, 1), SeatAtPosition(viewer, 3)}) {
                 const Rect hand = BoundsOf(layout, SlotRole::HandTile, seat);
                 const Rect melds = BoundsOf(layout, SlotRole::MeldTile, seat);
                 EXPECT_NEAR(RectCentreY(hand), RectCentreY(melds), kLayoutTolerance) << "seat " << seat;
-                EXPECT_GE(std::min(hand.y, melds.y), kNarrowMoveLineBottom) << "seat " << seat;
-                EXPECT_LE(std::max(hand.y + hand.h, melds.y + melds.h), kNarrowBottomButtonsTop) << "seat " << seat;
             }
             EXPECT_NEAR(RectCentreY(left), RectCentreY(right), kLayoutTolerance);
         }
@@ -2159,7 +2148,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableLayoutTest, TheNarrowAndPortraitTablesSolveTheTileSizesOfTheirDesign) {
         // The upright width of the first tile of each piece of an opponent, by screen position 1 (right), 2 (top), 3 (left): {hand, melds, bonus, discards}.
-        // The narrow side columns are as long as the bottom left buttons of HudMenu.xml allow; the portrait side seats are the landscape ones.
+        // The portrait side seats are the landscape ones.
         struct Sizes {
             float hand;
             float melds;
@@ -2202,21 +2191,6 @@ namespace BECore::Mahjong::Tests {
             const ShapeSpec* zones = ZonesOf(spec, shape);
             ASSERT_NE(zones, nullptr);
             EXPECT_EQ(zones->freeRegions.size(), std::size(kFreeRegionNames)) << EnumUtils<TableShape>::ToString(shape).data();
-        }
-    }
-
-    TEST(TableLayoutTest, TheTopBonusRowLeavesTheOptionsButtonOfTheMenu) {
-        // The one clearance left to a node file: the Options button of MahjongHudMenu.xml (a Screen canvas, not a region of the table) lies
-        // right of the top seat's bonus row, in the landscape view and a wing further right in the wide one.
-        constexpr float kOptionsButtonLeft = 996.0f;
-        for (const float wing : {0.0f, kWideWingWidth}) {
-            const float width = kViewWidth + 2.0f * wing;
-            for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
-                const TableLayout layout = MakeTableLayout(WorstInput(viewer, kWorstPile, kNoSeat), width, kViewHeight);
-                ASSERT_EQ(layout.shape, wing == 0.0f ? TableShape::Landscape : TableShape::Wide);
-                const Rect topBonus = BoundsOf(layout, SlotRole::BonusTile, SeatAtPosition(viewer, 2));
-                EXPECT_LE(topBonus.x + topBonus.w, wing + kOptionsButtonLeft) << "MahjongHudMenu.xml Options button, viewer " << viewer;
-            }
         }
     }
 

@@ -32,6 +32,8 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kSingleWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";   // waits on Ew
         constexpr const char* kOrphansWait = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd";  // waits on all thirteen
         constexpr int kWaitCells = kMaxWaitingTiles;
+        /// More session steps than a match takes.
+        constexpr int kMatchStepLimit = 20000;
 
         /// What the canvas shows: the notation of each tile of a shown cell and its count text.
         using Row = Vector<Pair<String, String>>;
@@ -596,7 +598,7 @@ namespace BECore::Mahjong::Tests {
         // A whole match played to its end by a person who takes the first listed action
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         TableSession& session = _game->GetSession();
-        for (int step = 0; step < 20000 && session.GetPhase() != SessionPhase::MatchOver; ++step) {
+        for (int step = 0; step < kMatchStepLimit && session.GetPhase() != SessionPhase::MatchOver; ++step) {
             if (session.GetPhase() == SessionPhase::HandOver) {
                 ASSERT_TRUE(session.NextHand().has_value());
             } else if (session.ActorIsPerson()) {

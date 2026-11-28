@@ -2,13 +2,11 @@
 
 #include <BECore/Config/ConfigManager.h>
 #include <BECore/Control/ControlService.h>
-#include <BECore/File/File.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Input/PointerId.h>
 #include <BECore/Renderer/IRenderer.h>
 #include <BECore/Resource/ResourceManager.h>
 #include <BECore/Scene/Scene.h>
-#include <BECore/Time/Time.h>
 #include <BECore/UI/UIBoxMesh.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIEnvironment.h>
@@ -17,6 +15,7 @@
 #include <BECore/UI/UIThemes.h>
 #include <BECore/UI/UIVars.h>
 #include <Events/ApplicationEvents.h>
+#include <Events/ConfigEvents.h>
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableComponent.gen.hpp>
@@ -62,10 +61,6 @@ namespace BECore::Mahjong {
             static constexpr auto TileHoverDanger = "TileHoverDanger"_intern;
         };
 
-        /// The height of the plate `TileHoverPlate` with the name alone and with the line of the danger bar under it (`MahjongTileHover.xml`)
-        constexpr float kHoverPlateHeight = 48.0f;
-        constexpr float kHoverPlateTallHeight = 92.0f;
-
         constexpr StringView kRevealAction = "MahjongReveal";
         [[nodiscard]] constexpr bool SameColor(const Color& a, const Color& b) noexcept {
             return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
@@ -77,13 +72,6 @@ namespace BECore::Mahjong {
         constexpr Color kPlainSuit{70, 110, 200, 255};
         constexpr Color kPlainHonour{200, 60, 50, 255};
         constexpr Color kPlainBonus{60, 160, 90, 255};
-        /// The highlight of the acting seat reaches this far past the hand; the pending discard's frame this far past the tile.
-        constexpr float kActingMargin = 4.0f;
-        constexpr float kPendingMargin = 3.0f;
-        /// A tile's shadow falls this far down and right.
-        constexpr float kShadowOffset = 2.0f;
-        /// How far the soft layer of a tile's shadow reaches past the tight one on every side, in view units.
-        constexpr float kShadowSoftMargin = 2.0f;
         /// The inner mark of a tile drawn without the atlas, as a fraction of the tile.
         constexpr float kPlainMarkInset = 0.25f;
 
@@ -421,12 +409,6 @@ namespace BECore::Mahjong {
             }
         }
 
-        /// The stamp of the layout file, none when it cannot be asked (a virtual file, as in the browser; deleted since)
-        Optional<TableLayoutPoll::Stamp> StampOfFile(const Path& file) {
-            const Optional<FileInfo> info = GetFileInfo(file);
-            return info ? Optional<TableLayoutPoll::Stamp>(info->modifyTimeNs) : std::nullopt;
-        }
-
     }  // namespace
 
     MahjongTableComponent* MahjongTableComponent::s_active = nullptr;
@@ -490,27 +472,37 @@ namespace BECore::Mahjong {
         if (!_emblems) {
             LOG_WARNING("MahjongTableComponent: the emblem atlas '{}' did not load, the seat plates have no emblems", kEmblemAtlasPath);
         }
-        LoadTableLayoutSpec();
+        OfferTableLayoutConfig();
         Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableComponent::OnApplicationCleanUp>(this);
+        Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongTableComponent::OnConfigChanged>(this);
         SubscribeInScene<InputEvents::ActionEvent, &MahjongTableComponent::OnAction>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongTableComponent::OnUpdate>(this);
     }
 
-    bool MahjongTableComponent::OfferTableLayoutConfig() {
-        ConfigManager& configs = CoreManager::GetConfigManager();
+    ConfigManager& MahjongTableComponent::Configs() const {
+        return _configManager != nullptr ? *_configManager : CoreManager::GetConfigManager();
+    }
+
+    void MahjongTableComponent::OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event) {
+        if (event.name == Ids::TableLayout) {
+            OfferTableLayoutConfig();
+        }
+    }
+
+    void MahjongTableComponent::OfferTableLayoutConfig() {
+        BE_PROFILE_SCOPE("MahjongTable::OfferTableLayoutConfig");
+        ConfigManager& configs = Configs();
         const PoolString name = Ids::TableLayout;
         if (!configs.HasConfig(name)) {
-            return false;
+            return;
         }
-        const pugi::xml_node document = configs.GetConfig(name).GetPugiNode();
-        _layoutPoll.KeepPrint(FingerprintOfXml(document));
-        const TableLayoutOfferResult offer = OfferTableLayoutSpec(document);
+        const TableLayoutOfferResult offer = OfferTableLayoutSpec(configs.GetConfig(name).GetPugiNode());
         if (offer.outcome != TableLayoutOffer::Rejected) {
             _layoutRefused.clear();
             if (offer.outcome == TableLayoutOffer::Applied) {
                 LOG_INFO("MahjongTableComponent: the table layout of 'TableLayout' is in use");
             }
-            return true;
+            return;
         }
         String text;
         for (const String& error : offer.errors) {
@@ -522,41 +514,6 @@ namespace BECore::Mahjong {
             for (const String& error : offer.errors) {
                 LOG_ERROR("MahjongTableComponent: the table layout is refused, the last good one stays: {}", error);
             }
-        }
-        return true;
-    }
-
-    void MahjongTableComponent::LoadTableLayoutSpec() {
-        BE_PROFILE_SCOPE("MahjongTable::LoadTableLayoutSpec");
-        _layoutPoll.Begin(CoreManager::GetTime().GetTotalTime());
-        if (!OfferTableLayoutConfig()) {
-            return;
-        }
-        _layoutFile = CoreManager::GetConfigManager().GetConfigFilePath(Ids::TableLayout);
-        _layoutPoll.KeepStamp(StampOfFile(_layoutFile));
-    }
-
-    void MahjongTableComponent::PollTableLayoutSpec() {
-        BE_PROFILE_SCOPE("MahjongTable::PollTableLayoutSpec");
-        if (!_layoutPoll.Due(CoreManager::GetTime().GetTotalTime(), kTableLayoutPollSeconds)) {
-            return;
-        }
-        ConfigManager& configs = CoreManager::GetConfigManager();
-        const PoolString name = Ids::TableLayout;
-        if (!configs.HasConfig(name)) {
-            return;
-        }
-        // A file that cannot be asked (a virtual file, as in the browser; deleted since) is silent: the cached document is all there is
-        const Optional<TableLayoutPoll::Stamp> stamp = StampOfFile(_layoutFile);
-        if (_layoutPoll.StampIsNew(stamp)) {
-            // The stamp is kept only when the reload worked, so a failed one is tried again at the next look
-            if (configs.ReloadConfig(name)) {
-                _layoutPoll.KeepStamp(stamp);
-            }
-        }
-        // The document moves with the file's reload and with an edit of the cached one (the Config Editor): only then is it read again
-        if (_layoutPoll.DocumentMoved(FingerprintOfXml(configs.GetConfig(name).GetPugiNode()))) {
-            OfferTableLayoutConfig();
         }
     }
 
@@ -1295,7 +1252,6 @@ namespace BECore::Mahjong {
     void MahjongTableComponent::OnTargetDraw() {
         BE_PROFILE_SCOPE("MahjongTable::OnDraw");
         SetShape(WholeWindowShape(GetScene(), *CoreManager::GetRenderer()));
-        PollTableLayoutSpec();
         RefreshPalette();
         IRenderer& renderer = *CoreManager::GetRenderer();
         const ViewSize view = ActiveViewSize(GetScene());
@@ -1430,9 +1386,9 @@ namespace BECore::Mahjong {
         };
         // Two layers, drawn under the marks so the gold frame of a pending discard lies even over both
         const auto drawShadow = [&](const Rect& rect) {
-            const float margin = kShadowSoftMargin * unit;
-            renderer.DrawFilledRect(rect.x + kShadowOffset * unit - margin, rect.y + kShadowOffset * unit - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin, kTileShadowSoft);
-            renderer.DrawFilledRect(rect.x + kShadowOffset * unit, rect.y + kShadowOffset * unit, rect.w, rect.h, kTileShadow);
+            const float margin = kTileShadowSoftMargin * unit;
+            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit - margin, rect.y + kTileShadowOffset * unit - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin, kTileShadowSoft);
+            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit, rect.y + kTileShadowOffset * unit, rect.w, rect.h, kTileShadow);
         };
         const auto drawTile = [&](const Rect& rect, const TilePlacement& place, Optional<Tile> face) {
             drawShadow(rect);

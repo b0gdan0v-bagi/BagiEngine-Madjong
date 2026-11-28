@@ -446,9 +446,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ChangedMemberIsRefused(start, "platform", "\"\""));
         EXPECT_TRUE(ChangedMemberIsRefused(start, "version", "0"));
         EXPECT_TRUE(ChangedMemberIsRefused(start, "version", Num(kMatchLogFormatVersion + 1)));
-        EXPECT_EQ(kMatchLogFormatVersion, 7);
-        EXPECT_EQ(kMatchLogNicknameVersion, 6);
-        EXPECT_EQ(kMatchLogStateVersion, 7);
     }
 
     TEST(MatchLogJsonTest, TheNicknameRoundTripsAndIsWrittenOnlyWhenThereIsOne) {
@@ -512,9 +509,8 @@ namespace BECore::Mahjong::Tests {
         MatchLogEvent& start = *begun;
         start.origin.nickname = "Anna";
         const String longest = Repeated('a', kMaxMatchLogNicknameBytes);
-        EXPECT_EQ(kMaxMatchLogNicknameBytes, 24u);
         EXPECT_TRUE(ReadEvent(With(EventText(start), "/nickname", Quoted(ViewOf(longest)))).has_value());
-        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Quoted(ViewOf(Format("{}a", longest))))) << "25 bytes";
+        EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", Quoted(ViewOf(Format("{}a", longest))))) << kMaxMatchLogNicknameBytes + 1 << " bytes";
         EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "5"));
         EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "null"));
         EXPECT_TRUE(ChangedMemberIsRefused(start, "nickname", "[]"));
@@ -979,7 +975,7 @@ namespace BECore::Mahjong::Tests {
             const String line = EventText(start);
             ExpectCanonical(line);
             const JsonDoc json(ViewOf(line));
-            EXPECT_TRUE(IsInt(Member(json, "version"), 7));
+            EXPECT_TRUE(IsInt(Member(json, "version"), kMatchLogFormatVersion));
             const JsonView written = Member(json, "state");
             EXPECT_TRUE(IsInt(Member(written, "handsPlayed"), 5));
             EXPECT_TRUE(IsRaw(Member(written, "scores"), "[250,120,-40,900]"));
@@ -1049,10 +1045,10 @@ namespace BECore::Mahjong::Tests {
         const String line = EventText(start);
         const JsonDoc json(ViewOf(line));
         EXPECT_FALSE(Has(json, "state"));
-        EXPECT_TRUE(IsInt(Member(json, "version"), 7));
-        const auto back = ReadEvent(With(line, "/version", "6"));
+        EXPECT_TRUE(IsInt(Member(json, "version"), kMatchLogFormatVersion));
+        const auto back = ReadEvent(With(line, "/version", Num(kMatchLogStateVersion - 1)));
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
-        EXPECT_EQ(*back, start) << "version 6 and 7 read the same line the same way";
+        EXPECT_EQ(*back, start) << "the version before the state reads the same line the same way";
         constexpr size_t kVersionSixMembers = 9;
         for (const char* key : {"event", "version", "seed", "settings", "seats", "levels", "platform", "build", "gameVersion"}) {
             EXPECT_TRUE(Has(json, key));
@@ -1062,9 +1058,9 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MatchLogJsonTest, AStateInAnOlderLineIsNotLookedAt) {
         const MatchLogEvent withState = StartFrom(MakeSamplePosition(1, 3));
-        for (const int version : {6, 5, 4}) {
+        for (const int version : {kMatchLogStateVersion - 1, kMatchLogOriginVersion, kMatchLogOriginVersion - 1}) {
             String line = With(EventText(withState), "/version", Num(version));
-            if (version == 4) {
+            if (version < kMatchLogOriginVersion) {
                 for (const char* member : {"/platform", "/build", "/gameVersion"}) {
                     line = Without(line, member);
                 }
@@ -1072,7 +1068,7 @@ namespace BECore::Mahjong::Tests {
             const auto back = ReadEvent(line);
             ASSERT_TRUE(back.has_value()) << "version " << version << ": " << back.error().c_str();
             EXPECT_FALSE(back->state.has_value()) << "version " << version;
-            // Even a state no reader of version 7 would take is not looked at.
+            // Even a state the reader would refuse is not looked at.
             ASSERT_TRUE(ReadEvent(With(line, "/state", "\"garbage\"")).has_value()) << "version " << version;
         }
         EXPECT_NE(ErrorOf(With(EventText(withState), "/state", "\"garbage\"")).find("state"), String::npos);

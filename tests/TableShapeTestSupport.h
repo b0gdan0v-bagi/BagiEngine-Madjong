@@ -14,9 +14,6 @@
  */
 namespace BECore::Mahjong::Tests {
 
-    /// The fill behind a set and the frame of a declared hand reach this far past the tiles (`kActingMargin` of the component).
-    inline constexpr float kActingMargin = 4.0f;
-    inline constexpr float kPendingMargin = 3.0f;
     /// A tolerance for a mark carried through the fit of the window (single floats).
     inline constexpr float kPixel = 0.05f;
     inline constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
@@ -256,17 +253,16 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// Three steps of the computers in `window`, every tile in the air inside the output: seat 1, on the right, draws and discards in the
-        /// second. Three steps of one flight each stay short of the computers' pause on the clock of the table; a fourth would reach it, and the
-        /// component would step on its own. One window to a test: a new match keeps the pause the computers have spent on that clock, so in a
-        /// second run in the same fixture the component would step on its own.
+        /// `kFlightSteps` steps of the computers in `window`, every tile in the air inside the output: seat 1, on the right, draws and
+        /// discards in the second. One window to a test: a new match keeps the pause the computers have spent on the clock of the table, so
+        /// in a second run in the same fixture the component would step on its own.
         void FlyThreeSteps(const MatrixWindow& window) {
             UseFlights();
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
             SetWindow(*_renderer, window);
             Draw();
             bool sideSeatMoved = false;
-            for (int step = 0; step < 3; ++step) {
+            for (int step = 0; step < kFlightSteps; ++step) {
                 ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
                 const Seat mover = Hand().Moves().empty() ? kNoSeat : Hand().Moves().back().seat;
                 sideSeatMoved = sideSeatMoved || mover == kSeat1 || mover == kSeat3;

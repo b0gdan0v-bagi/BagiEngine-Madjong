@@ -586,8 +586,6 @@ namespace BECore::Mahjong::Tests {
         const UIElement* plate = Element("Rules", "Plate");
         ASSERT_NE(plate, nullptr);
         EXPECT_EQ(plate->rect.h, static_cast<float>(kRulesPlateHeight));
-        EXPECT_EQ(kRulesPlatePadding, 16);
-        EXPECT_EQ(kRulesBlockGap, 8);
         EXPECT_EQ(Require(Element("Rules", "Title")).rect.h, static_cast<float>(kRulesTitleHeight));
         EXPECT_EQ(Require(Element("Rules", "Pager")).rect.h, static_cast<float>(kRulesPagerHeight));
         EXPECT_EQ(Require(Element("Rules", "RulesLine0")).rect.h, static_cast<float>(kRulesLineHeight));

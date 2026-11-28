@@ -1,6 +1,7 @@
 #include <BECore/File/File.h>
 #include <Common/ContentFilesCheck.h>
 #include <Mahjong/Table/TableLayout.h>
+#include <Mahjong/Table/TileHover.h>
 #include <iterator>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
@@ -384,18 +385,21 @@ namespace BECore::Mahjong::Tests {
         for (size_t i = 0; i < variants.size(); ++i) {
             EXPECT_TRUE(variants[i] == SceneViewVariants()[i]) << "the helper of the tests repeats the file: view " << i;
         }
-        EXPECT_EQ(variants[0].name, "Portrait"_intern);
-        EXPECT_EQ(variants[0].when.ToText(), "orientation:portrait");
         EXPECT_EQ(variants[0].width, kPortraitViewWidth);
         EXPECT_EQ(variants[0].height, kPortraitViewHeight);
-        EXPECT_EQ(variants[1].name, "Narrow"_intern);
-        EXPECT_EQ(variants[1].when.ToText(), "orientation:landscape;maxAspect:1.55");
         EXPECT_EQ(variants[1].width, kNarrowViewWidth);
         EXPECT_EQ(variants[1].height, kNarrowViewHeight);
-        EXPECT_EQ(variants[2].name, "Wide"_intern);
-        EXPECT_EQ(variants[2].when.ToText(), "minAspect:2");
         EXPECT_EQ(variants[2].width, kWideViewWidth);
         EXPECT_EQ(variants[2].height, kViewHeight);
+    }
+
+    TEST_F(MahjongSceneLoadTest, TheHoverPlateHasTheHeightsTheTableGivesIt) {
+        const UIElement& plate = Require(Element("TileHover", "TileHoverPlate"));
+        const UIElement& label = Require(Element("TileHover", "TileHoverLabel"));
+        const UIElement& danger = Require(Element("TileHover", "TileHoverDanger"));
+        EXPECT_EQ(plate.style.rect.height.value, kHoverPlateHeight);
+        const UIStackSpec& stack = plate.style.stack;
+        EXPECT_EQ(stack.padding.top + label.style.rect.height.value + stack.spacing + danger.style.rect.height.value + stack.padding.bottom, kHoverPlateTallHeight);
     }
 
     TEST_F(MahjongSceneLoadTest, TheViewTheFilePicksIsTheDesignOfTheShapeTheRuleGives) {

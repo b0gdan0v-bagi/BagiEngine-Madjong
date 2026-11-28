@@ -1,5 +1,4 @@
 #include <BECore/Clipboard/FakeClipboard.h>
-#include <BECore/Config/ConfigManager.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
 #include <Common/AllocCheck.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
@@ -13,14 +12,12 @@
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
-#include <Mahjong/Table/TableLayoutPoll.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/UploadPrefs.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
-#include <tests/ShippedTableLayout.h>
 
 #if BE_PROFILER_ALLOC
 
@@ -33,14 +30,6 @@ namespace BECore::Mahjong::Tests {
 
         /// East: a discard of the drawn 9p leaves a hand that waits on the red dragon, so `Declare` is offered
         constexpr const char* kDeclaringEast = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
-
-        /// Moves the engine clock past `kTableLayoutPollSeconds` (one `Advance` is clamped to a frame's longest time)
-        void StepPastThePoll() {
-            const int frames = static_cast<int>(kTableLayoutPollSeconds / Time::kMaxFrameTime) + 1;
-            for (int frame = 0; frame < frames; ++frame) {
-                CoreManager::GetTime().Advance(Time::kMaxFrameTime);
-            }
-        }
 
         /// The zone x name rows since the last `ResetZoneStats`: where a red window allocated
         String AllocationRows() {
@@ -92,9 +81,8 @@ namespace BECore::Mahjong::Tests {
     protected:
         static constexpr float kStepSeconds = 1.0f / 60.0f;
         static constexpr int kWarmUpFrames = 4;
-        /// Long enough to hold a look at the table layout file, short enough (with the warm-up) to end inside a computer's pause
+        /// Short enough (with the warm-up) to end inside a computer's pause
         static constexpr int kMeasuredFrames = 40;
-        static_assert(kMeasuredFrames * kStepSeconds > kTableLayoutPollSeconds);
         static_assert((kWarmUpFrames + kMeasuredFrames) * kStepSeconds < kComputerStepSeconds);
 
         void SteadyFrame() {
@@ -456,71 +444,6 @@ namespace BECore::Mahjong::Tests {
             ExpectSteadyPause(language);
             EXPECT_EQ(Hand().GetPhase(), Phase::Claim) << language.c_str();
         });
-    }
-
-    /// The look at `config/TableLayout.xml` on the engine clock. The test environment has no game config (`config/` is not mounted), so
-    /// the look ends at `HasConfig`: this holds the clock and the due check only; the pieces of a look that finds the file are
-    /// `ThePiecesOfALookAtAnUnchangedTableLayoutFileAllocateNothing`.
-    TEST_F(MahjongTableAllocTest, AFrameThatIsDueForTheTableLayoutLookAllocatesNothingWithNoGameConfig) {
-        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-        ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig("TableLayout"_intern));
-
-        InBothLanguages([&](const String& language) {
-            SettleTransitions();
-            SteadyFrame();
-            SteadyFrame();  // the words of the language are published, the step of the computer is begun
-            StepPastThePoll();
-            SteadyFrame();  // the look, and its first draw with the new clock
-            StepPastThePoll();
-            ExpectNoAllocationsInFrames(1, language);
-        });
-    }
-
-    /// What a look does once the file is found, piece by piece on the shipped document (the component's own look needs the game config,
-    /// which a test has not): the fingerprint, the checks of the poll and the question to the file system on a kept path, the file
-    /// there or not.
-    TEST(TableLayoutPollAllocTest, ThePiecesOfALookAtAnUnchangedTableLayoutFileAllocateNothing) {
-        pugi::xml_document document;
-        ASSERT_TRUE(LoadShippedTableLayoutDocument(document));
-        const Path present = ShippedTableLayoutFile();
-        const Path missing = present.Parent() / "NoSuchTableLayout.xml";
-        const Optional<FileInfo> info = GetFileInfo(present);
-        ASSERT_TRUE(info.has_value());
-        const TableLayoutPoll::Stamp stamp = info->modifyTimeNs;
-
-        TableLayoutPoll poll;
-        poll.Begin(0.0);
-        poll.KeepStamp(stamp);
-        poll.KeepPrint(FingerprintOfXml(document.document_element()));
-
-        double now = 0.0;
-        bool due = false;
-        bool newStamp = true;
-        bool moved = true;
-        bool presentFailed = false;
-        bool missingFailed = false;
-        const auto lookOnce = [&] {
-            now += static_cast<double>(kTableLayoutPollSeconds);
-            due = poll.Due(now, kTableLayoutPollSeconds);
-            const Optional<FileInfo> seen = GetFileInfo(present);
-            presentFailed = !seen.has_value();
-            newStamp = poll.StampIsNew(presentFailed ? std::nullopt : Optional<TableLayoutPoll::Stamp>(seen->modifyTimeNs));
-            moved = poll.DocumentMoved(FingerprintOfXml(document.document_element()));
-            missingFailed = !GetFileInfo(missing).has_value();
-        };
-        lookOnce();  // a thread's first failed SDL call (the missing file) allocates SDL's thread-local storage, once
-        const uint64_t before = AllocTracker::GetThreadCounters().count;
-        for (int look = 0; look < 8; ++look) {
-            lookOnce();
-        }
-        const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
-
-        EXPECT_EQ(allocations, 0u);
-        EXPECT_TRUE(due);
-        EXPECT_FALSE(presentFailed);
-        EXPECT_TRUE(missingFailed);
-        EXPECT_FALSE(newStamp);
-        EXPECT_FALSE(moved);
     }
 
     /// The seat plates and the centre panel are meshed (`UIBoxMesh`) into the scratch lists of the component at the scale of the window: once the lists have their capacity, a frame allocates

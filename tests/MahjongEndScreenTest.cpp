@@ -311,7 +311,7 @@ namespace BECore::Mahjong::Tests {
         int PlayHandAsPerson() {
             TableSession& session = _game->GetSession();
             int moves = 0;
-            for (int guard = 0; guard < 600 && session.GetPhase() == SessionPhase::Playing; ++guard) {
+            for (int guard = 0; guard < kActionLimit && session.GetPhase() == SessionPhase::Playing; ++guard) {
                 session.RunComputers();
                 if (session.GetPhase() != SessionPhase::Playing) {
                     break;
@@ -670,7 +670,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(CanvasShown("MatchOver")) << "a new match hides the standings";
     }
 
-    TEST_F(MahjongEndScreenTest, ARefusedValuesFileLeavesTheStandingsHiddenAndTheHandOverScreenWorks) {
+    TEST_F(MahjongEndScreenTest, ARefusedValuesFileLeavesTheStandingsFollowingTheValuesInUse) {
         pugi::xml_document bad;
         ASSERT_TRUE(bad.load_string(R"(<MahjongHudValues><context view="HudFacts"/><matchOverShown from="view.matchOvr"/></MahjongHudValues>)"));
         ASSERT_FALSE(MahjongHudComponent::GetActive()->OfferHudValues(bad.document_element()));
@@ -680,7 +680,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(CanvasShown("HandOver")) << "the score table is not data";
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
-        EXPECT_FALSE(CanvasShown("MatchOver"));
+        EXPECT_TRUE(CanvasShown("MatchOver"));
     }
 
     TEST_F(MahjongEndScreenTest, NewGameOnTheStandingsOpensTheSeatChoiceAndAStartHidesThem) {

@@ -11,8 +11,8 @@
   The level is not here: each computer seat has its own on Setup.
   The page is a card like Setup (the skin of config/CLAUDE.md): the plate radius 16, the title band in the display font, each row a raised row of radius 8 with a border,
   the segments the segment skin (regular weight), Rules (neutral) and Back (primary) the button skin in PT Sans bold. Nothing moved by it: the heights above are the same.
-  UploadRow, NicknameRow and NicknameNote are hidden here and MahjongUploadComponent shows them (and sets the plate's maxHeight to 624: 448 plus two rows
-  of 64, the note of 24 and three gaps of 8) only where the page can post, so the desktop page is the one above. UploadRow is the shape of a row of segments (action
+  UploadRow, NicknameRow and NicknameNote are hidden here and MahjongUploadComponent shows them (and grows the plate's maxHeight by the maxHeight of each
+  of the three and a gap each) only where the page can post, so the desktop page is the one above. UploadRow is the shape of a row of segments (action
   MahjongSetUpload, value on or off, variable uploadChoice, empty while the question of MahjongConsent is up; the words are the question's buttons), NicknameField
   a button (MahjongNickname) that opens the pad OnlineEntry on the nickname and says {uploadNickname}, NicknameNote is the line under it. On a canvas of at most 440
   units high the note is hidden (a word of 12 units does not fit its share of the height), on one of at most 440 wide so is the caption of UploadRow.

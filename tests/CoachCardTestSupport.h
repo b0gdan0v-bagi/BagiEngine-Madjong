@@ -7,10 +7,17 @@
 
 namespace BECore::Mahjong::Tests {
 
+    /// The variables of a card over its rows, and the cells each row has a variable for; `CardTexts` lists its texts in the same order.
+    inline constexpr const char* kCardHead[] = {"Title", "Now"};
+    inline constexpr const char* kCardCells[] = {"Who", "Move", "Steps", "Useful"};
+
     /// The variables of a card in the order of `CardTexts`; `prefix` is `card` for the coach's card and `reviewCard` for the review's.
     inline Vector<String> CardVarNames(const char* prefix = "card") {
-        Vector<String> names{Format("{}Title", prefix), Format("{}Now", prefix)};
-        for (const char* cell : {"Who", "Move", "Steps", "Useful"}) {
+        Vector<String> names;
+        for (const char* head : kCardHead) {
+            names.push_back(Format("{}{}", prefix, head));
+        }
+        for (const char* cell : kCardCells) {
             for (size_t i = 0; i < kMaxCardRows; ++i) {
                 names.push_back(Format("{}{}{}", prefix, cell, i));
             }
@@ -76,10 +83,10 @@ namespace BECore::Mahjong::Tests {
                 candidates[at] = all;
             }
         };
-        for (size_t cell = 0; cell < 4; ++cell) {
-            widen(2 + cell * kMaxCardRows, kMaxCardRows);
+        for (size_t cell = 0; cell < std::size(kCardCells); ++cell) {
+            widen(std::size(kCardHead) + cell * kMaxCardRows, kMaxCardRows);
         }
-        widen(2 + 4 * kMaxCardRows, kMaxCardFooter);
+        widen(std::size(kCardHead) + std::size(kCardCells) * kMaxCardRows, kMaxCardFooter);
         for (size_t at = 0; at < names.size(); ++at) {
             const String longest = LongestText(candidates[at]);
             CoreManager::GetUIVars().Set(PoolString::Intern(names[at]), StringView(longest));

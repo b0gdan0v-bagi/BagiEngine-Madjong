@@ -1,3 +1,4 @@
+#include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -10,8 +11,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// How far the mark (`kTurnMark` of `UiPalette.h`) behind the hand of the seat whose turn it is reaches past the hand.
-        constexpr float kTurnMarkMargin = 4.0f;
         /// A fraction of the pause per event: three of them are more than a pause, two are less.
         constexpr float kPauseFraction = 0.4f;
 
@@ -49,7 +48,7 @@ namespace BECore::Mahjong::Tests {
         /// Where the mark lies when it is behind the hand of `seat`.
         Rect MarkOf(Seat seat) const {
             const Rect bounds = BoundsOf(_table->GetLayout(), SlotRole::HandTile, seat);
-            return Rect(bounds.x - kTurnMarkMargin, bounds.y - kTurnMarkMargin, bounds.w + 2.0f * kTurnMarkMargin, bounds.h + 2.0f * kTurnMarkMargin);
+            return Rect(bounds.x - kActingMargin, bounds.y - kActingMargin, bounds.w + 2.0f * kActingMargin, bounds.h + 2.0f * kActingMargin);
         }
     };
 
@@ -111,10 +110,10 @@ namespace BECore::Mahjong::Tests {
             }
             if (SameColor(call.color, kPendingFrame)) {
                 frameAt = static_cast<int>(i);
-            } else if (SameColor(call.color, kTileShadow) && call.rect.x == slot->rect.x + 2.0f && call.rect.y == slot->rect.y + 2.0f) {
+            } else if (SameColor(call.color, kTileShadow) && call.rect.x == slot->rect.x + kTileShadowOffset && call.rect.y == slot->rect.y + kTileShadowOffset) {
                 shadowAt = static_cast<int>(i);
-            } else if (SameColor(call.color, kTileShadowSoft) && call.rect.x < slot->rect.x + 2.0f && call.rect.x + call.rect.w > slot->rect.x + slot->rect.w + 2.0f &&
-                       call.rect.y < slot->rect.y + 2.0f && call.rect.y + call.rect.h > slot->rect.y + slot->rect.h + 2.0f) {
+            } else if (SameColor(call.color, kTileShadowSoft) && call.rect.x < slot->rect.x + kTileShadowOffset && call.rect.x + call.rect.w > slot->rect.x + slot->rect.w + kTileShadowOffset &&
+                       call.rect.y < slot->rect.y + kTileShadowOffset && call.rect.y + call.rect.h > slot->rect.y + slot->rect.h + kTileShadowOffset) {
                 softAt = static_cast<int>(i);
             }
         }

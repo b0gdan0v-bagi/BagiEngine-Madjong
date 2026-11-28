@@ -1,5 +1,6 @@
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
+#include <Mahjong/Table/TableSolver.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
 #include <tests/RectTestSupport.h>
@@ -458,7 +459,7 @@ namespace BECore::Mahjong::Tests {
     TEST(TableLayoutSpecTest, APlatePushedAgainstABlockIsRefused) {
         TableLayoutSpec spec = ShippedTableLayoutSpec();
         ShapeSpec& landscape = spec.Shape(TableShape::Landscape);
-        // the right plate ends 24 units above its block; push it to 2 units
+        // push the right plate nearer to its block than a plate may lie
         landscape.seats[1].plate.y = (landscape.seats[1].discards.rect.y - 2.0f / kViewHeight) - landscape.seats[1].plate.h;
         ExpectProblem(CheckTableLayoutSpec(spec), {"shape 'Landscape'", "the plate of position 1", "nearer than", "the discard block of position 1"});
     }
@@ -484,15 +485,21 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableLayoutSpecTest, AMinimumAboveTheSolvedTileIsRefusedWithTheTileAndTheMinimum) {
         TableLayoutSpec spec = ShippedTableLayoutSpec();
-        spec.Shape(TableShape::Landscape).seats[2].hand.minTileW = 36;
-        ExpectProblem(CheckTableLayoutSpec(spec), {"shape 'Landscape'", "the hand tile of position 2 is 35 wide", "minTileW 36"});
+        StripZone& hand = spec.Shape(TableShape::Landscape).seats[2].hand;
+        const int solved = static_cast<int>(SolveStrip(SnapZone(hand.rect, kViewWidth, kViewHeight), hand.align, false, kMaxConcealedTiles, 0).tileW);
+        hand.minTileW = solved + 1;
+        const String tile = Format("the hand tile of position 2 is {} wide", solved);
+        const String minimum = Format("minTileW {}", hand.minTileW);
+        ExpectProblem(CheckTableLayoutSpec(spec), {"shape 'Landscape'", tile.c_str(), minimum.c_str()});
     }
 
     TEST(TableLayoutSpecTest, AViewersHandUnderTheTouchTileIsRefused) {
         TableLayoutSpec spec = ShippedTableLayoutSpec();
-        // one tile narrower than the least a hand may have: the zone is 14 tiles of 47 wide
-        spec.Shape(TableShape::Narrow).seats[0].hand.rect.w = 14.0f * 47.0f / kNarrowViewWidth;
-        ExpectProblem(CheckTableLayoutSpec(spec), {"shape 'Narrow'", "the viewer's hand tile is 47 wide", "kViewerHandTileW"});
+        // a zone for a full hand of tiles one unit narrower than the least a hand may have
+        const float narrower = kViewerHandTileW - 1.0f;
+        spec.Shape(TableShape::Narrow).seats[0].hand.rect.w = static_cast<float>(kMaxConcealedTiles) * narrower / kNarrowViewWidth;
+        const String tile = Format("the viewer's hand tile is {} wide", narrower);
+        ExpectProblem(CheckTableLayoutSpec(spec), {"shape 'Narrow'", tile.c_str(), "kViewerHandTileW"});
     }
 
     TEST(TableLayoutSpecTest, ATableThatLeavesTheViewIsRefused) {
@@ -503,8 +510,11 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableLayoutSpecTest, ThePhoneProfileMustReachTheGreatestHandTile) {
         TableLayoutSpec spec = ShippedTableLayoutSpec();
-        spec.Shape(TableShape::Landscape).phone.hand.rect.h = 90.0f / kViewHeight;
-        ExpectProblem(CheckTableLayoutSpec(spec), {"shape 'Landscape', phone profile", "the widest hand tile is 68", "kPhoneHandTileMaxW"});
+        // a zone only as high as a tile one unit narrower than the greatest
+        const int widest = static_cast<int>(kPhoneHandTileMaxW) - 1;
+        spec.Shape(TableShape::Landscape).phone.hand.rect.h = static_cast<float>(TileHeightOf(widest)) / kViewHeight;
+        const String tile = Format("the widest hand tile is {}, not kPhoneHandTileMaxW {}", widest, kPhoneHandTileMaxW);
+        ExpectProblem(CheckTableLayoutSpec(spec), {"shape 'Landscape', phone profile", tile.c_str()});
     }
 
     TEST(TableLayoutSpecTest, AFreeRegionOnGroundNoTileReachesPassesTheCheck) {
@@ -595,15 +605,18 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(TableLayoutOfferTest, ASoundFileThatDiffersBecomesTheActiveSpecOnce) {
-        ASSERT_TRUE(Attribute("Landscape", 2, "Hand", "x").set_value("0.35"));
+        pugi::xml_attribute x = Attribute("Landscape", 2, "Hand", "x");
+        const String shipped = x.value();
+        const float moved = x.as_float() + 1.0f / kViewWidth;  // one design unit: another table, still a sound one
+        ASSERT_TRUE(x.set_value(moved));
         const TableLayoutOfferResult offer = OfferTableLayoutSpec(_document.document_element());
         ASSERT_EQ(offer.outcome, TableLayoutOffer::Applied) << (offer.errors.empty() ? "" : offer.errors.front().c_str());
         ASSERT_NE(ActiveTableLayoutSpec(), nullptr);
         EXPECT_NE(ActiveTableLayoutSpec(), &ShippedTableLayoutSpec());
-        EXPECT_FLOAT_EQ(ActiveTableLayoutSpec()->Shape(TableShape::Landscape).seats[2].hand.rect.x, 0.35f);
+        EXPECT_FLOAT_EQ(ActiveTableLayoutSpec()->Shape(TableShape::Landscape).seats[2].hand.rect.x, moved);
         EXPECT_EQ(OfferTableLayoutSpec(_document.document_element()).outcome, TableLayoutOffer::Unchanged);
         // and back to what the file said
-        ASSERT_TRUE(Attribute("Landscape", 2, "Hand", "x").set_value("0.346875"));
+        ASSERT_TRUE(x.set_value(shipped.c_str()));
         EXPECT_EQ(OfferTableLayoutSpec(_document.document_element()).outcome, TableLayoutOffer::Applied);
         EXPECT_EQ(*ActiveTableLayoutSpec(), ShippedTableLayoutSpec());
     }

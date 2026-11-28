@@ -290,11 +290,9 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MahjongTableScreenTest, InThePortraitViewTheButtonsAre68HighInOneRowInTheBandUnderTheWaitingRow) {
+    TEST_F(MahjongTableScreenTest, InThePortraitViewTheButtonsAreInOneRowInTheBandUnderTheWaitingRow) {
         // The portrait view is 720 wide: a button of kPortraitActionButtonHeight is a touch target from a window 339 px wide
         constexpr float kPortraitSmallestWindowWidth = 339.0f;
-        constexpr float kPortraitButtonWidth = 92.0f;
-        constexpr float kPortraitDeclareWidth = 124.0f;
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         const float minTouch = EngineTouchMinimum();
         ASSERT_FALSE(NeedsCompactActions(kPortraitSmallestWindowWidth, 2000.0f, 1.0f, minTouch, 1.0f, kPortraitViewWidth, kPortraitViewHeight));
@@ -333,7 +331,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_FALSE(button->rect.IsEmpty()) << SpecOf(kind).element;
                 EXPECT_FLOAT_EQ(button->rect.h, kPortraitActionButtonHeight) << SpecOf(kind).element << ": the scene file and TouchRegime.h agree";
                 EXPECT_FLOAT_EQ(button->rect.y, row->rect.y) << SpecOf(kind).element << ": one row";
-                EXPECT_FLOAT_EQ(button->rect.w, kind == ButtonKind::Declare ? kPortraitDeclareWidth : kPortraitButtonWidth) << SpecOf(kind).element;
+                EXPECT_FLOAT_EQ(button->rect.w, button->active.rect.width.value) << SpecOf(kind).element << ": the row does not squeeze it";
                 EXPECT_GE(button->rect.x, row->rect.x);
                 EXPECT_LE(button->rect.x + button->rect.w, row->rect.x + row->rect.w);
                 ExpectClearOfTable(button->rect, layout, SpecOf(kind).element);
@@ -345,9 +343,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableScreenTest, InTheNarrowViewTheButtonsAreInTwoLinesRightOfTheBottomDiscardsAndTheHintLiesLeftOfThem) {
-        constexpr float kNarrowButtonWidth = 84.0f;
-        constexpr float kNarrowUpgradeWidth = 104.0f;  // "Add to pung" does not fit 84
-        constexpr float kNarrowRowWidth = 4.0f * kNarrowButtonWidth + 3.0f * kButtonGap;
         constexpr float kNarrowRowLines = 2.0f;
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         auto canvas = Canvas("Actions");
@@ -368,7 +363,11 @@ namespace BECore::Mahjong::Tests {
             LayOutInWindow(*canvas, design);
             const UIElement* row = Element("Actions", "ActionRow");
             ASSERT_NE(row, nullptr);
-            EXPECT_EQ(row->rect.w, kNarrowRowWidth) << "four buttons and three gaps make a line";
+            // The width of every button but `UpgradeKong`, whose words need more
+            const UIElement* plain = Element("Actions", SpecOf(ButtonKind::Pass).element);
+            ASSERT_NE(plain, nullptr);
+            const float plainWidth = plain->active.rect.width.value;
+            EXPECT_EQ(row->rect.w, 4.0f * plainWidth + 3.0f * kButtonGap) << "four buttons and three gaps make a line";
             EXPECT_GE(row->rect.x, block.x + block.w + kPlatePadding) << "right of the bottom discards";
             EXPECT_LE(row->rect.x + row->rect.w, layout.viewWidth);
             EXPECT_GE(row->rect.y, layout.zones.wall.y + layout.zones.wall.h);
@@ -385,7 +384,10 @@ namespace BECore::Mahjong::Tests {
                 const UIElement* button = Element("Actions", SpecOf(kind).element);
                 ASSERT_NE(button, nullptr);
                 ASSERT_FALSE(button->rect.IsEmpty()) << SpecOf(kind).element;
-                EXPECT_FLOAT_EQ(button->rect.w, kind == ButtonKind::UpgradeKong ? kNarrowUpgradeWidth : kNarrowButtonWidth) << SpecOf(kind).element;
+                EXPECT_FLOAT_EQ(button->rect.w, button->active.rect.width.value) << SpecOf(kind).element << ": the row does not squeeze it";
+                if (kind != ButtonKind::UpgradeKong) {
+                    EXPECT_FLOAT_EQ(button->rect.w, plainWidth) << SpecOf(kind).element;
+                }
                 EXPECT_FLOAT_EQ(button->rect.h, kActionButtonHeight) << SpecOf(kind).element << ": the scene file and TouchRegime.h agree";
                 EXPECT_GE(button->rect.x, row->rect.x) << SpecOf(kind).element;
                 EXPECT_LE(button->rect.x + button->rect.w, row->rect.x + row->rect.w) << SpecOf(kind).element;

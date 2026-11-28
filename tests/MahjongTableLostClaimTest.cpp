@@ -26,9 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kSeatWaitsAlone = "4p 1s 2s 3s 4s 5s 6s 7m 8m 9m Ew Ew Ew";
         constexpr const char* kDiscarder = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
 
-        /// Times that a blink period (`kClaimBlinkSeconds`) divides exactly in floats: 0.375 s is in the off half, 0.125 s ends it.
-        constexpr float kOffHalf = 0.375f;
-        constexpr float kEndOfPeriod = 0.125f;
         constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
         constexpr int kPileEntryOfTheDiscard = 3;
 

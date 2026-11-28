@@ -32,8 +32,8 @@ namespace BECore::Mahjong {
     };
 
     /// Makes the file the active spec (`SetActiveTableLayoutSpec`) only when it reads with no error, differs from the active spec and
-    /// passes `CheckTableLayoutSpec`: a bad edit never replaces the last good spec. The equal file is answered before the check, so a
-    /// poll that offers the same document again costs a parse and a comparison. The spec set lives in this module until the next one;
+    /// passes `CheckTableLayoutSpec`: a bad edit never replaces the last good spec. The equal file is answered before the check, so
+    /// the same document offered again costs a parse and a comparison. The spec set lives in this module until the next one;
     /// main thread only.
     [[nodiscard]] TableLayoutOfferResult OfferTableLayoutSpec(const pugi::xml_node& root);
 

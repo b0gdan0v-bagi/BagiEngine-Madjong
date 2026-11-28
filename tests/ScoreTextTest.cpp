@@ -294,9 +294,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_STREQ(table.summary.c_str(), "Winning tile Red Dragon: score 500");
     }
 
-    TEST(ScoreTextTest, AWinnerWithMoreThanSixteenLinesGetsASummaryInTheLastOne) {
+    TEST(ScoreTextTest, AWinnerWithMoreLinesThanThePlateHoldsGetsASummaryInTheLastOne) {
+        constexpr int kExtraLines = 4;
         Vector<ScoreLine> lines;
-        for (int i = 0; i < kMaxScoreLines + 4; ++i) {
+        for (int i = 0; i < kMaxScoreLines + kExtraLines; ++i) {
             lines.push_back(MakeLine(ScoreKind::Bonus, "F1", 4, 0));
         }
         const HandSettlement settlement = MadeUpWin(lines);
@@ -305,11 +306,13 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_EQ(table.lines.size(), static_cast<size_t>(kMaxScoreLines));
         EXPECT_STREQ(table.lines[kMaxScoreLines - 2].c_str(), "Bonus tile (Flower 1): 4");
-        EXPECT_STREQ(table.lines[kMaxScoreLines - 1].c_str(), "+5 more") << "20 lines: 15 shown, 5 summed up";
+        const int summed = kExtraLines + 1;  // the summary takes a line of the plate, so it also stands for the one it displaced
+        const String summary = Format("+{} more", summed);
+        EXPECT_STREQ(table.lines[kMaxScoreLines - 1].c_str(), summary.c_str()) << kMaxScoreLines + kExtraLines << " lines: " << kMaxScoreLines - 1 << " shown, " << summed << " summed up";
 
         lines.resize(kMaxScoreLines);
         const ScoreTable exact = FormatScoreTable(En(), MadeUpWin(lines), HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kAllComputers);
-        ASSERT_EQ(exact.lines.size(), static_cast<size_t>(kMaxScoreLines)) << "exactly sixteen lines are all shown";
+        ASSERT_EQ(exact.lines.size(), static_cast<size_t>(kMaxScoreLines)) << "as many lines as the plate holds are all shown";
         EXPECT_STREQ(exact.lines.back().c_str(), "Bonus tile (Flower 1): 4");
     }
 

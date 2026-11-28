@@ -206,45 +206,45 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FLOAT_EQ(_renderer->calls[0].texture->GetWidth(), static_cast<float>(kFeltTextureWidth));
     }
 
-    TEST_F(MahjongTableUiTest, TheRimIsFourRectanglesAlongTheEdgeRightAfterTheFelt) {
+    TEST_F(MahjongTableUiTest, TheRimIsFourRectanglesAlongTheEdgeAfterTheFelt) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
 
-        ASSERT_GE(_renderer->calls.size(), 9u);
+        ASSERT_FALSE(_renderer->calls.empty());
+        EXPECT_EQ(_renderer->calls[0].kind, DrawKind::Texture) << "the felt is first";
         const Vector<Rect> rim = RectsOf(Palette().feltRim);
         ASSERT_EQ(rim.size(), 4u);
-        for (size_t i = 0; i < rim.size(); ++i) {
-            EXPECT_EQ(rim[i].x, _renderer->calls[1 + i].rect.x) << "the rim is drawn right after the felt";
-            EXPECT_EQ(rim[i].y, _renderer->calls[1 + i].rect.y);
-        }
+        EXPECT_GT(CallsOf(Palette().feltRim).front(), 0u) << "the rim is drawn after the felt";
         float area = 0.0f;
         for (const Rect& side : rim) {
             area += side.w * side.h;
-            EXPECT_TRUE(side.w == 8.0f || side.h == 8.0f) << "a rim side is 8 units wide";
+            EXPECT_TRUE(side.w == kRimWidth || side.h == kRimWidth) << "a rim side is as wide as the rim";
         }
-        const float inner = (kViewWidth - 16.0f) * (kViewHeight - 16.0f);
+        const float inner = (kViewWidth - 2.0f * kRimWidth) * (kViewHeight - 2.0f * kRimWidth);
         EXPECT_FLOAT_EQ(area, kViewWidth * kViewHeight - inner);
     }
 
-    TEST_F(MahjongTableUiTest, TheLipIsFourBarsOf2UnitsOnTheInnerSideOfTheRimRightAfterIt) {
+    TEST_F(MahjongTableUiTest, TheLipIsFourBarsOnTheInnerSideOfTheRimAfterIt) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
 
         const Vector<Rect> lip = RectsOf(Palette().feltLip);
         ASSERT_EQ(lip.size(), 4u);
+        const Vector<size_t> rim = CallsOf(Palette().feltRim);
+        ASSERT_EQ(rim.size(), 4u);
+        EXPECT_GT(CallsOf(Palette().feltLip).front(), rim.back()) << "the lip is drawn after the rim";
         float area = 0.0f;
         for (size_t i = 0; i < lip.size(); ++i) {
-            EXPECT_EQ(lip[i].x, _renderer->calls[5 + i].rect.x) << "the lip is drawn right after the rim";
-            EXPECT_EQ(lip[i].y, _renderer->calls[5 + i].rect.y);
-            EXPECT_TRUE(lip[i].w == 2.0f || lip[i].h == 2.0f) << "a lip bar is 2 units wide";
-            EXPECT_GE(lip[i].x, 8.0f) << "inside the rim";
-            EXPECT_GE(lip[i].y, 8.0f);
-            EXPECT_LE(lip[i].x + lip[i].w, kViewWidth - 8.0f);
-            EXPECT_LE(lip[i].y + lip[i].h, kViewHeight - 8.0f);
+            EXPECT_TRUE(lip[i].w == kFeltLipWidth || lip[i].h == kFeltLipWidth) << "a lip bar is as wide as the lip";
+            EXPECT_GE(lip[i].x, kRimWidth) << "inside the rim";
+            EXPECT_GE(lip[i].y, kRimWidth);
+            EXPECT_LE(lip[i].x + lip[i].w, kViewWidth - kRimWidth);
+            EXPECT_LE(lip[i].y + lip[i].h, kViewHeight - kRimWidth);
             area += lip[i].w * lip[i].h;
         }
-        const float inner = (kViewWidth - 16.0f) * (kViewHeight - 16.0f);
-        const float innerOfLip = (kViewWidth - 20.0f) * (kViewHeight - 20.0f);
+        const float inner = (kViewWidth - 2.0f * kRimWidth) * (kViewHeight - 2.0f * kRimWidth);
+        const float lipInset = kRimWidth + kFeltLipWidth;
+        const float innerOfLip = (kViewWidth - 2.0f * lipInset) * (kViewHeight - 2.0f * lipInset);
         EXPECT_FLOAT_EQ(area, inner - innerOfLip) << "the bars meet at the corners and do not overlap";
     }
 
@@ -252,12 +252,14 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
 
-        // After the felt (1), the rim (4) and the lip (4) comes the ground of the centre panel (one geometry call), then only its marks up to the first seat plate
+        // Right after the lip comes the ground of the centre panel (one geometry call), then only its marks up to the first seat plate
         const TableLayout& layout = _table->GetLayout();
-        ASSERT_GE(_renderer->calls.size(), 10u);
+        const Vector<size_t> lip = CallsOf(Palette().feltLip);
+        ASSERT_EQ(lip.size(), 4u);
         const int ground = PanelCallAt(_renderer->calls, layout.zones.centerPanel, Palette());
-        EXPECT_EQ(ground, 9);
-        size_t next = 10;
+        ASSERT_GE(ground, 0);
+        EXPECT_EQ(static_cast<size_t>(ground), lip.back() + 1) << "the ground comes after the lip, with nothing between them";
+        size_t next = static_cast<size_t>(ground) + 1;
         while (next < _renderer->calls.size() && (SameColor(_renderer->calls[next].color, kPanelTurnLight) || SameColor(_renderer->calls[next].color, kPanelDealerMark))) {
             ++next;
         }
@@ -314,7 +316,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_table->PanelScratchCapacity(), first);
     }
 
-    TEST_F(MahjongTableUiTest, EveryTileThatIsNotAWallStackHasAShadowOfTwoLayersOffsetBy2) {
+    TEST_F(MahjongTableUiTest, EveryTileThatIsNotAWallStackHasAShadowOfTwoOffsetLayers) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
 
@@ -337,8 +339,8 @@ namespace BECore::Mahjong::Tests {
             if (slot.role == SlotRole::WallStack) {
                 continue;
             }
-            EXPECT_EQ(tight[next].x, slot.rect.x + 2.0f);
-            EXPECT_EQ(tight[next].y, slot.rect.y + 2.0f);
+            EXPECT_EQ(tight[next].x, slot.rect.x + kTileShadowOffset);
+            EXPECT_EQ(tight[next].y, slot.rect.y + kTileShadowOffset);
             EXPECT_EQ(tight[next].w, slot.rect.w);
             EXPECT_EQ(tight[next].h, slot.rect.h);
             // The soft layer reaches past the tight one on every side and is drawn before it
