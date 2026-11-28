@@ -280,7 +280,7 @@ namespace BECore::Mahjong::Tests {
             for (int i = 0; i < kMaxWinningTiles; ++i) {
                 const UIElement* tile = Element("HandOver", Format("WinTile{}", i).c_str());
                 ASSERT_NE(tile, nullptr) << i;
-                inside(tile->rect, Element("HandOver", "WinTiles")->rect, Format("WinTile{}", i));
+                inside(tile->rect, Require(Element("HandOver", "WinTiles")).rect, Format("WinTile{}", i));
             }
         }
 
@@ -829,7 +829,7 @@ namespace BECore::Mahjong::Tests {
             const UIElement* summary = Element("HandOver", "Summary");
             ASSERT_NE(summary, nullptr);
             EXPECT_TRUE(SameColor(summary->color, PaletteColor("surfaceRaised")));
-            EXPECT_TRUE(SameColor(summary->GetComponent<UITextComponent>()->textColor, PaletteColor("textMuted")));
+            EXPECT_TRUE(SameColor(Require(summary->GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
             EXPECT_EQ(summary->rect.h, kScoreSummaryHeight);
             EXPECT_EQ(GapBelow(*above, summary->rect), kScoreTableGap);
 
@@ -860,7 +860,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_GE(next->rect.y, buttonGap->rect.y) << "inside the gap, not on the seat rows";
             EXPECT_LE(next->rect.y + next->rect.h, buttonGap->rect.y + buttonGap->rect.h) << "inside the gap, not on the lines";
             for (const char* name : {"Headline", "ScoreHeader", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "WinTiles", "Lines", "HandCoachRow", "Summary"}) {
-                EXPECT_FALSE(Intersects(next->rect, Element("HandOver", name)->rect)) << name;
+                EXPECT_FALSE(Intersects(next->rect, Require(Element("HandOver", name)).rect)) << name;
             }
             EXPECT_TRUE(Intersects(next->rect, plate)) << "the button lies on the plate";
         });
@@ -907,7 +907,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(headline->rect.w, plate.w - 2.0f * kModalPadding);
             EXPECT_EQ(headline->rect.h, kPortraitScoreBandHeight);
             EXPECT_EQ(GapBelow(headline->rect, table->rect), kModalGap);
-            EXPECT_EQ(Element("HandOver", "ScoreHeader")->rect.h, kScoreCaptionHeight);
+            EXPECT_EQ(Require(Element("HandOver", "ScoreHeader")).rect.h, kScoreCaptionHeight);
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 const UIElement* row = Element("HandOver", Format("SeatRow{}", seat).c_str());
                 ASSERT_NE(row, nullptr);
@@ -1105,8 +1105,8 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(FaceUpHandTiles(seat), static_cast<int>(Hand().GetHand(seat).concealed.size())) << "seat " << seat << ": the hand is face up under the score table";
         }
-        ExpectNoHandUnder(Element("HandOver", "Plate")->rect, layout, "plate, the table of the hand");
-        ExpectNoHandUnder(Element("HandOverAction", "NextHand")->rect, layout, "Next hand, the table of the hand");
+        ExpectNoHandUnder(Require(Element("HandOver", "Plate")).rect, layout, "plate, the table of the hand");
+        ExpectNoHandUnder(Require(Element("HandOverAction", "NextHand")).rect, layout, "Next hand, the table of the hand");
     }
 
     TEST_F(MahjongEndScreenTest, ThePlateOfTheScoreTableCoversNoHandMeldOrBonusTileInAnyWindowOfTheMatrix) {
@@ -1282,7 +1282,7 @@ namespace BECore::Mahjong::Tests {
         const UIElement* plate = Element("HandOver", "Plate");
         ASSERT_NE(plate, nullptr);
         EXPECT_EQ(plate->rect.h, kScoreTableHeight);
-        EXPECT_EQ(Element("HandOver", "ButtonGap")->rect.h, kScoreButtonGapHeight);
+        EXPECT_EQ(Require(Element("HandOver", "ButtonGap")).rect.h, kScoreButtonGapHeight);
 
         // A language switch rewords it at the next draw
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
@@ -1343,7 +1343,8 @@ namespace BECore::Mahjong::Tests {
         const UIElement* plate = Element("MatchOver", "Plate");
         ASSERT_NE(plate, nullptr);
         EXPECT_EQ(plate->rect.h, kStandingsPlateHeight);
-        EXPECT_EQ(plate->rect.y + plate->rect.h - kModalPadding, Element("MatchOver", "NewGame")->rect.y + Element("MatchOver", "NewGame")->rect.h) << "the button still ends the plate";
+        EXPECT_EQ(plate->rect.y + plate->rect.h - kModalPadding, Require(Element("MatchOver", "NewGame")).rect.y + Require(Element("MatchOver", "NewGame")).rect.h)
+            << "the button still ends the plate";
 
         _game->SetHintsMode(HintsMode::Hints);
         Draw();
@@ -1404,16 +1405,16 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             // The plate is text only; the buttons are in the canvas HandOverAction, and the longer of the two words of NextHand and Review fit there
-            ASSERT_TRUE(Canvas("HandOverAction")->SetElementVisible("ReviewHand"_intern, true));
+            ASSERT_TRUE(Require(Canvas("HandOverAction")).SetElementVisible("ReviewHand"_intern, true));
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("HandOverAction", output.width, output.height, kButtonAir);
             }
             ExpectPassesTheMatrix("HandOver", EngineTouchMinimum());
             ExpectPassesTheMatrix("HandOverAction", EngineTouchMinimum());
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("HandOver"), kButtonAir);  // each window against the view of its shape
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HandOver")), kButtonAir);  // each window against the view of its shape
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
-            EXPECT_GE(Element("HandOverAction", "NextHand")->rect.h, kMinControlHeight);
-            EXPECT_GE(Element("HandOverAction", "ReviewHand")->rect.h, kMinControlHeight);
+            EXPECT_GE(Require(Element("HandOverAction", "NextHand")).rect.h, kMinControlHeight);
+            EXPECT_GE(Require(Element("HandOverAction", "ReviewHand")).rect.h, kMinControlHeight);
         });
     }
 
@@ -1421,7 +1422,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
-        ASSERT_TRUE(Canvas("MatchOver")->SetElementVisible("MatchCoachRow"_intern, true));  // the worst case: the tally row shown
+        ASSERT_TRUE(Require(Canvas("MatchOver")).SetElementVisible("MatchCoachRow"_intern, true));  // the worst case: the tally row shown
 
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
@@ -1433,14 +1434,14 @@ namespace BECore::Mahjong::Tests {
                 vars.Set(PoolString::Intern(Format("standingPlace{}", row)), StringView("4"));
                 vars.Set(PoolString::Intern(Format("standingName{}", row)), StringView(worst.standingName));
                 vars.Set(PoolString::Intern(Format("standingScore{}", row)), StringView(worst.standingScore));
-                ASSERT_TRUE(Canvas("MatchOver")->SetElementVisible(PoolString::Intern(Format("StandingFirst{}", row)), true));  // the highlights, all lit: the worst case
+                ASSERT_TRUE(Require(Canvas("MatchOver")).SetElementVisible(PoolString::Intern(Format("StandingFirst{}", row)), true));  // the highlights, all lit: the worst case
             }
 
             ExpectPassesTheMatrix("MatchOver", EngineTouchMinimum());
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("MatchOver", output.width, output.height, kButtonAir);
             }
-            EXPECT_GE(Element("MatchOver", "NewGame")->rect.h, kMinControlHeight);
+            EXPECT_GE(Require(Element("MatchOver", "NewGame")).rect.h, kMinControlHeight);
         });
     }
 
@@ -1481,7 +1482,7 @@ namespace BECore::Mahjong::Tests {
         const UIElement* dim = Element("MatchOver", "Dim");
         ASSERT_NE(dim, nullptr);
         EXPECT_TRUE(dim->blocksInput);
-        EXPECT_EQ(Canvas("MatchOver")->GetLayout().params.space, CanvasSpace::Screen) << "a Screen canvas: its dim covers the bars too";
+        EXPECT_EQ(Require(Canvas("MatchOver")).GetLayout().params.space, CanvasSpace::Screen) << "a Screen canvas: its dim covers the bars too";
         ASSERT_TRUE(ClickElement("MatchOver", "NewGame"));
         EXPECT_TRUE(_game->IsSetupOpen());
     }

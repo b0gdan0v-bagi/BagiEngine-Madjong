@@ -121,7 +121,7 @@ namespace BECore::Mahjong::Tests {
                 if (!OnScreen("Hints", CellName("WaitCell", i).c_str())) {
                     continue;
                 }
-                const auto* image = Element("Hints", CellName("WaitTile", i).c_str())->GetComponent<UIImageComponent>();
+                const auto* image = Require(Element("Hints", CellName("WaitTile", i).c_str())).GetComponent<UIImageComponent>();
                 const String sprite = image != nullptr ? String(image->sprite.ToStringView().data(), image->sprite.ToStringView().size()) : "<none>";
                 row.emplace_back(sprite.substr(sprite.find('_') + 1), Var(CellName("hintCount", i).c_str()));
             }
@@ -347,7 +347,8 @@ namespace BECore::Mahjong::Tests {
             const String off = Tr(CoreManager::GetUIStrings(), "setup.off");
             const String caption = Tr(CoreManager::GetUIStrings(), "setup.hints");
             const auto text = [&](const char* element) {
-                const auto* label = Element("Options", element) != nullptr ? Element("Options", element)->GetComponent<UITextComponent>() : nullptr;
+                const UIElement* found = Element("Options", element);
+                const auto* label = found != nullptr ? found->GetComponent<UITextComponent>() : nullptr;
                 return label != nullptr ? String(label->GetDisplayText().data(), label->GetDisplayText().size()) : String("<none>");
             };
             const auto buttonText = [&](const char* element) { return DisplayText(Element("Options", element), "<none>"); };
@@ -544,6 +545,7 @@ namespace BECore::Mahjong::Tests {
         const UIElement* hints = Element("Options", "HintsRow");
         const UIElement* language = Element("Options", "LanguageRow");
         const UIElement* back = Element("Options", "Back");
+        ASSERT_TRUE(hints != nullptr && language != nullptr && back != nullptr);
         EXPECT_GE(hints->rect.y, language->rect.y + language->rect.h) << "the row lies after LanguageRow";
         EXPECT_LE(hints->rect.y + hints->rect.h, back->rect.y) << "and before Back";
     }
@@ -779,7 +781,8 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();
             const String expected = Tr(CoreManager::GetUIStrings(), "hints.waitCaption");
-            const auto* caption = Element("Hints", "WaitCaption") != nullptr ? Element("Hints", "WaitCaption")->GetComponent<UITextComponent>() : nullptr;
+            const UIElement* found = Element("Hints", "WaitCaption");
+            const auto* caption = found != nullptr ? found->GetComponent<UITextComponent>() : nullptr;
             ASSERT_NE(caption, nullptr);
             EXPECT_EQ(String(caption->GetDisplayText().data(), caption->GetDisplayText().size()), String(expected.data(), expected.size()));
             seen.emplace_back(expected.data(), expected.size());
@@ -843,7 +846,7 @@ namespace BECore::Mahjong::Tests {
                 ExpectWordsFit("Hints", output.width, output.height, 0.0f);
             }
             // The same on the whole matrix, each window against the view of its shape (the portrait variant of the file)
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Hints"), 0.0f);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Hints")), 0.0f);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -871,7 +874,7 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             for (const char* name : {"WaitPanel", "WaitCaption", "WaitRow"}) {
-                EXPECT_FALSE(Element("Hints", name)->IsHitTestable()) << name;
+                EXPECT_FALSE(Require(Element("Hints", name)).IsHitTestable()) << name;
             }
             EXPECT_FALSE(Click(panel->rect.x + panel->rect.w * 0.5f, panel->rect.y + panel->rect.h * 0.5f)) << "a click on the row is no canvas's";
 
@@ -1451,13 +1454,13 @@ namespace BECore::Mahjong::Tests {
                 ExpectWordsFit("HintsButton", output.width, output.height, 0.0f);
             }
             for (const char* node : {"Hints", "HintsButton"}) {
-                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas(node), 0.0f);
+                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), 0.0f);
                 EXPECT_TRUE(cut.empty()) << node << ": " << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
             }
             // The button is a 56-unit control on a canvas that the table's fit scales: the engine's minimum holds wherever `Actions` does, and in
             // the narrow windows the button of the row of `ActionsCompact` takes its place (`ExpectPassesTheMatrix("ActionsCompact")` of
             // `MahjongTableScreenTest` holds that one)
-            ExpectMatrixExceptTouchWhere(*Canvas("HintsButton"), "HintsButton", EngineTouchMinimum(), ActionsMayBeSmall);
+            ExpectMatrixExceptTouchWhere(Require(Canvas("HintsButton")), "HintsButton", EngineTouchMinimum(), ActionsMayBeSmall);
         });
 
         for (const TableShape shape : {TableShape::Landscape, TableShape::Portrait, TableShape::Wide, TableShape::Narrow}) {
@@ -1749,7 +1752,7 @@ namespace BECore::Mahjong::Tests {
         };
         const Vector<String> plain = run(kQuiet1, kQuiet3, "4p Rd Gd Wd");
         const Vector<String> loaded = run("7p 7p 7p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd", "4p 4p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd Rd", "4p Gd Rd Wd");
-        EXPECT_FALSE(plain.front().empty());
+        EXPECT_FALSE(At(plain, 0).empty());
         EXPECT_EQ(plain, loaded);
     }
 
@@ -1805,7 +1808,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("HintsWhy", output.width, output.height, 0.0f);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("HintsWhy"), 0.0f);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HintsWhy")), 0.0f);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
