@@ -281,6 +281,8 @@ namespace BECore::Mahjong {
         PublishRules(game);
         PublishReview(game);
         ApplyValues();
+        const bool closable = game != nullptr && (game->IsReviewOpen() || game->IsOptionsOpen() || game->IsSetupOpen());
+        _back.Sync(closable, [this] { return IsEnabled() && IsSceneActive() && TakeEscape(); });
     }
 
     void MahjongHudComponent::PublishNumbers(const MahjongGame* game) {
@@ -751,15 +753,18 @@ namespace BECore::Mahjong {
     }
 
     void MahjongHudComponent::OnKeyDown(const SDLEvents::KeyDownEvent& event) {
-        if (event.key != SDLK_ESCAPE || event.repeat) {
-            return;
+        if (event.key == SDLK_ESCAPE && !event.repeat) {
+            TakeEscape();
         }
+    }
+
+    bool MahjongHudComponent::TakeEscape() {
         MahjongGame* game = MahjongGame::GetActive();
         if (game == nullptr || game->IsOnlineOpen()) {
-            return;  // the online panel owns Escape while it is up (`MahjongOnlineComponent`)
+            return false;  // the online panel owns the press while it is up (`MahjongOnlineComponent`)
         }
         if (const MahjongOnlineComponent* online = MahjongOnlineComponent::GetActive(); online != nullptr && online->IsNicknameEntryOpen()) {
-            return;  // so does the nickname pad over `Options`: its Escape goes back to the page
+            return false;  // so does the nickname pad over `Options`: it goes back to the page
         }
         if (game->IsReviewOpen()) {
             game->CloseReview();
@@ -767,7 +772,10 @@ namespace BECore::Mahjong {
             game->CloseOptions();
         } else if (game->IsSetupOpen()) {
             game->CloseSetup();
+        } else {
+            return false;
         }
+        return true;
     }
 
     void MahjongHudComponent::LeaveRoom(MahjongGame& game) {

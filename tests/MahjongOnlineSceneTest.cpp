@@ -1,4 +1,5 @@
 #include <BECore/Clipboard/FakeClipboard.h>
+#include <BECore/Lifecycle/AppLifecycle.h>
 #include <BECore/UI/UIVars.h>
 #include <Common/TestFiles.h>
 #include <CoreSDL/SDLEvents.h>
@@ -28,6 +29,11 @@ namespace BECore::Mahjong::Tests {
 
         void PressWith(SDL_Keycode key, SDL_Keymod mod) {
             SDLEvents::KeyDownEvent::Emit(key, mod, false);
+        }
+
+        /// The system Back; true when a screen took it (an untaken one quits the app).
+        bool PressBack() {
+            return CoreManager::GetLifecycle().HandleBack();
         }
 
         void Paste(StringView text) {
@@ -542,6 +548,57 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsSetupOpen()) << "with no panel up, Escape is Setup's again";
     }
 
+    TEST_F(MahjongOnlineSceneTest, BackGoesOnePageBackAsEscapeDoesAndAfterThePanelClosesSetup) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
+        ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
+        Draw();
+        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_EQ(Screens().Page(), OnlinePage::Join);
+        EXPECT_TRUE(CanvasShown(kOnline));
+        EXPECT_FALSE(CanvasShown(kEntry));
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_EQ(Screens().Page(), OnlinePage::Menu);
+        EXPECT_TRUE(_game->IsOnlineOpen());
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_FALSE(_game->IsOnlineOpen());
+        EXPECT_FALSE(CanvasShown(kOnline));
+        EXPECT_TRUE(_game->IsSetupOpen()) << "Back gave the panel up, not Setup under it";
+        EXPECT_TRUE(CanvasShown("Setup"));
+        EXPECT_TRUE(PressBack());
+        EXPECT_FALSE(_game->IsSetupOpen()) << "with no panel up, Back is Setup's again";
+    }
+
+    TEST_F(MahjongOnlineSceneTest, ASecondBackBeforeTheFrameThatClosesThePanelIsTakenAndSetupStays) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+
+        EXPECT_TRUE(PressBack());
+        EXPECT_TRUE(PressBack()) << "the panel is still up: an untaken Back would quit";
+        Draw();
+
+        EXPECT_FALSE(_game->IsOnlineOpen());
+        EXPECT_TRUE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongOnlineSceneTest, BackIsThePanelsAlsoWhenSetupCameUpAfterIt) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenOnline();
+        Draw();
+        _game->OpenSetup();  // the HUD's Back handler is now the newer of the two
+        Draw();
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+
+        EXPECT_FALSE(_game->IsOnlineOpen());
+        EXPECT_TRUE(_game->IsSetupOpen());
+    }
+
     TEST_F(MahjongOnlineSceneTest, AFrameInWhichNothingMovedSetsNoVariableOnAnyPage) {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         const auto expectQuiet = [&](const char* label) {
@@ -797,6 +854,26 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(CanvasShown(kOnline));
         EXPECT_FALSE(Screens().IsOpen());
         ExpectJudgedClean(_world.Judge());
+    }
+
+    TEST_F(MahjongOnlineRoomTest, TheLobbyTakesBackAndGivesUpNoSeat) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
+        ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
+        ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }));
+        Frame();
+        const String code = Var("onlineRoom");
+        const String seat = SeatText(0);
+
+        EXPECT_TRUE(PressBack()) << "a stray press must not quit out of the room";
+        Frame();
+        Frame();
+
+        EXPECT_TRUE(_game->IsOnlineOpen());
+        EXPECT_EQ(Screens().Page(), OnlinePage::Lobby);
+        EXPECT_EQ(_game->GetOnline().Stage(), OnlineStage::Lobby);
+        EXPECT_EQ(Var("onlineRoom"), code);
+        EXPECT_EQ(SeatText(0), seat);
     }
 
     TEST_F(MahjongOnlineRoomTest, ARoomMadeWithHintsAllowedSaysSoToTheHostInTheLobbyAndToTheSecondPlayerAtTheTable) {
@@ -1229,6 +1306,18 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_FALSE(_game->IsOnlineOpen());
         EXPECT_TRUE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongOnlineRoomsPageTest, BackGoesFromTheListToTheMenuAndEndsTheBrowsing) {
+        ASSERT_NO_FATAL_FAILURE(OpenTheRooms({}));
+        ASSERT_NE(_game->GetOnline().Stage(), OnlineStage::Idle);
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+
+        EXPECT_TRUE(_game->IsOnlineOpen());
+        EXPECT_EQ(Screens().Page(), OnlinePage::Menu);
+        EXPECT_EQ(_game->GetOnline().Stage(), OnlineStage::Idle);
     }
 
     TEST_F(MahjongOnlineRoomsPageTest, AnEmptyListOffersToHostAndRefreshAsksAgain) {

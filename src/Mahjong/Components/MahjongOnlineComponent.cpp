@@ -269,6 +269,8 @@ namespace BECore::Mahjong {
             Follow(*game);
         }
         Publish(game);
+        const bool closable = game != nullptr && (_nicknameActive || game->IsOnlineOpen());
+        _back.Sync(closable, [this] { return IsEnabled() && IsSceneActive() && TakeEscape(); });
     }
 
     void MahjongOnlineComponent::Follow(MahjongGame& game) {
@@ -310,6 +312,12 @@ namespace BECore::Mahjong {
     // ---- Input -------------------------------------------------------------------------------------------------------------------
 
     void MahjongOnlineComponent::OnKeyDown(const SDLEvents::KeyDownEvent& event) {
+        if (event.key == SDLK_ESCAPE) {
+            if (!event.repeat) {
+                TakeEscape();
+            }
+            return;
+        }
         MahjongGame* game = MahjongGame::GetActive();
         if (game != nullptr && _nicknameActive) {
             OnNicknameKey(*game, event);
@@ -318,12 +326,7 @@ namespace BECore::Mahjong {
         if (game == nullptr || !game->IsOnlineOpen() || !_screens.IsOpen()) {
             return;
         }
-        if (event.key == SDLK_ESCAPE) {
-            // The Menu was the last page: the game's flag goes at the next `Follow`, so the HUD, which hears this Escape too, does not take it for its own
-            if (!event.repeat && _screens.Back(game->GetOnline()) && !_screens.IsOpen()) {
-                _closeRequested = true;
-            }
-        } else if (_screens.Page() == OnlinePage::Entry) {
+        if (_screens.Page() == OnlinePage::Entry) {
             if ((event.mod & kShortcutMods) != 0) {
                 // Ctrl+V and its kind: the shortcut is the clipboard's (`PasteEvent`), not a letter of the code
             } else if (event.key == SDLK_BACKSPACE) {
@@ -340,6 +343,30 @@ namespace BECore::Mahjong {
             }
         }
         _screens.Refresh(CoreManager::GetUIStrings());
+    }
+
+    bool MahjongOnlineComponent::TakeEscape() {
+        MahjongGame* game = MahjongGame::GetActive();
+        if (game == nullptr) {
+            return false;
+        }
+        if (_nicknameActive) {
+            if (!_nicknameClosing) {
+                FinishNickname();
+            }
+            return true;
+        }
+        if (!game->IsOnlineOpen()) {
+            return false;
+        }
+        if (_screens.IsOpen()) {
+            // The Menu was the last page: the game's flag goes at the next `Follow`, so the HUD, which hears the Escape key too, does not take it for its own
+            if (_screens.Back(game->GetOnline()) && !_screens.IsOpen()) {
+                _closeRequested = true;
+            }
+            _screens.Refresh(CoreManager::GetUIStrings());
+        }
+        return true;
     }
 
     void MahjongOnlineComponent::OnPaste(const ClipboardEvents::PasteEvent& event) {
@@ -517,11 +544,7 @@ namespace BECore::Mahjong {
         if (_nicknameClosing) {
             return;
         }
-        if (event.key == SDLK_ESCAPE) {
-            if (!event.repeat) {
-                FinishNickname();
-            }
-        } else if ((event.mod & kShortcutMods) != 0) {
+        if ((event.mod & kShortcutMods) != 0) {
             // A shortcut types nothing
         } else if (event.key == SDLK_BACKSPACE) {
             _nicknameDirty = _nicknameEntry.Backspace() || _nicknameDirty;

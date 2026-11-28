@@ -1,3 +1,4 @@
+#include <BECore/Lifecycle/AppLifecycle.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
@@ -281,6 +282,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsReviewOpen());
         EXPECT_FALSE(ReviewShown());
         EXPECT_FALSE(BarShown());
+    }
+
+    TEST_F(MahjongReviewTest, BackClosesTheReviewAsEscapeDoes) {
+        ASSERT_NO_FATAL_FAILURE(OpenAfterAHand());
+
+        EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack());
+        Draw();
+
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_FALSE(ReviewShown());
+        EXPECT_FALSE(BarShown());
+        EXPECT_FALSE(_game->IsTablePaused());
     }
 
     TEST_F(MahjongReviewTest, AReviewOpenedOnAnotherHandBeforeAFrameIsDrawnShowsThatHand) {

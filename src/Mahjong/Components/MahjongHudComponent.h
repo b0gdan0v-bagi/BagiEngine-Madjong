@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BECore/Scene/IComponent.h>
+#include <Mahjong/Components/ScreenBackHandler.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Online/OnlineClient.h>
 #include <Mahjong/Table/HudValues.h>
@@ -61,6 +62,9 @@ namespace BECore::Mahjong {
      * closed, is ignored. `MahjongSetTheme` takes a theme id of the table of themes (`MahjongGame::SetTheme`): an id it lacks, and the action
      * while the page is closed, changes nothing (the variable `themeChoice` shows the theme the game really has).
      * The level is not set here: it is a choice of each computer seat on `Setup`.
+     *
+     * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). The
+     * component keeps a Back handler on the stack only while the review, `Options` or `Setup` is open, as of the last draw.
      *
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
@@ -144,8 +148,12 @@ namespace BECore::Mahjong {
 
     private:
         void OnAction(const InputEvents::ActionEvent& event);
-        /// Escape closes the page `Options` while it is open, else `Setup` (the same as `MahjongSetupClose`).
+        /// Escape (a held one once) is `TakeEscape()`.
         void OnKeyDown(const SDLEvents::KeyDownEvent& event);
+        /// Escape or Back: closes the review while it is open, else the page `Options`, else `Setup` (the same as `MahjongSetupClose`). False,
+        /// with nothing changed, when none of them is open and while the online panel or the nickname pad is up: the press is
+        /// `MahjongOnlineComponent`'s then.
+        bool TakeEscape();
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
         void OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event);
         [[nodiscard]] ConfigManager& Configs() const;
@@ -241,6 +249,7 @@ namespace BECore::Mahjong {
         uint64_t _noteTable = 0;
         bool _leaveSent = false;
         ConfigManager* _configManager = nullptr;  // null: `CoreManager`'s
+        ScreenBackHandler _back;
         static MahjongHudComponent* s_active;
     };
 
