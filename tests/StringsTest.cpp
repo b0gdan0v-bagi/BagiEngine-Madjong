@@ -7,7 +7,6 @@
 #include <Mahjong/Table/Words.h>
 #include <gtest/gtest.h>
 #include <map>
-#include <regex>
 #include <set>
 #include <tests/ShippedScene.h>
 #include <tests/StringsTestSupport.h>
@@ -25,36 +24,129 @@ namespace BECore::Mahjong::Tests {
             return ShippedSceneXml();
         }
 
-        /// The scene without its comments (which quote attributes as examples).
-        String WithoutComments(const String& xml) {
-            const std::string text = ToStdString(xml);  //-NoStd: std::regex runs over std::string
-            return FromStdString(std::regex_replace(text, std::regex(R"(<!--[\s\S]*?-->)"), ""));
+        /// The text without each stretch from `open` through the first `close` after the whole of `open`, in one pass: an `open` with no `close` stays.
+        String WithoutEnclosed(StringView text, StringView open, StringView close) {
+            String rest;
+            size_t from = 0;
+            for (size_t begin = text.find(open); begin != StringView::npos; begin = text.find(open, from)) {
+                const size_t end = text.find(close, begin + open.size());
+                if (end == StringView::npos) {
+                    break;
+                }
+                rest.append(text.data() + from, text.data() + begin);
+                from = end + close.size();
+            }
+            rest.append(text.data() + from, text.data() + text.size());
+            return rest;
+        }
+
+        /// The XML without its comments (which quote attributes as examples).
+        String WithoutComments(StringView xml) {
+            return WithoutEnclosed(xml, "<!--", "-->");
+        }
+
+        /// A text without its `{variable}` and `{#key}` parts.
+        String WithoutBraces(StringView text) {
+            return WithoutEnclosed(text, "{", "}");
+        }
+
+        /// The key of every `{#key}` of the text, in order; a key is not empty and ends at the first `}`.
+        Vector<String> ReferencesIn(StringView text) {
+            constexpr StringView kOpen = "{#";
+            Vector<String> keys;
+            size_t open = text.find(kOpen);
+            while (open != StringView::npos) {
+                const size_t begin = open + kOpen.size();
+                const size_t end = text.find('}', begin);
+                if (end == StringView::npos) {
+                    break;
+                }
+                const bool empty = end == begin;
+                if (!empty) {
+                    keys.emplace_back(text.substr(begin, end - begin));
+                }
+                open = text.find(kOpen, empty ? open + 1 : end + 1);
+            }
+            return keys;
+        }
+
+        bool IsLower(char c) {
+            return c >= 'a' && c <= 'z';
+        }
+
+        bool IsLetterOrDigit(char c) {
+            return IsLower(c) || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+        }
+
+        /// The first position at or after `at` whose character `accepts` refuses, else the size of the text.
+        size_t SkipWhile(StringView text, size_t at, bool (*accepts)(char)) {
+            while (at < text.size() && accepts(text[at])) {
+                ++at;
+            }
+            return at;
+        }
+
+        /// The inside of every quoted text of the shape of a key, in order: lower case letters, then one or more `.part` of letters and digits. A quote that opens no key may be followed by one
+        /// that does.
+        Vector<String> KeyLiteralsIn(StringView text) {
+            Vector<String> keys;
+            size_t quote = text.find('"');
+            while (quote != StringView::npos) {
+                const size_t begin = quote + 1;
+                size_t end = SkipWhile(text, begin, IsLower);
+                bool dotted = false;
+                while (end > begin && end + 1 < text.size() && text[end] == '.' && IsLetterOrDigit(text[end + 1])) {
+                    end = SkipWhile(text, end + 1, IsLetterOrDigit);
+                    dotted = true;
+                }
+                const bool key = dotted && end < text.size() && text[end] == '"';
+                if (key) {
+                    keys.emplace_back(text.substr(begin, end - begin));
+                }
+                quote = text.find('"', key ? end + 1 : begin);
+            }
+            return keys;
+        }
+
+        /// The value of every `text="..."` attribute of the XML, in order; whitespace before the name tells it from `subtext`.
+        Vector<String> TextValuesIn(StringView xml) {
+            constexpr StringView kOpen = "text=\"";
+            constexpr StringView kSpaces = " \t\n\r\v\f";
+            Vector<String> values;
+            size_t open = xml.find(kOpen);
+            while (open != StringView::npos) {
+                if (open == 0 || kSpaces.find(xml[open - 1]) == StringView::npos) {
+                    open = xml.find(kOpen, open + 1);
+                    continue;
+                }
+                const size_t begin = open + kOpen.size();
+                const size_t end = xml.find('"', begin);
+                if (end == StringView::npos) {
+                    break;
+                }
+                values.emplace_back(xml.substr(begin, end - begin));
+                open = xml.find(kOpen, end + 1);
+            }
+            return values;
         }
 
         /// Every key the scene asks for with `{#key}`.
         Set<String> KeysOfTheScene() {
-            const std::string text = ToStdString(SceneText());  //-NoStd: std::regex runs over std::string
-            Set<String> keys;
-            const std::regex reference(R"(\{#([^}]+)\})");
-            for (auto it = std::sregex_iterator(text.begin(), text.end(), reference); it != std::sregex_iterator(); ++it) {
-                keys.insert(FromStdString((*it)[1].str()));
-            }
-            return keys;
+            const Vector<String> references = ReferencesIn(SceneText());
+            return Set<String>(references.begin(), references.end());
         }
 
         /// Every string literal of the sources of the game that has the shape of a key (`area.name`, `area.name.more`): the keys code asks for by name.
         Set<String> KeysNamedInCode() {
             Set<String> keys;
-            const std::regex literal(R"re("([a-z]+(?:\.[A-Za-z0-9]+)+)")re");
             const Path sources = GameRoot() / "src" / "Mahjong";
             const auto walked = WalkDirectory(sources, WalkMode::Tree, [&](StringView entry, FileKind kind) {
                 const StringView extension = PathExtension(entry);
                 if (kind != FileKind::File || (extension != ".h" && extension != ".cpp")) {
                     return true;
                 }
-                const std::string text = ToStdString(BECore::Tests::ReadFile(sources / entry));  //-NoStd: std::regex runs over std::string
-                for (auto it = std::sregex_iterator(text.begin(), text.end(), literal); it != std::sregex_iterator(); ++it) {
-                    keys.insert(FromStdString((*it)[1].str()));
+                for (const String& key : KeyLiteralsIn(BECore::Tests::ReadFile(sources / entry))) {
+                    keys.insert(key);
                 }
                 return true;
             });
@@ -193,7 +285,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(StringsTest, EveryReferenceOfTheSceneIsInBothLanguages) {
-        const std::string text = ToStdString(SceneText());  //-NoStd: std::regex runs over std::string
+        const String text = SceneText();
         ASSERT_FALSE(text.empty()) << ShippedSceneConfig().CStr();
         // Looked up in the entries of each language: `Find` falls back to the default language and would hide a missing translation
         Map<String, Set<String>> keysOf;
@@ -204,16 +296,13 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_FALSE(keysOf.empty());
 
-        const std::regex reference(R"(\{#([^}]+)\})");
-        int references = 0;
-        for (auto it = std::sregex_iterator(text.begin(), text.end(), reference); it != std::sregex_iterator(); ++it) {
-            const String key = FromStdString((*it)[1].str());
-            ++references;
+        const Vector<String> references = ReferencesIn(text);
+        for (const String& key : references) {
             for (const auto& [language, keys] : keysOf) {
                 EXPECT_TRUE(keys.contains(key)) << "{#" << key << "} of the scene is missing in " << language;
             }
         }
-        EXPECT_GT(references, 0);
+        EXPECT_FALSE(references.empty());
     }
 
     TEST(StringsTest, EveryKeyOfTheFileIsUsedByTheSceneOrByCode) {
@@ -259,20 +348,17 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(StringsTest, NoTextOfTheSceneIsAPlainWord) {
-        const std::string scene = ToStdString(WithoutComments(SceneText()));  //-NoStd: std::regex runs over std::string
+        const String scene = WithoutComments(SceneText());
         ASSERT_FALSE(scene.empty());
 
         // A `text` is empty, a `{variable}`, a `{#key}`, or a mix of those with signs and spaces: no letter outside the braces
-        const std::regex attribute(R"re(\stext="([^"]*)")re");
-        int texts = 0;
-        for (auto it = std::sregex_iterator(scene.begin(), scene.end(), attribute); it != std::sregex_iterator(); ++it) {
-            const std::string text = (*it)[1].str();  //-NoStd: std::regex runs over std::string
-            ++texts;
-            const std::string outside = std::regex_replace(text, std::regex(R"(\{[^}]*\})"), "");  //-NoStd: std::regex runs over std::string
+        const Vector<String> texts = TextValuesIn(scene);
+        for (const String& text : texts) {
+            const String outside = WithoutBraces(text);
             const bool word = std::any_of(outside.begin(), outside.end(), [](unsigned char c) { return std::isalpha(c) != 0 || c >= 0x80; });
             EXPECT_FALSE(word) << "text=\"" << text << "\" holds a word that belongs in config/UIStrings.xml";
         }
-        EXPECT_GT(texts, 50);
+        EXPECT_GT(texts.size(), 50u);
     }
 
     TEST(StringsTest, TrFindsTheTextOfTheCurrentLanguageElseTheDefaultElseTheKey) {
@@ -312,6 +398,63 @@ namespace BECore::Mahjong::Tests {
     TEST(StringsTest, PlaceholderNamesFindsTheNamesAndSkipsReferences) {
         EXPECT_EQ((PlaceholderNames("Seat {n} ({wind}) {#key} {n}")), (Set<String>{"n", "wind"}));
         EXPECT_TRUE(PlaceholderNames("plain").empty());
+    }
+
+    TEST(StringsTest, WithoutCommentsRemovesEachCommentThroughItsFirstEndInOnePass) {
+        EXPECT_EQ(WithoutComments("<a b=\"-->\"/>"), "<a b=\"-->\"/>");
+        EXPECT_EQ(WithoutComments(""), "");
+        EXPECT_EQ(WithoutComments("a<!-- x -->b<!-- y -->c"), "abc");
+        EXPECT_EQ(WithoutComments("a<!--\n x\r\n-->b"), "ab");
+        EXPECT_EQ(WithoutComments("a<!-- x <!-- y --> z -->b"), "a z -->b") << "comments do not nest";
+        EXPECT_EQ(WithoutComments("a<!---->b"), "ab");
+        EXPECT_EQ(WithoutComments("a<!-->b"), "a<!-->b") << "the end shares no hyphen with the start";
+        EXPECT_EQ(WithoutComments("a<!--->b"), "a<!--->b");
+        EXPECT_EQ(WithoutComments("a<!-- x -->b<!-- y"), "ab<!-- y");
+        EXPECT_EQ(WithoutComments("<!<!-- x -->-- y -->"), "<!-- y -->") << "what the removal joins stays";
+    }
+
+    TEST(StringsTest, ReferencesInYieldsTheKeyOfEveryReference) {
+        EXPECT_EQ(ReferencesIn("{#score.kind.Pung}"), (Vector<String>{"score.kind.Pung"}));
+        EXPECT_EQ(ReferencesIn("{#a.b}: {n}"), (Vector<String>{"a.b"}));
+        EXPECT_EQ(ReferencesIn("{n}: {#a.b}"), (Vector<String>{"a.b"}));
+        EXPECT_EQ(ReferencesIn("{#a}{#b}"), (Vector<String>{"a", "b"}));
+        EXPECT_TRUE(ReferencesIn("{#}").empty());
+        EXPECT_EQ(ReferencesIn("{#} {#a}"), (Vector<String>{"a"}));
+        EXPECT_EQ(ReferencesIn("{#a{#b}"), (Vector<String>{"a{#b"}));
+        EXPECT_EQ(ReferencesIn("{##\n}"), (Vector<String>{"#\n"}));
+        EXPECT_EQ(ReferencesIn("{{#a}}"), (Vector<String>{"a"}));
+        EXPECT_TRUE(ReferencesIn("{#a").empty());
+        EXPECT_TRUE(ReferencesIn("{a} # } {").empty());
+    }
+
+    TEST(StringsTest, KeyLiteralsInYieldsTheQuotedTextsOfTheShapeOfAKey) {
+        EXPECT_EQ(KeyLiteralsIn(R"(f("a.b", "wind.letter.East", "a.1");)"), (Vector<String>{"a.b", "wind.letter.East", "a.1"}));
+        for (const StringView other :
+             {R"("ab")", R"("A.b")", R"("a1.b")", R"("a..b")", R"("a.b.")", R"(".b")", R"("a_b.c")", R"("a.b_c")", R"("a.b c")", R"("a.b)", R"("a.)", R"("say \"a.b\" now")"}) {
+            EXPECT_TRUE(KeyLiteralsIn(other).empty()) << String(other);
+        }
+        EXPECT_EQ(KeyLiteralsIn(R"("a.b"c.d")"), (Vector<String>{"a.b"})) << "the quote that closes a key opens no other";
+        EXPECT_EQ(KeyLiteralsIn(R"("x"a.b")"), (Vector<String>{"a.b"}));
+    }
+
+    TEST(StringsTest, TextValuesInYieldsTheValuesOfTheTextAttributes) {
+        EXPECT_EQ(TextValuesIn("<a text=\"1\"\ttext=\"2\"\ntext=\"{n} 3\"/>"), (Vector<String>{"1", "2", "{n} 3"}));
+        EXPECT_EQ(TextValuesIn("\rtext=\"1\"\vtext=\"2\"\ftext=\"3\""), (Vector<String>{"1", "2", "3"}));
+        EXPECT_EQ(TextValuesIn("<a text=\"\"/>"), (Vector<String>{""}));
+        for (const StringView other : {R"(text="x")", R"(<a subtext="x"/>)", R"(<text="x")", R"(<a text = "x"/>)", R"(<a text='x'/>)", R"(<a text="x)"}) {
+            EXPECT_TRUE(TextValuesIn(other).empty()) << String(other);
+        }
+        EXPECT_EQ(TextValuesIn(R"(<a text=" text=" b="1"/>)"), (Vector<String>{" text="}));
+        EXPECT_EQ(TextValuesIn(R"(<a subtext="x" text="y"/>)"), (Vector<String>{"y"}));
+    }
+
+    TEST(StringsTest, WithoutBracesRemovesEachBraceThroughTheFirstClosingOne) {
+        EXPECT_EQ(WithoutBraces("{#a.b} - {n}"), " - ");
+        EXPECT_EQ(WithoutBraces("a{}b"), "ab");
+        EXPECT_EQ(WithoutBraces("{a{b}c}"), "c}");
+        EXPECT_EQ(WithoutBraces("{n} open {"), " open {");
+        EXPECT_EQ(WithoutBraces("close } {n}"), "close } ");
+        EXPECT_EQ(WithoutBraces("{a"), "{a");
     }
 
 }  // namespace BECore::Mahjong::Tests

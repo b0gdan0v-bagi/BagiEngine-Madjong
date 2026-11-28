@@ -8,7 +8,6 @@
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
-#include <regex>
 #include <tests/FixedWall.h>
 #include <tests/MahjongJsonTestSupport.h>
 #include <tests/MatchLogTestSupport.h>
@@ -30,6 +29,10 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kFolderStem = "bagi-mahjong-game-upload";
         constexpr const char* kSaveFolderStem = "bagi-mahjong-game-upload-saves";
         constexpr const char* kMatchFile = "match.save";
+
+        bool Is32HexDigits(StringView text) {
+            return text.size() == 32 && text.find_first_not_of("0123456789abcdef") == StringView::npos;
+        }
 
         class MahjongGameUploadTest : public ::testing::Test {
         protected:
@@ -205,9 +208,23 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_EQ(ids.size(), 2u);
         EXPECT_NE(ids[0], ids[1]);
-        const std::regex hex32("[0-9a-f]{32}");
         for (const String& id : ids) {
-            EXPECT_TRUE(std::regex_match(id.c_str(), hex32)) << id;
+            EXPECT_TRUE(Is32HexDigits(id)) << id;
+        }
+    }
+
+    TEST_F(MahjongGameUploadTest, OnlyThirtyTwoLowerCaseHexDigitsAreAMatchId) {
+        EXPECT_TRUE(Is32HexDigits("0123456789abcdef0123456789abcdef"));
+        for (const StringView other : {
+                 "",
+                 "0123456789abcdef0123456789abcde",
+                 "0123456789abcdef0123456789abcdef0",
+                 "0123456789abcdeF0123456789abcdef",
+                 "0123456789abcdeg0123456789abcdef",
+                 "0123456789abcde-0123456789abcdef",
+                 "0123456789abcde 0123456789abcdef",
+             }) {
+            EXPECT_FALSE(Is32HexDigits(other)) << String(other);
         }
     }
 
