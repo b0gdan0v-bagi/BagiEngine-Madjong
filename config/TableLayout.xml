@@ -28,7 +28,7 @@
             worst-case table, for every viewer and the phone profile, so a zone that moves onto a region is refused. A name is given once
             per shape and is not one of the names the table publishes from its zones (table.plate.0..3, table.centerPanel, table.wall).
   Other files rely on the Free regions, so a clearance is written next to the region (or the zone that keeps it); tests/TableLayoutTest.cpp
-  holds the regions, and what the check cannot see (the Rules button of the menu) by a test of its own.
+  holds the regions. The check cannot see the buttons of HudMenu (a Screen canvas): MahjongTouchSizeTest holds them clear of every tile.
 -->
 <TableLayout>
 
@@ -59,8 +59,9 @@
     <!-- The top seat, the squeeze of the table: the Hand starts at x 444, right of the region table.waiting (x 96..432), and is not
          centred. From y 8 the Hand (46 high), the Melds (32), the Discards (5 rows of 34) and the wall ring (y 268) leave 4 units between them,
          so a taller tile in one of them takes from the others. The Bonus tiles lie in the row of the Melds, right of them, and end at x 988, left
-         of the Rules button (x 996), so every unit of meld width takes 8 from them (4 kongs and 8 bonus tiles fill the row). The plate lies below
-         the Melds, left of the Discards and 8 right of table.advice (it ends at x 392). -->
+         of the buttons of HudMenu in the top right corner (MahjongTouchSizeTest holds them clear of every tile); 4 kongs and 8 bonus tiles share
+         the row, so wider melds push the bonus tiles towards those buttons. The plate lies below the Melds, left of the Discards and 8 right of
+         table.advice (it ends at x 392). -->
     <Seat position="2">
       <Hand x="0.346875" y="0.01111111" w="0.39375" h="0.06388889" minTileW="35"/>  <!-- 444 8 504x46 -->
       <Melds x="0.340625" y="0.08055556" w="0.31875" h="0.04444444" minTileW="24"/>  <!-- 436 58 408x32 -->
@@ -170,9 +171,9 @@
       <Discards x="0.41111111" y="0.57552083" w="0.15555556" h="0.24088542"/>  <!-- 444 442 168x185 -->
       <Plate x="0.081481481" y="0.69270833" w="0.14074074" h="0.10416667"/>  <!-- 88 532 152x80 -->
     </Seat>
-    <!-- The side columns run from y 180, below the region table.moveLine (it ends at y 172), and end at y 604: the buttons of HudMenu lie
-         in the bottom left corner from y 612. Their length is what the left column allows (14 and 16 tiles and three gaps in 432), so the right
-         one has the same sizes. The Melds column ends at x 1028 and the region table.actions (x 620..980) lies 15 left of it. -->
+    <!-- The side columns run from y 180, below the region table.moveLine (it ends at y 172), and end at y 604, above the buttons of HudMenu in
+         the bottom left corner. Both sides have columns of one length, so their tiles have the same sizes. The Melds column ends at x 1028 and
+         the region table.actions (x 620..980) lies 15 left of it. -->
     <Seat position="1">
       <Hand x="0.95555556" y="0.23697917" w="0.037037037" h="0.546875" minTileW="30"/>  <!-- 1032 182 40x420 -->
       <Melds x="0.9212963" y="0.234375" w="0.030555556" h="0.55208333" minTileW="25"/>  <!-- 995 180 33x424 -->

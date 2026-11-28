@@ -5,8 +5,8 @@
   NewGame (MahjongNewGame, opens Setup; its tooltip is the variable newGameWord, "Leave room" in an online room; the element keeps its
   name and its action, so the control API and the tests find it). Each is composed as the engine's icon-only form: the button (a clicker
   and a tooltip, the neutral skin for Rules and Options, the secondary one for NewGame) and its child <Name>Icon, the picture Icon_<...>
-  of TextureLibrary.xml (tools/make_icons.py), white and tinted by nothing. No text, so no word is cut by a size. The row ends 192 from the
-  right edge, as the Options button did, so the top bonus row of the top seat stays clear of it (TableLayoutTest). A Screen canvas with a
+  of TextureLibrary.xml (tools/make_icons.py), white and tinted by nothing. No text, so no word is cut by a size. The row starts 192 from the
+  right edge, clear of the bonus row of the top seat (MahjongTouchSizeTest holds the buttons clear of every tile). A Screen canvas with a
   floor on its scale (minScale 0.6: the 56 unit buttons are 33.6 px), so they are touch targets in any window. Why not regions of the
   table like the other canvases of the table: the canvas scale differs from the table's fit, and the landscape and wide places are corners
   of the window, not of the table, so a region cannot hold them; the two variants that use the table's free ground (portrait, narrow) are
