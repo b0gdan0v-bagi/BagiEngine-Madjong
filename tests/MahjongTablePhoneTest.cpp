@@ -114,7 +114,7 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
-    TEST_F(MahjongTablePhoneTest, ADesktopWindowDrawsTodaysTable) {
+    TEST_F(MahjongTablePhoneTest, ADesktopWindowDrawsTheDefaultLayout) {
         MatrixWindow design;
         design.outputWidth = kViewWidth;
         design.outputHeight = kViewHeight;

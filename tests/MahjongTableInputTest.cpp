@@ -348,7 +348,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableInputTest, ASmallWindowWithAMouseTakesTheTapRule) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
-        // The phone profile gives this window its widest hand tile (`kPhoneHandTileMaxW`), still under the touch minimum: about 29 px
+        // The phone profile gives this window its widest hand tile (`kPhoneHandTileMaxW`), still under the touch minimum
         SetOutputSize(*_renderer, 480.0f, 270.0f);
         Draw();
         const int index = IndexOf(kSeat0, T("9p"));

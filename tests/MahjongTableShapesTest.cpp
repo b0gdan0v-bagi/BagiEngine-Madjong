@@ -36,7 +36,7 @@ namespace BECore::Mahjong::Tests {
                     MakePhoneWindow(851.0f, 393.0f, 2.6f)};
         }
 
-        constexpr TableShape kNewShapes[] = {TableShape::Narrow, TableShape::Wide};
+        constexpr TableShape kNarrowAndWide[] = {TableShape::Narrow, TableShape::Wide};
 
         const char* NameOf(TableShape shape) {
             return shape == TableShape::Narrow ? "narrow" : "wide";
@@ -163,7 +163,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableShapesTest, TheViewOfAnOutputIsTheDesignOfItsShapeAndTheLayoutHasTheShape) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         ASSERT_NE(MahjongScene(), nullptr);
-        for (const TableShape shape : kNewShapes) {
+        for (const TableShape shape : kNarrowAndWide) {
             for (const MatrixWindow& window : WindowsOf(shape)) {
                 SetWindow(*_renderer, window);
                 Draw();
@@ -185,7 +185,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableShapesTest, TheLayoutIsTheLayoutOfTheWindowAndTheNarrowOneIgnoresTheProfile) {
-        for (const TableShape shape : kNewShapes) {
+        for (const TableShape shape : kNarrowAndWide) {
             for (const MatrixWindow& window : WindowsOf(shape)) {
                 ASSERT_NO_FATAL_FAILURE(StartIn(window));
                 const TableLayout& layout = _table->GetLayout();
@@ -211,7 +211,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableShapesTest, EveryTileIsDrawnAtItsSlotAndTheSideSeatsAreTurned) {
-        for (const TableShape shape : kNewShapes) {
+        for (const TableShape shape : kNarrowAndWide) {
             ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(shape)));
             ASSERT_NO_FATAL_FAILURE(ExpectTableDrawn(false, kSeat0)) << NameOf(shape);
             const TableLayout& layout = _table->GetLayout();
@@ -237,7 +237,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableShapesTest, TheFeltAndTheRimFillTheViewInEveryWindow) {
-        for (const TableShape shape : kNewShapes) {
+        for (const TableShape shape : kNarrowAndWide) {
             for (const MatrixWindow& window : WindowsOf(shape)) {
                 ASSERT_NO_FATAL_FAILURE(StartIn(window));
                 const float viewWidth = DesignWidthOf(shape);
@@ -371,7 +371,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableShapesTest, TheMarksLieOnTheScreenRectanglesOfTheSlotsInEveryWindow) {
-        for (const TableShape shape : kNewShapes) {
+        for (const TableShape shape : kNarrowAndWide) {
             for (const MatrixWindow& window : WindowsOf(shape)) {
                 // Seat 1 has pung East's 5p (the bar on the claimed tile), seat 2 has declared its calling hand (the frame round its hand), seat 1 is to act
                 ASSERT_NO_FATAL_FAILURE(StartWith(window, kDefaultSeatSetup, OpenPungModel(kSeat1Hand, kSeat2Waits, kSeat3Waits, {kSeat2})));
@@ -398,7 +398,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableShapesTest, TheChowFrameLiesOnTheTwoTilesTheHoveredChowTakesInEveryWindowWhereActionsIsShown) {
-        for (const TableShape shape : kNewShapes) {
+        for (const TableShape shape : kNarrowAndWide) {
             for (const MatrixWindow& window : WindowsOf(shape)) {
                 ASSERT_NO_FATAL_FAILURE(StartWith(window, kPersonAtSeat1, ClaimWindowModel()));
                 ASSERT_EQ(_game->GetSession().Actor(), kSeat1);
@@ -435,7 +435,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableShapesTest, TheActionCanvasesFollowTheCompactRuleOfTheViewOfTheWindow) {
         size_t compact = 0;
         size_t plain = 0;
-        for (const TableShape shape : kNewShapes) {
+        for (const TableShape shape : kNarrowAndWide) {
             for (const MatrixWindow& window : WindowsOf(shape)) {
                 ASSERT_NO_FATAL_FAILURE(StartWith(window, kPersonAtSeat1, ClaimWindowModel()));
                 const bool rule = IsCompactWindow(window);
@@ -480,8 +480,9 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    /// Three steps of the computers in `window` (the clock of the table has run 0.3 s after each; a fourth would make the component step on
-    /// its own), every tile in the air inside the output: seat 1, on the right, draws and discards in the second.
+    /// Three steps of the computers in `window`, every tile in the air inside the output: seat 1, on the right, draws and discards in the
+    /// second. Three steps of one flight each stay short of the computers' pause on the clock of the table; a fourth would reach it, and the
+    /// component would step on its own.
     void MahjongTableShapesTest::FlyThreeSteps(const MatrixWindow& window) {
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
@@ -504,7 +505,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(sideSeatMoved) << window.label.c_str();
     }
 
-    // One window to a test: a second match in the same fixture keeps the flights of the first
+    // One window to a test: a new match keeps the pause the computers have spent on the clock of the table, so in a second run in the same
+    // fixture the component would step on its own
     TEST_F(MahjongTableShapesTest, TheTilesOfTheNarrowTableFlyInsideTheView) {
         FlyThreeSteps(DesignWindowOf(TableShape::Narrow));
     }

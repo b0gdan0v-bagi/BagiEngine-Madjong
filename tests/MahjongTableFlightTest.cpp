@@ -758,7 +758,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat3, MakeModel(SpecOf(kPlainHand, "9p Gd Rd Wd"))));
         // The viewer's own concealed tiles are faces; everything else that shows a face is public
         const auto own = [&] { return static_cast<int>(Hand().GetHand(kSeat3).concealed.size()); };
-        // Three steps: the clock of the pace has run 0.3 s after each, and a fourth would make the component step on its own
+        // Three steps of one flight each stay short of the computers' pause on the clock of the table; a fourth would reach it, and the
+        // component would step on its own
         for (int step = 0; step < 3; ++step) {
             ASSERT_TRUE(Session().StepComputer().has_value());
             Draw();

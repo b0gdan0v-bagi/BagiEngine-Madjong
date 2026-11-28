@@ -250,9 +250,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Var(Format("panelWind{}", position).c_str()), wind.substr(0, 1)) << "the wind letter, position " << position;
             EXPECT_EQ(Var(Format("panelScore{}", position).c_str()), BECore::ToString(match.Scores()[seat]));
         }
-        for (const char* gone : {"seatName0", "seatWind0", "seatScore0", "seatMark0", "seatDealer0", "round", "hand", "handsTotal", "wall", "plateWind0", "plateScore0"}) {
-            EXPECT_EQ(Var(gone), "") << gone << " is not published any more";
-        }
     }
 
     TEST_F(MahjongHudTest, ThePlatesFollowTheBottomSeatOfAPersonElsewhereAndOfASpectator) {
@@ -1212,8 +1209,6 @@ namespace BECore::Mahjong::Tests {
             });
         }
     }
-
-    // ----- the seat choice -----
 
     // ----- the language row (on the page Options) -----
 

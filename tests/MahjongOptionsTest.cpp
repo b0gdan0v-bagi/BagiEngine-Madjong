@@ -9,6 +9,10 @@
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
+/**
+ * The page `Options` of the shipped scene (`config/nodes/MahjongOptions.xml`) as a modal over the table: its rows of segments (language,
+ * hints, speed, theme) and what each changes in the game at once, and its layout and words over the size matrix and the languages.
+ */
 namespace BECore::Mahjong::Tests {
 
     namespace {
