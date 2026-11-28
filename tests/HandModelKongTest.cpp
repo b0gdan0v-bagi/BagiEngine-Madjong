@@ -2,6 +2,7 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
+#include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 
@@ -20,10 +21,9 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kTilesInKong = static_cast<size_t>(kCopiesPerTile);
         constexpr size_t kMeldedByKong = 3;
 
-        // The three quiet hands of the other seats. They hold no pair, and none of the tiles of East's kongs.
-        constexpr const char* kQuiet1 = "2p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-        constexpr const char* kQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Wd";
-        constexpr const char* kQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Gd";
+        // With `kQuiet1`, the quiet hands of the other seats: no pair, and none of the tiles of East's kongs.
+        constexpr const char* kKongQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Wd";
+        constexpr const char* kKongQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Gd";
 
         // East holds three east winds and draws the fourth.
         constexpr const char* kEastKong = "Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd";
@@ -35,12 +35,12 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kWaitingTile = "Rd";
         constexpr const char* kFirstDiscard = "9p";
 
-        FixedWallSpec QuietSpec() {
+        FixedWallSpec KongQuietSpec() {
             FixedWallSpec spec;
             spec.hands[kSeat0] = kEastKong;
             spec.hands[kSeat1] = kQuiet1;
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
+            spec.hands[kSeat2] = kKongQuiet2;
+            spec.hands[kSeat3] = kKongQuiet3;
             return spec;
         }
 
@@ -54,7 +54,7 @@ namespace BECore::Mahjong::Tests {
 
         // East draws the fourth east wind at once; the loose tile it gets after the kong is `kLoose`.
         FixedWallSpec ConcealedKongSpec() {
-            FixedWallSpec spec = QuietSpec();
+            FixedWallSpec spec = KongQuietSpec();
             spec.live = kEast;
             spec.loose = Format("{} 4s", kLoose);
             return spec;
@@ -62,50 +62,34 @@ namespace BECore::Mahjong::Tests {
 
         // ----- the upgraded kong -----
 
-        // Seat 1 holds two 5p. East discards a third one and seat 1 claims the pung; after a lap seat 1 draws the fourth.
         constexpr const char* kFifth = "5p";
-        constexpr const char* kUpgradeLoose = "9m";
+        constexpr const char* kUpgradeLoose = "9m";  // the first loose tile of `OpenPungSpec`
 
         // A second lap after seat 1 has declined the upgrade: it discards 8p, the others draw and discard Rd Gd Wd (no window opens),
-        // and seat 1 draws Nw, which is no fourth 5p. `UpgradeSpec` lays these tiles after the first lap unless it is given none.
+        // and seat 1 draws Nw, which is no fourth 5p. `UpgradeLapsSpec` lays these tiles after the first lap unless it is given none.
         constexpr const char* kSecondLap = "8p Rd Gd Wd";
         constexpr const char* kNextDraw = "Nw";
         constexpr const char* kSecondLapDraws = "Rd Gd Wd Nw";
 
-        FixedWallSpec UpgradeSpec(const char* lastDraw = kFifth, const char* secondLapDraws = kSecondLapDraws) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-            spec.hands[kSeat1] = "5p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-            // Seats 2 and 3 wait on the 5p, and declare when a test says so.
-            spec.hands[kSeat2] = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Ew Ew";
-            spec.hands[kSeat3] = "4p 6p 1m 2m 3m 4s 5s 6s 7m 8m 9m Ww Ww";
+        /// `OpenPungSpec` with seats 2 and 3 waiting on the 5p, `lastDraw` in place of the fourth 5p and the second lap after it.
+        FixedWallSpec UpgradeLapsSpec(const char* lastDraw = kFifth, const char* secondLapDraws = kSecondLapDraws) {
+            FixedWallSpec spec = OpenPungSpec(kSeat1Hand, kSeat2Waits, kSeat3Waits);
             spec.live = Format("{} Rd Gd Wd {}", kFifth, lastDraw);
             if (secondLapDraws[0] != '\0') {
                 spec.live += Format(" {}", secondLapDraws);
             }
-            spec.loose = Format("{} 9s", kUpgradeLoose);
             return spec;
         }
 
-        /// Seat 1 is to act with an open pung of 5p laid; the seats in `declaring` have declared a calling hand that waits on 5p.
-        /// The model plays a fixed script on `spec`: seat 0 discards the 5p it draws first (`kFifth`), seat 1 claims the pung, a lap
-        /// of discards (Wd Rd Gd Wd) goes round, and seat 1 draws `lastDraw`. So `spec` has to give seat 1 two 5p in hand, seat 0 the
-        /// 5p as its first live tile and `lastDraw` as the fifth, and no discard of the lap may open a window (`UpgradeSpec(lastDraw)`
-        /// makes such a spec). `lastDraw` is the fourth 5p unless a test says otherwise; it must be in seat 1's hand when it acts.
-        HandModel UpgradeModelOn(const FixedWallSpec& spec, std::initializer_list<Seat> declaring = {}, const char* lastDraw = kFifth) {
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", declaring));
-            EXPECT_EQ(model.GetPhase(), Phase::Discard);
-            EXPECT_EQ(model.CurrentSeat(), kSeat1);
+        /// `PlayOpenPung` on `spec`, after which seat 1 has to hold `lastDraw`, the tile `spec` lays for the fourth 5p.
+        HandModel UpgradeLapsModelOn(const FixedWallSpec& spec, std::initializer_list<Seat> declaring = {}, const char* lastDraw = kFifth) {
+            HandModel model = PlayOpenPung(spec, declaring);
             EXPECT_GE(model.GetHand(kSeat1).CountConcealed(T(lastDraw)), 1);
             return model;
         }
 
-        HandModel UpgradeModel(std::initializer_list<Seat> declaring = {}, const char* lastDraw = kFifth) {
-            return UpgradeModelOn(UpgradeSpec(lastDraw), declaring, lastDraw);
+        HandModel UpgradeLapsModel(std::initializer_list<Seat> declaring = {}, const char* lastDraw = kFifth) {
+            return UpgradeLapsModelOn(UpgradeLapsSpec(lastDraw), declaring, lastDraw);
         }
 
         // ----- a win on a loose tile -----
@@ -116,8 +100,8 @@ namespace BECore::Mahjong::Tests {
             FixedWallSpec spec;
             spec.hands[kSeat0] = kWaitingEast;
             spec.hands[kSeat1] = kQuiet1;
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
+            spec.hands[kSeat2] = kKongQuiet2;
+            spec.hands[kSeat3] = kKongQuiet3;
             spec.live = Format("{} Wd Gd Nw {}", kFirstDiscard, kEast);
             spec.loose = Format("{} Sw 1m", kWaitingTile);
             return spec;
@@ -207,7 +191,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelKongTest, AKongOutsideTheDiscardPhaseIsRefused) {
-        FixedWallSpec spec = QuietSpec();
+        FixedWallSpec spec = KongQuietSpec();
         spec.liveAfterDeal = 0;
         HandModel finished = MakeModel(spec);
         ASSERT_EQ(finished.GetPhase(), Phase::Finished);
@@ -313,7 +297,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, AnUpgradedKongNobodyCanRobIsCompletedAtOnce) {
         // Seats 2 and 3 wait on the 5p but have not declared a calling hand.
-        HandModel model = UpgradeModel();
+        HandModel model = UpgradeLapsModel();
         ASSERT_FALSE(HasFailure());
         const PlayerHand& hand = model.GetHand(kSeat1);
         ASSERT_EQ(hand.melds.size(), 1u);
@@ -341,7 +325,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelKongTest, ASeatMayRefuseToUpgradeAPungAndDiscardInstead) {
-        HandModel model = UpgradeModel();
+        HandModel model = UpgradeLapsModel();
         ASSERT_FALSE(HasFailure());
 
         ASSERT_TRUE(model.Discard(kSeat1, T("8p")).has_value());
@@ -354,7 +338,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelKongTest, AnUpgradeNeedsAnOpenPungOfThatTile) {
-        HandModel model = UpgradeModel();
+        HandModel model = UpgradeLapsModel();
         ASSERT_FALSE(HasFailure());
         const String before = Snapshot(model);
 
@@ -367,7 +351,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, AnOpenPungWithNoFourthTileInTheHandCannotBeUpgraded) {
         // Seat 1 lays the pung of 5p and draws an 8p instead of the fourth 5p.
-        HandModel model = UpgradeModel({}, "8p");
+        HandModel model = UpgradeLapsModel({}, "8p");
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetHand(kSeat1).melds.size(), 1u);
         ASSERT_EQ(model.GetHand(kSeat1).CountConcealed(T(kFifth)), 0);
@@ -382,7 +366,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, ACopyKeptFromAnEarlierTurnCannotUpgradeThePung) {
         // Seat 1 draws the fourth 5p, declines, and on its next turn still holds it next to a new tile.
-        HandModel model = UpgradeModel();
+        HandModel model = UpgradeLapsModel();
         ASSERT_FALSE(HasFailure());
         ASSERT_TRUE(Lap(model, kSecondLap));
         ASSERT_EQ(model.CurrentSeat(), kSeat1);
@@ -401,7 +385,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, ACopyKeptRightAfterAPungClaimCannotUpgradeItEither) {
         // Seat 1 holds three 5p, claims the fourth as a pung and keeps one in hand; it has drawn nothing this turn.
-        FixedWallSpec spec = UpgradeSpec("8p", "");
+        FixedWallSpec spec = UpgradeLapsSpec("8p", "");
         spec.hands[kSeat1] = "5p 5p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Wd";
         HandModel model = MakeModel(spec);
         ASSERT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
@@ -422,10 +406,10 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, ALooseTileDrawnAfterAConcealedKongCanUpgradeThePung) {
         // Seat 1 claims the pung of 5p, draws the fourth 9p, declares the concealed kong and gets the fourth 5p from the reserve.
-        FixedWallSpec spec = UpgradeSpec("9p", "");
+        FixedWallSpec spec = UpgradeLapsSpec("9p", "");
         spec.hands[kSeat1] = "5p 5p 9p 9p 9p 2s 5s 8s 2m 5m Ww Nw Wd";
         spec.loose = "5p 9s";
-        HandModel model = UpgradeModelOn(spec, {}, "9p");
+        HandModel model = UpgradeLapsModelOn(spec, {}, "9p");
         ASSERT_FALSE(HasFailure());
         EXPECT_EQ(Error(model.UpgradeKong(kSeat1, T(kFifth))), HandError::IllegalKong);  // the tile drawn from the wall is a 9p
 
@@ -448,9 +432,9 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelKongTest, ARobbedKongOnAnEmptyLiveWallIsNotALastLiveTile) {
         // The fourth 5p is the fifth and last live tile; the kong is robbed on it.
         constexpr int kLiveTiles = 5;
-        FixedWallSpec spec = UpgradeSpec(kFifth, "");
+        FixedWallSpec spec = UpgradeLapsSpec(kFifth, "");
         spec.liveAfterDeal = kLiveTiles;
-        HandModel model = UpgradeModelOn(spec, {kSeat2});
+        HandModel model = UpgradeLapsModelOn(spec, {kSeat2});
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetWall().LiveCount(), 0u);
 
@@ -492,7 +476,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelKongTest, AnUpgradedKongIsRobbedByADeclaredCallingHandThatTheTileCompletes) {
-        HandModel model = UpgradeModel({kSeat2});
+        HandModel model = UpgradeLapsModel({kSeat2});
         ASSERT_FALSE(HasFailure());
         ASSERT_TRUE(model.GetHand(kSeat2).callingDeclared);
         ASSERT_FALSE(model.GetHand(kSeat3).callingDeclared);
@@ -547,7 +531,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelKongTest, ARobberThatPassesLetsTheKongStand) {
-        HandModel model = UpgradeModel({kSeat2});
+        HandModel model = UpgradeLapsModel({kSeat2});
         ASSERT_FALSE(HasFailure());
         ASSERT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::RobKong);
@@ -566,7 +550,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, TwoRobbersResolveToTheSeatFartherFromTheOwnerWhateverTheOrder) {
         for (const bool nearFirst : {true, false}) {
-            HandModel model = UpgradeModel({kSeat2, kSeat3});
+            HandModel model = UpgradeLapsModel({kSeat2, kSeat3});
             ASSERT_FALSE(HasFailure());
             ASSERT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
             ASSERT_EQ(model.GetPhase(), Phase::RobKong);
@@ -589,7 +573,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelKongTest, OneRobberAndOnePassGiveTheKongToTheRobber) {
-        HandModel model = UpgradeModel({kSeat2, kSeat3});
+        HandModel model = UpgradeLapsModel({kSeat2, kSeat3});
         ASSERT_FALSE(HasFailure());
         ASSERT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
 

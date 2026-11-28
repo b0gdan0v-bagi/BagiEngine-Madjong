@@ -29,8 +29,7 @@ namespace BECore::Mahjong::Tests {
 
     /**
      * Seat 1 (`seat1`, two 5p among its tiles) is to act with an open pung of 5p and the fourth 5p drawn: East discards a 5p, seat 1 claims
-     * the pung, a lap of discards goes round and seat 1 draws the fifth tile of the wall. The seats in `declaring` declare the calling hand
-     * in that lap (the hand has to be waiting). Seats 2 and 3 hold `seat2` and `seat3`.
+     * the pung, a lap of discards goes round and seat 1 draws the fifth tile of the wall. Seats 2 and 3 hold `seat2` and `seat3`.
      */
     inline FixedWallSpec OpenPungSpec(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3) {
         FixedWallSpec spec;
@@ -43,14 +42,23 @@ namespace BECore::Mahjong::Tests {
         return spec;
     }
 
-    inline HandModel OpenPungModel(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, std::initializer_list<Seat> declaring = {}) {
-        HandModel model = MakeModel(OpenPungSpec(seat1, seat2, seat3));
+    /**
+     * The claim and the lap of `OpenPungSpec` played on `spec`, which may go on past the fifth live tile. The seats in `declaring`
+     * declare the calling hand in that lap (the hand has to be waiting).
+     */
+    inline HandModel PlayOpenPung(const FixedWallSpec& spec, std::initializer_list<Seat> declaring = {}) {
+        HandModel model = MakeModel(spec);
         EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);
         EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
         EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", declaring));
+        EXPECT_EQ(model.GetPhase(), Phase::Discard);
         EXPECT_EQ(model.CurrentSeat(), kSeat1);
         return model;
+    }
+
+    inline HandModel OpenPungModel(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, std::initializer_list<Seat> declaring = {}) {
+        return PlayOpenPung(OpenPungSpec(seat1, seat2, seat3), declaring);
     }
 
     // Seat 1 holds two 5p and pungs the 5p of East, then draws the fourth. Seats 2 and 3 wait on the 5p (so seat 2 can rob the kong once it

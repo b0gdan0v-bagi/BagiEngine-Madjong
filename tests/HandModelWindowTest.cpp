@@ -1,6 +1,7 @@
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
+#include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 
@@ -63,25 +64,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
             EXPECT_TRUE(model.Discard(kSeat1, T("Wd")).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
-        // Seat 1 holds an open pung of 5p and draws the fourth; seats 2 and 3 wait on the 5p and have declared.
-        HandModel RobbingModel() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-            spec.hands[kSeat1] = "5p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-            spec.hands[kSeat2] = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Ew Ew";
-            spec.hands[kSeat3] = "4p 6p 1m 2m 3m 4s 5s 6s 7m 8m 9m Ww Ww";
-            spec.live = "5p Rd Gd Wd 5p";
-            spec.loose = "9m 9s";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", {kSeat2, kSeat3}));
-            EXPECT_EQ(model.GetPhase(), Phase::Discard);
-            EXPECT_EQ(model.CurrentSeat(), kSeat1);
             return model;
         }
 
@@ -279,7 +261,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelWindowTest, TheRobbingWindowLeavesTheRecordAsItWas) {
-        HandModel model = RobbingModel();
+        HandModel model = UpgradeModel({kSeat2, kSeat3});
         ASSERT_TRUE(model.LastClaimWindow().has_value());
         const int serial = model.LastClaimWindow()->serial;
         EXPECT_EQ(serial, 1);  // the window of seat 0's 5p, claimed as a pung by seat 1
@@ -302,7 +284,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelWindowTest, ARobbingWindowNobodyUsesLeavesTheRecordToo) {
-        HandModel model = RobbingModel();
+        HandModel model = UpgradeModel({kSeat2, kSeat3});
         ASSERT_TRUE(model.UpgradeKong(kSeat1, T("5p")).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::RobKong);
 
