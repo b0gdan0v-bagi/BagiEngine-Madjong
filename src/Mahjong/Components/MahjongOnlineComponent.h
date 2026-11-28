@@ -3,6 +3,7 @@
 #include <BECore/RefCounted/IntrusivePtr.h>
 #include <BECore/RefCounted/RefCounted.h>
 #include <BECore/Scene/IComponent.h>
+#include <Mahjong/Components/ScreenBackHandler.h>
 #include <Mahjong/Online/OnlineScreens.h>
 
 namespace BECore {
@@ -43,6 +44,9 @@ namespace BECore::Mahjong {
      * **Input.** Each action asks `OnlineScreens` again what is on offer, so a stale click does nothing. A key held with Ctrl or Cmd types nothing (the paste shortcut
      * reaches here as a `v`). The name the player typed goes to `MahjongGame::SetOnlineName` once they leave the field or send a form.
      *
+     * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). The component keeps a Back
+     * handler on the stack only while the panel or the nickname pad is up, as of the last draw.
+     *
      * **The nickname.** The same pad types the tester's nickname (`OpenNicknameEntry`): a `TextEntry` of its own, no `OnlineScreens` page. The pad goes at the next frame
      * after `Done` or Escape, because the HUD hears the same Escape and must find it still up; it also goes, with nothing stored, when `Options` closes under it.
      *
@@ -80,7 +84,11 @@ namespace BECore::Mahjong {
 
     private:
         void OnAction(const InputEvents::ActionEvent& event);
+        /// Escape (a held one once) is `TakeEscape()`; every other key types on the `Entry` page or the nickname pad.
         void OnKeyDown(const SDLEvents::KeyDownEvent& event);
+        /// Escape or Back: finishes the nickname pad, else goes one page of the open panel back. True whenever one of the two is up, also when
+        /// nothing moved (the `Lobby`; a second press before the `Follow` that takes the pad or the panel down): an untaken Back would quit.
+        bool TakeEscape();
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
         void OnPaste(const ClipboardEvents::PasteEvent& event);
         void OnClipboardAnswer(const ClipboardText& answer);
@@ -142,6 +150,7 @@ namespace BECore::Mahjong {
         bool _nicknameClosing = false;    // `Done` or Escape stored it: the pad goes at the next `Follow`
         bool _nicknameDirty = false;      // the text moved since it was published
         bool _nicknamePublished = false;  // the keys and the value are on the scene
+        ScreenBackHandler _back;
         static MahjongOnlineComponent* s_active;
     };
 

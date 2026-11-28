@@ -1,11 +1,14 @@
+#include <BECore/Lifecycle/AppLifecycle.h>
 #include <CoreSDL/SDLEvents.h>
+#include <Events/ApplicationEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 
 /**
- * Closing a panel over the table without applying anything: the cross of `Setup` (its place in the title band too) and the Escape key, on
- * `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were.
+ * Closing a panel over the table without applying anything: the cross of `Setup` (its place in the title band too), the Escape key and the
+ * system Back, on `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were. With no such panel up
+ * Back is nobody's and the app quits.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -14,6 +17,26 @@ namespace BECore::Mahjong::Tests {
         void PressKey(SDL_Keycode key, bool repeat = false) {
             SDLEvents::KeyDownEvent::Emit(key, SDL_KMOD_NONE, repeat);
         }
+
+        bool PressBack() {
+            return CoreManager::GetLifecycle().HandleBack();
+        }
+
+        size_t BackHandlers() {
+            return CoreManager::GetLifecycle().GetBackHandlerCount();
+        }
+
+        struct QuitCounter : public SubscriptionHolder {
+            int quits = 0;
+
+            QuitCounter() {
+                Subscribe<ApplicationEvents::QuitEvent, &QuitCounter::OnQuit>(this);
+            }
+
+            void OnQuit() {
+                ++quits;
+            }
+        };
 
         /// What a close must not move: the choices the game keeps for the next match and the match on the table.
         struct GameFacts {
@@ -30,6 +53,11 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongSetupCloseTest : public MahjongTableTestBase {
     protected:
+        void TearDown() override {
+            MahjongTableTestBase::TearDown();
+            EXPECT_EQ(BackHandlers(), 0u) << "a scene torn down leaves no Back handler, whatever it showed";
+        }
+
         GameFacts FactsOfTheGame() const {
             return {_game->GetSeats(), _game->GetLevels(), _game->GetSettings().handsPerMatch, _game->GetSession().Version(), _game->GetSession().StartCount()};
         }
@@ -132,6 +160,85 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsOptionsOpen());
         EXPECT_FALSE(OptionsShown());
         EXPECT_FALSE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongSetupCloseTest, BackDoesTheSameAsTheCross) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenSetup();
+        Draw();
+        ASSERT_TRUE(ClickElement("Setup", "Seat2Person"));
+        Draw();
+        const GameFacts before = FactsOfTheGame();
+        const QuitCounter counter;
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(SetupShown());
+        EXPECT_EQ(FactsOfTheGame(), before);
+        EXPECT_EQ(counter.quits, 0);
+    }
+
+    TEST_F(MahjongSetupCloseTest, BackClosesThePageOptionsOverThePanelFirstAndThePanelAtTheNextPress) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenSetup();
+        _game->OpenOptions();
+        Draw();
+        ASSERT_TRUE(OptionsShown());
+        ASSERT_TRUE(SetupShown());
+        const QuitCounter counter;
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_FALSE(_game->IsOptionsOpen());
+        EXPECT_FALSE(OptionsShown());
+        EXPECT_TRUE(_game->IsSetupOpen()) << "one press, one step";
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(SetupShown());
+        EXPECT_EQ(counter.quits, 0);
+    }
+
+    TEST_F(MahjongSetupCloseTest, OnTheBareTableBackIsNobodysAndTheAppQuits) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenSetup();
+        Draw();
+        ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
+        Draw();
+        const QuitCounter counter;
+
+        EXPECT_EQ(BackHandlers(), 0u);
+        EXPECT_FALSE(PressBack());
+        EXPECT_EQ(counter.quits, 1);
+    }
+
+    TEST_F(MahjongSetupCloseTest, FramesWithThePanelUpDoNotPutItsBackHandlerOnTopAgain) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenSetup();
+        Draw();
+        int asked = 0;
+        const uint32_t probe = CoreManager::GetLifecycle().AddBackHandler([&asked] {
+            ++asked;
+            return false;
+        });
+        for (int frame = 0; frame < 3; ++frame) {
+            Draw();
+        }
+
+        EXPECT_TRUE(PressBack());
+        EXPECT_EQ(asked, 1) << "a handler added over the panel stays over it";
+        CoreManager::GetLifecycle().RemoveBackHandler(probe);
+    }
+
+    TEST_F(MahjongSetupCloseTest, ASceneTornDownWithTheScreensOpenLeavesNoBackHandler) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenSetup();
+        _game->OpenOnline();
+        Draw();
+        EXPECT_EQ(BackHandlers(), 2u) << "the HUD's and the online panel's; `TearDown` looks again once the scene is gone";
     }
 
     TEST_F(MahjongSetupCloseTest, TheHudButtonOptionsIsOutOfDateUnderThePanelAndTheRules) {

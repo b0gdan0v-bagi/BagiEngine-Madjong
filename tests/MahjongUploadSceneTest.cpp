@@ -1,3 +1,4 @@
+#include <BECore/Lifecycle/AppLifecycle.h>
 #include <Common/Printers.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
@@ -571,6 +572,25 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Stored().nickname, String("xy"));
 
         PressKeyboard(SDLK_ESCAPE);  // with the pad down this one is the page's
+        EXPECT_FALSE(OptionsShown());
+    }
+
+    TEST_F(MahjongUploadSceneTest, BackOnThePadStoresTheNicknameAndOnlyAfterAFrameTheNextOneClosesTheOptionsPage) {
+        ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
+        ASSERT_NO_FATAL_FAILURE(OpenPad());
+        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_X));
+        AppLifecycle& lifecycle = CoreManager::GetLifecycle();
+
+        EXPECT_TRUE(lifecycle.HandleBack());
+        EXPECT_TRUE(lifecycle.HandleBack()) << "the pad is still up: taken, so no quit";
+        EXPECT_EQ(Stored().nickname, String("x"));
+        EXPECT_TRUE(_game->IsOptionsOpen());
+        Frames(1);
+        EXPECT_FALSE(EntryShown());
+        EXPECT_TRUE(OptionsShown()) << "the Back of the pad is not the page's";
+
+        EXPECT_TRUE(lifecycle.HandleBack());
+        Frames(1);
         EXPECT_FALSE(OptionsShown());
     }
 
