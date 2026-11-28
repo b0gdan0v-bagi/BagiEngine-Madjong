@@ -34,7 +34,8 @@ A helper is included as `<tests/Name.h>` (the repository root is the include roo
 | `MahjongOnlineTableTestSupport.h` | `MahjongOnlineTableTestBase`: the table fixture with the game's client (on the world's clock) in a room over `MahjongHubWorld` beside `HubPlayer`s; the save in a temp folder |
 | `MahjongOnlineTestSupport.h` | the one door of the four online client tests to `MahjongSeatedGame`, as texts (`StartedGame`, `ViewTextOf`, `ActionsTextOf`, `ComputerActionText`, `PerformSeatText`) |
 | `MahjongHubTransport.h` | `MahjongHubWorld`: a `RoomHub` with `mahjong`, a manual clock, in-memory transports for `RoomClient`s, every received text judged; `MakeClientSettings(links)` (also for `MahjongGame::SetOnlineSettings`); `HubPlayer`: an `OnlineClient` that plays the first listed action. (`MahjongOnlineClient` uses the engine's `FakeRoomTransport.h`) |
-| `UiStyleTestSupport.h` | `SameColor`, `PaletteColor(role)` (the `classic` colour of the shipped theme file, without services; an element holds it only after a draw), `GapBelow`, `Apart`, `Grown`, `ZonePlates` (the geometry the HUD keeps clear of); the theme checks: `ContrastRatio`, `Distance`, `TableMarks()`, `Over`, `Token`, their minimums and `kKnownLowContrastPairs` (pairs of `classic` only, never held to the ratio) |
+| `RectTestSupport.h` | rects, no scene: `SameRect(a, b, tolerance)` (`kLayoutTolerance`, `kDrawCallTolerance`), `Overlaps`, `Apart`, `Holds`, `InView`, `Grown`, `OnGridWithin`, `ViewSize`, `kMinTouch` |
+| `UiStyleTestSupport.h` | `SameColor`, `SameRect(a, b)` (a draw call against its slot), `PaletteColor(role)` (the `classic` colour of the shipped theme file, without services; an element holds it only after a draw), `GapBelow`, `ZonePlates` (the geometry the HUD keeps clear of); the theme checks: `ContrastRatio`, `Distance`, `TableMarks()`, `Over`, `Token`, their minimums and `kKnownLowContrastPairs` (pairs of `classic` only, never held to the ratio) |
 
 ## Files
 

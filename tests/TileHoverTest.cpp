@@ -1,6 +1,7 @@
 #include <Mahjong/Table/TileHover.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/RectTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -10,7 +11,6 @@ namespace BECore::Mahjong::Tests {
         constexpr bool kFaceDown = false;
         constexpr float kPlateW = 200.0f;
         constexpr float kPlateH = 48.0f;
-        constexpr float kTolerance = 0.001f;
 
         TableInput InputOfModel(const HandModel& hand) {
             TableInput input;
@@ -36,22 +36,6 @@ namespace BECore::Mahjong::Tests {
             return nullptr;
         }
 
-        float CentreX(const Rect& rect) {
-            return rect.x + rect.w / 2.0f;
-        }
-
-        float CentreY(const Rect& rect) {
-            return rect.y + rect.h / 2.0f;
-        }
-
-        bool Overlaps(const Rect& a, const Rect& b) {
-            return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-        }
-
-        bool Inside(const Rect& rect, float viewW, float viewH) {
-            return rect.x >= -kTolerance && rect.y >= -kTolerance && rect.x + rect.w <= viewW + kTolerance && rect.y + rect.h <= viewH + kTolerance;
-        }
-
         /// East holds three 7p (no quiet hand holds one) and draws a fourth: a concealed kong is one declaration away.
         HandModel KongModel() {
             return MakeModel(SpecOf("7p 7p 7p 1s 4s 7s 1m 4m 7m 1p 4p Ew Rd", "7p Rd"));
@@ -67,12 +51,12 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(viewerTile, nullptr);
         ASSERT_NE(sideTile, nullptr);
         ASSERT_NE(sideTile->rotation, 0.0f) << "the right seat's tiles are turned";
-        const TileSlot* hitViewer = SlotAt(layout, CentreX(viewerTile->rect), CentreY(viewerTile->rect));
+        const TileSlot* hitViewer = SlotAt(layout, RectCentreX(viewerTile->rect), RectCentreY(viewerTile->rect));
         ASSERT_NE(hitViewer, nullptr);
         EXPECT_EQ(hitViewer->role, SlotRole::HandTile);
         EXPECT_EQ(hitViewer->seat, kSeat0);
         EXPECT_EQ(hitViewer->index, 3);
-        const TileSlot* hitSide = SlotAt(layout, CentreX(sideTile->rect), CentreY(sideTile->rect));
+        const TileSlot* hitSide = SlotAt(layout, RectCentreX(sideTile->rect), RectCentreY(sideTile->rect));
         ASSERT_NE(hitSide, nullptr);
         EXPECT_EQ(hitSide->seat, kSeat1);
         EXPECT_EQ(hitSide->index, 2) << "the screen rectangle of a turned tile is what the point is tested against";
@@ -89,7 +73,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(second, nullptr);
         ASSERT_LT(first, second);
         layout.slots[static_cast<size_t>(second - layout.slots.data())].rect = first->rect;
-        const TileSlot* hit = SlotAt(layout, CentreX(first->rect), CentreY(first->rect));
+        const TileSlot* hit = SlotAt(layout, RectCentreX(first->rect), RectCentreY(first->rect));
         ASSERT_NE(hit, nullptr);
         EXPECT_EQ(hit->index, 1);
     }
@@ -107,7 +91,7 @@ namespace BECore::Mahjong::Tests {
             }
         }
         ASSERT_NE(stack, nullptr);
-        const TileSlot* hit = SlotAt(layout, CentreX(stack->rect), CentreY(stack->rect));
+        const TileSlot* hit = SlotAt(layout, RectCentreX(stack->rect), RectCentreY(stack->rect));
         EXPECT_TRUE(hit == nullptr || hit->role != SlotRole::WallStack);
     }
 
@@ -203,21 +187,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FLOAT_EQ(plate.w, kPlateW);
         EXPECT_FLOAT_EQ(plate.h, kPlateH);
         EXPECT_GE(plate.y, tile.y + tile.h) << "below the tile";
-        EXPECT_FALSE(Overlaps(plate, tile));
-        EXPECT_NEAR(CentreX(plate), CentreX(tile), kTolerance);
+        EXPECT_TRUE(Apart(plate, tile));
+        EXPECT_NEAR(RectCentreX(plate), RectCentreX(tile), kLayoutTolerance);
     }
 
     TEST(TileHoverTest, ThePlateGoesAboveATileAtTheBottomAndStaysInsideTheViewAtAllFourCorners) {
         const Rect bottom(600.0f, kViewHeight - 70.0f, 48.0f, 64.0f);
         const Rect above = HoverPlateRect(bottom, kPlateW, kPlateH, kViewWidth, kViewHeight);
         EXPECT_LE(above.y + above.h, bottom.y) << "above the tile: it does not fit below";
-        EXPECT_FALSE(Overlaps(above, bottom));
+        EXPECT_TRUE(Apart(above, bottom));
         const float right = kViewWidth - 48.0f;
         const float low = kViewHeight - 64.0f;
         for (const Rect tile : {Rect(0.0f, 0.0f, 48.0f, 64.0f), Rect(right, 0.0f, 48.0f, 64.0f), Rect(0.0f, low, 48.0f, 64.0f), Rect(right, low, 48.0f, 64.0f)}) {
             const Rect plate = HoverPlateRect(tile, kPlateW, kPlateH, kViewWidth, kViewHeight);
-            EXPECT_TRUE(Inside(plate, kViewWidth, kViewHeight)) << "tile at " << tile.x << ", " << tile.y;
-            EXPECT_FALSE(Overlaps(plate, tile)) << "tile at " << tile.x << ", " << tile.y;
+            EXPECT_TRUE(InView(plate, kViewWidth, kViewHeight, kLayoutTolerance)) << "tile at " << tile.x << ", " << tile.y;
+            EXPECT_TRUE(Apart(plate, tile)) << "tile at " << tile.x << ", " << tile.y;
         }
     }
 

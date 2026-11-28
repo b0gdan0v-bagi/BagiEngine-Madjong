@@ -1,8 +1,8 @@
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
-#include <cmath>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/RectTestSupport.h>
 #include <tests/ShippedTableLayout.h>
 
 namespace BECore::Mahjong::Tests {
@@ -136,8 +136,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_LE(zone.y + zone.h, 1.0f + 1e-5f) << where;
         }
 
-        constexpr float kSameRectTolerance = 0.01f;
-
         Meld MakeMeld(MeldKind kind, Seat from, bool fromDiscard, const char* first, const char* claimed) {
             Meld meld;
             meld.kind = kind;
@@ -190,10 +188,6 @@ namespace BECore::Mahjong::Tests {
             return input;
         }
 
-        bool SameRect(const Rect& a, const Rect& b) {
-            return std::fabs(a.x - b.x) <= kSameRectTolerance && std::fabs(a.y - b.y) <= kSameRectTolerance && std::fabs(a.w - b.w) <= kSameRectTolerance && std::fabs(a.h - b.h) <= kSameRectTolerance;
-        }
-
         void ExpectSameLayouts(const TableLayout& data, const TableLayout& other, const String& where) {
             ASSERT_EQ(data.slots.size(), other.slots.size()) << where;
             EXPECT_EQ(data.viewer, other.viewer) << where;
@@ -205,16 +199,17 @@ namespace BECore::Mahjong::Tests {
             for (size_t index = 0; index < data.slots.size(); ++index) {
                 const TileSlot& a = data.slots[index];
                 const TileSlot& b = other.slots[index];
-                ASSERT_TRUE(SameRect(a.rect, b.rect) && a.role == b.role && a.seat == b.seat && a.index == b.index && a.part == b.part && a.claimEdge == b.claimEdge && a.rotation == b.rotation)
+                ASSERT_TRUE(SameRect(a.rect, b.rect, kLayoutTolerance) && a.role == b.role && a.seat == b.seat && a.index == b.index && a.part == b.part && a.claimEdge == b.claimEdge &&
+                            a.rotation == b.rotation)
                     << where << ": slot " << index << " role " << static_cast<int>(a.role) << " seat " << a.seat << " index " << a.index << " at " << a.rect.x << "," << a.rect.y << " " << a.rect.w
                     << "x" << a.rect.h << " against " << b.rect.x << "," << b.rect.y << " " << b.rect.w << "x" << b.rect.h;
             }
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                EXPECT_TRUE(SameRect(data.zones.discards[seat], other.zones.discards[seat])) << where << ": the discard block of seat " << seat;
-                EXPECT_TRUE(SameRect(data.zones.seatPlates[seat], other.zones.seatPlates[seat])) << where << ": the plate of seat " << seat;
+                EXPECT_TRUE(SameRect(data.zones.discards[seat], other.zones.discards[seat], kLayoutTolerance)) << where << ": the discard block of seat " << seat;
+                EXPECT_TRUE(SameRect(data.zones.seatPlates[seat], other.zones.seatPlates[seat], kLayoutTolerance)) << where << ": the plate of seat " << seat;
             }
-            EXPECT_TRUE(SameRect(data.zones.wall, other.zones.wall)) << where << ": the wall ring";
-            EXPECT_TRUE(SameRect(data.zones.centerPanel, other.zones.centerPanel)) << where << ": the centre panel";
+            EXPECT_TRUE(SameRect(data.zones.wall, other.zones.wall, kLayoutTolerance)) << where << ": the wall ring";
+            EXPECT_TRUE(SameRect(data.zones.centerPanel, other.zones.centerPanel, kLayoutTolerance)) << where << ": the centre panel";
         }
 
     }  // namespace

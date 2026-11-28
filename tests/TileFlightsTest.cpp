@@ -3,6 +3,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/RectTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -10,7 +11,6 @@ namespace BECore::Mahjong::Tests {
 
         using BECore::Tests::Require;
 
-        constexpr float kTolerance = 0.001f;
         constexpr int kHandSize = 13;
         constexpr int kWallTiles = 100;
         constexpr Seat kViewer = 0;
@@ -134,10 +134,10 @@ namespace BECore::Mahjong::Tests {
         }
 
         void ExpectRect(const Rect& actual, const Rect& expected) {
-            EXPECT_NEAR(actual.x, expected.x, kTolerance);
-            EXPECT_NEAR(actual.y, expected.y, kTolerance);
-            EXPECT_NEAR(actual.w, expected.w, kTolerance);
-            EXPECT_NEAR(actual.h, expected.h, kTolerance);
+            EXPECT_NEAR(actual.x, expected.x, kLayoutTolerance);
+            EXPECT_NEAR(actual.y, expected.y, kLayoutTolerance);
+            EXPECT_NEAR(actual.w, expected.w, kLayoutTolerance);
+            EXPECT_NEAR(actual.h, expected.h, kLayoutTolerance);
         }
 
         /// A flight must name a slot of the new frame, once.
@@ -903,9 +903,9 @@ namespace BECore::Mahjong::Tests {
 
         void ExpectPlacement(const TilePlacement& actual, const Rect& upright, float rotation, float pivotX, float pivotY) {
             ExpectRect(actual.upright, upright);
-            EXPECT_NEAR(actual.rotation, rotation, kTolerance);
-            EXPECT_NEAR(actual.pivotX, pivotX, kTolerance);
-            EXPECT_NEAR(actual.pivotY, pivotY, kTolerance);
+            EXPECT_NEAR(actual.rotation, rotation, kLayoutTolerance);
+            EXPECT_NEAR(actual.pivotX, pivotX, kLayoutTolerance);
+            EXPECT_NEAR(actual.pivotY, pivotY, kLayoutTolerance);
         }
 
         /// How far apart two turns are, in degrees, the short way: [0, 180].
@@ -941,16 +941,16 @@ namespace BECore::Mahjong::Tests {
         const TileFlight fromLeft = FlightFrom(Rect(0.0f, 0.0f, 32.0f, 24.0f), kLeftSeatRotation);
         const TileFlight fromRight = FlightFrom(Rect(0.0f, 0.0f, 32.0f, 24.0f), kRightSeatRotation);
         // 0 and 270 meet through 315, never through 135
-        EXPECT_NEAR(FlightPlacement(fromUnturned, right, 0.5f).rotation, 315.0f, kTolerance);
-        EXPECT_NEAR(FlightPlacement(fromRight, unturned, 0.5f).rotation, 315.0f, kTolerance);
-        EXPECT_NEAR(FlightPlacement(fromUnturned, right, 0.25f).rotation, 337.5f, kTolerance);
-        EXPECT_NEAR(FlightPlacement(fromRight, unturned, 0.75f).rotation, 337.5f, kTolerance);
-        EXPECT_NEAR(FlightPlacement(fromUnturned, left, 0.5f).rotation, 45.0f, kTolerance);
+        EXPECT_NEAR(FlightPlacement(fromUnturned, right, 0.5f).rotation, 315.0f, kLayoutTolerance);
+        EXPECT_NEAR(FlightPlacement(fromRight, unturned, 0.5f).rotation, 315.0f, kLayoutTolerance);
+        EXPECT_NEAR(FlightPlacement(fromUnturned, right, 0.25f).rotation, 337.5f, kLayoutTolerance);
+        EXPECT_NEAR(FlightPlacement(fromRight, unturned, 0.75f).rotation, 337.5f, kLayoutTolerance);
+        EXPECT_NEAR(FlightPlacement(fromUnturned, left, 0.5f).rotation, 45.0f, kLayoutTolerance);
         // 90 -> 270 is a half turn either way: it moves evenly
         for (const float t : {0.25f, 0.5f, 0.75f}) {
             const float rotation = FlightPlacement(fromLeft, right, t).rotation;
-            EXPECT_NEAR(DistanceOf(rotation, kLeftSeatRotation), 180.0f * t, kTolerance) << "t " << t;
-            EXPECT_NEAR(DistanceOf(rotation, kRightSeatRotation), 180.0f * (1.0f - t), kTolerance) << "t " << t;
+            EXPECT_NEAR(DistanceOf(rotation, kLeftSeatRotation), 180.0f * t, kLayoutTolerance) << "t " << t;
+            EXPECT_NEAR(DistanceOf(rotation, kRightSeatRotation), 180.0f * (1.0f - t), kLayoutTolerance) << "t " << t;
         }
     }
 
@@ -960,7 +960,7 @@ namespace BECore::Mahjong::Tests {
             const TileSlot to = SlotAt(Rect(110.0f, 220.0f, 32.0f, 24.0f), rotation);
             for (const float t : {0.0f, 0.1f, 0.5f, 0.9f, 1.0f}) {
                 const TilePlacement placement = FlightPlacement(flight, to, t);
-                EXPECT_NEAR(placement.rotation, rotation, kTolerance) << "t " << t;
+                EXPECT_NEAR(placement.rotation, rotation, kLayoutTolerance) << "t " << t;
                 ExpectRect(placement.upright, UprightRect(FlightRect(flight, to.rect, t), rotation));
             }
         }

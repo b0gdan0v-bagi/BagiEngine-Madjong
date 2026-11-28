@@ -3,13 +3,13 @@
 #include <Mahjong/Table/TouchRegime.h>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <tests/RectTestSupport.h>
 #include <vector>
 
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr float kMinTouch = 32.0f;
         constexpr float kDensity = 1.0f;
 
         bool Compact(float width, float height, float density = kDensity, float minTouch = kMinTouch, float userScale = 1.0f) {

@@ -4,10 +4,10 @@
 #include <Mahjong/Table/SeatPlates.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/UiPalette.h>
-#include <cmath>
 #include <gtest/gtest.h>
 #include <set>
 #include <tests/HandTestSupport.h>
+#include <tests/RectTestSupport.h>
 #include <tests/SessionTestSupport.h>
 #include <tests/ShippedTableLayout.h>
 #include <tests/StringsTestSupport.h>
@@ -251,15 +251,9 @@ namespace BECore::Mahjong::Tests {
 
     TEST(SeatPlatesTest, TheEmblemBoxAndTheNameBoxLieInsideEveryPlateOfEveryShapeAndApart) {
         const TableLayoutSpec& spec = ShippedTableLayoutSpec();
-        struct ViewSize {
-            float width;
-            float height;
-        };
         const ViewSize views[] = {
             {kViewWidth, kViewHeight}, {kWideViewWidth, kViewHeight}, {kNarrowViewWidth, kNarrowViewHeight}, {kPortraitViewWidth, kPortraitViewHeight}, {1000.0f, 400.0f}, {640.0f, 480.0f},
             {390.0f, 844.0f}};
-        constexpr float kTolerance = 0.001f;
-        const auto OnTheGrid = [](float units) { return std::fabs(units - std::round(units / kGridUnit) * kGridUnit) < kTolerance; };
         for (const ViewSize& view : views) {
             const float unit = LayoutScale(view.width, view.height);
             for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
@@ -272,17 +266,17 @@ namespace BECore::Mahjong::Tests {
                     const Rect emblem = EmblemBox(plate, unit);
                     const Rect name = NameBox(plate, unit);
                     for (const Rect& box : {emblem, name}) {
-                        EXPECT_GE(box.x, plate.x - kTolerance);
-                        EXPECT_GE(box.y, plate.y - kTolerance);
-                        EXPECT_LE(box.x + box.w, plate.x + plate.w + kTolerance);
-                        EXPECT_LE(box.y + box.h, plate.y + plate.h + kTolerance);
+                        EXPECT_GE(box.x, plate.x - kLayoutTolerance);
+                        EXPECT_GE(box.y, plate.y - kLayoutTolerance);
+                        EXPECT_LE(box.x + box.w, plate.x + plate.w + kLayoutTolerance);
+                        EXPECT_LE(box.y + box.h, plate.y + plate.h + kLayoutTolerance);
                     }
-                    EXPECT_LE(emblem.y + emblem.h, name.y + kTolerance) << view.width << "x" << view.height << " seat " << seat;
-                    EXPECT_GE(emblem.y, plate.y + kDealerMarkHeight * unit - kTolerance);
-                    EXPECT_TRUE(OnTheGrid((emblem.y - plate.y) / unit));
-                    EXPECT_TRUE(OnTheGrid((name.y - plate.y) / unit));
-                    EXPECT_TRUE(OnTheGrid(emblem.h / unit));
-                    EXPECT_TRUE(OnTheGrid(name.h / unit));
+                    EXPECT_LE(emblem.y + emblem.h, name.y + kLayoutTolerance) << view.width << "x" << view.height << " seat " << seat;
+                    EXPECT_GE(emblem.y, plate.y + kDealerMarkHeight * unit - kLayoutTolerance);
+                    EXPECT_TRUE(OnGridWithin((emblem.y - plate.y) / unit, kLayoutTolerance));
+                    EXPECT_TRUE(OnGridWithin((name.y - plate.y) / unit, kLayoutTolerance));
+                    EXPECT_TRUE(OnGridWithin(emblem.h / unit, kLayoutTolerance));
+                    EXPECT_TRUE(OnGridWithin(name.h / unit, kLayoutTolerance));
                 }
             }
         }
