@@ -10,14 +10,14 @@ namespace BECore::Mahjong {
     /// The most root candidates `ValueDiscards` rates, in the order of `RateDiscards`.
     inline constexpr int kOwnDrawsMaxCandidates = 6;
 
-    /// What the value counts. The default is the value of slice 1: the seat's own draws only, nothing else.
+    /// What the value counts. The default counts the seat's own draws only.
     struct OwnDrawsModel {
         /// The draws the search looks ahead (`ValueDiscards`), clamped to `kOwnDrawsMaxDepth`; the closed-form functions have none.
         int depth = 0;
         /// A discard of another seat can win too (`LevelProfile::ownDrawsDiscardWins`): in each round of the closed form of a hand that
         /// waits, the three opponents discard before the seat draws, and a discard of a winning kind wins with the chance
         /// `kDiscardHitPermille` of the share of the unseen copies; the win is scored as a win on a discard (the set that holds the tile
-        /// is open, no self-draw lines). Off: only the draw wins, as before.
+        /// is open, no self-draw lines). Off: only the draw wins.
         bool discardWins = false;
     };
 
