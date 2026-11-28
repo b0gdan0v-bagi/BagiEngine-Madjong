@@ -94,8 +94,9 @@ namespace BECore::Mahjong::Tests {
         /// The title of the card of the advice of seat 0's table now.
         String AdviceTitle() const {
             const TableView view = MakeTableView(Hand(), kSeat0);
-            const String text = AdviceText(CoreManager::GetUIStrings(), view, *AdviceFor(view));
-            return text;
+            const Optional<HandAction> advice = AdviceFor(view);
+            EXPECT_TRUE(advice.has_value());
+            return advice ? AdviceText(CoreManager::GetUIStrings(), view, *advice) : String();
         }
 
         /// A discard of the person at seat 0 that `JudgeMove` says differs, or nothing.
@@ -312,7 +313,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(OnScreen("HintsWhy", "CoachCard"));
         ASSERT_EQ(NoteVar(0), AdviceTitle());
         EXPECT_TRUE(OnScreen("HintsWhy", "CardClose")) << "the card says it closes on a press";
-        const Rect card = Element("HintsWhy", "CoachCard")->rect;
+        const Rect card = Require(Element("HintsWhy", "CoachCard")).rect;
 
         EXPECT_FALSE(Click(4.0f, 4.0f));
         Draw();
@@ -321,7 +322,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(Click(card.x + card.w * 0.5f, card.y + card.h * 0.5f)) << "the card is no control: the component reads the press";
         Draw();
         EXPECT_FALSE(OnScreen("HintsWhy", "CoachCard")) << "a press on the card takes the advice down";
-        EXPECT_FALSE(Element("HintsButton", "HintButton")->selected) << "as a press of Hint does: the switch is off";
+        EXPECT_FALSE(Require(Element("HintsButton", "HintButton")).selected) << "as a press of Hint does: the switch is off";
         EXPECT_EQ(_game->GetSession().GetPhase(), SessionPhase::Playing) << "the press played nothing";
     }
 
@@ -401,7 +402,7 @@ namespace BECore::Mahjong::Tests {
         };
         const Vector<String> plain = run(kQuiet1, kQuiet3);
         const Vector<String> loaded = run("7p 7p 7p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd", "4p 4p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd Rd");
-        EXPECT_FALSE(plain.front().empty());
+        EXPECT_FALSE(At(plain, 0).empty());
         EXPECT_EQ(plain, loaded);
     }
 
@@ -495,14 +496,14 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_TRUE(Inside(part->rect, panel->rect)) << name;
                 EXPECT_FALSE(part->IsHitTestable()) << name << " takes no input";
             }
-            EXPECT_EQ(Element("HintsWhy", "CardRow2")->rect.w, 0.0f) << "a note has two rows";
+            EXPECT_EQ(Require(Element("HintsWhy", "CardRow2")).rect.w, 0.0f) << "a note has two rows";
             EXPECT_FALSE(panel->IsHitTestable());
             EXPECT_FALSE(Click(panel->rect.x + panel->rect.w * 0.5f, panel->rect.y + panel->rect.h * 0.5f)) << "a click on the card is no canvas's";
             EXPECT_TRUE(SameColor(panel->color, PaletteColor("surface")));
-            EXPECT_TRUE(SameColor(Element("HintsWhy", "CardRow0")->color, PaletteColor("surfaceRaised"))) << "the computer's choice";
-            EXPECT_TRUE(SameColor(Element("HintsWhy", "CardRow1")->color, PaletteColor("danger"))) << "the person's move";
-            EXPECT_EQ(Element("HintsWhy", "CardRow0")->color.token, "surfaceRaised"_intern) << "a token, so a theme recolours it";
-            EXPECT_EQ(Element("HintsWhy", "CardRow1")->color.token, "danger"_intern);
+            EXPECT_TRUE(SameColor(Require(Element("HintsWhy", "CardRow0")).color, PaletteColor("surfaceRaised"))) << "the computer's choice";
+            EXPECT_TRUE(SameColor(Require(Element("HintsWhy", "CardRow1")).color, PaletteColor("danger"))) << "the person's move";
+            EXPECT_EQ(Require(Element("HintsWhy", "CardRow0")).color.token, "surfaceRaised"_intern) << "a token, so a theme recolours it";
+            EXPECT_EQ(Require(Element("HintsWhy", "CardRow1")).color.token, "danger"_intern);
 
             // The ring zone does not depend on the input; the tiles that must stay clear of the card are those of a full table.
             const TableLayout full = MakeWorstCaseTableLayout(kSeat0, window);
@@ -550,7 +551,7 @@ namespace BECore::Mahjong::Tests {
             for (const auto& output : kOutputs) {
                 ExpectWordsFit("HintsWhy", output[0], output[1], 0.0f);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("HintsWhy"), 0.0f);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HintsWhy")), 0.0f);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }

@@ -25,7 +25,7 @@ namespace BECore::Mahjong::Tests {
             FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p Wd Gd Sw 5p");
             spec.hands[kSeat1] = kSeat2Waits;
             HandModel model = MakeModel(spec);
-            Lap(model, "9p Wd Gd Sw", {kSeat1});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Sw", {kSeat1}));
             EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
             return model;
@@ -35,7 +35,7 @@ namespace BECore::Mahjong::Tests {
         HandModel SelfDrawModel() {
             HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Sw Rd"));
             EXPECT_TRUE(model.Discard(kSeat0, T("9p"), true).has_value());
-            Lap(model, "Wd Gd Sw");
+            EXPECT_TRUE(Lap(model, "Wd Gd Sw"));
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;
         }
@@ -75,7 +75,7 @@ namespace BECore::Mahjong::Tests {
                 if (!OnScreen("Actions", name.c_str())) {
                     continue;
                 }
-                const auto* image = Element("Actions", name.c_str())->GetComponent<UIImageComponent>();
+                const auto* image = Require(Element("Actions", name.c_str())).GetComponent<UIImageComponent>();
                 EXPECT_NE(image, nullptr) << name;
                 if (image != nullptr) {
                     sprites.emplace_back(image->sprite.ToStringView().data(), image->sprite.ToStringView().size());
@@ -149,7 +149,7 @@ namespace BECore::Mahjong::Tests {
                 if (!CanvasShown("ActionsCompact") || !OnScreen("ActionsCompact", name.c_str())) {
                     continue;
                 }
-                const auto* image = Element("ActionsCompact", name.c_str())->GetComponent<UIImageComponent>();
+                const auto* image = Require(Element("ActionsCompact", name.c_str())).GetComponent<UIImageComponent>();
                 EXPECT_NE(image, nullptr) << name;
                 if (image != nullptr) {
                     sprites.emplace_back(image->sprite.ToStringView().data(), image->sprite.ToStringView().size());
@@ -284,6 +284,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_TRUE(Hand().GetHand(kSeat1).melds.empty());
+        ASSERT_FALSE(Hand().Discards().empty());
         EXPECT_EQ(Hand().Discards().back().tile, T("5p"));
         EXPECT_EQ(Hand().GetPhase(), Phase::Discard);
         EXPECT_EQ(Hand().CurrentSeat(), kSeat1) << "all pass: the seat after the discarder draws, here the one who passed";
@@ -441,11 +442,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
         EXPECT_EQ(HintOnScreen(), "");
 
-        HoverOver("Chow0");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow0"));
         Draw();
         EXPECT_EQ(HintOnScreen(), Sentence(ButtonKind::ClaimChow0));
 
-        HoverOver("Pass");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Pass"));
         Draw();
         EXPECT_EQ(HintOnScreen(), Sentence(ButtonKind::Pass)) << "the hint follows the pointer from button to button";
 
@@ -457,7 +458,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableActionsTest, ThePictureOfAButtonIsPartOfTheButtonForTheHint) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
 
-        HoverOver("Chow1Tile1");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow1Tile1"));
         Draw();
 
         EXPECT_EQ(HintOnScreen(), Sentence(ButtonKind::ClaimChow1));
@@ -465,7 +466,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableActionsTest, TheHintGoesWhenTheButtonUnderThePointerGoes) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
-        HoverOver("Pass");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Pass"));
         Draw();
         ASSERT_EQ(HintOnScreen(), Sentence(ButtonKind::Pass));
 
@@ -500,7 +501,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(spec)));
         ASSERT_TRUE(_table->GetButtons()[ButtonKind::Declare].shown);
 
-        HoverOver("Declare");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Declare"));
         Draw();
 
         EXPECT_EQ(HintOnScreen(), Sentence(ButtonKind::Declare));
@@ -508,7 +509,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableActionsTest, AClickOnAButtonStillPerformsItWhileItsHintIsUp) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
-        HoverOver("Pung");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Pung"));
         Draw();
         ASSERT_EQ(HintOnScreen(), Sentence(ButtonKind::ClaimPung));
 
@@ -520,7 +521,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableActionsTest, TheHintTakesNoClickAndNoPointerHover) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
-        HoverOver("Pass");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Pass"));
         Draw();
         ASSERT_EQ(HintOnScreen(), Sentence(ButtonKind::Pass));
         const UIElement* hint = Element("Actions", "Hint");
@@ -537,7 +538,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableActionsTest, AFrameWhereTheHoveredButtonDidNotChangeSetsNothing) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
-        HoverOver("Chow0");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow0"));
         Draw();
         ASSERT_EQ(HintOnScreen(), Sentence(ButtonKind::ClaimChow0));
         const uint64_t version = CoreManager::GetUIVars().GetVersion();
@@ -550,7 +551,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableActionsTest, TheHintAndTheLabelsOfTheButtonsFollowALanguageSwitch) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
-        HoverOver("Chow0");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow0"));
         Draw();
         ASSERT_EQ(HintOnScreen(), Sentence(ButtonKind::ClaimChow0));
         ASSERT_EQ(LabelOf("Chow0"), "Chow");
@@ -565,7 +566,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(LabelOf("Pung"), "Пун");
         EXPECT_EQ(LabelOf("Pass"), "Пас");
 
-        HoverOver("Pass");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Pass"));
         Draw();
         EXPECT_EQ(HintOnScreen(), Sentence(ButtonKind::Pass)) << "a new hint is looked up in the new language";
 
@@ -579,7 +580,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
         for (const char* language : {"en", "ru"}) {
             ASSERT_TRUE(CoreManager::GetUIStrings().SetLanguage(PoolString::Intern(language)));
-            HoverOver("Pung");
+            ASSERT_NO_FATAL_FAILURE(HoverOver("Pung"));
             Draw();
             ASSERT_EQ(HintOnScreen(), Sentence(ButtonKind::ClaimPung)) << language;
             const uint64_t version = CoreManager::GetUIVars().GetVersion();
@@ -762,19 +763,19 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_table->GetButtons()[ButtonKind::ClaimChow1].shown);
         EXPECT_TRUE(FramedForChow().empty()) << "two chows and the pointer on none";
 
-        HoverOver("Chow0");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow0"));
         Draw();
         EXPECT_EQ(FramedForChow(), (Vector<Tile>{T("4p"), T("6p")}));
 
-        HoverOver("Chow1Tile2");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow1Tile2"));
         Draw();
         EXPECT_EQ(FramedForChow(), (Vector<Tile>{T("6p"), T("7p")}));
 
-        HoverOver("Pass");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Pass"));
         Draw();
         EXPECT_TRUE(FramedForChow().empty());
 
-        HoverOver("Chow0");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow0"));
         Draw();
         HoverAt(100.0f, 650.0f);  // the felt
         Draw();
@@ -788,7 +789,7 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(FramedForChow(), (Vector<Tile>{T("4p"), T("6p")}));
 
-        HoverOver("Pass");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Pass"));
         Draw();
         EXPECT_EQ(FramedForChow(), (Vector<Tile>{T("4p"), T("6p")})) << "the one chow on offer, whatever else is hovered";
     }
@@ -817,7 +818,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_FALSE(session.HandoffPending());
         ASSERT_TRUE(_table->GetButtons()[ButtonKind::ClaimChow0].shown);
-        HoverOver("Chow0");
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow0"));
         Draw();
         EXPECT_EQ(FramedForChow(), (Vector<Tile>{T("4p"), T("6p")}));
     }

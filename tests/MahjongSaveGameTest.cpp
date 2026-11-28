@@ -117,6 +117,9 @@ namespace BECore::Mahjong::Tests {
             static bool ResetToAClaimWindow(MahjongGame& game) {
                 for (int seed = 1; seed <= kSeedsToSearch; ++seed) {
                     Reset(game, Format("{{\"seed\": {}, \"seats\": \"PCCC\", \"hands\": {}}}", seed, kMatchHands));
+                    if (::testing::Test::HasFatalFailure()) {
+                        return false;
+                    }
                     for (int step = 0; step < kStepsPerSeed; ++step) {
                         const ControlReply stateReply = StateOf(*game.AsControllable());
                         const JsonView state = stateReply.View();
@@ -219,7 +222,7 @@ namespace BECore::Mahjong::Tests {
         int notified = 0;
         SetSaveChangedHandler([&notified] { ++notified; });
         IntrusivePtr<MahjongGame> game = NewGame();
-        Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");  // a whole hand of computers is thousands of events
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}"));  // a whole hand of computers is thousands of events
         EXPECT_FALSE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, 0) << "the burst of play writes nothing by itself";
 
@@ -236,14 +239,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(notified, kFirstFlushWrites);
 
         // `next_hand` moves the recorder's counter: the match slot again, once; the prefs are as saved: +1.
-        NextHand(*game);
+        ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         game->FlushSave();
         EXPECT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, kFirstFlushWrites + 1);
 
         // `Stop` flushes whatever changed: the next hand is the match slot once more, nothing else: +1.
         RemoveFileIfPresent(Slot(kMatchFile));
-        NextHand(*game);
+        ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         game->Stop();  // the game ends: whatever changed is written
         EXPECT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, kFirstFlushWrites + 2);
@@ -251,8 +254,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, AMatchInTheMiddleOfAHandIsTheTableBehindTheSeatChoice) {
         IntrusivePtr<MahjongGame> game = NewGame();
-        Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8, \"level\": 1}");
-        PlayFirstActions(*game, kPersonActions);
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8, \"level\": 1}"));
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
         game->FlushSave();
 
         IntrusivePtr<MahjongGame> second = StartedGame();
@@ -269,7 +272,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(second->CanContinue());
         EXPECT_FALSE(second->ContinueMatch());
         EXPECT_EQ(second->GetSession().Version(), version);  // continuing plays nothing by itself
-        PlayFirstActions(*second, 1);
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*second, 1));
     }
 
     TEST_F(MahjongSaveGameTest, ALevelPerSeatIsKeptByTheMatchContinueAndThePrefs) {
@@ -281,7 +284,7 @@ namespace BECore::Mahjong::Tests {
         settings.handsPerMatch = kShortMatchHands;
         game->SetSettings(settings);
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
-        PlayFirstActions(*game, kPersonActions);
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
         // The panel's choices move on after the match began: the resumed match's own levels win
         game->SetLevels(UniformLevels(ComputerLevel::Normal));
         game->FlushSave();
@@ -292,7 +295,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(second->GetLevels(), mixed) << "the game's levels become those of the resumed Start";
         EXPECT_EQ(State(*second), State(*game));
         EXPECT_TRUE(second->ContinueMatch());
-        PlayFirstActions(*second, 1);
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*second, 1));
     }
 
     TEST_F(MahjongSaveGameTest, TheLevelsOfAMatchOfPeopleAreKeptByContinueToo) {
@@ -341,7 +344,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, TheSeatsLevelAndHandsOfAResumedMatchAreWhatTheGameHasNext) {
         IntrusivePtr<MahjongGame> game = NewGame();
-        Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8, \"level\": 1}");
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8, \"level\": 1}"));
         // The choices of the game moved on after the match began (a client set them): the prefs slot says so
         game->SetSeats(SeatSetup{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Person});
         game->SetLevel(ComputerLevel::Normal);
@@ -374,7 +377,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, TheScoreTableIsResumedBeforeNextHandAndTheLastHandDeletesTheSlot) {
         IntrusivePtr<MahjongGame> game = NewGame();
-        Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}"));
         ASSERT_EQ(Phase(*game), "hand_over");
         game->FlushSave();
 
@@ -382,12 +385,12 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(second->CanContinue());
         EXPECT_EQ(State(*second), State(*game));
         EXPECT_EQ(second->GetSession().GetPhase(), SessionPhase::HandOver);
-        NextHand(*second);
+        ASSERT_NO_FATAL_FAILURE(NextHand(*second));
 
         for (int hand = 0; hand < kMatchHands && Phase(*game) != "match_over"; ++hand) {
             game->FlushSave();
             EXPECT_TRUE(PathExists(Slot(kMatchFile))) << hand;
-            NextHand(*game);
+            ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         }
         ASSERT_EQ(Phase(*game), "match_over");
         game->FlushSave();
@@ -397,7 +400,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, WithTwoPeopleTheCoverIsUpOnTheResumedTable) {
         IntrusivePtr<MahjongGame> two = NewGame();
-        Reset(*two, "{\"seed\": 5, \"seats\": \"PPCC\", \"hands\": 8}");
+        ASSERT_NO_FATAL_FAILURE(Reset(*two, "{\"seed\": 5, \"seats\": \"PPCC\", \"hands\": 8}"));
         two->FlushSave();
         IntrusivePtr<MahjongGame> resumedTwo = StartedGame();
         ASSERT_TRUE(resumedTwo->CanContinue());
@@ -406,7 +409,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(resumedTwo->GetSession().HandoffPending());
 
         IntrusivePtr<MahjongGame> one = NewGame();
-        Reset(*one, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}");
+        ASSERT_NO_FATAL_FAILURE(Reset(*one, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
         one->FlushSave();
         IntrusivePtr<MahjongGame> resumedOne = StartedGame();
         ASSERT_TRUE(resumedOne->CanContinue());
@@ -434,8 +437,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, StartDoesNotOverwriteTheSavedMatchButTheMatchOfAPersonDoes) {
         IntrusivePtr<MahjongGame> game = NewGame();
-        Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}");
-        PlayFirstActions(*game, kPersonActions);
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
         game->FlushSave();
         const String saved = ReadFile(Slot(kMatchFile));
 
@@ -474,7 +477,7 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<MahjongGame> game = NewGame();
         const String request = JsonWith(R"({"handsPlayed": 5, "scores": [250, 120, -40, 900], "seats": "PCCC"})", "/deal", FixedDealText(MakeSamplePosition(2, 5).deal));
         ASSERT_TRUE(SetStateText(*game->AsControllable(), request).has_value());
-        PlayFirstActions(*game, 1);
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
         game->FlushSave();
         ASSERT_TRUE(PathExists(Slot(kMatchFile)));
 
@@ -488,7 +491,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, ALogSetByTheControlIsSavedAndContinues) {
         IntrusivePtr<MahjongGame> game = NewGame();
-        Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}"));
         const String text = ReadFile(game->GetMatchLog().FilePath());
         const String quoted = WriteToText([&](JsonWriter& writer) { writer.Value(StringView(text.c_str(), text.size())); });
         const String request = JsonWith(Format("{{\"seats\": \"PPPP\", \"until\": {}}}", kEventsKept), "/log", quoted);
@@ -557,7 +560,7 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<MahjongGame> game = NewGame();
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
         ASSERT_TRUE(game->SetTheme("navy"_intern));
-        PlayFirstActions(*game, kPersonActions);
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
         game->FlushSave();
 
         CoreManager::GetUIThemes().SetTheme(PoolString::Intern(kDefaultTheme));
@@ -631,15 +634,15 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, ASaveThatIsBrokenOrOfAnotherGameOrVersionIsNotOffered) {
         IntrusivePtr<MahjongGame> game = NewGame();
-        Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");
-        NextHand(*game);  // a settlement is in the log
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}"));
+        ASSERT_NO_FATAL_FAILURE(NextHand(*game));  // a settlement is in the log
         game->FlushSave();
         const Vector<MatchLogEvent> good = ReadMatch();
         ASSERT_GT(good.size(), 2u);
 
         {
             WriteFile(Slot(kMatchFile), "this is not a save");
-            ExpectNotOffered("garbage");
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("garbage"));
         }
         {
             MahjongMatchSave state;
@@ -647,9 +650,9 @@ namespace BECore::Mahjong::Tests {
             SaveGameService service(CoreManager::GetFileSystem());
             ASSERT_TRUE(service.Initialize(folder));
             ASSERT_TRUE(service.Save(kMatchSlot, SaveSchema{"Chess", kMahjongSaveVersion, kMahjongSaveMinVersion}, state).has_value());
-            ExpectNotOffered("another game");
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("another game"));
             ASSERT_TRUE(service.Save(kMatchSlot, SaveSchema{kMahjongSaveGame, kMahjongSaveVersion + 1, kMahjongSaveMinVersion}, state).has_value());
-            ExpectNotOffered("a newer version");
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a newer version"));
         }
         {
             Vector<MatchLogEvent> wrongSeat = good;
@@ -659,8 +662,8 @@ namespace BECore::Mahjong::Tests {
                     break;
                 }
             }
-            WriteMatch(wrongSeat);
-            ExpectNotOffered("an action of the wrong seat");
+            ASSERT_NO_FATAL_FAILURE(WriteMatch(wrongSeat));
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("an action of the wrong seat"));
         }
         {
             Vector<MatchLogEvent> paid = good;
@@ -669,32 +672,32 @@ namespace BECore::Mahjong::Tests {
                     event.settlement.deltas[0] += 10;
                 }
             }
-            WriteMatch(paid);
-            ExpectNotOffered("a settlement that pays otherwise");
+            ASSERT_NO_FATAL_FAILURE(WriteMatch(paid));
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a settlement that pays otherwise"));
         }
         {
-            WriteMatch(Vector<MatchLogEvent>(good.begin() + 1, good.end()));
-            ExpectNotOffered("a first line that is not a start");
+            ASSERT_NO_FATAL_FAILURE(WriteMatch(Vector<MatchLogEvent>(good.begin() + 1, good.end())));
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a first line that is not a start"));
         }
         constexpr int kIntMax = std::numeric_limits<int>::max();
         {
             Vector<MatchLogEvent> huge = good;
             huge[0].settings.startingScore = kIntMax;
-            WriteMatch(huge);
-            ExpectNotOffered("a starting score beyond the bound");
+            ASSERT_NO_FATAL_FAILURE(WriteMatch(huge));
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a starting score beyond the bound"));
         }
         {
             Vector<MatchLogEvent> huge = good;
             huge[0].settings.limit = kIntMax;
-            WriteMatch(huge);
-            ExpectNotOffered("a limit beyond the bound");
+            ASSERT_NO_FATAL_FAILURE(WriteMatch(huge));
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a limit beyond the bound"));
         }
         {
             Vector<MatchLogEvent> huge = good;
             huge[0].state = MakeSamplePosition();
             huge[0].state->scores[0] = kIntMax;
-            WriteMatch(huge);
-            ExpectNotOffered("a score of the position beyond the bound");
+            ASSERT_NO_FATAL_FAILURE(WriteMatch(huge));
+            ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a score of the position beyond the bound"));
         }
     }
 
@@ -713,16 +716,16 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
         ASSERT_TRUE(recorder.Finished());
-        WriteMatch(recorder.Events());
-        ExpectNotOffered("a finished match");
+        ASSERT_NO_FATAL_FAILURE(WriteMatch(recorder.Events()));
+        ASSERT_NO_FATAL_FAILURE(ExpectNotOffered("a finished match"));
     }
 
     TEST_F(MahjongSaveGameTest, WhenTheStorageIsPersistentTheMatchTheChoicesAndTheNameComeBackAfterARestart) {
         SetMatchSaveStorage(SaveStorageState::Persistent);
         IntrusivePtr<MahjongGame> game = StartedGame();
         EXPECT_TRUE(game->SavesAreRemembered());
-        Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}");
-        PlayFirstActions(*game, kPersonActions);
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
         game->SetHintsOn(false);
         game->SetAnimationSpeed(AnimationSpeed::Slow);
         game->SetOnlineName("Ann");
@@ -745,7 +748,7 @@ namespace BECore::Mahjong::Tests {
         SetMatchSaveStorage(SaveStorageState::Persistent);
         {
             IntrusivePtr<MahjongGame> earlier = StartedGame();
-            Reset(*earlier, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}");
+            ASSERT_NO_FATAL_FAILURE(Reset(*earlier, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
             earlier->SetHintsOn(false);
             earlier->SetOnlineName("Ann");
             earlier->FlushSave();
@@ -763,11 +766,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(game->StoredOnline().name.empty());
         EXPECT_TRUE(game->IsSetupOpen());
 
-        Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}"));
         game->SetHintsOn(false);
         game->SetOnlineName("Bob");
         game->FlushSave();
-        NextHand(*game);
+        ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         EXPECT_NE(game->GetSession().GetPhase(), SessionPhase::MatchOver);
         game->Stop();
         EXPECT_EQ(ReadFile(Slot(kMatchFile)), match);
@@ -779,8 +782,8 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongSaveGameTest, WhenTheStorageIsNotRememberedNoFolderIsMadeAndNoFileWritten) {
         SetMatchSaveStorage(SaveStorageState::NotRemembered);
         IntrusivePtr<MahjongGame> game = StartedGame();
-        Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}");
-        PlayFirstActions(*game, kPersonActions);
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
         game->SetHintsOn(false);
         game->SetOnlineName("Ann");
         game->FlushSave();
@@ -805,7 +808,7 @@ namespace BECore::Mahjong::Tests {
         int notified = 0;
         SetSaveChangedHandler([&notified] { ++notified; });
         IntrusivePtr<MahjongGame> game = StartedGame();
-        Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}");
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 3, \"seats\": \"CCCC\", \"hands\": 8}"));
         game->FlushSave();
         ASSERT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_GT(notified, 0) << "a slot was written";

@@ -48,7 +48,9 @@ namespace BECore::Mahjong::Tests {
 
             void SetUp() override {
                 _logsBefore = MatchLogDirectory();
+                _savesBefore = MatchSaveDirectory();
                 folder = TestTempPath(kFolderStem);
+                saves = TestTempPath(kSaveFolderStem);
                 SetMatchLogDirectory(folder);
                 game = New<MahjongGame>();
                 game->SetSeats(kAllComputers);
@@ -58,7 +60,9 @@ namespace BECore::Mahjong::Tests {
             void TearDown() override {
                 game.Reset();
                 SetMatchLogDirectory(_logsBefore);
+                SetMatchSaveDirectory(_savesBefore);
                 RemoveDirectory(folder);
+                RemoveDirectory(saves);
             }
 
             static MahjongSettings Short() {
@@ -101,9 +105,12 @@ namespace BECore::Mahjong::Tests {
             IntrusivePtr<MahjongGame> game;
             FakeSink sink;
             Path folder;
+            /// Saving goes here only in a case that points the save folder at it.
+            Path saves;
 
         private:
             Path _logsBefore;
+            Path _savesBefore;
         };
 
     }  // namespace
@@ -126,6 +133,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(file.Empty());
         const auto events = ParseMatchLog(ReadFile(file));
         ASSERT_TRUE(events.has_value());
+        ASSERT_FALSE(events->empty());
         EXPECT_EQ(events->back().kind, MatchLogKind::End);
         EXPECT_EQ(events->front().seed, kOtherSeed);
     }
@@ -142,7 +150,7 @@ namespace BECore::Mahjong::Tests {
         }
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        ExpectReplays(*assembled);
+        ASSERT_NO_FATAL_FAILURE(ExpectReplays(*assembled));
         EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(game->GetMatchLog().FilePath())) << "the writer still gets every event";
     }
 
@@ -157,7 +165,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(sink.pieces.back().end, UploadPieceEnd::Abandoned);
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        ExpectReplays(*assembled);
+        ASSERT_NO_FATAL_FAILURE(ExpectReplays(*assembled));
 
         const size_t sent = sink.pieces.size();
         game->Stop();
@@ -185,9 +193,10 @@ namespace BECore::Mahjong::Tests {
         const String text = ReadFile(game->GetMatchLog().FilePath());
         const auto events = ParseMatchLog(StringView(text.c_str(), text.size()));
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
+        ASSERT_FALSE(events->empty());
         ASSERT_TRUE(events->front().state.has_value());
         EXPECT_EQ(events->front().state->deal, MakeSamplePosition().deal);
-        ExpectReplays(text);
+        ASSERT_NO_FATAL_FAILURE(ExpectReplays(text));
 
         // the next match of a person is uploaded again
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
@@ -233,8 +242,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameUploadTest, AContinuedSavedMatchIsNotUploadedButIsStillSavedAndTheNextMatchIs) {
-        const Path saves = TestTempPath(kSaveFolderStem);
-        const Path savesBefore = MatchSaveDirectory();
         SetMatchSaveDirectory(saves);
 
         // A match left behind in the middle of a hand, by a game that uploads nothing
@@ -270,10 +277,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(sink.pieces.size(), static_cast<size_t>(kShortMatchHands) + 1);
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        ExpectReplays(*assembled);
-
-        SetMatchSaveDirectory(savesBefore);
-        RemoveDirectory(saves);
+        ASSERT_NO_FATAL_FAILURE(ExpectReplays(*assembled));
     }
 
 }  // namespace BECore::Mahjong::Tests

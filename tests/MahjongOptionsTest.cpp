@@ -155,7 +155,8 @@ namespace BECore::Mahjong::Tests {
             for (const char* name : {row.row, row.caption, row.group}) {
                 EXPECT_NE(Element("Options", name), nullptr) << name;
             }
-            const auto* group = Element("Options", row.group) != nullptr ? Element("Options", row.group)->Cast<UISegmented>() : nullptr;
+            const UIElement* found = Element("Options", row.group);
+            const auto* group = found != nullptr ? found->Cast<UISegmented>() : nullptr;
             ASSERT_NE(group, nullptr) << row.group;
             EXPECT_EQ(group->bind, PoolString::Intern(row.variable)) << row.group;
             ASSERT_EQ(group->children.size(), row.count) << row.group;
@@ -170,7 +171,8 @@ namespace BECore::Mahjong::Tests {
         for (const char* name : {kSpeedRow, kSpeedCaption}) {
             EXPECT_NE(Element("Options", name), nullptr) << name;
         }
-        const auto* speedGroup = Element("Options", kSpeedChoice) != nullptr ? Element("Options", kSpeedChoice)->Cast<UISegmented>() : nullptr;
+        const UIElement* speedFound = Element("Options", kSpeedChoice);
+        const auto* speedGroup = speedFound != nullptr ? speedFound->Cast<UISegmented>() : nullptr;
         ASSERT_NE(speedGroup, nullptr);
         EXPECT_EQ(speedGroup->bind, "speedChoice"_intern);
         ASSERT_EQ(speedGroup->children.size(), EnumUtils<AnimationSpeed>::Count()) << "one segment per speed, slowest first";
@@ -193,7 +195,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();
-            Canvas("Options")->UpdateLayout(kViewWidth, kViewHeight);
+            Require(Canvas("Options")).UpdateLayout(kViewWidth, kViewHeight);
             for (const char* name : Controls()) {
                 const UIElement* control = Element("Options", name);
                 ASSERT_NE(control, nullptr) << name;
@@ -203,7 +205,7 @@ namespace BECore::Mahjong::Tests {
             for (const auto& output : kOutputs) {
                 ExpectWordsFit("Options", output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Options"), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Options")), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -234,6 +236,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongOptionsTest, ThePlateLiesInTheSafeAreaAndTheRowsInThePlateOneUnderTheOtherAndEveryControlIsATouchTargetInEveryWindow) {
         ASSERT_NO_FATAL_FAILURE(OpenPage());
         auto page = Canvas("Options");
+        ASSERT_TRUE(page);
         const float minTouch = EngineTouchMinimum();
         Vector<const char*> bands{"Title"};
         for (const PageRow& row : kRows) {
@@ -290,13 +293,14 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongOptionsTest, ThePageIsTheModalAnatomyWhereThereIsRoomAndTheTwoVariantsGiveWayInASmallCanvas) {
         ASSERT_NO_FATAL_FAILURE(OpenPage());
         auto page = Canvas("Options");
+        ASSERT_TRUE(page);
 
         LayOutInWindow(*page, DesignWindow());
-        const Rect plate = Element("Options", "Plate")->rect;
+        const Rect plate = Require(Element("Options", "Plate")).rect;
         EXPECT_NEAR(plate.h, kRoomyPlateHeight, 0.01f);
         EXPECT_NEAR(plate.h, 448.0f, 0.01f);
-        EXPECT_TRUE(SameColor(Element("Options", "Plate")->color, PaletteColor("surface")));
-        EXPECT_TRUE(SameColor(Element("Options", "Dim")->color, PaletteColor("scrim")));
+        EXPECT_TRUE(SameColor(Require(Element("Options", "Plate")).color, PaletteColor("surface")));
+        EXPECT_TRUE(SameColor(Require(Element("Options", "Dim")).color, PaletteColor("scrim")));
         const UIElement* title = Element("Options", "Title");
         ASSERT_NE(title, nullptr);
         EXPECT_NEAR(title->rect.h, kModalTitleHeight, 0.01f);
@@ -317,7 +321,7 @@ namespace BECore::Mahjong::Tests {
             const UIElement* group = Element("Options", entry.group);
             ASSERT_TRUE(caption != nullptr && group != nullptr);
             EXPECT_NEAR(caption->rect.w, entry.captionWidth, 0.01f);
-            EXPECT_TRUE(SameColor(caption->GetComponent<UITextComponent>()->textColor, PaletteColor("textMuted")));
+            EXPECT_TRUE(SameColor(Require(caption->GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
             EXPECT_EQ(caption->rect.x, row->rect.x + kRowPadding);
             EXPECT_EQ(group->rect.x, caption->rect.x + caption->rect.w + kModalGap);
             EXPECT_EQ(group->rect.x + group->rect.w, row->rect.x + row->rect.w - kRowPadding);
@@ -347,25 +351,25 @@ namespace BECore::Mahjong::Tests {
 
         // A canvas of 320 units (a 480 px window at the user scale 1.5): no title, narrower captions, the plate the whole safe width
         LayOutInWindow(*page, WindowOf(480.0f, 480.0f), CanvasScaleMode::ConstantPixelSize, 1.5f);
-        EXPECT_TRUE(Element("Options", "Title")->rect.IsEmpty());
-        EXPECT_TRUE(Element("Options", kSpeedCaption)->rect.IsEmpty()) << "the caption of the speed gives its room to the three words";
-        EXPECT_TRUE(Element("Options", "ThemeCaption")->rect.IsEmpty()) << "and so does the theme's";
-        EXPECT_NEAR(Element("Options", "Plate")->rect.w, page->GetLayout().GetResolved().contentBounds.w, 0.01f);
+        EXPECT_TRUE(Require(Element("Options", "Title")).rect.IsEmpty());
+        EXPECT_TRUE(Require(Element("Options", kSpeedCaption)).rect.IsEmpty()) << "the caption of the speed gives its room to the three words";
+        EXPECT_TRUE(Require(Element("Options", "ThemeCaption")).rect.IsEmpty()) << "and so does the theme's";
+        EXPECT_NEAR(Require(Element("Options", "Plate")).rect.w, page->GetLayout().GetResolved().contentBounds.w, 0.01f);
         for (const PageRow& row : kRows) {
-            EXPECT_GT(Element("Options", row.row)->rect.h, 0.0f) << row.row << ": nothing but the title is dropped";
+            EXPECT_GT(Require(Element("Options", row.row)).rect.h, 0.0f) << row.row << ": nothing but the title is dropped";
         }
-        EXPECT_GT(Element("Options", "Back")->rect.h, 0.0f);
+        EXPECT_GT(Require(Element("Options", "Back")).rect.h, 0.0f);
 
         // A canvas that is only narrow keeps the title
         LayOutInWindow(*page, WindowOf(480.0f, 853.0f), CanvasScaleMode::ConstantPixelSize, 1.5f);
-        EXPECT_FALSE(Element("Options", "Title")->rect.IsEmpty());
-        EXPECT_TRUE(Element("Options", "HintsCaption")->rect.IsEmpty()) << "the three words of the hints need the room of the caption";
-        EXPECT_LT(Element("Options", "LanguageCaption")->rect.w, 112.0f);
+        EXPECT_FALSE(Require(Element("Options", "Title")).rect.IsEmpty());
+        EXPECT_TRUE(Require(Element("Options", "HintsCaption")).rect.IsEmpty()) << "the three words of the hints need the room of the caption";
+        EXPECT_LT(Require(Element("Options", "LanguageCaption")).rect.w, 112.0f);
     }
 
     TEST_F(MahjongOptionsTest, ThePageIsACardWithTheThreeGroupsOnRaisedRowsAndTheButtonsOfTheirRoles) {
         ASSERT_NO_FATAL_FAILURE(OpenPage());
-        LayOutInWindow(*Canvas("Options"), DesignWindow());
+        LayOutInWindow(Require(Canvas("Options")), DesignWindow());
 
         const UIElement* plate = Element("Options", "Plate");
         ASSERT_NE(plate, nullptr);
@@ -375,7 +379,7 @@ namespace BECore::Mahjong::Tests {
         const UIElement* title = Element("Options", "Title");
         ASSERT_NE(title, nullptr);
         EXPECT_EQ(title->box.cornerRadius.topLeft, static_cast<float>(kCornerMiddle));
-        EXPECT_EQ(title->GetComponent<UITextComponent>()->fontFamily, PoolString::Intern(kFontFamilyDisplay)) << "the headline is in the display font";
+        EXPECT_EQ(Require(title->GetComponent<UITextComponent>()).fontFamily, PoolString::Intern(kFontFamilyDisplay)) << "the headline is in the display font";
 
         for (const PageRow& entry : kRows) {
             const char* name = entry.row;
@@ -388,10 +392,10 @@ namespace BECore::Mahjong::Tests {
             const UIElement* button = Element("Options", name);
             ASSERT_NE(button, nullptr) << name;
             EXPECT_EQ(button->box.cornerRadius.topLeft, static_cast<float>(kCornerMiddle)) << name;
-            EXPECT_EQ(button->GetComponent<UITextComponent>()->fontWeight, kFontWeightBold) << name;
+            EXPECT_EQ(Require(button->GetComponent<UITextComponent>()).fontWeight, kFontWeightBold) << name;
         }
-        EXPECT_TRUE(SameColor(Element("Options", "OptionsRules")->color, PaletteColor("neutral")));
-        EXPECT_TRUE(SameColor(Element("Options", "Back")->color, PaletteColor("primary")));
+        EXPECT_TRUE(SameColor(Require(Element("Options", "OptionsRules")).color, PaletteColor("neutral")));
+        EXPECT_TRUE(SameColor(Require(Element("Options", "Back")).color, PaletteColor("primary")));
     }
 
     // ----- nothing behind the page takes input -----
@@ -541,7 +545,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongOptionsTest, ThePageHasOneSegmentPerShippedTheme) {
         ASSERT_NO_FATAL_FAILURE(OpenPage());
-        const auto* group = Element("Options", "ThemeChoice") != nullptr ? Element("Options", "ThemeChoice")->Cast<UISegmented>() : nullptr;
+        const UIElement* found = Element("Options", "ThemeChoice");
+        const auto* group = found != nullptr ? found->Cast<UISegmented>() : nullptr;
         ASSERT_NE(group, nullptr);
         Vector<String> segmentIds;
         for (const auto& child : group->children) {

@@ -1,5 +1,6 @@
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonEdit.h>
+#include <Common/Require.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongGameControl.h>
 #include <Mahjong/MahjongSetState.h>
@@ -305,6 +306,7 @@ namespace BECore::Mahjong::Tests {
         const SetStateLog* log = std::get_if<SetStateLog>(&*request);
         ASSERT_NE(log, nullptr);
         ASSERT_EQ(log->events.size(), played.size());
+        ASSERT_FALSE(played.empty());
         EXPECT_EQ(SeatsToLetters(log->events.front().seats), "PPCC");
         EXPECT_EQ(LevelNumber(log->events.front().levels[2]), 5);
         EXPECT_EQ(log->events.front().seed, played.front().seed);
@@ -312,15 +314,21 @@ namespace BECore::Mahjong::Tests {
 
         const auto defaulted = Parse(LogRequest(text));
         ASSERT_TRUE(defaulted.has_value());
-        EXPECT_EQ(std::get<SetStateLog>(*defaulted).events.front().seats, Defaults().seats);
-        EXPECT_EQ(std::get<SetStateLog>(*defaulted).events.front().levels, Defaults().levels);
+        const SetStateLog* defaultLog = std::get_if<SetStateLog>(&*defaulted);
+        ASSERT_NE(defaultLog, nullptr);
+        ASSERT_FALSE(defaultLog->events.empty());
+        EXPECT_EQ(defaultLog->events.front().seats, Defaults().seats);
+        EXPECT_EQ(defaultLog->events.front().levels, Defaults().levels);
     }
 
     TEST_F(MahjongSetStateTest, UntilKeepsTheFirstEvents) {
         Vector<MatchLogEvent> played;
         const String log = LogRequest(LogText(&played));
 
-        const auto kept = [&](const String& until) { return std::get<SetStateLog>(*Parse(With(log, "/until", until))).events.size(); };
+        const auto kept = [&](const String& until) {
+            const auto request = Parse(With(log, "/until", until));
+            return Require(request ? std::get_if<SetStateLog>(&*request) : nullptr).events.size();
+        };
         EXPECT_EQ(kept("1"), 1u);
         EXPECT_EQ(kept(Format("{}", played.size() - 1).c_str()), played.size() - 1);
         EXPECT_EQ(kept(Format("{}", played.size()).c_str()), played.size());
@@ -372,13 +380,14 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<MahjongGame> game = New<MahjongGame>();
         IControllableGame& control = *game->AsControllable();
         ASSERT_TRUE(ResetText(control, R"({"seed": 3, "seats": "PCCC"})").has_value());
-        const String before = StateText(control).value();
+        const String before = Require(StateText(control));
         const uint64_t version = control.GetStateVersion();
         const uint64_t starts = game->GetLocalSession().StartCount();
         const MahjongSettings settings = game->GetSettings();
 
         Vector<MatchLogEvent> played;
         LogText(&played);
+        ASSERT_FALSE(played.empty());
         constexpr int kIntMax = std::numeric_limits<int>::max();
         const auto changed = [&played](auto change) {
             Vector<MatchLogEvent> events = played;
@@ -400,7 +409,7 @@ namespace BECore::Mahjong::Tests {
             const auto set = SetStateText(control, StringView(request.c_str(), request.size()));
             ASSERT_FALSE(set.has_value()) << request.c_str();
             EXPECT_EQ(ErrorCodeOf(set.error()), kInvalidParams);
-            EXPECT_EQ(StateText(control).value(), before);
+            EXPECT_EQ(Require(StateText(control)), before);
             EXPECT_EQ(control.GetStateVersion(), version);
             EXPECT_EQ(game->GetLocalSession().StartCount(), starts);
             EXPECT_EQ(game->GetSettings().limit, settings.limit);

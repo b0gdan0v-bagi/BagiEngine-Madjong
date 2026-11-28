@@ -107,6 +107,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MatchSaveStoreTest, AMatchSurvivesTheRoundTrip) {
         const Vector<MatchLogEvent> events = PlayedEvents();
+        ASSERT_FALSE(events.empty());
         ASSERT_TRUE(store->Open(folder));
         EXPECT_TRUE(store->IsOn());
         ASSERT_TRUE(store->SaveMatch(events));
@@ -217,8 +218,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(store->SaveMatch(PlayedEvents()));
         EXPECT_FALSE(store->SavePrefs(SomePrefs()));
         store->ClearMatch();
-        ASSERT_FALSE(store->LoadMatch().has_value());
-        EXPECT_EQ(store->LoadMatch().error().kind, SaveProblemKind::Missing);
+        const auto match = store->LoadMatch();
+        ASSERT_FALSE(match.has_value());
+        EXPECT_EQ(match.error().kind, SaveProblemKind::Missing);
         ASSERT_FALSE(store->LoadPrefs().has_value());
         EXPECT_FALSE(BECore::Tests::PathExists(folder));
     }
@@ -259,7 +261,9 @@ namespace BECore::Mahjong::Tests {
 
         store->ClearOnline();
         EXPECT_FALSE(BECore::Tests::PathExists(folder / "online.save"));
-        EXPECT_EQ(store->LoadOnline().error().kind, SaveProblemKind::Missing);
+        const auto cleared = store->LoadOnline();
+        ASSERT_FALSE(cleared.has_value());
+        EXPECT_EQ(cleared.error().kind, SaveProblemKind::Missing);
     }
 
     TEST_F(MatchSaveStoreTest, AnOnlineSlotThatIsNotARoomAndATokenIsBrokenAndNeverNamesTheToken) {
@@ -308,16 +312,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(store->LoadOnline().has_value());  // and a good one after all of that is read again
 
         PutBytes("online.save", "garbage");
-        ASSERT_FALSE(store->LoadOnline().has_value());
-        EXPECT_EQ(store->LoadOnline().error().kind, SaveProblemKind::Broken);
+        const auto garbage = store->LoadOnline();
+        ASSERT_FALSE(garbage.has_value());
+        EXPECT_EQ(garbage.error().kind, SaveProblemKind::Broken);
     }
 
     TEST_F(MatchSaveStoreTest, WithSavingOffTheOnlineSlotDoesNothing) {
         EXPECT_FALSE(store->Open(Path()));
         EXPECT_FALSE(store->SaveOnline(MakeOnlineSave("Ann", SomeSession())));
         store->ClearOnline();
-        ASSERT_FALSE(store->LoadOnline().has_value());
-        EXPECT_EQ(store->LoadOnline().error().kind, SaveProblemKind::Missing);
+        const auto off = store->LoadOnline();
+        ASSERT_FALSE(off.has_value());
+        EXPECT_EQ(off.error().kind, SaveProblemKind::Missing);
     }
 
     TEST(MatchSaveDirectoryTest, TheDefaultFolderIsSavesOrTheEnvironmentAndThePersistentOneInTheBrowser) {

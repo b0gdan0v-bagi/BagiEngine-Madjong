@@ -97,7 +97,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
             EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            Lap(model, "Wd Rd Gd Wd", declaring);
+            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", declaring));
             EXPECT_EQ(model.GetPhase(), Phase::Discard);
             EXPECT_EQ(model.CurrentSeat(), kSeat1);
             EXPECT_GE(model.GetHand(kSeat1).CountConcealed(T(lastDraw)), 1);
@@ -127,7 +127,7 @@ namespace BECore::Mahjong::Tests {
             FixedWallSpec spec = LooseWinSpec();
             spec.liveAfterDeal = liveAfterDeal;
             HandModel model = MakeModel(spec);
-            Lap(model, Format("{} Wd Gd Nw", kFirstDiscard), {kSeat0});
+            EXPECT_TRUE(Lap(model, Format("{} Wd Gd Nw", kFirstDiscard), {kSeat0}));
             EXPECT_TRUE(model.GetHand(kSeat0).callingDeclared);
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             EXPECT_EQ(model.GetHand(kSeat0).CountConcealed(T(kEast)), kCopiesPerTile);
@@ -314,6 +314,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelKongTest, AnUpgradedKongNobodyCanRobIsCompletedAtOnce) {
         // Seats 2 and 3 wait on the 5p but have not declared a calling hand.
         HandModel model = UpgradeModel();
+        ASSERT_FALSE(HasFailure());
         const PlayerHand& hand = model.GetHand(kSeat1);
         ASSERT_EQ(hand.melds.size(), 1u);
         ASSERT_EQ(hand.melds[0].kind, MeldKind::Pung);
@@ -341,6 +342,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, ASeatMayRefuseToUpgradeAPungAndDiscardInstead) {
         HandModel model = UpgradeModel();
+        ASSERT_FALSE(HasFailure());
 
         ASSERT_TRUE(model.Discard(kSeat1, T("8p")).has_value());
 
@@ -353,6 +355,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, AnUpgradeNeedsAnOpenPungOfThatTile) {
         HandModel model = UpgradeModel();
+        ASSERT_FALSE(HasFailure());
         const String before = Snapshot(model);
 
         EXPECT_EQ(Error(model.UpgradeKong(kSeat2, T(kFifth))), HandError::NotYourTurn);
@@ -365,6 +368,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelKongTest, AnOpenPungWithNoFourthTileInTheHandCannotBeUpgraded) {
         // Seat 1 lays the pung of 5p and draws an 8p instead of the fourth 5p.
         HandModel model = UpgradeModel({}, "8p");
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetHand(kSeat1).melds.size(), 1u);
         ASSERT_EQ(model.GetHand(kSeat1).CountConcealed(T(kFifth)), 0);
         const String before = Snapshot(model);
@@ -379,7 +383,8 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelKongTest, ACopyKeptFromAnEarlierTurnCannotUpgradeThePung) {
         // Seat 1 draws the fourth 5p, declines, and on its next turn still holds it next to a new tile.
         HandModel model = UpgradeModel();
-        Lap(model, kSecondLap);
+        ASSERT_FALSE(HasFailure());
+        ASSERT_TRUE(Lap(model, kSecondLap));
         ASSERT_EQ(model.CurrentSeat(), kSeat1);
         ASSERT_EQ(model.GetHand(kSeat1).CountConcealed(T(kFifth)), 1);
         ASSERT_EQ(model.GetHand(kSeat1).CountConcealed(T(kNextDraw)), 2);
@@ -421,6 +426,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat1] = "5p 5p 9p 9p 9p 2s 5s 8s 2m 5m Ww Nw Wd";
         spec.loose = "5p 9s";
         HandModel model = UpgradeModelOn(spec, {}, "9p");
+        ASSERT_FALSE(HasFailure());
         EXPECT_EQ(Error(model.UpgradeKong(kSeat1, T(kFifth))), HandError::IllegalKong);  // the tile drawn from the wall is a 9p
 
         ASSERT_TRUE(model.DeclareConcealedKong(kSeat1, T("9p")).has_value());
@@ -445,6 +451,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = UpgradeSpec(kFifth, "");
         spec.liveAfterDeal = kLiveTiles;
         HandModel model = UpgradeModelOn(spec, {kSeat2});
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetWall().LiveCount(), 0u);
 
         ASSERT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
@@ -466,7 +473,7 @@ namespace BECore::Mahjong::Tests {
         spec.live = "Gd Nw Wd Rd 9p";
         spec.loose = kLoose;
         HandModel model = MakeModel(spec);
-        Lap(model, "Gd Nw Wd Rd", {kSeat1});
+        ASSERT_TRUE(Lap(model, "Gd Nw Wd Rd", {kSeat1}));
         ASSERT_TRUE(model.GetHand(kSeat1).callingDeclared);
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         ASSERT_EQ(model.GetHand(kSeat0).CountConcealed(T("9p")), kCopiesPerTile);
@@ -486,6 +493,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, AnUpgradedKongIsRobbedByADeclaredCallingHandThatTheTileCompletes) {
         HandModel model = UpgradeModel({kSeat2});
+        ASSERT_FALSE(HasFailure());
         ASSERT_TRUE(model.GetHand(kSeat2).callingDeclared);
         ASSERT_FALSE(model.GetHand(kSeat3).callingDeclared);
 
@@ -540,6 +548,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, ARobberThatPassesLetsTheKongStand) {
         HandModel model = UpgradeModel({kSeat2});
+        ASSERT_FALSE(HasFailure());
         ASSERT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::RobKong);
 
@@ -558,6 +567,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelKongTest, TwoRobbersResolveToTheSeatFartherFromTheOwnerWhateverTheOrder) {
         for (const bool nearFirst : {true, false}) {
             HandModel model = UpgradeModel({kSeat2, kSeat3});
+            ASSERT_FALSE(HasFailure());
             ASSERT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
             ASSERT_EQ(model.GetPhase(), Phase::RobKong);
             ASSERT_EQ(model.PendingClaimSeats().size(), 2u);
@@ -580,6 +590,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelKongTest, OneRobberAndOnePassGiveTheKongToTheRobber) {
         HandModel model = UpgradeModel({kSeat2, kSeat3});
+        ASSERT_FALSE(HasFailure());
         ASSERT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
 
         ASSERT_TRUE(model.Claim(kSeat2, ClaimKind::Mahjong).has_value());

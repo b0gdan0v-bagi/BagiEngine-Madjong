@@ -107,9 +107,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         MahjongUploadComponent& Component() const {
-            MahjongUploadComponent* component = MahjongUploadComponent::GetActive();
-            EXPECT_NE(component, nullptr);
-            return *component;
+            return Require(MahjongUploadComponent::GetActive());
         }
 
         void Frames(int count = 2) {
@@ -187,7 +185,7 @@ namespace BECore::Mahjong::Tests {
         void OpenOptionsGranted() {
             ASSERT_NO_FATAL_FAILURE(ShowQuestion());
             ASSERT_NO_FATAL_FAILURE(Answer(kAccept));
-            OpenOptionsPage();
+            ASSERT_NO_FATAL_FAILURE(OpenOptionsPage());
         }
 
         void OpenOptionsPage() {
@@ -292,7 +290,7 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_NO_FATAL_FAILURE(PlayMatch());
         ASSERT_NO_FATAL_FAILURE(Drain());
-        ExpectPostedMatchReplays();
+        ASSERT_NO_FATAL_FAILURE(ExpectPostedMatchReplays());
         EXPECT_GE(_poster.posts.size(), 2U) << "a piece after each hand";
         EXPECT_EQ(Component().Sink().State(), WebUploadState::Active);
         EXPECT_EQ(Component().Sink().Counters().sent, _poster.posts.size());
@@ -332,7 +330,7 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_NO_FATAL_FAILURE(PlayMatch());
         ASSERT_NO_FATAL_FAILURE(Drain());
-        ExpectPostedMatchReplays();
+        ASSERT_NO_FATAL_FAILURE(ExpectPostedMatchReplays());
         const String& first = _poster.posts.front().body;
         EXPECT_NE(first.find("\"nickname\":\"Anna\""), String::npos) << first;
     }
@@ -440,7 +438,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(DisplayText(Element(kConsent, kText)), Tr(strings, "upload.consent.text").c_str());
             EXPECT_EQ(DisplayText(Element(kConsent, kAccept)), Tr(strings, "upload.consent.accept").c_str());
             EXPECT_EQ(DisplayText(Element(kConsent, kDecline)), Tr(strings, "upload.consent.decline").c_str());
-            Canvas(kConsent)->UpdateLayout(kViewWidth, kViewHeight);
+            Require(Canvas(kConsent)).UpdateLayout(kViewWidth, kViewHeight);
             for (const char* name : {kAccept, kDecline}) {
                 const UIElement* control = Element(kConsent, name);
                 ASSERT_NE(control, nullptr) << name;
@@ -450,7 +448,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit(kConsent, output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas(kConsent), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kConsent)), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -475,9 +473,9 @@ namespace BECore::Mahjong::Tests {
         _poster.available = false;
         Frames();
         ASSERT_NO_FATAL_FAILURE(OpenOptionsPage());
-        EXPECT_NEAR(Element(kOptions, "Plate")->rect.h, kDesignPlateHeight, 0.01f);
+        EXPECT_NEAR(Require(Element(kOptions, "Plate")).rect.h, kDesignPlateHeight, 0.01f);
         for (const char* row : kUploadRows) {
-            EXPECT_TRUE(Element(kOptions, row)->rect.IsEmpty()) << row;
+            EXPECT_TRUE(Require(Element(kOptions, row)).rect.IsEmpty()) << row;
         }
         EmitAction("MahjongSetUpload", "on");
         EmitAction("MahjongNickname");
@@ -502,9 +500,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Answer(kAccept));
         ASSERT_TRUE(OptionsShown());
         for (const char* row : kUploadRows) {
-            EXPECT_FALSE(Element(kOptions, row)->rect.IsEmpty()) << row;
+            EXPECT_FALSE(Require(Element(kOptions, row)).rect.IsEmpty()) << row;
         }
-        EXPECT_GT(Element(kOptions, "Plate")->rect.h, kDesignPlateHeight) << "the plate grew by the rows";
+        EXPECT_GT(Require(Element(kOptions, "Plate")).rect.h, kDesignPlateHeight) << "the plate grew by the rows";
         EXPECT_TRUE(Selected(kSend));
         EXPECT_FALSE(Selected(kKeep));
         ASSERT_TRUE(ClickElement(kOptions, kKeep));
@@ -525,8 +523,10 @@ namespace BECore::Mahjong::Tests {
         const UIElement* plate = Element(kOptions, "Plate");
         float rows = 0.0f;
         for (const char* row : kUploadRows) {
-            rows += Element(kOptions, row)->style.rect.maxHeight->value;
+            rows += Require(Require(Element(kOptions, row)).style.rect.maxHeight).value;
         }
+        ASSERT_NE(plate, nullptr);
+        ASSERT_TRUE(plate->style.rect.maxHeight.has_value());
         const float gaps = static_cast<float>(eastl::size(kUploadRows)) * plate->style.stack.spacing;
         EXPECT_NEAR(plate->style.rect.maxHeight->value, kDesignPlateHeight + rows + gaps, 0.01f) << "the component's constant follows MahjongOptions.xml";
     }
@@ -558,7 +558,7 @@ namespace BECore::Mahjong::Tests {
             const UIStrings& strings = CoreManager::GetUIStrings();
             Frames();
             EXPECT_EQ(DisplayText(Element(kOptions, kNicknameField)), Tr(strings, "options.nicknameNone").c_str());
-            EXPECT_TRUE(SameColor(Element(kOptions, kNicknameField)->GetComponent<UITextComponent>()->textColor, PaletteColor("textMuted")));
+            EXPECT_TRUE(SameColor(Require(Require(Element(kOptions, kNicknameField)).GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
             EXPECT_EQ(DisplayText(Element(kOptions, "NicknameNote")), Tr(strings, "options.nicknameNote").c_str());
             EXPECT_EQ(DisplayText(Element(kOptions, "NicknameCaption")), Tr(strings, "options.nickname").c_str());
             EXPECT_EQ(DisplayText(Element(kOptions, "UploadCaption")), Tr(strings, "options.upload").c_str());
@@ -576,17 +576,17 @@ namespace BECore::Mahjong::Tests {
         _game->GetUploadPrefs() = typed;
         Frames();
         EXPECT_EQ(DisplayText(Element(kOptions, kNicknameField)), kNickname);
-        EXPECT_TRUE(SameColor(Element(kOptions, kNicknameField)->GetComponent<UITextComponent>()->textColor, PaletteColor("text")));
-        EXPECT_EQ(Element(kOptions, kNicknameField)->GetComponent<UITextComponent>()->textColor.token, "text"_intern) << "a token, so a theme recolours it";
+        EXPECT_TRUE(SameColor(Require(Require(Element(kOptions, kNicknameField)).GetComponent<UITextComponent>()).textColor, PaletteColor("text")));
+        EXPECT_EQ(Require(Require(Element(kOptions, kNicknameField)).GetComponent<UITextComponent>()).textColor.token, "text"_intern) << "a token, so a theme recolours it";
     }
 
     TEST_F(MahjongUploadSceneTest, TheNicknameTypedOnThePadLandsInTheFileAndInTheStartOfTheNextPostedMatch) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
         ASSERT_NO_FATAL_FAILURE(OpenPad());
         EXPECT_TRUE(OptionsShown()) << "the pad lies over the page";
-        EXPECT_FALSE(Canvas("Online")->TakesInput());
-        EXPECT_FALSE(Element(kEntry, "EntryCaptionNickname")->rect.IsEmpty());
-        EXPECT_TRUE(Element(kEntry, "EntryCaptionName")->rect.IsEmpty());
+        EXPECT_FALSE(Require(Canvas("Online")).TakesInput());
+        EXPECT_FALSE(Require(Element(kEntry, "EntryCaptionNickname")).rect.IsEmpty());
+        EXPECT_TRUE(Require(Element(kEntry, "EntryCaptionName")).rect.IsEmpty());
         ASSERT_NO_FATAL_FAILURE(TypeKey("B"));
         ASSERT_NO_FATAL_FAILURE(TypeKey("O"));
         EXPECT_EQ(Var("onlineEntryValue"), "BO");
@@ -601,7 +601,7 @@ namespace BECore::Mahjong::Tests {
         Frames();
         EXPECT_FALSE(EntryShown());
         EXPECT_TRUE(OptionsShown());
-        EXPECT_FALSE(Canvas("Online")->TakesInput());
+        EXPECT_FALSE(Require(Canvas("Online")).TakesInput());
         EXPECT_EQ(Stored().nickname, String("BAn"));
         EXPECT_EQ(_game->GetUploadPrefs().nickname, String("BAn"));
         EXPECT_EQ(DisplayText(Element(kOptions, kNicknameField)), "BAn");
@@ -610,7 +610,7 @@ namespace BECore::Mahjong::Tests {
         _game->CloseOptions();
         ASSERT_NO_FATAL_FAILURE(PlayMatch());
         ASSERT_NO_FATAL_FAILURE(Drain());
-        ExpectPostedMatchReplays();
+        ASSERT_NO_FATAL_FAILURE(ExpectPostedMatchReplays());
         EXPECT_NE(_poster.posts.front().body.find("\"nickname\":\"BAn\""), String::npos);
     }
 
@@ -639,7 +639,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongUploadSceneTest, ANicknameTypedWhileTheConsentIsDeclinedIsKeptAndGoesIntoNoLog) {
         ASSERT_NO_FATAL_FAILURE(ShowQuestion());
         ASSERT_NO_FATAL_FAILURE(Answer(kDecline));
-        OpenOptionsPage();
+        ASSERT_NO_FATAL_FAILURE(OpenOptionsPage());
         ASSERT_NO_FATAL_FAILURE(OpenPad());
         ASSERT_NO_FATAL_FAILURE(TypeKey("Z"));
         ASSERT_TRUE(ClickElement(kEntry, kEntryDone));
@@ -668,7 +668,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Frames();
-            Canvas(kOptions)->UpdateLayout(kViewWidth, kViewHeight);
+            Require(Canvas(kOptions)).UpdateLayout(kViewWidth, kViewHeight);
             for (const char* name : kUploadControls) {
                 const UIElement* control = Element(kOptions, name);
                 ASSERT_NE(control, nullptr) << name;
@@ -678,7 +678,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit(kOptions, output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas(kOptions), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kOptions)), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -686,6 +686,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongUploadSceneTest, TheRowsAndTheNoteLieInThePlateOneUnderTheOtherAndEveryControlIsATouchTargetInEveryWindow) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
         auto page = Canvas(kOptions);
+        ASSERT_TRUE(page);
         const float minTouch = EngineTouchMinimum();
         const char* bands[] = {"Title", "LanguageRow", "HintsRow", "SpeedRow", "UploadRow", "NicknameRow", "NicknameNote", "ButtonRow"};
         const CanvasScaleMode modes[] = {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize};
@@ -753,8 +754,8 @@ namespace BECore::Mahjong::Tests {
         EmitAction("MahjongOnlineField", "name");  // the name field of the room's form opens its pad
         Frames();
         ASSERT_TRUE(EntryShown());
-        EXPECT_FALSE(Element(kEntry, "EntryCaptionName")->rect.IsEmpty());
-        EXPECT_TRUE(Element(kEntry, "EntryCaptionNickname")->rect.IsEmpty());
+        EXPECT_FALSE(Require(Element(kEntry, "EntryCaptionName")).rect.IsEmpty());
+        EXPECT_TRUE(Require(Element(kEntry, "EntryCaptionNickname")).rect.IsEmpty());
     }
 
 }  // namespace BECore::Mahjong::Tests

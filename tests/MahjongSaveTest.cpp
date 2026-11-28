@@ -1,6 +1,7 @@
 #include <Common/JsonDoc.h>
 #include <Common/JsonEdit.h>
 #include <Common/Printers.h>
+#include <Common/Require.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/MatchLogJson.h>
@@ -163,7 +164,7 @@ namespace BECore::Mahjong::Tests {
             Vector<Checkpoint> points;
             Table table;
             table.Start(seed, seats, level);
-            if (table.session.GetPhase() != SessionPhase::Playing) {
+            if (::testing::Test::HasFatalFailure() || table.session.GetPhase() != SessionPhase::Playing) {
                 return points;
             }
             bool claim = false;
@@ -218,6 +219,9 @@ namespace BECore::Mahjong::Tests {
 
             Busy() {
                 table.Start(9, kPCCC, ComputerLevel::Easy);
+                if (::testing::Test::HasFatalFailure()) {
+                    return;
+                }
                 for (int step = 0; step < 6; ++step) {
                     EXPECT_TRUE(table.Advance());
                 }
@@ -244,6 +248,9 @@ namespace BECore::Mahjong::Tests {
         Vector<MatchLogEvent> WholeLog(uint32_t seed = 3) {
             Table table;
             table.Start(seed, kCCCC, ComputerLevel::Normal);
+            if (::testing::Test::HasFatalFailure()) {
+                return {};
+            }
             table.PlayOn();
             return table.log.Events();
         }
@@ -312,7 +319,7 @@ namespace BECore::Mahjong::Tests {
                     resumed.PlayOn();
                     EXPECT_EQ(Sum(resumed.match.Scores()), kSeatCount * kExpectedStartingScore) << where;
                     EXPECT_EQ(resumed.match.GetPhase(), MatchPhase::Finished) << where;
-                    EXPECT_EQ(resumed.log.Events().back().kind, MatchLogKind::End) << where;
+                    EXPECT_EQ(Back(resumed.log.Events()).kind, MatchLogKind::End) << where;
                     // The log of the resumed match is a whole log of the match it ended as.
                     Match replayed;
                     ASSERT_TRUE(ReplayMatchLog(resumed.log.Events(), replayed).has_value()) << where;
@@ -357,6 +364,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSaveTest, AResumeReplacesAMatchInProgress) {
         Busy busy;
         const Vector<MatchLogEvent> log = WholeLog();
+        ASSERT_FALSE(HasFailure()) << "no match to replace, or none to replace it with";
         const Vector<MatchLogEvent> cut(log.begin(), log.begin() + static_cast<ptrdiff_t>(IndexOf(log, MatchLogKind::Settlement)));
         const uint64_t before = busy.table.session.Version();
         const size_t logged = busy.table.log.Events().size();
@@ -366,7 +374,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(busy.table.session.Levels(), UniformLevels(ComputerLevel::Normal));
         EXPECT_EQ(busy.table.session.Viewer(), kNoSeat);
         EXPECT_EQ(busy.table.session.GetPhase(), SessionPhase::HandOver);
-        EXPECT_GT(busy.table.log.Events().size(), logged) << "the resumed log reached the sink, from its Start";
+        ASSERT_GT(busy.table.log.Events().size(), logged) << "the resumed log reached the sink, from its Start";
         EXPECT_EQ(busy.table.log.Events()[logged].kind, MatchLogKind::Start);
         busy.table.PlayOn();
         EXPECT_EQ(Sum(busy.table.match.Scores()), kSeatCount * kExpectedStartingScore);
@@ -446,6 +454,7 @@ namespace BECore::Mahjong::Tests {
 
         for (const Case& refused : cases) {
             Busy busy;
+            ASSERT_FALSE(HasFatalFailure()) << refused.name;
             const String before = busy.State();
             const size_t logged = busy.table.log.Events().size();
             const ReplayStatus status = busy.table.session.ResumeMatch(refused.events, kCCCC, ComputerLevel::Normal);
@@ -472,6 +481,7 @@ namespace BECore::Mahjong::Tests {
         // The settlements echoed are the match's own, with their breakdowns, as a live session logs them.
         const size_t settlement = IndexOf(withoutHands.Events(), MatchLogKind::Settlement);
         ASSERT_LT(settlement, withoutHands.Events().size());
+        ASSERT_LT(settlement, whole.size());
         EXPECT_EQ(withoutHands.Events()[settlement].settlement.breakdowns[0].won, whole[settlement].settlement.breakdowns[0].won);
         EXPECT_EQ(withoutHands.Events()[settlement].settlement.breakdowns[0].score, whole[settlement].settlement.breakdowns[0].score);
     }
@@ -725,7 +735,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Has(ParseError(withoutStart), "line 1")) << ParseError(withoutStart);
         EXPECT_TRUE(Has(ParseError(withoutStart), "start"));
         // A hand line (from the full log) or an end line in the middle.
-        const String handLine = EventText(recorded.log.Events()[1]);
+        const String handLine = EventText(At(recorded.log.Events(), 1));
         const String afterHand = Format("{}{}\n{}", text.substr(0, firstBreak + 1), handLine, text.substr(firstBreak + 1));
         EXPECT_TRUE(Has(ParseError(afterHand), "line 2")) << ParseError(afterHand);
         EXPECT_TRUE(Has(ParseError(afterHand), "Hand event"));
@@ -759,6 +769,7 @@ namespace BECore::Mahjong::Tests {
 
         const Recorded first(3, kCCCC, ComputerLevel::Normal, kAllSteps);
         const Vector<MatchLogEvent>& all = first.log.Events();
+        ASSERT_GT(all.size(), 2u);
         for (const MatchLogEvent& event : all) {
             recorder.OnEvent(event);
         }
@@ -875,14 +886,14 @@ namespace BECore::Mahjong::Tests {
 
         const MahjongPrefsSave older;  // a copy written before the mode has no `coach`
         EXPECT_FALSE(older.coach);
-        EXPECT_EQ(ReadPrefs(older)->hintsMode, HintsMode::Hints);
+        EXPECT_EQ(Require(ReadPrefs(older)).hintsMode, HintsMode::Hints);
         MahjongPrefsSave off;
         off.hintsOn = false;
-        EXPECT_EQ(ReadPrefs(off)->hintsMode, HintsMode::Off);
+        EXPECT_EQ(Require(ReadPrefs(off)).hintsMode, HintsMode::Off);
         MahjongPrefsSave coachOnly;
         coachOnly.hintsOn = false;
         coachOnly.coach = true;
-        EXPECT_EQ(ReadPrefs(coachOnly)->hintsMode, HintsMode::Coach) << "a hand-made file with the coach and no hints reads as the coach";
+        EXPECT_EQ(Require(ReadPrefs(coachOnly)).hintsMode, HintsMode::Coach) << "a hand-made file with the coach and no hints reads as the coach";
     }
 
     TEST(MahjongSaveTest, ThePrefsCarryTheThemeAndAnOldFileReadsTheDefault) {
@@ -894,7 +905,7 @@ namespace BECore::Mahjong::Tests {
 
         const MahjongPrefsSave older;  // a copy written before the theme has none
         EXPECT_EQ(older.theme, String(kDefaultTheme));
-        EXPECT_EQ(ReadPrefs(older)->theme, String(kDefaultTheme));
+        EXPECT_EQ(Require(ReadPrefs(older)).theme, String(kDefaultTheme));
         EXPECT_TRUE(older == MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel)) << "the default argument is the default theme";
 
         MahjongPrefsSave unknown;  // an id the table lacks is the game's to judge, not a reason to refuse the slot
@@ -921,10 +932,10 @@ namespace BECore::Mahjong::Tests {
         const MahjongPrefsSave uniform = MakePrefs("en", true, kPCCC, kFullMatchHands, UniformLevels(ComputerLevel{3}));
         EXPECT_TRUE(uniform.levels.empty());
         EXPECT_EQ(uniform.level, "3");
-        EXPECT_EQ(ReadPrefs(uniform)->levels, UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ(Require(ReadPrefs(uniform)).levels, UniformLevels(ComputerLevel{3}));
         // Nobody is a computer: `level` still carries the one level
         const MahjongPrefsSave people = MakePrefs("en", true, SeatSetup{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person}, kFullMatchHands, UniformLevels(ComputerLevel{3}));
-        EXPECT_EQ(ReadPrefs(people)->levels, UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ(Require(ReadPrefs(people)).levels, UniformLevels(ComputerLevel{3}));
 
         // `levels` wins over `level`, even a `level` that would be refused
         MahjongPrefsSave wins;
@@ -935,7 +946,7 @@ namespace BECore::Mahjong::Tests {
         // An older copy has only `level`
         MahjongPrefsSave older;
         older.level = "3";
-        EXPECT_EQ(ReadPrefs(older)->levels, UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ(Require(ReadPrefs(older)).levels, UniformLevels(ComputerLevel{3}));
 
         for (const char* bad : {"5,5,5", "5,5,5,11", "a", "5,5,5,5,5", "5,5,5,", ",5,5,5", "5,5,0,5", "5, 5,5,5", "05,5,5,5", "5;5;5;5", "easy,5,5,5"}) {
             MahjongPrefsSave broken;

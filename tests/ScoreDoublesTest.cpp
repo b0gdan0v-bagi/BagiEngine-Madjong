@@ -1,6 +1,9 @@
+#include <Common/Require.h>
 #include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::At;
 
     namespace {
 
@@ -328,7 +331,7 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(CountLines(breakdown, ScoreKind::Pair), 1);
         EXPECT_EQ(LinePoints(breakdown, ScoreKind::Pair), kPairOfOwnAndRoundWind);
-        EXPECT_EQ(breakdown.lines[0].tile, T("Ew"));
+        EXPECT_EQ(At(breakdown.lines, 0).tile, T("Ew"));
     }
 
     TEST(ScoreDoublesTest, AWinnerThatIsNoFourSetsAndAPairIsReadLikeAnyOtherSeat) {

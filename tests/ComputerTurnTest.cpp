@@ -43,7 +43,7 @@ namespace BECore::Mahjong::Tests {
         // East waits on the red dragon, declares with the 9p it draws and draws the red dragon two laps later.
         HandModel WinningModel() {
             HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            Lap(model, "9p Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
             return model;
         }
 
@@ -53,7 +53,7 @@ namespace BECore::Mahjong::Tests {
         HandModel DeclaredPungModel(const char* hand, const char* fourth) {
             FixedWallSpec spec = SpecOf(hand, Format("Gd Wd Gd Nw {}", fourth));
             HandModel model = MakeModel(spec);
-            Lap(model, "Gd Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
             return model;
         }
 
@@ -94,7 +94,7 @@ namespace BECore::Mahjong::Tests {
         // the two-sided wait has 1 + 2 unseen copies and the pair wait on 6p and Ew still has 2 + 2: the 5p goes.
         FixedWallSpec spec = SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew", "4p 4p 4p Gd 7p 7p Nw Wd Ew");
         HandModel model = MakeModel(spec);
-        Lap(model, "4p 4p 4p Gd 7p 7p Nw Wd");
+        ASSERT_TRUE(Lap(model, "4p 4p 4p Gd 7p 7p Nw Wd"));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         const TableView view = MakeTableView(model, kSeat0);
         ASSERT_EQ(view.visible[T("4p").Id()], 3);
@@ -123,7 +123,7 @@ namespace BECore::Mahjong::Tests {
         // East waits on the red dragon (123p 456s 789m Ew Ew Ew Rd), has declared, and draws a white dragon: only that tile can go.
         const FixedWallSpec spec = SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Wd");
         HandModel model = MakeModel(spec);
-        Lap(model, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
         ASSERT_TRUE(model.GetHand(kSeat0).callingDeclared);
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
 
@@ -137,7 +137,7 @@ namespace BECore::Mahjong::Tests {
         // wait (8 copies), discarding the 5p turns it into a pair wait on 6p and Ew (2 + 2).
         FixedWallSpec spec = SpecOf(kTwoSided, "Gd Wd Gd Nw 6p");
         HandModel model = MakeModel(spec);
-        Lap(model, "Gd Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         ASSERT_TRUE(Has(MakeTableView(model, kSeat0).legal, HandAction::MakeDiscard(T("5p"))));
 
@@ -272,7 +272,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Gd Ew";
         spec.live = "4m 6m 3m 7m 5m";
         HandModel model = MakeModel(spec);
-        Lap(model, "4m 6m 3m 7m");
+        ASSERT_TRUE(Lap(model, "4m 6m 3m 7m"));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         const TableView view = MakeTableView(model, kSeat0);
         ASSERT_EQ(view.visible[T("3m").Id()], 1);
@@ -517,7 +517,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(konged.action, HandAction::MakeConcealedKong(T("Ew")));
 
         HandModel keeping = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
-        Lap(keeping, "Gd Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(keeping, "Gd Wd Gd Nw", {kSeat0}));
         const TurnDecision kept = Decision(keeping, kSeat0);
         EXPECT_EQ(kept.step, TurnStep::KeepWaiting);
         EXPECT_EQ(kept.action, HandAction::MakeDiscard(T("6p")));

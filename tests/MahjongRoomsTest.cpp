@@ -1147,6 +1147,7 @@ namespace BECore::Mahjong::Tests {
             const Vector<ConnectionId> people = harness.MakeLobby(kPersonSeats, options);
             harness.Start(people[0]);
             EXPECT_EQ(harness.At(people[0]).LastErrorCode(), "invalid_params") << options;
+            ASSERT_NE(harness.At(people[0]).Last("error"), nullptr) << options;
             EXPECT_NE(TextAt(harness.At(people[0]).Last("error")->Root(), "message").find("hintsAllowed"), String::npos) << options;
             EXPECT_EQ(harness.Game(), nullptr) << options << ": nothing was started";
             EXPECT_EQ(harness.At(people[0]).Count("view"), 0u) << options;

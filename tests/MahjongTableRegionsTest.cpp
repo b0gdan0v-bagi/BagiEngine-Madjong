@@ -70,11 +70,12 @@ namespace BECore::Mahjong::Tests {
             Draw();
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("viewer 0"));
             const auto hud = Canvas("Hud");
+            ASSERT_TRUE(hud);
             for (const char* node : kRegionNodes) {
-                EXPECT_TRUE(hud->GetRegions() == Canvas(node)->GetRegions()) << node;
+                EXPECT_TRUE(hud->GetRegions() == Require(Canvas(node)).GetRegions()) << node;
             }
             const PoolString bottom = PoolString::Intern(kPlateRegionNames[0]);
-            const Rect plate = *hud->GetRegions().Find(bottom);
+            const Rect plate = Require(hud->GetRegions().Find(bottom));
             const TableLayout& layout = _table->GetLayout();
             EXPECT_FLOAT_EQ(plate.x, layout.zones.seatPlates[layout.viewer].x);
         }
@@ -83,7 +84,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
             Draw();
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("shipped"));
-            const Rect before = *Canvas("Hud")->GetRegions().Find(PoolString::Intern(kMoveLineRegionName));
+            const Rect before = Require(Require(Canvas("Hud")).GetRegions().Find(PoolString::Intern(kMoveLineRegionName)));
 
             _changed = ShippedTableLayoutSpec();
             ShapeSpec& shape = _changed.Shape(TableShape::Landscape);
@@ -94,19 +95,19 @@ namespace BECore::Mahjong::Tests {
             Draw();
 
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("moved"));
-            const Rect after = *Canvas("Hud")->GetRegions().Find(PoolString::Intern(kMoveLineRegionName));
+            const Rect after = Require(Require(Canvas("Hud")).GetRegions().Find(PoolString::Intern(kMoveLineRegionName)));
             EXPECT_GT(after.x, before.x);
 
             SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
             Draw();
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("back"));
-            EXPECT_FLOAT_EQ(Canvas("Hud")->GetRegions().Find(PoolString::Intern(kMoveLineRegionName))->x, before.x);
+            EXPECT_FLOAT_EQ(Require(Require(Canvas("Hud")).GetRegions().Find(PoolString::Intern(kMoveLineRegionName))).x, before.x);
         }
 
         TEST_F(MahjongTableRegionsTest, ARegionThatLeavesTheSpecIsWithdrawnFromTheCanvases) {
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
             Draw();
-            ASSERT_NE(Canvas("Actions")->GetRegions().Find(PoolString::Intern(kHintRegionName)), nullptr);
+            ASSERT_NE(Require(Canvas("Actions")).GetRegions().Find(PoolString::Intern(kHintRegionName)), nullptr);
 
             _changed = ShippedTableLayoutSpec();
             ShapeSpec& shape = _changed.Shape(TableShape::Landscape);
@@ -117,7 +118,7 @@ namespace BECore::Mahjong::Tests {
 
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("without table.hint"));
             for (const char* node : kRegionNodes) {
-                EXPECT_EQ(Canvas(node)->GetRegions().Find(PoolString::Intern(kHintRegionName)), nullptr) << node;
+                EXPECT_EQ(Require(Canvas(node)).GetRegions().Find(PoolString::Intern(kHintRegionName)), nullptr) << node;
             }
         }
 

@@ -49,7 +49,9 @@ namespace BECore::Mahjong::Tests {
                 if (session.GetPhase() != SessionPhase::Playing) {
                     break;
                 }
-                ASSERT_TRUE(session.PerformPerson(MakeTableView(game.GetMatch().Hand(), session.Actor()).legal.front()).has_value());
+                const TableView view = MakeTableView(game.GetMatch().Hand(), session.Actor());
+                ASSERT_FALSE(view.legal.empty());
+                ASSERT_TRUE(session.PerformPerson(view.legal.front()).has_value());
             }
         }
 
@@ -414,7 +416,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_FALSE(label->IsHitTestable()) << name << " takes no input";
                 for (const char* other : panelLabels) {
                     if (other != name) {
-                        EXPECT_TRUE(Apart(label->rect, Element("CenterPanel", other)->rect)) << name << " overlaps " << other;
+                        EXPECT_TRUE(Apart(label->rect, Require(Element("CenterPanel", other)).rect)) << name << " overlaps " << other;
                     }
                 }
             }
@@ -573,10 +575,11 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudTest, NoKeyIsMissingWhenEveryCanvasOfTheSceneIsShownInEveryLanguage) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        Scene& scene = *_manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
         for (const char* node :
              {"Actions", "ActionsCompact", "Hud", "SeatPlates", "CenterPanel", "HudMenu", "Handoff", "HandOver", "HandOverAction", "MatchOver", "Setup", "Consent", "Rules", "RulesAction"}) {
-            UICanvasComponent::SetVisibleByName(scene, PoolString::Intern(node), true);
+            UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), true);
             const auto canvas = Canvas(node);
             ASSERT_TRUE(canvas) << node;
             ShowAll(*canvas, canvas->GetRoot());
@@ -616,10 +619,10 @@ namespace BECore::Mahjong::Tests {
             }
             // The same on the whole matrix, each canvas against the view of its window's shape (the portrait variants of the files)
             for (const char* node : {"Hud", "SeatPlates", "CenterPanel", "HudMenu"}) {
-                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas(node), kButtonAir);
+                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), kButtonAir);
                 EXPECT_TRUE(cut.empty()) << node << ": " << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
             }
-            EXPECT_GE(Element("HudMenu", "NewGame")->rect.h, kMinControlHeight);
+            EXPECT_GE(Require(Element("HudMenu", "NewGame")).rect.h, kMinControlHeight);
             // Both buttons of the menu are shown together, the word of each in the language of the table
             Draw();  // the word of `NewGame` is a variable the HUD publishes at a draw
             ASSERT_TRUE(OnScreen("HudMenu", "Options"));
@@ -641,7 +644,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("HudMenu", output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("HudMenu"), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HudMenu")), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -657,7 +660,7 @@ namespace BECore::Mahjong::Tests {
 
             // In the design size the controls are as high as main's anatomy has them
             Draw();
-            Canvas("Setup")->UpdateLayout(kViewWidth, kViewHeight);
+            Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 for (const char* kind : {"Person", "Computer"}) {
                     const UIElement* segment = Element("Setup", Format("Seat{}{}", seat, kind).c_str());
@@ -670,14 +673,14 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(segment, nullptr) << segmentName;
                 EXPECT_GE(segment->rect.h, kMinControlHeight) << segmentName;
             }
-            EXPECT_GE(Element("Setup", "Start")->rect.h, kMinControlHeight);
+            EXPECT_GE(Require(Element("Setup", "Start")).rect.h, kMinControlHeight);
 
             // In every window, scale mode and user scale: the engine's touch minimum, and every word whole
             ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("Setup", output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Setup"), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -690,15 +693,15 @@ namespace BECore::Mahjong::Tests {
         _game->OpenSetup();
         Draw();
         ASSERT_TRUE(SetupShown());
-        Canvas("Setup")->UpdateLayout(kViewWidth, kViewHeight);
+        Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
 
-        const Rect& plate = Element("Setup", "Plate")->rect;
+        const Rect& plate = Require(Element("Setup", "Plate")).rect;
         // The header band is a row that holds the title and the close cross, 56 high so the cross is a touch target (the other screens' 48)
         constexpr float kSetupTitleHeight = 56.0f;
         const UIElement* title = Element("Setup", "TitleRow");
         ASSERT_NE(title, nullptr);
         EXPECT_TRUE(SameColor(title->color, PaletteColor("header")));
-        EXPECT_TRUE(SameColor(Element("Setup", "Plate")->color, PaletteColor("surface")));
+        EXPECT_TRUE(SameColor(Require(Element("Setup", "Plate")).color, PaletteColor("surface")));
         EXPECT_EQ(title->rect.x, plate.x + kModalPadding);
         EXPECT_EQ(title->rect.y, plate.y + kModalPadding);
         EXPECT_EQ(title->rect.h, kSetupTitleHeight);
@@ -725,7 +728,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(heading->rect.h, kGroupCaptionHeight);
             const UIElement* word = Element("Setup", entry.caption.c_str());
             ASSERT_NE(word, nullptr);
-            EXPECT_TRUE(SameColor(word->GetComponent<UITextComponent>()->textColor, PaletteColor("textMuted")));
+            EXPECT_TRUE(SameColor(Require(word->GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
             EXPECT_GT(word->rect.x, heading->rect.x) << "the word is set in from the edge of the group";
 
             const Rect* rowAbove = &heading->rect;
@@ -743,7 +746,7 @@ namespace BECore::Mahjong::Tests {
                 const char index = rowName.back();
                 const UIElement* caption = Element("Setup", hands ? "HandsCaption" : Format("SeatCaption{}", index).c_str());
                 ASSERT_NE(caption, nullptr);
-                EXPECT_TRUE(SameColor(caption->GetComponent<UITextComponent>()->textColor, PaletteColor("textMuted")));
+                EXPECT_TRUE(SameColor(Require(caption->GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
                 EXPECT_EQ(caption->rect.x, row->rect.x + kRowPadding);
                 const UIElement* choice = Element("Setup", hands ? "HandsChoice" : Format("SeatKind{}", index).c_str());
                 ASSERT_NE(choice, nullptr);
@@ -796,7 +799,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();
-            Canvas("Setup")->UpdateLayout(kViewWidth, kViewHeight);
+            Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
             const UIStrings& strings = CoreManager::GetUIStrings();
             EXPECT_EQ(Text("Setup", "SeatsCaption"), Tr(strings, "setup.seats").c_str());
             EXPECT_EQ(Text("Setup", "MatchCaption"), Tr(strings, "setup.match").c_str());
@@ -820,8 +823,8 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(row->rect.y, seats->rect.y);
                 EXPECT_LE(row->rect.y + row->rect.h, seats->rect.y + seats->rect.h);
             }
-            EXPECT_GE(Element("Setup", "HandsRow")->rect.y, match->rect.y);
-            EXPECT_LE(Element("Setup", "HandsRow")->rect.y + Element("Setup", "HandsRow")->rect.h, match->rect.y + match->rect.h);
+            EXPECT_GE(Require(Element("Setup", "HandsRow")).rect.y, match->rect.y);
+            EXPECT_LE(Require(Element("Setup", "HandsRow")).rect.y + Require(Element("Setup", "HandsRow")).rect.h, match->rect.y + match->rect.h);
         });
     }
 
@@ -852,7 +855,7 @@ namespace BECore::Mahjong::Tests {
             const Vector<Rect> plates = ZonePlates(layout);
 
             // The line of the last move is hidden until a move is made: shown here, so that its place is checked too
-            Canvas("Hud")->SetElementVisible("MoveLine"_intern, true);
+            Require(Canvas("Hud")).SetElementVisible("MoveLine"_intern, true);
 
             ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
                 SCOPED_TRACE(language.ToStringView().data());
@@ -1023,7 +1026,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Hud"), kButtonAir);  // in the portrait view too: the plate is narrower there
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Hud")), kButtonAir);  // in the portrait view too: the plate is narrower there
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -1193,7 +1196,7 @@ namespace BECore::Mahjong::Tests {
                 };
                 const Neighbour others[] = {{"Hud", "MoveLine"}, {"Actions", "Hint"}, {"Actions", "ActionRow"}, {"Hints", "WaitPanel"}, {"Hints", "AdviceText"}, {"HintsButton", "HintButton"}};
                 for (const Neighbour& other : others) {
-                    EXPECT_TRUE(Apart(Element(other.node, other.element)->rect, label->rect)) << other.element;
+                    EXPECT_TRUE(Apart(Require(Element(other.node, other.element)).rect, label->rect)) << other.element;
                 }
                 // The tile, raised by its rise, does not reach the label either
                 for (const TileSlot& slot : layout.slots) {
@@ -1224,10 +1227,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Text("Options", "LanguageCaption"), "Language");
         EXPECT_EQ(Text("Options", "LanguageEn"), "English");
         EXPECT_EQ(Text("Options", "LanguageRu"), "Русский");
-        EXPECT_TRUE(Element("Options", "LanguageEn")->selected);
-        EXPECT_FALSE(Element("Options", "LanguageRu")->selected);
-        EXPECT_GE(Element("Options", "LanguageEn")->rect.h, kMinControlHeight);
-        EXPECT_GE(Element("Options", "LanguageRu")->rect.h, kMinControlHeight);
+        EXPECT_TRUE(Require(Element("Options", "LanguageEn")).selected);
+        EXPECT_FALSE(Require(Element("Options", "LanguageRu")).selected);
+        EXPECT_GE(Require(Element("Options", "LanguageEn")).rect.h, kMinControlHeight);
+        EXPECT_GE(Require(Element("Options", "LanguageRu")).rect.h, kMinControlHeight);
 
         ASSERT_TRUE(_game->SetLanguage("ru"_intern));
         Draw();
@@ -1249,8 +1252,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetLanguage(), "ru"_intern);
         EXPECT_EQ(CoreManager::GetUIStrings().GetLanguage(), "ru"_intern);
         EXPECT_EQ(Var("language"), "ru");
-        EXPECT_TRUE(Element("Options", "LanguageRu")->selected);
-        EXPECT_FALSE(Element("Options", "LanguageEn")->selected);
+        EXPECT_TRUE(Require(Element("Options", "LanguageRu")).selected);
+        EXPECT_FALSE(Require(Element("Options", "LanguageEn")).selected);
         EXPECT_EQ(Text("Setup", "Title"), "Новая игра: кто играет?");
         EXPECT_EQ(Text("Setup", "Seat3Computer"), "Компьютер");
         EXPECT_EQ(Text("CenterPanel", "PanelRound"), "Восток 1");
@@ -1286,7 +1289,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenOptions();
         Draw();
         EXPECT_EQ(Var("language"), "ru") << "the row shows the language the game has";
-        EXPECT_TRUE(Element("Options", "LanguageRu")->selected);
+        EXPECT_TRUE(Require(Element("Options", "LanguageRu")).selected);
         EXPECT_EQ(Text("Setup", "Start"), "Начать");
 
         ASSERT_TRUE(ResetText(*_game->AsControllable(), R"({"seed": 5})").has_value());
@@ -1306,7 +1309,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetLanguage(), "en"_intern);
         EXPECT_EQ(CoreManager::GetUIStrings().GetLanguage(), "en"_intern);
         EXPECT_EQ(Var("language"), "en") << "the variable keeps the truth";
-        EXPECT_TRUE(Element("Options", "LanguageEn")->selected);
+        EXPECT_TRUE(Require(Element("Options", "LanguageEn")).selected);
 
         const uint64_t strings = CoreManager::GetUIStrings().GetVersion();
         _game->CloseOptions();
@@ -1366,9 +1369,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(SeatKindVar(1), "person");
         EXPECT_EQ(SeatKindVar(2), "computer");
         EXPECT_EQ(SeatKindVar(3), "computer");
-        EXPECT_TRUE(Element("Setup", "Seat1Person")->selected) << "the group shows the person";
-        EXPECT_FALSE(Element("Setup", "Seat1Computer")->selected);
-        EXPECT_TRUE(Element("Setup", "Seat3Computer")->selected);
+        EXPECT_TRUE(Require(Element("Setup", "Seat1Person")).selected) << "the group shows the person";
+        EXPECT_FALSE(Require(Element("Setup", "Seat1Computer")).selected);
+        EXPECT_TRUE(Require(Element("Setup", "Seat3Computer")).selected);
     }
 
     TEST_F(MahjongHudTest, TheSegmentsChangeThePendingSeatsAndTheVariablesAndStartBeginsAMatchWithThem) {
@@ -1477,12 +1480,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(SeatLevelShown(3));
 
         // A hidden dropdown takes no room: the segments of its row run to the end of the row
-        Canvas("Setup")->UpdateLayout(kViewWidth, kViewHeight);
-        EXPECT_TRUE(Element("Setup", "SeatLevel2")->rect.IsEmpty());
+        Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
+        EXPECT_TRUE(Require(Element("Setup", "SeatLevel2")).rect.IsEmpty());
         const UIElement* row = Element("Setup", "SeatRow2");
         const UIElement* group = Element("Setup", "SeatKind2");
+        ASSERT_TRUE(row != nullptr && group != nullptr);
         EXPECT_EQ(group->rect.x + group->rect.w, row->rect.x + row->rect.w - 4.0f);
-        EXPECT_FALSE(Element("Setup", "SeatLevel3")->rect.IsEmpty());
+        EXPECT_FALSE(Require(Element("Setup", "SeatLevel3")).rect.IsEmpty());
     }
 
     TEST_F(MahjongHudTest, ALevelActionSetsThePendingLevelAndTheVariableAndTheGameKeepsItsOwnUntilStart) {
@@ -1583,7 +1587,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(ClickElement("Setup", "SeatLevel3"));
         Draw();
-        const auto* dropdown = Element("Setup", "SeatLevel3")->Cast<UIDropdown>();
+        const auto* dropdown = Require(Element("Setup", "SeatLevel3")).Cast<UIDropdown>();
         ASSERT_NE(dropdown, nullptr);
         ASSERT_TRUE(dropdown->IsOpen());
         ASSERT_TRUE(ClickElement("Setup", "Seat3Level7"));
@@ -1620,12 +1624,13 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Setup"), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
 
             // The header text of a dropdown is not among the words above (it is no plain label): it keeps the whole width and shows "10"
             Vector<String> narrow;
             auto setup = Canvas("Setup");
+            ASSERT_TRUE(setup);
             ForEachMatrixWindow([&](const MatrixWindow& window) {
                 for (const CanvasScaleMode mode : {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize}) {
                     for (const float userScale : {1.0f, 1.5f}) {
@@ -1656,14 +1661,14 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(seat);
             ASSERT_TRUE(ClickElement("Setup", Format("SeatLevel{}", seat).c_str()));
             Draw();
-            ASSERT_TRUE(Element("Setup", Format("SeatLevel{}", seat).c_str())->Cast<UIDropdown>()->IsOpen());
+            ASSERT_TRUE(Require(Require(Element("Setup", Format("SeatLevel{}", seat).c_str())).Cast<UIDropdown>()).IsOpen());
             ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
                 SCOPED_TRACE(language.ToStringView().data());
                 ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
             });
-            Canvas("Setup")->UpdateLayout(kViewWidth, kViewHeight);
-            EXPECT_NEAR(Element("Setup", Format("Seat{}Level10", seat).c_str())->rect.h, 56.0f, 0.01f) << "the options are the full touch size in the design window";
-            Element("Setup", Format("SeatLevel{}", seat).c_str())->Cast<UIDropdown>()->Close();
+            Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
+            EXPECT_NEAR(Require(Element("Setup", Format("Seat{}Level10", seat).c_str())).rect.h, 56.0f, 0.01f) << "the options are the full touch size in the design window";
+            Require(Require(Element("Setup", Format("SeatLevel{}", seat).c_str())).Cast<UIDropdown>()).Close();
         }
     }
 
@@ -1927,10 +1932,11 @@ namespace BECore::Mahjong::Tests {
         // The Online button and Start share the whole width of the plate then
         const UIElement* start = Element("Setup", "Start");
         const UIElement* online = Element("Setup", "SetupOnline");
-        ASSERT_TRUE(start != nullptr && online != nullptr);
-        EXPECT_EQ(online->rect.x, Element("Setup", "Plate")->rect.x + kModalPadding);
+        const UIElement* plate = Element("Setup", "Plate");
+        ASSERT_TRUE(start != nullptr && online != nullptr && plate != nullptr);
+        EXPECT_EQ(online->rect.x, plate->rect.x + kModalPadding);
         EXPECT_NEAR(online->rect.x + online->rect.w + kModalGap, start->rect.x, kRowTolerance);
-        EXPECT_NEAR(start->rect.x + start->rect.w, Element("Setup", "Plate")->rect.x + Element("Setup", "Plate")->rect.w - kModalPadding, kRowTolerance);
+        EXPECT_NEAR(start->rect.x + start->rect.w, plate->rect.x + plate->rect.w - kModalPadding, kRowTolerance);
 
         // The action does nothing, with the panel open or closed
         const uint64_t version = _game->GetSession().Version();
@@ -2000,7 +2006,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();
-            Canvas("Setup")->UpdateLayout(kViewWidth, kViewHeight);
+            Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
             const UIElement* proceed = Element("Setup", "Continue");
             const UIElement* start = Element("Setup", "Start");
             const UIElement* plate = Element("Setup", "Plate");
@@ -2026,7 +2032,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit("Setup", output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Setup"), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
         ASSERT_TRUE(_game->SetLanguage("ru"_intern));
@@ -2175,7 +2181,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(OnScreen("HandOverAction", "ReviewHand")) << "the hand is played";
         ASSERT_NO_FATAL_FAILURE(PlayTheHandAsThePeople(*_game));
         Draw();
-        ASSERT_TRUE(Canvas("HandOverAction")->TakesInput());
+        ASSERT_TRUE(Require(Canvas("HandOverAction")).TakesInput());
         ASSERT_TRUE(OnScreen("HandOverAction", "ReviewHand"));
         EXPECT_TRUE(OnScreen("HandOverAction", "NextHand"));
         EXPECT_EQ(DisplayText(Element("HandOverAction", "ReviewHand")), "Review");
@@ -2189,18 +2195,18 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HandOverAction", "ReviewHand"));
         Draw();
         EXPECT_TRUE(_game->IsReviewOpen());
-        EXPECT_TRUE(Canvas("Review")->TakesInput());
-        EXPECT_FALSE(Canvas("HandOver")->TakesInput()) << "the score table gives way to the review";
-        EXPECT_FALSE(Canvas("HandOverAction")->TakesInput());
-        EXPECT_FALSE(Canvas("HudMenu")->TakesInput());
+        EXPECT_TRUE(Require(Canvas("Review")).TakesInput());
+        EXPECT_FALSE(Require(Canvas("HandOver")).TakesInput()) << "the score table gives way to the review";
+        EXPECT_FALSE(Require(Canvas("HandOverAction")).TakesInput());
+        EXPECT_FALSE(Require(Canvas("HudMenu")).TakesInput());
 
         ASSERT_TRUE(ClickElement("ReviewAction", "ReviewClose"));
         Draw();
         EXPECT_FALSE(_game->IsReviewOpen());
-        EXPECT_TRUE(Canvas("HandOver")->TakesInput()) << "and comes back on Close";
-        EXPECT_TRUE(Canvas("HandOverAction")->TakesInput());
+        EXPECT_TRUE(Require(Canvas("HandOver")).TakesInput()) << "and comes back on Close";
+        EXPECT_TRUE(Require(Canvas("HandOverAction")).TakesInput());
         EXPECT_TRUE(OnScreen("HandOverAction", "ReviewHand"));
-        EXPECT_FALSE(Canvas("HudMenu")->TakesInput()) << "the menu stays away while the score table is up";
+        EXPECT_FALSE(Require(Canvas("HudMenu")).TakesInput()) << "the menu stays away while the score table is up";
     }
 
     TEST_F(MahjongHudTest, TheReviewButtonIsNotShownForAWatchedMatchAndAnEventToOpenItIsIgnored) {
@@ -2208,14 +2214,14 @@ namespace BECore::Mahjong::Tests {
         _game->GetSession().RunComputers();
         ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
         Draw();
-        ASSERT_TRUE(Canvas("HandOverAction")->TakesInput());
+        ASSERT_TRUE(Require(Canvas("HandOverAction")).TakesInput());
         EXPECT_FALSE(OnScreen("HandOverAction", "ReviewHand"));
         EXPECT_TRUE(OnScreen("HandOverAction", "NextHand"));
 
         EmitAction("MahjongReview");
         Draw();
         EXPECT_FALSE(_game->IsReviewOpen());
-        EXPECT_TRUE(Canvas("HandOver")->TakesInput());
+        EXPECT_TRUE(Require(Canvas("HandOver")).TakesInput());
     }
 
     TEST_F(MahjongHudTest, TheReviewIsNotOpenedUnderAnotherScreenAndNextHandClosesIt) {
@@ -2236,9 +2242,9 @@ namespace BECore::Mahjong::Tests {
         EmitAction("MahjongNextHand");
         Draw();
         EXPECT_FALSE(_game->IsReviewOpen());
-        EXPECT_FALSE(Canvas("Review")->TakesInput());
+        EXPECT_FALSE(Require(Canvas("Review")).TakesInput());
         EXPECT_EQ(_game->GetMatch().HandsPlayed(), hands + 1) << "the hand was settled and the next one dealt";
-        EXPECT_FALSE(Canvas("HandOverAction")->TakesInput());
+        EXPECT_FALSE(Require(Canvas("HandOverAction")).TakesInput());
     }
 
 }  // namespace BECore::Mahjong::Tests

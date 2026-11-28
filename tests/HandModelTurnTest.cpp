@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
@@ -41,7 +42,7 @@ namespace BECore::Mahjong::Tests {
         /// are about the turn, so a claim window that the scattered hands happen to open is passed by every seat (the claims have their
         /// own tests, `HandModelClaimTest`).
         void DiscardEach(HandModel& model, const String& tiles) {
-            const Vector<Tile> parsed = ParseTiles(tiles).value();
+            const Vector<Tile> parsed = BECore::Tests::Require(ParseTiles(tiles));
             for (const Tile tile : parsed) {
                 const Seat seat = model.CurrentSeat();
                 const HandStatus status = model.Discard(seat, tile);
@@ -59,7 +60,7 @@ namespace BECore::Mahjong::Tests {
             spec.loose = loose;
             HandModel model = MakeModel(spec, kSeat0, Wind::East, flowers);
             EXPECT_TRUE(model.Discard(kSeat0, T(kUselessTile), true).has_value());
-            DiscardEach(model, "4m 6m 8p");
+            EXPECT_NO_FATAL_FAILURE(DiscardEach(model, "4m 6m 8p"));
             return model;
         }
 
@@ -161,7 +162,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = BaseSpec();
         spec.live = "9p 4m 6m 8p 5m";
         HandModel model = MakeModel(spec);
-        DiscardEach(model, "9p 4m 6m 8p 5m");
+        ASSERT_NO_FATAL_FAILURE(DiscardEach(model, "9p 4m 6m 8p 5m"));
 
         const Vector<DiscardEntry>& pile = model.Discards();
         ASSERT_EQ(pile.size(), 5u);
@@ -255,7 +256,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelTurnTest, ADeclarationOnALaterDiscardStoresTheNumberOfEarlierDiscards) {
         FixedWallSpec spec = LapSpec(kUselessTile);
         HandModel model = MakeModel(spec);
-        DiscardEach(model, Format("{} 4m 6m 8p", kUselessTile));
+        ASSERT_NO_FATAL_FAILURE(DiscardEach(model, Format("{} 4m 6m 8p", kUselessTile)));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
 
         ASSERT_TRUE(model.Discard(kSeat0, T(kUselessTile), true).has_value());
@@ -267,6 +268,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelTurnTest, ASeatThatHasDeclaredCannotDeclareAgain) {
         HandModel model = AfterTheDeclaration("5m");
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         const String before = Snapshot(model);
 
@@ -278,6 +280,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelTurnTest, ASelfDrawWinAfterTheDeclarationEndsTheHand) {
         HandModel model = AfterTheDeclaration(kWaitingTile);
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
 
         ASSERT_TRUE(model.DeclareWin(kSeat0).has_value());
@@ -301,7 +304,7 @@ namespace BECore::Mahjong::Tests {
         spec.liveAfterDeal = 5;
         HandModel model = MakeModel(spec);
         ASSERT_TRUE(model.Discard(kSeat0, T(kUselessTile), true).has_value());
-        DiscardEach(model, "4m 6m 8p");
+        ASSERT_NO_FATAL_FAILURE(DiscardEach(model, "4m 6m 8p"));
         ASSERT_EQ(model.GetWall().LiveCount(), 0u);
 
         ASSERT_TRUE(model.DeclareWin(kSeat0).has_value());
@@ -315,6 +318,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelTurnTest, ADeclaredSeatWithoutAWinningHandCannotWin) {
         HandModel model = AfterTheDeclaration("5m");
+        ASSERT_FALSE(HasFailure());
         const String before = Snapshot(model);
 
         EXPECT_EQ(Error(model.DeclareWin(kSeat0)), HandError::CannotWin);
@@ -323,6 +327,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelTurnTest, AWinningHandMayBeDeclined) {
         HandModel model = AfterTheDeclaration(kWaitingTile);
+        ASSERT_FALSE(HasFailure());
 
         EXPECT_TRUE(model.Discard(kSeat0, T(kNeededTile)).has_value());
 
@@ -368,6 +373,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelTurnTest, ASelfDrawWinOnAReplacementTileCountsAsLoose) {
         // East declared, the others discard, East draws a flower and its replacement is the winning tile.
         HandModel model = AfterTheDeclaration("F1", true, Format("{} 3s", kWaitingTile));
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         EXPECT_EQ(model.GetHand(kSeat0).bonus.size(), 1u);
 
@@ -404,7 +410,7 @@ namespace BECore::Mahjong::Tests {
         spec.liveAfterDeal = kLiveWithOneRefill;
         HandModel model = MakeModel(spec, kSeat0, Wind::East, true);
         ASSERT_TRUE(model.Discard(kSeat0, T(kUselessTile), true).has_value());
-        DiscardEach(model, "4m 6m 8p");
+        ASSERT_NO_FATAL_FAILURE(DiscardEach(model, "4m 6m 8p"));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         ASSERT_EQ(model.GetWall().LiveCount(), 0u);  // the flower was the fifth live tile and its replacement took the sixth
 
@@ -435,7 +441,7 @@ namespace BECore::Mahjong::Tests {
         spec.live = Format("{} 4m", kUselessTile);
         spec.liveAfterDeal = 2;
         HandModel model = MakeModel(spec);
-        DiscardEach(model, Format("{} 4m", kUselessTile));
+        ASSERT_NO_FATAL_FAILURE(DiscardEach(model, Format("{} 4m", kUselessTile)));
 
         // 4m was the last live tile; it is discarded and seat 2 finds nothing to draw.
         EXPECT_EQ(model.GetPhase(), Phase::Finished);

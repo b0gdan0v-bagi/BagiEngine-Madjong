@@ -111,6 +111,12 @@ namespace BECore::Mahjong::Tests {
             return position.has_value() ? position->view : TableView{};
         }
 
+        String PositionError(const Vector<MatchLogEvent>& events, int hand, int index) {
+            const std::expected<LogPosition, String> position = Analyzer::PositionFromLog(events, hand, index);
+            EXPECT_FALSE(position.has_value()) << "hand " << hand << " action " << index << " should have been refused";
+            return position.has_value() ? String() : position.error();
+        }
+
         size_t IndexOfKind(const Vector<MatchLogEvent>& events, MatchLogKind kind, size_t from = 0) {
             for (size_t index = from; index < events.size(); ++index) {
                 if (events[index].kind == kind) {
@@ -195,7 +201,9 @@ namespace BECore::Mahjong::Tests {
         CheckMembers(*first);
         EXPECT_EQ(first->hand, 1);
         EXPECT_EQ(first->actionIndex, 0);
-        EXPECT_EQ(first->seat, events[IndexOfFirstAction(events)].seat);
+        const size_t firstAction = IndexOfFirstAction(events);
+        ASSERT_LT(firstAction, events.size());
+        EXPECT_EQ(first->seat, events[firstAction].seat);
         EXPECT_EQ(first->view.seat, first->seat);
         EXPECT_TRUE(Has(first->view.legal, first->logged));
 
@@ -204,6 +212,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(second->hand, 2);
         EXPECT_EQ(second->view.phase, Phase::Discard);
         const size_t afterSettlement = IndexOfFirstAction(events, IndexOfKind(events, MatchLogKind::Settlement));
+        ASSERT_LT(afterSettlement, events.size());
         EXPECT_EQ(second->logged, events[afterSettlement].action);
         EXPECT_EQ(second->seat, events[afterSettlement].seat);
     }
@@ -284,16 +293,18 @@ namespace BECore::Mahjong::Tests {
 
     TEST(AnalyzerPositionTest, APositionOutOfRangeOrOfALogThatDoesNotReplayIsAnErrorThatSaysSo) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeedA);
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, 0, 0).error(), "hand 0"));
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, kFarHand, 0).error(), "hand 99"));
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, 1, -1).error(), "action -1"));
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, 1, kFarAction).error(), "action 9999"));
+        EXPECT_TRUE(Mentions(PositionError(events, 0, 0), "hand 0"));
+        EXPECT_TRUE(Mentions(PositionError(events, kFarHand, 0), "hand 99"));
+        EXPECT_TRUE(Mentions(PositionError(events, 1, -1), "action -1"));
+        EXPECT_TRUE(Mentions(PositionError(events, 1, kFarAction), "action 9999"));
         EXPECT_FALSE(Analyzer::PositionFromLog({}, 1, 0).has_value());
         EXPECT_FALSE(Analyzer::PositionsOfSeat(events, 1, kFarSeat).has_value());
         EXPECT_FALSE(Analyzer::PositionsOfSeat(events, kFarHand, kSeat0).has_value());
 
         Vector<MatchLogEvent> broken = events;
-        broken[IndexOfFirstAction(broken)].action = HandAction::MakeDiscard(T("F4"));
+        const size_t firstAction = IndexOfFirstAction(broken);
+        ASSERT_LT(firstAction, broken.size());
+        broken[firstAction].action = HandAction::MakeDiscard(T("F4"));
         const std::expected<LogPosition, String> refused = Analyzer::PositionFromLog(broken, 1, 1);
         ASSERT_FALSE(refused.has_value());
         EXPECT_TRUE(Mentions(refused.error(), "does not replay"));
@@ -304,6 +315,7 @@ namespace BECore::Mahjong::Tests {
     TEST(AnalyzerPositionTest, ASeatWithoutADecisionInTheHandIsAnErrorThatNamesIt) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeedA);
         const size_t firstAction = IndexOfFirstAction(events);
+        ASSERT_LT(firstAction, events.size());
         // The log ends after the first action: only one seat has decided.
         const Vector<MatchLogEvent> cut(events.begin(), events.begin() + static_cast<ptrdiff_t>(firstAction + 1));
         const Seat decided = events[firstAction].seat;
@@ -620,10 +632,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Mentions(none.error(), "does not replay"));
 
         Vector<MatchLogEvent> broken = events;
-        broken[IndexOfFirstAction(broken)].action = HandAction::MakeDiscard(T("F4"));
+        const size_t firstAction = IndexOfFirstAction(broken);
+        ASSERT_LT(firstAction, broken.size());
+        broken[firstAction].action = HandAction::MakeDiscard(T("F4"));
         const std::expected<Vector<LogPosition>, String> refused = Analyzer::PositionsOfPersons(broken);
         ASSERT_FALSE(refused.has_value());
-        const std::expected<Vector<LogPosition>, String> single = Analyzer::PositionsOfSeat(broken, 1, broken[IndexOfFirstAction(broken)].seat);
+        const std::expected<Vector<LogPosition>, String> single = Analyzer::PositionsOfSeat(broken, 1, broken[firstAction].seat);
         ASSERT_FALSE(single.has_value());
         EXPECT_EQ(refused.error(), single.error());
         EXPECT_TRUE(Mentions(refused.error(), "ActionRefused"));

@@ -285,6 +285,7 @@ namespace BECore::Mahjong::Tests {
                     return;
                 }
                 if (model.GetPhase() == Phase::Finished) {
+                    ASSERT_TRUE(model.Result().has_value()) << where;
                     coverage.finishedWins += model.Result()->kind == ResultKind::Win ? 1 : 0;
                     break;
                 }
@@ -315,10 +316,7 @@ namespace BECore::Mahjong::Tests {
                 if (step % kContinuationEvery == 0) {
                     const String where = Format("seed {} step {}", seed, step);
                     const HandModel restored = RestoredCopy(model, where);
-                    PlayAlike(model, restored, seed * 31 + static_cast<uint32_t>(step), kContinuationSteps, where);
-                    if (HasFatalFailure()) {
-                        return;
-                    }
+                    ASSERT_NO_FATAL_FAILURE(PlayAlike(model, restored, seed * 31 + static_cast<uint32_t>(step), kContinuationSteps, where));
                 }
                 const Seat actor = NextActor(model, rng);
                 ASSERT_TRUE(IsSeat(actor));
@@ -331,7 +329,7 @@ namespace BECore::Mahjong::Tests {
         // The turn of an upgraded kong, with the upgrade legal.
         HandModel upgrade = UpgradeTurn();
         ASSERT_TRUE(Has(upgrade.LegalActions(kSeat1), HandAction::MakeUpgradeKong(T("5p"))));
-        PlayAlike(upgrade, RestoredCopy(upgrade, "upgrade turn"), 5, kContinuationSteps, "upgrade turn");
+        ASSERT_NO_FATAL_FAILURE(PlayAlike(upgrade, RestoredCopy(upgrade, "upgrade turn"), 5, kContinuationSteps, "upgrade turn"));
 
         // The robbing window: the owner, the tile, a seat that may rob.
         HandModel robbing = RobbingWindow();
@@ -339,7 +337,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(robbingRestored.GetPhase(), Phase::RobKong);
         EXPECT_EQ(robbingRestored.PendingTile(), T("5p"));
         EXPECT_EQ(robbingRestored.PendingClaimSeats(), robbing.PendingClaimSeats());
-        PlayAlike(robbing, robbingRestored, 6, kContinuationSteps, "robbing window");
+        ASSERT_NO_FATAL_FAILURE(PlayAlike(robbing, robbingRestored, 6, kContinuationSteps, "robbing window"));
 
         // The robbing window with one seat passed, and the robbery carried out on the restored copy.
         HandModel twoRobbers = RobbingWindow({kSeat2, kSeat3});
@@ -349,12 +347,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(half.GetClaimStatus(kSeat3), ClaimStatus::Passed);
         ASSERT_TRUE(half.Claim(kSeat2, ClaimKind::Mahjong).has_value());
         EXPECT_EQ(half.GetPhase(), Phase::Finished);
+        ASSERT_TRUE(half.Result().has_value());
         EXPECT_EQ(half.Result()->source, WinSource::RobbedKong);
         EXPECT_EQ(Describe(RestoredCopy(half, "the robbed hand").Capture()), Describe(half.Capture()));
 
         // A claim window; then one claim made, one seat still to decide.
         HandModel claim = ClaimWindow();
-        PlayAlike(claim, RestoredCopy(claim, "claim window"), 7, kContinuationSteps, "claim window");
+        ASSERT_NO_FATAL_FAILURE(PlayAlike(claim, RestoredCopy(claim, "claim window"), 7, kContinuationSteps, "claim window"));
 
         // After a claim (the seat holds one tile too many and drew nothing).
         ASSERT_TRUE(claim.Claim(kSeat1, ClaimKind::Pung).has_value());
@@ -362,24 +361,25 @@ namespace BECore::Mahjong::Tests {
         const HandModel afterClaim = RestoredCopy(claim, "after a claim");
         EXPECT_FALSE(afterClaim.DrawnTile(kSeat1).IsValid());
         EXPECT_FALSE(Has(afterClaim.LegalActions(kSeat1), HandAction::MakeUpgradeKong(T("5p"))));
-        PlayAlike(claim, afterClaim, 8, kContinuationSteps, "after a claim");
+        ASSERT_NO_FATAL_FAILURE(PlayAlike(claim, afterClaim, 8, kContinuationSteps, "after a claim"));
 
         // After a concealed kong: the loose tile is the drawn one.
         HandModel kong = ConcealedKongModel();
         ASSERT_TRUE(kong.DeclareConcealedKong(kSeat0, T("1p")).has_value());
         const HandModel afterKong = RestoredCopy(kong, "after a concealed kong");
         EXPECT_TRUE(afterKong.DrawnTile(kSeat0).IsValid());
-        EXPECT_EQ(afterKong.GetHand(kSeat0).melds.size(), 1U);
+        ASSERT_EQ(afterKong.GetHand(kSeat0).melds.size(), 1U);
         EXPECT_TRUE(afterKong.GetHand(kSeat0).melds[0].concealed);
-        PlayAlike(kong, afterKong, 9, kContinuationSteps, "after a concealed kong");
+        ASSERT_NO_FATAL_FAILURE(PlayAlike(kong, afterKong, 9, kContinuationSteps, "after a concealed kong"));
 
         // After an upgrade that nobody robbed.
         HandModel done = UpgradeTurn();
         ASSERT_TRUE(done.UpgradeKong(kSeat1, T("5p")).has_value());
         ASSERT_EQ(done.GetPhase(), Phase::Discard);
         const HandModel afterUpgrade = RestoredCopy(done, "after an upgrade");
+        ASSERT_EQ(afterUpgrade.GetHand(kSeat1).melds.size(), 1U);
         EXPECT_EQ(afterUpgrade.GetHand(kSeat1).melds[0].kind, MeldKind::Kong);
-        PlayAlike(done, afterUpgrade, 10, kContinuationSteps, "after an upgrade");
+        ASSERT_NO_FATAL_FAILURE(PlayAlike(done, afterUpgrade, 10, kContinuationSteps, "after an upgrade"));
     }
 
     TEST(HandModelRestoreTest, ADrawnHandAndAWonHandRestore) {
@@ -394,6 +394,8 @@ namespace BECore::Mahjong::Tests {
             }
             const HandModel restored = RestoredCopy(model, Format("seed {}", seed));
             EXPECT_EQ(restored.GetPhase(), Phase::Finished);
+            ASSERT_TRUE(model.Result().has_value());
+            ASSERT_TRUE(restored.Result().has_value());
             EXPECT_EQ(restored.Result()->kind, model.Result()->kind);
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 EXPECT_TRUE(restored.LegalActions(seat).empty());
@@ -464,6 +466,7 @@ namespace BECore::Mahjong::Tests {
         }
         const HandModel display = HandModel::ForDisplay(model.Capture());
         EXPECT_EQ(display.GetPhase(), Phase::Finished);
+        ASSERT_TRUE(model.Result().has_value());
         ASSERT_TRUE(display.Result().has_value());
         EXPECT_EQ(display.Result()->kind, model.Result()->kind);
         EXPECT_EQ(display.Result()->winningTile, model.Result()->winningTile);

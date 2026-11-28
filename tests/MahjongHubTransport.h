@@ -4,6 +4,7 @@
 #include <BECore/Rooms/TestRandom.h>
 #include <BECore/Types/Fifo.h>
 #include <Common/JsonDoc.h>
+#include <Common/Require.h>
 #include <Common/SharedPtr.h>
 #include <Games/SeatedGameRegistry.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
@@ -64,7 +65,7 @@ namespace BECore::Mahjong::Tests {
         Vector<SharedPtr<HubLink>> links;
 
         [[nodiscard]] HubLink& Last() {
-            return *links.back();
+            return BECore::Tests::Require(links.empty() ? nullptr : links.back().get());
         }
     };
 

@@ -1,6 +1,7 @@
 #include <BECore/File/TextReader.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonDoc.h>
+#include <Common/Require.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/BuildInfo.h>
@@ -220,8 +221,8 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(doc.Root().Find("event").has_value()) << "line " << index + 1;
         }
         ExpectCanonical(StringView(written.c_str(), written.size()));
-        EXPECT_EQ(EventOf(lines.front()), "start");
-        EXPECT_EQ(EventOf(lines.back()), "end");
+        EXPECT_EQ(EventOf(At(lines, 0)), "start");
+        EXPECT_EQ(EventOf(Back(lines)), "end");
     }
 
     TEST_F(MatchLogFileTest, TheFileReadBackAndReplayedGivesTheMatch) {
@@ -308,6 +309,7 @@ namespace BECore::Mahjong::Tests {
         const auto events = ParseMatchLog(ReadFile(table.writer.FilePath()).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
         EXPECT_EQ(events->size(), table.tee.Log().Events().size()) << "every line is flushed when it is written";
+        ASSERT_FALSE(events->empty());
         EXPECT_EQ(events->front().kind, MatchLogKind::Start);
         for (const MatchLogEvent& event : *events) {
             EXPECT_NE(event.kind, MatchLogKind::End);
@@ -324,6 +326,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(FilesIn(folder).size(), 2u);
         const auto events = ParseMatchLog(ReadFile(first).c_str());
         ASSERT_TRUE(events.has_value());
+        ASSERT_FALSE(events->empty());
         EXPECT_EQ(events->front().seed, kSeed);
         EXPECT_NE(events->back().kind, MatchLogKind::End);
     }
@@ -367,6 +370,7 @@ namespace BECore::Mahjong::Tests {
 
         const auto events = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
+        ASSERT_FALSE(events->empty());
         EXPECT_EQ(events->front().kind, MatchLogKind::Start);
         EXPECT_EQ(events->front().seed, again);
         const auto person = std::find_if(events->begin(), events->end(), [](const MatchLogEvent& event) { return event.kind == MatchLogKind::Action && event.by == SeatKind::Person; });
@@ -381,6 +385,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
         const auto events = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(events.has_value()) << events.error().c_str();
+        ASSERT_FALSE(events->empty());
         const MatchLogOrigin& origin = events->front().origin;
         EXPECT_EQ(origin.platform, MatchPlatform::Desktop) << "a desktop build of the tests";
         EXPECT_EQ(StringView(origin.gameVersion.c_str(), origin.gameVersion.size()), kGameVersion);
@@ -390,6 +395,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ResetText(*game->AsControllable(), R"({"seed": 5, "seats": "PCCC"})").has_value());
         const auto again = ParseMatchLog(ReadFile(game->GetMatchLog().FilePath()).c_str());
         ASSERT_TRUE(again.has_value()) << again.error().c_str();
+        ASSERT_FALSE(again->empty());
         EXPECT_EQ(again->front().origin, origin);
     }
 

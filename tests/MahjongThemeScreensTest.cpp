@@ -143,7 +143,12 @@ namespace BECore::Mahjong::Tests {
         /// The node names of every canvas of the scene, in the order of the file.
         Vector<String> CanvasNodes() const {
             Vector<String> nodes;
-            for (const auto& child : _manager->GetSceneByName("MahjongScene"_intern)->GetRootNode().GetChildren()) {
+            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            if (scene == nullptr) {
+                ADD_FAILURE() << "no scene MahjongScene";
+                return nodes;
+            }
+            for (const auto& child : scene->GetRootNode().GetChildren()) {
                 if (child->GetComponent<UICanvasComponent>()) {
                     nodes.push_back(String(child->GetName().ToStringView()));
                 }
@@ -160,9 +165,10 @@ namespace BECore::Mahjong::Tests {
 
         /// Every canvas of the scene and every element of it shown, so that every token and every text is asked for.
         void ShowEveryScreen() {
-            Scene& scene = *_manager->GetSceneByName("MahjongScene"_intern);
+            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            ASSERT_NE(scene, nullptr);
             for (const String& node : CanvasNodes()) {
-                UICanvasComponent::SetVisibleByName(scene, PoolString::Intern(node), true);
+                UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), true);
                 const auto canvas = Canvas(node.c_str());
                 ASSERT_TRUE(canvas) << node.c_str();
                 ShowAll(*canvas, canvas->GetRoot());
@@ -173,7 +179,7 @@ namespace BECore::Mahjong::Tests {
             Vector<String> problems;
             for (const String& node : CanvasNodes()) {
                 const auto canvas = Canvas(node.c_str());
-                const Vector<String> found = ContrastProblems(canvas->GetRoot(), CoreManager::GetUIThemes(), node, judged);
+                const Vector<String> found = ContrastProblems(Require(canvas).GetRoot(), CoreManager::GetUIThemes(), node, judged);
                 problems.insert(problems.end(), found.begin(), found.end());
             }
             return problems;

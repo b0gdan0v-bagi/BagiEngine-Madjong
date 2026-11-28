@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <EASTL/algorithm.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/PlayerHand.h>
@@ -12,6 +13,8 @@
  * The test helper `FixedWall.h` itself. Pure logic: no engine services.
  */
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::Require;
 
     namespace {
 
@@ -119,9 +122,9 @@ namespace BECore::Mahjong::Tests {
         Wall wall = MakeFixedWall(spec, false);
         (void)DealHands(wall, 0, false);
 
-        EXPECT_EQ(wall.DrawLoose()->Id(), Ids("8s").front());
+        EXPECT_EQ(Require(wall.DrawLoose()).Id(), Ids("8s").front());
         EXPECT_EQ(Ids(wall.LooseTiles()), Ids("9s 1s"));
-        EXPECT_EQ(wall.DrawLoose()->Id(), Ids("9s").front());
+        EXPECT_EQ(Require(wall.DrawLoose()).Id(), Ids("9s").front());
         EXPECT_EQ(Ids(wall.LooseTiles()), Ids("1s 2s"));
     }
 

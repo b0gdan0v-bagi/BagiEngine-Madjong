@@ -270,7 +270,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaChartsDiscardsTest, ATurnThatIsNotNormalsStepFiveIsOtherStep) {
         // Step 1: the win is listed.
         HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        Lap(winning, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
         ASSERT_TRUE(Has(MakeTableView(winning, kSeat0).legal, HandAction::MakeDeclareWin()));
         EXPECT_EQ(Select(MakeTableView(winning, kSeat0)).outcome, DiscardOutcome::OtherStep);
 
@@ -281,7 +281,7 @@ namespace BECore::Mahjong::Arena {
 
         // Step 4: a declared hand keeps its wait.
         HandModel declared = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "Gd Wd Gd Nw 9p"));
-        Lap(declared, "Gd Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(declared, "Gd Wd Gd Nw", {kSeat0}));
         const TableView keeping = MakeTableView(declared, kSeat0);
         ASSERT_TRUE(keeping.own.callingDeclared);
         EXPECT_EQ(Select(keeping).outcome, DiscardOutcome::OtherStep);

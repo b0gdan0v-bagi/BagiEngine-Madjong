@@ -48,7 +48,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);
         EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-        Lap(model, "Wd Rd Gd Wd", declaring);
+        EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", declaring));
         EXPECT_EQ(model.CurrentSeat(), kSeat1);
         return model;
     }

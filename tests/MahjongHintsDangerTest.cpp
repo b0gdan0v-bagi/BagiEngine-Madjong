@@ -65,15 +65,15 @@ namespace BECore::Mahjong::Tests {
             spec.live = Format("Ew Rd Nw Ww Gd Wd 9m {} Rd 1p 2p", last);
             HandModel model = MakeModel(spec);
             if (viewerDeclares) {
-                Lap(model, "Ew Rd Nw Ww", {kSeat0});
+                EXPECT_TRUE(Lap(model, "Ew Rd Nw Ww", {kSeat0}));
             } else {
-                Lap(model, "Ew Rd Nw Ww");
+                EXPECT_TRUE(Lap(model, "Ew Rd Nw Ww"));
             }
             const String second = Format("Gd Wd 9m {}", last);
             if (declared) {
-                Lap(model, second, {kSeat1});
+                EXPECT_TRUE(Lap(model, second, {kSeat1}));
             } else {
-                Lap(model, second);
+                EXPECT_TRUE(Lap(model, second));
             }
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;
@@ -281,7 +281,7 @@ namespace BECore::Mahjong::Tests {
             index = tile == T("4p") ? slot.index : index;
         }
         ASSERT_GE(index, 0);
-        const Rect slotRect = HandSlot(index)->rect;
+        const Rect slotRect = Require(HandSlot(index)).rect;
         const Vector<Rect> before = BarsOnSlot(kDangerMark, slotRect);
         ASSERT_EQ(before.size(), 1u);
         const size_t bars = DangerBars().size();
@@ -377,7 +377,9 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_FALSE(OnScreen("TileHover", "TileHoverDanger"));
         _game->SetHintsOn(false);
-        const auto [slot, tile] = HandTiles().front();
+        const Vector<Pair<TileSlot, Tile>> tiles = HandTiles();
+        ASSERT_FALSE(tiles.empty());
+        const auto [slot, tile] = tiles.front();
         HoverAt(slot.rect.x + slot.rect.w * 0.5f, slot.rect.y + slot.rect.h * 0.5f);
         Draw();
         Draw();

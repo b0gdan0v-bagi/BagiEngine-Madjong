@@ -27,7 +27,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         TEST_F(MahjongTableLayoutReloadTest, ASpecSetWhileTheTableIsDrawnShowsAtTheNextDrawAndBackAgain) {
-            Start(kAllComputers);
+            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
             Draw();
             const Rect shipped = TopHand();
             ASSERT_GT(shipped.w, 0.0f);
@@ -46,7 +46,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         TEST_F(MahjongTableLayoutReloadTest, TheDrawKeepsPollingWhileThereIsNoConfigWithoutChangingTheSpec) {
-            Start(kAllComputers);
+            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
             ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig("TableLayout"_intern));  // the tests have no game config
             Draw();
             Draw();

@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <EASTL/algorithm.h>
 #include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerClaim.h>
@@ -12,6 +13,8 @@
 /// The claim window valued by the own-draws evaluator (`ValueClaims`, `ownDrawsClaimDepth`). Windows are made by hand: seat 1 (South,
 /// round East) holds `hand` and East has just discarded `pending`; `pile` lies open besides (it only takes unseen copies away).
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::Require;
 
     namespace {
 
@@ -239,7 +242,7 @@ namespace BECore::Mahjong::Tests {
         const Vector<ClaimValue> taken = ValueClaims(open, kModel);
         ASSERT_FALSE(taken.empty());
         EXPECT_EQ(taken.front().action, kPung);
-        EXPECT_GT(taken.front().value.expected, Find(taken, HandAction::MakePass())->value.expected);
+        EXPECT_GT(taken.front().value.expected, Require(Find(taken, HandAction::MakePass())).value.expected);
 
         // The same hand with the copies of the lone tiles lying in the pile: the pung's wait is as good as a draw, the hand loses
         // the doubles and nothing else: it passes.

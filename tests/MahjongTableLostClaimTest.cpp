@@ -47,7 +47,7 @@ namespace BECore::Mahjong::Tests {
         /// Seats 0, 1, 2 discard what they draw (the seats in `declaring` declare), then seat 3 discards the 4p: a window is open.
         HandModel WindowModel(const FixedWallSpec& spec, std::initializer_list<Seat> declaring) {
             HandModel model = MakeModel(spec);
-            Lap(model, "Wd Gd Nw", declaring);
+            EXPECT_TRUE(Lap(model, "Wd Gd Nw", declaring));
             EXPECT_EQ(model.CurrentSeat(), kSeat3);
             EXPECT_TRUE(model.Discard(kSeat3, T("4p")).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
@@ -69,6 +69,9 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             MahjongTableTestBase::SetUp();
+            if (HasFatalFailure()) {
+                return;
+            }
             UseFlights();
         }
 
@@ -302,6 +305,7 @@ namespace BECore::Mahjong::Tests {
         const TableLayout before = _table->GetLayout();
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Hand().GetPhase(), Phase::Finished);
+        ASSERT_TRUE(Hand().Result().has_value());
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
         Draw();
 
@@ -550,6 +554,7 @@ namespace BECore::Mahjong::Tests {
         const auto outcome = PerformActionText(*_game->AsControllable(), R"({"type": "claim", "claim": "pung"})");
         ASSERT_TRUE(outcome.has_value());
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
+        ASSERT_TRUE(Hand().Result().has_value());
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
 
         EXPECT_FALSE(_table->HandOverHeld());
@@ -564,6 +569,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Hand().PendingClaimSeats(), (Vector<Seat>{kSeat1, kSeat2}));
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Hand().GetPhase(), Phase::Finished);
+        ASSERT_TRUE(Hand().Result().has_value());
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
         ASSERT_TRUE(Hand().LastClaimWindow().has_value());
         ASSERT_EQ(Hand().LastClaimWindow()->beaten.size(), 1u);

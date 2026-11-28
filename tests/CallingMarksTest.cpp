@@ -37,9 +37,9 @@ namespace BECore::Mahjong::Tests {
             }
             HandModel model = MakeModel(spec);
             if (others) {
-                Lap(model, "Gd Rd Wd Gd", {kSeat0, kSeat1, kSeat2, kSeat3});
+                EXPECT_TRUE(Lap(model, "Gd Rd Wd Gd", {kSeat0, kSeat1, kSeat2, kSeat3}));
             } else {
-                Lap(model, "Gd Rd Wd Gd", {kSeat0});
+                EXPECT_TRUE(Lap(model, "Gd Rd Wd Gd", {kSeat0}));
             }
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;
@@ -241,7 +241,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-        Lap(model, "Wd Rd Gd Wd", {kSeat1});
+        ASSERT_TRUE(Lap(model, "Wd Rd Gd Wd", {kSeat1}));
         ASSERT_EQ(model.CurrentSeat(), kSeat1);
 
         const TableView view = MakeTableView(model, kSeat1);

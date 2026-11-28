@@ -27,7 +27,9 @@ namespace BECore::Mahjong::Tests {
     protected:
         void SetUp() override {
             MahjongTableTestBase::SetUp();
-            ASSERT_NE(_game, nullptr);
+            if (HasFatalFailure()) {
+                return;
+            }
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
             Draw();
         }

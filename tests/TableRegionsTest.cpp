@@ -101,6 +101,8 @@ namespace BECore::Mahjong::Tests {
         const Vector<TableRegion> desktopRegions = MakeTableRegions(desktopLayout);
         const Vector<TableRegion> phoneRegions = MakeTableRegions(phoneLayout);
         ASSERT_TRUE(phoneLayout.profile.phone);
+        ASSERT_GE(desktopRegions.size(), static_cast<size_t>(kSeatCount) + 2);
+        ASSERT_GE(phoneRegions.size(), static_cast<size_t>(kSeatCount) + 2);
         EXPECT_LT(phoneRegions[0].rect.y, desktopRegions[0].rect.y);
         ExpectSameRect(phoneRegions[0].rect, phoneLayout.zones.seatPlates[2], "phone plate");
         ExpectSameRect(phoneRegions[1].rect, desktopRegions[1].rect, "the other plates stay");

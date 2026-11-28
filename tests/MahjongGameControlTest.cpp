@@ -80,12 +80,18 @@ namespace BECore::Mahjong::Tests {
         ::testing::AssertionResult ApiAcceptsExactlyWhatIsListed(MahjongGame& game, const Trace& trace) {
             IControllableGame& control = *game.AsControllable();
             Rebuild(control, trace);
+            if (::testing::Test::HasFatalFailure()) {
+                return ::testing::AssertionFailure() << "the position could not be built";
+            }
             const ControlReply listed = ActionsOf(control);
             for (const HandAction& candidate : EveryCanonicalAction()) {
                 if (candidate.kind == ActionKind::Claim && candidate.claim == ClaimKind::Chow && !candidate.chowFirst.IsValid()) {
                     continue;  // a chow without its first tile has no JSON form: it is invalid_params, not an action
                 }
                 Rebuild(control, trace);
+                if (::testing::Test::HasFatalFailure()) {
+                    return ::testing::AssertionFailure() << "the position could not be built again";
+                }
                 const String text = ActionText(candidate);
                 const auto outcome = PerformActionText(control, text);
                 const bool accepted = outcome.has_value();
@@ -427,6 +433,9 @@ namespace BECore::Mahjong::Tests {
         const auto play = [&](const char* language) {
             EXPECT_TRUE(game->SetLanguage(PoolString::Intern(language))) << language;
             ResetWithEastAtSeat0();
+            if (HasFatalFailure()) {
+                return Vector<String>();
+            }
             // The version counts the changes of the game since it was built, so the second run does not start at the same number
             Vector<String> seen;
             for (int move = 0; move < kMovesChecked && Phase() == "playing"; ++move) {
@@ -443,6 +452,7 @@ namespace BECore::Mahjong::Tests {
         };
         const Vector<String> english = play("en");
         const Vector<String> russian = play("ru");
+        ASSERT_FALSE(HasFatalFailure()) << "a run did not start";
 
         ASSERT_GT(english.size(), 6u) << "a few moves were played";
         EXPECT_EQ(russian, english) << "ids, tile notation and the keys of the JSON are not translated";
@@ -454,6 +464,9 @@ namespace BECore::Mahjong::Tests {
         const auto play = [&](HintsMode mode) {
             game->SetHintsMode(mode);
             ResetWithEastAtSeat0();
+            if (HasFatalFailure()) {
+                return Vector<String>();
+            }
             Vector<String> seen;
             for (int move = 0; move < kMovesChecked && Phase() == "playing"; ++move) {
                 seen.push_back(WithoutVersion(State().Text()));
@@ -467,9 +480,12 @@ namespace BECore::Mahjong::Tests {
             return seen;
         };
         const Vector<String> off = play(HintsMode::Off);
+        const Vector<String> hints = play(HintsMode::Hints);
+        const Vector<String> coach = play(HintsMode::Coach);
+        ASSERT_FALSE(HasFatalFailure()) << "a run did not start";
         ASSERT_GT(off.size(), 6u) << "a few moves were played";
-        EXPECT_EQ(play(HintsMode::Hints), off);
-        EXPECT_EQ(play(HintsMode::Coach), off) << "the coach judges the moves and tells the API nothing";
+        EXPECT_EQ(hints, off);
+        EXPECT_EQ(coach, off) << "the coach judges the moves and tells the API nothing";
     }
 
     TEST_F(MahjongGameControlTest, NoTileOfAnotherHandIsInTheStateOrTheActions) {
@@ -1347,7 +1363,9 @@ namespace BECore::Mahjong::Tests {
         for (int step = 0; step < kActionLimitPerMatch && session.GetPhase() != SessionPhase::HandOver; ++step) {
             session.RunComputers();
             if (session.GetPhase() == SessionPhase::Playing) {
-                ASSERT_TRUE(session.PerformPerson(game->GetLocalMatch().Hand().LegalActions(session.Actor()).front()).has_value());
+                const Vector<HandAction> legal = game->GetLocalMatch().Hand().LegalActions(session.Actor());
+                ASSERT_FALSE(legal.empty());
+                ASSERT_TRUE(session.PerformPerson(legal.front()).has_value());
             }
         }
         ASSERT_EQ(session.GetPhase(), SessionPhase::HandOver);
@@ -1574,6 +1592,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameSetStateLogTest, ACutInTheMiddleOfAHandAndInAClaimWindowLeavesTheTableAsItWas) {
         const size_t middle = AfterHand(kHandsBeforeTheCut) + kActionsIntoTheHand;
+        ASSERT_LE(middle, events.size());
         ASSERT_EQ(events[middle - 1].kind, MatchLogKind::Action);
         const size_t window = InAClaimWindow(middle);
         for (const size_t cut : {middle, window}) {
@@ -1623,9 +1642,10 @@ namespace BECore::Mahjong::Tests {
 
         Vector<MatchLogEvent> altered = events;
         size_t actionAt = 0;
-        while (altered[actionAt].kind != MatchLogKind::Action) {
+        while (actionAt < altered.size() && altered[actionAt].kind != MatchLogKind::Action) {
             ++actionAt;
         }
+        ASSERT_LT(actionAt, altered.size());
         altered[actionAt].seat = (altered[actionAt].seat + 1) % kSeatCount;  // not that seat's turn
         const String alteredText = TextOf(altered, altered.size());
 

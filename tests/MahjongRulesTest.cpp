@@ -414,7 +414,7 @@ namespace BECore::Mahjong::Tests {
 
         // The first tile of the row lies left of the buttons of the bar, so the click is the modal canvas's and no button's
         ASSERT_NE(HandSlot(0), nullptr);
-        EXPECT_LT(HandSlot(0)->rect.x + HandSlot(0)->rect.w, Element("RulesAction", "RulesNext")->rect.x);
+        EXPECT_LT(HandSlot(0)->rect.x + HandSlot(0)->rect.w, Require(Element("RulesAction", "RulesNext")).rect.x);
         EXPECT_TRUE(ClickHandTile(0)) << "the modal canvas takes the click";
         EXPECT_TRUE(_game->IsRulesOpen());
         EmitAction("MahjongDeclare", "on");
@@ -509,7 +509,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 // The same on the whole matrix, each window against the view of its shape (the plate is 94% of the 720 wide portrait view); the bar
                 // is a Screen canvas, which the view does not touch
-                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Rules"), kButtonAir);
+                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Rules")), kButtonAir);
                 EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
                 // The matrix leaves the layout as it ran last: draw again for the next page
                 Draw();
@@ -619,16 +619,17 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(plate->rect.h, static_cast<float>(kRulesPlateHeight));
         EXPECT_EQ(kRulesPlatePadding, 16);
         EXPECT_EQ(kRulesBlockGap, 8);
-        EXPECT_EQ(Element("Rules", "Title")->rect.h, static_cast<float>(kRulesTitleHeight));
-        EXPECT_EQ(Element("Rules", "Pager")->rect.h, static_cast<float>(kRulesPagerHeight));
-        EXPECT_EQ(Element("Rules", "RulesLine0")->rect.h, static_cast<float>(kRulesLineHeight));
-        EXPECT_EQ(Element("Rules", "RulesItem0")->rect.h, static_cast<float>(kRulesItemHeight));
-        EXPECT_EQ(Element("Rules", "RulesTile0")->rect.w, static_cast<float>(kRulesTileWidth));
-        EXPECT_EQ(Element("Rules", "RulesTile0")->rect.h, static_cast<float>(kRulesTileHeight));
-        EXPECT_EQ(Element("Rules", "RulesTileRow0")->rect.h, static_cast<float>(kRulesTileHeight));
-        EXPECT_EQ(Element("Rules", "RulesItemRow0")->rect.h, static_cast<float>(kRulesItemHeight));
+        EXPECT_EQ(Require(Element("Rules", "Title")).rect.h, static_cast<float>(kRulesTitleHeight));
+        EXPECT_EQ(Require(Element("Rules", "Pager")).rect.h, static_cast<float>(kRulesPagerHeight));
+        EXPECT_EQ(Require(Element("Rules", "RulesLine0")).rect.h, static_cast<float>(kRulesLineHeight));
+        EXPECT_EQ(Require(Element("Rules", "RulesItem0")).rect.h, static_cast<float>(kRulesItemHeight));
+        EXPECT_EQ(Require(Element("Rules", "RulesTile0")).rect.w, static_cast<float>(kRulesTileWidth));
+        EXPECT_EQ(Require(Element("Rules", "RulesTile0")).rect.h, static_cast<float>(kRulesTileHeight));
+        EXPECT_EQ(Require(Element("Rules", "RulesTileRow0")).rect.h, static_cast<float>(kRulesTileHeight));
+        EXPECT_EQ(Require(Element("Rules", "RulesItemRow0")).rect.h, static_cast<float>(kRulesItemHeight));
         // The fourteen tiles of a row fit its width at the widest line of the plate
         const UIElement* row = Element("Rules", "RulesTileRow0");
+        ASSERT_NE(row, nullptr);
         for (int column = 0; column < kRulesMaxRowTiles; ++column) {
             const UIElement* tile = Element("Rules", Format("RulesTile{}", column).c_str());
             ASSERT_NE(tile, nullptr);
@@ -668,7 +669,7 @@ namespace BECore::Mahjong::Tests {
 
         const UIElement* pager = Element("Rules", "Pager");
         ASSERT_NE(pager, nullptr);
-        EXPECT_TRUE(SameColor(pager->children.front()->GetComponent<UITextComponent>()->textColor, PaletteColor("textMuted")));
+        EXPECT_TRUE(SameColor(Require(Require(At(pager->children, 0)).GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
         EXPECT_EQ(GapBelow(title->rect, pager->rect), kModalGap);
 
         // The dim is the whole view, and it takes the clicks
@@ -713,7 +714,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(chip, nullptr);
         EXPECT_TRUE(SameColor(chip->color, PaletteColor("surfaceRaised")));
         EXPECT_EQ(chip->box.cornerRadius.topLeft, small);
-        EXPECT_LT(chip->rect.w, Element("Rules", "Pager")->rect.w) << "the pager is a small chip, not a band";
+        EXPECT_LT(chip->rect.w, Require(Element("Rules", "Pager")).rect.w) << "the pager is a small chip, not a band";
 
         const UIElement* line = Element("Rules", "RulesLine0");
         const UIElement* bar = Element("Rules", "RulesLineBar0");
@@ -723,14 +724,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(SameColor(bar->color, PaletteColor("accent")));
         EXPECT_EQ(bar->rect.w, 4.0f);
         EXPECT_GE(bar->rect.x, line->rect.x);
-        EXPECT_LE(bar->rect.x + bar->rect.w, Element("Rules", "RulesLineText0")->rect.x) << "the text starts right of the bar";
+        EXPECT_LE(bar->rect.x + bar->rect.w, Require(Element("Rules", "RulesLineText0")).rect.x) << "the text starts right of the bar";
 
         const UIElement* item = Element("Rules", "RulesItem0");
         ASSERT_NE(item, nullptr);
         ASSERT_TRUE(OnScreen("Rules", "RulesItem0"));
         EXPECT_TRUE(SameColor(item->color, PaletteColor("surfaceRaised")));
         EXPECT_EQ(item->box.cornerRadius.topLeft, small);
-        EXPECT_EQ(Element("Rules", "RulesItemText0")->rect.h, item->rect.h);
+        EXPECT_EQ(Require(Element("Rules", "RulesItemText0")).rect.h, item->rect.h);
 
         ASSERT_NO_FATAL_FAILURE(GoToPage(0));
         const UIElement* tray = Element("Rules", "RulesTileRow0");

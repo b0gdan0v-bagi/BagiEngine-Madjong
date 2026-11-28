@@ -68,6 +68,10 @@ namespace BECore::Mahjong::Tests {
     /// A log of a format before the origin: version 4, no `platform`, `build` or `gameVersion`.
     inline String LogTextVersionFour(const Vector<MatchLogEvent>& events) {
         constexpr int kOlderVersion = 4;
+        if (events.empty()) {
+            ADD_FAILURE() << "a log with no event has no older version";
+            return {};
+        }
         String start = EventText(events.front());
         start = BECore::Tests::JsonWith(StringView(start.c_str(), start.size()), "/version", Format("{}", kOlderVersion));
         for (const char* member : {"/platform", "/build", "/gameVersion"}) {

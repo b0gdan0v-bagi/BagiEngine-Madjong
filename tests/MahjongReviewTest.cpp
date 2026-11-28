@@ -126,7 +126,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Text("Review", "Title"), StdString(expected.title));
             EXPECT_EQ(Text("Review", "PagerChip"), StdString(expected.pager));
             EXPECT_EQ(Text("Review", "ReviewVerdict"), StdString(expected.verdict));
-            EXPECT_TRUE(SameColor(Element("Review", "ReviewVerdict")->color, PaletteColor(expected.differs ? "danger" : "surfaceRaised"))) << "page " << page;
+            EXPECT_TRUE(SameColor(Require(Element("Review", "ReviewVerdict")).color, PaletteColor(expected.differs ? "danger" : "surfaceRaised"))) << "page " << page;
 
             EXPECT_EQ(OnScreen("Review", "ReviewHandTray"), !expected.hand.empty());
             EXPECT_EQ(OnScreen("Review", "ReviewOpenTray"), !expected.open.empty());
@@ -428,7 +428,7 @@ namespace BECore::Mahjong::Tests {
                 ExpectWordsFit("Review", output.width, output.height, kButtonAir);
                 ExpectWordsFit("ReviewAction", output.width, output.height, kButtonAir);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Review"), kButtonAir);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Review")), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
             Draw();
         });
@@ -475,7 +475,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(left, 0.0f);
 
         Vector<const UIElement*> controls;
-        CollectControls(Canvas("Review")->GetRoot(), controls);
+        CollectControls(Require(Canvas("Review")).GetRoot(), controls);
         for (const UIElement* control : controls) {
             EXPECT_FALSE(control->IsInteractive()) << control->name.ToStringView().data() << ": the page is text, the buttons are in ReviewAction";
         }

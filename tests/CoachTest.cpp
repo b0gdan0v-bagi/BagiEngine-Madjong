@@ -1,4 +1,5 @@
 #include <Common/Printers.h>
+#include <Common/Require.h>
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandModel.h>
@@ -15,6 +16,9 @@
 namespace BECore::Mahjong::Tests {
 
     namespace {
+
+        using BECore::Tests::Back;
+        using BECore::Tests::Require;
 
         constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
         constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
@@ -49,7 +53,7 @@ namespace BECore::Mahjong::Tests {
         /// East has declared the hand of `kTwoSided` and draws a 6p: discarding it keeps the wait.
         TableView KeepingView() {
             HandModel model = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
-            Lap(model, "Gd Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
             return MakeTableView(model, kSeat0);
         }
 
@@ -84,7 +88,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = kOther3;
             spec.live = "9p Wd Gd Nw Rd";
             HandModel model = MakeModel(spec);
-            Lap(model, "9p Wd Gd Nw", {kSeat1});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
             EXPECT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
             return MakeTableView(model, kSeat1);
         }
@@ -181,7 +185,7 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(note.seat, kSeat0);
         EXPECT_EQ(note.taken, Discard("5p"));
-        EXPECT_EQ(note.advised, *AdviceFor(view));
+        EXPECT_EQ(note.advised, Require(AdviceFor(view)));
         EXPECT_EQ(note.stepsBefore, Shanten(counts, 0));
         const Vector<DiscardOption> rated = RateDiscards(counts, 0, view);
         const auto advisedAt = std::find_if(rated.begin(), rated.end(), [&](const DiscardOption& o) { return o.tile == note.advised.tile; });
@@ -207,7 +211,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(CoachTest, ADeclaringDiscardWithFewerWaitingCopiesDiffers) {
         const TableView view = DeclaringView();
-        ASSERT_EQ(*AdviceFor(view), Discard("Ew", true));
+        ASSERT_EQ(AdviceFor(view), Optional<HandAction>(Discard("Ew", true)));
 
         const CoachNote note = NoteOf(view, Discard("5p", true));
 
@@ -270,7 +274,7 @@ namespace BECore::Mahjong::Tests {
     TEST(CoachTest, ThePersonsKongThatIsTheAdviceSaysNothingAndAnotherActionDiffers) {
         const TableView view = KongView();
         const HandAction kong = HandAction::MakeConcealedKong(T("Ew"));
-        ASSERT_EQ(*AdviceFor(view), kong);
+        ASSERT_EQ(AdviceFor(view), Optional<HandAction>(kong));
 
         EXPECT_FALSE(JudgeMove(view, kong).has_value());
         const CoachNote note = NoteOf(view, Discard("Gd"));
@@ -318,7 +322,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(CoachTest, PassingWhereTheComputerWouldClaimDiffers) {
         const TableView view = WindowView("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
-        ASSERT_EQ(*AdviceFor(view), kPung);
+        ASSERT_EQ(AdviceFor(view), Optional<HandAction>(kPung));
 
         const CoachNote note = NoteOf(view, kPass);
 
@@ -345,7 +349,7 @@ namespace BECore::Mahjong::Tests {
     TEST(CoachTest, TheClaimThatIsTheAdviceAndAPassWhereTheComputerPassesSayNothing) {
         const TableView claim = WindowView("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         const TableView noGain = WindowView("3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw 5m 5m", "5m");
-        ASSERT_EQ(*AdviceFor(noGain), kPass);
+        ASSERT_EQ(AdviceFor(noGain), Optional<HandAction>(kPass));
 
         EXPECT_FALSE(JudgeMove(claim, kPung).has_value());
         EXPECT_FALSE(JudgeMove(noGain, kPass).has_value());
@@ -376,7 +380,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(CoachTest, ClaimingWithAHandThatWaitsDiffersAndSaysTheHandWaited) {
         const TableView view = WindowView("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "Rd");
-        ASSERT_EQ(*AdviceFor(view), kPass);
+        ASSERT_EQ(AdviceFor(view), Optional<HandAction>(kPass));
 
         const CoachNote note = NoteOf(view, kPung);
 
@@ -439,7 +443,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(CoachTest, AKongThatKeepsTheWaitAgainstTheAdviceToPassShowsBothRowsWithTheirNumbers) {
         const TableView view = WaitingKongView(false);
-        ASSERT_EQ(*AdviceFor(view), kPass);
+        ASSERT_EQ(AdviceFor(view), Optional<HandAction>(kPass));
         ASSERT_TRUE(CanJudge(view, kKong));
 
         const CoachNote note = NoteOf(view, kKong);
@@ -520,7 +524,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(CoachTest, AMissedWinDiffersFromAnyOtherActionAndSaysTheHandWasComplete) {
         const TableView view = MahjongView();
-        ASSERT_EQ(*AdviceFor(view), HandAction::MakeClaim(ClaimKind::Mahjong));
+        ASSERT_EQ(AdviceFor(view), Optional<HandAction>(HandAction::MakeClaim(ClaimKind::Mahjong)));
 
         const CoachNote note = NoteOf(view, kPass);
 
@@ -639,6 +643,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_FALSE(card.title.empty());
                 EXPECT_FALSE(card.now.empty());
                 EXPECT_LE(card.footer.size(), kMaxCardFooter);
+                ASSERT_FALSE(card.footer.empty());
                 EXPECT_EQ(card.footer.back(), tally);
                 for (const String& line : text) {
                     EXPECT_EQ(line.find("coach."), String::npos) << line;
@@ -801,8 +806,12 @@ namespace BECore::Mahjong::Tests {
                     continue;
                 }
                 const TableView view = MakeTableView(match.Hand(), session.Actor());
-                const HandAction action = follow ? *AdviceFor(view) : view.legal.back();
-                EXPECT_TRUE(session.PerformPerson(action).has_value());
+                const Optional<HandAction> action = follow ? AdviceFor(view) : Optional<HandAction>(Back(view.legal));
+                if (!action.has_value()) {
+                    ADD_FAILURE() << "no advice at step " << step;
+                    return moves;
+                }
+                EXPECT_TRUE(session.PerformPerson(*action).has_value());
                 ++moves;
             }
             return moves;

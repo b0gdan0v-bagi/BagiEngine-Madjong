@@ -58,8 +58,8 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = seat3;
             spec.live = Format("Ew Rd Nw Ww Gd Wd 9m Ew Rd {}", tail);
             HandModel model = MakeModel(spec);
-            Lap(model, "Ew Rd Nw Ww");
-            Lap(model, "Gd Wd 9m Ew", {kSeat1});
+            EXPECT_TRUE(Lap(model, "Ew Rd Nw Ww"));
+            EXPECT_TRUE(Lap(model, "Gd Wd 9m Ew", {kSeat1}));
             EXPECT_EQ(model.GetPhase(), Phase::Discard);
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;

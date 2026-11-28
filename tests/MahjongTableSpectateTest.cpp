@@ -40,7 +40,7 @@ namespace BECore::Mahjong::Tests {
         /// Seat 0 declared with its first discard and is to act with the 9s drawn.
         HandModel DeclaredModel() {
             HandModel model = MakeModel(DeclaringSpec());
-            Lap(model, "Gd Rd Wd Gd", {kSeat0});
+            EXPECT_TRUE(Lap(model, "Gd Rd Wd Gd", {kSeat0}));
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             EXPECT_TRUE(model.GetHand(kSeat0).callingDeclared);
             return model;
@@ -55,7 +55,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = kDiscarder;
             spec.live = "Wd Gd Nw 4p";
             HandModel model = MakeModel(spec);
-            Lap(model, "Wd Gd Nw");
+            EXPECT_TRUE(Lap(model, "Wd Gd Nw"));
             EXPECT_EQ(model.CurrentSeat(), kSeat3);
             EXPECT_TRUE(model.Discard(kSeat3, T("4p")).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);

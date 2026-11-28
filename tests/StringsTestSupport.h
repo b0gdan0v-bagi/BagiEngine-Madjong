@@ -77,16 +77,27 @@ namespace BECore::Mahjong::Tests {
         return names;
     }
 
-    /// Sets each language of the table in turn, calls `check(languageId)` and puts the language back.
+    /// Sets each language of the table in turn and calls `check(languageId)`; the table gets its language back on every exit. A language
+    /// that cannot be set fails the case and is skipped.
     template <typename Check>
     void ForEachLanguage(UIStrings& strings, Check&& check) {
-        const PoolString saved = strings.GetLanguage();
+        struct Restore {
+            UIStrings& table;
+            PoolString language;
+
+            ~Restore() {
+                table.SetLanguage(language);
+            }
+        };
+        const Restore restore{strings, strings.GetLanguage()};
         const Vector<PoolString> languages = strings.GetLanguages();
         for (const PoolString language : languages) {
-            ASSERT_TRUE(strings.SetLanguage(language)) << language.ToStringView().data();
+            if (!strings.SetLanguage(language)) {
+                ADD_FAILURE() << "the language cannot be set: " << language.ToStringView().data();
+                continue;
+            }
             check(language);
         }
-        strings.SetLanguage(saved);
     }
 
     /// The longest text of `candidates` by code points (how a line of text is measured in any language, the bytes of Cyrillic are twice as many); the first of equals; empty for none.

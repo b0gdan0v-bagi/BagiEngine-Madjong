@@ -1,4 +1,5 @@
 #include <BECore/Clipboard/FakeClipboard.h>
+#include <BECore/Config/ConfigManager.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
@@ -150,7 +151,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             Draw();
             Draw();
-            ASSERT_FALSE(Canvas("Hud")->GetRegions().IsEmpty()) << window.label.c_str();
+            ASSERT_FALSE(Require(Canvas("Hud")).GetRegions().IsEmpty()) << window.label.c_str();
 
             const uint64_t before = AllocTracker::GetThreadCounters().count;
             Draw();
@@ -431,7 +432,7 @@ namespace BECore::Mahjong::Tests {
         void ExpectTheLobby(const char* element) {
             Frame();
             Frame();
-            ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().Page(), OnlinePage::Lobby);
+            ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().Page(), OnlinePage::Lobby);
             ASSERT_TRUE(OnScreen("Online", element)) << element;
         }
 
@@ -471,7 +472,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(ClickElement("Online", "OnlineName"));
         Draw();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().Page(), OnlinePage::Entry);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().Page(), OnlinePage::Entry);
         ASSERT_TRUE(OnScreen("OnlineEntry", "PadKey0"));
         ExpectSteadyFrameInBothLanguages();
 
@@ -479,7 +480,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(ClickElement("Online", "OnlineCode"));
         Draw();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().Page(), OnlinePage::Entry);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().Page(), OnlinePage::Entry);
         ExpectSteadyFrameInBothLanguages();
     }
 
@@ -530,13 +531,13 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(ClickElement("Online", "OnlineCopy"));
         Frame();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().CopyState(), OnlineCopyState::Copied);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().CopyState(), OnlineCopyState::Copied);
         ExpectSteadyFrameInBothLanguages();
 
         clipboard->SetRefuse(true);
         ASSERT_TRUE(ClickElement("Online", "OnlineCopy"));
         Frame();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().CopyState(), OnlineCopyState::Failed);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().CopyState(), OnlineCopyState::Failed);
         ExpectSteadyFrameInBothLanguages();
     }
 
@@ -548,7 +549,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(ClickElement("Online", "OnlineCode"));
         Draw();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().Page(), OnlinePage::Entry);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().Page(), OnlinePage::Entry);
         ASSERT_TRUE(OnScreen("OnlineEntry", "EntryPaste"));
         ExpectSteadyFrameInBothLanguages();
 
@@ -556,7 +557,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("OnlineEntry", "EntryPaste"));
         CoreManager::GetClipboard().Update();
         Frame();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().PasteNote(), OnlinePasteNote::NotACode);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().PasteNote(), OnlinePasteNote::NotACode);
         ASSERT_TRUE(OnScreen("OnlineEntry", "EntryNote"));
         ExpectSteadyFrameInBothLanguages();
 
@@ -565,13 +566,13 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("OnlineEntry", "EntryPaste"));
         CoreManager::GetClipboard().Update();
         Frame();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().PasteNote(), OnlinePasteNote::Empty);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().PasteNote(), OnlinePasteNote::Empty);
         ExpectSteadyFrameInBothLanguages();
         clipboard->SetRefuse(true);
         ASSERT_TRUE(ClickElement("OnlineEntry", "EntryPaste"));
         CoreManager::GetClipboard().Update();
         Frame();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().PasteNote(), OnlinePasteNote::Refused);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().PasteNote(), OnlinePasteNote::Refused);
         ExpectSteadyFrameInBothLanguages();
     }
 
@@ -619,8 +620,8 @@ namespace BECore::Mahjong::Tests {
             _game->CloseSetup();
             Draw();
             Draw();
-            ASSERT_TRUE(MahjongUploadComponent::GetActive()->IsConsentShown());
-            MahjongUploadComponent::GetActive()->Choose(UploadConsent::Granted);
+            ASSERT_TRUE(Require(MahjongUploadComponent::GetActive()).IsConsentShown());
+            Require(MahjongUploadComponent::GetActive()).Choose(UploadConsent::Granted);
             _game->OpenOptions();
             Draw();
             ASSERT_TRUE(OnScreen("Options", "UploadSend"));
@@ -634,17 +635,17 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         Draw();
         Draw();
-        ASSERT_TRUE(MahjongUploadComponent::GetActive()->IsConsentShown());
+        ASSERT_TRUE(Require(MahjongUploadComponent::GetActive()).IsConsentShown());
         ExpectSteadyFrameInBothLanguages();
     }
 
     TEST_F(MahjongUploadAllocTest, TheRowsOfOptionsWithNoNicknameAndWithOneAllocateNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsAnswered());
         ExpectSteadyFrameInBothLanguages();
-        MahjongUploadComponent::GetActive()->SetNickname("Anna");
+        Require(MahjongUploadComponent::GetActive()).SetNickname("Anna");
         Draw();
         ExpectSteadyFrameInBothLanguages();
-        MahjongUploadComponent::GetActive()->Choose(UploadConsent::Declined);
+        Require(MahjongUploadComponent::GetActive()).Choose(UploadConsent::Declined);
         Draw();
         ExpectSteadyFrameInBothLanguages();
     }
@@ -654,7 +655,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("Options", "NicknameField"));
         Draw();
         ASSERT_TRUE(OnScreen("OnlineEntry", "PadKey0"));
-        ASSERT_TRUE(MahjongOnlineComponent::GetActive()->IsNicknameEntryOpen());
+        ASSERT_TRUE(Require(MahjongOnlineComponent::GetActive()).IsNicknameEntryOpen());
         ExpectSteadyFrameInBothLanguages();
         EmitAction("MahjongOnlineKey", "0");
         Draw();
@@ -667,7 +668,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Rooms().loaded; }));
         Frame();
-        ASSERT_EQ(MahjongOnlineComponent::GetActive()->Screens().Page(), OnlinePage::Rooms);
+        ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().Page(), OnlinePage::Rooms);
         ASSERT_TRUE(OnScreen("Online", "OnlineRoomsHost")) << "no room is open";
         ExpectSteadyFrameInBothLanguages();
 

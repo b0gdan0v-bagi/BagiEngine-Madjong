@@ -1,4 +1,5 @@
 #include <Common/JsonDoc.h>
+#include <Common/Require.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <gtest/gtest.h>
@@ -14,6 +15,7 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         using BECore::Tests::ItemAt;
+        using BECore::Tests::Require;
 
         constexpr uint64_t kSeed = 7;
         constexpr int kStepLimit = 20000;
@@ -92,7 +94,7 @@ namespace BECore::Mahjong::Tests {
                 return false;
             }
             const uint64_t before = game.GetStateVersion();
-            const auto done = PerformSeatText(game, seat, *ComputerActionText(game, seat));
+            const auto done = PerformSeatText(game, seat, Require(ComputerActionText(game, seat)));
             EXPECT_TRUE(done.has_value()) << "seat " << seat << ": " << (done ? "" : done.error().message.c_str());
             EXPECT_GT(game.GetStateVersion(), before);
             return done.has_value();
@@ -120,7 +122,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
             spec.live = Format("Wd Gd Nw {}", kPriorityTile);
             HandModel model = MakeModel(spec);
-            Lap(model, "Wd Gd Nw", {kSeat2});
+            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
             EXPECT_EQ(model.CurrentSeat(), kSeat3);
             EXPECT_TRUE(model.Discard(kSeat3, T(kPriorityTile)).has_value());
             return model;
@@ -396,7 +398,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSeatedGameActionsTest, TheAnswerToAnActionIsPublic) {
         MahjongSeatedGame game = Started();
         const int seat = FirstSeatWithAction(game);
-        const String action = *ComputerActionText(game, seat);
+        const String action = Require(ComputerActionText(game, seat));
         const auto answer = PerformSeatText(game, seat, action);
         ASSERT_TRUE(answer.has_value());
         const String text = OutcomeText(**answer);
@@ -587,8 +589,8 @@ namespace BECore::Mahjong::Tests {
         for (int step = 0; step < 40; ++step) {
             const int seat = FirstSeatWithAction(game);
             ASSERT_GE(seat, 0);
-            const String first = *ComputerActionText(game, seat);
-            EXPECT_EQ(*ComputerActionText(game, seat), first) << "asking again changes nothing";
+            const String first = Require(ComputerActionText(game, seat));
+            EXPECT_EQ(Require(ComputerActionText(game, seat)), first) << "asking again changes nothing";
             ASSERT_TRUE(PerformSeatText(game, seat, first).has_value());
         }
     }
@@ -806,7 +808,7 @@ namespace BECore::Mahjong::Tests {
             }
             const int seat = FirstSeatWithAction(game);
             ASSERT_GE(seat, 0);
-            const auto done = PerformSeatText(game, seat, *ComputerActionText(game, seat));
+            const auto done = PerformSeatText(game, seat, Require(ComputerActionText(game, seat)));
             ASSERT_TRUE(done.has_value());
             ExpectCanonical(Viewed(OutcomeText(**done)));
         }
