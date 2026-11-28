@@ -28,15 +28,9 @@ namespace BECore::Mahjong::Tests {
         /// The smallest tile picture in view units (the 3:4 of an atlas cell), so a tile can be told at the smallest window of the matrix.
         constexpr float kLeastTileWidth = 20.0f;
         constexpr float kLeastTileHeight = 26.0f;
-        /// Output sizes the hint is asked in: the design size, a small window, the narrowest windows.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}};
         /// The windows the words of the compact canvas are asked in: the design size, the windows below the rule (640 x 480, 480 x 480,
         /// 480 x 853: `NeedsCompactActions` is true there), two that are not and the widest (1707 x 480).
-        constexpr Output kCompactOutputs[] = {{1280.0f, 720.0f}, {640.0f, 480.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
+        constexpr ViewSize kCompactOutputs[] = {{1280.0f, 720.0f}, {640.0f, 480.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
         constexpr float kTileShape = 3.0f / 4.0f;
         constexpr float kShapeTolerance = 0.02f;
         /// The gap between the buttons of a row, and the width of a row of four buttons of 104 with three gaps (the row wraps at it).
@@ -256,7 +250,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 // The touch size is held where the rule keeps `Actions` (but for the windows of 640 x 480 and 720 x 480, see `ActionsMayBeSmall`); elsewhere `ActionsCompact` holds it (below)
                 ExpectMatrixExceptTouchWhere(*canvas, "Actions", EngineTouchMinimum(), ActionsMayBeSmall);
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Actions", output.width, output.height, 0.0f);
                 }
             }
@@ -580,7 +574,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 ASSERT_TRUE(canvas->SetElementVisible("HintButton"_intern, true)) << "the hint button ends every set";
                 ExpectPassesTheMatrix("ActionsCompact", minTouch);
-                for (const Output& output : kCompactOutputs) {
+                for (const ViewSize& output : kCompactOutputs) {
                     ExpectWordsFit("ActionsCompact", output.width, output.height, 0.0f);
                 }
             }
@@ -617,7 +611,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 // The touch size is held where the rule keeps `Actions` (but for the windows of 640 x 480 and 720 x 480, see `ActionsMayBeSmall`); elsewhere `ActionsCompact` holds it (below)
                 ExpectMatrixExceptTouchWhere(*canvas, "Actions", EngineTouchMinimum(), ActionsMayBeSmall);
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Actions", output.width, output.height, 0.0f);
                 }
             }
@@ -677,7 +671,7 @@ namespace BECore::Mahjong::Tests {
             CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(LongestText(names)));
 
             ExpectPassesTheMatrix("Handoff", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Handoff", output.width, output.height, 0.0f);
             }
         });

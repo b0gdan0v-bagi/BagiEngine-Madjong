@@ -28,16 +28,8 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Output sizes (and the air a button keeps) the words are asked in: the design size, a small window, the narrowest windows.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
-        constexpr float kButtonAir = 8.0f;
         /// A row shared by flex weights adds up to the width of the plate only to the last bit of a float.
         constexpr float kRowTolerance = 0.01f;
-        constexpr float kMinControlHeight = 48.0f;
         constexpr int kHandsToTry = 20;
 
         /// The people play the hand on, each turn the first action on offer, and the computers run, up to the end of the hand.
@@ -586,7 +578,7 @@ namespace BECore::Mahjong::Tests {
             ExpectPassesTheMatrix("SeatPlates", minTouch);
             ExpectPassesTheMatrix("CenterPanel", minTouch);
             ExpectPassesTheMatrix("HudMenu", minTouch);
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
                 ExpectWordsFit("SeatPlates", output.width, output.height, kButtonAir);
                 ExpectWordsFit("CenterPanel", output.width, output.height, kButtonAir);
@@ -616,7 +608,7 @@ namespace BECore::Mahjong::Tests {
             const UIStrings& strings = CoreManager::GetUIStrings();
             CoreManager::GetUIVars().Set("newGameWord"_intern, StringView(LongestText({Tr(strings, "hud.newGame"), Tr(strings, "hud.leaveRoom")})));
             ExpectPassesTheMatrix("HudMenu", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("HudMenu", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HudMenu")), kButtonAir);
@@ -652,7 +644,7 @@ namespace BECore::Mahjong::Tests {
 
             // In every window, scale mode and user scale: the engine's touch minimum, and every word whole
             ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Setup", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
@@ -998,7 +990,7 @@ namespace BECore::Mahjong::Tests {
             CoreManager::GetUIVars().Set("lastMove"_intern, StringView(longest));
 
             ExpectPassesTheMatrix("Hud", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Hud")), kButtonAir);  // in the portrait view too: the plate is narrower there
@@ -1181,7 +1173,7 @@ namespace BECore::Mahjong::Tests {
                 }
 
                 ExpectPassesTheMatrix("Hud", EngineTouchMinimum());
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
                 }
             });
@@ -2002,7 +1994,7 @@ namespace BECore::Mahjong::Tests {
 
             // The size matrix with both buttons there: the engine's touch minimum and every word whole
             ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Setup", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);

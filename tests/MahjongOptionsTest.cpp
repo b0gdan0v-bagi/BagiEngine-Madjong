@@ -61,15 +61,8 @@ namespace BECore::Mahjong::Tests {
             return names;
         }
 
-        constexpr float kButtonAir = 8.0f;
         constexpr float kRowPadding = 4.0f;
         constexpr float kRoomyPlateHeight = kModalPadding * 2.0f + kModalTitleHeight + 64.0f * kPageRowCount + kMainButtonHeight + kModalGap * (kPageRowCount + 2);
-        constexpr float kMinControlHeight = 48.0f;
-
-        constexpr struct {
-            float width;
-            float height;
-        } kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         MatrixWindow DesignWindow() {
             MatrixWindow window;
@@ -185,7 +178,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(control->rect.h, kMinControlHeight) << name;
             }
             ExpectPassesTheMatrix("Options", EngineTouchMinimum());
-            for (const auto& output : kOutputs) {
+            for (const auto& output : kWordOutputs) {
                 ExpectWordsFit("Options", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Options")), kButtonAir);

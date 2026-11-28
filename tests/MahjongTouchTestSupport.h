@@ -8,6 +8,7 @@
 #include <Mahjong/Table/TouchRegime.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTableTestSupport.h>
+#include <tests/RectTestSupport.h>
 
 /**
  * The windows of the engine's matrix as the game sees them and the loops over them for the touch size (`MahjongTouchSizeTest`, and the screen tests that run a canvas over the size matrix).
@@ -29,6 +30,16 @@ namespace BECore::Mahjong::Tests {
             return simulation != SafeAreaSimulation::None;
         }
     };
+
+    /// The output sizes the words of a screen are asked in: the design size, two small windows, the two narrowest (square and tall) and a wide
+    /// short one.
+    inline constexpr ViewSize kWordOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
+
+    /// The air a button keeps free each side of its words.
+    inline constexpr float kButtonAir = 8.0f;
+
+    /// The least height of a button or a segment of a screen as laid out, in view units.
+    inline constexpr float kMinControlHeight = 48.0f;
 
     /// A landscape window (density 1) where the buttons of `Actions` are under the touch minimum and the bar under the table holds the row of
     /// `ActionsCompact`: the tests of the compact canvas stand in it. It is a narrow window: that table fills the width and leaves a bar of the

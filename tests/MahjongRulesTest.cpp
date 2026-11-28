@@ -17,14 +17,6 @@ namespace BECore::Mahjong::Tests {
         /// Seat 0 waits on Ew; drawing 9p it can discard 9p and still wait.
         constexpr const char* kWaitingHand = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";
         constexpr float kLongWait = 10.0f;
-        constexpr float kButtonAir = 8.0f;
-        constexpr float kMinControlHeight = 48.0f;
-        /// Output sizes the words are asked in: the design size, a small window, the narrowest windows and a wide short one.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         String StdString(StringView text) {
             return String(text.data(), text.size());
@@ -484,7 +476,7 @@ namespace BECore::Mahjong::Tests {
                 // The pages are text and pictures (no control), the bar holds the buttons: the engine's touch minimum for both
                 ExpectPassesTheMatrix("Rules", EngineTouchMinimum());
                 ExpectPassesTheMatrix("RulesAction", EngineTouchMinimum());
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Rules", output.width, output.height, kButtonAir);
                     ExpectWordsFit("RulesAction", output.width, output.height, kButtonAir);
                 }

@@ -26,8 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kNickname = "Anna";
         constexpr float kFrameStep = 1.0f / 60.0f;
         constexpr int kPumpFrames = 400;
-        constexpr float kButtonAir = 8.0f;
-        constexpr float kMinControlHeight = 48.0f;
         constexpr int kMostHands = 200;
         constexpr int kRoomVersions = 10;
         constexpr const char* kOptions = "Options";
@@ -39,12 +37,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kUploadRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
         constexpr const char* kUploadControls[] = {"UploadSend", "UploadKeep", "NicknameField"};
         constexpr float kDesignPlateHeight = 448.0f;
-
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         /// The page: answers 200 to every post the moment it is asked, and keeps what was posted
         class AnsweringPoster final : public IWebPoster {
@@ -433,7 +425,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(control->rect.h, kMinControlHeight) << name;
             }
             ExpectPassesTheMatrix(kConsent, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(kConsent, output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kConsent)), kButtonAir);
@@ -663,7 +655,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(control->rect.h, kMinControlHeight) << name;
             }
             ExpectPassesTheMatrix(kOptions, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(kOptions, output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kOptions)), kButtonAir);
@@ -722,7 +714,7 @@ namespace BECore::Mahjong::Tests {
             Frames();
             EXPECT_EQ(DisplayText(Element(kEntry, "EntryCaptionNickname")), Tr(CoreManager::GetUIStrings(), "upload.field.nickname").c_str());
             ExpectPassesTheMatrix(kEntry, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(kEntry, output.width, output.height, kButtonAir);
             }
         });

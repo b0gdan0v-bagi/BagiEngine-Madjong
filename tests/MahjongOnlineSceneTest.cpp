@@ -21,14 +21,8 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kOnline = "Online";
         constexpr const char* kEntry = "OnlineEntry";
-        constexpr float kButtonAir = 8.0f;
         constexpr float kKeyAir = 4.0f;
         constexpr float kFrameSeconds = 1.0f / 60.0f;
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         void PressKeyboard(SDL_Keycode key, bool shift = false, bool repeat = false) {
             SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_KMOD_LSHIFT : SDL_KMOD_NONE, repeat);
@@ -129,7 +123,7 @@ namespace BECore::Mahjong::Tests {
         void ExpectTheCanvasFits(const char* node, float air = kButtonAir) {
             Draw();
             ExpectPassesTheMatrix(node, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(node, output.width, output.height, air);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), air);

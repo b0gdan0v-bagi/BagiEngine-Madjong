@@ -25,7 +25,6 @@ namespace BECore::Mahjong::Tests {
         // 123s 456s 789m 5p 5p and three single honours: with a drawn north wind the computer discards it (`HintsTest`); a 5p leaves shanten 2.
         constexpr const char* kPaired = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 5p Rd Ew";
         constexpr const char* kDrawn = "Nw";
-        constexpr float kOutputs[][2] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}};
 
         /// A note made by hand with the longest words of the notes: the advised claim, the taken discard of the longest tile name, the biggest numbers.
         CoachNote LongNote(const char* advisedTile, const char* takenTile) {
@@ -533,8 +532,8 @@ namespace BECore::Mahjong::Tests {
             SetLongestCardTexts(cards);
             Draw();
             ExpectPassesTheMatrix("HintsWhy", EngineTouchMinimum());
-            for (const auto& output : kOutputs) {
-                ExpectWordsFit("HintsWhy", output[0], output[1], 0.0f);
+            for (const auto& output : kWordOutputs) {
+                ExpectWordsFit("HintsWhy", output.width, output.height, 0.0f);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HintsWhy")), 0.0f);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());

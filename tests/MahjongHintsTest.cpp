@@ -28,14 +28,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr float kMinControlHeight = 48.0f;
-        constexpr float kButtonAir = 8.0f;
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}};
-
         // The hands of the waiting row (the same shapes as in `HintsTest`); East is the person at seat 0, holds the 13 tiles and draws one more.
         constexpr const char* kSingleWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";    // waits on Ew
         constexpr const char* kTwoSidedWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";  // waits on 4p and 7p
@@ -449,7 +441,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ExpectPassesTheMatrix("Options", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Options", output.width, output.height, kButtonAir);
             }
             for (const char* segmentName : {"HintsOff", "HintsHints", "HintsCoach"}) {
@@ -767,7 +759,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             // The canvas has no interactive element (the button is in `HintsButton`), so the engine's minimum holds in every window
             ExpectPassesTheMatrix("Hints", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hints", output.width, output.height, 0.0f);
             }
             // The same on the whole matrix, each window against the view of its shape (the portrait variant of the file)
@@ -1370,7 +1362,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(AdviceShown());
             ASSERT_TRUE(ButtonShown());
             ExpectPassesTheMatrix("Hints", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hints", output.width, output.height, 0.0f);
                 ExpectWordsFit("HintsButton", output.width, output.height, 0.0f);
             }
@@ -1726,7 +1718,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             ASSERT_TRUE(WhyShown());
             ExpectPassesTheMatrix("HintsWhy", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("HintsWhy", output.width, output.height, 0.0f);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HintsWhy")), 0.0f);

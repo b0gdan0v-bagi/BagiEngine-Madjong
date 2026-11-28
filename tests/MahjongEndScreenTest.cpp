@@ -26,7 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kWorstPoints = 64;
         constexpr int kWorstDoubles = 12;
         constexpr int kWorstLinePoints = 32;  // the most one line can give: a concealed kong of terminals (2 x 2 x 2 x 4)
-        constexpr float kButtonAir = 8.0f;
         /// The shape of the score table (see `config/nodes/MahjongHandOver.xml`): the plate lies in the ground the hands leave free, so all
         /// four hands stay readable under it. The edges are those of the hands, melds and bonus tiles of the worst-case table.
         constexpr float kScoreTableLeft = 119.0f;
@@ -81,7 +80,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kScoreHeadlineHeight = 52.0f;
         constexpr float kScoreNextHeight = 56.0f;
         constexpr float kScoreNextWidth = 176.0f;
-        constexpr float kMinControlHeight = 48.0f;
         /// The standings lie on a Screen canvas that a 480 px window at the user scale 1.5 makes 320 units high (296 with a notch), so
         /// the plate keeps its rows 4 apart; the button is still 16 below them (a spacer of 8 between two gaps of 4).
         constexpr float kStandingsGap = 4.0f;
@@ -91,12 +89,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kStandingsRowPadding = 8.0f;
         constexpr float kMatchCoachRowHeight = 28.0f;  // MatchCoachRow: the plate (296) pays for it inside, so its rows are 24 high at 18
         constexpr int kHandLimit = 60;                 // hands of a 4-hand match with replayed draws
-        /// Output sizes the words are asked in: the design size, a small window, the narrowest windows and a wide short one.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         /// The worst case of the score table's shape: sixteen lines, the tally row and the eighteen tiles of a hand of four kongs, all shown.
         void ShowTheWorstScoreTable(UICanvasComponent& canvas) {
@@ -1394,14 +1386,14 @@ namespace BECore::Mahjong::Tests {
                         vars.Set(PoolString::Intern(Format("scoreLine{}", i)), StringView(text));
                     }
                     SCOPED_TRACE(EnumUtils<ScoreKind>::ToString(kind).data());
-                    for (const Output& output : kOutputs) {
+                    for (const ViewSize& output : kWordOutputs) {
                         ExpectWordsFit("HandOver", output.width, output.height, kButtonAir);
                     }
                 }
             }
             // The plate is text only; the buttons are in the canvas HandOverAction, and the longer of the two words of NextHand and Review fit there
             ASSERT_TRUE(Require(Canvas("HandOverAction")).SetElementVisible("ReviewHand"_intern, true));
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("HandOverAction", output.width, output.height, kButtonAir);
             }
             ExpectPassesTheMatrix("HandOver", EngineTouchMinimum());
@@ -1433,7 +1425,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             ExpectPassesTheMatrix("MatchOver", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("MatchOver", output.width, output.height, kButtonAir);
             }
             EXPECT_GE(Require(Element("MatchOver", "NewGame")).rect.h, kMinControlHeight);
