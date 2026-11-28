@@ -8,6 +8,7 @@
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/MatchLogTestSupport.h>
+#include <tests/ShippedScene.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -36,7 +37,15 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kEntryDone = "EntryDone";
         constexpr const char* kUploadRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
         constexpr const char* kUploadControls[] = {"UploadSend", "UploadKeep", "NicknameField"};
-        constexpr float kDesignPlateHeight = 448.0f;
+
+        /// The plate's maximum height as the node file of `Options` authors it, without the rows of this component
+        float AuthoredPlateHeight() {
+            pugi::xml_document document;
+            if (!LoadShippedSceneDocument(document)) {
+                return 0.0f;
+            }
+            return document.select_node("//node[@name='Options']//element[@name='Plate']").node().attribute("maxHeight").as_float();
+        }
 
     }  // namespace
 
@@ -402,7 +411,7 @@ namespace BECore::Mahjong::Tests {
         _poster.available = false;
         Frames();
         ASSERT_NO_FATAL_FAILURE(OpenOptionsPage());
-        EXPECT_NEAR(Require(Element(kOptions, "Plate")).rect.h, kDesignPlateHeight, 0.01f);
+        EXPECT_NEAR(Require(Element(kOptions, "Plate")).rect.h, AuthoredPlateHeight(), 0.01f);
         for (const char* row : kUploadRows) {
             EXPECT_TRUE(Require(Element(kOptions, row)).rect.IsEmpty()) << row;
         }
@@ -431,7 +440,7 @@ namespace BECore::Mahjong::Tests {
         for (const char* row : kUploadRows) {
             EXPECT_FALSE(Require(Element(kOptions, row)).rect.IsEmpty()) << row;
         }
-        EXPECT_GT(Require(Element(kOptions, "Plate")).rect.h, kDesignPlateHeight) << "the plate grew by the rows";
+        EXPECT_GT(Require(Element(kOptions, "Plate")).rect.h, AuthoredPlateHeight()) << "the plate grew by the rows";
         EXPECT_TRUE(Selected(kOptions, kSend));
         EXPECT_FALSE(Selected(kOptions, kKeep));
         ASSERT_TRUE(ClickElement(kOptions, kKeep));
@@ -457,7 +466,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(plate, nullptr);
         ASSERT_TRUE(plate->style.rect.maxHeight.has_value());
         const float gaps = static_cast<float>(eastl::size(kUploadRows)) * plate->style.stack.spacing;
-        EXPECT_NEAR(plate->style.rect.maxHeight->value, kDesignPlateHeight + rows + gaps, 0.01f) << "the component's constant follows MahjongOptions.xml";
+        EXPECT_NEAR(plate->style.rect.maxHeight->value, AuthoredPlateHeight() + rows + gaps, 0.01f) << "the component grows the authored plate of MahjongOptions.xml by the rows and a gap each";
     }
 
     TEST_F(MahjongUploadSceneTest, DontSendAfterAGrantStopsTheNextMatchAndDropsARunningOneWithNoAbandonedPiece) {

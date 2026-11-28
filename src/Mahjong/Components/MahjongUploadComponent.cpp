@@ -40,8 +40,6 @@ namespace BECore::Mahjong {
         constexpr StringView kOptionsPlate = "Plate";
         constexpr StringView kNicknameField = "NicknameField";
         constexpr StringView kOptionsRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
-        // The height of the plate without the rows (`MahjongOptions.xml`, 448) plus the two rows, the note and the three gaps they add
-        constexpr float kOptionsPlateMaxHeight = 448.0f + 2.0f * 64.0f + 24.0f + 3.0f * 8.0f;
         constexpr StringView kNicknameNoneKey = "options.nicknameNone";
 
         IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {
@@ -139,10 +137,20 @@ namespace BECore::Mahjong {
             UICanvasComponent::SetElementVisibleByName(scene, PoolString::Intern(row), true);
         }
         const IntrusivePtr<UICanvasComponent> options = FindCanvasOf(scene, PoolString::Intern(kOptionsNode));
-        if (UIElement* plate = options ? options->GetRoot().FindByName(PoolString::Intern(kOptionsPlate)) : nullptr) {
-            plate->style.rect.maxHeight = UILength::Px(kOptionsPlateMaxHeight);
-            options->Invalidate();
+        UIElement* plate = options ? options->GetRoot().FindByName(PoolString::Intern(kOptionsPlate)) : nullptr;
+        if (plate == nullptr || !plate->style.rect.maxHeight) {
+            return;
         }
+        // The file authors the plate without these rows, so each adds its height and the gap before it
+        float height = plate->style.rect.maxHeight->value;
+        for (const StringView name : kOptionsRows) {
+            const UIElement* row = plate->FindByName(PoolString::Intern(name));
+            if (row != nullptr && row->style.rect.maxHeight) {
+                height += row->style.rect.maxHeight->value + plate->style.stack.spacing;
+            }
+        }
+        plate->style.rect.maxHeight = UILength::Px(height);
+        options->Invalidate();
     }
 
     void MahjongUploadComponent::PublishOptionsRows(const MahjongGame& game) {

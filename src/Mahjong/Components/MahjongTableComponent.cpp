@@ -62,10 +62,6 @@ namespace BECore::Mahjong {
             static constexpr auto TileHoverDanger = "TileHoverDanger"_intern;
         };
 
-        /// The height of the plate `TileHoverPlate` with the name alone and with the line of the danger bar under it (`MahjongTileHover.xml`)
-        constexpr float kHoverPlateHeight = 48.0f;
-        constexpr float kHoverPlateTallHeight = 92.0f;
-
         constexpr StringView kRevealAction = "MahjongReveal";
         [[nodiscard]] constexpr bool SameColor(const Color& a, const Color& b) noexcept {
             return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
