@@ -29,6 +29,10 @@ namespace BECore {
         struct ActionEvent;
     }
 
+    namespace RenderEvents {
+        struct DeviceResetEvent;
+    }
+
     namespace SceneEvents {
         struct SceneUpdateEvent;
     }
@@ -196,6 +200,9 @@ namespace BECore::Mahjong {
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
         void OnApplicationCleanUp();
         void OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event);
+        /// Drops the felt after a lost GPU device, so the next draw makes it again; taken with a plain `Subscribe`, as a device is lost
+        /// while the scene is not active too.
+        void OnDeviceReset(const RenderEvents::DeviceResetEvent& event);
 
         /// The felt texture for `renderer`, made on first use and again for another renderer (`GetId()`) or when the felt colour of the palette
         /// is not the one it was made with; null when the renderer gave none.
