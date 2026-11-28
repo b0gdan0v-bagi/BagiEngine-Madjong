@@ -247,7 +247,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     /// A `WorldLoop` on the calling thread from the last index to the first (the forward one is `Tools::SerialWorldLoop`).
-    inline void ReversedWorldLoop(int count, const std::function<void(int)>& body) {  //-NoStd: the body type of `WorldLoop`
+    inline void ReversedWorldLoop(int count, WorldBody body) {
         for (int i = count - 1; i >= 0; --i) {
             body(i);
         }

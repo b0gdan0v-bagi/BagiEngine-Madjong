@@ -43,16 +43,20 @@ namespace BECore::Mahjong {
         Vector<int> values;
     };
 
+    /// What a `WorldLoop` runs for each index. The caller of the loop owns the callable, so the loop keeps no view of it once it has
+    /// returned.
+    using WorldBody = FunctionRef<void(int index)>;
+
     /// The loop a tool supplies to `SearchRun::RunWorlds`: runs `body(i)` for every `i` in `[0, count)`, in any order and on any
     /// threads, and returns when all are done.
-    using WorldLoop = std::function<void(int count, const std::function<void(int index)>& body)>;
+    using WorldLoop = MoveOnlyFunction<void(int count, WorldBody body)>;
 
     /// Where a tool takes the worlds of a run from instead of `SampleWorld`: the world for `view` drawn with the world's own rng, or
     /// nullopt for a world that cannot be made (the run drops it). It is called once per world, possibly on several threads at once
     /// (`PlayWorld` is const), so it must be pure: no shared state it writes, nothing but `view` and the rng it is given.
     /// **Only the arena's oracle players give one** (they know what a player may not: `ArenaOracle`, `../Arena/CLAUDE.md`); no level
-    /// makes a run that has one.
-    using WorldSource = std::function<Optional<HandModel>(const TableView& view, MahjongRng& rng)>;
+    /// makes a run that has one. The run it is handed to owns it, together with the copies of that run.
+    using WorldSource = MoveOnlyFunction<Optional<HandModel>(const TableView& view, MahjongRng& rng)>;
 
     /**
      * @brief A search decision as a resumable object: `Step()` plays one rollout, `Result()` is the answer when `Done()`.
@@ -119,6 +123,13 @@ namespace BECore::Mahjong {
         [[nodiscard]] int StepsTotal() const noexcept;
 
     private:
+        /// `WorldSource` only moves and a run is copied (`ComputerStepJob`), so the copies share one source. A source is pure and
+        /// thread-safe, so sharing it is the same as each copy holding its own.
+        struct SharedSource : RefCountedAtomic {
+            explicit SharedSource(WorldSource worlds) : source(eastl::move(worlds)) {}
+            const WorldSource source;
+        };
+
         friend Optional<SearchRun> BeginTurnSearch(const TableView& view, MahjongRng& rng, const LevelProfile& profile);
         friend Optional<SearchRun> BeginClaimSearch(const TableView& view, MahjongRng& rng, const LevelProfile& profile);
         friend Optional<SearchRun> BeginSearchOver(const TableView& view, Vector<HandAction> actions, uint32_t baseSeed, int worlds);
@@ -127,6 +138,8 @@ namespace BECore::Mahjong {
 
         [[nodiscard]] int StepsPerWorld() const noexcept;
         [[nodiscard]] bool Untouched() const noexcept;
+        /// Null for a run that samples its worlds itself.
+        [[nodiscard]] const WorldSource* Source() const noexcept;
         void NextWorld();
 
         TableView _view;
@@ -138,7 +151,7 @@ namespace BECore::Mahjong {
         Vector<Vector<int>> _values;
         int _worldIndex = 0;
         int _candidateIndex = 0;
-        WorldSource _source;
+        IntrusivePtr<const SharedSource> _source;
         Optional<HandModel> _sampled;
         uint32_t _tableSeed = 0;
         Vector<int> _row;

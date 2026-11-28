@@ -9,12 +9,8 @@ src/Mahjong/Analyzer/AnalyzerCli.h function 1
 src/Mahjong/Arena/ArenaHand.h function 1
 src/Mahjong/Arena/ArenaLogs.h function 1
 src/Mahjong/Arena/ArenaRun.h function 1
-src/Mahjong/Game/ComputerSearch.h function 3
 src/Mahjong/Game/Seats.h function 1
 src/Mahjong/MatchUpload.cpp function 1
 src/Mahjong/MatchUpload.h function 2
-src/Mahjong/ToolsCommon/WorldThreads.cpp function 4
-src/Mahjong/ToolsCommon/WorldThreads.h function 3
-tests/ComputerSearchTest.cpp function 1
 tests/MahjongEndScreenTest.cpp function 1
 tests/MahjongTouchTestSupport.h function 5
