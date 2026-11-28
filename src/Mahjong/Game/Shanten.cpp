@@ -149,7 +149,12 @@ namespace BECore::Mahjong {
     }
 
     Vector<Tile> ImprovingTiles(const TileCounts& counts, int meldCount) {
-        Vector<Tile> improving;
+        const FixedVector<Tile, kKindCount> improving = FixedImprovingTiles(counts, meldCount);
+        return Vector<Tile>(improving.begin(), improving.end());
+    }
+
+    FixedVector<Tile, kKindCount> FixedImprovingTiles(const TileCounts& counts, int meldCount) {
+        FixedVector<Tile, kKindCount> improving;
         const int current = Shanten(counts, meldCount);
         if (current <= kShantenComplete) {
             return improving;

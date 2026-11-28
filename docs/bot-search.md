@@ -288,6 +288,9 @@ run of the same machine in the same state. The counts and the samples were taken
 later change of the containers must keep the values, which the checksum of a case shows: `046377762b300e77` for 128 worlds at 1 and
 at 14 threads, `9a80ef5d7f8b5c65` for 256.
 
+These numbers and the table "Who allocates" are of the commit named in "The setup": since the entry `mahjong-frame-allocs` the set
+lists of `VisitSplits` / `IsWinningShape` and the list of `ImprovingTiles` in `AcceptanceOf` allocate no more.
+
 **Who allocates:** the nearest function of `BECore` above each allocator frame, the ten with the most samples on one thread (percent
 of the allocator's samples):
 

@@ -6,6 +6,9 @@
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
+#include <Mahjong/Game/ComputerPlayer.h>
+#include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/RulesText.h>
@@ -27,6 +30,9 @@ namespace BECore::Mahjong::Tests {
 
         /// Computer steps played before the draws: the pile and the melds have tiles, so their lists are not empty
         constexpr int kStepsIntoTheHand = 24;
+
+        /// East: a discard of the drawn 9p leaves a hand that waits on the red dragon, so `Declare` is offered
+        constexpr const char* kDeclaringEast = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
 
         /// Moves the engine clock past `kTableLayoutPollSeconds` (one `Advance` is clamped to a frame's longest time)
         void StepPastThePoll() {
@@ -150,13 +156,155 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(CountAllocations([] {}).count, 0u);
     }
 
+    namespace {
+
+        TileCounts RuleCountsOf(const char* hand) {
+            return CountTiles(BECore::Tests::Require(ParseTiles(hand)));
+        }
+
+        /// East has drawn a 5p and discards it, with `seat1` and `seat2` as the hands that may claim it
+        HandModel WindowOnFiveDots(const char* seat1, const char* seat2 = kQuiet2) {
+            FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "5p");
+            spec.hands[kSeat1] = seat1;
+            spec.hands[kSeat2] = seat2;
+            HandModel model = MakeModel(spec);
+            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+            EXPECT_EQ(model.GetPhase(), Phase::Claim);
+            return model;
+        }
+
+        /// Seat 1 may take the 5p for a chow only, seat 2 for a pung
+        HandModel WindowOfAChowAndAPung() {
+            return WindowOnFiveDots("4p 6p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd Wd", "5p 5p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd 9p");
+        }
+
+        /// What `LegalActions` of `seat` allocates; @p actions gets the list
+        AllocCount CountLegalActions(const HandModel& model, Seat seat, Optional<Vector<HandAction>>& actions) {
+            return CountAllocations([&] { actions.emplace(model.LegalActions(seat)); });
+        }
+
+    }  // namespace
+
+    TEST(MahjongRulesAllocTest, TheWinningShapeCheckAllocatesNothing) {
+        const TileCounts winning = RuleCountsOf("1p 1p 1p 2s 3s 4s 5m 6m 7m 9m 9m 9m Rd Rd");
+        const TileCounts losing = RuleCountsOf("1p 1p 1p 2s 3s 4s 5m 6m 7m 9m 9m 9m Rd Gd");
+        const TileCounts besideAMeld = RuleCountsOf("2s 3s 4s 5m 6m 7m 9m 9m 9m Rd Rd");
+        bool wins = false;
+        bool refusesTheLosingOne = false;
+        bool winsBesideAMeld = false;
+
+        const AllocCount made = CountAllocations([&] {
+            wins = IsWinningShape(winning, 0);
+            refusesTheLosingOne = !IsWinningShape(losing, 0);
+            winsBesideAMeld = IsWinningShape(besideAMeld, 1);
+        });
+
+        EXPECT_EQ(made.count, 0u);
+        EXPECT_TRUE(wins);
+        EXPECT_TRUE(refusesTheLosingOne);
+        EXPECT_TRUE(winsBesideAMeld);
+    }
+
+    TEST(MahjongRulesAllocTest, TheWaitingCheckAllocatesNothing) {
+        const TileCounts waiting = RuleCountsOf("1p 1p 1p 2s 3s 4s 5m 6m 7m 9m 9m 9m Rd");
+        const TileCounts notWaiting = RuleCountsOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd");
+        bool waits = false;
+        bool doesNotWait = false;
+
+        const AllocCount made = CountAllocations([&] {
+            waits = IsWaiting(waiting, 0, TileCounts{});
+            doesNotWait = !IsWaiting(notWaiting, 0, TileCounts{});
+        });
+
+        EXPECT_EQ(made.count, 0u);
+        EXPECT_TRUE(waits);
+        EXPECT_TRUE(doesNotWait);
+    }
+
+    TEST(MahjongRulesAllocTest, TheAcceptanceOfAHandAllocatesNothing) {
+        const TableView view = MakeTableView(MakeModel(SpecOf(kDeclaringEast, "9p")), kSeat0);
+        const TileCounts counts = RuleCountsOf(kDeclaringEast);
+        int acceptance = 0;
+
+        const AllocCount made = CountAllocations([&] { acceptance = AcceptanceOf(view, counts, 0); });
+
+        EXPECT_EQ(made.count, 0u);
+        EXPECT_GT(acceptance, 0);
+    }
+
+    TEST(MahjongRulesAllocTest, TheNextActorOfAClaimWindowAllocatesNothing) {
+        const HandModel model = WindowOfAChowAndAPung();
+        Seat actor = kNoSeat;
+
+        const AllocCount made = CountAllocations([&] { actor = ComputerTable::NextActor(model); });
+
+        EXPECT_EQ(made.count, 0u);
+        EXPECT_EQ(actor, kSeat1);
+    }
+
+    TEST(MahjongRulesAllocTest, TheLegalActionsOfADiscardTurnAllocateTheirListOnly) {
+        const HandModel model = MakeModel(SpecOf(kDeclaringEast, "9p"));
+        Optional<Vector<HandAction>> actions;
+
+        const AllocCount made = CountLegalActions(model, kSeat0, actions);
+
+        EXPECT_EQ(made.count, 1u);
+        ASSERT_TRUE(actions.has_value());
+        EXPECT_TRUE(Has(*actions, HandAction::MakeDiscard(T("9p"), true)));
+    }
+
+    TEST(MahjongRulesAllocTest, TheLegalActionsOfAClaimWindowAllocateTheirListOnly) {
+        const HandModel model = WindowOnFiveDots("5p 5p 5p 4p 6p 2s 5s 8s 2m 5m 8m Ww Nw");
+        Optional<Vector<HandAction>> actions;
+
+        const AllocCount made = CountLegalActions(model, kSeat1, actions);
+
+        EXPECT_EQ(made.count, 1u);
+        ASSERT_TRUE(actions.has_value());
+        EXPECT_TRUE(Has(*actions, HandAction::MakeClaim(ClaimKind::Pung)));
+        EXPECT_TRUE(Has(*actions, HandAction::MakeClaim(ClaimKind::Kong)));
+        EXPECT_TRUE(Has(*actions, HandAction::MakeClaim(ClaimKind::Chow, T("4p"))));
+    }
+
+    TEST(MahjongRulesAllocTest, TheLegalActionsOfASeatWithNothingToDoAllocateNothing) {
+        const HandModel model = MakeModel(SpecOf(kDeclaringEast, "9p"));
+        Optional<Vector<HandAction>> actions;
+
+        const AllocCount made = CountLegalActions(model, kSeat1, actions);
+
+        EXPECT_EQ(made.count, 0u);
+        ASSERT_TRUE(actions.has_value());
+        EXPECT_TRUE(actions->empty());
+    }
+
+    TEST(MahjongRulesAllocTest, APassThatLeavesTheWindowOpenAllocatesNothing) {
+        HandModel model = WindowOfAChowAndAPung();
+        bool passed = false;
+
+        const AllocCount made = CountAllocations([&] { passed = model.Pass(kSeat1).has_value(); });
+
+        EXPECT_EQ(made.count, 0u);
+        EXPECT_TRUE(passed);
+        EXPECT_TRUE(model.AwaitsClaim(kSeat2));
+    }
+
+    /// The window asks what the seat still to decide could claim
+    TEST(MahjongRulesAllocTest, AClaimThatLeavesTheWindowOpenAllocatesNothing) {
+        HandModel model = WindowOfAChowAndAPung();
+        bool claimed = false;
+
+        const AllocCount made = CountAllocations([&] { claimed = model.Claim(kSeat1, ClaimKind::Chow, T("4p")).has_value(); });
+
+        EXPECT_EQ(made.count, 0u);
+        EXPECT_TRUE(claimed);
+        EXPECT_TRUE(model.AwaitsClaim(kSeat2));
+    }
+
     class MahjongTableAllocTest : public SteadyFrameChecks<MahjongTableTestBase> {
     protected:
         /// The frames of one pause of the computers, and a frame budget in which the pause of any phase comes up
         static constexpr int kFramesOfAPause = static_cast<int>(kComputerStepSeconds / kStepSeconds) + 2;
         static constexpr int kPauseFrameLimit = 40 * kFramesOfAPause;
-        /// East: a discard of the drawn 9p leaves a hand that waits on the red dragon, so `Declare` is offered
-        static constexpr const char* kDeclaringEast = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
 
         /// The discard turn of the person at seat 0 with `Declare` on offer
         void StartDeclaringTurn() {
@@ -294,8 +442,7 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
-    // mahjong-frame-allocs: `ComputerTable::NextActor` makes `PendingClaimSeats()` for each `Actor()` of `PlayComputers`, `PublishScreen` and `OnDraw`
-    TEST_F(MahjongTableAllocTest, DISABLED_AComputersPauseInAClaimWindowAllocatesNothingInTheWholeFrame) {
+    TEST_F(MahjongTableAllocTest, AComputersPauseInAClaimWindowAllocatesNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
 
         InBothLanguages([&](const String& language) {
@@ -431,8 +578,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(DeclareBars(), 2u);
     }
 
-    // mahjong-frame-allocs: `ComputerTable::NextActor` makes `PendingClaimSeats()` for each `Actor()` of `PlayComputers`, `PublishScreen` and `OnDraw`
-    TEST_F(MahjongTableAllocTest, DISABLED_AClaimWindowThePersonIsAskedInAllocatesNothingInTheWholeFrame) {
+    TEST_F(MahjongTableAllocTest, AClaimWindowThePersonIsAskedInAllocatesNothingInTheWholeFrame) {
         constexpr SeatSetup kPersonSecond{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         ASSERT_NO_FATAL_FAILURE(Start(kPersonSecond));
         HandModel model = MakeModel(OpenPungSpec(kSeat1Hand));

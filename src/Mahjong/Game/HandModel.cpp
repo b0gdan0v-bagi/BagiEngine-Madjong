@@ -60,8 +60,20 @@ namespace BECore::Mahjong {
             return IsWinningShape(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()));
         }
 
-        Vector<Tile> ChowStarts(const PlayerHand& hand, Tile tile) {
-            Vector<Tile> starts;
+        /// A tile can be the lowest, the middle or the highest of a chow.
+        constexpr int kMostChowStarts = kTilesPerSet;
+        /// Mahjong, pung, kong and every chow.
+        constexpr int kMostClaimOptions = 3 + kMostChowStarts;
+        using ChowStartList = FixedVector<Tile, kMostChowStarts>;
+        using ClaimOptionList = FixedVector<ClaimOption, kMostClaimOptions>;
+
+        /// What a discard turn can list at most: for each tile of the hand the discard, the declaring discard and a kong, and the win.
+        constexpr int kMostTurnActions = 3 * (kDealtTiles + 1) + 1;
+        /// Every claim and the pass.
+        constexpr int kMostWindowActions = kMostClaimOptions + 1;
+
+        ChowStartList ChowStarts(const PlayerHand& hand, Tile tile) {
+            ChowStartList starts;
             if (!tile.IsSuit()) {
                 return starts;
             }
@@ -82,8 +94,8 @@ namespace BECore::Mahjong {
 
         /// Every claim `seat` could make on `tile` discarded by `from`, or added to a kong of `from` (`mahjongOnly`: a kong can be
         /// robbed only to win). A mahjong claim needs the calling-hand declaration.
-        Vector<ClaimOption> ClaimOptionsFor(const PlayerHand& hand, Seat seat, Seat from, Tile tile, bool mahjongOnly) {
-            Vector<ClaimOption> options;
+        ClaimOptionList ClaimOptionsFor(const PlayerHand& hand, Seat seat, Seat from, Tile tile, bool mahjongOnly) {
+            ClaimOptionList options;
             if (seat == from || !tile.IsPlayable()) {
                 return options;
             }
@@ -357,9 +369,7 @@ namespace BECore::Mahjong {
                     continue;
                 }
                 // Who is in the window is fixed by the hands when it opens, and no hand changes meanwhile: the seats that could claim.
-                model._claimStatus[seat] = ClaimStatus::Waiting;
-                const Vector<ClaimOption> options = model.LegalClaims(seat);
-                model._claimStatus[seat] = status;
+                const ClaimOptionList options = ClaimOptionsFor(model._hands[seat], seat, model._current, model._pendingTile, model._phase == Phase::RobKong);
                 if (status == ClaimStatus::NotInWindow) {
                     if (!options.empty()) {
                         return std::unexpected(Format("seat {} could claim the pending tile but is not in the window", seat));
@@ -525,7 +535,7 @@ namespace BECore::Mahjong {
             }
         }
         ClaimOption claim{kind, kind == ClaimKind::Chow ? chowFirst : Tile{}};
-        const Vector<ClaimOption> options = ClaimOptionsFor(hand, seat, _current, tile, _phase == Phase::RobKong);
+        const ClaimOptionList options = ClaimOptionsFor(hand, seat, _current, tile, _phase == Phase::RobKong);
         if (eastl::find(options.begin(), options.end(), claim) == options.end()) {
             return std::unexpected(HandError::IllegalClaim);
         }
@@ -567,10 +577,11 @@ namespace BECore::Mahjong {
     }
 
     Vector<ClaimOption> HandModel::LegalClaims(Seat seat) const {
-        if (_displayOnly || (_phase != Phase::Claim && _phase != Phase::RobKong) || !IsSeat(seat) || _claimStatus[seat] != ClaimStatus::Waiting) {
+        if (_displayOnly || !AwaitsClaim(seat)) {
             return {};
         }
-        return ClaimOptionsFor(_hands[seat], seat, _current, _pendingTile, _phase == Phase::RobKong);
+        const ClaimOptionList options = ClaimOptionsFor(_hands[seat], seat, _current, _pendingTile, _phase == Phase::RobKong);
+        return Vector<ClaimOption>(options.begin(), options.end());
     }
 
     Vector<HandAction> HandModel::LegalActions(Seat seat) const {
@@ -580,6 +591,7 @@ namespace BECore::Mahjong {
         }
         const PlayerHand& hand = _hands[seat];
         if (_phase == Phase::Discard && seat == _current) {
+            actions.reserve(kMostTurnActions);
             TileCounts counts = CountTiles(hand.concealed);
             const TileCounts meldTiles = CountMeldTiles(hand.melds);
             const int meldCount = static_cast<int>(hand.melds.size());
@@ -608,8 +620,9 @@ namespace BECore::Mahjong {
                     actions.push_back(HandAction::MakeUpgradeKong(tile));
                 }
             }
-        } else if (_claimStatus[seat] == ClaimStatus::Waiting) {
-            for (const ClaimOption& option : LegalClaims(seat)) {
+        } else if (AwaitsClaim(seat)) {
+            actions.reserve(kMostWindowActions);
+            for (const ClaimOption& option : ClaimOptionsFor(_hands[seat], seat, _current, _pendingTile, _phase == Phase::RobKong)) {
                 actions.push_back(HandAction::MakeClaim(option.kind, option.chowFirst));
             }
             actions.push_back(HandAction::MakePass());

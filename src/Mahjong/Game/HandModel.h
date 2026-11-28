@@ -344,7 +344,7 @@ namespace BECore::Mahjong {
 
         /// Everything `seat` can do now, in this order: the discards (each distinct tile, also with the calling-hand declaration where
         /// `Discard` accepts it), `DeclareWin`, the kongs; or, in a window, the `LegalClaims` plus `Pass`. Empty for a seat that is
-        /// not to act and for a number that is no seat.
+        /// not to act and for a number that is no seat. The returned list is its one allocation; an empty answer makes none.
         [[nodiscard]] Vector<HandAction> LegalActions(Seat seat) const;
         /// Carries out `action` for `seat` through the method of its kind, with its errors. An action that `LegalActions` would not
         /// list (once the fields its kind ignores are left empty) is refused.
