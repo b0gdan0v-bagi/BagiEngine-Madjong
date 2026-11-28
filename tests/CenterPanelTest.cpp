@@ -16,18 +16,15 @@ namespace BECore::Mahjong::Tests {
         const char* const kRoundWords[2][4] = {{"East", "South", "West", "North"}, {"Восток", "Юг", "Запад", "Север"}};
         const char* const kLetters[2][4] = {{"E", "S", "W", "N"}, {"В", "Ю", "З", "С"}};
 
-        UIStrings& Words() {
+        /// The cases switch its language, so this table is the file's own.
+        UIStrings& OwnWords() {
             static UIStrings strings;
-            [[maybe_unused]] static const bool loaded = [] {
-                EXPECT_TRUE(LoadShippedStrings(strings).empty());
-                EXPECT_TRUE(strings.SetLanguage("en"_intern));
-                return true;
-            }();
-            return strings;
+            static UIStrings& loaded = LoadShippedWords(strings);
+            return loaded;
         }
 
         int LanguageIndex() {
-            return Words().GetLanguage() == "ru"_intern ? 1 : 0;
+            return OwnWords().GetLanguage() == "ru"_intern ? 1 : 0;
         }
 
         String RoundText(int roundIndex, int number) {
@@ -35,7 +32,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         void ExpectPanel(const SessionTable& table, Seat bottom) {
-            const CenterPanelText panel = MakeCenterPanel(Words(), table.session, table.match);
+            const CenterPanelText panel = MakeCenterPanel(OwnWords(), table.session, table.match);
             const HandModel& hand = table.match.Hand();
             EXPECT_EQ(panel.wall, static_cast<int>(hand.GetWall().LiveCount()));
             EXPECT_NE(panel.wallText.find(BECore::ToString(panel.wall).c_str()), String::npos) << panel.wallText;
@@ -61,7 +58,7 @@ namespace BECore::Mahjong::Tests {
 
         template <class Check>
         void InEachLanguage(Check&& check) {
-            ForEachLanguage(Words(), check);
+            ForEachLanguage(OwnWords(), check);
         }
 
     }  // namespace
@@ -72,12 +69,12 @@ namespace BECore::Mahjong::Tests {
         for (int played = 0; played < kFullMatchHands; ++played) {
             ASSERT_EQ(table.match.HandsPlayed(), played);
             EXPECT_EQ(HandNumberInRound(table.match), played % 4 + 1) << "hand " << played;
-            InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(Words(), table.session, table.match).round, RoundText(played / 4, played % 4 + 1)) << "hand " << played; });
+            InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(played / 4, played % 4 + 1)) << "hand " << played; });
             ASSERT_NO_FATAL_FAILURE(table.Settle(ResultKind::Win, NextSeat(table.match.East())));
         }
         ASSERT_EQ(table.match.GetPhase(), MatchPhase::Finished);
         EXPECT_EQ(HandNumberInRound(table.match), 4);
-        InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(Words(), table.session, table.match).round, RoundText(3, 4)); });
+        InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(3, 4)); });
     }
 
     TEST(CenterPanelTest, TheHandNumberCountsInsideTheRoundForAMatchOf8Hands) {
@@ -85,11 +82,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers, kSessionSeed, kShortMatchHands));
         for (int played = 0; played < kShortMatchHands; ++played) {
             EXPECT_EQ(HandNumberInRound(table.match), played % 2 + 1) << "hand " << played;
-            InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(Words(), table.session, table.match).round, RoundText(played / 2, played % 2 + 1)) << "hand " << played; });
+            InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(played / 2, played % 2 + 1)) << "hand " << played; });
             ASSERT_NO_FATAL_FAILURE(table.Settle(ResultKind::Win, NextSeat(table.match.East())));
         }
         EXPECT_EQ(HandNumberInRound(table.match), 2);
-        InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(Words(), table.session, table.match).round, RoundText(3, 2)); });
+        InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(3, 2)); });
     }
 
     TEST(CenterPanelTest, ADrawnHandThatIsReplayedKeepsTheNumberAndAnEastWinMovesIt) {
@@ -102,7 +99,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(HandNumberInRound(table.match), 2) << "an East repeat counts as a hand";
         ASSERT_NO_FATAL_FAILURE(table.Settle(ResultKind::Drawn, kNoSeat));
         EXPECT_EQ(HandNumberInRound(table.match), 2);
-        EXPECT_EQ(MakeCenterPanel(Words(), table.session, table.match).round, RoundText(0, 2));
+        EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(0, 2));
 
         SessionTable counted;
         ASSERT_NO_FATAL_FAILURE(counted.Start(kAllComputers, kSessionSeed, kFullMatchHands, false));
@@ -144,7 +141,7 @@ namespace BECore::Mahjong::Tests {
             }
             ASSERT_EQ(table.session.GetPhase(), SessionPhase::HandOver);
             ASSERT_NO_FATAL_FAILURE(ExpectPanel(table, 0));
-            for (const CenterPanelSeat& side : MakeCenterPanel(Words(), table.session, table.match).seats) {
+            for (const CenterPanelSeat& side : MakeCenterPanel(OwnWords(), table.session, table.match).seats) {
                 EXPECT_FALSE(side.turn);
             }
         }
@@ -154,11 +151,11 @@ namespace BECore::Mahjong::Tests {
     TEST(CenterPanelTest, TheWallCountIsTheLiveWallAndFallsWithTheDraws) {
         SessionTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
-        int last = MakeCenterPanel(Words(), table.session, table.match).wall;
+        int last = MakeCenterPanel(OwnWords(), table.session, table.match).wall;
         EXPECT_EQ(last, static_cast<int>(table.match.Hand().GetWall().LiveCount()));
         for (int actions = 0; actions < kSessionActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
             ASSERT_TRUE(table.session.StepComputer().has_value());
-            const int now = MakeCenterPanel(Words(), table.session, table.match).wall;
+            const int now = MakeCenterPanel(OwnWords(), table.session, table.match).wall;
             EXPECT_LE(now, last);
             last = now;
         }
@@ -179,8 +176,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(found);
         ASSERT_NE(Snapshot(first.match.Hand()), Snapshot(other.match.Hand()));
         InEachLanguage([&](PoolString) {
-            const CenterPanelText a = MakeCenterPanel(Words(), first.session, first.match);
-            const CenterPanelText b = MakeCenterPanel(Words(), other.session, other.match);
+            const CenterPanelText a = MakeCenterPanel(OwnWords(), first.session, first.match);
+            const CenterPanelText b = MakeCenterPanel(OwnWords(), other.session, other.match);
             EXPECT_EQ(a.round, b.round);
             EXPECT_EQ(a.wallText, b.wallText);
             EXPECT_EQ(a.wall, b.wall);
@@ -207,10 +204,10 @@ namespace BECore::Mahjong::Tests {
     TEST(CenterPanelTest, TheWordsOfThePanelAreInBothLanguages) {
         SessionTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
-        const CenterPanelText english = MakeCenterPanel(Words(), table.session, table.match);
-        ASSERT_TRUE(Words().SetLanguage("ru"_intern));
-        const CenterPanelText russian = MakeCenterPanel(Words(), table.session, table.match);
-        ASSERT_TRUE(Words().SetLanguage("en"_intern));
+        const CenterPanelText english = MakeCenterPanel(OwnWords(), table.session, table.match);
+        ASSERT_TRUE(OwnWords().SetLanguage("ru"_intern));
+        const CenterPanelText russian = MakeCenterPanel(OwnWords(), table.session, table.match);
+        ASSERT_TRUE(OwnWords().SetLanguage("en"_intern));
         EXPECT_NE(english.round, russian.round);
         EXPECT_NE(english.wallText, russian.wallText);
         EXPECT_NE(english.seats[0].wind, russian.seats[0].wind);

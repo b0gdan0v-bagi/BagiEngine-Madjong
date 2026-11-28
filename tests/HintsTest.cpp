@@ -92,15 +92,6 @@ namespace BECore::Mahjong::Tests {
             return ids;
         }
 
-        const UIStrings& Words() {
-            static UIStrings strings;
-            [[maybe_unused]] static const bool loaded = [] {
-                EXPECT_TRUE(LoadShippedStrings(strings).empty());
-                return true;
-            }();
-            return strings;
-        }
-
         /// East throws the only tile of `live`; seat 1 (South) holds `seat1`, the others hold hands that claim nothing the tests look at.
         HandModel WindowModel(const char* seat1, const char* discard) {
             FixedWallSpec spec;
@@ -515,7 +506,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(MarkedTiles(viewA), MarkedTiles(viewB));
         EXPECT_FALSE(MarkedTiles(viewA).empty());
         EXPECT_EQ(AdviceFor(viewA), AdviceFor(viewB));
-        EXPECT_EQ(AdviceText(Words(), viewA, Require(AdviceFor(viewA))), AdviceText(Words(), viewB, Require(AdviceFor(viewB))));
+        EXPECT_EQ(AdviceText(ShippedWords(), viewA, Require(AdviceFor(viewA))), AdviceText(ShippedWords(), viewB, Require(AdviceFor(viewB))));
     }
 
     TEST(HintsTest, TheWaitingRowOfAClaimWindowDoesNotSeeTheOtherHands) {

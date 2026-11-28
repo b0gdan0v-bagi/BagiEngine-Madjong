@@ -2,6 +2,7 @@
 
 #include <BECore/Config/XmlConfig.h>
 #include <BECore/File/Path.h>
+#include <BECore/PoolString/PoolStringMap.h>
 #include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIStrings.h>
 #include <gtest/gtest.h>
@@ -24,6 +25,24 @@ namespace BECore::Mahjong::Tests {
             return {String("the file did not load")};
         }
         return strings.LoadFromXml(config.GetRoot());
+    }
+
+    /// Loads the shipped table into `strings`, sets `language` and returns the table; a problem is a failure of the case. For a table of
+    /// a file's own, one whose language its cases switch.
+    inline UIStrings& LoadShippedWords(UIStrings& strings, PoolString language = "en"_intern) {
+        EXPECT_TRUE(LoadShippedStrings(strings).empty());
+        EXPECT_TRUE(strings.SetLanguage(language));
+        return strings;
+    }
+
+    /// The shipped table in `language`, one per language for the whole binary: it is shared, so its language is never switched.
+    inline const UIStrings& ShippedWords(PoolString language = "en"_intern) {
+        static PoolMap<UIStrings> tables;
+        const auto [table, added] = tables.try_emplace(language);
+        if (added) {
+            LoadShippedWords(table->second, language);
+        }
+        return table->second;
     }
 
     /// One `<string key text>` of the shipped file.

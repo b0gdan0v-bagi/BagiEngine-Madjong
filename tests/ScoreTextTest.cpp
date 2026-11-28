@@ -11,26 +11,12 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         /// The shipped table with the given language current; one per language, loaded once (the tests only read it).
-        const UIStrings& Words(StringView language) {
-            static UIStrings english;
-            static UIStrings russian;
-            static const bool loaded = [] {
-                EXPECT_TRUE(LoadShippedStrings(english).empty());
-                EXPECT_TRUE(LoadShippedStrings(russian).empty());
-                EXPECT_TRUE(english.SetLanguage("en"_intern));
-                EXPECT_TRUE(russian.SetLanguage("ru"_intern));
-                return true;
-            }();
-            (void)loaded;
-            return language == "ru" ? russian : english;
-        }
-
         const UIStrings& En() {
-            return Words("en");
+            return ShippedWords();
         }
 
         const UIStrings& Ru() {
-            return Words("ru");
+            return ShippedWords("ru"_intern);
         }
 
         constexpr SeatSetup kTwoSeatsOfPeople{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};

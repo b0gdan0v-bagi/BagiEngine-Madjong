@@ -30,15 +30,6 @@ namespace BECore::Mahjong::Tests {
             return HandAction::MakeDiscard(T(tile), declare);
         }
 
-        const UIStrings& Words() {
-            static UIStrings strings;
-            [[maybe_unused]] static const bool loaded = [] {
-                EXPECT_TRUE(LoadShippedStrings(strings).empty());
-                return true;
-            }();
-            return strings;
-        }
-
         /// East holds 5p 5p and three single honours beside 123s 456s 789m, and draws Nw: discarding Nw, Rd or Ew leaves shanten 1 with the same
         /// acceptance (`ComputerExplainTest`); discarding a 5p leaves shanten 2.
         TableView PairedView() {
@@ -115,7 +106,7 @@ namespace BECore::Mahjong::Tests {
             return {starts, hands, settled, persons};
         }
 
-        HintCard CardOf(const CoachNote& note, const UIStrings& strings = Words(), StringView tally = {}) {
+        HintCard CardOf(const CoachNote& note, const UIStrings& strings = ShippedWords(), StringView tally = {}) {
             return MakeNoteCard(strings, note, tally);
         }
 
@@ -436,7 +427,7 @@ namespace BECore::Mahjong::Tests {
         HintCard AdviceCardOf(const TableView& view) {
             const Optional<Explanation> explained = ExplainAdvice(view, ByPoints());
             EXPECT_TRUE(explained.has_value());
-            return explained.has_value() ? MakeAdviceCard(Words(), view, *explained, {}) : HintCard{};
+            return explained.has_value() ? MakeAdviceCard(ShippedWords(), view, *explained, {}) : HintCard{};
         }
 
     }  // namespace
@@ -591,7 +582,7 @@ namespace BECore::Mahjong::Tests {
 
         const HintCard card = CardOf(note);
 
-        EXPECT_EQ(card.title, Format("Computer: {}", AdviceText(Words(), PairedView(), note.advised)));
+        EXPECT_EQ(card.title, Format("Computer: {}", AdviceText(ShippedWords(), PairedView(), note.advised)));
         EXPECT_EQ(card.now, "Steps to ready now: 1");
         ASSERT_EQ(card.rows.size(), 2u);
         EXPECT_EQ(TextOf(card)[2], "Best|Nw ||1|8");
@@ -605,12 +596,12 @@ namespace BECore::Mahjong::Tests {
         const CoachNote note = NoteOf(MahjongView(), kPass);
         const CoachTally hand{2, 3};
         const CoachTally match{5, 9};
-        const String tally = CardTallyText(Words(), hand, match);
+        const String tally = CardTallyText(ShippedWords(), hand, match);
         EXPECT_EQ(tally, "Like the computer: 2 of 3 this hand, 5 of 9 in all");
-        EXPECT_EQ(CardTallyText(Words(), CoachTally{}, match), "Like the computer: 5 of 9 in the match");
-        EXPECT_TRUE(CardTallyText(Words(), CoachTally{}, CoachTally{}).empty());
+        EXPECT_EQ(CardTallyText(ShippedWords(), CoachTally{}, match), "Like the computer: 5 of 9 in the match");
+        EXPECT_TRUE(CardTallyText(ShippedWords(), CoachTally{}, CoachTally{}).empty());
 
-        const HintCard card = CardOf(note, Words(), tally);
+        const HintCard card = CardOf(note, ShippedWords(), tally);
 
         ASSERT_EQ(card.footer.size(), kMaxCardFooter);
         EXPECT_NE(card.footer[0].find("complete"), String::npos);
