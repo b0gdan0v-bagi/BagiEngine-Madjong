@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Types/Types.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Tile.h>
 
@@ -36,5 +37,8 @@ namespace BECore::Mahjong {
      * the caller subtracts the copies it cannot get.
      */
     [[nodiscard]] Vector<Tile> ImprovingTiles(const TileCounts& counts, int meldCount);
+
+    /// `ImprovingTiles` in a list that allocates nothing, for a caller on a hot path.
+    [[nodiscard]] FixedVector<Tile, kKindCount> FixedImprovingTiles(const TileCounts& counts, int meldCount);
 
 }  // namespace BECore::Mahjong

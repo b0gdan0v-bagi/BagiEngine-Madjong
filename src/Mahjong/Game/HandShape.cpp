@@ -8,12 +8,24 @@ namespace BECore::Mahjong {
             return tile.IsTerminal() || tile.IsHonour();
         }
 
+        /// The sets a walk has chosen: the tiles beside the pair hold no more than `kSetsInHand` of them.
+        using SetStack = FixedVector<ShapeSet, kSetsInHand>;
+
+        /// The stack of a walk whose visitor does not read the sets: it keeps nothing.
+        struct NoSetStack {
+            [[nodiscard]] static constexpr size_t size() noexcept {
+                return 0;
+            }
+            static constexpr void push_back(const ShapeSet&) noexcept {}
+            static constexpr void resize(size_t) noexcept {}
+        };
+
         /// Walks the splits of `counts` into sets only (nothing may be left over), from the lowest kind upwards. `sets` is the stack of
-        /// the sets chosen so far; `visit(sets)` is called for each complete split and returns true to stop the walk. Returns true when
-        /// stopped. The lowest tile can only sit in a set that starts at it: at most one pung and, for every other copy, a chow, so each
-        /// split is met exactly once.
-        template <class Visit>
-        bool VisitSplits(TileCounts& counts, uint8_t from, Vector<ShapeSet>& sets, Visit& visit) {
+        /// the sets chosen so far (`SetStack` or `NoSetStack`); `visit(sets)` is called for each complete split and returns true to stop
+        /// the walk. Returns true when stopped. The lowest tile can only sit in a set that starts at it: at most one pung and, for every
+        /// other copy, a chow, so each split is met exactly once.
+        template <class Sets, class Visit>
+        bool VisitSplits(TileCounts& counts, uint8_t from, Sets& sets, Visit& visit) {
             uint8_t id = from;
             while (id < kKindCount && counts[id] == 0) {
                 ++id;
@@ -64,18 +76,18 @@ namespace BECore::Mahjong {
 
         /// Calls `visit(pair, sets)` for every decomposition of `counts` into `setsNeeded` sets and a pair; `visit` returns true to
         /// stop. Returns true when stopped.
-        template <class Visit>
+        template <class Sets, class Visit>
         bool VisitDecompositions(TileCounts counts, int setsNeeded, Visit&& visit) {
             if (setsNeeded < 0 || setsNeeded > kSetsInHand || TotalTiles(counts) != setsNeeded * kTilesPerSet + kTilesInPair) {
                 return false;
             }
-            Vector<ShapeSet> sets;
+            Sets sets;
             for (uint8_t id = 0; id < kKindCount; ++id) {
                 if (counts[id] < kTilesInPair) {
                     continue;
                 }
                 counts[id] -= kTilesInPair;
-                auto withPair = [&](const Vector<ShapeSet>& found) { return visit(Tile{id}, found); };
+                auto withPair = [&](const Sets& found) { return visit(Tile{id}, found); };
                 const bool stop = VisitSplits(counts, 0, sets, withPair);
                 counts[id] += kTilesInPair;
                 if (stop) {
@@ -180,8 +192,8 @@ namespace BECore::Mahjong {
 
     Vector<Decomposition> Decompose(const TileCounts& counts, int setsNeeded) {
         Vector<Decomposition> found;
-        VisitDecompositions(counts, setsNeeded, [&](Tile pair, const Vector<ShapeSet>& sets) {
-            found.push_back({pair, sets});
+        VisitDecompositions<SetStack>(counts, setsNeeded, [&](Tile pair, const SetStack& sets) {
+            found.push_back({pair, Vector<ShapeSet>(sets.begin(), sets.end())});
             return false;
         });
         return found;
@@ -232,7 +244,7 @@ namespace BECore::Mahjong {
         if (meldCount == 0 && (IsThirteenOrphans(counts) || IsSevenPairs(counts))) {
             return true;
         }
-        return VisitDecompositions(counts, kSetsInHand - meldCount, [](Tile, const Vector<ShapeSet>&) { return true; });
+        return VisitDecompositions<NoSetStack>(counts, kSetsInHand - meldCount, [](Tile, const NoSetStack&) { return true; });
     }
 
     Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount) {

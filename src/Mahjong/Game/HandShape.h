@@ -86,7 +86,7 @@ namespace BECore::Mahjong {
      *
      * The concealed part has to hold `3 * (4 - meldCount) + 2` tiles and split into `4 - meldCount` sets and a pair. A kong is a meld
      * like any other, so it does not change the count. With no melds thirteen orphans and seven pairs win as well. `meldCount`
-     * outside 0..4 is never a win.
+     * outside 0..4 is never a win. No heap allocation, so `IsWaiting` makes none either.
      */
     [[nodiscard]] bool IsWinningShape(const TileCounts& counts, int meldCount);
 

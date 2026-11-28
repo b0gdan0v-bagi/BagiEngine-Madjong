@@ -306,7 +306,7 @@ namespace BECore::Mahjong {
 
     int AcceptanceOf(const TableView& view, const TileCounts& counts, int meldCount) {
         int copies = 0;
-        for (const Tile tile : ImprovingTiles(counts, meldCount)) {
+        for (const Tile tile : FixedImprovingTiles(counts, meldCount)) {
             copies += UnseenCopies(view, tile);
         }
         return copies;

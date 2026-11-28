@@ -73,10 +73,13 @@ namespace BECore::Mahjong {
             case Phase::Discard:
                 return model.CurrentSeat();
             case Phase::Claim:
-            case Phase::RobKong: {
-                const Vector<Seat> pending = model.PendingClaimSeats();
-                return pending.empty() ? kNoSeat : pending.front();
-            }
+            case Phase::RobKong:
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    if (model.AwaitsClaim(seat)) {
+                        return seat;
+                    }
+                }
+                break;
             case Phase::Finished:
                 break;
         }
