@@ -1,6 +1,7 @@
 #include "MahjongGame.h"
 
 #include <BECore/GameManager/CoreManager.h>
+#include <BECore/Lifecycle/LifecycleEvents.h>
 #include <BECore/UI/UIThemes.h>
 #include <Games/GameManager.h>
 #include <Generated/MahjongGame.gen.hpp>
@@ -141,9 +142,13 @@ namespace BECore::Mahjong {
         }
         OpenSetup();
         _canContinue = resumed;
+        // Only now, with the slots read: an earlier flush would write the defaults over them
+        UnsubscribeAll();
+        Subscribe<LifecycleEvents::EnterBackgroundEvent, &MahjongGame::FlushSave>(this);
     }
 
     void MahjongGame::Stop() {
+        UnsubscribeAll();
         CloseOnline();
         FlushSave();
         _upload.Abandon();  // a match given up by the game closing tells the store so
