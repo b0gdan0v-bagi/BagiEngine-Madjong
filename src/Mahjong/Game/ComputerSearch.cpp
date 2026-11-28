@@ -92,16 +92,16 @@ namespace BECore::Mahjong {
 
         /// World `worldIndex` of a decision: the sampled hand and the seed of its rollout table. Both `Step()` and `PlayWorld()` take
         /// it from here, so the two ways cannot draw differently. nullopt when the view does not fit a sample (or the source answers
-        /// nothing). A non-empty `source` makes the world instead of `SampleWorld`, from the same rng.
+        /// nothing). A non-null `source` makes the world instead of `SampleWorld`, from the same rng.
         struct SampledWorld {
             HandModel model;
             uint32_t tableSeed = 0;
         };
 
-        Optional<SampledWorld> SampleWorldOf(const TableView& view, uint32_t base, int worldIndex, const WorldSource& source) {
+        Optional<SampledWorld> SampleWorldOf(const TableView& view, uint32_t base, int worldIndex, const WorldSource* source) {
             const uint32_t index = static_cast<uint32_t>(worldIndex) * kSeedsPerWorld;
             MahjongRng worldRng(DerivedSeed(base, index));
-            Optional<HandModel> sampled = source ? source(view, worldRng) : SampleWorld(view, worldRng);
+            Optional<HandModel> sampled = source != nullptr ? (*source)(view, worldRng) : SampleWorld(view, worldRng);
             if (!sampled.has_value()) {
                 return std::nullopt;
             }
@@ -248,7 +248,7 @@ namespace BECore::Mahjong {
             return;
         }
         if (_candidateIndex == 0) {
-            Optional<SampledWorld> sampled = SampleWorldOf(_view, _base, _worldIndex, _source);
+            Optional<SampledWorld> sampled = SampleWorldOf(_view, _base, _worldIndex, Source());
             if (!sampled.has_value()) {
                 NextWorld();
                 return;
@@ -284,12 +284,16 @@ namespace BECore::Mahjong {
         if (!source || !Untouched() || Done()) {
             return false;
         }
-        _source = eastl::move(source);
+        _source = New<SharedSource>(eastl::move(source));
         return true;
     }
 
     bool SearchRun::HasWorldSource() const noexcept {
-        return static_cast<bool>(_source);
+        return _source != nullptr;
+    }
+
+    const WorldSource* SearchRun::Source() const noexcept {
+        return _source != nullptr ? &_source->source : nullptr;
     }
 
     SearchWorld SearchRun::PlayWorld(int index) const {
@@ -298,7 +302,7 @@ namespace BECore::Mahjong {
         if (index < 0 || index >= _worlds) {
             return world;
         }
-        const Optional<SampledWorld> sampled = SampleWorldOf(_view, _base, index, _source);
+        const Optional<SampledWorld> sampled = SampleWorldOf(_view, _base, index, Source());
         if (!sampled.has_value()) {
             return world;
         }

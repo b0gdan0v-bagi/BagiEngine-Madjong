@@ -126,7 +126,7 @@ namespace BECore::Mahjong::Arena {
 
     /// How a hand is played; `PlayArenaHand` for the program. It is called from several threads, so it must not write anything shared.
     /// `worlds` is the loop of the calling seed thread's `WorldThreads` and lives for the call.
-    using ArenaHandPlayer = std::function<std::expected<HandRecord, String>(uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop& worlds)>;
+    using ArenaHandPlayer = MoveOnlyFunction<std::expected<HandRecord, String>(uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop& worlds)>;
 
     /// The seam for a test that makes a hand fail on chosen seeds; the error rules are those of `RunArena(config)`.
     [[nodiscard]] std::expected<ArenaResult, String> RunArena(const ArenaConfig& config, const ArenaHandPlayer& playHand);

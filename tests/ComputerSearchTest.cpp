@@ -129,7 +129,7 @@ namespace BECore::Mahjong::Tests {
         /// A loop of `RunWorlds` on real threads (the caller and `threads - 1` more, taking the next index from an atomic counter, as the
         /// arena's pool does).
         WorldLoop ThreadLoop(int threads) {
-            return [threads](int count, const std::function<void(int)>& body) {
+            return [threads](int count, WorldBody body) {
                 std::atomic<int> next{0};
                 const auto work = [&] {
                     for (int i = next.fetch_add(1); i < count; i = next.fetch_add(1)) {
@@ -499,8 +499,12 @@ namespace BECore::Mahjong::Tests {
             int worlds;
             int margin;
         };
-        const Vector<Pair<const char*, WorldLoop>> loops = {
-            {"serial", Tools::SerialWorldLoop}, {"reversed", ReversedWorldLoop}, {"1 thread", ThreadLoop(1)}, {"2 threads", ThreadLoop(2)}, {"5 threads", ThreadLoop(5)}};
+        Vector<Pair<const char*, WorldLoop>> loops;
+        loops.emplace_back("serial", Tools::SerialWorldLoop);
+        loops.emplace_back("reversed", ReversedWorldLoop);
+        loops.emplace_back("1 thread", ThreadLoop(1));
+        loops.emplace_back("2 threads", ThreadLoop(2));
+        loops.emplace_back("5 threads", ThreadLoop(5));
         for (const bool turn : {true, false}) {
             const Vector<TableView> views = FindDecisions(turn);
             ASSERT_GE(views.size(), kViewsPerPhase);
@@ -830,6 +834,11 @@ namespace BECore::Mahjong::Tests {
             return [](const TableView&, MahjongRng&) -> Optional<HandModel> { return std::nullopt; };
         }
 
+        /// A model that was never begun is a finished hand: no candidate applies in it.
+        WorldSource FinishedHandSource() {
+            return [](const TableView&, MahjongRng&) { return Optional<HandModel>(HandModel()); };
+        }
+
         /// The first number world `index` of a run with `base` draws from its own rng (`DerivedSeed(base, 2 * index)` is the seed).
         uint32_t FirstDrawOfWorld(uint32_t base, uint32_t index) {
             MahjongRng mixer(base * kSearchSeedMixer + index * 2);
@@ -918,13 +927,11 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(views.empty());
             const TableView& view = views.front();
             const LevelProfile profile = SearchProfile(3, kCandidates);
-            // A model that was never begun is a finished hand: no candidate applies in it.
-            const WorldSource finished = [](const TableView&, MahjongRng&) { return Optional<HandModel>(HandModel()); };
-            for (const WorldSource& source : {NoWorldSource(), finished}) {
+            for (const auto makeSource : {&NoWorldSource, &FinishedHandSource}) {
                 MahjongRng rng(kRngSeed);
                 Optional<SearchRun> run = Begin(view, rng, profile);
                 ASSERT_TRUE(run.has_value());
-                ASSERT_TRUE(run->UseWorldSource(source));
+                ASSERT_TRUE(run->UseWorldSource(makeSource()));
                 for (int index = 0; index < run->WorldCount(); ++index) {
                     EXPECT_FALSE(run->PlayWorld(index).played) << "world " << index;
                 }
@@ -974,6 +981,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(copy.DroppedWorlds(), copy.WorldCount());
         EXPECT_TRUE(sourced->HasWorldSource());
         EXPECT_FALSE(sourced->Done());
+
+        // A copy keeps the source when the run it came from is gone.
+        SearchRun survivor = *sourced;
+        sourced.reset();
+        EXPECT_TRUE(survivor.HasWorldSource());
+        survivor.RunWorlds(Tools::SerialWorldLoop);
+        EXPECT_EQ(survivor.DroppedWorlds(), survivor.WorldCount());
     }
 
     // No level may peek: a source of worlds is for the arena's oracle players only, which `BeginTurnSearch`

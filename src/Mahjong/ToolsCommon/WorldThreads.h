@@ -8,7 +8,7 @@ namespace BECore::Mahjong::Tools {
     inline constexpr int kMaxJobs = 256;
 
     /// A `WorldLoop` that plays the indexes on the calling thread, in order.
-    void SerialWorldLoop(int count, const std::function<void(int index)>& body);  //-NoStd: the body type of `WorldLoop`
+    void SerialWorldLoop(int count, WorldBody body);
 
     /**
      * @brief A pool that plays the indexes of one loop on several threads: the `WorldLoop` of `SearchRun::RunWorlds` for the tools.
@@ -32,21 +32,23 @@ namespace BECore::Mahjong::Tools {
 
         [[nodiscard]] int Threads() const noexcept;
 
-        void ForEach(int count, const std::function<void(int index)>& body);
+        /// The callable behind `body` stays the caller's: no thread of the pool reads it after the return.
+        void ForEach(int count, WorldBody body);
 
         /// Valid while this pool lives.
         [[nodiscard]] WorldLoop AsLoop();
 
     private:
         void Helper();
-        void TakeIndexes(const std::function<void(int index)>& body, int count);
+        void TakeIndexes(WorldBody body, int count);
 
         Vector<Thread> _helpers;
         Mutex _mutex{BE_LOCK_SITE("World threads")};
         ConditionVariable _wake;
         ConditionVariable _finished;
-        /// Written by `ForEach` under the mutex, read by the helpers after they wake.
-        const std::function<void(int index)>* _body = nullptr;
+        /// Written by `ForEach` under the mutex, read by the helpers after they wake. It points at the parameter of `ForEach`, which
+        /// lives long enough because `ForEach` returns only after every helper finished.
+        const WorldBody* _body = nullptr;
         int _count = 0;
         std::atomic<int> _next{0};
         uint64_t _generation = 0;

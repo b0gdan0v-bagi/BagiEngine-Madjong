@@ -13,7 +13,7 @@ namespace BECore::Mahjong::Arena {
     /// The seam for the files, as the analyzer has `FileReader`: the `*.jsonl` files of `path` (a folder, searched recursively, or one
     /// file), or the error text. The program supplies the real one; a test supplies strings. `ReadLogs` sorts by name, so the report
     /// does not depend on the reader's order.
-    using LogSource = std::function<std::expected<Vector<LogFile>, String>(StringView path)>;
+    using LogSource = MoveOnlyFunction<std::expected<Vector<LogFile>, String>(StringView path)>;
 
     /// Every tab and line break turned into a space, so a reason or a name is one cell of a tab separated `--check` line.
     [[nodiscard]] String OneLine(String text);

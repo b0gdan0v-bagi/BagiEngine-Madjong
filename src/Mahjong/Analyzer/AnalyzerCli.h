@@ -46,7 +46,7 @@ namespace BECore::Mahjong::Analyzer {
     [[nodiscard]] std::expected<AnalyzerArgs, String> ParseAnalyzerArgs(Span<const StringView> args);
 
     /// The text of a file, or the error text. The program supplies the real one; `kStandardInputName` is its to interpret.
-    using FileReader = std::function<std::expected<String, String>(StringView path)>;
+    using FileReader = MoveOnlyFunction<std::expected<String, String>(StringView path)>;
 
     /// What the program prints: the reports or the usage to `out`, an error (and the usage for bad arguments) to `err`.
     struct AnalyzerCliOutput {

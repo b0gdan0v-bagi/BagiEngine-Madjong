@@ -124,7 +124,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The tile of the longest name among those `candidate` allows (by code points); `Tile{}` when none.
-        Tile LongestTile(const UIStrings& strings, const std::function<bool(Tile)>& candidate) {
+        Tile LongestTile(const UIStrings& strings, FunctionRef<bool(Tile)> candidate) {
             Tile longest;
             size_t most = 0;
             for (uint8_t id = 0; id < kTileIdCount; ++id) {

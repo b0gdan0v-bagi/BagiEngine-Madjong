@@ -2,7 +2,7 @@
 
 namespace BECore::Mahjong::Tools {
 
-    void SerialWorldLoop(int count, const std::function<void(int index)>& body) {  //-NoStd: the body type of `WorldLoop`
+    void SerialWorldLoop(int count, WorldBody body) {
         for (int index = 0; index < count; ++index) {
             body(index);
         }
@@ -29,7 +29,7 @@ namespace BECore::Mahjong::Tools {
         return static_cast<int>(_helpers.size()) + 1;
     }
 
-    void WorldThreads::TakeIndexes(const std::function<void(int index)>& body, int count) {
+    void WorldThreads::TakeIndexes(WorldBody body, int count) {
         for (int index = _next.fetch_add(1); index < count; index = _next.fetch_add(1)) {
             body(index);
         }
@@ -44,7 +44,7 @@ namespace BECore::Mahjong::Tools {
                 return;
             }
             seen = _generation;
-            const std::function<void(int index)>& body = *_body;
+            const WorldBody body = *_body;
             const int count = _count;
             lock.unlock();
             TakeIndexes(body, count);
@@ -55,7 +55,7 @@ namespace BECore::Mahjong::Tools {
         }
     }
 
-    void WorldThreads::ForEach(int count, const std::function<void(int index)>& body) {
+    void WorldThreads::ForEach(int count, WorldBody body) {
         if (_helpers.empty() || count <= 1) {
             for (int index = 0; index < count; ++index) {
                 body(index);
@@ -78,7 +78,7 @@ namespace BECore::Mahjong::Tools {
     }
 
     WorldLoop WorldThreads::AsLoop() {
-        return [this](int count, const std::function<void(int index)>& body) { ForEach(count, body); };
+        return [this](int count, WorldBody body) { ForEach(count, body); };
     }
 
 }  // namespace BECore::Mahjong::Tools
