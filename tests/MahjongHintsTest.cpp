@@ -39,7 +39,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kSingleWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";    // waits on Ew
         constexpr const char* kTwoSidedWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";  // waits on 4p and 7p
         constexpr const char* kOrphansWait = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd";   // waits on all thirteen
-        constexpr const char* kPlainEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";     // far from waiting
         constexpr int kWaitCells = kMaxWaitingTiles;
         constexpr int kMostDiscards = 100;
 
@@ -195,9 +194,8 @@ namespace BECore::Mahjong::Tests {
 
         /// A match where the person at seat 1 is asked about a 5p that East discarded; `seat1` is its hand, East holds a plain hand.
         void StartWindow(const char* seat1, const char* discard) {
-            constexpr SeatSetup personAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
-            ASSERT_NO_FATAL_FAILURE(Start(personAtSeat1));
-            FixedWallSpec spec = SpecOf(kPlainEast, discard);
+            ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
+            FixedWallSpec spec = SpecOf(kPlainHand, discard);
             spec.hands[kSeat1] = seat1;
             Lay(MakeModel(spec));
             ASSERT_TRUE(_game->GetMatch().Hand().Discard(kSeat0, T(discard)).has_value());
@@ -947,7 +945,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartEast(kBestIsTheNorthWind, "Nw"));
         EXPECT_TRUE(RectsOf(kDeclareMark).empty()) << "no discard leaves a waiting hand";
 
-        ASSERT_NO_FATAL_FAILURE(StartEast(kPlainEast, "5p"));
+        ASSERT_NO_FATAL_FAILURE(StartEast(kPlainHand, "5p"));
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
         EXPECT_TRUE(RectsOf(kDeclareMark).empty());
     }

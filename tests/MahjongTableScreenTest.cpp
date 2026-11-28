@@ -146,19 +146,6 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(TileImageName(kind, t)), shown)) << spec.element;
             }
         }
-
-        /// The longest text (by code points, the measure of a line of text in any language) of `candidates`.
-        static String Longest(const Vector<String>& candidates) {
-            String longest;
-            size_t most = 0;
-            for (const String& candidate : candidates) {
-                if (Utf8::CountCodePoints(candidate) > most) {
-                    most = Utf8::CountCodePoints(candidate);
-                    longest = candidate;
-                }
-            }
-            return longest;
-        }
     };
 
     TEST_F(MahjongTableScreenTest, EveryButtonOfTheComponentIsInTheSceneFileWithItsActionAndValue) {
@@ -419,7 +406,7 @@ namespace BECore::Mahjong::Tests {
             for (int i = 0; i < kButtonCount; ++i) {
                 sentences.push_back(HintOf(CoreManager::GetUIStrings(), static_cast<ButtonKind>(i)));
             }
-            CoreManager::GetUIVars().Set("actionHint"_intern, StringView(Longest(sentences)));
+            CoreManager::GetUIVars().Set("actionHint"_intern, StringView(LongestText(sentences)));
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
                     ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
@@ -617,7 +604,7 @@ namespace BECore::Mahjong::Tests {
             for (int i = 0; i < kButtonCount; ++i) {
                 sentences.push_back(HintOf(CoreManager::GetUIStrings(), static_cast<ButtonKind>(i)));
             }
-            const String longest = Longest(sentences);
+            const String longest = LongestText(sentences);
             EXPECT_LE(Utf8::CountCodePoints(longest), kMaxHintLength);
             CoreManager::GetUIVars().Set("actionHint"_intern, StringView(longest));
             // With the fullest turn and the fullest window under it, as the matrix test of the buttons has them
@@ -687,7 +674,7 @@ namespace BECore::Mahjong::Tests {
                     names.push_back(SeatName(CoreManager::GetUIStrings(), seat, static_cast<Wind>(wind)));
                 }
             }
-            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(Longest(names)));
+            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(LongestText(names)));
 
             ExpectPassesTheMatrix("Handoff", EngineTouchMinimum());
             for (const Output& output : kOutputs) {
@@ -709,7 +696,7 @@ namespace BECore::Mahjong::Tests {
                     names.push_back(SeatName(CoreManager::GetUIStrings(), seat, static_cast<Wind>(wind)));
                 }
             }
-            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(Longest(names)));
+            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(LongestText(names)));
             Draw();
             Require(Canvas("Handoff")).UpdateLayout(kViewWidth, kViewHeight);
 

@@ -11,9 +11,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Seat 0 holds a hand that is far from waiting; as East it draws 9p, so it holds 14 tiles and is the one to discard.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-        constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         /// The fill behind a set and the frame of a declared hand reach this far past the tiles (`kActingMargin` of the component).
         constexpr float kActingMargin = 4.0f;
         constexpr float kPendingMargin = 3.0f;
@@ -136,16 +133,6 @@ namespace BECore::Mahjong::Tests {
         }
 
         void FlyThreeSteps(const MatrixWindow& window);
-
-        /// East discards the 5p it drew; seat 1 holds 4p 5p 5p 6p 7p, so it may pung or take the chow 4-6p or 5-7p.
-        HandModel ClaimWindowModel() const {
-            FixedWallSpec spec = SpecOf(kPlainHand, "5p");
-            spec.hands[kSeat1] = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
     };
 
     TEST_F(MahjongTableShapesTest, TheViewOfAnOutputIsTheDesignOfItsShapeAndTheLayoutHasTheShape) {

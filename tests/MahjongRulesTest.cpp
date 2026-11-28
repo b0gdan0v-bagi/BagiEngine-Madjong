@@ -14,7 +14,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// Seat 0 waits on Ew; drawing 9p it can discard 9p and still wait.
         constexpr const char* kWaitingHand = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";
         constexpr float kLongWait = 10.0f;

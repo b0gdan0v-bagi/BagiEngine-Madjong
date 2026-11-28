@@ -8,7 +8,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// Not quite the whole of a pause, then the rest of it with some to spare.
         constexpr float kMostOf = 0.9f;
         constexpr float kTheRest = 0.2f;

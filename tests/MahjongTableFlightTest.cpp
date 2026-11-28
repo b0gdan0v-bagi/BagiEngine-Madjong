@@ -11,18 +11,13 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Seat 0 holds a hand that is far from waiting; as East it draws the first tile of the live wall.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// The same with a pair of 4p (no seat can claim a 4p: the quiet hands hold no neighbours of it).
         constexpr const char* kPairHand = "4p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-        constexpr const char* kSeat1HoldsPairOf5p = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
         constexpr const char* kSeat1HoldsAChowGap = "4p 6p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
         constexpr const char* kSeat1HoldsThree5p = "5p 5p 5p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
         constexpr const char* kThree1pHand = "1p 1p 1p 4s 7s 1m 4m 7m 4p 7p Sw Ew Gd";
         constexpr const char* kSeat1HoldsRedPair = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw Rd Rd";
-        constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         constexpr SeatSetup kOnePersonAtSeat0AndOneAtSeat3{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Person};
-        constexpr SeatSetup kPersonAtSeat0{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         /// A quarter of a second: exact in floats, so sums of it are exact; half a blink period (0.5 s) is a quarter.
         constexpr float kQuarter = 0.25f;
         constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
@@ -89,9 +84,7 @@ namespace BECore::Mahjong::Tests {
 
         /// A match with `seats` and a fixed model laid; the first frame is drawn (nothing flies: nothing was drawn before).
         void StartWith(const SeatSetup& seats, const HandModel& model) {
-            ASSERT_NO_FATAL_FAILURE(Start(seats));
-            Lay(model);
-            Draw();
+            ASSERT_NO_FATAL_FAILURE(MahjongTableTestBase::StartWith(seats, model));
             ASSERT_EQ(_table->FlightCount(), 0u) << "the first frame of a table has nothing to fly from";
         }
 
@@ -243,16 +236,6 @@ namespace BECore::Mahjong::Tests {
             ExpectAt(arrivals, 1.0f);
         }
 
-        /// East discards a 5p that seat 1 (holding `seat1`) may claim.
-        static HandModel EastDiscardsFive(const char* seat1) {
-            FixedWallSpec spec = SpecOf(kPlainHand, "5p");
-            spec.hands[kSeat1] = seat1;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
         /// The meld tile slots of `seat`'s meld `meld` in the last layout, by part.
         Vector<const TileSlot*> MeldSlots(Seat seat, int meld) const {
             Vector<const TileSlot*> found;
@@ -392,7 +375,7 @@ namespace BECore::Mahjong::Tests {
         /// Seat 1 (the person) pungs the 5p East has discarded; the batch has just been drawn, three tiles are in the air. `before` is the
         /// layout of the frame before.
         void PungByThePerson(TableLayout& before) {
-            ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+            ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
             AdvanceTime(kTileFlightSeconds);
             Draw();
             before = _table->GetLayout();
@@ -476,7 +459,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Gd", "9m 9p 9s Rd");
         HandModel model = MakeModel(spec);
         ASSERT_TRUE(Lap(model, "9m 9p 9s"));
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat0, model));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
         ASSERT_TRUE(Model().Discard(kSeat3, T("Gd")).has_value());
         ASSERT_EQ(Model().GetPhase(), Phase::Claim);
         Draw();
@@ -565,7 +548,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableFlightTest, APassThatMakesTheNextSeatDrawIsSeenByTheWallAlone) {
         // East discards a 5p, the person at seat 1 passes and draws: the log gets no entry for the pass or the draw
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
         const TableLayout before = _table->GetLayout();
         ASSERT_EQ(Model().GetPhase(), Phase::Claim);
         // The discard itself has just flown in: let that flight end
@@ -584,7 +567,7 @@ namespace BECore::Mahjong::Tests {
     // ----- claims -----
 
     TEST_F(MahjongTableFlightTest, APungClaimedByThePersonTakesTheDiscardFromThePileAndTheTwoOthersFromTheHand) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
         AdvanceTime(kTileFlightSeconds);
         Draw();
         const TableLayout before = _table->GetLayout();
@@ -601,7 +584,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableFlightTest, AChowClaimedByThePersonTakesTheDiscardFromThePileAndItsNeighboursFromTheHand) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsAChowGap)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel(kSeat1HoldsAChowGap)));
         AdvanceTime(kTileFlightSeconds);
         Draw();
         const TableLayout before = _table->GetLayout();
@@ -616,7 +599,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableFlightTest, AKongClaimedByThePersonFliesFourTilesAndThenTheLooseTileIsDrawn) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsThree5p)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel(kSeat1HoldsThree5p)));
         AdvanceTime(kTileFlightSeconds);
         Draw();
         const TableLayout before = _table->GetLayout();
@@ -851,7 +834,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableFlightTest, ABatchOfManyMovesFromTheControlApiFliesTheFinalSlotsAndBreaksNothing) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p");
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat0, MakeModel(spec)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(spec)));
         EXPECT_FALSE(ClickHandTile(IndexOf(kSeat0, T("9p"))));
         Draw();
         AdvanceTime(kTileFlightSeconds);
@@ -964,7 +947,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableFlightTest, TheFrameOfThePendingDiscardFollowsTheDiscardInTheAir) {
         FixedWallSpec spec = SpecOf(kPlainHand, "5p");
-        spec.hands[kSeat1] = kSeat1HoldsPairOf5p;
+        spec.hands[kSeat1] = kPairOfFivesHand;
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, MakeModel(spec)));
         const TableLayout before = _table->GetLayout();
         ASSERT_TRUE(Model().Discard(kSeat0, T("5p")).has_value());
@@ -1066,7 +1049,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableFlightTest, WithoutAFlightTheSetBlinksAtOnce) {
         _table->SetTileFlightSeconds(0.0f);
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
         EmitAction("MahjongClaimPung");
         Draw();
         ASSERT_EQ(_table->FlightCount(), 0u);
@@ -1192,7 +1175,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_table->FlightCount(), 0u) << "a new match starts without flights";
         ExpectEverySlotDrawnOnce();
         // and the batches of the new match fly as usual
-        ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat0, 13));
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup, 13));
         Draw();
         ASSERT_TRUE(Session().PerformPerson(HandAction::MakeDiscard(Hand().GetHand(kSeat0).concealed.front(), false)).has_value());
         Draw();

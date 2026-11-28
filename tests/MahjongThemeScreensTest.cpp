@@ -5,6 +5,7 @@
 #include <Mahjong/Table/TableLook.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/ShippedThemes.h>
+#include <tests/StringsTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -116,14 +117,6 @@ namespace BECore::Mahjong::Tests {
             return problems;
         }
 
-        String Joined(const Vector<String>& lines) {
-            String text;
-            for (const String& line : lines) {
-                text += line + "\n";
-            }
-            return text;
-        }
-
         /// A card of two plates, a text on each, with the colours named by tokens of `themes`.
         IntrusivePtr<UIElement> MakeCard(const char* plateToken, const char* inkToken) {
             auto card = New<UIElement>();
@@ -195,7 +188,7 @@ namespace BECore::Mahjong::Tests {
                     Draw();
                     Draw();
                     each(theme);
-                    EXPECT_TRUE(themes.GetMissing().empty()) << Joined(MissingTokenProblems(themes)).c_str();
+                    EXPECT_TRUE(themes.GetMissing().empty()) << JoinedLines(MissingTokenProblems(themes)).c_str();
                 });
             });
         }
@@ -266,9 +259,9 @@ namespace BECore::Mahjong::Tests {
             ++visited;
             size_t judged = 0;
             const Vector<String> problems = ContrastOfEveryScreen(&judged);
-            EXPECT_TRUE(problems.empty()) << theme.ToStringView().data() << ":\n" << Joined(problems).c_str();
+            EXPECT_TRUE(problems.empty()) << theme.ToStringView().data() << ":\n" << JoinedLines(problems).c_str();
             EXPECT_GT(judged, kLeastJudgedTexts) << "the check looked at too few texts of " << theme.ToStringView().data();
-            EXPECT_TRUE(themes.GetMissing().empty()) << Joined(MissingTokenProblems(themes)).c_str();
+            EXPECT_TRUE(themes.GetMissing().empty()) << JoinedLines(MissingTokenProblems(themes)).c_str();
         });
         EXPECT_EQ(visited, kShippedThemeIds.size());
     }
@@ -352,7 +345,7 @@ namespace BECore::Mahjong::Tests {
         card->children.front()->ResetTheme();
         ASSERT_TRUE(themes.SetTheme(washed));
         const Vector<String> problems = ContrastProblems(*card, themes, "Card");
-        ASSERT_EQ(problems.size(), 1u) << Joined(problems).c_str();
+        ASSERT_EQ(problems.size(), 1u) << JoinedLines(problems).c_str();
         EXPECT_NE(problems.front().find("Card/Caption"), String::npos) << problems.front().c_str();
 
         const auto stray = MakeCard("panels", "ink");

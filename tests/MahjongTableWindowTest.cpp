@@ -10,13 +10,8 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Seat 0 holds a hand that is far from waiting; as East it draws 5p.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// How far the mark (`kTurnMark` of `UiPalette.h`) behind the hand of the seat whose turn it is reaches past the hand.
         constexpr float kTurnMarkMargin = 4.0f;
-        /// Seat 1 holds 4p 5p 5p 6p 7p: a discarded 5p gives it a pung and two chows, so it has a claim.
-        constexpr const char* kSeat1HoldsPairOf5p = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
-        constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         /// A fraction of the pause per event: three of them are more than a pause, two are less.
         constexpr float kPauseFraction = 0.4f;
 
@@ -28,7 +23,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec FiveSpec(bool claimable) const {
             FixedWallSpec spec = SpecOf(kPlainHand, "5p");
             if (claimable) {
-                spec.hands[kSeat1] = kSeat1HoldsPairOf5p;
+                spec.hands[kSeat1] = kPairOfFivesHand;
             }
             return spec;
         }

@@ -26,6 +26,7 @@
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <gtest/gtest.h>
+#include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/SessionTestSupport.h>
@@ -50,6 +51,21 @@ namespace BECore::Mahjong::Tests {
     inline constexpr uint32_t kTextureSide = 4;
     /// Actions of a hand played by computers; a loop fails fast.
     inline constexpr int kActionLimit = 600;
+    inline constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
+    /// East's 13 tiles of a hand that is far from waiting.
+    inline constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
+    /// A discarded 5p gives this hand a pung and the chows 4-6p and 5-7p.
+    inline constexpr const char* kPairOfFivesHand = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
+
+    /// East (seat 0, holding `kPlainHand`) has discarded the 5p it drew, and the claim window is open for seat 1, which holds `seat1`.
+    inline HandModel ClaimWindowModel(const char* seat1 = kPairOfFivesHand) {
+        FixedWallSpec spec = SpecOf(kPlainHand, "5p");
+        spec.hands[kSeat1] = seat1;
+        HandModel model = MakeModel(spec);
+        EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+        EXPECT_EQ(model.GetPhase(), Phase::Claim);
+        return model;
+    }
 
     /**
      * `seconds` of game time pass on the clock of the scene, and the active scene updates (the pace of the computers, the highlight, the flights
@@ -458,6 +474,13 @@ namespace BECore::Mahjong::Tests {
             _game->SetSettings(settings);
             _game->SetSeats(seats);
             ASSERT_TRUE(_game->StartMatch(seed).has_value());
+        }
+
+        /// A match with `seats`, `model` laid in place of the hand in progress, and a frame drawn.
+        void StartWith(const SeatSetup& seats, const HandModel& model) {
+            ASSERT_NO_FATAL_FAILURE(Start(seats));
+            Lay(model);
+            Draw();
         }
 
         /// One frame: the draw, then the end of the frame as `Application::RunFrame` does it after the present (`FrameArena::Advance`), so the

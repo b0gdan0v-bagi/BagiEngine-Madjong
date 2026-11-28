@@ -16,8 +16,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Seat 0 holds a hand that is far from waiting; as East it draws 9p.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// 123s 456s 789m 5p 5p and three single honours: with a drawn north wind a 5p leaves shanten 2, so the coach makes a note of it.
         constexpr const char* kPairedHand = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 5p Rd Ew";
         constexpr int kShieldLayer = 6;  // above the node `Hints` (5), below the canvases

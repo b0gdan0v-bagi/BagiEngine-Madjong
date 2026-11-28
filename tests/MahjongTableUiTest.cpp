@@ -4,6 +4,7 @@
 #include <Mahjong/Table/WindMarks.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /** The table as drawn (`Components/MahjongTableComponent.h`): the draw calls are read back through the fixture of `MahjongTableTestSupport.h`. Needs the engine services. */
@@ -15,11 +16,8 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kSeedsToTry = 40;
         /// Steps after which the live wall has certainly shrunk by a few stacks.
         constexpr int kStepsForTheWall = 40;
-        /// East's hand and seats 1 and 3 holding a pair of 5p that a pung of East's 5p completes (a claimed tile on the side seats).
-        constexpr const char* kEastPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// Four winds, a dragon and plain tiles: 13 tiles.
         constexpr const char* kAllWindsHand = "Ew Sw Ww Nw Gd 1p 2p 3p 4s 5s 6s 7m 8m";
-        constexpr const char* kPairOfFives = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
         /// The turn of the tiles of a seat at screen position `position`, worked out here and not taken from the layout.
         constexpr float TurnAt(int position) {
             return position == 1 ? 270.0f : (position == 3 ? 90.0f : 0.0f);
@@ -55,8 +53,8 @@ namespace BECore::Mahjong::Tests {
 
         /// Seat `claimer` pungs the 5p that East (seat 0) discards; the person at seat 0 is the viewer.
         HandModel ClaimedPung(Seat claimer) {
-            FixedWallSpec spec = SpecOf(kEastPlainHand, "5p");
-            spec.hands[claimer] = kPairOfFives;
+            FixedWallSpec spec = SpecOf(kPlainHand, "5p");
+            spec.hands[claimer] = kPairOfFivesHand;
             HandModel model = MakeModel(spec);
             EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
             EXPECT_TRUE(model.Claim(claimer, ClaimKind::Pung).has_value());
@@ -497,18 +495,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         ASSERT_NO_FATAL_FAILURE(ExpectTableDrawn(true, kNoSeat));
-        TableInput input;
-        input.viewer = 0;
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            input.concealedCount[seat] = static_cast<int>(Hand().GetHand(seat).concealed.size());
-            input.melds[seat] = Hand().GetHand(seat).melds;
-            input.bonusCount[seat] = static_cast<int>(Hand().GetHand(seat).bonus.size());
-        }
-        for (const DiscardEntry& entry : Hand().Discards()) {
-            input.discardSeats.push_back(entry.seat);
-        }
-        input.wallRemaining = static_cast<int>(Hand().GetWall().Remaining());
-        const TableLayout expected = MakeTableLayout(input);
+        const TableLayout expected = MakeTableLayout(InputOf(Hand()));
         const TableLayout& drawn = _table->GetLayout();
         ASSERT_EQ(drawn.slots.size(), expected.slots.size());
         Array<int, 5> roles{};

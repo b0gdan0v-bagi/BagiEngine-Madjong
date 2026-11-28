@@ -39,7 +39,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kRowTolerance = 0.01f;
         constexpr float kMinControlHeight = 48.0f;
         constexpr int kHandsToTry = 20;
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
 
         /// The people play the hand on, each turn the first action on offer, and the computers run, up to the end of the hand.
         void PlayTheHandAsThePeople(MahjongGame& game) {

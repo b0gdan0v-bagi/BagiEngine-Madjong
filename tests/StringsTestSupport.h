@@ -133,4 +133,13 @@ namespace BECore::Mahjong::Tests {
         return longest;
     }
 
+    /// Every line with a newline after it: a list of problems as one failure message.
+    inline String JoinedLines(const Vector<String>& lines) {
+        String text;
+        for (const String& line : lines) {
+            text += line + "\n";
+        }
+        return text;
+    }
+
 }  // namespace BECore::Mahjong::Tests

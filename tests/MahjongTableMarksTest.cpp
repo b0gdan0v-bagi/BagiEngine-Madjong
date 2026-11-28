@@ -13,17 +13,12 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Seat 0 holds a hand that is far from waiting; as East it draws 9p.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-        /// Seat 1 holds a pair of 5p, 4p 6p 7p near them (a pung and two chows on a discarded 5p).
-        constexpr const char* kSeat1HoldsPairOf5p = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
         /// Seat 1 holds 4p 6p (a chow with a discarded 5p) and no 5p.
         constexpr const char* kSeat1HoldsAChowGap = "4p 6p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
         /// Seat 1 holds three 5p (a kong with a discarded 5p).
         constexpr const char* kSeat1HoldsThree5p = "5p 5p 5p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
         /// Seat 0 holds three 1p (no other seat holds one) and draws a fourth.
         constexpr const char* kThree1pHand = "1p 1p 1p 4s 7s 1m 4m 7m 4p 7p Sw Ew Gd";
-        constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         /// The fill behind a set that was just laid and the frame of a declared hand (`kCallingFrameWidth` units wide on the border of the
         /// same padded rectangle) reach this far past the tiles (`kActingMargin` of the component).
         constexpr float kActingMargin = 4.0f;
@@ -262,13 +257,6 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// A match with `seats` and a fixed model laid; the first frame is drawn.
-        void StartWith(const SeatSetup& seats, const HandModel& model) {
-            ASSERT_NO_FATAL_FAILURE(Start(seats));
-            Lay(model);
-            Draw();
-        }
-
         /// The only slot of a meld tile that carries an edge.
         const TileSlot* ClaimedSlot() const {
             const TileSlot* found = nullptr;
@@ -279,16 +267,6 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             return found;
-        }
-
-        /// East (seat 0) discards a 5p that seat 1 (holding `seat1`) may claim; the viewer is the person at seat 0.
-        HandModel EastDiscardsFive(const char* seat1) const {
-            FixedWallSpec spec = SpecOf(kPlainHand, "5p");
-            spec.hands[kSeat1] = seat1;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
         }
 
         // ----- the seat emblems -----
@@ -611,7 +589,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableMarksTest, ThePendingFrameAndTheTintAreSeparateDrawsOnAPendingDiscard) {
         ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
-        Lay(EastDiscardsFive(kSeat1HoldsPairOf5p));
+        Lay(ClaimWindowModel());
         Draw();
         ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
 
@@ -757,7 +735,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableMarksTest, TheClaimedTileOfAPungHasABarOnTheSideOfTheSeatItCameFrom) {
         // Seat 1 pungs the 5p of seat 0, the person at seat 0 is at the bottom: seat 1 sits at the right, seat 0 is the seat before it
-        HandModel model = EastDiscardsFive(kSeat1HoldsPairOf5p);
+        HandModel model = ClaimWindowModel();
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
 
@@ -787,7 +765,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableMarksTest, TheBarFollowsTheOwnersPlaceOnTheScreen) {
         // The same pung seen by the person at seat 1: the owner sits at the bottom, the source (the seat before it) on its left
         ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
-        HandModel model = EastDiscardsFive(kSeat1HoldsPairOf5p);
+        HandModel model = ClaimWindowModel();
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
         Lay(model);
         Draw();
@@ -805,7 +783,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableMarksTest, TheClaimedTileOfAChowIsTheMiddleOneAndOfAKongTheFirst) {
-        HandModel chow = EastDiscardsFive(kSeat1HoldsAChowGap);
+        HandModel chow = ClaimWindowModel(kSeat1HoldsAChowGap);
         ASSERT_TRUE(chow.Claim(kSeat1, ClaimKind::Chow, T("4p")).has_value());
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, chow));
 
@@ -815,7 +793,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(claimed->claimEdge, Edge::Bottom);
         EXPECT_EQ(RectsOf(kClaimedEdge).size(), 1u);
 
-        HandModel kong = EastDiscardsFive(kSeat1HoldsThree5p);
+        HandModel kong = ClaimWindowModel(kSeat1HoldsThree5p);
         ASSERT_TRUE(kong.Claim(kSeat1, ClaimKind::Kong).has_value());
         Lay(kong);
         Draw();
@@ -1138,7 +1116,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableMarksTest, TheHighlightBlinksAndIsGoneAfterItsTimeAndNotBackByRedrawing) {
-        ASSERT_NO_FATAL_FAILURE(StartThenLay(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+        ASSERT_NO_FATAL_FAILURE(StartThenLay(kPersonAtSeat1, ClaimWindowModel()));
         EXPECT_TRUE(RectsOf(kClaimHighlight).empty());
         ASSERT_TRUE(_game->GetSession().PerformPerson(HandAction::MakeClaim(ClaimKind::Pung)).has_value());
 
@@ -1205,7 +1183,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_TRUE(RectsOf(kClaimHighlight).empty()) << "nothing has happened at the start of a hand";
 
-        ASSERT_NO_FATAL_FAILURE(StartThenLay(kPersonAtSeat1, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+        ASSERT_NO_FATAL_FAILURE(StartThenLay(kPersonAtSeat1, ClaimWindowModel()));
         ASSERT_TRUE(_game->GetSession().PerformPerson(HandAction::MakeClaim(ClaimKind::Pung)).has_value());
         Draw();
         ASSERT_EQ(RectsOf(kClaimHighlight).size(), 1u);
@@ -1271,7 +1249,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableMarksTest, InAClaimWindowTheTurnStaysOnTheDiscarderAndNeverMovesToTheSeatThatIsAskedFirst) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, ClaimWindowModel()));
         ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
         ASSERT_EQ(_game->GetSession().Actor(), kSeat1);
 
@@ -1369,7 +1347,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableMarksTest, InAClaimWindowTheLightStaysOnTheDiscarder) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, EastDiscardsFive(kSeat1HoldsPairOf5p)));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, ClaimWindowModel()));
         ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
         ASSERT_EQ(_game->GetSession().Actor(), kSeat1);
         ASSERT_NO_FATAL_FAILURE(ExpectPanelMarks(kSeat0, kSeat0));
@@ -1455,7 +1433,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         // East discards a 5p that seat 1 may claim: seat 1 is asked first, the ring stays on the discarder
-        Lay(EastDiscardsFive(kSeat1HoldsPairOf5p));
+        Lay(ClaimWindowModel());
         Draw();
         ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
         ASSERT_EQ(_game->GetSession().Actor(), kSeat1);

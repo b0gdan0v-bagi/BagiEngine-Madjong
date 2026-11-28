@@ -26,8 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kSeatWaitsAlone = "4p 1s 2s 3s 4s 5s 6s 7m 8m 9m Ew Ew Ew";
         constexpr const char* kDiscarder = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
 
-        constexpr SeatSetup kPersonAtSeat0{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-        constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         /// Times that a blink period (`kClaimBlinkSeconds`) divides exactly in floats: 0.375 s is in the off half, 0.125 s ends it.
         constexpr float kOffHalf = 0.375f;
         constexpr float kEndOfPeriod = 0.125f;
@@ -85,16 +83,14 @@ namespace BECore::Mahjong::Tests {
 
         /// A match with `seats` and `model` laid in; the first frame is drawn with the window open.
         void StartWindow(const SeatSetup& seats, const HandModel& model) {
-            ASSERT_NO_FATAL_FAILURE(Start(seats));
-            Lay(model);
-            Draw();
+            ASSERT_NO_FATAL_FAILURE(StartWith(seats, model));
             ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
             ASSERT_EQ(_table->FlightCount(), 0u);
         }
 
         /// The person claims a pung at seat 0 against a computer's mahjong at seat 2: the computer decides at the next step, the hand ends.
         void PersonPungsAndAComputerWins() {
-            ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kPungHand, kQuietHand, kSeatWaits), {kSeat2})));
+            ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kPungHand, kQuietHand, kSeatWaits), {kSeat2})));
             ASSERT_EQ(Hand().PendingClaimSeats(), (Vector<Seat>{kSeat0, kSeat2}));
             _before = _table->GetLayout();
             EmitAction("MahjongClaimPung");
@@ -107,7 +103,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The person claims a chow at seat 0 against a computer's pung at seat 1.
         void PersonChowsAndAComputerPungs() {
-            ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kChowHand, kSeatPungs, kSeatWaits), {})));
+            ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kChowHand, kSeatPungs, kSeatWaits), {})));
             ASSERT_EQ(Hand().PendingClaimSeats(), (Vector<Seat>{kSeat0, kSeat1}));
             _before = _table->GetLayout();
             EmitAction("MahjongClaimChow", "0");
@@ -291,7 +287,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableLostClaimTest, AWinningTileHeldTwiceFliesItsLastCopyAndTheOtherCopyStaysInPlace) {
         // Seat 2 waits on the 4p alone and holds one: the concealed tiles after the win are 4p 4p 1s ..., the second 4p is the new one
-        ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kQuietHand, kSeatPungs, kSeatWaitsAlone), {kSeat2})));
+        ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kQuietHand, kSeatPungs, kSeatWaitsAlone), {kSeat2})));
         ASSERT_EQ(Hand().PendingClaimSeats(), (Vector<Seat>{kSeat1, kSeat2}));
         const TableLayout before = _table->GetLayout();
         AdvanceTime(kComputerStepSeconds);
@@ -324,7 +320,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableLostClaimTest, ThePersonWhoPassesOrWinsTheWindowGetsNoFrameAndAWindowOfOneClaimMarksNothing) {
         // The person passes and a computer pungs: a pass is no claim
-        ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kChowHand, kSeatPungs, kSeatWaits), {})));
+        ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kChowHand, kSeatPungs, kSeatWaits), {})));
         EmitAction("MahjongPass");
         AdvanceTime(kComputerStepSeconds);
         ASSERT_NE(Hand().GetPhase(), Phase::Claim);
@@ -333,7 +329,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ExpectNoMarks();
 
-        ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kPungHand, kQuietHand, kSeatWaits), {})));
+        ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kPungHand, kQuietHand, kSeatWaits), {})));
         ASSERT_EQ(Hand().PendingClaimSeats(), (Vector<Seat>{kSeat0}));
         EmitAction("MahjongClaimPung");
         ASSERT_EQ(Hand().GetHand(kSeat0).melds.size(), 1u);
@@ -342,7 +338,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableLostClaimTest, AWindowThatAllPassedOrNobodyClaimedInMarksNothing) {
-        ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kChowHand, kSeatPungs, kSeatWaits), {})));
+        ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kChowHand, kSeatPungs, kSeatWaits), {})));
         EmitAction("MahjongPass");
         ASSERT_TRUE(Model().Pass(kSeat1).has_value());
         ASSERT_NE(Hand().GetPhase(), Phase::Claim);
@@ -352,8 +348,8 @@ namespace BECore::Mahjong::Tests {
         ExpectNoMarks();
 
         // A discard nobody can claim opens no window
-        FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p");
-        ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat0));
+        FixedWallSpec spec = SpecOf(kPlainHand, "9p");
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Lay(MakeModel(spec));
         Draw();
         ClickHandTile(IndexOf(kSeat0, T("9p")));
@@ -460,7 +456,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableLostClaimTest, AWindowSettledBeforeTheFirstDrawOfAHandIsNotNews) {
         // The table has not seen this hand yet: a hand laid in whose window is settled already shows nothing
-        ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat0));
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         HandModel model = WindowModel(WindowSpec(kChowHand, kSeatPungs, kSeatWaits), {});
         ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T("3p")).has_value());
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
@@ -541,7 +537,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableLostClaimTest, ThePersonsPungBeatenByAMahjongSettledByTheControlApiHoldsNothing) {
-        ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kPungHand, kQuietHand, kSeatWaits), {kSeat2})));
+        ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kPungHand, kQuietHand, kSeatWaits), {kSeat2})));
         const auto outcome = PerformActionText(*_game->AsControllable(), R"({"type": "claim", "claim": "pung"})");
         ASSERT_TRUE(outcome.has_value());
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
@@ -556,7 +552,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableLostClaimTest, AClaimOfAComputerThatLostToAMahjongHoldsNothing) {
-        ASSERT_NO_FATAL_FAILURE(StartWindow(kPersonAtSeat0, WindowModel(WindowSpec(kQuietHand, kSeatPungs, kSeatWaits), {kSeat2})));
+        ASSERT_NO_FATAL_FAILURE(StartWindow(kDefaultSeatSetup, WindowModel(WindowSpec(kQuietHand, kSeatPungs, kSeatWaits), {kSeat2})));
         ASSERT_EQ(Hand().PendingClaimSeats(), (Vector<Seat>{kSeat1, kSeat2}));
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Hand().GetPhase(), Phase::Finished);

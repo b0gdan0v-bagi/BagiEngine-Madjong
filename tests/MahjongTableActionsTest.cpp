@@ -10,19 +10,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// East discards the 5p it drew; seat 1 holds 4p 5p 5p 6p 7p, so it may pung or take the chow 4-6p or 5-7p.
-        HandModel ClaimWindowModel() {
-            FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "5p");
-            spec.hands[kSeat1] = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
         /// Seat 1 declared with its first discard and waits on 5p; East discards a 5p: seat 1 may win, take the chow 4-6p or pass.
         HandModel MahjongWindowModel() {
-            FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p Wd Gd Sw 5p");
+            FixedWallSpec spec = SpecOf(kPlainHand, "9p Wd Gd Sw 5p");
             spec.hands[kSeat1] = kSeat2Waits;
             HandModel model = MakeModel(spec);
             EXPECT_TRUE(Lap(model, "9p Wd Gd Sw", {kSeat1}));
@@ -44,13 +34,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableActionsTest : public MahjongTableTestBase {
     protected:
-        void StartWith(const SeatSetup& seats, const HandModel& model) {
-            ASSERT_NO_FATAL_FAILURE(Start(seats));
-            Lay(model);
-            Draw();
-        }
-
-        static constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         static constexpr SeatSetup kPersonAtSeat2{SeatKind::Computer, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
 
         /// The buttons on screen, by kind: shown in the last publication and a rect in the last draw (the two agree).
@@ -385,7 +368,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableActionsTest, AnotherSeatsConcealedKongIsDrawnFaceDown) {
-        FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p");
+        FixedWallSpec spec = SpecOf(kPlainHand, "9p");
         spec.hands[kSeat1] = "5p 5p 5p 5p 2s 5s 8s 2m 5m 8m Ww Nw Gd";
         spec.loose = "1m";
         HandModel model = MakeModel(spec);
@@ -799,7 +782,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, SelfDrawModel()));
         EXPECT_TRUE(FramedForChow().empty());
 
-        FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "5p");
+        FixedWallSpec spec = SpecOf(kPlainHand, "5p");
         spec.hands[kSeat1] = "5p 5p 9p 2s 5s 8s 2m 5m 8m Ww Nw Gd Gd";  // a pung is on offer, no chow
         HandModel model = MakeModel(spec);
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());

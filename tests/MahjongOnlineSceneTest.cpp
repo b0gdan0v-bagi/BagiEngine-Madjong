@@ -172,7 +172,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongOnlineSceneTest, TheTableIsNotPlayedWhileThePanelIsOpen) {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
-        Lay(MakeModel(SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p"), kSeat0));
+        Lay(MakeModel(SpecOf(kPlainHand, "9p"), kSeat0));
         Draw();
         const String before = Snapshot(Hand());
         ClickHandTile(0);

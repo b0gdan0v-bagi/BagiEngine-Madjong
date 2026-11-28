@@ -10,20 +10,8 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
-        /// Seat 0 holds a hand that is far from waiting; as East it draws 9p.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// Computer steps played before the draws, so that the piles and the melds of every seat hold tiles.
         constexpr int kStepsIntoTheHand = 40;
-
-        /// Seat 1 (a person in `kPersonAtSeat1`) may take the 5p that East just discarded: a claim window with the buttons of a claim.
-        HandModel ClaimWindowModel() {
-            FixedWallSpec spec = SpecOf(kPlainHand, "5p");
-            spec.hands[kSeat1] = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            return model;
-        }
 
         Rect ViewRect() {
             return Rect(0.0f, 0.0f, kViewWidth, kViewHeight);
@@ -33,13 +21,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableHoverTest : public MahjongTableTestBase {
     protected:
-        /// A match with `seats`, then `model` laid in place of the hand in progress.
-        void StartWith(const SeatSetup& seats, const HandModel& model) {
-            ASSERT_NO_FATAL_FAILURE(Start(seats));
-            Lay(model);
-            Draw();
-        }
-
         /// A match of computers played `kStepsIntoTheHand` steps in: nobody is the person, so every hand is face down.
         void StartSpectating() {
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
