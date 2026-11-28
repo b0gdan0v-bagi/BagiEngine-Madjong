@@ -9,6 +9,7 @@
 #include <BECore/UI/UIInputClicker.h>
 #include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
+#include <Events/ConfigEvents.h>
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongHudComponent.gen.hpp>
@@ -171,7 +172,22 @@ namespace BECore::Mahjong {
         SubscribeInScene<InputEvents::ActionEvent, &MahjongHudComponent::OnAction>(this);
         SubscribeInScene<SDLEvents::KeyDownEvent, &MahjongHudComponent::OnKeyDown>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongHudComponent::OnUpdate>(this);
-        ConfigManager& configs = CoreManager::GetConfigManager();
+        Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongHudComponent::OnConfigChanged>(this);
+        ReadHudValuesConfig();
+    }
+
+    ConfigManager& MahjongHudComponent::Configs() const {
+        return _configManager != nullptr ? *_configManager : CoreManager::GetConfigManager();
+    }
+
+    void MahjongHudComponent::OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event) {
+        if (event.name.ToStringView() == kHudValuesName) {
+            ReadHudValuesConfig();
+        }
+    }
+
+    void MahjongHudComponent::ReadHudValuesConfig() {
+        ConfigManager& configs = Configs();
         if (!configs.HasConfig(kHudValuesName)) {
             LOG_ERROR("MahjongHudComponent: no config '{}', MoveLine and MatchOver stay hidden", kHudValuesName);
         } else if (configs.IsBinaryConfig(kHudValuesName)) {
@@ -193,16 +209,13 @@ namespace BECore::Mahjong {
         if (parse.Ok() && (declaration.Size() != 1 || declaration.Levels()[kViewLevel].type->Hash() != HudFacts::GetStaticTypeMeta().typeHash)) {
             parse.errors.push_back(Format("Config '{}': context: the HUD's data declares exactly one level, of the type HudFacts", kHudValuesName));
         }
-        _valuesKeyRead = false;
         if (!parse.Ok()) {
             for (const String& error : parse.errors) {
-                LOG_ERROR("MahjongHudComponent: the HUD's data is refused, MoveLine and MatchOver stay hidden: {}", error);
+                LOG_ERROR("MahjongHudComponent: the HUD's data is refused, the last good one stays; with none, MoveLine and MatchOver stay hidden: {}", error);
             }
-            _values = HudValues{};
-            _context = Context();
-            _valuesMask = 0;
             return false;
         }
+        _valuesKeyRead = false;
         _values = std::move(parse.values);
         _context = Context(_values.context);
         _context.Set(kViewLevel, _facts, &_factsVersion);

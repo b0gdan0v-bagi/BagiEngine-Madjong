@@ -7,7 +7,12 @@
 
 namespace BECore {
 
+    class ConfigManager;
     class UIStrings;
+
+    namespace ConfigEvents {
+        struct ConfigChangedEvent;
+    }
 
     namespace InputEvents {
         struct ActionEvent;
@@ -41,7 +46,9 @@ namespace BECore::Mahjong {
      * **Two fields are data** (`config/MahjongHudValues.xml`, `Table/HudValues.h`): `MoveLine` and `MatchOver` are shown by the values
      * `moveLineShown` / `matchOverShown`, which read `HudFacts` (the level `view`, `Table/HudFacts.h`). The component only keeps the facts
      * (`MakeHudFacts`, refreshed where its words are) and applies the values when their version key moved; it decides no visibility of
-     * these two itself. A file with an error is refused whole and both stay hidden.
+     * these two itself. The config is read at attach and on each `ConfigChangedEvent` of its name, taken with a plain `Subscribe` so
+     * that a change made while the scene is not active is not lost. A file with an error is refused whole: the values in use stay, and
+     * before any was accepted both elements stay hidden.
      *
      * **Setup.** The component shows and hides the modal `Setup` every frame after `MahjongGame::IsSetupOpen()`. It changes the pending seats,
      * levels and hands and their variables; `MahjongStart` gives them to the game (`handsPerMatch` only: every other setting stays) and begins
@@ -89,10 +96,17 @@ namespace BECore::Mahjong {
 
         /**
          * Takes the HUD's data from the document node @p root (the root element of `MahjongHudValues`; never kept). A document with any error
-         * is refused whole: one `LOG_ERROR` per error, both elements stay hidden, false is returned. `OnAttached` takes the shipped config,
-         * a cooked one under the same refusal, and logs one `LOG_ERROR` when there is none; a test without the game's `config/` offers the file.
+         * is refused whole: one `LOG_ERROR` per error, the values in use stay (none accepted yet: both elements are hidden), false is
+         * returned. The component's own read of the config takes a cooked one under the same refusal and logs one `LOG_ERROR` when there is
+         * none; a test without the game's `config/` offers the file.
          */
         bool OfferHudValues(const pugi::xml_node& root);
+
+        /// Reads the configs from `configs`, which the HUD does not own, instead of `CoreManager`'s (a test over a `config` folder of its
+        /// own); null goes back to `CoreManager`'s. Reads nothing by itself.
+        void UseConfigManager(ConfigManager* configs) noexcept {
+            _configManager = configs;
+        }
 
         /// How many times the values were read; a frame where nothing the values depend on moved leaves it as it was.
         [[nodiscard]] uint64_t ValueReadCount() const noexcept {
@@ -133,6 +147,10 @@ namespace BECore::Mahjong {
         /// Escape closes the page `Options` while it is open, else `Setup` (the same as `MahjongSetupClose`).
         void OnKeyDown(const SDLEvents::KeyDownEvent& event);
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
+        void OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event);
+        [[nodiscard]] ConfigManager& Configs() const;
+        /// Takes the config `MahjongHudValues` as it is now, XML or cooked.
+        void ReadHudValuesConfig();
         /// What `OfferHudValues` does with a parsed document, whatever it was read from.
         bool TakeHudValues(HudValuesParse parse);
         void PublishNumbers(const MahjongGame* game);
@@ -222,6 +240,7 @@ namespace BECore::Mahjong {
         String _noteArg;
         uint64_t _noteTable = 0;
         bool _leaveSent = false;
+        ConfigManager* _configManager = nullptr;  // null: `CoreManager`'s
         static MahjongHudComponent* s_active;
     };
 

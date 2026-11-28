@@ -1048,7 +1048,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(MoveLineShown());
     }
 
-    TEST_F(MahjongHudTest, ARefusedValuesFileHidesBothElementsAndLogsOneLinePerErrorNamingFileFieldAndPath) {
+    TEST_F(MahjongHudTest, ARefusedValuesFileKeepsTheValuesInUseAndLogsOneLinePerErrorNamingFileFieldAndPath) {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
         Draw();
@@ -1067,10 +1067,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(recorder.Find(LogLevel::Error, {"matchOverShown", "seat.matchOver"}), nullptr);
 
         Draw();
-        EXPECT_FALSE(MoveLineShown()) << "a file with an error is never half used";
+        EXPECT_TRUE(MoveLineShown()) << "a file with an error is never half used";
+        _game->GetSession().RunComputers();
+        Draw();
+        EXPECT_FALSE(MoveLineShown()) << "the values in use still follow the facts: the hand is over";
+        ASSERT_TRUE(_game->GetSession().NextHand().has_value());
         ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
         Draw();
-        EXPECT_FALSE(MoveLineShown());
+        EXPECT_TRUE(MoveLineShown());
         LogEvent::Flush();
         EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent"}), expected.errors.size()) << "the frames log nothing more";
 

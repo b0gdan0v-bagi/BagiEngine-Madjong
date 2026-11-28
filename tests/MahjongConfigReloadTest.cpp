@@ -5,8 +5,10 @@
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Events/ConfigEvents.h>
+#include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <tests/MahjongTableTestSupport.h>
+#include <tests/ShippedHudValues.h>
 #include <tests/ShippedTableLayout.h>
 
 /**
@@ -21,15 +23,18 @@ namespace BECore::Mahjong::Tests {
         /// No zone of the table solves to a tile this wide, so a file that asks for it fails the check
         constexpr int kImpossibleTileW = 500;
         const PoolString kTableLayout = "TableLayout"_intern;
+        const PoolString kHudValues = "MahjongHudValues"_intern;
 
         class MahjongConfigReloadTest : public MahjongTableTestBase {
         protected:
             void SetUp() override {
                 ASSERT_NO_FATAL_FAILURE(MahjongTableTestBase::SetUp());
                 BECore::Tests::WriteFile(LayoutFile(), BECore::Tests::ReadFile(ShippedTableLayoutFile()));
+                BECore::Tests::WriteFile(HudValuesFile(), BECore::Tests::ReadFile(ShippedHudValuesFile()));
                 ASSERT_TRUE(_fileSystem.Mount(MountPoints::config, Path(_folder.PathOf("config"))));
                 _configs.Initialize();
                 _table->UseConfigManager(&_configs);
+                MahjongHudComponent::GetActive()->UseConfigManager(&_configs);
             }
 
             void TearDown() override {
@@ -39,6 +44,18 @@ namespace BECore::Mahjong::Tests {
 
             Path LayoutFile() const {
                 return Path(_folder.PathOf("config/TableLayout.xml"));
+            }
+
+            Path HudValuesFile() const {
+                return Path(_folder.PathOf("config/MahjongHudValues.xml"));
+            }
+
+            /// A table of computers drawn after one move, so that the move line has a text.
+            void StartWithAMove() {
+                ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+                ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
+                Draw();
+                ASSERT_TRUE(OnScreen("Hud", "MoveLine"));
             }
 
             /// The hand row of the seat at the top of the table, as the last draw laid it out.
@@ -155,6 +172,41 @@ namespace BECore::Mahjong::Tests {
             ConfigEvents::ConfigChangedEvent::Emit("SomeOtherConfig"_intern);
             Draw();
             EXPECT_FLOAT_EQ(TopHand().x, shipped.x);
+        }
+
+        TEST_F(MahjongConfigReloadTest, AValuesFileWithoutTheMoveLineHidesItAtTheNextDrawAndTheShippedTextShowsItAgain) {
+            ASSERT_NO_FATAL_FAILURE(StartWithAMove());
+
+            BECore::Tests::WriteFile(HudValuesFile(), R"(<MahjongHudValues><context view="HudFacts"/><matchOverShown from="view.matchOver"/></MahjongHudValues>)");
+            ASSERT_TRUE(_configs.ReloadConfig(kHudValues));
+            Draw();
+            EXPECT_FALSE(OnScreen("Hud", "MoveLine"));
+
+            BECore::Tests::WriteFile(HudValuesFile(), BECore::Tests::ReadFile(ShippedHudValuesFile()));
+            ASSERT_TRUE(_configs.ReloadConfig(kHudValues));
+            Draw();
+            EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
+        }
+
+        TEST_F(MahjongConfigReloadTest, AChangedValuesFileWithABadPathIsLoggedAndTheMoveLineStays) {
+            ASSERT_NO_FATAL_FAILURE(StartWithAMove());
+
+            BECore::Tests::WriteFile(HudValuesFile(), R"(<MahjongHudValues><context view="HudFacts"/><moveLineShown from="view.hasLastMov"/></MahjongHudValues>)");
+            BECore::Tests::LogRecorder recorder;
+            ASSERT_TRUE(_configs.ReloadConfig(kHudValues)) << "the file parses";
+            LogEvent::Flush();
+            EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent", "view.hasLastMov"}), 1u);
+            Draw();
+            EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
+        }
+
+        TEST_F(MahjongConfigReloadTest, AChangeOfAnotherConfigReadsNoValue) {
+            ASSERT_NO_FATAL_FAILURE(StartWithAMove());
+            const uint64_t reads = MahjongHudComponent::GetActive()->ValueReadCount();
+
+            ConfigEvents::ConfigChangedEvent::Emit("SomeOtherConfig"_intern);
+            Draw();
+            EXPECT_EQ(MahjongHudComponent::GetActive()->ValueReadCount(), reads);
         }
 
     }  // namespace
