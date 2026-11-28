@@ -33,7 +33,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The size of a button of `Actions` in window units, worked out here.
         float ButtonSize(float width, float height, float density = kDensity) {
-            return 56.0f * std::min(width / kViewWidth, height / kViewHeight) / density;
+            return kActionButtonHeight * std::min(width / kViewWidth, height / kViewHeight) / density;
         }
 
     }  // namespace
@@ -215,13 +215,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NEAR(BarUnderTable(3840.0f, 411.0f), 0.0f, 0.01f) << "bars at the sides, none under";
     }
 
-    TEST(TouchRegimeTest, TheHeightOfAButtonIsTheOneOf56UnitsTheSceneFileHas) {
-        EXPECT_EQ(kActionButtonHeight, 56.0f);
-        // The rule is the comparison of that height with the minimum: a bigger minimum moves the boundary up
+    TEST(TouchRegimeTest, ABiggerTouchMinimumMovesTheBoundaryOfTheCompactRowUp) {
         EXPECT_FALSE(Compact(853.0f, 480.0f, kDensity, 32.0f));
-        EXPECT_FALSE(Compact(853.0f, 480.0f, kDensity, 48.0f)) << "56 x 0.667 = 37 px, but the table fills the height of 480";
+        EXPECT_FALSE(Compact(853.0f, 480.0f, kDensity, 48.0f)) << "a button of 37 px, but the table fills the height of 480";
         EXPECT_TRUE(Compact(480.0f, 480.0f, kDensity, 32.0f));
-        EXPECT_TRUE(Compact(853.0f, 600.0f, kDensity, 48.0f)) << "56 x 0.667 = 37 px, a bar of 60 px";
+        EXPECT_TRUE(Compact(853.0f, 600.0f, kDensity, 48.0f)) << "a button of 37 px, a bar of 60 px";
         EXPECT_FALSE(Compact(853.0f, 600.0f, kDensity, 37.0f));
     }
 
@@ -246,7 +244,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(Compact(480.0f, 480.0f, std::nanf("")));
     }
 
-    TEST(TouchRegimeTest, TheWholeMatrixIsCompactExactlyWhere56TimesTheFitIsBelow32AtTheUserScale1) {
+    TEST(TouchRegimeTest, TheWholeMatrixIsCompactExactlyWhereAButtonTimesTheFitIsUnderTheTouchMinimumAtTheUserScale1) {
         // Every window of the matrix is 480 px or more on its short side. Each one below the touch size has a bar that holds the row at
         // its height at the user scale 1.0: one line (the canvas is 1043.91 units wide or more, e.g. 640 x 480 and 720 x 480) or several
         // lines on the tall bars of the square and portrait windows (480 x 480: two lines, 72 px on a bar of 105 px). The user scale 1.5
@@ -257,7 +255,7 @@ namespace BECore::Mahjong::Tests {
             const float width = matrixCase.context.outputWidth;
             const float height = matrixCase.context.outputHeight;
             const float fit = std::min(width / kViewWidth, height / kViewHeight);  // worked out here, not by FitScale
-            const bool small = 56.0f * fit < kMinTouch;
+            const bool small = kActionButtonHeight * fit < kMinTouch;
             EXPECT_EQ(Compact(width, height), small) << matrixCase.label.c_str();
             if (small) {
                 ++compact;
@@ -377,25 +375,24 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FLOAT_EQ(BarUnderTable(1280.0f, 800.0f), 40.0f) << "the landscape default";
     }
 
-    TEST(TouchRegimeTest, AnActionButtonIs56UnitsInLandscapeAnd68InPortrait) {
+    TEST(TouchRegimeTest, TheHeightOfAnActionButtonFollowsTheShapeOfTheTable) {
         EXPECT_EQ(ActionButtonHeightFor(TableShape::Landscape), kActionButtonHeight);
         EXPECT_EQ(ActionButtonHeightFor(TableShape::Portrait), kPortraitActionButtonHeight);
         EXPECT_EQ(ActionButtonHeightFor(TableShape::Wide), kActionButtonHeight);
         EXPECT_EQ(ActionButtonHeightFor(TableShape::Narrow), kActionButtonHeight);
-        EXPECT_EQ(kPortraitActionButtonHeight, 68.0f);
         EXPECT_EQ(std::fmod(kPortraitActionButtonHeight, 4.0f), 0.0f) << "a grid unit of 4";
     }
 
-    TEST(TouchRegimeTest, APortraitPhoneReachesTheTouchMinimumWithAButtonOf68UnitsSoNoCompactRow) {
-        // 390 x 844 at density 3: the fit is 1.625 over 3, a button of 68 x 0.5417 = 36.8 window units
+    TEST(TouchRegimeTest, APortraitPhoneReachesTheTouchMinimumWithThePortraitButtonSoNoCompactRow) {
+        // 390 x 844 at density 3: width limited
         EXPECT_FALSE(NeedsCompactActions(1170.0f, 2532.0f, 3.0f, kMinTouch, 1.0f, kPortraitViewWidth, kPortraitViewHeight));
-        EXPECT_GE(68.0f * (1170.0f / 720.0f) / 3.0f, kMinTouch);
-        // 360 x 640 at density 2: a button of 34 window units
+        EXPECT_GE(kPortraitActionButtonHeight * (1170.0f / kPortraitViewWidth) / 3.0f, kMinTouch);
+        // 360 x 640 at density 2: the view at its design size
         EXPECT_FALSE(NeedsCompactActions(720.0f, 1280.0f, 2.0f, kMinTouch, 1.0f, kPortraitViewWidth, kPortraitViewHeight));
-        EXPECT_GE(68.0f * 1.0f / 2.0f, kMinTouch);
-        // 768 x 1024: a button of 54 units
+        EXPECT_GE(kPortraitActionButtonHeight * 1.0f / 2.0f, kMinTouch);
+        // 768 x 1024: height limited
         EXPECT_FALSE(NeedsCompactActions(768.0f, 1024.0f, 1.0f, kMinTouch, 1.0f, kPortraitViewWidth, kPortraitViewHeight));
-        // the landscape rule would call the 390 x 844 phone compact: the button of 56 units is 30.4 window units
+        // the landscape rule would call the 390 x 844 phone compact: its button is under the touch minimum there
         EXPECT_TRUE(NeedsCompactActions(1170.0f, 2532.0f, 3.0f, kMinTouch));
     }
 

@@ -8,8 +8,8 @@
   children NameTile0..2 that take no input, so a click on a picture is a click on the button. The label Hint shows the sentence of the
   button under the pointer ({actionHint}); it takes no input.
   Each button has the skin of its role (config/CLAUDE.md, "UI style": gradient to the <role>Deep, border, shadow, bold text); ActionsCompact the same.
-  The variants are sizes of the buttons (a size class, not a place): portrait and narrow tables. Which sizes: kActionButtonHeight and
-  kPortraitActionButtonHeight (Table/TouchRegime.h), TouchRegimeTest and MahjongTableScreenTest.
+  The variants are sizes of the buttons (a size class, not a place): portrait and narrow tables. The heights are kActionButtonHeight and
+  kPortraitActionButtonHeight (Table/TouchRegime.h), which MahjongTableScreenTest holds this file to.
 
   Two canvases of the same buttons, Actions (this) and ActionsCompact, and the component shows one (NeedsCompactActions, which counts the
   bottom inset). Why two: a SceneView canvas is scaled by the table's fit, has no minimum scale, and a variant sees view units, never
