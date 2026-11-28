@@ -1,5 +1,13 @@
 #pragma once
 
+#include <BECore/Reflection/TypeTraits.h>
+
+namespace BECore {
+
+    class IDeserializer;
+
+}  // namespace BECore
+
 namespace BECore::Mahjong {
 
     /// The desktop's address when the environment gives none: the default port of `BagiMahjongServer` on this machine.
@@ -11,14 +19,19 @@ namespace BECore::Mahjong {
     /// The config (`config/MahjongOnlineConfig.xml`) that holds the address for the browser build.
     inline constexpr StringView kOnlineConfigName = "MahjongOnlineConfig";
 
+    /// The document of that config. It holds the text as written: a filter in its own read would break the cook, which needs `Serialize`
+    /// to be the inverse of the read.
     struct OnlineServerConfig {
+        BE_CLASS(OnlineServerConfig)
+
         /// Empty: not set.
-        String webServer;
+        BE_REFLECT_FIELD String webServer;
     };
 
-    /// Reads the `webServer` attribute of the root. Kept only when it starts with `ws://` or `wss://`, else not set; an invalid @p root gives
-    /// the empty config. Pure.
-    [[nodiscard]] OnlineServerConfig ReadOnlineServerConfig(const XmlNode& root);
+    /// Reads the document from @p reader (positioned at its root) and ends the load (`FinishLoad`; the errors stay in the reader). The
+    /// address is kept only when it starts with `ws://` or `wss://`, else not set; a reader without a document gives the empty config.
+    /// Pure: it asks no service.
+    [[nodiscard]] OnlineServerConfig ReadOnlineServerConfig(IDeserializer& reader);
 
     /// The browser gives `config.webServer` (possibly empty: no server to offer, the environment is ignored); a desktop gives
     /// @p fromEnvironment (`BAGI_MAHJONG_SERVER`, or null) when not empty, else `kDefaultOnlineServerUrl` (the config is ignored). Pure, so a
