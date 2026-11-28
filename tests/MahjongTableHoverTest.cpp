@@ -32,10 +32,8 @@ namespace BECore::Mahjong::Tests {
 
         /// The slot as the last layout has it (a copy: the next draw replaces the layout); a failure and an empty slot when there is none.
         TileSlot SlotWhere(SlotRole role, Seat seat, int index, int part = 0) const {
-            for (const TileSlot& slot : _table->GetLayout().slots) {
-                if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {
-                    return slot;
-                }
+            if (const TileSlot* slot = SlotOf(role, seat, index, part)) {
+                return *slot;
             }
             ADD_FAILURE() << "no slot of role " << static_cast<int>(role) << " seat " << seat << " index " << index << " part " << part;
             return TileSlot{};

@@ -34,36 +34,10 @@ namespace BECore::Mahjong::Tests {
         /// The tolerance of a float comparison of two rects (the view is not scaled, so the numbers are exact up to rounding).
         constexpr float kEpsilon = 0.01f;
 
-        /// The bar along `edge` of `rect`, worked out here and not taken from the component.
-        Rect BarOf(const Rect& rect, Edge edge) {
-            switch (edge) {
-                case Edge::Left:
-                    return Rect(rect.x, rect.y, kClaimedEdgeWidth, rect.h);
-                case Edge::Right:
-                    return Rect(rect.x + rect.w - kClaimedEdgeWidth, rect.y, kClaimedEdgeWidth, rect.h);
-                case Edge::Top:
-                    return Rect(rect.x, rect.y, rect.w, kClaimedEdgeWidth);
-                case Edge::Bottom:
-                    return Rect(rect.x, rect.y + rect.h - kClaimedEdgeWidth, rect.w, kClaimedEdgeWidth);
-                case Edge::None:
-                    break;
-            }
-            return Rect();
-        }
-
     }  // namespace
 
     class MahjongTableMarksTest : public MahjongTableTestBase {
     protected:
-        const TileSlot* SlotOf(SlotRole role, Seat seat, int index, int part = 0) const {
-            for (const TileSlot& slot : _table->GetLayout().slots) {
-                if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {
-                    return &slot;
-                }
-            }
-            return nullptr;
-        }
-
         /// The slots of the hand of `seat` in the order of the concealed tiles.
         Vector<const TileSlot*> HandSlots(Seat seat) const {
             Vector<const TileSlot*> found;
@@ -278,7 +252,7 @@ namespace BECore::Mahjong::Tests {
             const Rect source = EmblemRect(cell);
             Vector<DrawCall> found;
             for (const DrawCall& call : EmblemCalls()) {
-                if (SameRect(call.rect, box) && call.source.has_value() && SameRect(*call.source, source)) {
+                if (SameRect(call.rect, box) && SameSource(call, source)) {
                     found.push_back(call);
                 }
             }

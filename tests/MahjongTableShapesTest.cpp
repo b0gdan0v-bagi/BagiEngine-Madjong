@@ -2,6 +2,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RectTestSupport.h>
 
 /**
  * After the pattern of `MahjongTablePortraitTest`. The fixture's renderer stands for the window (`SetWindow`). In the design window (the view at density 1) the view is
@@ -46,10 +47,6 @@ namespace BECore::Mahjong::Tests {
         Vector<Rect> BarsOf(const Rect& rect, float width) {
             return {Rect(rect.x, rect.y, rect.w, width), Rect(rect.x, rect.y + rect.h - width, rect.w, width), Rect(rect.x, rect.y + width, width, rect.h - 2.0f * width),
                     Rect(rect.x + rect.w - width, rect.y + width, width, rect.h - 2.0f * width)};
-        }
-
-        Rect Padded(const Rect& rect, float margin) {
-            return Rect(rect.x - margin, rect.y - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin);
         }
 
     }  // namespace
@@ -97,16 +94,6 @@ namespace BECore::Mahjong::Tests {
                 found += std::any_of(drawn.begin(), drawn.end(), [&](const Rect& rect) { return NearRect(rect, out); }) ? 1 : 0;
             }
             return found;
-        }
-
-        /// The first slot of the layout of the last draw with this role, seat and index.
-        const TileSlot* SlotOf(SlotRole role, Seat seat, int index, int part = 0) const {
-            for (const TileSlot& slot : _table->GetLayout().slots) {
-                if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {
-                    return &slot;
-                }
-            }
-            return nullptr;
         }
 
         /// Every draw call of a tile lies inside the output.
@@ -366,7 +353,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(CountDrawn(window, kClaimedEdge, {edge}), 1) << NameOf(shape) << " " << window.label.c_str();
 
                 const Rect hand = BoundsOf(layout, SlotRole::HandTile, kSeat2);
-                EXPECT_EQ(CountDrawn(window, kCallingFrame, BarsOf(Padded(hand, kActingMargin), kCallingFrameWidth)), 4) << window.label.c_str() << ": the frame of the hand at the top";
+                EXPECT_EQ(CountDrawn(window, kCallingFrame, BarsOf(Grown(hand, kActingMargin), kCallingFrameWidth)), 4) << window.label.c_str() << ": the frame of the hand at the top";
                 EXPECT_EQ(RectsOf(kCallingFrame).size(), 4u) << window.label.c_str() << ": only that hand is framed";
             }
         }

@@ -2,6 +2,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
+#include <tests/RectTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -26,41 +27,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kPendingMargin = 3.0f;
         /// Seat 0 waits on the 5p with a pair of winds (the others wait as `kSeat2Waits`, `kSeat3Waits`) and declares with its first discard.
         constexpr const char* kWaitingHand0 = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Sw Sw";
-
-        Rect Padded(const Rect& rect, float margin) {
-            return Rect(rect.x - margin, rect.y - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin);
-        }
-
-        /// The bar along `edge` of `rect`, worked out here and not taken from the component.
-        Rect BarOf(const Rect& rect, Edge edge) {
-            switch (edge) {
-                case Edge::Left:
-                    return Rect(rect.x, rect.y, kClaimedEdgeWidth, rect.h);
-                case Edge::Right:
-                    return Rect(rect.x + rect.w - kClaimedEdgeWidth, rect.y, kClaimedEdgeWidth, rect.h);
-                case Edge::Top:
-                    return Rect(rect.x, rect.y, rect.w, kClaimedEdgeWidth);
-                case Edge::Bottom:
-                    return Rect(rect.x, rect.y + rect.h - kClaimedEdgeWidth, rect.w, kClaimedEdgeWidth);
-                case Edge::None:
-                    break;
-            }
-            return Rect();
-        }
-
-        /// Where the tile of a slot arrives, and what it shows there.
-        struct Arrival {
-            FlightOrigin from;
-            SlotRole role = SlotRole::HandTile;
-            Seat seat = 0;
-            int index = 0;
-            int part = 0;
-            Optional<Tile> face;
-        };
-
-        bool SameSource(const DrawCall& call, const Rect& source) {
-            return call.source.has_value() && SameRect(*call.source, source);
-        }
 
     }  // namespace
 
@@ -88,28 +54,13 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(_table->FlightCount(), 0u) << "the first frame of a table has nothing to fly from";
         }
 
-        static const TileSlot* Find(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
-            for (const TileSlot& slot : layout.slots) {
-                if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {
-                    return &slot;
-                }
-            }
-            return nullptr;
-        }
-
-        static FlightOrigin RectOf(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
-            const TileSlot* slot = Find(layout, role, seat, index, part);
-            EXPECT_NE(slot, nullptr) << "role " << static_cast<int>(role) << " seat " << seat << " index " << index << " part " << part;
-            return slot != nullptr ? FlightOrigin{slot->rect, slot->rotation} : FlightOrigin{};
-        }
-
         /// The middle hand slot of `seat`, where a tile of a hand that shows no identity leaves from.
         static FlightOrigin MiddleHand(const TableLayout& layout, Seat seat) {
             int count = 0;
             for (const TileSlot& slot : layout.slots) {
                 count += slot.role == SlotRole::HandTile && slot.seat == seat ? 1 : 0;
             }
-            return RectOf(layout, SlotRole::HandTile, seat, count / 2);
+            return SlotOrigin(layout, SlotRole::HandTile, seat, count / 2);
         }
 
         static FlightOrigin LastWallStack(const TableLayout& layout) {
@@ -137,29 +88,14 @@ namespace BECore::Mahjong::Tests {
 
         /// The rectangle of an arrival `fraction` of the way: the flight of `arrival.from` to the slot, eased.
         Rect Where(const Arrival& arrival, float fraction) const {
-            const TileSlot* slot = Find(_table->GetLayout(), arrival.role, arrival.seat, arrival.index, arrival.part);
+            const TileSlot* slot = LandingSlot(_table->GetLayout(), arrival);
             if (slot == nullptr) {
-                ADD_FAILURE() << "the layout has no slot role " << static_cast<int>(arrival.role) << " seat " << arrival.seat << " index " << arrival.index << " part " << arrival.part;
                 return Rect();
             }
             if (fraction >= 1.0f) {
                 return slot->rect;
             }
             return FlightRect(TileFlight{SlotKey::Of(*slot), arrival.from.rect, arrival.from.rotation}, slot->rect, Ease(kTileFlightEase, fraction));
-        }
-
-        /// What the draw of an arrival `fraction` of the way covers: the box of the tile as turned on the way (the screen rectangle of the
-        /// slot at either end; between a turned and an unturned slot a tile in the air is turned by a part of the way).
-        Rect BoxWhere(const Arrival& arrival, float fraction) const {
-            const TileSlot* slot = Find(_table->GetLayout(), arrival.role, arrival.seat, arrival.index, arrival.part);
-            if (slot == nullptr) {
-                ADD_FAILURE() << "the layout has no slot role " << static_cast<int>(arrival.role) << " seat " << arrival.seat << " index " << arrival.index << " part " << arrival.part;
-                return Rect();
-            }
-            if (fraction >= 1.0f) {
-                return slot->rect;
-            }
-            return BoxOf(FlightPlacement(TileFlight{SlotKey::Of(*slot), arrival.from.rect, arrival.from.rotation}, *slot, Ease(kTileFlightEase, fraction)));
         }
 
         /// Every slot of the layout is drawn once whatever flies: as many tile draws as slots.
@@ -199,7 +135,7 @@ namespace BECore::Mahjong::Tests {
         /// The draw of an arrival `fraction` of the way is turned by `rotation` (0: not turned) about the centre of what it covers; landed, it is
         /// the unturned rectangle of its slot; on the way, the unturned size is the mean of the two ends' by the eased progress.
         void ExpectTurnAt(const Arrival& arrival, float fraction, float rotation) const {
-            const TileSlot* slot = Find(_table->GetLayout(), arrival.role, arrival.seat, arrival.index, arrival.part);
+            const TileSlot* slot = SlotOf(arrival.role, arrival.seat, arrival.index, arrival.part);
             ASSERT_NE(slot, nullptr);
             const Rect box = BoxWhere(arrival, fraction);
             const TurnedDraw* turn = TurnedAt(box, arrival.face);
@@ -369,7 +305,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The fill that lies behind the meld `meld` of `seat` in the last layout.
         Rect HighlightOf(Seat seat, int meld) const {
-            return Padded(BoundsOfMeld(_table->GetLayout(), seat, meld), kActingMargin);
+            return Grown(BoundsOfMeld(_table->GetLayout(), seat, meld), kActingMargin);
         }
 
         /// Seat 1 (the person) pungs the 5p East has discarded; the batch has just been drawn, three tiles are in the air. `before` is the
@@ -472,8 +408,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Hand().GetHand(kSeat0).melds.size(), 1u);
         Draw();
 
-        const Vector<Arrival> arrivals =
-            ClaimArrivals(kSeat0, RectOf(before, SlotRole::DiscardTile, kSeat3, 3), {RectOf(before, SlotRole::HandTile, kSeat0, gd), RectOf(before, SlotRole::HandTile, kSeat0, gd + 1)}, T("Gd"));
+        const Vector<Arrival> arrivals = ClaimArrivals(kSeat0, SlotOrigin(before, SlotRole::DiscardTile, kSeat3, 3),
+                                                       {SlotOrigin(before, SlotRole::HandTile, kSeat0, gd), SlotOrigin(before, SlotRole::HandTile, kSeat0, gd + 1)}, T("Gd"));
         ASSERT_EQ(arrivals.size(), 3u);
         for (const float fraction : {0.0f, 0.5f, 1.0f}) {
             if (fraction > 0.0f) {
@@ -500,7 +436,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Hand().Discards().size(), 1u);
         Draw();
 
-        const Vector<Arrival> arrivals = {Pile(RectOf(before, SlotRole::HandTile, kSeat0, index), kSeat0, 0, T("4s")), DrawnBy(before, kSeat1)};
+        const Vector<Arrival> arrivals = {Pile(SlotOrigin(before, SlotRole::HandTile, kSeat0, index), kSeat0, 0, T("4s")), DrawnBy(before, kSeat1)};
         ExpectFlightsRun(arrivals);
     }
 
@@ -517,8 +453,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_EQ(Hand().Discards().size(), 1u);
         ASSERT_EQ(Hand().Discards()[0].tile, T("4p"));
-        const Vector<Arrival> either = {Pile(RectOf(before, SlotRole::HandTile, kSeat0, first), kSeat0, 0, T("4p"))};
-        const Vector<Arrival> other = {Pile(RectOf(before, SlotRole::HandTile, kSeat0, first + 1), kSeat0, 0, T("4p"))};
+        const Vector<Arrival> either = {Pile(SlotOrigin(before, SlotRole::HandTile, kSeat0, first), kSeat0, 0, T("4p"))};
+        const Vector<Arrival> other = {Pile(SlotOrigin(before, SlotRole::HandTile, kSeat0, first + 1), kSeat0, 0, T("4p"))};
         ASSERT_EQ(_table->FlightCount(), 2u);
         const Optional<Tile> face = T("4p");
         const bool fromFirst = TileAmongLast(2, Where(either[0], 0.0f), face);
@@ -578,8 +514,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Hand().GetHand(kSeat1).melds.size(), 1u);
         Draw();
 
-        const Vector<Arrival> arrivals =
-            ClaimArrivals(kSeat1, RectOf(before, SlotRole::DiscardTile, kSeat0, 0), {RectOf(before, SlotRole::HandTile, kSeat1, five), RectOf(before, SlotRole::HandTile, kSeat1, five + 1)}, T("5p"));
+        const Vector<Arrival> arrivals = ClaimArrivals(kSeat1, SlotOrigin(before, SlotRole::DiscardTile, kSeat0, 0),
+                                                       {SlotOrigin(before, SlotRole::HandTile, kSeat1, five), SlotOrigin(before, SlotRole::HandTile, kSeat1, five + 1)}, T("5p"));
         ExpectFlightsRun(arrivals);
     }
 
@@ -594,8 +530,8 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         // The chow 4p 5p 6p: the 4p (index 0) and the 6p (index 1) of the hand, in the order of the parts
-        ExpectFlightsRun(
-            ClaimArrivals(kSeat1, RectOf(before, SlotRole::DiscardTile, kSeat0, 0), {RectOf(before, SlotRole::HandTile, kSeat1, 0), RectOf(before, SlotRole::HandTile, kSeat1, 1)}, T("5p")));
+        ExpectFlightsRun(ClaimArrivals(kSeat1, SlotOrigin(before, SlotRole::DiscardTile, kSeat0, 0),
+                                       {SlotOrigin(before, SlotRole::HandTile, kSeat1, 0), SlotOrigin(before, SlotRole::HandTile, kSeat1, 1)}, T("5p")));
     }
 
     TEST_F(MahjongTableFlightTest, AKongClaimedByThePersonFliesFourTilesAndThenTheLooseTileIsDrawn) {
@@ -610,8 +546,8 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         Vector<Arrival> arrivals =
-            ClaimArrivals(kSeat1, RectOf(before, SlotRole::DiscardTile, kSeat0, 0),
-                          {RectOf(before, SlotRole::HandTile, kSeat1, 0), RectOf(before, SlotRole::HandTile, kSeat1, 1), RectOf(before, SlotRole::HandTile, kSeat1, 2)}, T("5p"));
+            ClaimArrivals(kSeat1, SlotOrigin(before, SlotRole::DiscardTile, kSeat0, 0),
+                          {SlotOrigin(before, SlotRole::HandTile, kSeat1, 0), SlotOrigin(before, SlotRole::HandTile, kSeat1, 1), SlotOrigin(before, SlotRole::HandTile, kSeat1, 2)}, T("5p"));
         // The loose tile drawn after the kong is the wall's, like any draw
         ASSERT_TRUE(Hand().DrawnTile(kSeat1).IsValid());
         arrivals.push_back(DrawnBy(before, kSeat1));
@@ -635,7 +571,7 @@ namespace BECore::Mahjong::Tests {
 
         // The discard never was in a frame: the claimed tile leaves the hand of the discarder (the viewer's own slot of that tile)
         const FlightOrigin seat1Middle = MiddleHand(before, kSeat1);
-        Vector<Arrival> arrivals = ClaimArrivals(kSeat1, RectOf(before, SlotRole::HandTile, kSeat0, red), {seat1Middle, seat1Middle}, T("Rd"));
+        Vector<Arrival> arrivals = ClaimArrivals(kSeat1, SlotOrigin(before, SlotRole::HandTile, kSeat0, red), {seat1Middle, seat1Middle}, T("Rd"));
         ASSERT_EQ(Hand().Discards().size(), 1u) << "the claimed tile left the pile";
         arrivals.push_back(Pile(seat1Middle, kSeat1, 0, Hand().Discards()[0].tile));
         if (Model().DrawnTile(kSeat2).IsValid()) {
@@ -658,7 +594,7 @@ namespace BECore::Mahjong::Tests {
         Vector<Arrival> arrivals;
         for (const TileSlot* slot : MeldSlots(kSeat0, 0)) {
             Arrival arrival;
-            arrival.from = RectOf(before, SlotRole::HandTile, kSeat0, slot->part);  // the four 1p are the first four tiles of the sorted hand
+            arrival.from = SlotOrigin(before, SlotRole::HandTile, kSeat0, slot->part);  // the four 1p are the first four tiles of the sorted hand
             arrival.role = SlotRole::MeldTile;
             arrival.seat = kSeat0;
             arrival.index = 0;
@@ -768,7 +704,7 @@ namespace BECore::Mahjong::Tests {
         drawn.seat = kSeat2;
         drawn.index = IndexOf(kSeat2, T("Rd"));
         drawn.face = T("Rd");
-        ExpectFlightsRun({Pile(RectOf(before, SlotRole::HandTile, kSeat1, index), kSeat1, 1, T("Gd")), drawn});
+        ExpectFlightsRun({Pile(SlotOrigin(before, SlotRole::HandTile, kSeat1, index), kSeat1, 1, T("Gd")), drawn});
     }
 
     TEST_F(MahjongTableFlightTest, UnderTheHotSeatCoverNothingFliesAndNoConcealedTileIsFaceUpThenRevealOpensTheViewersFlights) {
@@ -799,7 +735,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(Session().PerformPerson(HandAction::MakeDiscard(T("2m"), false)).has_value());
         Draw();
         ASSERT_EQ(_table->GetLayout().viewer, kSeat1);
-        ExpectFlightsRun({Pile(RectOf(seat1Before, SlotRole::HandTile, kSeat1, index), kSeat1, 1, T("2m")), DrawnBy(seat1Before, kSeat2)});
+        ExpectFlightsRun({Pile(SlotOrigin(seat1Before, SlotRole::HandTile, kSeat1, index), kSeat1, 1, T("2m")), DrawnBy(seat1Before, kSeat2)});
     }
 
     // ----- nothing lost, nothing drawn twice, nothing moved in the model -----
@@ -822,7 +758,7 @@ namespace BECore::Mahjong::Tests {
         // The first batch ended where it was going: seat 1's discard lies at its slot, and only the new batch flies, from zero
         ASSERT_EQ(_table->FlightCount(), 2u);
         ExpectEverySlotDrawnOnce();
-        const Rect landed = RectOf(_table->GetLayout(), SlotRole::DiscardTile, kSeat1, 1);
+        const Rect landed = SlotOrigin(_table->GetLayout(), SlotRole::DiscardTile, kSeat1, 1);
         const Vector<DrawCall> calls = TileCalls();
         bool seen = false;
         for (size_t i = 0; i + 2 < calls.size(); ++i) {
@@ -901,7 +837,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(ClickHandTile(index));
         Draw();
 
-        const Arrival discard = Pile(RectOf(before, SlotRole::HandTile, kSeat0, index), kSeat0, 0, T("4s"));
+        const Arrival discard = Pile(SlotOrigin(before, SlotRole::HandTile, kSeat0, index), kSeat0, 0, T("4s"));
         AtStartHalfAndLanding([&](float fraction) {
             ExpectOneRectAt(kLastDiscardMark, Where(discard, fraction), "the tint of the last discard");
             ExpectEverySlotDrawnOnce();
@@ -929,19 +865,19 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableFlightTest, TheBarOfTheClaimedEdgeTravelsWithTheClaimedTile) {
         TableLayout before;
         ASSERT_NO_FATAL_FAILURE(PungByThePerson(before));
-        const Vector<Arrival> arrivals = ClaimArrivals(kSeat1, RectOf(before, SlotRole::DiscardTile, kSeat0, 0),
-                                                       {RectOf(before, SlotRole::HandTile, kSeat1, 1), RectOf(before, SlotRole::HandTile, kSeat1, 2)}, T("5p"));  // 4p 5p 5p 6p ...
+        const Vector<Arrival> arrivals = ClaimArrivals(kSeat1, SlotOrigin(before, SlotRole::DiscardTile, kSeat0, 0),
+                                                       {SlotOrigin(before, SlotRole::HandTile, kSeat1, 1), SlotOrigin(before, SlotRole::HandTile, kSeat1, 2)}, T("5p"));  // 4p 5p 5p 6p ...
         Edge edge = Edge::None;
         Arrival flying;
         for (const Arrival& arrival : arrivals) {
-            const TileSlot* slot = Find(_table->GetLayout(), arrival.role, arrival.seat, arrival.index, arrival.part);
+            const TileSlot* slot = SlotOf(arrival.role, arrival.seat, arrival.index, arrival.part);
             if (slot != nullptr && slot->claimEdge != Edge::None) {
                 edge = slot->claimEdge;
                 flying = arrival;
             }
         }
         ASSERT_NE(edge, Edge::None);
-        ASSERT_TRUE(SameRect(flying.from, RectOf(before, SlotRole::DiscardTile, kSeat0, 0))) << "the claimed tile leaves the pile";
+        ASSERT_TRUE(SameRect(flying.from, SlotOrigin(before, SlotRole::DiscardTile, kSeat0, 0))) << "the claimed tile leaves the pile";
         AtStartHalfAndLanding([&](float fraction) { ExpectOneRectAt(kClaimedEdge, BarOf(Where(flying, fraction), edge), "the bar of the claimed edge"); });
     }
 
@@ -957,7 +893,7 @@ namespace BECore::Mahjong::Tests {
         // The person's claim buttons are live while the discard flies, and the frame says so
         const Arrival pending = Pile(MiddleHand(before, kSeat0), kSeat0, 0, T("5p"));
         AtStartHalfAndLanding([&](float fraction) {
-            ExpectOneRectAt(kPendingFrame, Padded(Where(pending, fraction), kPendingMargin), "the frame of the pending discard");
+            ExpectOneRectAt(kPendingFrame, Grown(Where(pending, fraction), kPendingMargin), "the frame of the pending discard");
             ExpectOneRectAt(kLastDiscardMark, Where(pending, fraction), "the tint of the pending discard");
         });
         EmitAction("MahjongClaimPung");  // the buttons work during a flight too: nothing refuses this one
@@ -1149,7 +1085,7 @@ namespace BECore::Mahjong::Tests {
         Vector<Arrival> arrivals;
         for (const TileSlot* slot : MeldSlots(kSeat0, 0)) {
             Arrival arrival;
-            arrival.from = RectOf(before, SlotRole::HandTile, kSeat0, slot->part);
+            arrival.from = SlotOrigin(before, SlotRole::HandTile, kSeat0, slot->part);
             arrival.role = SlotRole::MeldTile;
             arrival.seat = kSeat0;
             arrival.index = 0;

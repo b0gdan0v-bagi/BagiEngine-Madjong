@@ -22,10 +22,6 @@ namespace BECore::Mahjong::Tests {
         /// The marks of the viewer in the palette.
         constexpr Color kViewerMarks[] = {kDrawnTileMark, kKeepsWaitingMark, kSeatWindMark, kRoundWindMark};
 
-        bool SameSource(const DrawCall& call, const Rect& source) {
-            return call.source.has_value() && SameRect(*call.source, source);
-        }
-
         FixedWallSpec DeclaringSpec() {
             FixedWallSpec spec;
             spec.hands[kSeat0] = kSeat0Declares;

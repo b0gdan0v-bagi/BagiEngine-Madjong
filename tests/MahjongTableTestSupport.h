@@ -25,6 +25,7 @@
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/TileFlights.h>
+#include <Mahjong/Table/UiPalette.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
@@ -210,6 +211,64 @@ namespace BECore::Mahjong::Tests {
             bottom = std::max(bottom, corner.y);
         }
         return Rect(left, top, right - left, bottom - top);
+    }
+
+    /// The slot of `layout` with this role, seat, index and part; null when there is none.
+    inline const TileSlot* FindSlot(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
+        for (const TileSlot& slot : layout.slots) {
+            if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    /// Where a flight from that slot of `layout` starts; a failure and an empty origin when there is none.
+    inline FlightOrigin SlotOrigin(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
+        const TileSlot* slot = FindSlot(layout, role, seat, index, part);
+        EXPECT_NE(slot, nullptr) << "role " << static_cast<int>(role) << " seat " << seat << " index " << index << " part " << part;
+        return slot != nullptr ? FlightOrigin{slot->rect, slot->rotation} : FlightOrigin{};
+    }
+
+    /// A tile that flies to a slot: where it starts, the slot it lands in, and what it shows there (nullopt: a back).
+    struct Arrival {
+        FlightOrigin from;
+        SlotRole role = SlotRole::HandTile;
+        Seat seat = 0;
+        int index = 0;
+        int part = 0;
+        Optional<Tile> face;
+    };
+
+    /// The slot of `layout` an arrival lands in; a failure and null when there is none.
+    inline const TileSlot* LandingSlot(const TableLayout& layout, const Arrival& arrival) {
+        const TileSlot* slot = FindSlot(layout, arrival.role, arrival.seat, arrival.index, arrival.part);
+        if (slot == nullptr) {
+            ADD_FAILURE() << "the layout has no slot role " << static_cast<int>(arrival.role) << " seat " << arrival.seat << " index " << arrival.index << " part " << arrival.part;
+        }
+        return slot;
+    }
+
+    /// The bar along `edge` of `rect` that marks a claimed tile, worked out here and not taken from the component; empty for `Edge::None`.
+    inline Rect BarOf(const Rect& rect, Edge edge) {
+        switch (edge) {
+            case Edge::Left:
+                return Rect(rect.x, rect.y, kClaimedEdgeWidth, rect.h);
+            case Edge::Right:
+                return Rect(rect.x + rect.w - kClaimedEdgeWidth, rect.y, kClaimedEdgeWidth, rect.h);
+            case Edge::Top:
+                return Rect(rect.x, rect.y, rect.w, kClaimedEdgeWidth);
+            case Edge::Bottom:
+                return Rect(rect.x, rect.y + rect.h - kClaimedEdgeWidth, rect.w, kClaimedEdgeWidth);
+            case Edge::None:
+                break;
+        }
+        return Rect();
+    }
+
+    /// Whether the draw takes its pixels from `source` of its texture.
+    inline bool SameSource(const DrawCall& call, const Rect& source) {
+        return call.source.has_value() && SameRect(*call.source, source);
     }
 
     /// A turned draw as the renderer was asked for it: the index of its call in `calls`, the unturned rectangle and the transform as passed.
@@ -604,14 +663,28 @@ namespace BECore::Mahjong::Tests {
             return dispatched && _table->PointerMotions() == before;
         }
 
+        /// The slot of the last layout with this role, seat, index and part (`FindSlot`).
+        const TileSlot* SlotOf(SlotRole role, Seat seat, int index, int part = 0) const {
+            return FindSlot(_table->GetLayout(), role, seat, index, part);
+        }
+
         /// The slot of the `index`-th concealed tile of the bottom seat in the last layout.
         const TileSlot* HandSlot(int index) const {
-            for (const TileSlot& slot : _table->GetLayout().slots) {
-                if (slot.role == SlotRole::HandTile && slot.seat == _table->GetLayout().viewer && slot.index == index) {
-                    return &slot;
-                }
+            return SlotOf(SlotRole::HandTile, _table->GetLayout().viewer, index);
+        }
+
+        /// What the draw of an arrival `fraction` of the way covers in the last layout, eased: the box of the tile as turned on the way (the
+        /// screen rectangle of the slot at either end; between a turned and an unturned slot a tile in the air is turned by a part of the way).
+        /// A failure and an empty rect when the layout has no slot for it.
+        Rect BoxWhere(const Arrival& arrival, float fraction) const {
+            const TileSlot* slot = LandingSlot(_table->GetLayout(), arrival);
+            if (slot == nullptr) {
+                return Rect();
             }
-            return nullptr;
+            if (fraction >= 1.0f) {
+                return slot->rect;
+            }
+            return BoxOf(FlightPlacement(TileFlight{SlotKey::Of(*slot), arrival.from.rect, arrival.from.rotation}, *slot, Ease(kTileFlightEase, fraction)));
         }
 
         /// Clicks the middle of the `index`-th concealed tile of the bottom seat as the last draw put it.
