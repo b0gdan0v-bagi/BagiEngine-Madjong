@@ -65,24 +65,6 @@ namespace BECore::Mahjong::Tests {
             return MakeModel(spec);
         }
 
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-
-        /// East throws `discard` (the first live tile) at seat 1, which holds `seat1`: the claim window.
-        HandModel WindowModel(const String& seat1, const char* discard, const char* other2 = kOther2) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = other2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = discard;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
         // Seat 1 may pung the 5p (and does not wait): a window with Pass and a claim.
         constexpr const char* kPungHand = "5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd";
 
@@ -218,7 +200,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerSearchTest, WithTheKnobOffNothingIsDrawnAndTheAnswerIsNormals) {
-        const Vector<TableView> views = {MakeTableView(TurnModel(), kSeat0), MakeTableView(WindowModel(kPungHand, "5p"), kSeat1)};
+        const Vector<TableView> views = {MakeTableView(TurnModel(), kSeat0), MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1)};
         for (const TableView& view : views) {
             MahjongRng rng(kRngSeed);
             EXPECT_FALSE(view.phase == Phase::Discard ? SearchTurnAction(view, rng, kNormalProfile).has_value() : SearchClaimAction(view, rng, kNormalProfile).has_value());
@@ -252,7 +234,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(RngState(rng), RngState(AfterOneDraw(MahjongRng(kRngSeed))));
         }
         {
-            const TableView view = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+            const TableView view = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
             MahjongRng rng(kRngSeed);
             const Optional<HandAction> answer = SearchClaimAction(view, rng, SearchProfile());
             ASSERT_TRUE(answer.has_value());
@@ -267,7 +249,7 @@ namespace BECore::Mahjong::Tests {
         turn.liveCount += 5;
         MahjongRng probe(kRngSeed);
         ASSERT_FALSE(SampleWorld(turn, probe).has_value());
-        TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         window.liveCount += 5;
         ASSERT_FALSE(SampleWorld(window, probe).has_value());
 
@@ -328,7 +310,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         // The pass of a waiting hand: seat 1 waits on 4p and 7p and could chow the 4p.
-        const TableView waiting = MakeTableView(WindowModel("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Nw Nw", "4p"), kSeat1);
+        const TableView waiting = MakeTableView(SouthWindowModel("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Nw Nw", "4p"), kSeat1);
         ASSERT_GT(waiting.legal.size(), 1U);
         ASSERT_NE(FindAction(waiting, ActionKind::Claim), nullptr);
         expectUnsearched(waiting, "waiting hand");
@@ -397,7 +379,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(candidate.declareCalling);
         }
         // A window with a pung on offer: Normal's pung, Pass.
-        const TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        const TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         const HandAction claim = Normal(window, MahjongRng(kRngSeed));
         ASSERT_EQ(claim, HandAction::MakeClaim(ClaimKind::Pung));
         const Vector<HandAction> claimCandidates = ClaimCandidates(window, claim, kSearchMaxCandidates);
@@ -526,7 +508,7 @@ namespace BECore::Mahjong::Tests {
 
         // The knob off, and fewer than two candidates asked for.
         const TableView turn = MakeTableView(TurnModel(), kSeat0);
-        const TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        const TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         for (const TableView* view : {&turn, &window}) {
             expectNone(*view, kNormalProfile, "knob off");
             expectNone(*view, SearchProfile(kWorlds, 1), "one candidate asked for");
@@ -655,7 +637,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
         const TableView win = MakeTableView(winning, kSeat0);
         // A claim window: Pass and a pung.
-        const TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        const TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
 
         ASSERT_NE(FindAction(win, ActionKind::DeclareWin), nullptr);
         const auto declaring = [&](bool with) {
@@ -738,7 +720,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerSearchTest, WhenNoWorldCanBeSampledTheWorldsAreNotPlayedAndTheRunFinishesToNormal) {
         TableView turn = MakeTableView(TurnModel(), kSeat0);
         turn.liveCount += 5;
-        TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         window.liveCount += 5;
         for (const TableView& view : {turn, window}) {
             MahjongRng rng(kRngSeed);
@@ -1069,8 +1051,8 @@ namespace BECore::Mahjong::Tests {
         }
 
         // The same for a window: seat 1 may pung, the others hold other tiles.
-        const HandModel windowA = WindowModel(kPungHand, "5p");
-        const HandModel windowB = WindowModel(kPungHand, "5p", "4p 7p 4s 7s 4m 7m Ew Ew Ew Gd Gd Rd Rd");
+        const HandModel windowA = SouthWindowModel(kPungHand, "5p");
+        const HandModel windowB = SouthWindowModel(kPungHand, "5p", Wind::East, "4p 7p 4s 7s 4m 7m Ew Ew Ew Gd Gd Rd Rd");
         const TableView claimA = MakeTableView(windowA, kSeat1);
         const TableView claimB = MakeTableView(windowB, kSeat1);
         ASSERT_EQ(claimA.legal, claimB.legal);

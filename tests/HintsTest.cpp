@@ -92,20 +92,6 @@ namespace BECore::Mahjong::Tests {
             return ids;
         }
 
-        /// East throws the only tile of `live`; seat 1 (South) holds `seat1`, the others hold hands that claim nothing the tests look at.
-        HandModel WindowModel(const char* seat1, const char* discard) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-            spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-            spec.live = discard;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
         /// The advice the computer player gives with the rng of the rules, worked out from the phase of the view.
         HandAction ComputerChoice(const TableView& view) {
             MahjongRng rng(kAdviceSeed);
@@ -130,13 +116,7 @@ namespace BECore::Mahjong::Tests {
 
         /// East throws the red dragon that completes seat 1, which has declared the calling hand.
         HandModel MahjongWindowModel() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-            spec.hands[kSeat1] = "Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p";
-            spec.hands[kSeat2] = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-            spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-            spec.live = "9p Wd Gd Nw Rd";
-            HandModel model = MakeModel(spec);
+            HandModel model = MakeModel(SouthWindowSpec("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "9p Wd Gd Nw Rd"));
             EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
             EXPECT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
             return model;
@@ -155,11 +135,11 @@ namespace BECore::Mahjong::Tests {
             HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
             EXPECT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
             cases.push_back(TurnCase("win", winning, kSeat0, TurnStep::DeclareWin));
-            cases.push_back(ClaimCase("claimPung", WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
-            cases.push_back(ClaimCase("claimChow", WindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
-            cases.push_back(ClaimCase("claimWithAlternatives", WindowModel("4p 6p 5p 5p 1s 2s 3s 7s 8s 9s Nw Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
-            cases.push_back(ClaimCase("passWaiting", WindowModel("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "Rd"), kSeat1, ClaimStep::WaitingHand));
-            cases.push_back(ClaimCase("passNoGain", WindowModel("3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw 5m 5m", "5m"), kSeat1, ClaimStep::NoGain));
+            cases.push_back(ClaimCase("claimPung", SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
+            cases.push_back(ClaimCase("claimChow", SouthWindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
+            cases.push_back(ClaimCase("claimWithAlternatives", SouthWindowModel("4p 6p 5p 5p 1s 2s 3s 7s 8s 9s Nw Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
+            cases.push_back(ClaimCase("passWaiting", SouthWindowModel("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "Rd"), kSeat1, ClaimStep::WaitingHand));
+            cases.push_back(ClaimCase("passNoGain", SouthWindowModel("3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw 5m 5m", "5m"), kSeat1, ClaimStep::NoGain));
             cases.push_back(ClaimCase("claimMahjong", MahjongWindowModel(), kSeat1, ClaimStep::Mahjong));
             HandModel robbed = UpgradeModel({kSeat2});
             EXPECT_TRUE(robbed.UpgradeKong(kSeat1, T("5p")).has_value());
@@ -406,7 +386,7 @@ namespace BECore::Mahjong::Tests {
         const HandModel turn = ViewerModel(kTwoSidedWait);
         EXPECT_TRUE(MarkedTiles(MakeTableView(turn, kSeat1)).empty());  // East acts, not seat 1
 
-        const HandModel window = WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
+        const HandModel window = SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         EXPECT_TRUE(MarkedTiles(MakeTableView(window, kSeat1)).empty());
         EXPECT_TRUE(MarkedTiles(TableView{}).empty());
     }
@@ -436,17 +416,17 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HintsTest, TheAdviceInAClaimWindow) {
         // A pung that lowers the shanten is claimed, a pung of a simple tile that does nothing is passed, a chow that completes a set is claimed.
-        const HandModel pung = WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
+        const HandModel pung = SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         const TableView pungView = MakeTableView(pung, kSeat1);
         EXPECT_EQ(AdviceFor(pungView), Optional<HandAction>(HandAction::MakeClaim(ClaimKind::Pung)));
         EXPECT_EQ(Require(AdviceFor(pungView)), ComputerChoice(pungView));
 
-        const HandModel pass = WindowModel("3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw 5m 5m", "5m");
+        const HandModel pass = SouthWindowModel("3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw 5m 5m", "5m");
         const TableView passView = MakeTableView(pass, kSeat1);
         ASSERT_TRUE(Has(passView.legal, HandAction::MakeClaim(ClaimKind::Pung)));
         EXPECT_EQ(AdviceFor(passView), Optional<HandAction>(HandAction::MakePass()));
 
-        const HandModel chow = WindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
+        const HandModel chow = SouthWindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         EXPECT_EQ(AdviceFor(MakeTableView(chow, kSeat1)), Optional<HandAction>(HandAction::MakeClaim(ClaimKind::Chow, T("4p"))));
     }
 

@@ -20,9 +20,6 @@ namespace BECore::Mahjong::Tests {
         using BECore::Tests::Back;
         using BECore::Tests::Require;
 
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
         // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
         constexpr const char* kTwoSided = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
 
@@ -52,33 +49,13 @@ namespace BECore::Mahjong::Tests {
             return MakeTableView(MakeModel(SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", "Ew")), kSeat0);
         }
 
-        /// East throws `discard`, the only tile of the live wall. Seat 1 holds `seat1`.
-        HandModel WindowModel(const char* seat1, const char* discard) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = discard;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
         TableView WindowView(const char* seat1, const char* discard) {
-            return MakeTableView(WindowModel(seat1, discard), kSeat1);
+            return MakeTableView(SouthWindowModel(seat1, discard), kSeat1);
         }
 
         /// East throws the red dragon that completes seat 1, which has declared the calling hand.
         TableView MahjongView() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = "Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p";
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = "9p Wd Gd Nw Rd";
-            HandModel model = MakeModel(spec);
+            HandModel model = MakeModel(SouthWindowSpec("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "9p Wd Gd Nw Rd"));
             EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
             EXPECT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
             return MakeTableView(model, kSeat1);

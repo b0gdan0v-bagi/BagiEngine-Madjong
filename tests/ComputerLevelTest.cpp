@@ -112,25 +112,6 @@ namespace BECore::Mahjong::Tests {
             return ChooseClaimAction(view, rng, profile);
         }
 
-        // The hands of the claim cases (those of `ComputerClaimTest`): East throws the only tile of `live`, seat 1 is under test.
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-        constexpr const char* kPartials = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw";
-
-        HandModel WindowModel(const String& seat1, const char* discard) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = discard;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
         // East waits on 4p and 7p with a pair of east winds once it has discarded: the 6p goes and the wait is declared.
         HandModel DeclarationModel() {
             return MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew", "Ew"));
@@ -355,7 +336,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerLevelTest, ASkippedClaimIsPassedAndTheClaimNormalTakesIsPassed) {
         // 5p 5p 123s 456s 789m Nw Wd: the pung of the 5p lowers the shanten from 1 to 0, Normal takes it.
-        const HandModel model = WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
+        const HandModel model = SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         const LevelProfile skipping = Always(&LevelProfile::skipClaimPercent);
 
         for (uint32_t seed = 1; seed <= kRngSeeds; ++seed) {
@@ -367,7 +348,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerLevelTest, AValuePungAtEqualShantenIsTakenByNormalAndPassedWhenTheKnobIsOff) {
         // Four partial sets, a pair of the red dragon and three single tiles: the pung leaves the shanten as it is, and a dragon scores
         // a double.
-        const HandModel model = WindowModel(Format("{} Rd Rd", kPartials), "Rd");
+        const HandModel model = SouthWindowModel(Format("{} Rd Rd", kPartials), "Rd");
         LevelProfile picky = kNormalProfile;
         picky.takeValueClaimsAtEqualShanten = false;
 
@@ -376,7 +357,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(ClaimChoice(model, kSeat1, picky, seed), HandAction::MakePass()) << "rng seed " << seed;
         }
         // The same knob does not stop a claim that lowers the shanten.
-        const HandModel lowering = WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
+        const HandModel lowering = SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         EXPECT_EQ(ClaimChoice(lowering, kSeat1, picky), HandAction::MakeClaim(ClaimKind::Pung));
     }
 
@@ -425,13 +406,7 @@ namespace BECore::Mahjong::Tests {
         const HandModel winning = WinningModel();
         ASSERT_TRUE(Has(MakeTableView(winning, kSeat0).legal, HandAction::MakeDeclareWin()));
         // Seat 1 waits on the red dragon and on 4p, has declared, and East throws the red dragon.
-        FixedWallSpec spec;
-        spec.hands[kSeat0] = kEast;
-        spec.hands[kSeat1] = "Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p";
-        spec.hands[kSeat2] = kOther2;
-        spec.hands[kSeat3] = kOther3;
-        spec.live = "9p Wd Gd Nw Rd";
-        HandModel window = MakeModel(spec);
+        HandModel window = MakeModel(SouthWindowSpec("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "9p Wd Gd Nw Rd"));
         ASSERT_TRUE(Lap(window, "9p Wd Gd Nw", {kSeat1}));
         ASSERT_TRUE(window.Discard(kSeat0, T("Rd")).has_value());
         ASSERT_TRUE(Has(MakeTableView(window, kSeat1).legal, HandAction::MakeClaim(ClaimKind::Mahjong)));
@@ -481,14 +456,14 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(untouched(rng));
         }
         {
-            const TableView view = MakeTableView(WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
+            const TableView view = MakeTableView(SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
             MahjongRng rng(kRngSeed);
             ASSERT_EQ(ChooseClaimAction(view, rng, kNormalProfile), HandAction::MakeClaim(ClaimKind::Pung));
             EXPECT_TRUE(untouched(rng));
         }
         {
             // A profile that has a knob on does draw: the skipped claim moved the stream.
-            const TableView view = MakeTableView(WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
+            const TableView view = MakeTableView(SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
             MahjongRng rng(kRngSeed);
             ASSERT_EQ(ChooseClaimAction(view, rng, Always(&LevelProfile::skipClaimPercent)), HandAction::MakePass());
             EXPECT_FALSE(untouched(rng));

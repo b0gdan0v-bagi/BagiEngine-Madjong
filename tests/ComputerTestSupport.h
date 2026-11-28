@@ -41,6 +41,33 @@ namespace BECore::Mahjong::Tests {
         return spec;
     }
 
+    // The window seat 1 (South) is asked in: East throws at it, and seats 2 and 3 hold no wind and claim nothing the cases look at.
+    inline constexpr const char* kSouthWindowEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
+    inline constexpr const char* kSouthWindowOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
+    inline constexpr const char* kSouthWindowOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
+    // A hand of seat 1 short of its pair: four partial sets (3p 4p, 6p 7p, 3s 4s, 6s 7s) and three single tiles. With a pair it is 3 from
+    // a win, and a pung of that pair leaves it 3 away (the partial sets beyond the sets still needed count for nothing).
+    inline constexpr const char* kPartials = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw";
+
+    /// The table of that window: seat 1 holds `seat1`, `live` is the start of the live wall.
+    inline FixedWallSpec SouthWindowSpec(const String& seat1, const String& live, const char* seat2 = kSouthWindowOther2) {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = kSouthWindowEast;
+        spec.hands[kSeat1] = seat1;
+        spec.hands[kSeat2] = seat2;
+        spec.hands[kSeat3] = kSouthWindowOther3;
+        spec.live = live;
+        return spec;
+    }
+
+    /// East has thrown `discard`, the only tile of the live wall, and the claim window is open.
+    inline HandModel SouthWindowModel(const String& seat1, const char* discard, Wind roundWind = Wind::East, const char* seat2 = kSouthWindowOther2) {
+        HandModel model = MakeModel(SouthWindowSpec(seat1, discard, seat2), kSeat0, roundWind);
+        EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
+        EXPECT_EQ(model.GetPhase(), Phase::Claim);
+        return model;
+    }
+
     /**
      * Seat 1 (`seat1`, two 5p among its tiles) is to act with an open pung of 5p and the fourth 5p drawn: East discards a 5p, seat 1 claims
      * the pung, a lap of discards goes round and seat 1 draws the fifth tile of the wall. Seats 2 and 3 hold `seat2` and `seat3`.

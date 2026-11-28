@@ -11,9 +11,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
         constexpr const char* kPairedEast = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 5p Rd Ew";
         constexpr SeatSetup kOnePerson{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
@@ -25,15 +22,7 @@ namespace BECore::Mahjong::Tests {
 
         /// East throws a 5p that seat 1 holds a pair of.
         TableView WindowView() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = "5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd";
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = "5p";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            return MakeTableView(model, kSeat1);
+            return MakeTableView(SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
         }
 
         ReviewedDecision Decide(const TableView& view, const HandAction& taken) {
