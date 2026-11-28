@@ -691,6 +691,7 @@ def run_manual_clock_scenario(client: BagiControlClient, headless: bool) -> None
 
 
 SAVE_DIR_VARIABLE = "BAGI_MAHJONG_SAVE_DIR"  # where the game keeps the saved match and the choices of Setup (src/Mahjong/Save/MatchSaveStore.h)
+LOG_DIR_VARIABLE = "BAGI_MAHJONG_LOG_DIR"  # where the game writes its match logs (src/Mahjong/MatchLogWriter.h)
 SAVED_ACTIONS = 3  # accepted actions of the person before the first game quits
 SAVE_FILE_NAME = "match.save"  # the slot of the match (src/Mahjong/Save/MatchSave.h, `kMatchSlot`) in the folder of the saves
 RESTART_STEP_FRAMES = 3  # frames after a change before the game has written its save and its canvases show the change
@@ -786,13 +787,16 @@ SCENARIOS = [
 
 
 def main() -> int:
-    # The games started below save as they play; their saves go to a folder of this run, never to the owner's `saves/`
+    # The games started below save and log their matches as they play: both go to folders of this run, never to the owner's `saves/` and `logs/`
     save_dir = tempfile.mkdtemp(prefix="bagi-mahjong-smoke-saves-")
+    log_dir = tempfile.mkdtemp(prefix="bagi-mahjong-smoke-logs-")
     os.environ[SAVE_DIR_VARIABLE] = save_dir
+    os.environ[LOG_DIR_VARIABLE] = log_dir
     try:
         return run_smoke(__doc__, SCENARIOS)
     finally:
         shutil.rmtree(save_dir, ignore_errors=True)
+        shutil.rmtree(log_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -6,8 +6,9 @@
 
 namespace BECore::Mahjong {
 
-    /// The default match-log folder: empty (logging off) in the browser build, else `logs/matches`. Pure, so a test can drive both builds.
-    [[nodiscard]] Path DefaultMatchLogDirectory(bool browser);
+    /// Empty (logging off) in the browser build whatever the environment says, else `fromEnvironment` (the value of
+    /// `BAGI_MAHJONG_LOG_DIR` or null; empty switches logging off), else `logs/matches`. Pure, so a test can drive both builds.
+    [[nodiscard]] Path DefaultMatchLogDirectory(bool browser, const char* fromEnvironment);
 
     /// The folder the match logs are written to, relative to the working directory unless absolute. An empty path switches logging off.
     /// Process-wide: `MatchLogWriter` reads it when a match starts.
