@@ -89,8 +89,8 @@ namespace BECore::Mahjong {
 
         /**
          * Takes the HUD's data from the document node @p root (the root element of `MahjongHudValues`; never kept). A document with any error
-         * is refused whole: one `LOG_ERROR` per error, both elements stay hidden, false is returned. `OnAttached` offers the shipped config
-         * and logs one `LOG_ERROR` when there is none; a test without the game's `config/` offers the file.
+         * is refused whole: one `LOG_ERROR` per error, both elements stay hidden, false is returned. `OnAttached` takes the shipped config,
+         * a cooked one under the same refusal, and logs one `LOG_ERROR` when there is none; a test without the game's `config/` offers the file.
          */
         bool OfferHudValues(const pugi::xml_node& root);
 
@@ -133,6 +133,8 @@ namespace BECore::Mahjong {
         /// Escape closes the page `Options` while it is open, else `Setup` (the same as `MahjongSetupClose`).
         void OnKeyDown(const SDLEvents::KeyDownEvent& event);
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
+        /// What `OfferHudValues` does with a parsed document, whatever it was read from.
+        bool TakeHudValues(HudValuesParse parse);
         void PublishNumbers(const MahjongGame* game);
         /// Sets `newGameWord`, the caption of the HUD button and of the standings' button: "New game", in a room "Leave room".
         void PublishNewGameWord(const MahjongGame* game);

@@ -1,3 +1,4 @@
+#include <BECore/Reflection/XmlDeserializer.h>
 #include <Common/Printers.h>
 #include <Mahjong/Online/OnlineScreens.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
@@ -756,7 +757,9 @@ namespace BECore::Mahjong::Tests {
             const XmlConfig config = XmlConfig::Create();
             const String xml = value != nullptr ? Format("<root webServer=\"{}\"/>", value) : String("<root/>");
             EXPECT_TRUE(config.LoadFromString(xml));
-            return ReadOnlineServerConfig(config.GetRoot());
+            XmlDeserializer reader;
+            EXPECT_TRUE(reader.LoadFromXmlNode(config.GetRoot()));
+            return ReadOnlineServerConfig(reader);
         }
 
         const String kStandardUrl(kDefaultOnlineServerUrl.data(), kDefaultOnlineServerUrl.size());
@@ -788,13 +791,17 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ConfigWith("http://rooms.example.test").webServer.empty());
         EXPECT_TRUE(ConfigWith("https://rooms.example.test").webServer.empty());
         EXPECT_TRUE(ConfigWith("rooms.example.test").webServer.empty());
-        EXPECT_TRUE(ReadOnlineServerConfig(XmlNode()).webServer.empty()) << "an invalid node reads as not set";
+        XmlDeserializer reader;
+        EXPECT_FALSE(reader.LoadFromXmlNode(XmlNode()));
+        EXPECT_TRUE(ReadOnlineServerConfig(reader).webServer.empty()) << "an invalid node reads as not set";
     }
 
     TEST(MahjongOnlineServerUrl, TheShippedConfigNamesASecureServer) {
         const XmlConfig config = XmlConfig::Create();
         ASSERT_TRUE(config.LoadFromFile(ShippedConfigDirectory() / Format("{}.xml", kOnlineConfigName).c_str()));
-        const OnlineServerConfig shipped = ReadOnlineServerConfig(config.GetRoot());
+        XmlDeserializer reader;
+        ASSERT_TRUE(reader.LoadFromXmlNode(config.GetRoot()));
+        const OnlineServerConfig shipped = ReadOnlineServerConfig(reader);
         EXPECT_EQ(Std(shipped.webServer).rfind("wss://", 0), 0u) << "a typo in config/MahjongOnlineConfig.xml reads as not set: " << Std(shipped.webServer);
         // The browser build offers `Online` exactly when this is not empty (the component hides the button on an empty address) and connects to it
         EXPECT_EQ(OnlineServerUrl(true, nullptr, shipped), shipped.webServer);

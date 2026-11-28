@@ -2,6 +2,7 @@
 
 #include <BECore/Config/ConfigManager.h>
 #include <BECore/GameManager/CoreManager.h>
+#include <BECore/Reflection/IDeserializer.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIImageComponent.h>
@@ -103,7 +104,6 @@ namespace BECore::Mahjong {
         constexpr StringView kReviewNextAction = "MahjongReviewNext";
         constexpr StringView kReviewBackAction = "MahjongReviewBack";
         constexpr StringView kReviewCloseAction = "MahjongReviewClose";
-        constexpr StringView kHudValuesName = "MahjongHudValues";
         constexpr LevelIndex kViewLevel = 0;
 
         /// "RulesLine3": the element or variable `base` of number `index`.
@@ -172,16 +172,22 @@ namespace BECore::Mahjong {
         SubscribeInScene<SDLEvents::KeyDownEvent, &MahjongHudComponent::OnKeyDown>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongHudComponent::OnUpdate>(this);
         ConfigManager& configs = CoreManager::GetConfigManager();
-        const PoolString name = PoolString::Intern(kHudValuesName);
-        if (configs.HasConfig(name)) {
-            OfferHudValues(configs.GetConfig(name).GetPugiNode());
-        } else {
+        if (!configs.HasConfig(kHudValuesName)) {
             LOG_ERROR("MahjongHudComponent: no config '{}', MoveLine and MatchOver stay hidden", kHudValuesName);
+        } else if (configs.IsBinaryConfig(kHudValuesName)) {
+            const auto reader = configs.CreateDeserializer(kHudValuesName);
+            TakeHudValues(ParseHudValues(*reader, kHudValuesName));
+        } else {
+            // Not through a reader: a second `<context>` shows in the XML document only
+            OfferHudValues(configs.GetConfig(kHudValuesName).GetPugiNode());
         }
     }
 
     bool MahjongHudComponent::OfferHudValues(const pugi::xml_node& root) {
-        HudValuesParse parse = ParseHudValues(root, kHudValuesName);
+        return TakeHudValues(ParseHudValues(root, kHudValuesName));
+    }
+
+    bool MahjongHudComponent::TakeHudValues(HudValuesParse parse) {
         // The context holds `_facts` at its level 0, so the document may declare nothing else
         const ContextDecl& declaration = parse.values.context;
         if (parse.Ok() && (declaration.Size() != 1 || declaration.Levels()[kViewLevel].type->Hash() != HudFacts::GetStaticTypeMeta().typeHash)) {

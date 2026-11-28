@@ -1,7 +1,11 @@
 #include "OnlineServerUrl.h"
 
 #include <BECore/Config/ConfigManager.h>
+#include <BECore/Cook/ContentCooker.h>
 #include <BECore/GameManager/CoreManager.h>
+#include <BECore/Reflection/IDeserializer.h>
+#include <BECore/Reflection/OpenDeserializer.h>
+#include <Generated/OnlineServerUrl.gen.hpp>
 #include <Mahjong/Platform.h>
 #include <cstdlib>
 
@@ -9,7 +13,9 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        constexpr StringView kWebServerAttribute = "webServer";
+        // Makes the file cookable, and a typed object in the Config Editor
+        const CookableConfig<OnlineServerConfig> kOnlineServerCookable{kOnlineConfigName};
+
         constexpr StringView kPlainScheme = "ws://";
         constexpr StringView kSecureScheme = "wss://";
 
@@ -19,14 +25,12 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    OnlineServerConfig ReadOnlineServerConfig(const XmlNode& root) {
+    OnlineServerConfig ReadOnlineServerConfig(IDeserializer& reader) {
         OnlineServerConfig config;
-        if (!root) {
-            return config;
-        }
-        const auto address = root.ParseAttribute<StringView>(kWebServerAttribute);
-        if (address && HasServerScheme(*address)) {
-            config.webServer.assign(address->data(), address->size());
+        config.Deserialize(reader);
+        reader.FinishLoad();
+        if (!HasServerScheme(config.webServer)) {
+            config.webServer.clear();
         }
         return config;
     }
@@ -44,7 +48,11 @@ namespace BECore::Mahjong {
     String OnlineServerUrl() {
         OnlineServerConfig config;
         if (kBrowserBuild) {
-            config = ReadOnlineServerConfig(CoreManager::GetConfigManager().GetConfig(kOnlineConfigName));
+            // XML or a cooked file: the reader is the manager's choice
+            if (const auto reader = CoreManager::GetConfigManager().CreateDeserializer(kOnlineConfigName)) {
+                config = ReadOnlineServerConfig(*reader);
+                LogDeserializeErrors(kOnlineConfigName, *reader);
+            }
         }
         return OnlineServerUrl(kBrowserBuild, std::getenv(kOnlineServerVariable.data()), config);
     }
