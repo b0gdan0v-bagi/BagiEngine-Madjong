@@ -10,6 +10,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/HintsTestSupport.h>
 #include <tests/StringsTestSupport.h>
 #include <vector>
 
@@ -19,9 +20,6 @@ namespace BECore::Mahjong::Tests {
 
         using BECore::Tests::Back;
         using BECore::Tests::Require;
-
-        // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
-        constexpr const char* kTwoSided = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
 
         HandAction Discard(const char* tile, bool declare = false) {
             return HandAction::MakeDiscard(T(tile), declare);
@@ -35,12 +33,12 @@ namespace BECore::Mahjong::Tests {
 
         /// East draws a third east wind: discarding it leaves the two-sided wait (4p, 7p), discarding the 5p or the 6p a single wait.
         TableView DeclaringView() {
-            return MakeTableView(MakeModel(SpecOf(kTwoSided, "Ew")), kSeat0);
+            return MakeTableView(MakeModel(SpecOf(kTwoSidedWait, "Ew")), kSeat0);
         }
 
-        /// East has declared the hand of `kTwoSided` and draws a 6p: discarding it keeps the wait.
+        /// East has declared the hand of `kTwoSidedWait` and draws a 6p: discarding it keeps the wait.
         TableView KeepingView() {
-            HandModel model = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
+            HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p"));
             EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
             return MakeTableView(model, kSeat0);
         }
@@ -53,12 +51,9 @@ namespace BECore::Mahjong::Tests {
             return MakeTableView(SouthWindowModel(seat1, discard), kSeat1);
         }
 
-        /// East throws the red dragon that completes seat 1, which has declared the calling hand.
+        /// Seat 1's view of `WonWindowModel`.
         TableView MahjongView() {
-            HandModel model = MakeModel(SouthWindowSpec("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "9p Wd Gd Nw Rd"));
-            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
-            EXPECT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
-            return MakeTableView(model, kSeat1);
+            return MakeTableView(WonWindowModel(), kSeat1);
         }
 
         /// Seat 1 holds 4p 6p 5p 5p beside 123s 789s: the 5p is a pung or the chow 4p 5p 6p.
@@ -85,24 +80,6 @@ namespace BECore::Mahjong::Tests {
 
         HintCard CardOf(const CoachNote& note, const UIStrings& strings = ShippedWords(), StringView tally = {}) {
             return MakeNoteCard(strings, note, tally);
-        }
-
-        /// Everything a card says, one string per line and per row (the cells of a row joined by `|`, the tiles in notation).
-        Vector<String> TextOf(const HintCard& card) {
-            Vector<String> text{card.title, card.now};
-            for (const CardRow& row : card.rows) {
-                String tiles;
-                for (const Tile tile : row.tiles) {
-                    if (tile.IsValid()) {
-                        AppendFormat(tiles, "{} ", ToString(tile));
-                    }
-                }
-                text.push_back(Format("{}|{}|{}|{}|{}", row.who, tiles, row.move, row.steps, row.useful));
-            }
-            for (const String& line : card.footer) {
-                text.push_back(line);
-            }
-            return text;
         }
 
         bool FooterHas(const HintCard& card, const String& part) {
@@ -508,17 +485,8 @@ namespace BECore::Mahjong::Tests {
     // ----- no peeking -----
 
     TEST(CoachTest, TwoModelsThatDifferOnlyInWhatTheViewerCannotSeeGiveTheSameNote) {
-        const auto turn = [](bool other) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew";
-            spec.hands[kSeat1] = other ? kQuiet3 : kQuiet1;
-            spec.hands[kSeat2] = other ? kQuiet1 : kQuiet2;
-            spec.hands[kSeat3] = other ? kQuiet2 : kQuiet3;
-            spec.live = Format("Ew {}", (other ? "Gd Wd Nw" : "Nw Wd Gd"));
-            return MakeTableView(MakeModel(spec), kSeat0);
-        };
-        const TableView a = turn(false);
-        const TableView b = turn(true);
+        const TableView a = MakeTableView(SwappedOthersModel(false), kSeat0);
+        const TableView b = MakeTableView(SwappedOthersModel(true), kSeat0);
         for (const HandAction& action : a.legal) {
             const Optional<CoachNote> noteA = JudgeMove(a, action);
             const Optional<CoachNote> noteB = JudgeMove(b, action);

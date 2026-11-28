@@ -8,6 +8,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/HintsTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -46,22 +47,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         Set<int> Marked(const TableView& view) {
-            Set<int> marked;
-            const auto keeps = KeepsWaitingDiscards(view);
-            for (size_t id = 0; id < keeps.size(); ++id) {
-                if (keeps[id]) {
-                    marked.insert(static_cast<int>(id));
-                }
-            }
-            return marked;
-        }
-
-        Set<int> Ids(std::initializer_list<const char*> tiles) {
-            Set<int> ids;
-            for (const char* tile : tiles) {
-                ids.insert(T(tile).Id());
-            }
-            return ids;
+            return MarkedIds(KeepsWaitingDiscards(view));
         }
 
         /// What the function should say, worked out another way: one copy of each held tile leaves the hand, `WinningTiles` of what stays.
