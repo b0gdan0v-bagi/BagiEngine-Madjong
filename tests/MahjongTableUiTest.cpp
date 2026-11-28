@@ -44,6 +44,9 @@ namespace BECore::Mahjong::Tests {
         HandModel TableWithMeldBonusAndDiscards() {
             for (uint32_t seed = 1; seed <= kSeedsToTry; ++seed) {
                 Start(kAllComputers, seed, true);
+                if (::testing::Test::HasFatalFailure()) {
+                    return Hand();
+                }
                 const bool found = StepUntil([&] {
                     int melds = 0;
                     int bonus = 0;
@@ -563,6 +566,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableUiTest, TheTilesOfTheSideSeatsAreTurnedTowardsTheTableForEveryViewerAndNoOtherTileIs) {
         const HandModel table = TableWithMeldBonusAndDiscards();
+        ASSERT_FALSE(HasFailure());
         for (const Seat viewer : {kSeat0, kSeat2}) {
             SeatSetup seats = kAllComputers;
             seats[viewer] = SeatKind::Person;
@@ -594,6 +598,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableUiTest, WithoutAnAtlasTheSideSeatsFacesAreTurnedRectanglesOverTheSameScreenRectangle) {
         const HandModel table = TableWithMeldBonusAndDiscards();
+        ASSERT_FALSE(HasFailure());
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
         Lay(table);

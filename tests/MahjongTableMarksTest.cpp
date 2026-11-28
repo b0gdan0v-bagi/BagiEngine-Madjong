@@ -115,6 +115,7 @@ namespace BECore::Mahjong::Tests {
         void ExpectDrawnMarked(int drawn) const {
             ASSERT_NO_FATAL_FAILURE(ExpectPlainRow(_table->GetLayout().viewer));
             const Vector<const TileSlot*> slots = HandSlots(_table->GetLayout().viewer);
+            ASSERT_GE(drawn, 0);
             ASSERT_LT(drawn, static_cast<int>(slots.size()));
             const Rect& rect = slots[static_cast<size_t>(drawn)]->rect;
             const Vector<size_t> tints = CallsOf(kDrawnTileMark);
@@ -567,7 +568,7 @@ namespace BECore::Mahjong::Tests {
         const auto shadowOfFirst =
             std::find_if(shadows.begin(), shadows.end(), [&](size_t i) { return _renderer->calls[i].rect.x == first->rect.x + 2.0f && _renderer->calls[i].rect.y == first->rect.y + 2.0f; });
         ASSERT_NE(shadowOfFirst, shadows.end());
-        EXPECT_LT(*shadowOfFirst, CallsOf(kLastDiscardMark).front()) << "shadow, face, then the tint";
+        EXPECT_LT(*shadowOfFirst, At(CallsOf(kLastDiscardMark), 0)) << "shadow, face, then the tint";
 
         ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
         ASSERT_EQ(Hand().Moves().back().kind, MoveKind::Discard);
@@ -803,7 +804,7 @@ namespace BECore::Mahjong::Tests {
         const auto shadow =
             std::find_if(shadows.begin(), shadows.end(), [&](size_t i) { return _renderer->calls[i].rect.x == claimed->rect.x + 2.0f && _renderer->calls[i].rect.y == claimed->rect.y + 2.0f; });
         ASSERT_NE(shadow, shadows.end());
-        EXPECT_LT(*shadow, calls[0]);
+        EXPECT_LT(*shadow, At(calls, 0));
         EXPECT_GE(bars[0].x, claimed->rect.x);
         EXPECT_LE(bars[0].x + bars[0].w, claimed->rect.x + claimed->rect.w + kEpsilon);
     }
@@ -1032,7 +1033,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AllDeclaredModel("Rd")));
         const int drawn = IndexOf(kSeat0, T("Rd"));
         ASSERT_NO_FATAL_FAILURE(ExpectDrawnMarked(drawn));
-        const Rect& rect = SlotOf(SlotRole::HandTile, kSeat0, drawn)->rect;
+        const TileSlot* slot = SlotOf(SlotRole::HandTile, kSeat0, drawn);
+        ASSERT_NE(slot, nullptr);
+        const Rect& rect = slot->rect;
         const Vector<size_t> tints = CallsOf(kDrawnTileMark);
         const Vector<size_t> bars = CallsOf(kKeepsWaitingMark);
         ASSERT_EQ(bars.size(), 1u);
@@ -1156,7 +1159,7 @@ namespace BECore::Mahjong::Tests {
         const auto shadow =
             std::find_if(shadows.begin(), shadows.end(), [&](size_t i) { return _renderer->calls[i].rect.x == first->rect.x + 2.0f && _renderer->calls[i].rect.y == first->rect.y + 2.0f; });
         ASSERT_NE(shadow, shadows.end());
-        EXPECT_LT(CallsOf(kClaimHighlight).front(), *shadow);
+        EXPECT_LT(At(CallsOf(kClaimHighlight), 0), *shadow);
     }
 
     TEST_F(MahjongTableMarksTest, TheHighlightBlinksAndIsGoneAfterItsTimeAndNotBackByRedrawing) {
@@ -1406,11 +1409,11 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd([&] {
             Draw();
-            ExpectPanelMarks(kNoSeat, EastOfTheHand());
+            ASSERT_NO_FATAL_FAILURE(ExpectPanelMarks(kNoSeat, EastOfTheHand()));
         }));
         Draw();
         EXPECT_EQ(_game->GetSession().GetPhase(), SessionPhase::MatchOver);
-        ExpectPanelMarks(kNoSeat, EastOfTheHand());
+        ASSERT_NO_FATAL_FAILURE(ExpectPanelMarks(kNoSeat, EastOfTheHand()));
     }
 
     TEST_F(MahjongTableMarksTest, ThePanelMarksArePublicSoTheyShowUnderTheCoverAfterRevealAndForASpectator) {
@@ -1554,7 +1557,7 @@ namespace BECore::Mahjong::Tests {
             }
         }
         EXPECT_LT(firstEmblem, firstTile);
-        EXPECT_GT(firstEmblem, CallsOf(Palette().seatPlate).front()) << "after a plate base";
+        EXPECT_GT(firstEmblem, At(CallsOf(Palette().seatPlate), 0)) << "after a plate base";
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             ASSERT_GE(PanelCallAt(_renderer->calls, PlateOf(seat), Palette()), 0) << "seat " << seat;
             const size_t base = static_cast<size_t>(PanelCallAt(_renderer->calls, PlateOf(seat), Palette()));

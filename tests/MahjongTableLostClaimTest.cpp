@@ -305,6 +305,7 @@ namespace BECore::Mahjong::Tests {
         const TableLayout before = _table->GetLayout();
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Hand().GetPhase(), Phase::Finished);
+        ASSERT_TRUE(Hand().Result().has_value());
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
         Draw();
 
@@ -553,6 +554,7 @@ namespace BECore::Mahjong::Tests {
         const auto outcome = PerformActionText(*_game->AsControllable(), R"({"type": "claim", "claim": "pung"})");
         ASSERT_TRUE(outcome.has_value());
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
+        ASSERT_TRUE(Hand().Result().has_value());
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
 
         EXPECT_FALSE(_table->HandOverHeld());
@@ -567,6 +569,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Hand().PendingClaimSeats(), (Vector<Seat>{kSeat1, kSeat2}));
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Hand().GetPhase(), Phase::Finished);
+        ASSERT_TRUE(Hand().Result().has_value());
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
         ASSERT_TRUE(Hand().LastClaimWindow().has_value());
         ASSERT_EQ(Hand().LastClaimWindow()->beaten.size(), 1u);
