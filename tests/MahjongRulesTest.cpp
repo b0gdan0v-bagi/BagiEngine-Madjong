@@ -18,10 +18,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kWaitingHand = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";
         constexpr float kLongWait = 10.0f;
 
-        String StdString(StringView text) {
-            return String(text.data(), text.size());
-        }
-
     }  // namespace
 
     class MahjongRulesTest : public MahjongTableTestBase {
@@ -72,24 +68,24 @@ namespace BECore::Mahjong::Tests {
         void ExpectPageShown(int page) {
             const UIStrings& strings = CoreManager::GetUIStrings();
             const RulesPage expected = FormatRulesPage(strings, page);
-            EXPECT_EQ(Var("rulesTitle"), StdString(expected.title));
-            EXPECT_EQ(Var("rulesPager"), StdString(RulesPagerText(strings, page)));
-            EXPECT_EQ(Text("Rules", "Title"), StdString(expected.title));
-            EXPECT_EQ(Text("Rules", "PagerChip"), StdString(RulesPagerText(strings, page)));
+            EXPECT_EQ(Var("rulesTitle"), expected.title);
+            EXPECT_EQ(Var("rulesPager"), RulesPagerText(strings, page));
+            EXPECT_EQ(Text("Rules", "Title"), expected.title);
+            EXPECT_EQ(Text("Rules", "PagerChip"), RulesPagerText(strings, page));
             for (int i = 0; i < kRulesMaxLines; ++i) {
                 const bool has = i < static_cast<int>(expected.lines.size());
                 const String name = Format("RulesLine{}", i);
                 EXPECT_EQ(OnScreen("Rules", name.c_str()), has) << "line " << i << " of page " << page;
-                EXPECT_EQ(Var(Format("rulesLine{}", i).c_str()), has ? StdString(expected.lines[static_cast<size_t>(i)]) : String()) << "line " << i;
+                EXPECT_EQ(Var(Format("rulesLine{}", i).c_str()), has ? expected.lines[static_cast<size_t>(i)] : String()) << "line " << i;
                 // The text of a row is in a child of the raised row (a text has no inset): the row and its bar come and go together
-                EXPECT_EQ(Text("Rules", Format("RulesLineText{}", i).c_str()), has ? StdString(expected.lines[static_cast<size_t>(i)]) : String()) << "line " << i;
+                EXPECT_EQ(Text("Rules", Format("RulesLineText{}", i).c_str()), has ? expected.lines[static_cast<size_t>(i)] : String()) << "line " << i;
             }
             for (int i = 0; i < kRulesMaxItems; ++i) {
                 const bool has = i < static_cast<int>(expected.items.size());
                 const String name = Format("RulesItem{}", i);
                 EXPECT_EQ(OnScreen("Rules", name.c_str()), has) << "item " << i << " of page " << page;
-                EXPECT_EQ(Var(Format("rulesItem{}", i).c_str()), has ? StdString(expected.items[static_cast<size_t>(i)]) : String()) << "item " << i;
-                EXPECT_EQ(Text("Rules", Format("RulesItemText{}", i).c_str()), has ? StdString(expected.items[static_cast<size_t>(i)]) : String()) << "item " << i;
+                EXPECT_EQ(Var(Format("rulesItem{}", i).c_str()), has ? expected.items[static_cast<size_t>(i)] : String()) << "item " << i;
+                EXPECT_EQ(Text("Rules", Format("RulesItemText{}", i).c_str()), has ? expected.items[static_cast<size_t>(i)] : String()) << "item " << i;
             }
             for (int row = 0; row < kRulesMaxItems / kRulesItemColumns; ++row) {
                 const String name = Format("RulesItemRow{}", row);
@@ -772,7 +768,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MahjongRulesTest, ALanguageSwitchToRussianAndBackChangesTheTextOfEveryPage) {
+    TEST_F(MahjongRulesTest, ALanguageSwitchToRussianChangesTheTextOfEveryPage) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         ASSERT_NO_FATAL_FAILURE(PressRules());
         for (int page = 0; page < RulesPageCount(); ++page) {

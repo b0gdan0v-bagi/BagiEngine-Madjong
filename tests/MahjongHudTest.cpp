@@ -330,7 +330,7 @@ namespace BECore::Mahjong::Tests {
             const String wind = RussianWind(Hand().SeatWind(seat));
             EXPECT_EQ(Var(Format("panelWind{}", position).c_str()), wind.substr(0, 2)) << "one Cyrillic letter is two bytes";
             EXPECT_EQ(Var(Format("panelScore{}", position).c_str()), BECore::ToString(_game->GetMatch().Scores()[seat])) << "numbers are the same";
-            EXPECT_EQ(PanelSeat(position), Var(Format("panelWind{}", position).c_str()) + " " + Var(Format("panelScore{}", position).c_str()));
+            EXPECT_EQ(PanelSeat(position), Format("{} {}", Var(Format("panelWind{}", position).c_str()), Var(Format("panelScore{}", position).c_str())));
         }
         EXPECT_EQ(Text("CenterPanel", "PanelRound"), "Восток 1");
         EXPECT_EQ(Text("CenterPanel", "PanelWall"), Format("Стена {}", Hand().GetWall().LiveCount()));
@@ -689,7 +689,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(SameColor(group->color, PaletteColor("surfaceRaised")));
             EXPECT_EQ(GapBelow(*above, group->rect), kModalGap);
             above = &group->rect;
-            const UIElement* heading = Element("Setup", (entry.caption + "Row").c_str());
+            const UIElement* heading = Element("Setup", Format("{}Row", entry.caption).c_str());
             ASSERT_NE(heading, nullptr);
             EXPECT_EQ(heading->rect.y, group->rect.y);
             EXPECT_EQ(heading->rect.h, kGroupCaptionHeight);
@@ -2112,7 +2112,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsSetupOpen());
     }
 
-    TEST_F(MahjongHudTest, TheLevelVariableIsNotSetAgainWhileNothingChanges) {
+    TEST_F(MahjongHudTest, AnUnchangedOptionsPageSetsNothingAgain) {
         _game->Start();
         _game->CloseSetup();
         Draw();

@@ -9,7 +9,6 @@
 #include <BECore/UI/UIToggleComponent.h>
 #include <BECore/UI/UITooltipComponent.h>
 #include <BECore/UI/UIVars.h>
-#include <vector>
 
 /**
  * A button of the shipped scene is one composed element: a `UIElement` with a `UIInputClicker` (the action and the value) and, when it
@@ -87,8 +86,7 @@ namespace BECore::Mahjong::Tests {
         if (element == nullptr || element->GetTooltipText().empty()) {
             return {};
         }
-        const String shown = CoreManager::GetUIVars().Expand(CoreManager::GetUIStrings().Resolve(element->GetTooltipText()));
-        return String(shown.data(), shown.size());
+        return CoreManager::GetUIVars().Expand(CoreManager::GetUIStrings().Resolve(element->GetTooltipText()));
     }
 
     /// The text as shown, or `fallback` when the element shows none.
