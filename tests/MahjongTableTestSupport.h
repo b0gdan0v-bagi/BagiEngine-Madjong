@@ -15,6 +15,7 @@
 #include <Common/RecordingRenderer.h>
 #include <Common/Require.h>
 #include <Common/UILayoutMatrix.h>
+#include <Events/ApplicationEvents.h>
 #include <Events/InputEvents.h>
 #include <Games/GameManager.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
@@ -188,6 +189,19 @@ namespace BECore::Mahjong::Tests {
     inline void EmitAction(const char* action, const char* value = "") {
         InputEvents::ActionEvent::Emit(PoolString::Intern(action), PoolString::Intern(value));
     }
+
+    /// Counts the requests to quit the app made while it lives (a system Back that nobody takes makes one).
+    struct QuitCounter : public SubscriptionHolder {
+        int quits = 0;
+
+        QuitCounter() {
+            Subscribe<ApplicationEvents::QuitEvent, &QuitCounter::OnQuit>(this);
+        }
+
+        void OnQuit() {
+            ++quits;
+        }
+    };
 
     /// The text of a `UIVars` variable.
     inline String Var(const char* name) {

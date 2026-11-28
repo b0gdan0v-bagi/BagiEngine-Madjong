@@ -207,7 +207,8 @@ namespace BECore::Mahjong {
             _optionsOpen = false;
         }
 
-        /// Whether the rules screen (`Table/RulesText.h`) is open. A new match and every control action close it.
+        /// Whether the rules screen (`Table/RulesText.h`) is open. A new match, every control action, a room's table coming up and a room's end
+        /// that shows its word on the online panel close it.
         bool IsRulesOpen() const {
             return _rulesOpen;
         }

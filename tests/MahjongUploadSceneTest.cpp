@@ -368,6 +368,32 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(body.find("\"start\""), String::npos) << body.substr(0, 120);
     }
 
+    TEST_F(MahjongUploadSceneTest, WithTheQuestionUpOverAnEndScreenEscapeAndBackAreTakenAndPressNoButtonOfIt) {
+        ASSERT_NO_FATAL_FAILURE(ShowQuestion());
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        TableSession& session = _game->GetSession();
+        session.RunComputers();
+        ASSERT_EQ(session.GetPhase(), SessionPhase::HandOver);
+        Frames();
+        ASSERT_TRUE(ConsentShown());
+        AppLifecycle& lifecycle = CoreManager::GetLifecycle();
+
+        PressKeyboard(SDLK_ESCAPE);
+        EXPECT_TRUE(lifecycle.HandleBack());
+        EXPECT_TRUE(_game->GetMatch().History().empty());
+        EXPECT_EQ(session.GetPhase(), SessionPhase::HandOver);
+
+        ASSERT_TRUE(PlayOutMatch(session));
+        Frames();
+        PressKeyboard(SDLK_ESCAPE);
+        EXPECT_TRUE(lifecycle.HandleBack());
+        EXPECT_FALSE(_game->IsSetupOpen()) << "the standings' button is under the question too";
+
+        ASSERT_NO_FATAL_FAILURE(Answer(kDecline));
+        EXPECT_TRUE(lifecycle.HandleBack());
+        EXPECT_TRUE(_game->IsSetupOpen()) << "with the question gone the press is the button's";
+    }
+
     TEST_F(MahjongUploadSceneTest, TheQuestionSaysTheWordsOfTheOwnerInBothLanguagesAndPassesTheSizeMatrixAtTheTouchSize) {
         ASSERT_NO_FATAL_FAILURE(ShowQuestion());
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {

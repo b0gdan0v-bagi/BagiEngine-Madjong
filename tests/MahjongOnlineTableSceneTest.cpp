@@ -1,3 +1,4 @@
+#include <BECore/Lifecycle/AppLifecycle.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIInputClicker.h>
 #include <BECore/UI/UIVars.h>
@@ -5,6 +6,7 @@
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
+#include <CoreSDL/SDLEvents.h>
 #include <Games/GameText.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <Mahjong/Online/OnlineWords.h>
@@ -540,6 +542,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->GetSession().IsRemote());
     }
 
+    TEST_F(MahjongOnlineTableGaveUpTest, ARoomThatEndsWithAWordWhileTheRulesAreOpenClosesThemAndShowsThePanel) {
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        Frame();
+        _game->OpenRules();
+        Frame();
+        ASSERT_TRUE(CanvasShown("Rules"));
+        _world.SetRefusing(true);
+        _world.Sever(_links.Last());
+        ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
+        Frame();
+        EXPECT_FALSE(_game->IsRulesOpen());
+        EXPECT_FALSE(CanvasShown("Rules"));
+        EXPECT_TRUE(_game->IsOnlineOpen());
+        EXPECT_TRUE(OnScreen("Online", "OnlineNotice"));
+    }
+
     TEST_F(MahjongOnlineTableSceneTest, ARoomOffersNoReviewOfTheHand) {
         ASSERT_NO_FATAL_FAILURE(StartRoom());
         ASSERT_TRUE(PlayToHandOver());
@@ -586,6 +604,30 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(Require(Canvas("HandOver")).TakesInput());
         EXPECT_FALSE(NextHandDisabled()) << "the next hand's plate starts with an enabled button";
         EXPECT_EQ(eastl::count(Table().ready.begin(), Table().ready.end(), true), 0) << "the count went with the hand";
+    }
+
+    TEST_F(MahjongOnlineTableSceneTest, BackOnTheScoreTableOfARoomSendsNextHandOnceAndIsTakenAfterwards) {
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        ASSERT_TRUE(PlayToHandOver());
+        Frame();
+        AppLifecycle& lifecycle = CoreManager::GetLifecycle();
+        const QuitCounter counter;
+
+        EXPECT_TRUE(lifecycle.HandleBack());
+        ASSERT_TRUE(PumpUntil([&] { return Table().ready[static_cast<size_t>(Viewer())]; }));
+        Frame();
+        EXPECT_TRUE(NextHandDisabled());
+        EXPECT_EQ(Text("HandOver", "HandCoachRow"), "Ready for the next hand: 1 of 4");
+
+        const uint64_t version = _world.Game()->GetStateVersion();
+        EXPECT_TRUE(lifecycle.HandleBack()) << "taken with nothing to send";
+        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+        Frame();
+        Frame();
+        EXPECT_EQ(_world.Game()->GetStateVersion(), version);
+        EXPECT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver) << "the room deals when all have read the plate";
+        EXPECT_TRUE(_game->IsOnlineTable());
+        EXPECT_EQ(counter.quits, 0);
     }
 
     TEST_F(MahjongOnlineTableSceneTest, TheScoreTableOfARoomPaysWhatTheServerPaysAndTheStandingsOfAMatchOfTheRoomOfferLeaveRoom) {
@@ -650,8 +692,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(rows.find("Seat 2"), String::npos) << "a computer keeps its number: " << rows;
         EXPECT_EQ(Text("MatchOver", "NewGame"), "Leave room");
 
-        ASSERT_TRUE(ClickElement("MatchOver", "NewGame"));
+        const uint32_t notices = _game->GetOnline().Notice().serial;
+        EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack()) << "Back leaves the room as the button does";
+        EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack()) << "a second press before the server answered";
         ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
+        EXPECT_EQ(_game->GetOnline().Notice().serial, notices) << "no second leave was sent and refused";
         EXPECT_TRUE(_game->IsSetupOpen());
         EXPECT_FALSE(_game->IsOnlineOpen());
     }

@@ -310,6 +310,7 @@ namespace BECore::Mahjong {
             // A room that ended with a word of the client (not one the player asked for: `Leave` makes none) says it on the online panel
             const OnlineNotice& notice = _online->Notice();
             if (notice.serial != _noticeAtTable && !notice.key.empty()) {
+                CloseRules();  // they lie over the panel, and Back would act on the panel behind them
                 OpenOnline();
                 _roomEndNotice = true;
             }
