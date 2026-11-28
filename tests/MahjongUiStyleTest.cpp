@@ -365,7 +365,7 @@ namespace BECore::Mahjong::Tests {
         /// `text` with the first `from` replaced by `to`; the test fails when there is none (a copy that was not broken proves nothing).
         String Broken(String text, const String& from, const String& to) {
             const size_t at = text.find(from);
-            EXPECT_NE(at, String::npos) << from << " is not in the file";
+            EXPECT_NE(at, String::npos) << from << " is not in the text";
             if (at != String::npos) {
                 text.replace(at, from.size(), to);
             }
@@ -376,6 +376,27 @@ namespace BECore::Mahjong::Tests {
         String OneElement(const String& attributes, const String& components = "") {
             return "<SceneManager><scenes><scene><nodes><node><components><component><elements><element " + attributes + "><components>" + components +
                    "</components></element></elements></component></components></node></nodes></scene></scenes></SceneManager>";
+        }
+
+        /// A scene with one canvas, `attributes` on its `UICanvasComponent`, in the node `node`.
+        String OneCanvas(const char* node, const String& attributes) {
+            return Format("<SceneManager><scenes><scene><nodes><node name=\"{}\"><components><component type=\"UICanvasComponent\" {} /></components></node></nodes></scene></scenes></SceneManager>",
+                          node, attributes);
+        }
+
+        /// One attribute as the text of a scene writes it.
+        template <typename TValue>
+        String Written(const char* attribute, const TValue& value) {
+            return Format("{}=\"{}\"", attribute, value);
+        }
+
+        /// The motion of a plate (it fades) and of a card (it rises too), spelled from the named numbers.
+        String FadeMotion() {
+            return Format("{} {} {}", Written("transitionDuration", kMotionShowSeconds), Written("transitionHideDuration", kMotionHideSeconds), Written("transitionEase", kMotionEase));
+        }
+
+        String RiseMotion() {
+            return Format("{} {}", FadeMotion(), Written("transitionScaleFrom", kMotionScaleFrom));
         }
 
         /// The component nodes of a text, a picture and a button (without or with an action).
@@ -436,34 +457,42 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongUiStyleTest, ALiteralColourOrAnUnknownRoleIsCaught) {
-        // a literal where a role exists: a colour of the palette in numbers, or in the other text form
-        const Report report = CheckStyle(Broken(_text, "color=\"@primary\"", "color=\"40,110,60,255\""));
-        EXPECT_FALSE(Of(report, Rule::Colour).empty());
-        EXPECT_TRUE(Of(report, Rule::FontSize).empty());
-        EXPECT_TRUE(Of(report, Rule::Grid).empty());
-        EXPECT_FALSE(Of(CheckStyle(Broken(_text, "selectedColor=\"@primary\"", "selectedColor=\"#286E3C\"")), Rule::Colour).empty());
-        // ... also in a text colour; a role that is no role of the palette, a name that is no token and text that is no colour
-        EXPECT_FALSE(Of(CheckStyle(Broken(_text, "textColor=\"@textMuted\"", "textColor=\"190,196,190,255\"")), Rule::Colour).empty());
-        EXPECT_FALSE(Of(CheckStyle(Broken(_text, "color=\"@primary\"", "color=\"@nope\"")), Rule::Colour).empty());
-        EXPECT_FALSE(Of(CheckStyle(Broken(_text, "color=\"@primary\"", "color=\"@felt\"")), Rule::Colour).empty()) << "a role of the table is not one of the scene";
-        EXPECT_FALSE(Of(CheckStyle(Broken(_text, "color=\"@primary\"", "color=\"@\"")), Rule::Colour).empty());
-        EXPECT_FALSE(Of(CheckStyle(Broken(_text, "color=\"@scrim\"", "color=\"dark\"")), Rule::Colour).empty());
+        const String sound = OneElement("type=\"UIElement\" name=\"A\" color=\"@primary\" selectedColor=\"@primary\"", "<component type=\"UITextComponent\" textColor=\"@textMuted\" />");
+        EXPECT_TRUE(CheckStyle(sound).violations.empty());
+        // a literal where a role exists (a colour in numbers or in the other text form, also in a text colour); a role that is no role of the
+        // palette, a name that is no token and text that is no colour
+        for (const auto& [from, to] : {Pair<const char*, const char*>{"color=\"@primary\"", "color=\"40,110,60,255\""},
+                                       {"selectedColor=\"@primary\"", "selectedColor=\"#286E3C\""},
+                                       {"textColor=\"@textMuted\"", "textColor=\"190,196,190,255\""},
+                                       {"color=\"@primary\"", "color=\"@nope\""},
+                                       {"color=\"@primary\"", "color=\"@felt\""},
+                                       {"color=\"@primary\"", "color=\"@\""},
+                                       {"color=\"@primary\"", "color=\"dark\""}}) {
+            const Report report = CheckStyle(Broken(sound, from, to));
+            EXPECT_FALSE(Of(report, Rule::Colour).empty()) << to;
+            EXPECT_TRUE(Of(report, Rule::FontSize).empty()) << to;
+            EXPECT_TRUE(Of(report, Rule::Grid).empty()) << to;
+        }
     }
 
     TEST_F(MahjongUiStyleTest, AFontSizeOffTheScaleIsCaught) {
-        const Report report = CheckStyle(Broken(_text, "fontSize=\"22\"", "fontSize=\"19\""));
+        const String sound = OneElement("type=\"UIElement\" name=\"A\" fontSize=\"22\"", kTextComponent);
+        EXPECT_TRUE(CheckStyle(sound).violations.empty());
+        const Report report = CheckStyle(Broken(sound, "fontSize=\"22\"", "fontSize=\"19\""));
         EXPECT_FALSE(Of(report, Rule::FontSize).empty());
         EXPECT_TRUE(Of(report, Rule::Colour).empty());
         EXPECT_TRUE(Of(report, Rule::Grid).empty());
     }
 
     TEST_F(MahjongUiStyleTest, ASizeOffTheGridIsCaught) {
+        const String sound = OneElement("type=\"UIElement\" name=\"A\" y=\"72\" width=\"104\" maxWidth=\"640\" spacing=\"8\" padding=\"16\"", kTextComponent);
+        EXPECT_TRUE(CheckStyle(sound).violations.empty());
         for (const auto& [from, to] : {Pair<const char*, const char*>{"width=\"104\"", "width=\"102\""},
                                        {"spacing=\"8\"", "spacing=\"6\""},
                                        {"padding=\"16\"", "padding=\"15\""},
                                        {"y=\"72\"", "y=\"73\""},
                                        {"maxWidth=\"640\"", "maxWidth=\"642\""}}) {
-            const Report report = CheckStyle(Broken(_text, from, to));
+            const Report report = CheckStyle(Broken(sound, from, to));
             EXPECT_FALSE(Of(report, Rule::Grid).empty()) << to;
             EXPECT_TRUE(Of(report, Rule::Colour).empty()) << to;
             EXPECT_TRUE(Of(report, Rule::FontSize).empty()) << to;
@@ -482,7 +511,9 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongUiStyleTest, AButtonWithoutAnActionIsCaught) {
-        const Report report = CheckStyle(Broken(_text, " action=\"MahjongPass\"", ""));
+        const String sound = OneElement("type=\"UIElement\" name=\"Pass\"", kClicker);
+        EXPECT_TRUE(CheckStyle(sound).violations.empty());
+        const Report report = CheckStyle(Broken(sound, " action=\"A\"", ""));
         ASSERT_EQ(Of(report, Rule::Action).size(), 1u);
         EXPECT_EQ(Of(report, Rule::Action).front().element, "Pass");
         EXPECT_TRUE(Of(report, Rule::Grid).empty());
@@ -607,37 +638,35 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongUiStyleTest, EveryCanvasMotionOfTheFileIsTheNamedOne) {
         EXPECT_TRUE(Of(_report, Rule::Motion).empty()) << Describe(Of(_report, Rule::Motion));
         // the walk did find the canvases: a card and a plate of the lists carry the fields in the file
-        EXPECT_NE(_text.find("transitionScaleFrom=\"0.96\""), String::npos);
-        EXPECT_NE(_text.find("transitionDuration=\"0.18\""), String::npos);
+        EXPECT_NE(_text.find(Written("transitionScaleFrom", kMotionScaleFrom)), String::npos);
+        EXPECT_NE(_text.find(Written("transitionDuration", kMotionShowSeconds)), String::npos);
     }
 
     TEST_F(MahjongUiStyleTest, ACanvasMotionOffTheNamedNumbersIsCaught) {
-        for (const auto& [from, to] : {Pair<const char*, const char*>{"transitionDuration=\"0.18\"", "transitionDuration=\"0.2\""},
-                                       {"transitionHideDuration=\"0.12\"", "transitionHideDuration=\"0.5\""},
-                                       {"transitionEase=\"QuadOut\"", "transitionEase=\"Linear\""},
-                                       {"transitionScaleFrom=\"0.96\"", "transitionScaleFrom=\"0.9\""},
-                                       {"transitionScaleFrom=\"0.96\"", "transitionSlideY=\"8\""}}) {
-            const Report report = CheckStyle(Broken(_text, from, to));
-            EXPECT_FALSE(Of(report, Rule::Motion).empty()) << to;
-            EXPECT_TRUE(Of(report, Rule::Colour).empty()) << to;
-            EXPECT_TRUE(Of(report, Rule::Grid).empty()) << to;
+        const String sound = OneCanvas("Setup", RiseMotion());
+        EXPECT_TRUE(CheckStyle(sound).violations.empty());
+        const String scale = Written("transitionScaleFrom", kMotionScaleFrom);
+        const Pair<String, String> defects[] = {{Written("transitionDuration", kMotionShowSeconds), Written("transitionDuration", 2.0f * kMotionShowSeconds)},
+                                                {Written("transitionHideDuration", kMotionHideSeconds), Written("transitionHideDuration", 2.0f * kMotionHideSeconds)},
+                                                {Written("transitionEase", kMotionEase), Written("transitionEase", "Linear")},
+                                                {scale, Written("transitionScaleFrom", kMotionScaleFrom / 2.0f)},
+                                                {scale, Written("transitionSlideY", 8)}};
+        for (const auto& [from, to] : defects) {
+            const Report report = CheckStyle(Broken(sound, from, to));
+            EXPECT_FALSE(Of(report, Rule::Motion).empty()) << to.c_str();
+            EXPECT_TRUE(Of(report, Rule::Colour).empty()) << to.c_str();
+            EXPECT_TRUE(Of(report, Rule::Grid).empty()) << to.c_str();
         }
     }
 
     TEST_F(MahjongUiStyleTest, TheMotionRuleKnowsCardsPlatesAndTheCanvasesWithNone) {
-        const auto canvas = [](const char* node, const char* attributes) {
-            return Format("<SceneManager><scenes><scene><nodes><node name=\"{}\"><components><component type=\"UICanvasComponent\" {} /></components></node></nodes></scene></scenes></SceneManager>",
-                          node, attributes);
-        };
-        constexpr const char* kRise = "transitionDuration=\"0.18\" transitionHideDuration=\"0.12\" transitionEase=\"QuadOut\" transitionScaleFrom=\"0.96\"";
-        constexpr const char* kFade = "transitionDuration=\"0.18\" transitionHideDuration=\"0.12\" transitionEase=\"QuadOut\"";
-        EXPECT_TRUE(CheckStyle(canvas("Setup", kRise)).violations.empty());
-        EXPECT_TRUE(CheckStyle(canvas("HandOver", kFade)).violations.empty());
-        EXPECT_TRUE(CheckStyle(canvas("HudMenu", "visible=\"true\"")).violations.empty()) << "a state bound canvas has none";
-        EXPECT_FALSE(CheckStyle(canvas("Setup", kFade)).violations.empty()) << "a card must rise";
-        EXPECT_FALSE(CheckStyle(canvas("HandOver", kRise)).violations.empty()) << "a plate must not scale";
-        EXPECT_FALSE(CheckStyle(canvas("HudMenu", kFade)).violations.empty()) << "a state bound canvas must not fade";
-        EXPECT_FALSE(CheckStyle(canvas("Setup", "")).violations.empty()) << "a card without its motion";
+        EXPECT_TRUE(CheckStyle(OneCanvas("Setup", RiseMotion())).violations.empty());
+        EXPECT_TRUE(CheckStyle(OneCanvas("HandOver", FadeMotion())).violations.empty());
+        EXPECT_TRUE(CheckStyle(OneCanvas("HudMenu", "visible=\"true\"")).violations.empty()) << "a state bound canvas has none";
+        EXPECT_FALSE(CheckStyle(OneCanvas("Setup", FadeMotion())).violations.empty()) << "a card must rise";
+        EXPECT_FALSE(CheckStyle(OneCanvas("HandOver", RiseMotion())).violations.empty()) << "a plate must not scale";
+        EXPECT_FALSE(CheckStyle(OneCanvas("HudMenu", FadeMotion())).violations.empty()) << "a state bound canvas must not fade";
+        EXPECT_FALSE(CheckStyle(OneCanvas("Setup", "")).violations.empty()) << "a card without its motion";
     }
 
     TEST_F(MahjongUiStyleTest, TheNamesOfThePaletteAreUniqueAndItsColoursAreDifferent) {

@@ -24,6 +24,10 @@ namespace BECore::Mahjong {
     /// The two layers of a tile's shadow, both under the tile: the tight one at an offset, the fainter one round it. Neither is a mark.
     inline constexpr Color kTileShadow{0, 0, 0, 70};
     inline constexpr Color kTileShadowSoft{0, 0, 0, 34};
+    /// A tile's shadow falls this far down and right.
+    inline constexpr float kTileShadowOffset = 2.0f;
+    /// How far the soft layer of a tile's shadow reaches past the tight one on every side, in view units.
+    inline constexpr float kTileShadowSoftMargin = 2.0f;
     /// The rack under the viewer's hand (the bottom seat, whoever sits there): the `handRackLip` colour is the whole plate, the `handRack`
     /// colour lies on it with the lip left on three sides, so it reads as raised. Wood in every theme, nowhere near the gold of a mark;
     /// under every tile and mark.
@@ -31,8 +35,12 @@ namespace BECore::Mahjong {
     inline constexpr float kHandRackLipWidth = 2.0f;
     /// Behind the hand of the seat whose turn it is.
     inline constexpr Color kTurnMark{255, 214, 80, 90};
+    /// How far past the tiles the fill behind the acting seat's hand or a set just laid, and the frame of a declared hand, reach.
+    inline constexpr float kActingMargin = 4.0f;
     /// Round the discard that waits for a claim.
     inline constexpr Color kPendingFrame{255, 214, 80, 200};
+    /// How far the frame of a pending discard reaches past its tile; also the width of the frame inside a hand tile a chow would take.
+    inline constexpr float kPendingMargin = 3.0f;
     /// A tint over the face of the last discard (not a frame, so it stays apart from `kPendingFrame`, which shows besides it).
     inline constexpr Color kLastDiscardMark{255, 214, 80, 110};
     /// A tint over the face of the tile the viewer has just drawn, in its place in the sorted hand.

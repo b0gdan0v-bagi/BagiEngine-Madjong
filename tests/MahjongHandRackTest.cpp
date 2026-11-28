@@ -65,7 +65,9 @@ namespace BECore::Mahjong::Tests {
 
         // After the felt, the rim and its lip; before the backdrop of the hand and the first shadow or tile
         const size_t rack = CallsOf(Palette().handRackLip)[0];
-        EXPECT_GE(rack, 9u);
+        const Vector<size_t> feltLip = CallsOf(Palette().feltLip);
+        ASSERT_EQ(feltLip.size(), 4u);
+        EXPECT_GT(rack, feltLip.back());
         EXPECT_LT(rack, FirstTile());
         // The turn tints are the seat plate of the seat to move and the backdrop behind its hand, the last of them
         ASSERT_EQ(CallsOf(kTurnMark).size(), 2u);

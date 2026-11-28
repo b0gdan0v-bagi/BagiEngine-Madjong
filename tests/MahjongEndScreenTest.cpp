@@ -311,7 +311,7 @@ namespace BECore::Mahjong::Tests {
         int PlayHandAsPerson() {
             TableSession& session = _game->GetSession();
             int moves = 0;
-            for (int guard = 0; guard < 600 && session.GetPhase() == SessionPhase::Playing; ++guard) {
+            for (int guard = 0; guard < kActionLimit && session.GetPhase() == SessionPhase::Playing; ++guard) {
                 session.RunComputers();
                 if (session.GetPhase() != SessionPhase::Playing) {
                     break;

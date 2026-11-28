@@ -31,6 +31,11 @@ namespace BECore::Mahjong::Tests {
         /// A row shared by flex weights adds up to the width of the plate only to the last bit of a float.
         constexpr float kRowTolerance = 0.01f;
         constexpr int kHandsToTry = 20;
+        /// The room between a row of the seat choice and what lies in it: less than a gap of the grid, because higher rows would not fit the plate.
+        constexpr float kRowPadding = 4.0f;
+        /// The full touch size of a control of the seat choice where there is room: the title band, which holds the close cross, and an option
+        /// of a list of levels.
+        constexpr float kSetupControlHeight = 56.0f;
 
         /// The people play the hand on, each turn the first action on offer, and the computers run, up to the end of the hand.
         void PlayTheHandAsThePeople(MahjongGame& game) {
@@ -653,7 +658,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongHudTest, TheSeatChoiceFollowsTheModalAnatomyAndTheGridGaps) {
-        constexpr float kRowPadding = 4.0f;  // the rows of 64 round a 56 segment: rows of 72 would not leave room for the plate
         constexpr float kRowHeight = 64.0f;
         constexpr float kGroupCaptionHeight = 24.0f;
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
@@ -663,15 +667,14 @@ namespace BECore::Mahjong::Tests {
         Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
 
         const Rect& plate = Require(Element("Setup", "Plate")).rect;
-        // The header band is a row that holds the title and the close cross, 56 high so the cross is a touch target (the other screens' 48)
-        constexpr float kSetupTitleHeight = 56.0f;
+        // The header band is a row that holds the title and the close cross, higher than the other screens' so the cross is a touch target
         const UIElement* title = Element("Setup", "TitleRow");
         ASSERT_NE(title, nullptr);
         EXPECT_TRUE(SameColor(title->color, PaletteColor("header")));
         EXPECT_TRUE(SameColor(Require(Element("Setup", "Plate")).color, PaletteColor("surface")));
         EXPECT_EQ(title->rect.x, plate.x + kModalPadding);
         EXPECT_EQ(title->rect.y, plate.y + kModalPadding);
-        EXPECT_EQ(title->rect.h, kSetupTitleHeight);
+        EXPECT_EQ(title->rect.h, kSetupControlHeight);
         EXPECT_EQ(title->rect.w, plate.w - 2 * kModalPadding);
 
         // Two raised groups under the title band, each with a caption of its own: the four seats, then the number of hands. The rows of a group
@@ -1450,7 +1453,7 @@ namespace BECore::Mahjong::Tests {
         const UIElement* row = Element("Setup", "SeatRow2");
         const UIElement* group = Element("Setup", "SeatKind2");
         ASSERT_TRUE(row != nullptr && group != nullptr);
-        EXPECT_EQ(group->rect.x + group->rect.w, row->rect.x + row->rect.w - 4.0f);
+        EXPECT_EQ(group->rect.x + group->rect.w, row->rect.x + row->rect.w - kRowPadding);
         EXPECT_FALSE(Require(Element("Setup", "SeatLevel3")).rect.IsEmpty());
     }
 
@@ -1632,7 +1635,7 @@ namespace BECore::Mahjong::Tests {
                 ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
             });
             Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
-            EXPECT_NEAR(Require(Element("Setup", Format("Seat{}Level10", seat).c_str())).rect.h, 56.0f, 0.01f) << "the options are the full touch size in the design window";
+            EXPECT_NEAR(Require(Element("Setup", Format("Seat{}Level10", seat).c_str())).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
             Require(Require(Element("Setup", Format("SeatLevel{}", seat).c_str())).Cast<UIDropdown>()).Close();
         }
     }

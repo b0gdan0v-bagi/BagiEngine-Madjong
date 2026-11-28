@@ -370,7 +370,7 @@ namespace BECore::Mahjong::Tests {
         game->OpenOptions();
 
         MahjongSettings broken = game->GetSettings();
-        broken.handsPerMatch = 3;  // not a multiple of four
+        broken.handsPerMatch = kUnplayableHandsPerMatch;
         const MahjongSettings playable = game->GetSettings();
         game->SetSettings(broken);
         EXPECT_FALSE(game->StartMatch(kSeed).has_value());
@@ -388,7 +388,7 @@ namespace BECore::Mahjong::Tests {
         game->OpenRules();
 
         MahjongSettings broken = game->GetSettings();
-        broken.handsPerMatch = 3;  // not a multiple of four
+        broken.handsPerMatch = kUnplayableHandsPerMatch;
         const MahjongSettings playable = game->GetSettings();
         game->SetSettings(broken);
         EXPECT_FALSE(game->StartMatch(kSeed).has_value());

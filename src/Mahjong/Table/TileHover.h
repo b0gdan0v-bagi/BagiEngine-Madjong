@@ -20,6 +20,11 @@ namespace BECore::Mahjong {
     /// nothing else: it cannot peek.
     [[nodiscard]] Optional<Tile> TileOfSlot(const HandModel& hand, const TileSlot& slot, bool seatFaceUp) noexcept;
 
+    /// The height of the plate `TileHoverPlate` (`config/nodes/MahjongTileHover.xml`) with the name alone, and with the line of the danger bar
+    /// under it. The table sets one of the two.
+    inline constexpr float kHoverPlateHeight = 48.0f;
+    inline constexpr float kHoverPlateTallHeight = 92.0f;
+
     /// Where the name plate of a tile goes: the engine's rule for the tooltip of a button (`UITooltip::Place`), applied to a tile.
     [[nodiscard]] Rect HoverPlateRect(const Rect& tile, float plateWidth, float plateHeight, float viewWidth, float viewHeight) noexcept;
 

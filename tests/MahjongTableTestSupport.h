@@ -53,6 +53,15 @@ namespace BECore::Mahjong::Tests {
     /// Actions of a hand played by computers; a loop fails fast.
     inline constexpr int kActionLimit = 600;
     inline constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
+    /// Two steps of the clock through one blink period of a claim's marks, exact in floats: the first ends in the off half, the second ends
+    /// the period.
+    inline constexpr float kOffHalf = 0.375f;
+    inline constexpr float kEndOfPeriod = 0.125f;
+    static_assert(kOffHalf + kEndOfPeriod == kClaimBlinkSeconds);
+    /// The computers' steps a case plays one after another by hand, each followed by its flight: the flights together stay short of the
+    /// computers' pause on the clock of the table, so the component does not step on its own.
+    inline constexpr int kFlightSteps = 3;
+    static_assert(kFlightSteps * kTileFlightSeconds < kComputerStepSeconds);
     /// East's 13 tiles of a hand that is far from waiting.
     inline constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
     /// A discarded 5p gives this hand a pung and the chows 4-6p and 5-7p.
