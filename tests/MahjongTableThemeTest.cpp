@@ -88,11 +88,11 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(_renderer->texturesCreated, made + 1) << "one texture for the change";
         ExpectFeltIs(Palette().felt);
-        const ITexture* navyFelt = FeltCall()->texture;
+        const ITexture* navyFelt = Require(FeltCall()).texture;
         Draw();
         Draw();
         EXPECT_EQ(_renderer->texturesCreated, made + 1) << "and none at the next frames";
-        EXPECT_EQ(FeltCall()->texture, navyFelt);
+        EXPECT_EQ(Require(FeltCall()).texture, navyFelt);
 
         ASSERT_NO_FATAL_FAILURE(ChooseTheme(kClassic));
         Draw();

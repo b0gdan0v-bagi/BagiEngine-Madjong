@@ -203,7 +203,7 @@ namespace BECore::Mahjong::Tests {
         // The same canvas at twice the size of the output: the scale is 2 and so is the fit of the table, so the rect is again its own
         const MatrixWindow big = WindowOf(2560.0f, 1440.0f);
         LayOutInWindow(*cover, big, CanvasScaleMode::ScaleWithScreen, 1.0f);
-        ExpectSameRect(ToView(Element("Handoff", "Reveal")->rect, *cover, big), Element("Handoff", "Reveal")->rect, "2560x1440");
+        ExpectSameRect(ToView(Require(Element("Handoff", "Reveal")).rect, *cover, big), Require(Element("Handoff", "Reveal")).rect, "2560x1440");
 
         // 480 x 480: the floor of the canvas (`minScale` 0.7) is higher than the table's fit (0.375), so the button is bigger in view units
         const MatrixWindow narrow = WindowOf(480.0f, 480.0f);
@@ -341,7 +341,7 @@ namespace BECore::Mahjong::Tests {
                         }
                         for (const char* other : buttons) {
                             if (other != name) {
-                                EXPECT_FALSE(Intersects(button->rect, Element("HudMenu", other)->rect)) << label << ": " << name << " touches " << other;
+                                EXPECT_FALSE(Intersects(button->rect, Require(Element("HudMenu", other)).rect)) << label << ": " << name << " touches " << other;
                             }
                         }
                         EXPECT_GE(button->rect.x, resolved.contentBounds.x - 0.01f) << label << " " << name;
@@ -356,7 +356,7 @@ namespace BECore::Mahjong::Tests {
             }
             LayOutInWindow(*menu, window, CanvasScaleMode::ScaleWithScreen, 1.0f);
             for (const char* name : {"Rules", "Options"}) {
-                ExpectClearOfTable(ToView(Element("HudMenu", name)->rect, *menu, window), layout, window.label.c_str());
+                ExpectClearOfTable(ToView(Require(Element("HudMenu", name)).rect, *menu, window), layout, window.label.c_str());
             }
         });
         size_t narrowAtDensityOne = 0;  // the narrow windows join the matrix's in the touch size of the HUD (`IsMatrixWindow`)
@@ -392,7 +392,7 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_LE(button->rect.y + button->rect.h, resolved.contentBounds.y + resolved.contentBounds.h + 0.01f) << label << " " << name;
                     for (const char* other : buttons) {
                         if (other != name) {
-                            EXPECT_FALSE(Intersects(button->rect, Element("ReviewAction", other)->rect)) << label << ": " << name << " touches " << other;
+                            EXPECT_FALSE(Intersects(button->rect, Require(Element("ReviewAction", other)).rect)) << label << ": " << name << " touches " << other;
                         }
                     }
                 }
@@ -508,26 +508,26 @@ namespace BECore::Mahjong::Tests {
         // The design size: the plate of 552, the title band of 56 (the close cross is a touch target in it), the two groups with a caption of 24 over
         // their rows of 64 and a Start of 64
         LayOutInWindow(*setup, DesignWindow());
-        EXPECT_NEAR(Element("Setup", "Plate")->rect.h, 552.0f, 0.01f);
-        EXPECT_NEAR(Element("Setup", "SeatsGroup")->rect.h, 280.0f, 0.01f);
-        EXPECT_NEAR(Element("Setup", "MatchGroup")->rect.h, 88.0f, 0.01f);
-        EXPECT_NEAR(Element("Setup", "TitleRow")->rect.h, 56.0f, 0.01f);
+        EXPECT_NEAR(Require(Element("Setup", "Plate")).rect.h, 552.0f, 0.01f);
+        EXPECT_NEAR(Require(Element("Setup", "SeatsGroup")).rect.h, 280.0f, 0.01f);
+        EXPECT_NEAR(Require(Element("Setup", "MatchGroup")).rect.h, 88.0f, 0.01f);
+        EXPECT_NEAR(Require(Element("Setup", "TitleRow")).rect.h, 56.0f, 0.01f);
         for (const char* row : {"SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "HandsRow", "Start"}) {
-            EXPECT_NEAR(Element("Setup", row)->rect.h, 64.0f, 0.01f) << row;
+            EXPECT_NEAR(Require(Element("Setup", row)).rect.h, 64.0f, 0.01f) << row;
         }
-        EXPECT_NEAR(Element("Setup", "SeatCaption0")->rect.w, 112.0f, 0.01f);
+        EXPECT_NEAR(Require(Element("Setup", "SeatCaption0")).rect.w, 112.0f, 0.01f);
 
         // A canvas of 320 units (a 480 px window at the user scale 1.5): the title stays (six controls leave about 30 units a row with it),
         // the captions are narrower, the plate has the whole safe width
         const MatrixWindow tight = WindowOf(480.0f, 480.0f);
         LayOutInWindow(*setup, tight, CanvasScaleMode::ConstantPixelSize, 1.5f);
-        EXPECT_FALSE(Element("Setup", "Title")->rect.IsEmpty());
-        EXPECT_LT(Element("Setup", "SeatCaption0")->rect.w, 112.0f);
-        EXPECT_NEAR(Element("Setup", "Plate")->rect.w, setup->GetLayout().GetResolved().contentBounds.w, 0.01f);
+        EXPECT_FALSE(Require(Element("Setup", "Title")).rect.IsEmpty());
+        EXPECT_LT(Require(Element("Setup", "SeatCaption0")).rect.w, 112.0f);
+        EXPECT_NEAR(Require(Element("Setup", "Plate")).rect.w, setup->GetLayout().GetResolved().contentBounds.w, 0.01f);
         for (const char* row : {"SeatRow0", "HandsRow", "Start"}) {
-            EXPECT_GT(Element("Setup", row)->rect.h, 0.0f) << row << ": nothing is dropped";
+            EXPECT_GT(Require(Element("Setup", row)).rect.h, 0.0f) << row << ": nothing is dropped";
         }
-        EXPECT_TRUE(Element("Setup", "SeatsCaptionRow")->rect.IsEmpty()) << "the captions of the groups give their 48 units to the rows here";
+        EXPECT_TRUE(Require(Element("Setup", "SeatsCaptionRow")).rect.IsEmpty()) << "the captions of the groups give their 48 units to the rows here";
     }
 
     TEST_F(MahjongTouchSizeTest, ThePageOptionsHasRulesBesideBackAndRulesGivesWayToThePagesOfTheRules) {
@@ -598,7 +598,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(pending[2], SeatKind::Person);
         ASSERT_TRUE(OnScreen("HudMenu", "NewGame"));
         ClickElement("HudMenu", "NewGame");
-        EXPECT_TRUE(Canvas("Setup")->TakesInput());
+        EXPECT_TRUE(Require(Canvas("Setup")).TakesInput());
         EXPECT_EQ(MahjongHudComponent::GetActive()->PendingSeats(), pending) << "New game would have opened the panel again from the seats of the game";
     }
 
@@ -718,7 +718,7 @@ namespace BECore::Mahjong::Tests {
             ForEachTableWindow([&](const MatrixWindow& window) {
                 const TableLayout layout = MakeWorstCaseTableLayout(0, window);
                 LayOutInWindow(*plate, window);
-                const Rect plateRect = ToView(Element("HandOver", "Plate")->rect, *plate, window);
+                const Rect plateRect = ToView(Require(Element("HandOver", "Plate")).rect, *plate, window);
                 LayOutInWindow(*action, window, CanvasScaleMode::ScaleWithScreen, 1.0f);
                 const UIElement* next = Element("HandOverAction", "NextHand");
                 const UIElement* review = Element("HandOverAction", "ReviewHand");
@@ -736,7 +736,7 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_GE(rect.x, plateRect.x) << window.label.c_str();
                     EXPECT_LE(rect.x + rect.w, plateRect.x + plateRect.w) << window.label.c_str();
                     for (const char* name : kTexts) {
-                        EXPECT_FALSE(Intersects(rect, ToView(Element("HandOver", name)->rect, *plate, window))) << window.label.c_str() << ": a button covers " << name;
+                        EXPECT_FALSE(Intersects(rect, ToView(Require(Element("HandOver", name)).rect, *plate, window))) << window.label.c_str() << ": a button covers " << name;
                     }
                     for (const TileSlot& slot : layout.slots) {
                         // The plate covers the discards and the wall on purpose (so does the group of buttons); no hand, meld or bonus tile
@@ -909,7 +909,7 @@ namespace BECore::Mahjong::Tests {
             const TableLayout layout = MakeWorstCaseTableLayout(0, window);  // the table as the window draws it (`TableProfileFor`)
             const String label = Format("{} {}x{} x{}", String(window.label.c_str()), static_cast<int>(window.outputWidth), static_cast<int>(window.outputHeight), userScale);
             const UICanvasResolved resolved = LayOutInWindow(*compact, window, CanvasScaleMode::ScaleWithScreen, userScale);
-            const float rowPixels = Element("ActionsCompact", "ActionRow")->rect.h * resolved.scale;
+            const float rowPixels = Require(Element("ActionsCompact", "ActionRow")).rect.h * resolved.scale;
             if (IsCompactWindow(window, userScale)) {
                 ++compactWindows;
                 EXPECT_GE(BarUnderTableOf(window) - BottomInsetOf(window), rowPixels) << label << ": the bar, less the bottom inset, holds the whole row";
@@ -1044,7 +1044,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         size_t canvases = 0;
         size_t controls = 0;
-        for (const auto& child : _manager->GetSceneByName("MahjongScene"_intern)->GetRootNode().GetChildren()) {
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        for (const auto& child : scene->GetRootNode().GetChildren()) {
             const auto canvas = child->GetComponent<UICanvasComponent>();
             if (!canvas) {
                 continue;
