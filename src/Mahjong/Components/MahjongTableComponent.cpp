@@ -351,13 +351,16 @@ namespace BECore::Mahjong {
             return known ? ViewSize{scene.GetViewWidth(), scene.GetViewHeight()} : ViewSize{};
         }
 
-        /// The profile of the window the table is drawn in (`TableProfileFor`), read from the same numbers as `PublishScreen` reads for the
-        /// action buttons.
-        TableProfile CurrentTableProfile(const ViewSize& view) {
-            const IRenderer& renderer = *CoreManager::GetRenderer();
-            const UIEnvironment& environment = CoreManager::GetUIEnvironment();
-            const UILayoutContext window = environment.MakeContext(CoreManager::GetMainWindow().Get(), renderer.GetOutputWidth(), renderer.GetOutputHeight());
-            return TableProfileFor(window.outputWidth, window.outputHeight, window.pixelDensity, environment.GetSettings().minTouchSize, view.width, view.height);
+        /// The profile of the table drawn in `window` (`TableProfileFor`).
+        TableProfile ProfileOf(const WindowNumbers& window, const ViewSize& view) {
+            const UILayoutContext& context = window.context;
+            return TableProfileFor(context.outputWidth, context.outputHeight, context.pixelDensity, window.minTouchSize, view.width, view.height);
+        }
+
+        /// The size part of the tap regime: whether a hand tile of `profile` is under the touch minimum in `window`.
+        bool HasSmallHandTile(const WindowNumbers& window, const ViewSize& view, const TableProfile& profile) {
+            const UILayoutContext& context = window.context;
+            return UsesTapToSelect(false, context.outputWidth, context.outputHeight, context.pixelDensity, window.minTouchSize, profile.handTileW, view.width, view.height);
         }
 
         Color PlainMarkColor(Tile tile) {
@@ -613,7 +616,14 @@ namespace BECore::Mahjong {
             if (_offeredKey != key) {
                 const HandModel& hand = game.GetMatch().Hand();
                 // The tile of the window: the discard that waits for a claim, the tile of a kong that waits to be robbed (invalid in a turn)
-                _offered = MakeActionButtons(LegalFor(game, key.actor), hand.PendingTile());
+                const Vector<HandAction>& legal = LegalFor(game, key.actor);
+                _offered = MakeActionButtons(legal, hand.PendingTile());
+                _declaring.fill(false);
+                for (const HandAction& action : legal) {
+                    if (action.kind == ActionKind::Discard && action.declareCalling) {
+                        _declaring[action.tile.Id()] = true;
+                    }
+                }
                 _offeredKey = key;
             }
             buttons = _offered;
@@ -625,18 +635,16 @@ namespace BECore::Mahjong {
         return buttons;
     }
 
-    void MahjongTableComponent::PublishScreen(const MahjongGame* game) {
+    void MahjongTableComponent::PublishScreen(const MahjongGame* game, const UILayoutContext& window, float minTouchSize) {
         BE_PROFILE_SCOPE("MahjongTable::PublishScreen");
         const ActionButtons buttons = game != nullptr ? CurrentButtons(*game) : ActionButtons{};
         UIVars& vars = CoreManager::GetUIVars();
         Scene& scene = GetScene();
 
-        const WindowNumbers numbers = ReadWindow();
-        const UILayoutContext& window = numbers.context;
         const ViewSize view = ActiveViewSize(scene);
         // `ActionsCompact` keeps to the safe area, so the rule takes the inset it is lifted by (an empty safe area is the whole output)
         const float bottomInset = window.safeArea.IsEmpty() ? 0.0f : window.outputHeight - (window.safeArea.y + window.safeArea.h);
-        const bool compact = NeedsCompactActions(window.outputWidth, window.outputHeight, window.pixelDensity, numbers.minTouchSize, window.userScale, view.width, view.height, bottomInset);
+        const bool compact = NeedsCompactActions(window.outputWidth, window.outputHeight, window.pixelDensity, minTouchSize, window.userScale, view.width, view.height, bottomInset);
         if (compact != _compactActions) {
             _compactActions = compact;
             UICanvasComponent::SetVisibleByName(scene, ActionsNode(), !compact);
@@ -694,7 +702,11 @@ namespace BECore::Mahjong {
         const bool handoff = game != nullptr && game->GetSession().HandoffPending();
         if (handoff) {
             const Seat actor = game->GetSession().Actor();
-            vars.Set(Ids::handoffSeat, StringView(SeatName(strings, actor, game->GetMatch().Hand().SeatWind(actor))));
+            const HandoffKey key{actor, game->GetMatch().Hand().SeatWind(actor), strings.GetVersion()};
+            if (key != _handoffKey || !vars.Has(Ids::handoffSeat)) {
+                _handoffKey = key;
+                vars.Set(Ids::handoffSeat, StringView(SeatName(strings, key.actor, key.wind)));
+            }
         }
         if (handoff != _handoffShown) {
             _handoffShown = handoff;
@@ -718,11 +730,9 @@ namespace BECore::Mahjong {
         if (!CoreManager::GetRenderer()) {
             return false;
         }
-        const WindowNumbers numbers = ReadWindow();
-        const UILayoutContext& window = numbers.context;
+        const WindowNumbers window = ReadWindow();
         const ViewSize view = ActiveViewSize(GetScene());
-        const TableProfile profile = TableProfileFor(window.outputWidth, window.outputHeight, window.pixelDensity, numbers.minTouchSize, view.width, view.height);
-        return UsesTapToSelect(false, window.outputWidth, window.outputHeight, window.pixelDensity, numbers.minTouchSize, profile.handTileW, view.width, view.height);
+        return HasSmallHandTile(window, view, ProfileOf(window, view));
     }
 
     bool MahjongTableComponent::SelectionHolds(const MahjongGame& game) const {
@@ -1287,9 +1297,11 @@ namespace BECore::Mahjong {
         SetShape(WholeWindowShape(GetScene(), *CoreManager::GetRenderer()));
         PollTableLayoutSpec();
         RefreshPalette();
-        _drawnSmallHandTile = SmallHandTileNow();
         IRenderer& renderer = *CoreManager::GetRenderer();
         const ViewSize view = ActiveViewSize(GetScene());
+        const WindowNumbers window = ReadWindow();
+        const TableProfile profile = ProfileOf(window, view);
+        _drawnSmallHandTile = HasSmallHandTile(window, view, profile);
         const float viewWidth = view.width;
         const float viewHeight = view.height;
         // Stretched over whichever view is active, the vignette and the grain hide the change of aspect (a portrait texture of its own is for
@@ -1322,7 +1334,7 @@ namespace BECore::Mahjong {
         if (game != nullptr) {
             _speed = game->GetAnimationSpeed();
         }
-        PublishScreen(game);
+        PublishScreen(game, window.context, window.minTouchSize);
         RefreshSelection(game);
         if (game == nullptr || game->GetMatch().GetPhase() == MatchPhase::NotStarted) {
             PublishSelectedText(Tile{});
@@ -1337,7 +1349,7 @@ namespace BECore::Mahjong {
         const Seat bottom = BottomSeat(session);
         FillInput(_input, hand, bottom);
         TableInput& input = _input;
-        input.profile = CurrentTableProfile(view);
+        input.profile = profile;
         RebuildTableLayout(_shown.layout, input, viewWidth, viewHeight);
         PublishRegions(_shown.layout);
         FillSnapshot(_shown, hand, faces, bottom);
@@ -1501,15 +1513,6 @@ namespace BECore::Mahjong {
                 DrawFrame(renderer, Padded(bounds, kActingMargin * unit), kCallingFrameWidth * unit, kCallingFrame);
             }
         }
-        Array<bool, kTileIdCount> cannotDeclare{};
-        if (_declareNext) {
-            cannotDeclare.fill(true);
-            for (const HandAction& action : LegalFor(*game, session.Actor())) {
-                if (action.kind == ActionKind::Discard && action.declareCalling) {
-                    cannotDeclare[action.tile.Id()] = false;
-                }
-            }
-        }
         // Only the viewer who is asked sees the frame: a window that only computers may claim in shows nothing
         bool claimPending = false;
         if (session.GetPhase() == SessionPhase::Playing && hand.GetPhase() == Phase::Claim && !hand.Discards().empty() && IsSeat(faces.seat)) {
@@ -1551,7 +1554,7 @@ namespace BECore::Mahjong {
                     if (windMarks && slot.seat == bottom) {
                         drawWindMark(rect, WindMarkOf(held.concealed[slot.index], seatWind, roundWind));
                     }
-                    if (_declareNext && slot.seat == session.Actor() && cannotDeclare[held.concealed[slot.index].Id()]) {
+                    if (_declareNext && slot.seat == session.Actor() && !_declaring[held.concealed[slot.index].Id()]) {
                         renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kVeil);
                     }
                     break;

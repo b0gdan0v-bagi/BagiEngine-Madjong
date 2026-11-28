@@ -20,6 +20,7 @@
 namespace BECore {
 
     class IRenderer;
+    struct UILayoutContext;
 
     namespace InputEvents {
         struct ActionEvent;
@@ -88,7 +89,8 @@ namespace BECore::Mahjong {
      * see a press first. Which tile is under the pointer is the layout's test (`HitHandTile`, `SlotAt`), not the engine's.
      *
      * **Buttons.** The canvas `Actions` and `ActionsCompact` hold the same buttons by name and exactly one is shown (`NeedsCompactActions`);
-     * `LegalActions` decides every frame which buttons show and the answers come as `InputEvents::ActionEvent`s.
+     * the legal actions of the person to act decide which buttons show, asked again only when `ButtonsKey` moves, and the answers come as
+     * `InputEvents::ActionEvent`s.
      *
      * **Pace.** While a computer has to act the component plays one step every `kComputerStepSeconds` of `SceneUpdateEvent` time, and
      * nothing while a person acts, the cover is up, the table is paused or the hand is over. A claim window and the discard after it are
@@ -208,7 +210,7 @@ namespace BECore::Mahjong {
         /// Whether a click on a hand tile only selects it (`UsesTapToSelect`): `_touchSeen`, or a hand tile under the touch minimum in the
         /// window of the last draw (the window as it is now before any draw).
         [[nodiscard]] bool TapToSelect() const;
-        /// The size part of the regime for the renderer's output as it is now; `OnDraw` keeps it.
+        /// The size part of the regime for the renderer's output as it is now: what holds before any draw.
         [[nodiscard]] bool SmallHandTileNow() const;
         /// What a selection must still be to count: the regime on, a person to act in the discard turn, hand and match it was made in, at the
         /// session version it was made at, and the tile at its index still the one selected.
@@ -223,7 +225,8 @@ namespace BECore::Mahjong {
         /// Plays @p action for the person to act: through the session, or in a room as the first entry of the server's list that equals it
         /// (`OnlineClient::Act`). An action the server does not list is refused (`NotYourTurn`), which is a click that is out of date.
         HandStatus Perform(MahjongGame& game, const HandAction& action);
-        /// The buttons for what the person to act can do now (all hidden when none can); clears `_declareNext` when `Declare` is not offered.
+        /// The buttons for what the person to act can do now (all hidden when none can), `_declaring` made with them; clears `_declareNext`
+        /// when `Declare` is not offered.
         [[nodiscard]] ActionButtons CurrentButtons(const MahjongGame& game);
         /// The turn the `Declare` flag is set on: the acting seat and the discards so far (every turn follows a discard, so a control client
         /// that played for the person ends the turn too).
@@ -264,8 +267,8 @@ namespace BECore::Mahjong {
         /// Publishes the regions of `layout` to the canvases of `kRegionNodes`, only when a rectangle or a name moved; a withdrawn name is removed.
         void PublishRegions(const TableLayout& layout);
         /// Pushes the buttons, their tile pictures, the hint of the hovered button, the choice between `Actions` and `ActionsCompact` and the
-        /// cover to the canvases, only what changed.
-        void PublishScreen(const MahjongGame* game);
+        /// cover to the canvases, only what changed. `window` and `minTouchSize` are the ones the draw read.
+        void PublishScreen(const MahjongGame* game, const UILayoutContext& window, float minTouchSize);
 
         /// The entries of `Moves()` not seen before the frame, from index `first`; `restarted` when the hand, match or game is not the one
         /// seen before (what is on the table then is not news).
@@ -326,20 +329,30 @@ namespace BECore::Mahjong {
 
             bool operator==(const ButtonsKey&) const = default;
         };
-        Optional<ButtonsKey> _offeredKey;     // the key of `_offered`; none while no person acts
-        ActionButtons _offered;               // `MakeActionButtons` of the person to act, made again only when the key moves
-        Vector<HandAction> _legal;            // `LegalFor`, a member so that it keeps its capacity
-        Optional<ButtonsKey> _keepsKey;       // the key `_keeps` was made for; none while the keeps-waiting bars are not asked for
-        Array<bool, kTileIdCount> _keeps{};   // `KeepsWaitingDiscards` of the viewer's own turn
-        Optional<ButtonKind> _hoveredButton;  // the shown button of `Actions` under the pointer at the last publication
+        Optional<ButtonsKey> _offeredKey;        // the key of `_offered`; none while no person acts
+        ActionButtons _offered;                  // `MakeActionButtons` of the person to act, made again only when the key moves
+        Array<bool, kTileIdCount> _declaring{};  // the tiles whose discard declares, made with `_offered`
+        Vector<HandAction> _legal;               // `LegalFor`, a member so that it keeps its capacity
+        Optional<ButtonsKey> _keepsKey;          // the key `_keeps` was made for; none while the keeps-waiting bars are not asked for
+        Array<bool, kTileIdCount> _keeps{};      // `KeepsWaitingDiscards` of the viewer's own turn
+        Optional<ButtonKind> _hoveredButton;     // the shown button of `Actions` under the pointer at the last publication
         ChowTakes _chowTakes;
         StringView _hintKey;               // the key of the sentence in `actionHint`: a literal of `SpecOf`, which lives as long as the program
         uint64_t _hintStringsVersion = 0;  // the string table version that sentence was looked up at
         bool _handoffShown = false;
+        /// What the words of the cover (`handoffSeat`) were made from.
+        struct HandoffKey {
+            Seat actor = kNoSeat;
+            Wind wind = Wind::East;
+            uint64_t stringsVersion = 0;
+
+            bool operator==(const HandoffKey&) const = default;
+        };
+        HandoffKey _handoffKey;
         bool _compactActions = false;  // the scene file starts with `Actions` shown
         bool _declareNext = false;
         bool _touchSeen = false;             // a click made by a touch or a pen was seen: the tap regime stays on from then
-        Optional<bool> _drawnSmallHandTile;  // `SmallHandTileNow()` of the last draw: what the regime reads between draws
+        Optional<bool> _drawnSmallHandTile;  // the size part of the regime in the window of the last draw: what the regime reads between draws
         Optional<int> _selected;             // the selected hand tile (an index of the concealed tiles) and what it holds for:
         Tile _selectedTile;                  // the tile,
         DeclareTurn _selectedTurn;           // the turn,

@@ -333,6 +333,12 @@ namespace BECore::Mahjong::Tests {
                 eastl::count_if(_renderer->calls.begin(), _renderer->calls.end(), [](const DrawCall& call) { return call.kind == DrawKind::Rect && SameColor(call.color, kDeclareMark); }));
         }
 
+        /// The tiles veiled while `Declare` is on, in the last frame
+        [[nodiscard]] size_t VeiledTiles() const {
+            return static_cast<size_t>(
+                eastl::count_if(_renderer->calls.begin(), _renderer->calls.end(), [](const DrawCall& call) { return call.kind == DrawKind::Rect && SameColor(call.color, kVeil); }));
+        }
+
         /// Steps the computers into the hand, up to the turn of a person
         void StepIntoTheHand() {
             for (int step = 0; step < kStepsIntoTheHand && _game->GetSession().GetPhase() == SessionPhase::Playing; ++step) {
@@ -631,37 +637,27 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MahjongTableAllocTest, TheHotSeatCoverInEnglishAllocatesNothingInTheWholeFrame) {
+    TEST_F(MahjongTableAllocTest, TheHotSeatCoverAllocatesNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(CoverEastsTurn());
 
-        ExpectSteadyFrames("en");
+        ExpectSteadyFrameInBothLanguages();
 
         EXPECT_TRUE(_game->GetSession().HandoffPending());
         EXPECT_TRUE(CoverShown());
     }
 
-    // mahjong-frame-allocs: `MahjongTable::PublishScreen` words `SeatName` in every frame under the cover; the Russian name of East outgrows a string's own buffer
-    TEST_F(MahjongTableAllocTest, DISABLED_TheHotSeatCoverInRussianAllocatesNothingInTheWholeFrame) {
-        ASSERT_NO_FATAL_FAILURE(CoverEastsTurn());
-        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
-
-        ExpectSteadyFrames("ru");
-
-        EXPECT_TRUE(_game->GetSession().HandoffPending());
-        EXPECT_TRUE(CoverShown());
-        ASSERT_TRUE(_game->SetLanguage("en"_intern));
-    }
-
-    // mahjong-frame-allocs: `MahjongTable::OnDraw` asks `LegalActions` in every frame while `Declare` is on
-    TEST_F(MahjongTableAllocTest, DISABLED_DeclareSwitchedOnAllocatesNothingInTheWholeFrame) {
+    TEST_F(MahjongTableAllocTest, DeclareSwitchedOnAllocatesNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
         ASSERT_TRUE(ClickElement("Actions", "Declare"));
         Draw();
         ASSERT_TRUE(_table->DeclareNext());
+        // All of the 14 tiles but the two whose discard declares
+        ASSERT_EQ(VeiledTiles(), 12u);
 
         ExpectSteadyFrameInBothLanguages();
 
         EXPECT_TRUE(_table->DeclareNext());
+        EXPECT_EQ(VeiledTiles(), 12u);
     }
 
     TEST_F(MahjongTableAllocTest, SetupOverAMatchAllocatesNothingInTheWholeFrame) {
