@@ -47,7 +47,7 @@ namespace BECore::Mahjong::Tests {
         /// Seats 0, 1, 2 discard what they draw (the seats in `declaring` declare), then seat 3 discards the 4p: a window is open.
         HandModel WindowModel(const FixedWallSpec& spec, std::initializer_list<Seat> declaring) {
             HandModel model = MakeModel(spec);
-            Lap(model, "Wd Gd Nw", declaring);
+            EXPECT_TRUE(Lap(model, "Wd Gd Nw", declaring));
             EXPECT_EQ(model.CurrentSeat(), kSeat3);
             EXPECT_TRUE(model.Discard(kSeat3, T("4p")).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);

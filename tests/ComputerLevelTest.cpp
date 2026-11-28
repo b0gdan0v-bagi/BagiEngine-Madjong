@@ -139,7 +139,7 @@ namespace BECore::Mahjong::Tests {
         // East waits on the red dragon, declares with the 9p it draws and draws the red dragon two laps later.
         HandModel WinningModel() {
             HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            Lap(model, "9p Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
             return model;
         }
 
@@ -432,7 +432,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = kOther3;
         spec.live = "9p Wd Gd Nw Rd";
         HandModel window = MakeModel(spec);
-        Lap(window, "9p Wd Gd Nw", {kSeat1});
+        ASSERT_TRUE(Lap(window, "9p Wd Gd Nw", {kSeat1}));
         ASSERT_TRUE(window.Discard(kSeat0, T("Rd")).has_value());
         ASSERT_TRUE(Has(MakeTableView(window, kSeat1).legal, HandAction::MakeClaim(ClaimKind::Mahjong)));
 

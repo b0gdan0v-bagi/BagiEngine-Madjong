@@ -297,7 +297,7 @@ namespace BECore::Mahjong::Tests {
 
         // The win: East has declared and draws its winning tile.
         HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        Lap(winning, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
         const TableView win = MakeTableView(winning, kSeat0);
         ASSERT_NE(FindAction(win, ActionKind::DeclareWin), nullptr);
         expectUnsearched(win, "declare win");
@@ -515,7 +515,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        Lap(winning, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
         expectNone(MakeTableView(winning, kSeat0), profile, "declare win");
 
         HandModel robbing = UpgradeModel({kSeat2});
@@ -652,7 +652,7 @@ namespace BECore::Mahjong::Tests {
         const TableView turn = MakeTableView(TurnModel(), kSeat0);
         // The win: East has declared and draws its winning tile.
         HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        Lap(winning, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
         const TableView win = MakeTableView(winning, kSeat0);
         // A claim window: Pass and a pung.
         const TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);

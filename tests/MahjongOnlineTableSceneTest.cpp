@@ -661,7 +661,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = "3p 6p 9p 3m 6m 9m 1s 4s 7s Gd Nw Wd Ew";
         spec.live = "9m 2p 6p 7p 9s 4p";
         HandModel won = MakeModel(spec);
-        Lap(won, "Ew Nw Ww Gd Wd", {kSeat1});
+        ASSERT_TRUE(Lap(won, "Ew Nw Ww Gd Wd", {kSeat1}));
         ASSERT_TRUE(won.DeclareWin(kSeat1).has_value());
         const HandSettlement truth = SettleHand(won);
         ASSERT_EQ(CountLines(truth.breakdowns[kSeat1], ScoreKind::CallingFirstHand), 1);

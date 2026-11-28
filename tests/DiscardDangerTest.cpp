@@ -62,8 +62,8 @@ namespace BECore::Mahjong::Tests {
 
         HandModel TwoLapsModel(const char* seat2 = kSeat2Hand, const char* seat3 = kSeat3Hand, const char* tail = "1p 2p") {
             HandModel model = MakeModel(TwoLapsSpec(seat2, seat3, tail));
-            Lap(model, "Ew Rd Nw Ww");
-            Lap(model, "Gd Wd 9m Ew", {kSeat1});
+            EXPECT_TRUE(Lap(model, "Ew Rd Nw Ww"));
+            EXPECT_TRUE(Lap(model, "Gd Wd 9m Ew", {kSeat1}));
             EXPECT_EQ(model.GetPhase(), Phase::Discard);
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;

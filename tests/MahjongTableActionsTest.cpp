@@ -25,7 +25,7 @@ namespace BECore::Mahjong::Tests {
             FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p Wd Gd Sw 5p");
             spec.hands[kSeat1] = kSeat2Waits;
             HandModel model = MakeModel(spec);
-            Lap(model, "9p Wd Gd Sw", {kSeat1});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Sw", {kSeat1}));
             EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
             return model;
@@ -35,7 +35,7 @@ namespace BECore::Mahjong::Tests {
         HandModel SelfDrawModel() {
             HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Sw Rd"));
             EXPECT_TRUE(model.Discard(kSeat0, T("9p"), true).has_value());
-            Lap(model, "Wd Gd Sw");
+            EXPECT_TRUE(Lap(model, "Wd Gd Sw"));
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;
         }

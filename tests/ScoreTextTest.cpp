@@ -48,7 +48,7 @@ namespace BECore::Mahjong::Tests {
 
         HandModel PlayToSelfDrawWin() {
             HandModel model = MakeModel(SelfDrawSpec());
-            Lap(model, "Ew Nw Ww Gd Wd", {kSeat1});
+            EXPECT_TRUE(Lap(model, "Ew Nw Ww Gd Wd", {kSeat1}));
             EXPECT_TRUE(model.DeclareWin(kSeat1).has_value());
             return model;
         }

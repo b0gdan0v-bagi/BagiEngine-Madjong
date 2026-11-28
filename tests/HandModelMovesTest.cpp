@@ -227,7 +227,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
         ASSERT_EQ(model.Moves().back().meld, 0);
-        Lap(model, "Wd Rd Gd");
+        ASSERT_TRUE(Lap(model, "Wd Rd Gd"));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
 
         ASSERT_TRUE(model.Discard(kSeat0, T("2s")).has_value());

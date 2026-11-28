@@ -79,7 +79,7 @@ namespace BECore::Mahjong::Tests {
         // East has declared and draws its winning tile (a pair of red dragons completes the hand).
         HandModel WinModel() {
             HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            Lap(model, "9p Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
             return model;
         }
 

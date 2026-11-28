@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Common/Printers.h>
+#include <Common/Require.h>
 #include <EASTL/algorithm.h>
 #include <Mahjong/Arena/ArenaPlayer.h>
 #include <Mahjong/Game/ComputerLevel.h>
@@ -102,16 +103,22 @@ namespace BECore::Mahjong::Tests {
     }
 
     /// Each seat in turn discards the next tile of `tiles`; the seats in `declaring` declare the calling hand with their discard.
-    /// No discard of a lap may open a claim window.
-    inline void Lap(HandModel& model, const String& tiles, std::initializer_list<Seat> declaring = {}) {
-        const Vector<Tile> parsed = ParseTiles(tiles).value();
+    /// No discard of a lap may open a claim window: fails at the first discard that is refused or opens one, with the discards
+    /// before it made.
+    [[nodiscard]] inline ::testing::AssertionResult Lap(HandModel& model, const String& tiles, std::initializer_list<Seat> declaring = {}) {
+        const Vector<Tile> parsed = BECore::Tests::Require(ParseTiles(tiles));
         for (const Tile tile : parsed) {
             const Seat seat = model.CurrentSeat();
             const bool declare = eastl::find(declaring.begin(), declaring.end(), seat) != declaring.end();
             const HandStatus status = model.Discard(seat, tile, declare);
-            ASSERT_TRUE(status.has_value()) << "seat " << seat << " cannot discard " << ToStd(ToString(tile));
-            ASSERT_EQ(model.GetPhase(), Phase::Discard) << "the discard of " << ToStd(ToString(tile)) << " by seat " << seat << " opened a window";
+            if (!status.has_value()) {
+                return ::testing::AssertionFailure() << "seat " << seat << " cannot discard " << ToStd(ToString(tile));
+            }
+            if (model.GetPhase() != Phase::Discard) {
+                return ::testing::AssertionFailure() << "the discard of " << ToStd(ToString(tile)) << " by seat " << seat << " opened a window";
+            }
         }
+        return ::testing::AssertionSuccess();
     }
 
     /// Every action of every seat's list is accepted by `Apply` (on a copy, so that each is tried from the same state).
@@ -191,13 +198,18 @@ namespace BECore::Mahjong::Tests {
         return action.kind == ActionKind::DeclareWin || (action.kind == ActionKind::Claim && action.claim == ClaimKind::Mahjong);
     }
 
+    /// A random one of `actions`. An empty list fails the case and answers a pass.
     inline HandAction PickRandom(const Vector<HandAction>& actions, MahjongRng& rng) {
+        if (actions.empty()) {
+            ADD_FAILURE() << "there is no action to choose from";
+            return HandAction::MakePass();
+        }
         return actions[rng.Below(static_cast<uint32_t>(actions.size()))];
     }
 
-    /// The action a player of `mode` takes from a non-empty list.
+    /// The action a player of `mode` takes; from an empty list, the failure and the pass of `PickRandom`.
     inline HandAction Choose(const Vector<HandAction>& actions, Mode mode, MahjongRng& rng) {
-        if (mode == Mode::SeekWin) {
+        if (mode == Mode::SeekWin && !actions.empty()) {
             return Arena::ChooseSeekWin(actions, rng);
         }
         Vector<HandAction> wanted;

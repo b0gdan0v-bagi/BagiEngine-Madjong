@@ -49,7 +49,7 @@ namespace BECore::Mahjong::Tests {
         /// East has declared the hand of `kTwoSided` and draws a 6p: discarding it keeps the wait.
         TableView KeepingView() {
             HandModel model = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
-            Lap(model, "Gd Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
             return MakeTableView(model, kSeat0);
         }
 
@@ -84,7 +84,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = kOther3;
             spec.live = "9p Wd Gd Nw Rd";
             HandModel model = MakeModel(spec);
-            Lap(model, "9p Wd Gd Nw", {kSeat1});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
             EXPECT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
             return MakeTableView(model, kSeat1);
         }

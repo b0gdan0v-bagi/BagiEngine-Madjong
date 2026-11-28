@@ -65,15 +65,15 @@ namespace BECore::Mahjong::Tests {
             spec.live = Format("Ew Rd Nw Ww Gd Wd 9m {} Rd 1p 2p", last);
             HandModel model = MakeModel(spec);
             if (viewerDeclares) {
-                Lap(model, "Ew Rd Nw Ww", {kSeat0});
+                EXPECT_TRUE(Lap(model, "Ew Rd Nw Ww", {kSeat0}));
             } else {
-                Lap(model, "Ew Rd Nw Ww");
+                EXPECT_TRUE(Lap(model, "Ew Rd Nw Ww"));
             }
             const String second = Format("Gd Wd 9m {}", last);
             if (declared) {
-                Lap(model, second, {kSeat1});
+                EXPECT_TRUE(Lap(model, second, {kSeat1}));
             } else {
-                Lap(model, second);
+                EXPECT_TRUE(Lap(model, second));
             }
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;

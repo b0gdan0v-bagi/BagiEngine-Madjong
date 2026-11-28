@@ -356,7 +356,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = kSeat3Waits;
             spec.live = "Gd Rd Wd Gd Nw Sw";
             HandModel model = MakeModel(spec);
-            Lap(model, discards, {kSeat0});
+            EXPECT_TRUE(Lap(model, discards, {kSeat0}));
             EXPECT_TRUE(model.GetHand(kSeat0).callingDeclared);
             return model;
         }
@@ -415,7 +415,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableFlightTest, AComputersDiscardFliesFromTheMiddleOfItsHandAndTheNextSeatsDrawFromTheWallAsABack) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd Rd Wd 8s");
         HandModel model = MakeModel(spec);
-        Lap(model, "9p");  // seat 1 has drawn a Gd and is to discard
+        ASSERT_TRUE(Lap(model, "9p"));  // seat 1 has drawn a Gd and is to discard
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
         const TableLayout before = _table->GetLayout();
 
@@ -454,7 +454,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableFlightTest, ATileThatLeavesASideHandForItsPileKeepsItsTurnAndAnUnturnedFlightStaysUnturned) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd Rd Wd 8s");
         HandModel model = MakeModel(spec);
-        Lap(model, "9p");  // seat 1 has drawn a Gd and is to discard
+        ASSERT_TRUE(Lap(model, "9p"));  // seat 1 has drawn a Gd and is to discard
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
         const TableLayout before = _table->GetLayout();
         ASSERT_TRUE(Model().Discard(kSeat1, T("Gd")).has_value());
@@ -482,7 +482,7 @@ namespace BECore::Mahjong::Tests {
         // Seat 0 (the person, at the bottom) holds a pair of Gd; seat 3 (at the left, turned 90) discards the third
         FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Gd", "9m 9p 9s Rd");
         HandModel model = MakeModel(spec);
-        Lap(model, "9m 9p 9s");
+        ASSERT_TRUE(Lap(model, "9m 9p 9s"));
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat0, model));
         ASSERT_TRUE(Model().Discard(kSeat3, T("Gd")).has_value());
         ASSERT_EQ(Model().GetPhase(), Phase::Claim);
@@ -556,7 +556,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableFlightTest, TheViewersDrawFliesFromTheLastStackOfTheWallToItsPlaceInTheHandAsAFace) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd Rd Wd 8s");
         HandModel model = MakeModel(spec);
-        Lap(model, "9p Gd Rd");  // seat 3 has drawn a Wd and is to discard
+        ASSERT_TRUE(Lap(model, "9p Gd Rd"));  // seat 3 has drawn a Wd and is to discard
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
         const TableLayout before = _table->GetLayout();
 
@@ -700,7 +700,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat1] = kSeat1HoldsThree5p;
         spec.loose = "9m";
         HandModel model = MakeModel(spec);
-        Lap(model, "9p");  // seat 1 has drawn the fourth 5p
+        ASSERT_TRUE(Lap(model, "9p"));  // seat 1 has drawn the fourth 5p
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
         const TableLayout before = _table->GetLayout();
 
@@ -775,7 +775,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableFlightTest, ForASpectatorADiscardLeavesFromTheOldSlotOfThatTileInTheOpenHandAndTheDrawComesAsAFace) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd Rd Wd 8s");
         HandModel model = MakeModel(spec);
-        Lap(model, "9p");  // seat 1 has drawn a Gd and is to discard
+        ASSERT_TRUE(Lap(model, "9p"));  // seat 1 has drawn a Gd and is to discard
         ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, model));
         const TableLayout before = _table->GetLayout();
         const int index = IndexOf(kSeat1, T("Gd"));
@@ -830,7 +830,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableFlightTest, ASecondBatchWhileOneFliesEndsTheFirstAtItsTargetAndStartsItsOwnAtZero) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd Rd Wd 8s");
         HandModel model = MakeModel(spec);
-        Lap(model, "9p");
+        ASSERT_TRUE(Lap(model, "9p"));
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
         ASSERT_TRUE(Model().Discard(kSeat1, T("Gd")).has_value());
         Draw();
@@ -935,7 +935,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableFlightTest, TheTintOfTheDrawnTileIsOnTheFlyingTileAndThenOnItsPlaceInTheRow) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd Rd Wd 8s");
         HandModel model = MakeModel(spec);
-        Lap(model, "9p Gd Rd");
+        ASSERT_TRUE(Lap(model, "9p Gd Rd"));
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
         const TableLayout before = _table->GetLayout();
         ASSERT_TRUE(Model().Discard(kSeat3, T("Wd")).has_value());
@@ -1125,7 +1125,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat1] = "5p 5p 5p 5s 5s 5s 2p 8p 2s 8s 2m 5m 8m";
         spec.loose = "5s 9m";
         HandModel model = MakeModel(spec);
-        Lap(model, "9p");  // seat 1 has drawn the fourth 5p
+        ASSERT_TRUE(Lap(model, "9p"));  // seat 1 has drawn the fourth 5p
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
 
         ASSERT_TRUE(Model().DeclareConcealedKong(kSeat1, T("5p")).has_value());

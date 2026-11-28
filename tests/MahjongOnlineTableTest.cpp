@@ -308,7 +308,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
             spec.live = "Wd Gd Nw 4p";
             HandModel model = MakeModel(spec);
-            Lap(model, "Wd Gd Nw", {kSeat2});
+            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
             EXPECT_EQ(model.CurrentSeat(), kSeat3);
             EXPECT_TRUE(model.Discard(kSeat3, T("4p")).has_value());
             return model;

@@ -142,7 +142,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
             spec.live = "9p Wd Gd Nw Rd";
             HandModel model = MakeModel(spec);
-            Lap(model, "9p Wd Gd Nw", {kSeat1});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
             EXPECT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
             return model;
         }
@@ -153,12 +153,12 @@ namespace BECore::Mahjong::Tests {
             cases.push_back(TurnCase("discard", MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 5p Rd Ew", "Nw")), kSeat0, TurnStep::Discard));
             cases.push_back(TurnCase("declare", MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew", "Ew")), kSeat0, TurnStep::Declare));
             HandModel keeping = MakeModel(SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p"));
-            Lap(keeping, "Gd Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(keeping, "Gd Wd Gd Nw", {kSeat0}));
             cases.push_back(TurnCase("keepWaiting", keeping, kSeat0, TurnStep::KeepWaiting));
             cases.push_back(TurnCase("concealedKong", MakeModel(SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", "Ew")), kSeat0, TurnStep::Kong));
             cases.push_back(TurnCase("upgradeKong", OpenPungModel("5p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd"), kSeat1, TurnStep::Kong));
             HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            Lap(winning, "9p Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
             cases.push_back(TurnCase("win", winning, kSeat0, TurnStep::DeclareWin));
             cases.push_back(ClaimCase("claimPung", WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
             cases.push_back(ClaimCase("claimChow", WindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1, ClaimStep::Claim));
@@ -358,7 +358,7 @@ namespace BECore::Mahjong::Tests {
         // Seat 1 declares with its first discard (the Gd it draws); the row is the same before and after.
         HandModel model = ViewerModel(kTwoSidedWait, "Rd Gd Wd Nw");
         const Waits before = WaitsOf(MakeTableView(model, kSeat1));
-        Lap(model, "Rd Gd", {kSeat1});
+        ASSERT_TRUE(Lap(model, "Rd Gd", {kSeat1}));
         const TableView view = MakeTableView(model, kSeat1);
         ASSERT_TRUE(view.own.callingDeclared);
 
@@ -394,7 +394,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HintsTest, TheMarksAfterADeclarationAreStillTheLegalOnes) {
         // East has declared on 123s 456s 789m 5p 6p Ew Ew and draws a 6p: whatever the model lists with the declaration is marked.
         HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p"));
-        Lap(model, "Gd Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
         const TableView view = MakeTableView(model, kSeat0);
         ASSERT_TRUE(view.own.callingDeclared);
         Set<int> fromLegal;

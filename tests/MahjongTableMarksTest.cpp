@@ -145,7 +145,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = kSeat3Waits;
             spec.live = Format("Gd Rd Wd Gd {}", lastDraw);
             HandModel model = MakeModel(spec);
-            Lap(model, "Gd Rd Wd Gd", {kSeat0, kSeat1, kSeat2, kSeat3});
+            EXPECT_TRUE(Lap(model, "Gd Rd Wd Gd", {kSeat0, kSeat1, kSeat2, kSeat3}));
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;
         }
@@ -248,7 +248,7 @@ namespace BECore::Mahjong::Tests {
 
         static HandModel ViewerDeclaredModel() {
             HandModel model = MakeModel(ViewerDeclaredSpec());
-            Lap(model, "Gd Rd Wd Gd", {kSeat0});
+            EXPECT_TRUE(Lap(model, "Gd Rd Wd Gd", {kSeat0}));
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             EXPECT_TRUE(model.GetHand(kSeat0).callingDeclared);
             return model;

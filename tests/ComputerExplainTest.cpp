@@ -41,7 +41,7 @@ namespace BECore::Mahjong::Tests {
         /// East has declared the waiting `hand` and then draws `fourth`.
         HandModel DeclaredPungModel(const char* hand, const char* fourth) {
             HandModel model = MakeModel(SpecOf(hand, Format("Gd Wd Gd Nw {}", fourth)));
-            Lap(model, "Gd Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
             return model;
         }
 
@@ -221,7 +221,7 @@ namespace BECore::Mahjong::Tests {
         // 123s 456s 789m 5p 6p Ew Ew (declared) draws a second 6p: discarding it keeps the wait on 4p and 7p, discarding the 5p turns it
         // into the pair wait.
         HandModel model = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
-        Lap(model, "Gd Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         const TableView view = MakeTableView(model, kSeat0);
 
@@ -298,7 +298,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerExplainTest, AWinNeedsOnlyTheStep) {
         // East waits on the red dragon, declares with the 9p it draws and draws the red dragon two laps later.
         HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        Lap(model, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
         const TableView view = MakeTableView(model, kSeat0);
 
         const TurnExplanation turn = TurnOf(ExplainAdvice(view));
@@ -449,7 +449,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = kOther3;
         spec.live = "9p Wd Gd Nw Rd";
         HandModel model = MakeModel(spec);
-        Lap(model, "9p Wd Gd Nw", {kSeat1});
+        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
         ASSERT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
         const TableView view = MakeTableView(model, kSeat1);
 
