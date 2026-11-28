@@ -47,7 +47,7 @@ namespace BECore::Mahjong::Arena {
 
     /// Called before each action with the model as it stands, and once more with the hand finished (`actor` is `kNoSeat`); it reads
     /// only, so the hand and its record are the same with or without one.
-    using HandObserver = std::function<void(const HandModel& hand, Seat actor)>;
+    using HandObserver = MoveOnlyFunction<void(const HandModel& hand, Seat actor)>;
 
     /**
      * @brief Plays the hand of `seed` with `players` on the four seats and says what happened.

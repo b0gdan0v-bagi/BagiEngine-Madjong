@@ -32,6 +32,9 @@ namespace BECore::Mahjong {
         virtual void Send(const UploadPiece& piece) = 0;
     };
 
+    /// Draws the id of a match. It must carry nothing of the seed, the time or the machine.
+    using MatchIdSource = MoveOnlyFunction<String()>;
+
     /**
      * @brief Keeps the match in progress in memory, cut in pieces, and hands them to a sink (`src/Mahjong/CLAUDE.md`, "Upload buffer").
      * A match log sink: every event also goes to `next`, whatever the consent.
@@ -56,9 +59,8 @@ namespace BECore::Mahjong {
         void SetSink(IMatchUploadSink* sink);
         /// The player's choice and whether it is kept for the next visit (copied into every piece sent from now on).
         void SetConsent(UploadConsent consent, bool remembered);
-        /// The id of the next recorded match, asked once at a `Start` that is recorded. It must carry nothing of the seed, the time or the
-        /// machine.
-        void SetMatchIdSource(std::function<String()> source);
+        /// The id of the next recorded match, asked once at a `Start` that is recorded.
+        void SetMatchIdSource(MatchIdSource source);
 
         /// Whether the matches that begin from now on may be recorded (read at their `Start`, like `MatchRecorder`). The game turns it off
         /// for the match it deals behind the panel, which nobody plays.
@@ -87,7 +89,7 @@ namespace BECore::Mahjong {
         UploadConsent _consent = UploadConsent::Unasked;
         bool _remembered = false;
         bool _wanted = true;
-        std::function<String()> _idSource;
+        MatchIdSource _idSource;
         bool _recording = false;
         String _matchId;
         uint32_t _index = 0;

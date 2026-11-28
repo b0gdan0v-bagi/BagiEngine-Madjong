@@ -45,7 +45,7 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MatchUploader::SetMatchIdSource(std::function<String()> source) {
+    void MatchUploader::SetMatchIdSource(MatchIdSource source) {
         _idSource = std::move(source);
         if (!_idSource) {
             Drop();

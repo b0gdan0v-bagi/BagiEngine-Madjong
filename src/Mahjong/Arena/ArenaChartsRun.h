@@ -61,7 +61,7 @@ namespace BECore::Mahjong::Arena {
 
     /// How the hand of a seed is played and its windows collected; `CollectClaimWindows` with four Normal seats for the program. It is
     /// called from several threads, so it must not write anything shared. An error text names the seed, as those of `PlayArenaHand` do.
-    using ChartsHandSource = std::function<std::expected<ClaimWindows, String>(uint32_t seed)>;  //-NoStd: stored per run and called from several threads, as ArenaHandPlayer
+    using ChartsHandSource = MoveOnlyFunction<std::expected<ClaimWindows, String>(uint32_t seed)>;
 
     /**
      * @brief Plays the seeds and measures every claim window.
@@ -148,7 +148,7 @@ namespace BECore::Mahjong::Arena {
 
     /// How the hand of a seed is played and its own turns collected; `CollectDiscardTurns` with four Normal seats for the program. Called
     /// from several threads, so it must not write anything shared.
-    using DiscardHandSource = std::function<std::expected<DiscardTurns, String>(uint32_t seed)>;  //-NoStd: stored per run and called from several threads, as ChartsHandSource
+    using DiscardHandSource = MoveOnlyFunction<std::expected<DiscardTurns, String>(uint32_t seed)>;
 
     /**
      * @brief Plays the seeds and measures every own turn the discard charts chart.

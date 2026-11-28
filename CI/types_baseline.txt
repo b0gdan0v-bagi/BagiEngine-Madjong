@@ -5,12 +5,6 @@
 # Who removes which lines (the entry mahjong-type-aliases emptied every other rule id: type, to_string, fmt, sto, stable-sort):
 #   function                                          callables-move-only
 # Whoever empties a rule deletes its lines here.
-src/Mahjong/Analyzer/AnalyzerCli.h function 1
-src/Mahjong/Arena/ArenaHand.h function 1
-src/Mahjong/Arena/ArenaLogs.h function 1
-src/Mahjong/Arena/ArenaRun.h function 1
 src/Mahjong/Game/Seats.h function 1
-src/Mahjong/MatchUpload.cpp function 1
-src/Mahjong/MatchUpload.h function 2
 tests/MahjongEndScreenTest.cpp function 1
 tests/MahjongTouchTestSupport.h function 5
