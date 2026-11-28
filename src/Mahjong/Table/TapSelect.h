@@ -5,7 +5,8 @@
 
 namespace BECore::Mahjong {
 
-    /// How far a selected hand tile rises above its slot, in design units; `RaisedRect` scales it with the layout.
+    /// How far a selected hand tile `kViewerHandTileH` high rises above its slot, in design units. `RaisedRect` scales it by the
+    /// height of the tile, so a larger tile of the phone profile rises more.
     inline constexpr float kSelectedTileRise = 16.0f;
 
     /**
@@ -43,8 +44,8 @@ namespace BECore::Mahjong {
      */
     [[nodiscard]] TapOutcome StepTap(const Optional<int>& selected, const Optional<int>& hit, bool tapToSelect) noexcept;
 
-    /// The screen rectangle of a selected tile: the slot moved up by `kSelectedTileRise` at the scale of the layout. The hit region does
-    /// not follow it.
+    /// The screen rectangle of a selected tile: the slot moved up by `kSelectedTileRise` scaled by the height of the tile
+    /// (`slotRect.h / kViewerHandTileH`). The hit region does not follow it.
     [[nodiscard]] Rect RaisedRect(const Rect& slotRect) noexcept;
 
     /// The sentence that names the selected hand tile: the key `table.selectedTile` with the name of `tile` (`TileName`).

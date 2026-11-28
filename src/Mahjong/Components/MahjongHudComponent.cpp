@@ -482,7 +482,8 @@ namespace BECore::Mahjong {
         ShowScoreLines(static_cast<int>(table.lines.size()));
         const MatchProgress after = NextProgress(MatchProgress{match.HandsPlayed(), match.East()}, settlement.kind, settlement.winner, match.GetSettings());
         vars.Set(Ids::handOverButton, StringView(Tr(strings, IsMatchOver(after.handsPlayed, match.GetSettings()) ? "handover.finish" : "handover.next")));
-        // In a room how many have read the plate (the coach is off there), else the coach's tally
+        // The plate has one tally row. In a room it is the ready check, so the hand's coach tally is not shown here (the match-over screen
+        // shows the match tally in a room too)
         String tally;
         if (room != nullptr) {
             tally = ReadyText(strings, room->Table());

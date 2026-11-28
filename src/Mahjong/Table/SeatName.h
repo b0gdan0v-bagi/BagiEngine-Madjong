@@ -32,7 +32,7 @@ namespace BECore::Mahjong {
     class SeatWho {
     public:
         /// A table with no names: a local game, `seats` says who is "you".
-        SeatWho(const SeatSetup& seats) noexcept : _seats(&seats) {}  // NOLINT(google-explicit-constructor): the words took a `SeatSetup` before names existed
+        SeatWho(const SeatSetup& seats) noexcept : _seats(&seats) {}  // NOLINT(google-explicit-constructor): a caller with only the seats of a local table passes them where the words take a `SeatWho`
         /// The seats of @p session, with its players' names and its viewer in a room.
         SeatWho(const TableSession& session) noexcept : _seats(&session.Seats()), _room(session.IsRemote() ? &session : nullptr) {}  // NOLINT(google-explicit-constructor)
 
