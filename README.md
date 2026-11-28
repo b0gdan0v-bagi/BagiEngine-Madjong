@@ -49,7 +49,7 @@ ctest --preset macos-debug -R BagiMahjongRoomSmoke                  # starts it,
 docker build -f engine/tools/rooms/Dockerfile --build-arg SERVER_TARGET=BagiMahjongServer -t bagi-mahjong-server .
 ```
 
-Hosting (Railway, the settings, the proxy): the engine README, "Hosting the room server". The server runs the rules, so a change in `src/Mahjong/Game/` needs a new image together with the client. The kept room and the name are saved in `saves/` (the token is a secret in a plain file).
+Hosting (Railway, the settings, the proxy): `engine/tools/rooms/README.md`, "Hosting the room server". The server runs the rules, so a change in `src/Mahjong/Game/` needs a new image together with the client. The kept room and the name are saved in `saves/` (the token is a secret in a plain file).
 
 ## How to play
 
@@ -72,3 +72,5 @@ The first thing of others that ships (a library, font, picture or sound; an acce
 | `engine/` | the engine; changes go to its branch `games/mahjong`, then the pointer moves here |
 
 Known problems and ideas live in the todo store, not in git. The contracts of the code: `CLAUDE.md` and the nested ones.
+
+New to the engine: its guide, one task per page, `engine/docs/guide/README.md`.
