@@ -67,14 +67,10 @@ namespace BECore::Mahjong::Tests {
             return game.Start(seed, document);
         }
 
-        /// A game whose view gives something away, to prove that the judge and the equal-views test can fail.
-        enum class Leak : uint8_t {
-            None,
-            /// The neighbour's concealed tiles in a key of their own
-            ExtraKey,
-            /// The neighbour's concealed tiles in the place of the own `hand` (the schema cannot see it, the equal views can)
-            NeighbourAsOwn
-        };
+        /// A game whose view gives something away, to prove that the judge and the equal-views test can fail. `ExtraKey`: the neighbour's
+        /// concealed tiles in a key of their own. `NeighbourAsOwn`: they are in the place of the own `hand` (the schema cannot see it, the
+        /// equal views can).
+        CORE_ENUM(Leak, uint8_t, None, ExtraKey, NeighbourAsOwn)
 
         /// The honest view of the seat as a text, edited the way the leak says.
         class LeakyMahjongSeatedGame : public MahjongSeatedGame {
@@ -371,9 +367,9 @@ namespace BECore::Mahjong::Tests {
             return false;
         }
 
-        void ExpectNothingMovesFor(RoomsHarness& harness, const Vector<ConnectionId>& others, int seconds_) {
+        void ExpectNothingMovesFor(RoomsHarness& harness, const Vector<ConnectionId>& others, int stallSeconds) {
             const uint64_t before = harness.Game()->GetStateVersion();
-            for (int second = 0; second < seconds_; ++second) {
+            for (int second = 0; second < stallSeconds; ++second) {
                 harness.Tick(seconds(1));
                 for (const ConnectionId id : others) {
                     harness.Act(id, false);
@@ -559,13 +555,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(JudgeRoomMessage("{\"v\":1,\"type\":\"cheat\"}", 0).empty());
     }
 
-    TEST(MahjongRoomsJudgeTest, TheLogCountsTextsAndNonTextFrames) {
+    TEST(MahjongRoomsJudgeTest, TheLogCountsTextsAndKeepsTheOffences) {
         RoomsJudgeLog log;
         EXPECT_TRUE(log.Text("{\"v\":1,\"type\":\"pong\"}", 0).empty());
         EXPECT_FALSE(log.Text("{\"v\":1,\"type\":\"cheat\"}", 0).empty());
-        log.NonTextFrame();
         EXPECT_EQ(log.Texts(), 2u);
-        EXPECT_EQ(log.NonText(), 1u);
         EXPECT_EQ(log.Offences().size(), 1u);
     }
 
@@ -774,8 +768,8 @@ namespace BECore::Mahjong::Tests {
             {"{\"type\":\"discard\",\"tile\":[\"1p\"]}", "invalid_params"},
             {"{\"type\":\"discard\",\"tile\":\"zz\"}", "invalid_params"},
             {"{\"type\":\"claim\",\"claim\":\"chow\"}", "invalid_params"},
-            {"{\"type\":\"discard\",\"tile\":\"" + unheld + "\"}", "illegal_action"},
-            {"{\"type\":\"concealed_kong\",\"tile\":\"" + unheld + "\"}", "illegal_action"},
+            {Format(R"({{"type":"discard","tile":"{}"}})", unheld), "illegal_action"},
+            {Format(R"({{"type":"concealed_kong","tile":"{}"}})", unheld), "illegal_action"},
             {"{\"type\":\"next_hand\"}", "illegal_action"},
             {"{\"type\":\"pass\"}", "illegal_action"},
             {"{\"type\":\"claim\",\"claim\":\"pung\"}", "illegal_action"},

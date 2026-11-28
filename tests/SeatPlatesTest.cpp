@@ -5,7 +5,6 @@
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/HandTestSupport.h>
 #include <tests/RectTestSupport.h>
 #include <tests/SessionTestSupport.h>
@@ -15,6 +14,18 @@
 
 // The expectations are worked out here from the match and the session, not taken from the function under test.
 namespace BECore::Mahjong::Tests {
+
+    static_assert(kSeatPlateCorner == static_cast<float>(kCornerMiddle));
+    static_assert(kSeatPlateBorder == static_cast<float>(kBorderWidth));
+    // The turn is the gold of the other marks with an alpha of its own, and the dealer's red is not it
+    static_assert(SameColor(Color{kTurnMark.r, kTurnMark.g, kTurnMark.b, kSeatTurnFrame.a}, kSeatTurnFrame));
+    static_assert(kSeatTurnFrame.a > kTurnMark.a);
+    static_assert(kSeatTurnFrameWidth > 0.0f);
+    static_assert(!SameColor(Color{kDealerMark.r, kDealerMark.g, kDealerMark.b, kSeatTurnFrame.a}, kSeatTurnFrame));
+    static_assert(kDealerMark.g < kTurnMark.g / 2);
+    static_assert(kDealerMark.b < kTurnMark.b);
+    static_assert(kDealerMark.a == 255);
+    static_assert(kDealerMarkHeight > 0.0f && kDealerMarkHeight < kSeatPlateH);
 
     namespace {
 
@@ -88,6 +99,11 @@ namespace BECore::Mahjong::Tests {
         }
 
     }  // namespace
+
+    TEST(SeatPlatesTest, CompileTimeChecks) {
+        // The static_asserts above are the checks; the case makes them show up in the report.
+        SUCCEED();
+    }
 
     TEST(SeatPlatesTest, ThePersonOfAOnePersonTableIsAtTheBottomWithTheWordYou) {
         for (Seat person = 0; person < kSeatCount; ++person) {
@@ -296,23 +312,6 @@ namespace BECore::Mahjong::Tests {
             }
         });
         EXPECT_EQ(names.size(), 2u * kSeatCount);
-    }
-
-    TEST(SeatPlatesTest, ThePlateColoursAreTheHudPanelTheGoldOfTheTurnAndADealerMarkThatIsNotGold) {
-        EXPECT_EQ(kSeatPlateCorner, static_cast<float>(kCornerMiddle));
-        EXPECT_EQ(kSeatPlateBorder, static_cast<float>(kBorderWidth));
-        // The turn is gold: the frame is the gold of the other marks (the same red, green and blue as the turn mark) with an alpha of its own
-        EXPECT_EQ(kSeatTurnFrame.r, kTurnMark.r);
-        EXPECT_EQ(kSeatTurnFrame.g, kTurnMark.g);
-        EXPECT_EQ(kSeatTurnFrame.b, kTurnMark.b);
-        EXPECT_GT(kSeatTurnFrame.a, kTurnMark.a);
-        EXPECT_GT(kSeatTurnFrameWidth, 0.0f);
-        EXPECT_FALSE(SameColor(Color{kDealerMark.r, kDealerMark.g, kDealerMark.b, kSeatTurnFrame.a}, kSeatTurnFrame));
-        EXPECT_LT(kDealerMark.g, kTurnMark.g / 2);
-        EXPECT_LT(kDealerMark.b, kTurnMark.b);
-        EXPECT_EQ(kDealerMark.a, 255);
-        EXPECT_GT(kDealerMarkHeight, 0.0f);
-        EXPECT_LT(kDealerMarkHeight, kSeatPlateH);
     }
 
     TEST(SeatPlatesTest, InARoomAPersonIsCalledByTheNameAComputerByItsNumberAndTheViewerAloneIsYou) {

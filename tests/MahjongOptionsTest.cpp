@@ -516,7 +516,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(child.Get(), nullptr);
             segmentIds.push_back(String(ButtonValue(child.Get()).ToStringView()));
             // The picture tool names a segment `Theme` + the id with a capital
-            String expectedName = String("Theme") + String(ButtonValue(child.Get()).ToStringView());
+            String expectedName = Format("Theme{}", ButtonValue(child.Get()).ToStringView());
             expectedName[5] = static_cast<char>(std::toupper(static_cast<unsigned char>(expectedName[5])));
             EXPECT_EQ(String(child->name.ToStringView()), expectedName);
         }

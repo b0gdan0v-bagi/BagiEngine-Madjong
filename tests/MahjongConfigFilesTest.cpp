@@ -34,7 +34,7 @@ namespace BECore::Mahjong::Tests {
             {"TableLayout", "ParseTableLayoutSpec, strict itself; TableLayoutSpecTest.TheShippedFileParsesWithNoError"},
             {"UIStrings", "the string table, its keys are the data; StringsTest.TheShippedFileLoadsWithNoProblems"},
             {"UIThemes", "UIThemes::LoadFromXml; MahjongThemesTest.TheShippedFileLoadsWithNoProblem"},
-            {"MahjongOnlineConfig", "ReadOnlineServerConfig; MahjongOnlineServerUrl.TheShippedConfigNamesASecureServer"},
+            {"MahjongOnlineConfig", "ReadOnlineServerConfig; MahjongOnlineServerUrlTest.TheShippedConfigNamesASecureServer"},
         };
         BECore::Tests::ExpectConfigFilesClean(ShippedConfigDirectory(), readers, byHand);
     }

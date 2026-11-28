@@ -15,7 +15,6 @@
 #include <tests/MahjongJsonTestSupport.h>
 #include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
-#include <vector>
 
 /** The file of a match log (`MatchLogWriter.h`), and the global environment that keeps every test of the binary from leaving a `logs/` folder behind. */
 namespace BECore::Mahjong::Tests {
@@ -457,9 +456,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(Str(Required(StateOf(*logged->AsControllable()).View(), "phase")), "playing") << "the hand was played to its end";
     }
 
-    TEST(MatchLogDirectoryTest, TheDefaultFolderIsLogsMatchesAndNoneInTheBrowser) {
-        EXPECT_EQ(DefaultMatchLogDirectory(false), Path("logs/matches"));
-        EXPECT_TRUE(DefaultMatchLogDirectory(true).Empty());
+    TEST(MatchLogDirectoryTest, TheEnvironmentNamesTheFolderOfADesktopBuildOnly) {
+        EXPECT_EQ(DefaultMatchLogDirectory(false, nullptr), Path("logs/matches"));
+        EXPECT_EQ(DefaultMatchLogDirectory(false, "elsewhere"), Path("elsewhere"));
+        EXPECT_TRUE(DefaultMatchLogDirectory(false, "").Empty()) << "an empty value switches logging off";
+
+        EXPECT_TRUE(DefaultMatchLogDirectory(true, nullptr).Empty());
+        EXPECT_TRUE(DefaultMatchLogDirectory(true, "elsewhere").Empty()) << "the browser has no environment, whatever it says";
+        EXPECT_TRUE(DefaultMatchLogDirectory(true, "").Empty());
     }
 
 }  // namespace BECore::Mahjong::Tests

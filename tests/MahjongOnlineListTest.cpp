@@ -34,10 +34,6 @@ namespace BECore::Mahjong::Tests {
                 return RunHubUntil(_world, players, done, kStepLimit);
             }
 
-            void Pump(HubPlayer& player) {
-                player.Update();
-            }
-
             ::testing::AssertionResult HostRoom(HubPlayer& host, const OnlineRoomOptions& options, const char* name = "Ann") {
                 return HostHubRoom(_world, host, kUrl, options, name, kStepLimit);
             }

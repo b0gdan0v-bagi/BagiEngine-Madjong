@@ -1,7 +1,6 @@
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
-#include <set>
 #include <tests/ScoreTestSupport.h>
 #include <tests/SessionTestSupport.h>
 #include <tests/StringsTestSupport.h>

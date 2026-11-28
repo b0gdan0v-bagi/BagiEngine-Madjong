@@ -3,13 +3,10 @@
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TileHover.h>
 #include <iterator>
-#include <map>
-#include <set>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/ShippedTableLayout.h>
 #include <tests/UiStyleTestSupport.h>
-#include <vector>
 
 namespace BECore::Mahjong::Tests {
 
@@ -36,7 +33,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         String ReferenceOf(const char* name) {
-            return "nodes/" + NodeFileStem(name);
+            return Format("nodes/{}", NodeFileStem(name));
         }
 
         size_t AttributeCount(const pugi::xml_node& node) {

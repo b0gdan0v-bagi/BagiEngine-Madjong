@@ -60,9 +60,7 @@ namespace BECore::Mahjong::Tests {
         // ----- a document with one defect: the paths are the keys joined by `/` (`seats/2/melds/0`), no leading slash -----
 
         String PointerOf(StringView path) {
-            String pointer = "/";
-            pointer.append(path.data(), path.size());
-            return pointer;
+            return Format("/{}", path);
         }
 
         String SetAt(const String& doc, StringView path, StringView raw) {
@@ -74,7 +72,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         String PushAt(const String& doc, StringView path, StringView raw) {
-            return JsonWith(doc, PointerOf(path) + "/-", raw);
+            return JsonWith(doc, Format("{}/-", PointerOf(path)), raw);
         }
 
         /// The value at @p path; a view that is not valid when there is none.
@@ -194,9 +192,9 @@ namespace BECore::Mahjong::Tests {
                 const PlayerHand& tiles = hand.GetHand(seat);
                 const OnlineResultSeat& shown = read.seats[static_cast<size_t>(seat)];
                 const String where = Format("result.seats[{}]", seat);
-                ExpectTiles(shown.concealed, tiles.concealed, where + ".concealed");
+                ExpectTiles(shown.concealed, tiles.concealed, Format("{}.concealed", where));
                 ExpectMelds(shown.melds, tiles.melds, where);
-                ExpectTiles(shown.bonus, tiles.bonus, where + ".bonus");
+                ExpectTiles(shown.bonus, tiles.bonus, Format("{}.bonus", where));
             }
         }
 
@@ -229,7 +227,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(shown.concealedCount, static_cast<int>(hand.GetHand(other).concealed.size())) << where;
                 ExpectMelds(shown.melds, other == seat ? view.own.melds : open.openMelds, where);
                 EXPECT_EQ(shown.concealedKongs, open.concealedKongs) << where;
-                ExpectTiles(shown.bonus, open.bonus, where + ".bonus");
+                ExpectTiles(shown.bonus, open.bonus, Format("{}.bonus", where));
                 EXPECT_EQ(shown.discardCount, open.discardCount) << where;
                 EXPECT_EQ(shown.calling, open.callingDeclared) << where;
             }
@@ -276,8 +274,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(done.has_value()) << action << ": " << (done ? "" : done.error().message.c_str());
         }
 
-        /// A finished hand with a meld in two places, a key at every level that a reader reads, and `result`.
-        String RichHandOverView() {
+        String PlayRichHandOverView() {
             MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
             EXPECT_TRUE(PhaseIs(game, SessionPhase::Playing));
             EXPECT_TRUE(PlayToHandOver(game));
@@ -290,6 +287,13 @@ namespace BECore::Mahjong::Tests {
                 view = PushAt(view, "discards", kNineOfBamboo);
             }
             return view;
+        }
+
+        /// A finished hand with a meld in two places, a key at every level that a reader reads, and `result`. Playing it is slow, so it is
+        /// done once per process: a caller that edits the view copies it.
+        const String& RichHandOverView() {
+            static const String kView = PlayRichHandOverView();
+            return kView;
         }
 
         String ActionsWithEverything() {
@@ -330,9 +334,9 @@ namespace BECore::Mahjong::Tests {
                 const size_t end = path.find('/', start);
                 const String step = path.substr(start, end == String::npos ? String::npos : end - start);
                 if (!step.empty() && std::isdigit(static_cast<unsigned char>(step[0]))) {
-                    named += "[" + step + "]";
+                    AppendFormat(named, "[{}]", step);
                 } else {
-                    named += (named.empty() ? "" : ".") + step;
+                    AppendFormat(named, "{}{}", named.empty() ? "" : ".", step);
                 }
                 if (end == String::npos) {
                     break;
@@ -573,17 +577,17 @@ namespace BECore::Mahjong::Tests {
         const String actions = ActionsWithEverything();
         ExpectRefused(EraseAt(RichHandOverView(), "format"), actions, "format", OnlineViewErrorKind::Format, "missing");
         for (const String& wrong : {String("0"), Format("{}", kOnlineViewFormat + 1), String("\"1\""), String("1.5"), String("null"), String("[]")}) {
-            ExpectRefused(SetAt(RichHandOverView(), "format", wrong), actions, "format", OnlineViewErrorKind::Format, "format " + wrong);
+            ExpectRefused(SetAt(RichHandOverView(), "format", wrong), actions, "format", OnlineViewErrorKind::Format, Format("format {}", wrong));
         }
         ExpectRefused("{}", actions, "format", OnlineViewErrorKind::Format, "the view before the start");
     }
 
     TEST(MahjongOnlineTableTest, AViewThatIsNotAnObjectAndActionsThatAreNotAListAreRefused) {
         for (const char* wrong : {"5", "\"x\"", "[]", "null"}) {
-            ExpectRefused(wrong, ActionsWithEverything(), "view", OnlineViewErrorKind::Malformed, String("view ") + wrong);
+            ExpectRefused(wrong, ActionsWithEverything(), "view", OnlineViewErrorKind::Malformed, Format("view {}", wrong));
         }
         for (const char* wrong : {"{}", "\"x\"", "null", "3"}) {
-            ExpectRefused(RichHandOverView(), wrong, "actions", OnlineViewErrorKind::Malformed, String("actions ") + wrong);
+            ExpectRefused(RichHandOverView(), wrong, "actions", OnlineViewErrorKind::Malformed, Format("actions {}", wrong));
         }
     }
 
@@ -668,7 +672,7 @@ namespace BECore::Mahjong::Tests {
             const bool isObject = node.IsObject();
 
             const String wrong = SetAt(good, where, isObject ? Format("{}", kWrongNumber) : String("{}"));
-            ExpectRefused(wrong, ActionsWithEverything(), named, OnlineViewErrorKind::Malformed, "wrong type at " + where);
+            ExpectRefused(wrong, ActionsWithEverything(), named, OnlineViewErrorKind::Malformed, Format("wrong type at {}", where));
 
             const size_t cut = where.find_last_of('/');
             const String parentPath = cut == String::npos ? "" : where.substr(0, cut);
@@ -676,7 +680,7 @@ namespace BECore::Mahjong::Tests {
             const JsonView parent = parentPath.empty() ? goodDoc.Root() : NodeAt(goodDoc, parentPath);
             ASSERT_TRUE(parent.IsValid()) << where;
             if (parent.IsObject()) {
-                ExpectRefused(EraseAt(good, where), ActionsWithEverything(), named, OnlineViewErrorKind::Malformed, "missing " + where);
+                ExpectRefused(EraseAt(good, where), ActionsWithEverything(), named, OnlineViewErrorKind::Malformed, Format("missing {}", where));
             }
         }
     }
@@ -687,7 +691,7 @@ namespace BECore::Mahjong::Tests {
         const ParsedDoc goodDoc(good);
         const auto refuse = [&](const String& path, const String& raw) {
             ASSERT_TRUE(NodeAt(goodDoc, path).IsValid()) << path;
-            ExpectRefused(SetAt(good, path, raw), actions, NamedPath(path), OnlineViewErrorKind::Malformed, path + " = " + raw);
+            ExpectRefused(SetAt(good, path, raw), actions, NamedPath(path), OnlineViewErrorKind::Malformed, Format("{} = {}", path, raw));
         };
         for (const char* tile : {"9z", "", "0p", "10p", "Zz", "1P", "5p "}) {
             const String quoted = Quoted(tile);
@@ -759,7 +763,7 @@ namespace BECore::Mahjong::Tests {
         } kCounts[] = {
             {"seats/0/concealedCount", kViewMaxConcealed}, {"seats/1/concealedKongs", kViewMaxMelds}, {"seats/2/discardCount", kViewMaxPile}, {"wall", kViewMaxPile}, {"handsPlayed", kFullMatchHands}};
         for (const auto& count : kCounts) {
-            ExpectReads(WithValue(count.path, Format("{}", count.bound)), String(count.path) + " at the bound");
+            ExpectReads(WithValue(count.path, Format("{}", count.bound)), Format("{} at the bound", count.path));
             for (const int beyond : {count.bound + 1, kMostSeen}) {
                 ExpectRefused(WithValue(count.path, Format("{}", beyond)), actions, NamedPath(count.path), OnlineViewErrorKind::Malformed, Format("{} = {}", count.path, beyond));
             }
@@ -800,14 +804,14 @@ namespace BECore::Mahjong::Tests {
                 atBound = ResizedList(atBound, list.path, 0);
             }
             atBound = ResizedList(atBound, list.path, list.bound, item);
-            ExpectReads(atBound, String(list.name) + " at the bound");
-            ExpectRefused(PushAt(atBound, list.path, item), actions, list.name, OnlineViewErrorKind::Malformed, String(list.name) + " beyond the bound");
+            ExpectReads(atBound, Format("{} at the bound", list.name));
+            ExpectRefused(PushAt(atBound, list.path, item), actions, list.name, OnlineViewErrorKind::Malformed, Format("{} beyond the bound", list.name));
         }
         for (const char* path : {"seats/1/melds", "result/seats/0/melds"}) {
             String view = ResizedList(RichHandOverView(), path, static_cast<size_t>(kViewMaxMelds), kPungMeld);
-            ExpectReads(view, String(path) + " at the bound");
+            ExpectReads(view, Format("{} at the bound", path));
             view = PushAt(view, path, kPungMeld);
-            ExpectRefused(view, actions, NamedPath(path), OnlineViewErrorKind::Malformed, String(path) + " beyond the bound");
+            ExpectRefused(view, actions, NamedPath(path), OnlineViewErrorKind::Malformed, Format("{} beyond the bound", path));
         }
     }
 
@@ -820,7 +824,7 @@ namespace BECore::Mahjong::Tests {
             String view = SetAt(good, "turn/phase", Quoted(phase));
             ExpectReads(view, phase);
             view = SetAt(view, "turn/current", "null");
-            ExpectRefused(view, actions, "turn.current", OnlineViewErrorKind::Malformed, String("playing, ") + phase + ", nobody acts");
+            ExpectRefused(view, actions, "turn.current", OnlineViewErrorKind::Malformed, Format("playing, {}, nobody acts", phase));
         }
         String finished = SetAt(good, "turn/phase", "\"finished\"");
         finished = SetAt(finished, "turn/current", "null");
@@ -902,8 +906,7 @@ namespace BECore::Mahjong::Tests {
         const auto inside = [](StringView member) {
             String path = "result/seats/2/breakdown";
             if (!member.empty()) {
-                path += "/";
-                path.append(member.data(), member.size());
+                AppendFormat(path, "/{}", member);
             }
             return path;
         };

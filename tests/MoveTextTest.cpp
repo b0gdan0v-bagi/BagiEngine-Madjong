@@ -1,6 +1,5 @@
 #include <Mahjong/Table/MoveText.h>
 #include <Mahjong/Table/SeatName.h>
-#include <set>
 #include <tests/HandTestSupport.h>
 #include <tests/StringsTestSupport.h>
 

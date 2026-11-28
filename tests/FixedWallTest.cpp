@@ -37,7 +37,7 @@ namespace BECore::Mahjong::Tests {
 
         // The deal takes 52 tiles from the front of the live wall, then `live` follows in order.
         Wall dealing = wall;
-        (void)DealHands(dealing, 0, false);
+        [[maybe_unused]] const auto hands = DealHands(dealing, 0, false);
         const Vector<Tile> after = dealing.LiveTiles();
         ASSERT_GE(after.size(), 3U);
         EXPECT_EQ(TileIds(Vector<Tile>(after.begin(), after.begin() + 3)), TileIds("Gd Gd 9m"));
@@ -75,7 +75,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = MakeSampleHandsSpec();
         spec.loose = "8s 9s 1s 2s";  // reserve 8s, 9s; the refills 1s, 2s in this order
         Wall wall = MakeFixedWall(spec, false);
-        (void)DealHands(wall, 0, false);
+        [[maybe_unused]] const auto hands = DealHands(wall, 0, false);
 
         EXPECT_EQ(Require(wall.DrawLoose()).Id(), TileIds("8s").front());
         EXPECT_EQ(TileIds(wall.LooseTiles()), TileIds("9s 1s"));
@@ -90,7 +90,7 @@ namespace BECore::Mahjong::Tests {
         spec.liveAfterDeal = 5;
         Wall wall = MakeFixedWall(spec, false);
         EXPECT_EQ(wall.Remaining(), kLooseTiles + kDealtTotal + 5 + kDeadWallTiles);
-        (void)DealHands(wall, 0, false);
+        [[maybe_unused]] const auto hands = DealHands(wall, 0, false);
 
         EXPECT_EQ(wall.LiveCount(), 5U);
         const Vector<Tile> live = wall.LiveTiles();
@@ -110,7 +110,7 @@ namespace BECore::Mahjong::Tests {
         negative.liveAfterDeal = -3;
         Wall tooShort = Wall::FromOrder({});
         EXPECT_NONFATAL_FAILURE(tooShort = MakeFixedWall(negative, false), "liveAfterDeal -3");
-        (void)DealHands(tooShort, 0, false);
+        [[maybe_unused]] const auto shortHands = DealHands(tooShort, 0, false);
         EXPECT_EQ(tooShort.LiveCount(), 2u);  // what `live` needs
 
         FixedWallSpec large = MakeSampleHandsSpec();
@@ -118,7 +118,7 @@ namespace BECore::Mahjong::Tests {
         Wall tooLong = Wall::FromOrder({});
         EXPECT_NONFATAL_FAILURE(tooLong = MakeFixedWall(large, false), "liveAfterDeal 136");
         EXPECT_EQ(tooLong.Remaining(), kFullWall);
-        (void)DealHands(tooLong, 0, false);
+        [[maybe_unused]] const auto longHands = DealHands(tooLong, 0, false);
         EXPECT_EQ(tooLong.LiveCount(), kFullWall - kLooseTiles - kDealtTotal - kDeadWallTiles);
     }
 
@@ -128,7 +128,7 @@ namespace BECore::Mahjong::Tests {
         spec.loose = "4s 5s";
         spec.liveAfterDeal = 6;
         Wall wall = MakeFixedWall(spec, true);
-        (void)DealHands(wall, 0, true);
+        [[maybe_unused]] const auto hands = DealHands(wall, 0, true);
 
         EXPECT_EQ(wall.LiveCount(), 5u);  // liveAfterDeal minus the one bonus tile dealt
     }
@@ -136,7 +136,7 @@ namespace BECore::Mahjong::Tests {
     TEST(FixedWallTest, BonusTilesInASpecNeedTheFlowersSet) {
         FixedWallSpec spec = MakeSampleHandsSpec();
         spec.hands[0] = "F1 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s";
-        EXPECT_NONFATAL_FAILURE((void)MakeFixedWall(spec, false), "more copies of F1");
+        EXPECT_NONFATAL_FAILURE([[maybe_unused]] const auto built = MakeFixedWall(spec, false), "more copies of F1");
         Wall wall = MakeFixedWall(spec, true);
         EXPECT_EQ(wall.Remaining(), kFullWallWithBonus);
     }
@@ -144,16 +144,16 @@ namespace BECore::Mahjong::Tests {
     TEST(FixedWallTest, AFifthCopyFailsTheTest) {
         FixedWallSpec spec = MakeSampleHandsSpec();
         spec.live = "1p 1p 1p";  // 1p is in seat 0 and seat 2 already: five copies
-        EXPECT_NONFATAL_FAILURE((void)MakeFixedWall(spec, false), "more copies of 1p");
+        EXPECT_NONFATAL_FAILURE([[maybe_unused]] const auto built = MakeFixedWall(spec, false), "more copies of 1p");
     }
 
     TEST(FixedWallTest, ABadHandFailsTheTest) {
         FixedWallSpec spec = MakeSampleHandsSpec();
         spec.hands[3] = "1p 2p";
-        EXPECT_NONFATAL_FAILURE((void)MakeFixedWall(spec, false), "needs 13 tiles");
+        EXPECT_NONFATAL_FAILURE([[maybe_unused]] const auto built = MakeFixedWall(spec, false), "needs 13 tiles");
         FixedWallSpec garbled = MakeSampleHandsSpec();
         garbled.live = "1p zz";
-        EXPECT_NONFATAL_FAILURE((void)MakeFixedWall(garbled, false), "cannot read the tiles");
+        EXPECT_NONFATAL_FAILURE([[maybe_unused]] const auto built = MakeFixedWall(garbled, false), "cannot read the tiles");
     }
 
     namespace {

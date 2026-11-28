@@ -136,7 +136,7 @@ namespace BECore::Mahjong::Tests {
             const bool flowers = model.GetSettings().flowers;
             const Vector<Tile> deadWall = model.GetWall().DeadWall();
             const String seedText = Format("seed {}", seed);
-            if (!CheckInvariants(model, flowers, deadWall, seedText + " after Begin")) {
+            if (!CheckInvariants(model, flowers, deadWall, Format("{} after Begin", seedText))) {
                 return false;
             }
 

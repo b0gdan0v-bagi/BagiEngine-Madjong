@@ -1,4 +1,3 @@
-#include <Common/EngineEnvironment.h>
 #include <gtest/gtest.h>
 #include <tests/AtlasTestSupport.h>
 #include <tests/RectTestSupport.h>
@@ -10,8 +9,6 @@
  * `python3 tools/make_icons.py --check`), the XML by its sprites against the numbers of the script, copied below: **change both together**.
  */
 namespace BECore::Mahjong::Tests {
-
-    using namespace BECore::Tests;
 
     namespace {
 
@@ -30,10 +27,6 @@ namespace BECore::Mahjong::Tests {
 
     class IconSpritesTest : public ::testing::Test {
     protected:
-        static void SetUpTestSuite() {
-            EngineEnvironment::EnsureCoreServices();
-        }
-
         void SetUp() override {
             _sprites = ReadLibrarySprites(kIconSpritePrefix);
             ASSERT_FALSE(HasFailure());

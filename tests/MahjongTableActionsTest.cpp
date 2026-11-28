@@ -786,8 +786,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableActionsTest, NoTileIsFramedForAChowUnderTheHotSeatCover) {
-        constexpr SeatSetup kTwoPeople{SeatKind::Computer, SeatKind::Person, SeatKind::Person, SeatKind::Computer};
-        ASSERT_NO_FATAL_FAILURE(StartWith(kTwoPeople, ClaimWindowModel()));
+        constexpr SeatSetup kPeopleAtSeats1And2{SeatKind::Computer, SeatKind::Person, SeatKind::Person, SeatKind::Computer};
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPeopleAtSeats1And2, ClaimWindowModel()));
         TableSession& session = _game->GetSession();
         ASSERT_TRUE(session.HandoffPending());
         EXPECT_TRUE(FramedForChow().empty());

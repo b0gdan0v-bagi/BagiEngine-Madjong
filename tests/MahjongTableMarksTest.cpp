@@ -3,7 +3,6 @@
 #include <Mahjong/Table/EmblemAtlas.h>
 #include <Mahjong/Table/SeatPlates.h>
 #include <Mahjong/Table/UiPalette.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>

@@ -4,6 +4,7 @@
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Platform.h>
 #include <chrono>
+#include <cstdlib>
 #include <ctime>
 
 namespace BECore::Mahjong {
@@ -11,6 +12,7 @@ namespace BECore::Mahjong {
     namespace {
 
         constexpr const char* kDefaultDirectory = "logs/matches";
+        constexpr const char* kDirectoryVariable = "BAGI_MAHJONG_LOG_DIR";
         constexpr const char* kFileExtension = ".jsonl";
         /// The first suffix of a second file of the same name (`-2`) and how many files of one name are tried: past the last the name stays
         /// taken, so the open below fails (`CreateNew` refuses a name that exists when it looks: see there) and the match goes on unlogged.
@@ -18,7 +20,7 @@ namespace BECore::Mahjong {
         constexpr int kMaxCopySuffix = 100000;
 
         Path& Directory() {
-            static Path directory = DefaultMatchLogDirectory(kBrowserBuild);
+            static Path directory = DefaultMatchLogDirectory(kBrowserBuild, std::getenv(kDirectoryVariable));
             return directory;
         }
 
@@ -48,9 +50,12 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    Path DefaultMatchLogDirectory(bool browser) {
+    Path DefaultMatchLogDirectory(bool browser, const char* fromEnvironment) {
         if (browser) {
             return {};
+        }
+        if (fromEnvironment != nullptr) {
+            return Path(fromEnvironment);
         }
         return Path(kDefaultDirectory);
     }

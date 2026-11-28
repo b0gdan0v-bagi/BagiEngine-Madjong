@@ -2,7 +2,6 @@
 #include <Mahjong/Online/TextEntry.h>
 #include <Rooms/RoomLimits.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/StringsTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -154,7 +153,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(code.IsComplete());
     }
 
-    TEST(MahjongOnlineEntry, SetTakesAWholeTextOrNothing) {
+    TEST(MahjongOnlineEntry, ReplaceTakesAWholeTextOrNothing) {
         TextEntry name(TextEntry::Kind::Name);
         name.Append("a");
         EXPECT_TRUE(name.Replace(String("Bob ").append(kYa).c_str()));

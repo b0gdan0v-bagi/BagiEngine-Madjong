@@ -179,13 +179,6 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(AdviceShown()) << "in Coach the sentence is the title of the card";
         }
 
-        /// The panel open and drawn on the game as it is.
-        void OpenPanel() {
-            _game->OpenSetup();
-            Draw();
-            ASSERT_TRUE(SetupShown());
-        }
-
         /// The page `Options` (where the hints row is) open over the table, as the HUD button opens it, and drawn on the game as it is.
         void OpenPage() {
             _game->CloseSetup();
@@ -1653,10 +1646,9 @@ namespace BECore::Mahjong::Tests {
             Vector<String> lines;
             [&] {
                 ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-                FixedWallSpec spec = SpecOf(kBestIsTheNorthWind, "Nw");
+                FixedWallSpec spec = SpecOf(kBestIsTheNorthWind, live);
                 spec.hands[kSeat1] = seat1;
                 spec.hands[kSeat3] = seat3;
-                spec.live = live;
                 Lay(MakeModel(spec));
                 Draw();
                 ASSERT_NO_FATAL_FAILURE(OpenWhy());
@@ -1664,8 +1656,8 @@ namespace BECore::Mahjong::Tests {
             }();
             return lines;
         };
-        const Vector<String> plain = run(kQuiet1, kQuiet3, "4p Rd Gd Wd");
-        const Vector<String> loaded = run("7p 7p 7p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd", "4p 4p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd Rd", "4p Gd Rd Wd");
+        const Vector<String> plain = run(kQuiet1, kQuiet3, "Nw Rd Gd Wd");
+        const Vector<String> loaded = run("7p 7p 7p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd", "4p 4p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd Rd", "Nw Gd Rd Wd");
         EXPECT_FALSE(At(plain, 0).empty());
         EXPECT_EQ(plain, loaded);
     }

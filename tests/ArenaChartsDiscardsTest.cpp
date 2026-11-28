@@ -58,12 +58,6 @@ namespace BECore::Mahjong::Arena {
             return SelectDiscardPair(view);
         }
 
-        DiscardClass Measured(const TableView& view) {
-            const DiscardSelection selection = Select(view);
-            EXPECT_EQ(selection.outcome, DiscardOutcome::Measured);
-            return ClassifyDiscard(view, selection.pair);
-        }
-
         // East holds `east` (13 tiles) and draws the first tile of `live`; the others hold the quiet hands unless the test names theirs.
         HandModel TurnModel(const char* east, const String& live, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3) {
             FixedWallSpec spec = SpecOf(east, live);

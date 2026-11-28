@@ -57,8 +57,7 @@ namespace BECore::Mahjong::Tests {
         Rect rect;
     };
 
-    /// The sprites of `config/TextureLibrary.xml` whose name starts with `prefix`, in the order of the file. Needs the core services. A file or a sprite that does not read
-    /// fails the test and ends the list there.
+    /// The sprites of `config/TextureLibrary.xml` whose name starts with `prefix`, in the order of the file. A file or a sprite that does not read fails the test and ends the list there.
     inline Vector<LibrarySprite> ReadLibrarySprites(StringView prefix) {
         Vector<LibrarySprite> found;
         const Path xmlPath = GameRoot() / "config" / "TextureLibrary.xml";

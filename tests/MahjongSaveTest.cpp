@@ -199,11 +199,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         String Label(const Checkpoint& point, const SeatSetup& seats, ComputerLevel level) {
-            String text = Format("{} ", point.name);
-            for (const SeatKind kind : seats) {
-                text += kind == SeatKind::Person ? 'P' : 'C';
-            }
-            return Format("{} {}", text, LevelText(level));
+            return Format("{} {} {}", point.name, SeatsToLetters(seats), LevelText(level));
         }
 
         /// A started session in the middle of a match, to see what a refused resume leaves.
@@ -229,10 +225,7 @@ namespace BECore::Mahjong::Tests {
                 AppendFormat(text, " hands {} version {}", table.match.HandsPlayed(), session.Version());
                 AppendFormat(text, " viewer {} levels {}{}{}{} phase {}", session.Viewer(), LevelText(session.LevelOf(0)), LevelText(session.LevelOf(1)), LevelText(session.LevelOf(2)),
                              LevelText(session.LevelOf(3)), Name(session.GetPhase()));
-                AppendFormat(text, " actor {} seats ", session.Actor());
-                for (const SeatKind kind : session.Seats()) {
-                    text += kind == SeatKind::Person ? 'P' : 'C';
-                }
+                AppendFormat(text, " actor {} seats {}", session.Actor(), SeatsToLetters(session.Seats()));
                 return text;
             }
         };
@@ -726,7 +719,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Has(ParseError(""), "empty"));
         EXPECT_TRUE(Has(ParseError("\n \n"), "empty"));
         EXPECT_TRUE(Has(ParseError("not json\n"), "line 1"));
-        EXPECT_TRUE(Has(ParseError(text + "{oops\n"), "not JSON"));
+        EXPECT_TRUE(Has(ParseError(Format("{}{{oops\n", text)), "not JSON"));
         // The first line is no start.
         const String withoutStart = text.substr(firstBreak + 1);
         EXPECT_TRUE(Has(ParseError(withoutStart), "line 1")) << ParseError(withoutStart);
@@ -737,7 +730,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Has(ParseError(afterHand), "line 2")) << ParseError(afterHand);
         EXPECT_TRUE(Has(ParseError(afterHand), "Hand event"));
         const String endLine = EventText(MatchLogEvent{.kind = MatchLogKind::End});
-        EXPECT_TRUE(Has(ParseError(text + endLine + "\n"), "End event"));
+        EXPECT_TRUE(Has(ParseError(Format("{}{}\n", text, endLine)), "End event"));
         // A tile that is not one, on the first action (line 2), and a blank line before it is counted: the number is the physical line (3).
         const size_t tile = text.find("\"tile\":\"", firstBreak);
         ASSERT_NE(tile, String::npos);
@@ -750,7 +743,7 @@ namespace BECore::Mahjong::Tests {
         // More lines than the cap, and exactly the cap is not that error.
         String many;
         for (size_t line = 0; line <= kMaxSavedEvents; ++line) {
-            many += "x\n";
+            AppendFormat(many, "x\n");
         }
         EXPECT_TRUE(Has(ParseError(many), "more than"));
         EXPECT_FALSE(Has(ParseError(many.substr(2)), "more than"));

@@ -2,6 +2,7 @@
 #include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
+#include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Table/Words.h>
@@ -24,7 +25,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kEntry = "OnlineEntry";
         /// The air kept each side of the caption of a pad key, one character in a key of 25 units in the narrowest canvas: the 8 of a word's button would leave a letter no room.
         constexpr float kKeyAir = 4.0f;
-        constexpr size_t kSeats = 4;
         constexpr size_t kListRows = 3;
         /// The longest a name can be, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
         constexpr size_t kNameBytes = RoomLimits::kMaxNameBytes;
@@ -139,7 +139,7 @@ namespace BECore::Mahjong::Tests {
             }
             seats.push_back(OnlineSeatText(strings, BECore::SeatKind::Computer, {}, false, true));
             seats.push_back(OnlineSeatText(strings, BECore::SeatKind::Empty, {}, false, true));
-            for (size_t seat = 0; seat < kSeats; ++seat) {
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 vars.Set(PoolString::Intern(Format("onlineSeat{}", seat)), StringView(LongestText(seats)));
             }
             vars.Set("onlineCopy"_intern, StringView(LongestText({Tr(strings, kOnlineCopyKey), Tr(strings, kOnlineCopiedKey), Tr(strings, kOnlineCopyFailedKey)})));
@@ -273,7 +273,7 @@ namespace BECore::Mahjong::Tests {
             {kOnline, "OnlineTitleLobby", "MahjongOnlineCopy", ""},
             {kEntry, "EntryPaste", "MahjongOnlinePaste", ""},
         };
-        for (size_t seat = 0; seat < kSeats; ++seat) {
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
             controls.push_back({kOnline, Format("OnlineSit{}", seat).c_str(), "MahjongOnlineSit", Format("{}", seat).c_str()});
         }
         for (size_t row = 0; row < kListRows; ++row) {
@@ -296,10 +296,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(level, nullptr);
         ASSERT_NE(level->Cast<UIDropdown>(), nullptr);
         EXPECT_EQ(level->Cast<UIDropdown>()->action, "MahjongOnlineLevel"_intern);
-        for (int number = 1; number <= 10; ++number) {
+        for (const ComputerLevel level : kAllLevels) {
+            const int number = LevelNumber(level);
             const UIElement* option = Element(kOnline, Format("OnlineLevel{}", number).c_str());
             ASSERT_NE(option, nullptr) << number;
-            EXPECT_EQ(ButtonValue(option), PoolString::Intern(Format("{}", number).c_str())) << number;
+            EXPECT_EQ(ButtonValue(option), PoolString::Intern(LevelText(level))) << number;
         }
     }
 

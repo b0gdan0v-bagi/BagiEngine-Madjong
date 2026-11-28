@@ -612,8 +612,6 @@ namespace BECore::Mahjong::Tests {
         const StandingsTable table = FormatStandings(CoreManager::GetUIStrings(), _game->GetMatch(), _game->GetSession().Seats());
         EXPECT_EQ(Var("matchOverHeadline"), table.headline.c_str());
         EXPECT_EQ(Text("MatchOver", "Headline"), table.headline.c_str());
-        for (int row = 0; row < kSeatCount; ++row) {
-        }
         ExpectStandingRows(table);
     }
 
@@ -1210,7 +1208,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(_game->GetMatch().ApplySettlement(settlement).has_value());
         }
         ASSERT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
-        ASSERT_TRUE(_game->SetLanguage("ru"_intern) && _game->SetLanguage("en"_intern));  // a new key for the publisher: the session did not move
+        _game->GetSession().MarkChanged();  // the match was settled past the session: a new version makes the HUD publish it
         Draw();
         ASSERT_TRUE(CanvasShown("MatchOver"));
         const StandingsTable tied = FormatStandings(CoreManager::GetUIStrings(), _game->GetMatch(), _game->GetSession().Seats());
@@ -1233,7 +1231,7 @@ namespace BECore::Mahjong::Tests {
             settlement.deltas = SeatScores{300, -100, -100, -100};
             ASSERT_TRUE(_game->GetMatch().ApplySettlement(settlement).has_value());
         }
-        ASSERT_TRUE(_game->SetLanguage("ru"_intern) && _game->SetLanguage("en"_intern));
+        _game->GetSession().MarkChanged();
         Draw();
         const StandingsTable single = FormatStandings(CoreManager::GetUIStrings(), _game->GetMatch(), _game->GetSession().Seats());
         ExpectStandingRows(single);

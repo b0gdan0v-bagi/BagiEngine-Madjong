@@ -357,7 +357,7 @@ namespace BECore::Mahjong::Tests {
         String Describe(const Vector<Violation>& violations) {
             String text;
             for (const Violation& v : violations) {
-                text += "\n  " + v.element + " " + v.attribute + "=\"" + v.value + "\"";
+                AppendFormat(text, "\n  {} {}=\"{}\"", v.element, v.attribute, v.value);
             }
             return text;
         }
@@ -374,8 +374,9 @@ namespace BECore::Mahjong::Tests {
 
         /// A scene with one element, for the rules at their edges; `components` are the `component` nodes of the element.
         String OneElement(const String& attributes, const String& components = "") {
-            return "<SceneManager><scenes><scene><nodes><node><components><component><elements><element " + attributes + "><components>" + components +
-                   "</components></element></elements></component></components></node></nodes></scene></scenes></SceneManager>";
+            return Format("<SceneManager><scenes><scene><nodes><node><components><component><elements><element {}><components>{}"
+                          "</components></element></elements></component></components></node></nodes></scene></scenes></SceneManager>",
+                          attributes, components);
         }
 
         /// A scene with one canvas, `attributes` on its `UICanvasComponent`, in the node `node`.

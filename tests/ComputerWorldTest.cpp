@@ -6,7 +6,6 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/MahjongRng.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
@@ -36,7 +35,7 @@ namespace BECore::Mahjong::Tests {
         String MeldsText(const Vector<Meld>& melds) {
             String text;
             for (const Meld& meld : melds) {
-                text += " " + MeldText(meld);
+                AppendFormat(text, " {}", MeldText(meld));
             }
             return text;
         }

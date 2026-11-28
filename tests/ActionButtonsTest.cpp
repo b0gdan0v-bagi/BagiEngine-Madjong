@@ -295,8 +295,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow0), (Vector<String>{"4p", "5p", "6p"}));
         EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow1), (Vector<String>{"5p", "6p", "7p"}));
         EXPECT_EQ(Shown(buttons), (Vector<ButtonKind>{ButtonKind::ClaimPung, ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::Pass}));
-        EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow0), (Vector<String>{"4p", "5p", "6p"}));
-        EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow1), (Vector<String>{"5p", "6p", "7p"}));
         for (int i = 0; i < kButtonCount; ++i) {
             const ButtonState& button = buttons.buttons[static_cast<size_t>(i)];
             if (button.shown && static_cast<ButtonKind>(i) != ButtonKind::Declare) {

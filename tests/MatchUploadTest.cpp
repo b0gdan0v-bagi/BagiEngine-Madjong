@@ -1,4 +1,3 @@
-#include <Common/EngineEnvironment.h>
 #include <Common/Require.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
@@ -8,7 +7,6 @@
 #include <gtest/gtest.h>
 #include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
-#include <vector>
 
 namespace BECore::Mahjong::Tests {
 
@@ -78,16 +76,9 @@ namespace BECore::Mahjong::Tests {
             Path _before;
         };
 
-        class MatchUploadTest : public ::testing::Test {
-        protected:
-            static void SetUpTestSuite() {
-                EngineEnvironment::EnsureCoreServices();
-            }
-        };
-
     }  // namespace
 
-    TEST_F(MatchUploadTest, UnaskedAndDeclinedKeepNothingAndSendNothing) {
+    TEST(MatchUploadTest, UnaskedAndDeclinedKeepNothingAndSendNothing) {
         for (const UploadConsent consent : {UploadConsent::Unasked, UploadConsent::Declined}) {
             UploadTable table(consent);
             ASSERT_NO_FATAL_FAILURE(table.Start());
@@ -100,12 +91,12 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MatchUploadTest, TheDefaultIsOff) {
+    TEST(MatchUploadTest, TheDefaultIsOff) {
         MatchUploader uploader;
         EXPECT_EQ(uploader.Consent(), UploadConsent::Unasked);
     }
 
-    TEST_F(MatchUploadTest, WithoutASinkOrAnIdSourceNothingIsRecorded) {
+    TEST(MatchUploadTest, WithoutASinkOrAnIdSourceNothingIsRecorded) {
         UploadTable noSink;
         noSink.uploader.SetSink(nullptr);
         ASSERT_NO_FATAL_FAILURE(noSink.Start());
@@ -127,7 +118,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(emptyId.sink.pieces.empty()) << "a match with no id would collide in the store";
     }
 
-    TEST_F(MatchUploadTest, TheEventsGoToTheNextSinkWhateverTheConsent) {
+    TEST(MatchUploadTest, TheEventsGoToTheNextSinkWhateverTheConsent) {
         UploadTable off(UploadConsent::Declined);
         ASSERT_NO_FATAL_FAILURE(off.Start());
         ASSERT_NO_FATAL_FAILURE(off.PlayMatch());
@@ -139,7 +130,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(off.log.Events() == on.log.Events());
     }
 
-    TEST_F(MatchUploadTest, AGrantedMatchComesInOnePieceAfterEachHandAndTheEnd) {
+    TEST(MatchUploadTest, AGrantedMatchComesInOnePieceAfterEachHandAndTheEnd) {
         UploadTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start());
         ASSERT_NO_FATAL_FAILURE(table.PlayMatch());
@@ -159,7 +150,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.idsDrawn, 1);
     }
 
-    TEST_F(MatchUploadTest, ThePiecesAssembleIntoTheLogThatReplaysAndIsTheFileOfTheWriter) {
+    TEST(MatchUploadTest, ThePiecesAssembleIntoTheLogThatReplaysAndIsTheFileOfTheWriter) {
         const TempLogFolder folder;
         MatchLogWriter writer;
         UploadTable table;
@@ -176,7 +167,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(file));
     }
 
-    TEST_F(MatchUploadTest, AMatchGivenUpByANewStartEndsWithAnAbandonedPieceAndStillReplays) {
+    TEST(MatchUploadTest, AMatchGivenUpByANewStartEndsWithAnAbandonedPieceAndStillReplays) {
         UploadTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start(kSeed));
         ASSERT_NO_FATAL_FAILURE(table.PlayHand());
@@ -197,7 +188,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ExpectReplays(*assembled));
     }
 
-    TEST_F(MatchUploadTest, TheAbandonedMatchAssemblesIntoALogThatReplays) {
+    TEST(MatchUploadTest, TheAbandonedMatchAssemblesIntoALogThatReplays) {
         UploadTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start());
         ASSERT_NO_FATAL_FAILURE(table.PlayHand());
@@ -220,7 +211,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(table.uploader.IsRecording());
     }
 
-    TEST_F(MatchUploadTest, AnEmptyRemainderIsStillSentAsAnEmptyAbandonedPiece) {
+    TEST(MatchUploadTest, AnEmptyRemainderIsStillSentAsAnEmptyAbandonedPiece) {
         UploadTable table;
         MatchLogEvent start;
         start.kind = MatchLogKind::Start;
@@ -237,7 +228,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.sink.pieces[1].index, 1u);
     }
 
-    TEST_F(MatchUploadTest, WithdrawingTheConsentInTheMiddleOfAMatchSendsNothingMore) {
+    TEST(MatchUploadTest, WithdrawingTheConsentInTheMiddleOfAMatchSendsNothingMore) {
         UploadTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start());
         ASSERT_NO_FATAL_FAILURE(table.PlayHand());
@@ -254,7 +245,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(table.uploader.IsRecording()) << "the next match is recorded again";
     }
 
-    TEST_F(MatchUploadTest, GrantingTheConsentInTheMiddleOfAMatchRecordsOnlyTheNextOne) {
+    TEST(MatchUploadTest, GrantingTheConsentInTheMiddleOfAMatchRecordsOnlyTheNextOne) {
         UploadTable table(UploadConsent::Unasked);
         ASSERT_NO_FATAL_FAILURE(table.Start());
         ASSERT_NO_FATAL_FAILURE(table.PlayHand());
@@ -276,7 +267,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(events.front().seed, kOtherSeed);
     }
 
-    TEST_F(MatchUploadTest, TakingTheSinkAwayInTheMiddleOfAMatchDropsIt) {
+    TEST(MatchUploadTest, TakingTheSinkAwayInTheMiddleOfAMatchDropsIt) {
         UploadTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start());
         ASSERT_NO_FATAL_FAILURE(table.PlayHand());
@@ -286,7 +277,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.sink.pieces.size(), 1u);
     }
 
-    TEST_F(MatchUploadTest, TheRememberedFlagIsOnEveryPiece) {
+    TEST(MatchUploadTest, TheRememberedFlagIsOnEveryPiece) {
         for (const bool remembered : {false, true}) {
             UploadTable table(UploadConsent::Granted, remembered);
             ASSERT_NO_FATAL_FAILURE(table.Start());
@@ -300,7 +291,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MatchUploadTest, APieceHoldsExactlyTheFiveListedMembers) {
+    TEST(MatchUploadTest, APieceHoldsExactlyTheFiveListedMembers) {
         // a structured binding compiles only when the number of members is exactly five: a new member (a name, an address, a time) fails here
         const UploadPiece piece;
         const auto& [matchId, index, lines, end, consentRemembered] = piece;
@@ -311,20 +302,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(consentRemembered);
     }
 
-    TEST_F(MatchUploadTest, AssemblingTakesThePiecesInIndexOrder) {
+    TEST(MatchUploadTest, AssemblingTakesThePiecesInIndexOrder) {
         const Vector<UploadPiece> pieces{Piece("m", 2, UploadPieceEnd::Ended, "c\n"), Piece("m", 0, UploadPieceEnd::Open, "a\n"), Piece("m", 1, UploadPieceEnd::Open, "b\n")};
         const auto assembled = AssemblePieces(pieces);
         ASSERT_TRUE(assembled.has_value());
         EXPECT_EQ(*assembled, "a\nb\nc\n");
     }
 
-    TEST_F(MatchUploadTest, AssemblingAMatchThatStopsOnAnOpenPieceIsAllowed) {
+    TEST(MatchUploadTest, AssemblingAMatchThatStopsOnAnOpenPieceIsAllowed) {
         const auto assembled = AssemblePieces({Piece("m", 0, UploadPieceEnd::Open, "a\n"), Piece("m", 1, UploadPieceEnd::Open, "b\n")});
         ASSERT_TRUE(assembled.has_value());
         EXPECT_EQ(*assembled, "a\nb\n");
     }
 
-    TEST_F(MatchUploadTest, AssemblingRefusesWhatIsNotOneWholeMatch) {
+    TEST(MatchUploadTest, AssemblingRefusesWhatIsNotOneWholeMatch) {
         EXPECT_FALSE(AssemblePieces({}).has_value()) << "no pieces";
         EXPECT_FALSE(AssemblePieces({Piece("m", 0), Piece("other", 1)}).has_value()) << "two matches";
         EXPECT_FALSE(AssemblePieces({Piece("m", 0), Piece("m", 2)}).has_value()) << "a gap";

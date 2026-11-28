@@ -1,7 +1,6 @@
 #include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/Seats.h>
 #include <gtest/gtest.h>
-#include <set>
 
 namespace BECore::Mahjong::Tests {
 
@@ -94,7 +93,7 @@ namespace BECore::Mahjong::Tests {
             const SeatWinds winds = RollSeatWinds(rng);
             Set<Wind> seen(winds.begin(), winds.end());
             ASSERT_EQ(seen.size(), static_cast<size_t>(kSeatCount)) << "seed " << seed;
-            Seat east = -1;
+            Seat east = kNoSeat;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 if (winds[seat] == Wind::East) {
                     east = seat;
@@ -165,7 +164,7 @@ namespace BECore::Mahjong::Tests {
             ++tiesFound;
             MahjongRng rng(seed);
             const SeatWinds winds = RollSeatWinds(rng);
-            Seat east = -1;
+            Seat east = kNoSeat;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 if (winds[seat] == Wind::East) {
                     east = seat;

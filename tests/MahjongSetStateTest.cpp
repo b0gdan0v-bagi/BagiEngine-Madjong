@@ -1,4 +1,3 @@
-#include <Common/EngineEnvironment.h>
 #include <Common/JsonEdit.h>
 #include <Common/Require.h>
 #include <Mahjong/MahjongGame.h>
@@ -77,10 +76,6 @@ namespace BECore::Mahjong::Tests {
 
         class MahjongSetStateTest : public ::testing::Test {
         protected:
-            static void SetUpTestSuite() {
-                EngineEnvironment::EnsureCoreServices();
-            }
-
             static SetStateDefaults Defaults() {
                 SetStateDefaults defaults;
                 defaults.seats = {SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};

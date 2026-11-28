@@ -62,8 +62,7 @@ namespace BECore::Mahjong::Tests {
         String Everything(const MahjongSeatedGame& game) {
             String text = Format("{}", game.GetStateVersion());
             for (int seat = 0; seat < kSeatCount; ++seat) {
-                text += ViewTextOf(game, seat);
-                text += ActionsTextOf(game, seat);
+                AppendFormat(text, "{}{}", ViewTextOf(game, seat), ActionsTextOf(game, seat));
             }
             return text;
         }
@@ -104,10 +103,10 @@ namespace BECore::Mahjong::Tests {
         String ReadyText(const Array<bool, kSeatCount>& ready) {
             String text = "[";
             for (size_t seat = 0; seat < ready.size(); ++seat) {
-                text += seat == 0 ? "" : ",";
-                text += ready[seat] ? "true" : "false";
+                AppendFormat(text, "{}{}", seat == 0 ? "" : ",", ready[seat]);
             }
-            return text + "]";
+            AppendFormat(text, "]");
+            return text;
         }
 
         String TilesText(const Vector<Tile>& tiles) {
@@ -557,12 +556,13 @@ namespace BECore::Mahjong::Tests {
             MahjongSeatedGame game = StartedGame(seed, kShortMatchOptions);
             String text;
             for (int step = 0; step < kStepLimit && !game.IsFinished(); ++step) {
-                text += Everything(game);
+                AppendFormat(text, "{}", Everything(game));
                 if (!StepOnce(game)) {
                     break;
                 }
             }
-            return text + Everything(game);
+            AppendFormat(text, "{}", Everything(game));
+            return text;
         }
 
     }  // namespace
@@ -599,6 +599,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(IntMember(view, "seat"), seat);
                 const JsonView seats = Member(view, "seats");
                 EXPECT_EQ(Member(view, "hand").Size(), static_cast<size_t>(IntMember(ItemAt(seats, static_cast<size_t>(seat)), "concealedCount")));
+                EXPECT_EQ(Raw(Member(view, "hand")), TilesText(game.GetMatch().Hand().GetHand(seat).concealed)) << "seat " << seat << " step " << step;
                 ASSERT_EQ(seats.Size(), static_cast<size_t>(kSeatCount));
                 for (const JsonView entry : seats.Items()) {
                     EXPECT_EQ(KeysOf(entry), seatKeys);

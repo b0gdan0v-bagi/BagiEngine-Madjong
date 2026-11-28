@@ -76,6 +76,15 @@ namespace BECore::Mahjong::Tests {
 
     // ----- the start -----
 
+    TEST(MatchTest, SettingsDefaults) {
+        const MahjongSettings settings;
+        EXPECT_EQ(settings.handsPerMatch, 16);
+        EXPECT_FALSE(settings.flowers);
+        EXPECT_TRUE(settings.replayDrawnHand);
+        EXPECT_EQ(settings.limit, 500);
+        EXPECT_EQ(settings.startingScore, 2000);
+    }
+
     TEST(MatchTest, AMatchStartsWithTheStartingScoreAnEastAndADealtHand) {
         Match match;
         EXPECT_EQ(match.GetPhase(), MatchPhase::NotStarted);

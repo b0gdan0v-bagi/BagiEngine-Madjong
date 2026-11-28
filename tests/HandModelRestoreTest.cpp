@@ -6,7 +6,6 @@
 #include <Mahjong/Game/Tile.h>
 #include <Mahjong/Game/Wall.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
 
@@ -162,7 +161,6 @@ namespace BECore::Mahjong::Tests {
             Set<int> phases;
             Set<int> moves;
             Set<int> statuses;
-            int flowerHands = 0;
             int bonusTilesSeen = 0;
             int finishedWins = 0;
         };
@@ -272,9 +270,6 @@ namespace BECore::Mahjong::Tests {
                 const String where = Format("seed {} step {}", seed, step);
                 Note(model, coverage);
                 const HandModel restored = RestoredCopy(model, where);
-                if (HasFatalFailure()) {
-                    return;
-                }
                 if (model.GetPhase() == Phase::Finished) {
                     ASSERT_TRUE(model.Result().has_value()) << where;
                     coverage.finishedWins += model.Result()->kind == ResultKind::Win ? 1 : 0;

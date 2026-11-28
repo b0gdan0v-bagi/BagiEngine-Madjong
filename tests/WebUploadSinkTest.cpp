@@ -3,10 +3,8 @@
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/WebUploadSink.h>
 #include <gtest/gtest.h>
-#include <map>
 #include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
-#include <vector>
 
 namespace BECore::Mahjong::Tests {
 

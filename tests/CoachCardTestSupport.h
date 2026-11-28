@@ -2,10 +2,8 @@
 
 #include <BECore/UI/UIVars.h>
 #include <Mahjong/Table/HintCard.h>
-#include <string>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/StringsTestSupport.h>
-#include <vector>
 
 namespace BECore::Mahjong::Tests {
 
@@ -32,11 +30,10 @@ namespace BECore::Mahjong::Tests {
 
     /// What `card` puts into the variables, in the order of `CardVarNames`, empty where it has nothing.
     inline Vector<String> CardTexts(const HintCard& card) {
-        const auto text = [](const String& value) { return String(value.data(), value.size()); };
-        Vector<String> texts{text(card.title), text(card.now)};
+        Vector<String> texts{card.title, card.now};
         const auto cells = [&](auto member) {
             for (size_t i = 0; i < kMaxCardRows; ++i) {
-                texts.push_back(i < card.rows.size() ? text(card.rows[i].*member) : String());
+                texts.push_back(i < card.rows.size() ? card.rows[i].*member : String());
             }
         };
         cells(&CardRow::who);
@@ -44,7 +41,7 @@ namespace BECore::Mahjong::Tests {
         cells(&CardRow::steps);
         cells(&CardRow::useful);
         for (size_t i = 0; i < kMaxCardFooter; ++i) {
-            texts.push_back(i < card.footer.size() ? text(card.footer[i]) : String());
+            texts.push_back(i < card.footer.size() ? card.footer[i] : String());
         }
         return texts;
     }

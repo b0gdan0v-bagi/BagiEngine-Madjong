@@ -6,9 +6,6 @@
 #include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIStrings.h>
 #include <gtest/gtest.h>
-#include <set>
-#include <string>
-#include <vector>
 
 // The shipped string table is read from the source tree: a game's content is not mounted in the test environment.
 namespace BECore::Mahjong::Tests {

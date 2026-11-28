@@ -39,16 +39,14 @@ namespace BECore::Mahjong::Tests {
         }
 
         String Interval(const Tools::MeanInterval& interval) {
-            char text[160];
-            std::snprintf(text, sizeof text, "n%zu m%.17g sd%.17g h%.17g i%d", interval.n, interval.mean, interval.sd, interval.half, interval.hasInterval ? 1 : 0);
-            return text;
+            return Format("n{} m{:.17g} sd{:.17g} h{:.17g} i{}", interval.n, interval.mean, interval.sd, interval.half, interval.hasInterval ? 1 : 0);
         }
 
         String Describe(const PositionAnalysis& analysis) {
             String text = Format("{} {} {}/{}/{} normal {}\n", analysis.seat, Name(analysis.phase), analysis.worldsAsked, analysis.worldsPlayed, analysis.worldsDropped, Label(analysis.normalChoice));
             for (const ActionRow& row : analysis.rows) {
-                text += Label(row.action) + " | " + Interval(row.ev) + " | " + Interval(row.vsBest.interval) + (row.vsBest.significant ? "*" : "") + " | " + Interval(row.vsNormal.interval) +
-                        (row.vsNormal.significant ? "*" : "") + " | " + (row.isBest ? "best" : "") + (row.isNormal ? "normal" : "") + "\n";
+                AppendFormat(text, "{} | {} | {}{} | {}{} | {}{}\n", Label(row.action), Interval(row.ev), Interval(row.vsBest.interval), row.vsBest.significant ? "*" : "",
+                             Interval(row.vsNormal.interval), row.vsNormal.significant ? "*" : "", row.isBest ? "best" : "", row.isNormal ? "normal" : "");
             }
             return text;
         }

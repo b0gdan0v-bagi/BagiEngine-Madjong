@@ -519,7 +519,7 @@ namespace BECore::Mahjong::Tests {
         const TableView view = OpenWaitingKongView(SouthWindowModel(kWaitingOnPung, "Rd"));
         MahjongRng used(kRngSeed);
 
-        (void)DecideClaim(view, used, ByPoints());
+        [[maybe_unused]] const auto decision = DecideClaim(view, used, ByPoints());
 
         EXPECT_TRUE(IsUntouched(used, kRngSeed));
     }

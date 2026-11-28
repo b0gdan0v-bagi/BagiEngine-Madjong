@@ -2,11 +2,9 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
-#include <vector>
 
 /**
  * `LegalActions` and `Apply` on fixed walls: every listed action is accepted, a made-up one is refused. Pure logic: no engine
