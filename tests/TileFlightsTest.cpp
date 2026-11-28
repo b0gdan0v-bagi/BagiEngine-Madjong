@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <cmath>
 #include <gtest/gtest.h>
@@ -6,6 +7,8 @@
 namespace BECore::Mahjong::Tests {
 
     namespace {
+
+        using BECore::Tests::Require;
 
         constexpr float kTolerance = 0.001f;
         constexpr int kHandSize = 13;
@@ -121,7 +124,7 @@ namespace BECore::Mahjong::Tests {
             for (const TileSlot& slot : snapshot.layout.slots) {
                 count += slot.role == SlotRole::HandTile && slot.seat == seat ? 1 : 0;
             }
-            return Find(snapshot, SlotKey{SlotRole::HandTile, seat, count / 2, 0})->rect;
+            return Require(Find(snapshot, SlotKey{SlotRole::HandTile, seat, count / 2, 0})).rect;
         }
 
         Rect SlotRectOf(const TableSnapshot& snapshot, const SlotKey& key) {
@@ -310,9 +313,9 @@ namespace BECore::Mahjong::Tests {
         const auto flights = PlanFlights(beforeSnapshot, after, {});
         ASSERT_EQ(flights.size(), 3u);
         EXPECT_EQ(ClaimedPartOf(after, 2, 0), 0);
-        ExpectRect(FlightOf(flights, MeldPart(2, 0, 0))->from, SlotRectOf(beforeSnapshot, Discard(1, 1)));
-        ExpectRect(FlightOf(flights, MeldPart(2, 0, 1))->from, MiddleOf(beforeSnapshot, 2));
-        ExpectRect(FlightOf(flights, MeldPart(2, 0, 2))->from, MiddleOf(beforeSnapshot, 2));
+        ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, 0))).from, SlotRectOf(beforeSnapshot, Discard(1, 1)));
+        ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, 1))).from, MiddleOf(beforeSnapshot, 2));
+        ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, 2))).from, MiddleOf(beforeSnapshot, 2));
     }
 
     TEST(TileFlightsTest, AClaimedChowWithTheClaimedTileInTheMiddleMarksThatPart) {
@@ -326,8 +329,8 @@ namespace BECore::Mahjong::Tests {
         const auto flights = PlanFlights(beforeSnapshot, after, {});
         ASSERT_EQ(flights.size(), 3u);
         EXPECT_EQ(ClaimedPartOf(after, 2, 0), 1);
-        ExpectRect(FlightOf(flights, MeldPart(2, 0, 1))->from, SlotRectOf(beforeSnapshot, Discard(1, 0)));
-        ExpectRect(FlightOf(flights, MeldPart(2, 0, 0))->from, MiddleOf(beforeSnapshot, 2));
+        ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, 1))).from, SlotRectOf(beforeSnapshot, Discard(1, 0)));
+        ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, 0))).from, MiddleOf(beforeSnapshot, 2));
     }
 
     TEST(TileFlightsTest, AClaimedKongFliesFourTilesOneFromThePile) {
@@ -344,7 +347,7 @@ namespace BECore::Mahjong::Tests {
         const int claimed = ClaimedPartOf(after, 1, 0);
         ASSERT_GE(claimed, 0);
         for (int part = 0; part < 4; ++part) {
-            ExpectRect(FlightOf(flights, MeldPart(1, 0, part))->from, part == claimed ? SlotRectOf(beforeSnapshot, Discard(3, 0)) : MiddleOf(beforeSnapshot, 1));
+            ExpectRect(Require(FlightOf(flights, MeldPart(1, 0, part))).from, part == claimed ? SlotRectOf(beforeSnapshot, Discard(3, 0)) : MiddleOf(beforeSnapshot, 1));
         }
     }
 
@@ -387,7 +390,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(flights.size(), 3u);
         const int claimed = ClaimedPartOf(after, 2, 0);
         for (int part = 0; part < 3; ++part) {
-            ExpectRect(FlightOf(flights, MeldPart(2, 0, part))->from, part == claimed ? MiddleOf(beforeSnapshot, 1) : MiddleOf(beforeSnapshot, 2));
+            ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, part))).from, part == claimed ? MiddleOf(beforeSnapshot, 1) : MiddleOf(beforeSnapshot, 2));
         }
     }
 
@@ -405,7 +408,7 @@ namespace BECore::Mahjong::Tests {
         const auto flights = PlanFlights(beforeSnapshot, after, moves);
         ASSERT_EQ(flights.size(), 4u);
         const int claimed = ClaimedPartOf(after, 2, 0);
-        ExpectRect(FlightOf(flights, MeldPart(2, 0, claimed))->from, SlotRectOf(beforeSnapshot, Discard(1, 0)));
+        ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, claimed))).from, SlotRectOf(beforeSnapshot, Discard(1, 0)));
         const TileFlight* discard = FlightOf(flights, Discard(2, 0));
         ASSERT_NE(discard, nullptr);
         ExpectRect(discard->from, MiddleOf(beforeSnapshot, 2));
@@ -420,7 +423,7 @@ namespace BECore::Mahjong::Tests {
         const TableSnapshot after = Snapshot(afterScene);
         const auto flights = PlanFlights(beforeSnapshot, after, {});
         ASSERT_EQ(flights.size(), 3u);
-        ExpectRect(FlightOf(flights, MeldPart(3, 0, ClaimedPartOf(after, 3, 0)))->from, MiddleOf(beforeSnapshot, 2));
+        ExpectRect(Require(FlightOf(flights, MeldPart(3, 0, ClaimedPartOf(after, 3, 0)))).from, MiddleOf(beforeSnapshot, 2));
     }
 
     TEST(TileFlightsTest, AMoveOfAnotherSeatDoesNotRenameTheDiscarder) {
@@ -431,7 +434,7 @@ namespace BECore::Mahjong::Tests {
         const TableSnapshot beforeSnapshot = Snapshot(before);
         const TableSnapshot after = Snapshot(afterScene);
         const auto flights = PlanFlights(beforeSnapshot, after, {&other, 1});
-        ExpectRect(FlightOf(flights, MeldPart(2, 0, ClaimedPartOf(after, 2, 0)))->from, MiddleOf(beforeSnapshot, 1));
+        ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, ClaimedPartOf(after, 2, 0)))).from, MiddleOf(beforeSnapshot, 1));
     }
 
     // -- kongs --
@@ -462,7 +465,7 @@ namespace BECore::Mahjong::Tests {
         const auto flights = PlanFlights(beforeSnapshot, Snapshot(afterScene), {});
         ASSERT_EQ(flights.size(), 4u);
         for (int part = 0; part < 4; ++part) {
-            ExpectRect(FlightOf(flights, MeldPart(0, 0, part))->from, SlotRectOf(beforeSnapshot, Hand(0, 3 + part)));
+            ExpectRect(Require(FlightOf(flights, MeldPart(0, 0, part))).from, SlotRectOf(beforeSnapshot, Hand(0, 3 + part)));
         }
     }
 
@@ -666,7 +669,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(flights[0].key == Discard(seat, 0)) << "seat " << seat;
             ExpectRect(flights[0].from, SlotRectOf(beforeSnapshot, Hand(seat, 4)));
             // the tile leaves the slot as it lay: a side seat keeps the turn of its source slot
-            EXPECT_FLOAT_EQ(flights[0].fromRotation, Find(beforeSnapshot, Hand(seat, 4))->rotation) << "seat " << seat;
+            EXPECT_FLOAT_EQ(flights[0].fromRotation, Require(Find(beforeSnapshot, Hand(seat, 4))).rotation) << "seat " << seat;
         }
     }
 
@@ -849,9 +852,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(flights.size(), 4u);
         const int claimed = ClaimedPartOf(after, 1, 0);
         ASSERT_GE(claimed, 0);
-        ASSERT_FLOAT_EQ(Find(beforeSnapshot, Discard(3, 0))->rotation, kLeftSeatRotation);
+        ASSERT_FLOAT_EQ(Require(Find(beforeSnapshot, Discard(3, 0))).rotation, kLeftSeatRotation);
         for (int part = 0; part < 4; ++part) {
-            EXPECT_FLOAT_EQ(FlightOf(flights, MeldPart(1, 0, part))->fromRotation, part == claimed ? kLeftSeatRotation : kRightSeatRotation) << "part " << part;
+            EXPECT_FLOAT_EQ(Require(FlightOf(flights, MeldPart(1, 0, part))).fromRotation, part == claimed ? kLeftSeatRotation : kRightSeatRotation) << "part " << part;
         }
     }
 
