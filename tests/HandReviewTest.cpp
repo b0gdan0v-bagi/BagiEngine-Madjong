@@ -467,7 +467,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandReviewTest, AMatchWatchedByComputersHasAnEmptyReviewAndLogsWithoutHandAndEndEventsReviewAlike) {
         PlaySpec watched;
-        watched.seats = kLogAllComputers;
+        watched.seats = kAllComputers;
         Played computers;
         ASSERT_NO_FATAL_FAILURE(Play(watched, computers));
         const std::expected<HandReview, ReplayError> empty = Review(computers.events);

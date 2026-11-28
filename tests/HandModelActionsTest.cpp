@@ -3,6 +3,7 @@
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
 #include <set>
+#include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <vector>
@@ -18,24 +19,9 @@ namespace BECore::Mahjong::Tests {
         constexpr Seat kNoSuchSeat = kSeatCount;
         constexpr size_t kTilesInHand = static_cast<size_t>(kDealtTiles);
 
-        // The four quiet hands, one per seat. They hold no pair and no two tiles near each other in a suit, so no hand is waiting.
-        constexpr const char* kQuiet0 = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ww Nw Gd";
-        constexpr const char* kQuiet1 = "2p 5p 8p 2s 5s 8s 2m 5m 8m Sw Ww Nw Ew";
-        constexpr const char* kQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd";
-        constexpr const char* kQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd";
-
         constexpr const char* kRed = "Rd";
         constexpr const char* kEast = "Ew";
         constexpr const char* kFifth = "5p";
-
-        FixedWallSpec QuietSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kQuiet0;
-            spec.hands[kSeat1] = kQuiet1;
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
-            return spec;
-        }
 
         size_t Count(const Vector<HandAction>& actions, ActionKind kind) {
             size_t count = 0;
@@ -56,32 +42,6 @@ namespace BECore::Mahjong::Tests {
             return seats;
         }
 
-        // ----- the upgraded kong -----
-
-        // Seat 1 holds two 5p. East discards a third one and seat 1 claims the pung; after a lap seat 1 draws the fourth.
-        // Seats 2 and 3 wait on the 5p.
-        FixedWallSpec UpgradeSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-            spec.hands[kSeat1] = "5p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-            spec.hands[kSeat2] = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Ew Ew";
-            spec.hands[kSeat3] = "4p 6p 1m 2m 3m 4s 5s 6s 7m 8m 9m Ww Ww";
-            spec.live = Format("{} Rd Gd Wd {}", kFifth, kFifth);
-            spec.loose = "9m 9s";
-            return spec;
-        }
-
-        /// Seat 1 is to act with the fourth 5p drawn and an open pung of 5p laid; the seats in `declaring` have declared.
-        HandModel UpgradeModel(std::initializer_list<Seat> declaring = {}) {
-            HandModel model = MakeModel(UpgradeSpec());
-            EXPECT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", declaring));
-            EXPECT_EQ(model.CurrentSeat(), kSeat1);
-            return model;
-        }
-
         // ----- a hand that is waiting -----
 
         // East waits on the red dragon (a pair wait) and draws it.
@@ -90,7 +50,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec WaitingSpec(const String& live) {
             FixedWallSpec spec = QuietSpec();
             spec.hands[kSeat0] = kWaitingEast;
-            spec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
+            spec.hands[kSeat1] = kQuiet1;
             spec.live = live;
             return spec;
         }

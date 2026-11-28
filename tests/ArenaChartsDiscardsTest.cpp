@@ -1,7 +1,9 @@
 #include <Mahjong/Arena/ArenaChartsDiscards.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -39,21 +41,6 @@ namespace BECore::Mahjong::Arena {
             return view;
         }
 
-        Meld OpenPung(const char* tile) {
-            Meld meld;
-            meld.kind = MeldKind::Pung;
-            meld.first = T(tile);
-            return meld;
-        }
-
-        Meld ConcealedKong(const char* tile) {
-            Meld meld;
-            meld.kind = MeldKind::Kong;
-            meld.concealed = true;
-            meld.first = T(tile);
-            return meld;
-        }
-
         // The hands below are first turns of dealt walls, found by search; each comment is what the two readings do with the hand (seat wind
         // South, round wind East, so the dragons and Ew are value tiles).
         // Normal throws the 1s, the points reading the 4s, which costs a shanten.
@@ -85,16 +72,8 @@ namespace BECore::Mahjong::Arena {
             return MakeModel(spec);
         }
 
-        ArenaPlayers NormalPlayers() {
-            const std::expected<ArenaPlayer, String> normal = ParseArenaPlayer("normal");
-            EXPECT_TRUE(normal.has_value());
-            ArenaPlayers players;
-            players.fill(normal.value_or(ArenaPlayer{}));
-            return players;
-        }
-
         DiscardTurns Collect(uint32_t seed) {
-            const std::expected<DiscardTurns, String> turns = CollectDiscardTurns(seed, NormalPlayers());
+            const std::expected<DiscardTurns, String> turns = CollectDiscardTurns(seed, FourNormalPlayers());
             EXPECT_TRUE(turns.has_value()) << (turns.has_value() ? "" : turns.error().c_str());
             return turns.value_or(DiscardTurns{});
         }
@@ -108,12 +87,6 @@ namespace BECore::Mahjong::Arena {
                 }
             }
             return text;
-        }
-
-        /// East holds the hand of `kHigherHand` less its last tile and draws it: the turn of the tests that measure a row.
-        TableView MeasuredTurn() {
-            const HandModel model = TurnModel("1p 2p 4p 5p 8p 8p 9p 1s 4s 4s 5s 7s Ew", "Wd Rd Wd 1p");
-            return MakeTableView(model, kSeat0);
         }
 
         DiscardMeasure Measure(const TableView& view, const DiscardPair& pair, const WorldLoop& loop = Tools::SerialWorldLoop) {
@@ -167,14 +140,14 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(MostValueCopies(TurnOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ww Ww Nw Nw 5p", Wind::West)), 2);
 
         TableView meld = TurnOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ww Nw 5p");
-        meld.own.melds.push_back(OpenPung("Rd"));
+        meld.own.melds.push_back(OpenPung(T("Rd")));
         EXPECT_EQ(MostValueCopies(meld), 3);
         // A meld and a copy in the hand are one holding.
         meld.own.concealed = ParseTiles("1p 2p 3p 4s 5s 6s 7m 8m Rd Ww Nw").value();
         EXPECT_EQ(MostValueCopies(meld), 4);
         // A chow holds no value tile; a pung of a plain tile is no value.
         TableView plain = TurnOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ww Nw 5p");
-        plain.own.melds.push_back(OpenPung("4p"));
+        plain.own.melds.push_back(OpenPung(T("4p")));
         EXPECT_EQ(MostValueCopies(plain), 0);
     }
 
@@ -240,10 +213,10 @@ namespace BECore::Mahjong::Arena {
         const auto openSets = [&](int open, bool concealedKong) {
             TableView view = TurnOf(concealedOf[open + (concealedKong ? 1 : 0)]);
             for (int i = 0; i < open; ++i) {
-                view.own.melds.push_back(OpenPung(pungs[i]));
+                view.own.melds.push_back(OpenPung(T(pungs[i])));
             }
             if (concealedKong) {
-                view.own.melds.push_back(ConcealedKong("Rd"));
+                view.own.melds.push_back(ConcealedKong(T("Rd")));
             }
             return ClassifyDiscard(view, pair).openSets;
         };
@@ -269,8 +242,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaChartsDiscardsTest, ATurnThatIsNotNormalsStepFiveIsOtherStep) {
         // Step 1: the win is listed.
-        HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
+        const HandModel winning = RedDragonWinModel();
         ASSERT_TRUE(Has(MakeTableView(winning, kSeat0).legal, HandAction::MakeDeclareWin()));
         EXPECT_EQ(Select(MakeTableView(winning, kSeat0)).outcome, DiscardOutcome::OtherStep);
 
@@ -280,7 +252,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(Select(MakeTableView(calling, kSeat0)).outcome, DiscardOutcome::OtherStep);
 
         // Step 4: a declared hand keeps its wait.
-        HandModel declared = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "Gd Wd Gd Nw 9p"));
+        HandModel declared = MakeModel(SpecOf(kRedDragonHand, "Gd Wd Gd Nw 9p"));
         ASSERT_TRUE(Lap(declared, "Gd Wd Gd Nw", {kSeat0}));
         const TableView keeping = MakeTableView(declared, kSeat0);
         ASSERT_TRUE(keeping.own.callingDeclared);
@@ -356,7 +328,7 @@ namespace BECore::Mahjong::Arena {
                     ++own;
                 }
             };
-            ASSERT_TRUE(PlayArenaHand(seed, NormalPlayers(), false, nullptr, &observer).has_value());
+            ASSERT_TRUE(PlayArenaHand(seed, FourNormalPlayers(), false, nullptr, &observer).has_value());
             const DiscardTurns collected = Collect(seed);
             EXPECT_EQ(collected.ownTurns, own);
             size_t next = 0;

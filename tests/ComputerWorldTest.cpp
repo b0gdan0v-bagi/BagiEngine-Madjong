@@ -22,8 +22,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kFrequencyWorlds = 1500;
         /// How far the mean number of copies of a kind in an opponent's hand may be from its expectation (about 4 sigma).
         constexpr double kFrequencyTolerance = 0.07;
-        constexpr uint32_t kRngDraws = 3;
-        constexpr uint32_t kRngRange = 1000000000;
         /// A declared opponent with at least this many melds (4 hidden tiles or fewer) waits in the sample almost always; with 2 melds (7 hidden
         /// tiles) about half of the samples do, with fewer almost never.
         constexpr int kMeldsThatWaitEasily = 3;
@@ -128,15 +126,6 @@ namespace BECore::Mahjong::Tests {
             return drawn;
         }
 
-        HandModel BeginSeed(uint32_t seed, MahjongRng& rng) {
-            MahjongSettings settings;
-            settings.flowers = seed % 2 == 1;
-            const Seat east = static_cast<Seat>((seed / 2) % kSeatCount);
-            HandModel model;
-            EXPECT_TRUE(model.Begin(settings, MakeWall(rng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
-            return model;
-        }
-
         /// What a test needs of a world to compare two of them: the data of `Capture`, as text.
         String WorldText(const HandModel& world) {
             const HandState state = world.Capture();
@@ -148,15 +137,6 @@ namespace BECore::Mahjong::Tests {
             AppendFormat(text, " | drawn {} pending {}", ToString(state.drawnTile), ToString(state.pendingTile));
             for (const PlayerHand& hand : state.hands) {
                 AppendFormat(text, " | {} calling {}", MeldsText(hand.melds), hand.callingAtDiscardCount);
-            }
-            return text;
-        }
-
-        /// The next numbers of a copy of `rng`, to tell whether two generators stand in the same place.
-        String RngState(MahjongRng rng) {
-            String text;
-            for (uint32_t i = 0; i < kRngDraws; ++i) {
-                AppendFormat(text, "{} ", rng.Below(kRngRange));
             }
             return text;
         }
@@ -208,7 +188,8 @@ namespace BECore::Mahjong::Tests {
         Set<int> phases;
         for (uint32_t seed = 0; seed < kPlayoutSeedCount; ++seed) {
             MahjongRng rng(seed + 500);
-            HandModel model = BeginSeed(seed, rng);
+            HandModel model;
+            ASSERT_TRUE(BeginSeededHand(model, seed, rng));
             const Mode mode = (seed / (2 * kSeatCount)) % 2 == 0 ? Mode::SeekWin : Mode::NeverWin;
             for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
                 ASSERT_LT(step, kHandStepLimit) << "seed " << seed;
@@ -416,7 +397,8 @@ namespace BECore::Mahjong::Tests {
         int oftenWaiting = 0;
         for (uint32_t seed = 0; seed < kPlayoutSeedCount * 2; ++seed) {
             MahjongRng playRng(seed + 900);
-            HandModel play = BeginSeed(seed, playRng);
+            HandModel play;
+            ASSERT_TRUE(BeginSeededHand(play, seed, playRng));
             for (int step = 0; play.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 const Seat actor = NextActor(play, playRng);
                 const TableView actorView = MakeTableView(play, actor);
@@ -453,7 +435,8 @@ namespace BECore::Mahjong::Tests {
         // Playouts: the sample knows from the view alone whether the set has flowers (odd seeds do).
         for (uint32_t seed = 0; seed < 12; ++seed) {
             MahjongRng rng(seed + 300);
-            HandModel model = BeginSeed(seed, rng);
+            HandModel model;
+            ASSERT_TRUE(BeginSeededHand(model, seed, rng));
             for (int step = 0; model.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
                 const Seat actor = NextActor(model, rng);
                 const TableView view = MakeTableView(model, actor);
@@ -576,7 +559,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerWorldTest, AKindLandsInAnOpponentsHandInProportionToItsUnseenCopies) {
         MahjongRng startRng(1);
-        const HandModel model = BeginSeed(0, startRng);
+        HandModel model;
+        ASSERT_TRUE(BeginSeededHand(model, 0, startRng));
         const TableView view = MakeTableView(model, model.CurrentSeat());
         ASSERT_FALSE(view.legal.empty());
         int pool = 0;

@@ -15,12 +15,9 @@ namespace BECore::Mahjong::Tests {
 
         constexpr uint32_t kSeed = 7;
 
-        // East waits on the red dragon, declares with the 9p it draws and draws the red dragon a lap later.
-        constexpr const char* kWaitingEast = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
-        constexpr const char* kWinningLive = "9p Wd Gd Nw Rd";
-
+        /// The wall of `RedDragonWinModel` before anything is played.
         HandModel WinningWallModel() {
-            return MakeModel(SpecOf(kWaitingEast, kWinningLive));
+            return MakeModel(SpecOf(kRedDragonHand, kRedDragonLive));
         }
 
         // East throws a 5p; seat 1 may claim a chow of it (4p 6p) and seat 3 a pung (two 5p): a window with two pending seats, seat 2 is

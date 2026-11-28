@@ -1,7 +1,8 @@
 #include <Common/EngineEnvironment.h>
-#include <Common/TestFiles.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <gtest/gtest.h>
+#include <tests/AtlasTestSupport.h>
+#include <tests/RectTestSupport.h>
 #include <tests/ShippedThemes.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -13,39 +14,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr size_t kPngSignatureSize = 8;
-        constexpr size_t kIhdrDataOffset = kPngSignatureSize + 8;  // after the signature, the chunk length and the chunk type
-        constexpr size_t kIhdrSize = 13;
-        constexpr size_t kIhdrTypeOffset = kPngSignatureSize + 4;  // the chunk type follows the 4 bytes of the chunk length
-        constexpr size_t kIhdrHeightOffset = 4;                    // within the chunk data: width (4), height (4), depth, colour type, ...
-        constexpr size_t kIhdrDepthOffset = 8;
-        constexpr size_t kIhdrColorTypeOffset = 9;
-        constexpr size_t kIhdrInterlaceOffset = 12;
-        constexpr uint8_t kBitDepth = 8;
-        constexpr uint8_t kColorTypeRgba = 6;
-        constexpr uint8_t kNoInterlace = 0;
-        constexpr unsigned char kPngSignature[kPngSignatureSize] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-
-        Path GameRoot() {
-            return Path(__FILE__).Parent().Parent();
-        }
-
-        uint32_t ReadBigEndian(const Vector<unsigned char>& bytes, size_t offset) {
-            return (static_cast<uint32_t>(bytes[offset]) << 24) | (static_cast<uint32_t>(bytes[offset + 1]) << 16) | (static_cast<uint32_t>(bytes[offset + 2]) << 8) |
-                   static_cast<uint32_t>(bytes[offset + 3]);
-        }
-
         constexpr StringView kTileSpritePrefix = "Tile_";
-
-        struct Sprite {
-            String name;
-            String texturePath;
-            Rect rect;
-        };
-
-        bool Overlap(const Rect& a, const Rect& b) {
-            return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-        }
 
     }  // namespace
 
@@ -56,51 +25,20 @@ namespace BECore::Mahjong::Tests {
         }
 
         void SetUp() override {
-            const Path xmlPath = GameRoot() / "config" / "TextureLibrary.xml";
-            const XmlConfig config = XmlConfig::Create();
-            ASSERT_TRUE(config.LoadFromFile(xmlPath)) << xmlPath.CStr();
-            // The shape TextureLibrary::Initialize reads: the document element has the child "sprites", whatever its own name
-            const XmlNode sprites = config.GetRoot().GetChild("sprites");
-            ASSERT_TRUE(static_cast<bool>(sprites));
-            for (const XmlNode node : sprites.Children()) {
-                if (node.Name() != StringView("sprite")) {
-                    continue;
-                }
-                Sprite sprite;
-                sprite.name = String(node.GetAttribute("name").value_or(""));
-                if (sprite.name.compare(0, kTileSpritePrefix.size(), kTileSpritePrefix.data()) != 0) {
-                    continue;  // the library also holds the icons (IconSpritesTest)
-                }
-                sprite.texturePath = String(node.GetAttribute("texturePath").value_or(""));
-                const XmlNode source = node.GetChild("srcRect");
-                ASSERT_TRUE(static_cast<bool>(source)) << sprite.name.c_str();
-                sprite.rect = Rect(source.ParseAttribute<float>("x").value_or(-1.0f), source.ParseAttribute<float>("y").value_or(-1.0f), source.ParseAttribute<float>("w").value_or(-1.0f),
-                                   source.ParseAttribute<float>("h").value_or(-1.0f));
-                _sprites.push_back(sprite);
-            }
+            _sprites = ReadLibrarySprites(kTileSpritePrefix);
+            ASSERT_FALSE(HasFailure());
         }
 
-        Vector<Sprite> _sprites;
+        Vector<LibrarySprite> _sprites;
     };
 
     TEST_F(TileSpritesTest, ThePngIsAnRgbaPictureOfTheAtlasSize) {
-        const Path pngPath = GameRoot() / kAtlasPath;
-        const Vector<uint8_t> bytes = BECore::Tests::ReadFileBytes(pngPath);
-        constexpr size_t kHeadSize = kIhdrDataOffset + kIhdrSize;
-        ASSERT_GE(bytes.size(), kHeadSize) << pngPath.CStr();
-        const Vector<unsigned char> head(bytes.begin(), bytes.begin() + kHeadSize);
-        EXPECT_TRUE(std::equal(std::begin(kPngSignature), std::end(kPngSignature), head.begin()));
-        EXPECT_EQ(std::string(head.begin() + kIhdrTypeOffset, head.begin() + kIhdrDataOffset), "IHDR");  //-NoStd: the bytes of the PNG chunk type
-        EXPECT_EQ(ReadBigEndian(head, kIhdrDataOffset), static_cast<uint32_t>(kAtlasWidth));
-        EXPECT_EQ(ReadBigEndian(head, kIhdrDataOffset + kIhdrHeightOffset), static_cast<uint32_t>(kAtlasHeight));
-        EXPECT_EQ(head[kIhdrDataOffset + kIhdrDepthOffset], kBitDepth);
-        EXPECT_EQ(head[kIhdrDataOffset + kIhdrColorTypeOffset], kColorTypeRgba);
-        EXPECT_EQ(head[kIhdrDataOffset + kIhdrInterlaceOffset], kNoInterlace);
+        ExpectRgbaPngOfSize(GameRoot() / kAtlasPath, kAtlasWidth, kAtlasHeight);
     }
 
     TEST_F(TileSpritesTest, TheLibraryHoldsOneSpritePerTileAndTheBack) {
         ASSERT_EQ(_sprites.size(), static_cast<size_t>(kDrawnCells));
-        for (const Sprite& sprite : _sprites) {
+        for (const LibrarySprite& sprite : _sprites) {
             EXPECT_EQ(sprite.texturePath, String(kAtlasPath)) << sprite.name.c_str();
         }
     }
@@ -109,7 +47,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(_sprites.size(), static_cast<size_t>(kDrawnCells));
         for (uint8_t id = 0; id < kTileIdCount; ++id) {
             const Tile tile{id};
-            const Sprite& sprite = _sprites[id];
+            const LibrarySprite& sprite = _sprites[id];
             EXPECT_EQ(sprite.name, SpriteName(tile)) << static_cast<int>(id);
             const Rect expected = SourceRect(tile);
             EXPECT_EQ(sprite.rect.x, expected.x) << sprite.name.c_str();
@@ -117,7 +55,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(sprite.rect.w, expected.w) << sprite.name.c_str();
             EXPECT_EQ(sprite.rect.h, expected.h) << sprite.name.c_str();
         }
-        const Sprite& back = _sprites[kBackCell];
+        const LibrarySprite& back = _sprites[kBackCell];
         const Rect expectedBack = BackRect();
         EXPECT_EQ(back.name, String(kBackSpriteName));
         EXPECT_EQ(back.rect.x, expectedBack.x);
@@ -132,9 +70,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(kTileBackSets[0].stackCell, kTileIdCount + 1);
         EXPECT_EQ(String(kTileBackSets[0].theme), String("classic"));
         for (const TileBackSet& set : kTileBackSets) {
-            const Sprite* back = nullptr;
-            const Sprite* stack = nullptr;
-            for (const Sprite& sprite : _sprites) {
+            const LibrarySprite* back = nullptr;
+            const LibrarySprite* stack = nullptr;
+            for (const LibrarySprite& sprite : _sprites) {
                 back = sprite.name == BackSpriteName(set) ? &sprite : back;
                 stack = sprite.name == StackSpriteName(set) ? &sprite : stack;
             }
@@ -180,7 +118,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(TileSpritesTest, TheStackSpriteIsTheSquareOfTheCellAfterTheBack) {
         ASSERT_EQ(_sprites.size(), static_cast<size_t>(kDrawnCells));
         EXPECT_EQ(kStackCell, kBackCell + 1);
-        const Sprite& stack = _sprites[kStackCell];
+        const LibrarySprite& stack = _sprites[kStackCell];
         const Rect expected = StackRect();
         EXPECT_EQ(stack.name, String(kStackSpriteName));
         EXPECT_EQ(stack.rect.x, expected.x);
@@ -217,7 +155,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_LE(rect.x + rect.w, static_cast<float>(kAtlasWidth)) << _sprites[first].name.c_str();
             EXPECT_LE(rect.y + rect.h, static_cast<float>(kAtlasHeight)) << _sprites[first].name.c_str();
             for (size_t second = first + 1; second < _sprites.size(); ++second) {
-                EXPECT_FALSE(Overlap(rect, _sprites[second].rect)) << _sprites[first].name.c_str() << " and " << _sprites[second].name.c_str();
+                EXPECT_TRUE(Apart(rect, _sprites[second].rect)) << _sprites[first].name.c_str() << " and " << _sprites[second].name.c_str();
             }
         }
     }

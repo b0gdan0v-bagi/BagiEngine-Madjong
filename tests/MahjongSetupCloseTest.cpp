@@ -33,16 +33,6 @@ namespace BECore::Mahjong::Tests {
         GameFacts FactsOfTheGame() const {
             return {_game->GetSeats(), _game->GetLevels(), _game->GetSettings().handsPerMatch, _game->GetSession().Version(), _game->GetSession().StartCount()};
         }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool OptionsShown() const {
-            const auto canvas = Canvas("Options");
-            return canvas && canvas->TakesInput();
-        }
     };
 
     TEST_F(MahjongSetupCloseTest, TheCrossClosesThePanelAndLeavesTheGameAndItsChoicesAsTheyWere) {

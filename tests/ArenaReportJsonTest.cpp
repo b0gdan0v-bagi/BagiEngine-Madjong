@@ -3,12 +3,15 @@
 #include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/Arena/ArenaReportJson.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
 
 /// A few seconds in Debug: a few seeds of Normal, a weaker Normal and random seats against Normal, each played once or twice.
 namespace BECore::Mahjong::Arena {
 
     namespace {
+
+        using Tests::PlayerOfSpec;
 
         constexpr uint32_t kFirstSeed = 4000;
         constexpr int kFewSeeds = 4;
@@ -26,20 +29,14 @@ namespace BECore::Mahjong::Arena {
         /// Rows per focus player in the main table and in "how the hands end": its own row and its others'.
         constexpr size_t kRowsPerFocus = 2;
 
-        ArenaPlayer Player(StringView spec) {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
-            EXPECT_TRUE(player.has_value()) << ToStd(spec);
-            return player.value_or(ArenaPlayer{});
-        }
-
         ArenaConfig ConfigOf(std::initializer_list<StringView> focus, int count) {
             ArenaConfig config;
             config.first = kFirstSeed;
             config.count = count;
             for (const StringView spec : focus) {
-                config.focus.push_back(Player(spec));
+                config.focus.push_back(PlayerOfSpec(spec));
             }
-            config.others = Player("normal");
+            config.others = PlayerOfSpec("normal");
             return config;
         }
 

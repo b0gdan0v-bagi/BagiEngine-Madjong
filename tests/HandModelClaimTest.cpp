@@ -8,8 +8,8 @@
 /**
  * The claim window of `HandModel`. Pure logic: no engine services.
  *
- * The hands below are built so that a discard opens a window only where a test means it to: the quiet hands hold no pair and no two
- * tiles of one suit within reach of each other that the lap discards (honours and a few far tiles) could use.
+ * The hands below and the quiet table of `HandTestSupport.h` are built so that a discard opens a window only where a test means it
+ * to: a lap discards honours and a few far tiles.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -19,12 +19,6 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kMeldedByChowOrPung = 2;
         constexpr size_t kMeldedByKong = 3;
 
-        // The four quiet hands, one per seat. They share the winds and a few single honours, never a pair.
-        constexpr const char* kQuiet0 = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ww Nw Gd";
-        constexpr const char* kQuiet1 = "2p 5p 8p 2s 5s 8s 2m 5m 8m Sw Ww Nw Ew";
-        constexpr const char* kQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd";
-        constexpr const char* kQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd";
-
         // A hand that waits on the red dragon alone (a pair wait), and one that waits on the same tile with other sets.
         constexpr const char* kWaitsOnRedA = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
         constexpr const char* kWaitsOnRedB = "2p 3p 4p 5s 6s 7s 7m 8m 9m Sw Sw Sw Rd";
@@ -33,15 +27,6 @@ namespace BECore::Mahjong::Tests {
         /// The tiles `MahjongWindow` draws.
         constexpr int kLapTiles = 4;
 
-        FixedWallSpec QuietSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kQuiet0;
-            spec.hands[kSeat1] = kQuiet1;
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
-            return spec;
-        }
-
         bool HasMeld(const PlayerHand& hand, MeldKind kind, Tile first, Seat from, Tile claimed) {
             for (const Meld& meld : hand.melds) {
                 if (meld.kind == kind && meld.first == first && meld.from == from && meld.claimed == claimed && meld.fromDiscard && !meld.concealed) {
@@ -49,39 +34,6 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             return false;
-        }
-
-        // ----- chow -----
-
-        // Seat 1 can chow 5p with its 4p and 6p; seat 2 holds the same tiles but is not the next seat.
-        FixedWallSpec ChowSpec() {
-            FixedWallSpec spec = QuietSpec();
-            spec.hands[kSeat1] = "4p 6p 2s 5s 8s 2m 5m 8m Sw Ww Nw Rd Wd";
-            spec.hands[kSeat2] = "4p 6p 3s 6s 9s 3m 6m 9m Sw Ww Nw Rd Wd";
-            spec.hands[kSeat3] = "3p 8p 3s 6s 9s 3m 6m 9m Sw Ww Nw Rd Wd";
-            spec.live = "5p 9m";
-            return spec;
-        }
-
-        // ----- the window with every kind of claim -----
-
-        // Seat 3 discards 4p: seat 0 can chow it (3p 5p), seat 1 pung it (4p 4p), seat 2 has declared a calling hand that waits on it.
-        constexpr const char* kPriorityTile = "4p";
-        constexpr const char* kPriorityChow = "3p";
-
-        HandModel PriorityWindow() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "3p 5p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww Gd";
-            spec.hands[kSeat1] = "4p 4p 7p 1s 4s 7s 2m 5m 8m Sw Ww Rd 9p";
-            spec.hands[kSeat2] = "3p 5p 4s 5s 6s 7m 8m 9m Ew Ew Ew 1m 1m";
-            spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
-            spec.live = Format("Wd Gd Nw {}", kPriorityTile);
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
-            EXPECT_TRUE(model.GetHand(kSeat2).callingDeclared);
-            EXPECT_EQ(model.CurrentSeat(), kSeat3);
-            EXPECT_TRUE(model.Discard(kSeat3, T(kPriorityTile)).has_value());
-            return model;
         }
 
         // ----- mahjong on a discard -----
@@ -449,13 +401,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelClaimTest, MahjongBeatsAPungAndAChowWhenAllThreeClaim) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
         const Vector<Seat> pending = model.PendingClaimSeats();
         ASSERT_EQ(pending.size(), 3u);
 
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);  // seat 2 has not decided
         ASSERT_EQ(model.PendingClaimSeats().size(), 1u);
@@ -466,14 +418,14 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(model.Result().has_value());
         EXPECT_EQ(model.Result()->kind, ResultKind::Win);
         EXPECT_EQ(model.Result()->winner, kSeat2);
-        EXPECT_EQ(model.Result()->winningTile, T(kPriorityTile));
+        EXPECT_EQ(model.Result()->winningTile, T(kContestedTile));
         EXPECT_EQ(model.Result()->from, kSeat3);
         EXPECT_TRUE(model.GetHand(kSeat0).melds.empty());
         EXPECT_TRUE(model.GetHand(kSeat1).melds.empty());
     }
 
     TEST(HandModelClaimTest, AMahjongClaimThatNoWaitingSeatCanBeatSettlesTheWindowAtOnce) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
@@ -489,7 +441,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelClaimTest, APungThatNoWaitingSeatCanBeatSettlesTheWindowAtOnce) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
@@ -498,47 +450,47 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(model.GetPhase(), Phase::Discard);
         EXPECT_EQ(model.CurrentSeat(), kSeat1);
-        EXPECT_TRUE(HasMeld(model.GetHand(kSeat1), MeldKind::Pung, T(kPriorityTile), kSeat3, T(kPriorityTile)));
+        EXPECT_TRUE(HasMeld(model.GetHand(kSeat1), MeldKind::Pung, T(kContestedTile), kSeat3, T(kContestedTile)));
         ASSERT_TRUE(model.LastClaimWindow().has_value());
         EXPECT_TRUE(model.LastClaimWindow()->beaten.empty());  // a seat that was not asked made no claim
     }
 
     TEST(HandModelClaimTest, APungBeatsAChowWhateverTheOrderOfTheDecisions) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
         ASSERT_TRUE(model.Pass(kSeat2).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);  // seat 1 has not decided
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
 
         EXPECT_EQ(model.GetPhase(), Phase::Discard);
         EXPECT_EQ(model.CurrentSeat(), kSeat1);
-        EXPECT_TRUE(HasMeld(model.GetHand(kSeat1), MeldKind::Pung, T(kPriorityTile), kSeat3, T(kPriorityTile)));
+        EXPECT_TRUE(HasMeld(model.GetHand(kSeat1), MeldKind::Pung, T(kContestedTile), kSeat3, T(kContestedTile)));
         EXPECT_TRUE(model.GetHand(kSeat0).melds.empty());
         EXPECT_EQ(model.GetHand(kSeat0).concealed.size(), static_cast<size_t>(kTilesInHand));
         EXPECT_EQ(model.Discards().size(), 3u);  // the three lap discards; the claimed tile left
     }
 
     TEST(HandModelClaimTest, AChowIsCarriedOutWhenTheOthersPass) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
         ASSERT_TRUE(model.Pass(kSeat2).has_value());
         ASSERT_TRUE(model.Pass(kSeat1).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
 
         EXPECT_EQ(model.GetPhase(), Phase::Discard);
         EXPECT_EQ(model.CurrentSeat(), kSeat0);
-        EXPECT_TRUE(HasMeld(model.GetHand(kSeat0), MeldKind::Chow, T(kPriorityChow), kSeat3, T(kPriorityTile)));
+        EXPECT_TRUE(HasMeld(model.GetHand(kSeat0), MeldKind::Chow, T(kContestedChowFirst), kSeat3, T(kContestedTile)));
         EXPECT_TRUE(model.GetHand(kSeat1).melds.empty());
     }
 
     TEST(HandModelClaimTest, EveryoneMayPassAndThenTheSeatAfterTheDiscarderDraws) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
@@ -549,12 +501,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(model.GetPhase(), Phase::Discard);
         EXPECT_EQ(model.CurrentSeat(), kSeat0);
         EXPECT_EQ(model.GetHand(kSeat0).concealed.size(), static_cast<size_t>(kTilesInHand) + 1);
-        EXPECT_EQ(model.Discards().back().tile, T(kPriorityTile));
+        EXPECT_EQ(model.Discards().back().tile, T(kContestedTile));
         EXPECT_TRUE(model.PendingClaimSeats().empty());
     }
 
     TEST(HandModelClaimTest, ADecisionIsMadeOnceAndARefusedClaimLeavesTheSeatFree) {
-        HandModel model = PriorityWindow();
+        HandModel model = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
@@ -562,20 +514,20 @@ namespace BECore::Mahjong::Tests {
         const String before = Snapshot(model);
         EXPECT_EQ(Error(model.Claim(kSeat0, ClaimKind::Pung)), HandError::IllegalClaim);
         EXPECT_EQ(Error(model.Claim(kSeat1, ClaimKind::Kong)), HandError::IllegalClaim);
-        EXPECT_EQ(Error(model.Claim(kSeat1, ClaimKind::Chow, T(kPriorityChow))), HandError::IllegalClaim);
+        EXPECT_EQ(Error(model.Claim(kSeat1, ClaimKind::Chow, T(kContestedChowFirst))), HandError::IllegalClaim);
         EXPECT_EQ(Error(model.Claim(kSeat1, ClaimKind::Mahjong)), HandError::NotCalling);
         EXPECT_EQ(Error(model.Claim(kSeat3, ClaimKind::Pung)), HandError::NotYourTurn);  // the discarder
         EXPECT_EQ(Error(model.Pass(kSeat3)), HandError::NotYourTurn);
         EXPECT_EQ(Snapshot(model), before);
 
-        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst)).has_value());
         ASSERT_TRUE(model.Pass(kSeat1).has_value());
         EXPECT_EQ(model.GetClaimStatus(kSeat0), ClaimStatus::Claimed);
         EXPECT_EQ(model.GetClaimStatus(kSeat1), ClaimStatus::Passed);
         EXPECT_EQ(model.GetClaimStatus(kSeat2), ClaimStatus::Waiting);
         const String decided = Snapshot(model);
         EXPECT_EQ(Error(model.Pass(kSeat0)), HandError::AlreadyDecided);
-        EXPECT_EQ(Error(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow))), HandError::AlreadyDecided);
+        EXPECT_EQ(Error(model.Claim(kSeat0, ClaimKind::Chow, T(kContestedChowFirst))), HandError::AlreadyDecided);
         EXPECT_EQ(Error(model.Claim(kSeat1, ClaimKind::Pung)), HandError::AlreadyDecided);
         EXPECT_EQ(Error(model.Pass(kSeat1)), HandError::AlreadyDecided);
         EXPECT_EQ(Snapshot(model), decided);
@@ -583,7 +535,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, AnActionOutsideItsPhaseIsRefusedAndNothingChanges) {
         // In the window only the claims are possible ...
-        HandModel window = PriorityWindow();
+        HandModel window = ContestedWindow();
         ASSERT_FALSE(HasFailure());
         ASSERT_EQ(window.GetPhase(), Phase::Claim);
         const String inWindow = Snapshot(window);

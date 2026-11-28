@@ -6,13 +6,6 @@
 /** The fixture's renderer stands for the window (`SetWindow`); the windows are those of `MahjongTouchTestSupport.h`. */
 namespace BECore::Mahjong::Tests {
 
-    namespace {
-
-        /// Seat 0 holds a hand that is far from waiting; as East it draws 9p, so it holds 14 tiles and is the one to discard.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-
-    }  // namespace
-
     class MahjongTablePhoneTest : public MahjongTableTestBase {
     protected:
         /// A match with seat 0 holding a fixed hand (it is to discard), drawn in `window`.

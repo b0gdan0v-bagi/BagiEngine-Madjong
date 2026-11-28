@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <vector>
 
 namespace BECore::Mahjong::Tests {
@@ -20,23 +21,8 @@ namespace BECore::Mahjong::Tests {
         constexpr int kActionLimitPerHandStop = 60;
         /// Counted hands of a short match played by computers; a loop fails fast.
         constexpr int kHandLimitPerMatch = 200;
-        constexpr int kTableTotal = kSeatCount * kExpectedStartingScore;
 
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-        constexpr SeatSetup kAllPeople{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person};
         constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
-
-        MahjongSettings ShortMatch() {
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            return settings;
-        }
-
-        SeatSetup PersonAt(Seat seat) {
-            SeatSetup setup = kAllComputers;
-            setup[static_cast<size_t>(seat)] = SeatKind::Person;
-            return setup;
-        }
 
         /// The seat the draw of East gives a match started with `seed`; the East draw does not depend on the settings.
         Seat EastOf(uint32_t seed) {
@@ -220,13 +206,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(TableSessionTest, AStartFromAPositionBeginsThereWithTheSeatsAndLevelsGiven) {
-        FixedWallSpec spec;
-        spec.hands[0] = "1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s";
-        spec.hands[1] = "1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw";
-        spec.hands[2] = "1p 2p 3p 4p 5p 6p 7p 8p 9p Rd Wd Gd Ew";
-        spec.hands[3] = "5s 6s 7s 8s 9s 1m 2m 3m 4m 5m 6m 7m 8m";
         FixedStart state;
-        state.deal = MakeFixedDeal(spec, 2);
+        state.deal = MakeFixedDeal(MakeSampleHandsSpec(), 2);
         state.handsPlayed = 3;
         state.scores = {1, 2, 3, 4};
         const SeatLevels levels{ComputerLevel{2}, ComputerLevel{4}, ComputerLevel{6}, ComputerLevel{8}};

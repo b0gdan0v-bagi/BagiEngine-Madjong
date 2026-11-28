@@ -5,17 +5,17 @@
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
+#include <tests/SessionTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
-    inline constexpr SeatSetup kLogAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
     inline constexpr SeatSetup kLogPersonFirst{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
     /// More steps than any match takes (a hand has a few hundred actions at most); a guard against a loop that does not end.
     inline constexpr int kLogStepLimit = 100000;
 
     struct LogSpec {
         uint32_t seed = 41;
-        SeatSetup seats = kLogAllComputers;
+        SeatSetup seats = kAllComputers;
         /// The level of every seat; a seat that is a person plays at its level through a `ComputerPlayer` seeded like the seat of a
         /// computer table (`SeatSeed`).
         SeatLevels levels = UniformLevels(kDefaultLevel);

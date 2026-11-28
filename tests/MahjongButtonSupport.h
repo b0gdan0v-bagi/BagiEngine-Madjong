@@ -96,4 +96,13 @@ namespace BECore::Mahjong::Tests {
         return ShownText(element).value_or(fallback);
     }
 
+    /// `DisplayText`, but of a `UIDropdown` the text of the chosen option, which its header shows.
+    inline String DropdownAwareText(const UIElement* element) {
+        if (element != nullptr && element->Cast<UIDropdown>() != nullptr) {
+            const UIElement* chosen = element->Cast<UIDropdown>()->FindChosenOption();
+            return chosen != nullptr ? DisplayText(chosen) : String("<none chosen>");
+        }
+        return DisplayText(element);
+    }
+
 }  // namespace BECore::Mahjong::Tests

@@ -3,18 +3,12 @@
 #include <Mahjong/Table/TableSolver.h>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <tests/RectTestSupport.h>
 #include <tests/ShippedTableLayout.h>
 
 namespace BECore::Mahjong::Tests {
 
     namespace {
-
-        constexpr float kTolerance = 0.001f;
-
-        struct ViewSize {
-            float width;
-            float height;
-        };
 
         /// The designs of the four shapes and fitted views of each (a larger one, a smaller one, a phone's).
         const ViewSize kViews[] = {{kViewWidth, kViewHeight},
@@ -46,10 +40,10 @@ namespace BECore::Mahjong::Tests {
         }
 
         void ExpectSameRect(const Rect& actual, const Rect& expected, const String& where) {
-            EXPECT_NEAR(actual.x, expected.x, kTolerance) << where;
-            EXPECT_NEAR(actual.y, expected.y, kTolerance) << where;
-            EXPECT_NEAR(actual.w, expected.w, kTolerance) << where;
-            EXPECT_NEAR(actual.h, expected.h, kTolerance) << where;
+            EXPECT_NEAR(actual.x, expected.x, kLayoutTolerance) << where;
+            EXPECT_NEAR(actual.y, expected.y, kLayoutTolerance) << where;
+            EXPECT_NEAR(actual.w, expected.w, kLayoutTolerance) << where;
+            EXPECT_NEAR(actual.h, expected.h, kLayoutTolerance) << where;
         }
 
         String Where(const ViewSize& view, Seat viewer) {
@@ -134,10 +128,10 @@ namespace BECore::Mahjong::Tests {
                     const TableRegion& made = regions[kSeatCount + 2 + index];
                     EXPECT_STREQ(made.name.c_str(), region.name.c_str());
                     ExpectSameRect(made.rect, FittedByHand(spec, region.rect, view), Where(view, viewer) + " " + region.name.c_str());
-                    EXPECT_GE(made.rect.x, viewRect.x - kTolerance) << region.name.c_str();
-                    EXPECT_GE(made.rect.y, viewRect.y - kTolerance) << region.name.c_str();
-                    EXPECT_LE(made.rect.x + made.rect.w, viewRect.w + kTolerance) << region.name.c_str();
-                    EXPECT_LE(made.rect.y + made.rect.h, viewRect.h + kTolerance) << region.name.c_str();
+                    EXPECT_GE(made.rect.x, viewRect.x - kLayoutTolerance) << region.name.c_str();
+                    EXPECT_GE(made.rect.y, viewRect.y - kLayoutTolerance) << region.name.c_str();
+                    EXPECT_LE(made.rect.x + made.rect.w, viewRect.w + kLayoutTolerance) << region.name.c_str();
+                    EXPECT_LE(made.rect.y + made.rect.h, viewRect.h + kLayoutTolerance) << region.name.c_str();
                 }
             }
         }
@@ -205,8 +199,8 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(found, nullptr) << name << " in " << Where(view, 0);
                 EXPECT_GT(found->rect.w, 0.0f) << name;
                 EXPECT_GT(found->rect.h, 0.0f) << name;
-                EXPECT_GE(found->rect.x, -kTolerance) << name;
-                EXPECT_LE(found->rect.x + found->rect.w, view.width + kTolerance) << name << " in " << Where(view, 0);
+                EXPECT_GE(found->rect.x, -kLayoutTolerance) << name;
+                EXPECT_LE(found->rect.x + found->rect.w, view.width + kLayoutTolerance) << name << " in " << Where(view, 0);
             }
         }
     }

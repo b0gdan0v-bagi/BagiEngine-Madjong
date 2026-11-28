@@ -10,6 +10,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/HintsTestSupport.h>
 #include <tests/StringsTestSupport.h>
 #include <vector>
 
@@ -20,23 +21,8 @@ namespace BECore::Mahjong::Tests {
         using BECore::Tests::Back;
         using BECore::Tests::Require;
 
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-        // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
-        constexpr const char* kTwoSided = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
-
         HandAction Discard(const char* tile, bool declare = false) {
             return HandAction::MakeDiscard(T(tile), declare);
-        }
-
-        const UIStrings& Words() {
-            static UIStrings strings;
-            [[maybe_unused]] static const bool loaded = [] {
-                EXPECT_TRUE(LoadShippedStrings(strings).empty());
-                return true;
-            }();
-            return strings;
         }
 
         /// East holds 5p 5p and three single honours beside 123s 456s 789m, and draws Nw: discarding Nw, Rd or Ew leaves shanten 1 with the same
@@ -47,12 +33,12 @@ namespace BECore::Mahjong::Tests {
 
         /// East draws a third east wind: discarding it leaves the two-sided wait (4p, 7p), discarding the 5p or the 6p a single wait.
         TableView DeclaringView() {
-            return MakeTableView(MakeModel(SpecOf(kTwoSided, "Ew")), kSeat0);
+            return MakeTableView(MakeModel(SpecOf(kTwoSidedWait, "Ew")), kSeat0);
         }
 
-        /// East has declared the hand of `kTwoSided` and draws a 6p: discarding it keeps the wait.
+        /// East has declared the hand of `kTwoSidedWait` and draws a 6p: discarding it keeps the wait.
         TableView KeepingView() {
-            HandModel model = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
+            HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p"));
             EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
             return MakeTableView(model, kSeat0);
         }
@@ -61,36 +47,13 @@ namespace BECore::Mahjong::Tests {
             return MakeTableView(MakeModel(SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", "Ew")), kSeat0);
         }
 
-        /// East throws `discard`, the only tile of the live wall. Seat 1 holds `seat1`.
-        HandModel WindowModel(const char* seat1, const char* discard) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = discard;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
         TableView WindowView(const char* seat1, const char* discard) {
-            return MakeTableView(WindowModel(seat1, discard), kSeat1);
+            return MakeTableView(SouthWindowModel(seat1, discard), kSeat1);
         }
 
-        /// East throws the red dragon that completes seat 1, which has declared the calling hand.
+        /// Seat 1's view of `WonWindowModel`.
         TableView MahjongView() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = "Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p";
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = "9p Wd Gd Nw Rd";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
-            EXPECT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
-            return MakeTableView(model, kSeat1);
+            return MakeTableView(WonWindowModel(), kSeat1);
         }
 
         /// Seat 1 holds 4p 6p 5p 5p beside 123s 789s: the 5p is a pung or the chow 4p 5p 6p.
@@ -115,26 +78,8 @@ namespace BECore::Mahjong::Tests {
             return {starts, hands, settled, persons};
         }
 
-        HintCard CardOf(const CoachNote& note, const UIStrings& strings = Words(), StringView tally = {}) {
+        HintCard CardOf(const CoachNote& note, const UIStrings& strings = ShippedWords(), StringView tally = {}) {
             return MakeNoteCard(strings, note, tally);
-        }
-
-        /// Everything a card says, one string per line and per row (the cells of a row joined by `|`, the tiles in notation).
-        Vector<String> TextOf(const HintCard& card) {
-            Vector<String> text{card.title, card.now};
-            for (const CardRow& row : card.rows) {
-                String tiles;
-                for (const Tile tile : row.tiles) {
-                    if (tile.IsValid()) {
-                        AppendFormat(tiles, "{} ", ToString(tile));
-                    }
-                }
-                text.push_back(Format("{}|{}|{}|{}|{}", row.who, tiles, row.move, row.steps, row.useful));
-            }
-            for (const String& line : card.footer) {
-                text.push_back(line);
-            }
-            return text;
         }
 
         bool FooterHas(const HintCard& card, const String& part) {
@@ -436,7 +381,7 @@ namespace BECore::Mahjong::Tests {
         HintCard AdviceCardOf(const TableView& view) {
             const Optional<Explanation> explained = ExplainAdvice(view, ByPoints());
             EXPECT_TRUE(explained.has_value());
-            return explained.has_value() ? MakeAdviceCard(Words(), view, *explained, {}) : HintCard{};
+            return explained.has_value() ? MakeAdviceCard(ShippedWords(), view, *explained, {}) : HintCard{};
         }
 
     }  // namespace
@@ -540,17 +485,8 @@ namespace BECore::Mahjong::Tests {
     // ----- no peeking -----
 
     TEST(CoachTest, TwoModelsThatDifferOnlyInWhatTheViewerCannotSeeGiveTheSameNote) {
-        const auto turn = [](bool other) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew";
-            spec.hands[kSeat1] = other ? kQuiet3 : kQuiet1;
-            spec.hands[kSeat2] = other ? kQuiet1 : kQuiet2;
-            spec.hands[kSeat3] = other ? kQuiet2 : kQuiet3;
-            spec.live = Format("Ew {}", (other ? "Gd Wd Nw" : "Nw Wd Gd"));
-            return MakeTableView(MakeModel(spec), kSeat0);
-        };
-        const TableView a = turn(false);
-        const TableView b = turn(true);
+        const TableView a = MakeTableView(SwappedOthersModel(false), kSeat0);
+        const TableView b = MakeTableView(SwappedOthersModel(true), kSeat0);
         for (const HandAction& action : a.legal) {
             const Optional<CoachNote> noteA = JudgeMove(a, action);
             const Optional<CoachNote> noteB = JudgeMove(b, action);
@@ -591,7 +527,7 @@ namespace BECore::Mahjong::Tests {
 
         const HintCard card = CardOf(note);
 
-        EXPECT_EQ(card.title, Format("Computer: {}", AdviceText(Words(), PairedView(), note.advised)));
+        EXPECT_EQ(card.title, Format("Computer: {}", AdviceText(ShippedWords(), PairedView(), note.advised)));
         EXPECT_EQ(card.now, "Steps to ready now: 1");
         ASSERT_EQ(card.rows.size(), 2u);
         EXPECT_EQ(TextOf(card)[2], "Best|Nw ||1|8");
@@ -605,12 +541,12 @@ namespace BECore::Mahjong::Tests {
         const CoachNote note = NoteOf(MahjongView(), kPass);
         const CoachTally hand{2, 3};
         const CoachTally match{5, 9};
-        const String tally = CardTallyText(Words(), hand, match);
+        const String tally = CardTallyText(ShippedWords(), hand, match);
         EXPECT_EQ(tally, "Like the computer: 2 of 3 this hand, 5 of 9 in all");
-        EXPECT_EQ(CardTallyText(Words(), CoachTally{}, match), "Like the computer: 5 of 9 in the match");
-        EXPECT_TRUE(CardTallyText(Words(), CoachTally{}, CoachTally{}).empty());
+        EXPECT_EQ(CardTallyText(ShippedWords(), CoachTally{}, match), "Like the computer: 5 of 9 in the match");
+        EXPECT_TRUE(CardTallyText(ShippedWords(), CoachTally{}, CoachTally{}).empty());
 
-        const HintCard card = CardOf(note, Words(), tally);
+        const HintCard card = CardOf(note, ShippedWords(), tally);
 
         ASSERT_EQ(card.footer.size(), kMaxCardFooter);
         EXPECT_NE(card.footer[0].find("complete"), String::npos);

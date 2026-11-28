@@ -15,6 +15,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RectTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -27,40 +28,10 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr float kMinControlHeight = 48.0f;
-        constexpr float kButtonAir = 8.0f;
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}};
-
         // The hands of the waiting row (the same shapes as in `HintsTest`); East is the person at seat 0, holds the 13 tiles and draws one more.
-        constexpr const char* kSingleWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";    // waits on Ew
-        constexpr const char* kTwoSidedWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";  // waits on 4p and 7p
-        constexpr const char* kOrphansWait = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd";   // waits on all thirteen
-        constexpr const char* kPlainEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";     // far from waiting
+        constexpr const char* kSingleWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";   // waits on Ew
+        constexpr const char* kOrphansWait = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd";  // waits on all thirteen
         constexpr int kWaitCells = kMaxWaitingTiles;
-        constexpr int kMostDiscards = 100;
-
-        /// The worst-case table, as `MahjongTableScreenTest` lays it out: every zone at its capacity.
-        TableInput WorstCaseInput() {
-            TableInput worst;
-            worst.viewer = 0;
-            worst.concealedCount.fill(kMaxConcealedTiles);
-            worst.bonusCount.fill(kMaxBonusTiles);
-            Meld kong;
-            kong.kind = MeldKind::Kong;
-            kong.first = T("1p");
-            for (auto& melds : worst.melds) {
-                melds.assign(kMaxMelds, kong);
-            }
-            for (int i = 0; i < kMostDiscards; ++i) {
-                worst.discardSeats.push_back(i % kSeatCount);
-            }
-            worst.wallRemaining = 2 * kWallRingCells;
-            return worst;
-        }
 
         /// What the canvas shows: the notation of each tile of a shown cell and its count text.
         using Row = Vector<Pair<String, String>>;
@@ -73,37 +44,12 @@ namespace BECore::Mahjong::Tests {
             return Var("hintsChoice");
         }
 
-        bool Selected(const char* segment) const {
-            const UIElement* element = Element("Options", segment);
-            const auto* button = element != nullptr ? element : nullptr;
-            return button != nullptr && button->selected;
-        }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool OptionsShown() const {
-            const auto canvas = Canvas("Options");
-            return canvas && canvas->TakesInput();
-        }
-
         /// A match with the people of `seats`, then East (seat 0) holding `waiting` and drawing `drawn`; `liveAfterDeal` shortens the wall.
         void StartEast(const char* waiting, const char* drawn, const SeatSetup& seats = kDefaultSeatSetup, Optional<int> liveAfterDeal = std::nullopt) {
             ASSERT_NO_FATAL_FAILURE(Start(seats));
             FixedWallSpec spec = SpecOf(waiting, drawn);
             spec.liveAfterDeal = liveAfterDeal;
             Lay(MakeModel(spec));
-            Draw();
-        }
-
-        /// The model was changed behind the session's back (`Lay`), which the component cannot see: a flip of the flag makes it look again.
-        void Refresh() {
-            const bool flag = _game->HintsOn();
-            _game->SetHintsOn(!flag);
-            Draw();
-            _game->SetHintsOn(flag);
             Draw();
         }
 
@@ -145,29 +91,16 @@ namespace BECore::Mahjong::Tests {
         /// The button on the table: the canvas `HintsButton` is the one on screen (a hidden canvas keeps the rects of its last layout) and the
         /// button has a rect.
         bool ButtonShown() const {
-            const auto canvas = Canvas("HintsButton");
-            return canvas && canvas->TakesInput() && OnScreen("HintsButton", "HintButton");
+            return CanvasShown("HintsButton") && OnScreen("HintsButton", "HintButton");
         }
 
         /// The button in the row of `ActionsCompact`, the canvas of the narrow windows.
         bool CompactButtonShown() const {
-            const auto canvas = Canvas("ActionsCompact");
-            return canvas && canvas->TakesInput() && OnScreen("ActionsCompact", "HintButton");
+            return CanvasShown("ActionsCompact") && OnScreen("ActionsCompact", "HintButton");
         }
 
         bool AdviceShown() const {
             return OnScreen("Hints", "AdviceText");
-        }
-
-        /// The rectangles drawn in `color`, in the order of the draw calls.
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && call.color.r == color.r && call.color.g == color.g && call.color.b == color.b && call.color.a == color.a) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
         }
 
         /// The marks under the hand: for each slot of the viewer's hand whose tile is in `tiles`, the bar the component should draw.
@@ -206,20 +139,14 @@ namespace BECore::Mahjong::Tests {
 
         /// A match where the person at seat 1 is asked about a 5p that East discarded; `seat1` is its hand, East holds a plain hand.
         void StartWindow(const char* seat1, const char* discard) {
-            constexpr SeatSetup personAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
-            ASSERT_NO_FATAL_FAILURE(Start(personAtSeat1));
-            FixedWallSpec spec = SpecOf(kPlainEast, discard);
+            ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
+            FixedWallSpec spec = SpecOf(kPlainHand, discard);
             spec.hands[kSeat1] = seat1;
             Lay(MakeModel(spec));
             ASSERT_TRUE(_game->GetMatch().Hand().Discard(kSeat0, T(discard)).has_value());
-            Refresh();
+            MarkChangedAndDraw();
             ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
             ASSERT_EQ(_game->GetSession().Actor(), kSeat1);
-        }
-
-        /// Variable `index` of the card of the coach (`CardVarNames`: 0 the title, 1 the head, then the cells of the rows and the lines under them).
-        String WhyVar(size_t index) const {
-            return CardVars()[index];
         }
 
         bool WhyShown() const {
@@ -237,14 +164,6 @@ namespace BECore::Mahjong::Tests {
             const TableSession& session = _game->GetSession();
             const String tally = CardTallyText(strings, _game->GetCoach().HandTallyOf(HandKeyOf(session)), _game->GetCoach().MatchTallyOf(session.StartCount()));
             return CardTexts(MakeAdviceCard(strings, view, *explained, tally));
-        }
-
-        Vector<String> WhyVars() const {
-            return CardVars();
-        }
-
-        bool NoWhyText() const {
-            return NoCardText();
         }
 
         /// The card open: the mode Coach and the switch on, on the table as it is.
@@ -302,8 +221,8 @@ namespace BECore::Mahjong::Tests {
         _game->Start();
         ASSERT_NO_FATAL_FAILURE(OpenPage());
         EXPECT_EQ(HintsChoiceVar(), "hints");
-        EXPECT_TRUE(Selected("HintsHints"));
-        EXPECT_FALSE(Selected("HintsOff"));
+        EXPECT_TRUE(Selected("Options", "HintsHints"));
+        EXPECT_FALSE(Selected("Options", "HintsOff"));
     }
 
     TEST_F(MahjongHintsTest, ThePageOpensOnTheFlagOfTheGameOff) {
@@ -311,8 +230,8 @@ namespace BECore::Mahjong::Tests {
         _game->Start();
         ASSERT_NO_FATAL_FAILURE(OpenPage());
         EXPECT_EQ(HintsChoiceVar(), "off");
-        EXPECT_FALSE(Selected("HintsHints"));
-        EXPECT_TRUE(Selected("HintsOff"));
+        EXPECT_FALSE(Selected("Options", "HintsHints"));
+        EXPECT_TRUE(Selected("Options", "HintsOff"));
     }
 
     TEST_F(MahjongHintsTest, ThePageOpensOnTheCoachAndTheThreeModesApplyTheHintsExceptOff) {
@@ -322,9 +241,9 @@ namespace BECore::Mahjong::Tests {
         _game->Start();
         ASSERT_NO_FATAL_FAILURE(OpenPage());
         EXPECT_EQ(HintsChoiceVar(), "coach");
-        EXPECT_TRUE(Selected("HintsCoach"));
-        EXPECT_FALSE(Selected("HintsHints"));
-        EXPECT_FALSE(Selected("HintsOff"));
+        EXPECT_TRUE(Selected("Options", "HintsCoach"));
+        EXPECT_FALSE(Selected("Options", "HintsHints"));
+        EXPECT_FALSE(Selected("Options", "HintsOff"));
         for (const HintsMode mode : {HintsMode::Off, HintsMode::Hints, HintsMode::Coach}) {
             _game->SetHintsMode(mode);
             EXPECT_EQ(HintsApply(_game->HintsOn(), false, _game->GetSession()), mode != HintsMode::Off) << HintsModeText(mode).data();
@@ -370,16 +289,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->HintsOn()) << "no Start needed";
         EXPECT_EQ(HintsChoiceVar(), "off");
         Draw();
-        EXPECT_TRUE(Selected("HintsOff"));
-        EXPECT_FALSE(Selected("HintsHints"));
+        EXPECT_TRUE(Selected("Options", "HintsOff"));
+        EXPECT_FALSE(Selected("Options", "HintsHints"));
         EXPECT_TRUE(OptionsShown()) << "the page stays open";
 
         ASSERT_TRUE(ClickElement("Options", "HintsHints"));
         EXPECT_TRUE(_game->HintsOn());
         EXPECT_EQ(HintsChoiceVar(), "hints");
         Draw();
-        EXPECT_TRUE(Selected("HintsHints"));
-        EXPECT_FALSE(Selected("HintsOff"));
+        EXPECT_TRUE(Selected("Options", "HintsHints"));
+        EXPECT_FALSE(Selected("Options", "HintsOff"));
     }
 
     TEST_F(MahjongHintsTest, AClickChangesNeitherTheMatchNorThePendingSetup) {
@@ -434,7 +353,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_EQ(HintsChoiceVar(), "off");
-        EXPECT_TRUE(Selected("HintsOff"));
+        EXPECT_TRUE(Selected("Options", "HintsOff"));
     }
 
     TEST_F(MahjongHintsTest, AnUnchangedPageSetsNothingAgain) {
@@ -471,7 +390,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenOptions();
         Draw();
         EXPECT_EQ(HintsChoiceVar(), "off");
-        EXPECT_TRUE(Selected("HintsOff"));
+        EXPECT_TRUE(Selected("Options", "HintsOff"));
 
         _game->Reset();
         EXPECT_FALSE(_game->HintsOn()) << "Reset()";
@@ -521,7 +440,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ExpectPassesTheMatrix("Options", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Options", output.width, output.height, kButtonAir);
             }
             for (const char* segmentName : {"HintsOff", "HintsHints", "HintsCoach"}) {
@@ -642,7 +561,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartEast(kSingleWait, "9p", kAllComputers));
         ASSERT_TRUE(_game->GetSession().Viewer() == kNoSeat);
         EXPECT_TRUE(_game->GetMatch().Hand().Discard(kSeat0, T("9p")).has_value());
-        Refresh();
+        MarkChangedAndDraw();
         EXPECT_EQ(WaitingTiles(MakeTableView(Hand(), kSeat0)).size(), 1u) << "the hand does wait";
         EXPECT_FALSE(PanelShown());
     }
@@ -826,10 +745,6 @@ namespace BECore::Mahjong::Tests {
             return MakeTableLayout(TableInput{}, DesignWidthOf(shape), DesignHeightOf(shape)).zones.centerPanel;
         }
 
-        bool Inside(const Rect& inner, const Rect& outer) {
-            return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
-        }
-
     }  // namespace
 
     TEST_F(MahjongHintsTest, TheFullRowPassesTheSizeMatrixAndEveryWordFitsInEveryLanguage) {
@@ -843,7 +758,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             // The canvas has no interactive element (the button is in `HintsButton`), so the engine's minimum holds in every window
             ExpectPassesTheMatrix("Hints", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hints", output.width, output.height, 0.0f);
             }
             // The same on the whole matrix, each window against the view of its shape (the portrait variant of the file)
@@ -864,13 +779,13 @@ namespace BECore::Mahjong::Tests {
 
             const UIElement* panel = Element("Hints", "WaitPanel");
             ASSERT_NE(panel, nullptr);
-            EXPECT_TRUE(Inside(panel->rect, HintsAreaOf(shape))) << panel->rect.x << "," << panel->rect.y << " " << panel->rect.w << "x" << panel->rect.h;
+            EXPECT_TRUE(Holds(HintsAreaOf(shape), panel->rect, 0.0f)) << panel->rect.x << "," << panel->rect.y << " " << panel->rect.w << "x" << panel->rect.h;
             EXPECT_TRUE(Apart(panel->rect, CenterPanel(shape))) << "the waiting row is not on the centre panel";
             for (int i = 0; i < kWaitCells; ++i) {
                 for (const char* prefix : {"WaitCell", "WaitTile", "WaitCount"}) {
                     const UIElement* part = Element("Hints", CellName(prefix, i).c_str());
                     ASSERT_NE(part, nullptr) << prefix << i;
-                    EXPECT_TRUE(Inside(part->rect, panel->rect)) << prefix << i;
+                    EXPECT_TRUE(Holds(panel->rect, part->rect, 0.0f)) << prefix << i;
                     EXPECT_FALSE(part->IsHitTestable()) << prefix << i << " takes no input";
                 }
             }
@@ -880,7 +795,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(Click(panel->rect.x + panel->rect.w * 0.5f, panel->rect.y + panel->rect.h * 0.5f)) << "a click on the row is no canvas's";
 
             // The worst-case layout: no tile of any table lies where the panel does
-            const TableLayout layout = MakeTableLayout(WorstCaseInput(), DesignWidthOf(shape), DesignHeightOf(shape));
+            const TableLayout layout = MakeTableLayout(WorstCaseTableInput(), DesignWidthOf(shape), DesignHeightOf(shape));
             for (const TileSlot& slot : layout.slots) {
                 EXPECT_TRUE(Apart(slot.rect, panel->rect)) << "role " << static_cast<int>(slot.role) << " seat " << slot.seat << " index " << slot.index;
             }
@@ -958,7 +873,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartEast(kBestIsTheNorthWind, "Nw"));
         EXPECT_TRUE(RectsOf(kDeclareMark).empty()) << "no discard leaves a waiting hand";
 
-        ASSERT_NO_FATAL_FAILURE(StartEast(kPlainEast, "5p"));
+        ASSERT_NO_FATAL_FAILURE(StartEast(kPlainHand, "5p"));
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
         EXPECT_TRUE(RectsOf(kDeclareMark).empty());
     }
@@ -999,7 +914,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(ButtonShown());
 
         _game->GetSession().Reveal();
-        Refresh();
+        Draw();
         EXPECT_EQ(RectsOf(kDeclareMark).size(), 2u);
         EXPECT_TRUE(ButtonShown());
     }
@@ -1215,16 +1130,12 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHintsTest, TheButtonIsASwitchDrawnSelectedWhileOn) {
         ASSERT_NO_FATAL_FAILURE(StartEast(kBestIsTheNorthWind, "Nw"));
-        const auto selected = [&](const char* node) {
-            const UIElement* button = Element(node, "HintButton");
-            return button != nullptr && button->selected;
-        };
-        EXPECT_FALSE(selected("HintsButton"));
+        EXPECT_FALSE(Selected("HintsButton", "HintButton"));
         Press();
         EXPECT_TRUE(AdviceShown());
         EXPECT_FALSE(WhyShown()) << "the mode Hints gives the sentence only";
-        EXPECT_TRUE(selected("HintsButton"));
-        EXPECT_TRUE(selected("ActionsCompact")) << "both buttons show the switch";
+        EXPECT_TRUE(Selected("HintsButton", "HintButton"));
+        EXPECT_TRUE(Selected("ActionsCompact", "HintButton")) << "both buttons show the switch";
         const uint64_t varsVersion = CoreManager::GetUIVars().GetVersion();
         Draw();
         EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), varsVersion) << "an unchanged frame sets nothing";
@@ -1233,8 +1144,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(AdviceShown()) << "the second press switches it off";
         EXPECT_TRUE(AdviceVar().empty());
         EXPECT_TRUE(RectsOf(kAdvisedFrame).empty());
-        EXPECT_FALSE(selected("HintsButton"));
-        EXPECT_FALSE(selected("ActionsCompact"));
+        EXPECT_FALSE(Selected("HintsButton", "HintButton"));
+        EXPECT_FALSE(Selected("ActionsCompact", "HintButton"));
         EXPECT_TRUE(ButtonShown());
     }
 
@@ -1355,7 +1266,7 @@ namespace BECore::Mahjong::Tests {
         const SeatSetup twoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
         ASSERT_NO_FATAL_FAILURE(StartEast(kBestIsTheNorthWind, "Nw", twoPeople));
         _game->GetSession().Reveal();
-        Refresh();
+        Draw();
         Press();
         ASSERT_TRUE(AdviceShown());
         ASSERT_TRUE(Discard("Nw"));
@@ -1450,7 +1361,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(AdviceShown());
             ASSERT_TRUE(ButtonShown());
             ExpectPassesTheMatrix("Hints", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hints", output.width, output.height, 0.0f);
                 ExpectWordsFit("HintsButton", output.width, output.height, 0.0f);
             }
@@ -1475,8 +1386,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(label, nullptr);
             ASSERT_NE(panel, nullptr);
 
-            EXPECT_TRUE(Inside(button->rect, HintsAreaOf(shape)));
-            EXPECT_TRUE(Inside(label->rect, HintsAreaOf(shape)));
+            EXPECT_TRUE(Holds(HintsAreaOf(shape), button->rect, 0.0f));
+            EXPECT_TRUE(Holds(HintsAreaOf(shape), label->rect, 0.0f));
             EXPECT_TRUE(Apart(button->rect, label->rect));
             EXPECT_TRUE(Apart(button->rect, panel->rect));
             EXPECT_TRUE(Apart(label->rect, panel->rect));
@@ -1486,7 +1397,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(button->IsHitTestable()) << "the button takes the press";
             EXPECT_FALSE(label->IsHitTestable()) << "the sentence takes no input";
 
-            for (const TileSlot& slot : MakeTableLayout(WorstCaseInput(), DesignWidthOf(shape), DesignHeightOf(shape)).slots) {
+            for (const TileSlot& slot : MakeTableLayout(WorstCaseTableInput(), DesignWidthOf(shape), DesignHeightOf(shape)).slots) {
                 EXPECT_TRUE(Apart(slot.rect, button->rect)) << "role " << static_cast<int>(slot.role);
                 EXPECT_TRUE(Apart(slot.rect, label->rect)) << "role " << static_cast<int>(slot.role) << " slot " << slot.rect.x << "," << slot.rect.y << "," << slot.rect.w << "x" << slot.rect.h
                                                            << " label " << label->rect.x << "," << label->rect.y << "," << label->rect.w << "x" << label->rect.h;
@@ -1570,26 +1481,26 @@ namespace BECore::Mahjong::Tests {
         _game->SetHintsMode(HintsMode::Coach);
         ASSERT_NO_FATAL_FAILURE(StartEast(kBestIsTheNorthWind, "Nw"));
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText());
+        EXPECT_TRUE(NoCardText());
         const uint64_t version = _game->GetSession().Version();
 
         Press();
         EXPECT_FALSE(AdviceShown()) << "in Coach the sentence is the title of the card, not a label of its own";
         EXPECT_EQ(AdviceVar(), "");
         ASSERT_TRUE(WhyShown());
-        EXPECT_EQ(WhyVars(), ExpectedWhy(kSeat0));
-        EXPECT_EQ(WhyVar(0), SentenceFor(kSeat0));
-        EXPECT_FALSE(WhyVar(1).empty());
+        EXPECT_EQ(CardVars(), ExpectedWhy(kSeat0));
+        EXPECT_EQ(CardVars()[0], SentenceFor(kSeat0));
+        EXPECT_FALSE(CardVars()[1].empty());
         EXPECT_EQ(RectsOf(kAdvisedFrame).size(), 4u);
 
         Press();
         EXPECT_FALSE(AdviceShown());
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText()) << "nothing of the reasons stays in a variable";
+        EXPECT_TRUE(NoCardText()) << "nothing of the reasons stays in a variable";
 
         Press();
         EXPECT_TRUE(WhyShown()) << "and it opens again";
-        EXPECT_EQ(WhyVars(), ExpectedWhy(kSeat0));
+        EXPECT_EQ(CardVars(), ExpectedWhy(kSeat0));
         EXPECT_EQ(_game->GetSession().Version(), version) << "the reasons never move the session";
         EXPECT_EQ(Hand().GetHand(kSeat0).concealed.size(), 14u);
     }
@@ -1597,8 +1508,8 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHintsTest, TheReasonsOfAClaimWindowAreThePersonsOwn) {
         ASSERT_NO_FATAL_FAILURE(StartWindow(kWindowPung, "5p"));
         ASSERT_NO_FATAL_FAILURE(OpenWhy());
-        EXPECT_EQ(WhyVars(), ExpectedWhy(kSeat1));
-        EXPECT_FALSE(WhyVar(0).empty());
+        EXPECT_EQ(CardVars(), ExpectedWhy(kSeat1));
+        EXPECT_FALSE(CardVars()[0].empty());
     }
 
     TEST_F(MahjongHintsTest, ThePanelOfTheReasonsGoesWithTheAdvice) {
@@ -1608,7 +1519,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(Discard("Nw"));
         Draw();
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText());
+        EXPECT_TRUE(NoCardText());
 
         // Hints off, and they do not come back by themselves
         ASSERT_NO_FATAL_FAILURE(StartEast(kBestIsTheNorthWind, "Nw"));
@@ -1616,7 +1527,7 @@ namespace BECore::Mahjong::Tests {
         _game->SetHintsOn(false);
         Draw();
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText());
+        EXPECT_TRUE(NoCardText());
         _game->SetHintsMode(HintsMode::Coach);
         Draw();
         EXPECT_TRUE(WhyShown()) << "the switch is still on: the card comes back";
@@ -1633,7 +1544,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenSetup();
         Draw();
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText());
+        EXPECT_TRUE(NoCardText());
         _game->CloseSetup();
         Draw();
         EXPECT_TRUE(WhyShown());
@@ -1644,7 +1555,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenRules();
         Draw();
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText());
+        EXPECT_TRUE(NoCardText());
         _game->CloseRules();
         Draw();
         EXPECT_TRUE(WhyShown());
@@ -1654,19 +1565,19 @@ namespace BECore::Mahjong::Tests {
         const SeatSetup twoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
         ASSERT_NO_FATAL_FAILURE(StartEast(kBestIsTheNorthWind, "Nw", twoPeople));
         _game->GetSession().Reveal();
-        Refresh();
+        Draw();
         ASSERT_NO_FATAL_FAILURE(OpenWhy());
         ASSERT_TRUE(Discard("Nw"));
         ASSERT_TRUE(StepUntil([&] { return _game->GetSession().ActorIsPerson(); }));
         Draw();
         ASSERT_TRUE(_game->GetSession().HandoffPending());
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText());
+        EXPECT_TRUE(NoCardText());
         _game->GetSession().Reveal();
         Draw();
         EXPECT_NE(_game->GetSession().Viewer(), kSeat0);
         EXPECT_TRUE(WhyShown()) << "the next person gets reasons of their own";
-        EXPECT_EQ(WhyVars(), ExpectedWhy(_game->GetSession().Viewer()));
+        EXPECT_EQ(CardVars(), ExpectedWhy(_game->GetSession().Viewer()));
     }
 
     TEST_F(MahjongHintsTest, APressThatIsNotOfferedOpensNoReasons) {
@@ -1686,7 +1597,7 @@ namespace BECore::Mahjong::Tests {
         Press();
         Press();
         EXPECT_FALSE(WhyShown());
-        EXPECT_TRUE(NoWhyText());
+        EXPECT_TRUE(NoCardText());
     }
 
     TEST_F(MahjongHintsTest, TheLanguageSwitchWordsTheReasonsAgain) {
@@ -1697,9 +1608,9 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();
             EXPECT_TRUE(WhyShown());
-            EXPECT_EQ(WhyVars(), ExpectedWhy(kSeat0));
-            EXPECT_FALSE(WhyVar(0).empty());
-            seen.push_back(WhyVar(0));
+            EXPECT_EQ(CardVars(), ExpectedWhy(kSeat0));
+            EXPECT_FALSE(CardVars()[0].empty());
+            seen.push_back(CardVars()[0]);
         });
         ASSERT_GE(seen.size(), 2u);
         EXPECT_NE(seen[0], seen[1]);
@@ -1747,7 +1658,7 @@ namespace BECore::Mahjong::Tests {
                 Lay(MakeModel(spec));
                 Draw();
                 ASSERT_NO_FATAL_FAILURE(OpenWhy());
-                lines = WhyVars();
+                lines = CardVars();
             }();
             return lines;
         };
@@ -1768,7 +1679,7 @@ namespace BECore::Mahjong::Tests {
             const UIElement* panel = Element("HintsWhy", "CoachCard");
             ASSERT_NE(panel, nullptr);
             const Rect ring = MakeTableLayout(TableInput{}, DesignWidthOf(shape), DesignHeightOf(shape)).zones.wall;
-            EXPECT_TRUE(Inside(panel->rect, ring)) << panel->rect.x << "," << panel->rect.y << " " << panel->rect.w << "x" << panel->rect.h;
+            EXPECT_TRUE(Holds(ring, panel->rect, 0.0f)) << panel->rect.x << "," << panel->rect.y << " " << panel->rect.w << "x" << panel->rect.h;
             EXPECT_NEAR(panel->rect.w, ring.w, 0.5f) << "the whole ring: no wall stack shows beside the card";
             EXPECT_NEAR(panel->rect.h, ring.h, 0.5f);
             Vector<String> parts{"CardTitle", "CardHead", "CardFoot0", "CardFoot1"};
@@ -1782,13 +1693,13 @@ namespace BECore::Mahjong::Tests {
                 const UIElement* part = Element("HintsWhy", name.c_str());
                 ASSERT_NE(part, nullptr) << name;
                 ASSERT_GT(part->rect.w, 0.0f) << name << " is on screen (the card of this table has every row)";
-                EXPECT_TRUE(Inside(part->rect, panel->rect)) << name;
+                EXPECT_TRUE(Holds(panel->rect, part->rect, 0.0f)) << name;
                 EXPECT_FALSE(part->IsHitTestable()) << name << " takes no input";
             }
             EXPECT_FALSE(panel->IsHitTestable());
             EXPECT_FALSE(Click(panel->rect.x + panel->rect.w * 0.5f, panel->rect.y + panel->rect.h * 0.5f)) << "a click on the panel is no canvas's";
 
-            for (const TileSlot& slot : MakeTableLayout(WorstCaseInput(), DesignWidthOf(shape), DesignHeightOf(shape)).slots) {
+            for (const TileSlot& slot : MakeTableLayout(WorstCaseTableInput(), DesignWidthOf(shape), DesignHeightOf(shape)).slots) {
                 if (slot.role != SlotRole::WallStack) {
                     EXPECT_TRUE(Apart(slot.rect, panel->rect)) << "role " << static_cast<int>(slot.role) << " seat " << slot.seat << " index " << slot.index;
                 }
@@ -1806,7 +1717,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             ASSERT_TRUE(WhyShown());
             ExpectPassesTheMatrix("HintsWhy", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("HintsWhy", output.width, output.height, 0.0f);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HintsWhy")), 0.0f);

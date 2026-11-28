@@ -111,9 +111,10 @@ option(MAHJONG_QA_TESTS "Register the QA ctest entries (BagiMahjongScenario.*, B
 if(ENGINE_BUILD_TESTS)
     file(GLOB MAHJONG_TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
     # WHOLE_ARCHIVE: MahjongGameTest starts the game through GameManager, which finds MahjongGame by its BE_CLASS registration only
+    # RoomServerModule: the hub world and harness that the room tests take from the engine's tests use its demo games and close codes
     be_add_game_tests(MahjongTests
         SOURCES ${MAHJONG_TEST_SOURCES}
-        LINK RoomsModule MahjongToolsModule
+        LINK RoomsModule RoomServerModule MahjongToolsModule
         WHOLE_ARCHIVE MahjongModule
     )
     # The repository root is the include root of the test helpers: they are included as <tests/Name.h>

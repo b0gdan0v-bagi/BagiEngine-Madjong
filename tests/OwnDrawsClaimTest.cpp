@@ -9,6 +9,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/OwnDrawsTestSupport.h>
 
 /// The claim window valued by the own-draws evaluator (`ValueClaims`, `ownDrawsClaimDepth`). Windows are made by hand: seat 1 (South,
 /// round East) holds `hand` and East has just discarded `pending`; `pile` lies open besides (it only takes unseen copies away).
@@ -18,8 +19,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr int kDepth = 2;
-        constexpr int kShortWall = 60;
         constexpr int kRandomHands = 6;
         constexpr uint32_t kRandomFirstSeed = 900;
         constexpr uint32_t kRngSeed = 7;
@@ -36,7 +35,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The listed answers of seat 1 to a discard of East: a pass, a pung or a kong of the pending kind, and every chow it holds the
         /// two other tiles of.
-        TableView ClaimView(const char* hand, const char* pending, const char* pile = "", int live = kShortWall) {
+        TableView ClaimView(const char* hand, const char* pending, const char* pile = "", int live = kLongWall) {
             TableView view;
             view.seat = kSeat1;
             view.phase = Phase::Claim;

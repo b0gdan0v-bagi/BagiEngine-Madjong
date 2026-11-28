@@ -6,6 +6,7 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/Shanten.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MatchTestSupport.h>
@@ -16,7 +17,6 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr uint32_t kRngSeed = 17;
-        constexpr uint32_t kRngDraws = 3;
         constexpr uint32_t kRngRange = 1000000000;
         constexpr int kWorlds = 2;
         constexpr int kCandidates = 3;
@@ -32,15 +32,6 @@ namespace BECore::Mahjong::Tests {
             profile.searchCandidates = candidates;
             profile.searchMargin = margin;
             return profile;
-        }
-
-        /// The next numbers of a copy of `rng`, to tell whether two generators stand in the same place.
-        String RngState(MahjongRng rng) {
-            String text;
-            for (uint32_t i = 0; i < kRngDraws; ++i) {
-                AppendFormat(text, "{} ", rng.Below(kRngRange));
-            }
-            return text;
         }
 
         /// The state of `rng` after the one draw a search decision makes.
@@ -63,24 +54,6 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = "1p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Rd Wd";
             spec.live = "Ew 9p 8p 7p";
             return MakeModel(spec);
-        }
-
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-
-        /// East throws `discard` (the first live tile) at seat 1, which holds `seat1`: the claim window.
-        HandModel WindowModel(const String& seat1, const char* discard, const char* other2 = kOther2) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = other2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = discard;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
         }
 
         // Seat 1 may pung the 5p (and does not wait): a window with Pass and a claim.
@@ -153,20 +126,8 @@ namespace BECore::Mahjong::Tests {
             return view.phase == Phase::Discard ? ChooseTurnAction(view, rng, profile) : ChooseClaimAction(view, rng, profile);
         }
 
-        /// The loops of `RunWorlds`: in order, backwards, and on real threads (the caller and `threads - 1` more, taking the next index
-        /// from an atomic counter, as the arena's pool does).
-        void SerialLoop(int count, const std::function<void(int)>& body) {
-            for (int i = 0; i < count; ++i) {
-                body(i);
-            }
-        }
-
-        void ReversedLoop(int count, const std::function<void(int)>& body) {
-            for (int i = count - 1; i >= 0; --i) {
-                body(i);
-            }
-        }
-
+        /// A loop of `RunWorlds` on real threads (the caller and `threads - 1` more, taking the next index from an atomic counter, as the
+        /// arena's pool does).
         WorldLoop ThreadLoop(int threads) {
             return [threads](int count, const std::function<void(int)>& body) {
                 std::atomic<int> next{0};
@@ -218,7 +179,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerSearchTest, WithTheKnobOffNothingIsDrawnAndTheAnswerIsNormals) {
-        const Vector<TableView> views = {MakeTableView(TurnModel(), kSeat0), MakeTableView(WindowModel(kPungHand, "5p"), kSeat1)};
+        const Vector<TableView> views = {MakeTableView(TurnModel(), kSeat0), MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1)};
         for (const TableView& view : views) {
             MahjongRng rng(kRngSeed);
             EXPECT_FALSE(view.phase == Phase::Discard ? SearchTurnAction(view, rng, kNormalProfile).has_value() : SearchClaimAction(view, rng, kNormalProfile).has_value());
@@ -252,7 +213,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(RngState(rng), RngState(AfterOneDraw(MahjongRng(kRngSeed))));
         }
         {
-            const TableView view = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+            const TableView view = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
             MahjongRng rng(kRngSeed);
             const Optional<HandAction> answer = SearchClaimAction(view, rng, SearchProfile());
             ASSERT_TRUE(answer.has_value());
@@ -267,7 +228,7 @@ namespace BECore::Mahjong::Tests {
         turn.liveCount += 5;
         MahjongRng probe(kRngSeed);
         ASSERT_FALSE(SampleWorld(turn, probe).has_value());
-        TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         window.liveCount += 5;
         ASSERT_FALSE(SampleWorld(window, probe).has_value());
 
@@ -296,9 +257,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         // The win: East has declared and draws its winning tile.
-        HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
-        const TableView win = MakeTableView(winning, kSeat0);
+        const TableView win = MakeTableView(RedDragonWinModel(), kSeat0);
         ASSERT_NE(FindAction(win, ActionKind::DeclareWin), nullptr);
         expectUnsearched(win, "declare win");
         {
@@ -328,7 +287,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         // The pass of a waiting hand: seat 1 waits on 4p and 7p and could chow the 4p.
-        const TableView waiting = MakeTableView(WindowModel("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Nw Nw", "4p"), kSeat1);
+        const TableView waiting = MakeTableView(SouthWindowModel("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Nw Nw", "4p"), kSeat1);
         ASSERT_GT(waiting.legal.size(), 1U);
         ASSERT_NE(FindAction(waiting, ActionKind::Claim), nullptr);
         expectUnsearched(waiting, "waiting hand");
@@ -397,7 +356,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(candidate.declareCalling);
         }
         // A window with a pung on offer: Normal's pung, Pass.
-        const TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        const TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         const HandAction claim = Normal(window, MahjongRng(kRngSeed));
         ASSERT_EQ(claim, HandAction::MakeClaim(ClaimKind::Pung));
         const Vector<HandAction> claimCandidates = ClaimCandidates(window, claim, kSearchMaxCandidates);
@@ -514,9 +473,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(AtOnce(view, reference, used).has_value()) << what;
         };
 
-        HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
-        expectNone(MakeTableView(winning, kSeat0), profile, "declare win");
+        expectNone(MakeTableView(RedDragonWinModel(), kSeat0), profile, "declare win");
 
         HandModel robbing = UpgradeModel({kSeat2});
         ASSERT_TRUE(robbing.UpgradeKong(kSeat1, T("5p")).has_value());
@@ -526,7 +483,7 @@ namespace BECore::Mahjong::Tests {
 
         // The knob off, and fewer than two candidates asked for.
         const TableView turn = MakeTableView(TurnModel(), kSeat0);
-        const TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        const TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         for (const TableView* view : {&turn, &window}) {
             expectNone(*view, kNormalProfile, "knob off");
             expectNone(*view, SearchProfile(kWorlds, 1), "one candidate asked for");
@@ -543,7 +500,7 @@ namespace BECore::Mahjong::Tests {
             int margin;
         };
         const Vector<Pair<const char*, WorldLoop>> loops = {
-            {"serial", SerialLoop}, {"reversed", ReversedLoop}, {"1 thread", ThreadLoop(1)}, {"2 threads", ThreadLoop(2)}, {"5 threads", ThreadLoop(5)}};
+            {"serial", Tools::SerialWorldLoop}, {"reversed", ReversedWorldLoop}, {"1 thread", ThreadLoop(1)}, {"2 threads", ThreadLoop(2)}, {"5 threads", ThreadLoop(5)}};
         for (const bool turn : {true, false}) {
             const Vector<TableView> views = FindDecisions(turn);
             ASSERT_GE(views.size(), kViewsPerPhase);
@@ -602,8 +559,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(serial.has_value() && backwards.has_value() && stepped.has_value());
             EXPECT_EQ(serial->WorldCount(), kSeamWorlds);
             EXPECT_EQ(serial->Candidates(), search->Candidates());
-            serial->RunWorlds(SerialLoop);
-            backwards->RunWorlds(ReversedLoop);
+            serial->RunWorlds(Tools::SerialWorldLoop);
+            backwards->RunWorlds(ReversedWorldLoop);
             StepToEnd(*stepped, "stepped");
             for (const SearchRun* run : {&*serial, &*backwards, &*stepped}) {
                 EXPECT_TRUE(run->Done());
@@ -622,7 +579,7 @@ namespace BECore::Mahjong::Tests {
         const Vector<HandAction> one = {view.legal.back()};
         Optional<SearchRun> run = BeginSearchOver(view, one, kRngSeed, 3);
         ASSERT_TRUE(run.has_value());
-        run->RunWorlds(SerialLoop);
+        run->RunWorlds(Tools::SerialWorldLoop);
         ASSERT_EQ(run->Values().size(), 1U);
         EXPECT_EQ(run->Values().front().size(), 3U);
         // The list is kept as given, in order: the first element is no "Normal choice".
@@ -630,7 +587,7 @@ namespace BECore::Mahjong::Tests {
         Optional<SearchRun> two = BeginSearchOver(view, reversed, kRngSeed, 3);
         ASSERT_TRUE(two.has_value());
         EXPECT_EQ(two->Candidates(), reversed);
-        two->RunWorlds(SerialLoop);
+        two->RunWorlds(Tools::SerialWorldLoop);
         EXPECT_EQ(two->Values().front(), run->Values().front());
     }
 
@@ -651,11 +608,9 @@ namespace BECore::Mahjong::Tests {
         // A turn: the same discard with and without the declaration are two actions.
         const TableView turn = MakeTableView(TurnModel(), kSeat0);
         // The win: East has declared and draws its winning tile.
-        HandModel winning = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        ASSERT_TRUE(Lap(winning, "9p Wd Gd Nw", {kSeat0}));
-        const TableView win = MakeTableView(winning, kSeat0);
+        const TableView win = MakeTableView(RedDragonWinModel(), kSeat0);
         // A claim window: Pass and a pung.
-        const TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        const TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
 
         ASSERT_NE(FindAction(win, ActionKind::DeclareWin), nullptr);
         const auto declaring = [&](bool with) {
@@ -669,7 +624,7 @@ namespace BECore::Mahjong::Tests {
             Optional<SearchRun> run = BeginSearchOver(*view, view->legal, kRngSeed, kSeamWorlds);
             ASSERT_TRUE(run.has_value());
             EXPECT_EQ(run->Candidates(), view->legal);
-            run->RunWorlds(SerialLoop);
+            run->RunWorlds(Tools::SerialWorldLoop);
             EXPECT_EQ(run->DroppedWorlds(), 0);
             ASSERT_EQ(run->Values().size(), view->legal.size());
             for (const Vector<int>& row : run->Values()) {
@@ -680,7 +635,7 @@ namespace BECore::Mahjong::Tests {
         // The win pays: it is the best row in every world, and the same points whichever world it is played in.
         Optional<SearchRun> run = BeginSearchOver(win, win.legal, kRngSeed, kSeamWorlds);
         ASSERT_TRUE(run.has_value());
-        run->RunWorlds(SerialLoop);
+        run->RunWorlds(Tools::SerialWorldLoop);
         for (size_t c = 0; c < win.legal.size(); ++c) {
             if (win.legal[c].kind != ActionKind::DeclareWin) {
                 continue;
@@ -700,7 +655,7 @@ namespace BECore::Mahjong::Tests {
         view.liveCount += 5;
         Optional<SearchRun> run = BeginSearchOver(view, view.legal, kRngSeed, 3);
         ASSERT_TRUE(run.has_value());
-        run->RunWorlds(SerialLoop);
+        run->RunWorlds(Tools::SerialWorldLoop);
         EXPECT_TRUE(run->Done());
         EXPECT_EQ(run->DroppedWorlds(), 3);
         for (const Vector<int>& row : run->Values()) {
@@ -738,7 +693,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerSearchTest, WhenNoWorldCanBeSampledTheWorldsAreNotPlayedAndTheRunFinishesToNormal) {
         TableView turn = MakeTableView(TurnModel(), kSeat0);
         turn.liveCount += 5;
-        TableView window = MakeTableView(WindowModel(kPungHand, "5p"), kSeat1);
+        TableView window = MakeTableView(SouthWindowModel(kPungHand, "5p"), kSeat1);
         window.liveCount += 5;
         for (const TableView& view : {turn, window}) {
             MahjongRng rng(kRngSeed);
@@ -856,7 +811,7 @@ namespace BECore::Mahjong::Tests {
                 world.values.front() = -1000000;
             }
             run->Finish(rigged);
-            run->RunWorlds(SerialLoop);
+            run->RunWorlds(Tools::SerialWorldLoop);
             EXPECT_EQ(Shown(*run), shown);
             EXPECT_EQ(run->Result(), answer);
         }
@@ -899,7 +854,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(sourced->UseWorldSource(SamplingSource()));
             EXPECT_TRUE(sourced->HasWorldSource());
             EXPECT_FALSE(plain->HasWorldSource());
-            plain->RunWorlds(SerialLoop);
+            plain->RunWorlds(Tools::SerialWorldLoop);
             sourced->RunWorlds(ThreadLoop(3));
             EXPECT_EQ(sourced->Values(), plain->Values());
             EXPECT_EQ(sourced->DroppedWorlds(), plain->DroppedWorlds());
@@ -973,7 +928,7 @@ namespace BECore::Mahjong::Tests {
                 for (int index = 0; index < run->WorldCount(); ++index) {
                     EXPECT_FALSE(run->PlayWorld(index).played) << "world " << index;
                 }
-                run->RunWorlds(SerialLoop);
+                run->RunWorlds(Tools::SerialWorldLoop);
                 EXPECT_TRUE(run->Done());
                 EXPECT_EQ(run->DroppedWorlds(), run->WorldCount());
                 EXPECT_EQ(run->Result(), Normal(view, MahjongRng(kRngSeed)));
@@ -1003,7 +958,7 @@ namespace BECore::Mahjong::Tests {
 
         Optional<SearchRun> finished = begin();
         ASSERT_TRUE(finished.has_value());
-        finished->RunWorlds(SerialLoop);
+        finished->RunWorlds(Tools::SerialWorldLoop);
         ASSERT_TRUE(finished->Done());
         EXPECT_FALSE(finished->UseWorldSource(NoWorldSource()));
         EXPECT_FALSE(finished->HasWorldSource());
@@ -1015,7 +970,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(sourced->UseWorldSource(NoWorldSource()));
         SearchRun copy = *sourced;
         EXPECT_TRUE(copy.HasWorldSource());
-        copy.RunWorlds(SerialLoop);
+        copy.RunWorlds(Tools::SerialWorldLoop);
         EXPECT_EQ(copy.DroppedWorlds(), copy.WorldCount());
         EXPECT_TRUE(sourced->HasWorldSource());
         EXPECT_FALSE(sourced->Done());
@@ -1069,8 +1024,8 @@ namespace BECore::Mahjong::Tests {
         }
 
         // The same for a window: seat 1 may pung, the others hold other tiles.
-        const HandModel windowA = WindowModel(kPungHand, "5p");
-        const HandModel windowB = WindowModel(kPungHand, "5p", "4p 7p 4s 7s 4m 7m Ew Ew Ew Gd Gd Rd Rd");
+        const HandModel windowA = SouthWindowModel(kPungHand, "5p");
+        const HandModel windowB = SouthWindowModel(kPungHand, "5p", Wind::East, "4p 7p 4s 7s 4m 7m Ew Ew Ew Gd Gd Rd Rd");
         const TableView claimA = MakeTableView(windowA, kSeat1);
         const TableView claimB = MakeTableView(windowB, kSeat1);
         ASSERT_EQ(claimA.legal, claimB.legal);

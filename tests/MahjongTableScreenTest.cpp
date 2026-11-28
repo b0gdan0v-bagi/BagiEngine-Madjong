@@ -28,15 +28,9 @@ namespace BECore::Mahjong::Tests {
         /// The smallest tile picture in view units (the 3:4 of an atlas cell), so a tile can be told at the smallest window of the matrix.
         constexpr float kLeastTileWidth = 20.0f;
         constexpr float kLeastTileHeight = 26.0f;
-        /// Output sizes the hint is asked in: the design size, a small window, the narrowest windows.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}};
         /// The windows the words of the compact canvas are asked in: the design size, the windows below the rule (640 x 480, 480 x 480,
         /// 480 x 853: `NeedsCompactActions` is true there), two that are not and the widest (1707 x 480).
-        constexpr Output kCompactOutputs[] = {{1280.0f, 720.0f}, {640.0f, 480.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
+        constexpr ViewSize kCompactOutputs[] = {{1280.0f, 720.0f}, {640.0f, 480.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
         constexpr float kTileShape = 3.0f / 4.0f;
         constexpr float kShapeTolerance = 0.02f;
         /// The gap between the buttons of a row, and the width of a row of four buttons of 104 with three gaps (the row wraps at it).
@@ -145,19 +139,6 @@ namespace BECore::Mahjong::Tests {
             for (int t = 0; t < spec.maxTiles; ++t) {
                 ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(TileImageName(kind, t)), shown)) << spec.element;
             }
-        }
-
-        /// The longest text (by code points, the measure of a line of text in any language) of `candidates`.
-        static String Longest(const Vector<String>& candidates) {
-            String longest;
-            size_t most = 0;
-            for (const String& candidate : candidates) {
-                if (Utf8::CountCodePoints(candidate) > most) {
-                    most = Utf8::CountCodePoints(candidate);
-                    longest = candidate;
-                }
-            }
-            return longest;
         }
     };
 
@@ -269,7 +250,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 // The touch size is held where the rule keeps `Actions` (but for the windows of 640 x 480 and 720 x 480, see `ActionsMayBeSmall`); elsewhere `ActionsCompact` holds it (below)
                 ExpectMatrixExceptTouchWhere(*canvas, "Actions", EngineTouchMinimum(), ActionsMayBeSmall);
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Actions", output.width, output.height, 0.0f);
                 }
             }
@@ -419,7 +400,7 @@ namespace BECore::Mahjong::Tests {
             for (int i = 0; i < kButtonCount; ++i) {
                 sentences.push_back(HintOf(CoreManager::GetUIStrings(), static_cast<ButtonKind>(i)));
             }
-            CoreManager::GetUIVars().Set("actionHint"_intern, StringView(Longest(sentences)));
+            CoreManager::GetUIVars().Set("actionHint"_intern, StringView(LongestText(sentences)));
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
                     ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
@@ -593,7 +574,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 ASSERT_TRUE(canvas->SetElementVisible("HintButton"_intern, true)) << "the hint button ends every set";
                 ExpectPassesTheMatrix("ActionsCompact", minTouch);
-                for (const Output& output : kCompactOutputs) {
+                for (const ViewSize& output : kCompactOutputs) {
                     ExpectWordsFit("ActionsCompact", output.width, output.height, 0.0f);
                 }
             }
@@ -617,7 +598,7 @@ namespace BECore::Mahjong::Tests {
             for (int i = 0; i < kButtonCount; ++i) {
                 sentences.push_back(HintOf(CoreManager::GetUIStrings(), static_cast<ButtonKind>(i)));
             }
-            const String longest = Longest(sentences);
+            const String longest = LongestText(sentences);
             EXPECT_LE(Utf8::CountCodePoints(longest), kMaxHintLength);
             CoreManager::GetUIVars().Set("actionHint"_intern, StringView(longest));
             // With the fullest turn and the fullest window under it, as the matrix test of the buttons has them
@@ -630,7 +611,7 @@ namespace BECore::Mahjong::Tests {
                 }
                 // The touch size is held where the rule keeps `Actions` (but for the windows of 640 x 480 and 720 x 480, see `ActionsMayBeSmall`); elsewhere `ActionsCompact` holds it (below)
                 ExpectMatrixExceptTouchWhere(*canvas, "Actions", EngineTouchMinimum(), ActionsMayBeSmall);
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Actions", output.width, output.height, 0.0f);
                 }
             }
@@ -687,10 +668,10 @@ namespace BECore::Mahjong::Tests {
                     names.push_back(SeatName(CoreManager::GetUIStrings(), seat, static_cast<Wind>(wind)));
                 }
             }
-            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(Longest(names)));
+            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(LongestText(names)));
 
             ExpectPassesTheMatrix("Handoff", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Handoff", output.width, output.height, 0.0f);
             }
         });
@@ -709,7 +690,7 @@ namespace BECore::Mahjong::Tests {
                     names.push_back(SeatName(CoreManager::GetUIStrings(), seat, static_cast<Wind>(wind)));
                 }
             }
-            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(Longest(names)));
+            CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(LongestText(names)));
             Draw();
             Require(Canvas("Handoff")).UpdateLayout(kViewWidth, kViewHeight);
 

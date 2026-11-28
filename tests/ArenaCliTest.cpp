@@ -2,12 +2,15 @@
 #include <Mahjong/Arena/ArenaCli.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
 
 /// Takes about 16 s in Debug: three seeds, 4 s of it the one seed of a search focus player at `--jobs` 1 and 3.
 namespace BECore::Mahjong::Arena {
 
     namespace {
+
+        using Tests::LogSourceOf;
 
         constexpr int kFewSeeds = 3;
         constexpr uint32_t kFirstSeed = 4000;
@@ -43,10 +46,6 @@ namespace BECore::Mahjong::Arena {
 
         int RunLogs(const Args& args, const LogSource& source, ArenaCliOutput& output) {
             return RunArenaCli(Span<const StringView>(args.data(), args.size()), source, output);
-        }
-
-        LogSource SourceOf(Vector<LogFile> files) {
-            return [files](StringView) -> std::expected<Vector<LogFile>, String> { return files; };
         }
 
         /// A good log, a log cut short and a log that is no log, in an order that is not the sorted one.
@@ -442,7 +441,7 @@ namespace BECore::Mahjong::Arena {
             for (const String focus : {String(oracle), String("normal,") + oracle}) {
                 ArenaCliOutput output;
                 const String option = Format("--focus={}", focus);
-                EXPECT_EQ(RunLogs({"--logs=folder", option}, SourceOf(SomeLogs()), output), kExitBadArguments) << focus.c_str();
+                EXPECT_EQ(RunLogs({"--logs=folder", option}, LogSourceOf(SomeLogs()), output), kExitBadArguments) << focus.c_str();
                 EXPECT_TRUE(output.out.empty()) << focus.c_str();
                 EXPECT_TRUE(Contains(output.err, Format("--focus: {} is no bot to compare with: an oracle needs the real hand, a log position is a view", oracle))) << output.err.c_str();
             }
@@ -458,7 +457,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaCliTest, CheckPrintsOneLinePerFileInNameOrderAndExitsOkWhenFilesAreBad) {
         ArenaCliOutput output;
-        EXPECT_EQ(RunLogs({"--logs=folder", "--check"}, SourceOf(SomeLogs()), output), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--check"}, LogSourceOf(SomeLogs()), output), kExitOk);
         EXPECT_TRUE(output.err.empty());
         const String text(output.out.c_str());
         EXPECT_EQ(text.rfind("bad\ta/broken.jsonl\tunreadable: line 1: not JSON", 0), size_t{0}) << text;
@@ -469,14 +468,14 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaCliTest, TheSummaryIsPrintedWithoutCheckAndDoesNotDependOnTheOrderOfTheSource) {
         Vector<LogFile> files = SomeLogs();
         ArenaCliOutput one;
-        EXPECT_EQ(RunLogs({"--logs=folder"}, SourceOf(files), one), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder"}, LogSourceOf(files), one), kExitOk);
         EXPECT_TRUE(Contains(one.out, "files read        3\n"));
         EXPECT_TRUE(Contains(one.out, "replayed          2\n"));
         EXPECT_TRUE(Contains(one.out, "matches           complete 1, abandoned 1\n"));
         EXPECT_TRUE(Contains(one.out, "  a/broken.jsonl: unreadable: line 1:"));
         eastl::reverse(files.begin(), files.end());
         ArenaCliOutput other;
-        EXPECT_EQ(RunLogs({"--logs=folder"}, SourceOf(files), other), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder"}, LogSourceOf(files), other), kExitOk);
         EXPECT_EQ(other.out, one.out);
     }
 
@@ -500,7 +499,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaCliTest, TheLogReportFollowsTheSummaryAndTheThreadsDoNotChangeTheBytes) {
         ArenaCliOutput single;
-        EXPECT_EQ(RunLogs({"--logs=folder", "--jobs=1"}, SourceOf(SomeLogs()), single), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--jobs=1"}, LogSourceOf(SomeLogs()), single), kExitOk);
         EXPECT_TRUE(single.err.empty());
         const String text(single.out.c_str());
         const size_t summary = text.find("Match logs\n");
@@ -513,23 +512,23 @@ namespace BECore::Mahjong::Arena {
         EXPECT_LT(real, differences);
         for (const StringView jobs : {"--jobs=2", "--jobs=5", "--jobs=0"}) {
             ArenaCliOutput threaded;
-            EXPECT_EQ(RunLogs({"--logs=folder", jobs}, SourceOf(SomeLogs()), threaded), kExitOk) << ToStd(jobs);
+            EXPECT_EQ(RunLogs({"--logs=folder", jobs}, LogSourceOf(SomeLogs()), threaded), kExitOk) << ToStd(jobs);
             EXPECT_EQ(threaded.out, single.out) << ToStd(jobs);
         }
     }
 
     TEST(ArenaCliTest, TheDifferencesOptionCapsTheListAndCheckPrintsNoReport) {
         ArenaCliOutput none;
-        EXPECT_EQ(RunLogs({"--logs=folder", "--focus=easy", "--differences=0"}, SourceOf(SomeLogs()), none), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--focus=easy", "--differences=0"}, LogSourceOf(SomeLogs()), none), kExitOk);
         EXPECT_TRUE(Contains(none.out, " listed (log order)\n"));
         EXPECT_TRUE(Contains(none.out, ", 0 listed"));
         EXPECT_FALSE(Contains(none.out, "--hand"));
         ArenaCliOutput one;
-        EXPECT_EQ(RunLogs({"--logs=folder", "--focus=easy", "--differences=1"}, SourceOf(SomeLogs()), one), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--focus=easy", "--differences=1"}, LogSourceOf(SomeLogs()), one), kExitOk);
         EXPECT_TRUE(Contains(one.out, ", 1 listed"));
         EXPECT_EQ(std::count(one.out.begin(), one.out.end(), '\n') - std::count(none.out.begin(), none.out.end(), '\n'), 2);
         ArenaCliOutput checked;
-        EXPECT_EQ(RunLogs({"--logs=folder", "--check", "--differences=1"}, SourceOf(SomeLogs()), checked), kExitOk);
+        EXPECT_EQ(RunLogs({"--logs=folder", "--check", "--differences=1"}, LogSourceOf(SomeLogs()), checked), kExitOk);
         EXPECT_FALSE(Contains(checked.out, "Agreement"));
     }
 

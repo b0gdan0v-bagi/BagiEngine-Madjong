@@ -11,6 +11,8 @@
 #include <regex>
 #include <tests/FixedWall.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
 /**
  * The game owns the recorder of the tester upload (`MahjongGame::GetUpload()`, `MatchUpload.h`) in the chain of its session. The game
@@ -24,21 +26,10 @@ namespace BECore::Mahjong::Tests {
 
         constexpr uint32_t kSeed = 7;
         constexpr uint32_t kOtherSeed = 8;
-        constexpr int kHandLimitPerMatch = 200;
         constexpr int kEventsKept = 20;
         constexpr const char* kFolderStem = "bagi-mahjong-game-upload";
         constexpr const char* kSaveFolderStem = "bagi-mahjong-game-upload-saves";
         constexpr const char* kMatchFile = "match.save";
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-
-        class FakeSink final : public IMatchUploadSink {
-        public:
-            void Send(const UploadPiece& piece) override {
-                pieces.push_back(piece);
-            }
-
-            Vector<UploadPiece> pieces;
-        };
 
         class MahjongGameUploadTest : public ::testing::Test {
         protected:
@@ -54,7 +45,7 @@ namespace BECore::Mahjong::Tests {
                 SetMatchLogDirectory(folder);
                 game = New<MahjongGame>();
                 game->SetSeats(kAllComputers);
-                game->SetSettings(Short());
+                game->SetSettings(ShortMatch());
             }
 
             void TearDown() override {
@@ -63,12 +54,6 @@ namespace BECore::Mahjong::Tests {
                 SetMatchSaveDirectory(_savesBefore);
                 RemoveDirectory(folder);
                 RemoveDirectory(saves);
-            }
-
-            static MahjongSettings Short() {
-                MahjongSettings settings;
-                settings.handsPerMatch = kShortMatchHands;
-                return settings;
             }
 
             void Upload() {
@@ -84,26 +69,11 @@ namespace BECore::Mahjong::Tests {
             }
 
             void PlayMatch() {
-                TableSession& session = game->GetSession();
-                for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-                    session.RunComputers();
-                    if (session.GetPhase() == SessionPhase::HandOver) {
-                        ASSERT_TRUE(session.NextHand().has_value());
-                    }
-                }
-                ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
-            }
-
-            static void ExpectReplays(const String& text) {
-                const auto events = ParseMatchLog(StringView(text.c_str(), text.size()));
-                ASSERT_TRUE(events.has_value()) << events.error().c_str();
-                Match replayed;
-                const ReplayStatus status = ReplayMatchLog(*events, replayed);
-                EXPECT_TRUE(status.has_value()) << "event " << status.error().index;
+                ASSERT_TRUE(PlayOutMatch(game->GetSession()));
             }
 
             IntrusivePtr<MahjongGame> game;
-            FakeSink sink;
+            FakeUploadSink sink;
             Path folder;
             /// Saving goes here only in a case that points the save folder at it.
             Path saves;
@@ -150,7 +120,7 @@ namespace BECore::Mahjong::Tests {
         }
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        ASSERT_NO_FATAL_FAILURE(ExpectReplays(*assembled));
+        ASSERT_TRUE(ExpectReplays(*assembled));
         EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(game->GetMatchLog().FilePath())) << "the writer still gets every event";
     }
 
@@ -165,7 +135,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(sink.pieces.back().end, UploadPieceEnd::Abandoned);
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        ASSERT_NO_FATAL_FAILURE(ExpectReplays(*assembled));
+        ASSERT_TRUE(ExpectReplays(*assembled));
 
         const size_t sent = sink.pieces.size();
         game->Stop();
@@ -175,7 +145,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongGameUploadTest, TheMatchDealtBehindThePanelIsNotUploaded) {
         Upload();
         game->GetUpload().SetRecording(false);  // what BeginMatch(seed, false) does for the match Start() deals
-        ASSERT_TRUE(game->GetSession().StartMatch(Short(), kSeed, kAllComputers).has_value());
+        ASSERT_TRUE(game->GetSession().StartMatch(ShortMatch(), kSeed, kAllComputers).has_value());
         EXPECT_FALSE(game->GetUpload().IsRecording());
         ASSERT_NO_FATAL_FAILURE(PlayHand());
         game->Stop();
@@ -196,7 +166,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(events->empty());
         ASSERT_TRUE(events->front().state.has_value());
         EXPECT_EQ(events->front().state->deal, MakeSamplePosition().deal);
-        ASSERT_NO_FATAL_FAILURE(ExpectReplays(text));
+        ASSERT_TRUE(ExpectReplays(text));
 
         // the next match of a person is uploaded again
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
@@ -277,7 +247,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(sink.pieces.size(), static_cast<size_t>(kShortMatchHands) + 1);
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        ASSERT_NO_FATAL_FAILURE(ExpectReplays(*assembled));
+        ASSERT_TRUE(ExpectReplays(*assembled));
     }
 
 }  // namespace BECore::Mahjong::Tests

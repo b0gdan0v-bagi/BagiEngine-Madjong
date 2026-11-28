@@ -233,7 +233,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(again->GetOnline().Resume(again->StoredOnline().session));
         EXPECT_TRUE(Pump(*again, [&] { return InStage(*again, OnlineStage::Game); })) << "the stored token is the one the room knows";
         EXPECT_TRUE(again->GetOnline().Room() == room.c_str());
-        EXPECT_EQ(world.Judge().Offences().size(), 0u);
+        ExpectJudgedClean(world.Judge());
     }
 
     TEST_F(MahjongOnlineSaveTest, TheOnlinePanelIsAFlagThatPausesTheTableAndSetupDoesNotClose) {

@@ -1,5 +1,6 @@
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/ScoreHand.h>
+#include <tests/ComputerTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
 /**
@@ -114,24 +115,8 @@ namespace BECore::Mahjong::Tests {
         // South's open pung of 5p: 2 points, rounded up to 10.
         constexpr int kOpenPungScore = 10;
 
-        FixedWallSpec RobbedKongSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-            spec.hands[kSeat1] = "5p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-            spec.hands[kSeat2] = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Ew Ew";
-            spec.hands[kSeat3] = "4p 6p 1m 2m 3m 4s 5s 6s 7m 8m 9m Ww Ww";
-            spec.live = "5p Rd Gd Wd 5p";
-            spec.loose = "9m 9s";
-            return spec;
-        }
-
         HandModel PlayToRobbedKong() {
-            HandModel model = MakeModel(RobbedKongSpec());
-            EXPECT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", {kSeat2}));
-            EXPECT_EQ(model.CurrentSeat(), kSeat1);
+            HandModel model = UpgradeModel({kSeat2});
             EXPECT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::RobKong);
             EXPECT_TRUE(model.Claim(kSeat2, ClaimKind::Mahjong).has_value());
@@ -291,14 +276,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(CountVisibleCopies(chow, T("3p")), 0);
 
         // East draws the fourth east wind and declares the kong: nothing of it is visible.
-        FixedWallSpec kongSpec;
-        kongSpec.hands[kSeat0] = "Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd";
-        kongSpec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-        kongSpec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Wd";
-        kongSpec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Gd";
-        kongSpec.live = "Ew";
-        kongSpec.loose = "8p 4s";
-        HandModel kong = MakeModel(kongSpec);
+        HandModel kong = MakeModel(ConcealedKongSpec());
         ASSERT_TRUE(kong.DeclareConcealedKong(kSeat0, T("Ew")).has_value());
         ASSERT_EQ(kong.GetHand(kSeat0).melds.size(), 1u);
 

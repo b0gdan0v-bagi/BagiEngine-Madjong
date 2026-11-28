@@ -61,15 +61,8 @@ namespace BECore::Mahjong::Tests {
             return names;
         }
 
-        constexpr float kButtonAir = 8.0f;
         constexpr float kRowPadding = 4.0f;
         constexpr float kRoomyPlateHeight = kModalPadding * 2.0f + kModalTitleHeight + 64.0f * kPageRowCount + kMainButtonHeight + kModalGap * (kPageRowCount + 2);
-        constexpr float kMinControlHeight = 48.0f;
-
-        constexpr struct {
-            float width;
-            float height;
-        } kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         MatrixWindow DesignWindow() {
             MatrixWindow window;
@@ -98,32 +91,11 @@ namespace BECore::Mahjong::Tests {
             Draw();
             ASSERT_TRUE(ClickElement("HudMenu", "Options"));
             Draw();
-            ASSERT_TRUE(PageShown());
-        }
-
-        bool PageShown() const {
-            const auto canvas = Canvas("Options");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool Selected(const char* segment) const {
-            const UIElement* element = Element("Options", segment);
-            const auto* button = element != nullptr ? element : nullptr;
-            return button != nullptr && button->selected;
+            ASSERT_TRUE(OptionsShown());
         }
 
         String Text(const char* element) const {
-            const UIElement* found = Element("Options", element);
-            if (found != nullptr && found->Cast<UIDropdown>() != nullptr) {
-                const UIElement* chosen = found->Cast<UIDropdown>()->FindChosenOption();  // the header shows the chosen option
-                return chosen != nullptr ? DisplayText(chosen) : String("<none chosen>");
-            }
-            return DisplayText(found);
+            return DropdownAwareText(Element("Options", element));
         }
     };
 
@@ -132,19 +104,19 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongOptionsTest, ThePageIsHiddenUntilItIsOpenAndShownExactlyWhileTheGameSaysSo) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
-        EXPECT_FALSE(PageShown());
+        EXPECT_FALSE(OptionsShown());
         _game->OpenSetup();
         Draw();
-        EXPECT_FALSE(PageShown()) << "Setup does not show the page";
+        EXPECT_FALSE(OptionsShown()) << "Setup does not show the page";
         EXPECT_EQ(Element("Setup", "OptionsRow"), nullptr) << "nor leads to it";
         _game->CloseSetup();
         _game->OpenOptions();
         Draw();
-        EXPECT_TRUE(PageShown());
+        EXPECT_TRUE(OptionsShown());
         EXPECT_FALSE(SetupShown());
         _game->CloseOptions();
         Draw();
-        EXPECT_FALSE(PageShown());
+        EXPECT_FALSE(OptionsShown());
     }
 
     TEST_F(MahjongOptionsTest, ThePageIsAModalScreenCanvasOverTheTableAndHasEveryRowOfTheList) {
@@ -206,7 +178,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(control->rect.h, kMinControlHeight) << name;
             }
             ExpectPassesTheMatrix("Options", EngineTouchMinimum());
-            for (const auto& output : kOutputs) {
+            for (const auto& output : kWordOutputs) {
                 ExpectWordsFit("Options", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Options")), kButtonAir);
@@ -428,7 +400,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(menu->TakesInput());
         ClickElement("HudMenu", "NewGame");
         ClickElement("HudMenu", "Options");
-        EXPECT_TRUE(PageShown());
+        EXPECT_TRUE(OptionsShown());
         EXPECT_FALSE(_game->IsSetupOpen());
     }
 
@@ -440,7 +412,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(_game->GetLanguage(), "en"_intern);
 
         ASSERT_EQ(_game->GetHintsMode(), HintsMode::Hints);
-        EXPECT_TRUE(Selected("HintsHints"));
+        EXPECT_TRUE(Selected("Options", "HintsHints"));
         for (const HintsMode mode : {HintsMode::Off, HintsMode::Coach, HintsMode::Hints, HintsMode::Off}) {
             SCOPED_TRACE(HintsModeText(mode).data());
             const char* segment = mode == HintsMode::Off ? "HintsOff" : (mode == HintsMode::Hints ? "HintsHints" : "HintsCoach");
@@ -449,13 +421,13 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(_game->GetHintsMode(), mode);
             EXPECT_EQ(Var("hintsChoice"), HintsModeText(mode).data());
             for (const char* other : {"HintsOff", "HintsHints", "HintsCoach"}) {
-                EXPECT_EQ(Selected(other), other == segment) << other;
+                EXPECT_EQ(Selected("Options", other), other == segment) << other;
             }
         }
         EXPECT_FALSE(_game->HintsOn());
 
         ASSERT_EQ(_game->GetAnimationSpeed(), AnimationSpeed::Normal);
-        EXPECT_TRUE(Selected("SpeedNormal"));
+        EXPECT_TRUE(Selected("Options", "SpeedNormal"));
         for (size_t index = 0; index < EnumUtils<AnimationSpeed>::Count(); ++index) {
             const AnimationSpeed speed = EnumUtils<AnimationSpeed>::Values()[index];
             SCOPED_TRACE(SpeedText(speed).data());
@@ -463,16 +435,16 @@ namespace BECore::Mahjong::Tests {
             Draw();
             EXPECT_EQ(_game->GetAnimationSpeed(), speed);
             EXPECT_EQ(Var("speedChoice"), SpeedText(speed).data());
-            EXPECT_TRUE(Selected(kSpeedSegments[index]));
+            EXPECT_TRUE(Selected("Options", kSpeedSegments[index]));
         }
-        EXPECT_FALSE(Selected("SpeedNormal"));
+        EXPECT_FALSE(Selected("Options", "SpeedNormal"));
         EXPECT_EQ(_game->GetAnimationSpeed(), AnimationSpeed::Fast);
 
         ASSERT_TRUE(ClickElement("Options", "LanguageRu"));
         Draw();
         EXPECT_EQ(_game->GetLanguage(), "ru"_intern);
         EXPECT_EQ(Var("language"), "ru");
-        EXPECT_TRUE(Selected("LanguageRu"));
+        EXPECT_TRUE(Selected("Options", "LanguageRu"));
         EXPECT_EQ(Text("Back"), Tr(CoreManager::GetUIStrings(), "options.back").c_str()) << "the page is in the new language at once";
 
         // And back: every row, both ways, goes through the one list
@@ -480,7 +452,7 @@ namespace BECore::Mahjong::Tests {
             const char* segment = row.segments[row.defaultSegment];
             ASSERT_TRUE(ClickElement("Options", segment)) << segment;
             Draw();
-            EXPECT_TRUE(Selected(segment)) << segment;
+            EXPECT_TRUE(Selected("Options", segment)) << segment;
             EXPECT_EQ(Var(row.variable), row.values[row.defaultSegment]) << row.variable;
         }
         EXPECT_TRUE(_game->HintsOn());
@@ -529,9 +501,9 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(Var("language"), "en");
         EXPECT_EQ(Var("speedChoice"), "slow");
-        EXPECT_TRUE(Selected("SpeedSlow"));
-        EXPECT_TRUE(Selected("LanguageEn"));
-        EXPECT_TRUE(Selected("HintsHints")) << "the hints component publishes while the page is open";
+        EXPECT_TRUE(Selected("Options", "SpeedSlow"));
+        EXPECT_TRUE(Selected("Options", "LanguageEn"));
+        EXPECT_TRUE(Selected("Options", "HintsHints")) << "the hints component publishes while the page is open";
     }
 
     TEST_F(MahjongOptionsTest, ThePageOpensOnTheThemeOfTheGame) {
@@ -543,8 +515,8 @@ namespace BECore::Mahjong::Tests {
         _game->OpenOptions();
         Draw();
         EXPECT_EQ(Var("themeChoice"), "navy");
-        EXPECT_TRUE(Selected("ThemeNavy"));
-        EXPECT_FALSE(Selected("ThemeClassic"));
+        EXPECT_TRUE(Selected("Options", "ThemeNavy"));
+        EXPECT_FALSE(Selected("Options", "ThemeClassic"));
     }
 
     TEST_F(MahjongOptionsTest, ThePageHasOneSegmentPerShippedTheme) {
@@ -573,14 +545,14 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongOptionsTest, TheThemeTakesEffectAtOnceAndOnlyAnIdOfTheTableWhileThePageIsOpen) {
         ASSERT_NO_FATAL_FAILURE(OpenPage());
         ASSERT_EQ(_game->GetTheme(), "classic"_intern);
-        EXPECT_TRUE(Selected("ThemeClassic"));
+        EXPECT_TRUE(Selected("Options", "ThemeClassic"));
         ASSERT_TRUE(ClickElement("Options", "ThemeNavy"));
         Draw();
         EXPECT_EQ(_game->GetTheme(), "navy"_intern);
         EXPECT_EQ(CoreManager::GetUIThemes().GetTheme(), "navy"_intern);
         EXPECT_EQ(Var("themeChoice"), "navy");
-        EXPECT_TRUE(Selected("ThemeNavy"));
-        EXPECT_FALSE(Selected("ThemeClassic"));
+        EXPECT_TRUE(Selected("Options", "ThemeNavy"));
+        EXPECT_FALSE(Selected("Options", "ThemeClassic"));
 
         for (const char* value : {"nope", "", "Navy", "NAVY ", "1"}) {
             EmitAction("MahjongSetTheme", value);
@@ -605,7 +577,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_FALSE(_game->IsOptionsOpen());
-        EXPECT_FALSE(PageShown());
+        EXPECT_FALSE(OptionsShown());
         EXPECT_FALSE(_game->IsSetupOpen());
         EXPECT_FALSE(SetupShown());
         EXPECT_FALSE(_game->IsTablePaused());
@@ -617,7 +589,7 @@ namespace BECore::Mahjong::Tests {
         _game->CloseSetup();
         Draw();
         EXPECT_FALSE(_game->IsOptionsOpen());
-        EXPECT_FALSE(PageShown());
+        EXPECT_FALSE(OptionsShown());
         EXPECT_FALSE(SetupShown());
         EXPECT_FALSE(_game->IsTablePaused());
     }
@@ -628,7 +600,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_FALSE(_game->IsOptionsOpen());
         EXPECT_FALSE(_game->IsSetupOpen());
-        EXPECT_FALSE(PageShown());
+        EXPECT_FALSE(OptionsShown());
         const PoolString language = _game->GetLanguage();
         EmitAction("MahjongSetLanguage", language == "ru"_intern ? "en" : "ru");
         EXPECT_EQ(_game->GetLanguage(), language);

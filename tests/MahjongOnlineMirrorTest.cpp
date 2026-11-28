@@ -18,16 +18,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kSampleEvery = 4;
         constexpr int kSeedsToPlay = 4;
 
-        constexpr StringView kShortMatch = R"({"hands":8,"level":1})";
-
-        MahjongSeatedGame Started(uint64_t seed) {
-            return StartedGame(seed, kShortMatch);
-        }
-
-        bool HasActions(const MahjongSeatedGame& game, int seat) {
-            return ParsedDoc(ActionsTextOf(game, seat)).Root().Size() > 0;
-        }
-
         /// The lobby of a started room: seats 0 and 2 are people (seat 2 is away), the others computers.
         OnlineLobby MakeLobby() {
             OnlineLobby lobby;
@@ -41,22 +31,6 @@ namespace BECore::Mahjong::Tests {
             return lobby;
         }
 
-        /// The position of `PriorityWindow()` in `MahjongOnlineTableTest.cpp` (keep the two alike): seat 3 discarded 4p, seat 0 can chow it,
-        /// seat 1 pung it and seat 2, which declared a calling hand, waits on it. Seat 3 has no action in the window.
-        HandModel PriorityWindow() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "3p 5p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww Gd";
-            spec.hands[kSeat1] = "4p 4p 7p 1s 4s 7s 2m 5m 8m Sw Ww Rd 9p";
-            spec.hands[kSeat2] = "3p 5p 4s 5s 6s 7m 8m 9m Ew Ew Ew 1m 1m";
-            spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
-            spec.live = "Wd Gd Nw 4p";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
-            EXPECT_EQ(model.CurrentSeat(), kSeat3);
-            EXPECT_TRUE(model.Discard(kSeat3, T("4p")).has_value());
-            return model;
-        }
-
         OnlineTable ReadTable(const MahjongSeatedGame& game, int seat) {
             OnlineTable table;
             const ParsedDoc view(ViewTextOf(game, seat));
@@ -64,17 +38,6 @@ namespace BECore::Mahjong::Tests {
             const auto read = ReadOnlineView(view, actions, table);
             EXPECT_TRUE(read.has_value());
             return table;
-        }
-
-        bool StepOnce(MahjongSeatedGame& game) {
-            for (int seat = 0; seat < kSeatCount; ++seat) {
-                if (const Optional<String> action = ComputerActionText(game, seat)) {
-                    const auto done = PerformSeatText(game, seat, *action);
-                    EXPECT_TRUE(done.has_value());
-                    return done.has_value();
-                }
-            }
-            return false;
         }
 
         /// What the cases have met, to hold that the comparison covers the phases the task names.
@@ -258,7 +221,7 @@ namespace BECore::Mahjong::Tests {
         /// Plays a match to its end, comparing every `every` steps (and the last step of each hand).
         Coverage PlayAndCompare(uint64_t seed, int every) {
             Coverage coverage;
-            MahjongSeatedGame game = Started(seed);
+            MahjongSeatedGame game = StartedGame(seed, kShortMatchOptions);
             for (int step = 0; step < kStepLimit; ++step) {
                 const bool handOver = PhaseOfMatch(game.GetMatch()) != SessionPhase::Playing;
                 if (step % every == 0 || handOver) {
@@ -312,7 +275,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, TheOwnTilesAreRealAndEveryoneElsesAreInvalidOnAFreshHand) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int seat = 0; seat < kSeatCount; ++seat) {
             const OnlineTable table = ReadTable(game, seat);
             const DisplayState state = MakeDisplayState(table, MakeLobby());
@@ -343,7 +306,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongOnlineMirrorTest, TheReserveIsWhatTheTileCountLeavesAfterTheLiveWallRanOut) {
         // A table with an empty live wall: the reserve is the set (136) minus what lies outside the wall minus the dead wall. The
         // pile of the made-up table holds whatever is needed to make the count.
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         OnlineTable table = ReadTable(game, 0);
         const OnlineLobby lobby = MakeLobby();
         constexpr int kSet = 136;
@@ -364,7 +327,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, ATableMadeByHandWithHugeCountsGivesACopyBoundedByTheSet) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         OnlineTable table = ReadTable(game, 0);
         constexpr int kHuge = std::numeric_limits<int>::max();
         for (OnlineSeat& seat : table.seats) {
@@ -393,7 +356,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, TheActorIsTheViewerWhenItHasActionsElseTheSeatTheHandWaitsFor) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const Seat mover = game.GetMatch().Hand().CurrentSeat();
         for (int seat = 0; seat < kSeatCount; ++seat) {
             const DisplayState state = MakeDisplayState(ReadTable(game, seat), MakeLobby());
@@ -402,7 +365,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, InAPriorityWindowTheActorIsTheViewerWithActionsElseTheFirstOtherSeatAfterTheDiscarder) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         game.GetMatch().Hand() = PriorityWindow();
         ASSERT_EQ(game.GetMatch().Hand().GetPhase(), Phase::Claim);
         const auto actorOf = [&](int viewer) { return MakeDisplayState(ReadTable(game, viewer), MakeLobby()).actor; };
@@ -429,7 +392,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, AnotherTableIsANewHandAMatchAViewThatWentBackOrAReplayedHand) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const OnlineTable first = ReadTable(game, 0);
         TableKey key = KeyOf(first);
         EXPECT_TRUE(IsAnotherTable(TableKey{}, key));
@@ -467,7 +430,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, ShowOnlineTableMovesTheStartCountOnlyOnANewTable) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const OnlineLobby lobby = MakeLobby();
         Match shown;
         TableSession session{shown};
@@ -583,7 +546,7 @@ namespace BECore::Mahjong::Tests {
 
         /// Plays a match; each viewer seat has a tracker that sees every `every`-th view of the hand (all of them for 1).
         void PlayAndFollow(uint64_t seed, int every, MoveCoverage& coverage) {
-            MahjongSeatedGame game = Started(seed);
+            MahjongSeatedGame game = StartedGame(seed, kShortMatchOptions);
             Array<MoveTracker, kSeatCount> trackers;
             for (int step = 0; step < kStepLimit; ++step) {
                 const bool last = game.IsFinished();
@@ -649,7 +612,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongOnlineMirrorTest, AClaimAfterAnOwnConcealedKongPointsAtItsPlaceInTheDisplayList) {
         // The own view lists the melds as the model keeps them, so a concealed kong may lie before the claimed meld.
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         OnlineTable table = ReadTable(game, 1);
         Meld hidden;
         hidden.kind = MeldKind::Kong;
@@ -680,7 +643,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, AFirstTableAndANewHandStartTheLogEmpty) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int step = 0; step < 10; ++step) {
             ASSERT_TRUE(StepOnce(game));
         }
@@ -693,7 +656,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, AStepThatCannotBeExplainedLeavesTheLogAsItWas) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         MoveTracker tracker;
         ASSERT_TRUE(tracker.Follow(ReadTable(game, 1)).empty());
         for (int step = 0; step < 6; ++step) {
@@ -714,7 +677,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the settlement of a room's table -----
 
     TEST(MahjongOnlineMirrorTest, TheSettlementOfAWonTableIsWhatTheServerScoredAndOnlyTheWinnerHasLines) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         OnlineTable table = ReadTable(game, 0);
         ScoreInput input = MakeWinnerInput("1p 2p 3p 7m 8m 9m 4s 5s 6s Rd Rd Rd 5p 5p", "5p");
         input.hand.callingDeclared = true;
@@ -765,7 +728,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineMirrorTest, ATableWithNoResultSettlesAsADrawnHand) {
-        MahjongSeatedGame game = Started(kSeed);
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const OnlineTable table = ReadTable(game, 0);
         ASSERT_FALSE(table.result.has_value());
         const HandSettlement settlement = SettlementOf(table);
@@ -778,7 +741,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongOnlineMirrorTest, TheSettlementOfAHandPlayedToItsEndEqualsTheModelsOwn) {
         int wins = 0;
         for (uint64_t seed = kSeed; seed < kSeed + kSeedsToPlay; ++seed) {
-            MahjongSeatedGame game = Started(seed);
+            MahjongSeatedGame game = StartedGame(seed, kShortMatchOptions);
             for (int step = 0; step < kStepLimit && PhaseOfMatch(game.GetMatch()) == SessionPhase::Playing; ++step) {
                 ASSERT_TRUE(StepOnce(game));
             }

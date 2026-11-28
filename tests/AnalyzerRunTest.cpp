@@ -27,20 +27,8 @@ namespace BECore::Mahjong::Tests {
             return config;
         }
 
-        void PlainLoop(int count, const std::function<void(int)>& body) {
-            for (int i = 0; i < count; ++i) {
-                body(i);
-            }
-        }
-
-        void BackwardsLoop(int count, const std::function<void(int)>& body) {
-            for (int i = count - 1; i >= 0; --i) {
-                body(i);
-            }
-        }
-
         PositionAnalysis Analyze(const TableView& view, const AnalyzerConfig& config = ConfigOf()) {
-            const std::expected<PositionAnalysis, String> analysis = Analyzer::AnalyzePosition(view, config, PlainLoop);
+            const std::expected<PositionAnalysis, String> analysis = Analyzer::AnalyzePosition(view, config, Tools::SerialWorldLoop);
             EXPECT_TRUE(analysis.has_value()) << (analysis.has_value() ? "" : analysis.error().c_str());
             return analysis.has_value() ? *analysis : PositionAnalysis{};
         }
@@ -79,13 +67,6 @@ namespace BECore::Mahjong::Tests {
             return Require(row != analysis.rows.end() ? &*row : nullptr);
         }
 
-        // East has declared and draws its winning tile (a pair of red dragons completes the hand).
-        HandModel WinModel() {
-            HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
-            return model;
-        }
-
         // East can declare with the 5p or the 6p.
         HandModel TurnModel() {
             return MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew", "Ew 1p 2p 3p"));
@@ -102,7 +83,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(AnalyzerRunTest, ADeclaredWinBeatsEveryDiscardAndTheDifferencesExcludeZero) {
-        const TableView view = MakeTableView(WinModel(), kSeat0);
+        const TableView view = MakeTableView(RedDragonWinModel(), kSeat0);
         const HandAction win = HandAction::MakeDeclareWin();
         ASSERT_TRUE(Has(view.legal, win));
         ASSERT_GT(view.legal.size(), 1U);
@@ -152,7 +133,7 @@ namespace BECore::Mahjong::Tests {
             const String reference = Describe(Analyze(*view, config));
             EXPECT_EQ(Describe(Analyze(*view, config)), reference);
 
-            const auto backwards = Analyzer::AnalyzePosition(*view, config, BackwardsLoop);
+            const auto backwards = Analyzer::AnalyzePosition(*view, config, ReversedWorldLoop);
             ASSERT_TRUE(backwards.has_value());
             EXPECT_EQ(Describe(*backwards), reference);
 
@@ -168,21 +149,7 @@ namespace BECore::Mahjong::Tests {
     TEST(AnalyzerRunTest, TwoTablesThatDifferOnlyInHiddenTilesGiveEqualViewsAndEqualAnalyses) {
         const HandModel model = TurnModel();
         HandState state = model.Capture();
-        // Swap a concealed tile of seat 1 with a live-wall tile of another kind: what East sees is the same.
-        bool swapped = false;
-        for (size_t h = 0; h < state.hands[kSeat1].concealed.size() && !swapped; ++h) {
-            for (size_t l = 0; l < state.live.size() && !swapped; ++l) {
-                if (state.hands[kSeat1].concealed[h] == state.live[l]) {
-                    continue;
-                }
-                const Tile hidden = state.hands[kSeat1].concealed[h];
-                ASSERT_TRUE(state.hands[kSeat1].RemoveConcealed(hidden));
-                state.hands[kSeat1].AddConcealed(state.live[l]);
-                state.live[l] = hidden;
-                swapped = true;
-            }
-        }
-        ASSERT_TRUE(swapped);
+        ASSERT_TRUE(SwapHiddenTile(state, kSeat1));
         const std::expected<HandModel, String> other = HandModel::Restore(state);
         ASSERT_TRUE(other.has_value()) << other.error().c_str();
         ASSERT_NE(Snapshot(model), Snapshot(*other));
@@ -197,7 +164,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(AnalyzerRunTest, TheRowsAreExactlyTheLegalActionsAndTheBestAndNormalRowsHaveNoDifferenceToThemselves) {
-        for (const TableView& view : {MakeTableView(TurnModel(), kSeat0), MakeTableView(WinModel(), kSeat0), MakeTableView(RobbingModel(), kSeat2)}) {
+        for (const TableView& view : {MakeTableView(TurnModel(), kSeat0), MakeTableView(RedDragonWinModel(), kSeat0), MakeTableView(RobbingModel(), kSeat2)}) {
             const PositionAnalysis analysis = Analyze(view, ConfigOf(kFewWorlds));
             ASSERT_EQ(analysis.rows.size(), view.legal.size());
             EXPECT_EQ(analysis.seat, view.seat);
@@ -252,7 +219,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(AnalyzerRunTest, AViewOfNoSeatNoLegalActionNoWorldOrNoSampledWorldIsAnErrorText) {
         const auto failure = [](const TableView& view, const AnalyzerConfig& config) {
-            const auto analysis = Analyzer::AnalyzePosition(view, config, PlainLoop);
+            const auto analysis = Analyzer::AnalyzePosition(view, config, Tools::SerialWorldLoop);
             EXPECT_FALSE(analysis.has_value());
             return analysis.has_value() ? String() : String(analysis.error().c_str());
         };

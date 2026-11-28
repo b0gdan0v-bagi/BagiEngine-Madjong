@@ -1,6 +1,7 @@
 #include <Mahjong/Arena/ArenaChartsReport.h>
 #include <Mahjong/Arena/ArenaChartsRun.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 
 /// A few seconds in Debug: a handful of whole hands of four Normal seats and a few worlds per measured window.
@@ -160,37 +161,6 @@ namespace BECore::Mahjong::Arena {
                 result.seeds.push_back(eastl::move(seed));
             }
             return result;
-        }
-
-        /// East holds 13 tiles and draws the first of the live wall: an own discard turn whose valued discard differs from Normal's.
-        TableView OwnTurnWithAPair() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 2p 4p 5p 8p 8p 9p 1s 4s 4s 5s 7s Ew";
-            spec.hands[kSeat1] = kQuiet1;
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
-            spec.live = "Wd Rd Wd 1p";
-            spec.loose = "9m 9s";
-            const HandModel model = MakeModel(spec);
-            return MakeTableView(model, kSeat0);
-        }
-
-        /// Seat 1 holds a pair of 5p and 4p 6p, so East's 5p is a chow or a pung for it; every tile is already visible when `spent`.
-        TableView ChowAndPungWindow(bool spent) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-            spec.hands[kSeat1] = "4p 5p 5p 6p 1s 2s 7s 8s 3m 4m 8m 9m Ww";
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
-            spec.live = "5p Rd Gd Wd";
-            spec.loose = "9m 9s";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            TableView view = MakeTableView(model, kSeat1);
-            if (spent) {
-                view.visible.fill(kCopiesPerTile);
-            }
-            return view;
         }
 
     }  // namespace
@@ -698,7 +668,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaChartsRunTest, ATurnThatCannotBeAnalysedIsCountedAsDroppedAndAMeasuredOneAsARow) {
-        const TableView open = OwnTurnWithAPair();
+        const TableView open = MeasuredTurn();
         const DiscardSelection selection = SelectDiscardPair(open);
         ASSERT_EQ(selection.outcome, DiscardOutcome::Measured);
         TableView spent = open;

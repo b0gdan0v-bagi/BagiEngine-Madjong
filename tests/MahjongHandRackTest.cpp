@@ -18,15 +18,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongHandRackTest : public MahjongTableTestBase {
     protected:
-        /// The index of each draw of `color`: a rect of it, or a geometry call with a vertex of it (the tint of a seat plate is part of the plate's mesh).
-        Vector<size_t> CallsOf(const Color& color) const {
-            Vector<size_t> found;
-            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
-                found.push_back(draw.call);
-            }
-            return found;
-        }
-
         /// The first call that is a tile: a shadow or a texture other than the felt and the seat emblems.
         size_t FirstTile() const {
             for (size_t i = 1; i < _renderer->calls.size(); ++i) {

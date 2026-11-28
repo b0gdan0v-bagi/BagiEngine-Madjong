@@ -8,6 +8,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RectTestSupport.h>
 #include <tests/StringsTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -36,17 +37,6 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kDangerousCount = std::size(kDangerousTiles);
 
         constexpr SeatSetup kPersonsAt0And2{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
-
-        /// The rects share ground (touching edges, and the float noise of a scaled draw, do not count).
-        bool Overlap(const Rect& a, const Rect& b) {
-            constexpr float kEpsilon = 0.01f;
-            return a.x + kEpsilon < b.x + b.w && b.x + kEpsilon < a.x + a.w && a.y + kEpsilon < b.y + b.h && b.y + kEpsilon < a.y + a.h;
-        }
-
-        bool Inside(const Rect& inner, const Rect& outer) {
-            constexpr float kEpsilon = 0.01f;
-            return inner.x >= outer.x - kEpsilon && inner.y >= outer.y - kEpsilon && inner.x + inner.w <= outer.x + outer.w + kEpsilon && inner.y + inner.h <= outer.y + outer.h + kEpsilon;
-        }
 
     }  // namespace
 
@@ -85,25 +75,6 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// The model was changed behind the session's back (`Lay`), which the component cannot see: a flip of the flag makes it look again.
-        void Refresh() {
-            const bool flag = _game->HintsOn();
-            _game->SetHintsOn(!flag);
-            Draw();
-            _game->SetHintsOn(flag);
-            Draw();
-        }
-
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && SameColor(call.color, color)) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
-        }
-
         /// Every bar of the three danger colours, in draw order.
         Vector<Rect> DangerBars() const {
             Vector<Rect> bars;
@@ -131,7 +102,7 @@ namespace BECore::Mahjong::Tests {
         Vector<Rect> BarsOnSlot(const Color& color, const Rect& slot) const {
             Vector<Rect> found;
             for (const Rect& bar : RectsOf(color)) {
-                if (Inside(bar, Rect(slot.x, slot.y, slot.w * 0.5f, slot.h))) {
+                if (Holds(Rect(slot.x, slot.y, slot.w * 0.5f, slot.h), bar, kDrawCallTolerance)) {
                     found.push_back(bar);
                 }
             }
@@ -163,13 +134,14 @@ namespace BECore::Mahjong::Tests {
             const Vector<Rect> bars = DangerBars();
             for (size_t i = 0; i < bars.size(); ++i) {
                 for (size_t j = i + 1; j < bars.size(); ++j) {
-                    EXPECT_FALSE(Overlap(bars[i], bars[j])) << where << ": two danger bars";
+                    EXPECT_FALSE(Overlaps(bars[i], bars[j], kDrawCallTolerance)) << where << ": two danger bars";
                 }
                 for (const Color& other : {kDeclareMark, kAdvisedFrame, kKeepsWaitingMark, kSeatWindMark, kRoundWindMark, kCallingFrame}) {
                     for (const Rect& mark : RectsOf(other)) {
-                        EXPECT_FALSE(Overlap(bars[i], mark)) << where << ": a danger bar " << bars[i].x << "," << bars[i].y << " " << bars[i].w << "x" << bars[i].h << " over a mark of the hand "
-                                                             << mark.x << "," << mark.y << " " << mark.w << "x" << mark.h << " rgba " << static_cast<int>(other.r) << "," << static_cast<int>(other.g)
-                                                             << "," << static_cast<int>(other.b) << "," << static_cast<int>(other.a);
+                        EXPECT_FALSE(Overlaps(bars[i], mark, kDrawCallTolerance))
+                            << where << ": a danger bar " << bars[i].x << "," << bars[i].y << " " << bars[i].w << "x" << bars[i].h << " over a mark of the hand " << mark.x << "," << mark.y << " "
+                            << mark.w << "x" << mark.h << " rgba " << static_cast<int>(other.r) << "," << static_cast<int>(other.g) << "," << static_cast<int>(other.b) << ","
+                            << static_cast<int>(other.a);
                     }
                 }
             }
@@ -249,7 +221,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(DangerBars().empty());
 
         Lay(PlayedModel(false));
-        Refresh();
+        Draw();
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
         EXPECT_TRUE(DangerBars().empty()) << "nobody has declared";
     }
@@ -270,7 +242,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(DangerBars().empty());
 
         _game->GetSession().Reveal();
-        Refresh();
+        Draw();
         EXPECT_EQ(DangerBars().size(), kSafeCount + kRiskyCount + kDangerousCount);
     }
 
@@ -323,7 +295,7 @@ namespace BECore::Mahjong::Tests {
             for (const auto& [slot, tile] : HandTiles()) {
                 for (const Color& color : {kSafeMark, kRiskyMark, kDangerMark}) {
                     for (const Rect& bar : BarsOnSlot(color, slot.rect)) {
-                        EXPECT_TRUE(Inside(bar, slot.rect)) << window.label.c_str() << " " << ToStd(ToString(tile));
+                        EXPECT_TRUE(Holds(slot.rect, bar, kDrawCallTolerance)) << window.label.c_str() << " " << ToStd(ToString(tile));
                         EXPECT_GT(bar.h, 0.0f) << window.label.c_str();
                     }
                 }
@@ -368,7 +340,7 @@ namespace BECore::Mahjong::Tests {
             const auto* label = Element("TileHover", "TileHoverDanger")->GetComponent<UITextComponent>();
             ASSERT_NE(label, nullptr);
             EXPECT_TRUE(SameColor(label->textColor, DangerMarkColor(mark)));
-            EXPECT_TRUE(Inside(Element("TileHover", "TileHoverDanger")->rect, Element("TileHover", "TileHoverPlate")->rect));
+            EXPECT_TRUE(Holds(Element("TileHover", "TileHoverPlate")->rect, Element("TileHover", "TileHoverDanger")->rect, kDrawCallTolerance));
         }
         EXPECT_EQ(worded, kSafeCount + kRiskyCount + kDangerousCount);
 
@@ -440,8 +412,8 @@ namespace BECore::Mahjong::Tests {
                 const UIElement* label = Element("TileHover", "TileHoverLabel");
                 const UIElement* line = Element("TileHover", "TileHoverDanger");
                 ASSERT_TRUE(label != nullptr && line != nullptr);
-                EXPECT_TRUE(Inside(label->rect, plate->rect)) << "the name lies on the plate at " << scale;
-                EXPECT_TRUE(Inside(line->rect, plate->rect)) << "the line lies on the plate at " << scale;
+                EXPECT_TRUE(Holds(plate->rect, label->rect, kDrawCallTolerance)) << "the name lies on the plate at " << scale;
+                EXPECT_TRUE(Holds(plate->rect, line->rect, kDrawCallTolerance)) << "the line lies on the plate at " << scale;
             }
 
             HoverAt(4.0f, 4.0f);

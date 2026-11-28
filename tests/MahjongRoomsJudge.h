@@ -4,6 +4,7 @@
 #include <BECore/Format/Format.h>
 #include <BECore/Types/Types.h>
 #include <Common/JsonDoc.h>
+#include <gtest/gtest.h>
 #include <tests/MahjongJsonTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -368,5 +369,12 @@ namespace BECore::Mahjong::Tests {
         size_t _nonText = 0;
         Vector<String> _offences;
     };
+
+    /// The judge saw texts and nothing but texts, and found no offence in any of them.
+    inline void ExpectJudgedClean(const RoomsJudgeLog& log) {
+        EXPECT_GT(log.Texts(), 0u);
+        EXPECT_EQ(log.NonText(), 0u);
+        EXPECT_TRUE(log.Offences().empty()) << (log.Offences().empty() ? "" : log.Offences().front().c_str());
+    }
 
 }  // namespace BECore::Mahjong::Tests

@@ -24,7 +24,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kProbeEvery = 25;
         constexpr size_t kFullCompareEvery = 16;
         constexpr int kLowLevel = 1;
-        constexpr const char* kPriorityTile = "4p";
         constexpr const char* kPass = R"({"type":"pass"})";
         constexpr const char* kNextHand = R"({"type":"next_hand"})";
 
@@ -59,10 +58,6 @@ namespace BECore::Mahjong::Tests {
             return game.Start(seed, document);
         }
 
-        MahjongSeatedGame Started(uint64_t seed = kSeed, StringView options = R"({"hands": 8, "level": 1})") {
-            return StartedGame(seed, options);
-        }
-
         /// Every seat's view and actions as one text: the state a refused call must leave as it was.
         String Everything(const MahjongSeatedGame& game) {
             String text = Format("{}", game.GetStateVersion());
@@ -87,47 +82,6 @@ namespace BECore::Mahjong::Tests {
             return -1;
         }
 
-        /// Plays the action of the first seat that has one, as a room does for computers. False when no seat has one or it was refused.
-        bool StepOnce(MahjongSeatedGame& game) {
-            const int seat = FirstSeatWithAction(game);
-            if (seat < 0) {
-                return false;
-            }
-            const uint64_t before = game.GetStateVersion();
-            const auto done = PerformSeatText(game, seat, Require(ComputerActionText(game, seat)));
-            EXPECT_TRUE(done.has_value()) << "seat " << seat << ": " << (done ? "" : done.error().message.c_str());
-            EXPECT_GT(game.GetStateVersion(), before);
-            return done.has_value();
-        }
-
-        /// Plays until the hand in progress is over (or the match); false when it does not get there.
-        bool PlayToHandOver(MahjongSeatedGame& game) {
-            for (int step = 0; step < kStepLimit; ++step) {
-                if (!PhaseIs(game, SessionPhase::Playing)) {
-                    return PhaseIs(game, SessionPhase::HandOver);
-                }
-                if (!StepOnce(game)) {
-                    return false;
-                }
-            }
-            return false;
-        }
-
-        /// Seat 3 discarded 4p: seat 0 can chow it, seat 1 pung it, seat 2 has declared a calling hand that waits on it.
-        HandModel PriorityWindow() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "3p 5p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww Gd";
-            spec.hands[kSeat1] = "4p 4p 7p 1s 4s 7s 2m 5m 8m Sw Ww Rd 9p";
-            spec.hands[kSeat2] = "3p 5p 4s 5s 6s 7m 8m 9m Ew Ew Ew 1m 1m";
-            spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
-            spec.live = Format("Wd Gd Nw {}", kPriorityTile);
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
-            EXPECT_EQ(model.CurrentSeat(), kSeat3);
-            EXPECT_TRUE(model.Discard(kSeat3, T(kPriorityTile)).has_value());
-            return model;
-        }
-
         /// Four quiet hands and an empty wall: the hand is drawn before a tile is played, and no hand has a score of its own.
         HandModel DrawnHand() {
             FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww", "");
@@ -137,16 +91,11 @@ namespace BECore::Mahjong::Tests {
             return model;
         }
 
-        /// East holds three east winds, draws the fourth and may declare a concealed kong of them; the others hold quiet hands.
-        HandModel ConcealedKongModel() {
-            return MakeModel(SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", "Ew"));
-        }
-
         constexpr const char* kConcealedKongAction = R"({"tile":"Ew","type":"concealed_kong"})";
 
         /// A game started in a short match with @p model laid as its hand and announced to the clients.
         MahjongSeatedGame GameWith(HandModel model) {
-            MahjongSeatedGame game = Started();
+            MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
             game.GetMatch().Hand() = std::move(model);
             game.AnnounceChange();
             return game;
@@ -229,7 +178,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameStartTest, AFailedStartLeavesThePreviousMatchAlone) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_TRUE(StepOnce(game));
         const String before = Everything(game);
         EXPECT_FALSE(StartWith(game, kSeed + 1, R"({"hands": 5})").has_value());
@@ -238,7 +187,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameStartTest, ASecondStartBeginsANewMatchAndTheVersionKeepsGrowing) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_TRUE(StepOnce(game));
         const uint64_t before = game.GetStateVersion();
         ASSERT_TRUE(StartWith(game, kSeed + 5, R"({"hands": 16})").has_value());
@@ -262,7 +211,7 @@ namespace BECore::Mahjong::Tests {
     // ----- seats out of range -----
 
     TEST(MahjongSeatedGameSeatTest, ASeatOutOfRangeIsInvalidSeatOnEveryMethod) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const String before = Everything(game);
         for (const int seat : kSeatsOutOfRange) {
             EXPECT_EQ(CodeOf(game.GetSeatView(seat)), "invalid_seat") << seat;
@@ -280,7 +229,7 @@ namespace BECore::Mahjong::Tests {
     // ----- who may act -----
 
     TEST(MahjongSeatedGameActionsTest, OnlyTheSeatToDiscardHasActionsAtTheStart) {
-        const MahjongSeatedGame game = Started();
+        const MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const Seat east = game.GetMatch().Hand().CurrentSeat();
         for (int seat = 0; seat < kSeatCount; ++seat) {
             const SeatActionsDoc actions(game, seat);
@@ -362,7 +311,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the order of the checks and the refusals -----
 
     TEST(MahjongSeatedGameActionsTest, TheErrorsComeInTheDocumentedOrderAndChangeNothing) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const Seat actor = game.GetMatch().Hand().CurrentSeat();
         const Seat other = (actor + 1) % kSeatCount;
         const String before = Everything(game);
@@ -396,7 +345,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameActionsTest, TheAnswerToAnActionIsPublic) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const int seat = FirstSeatWithAction(game);
         const String action = Require(ComputerActionText(game, seat));
         const auto answer = PerformSeatText(game, seat, action);
@@ -411,7 +360,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameActionsTest, TheAnswerToAConcealedKongNamesNoTile) {
-        MahjongSeatedGame game = GameWith(ConcealedKongModel());
+        MahjongSeatedGame game = GameWith(EastKongModel());
         const auto answer = PerformSeatText(game, kSeat0, kConcealedKongAction);
         ASSERT_TRUE(answer.has_value());
         const String text = OutcomeText(**answer);
@@ -465,7 +414,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongSeatedGameActionsTest, ActionsAreAcceptedExactlyWhenListedThroughHandsAndTheClaimWindow) {
         for (int round = 0; round < kProbedSeeds; ++round) {
-            MahjongSeatedGame game = Started(kSeed + static_cast<uint64_t>(round));
+            MahjongSeatedGame game = StartedGame(kSeed + static_cast<uint64_t>(round), kShortMatchOptions);
             int step = 0;
             while (PhaseIs(game, SessionPhase::Playing) && step < kStepLimit) {
                 if (step % kProbeEvery == 0) {
@@ -484,7 +433,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the ready check -----
 
     TEST(MahjongSeatedGameReadyTest, AFinishedHandWaitsForAllFourSeatsAndThenDealsTheNextOne) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_TRUE(PlayToHandOver(game));
         const size_t settled = game.GetMatch().History().size();
 
@@ -539,7 +488,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameReadyTest, ANextHandWhilePlayingIsRefusedAndTheMatchEndsWithNoActions) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const Seat actor = game.GetMatch().Hand().CurrentSeat();
         EXPECT_EQ(CodeOf(PerformSeatText(game, actor, kNextHand)), "illegal_action");
 
@@ -560,7 +509,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the computer seats -----
 
     TEST(MahjongSeatedGameComputerTest, ComputersPlayAWholeShortMatchWithEveryActionAccepted) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         int steps = 0;
         while (!game.IsFinished()) {
             ASSERT_LT(steps++, kStepLimit);
@@ -585,7 +534,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameComputerTest, AComputerAnswerIsAFunctionOfTheState) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int step = 0; step < 40; ++step) {
             const int seat = FirstSeatWithAction(game);
             ASSERT_GE(seat, 0);
@@ -605,7 +554,7 @@ namespace BECore::Mahjong::Tests {
 
         /// Every view of every seat after every step of a match, as one text.
         String Transcript(uint64_t seed) {
-            MahjongSeatedGame game = Started(seed);
+            MahjongSeatedGame game = StartedGame(seed, kShortMatchOptions);
             String text;
             for (int step = 0; step < kStepLimit && !game.IsFinished(); ++step) {
                 text += Everything(game);
@@ -642,7 +591,7 @@ namespace BECore::Mahjong::Tests {
         const Set<String> topKeys = {"phase",    "seat", "seatWind",    "roundWind",  "east",    "hand",  "turn",   "seats",
                                      "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed"};
         const Set<String> seatKeys = {"wind", "score", "concealedCount", "melds", "concealedKongs", "bonus", "discardCount", "calling"};
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int step = 0; step < kStepLimit && PhaseIs(game, SessionPhase::Playing); ++step) {
             for (int seat = 0; seat < kSeatCount; ++seat) {
                 const SeatViewDoc view(game, seat);
@@ -665,7 +614,7 @@ namespace BECore::Mahjong::Tests {
     // The seat rule field by field: a seat's own `hand` is the truth, of every other seat only the count reaches it, no hidden hand is
     // written under any key, and `result` (all four hands) appears only when the hand is not played any more.
     TEST(MahjongSeatedGameViewTest, TheViewOfASeatHoldsItsOwnHandAndOnlyTheCountsOfTheOthers) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         int checked = 0;
         for (int step = 0; step < kStepLimit; ++step) {
             const bool playing = PhaseIs(game, SessionPhase::Playing);
@@ -697,7 +646,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSeatedGameViewTest, EveryViewOfAStartedGameCarriesTheFormatNumberAndTheEmptyOneBeforeStartDoesNot) {
         const MahjongSeatedGame fresh;
         EXPECT_FALSE(Member(SeatViewDoc(fresh, 0), "format").IsValid());
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int step = 0; step < kStepLimit && PhaseIs(game, SessionPhase::Playing); ++step) {
             ASSERT_TRUE(StepOnce(game));
         }
@@ -706,11 +655,11 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(Member(view, "format").IsValid()) << seat;
             EXPECT_EQ(IntMember(view, "format"), kOnlineViewFormat) << seat;
         }
-        EXPECT_EQ(IntMember(SeatViewDoc(Started(), 2), "format"), kOnlineViewFormat);
+        EXPECT_EQ(IntMember(SeatViewDoc(StartedGame(kSeed, kShortMatchOptions), 2), "format"), kOnlineViewFormat);
     }
 
     TEST(MahjongSeatedGameViewTest, TheOtherSeatsConcealedKongsAreOnlyCountedInAView) {
-        MahjongSeatedGame game = GameWith(ConcealedKongModel());
+        MahjongSeatedGame game = GameWith(EastKongModel());
         ASSERT_TRUE(IsListed(SeatActionsDoc(game, kSeat0), kConcealedKongAction));
         ASSERT_TRUE(PerformSeatText(game, kSeat0, kConcealedKongAction).has_value());
         ASSERT_EQ(game.GetMatch().Hand().GetHand(kSeat0).melds.size(), 1u);
@@ -736,7 +685,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameViewTest, AFinishedHandShowsAllFourHandsInResultAndTheReadyFlags) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int step = 0; step < kStepLimit && PhaseIs(game, SessionPhase::Playing); ++step) {
             for (int seat = 0; seat < kSeatCount; ++seat) {
                 EXPECT_FALSE(Member(SeatViewDoc(game, seat), "result").IsValid()) << "no result while the hand is played";
@@ -760,7 +709,7 @@ namespace BECore::Mahjong::Tests {
     // What the texts a room sends are, as bytes: canonical (keys in byte order, compact) and with the nulls the client reads with a null
     // check present as `null`, not absent (`ReadOnlineView` refuses a missing member).
     TEST(MahjongSeatedGameViewTest, EveryTextOfAPlayedMatchIsCanonicalAndKeepsItsNulls) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         int claims = 0;
         int nullPending = 0;
         int nullCurrent = 0;
@@ -819,7 +768,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameViewTest, TheSharedBuilderWritesNoKindNorLevelWithoutThemAndTheControlKeepsThem) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const SeatViewDoc view(game, 0);
         EXPECT_FALSE(Member(view, "level").IsValid());
         EXPECT_FALSE(Member(view, "levels").IsValid());
@@ -898,7 +847,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGamePinTest, TheActionsAndTheOutcomesOfADiscardAndOfAConcealedKongAreTheseTexts) {
-        const MahjongSeatedGame start = GameWith(ConcealedKongModel());
+        const MahjongSeatedGame start = GameWith(EastKongModel());
         EXPECT_EQ(ActionsTextOf(start, kSeat0), R"([{"declareCalling":false,"tile":"1p","type":"discard"},{"declareCalling":false,"tile":"4p","type":"discard"},)"
                                                 R"({"declareCalling":false,"tile":"7p","type":"discard"},{"declareCalling":false,"tile":"1s","type":"discard"},)"
                                                 R"({"declareCalling":false,"tile":"4s","type":"discard"},{"declareCalling":false,"tile":"7s","type":"discard"},)"

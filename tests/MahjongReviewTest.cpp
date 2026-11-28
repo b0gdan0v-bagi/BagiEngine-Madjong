@@ -22,16 +22,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr float kButtonAir = 8.0f;
         constexpr int kHandTiles = kReviewMaxHandTiles;
         constexpr int kOpenTiles = kReviewMaxOpenTiles;
         constexpr const char* kCardPrefix = "reviewCard";
-        /// Output sizes the words are asked in: the design size, a small window, the narrowest windows and a wide short one.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         String StdString(StringView text) {
             return String(text.data(), text.size());
@@ -42,13 +35,11 @@ namespace BECore::Mahjong::Tests {
     class MahjongReviewTest : public MahjongTableTestBase {
     protected:
         bool ReviewShown() const {
-            const auto canvas = Canvas("Review");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("Review");
         }
 
         bool BarShown() const {
-            const auto canvas = Canvas("ReviewAction");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("ReviewAction");
         }
 
         MahjongHudComponent* Hud() const {
@@ -424,7 +415,7 @@ namespace BECore::Mahjong::Tests {
             // The page is text and pictures (no control), the bar holds the buttons: the engine's touch minimum for both
             ExpectPassesTheMatrix("Review", EngineTouchMinimum());
             ExpectPassesTheMatrix("ReviewAction", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Review", output.width, output.height, kButtonAir);
                 ExpectWordsFit("ReviewAction", output.width, output.height, kButtonAir);
             }
@@ -475,7 +466,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(left, 0.0f);
 
         Vector<const UIElement*> controls;
-        CollectControls(Require(Canvas("Review")).GetRoot(), controls);
+        CollectTextControls(Require(Canvas("Review")).GetRoot(), controls);
         for (const UIElement* control : controls) {
             EXPECT_FALSE(control->IsInteractive()) << control->name.ToStringView().data() << ": the page is text, the buttons are in ReviewAction";
         }

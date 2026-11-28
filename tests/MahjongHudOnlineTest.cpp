@@ -5,6 +5,7 @@
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Table/Words.h>
+#include <Rooms/RoomLimits.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
@@ -21,25 +22,17 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kOnline = "Online";
         constexpr const char* kEntry = "OnlineEntry";
-        constexpr float kButtonAir = 8.0f;
         /// The air kept each side of the caption of a pad key, one character in a key of 25 units in the narrowest canvas: the 8 of a word's button would leave a letter no room.
         constexpr float kKeyAir = 4.0f;
-        constexpr float kMinControlHeight = 48.0f;
         constexpr size_t kSeats = 4;
         constexpr size_t kListRows = 3;
-        /// The longest a name can be: 24 bytes, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
-        constexpr size_t kNameBytes = 24;
+        /// The longest a name can be, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
+        constexpr size_t kNameBytes = RoomLimits::kMaxNameBytes;
         /// A name on a seat row shares the row with the seat's number and `Sit here`, and in a canvas of 262 units it has about 120 of them: a name longer than this many bytes
         /// of wide letters is cut at the smallest text size (it is the player's text, not a word of the game).
         constexpr size_t kSeatNameBytes = 10;
         /// A host's name on a room row shares two lines with the listing's facts ("3 free, 16 hands, level 10, hints") in a canvas of 230 units: wider names lose the end of the facts.
         constexpr size_t kListNameBytes = 6;
-
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         /// The lines that take the place under the title, one at a time.
         const char* const kInfoLines[] = {"OnlineNotice", "OnlineStatus", "OnlineWaiting", "OnlineHostLine"};
@@ -112,7 +105,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The longest text each variable of the panel can have in the current language: the notices by code points among every known code, the seat texts among every
-        /// occupant, a name of the full 24 bytes, a room code of the widest letters, the keys of the widest pad.
+        /// occupant, a name of the full length, a room code of the widest letters, the keys of the widest pad.
         static void SetWorstVars() {
             const UIStrings& strings = CoreManager::GetUIStrings();
             UIVars& vars = CoreManager::GetUIVars();
@@ -167,7 +160,7 @@ namespace BECore::Mahjong::Tests {
         void ExpectTheCanvasFits(const char* node, float air = kButtonAir) {
             Draw();
             ExpectPassesTheMatrix(node, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(node, output.width, output.height, air);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), air);

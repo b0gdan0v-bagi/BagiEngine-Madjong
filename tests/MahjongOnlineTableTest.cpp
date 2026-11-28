@@ -24,41 +24,13 @@ namespace BECore::Mahjong::Tests {
         constexpr int kCheckEvery = 9;
         constexpr int kProbedSeeds = 3;
         constexpr int kWrongNumber = 7;
-        constexpr StringView kShortMatch = R"({"hands":8,"level":1})";
         constexpr StringView kHintsAllowed = R"({"hands":8,"hintsAllowed":true,"level":1})";
         constexpr StringView kHintsRefused = R"({"hands":8,"hintsAllowed":false,"level":1})";
         constexpr StringView kPungMeld = R"({"claimed":"1p","concealed":false,"from":2,"fromDiscard":true,"kind":"pung","tiles":["1p","1p","1p"]})";
         constexpr StringView kNineOfBamboo = R"({"seat":3,"tile":"9s"})";
 
-        MahjongSeatedGame Started(uint64_t seed = kSeed) {
-            return StartedGame(seed, kShortMatch);
-        }
-
         bool PhaseIs(const MahjongSeatedGame& game, SessionPhase phase) {
             return PhaseOfMatch(game.GetMatch()) == phase;
-        }
-
-        bool StepOnce(MahjongSeatedGame& game) {
-            for (int seat = 0; seat < kSeatCount; ++seat) {
-                if (const Optional<String> action = ComputerActionText(game, seat)) {
-                    const auto done = PerformSeatText(game, seat, *action);
-                    EXPECT_TRUE(done.has_value());
-                    return done.has_value();
-                }
-            }
-            return false;
-        }
-
-        /// Plays until the hand is over; the callback sees the game every `kCheckEvery` steps.
-        template <typename TLook>
-        void PlayToHandOver(MahjongSeatedGame& game, TLook&& look) {
-            for (int step = 0; step < kStepLimit && PhaseIs(game, SessionPhase::Playing); ++step) {
-                if (step % kCheckEvery == 0) {
-                    look(game);
-                }
-                ASSERT_TRUE(StepOnce(game));
-            }
-            ASSERT_TRUE(PhaseIs(game, SessionPhase::HandOver));
         }
 
         std::expected<void, OnlineViewError> ReadTexts(StringView view, StringView actions, OnlineTable& table, OnlineTable& scratch) {
@@ -299,25 +271,6 @@ namespace BECore::Mahjong::Tests {
 
         // ----- positions with a pung, a concealed kong and a claim window -----
 
-        /// Seat 3 discarded 4p: seat 0 can chow it, seat 1 pung it, seat 2 has declared a calling hand that waits on it.
-        HandModel PriorityWindow() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "3p 5p 1s 4s 7s 1m 4m 7m 2s 8s Sw Ww Gd";
-            spec.hands[kSeat1] = "4p 4p 7p 1s 4s 7s 2m 5m 8m Sw Ww Rd 9p";
-            spec.hands[kSeat2] = "3p 5p 4s 5s 6s 7m 8m 9m Ew Ew Ew 1m 1m";
-            spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
-            spec.live = "Wd Gd Nw 4p";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
-            EXPECT_EQ(model.CurrentSeat(), kSeat3);
-            EXPECT_TRUE(model.Discard(kSeat3, T("4p")).has_value());
-            return model;
-        }
-
-        HandModel ConcealedKongModel() {
-            return MakeModel(SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", "Ew"));
-        }
-
         void Perform(MahjongSeatedGame& game, int seat, const char* action) {
             const auto done = PerformSeatText(game, seat, action);
             ASSERT_TRUE(done.has_value()) << action << ": " << (done ? "" : done.error().message.c_str());
@@ -325,13 +278,9 @@ namespace BECore::Mahjong::Tests {
 
         /// A finished hand with a meld in two places, a key at every level that a reader reads, and `result`.
         String RichHandOverView() {
-            MahjongSeatedGame game = Started();
+            MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
             EXPECT_TRUE(PhaseIs(game, SessionPhase::Playing));
-            for (int step = 0; step < kStepLimit && PhaseIs(game, SessionPhase::Playing); ++step) {
-                if (!StepOnce(game)) {
-                    break;
-                }
-            }
+            EXPECT_TRUE(PlayToHandOver(game));
             String view = ViewTextOf(game, 0);
             view = PushAt(view, "seats/1/melds", kPungMeld);
             view = PushAt(view, "result/seats/0/melds", kPungMeld);
@@ -425,8 +374,15 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongOnlineTableTest, AHandPlayedToTheEndReadsAsTheModelForEverySeatAtEveryProbe) {
         for (int index = 0; index < kProbedSeeds; ++index) {
-            MahjongSeatedGame game = Started(kSeed + static_cast<uint64_t>(index));
-            ASSERT_NO_FATAL_FAILURE(PlayToHandOver(game, [](const MahjongSeatedGame& at) { ExpectEverySeatMatches(at); }));
+            MahjongSeatedGame game = StartedGame(kSeed + static_cast<uint64_t>(index), kShortMatchOptions);
+            int step = 0;
+            const auto compare = [&step](const MahjongSeatedGame& at) {
+                if (step++ % kCheckEvery == 0) {
+                    ExpectEverySeatMatches(at);
+                }
+            };
+            ASSERT_TRUE(PlayToHandOver(game, compare));
+            ASSERT_FALSE(HasFatalFailure());
             ExpectEverySeatMatches(game);
             ASSERT_TRUE(PerformSeatText(game, 2, R"({"type":"next_hand"})").has_value());
 
@@ -438,13 +394,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, AFinishedHandHasAResultAndAPlayedOneHasNone) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         OnlineTable table;
         ASSERT_TRUE(ReadSeat(game, 1, table).has_value());
         EXPECT_FALSE(table.result.has_value());
         EXPECT_EQ(table.phase, SessionPhase::Playing);
 
-        ASSERT_NO_FATAL_FAILURE(PlayToHandOver(game, [](const MahjongSeatedGame&) {}));
+        ASSERT_TRUE(PlayToHandOver(game));
         ASSERT_TRUE(ReadSeat(game, 1, table).has_value());
         ASSERT_TRUE(table.result.has_value());
         EXPECT_EQ(table.phase, SessionPhase::HandOver);
@@ -453,8 +409,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, AConcealedKongIsListedForItsOwnerAndOnlyCountedForTheOthers) {
-        MahjongSeatedGame game = Started();
-        game.GetMatch().Hand() = ConcealedKongModel();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
+        game.GetMatch().Hand() = EastKongModel();
         ExpectEverySeatMatches(game);
         ASSERT_NO_FATAL_FAILURE(Perform(game, kSeat0, R"({"tile":"Ew","type":"concealed_kong"})"));
 
@@ -474,7 +430,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, AClaimWindowAndTheOpenPungAfterItReadAsTheModel) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         game.GetMatch().Hand() = PriorityWindow();
         ASSERT_EQ(game.GetMatch().Hand().GetPhase(), Phase::Claim);
         ExpectEverySeatMatches(game);
@@ -585,11 +541,11 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, ReadingAgainKeepsTheCapacityOfTheLists) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         OnlineTable table;
         OnlineTable scratch;
         const auto readOnce = [&] { ASSERT_TRUE(ReadTexts(ViewTextOf(game, 0), ActionsTextOf(game, 0), table, scratch).has_value()); };
-        ASSERT_NO_FATAL_FAILURE(PlayToHandOver(game, [](const MahjongSeatedGame&) {}));
+        ASSERT_TRUE(PlayToHandOver(game));
         readOnce();
         readOnce();
         const size_t handCapacity = table.hand.capacity();
@@ -604,7 +560,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         // a smaller view read into the same pair does not give the capacity back
-        MahjongSeatedGame fresh = Started();
+        MahjongSeatedGame fresh = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_TRUE(ReadTexts(ViewTextOf(fresh, 0), ActionsTextOf(fresh, 0), table, scratch).has_value());
         EXPECT_GE(table.discards.capacity(), discardCapacity);
         EXPECT_GE(table.hand.capacity(), handCapacity);
@@ -856,7 +812,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, ARunningHandNeedsTheSeatThatActsAndAFinishedTurnDoesNot) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const String good = ViewTextOf(game, 0);
         ASSERT_TRUE(NodeAt(ParsedDoc(good), "turn/current").IsNumber()) << "the start of a hand names the seat that acts";
         const String actions = ActionsTextOf(game, 0);
@@ -999,7 +955,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongOnlineTableTest, AFinishedHandWithoutAResultIsRefusedAndAPlayedOneIgnoresIt) {
         ExpectRefused(EraseAt(RichHandOverView(), "result"), ActionsWithEverything(), "result", OnlineViewErrorKind::Malformed, "hand_over without result");
 
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         const String finishedView = RichHandOverView();
         const String playing = SetAt(ViewTextOf(game, 0), "result", String(NodeAt(ParsedDoc(finishedView), "result").Raw()));
         OnlineTable table;
@@ -1008,7 +964,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineTableTest, ARefusedReadLeavesTheScratchUsableForTheNextGoodOne) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         OnlineTable table;
         OnlineTable scratch;
         const String broken = SetAt(ViewTextOf(game, 0), "seats/2/melds", "5");

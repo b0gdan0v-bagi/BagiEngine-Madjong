@@ -14,18 +14,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// Seat 0 waits on Ew; drawing 9p it can discard 9p and still wait.
         constexpr const char* kWaitingHand = "1s 2s 3s 4s 5s 6s 7m 8m 9m 2p 3p 4p Ew";
         constexpr float kLongWait = 10.0f;
-        constexpr float kButtonAir = 8.0f;
-        constexpr float kMinControlHeight = 48.0f;
-        /// Output sizes the words are asked in: the design size, a small window, the narrowest windows and a wide short one.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         String StdString(StringView text) {
             return String(text.data(), text.size());
@@ -37,23 +28,15 @@ namespace BECore::Mahjong::Tests {
     protected:
         /// Whether the modal pages are up: a canvas that is shown takes the input.
         bool RulesShown() const {
-            const auto canvas = Canvas("Rules");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("Rules");
         }
 
         bool BarShown() const {
-            const auto canvas = Canvas("RulesAction");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("RulesAction");
         }
 
         bool MenuShown() const {
-            const auto canvas = Canvas("HudMenu");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("HudMenu");
         }
 
         String Text(const char* node, const char* element) const {
@@ -64,17 +47,6 @@ namespace BECore::Mahjong::Tests {
         String SpriteOf(const char* element) const {
             const auto* image = Element("Rules", element) != nullptr ? Element("Rules", element)->GetComponent<UIImageComponent>() : nullptr;
             return image != nullptr ? String(image->sprite.ToStringView().data(), image->sprite.ToStringView().size()) : String("<none>");
-        }
-
-        /// The rectangles drawn in `color` by the last draw.
-        Vector<Rect> RectsOf(const Color& color) const {
-            Vector<Rect> found;
-            for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Rect && call.color.r == color.r && call.color.g == color.g && call.color.b == color.b && call.color.a == color.a) {
-                    found.push_back(call.rect);
-                }
-            }
-            return found;
         }
 
         MahjongHudComponent* Hud() const {
@@ -471,10 +443,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(_game->HintsOn());
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
-        const auto button = [this] {
-            const auto canvas = Canvas("HintsButton");
-            return canvas && canvas->TakesInput() && OnScreen("HintsButton", "HintButton");
-        };
+        const auto button = [this] { return CanvasShown("HintsButton") && OnScreen("HintsButton", "HintButton"); };
         EXPECT_EQ(RectsOf(kDeclareMark).size(), 2u) << "the 9p and the east wind declare the calling hand";
         EXPECT_TRUE(button()) << "the person has a choice to ask advice about";
 
@@ -483,7 +452,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(button()) << "no hint button under the dim of the pages";
 
         ASSERT_NO_FATAL_FAILURE(PressBar("RulesClose"));
-        EXPECT_EQ(RectsOf(kDeclareMark).size(), 2u);
+        // The page is still leaving (the clock stands still), and the accent bar of each of its lines is geometry in the gold of the mark
+        constexpr size_t kLeavingLineBars = 4;
+        const Vector<size_t> gold = CallsOf(kDeclareMark);
+        EXPECT_EQ(std::count_if(gold.begin(), gold.end(), [this](size_t call) { return _renderer->calls[call].kind == DrawKind::Rect; }), 2) << "the marks are back under the hand";
+        EXPECT_EQ(gold.size(), 2u + kLeavingLineBars) << "and nothing else is gold but the leaving bars";
         EXPECT_TRUE(button());
     }
 
@@ -503,7 +476,7 @@ namespace BECore::Mahjong::Tests {
                 // The pages are text and pictures (no control), the bar holds the buttons: the engine's touch minimum for both
                 ExpectPassesTheMatrix("Rules", EngineTouchMinimum());
                 ExpectPassesTheMatrix("RulesAction", EngineTouchMinimum());
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Rules", output.width, output.height, kButtonAir);
                     ExpectWordsFit("RulesAction", output.width, output.height, kButtonAir);
                 }
@@ -793,7 +766,7 @@ namespace BECore::Mahjong::Tests {
         auto plate = Canvas("Rules");
         ASSERT_TRUE(plate);
         Vector<const UIElement*> controls;
-        CollectControls(plate->GetRoot(), controls);
+        CollectTextControls(plate->GetRoot(), controls);
         for (const UIElement* control : controls) {
             EXPECT_FALSE(control->IsInteractive()) << control->name.ToStringView().data() << ": the pages are text, the buttons are in RulesAction";
         }

@@ -2,6 +2,7 @@
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/ArenaTestSupport.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -37,10 +38,6 @@ namespace BECore::Mahjong::Arena {
 
         LogFile FileOf(const char* name, const String& text) {
             return {name, text};
-        }
-
-        LogSource SourceOf(Vector<LogFile> files) {
-            return [files](StringView) -> std::expected<Vector<LogFile>, String> { return files; };
         }
 
     }  // namespace
@@ -88,7 +85,7 @@ namespace BECore::Mahjong::Arena {
         ASSERT_TRUE(verdict.ok) << verdict.reason.c_str();
         EXPECT_TRUE(verdict.complete);
 
-        const auto logs = ReadLogs(SourceOf({FileOf("a.jsonl", text)}), ".");
+        const auto logs = ReadLogs(LogSourceOf({FileOf("a.jsonl", text)}), ".");
         ASSERT_TRUE(logs.has_value());
         EXPECT_EQ(FormatCheckLines(*logs).find("Zorro"), String::npos);
         EXPECT_EQ(FormatCorpusSummary(SummariseLogs(*logs)).find("Zorro"), String::npos);
@@ -146,7 +143,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaLogsTest, TheFilesAreSortedByNameWhateverTheSourceListsFirst) {
         const String good = LogText(PlayLog(PersonMatch(kSeedA, MatchPlatform::Desktop, "x")));
-        const LogSource source = SourceOf({FileOf("b/two.jsonl", good), FileOf("a.jsonl", "garbage"), FileOf("b/one.jsonl", good)});
+        const LogSource source = LogSourceOf({FileOf("b/two.jsonl", good), FileOf("a.jsonl", "garbage"), FileOf("b/one.jsonl", good)});
         const auto logs = ReadLogs(source, "anywhere");
         ASSERT_TRUE(logs.has_value());
         ASSERT_EQ(logs->size(), 3U);
@@ -171,7 +168,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaLogsTest, TheCorpusCountsTheLogsThatReplay) {
         LogSpec mixed = PersonMatch(kSeedB, MatchPlatform::Web, "e5f6a7b");
-        mixed.seats = kLogAllComputers;
+        mixed.seats = kAllComputers;
         mixed.levels = {ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}};
         LogSpec given = PersonMatch(kSeedC, MatchPlatform::Desktop, "a1b2c3d");
         given.stopAfterHands = kGivenUpAfter;
@@ -179,8 +176,8 @@ namespace BECore::Mahjong::Arena {
         const Vector<MatchLogEvent> second = PlayLog(mixed);
         const Vector<MatchLogEvent> third = PlayLog(given);
         const Vector<MatchLogEvent> older = PlayLog(PersonMatch(kSeedC, MatchPlatform::Web, "z"));
-        const LogSource source = SourceOf({FileOf("1.jsonl", LogText(first)), FileOf("2.jsonl", LogText(second)), FileOf("3.jsonl", LogText(third)), FileOf("4.jsonl", LogTextVersionFour(older)),
-                                           FileOf("5.jsonl", "nonsense"), FileOf("6.jsonl", "")});
+        const LogSource source = LogSourceOf({FileOf("1.jsonl", LogText(first)), FileOf("2.jsonl", LogText(second)), FileOf("3.jsonl", LogText(third)), FileOf("4.jsonl", LogTextVersionFour(older)),
+                                              FileOf("5.jsonl", "nonsense"), FileOf("6.jsonl", "")});
         const auto logs = ReadLogs(source, ".");
         ASSERT_TRUE(logs.has_value());
         const LogCorpus corpus = SummariseLogs(*logs);
@@ -234,8 +231,8 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaLogsTest, TheSameLogsGiveTheSameCorpusAndTheSameText) {
         const String text = LogText(PlayLog(PersonMatch(kSeedA, MatchPlatform::Desktop, "a1b2c3d")));
-        const auto one = ReadLogs(SourceOf({FileOf("x.jsonl", text), FileOf("y.jsonl", "bad")}), ".");
-        const auto other = ReadLogs(SourceOf({FileOf("y.jsonl", "bad"), FileOf("x.jsonl", text)}), ".");
+        const auto one = ReadLogs(LogSourceOf({FileOf("x.jsonl", text), FileOf("y.jsonl", "bad")}), ".");
+        const auto other = ReadLogs(LogSourceOf({FileOf("y.jsonl", "bad"), FileOf("x.jsonl", text)}), ".");
         ASSERT_TRUE(one.has_value() && other.has_value());
         EXPECT_EQ(FormatCorpusSummary(SummariseLogs(*one)), FormatCorpusSummary(SummariseLogs(*other)));
         EXPECT_EQ(FormatCheckLines(*one), FormatCheckLines(*other));

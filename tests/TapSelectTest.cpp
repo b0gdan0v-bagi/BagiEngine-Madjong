@@ -2,12 +2,12 @@
 #include <Mahjong/Table/TouchRegime.h>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <tests/RectTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr float kMinTouch = 32.0f;
         constexpr Optional<int> kNone = std::nullopt;
 
         TapOutcome Out(TapAction action, int index = 0) {

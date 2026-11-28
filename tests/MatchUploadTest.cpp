@@ -6,6 +6,8 @@
 #include <Mahjong/MatchLogWriter.h>
 #include <Mahjong/MatchUpload.h>
 #include <gtest/gtest.h>
+#include <tests/MatchLogTestSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <vector>
 
 namespace BECore::Mahjong::Tests {
@@ -16,35 +18,14 @@ namespace BECore::Mahjong::Tests {
 
         constexpr uint32_t kSeed = 41;
         constexpr uint32_t kOtherSeed = 42;
-        constexpr int kHandLimitPerMatch = 200;
         constexpr const char* kFolderStem = "bagi-mahjong-match-upload";
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-
-        class FakeSink final : public IMatchUploadSink {
-        public:
-            void Send(const UploadPiece& piece) override {
-                pieces.push_back(piece);
-            }
-
-            Vector<UploadPiece> pieces;
-        };
-
-        MahjongSettings ShortMatch() {
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            return settings;
-        }
-
-        StringView View(const String& text) {
-            return StringView(text.c_str(), text.size());
-        }
 
         struct UploadTable {
             Match match;
             TableSession session{match};
             MatchUploader uploader;
             MatchLog log;
-            FakeSink sink;
+            FakeUploadSink sink;
             int idsDrawn = 0;
 
             explicit UploadTable(UploadConsent consent = UploadConsent::Granted, bool remembered = true) {
@@ -66,27 +47,9 @@ namespace BECore::Mahjong::Tests {
             }
 
             void PlayMatch() {
-                for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-                    session.RunComputers();
-                    if (session.GetPhase() == SessionPhase::HandOver) {
-                        ASSERT_TRUE(session.NextHand().has_value());
-                    }
-                }
-                ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+                ASSERT_TRUE(PlayOutMatch(session));
             }
         };
-
-        Vector<MatchLogEvent> ExpectReplays(const String& text) {
-            const auto events = ParseMatchLog(View(text));
-            EXPECT_TRUE(events.has_value()) << (events.has_value() ? "" : events.error().c_str());
-            if (!events.has_value()) {
-                return {};
-            }
-            Match replayed;
-            const ReplayStatus status = ReplayMatchLog(*events, replayed);
-            EXPECT_TRUE(status.has_value()) << "event " << status.error().index;
-            return *events;
-        }
 
         UploadPiece Piece(const char* id, uint32_t index, UploadPieceEnd end = UploadPieceEnd::Open, const char* lines = "") {
             UploadPiece piece;
@@ -207,7 +170,8 @@ namespace BECore::Mahjong::Tests {
 
         const auto assembled = AssemblePieces(table.sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        const Vector<MatchLogEvent> events = ExpectReplays(*assembled);
+        Vector<MatchLogEvent> events;
+        EXPECT_TRUE(ExpectReplays(*assembled, &events));
         EXPECT_EQ(Back(events).kind, MatchLogKind::End);
         EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(file));
     }
@@ -230,7 +194,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.sink.pieces[2].index, 0u);
         const auto assembled = AssemblePieces({table.sink.pieces[0], table.sink.pieces[1]});
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        ExpectReplays(*assembled);
+        EXPECT_TRUE(ExpectReplays(*assembled));
     }
 
     TEST_F(MatchUploadTest, TheAbandonedMatchAssemblesIntoALogThatReplays) {
@@ -245,7 +209,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(pieces.back().end, UploadPieceEnd::Abandoned);
         const auto assembled = AssemblePieces(pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        const Vector<MatchLogEvent> events = ExpectReplays(*assembled);
+        Vector<MatchLogEvent> events;
+        EXPECT_TRUE(ExpectReplays(*assembled, &events));
         ASSERT_FALSE(events.empty());
         EXPECT_NE(events.back().kind, MatchLogKind::End);
 
@@ -304,7 +269,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.sink.pieces.front().index, 0u);
         const auto assembled = AssemblePieces(table.sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
-        const Vector<MatchLogEvent> events = ExpectReplays(*assembled);
+        Vector<MatchLogEvent> events;
+        EXPECT_TRUE(ExpectReplays(*assembled, &events));
         ASSERT_FALSE(events.empty());
         EXPECT_EQ(events.front().kind, MatchLogKind::Start);
         EXPECT_EQ(events.front().seed, kOtherSeed);

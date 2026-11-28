@@ -10,7 +10,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr SeatSetup kPersonAtSeat0{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         /// Seat 0 waits on the 5p with a pair of East winds (its seat wind and the round wind), seat 1 is quiet, seats 2 and 3 wait too.
         /// Seat 0 draws a 9s and, with its declaration made on the first discard, is to discard again: every mark of the viewer is there.
         constexpr const char* kSeat0Declares = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Ew Ew";
@@ -22,10 +21,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kKongHand = "5p 5p 5p 5p 2s 5s 8s 2m 5m 8m Ww Nw Gd";
         /// The marks of the viewer in the palette.
         constexpr Color kViewerMarks[] = {kDrawnTileMark, kKeepsWaitingMark, kSeatWindMark, kRoundWindMark};
-
-        bool SameSource(const DrawCall& call, const Rect& source) {
-            return call.source.has_value() && SameRect(*call.source, source);
-        }
 
         FixedWallSpec DeclaringSpec() {
             FixedWallSpec spec;
@@ -64,7 +59,7 @@ namespace BECore::Mahjong::Tests {
 
         /// Seat 1 has made a concealed kong of 5p after the 9p of seat 0.
         HandModel KongModel() {
-            FixedWallSpec spec = SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p");
+            FixedWallSpec spec = SpecOf(kPlainHand, "9p");
             spec.hands[kSeat1] = kKongHand;
             spec.loose = "1m";
             HandModel model = MakeModel(spec);
@@ -84,13 +79,6 @@ namespace BECore::Mahjong::Tests {
 
         TableSession& Session() const {
             return _game->GetSession();
-        }
-
-        /// A match with `seats` and `model` laid in; the first frame is drawn.
-        void StartWith(const SeatSetup& seats, const HandModel& model) {
-            ASSERT_NO_FATAL_FAILURE(Start(seats));
-            Lay(model);
-            Draw();
         }
 
         /// Every concealed tile of every seat, and every tile of a concealed kong, is drawn as its own face: the source of the draw is
@@ -227,13 +215,13 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableSpectateTest, NoMarkOfTheViewerIsDrawnInAWatchedMatch) {
         // The same table with a person at seat 0 draws every one of them: the drawn tile, the bars of the declared hand, the winds
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat0, DeclaredModel()));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, DeclaredModel()));
         Session().Reveal();
         Draw();
         for (const Color& color : kViewerMarks) {
             EXPECT_GT(RectCount(color), 0) << "the person's table has the mark";
         }
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat0, WindowModel()));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, WindowModel()));
         Session().Reveal();
         Draw();
         EXPECT_GT(RectCount(kPendingFrame), 0) << "the person is asked to claim: the discard is framed";
@@ -247,7 +235,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableSpectateTest, APersonSeesOnlyItsOwnHandAndTwoPeopleSeeNoneUnderTheCover) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat0, DeclaredModel()));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, DeclaredModel()));
         Session().Reveal();
         Draw();
         ASSERT_EQ(Session().Viewer(), kSeat0);

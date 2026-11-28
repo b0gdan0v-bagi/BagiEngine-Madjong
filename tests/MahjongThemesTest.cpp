@@ -5,6 +5,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <tests/ShippedThemes.h>
+#include <tests/StringsTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 // The shipped `config/UIThemes.xml`: whole and legal, with a token for every role of `UiPalette.h`.
@@ -100,14 +101,6 @@ namespace BECore::Mahjong::Tests {
             return copy;
         }
 
-        String Joined(const Vector<String>& lines) {
-            String text;
-            for (const String& line : lines) {
-                text += line + "\n";
-            }
-            return text;
-        }
-
         Set<String> RoleNames() {
             Set<String> roles;
             for (const char* name : kUiPaletteNames) {
@@ -182,21 +175,21 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongThemesTest, TheColoursTheTilesLieOnAreOpaqueInEveryTheme) {
         ::BECore::Tests::ForEachTheme(themes, [&](PoolString) {
             const Vector<String> problems = OpacityProblems(themes);
-            EXPECT_TRUE(problems.empty()) << Joined(problems).c_str();
+            EXPECT_TRUE(problems.empty()) << JoinedLines(problems).c_str();
         });
     }
 
     TEST_F(MahjongThemesTest, TheMarksOfTheTableStandApartFromTheFeltInEveryTheme) {
         ::BECore::Tests::ForEachTheme(themes, [&](PoolString) {
             const Vector<String> problems = MarkProblems(themes);
-            EXPECT_TRUE(problems.empty()) << Joined(problems).c_str();
+            EXPECT_TRUE(problems.empty()) << JoinedLines(problems).c_str();
         });
     }
 
     TEST_F(MahjongThemesTest, TheTextRolesAreLegibleOnTheirPlatesInEveryTheme) {
         ::BECore::Tests::ForEachTheme(themes, [&](PoolString) {
             const Vector<String> problems = TextProblems(themes);
-            EXPECT_TRUE(problems.empty()) << Joined(problems).c_str();
+            EXPECT_TRUE(problems.empty()) << JoinedLines(problems).c_str();
         });
     }
 

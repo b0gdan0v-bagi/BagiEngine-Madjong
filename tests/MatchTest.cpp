@@ -1,4 +1,3 @@
-#include <EASTL/sort.h>
 #include <Mahjong/Game/Match.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
@@ -26,7 +25,6 @@ namespace BECore::Mahjong::Tests {
         // The change of a made-up hand won by a seat other than East: it sums to zero, like every real one.
         constexpr SeatScores kTransfer = {-30, 90, -30, -30};
         constexpr SeatScores kNoChange = {0, 0, 0, 0};
-        constexpr int kTableTotal = kSeatCount * kExpectedStartingScore;
 
         MahjongSettings Settings(int hands, bool replay = true) {
             MahjongSettings settings;
@@ -63,37 +61,6 @@ namespace BECore::Mahjong::Tests {
         }
         HandSettlement Drawn(const Match& match) {
             return MadeUp(match, ResultKind::Drawn, kNoSeat);
-        }
-
-        constexpr SeatScores kPositionScores = {250, 120, -40, 900};
-
-        /// The four hands of a position, with the tiles that come next (East's first draw is `live`'s first tile).
-        FixedWallSpec PositionSpec() {
-            FixedWallSpec spec;
-            spec.hands[0] = "1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s";
-            spec.hands[1] = "1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw";
-            spec.hands[2] = "1p 2p 3p 4p 5p 6p 7p 8p 9p Rd Wd Gd Ew";
-            spec.hands[3] = "5s 6s 7s 8s 9s 1m 2m 3m 4m 5m 6m 7m 8m";
-            spec.live = "Gd Gd 9m";
-            spec.loose = "4s 5s";
-            return spec;
-        }
-
-        FixedStart PositionAt(Seat east, int handsPlayed = 0, const FixedWallSpec& spec = PositionSpec()) {
-            FixedStart state;
-            state.deal = MakeFixedDeal(spec, east);
-            state.handsPlayed = handsPlayed;
-            state.scores = kPositionScores;
-            return state;
-        }
-
-        Vector<int> SortedIds(Vector<Tile> tiles) {
-            eastl::sort(tiles.begin(), tiles.end());
-            Vector<int> ids;
-            for (const Tile tile : tiles) {
-                ids.push_back(tile.Id());
-            }
-            return ids;
         }
 
         /// What a started match shows: the fields a refused start must leave alone.
@@ -229,7 +196,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MatchTest, ASettingBeyondItsBoundIsRefusedByBothStartsAndChangesNothing) {
-        const FixedStart position = PositionAt(1, 2);
+        const FixedStart position = MakeSamplePosition(1, 2);
         const Vector<MahjongSettings> refused = {
             [] {
                 MahjongSettings s;
@@ -285,7 +252,7 @@ namespace BECore::Mahjong::Tests {
 
         settings.startingScore = kBoundScore;
         Match high;
-        EXPECT_TRUE(high.Start(settings, kSeed, PositionAt(1)).has_value());
+        EXPECT_TRUE(high.Start(settings, kSeed, MakeSamplePosition(1)).has_value());
     }
 
     TEST(MatchTest, AStartFromAPositionRefusesASeatScoreBeyondTheBoundAndTakesOneAtIt) {
@@ -294,14 +261,14 @@ namespace BECore::Mahjong::Tests {
         const String before = Shown(running);
         for (const int value : beyond) {
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                FixedStart state = PositionAt(1, 2);
+                FixedStart state = MakeSamplePosition(1, 2);
                 state.scores[seat] = value;
                 EXPECT_EQ(ErrorOf(running.Start(MahjongSettings{}, kSeed, state)), MatchError::BadDeal) << value << " seat " << seat;
                 EXPECT_EQ(Shown(running), before);
             }
         }
 
-        FixedStart atTheBound = PositionAt(1, 2);
+        FixedStart atTheBound = MakeSamplePosition(1, 2);
         atTheBound.scores = {kBoundScore, -kBoundScore, kBoundScore, -kBoundScore};
         ASSERT_TRUE(running.Start(MahjongSettings{}, kSeed, atTheBound).has_value());
         EXPECT_EQ(running.Scores(), atTheBound.scores);
@@ -345,7 +312,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MatchTest, AStartFromAPositionDealsExactlyTheHandsOfTheDealForEveryEast) {
         for (const bool flowers : {false, true}) {
-            FixedWallSpec spec = PositionSpec();
+            FixedWallSpec spec = MakeSampleSpec();
             if (flowers) {
                 spec.hands[1] = "1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww F1";
             }
@@ -353,7 +320,7 @@ namespace BECore::Mahjong::Tests {
             settings.flowers = flowers;
             for (const Seat east : {0, 1, 2, 3}) {
                 Match match;
-                ASSERT_TRUE(match.Start(settings, kSeed, PositionAt(east, 0, spec)).has_value()) << "east " << east;
+                ASSERT_TRUE(match.Start(settings, kSeed, MakeSamplePosition(east, 0, spec)).has_value()) << "east " << east;
 
                 EXPECT_EQ(match.GetPhase(), MatchPhase::InHand);
                 EXPECT_EQ(match.East(), east);
@@ -365,12 +332,12 @@ namespace BECore::Mahjong::Tests {
                         // The flower is laid open and replaced from the loose tiles, as in a real deal.
                         expected.pop_back();
                         expected.push_back(*TryParse("4s"));
-                        EXPECT_EQ(SortedIds(match.Hand().GetHand(seat).bonus), SortedIds({*TryParse("F1")}));
+                        EXPECT_EQ(SortedTileIds(match.Hand().GetHand(seat).bonus), SortedTileIds({*TryParse("F1")}));
                     }
                     if (seat == east) {
                         expected.push_back(*TryParse("Gd"));  // East's first draw: the first tile of `live`
                     }
-                    EXPECT_EQ(SortedIds(match.Hand().GetHand(seat).concealed), SortedIds(expected)) << "east " << east << " seat " << seat << " flowers " << flowers;
+                    EXPECT_EQ(SortedTileIds(match.Hand().GetHand(seat).concealed), SortedTileIds(expected)) << "east " << east << " seat " << seat << " flowers " << flowers;
                 }
             }
         }
@@ -379,17 +346,17 @@ namespace BECore::Mahjong::Tests {
     TEST(MatchTest, AStartFromAPositionCountsTheHandsPlayedAndKeepsTheScores) {
         const MahjongSettings full;
         Match match;
-        ASSERT_TRUE(match.Start(full, kSeed, PositionAt(2, 5)).has_value());
+        ASSERT_TRUE(match.Start(full, kSeed, MakeSamplePosition(2, 5)).has_value());
         EXPECT_EQ(match.HandsPlayed(), 5);
         EXPECT_EQ(match.RoundWind(), Wind::South) << "5 of 16 hands: the second round";
         EXPECT_EQ(match.Hand().RoundWind(), Wind::South);
-        EXPECT_EQ(match.Scores(), kPositionScores);
+        EXPECT_EQ(match.Scores(), kSampleScores);
         EXPECT_TRUE(match.History().empty());
         EXPECT_EQ(match.Winds()[2], Wind::East);
 
-        ASSERT_TRUE(match.Start(Settings(kExpectedShortHands), kSeed, PositionAt(0, 5)).has_value());
+        ASSERT_TRUE(match.Start(Settings(kExpectedShortHands), kSeed, MakeSamplePosition(0, 5)).has_value());
         EXPECT_EQ(match.RoundWind(), Wind::West) << "5 of 8 hands: the third round";
-        ASSERT_TRUE(match.Start(Settings(kExpectedShortHands), kSeed, PositionAt(0, 7)).has_value());
+        ASSERT_TRUE(match.Start(Settings(kExpectedShortHands), kSeed, MakeSamplePosition(0, 7)).has_value());
         EXPECT_EQ(match.RoundWind(), Wind::North);
         EXPECT_EQ(match.HandsPlayed(), 7);
     }
@@ -397,7 +364,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MatchTest, TheNextHandAfterAPositionIsDealtFromTheSeedAndOneSeedIsOneMatch) {
         const auto afterTheFirstHand = [](uint32_t seed) {
             Match match;
-            EXPECT_TRUE(match.Start(MahjongSettings{}, seed, PositionAt(1, 3)).has_value());
+            EXPECT_TRUE(match.Start(MahjongSettings{}, seed, MakeSamplePosition(1, 3)).has_value());
             EXPECT_TRUE(match.ApplySettlement(SomeoneElseWins(match)).has_value());
             EXPECT_EQ(match.HandsPlayed(), 4);
             EXPECT_EQ(match.East(), 2);
@@ -416,14 +383,14 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MatchTest, AMatchFromAPositionEndsAfterTheLastCountedHand) {
         Match match;
-        ASSERT_TRUE(match.Start(MahjongSettings{}, kSeed, PositionAt(0, kExpectedFullHands - 1)).has_value());
+        ASSERT_TRUE(match.Start(MahjongSettings{}, kSeed, MakeSamplePosition(0, kExpectedFullHands - 1)).has_value());
         ASSERT_TRUE(match.ApplySettlement(SomeoneElseWins(match)).has_value());
         EXPECT_EQ(match.GetPhase(), MatchPhase::Finished);
         EXPECT_EQ(match.HandsPlayed(), kExpectedFullHands);
     }
 
     TEST(MatchTest, APositionTheMatchRefusesIsBadDealAndChangesNothing) {
-        const FixedStart good = PositionAt(1, 2);
+        const FixedStart good = MakeSamplePosition(1, 2);
         const auto bad = [&good](auto change) {
             FixedStart state = good;
             change(state);

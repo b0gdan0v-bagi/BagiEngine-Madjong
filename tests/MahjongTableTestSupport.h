@@ -25,9 +25,12 @@
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/TileFlights.h>
+#include <Mahjong/Table/UiPalette.h>
 #include <gtest/gtest.h>
+#include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
 #include <tests/StringsTestSupport.h>
@@ -44,12 +47,26 @@ namespace BECore::Mahjong::Tests {
     using namespace BECore::Tests;
 
     inline constexpr uint32_t kSeed = 7;
-    inline constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
     inline constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
     /// A stand-in atlas: the draw calls carry the source rects, the pixels do not matter.
     inline constexpr uint32_t kTextureSide = 4;
     /// Actions of a hand played by computers; a loop fails fast.
     inline constexpr int kActionLimit = 600;
+    inline constexpr SeatSetup kPersonAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
+    /// East's 13 tiles of a hand that is far from waiting.
+    inline constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
+    /// A discarded 5p gives this hand a pung and the chows 4-6p and 5-7p.
+    inline constexpr const char* kPairOfFivesHand = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
+
+    /// East (seat 0, holding `kPlainHand`) has discarded the 5p it drew, and the claim window is open for seat 1, which holds `seat1`.
+    inline HandModel ClaimWindowModel(const char* seat1 = kPairOfFivesHand) {
+        FixedWallSpec spec = SpecOf(kPlainHand, "5p");
+        spec.hands[kSeat1] = seat1;
+        HandModel model = MakeModel(spec);
+        EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+        EXPECT_EQ(model.GetPhase(), Phase::Claim);
+        return model;
+    }
 
     /**
      * `seconds` of game time pass on the clock of the scene, and the active scene updates (the pace of the computers, the highlight, the flights
@@ -194,6 +211,64 @@ namespace BECore::Mahjong::Tests {
             bottom = std::max(bottom, corner.y);
         }
         return Rect(left, top, right - left, bottom - top);
+    }
+
+    /// The slot of `layout` with this role, seat, index and part; null when there is none.
+    inline const TileSlot* FindSlot(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
+        for (const TileSlot& slot : layout.slots) {
+            if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    /// Where a flight from that slot of `layout` starts; a failure and an empty origin when there is none.
+    inline FlightOrigin SlotOrigin(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
+        const TileSlot* slot = FindSlot(layout, role, seat, index, part);
+        EXPECT_NE(slot, nullptr) << "role " << static_cast<int>(role) << " seat " << seat << " index " << index << " part " << part;
+        return slot != nullptr ? FlightOrigin{slot->rect, slot->rotation} : FlightOrigin{};
+    }
+
+    /// A tile that flies to a slot: where it starts, the slot it lands in, and what it shows there (nullopt: a back).
+    struct Arrival {
+        FlightOrigin from;
+        SlotRole role = SlotRole::HandTile;
+        Seat seat = 0;
+        int index = 0;
+        int part = 0;
+        Optional<Tile> face;
+    };
+
+    /// The slot of `layout` an arrival lands in; a failure and null when there is none.
+    inline const TileSlot* LandingSlot(const TableLayout& layout, const Arrival& arrival) {
+        const TileSlot* slot = FindSlot(layout, arrival.role, arrival.seat, arrival.index, arrival.part);
+        if (slot == nullptr) {
+            ADD_FAILURE() << "the layout has no slot role " << static_cast<int>(arrival.role) << " seat " << arrival.seat << " index " << arrival.index << " part " << arrival.part;
+        }
+        return slot;
+    }
+
+    /// The bar along `edge` of `rect` that marks a claimed tile, worked out here and not taken from the component; empty for `Edge::None`.
+    inline Rect BarOf(const Rect& rect, Edge edge) {
+        switch (edge) {
+            case Edge::Left:
+                return Rect(rect.x, rect.y, kClaimedEdgeWidth, rect.h);
+            case Edge::Right:
+                return Rect(rect.x + rect.w - kClaimedEdgeWidth, rect.y, kClaimedEdgeWidth, rect.h);
+            case Edge::Top:
+                return Rect(rect.x, rect.y, rect.w, kClaimedEdgeWidth);
+            case Edge::Bottom:
+                return Rect(rect.x, rect.y + rect.h - kClaimedEdgeWidth, rect.w, kClaimedEdgeWidth);
+            case Edge::None:
+                break;
+        }
+        return Rect();
+    }
+
+    /// Whether the draw takes its pixels from `source` of its texture.
+    inline bool SameSource(const DrawCall& call, const Rect& source) {
+        return call.source.has_value() && SameRect(*call.source, source);
     }
 
     /// A turned draw as the renderer was asked for it: the index of its call in `calls`, the unturned rectangle and the transform as passed.
@@ -460,6 +535,13 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(_game->StartMatch(seed).has_value());
         }
 
+        /// A match with `seats`, `model` laid in place of the hand in progress, and a frame drawn.
+        void StartWith(const SeatSetup& seats, const HandModel& model) {
+            ASSERT_NO_FATAL_FAILURE(Start(seats));
+            Lay(model);
+            Draw();
+        }
+
         /// One frame: the draw, then the end of the frame as `Application::RunFrame` does it after the present (`FrameArena::Advance`), so the
         /// frame arena's memory of the box meshes is given back and a steady frame does not take a new chunk of it every few frames
         void Draw() {
@@ -519,6 +601,24 @@ namespace BECore::Mahjong::Tests {
             return calls;
         }
 
+        /// The index in the recorded calls of each draw of `color` in the last frame, in the order drawn (`MarksOf`: a rect or a geometry call).
+        Vector<size_t> CallsOf(const Color& color) const {
+            Vector<size_t> found;
+            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
+                found.push_back(draw.call);
+            }
+            return found;
+        }
+
+        /// The rectangles of those draws, in output pixels.
+        Vector<Rect> RectsOf(const Color& color) const {
+            Vector<Rect> found;
+            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
+                found.push_back(draw.rect);
+            }
+            return found;
+        }
+
         const HandModel& Hand() const {
             return _game->GetMatch().Hand();
         }
@@ -527,6 +627,13 @@ namespace BECore::Mahjong::Tests {
         void Lay(const HandModel& model) {
             _game->GetMatch().Hand() = model;
             _game->GetSession().MarkChanged();  // as a move would: what the components keep by the version is made again
+        }
+
+        /// Draws the frame after a change made on the model itself (`Hand().Discard(...)`), which bypasses the session: without a new
+        /// version the components keep what they made. `Lay` needs none of it, a `Draw` follows it.
+        void MarkChangedAndDraw() {
+            _game->GetSession().MarkChanged();
+            Draw();
         }
 
         /// Whether `handler` is the table or the hints: the two pointer targets of the scene's own, which a press passes through to the table.
@@ -563,14 +670,28 @@ namespace BECore::Mahjong::Tests {
             return dispatched && _table->PointerMotions() == before;
         }
 
+        /// The slot of the last layout with this role, seat, index and part (`FindSlot`).
+        const TileSlot* SlotOf(SlotRole role, Seat seat, int index, int part = 0) const {
+            return FindSlot(_table->GetLayout(), role, seat, index, part);
+        }
+
         /// The slot of the `index`-th concealed tile of the bottom seat in the last layout.
         const TileSlot* HandSlot(int index) const {
-            for (const TileSlot& slot : _table->GetLayout().slots) {
-                if (slot.role == SlotRole::HandTile && slot.seat == _table->GetLayout().viewer && slot.index == index) {
-                    return &slot;
-                }
+            return SlotOf(SlotRole::HandTile, _table->GetLayout().viewer, index);
+        }
+
+        /// What the draw of an arrival `fraction` of the way covers in the last layout, eased: the box of the tile as turned on the way (the
+        /// screen rectangle of the slot at either end; between a turned and an unturned slot a tile in the air is turned by a part of the way).
+        /// A failure and an empty rect when the layout has no slot for it.
+        Rect BoxWhere(const Arrival& arrival, float fraction) const {
+            const TileSlot* slot = LandingSlot(_table->GetLayout(), arrival);
+            if (slot == nullptr) {
+                return Rect();
             }
-            return nullptr;
+            if (fraction >= 1.0f) {
+                return slot->rect;
+            }
+            return BoxOf(FlightPlacement(TileFlight{SlotKey::Of(*slot), arrival.from.rect, arrival.from.rotation}, *slot, Ease(kTileFlightEase, fraction)));
         }
 
         /// Clicks the middle of the `index`-th concealed tile of the bottom seat as the last draw put it.
@@ -641,14 +762,29 @@ namespace BECore::Mahjong::Tests {
             return found;
         }
 
-        static void CollectControls(const UIElement& element, Vector<const UIElement*>& found) {
-            CollectTextControls(element, found);
+        /// Whether the canvas on `node` is on screen: a canvas that is shown takes the input (a hidden one keeps the rects of its last layout).
+        bool CanvasShown(const char* node) const {
+            const auto canvas = Canvas(node);
+            return canvas && canvas->TakesInput();
         }
 
-        /// Whether the cover of a hot seat is shown: a canvas that is shown takes the input (a hidden one keeps its old rects).
+        bool SetupShown() const {
+            return CanvasShown("Setup");
+        }
+
+        bool OptionsShown() const {
+            return CanvasShown("Options");
+        }
+
+        /// Whether the cover of a hot seat is shown.
         bool CoverShown() const {
-            const auto canvas = Canvas("Handoff");
-            return canvas && canvas->TakesInput();
+            return CanvasShown("Handoff");
+        }
+
+        /// Whether the element is drawn selected (the chosen segment, a switch that is on).
+        bool Selected(const char* node, const char* element) const {
+            const UIElement* found = Element(node, element);
+            return found != nullptr && found->selected;
         }
 
         /// Whether the element is on screen: it has a rect after the last draw (a hidden element or canvas has none).
@@ -694,7 +830,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(canvas) << node;
             canvas->UpdateLayout(outputWidth, outputHeight);
             Vector<const UIElement*> controls;
-            CollectControls(canvas->GetRoot(), controls);
+            CollectTextControls(canvas->GetRoot(), controls);
             const float scale = canvas->GetLayout().GetResolved().scale;
             for (const UIElement* control : controls) {
                 if (control->rect.IsEmpty()) {

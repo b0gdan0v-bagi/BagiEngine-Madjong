@@ -157,16 +157,6 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// A started hand of seed `seed`: flowers on odd seeds, East at a seat that follows the seed, as the playout test does.
-        HandModel BeginSeed(uint32_t seed, MahjongRng& rng) {
-            MahjongSettings settings;
-            settings.flowers = seed % 2 == 1;
-            const Seat east = static_cast<Seat>((seed / 2) % kSeatCount);
-            HandModel model;
-            EXPECT_TRUE(model.Begin(settings, MakeWall(rng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
-            return model;
-        }
-
         /// What the playouts have seen, to hold that they cover the phases and the kinds of move.
         struct Coverage {
             Set<int> phases;
@@ -275,7 +265,8 @@ namespace BECore::Mahjong::Tests {
         Coverage coverage;
         for (uint32_t seed = 0; seed < kSeedCount; ++seed) {
             MahjongRng rng(seed);
-            HandModel model = BeginSeed(seed, rng);
+            HandModel model;
+            EXPECT_TRUE(BeginSeededHand(model, seed, rng));
             const Mode mode = (seed / (2 * kSeatCount)) % 2 == 0 ? Mode::SeekWin : Mode::NeverWin;
             for (int step = 0; step < kHandStepLimit; ++step) {
                 const String where = Format("seed {} step {}", seed, step);
@@ -311,7 +302,8 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelRestoreTest, ARestoredHandPlaysOnLikeTheOriginal) {
         for (uint32_t seed = 0; seed < kContinuationSeedCount; ++seed) {
             MahjongRng rng(seed + 1000);
-            HandModel model = BeginSeed(seed, rng);
+            HandModel model;
+            EXPECT_TRUE(BeginSeededHand(model, seed, rng));
             for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
                 if (step % kContinuationEvery == 0) {
                     const String where = Format("seed {} step {}", seed, step);
@@ -385,7 +377,8 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelRestoreTest, ADrawnHandAndAWonHandRestore) {
         for (const uint32_t seed : {0U, 3U, 8U, 11U}) {
             MahjongRng rng(seed);
-            HandModel model = BeginSeed(seed, rng);
+            HandModel model;
+            EXPECT_TRUE(BeginSeededHand(model, seed, rng));
             const Mode mode = seed % 2 == 0 ? Mode::NeverWin : Mode::SeekWin;
             for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
                 ASSERT_LT(step, kHandStepLimit) << "seed " << seed << ": the hand does not end";
@@ -458,7 +451,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelRestoreTest, ADisplayModelOfAFinishedHandShowsTheResult) {
         MahjongRng rng(3);
-        HandModel model = BeginSeed(3, rng);
+        HandModel model;
+        EXPECT_TRUE(BeginSeededHand(model, 3, rng));
         for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
             ASSERT_LT(step, kHandStepLimit) << "the hand does not end";
             const Seat actor = NextActor(model, rng);

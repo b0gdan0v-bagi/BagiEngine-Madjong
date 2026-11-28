@@ -1,6 +1,7 @@
 #include <Mahjong/Arena/ArenaChartsClasses.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -29,21 +30,6 @@ namespace BECore::Mahjong::Arena {
         ClaimClass Classify(const TableView& view, ClaimKind kind, const char* chowFirst = "") {
             const HandAction claim = HandAction::MakeClaim(kind, kind == ClaimKind::Chow ? T(chowFirst) : Tile{});
             return ClassifyClaim(view, claim);
-        }
-
-        Meld OpenPung(const char* tile) {
-            Meld meld;
-            meld.kind = MeldKind::Pung;
-            meld.first = T(tile);
-            return meld;
-        }
-
-        Meld ConcealedKong(const char* tile) {
-            Meld meld;
-            meld.kind = MeldKind::Kong;
-            meld.concealed = true;
-            meld.first = T(tile);
-            return meld;
         }
 
         // Seat 1 holds 4p 5p 5p 5p 6p and four short runs that fit nothing else: two from complete.
@@ -175,7 +161,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaChartsClassesTest, TheClassReadsTheSeatsWindTheWallAndTheMelds) {
         TableView view = WindowOf("5p 5p 1s 2s 7s 8s 2m 5m", "Rd", Wind::East, kLiveStageThird);
         view.own.concealed = ParseTiles("Rd Rd 1s 2s 7s 8s 2m 5m").value();
-        view.own.melds = {OpenPung("2p"), OpenPung("3p"), ConcealedKong("9m")};
+        view.own.melds = {OpenPung(T("2p")), OpenPung(T("3p")), ConcealedKong(T("9m"))};
         const ClaimClass pung = Classify(view, ClaimKind::Pung);
         EXPECT_EQ(pung.tile, TileGroup::ValueHonour);
         EXPECT_TRUE(pung.east);
@@ -183,9 +169,9 @@ namespace BECore::Mahjong::Arena {
         // Two open pungs, and the concealed kong is not open.
         EXPECT_EQ(pung.openSets, OpenSets::TwoOrMore);
 
-        view.own.melds = {OpenPung("2p"), ConcealedKong("9m")};
+        view.own.melds = {OpenPung(T("2p")), ConcealedKong(T("9m"))};
         EXPECT_EQ(Classify(view, ClaimKind::Pung).openSets, OpenSets::One);
-        view.own.melds = {ConcealedKong("9m")};
+        view.own.melds = {ConcealedKong(T("9m"))};
         EXPECT_EQ(Classify(view, ClaimKind::Pung).openSets, OpenSets::None);
     }
 

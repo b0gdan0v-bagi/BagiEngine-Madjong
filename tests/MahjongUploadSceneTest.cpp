@@ -7,6 +7,7 @@
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -26,9 +27,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kNickname = "Anna";
         constexpr float kFrameStep = 1.0f / 60.0f;
         constexpr int kPumpFrames = 400;
-        constexpr float kButtonAir = 8.0f;
-        constexpr float kMinControlHeight = 48.0f;
-        constexpr int kMostHands = 200;
         constexpr int kRoomVersions = 10;
         constexpr const char* kOptions = "Options";
         constexpr const char* kEntry = "OnlineEntry";
@@ -39,52 +37,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kUploadRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
         constexpr const char* kUploadControls[] = {"UploadSend", "UploadKeep", "NicknameField"};
         constexpr float kDesignPlateHeight = 448.0f;
-
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
-
-        /// The page: answers 200 to every post the moment it is asked, and keeps what was posted
-        class AnsweringPoster final : public IWebPoster {
-        public:
-            struct Post {
-                String path;
-                String body;
-            };
-
-            [[nodiscard]] bool Available() const override {
-                return available;
-            }
-            std::expected<WebPostId, String> Start(StringView path, StringView body) override {
-                posts.push_back({String(path.data(), path.size()), String(body.data(), body.size())});
-                return static_cast<WebPostId>(posts.size());
-            }
-            WebPostResult Poll(WebPostId /*id*/) override {
-                return {WebPostStatus::Done, 200};
-            }
-
-            /// The bodies in the order they were posted, put together
-            [[nodiscard]] String Assembled() const {
-                String all;
-                for (const Post& post : posts) {
-                    all.append(post.body.data(), post.body.size());
-                }
-                return all;
-            }
-
-            bool available = true;
-            Vector<Post> posts;
-        };
-
-        class KeptSink final : public IMatchUploadSink {
-        public:
-            void Send(const UploadPiece& piece) override {
-                pieces.push_back(piece);
-            }
-            Vector<UploadPiece> pieces;
-        };
 
     }  // namespace
 
@@ -98,6 +50,7 @@ namespace BECore::Mahjong::Tests {
             overrides.poster = &_poster;
             overrides.folder = _prefsFolder;
             overrides.remembered = true;
+            _poster.statusAtOnce = kStatusOk;
         }
 
         void TearDown() override {
@@ -118,8 +71,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         bool ConsentShown() const {
-            const auto canvas = Canvas(kConsent);
-            return canvas && canvas->TakesInput();
+            return CanvasShown(kConsent);
         }
 
         Path PrefsFile() const {
@@ -148,14 +100,7 @@ namespace BECore::Mahjong::Tests {
             settings.handsPerMatch = kShortMatchHands;
             _game->SetSettings(settings);
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-            TableSession& session = _game->GetSession();
-            for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kMostHands; ++hands) {
-                session.RunComputers();
-                if (session.GetPhase() == SessionPhase::HandOver) {
-                    ASSERT_TRUE(session.NextHand().has_value());
-                }
-            }
-            ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+            ASSERT_TRUE(PlayOutMatch(_game->GetSession()));
         }
 
         /// Frames until the sink has nothing queued and no post in flight
@@ -173,12 +118,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(path.rfind("/matches/", 0), 0U) << path;
                 EXPECT_EQ(path.substr(path.rfind('/') + 1), BECore::ToString(i)) << "the pieces go in order";
             }
-            const String all = _poster.Assembled();
-            const auto events = ParseMatchLog(StringView(all.c_str(), all.size()));
-            ASSERT_TRUE(events.has_value()) << events.error().c_str();
-            Match replayed;
-            const ReplayStatus status = ReplayMatchLog(*events, replayed);
-            EXPECT_TRUE(status.has_value());
+            ASSERT_TRUE(ExpectReplays(_poster.Assembled()));
         }
 
         /// The question answered with Send and the page `Options` up over the table, drawn
@@ -195,19 +135,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(OptionsShown());
         }
 
-        bool OptionsShown() const {
-            const auto canvas = Canvas(kOptions);
-            return canvas && canvas->TakesInput();
-        }
-
         bool EntryShown() const {
-            const auto canvas = Canvas(kEntry);
-            return canvas && canvas->TakesInput();
-        }
-
-        bool Selected(const char* segment) const {
-            const UIElement* element = Element(kOptions, segment);
-            return element != nullptr && element->selected;
+            return CanvasShown(kEntry);
         }
 
         /// The pad key whose letter is @p letter (the pad is the name pad of the language); the index, else -1
@@ -238,8 +167,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(EntryShown());
         }
 
-        AnsweringPoster _poster;
-        KeptSink _kept;  // outlives the game that is stopped in `TearDown`
+        FakeUploadPoster _poster;
+        FakeUploadSink _kept;  // outlives the game that is stopped in `TearDown`
         Path _prefsFolder;
     };
 
@@ -445,7 +374,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(control->rect.h, kMinControlHeight) << name;
             }
             ExpectPassesTheMatrix(kConsent, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(kConsent, output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kConsent)), kButtonAir);
@@ -490,8 +419,8 @@ namespace BECore::Mahjong::Tests {
         _game->CloseSetup();
         _game->OpenOptions();
         Frames();
-        EXPECT_FALSE(Selected(kSend));
-        EXPECT_FALSE(Selected(kKeep)) << "neither is selected while the question is up";
+        EXPECT_FALSE(Selected(kOptions, kSend));
+        EXPECT_FALSE(Selected(kOptions, kKeep)) << "neither is selected while the question is up";
         EXPECT_TRUE(ConsentShown());
         EmitAction("MahjongSetUpload", "on");  // under the question: stale
         Frames();
@@ -503,14 +432,14 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(Require(Element(kOptions, row)).rect.IsEmpty()) << row;
         }
         EXPECT_GT(Require(Element(kOptions, "Plate")).rect.h, kDesignPlateHeight) << "the plate grew by the rows";
-        EXPECT_TRUE(Selected(kSend));
-        EXPECT_FALSE(Selected(kKeep));
+        EXPECT_TRUE(Selected(kOptions, kSend));
+        EXPECT_FALSE(Selected(kOptions, kKeep));
         ASSERT_TRUE(ClickElement(kOptions, kKeep));
         Frames();
         EXPECT_EQ(Stored().consent, UploadConsent::Declined);
         EXPECT_EQ(_game->GetUpload().Consent(), UploadConsent::Declined);
-        EXPECT_TRUE(Selected(kKeep));
-        EXPECT_FALSE(Selected(kSend));
+        EXPECT_TRUE(Selected(kOptions, kKeep));
+        EXPECT_FALSE(Selected(kOptions, kSend));
         ASSERT_TRUE(ClickElement(kOptions, kSend));
         Frames();
         EXPECT_EQ(Stored().consent, UploadConsent::Granted);
@@ -675,7 +604,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(control->rect.h, kMinControlHeight) << name;
             }
             ExpectPassesTheMatrix(kOptions, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(kOptions, output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kOptions)), kButtonAir);
@@ -734,7 +663,7 @@ namespace BECore::Mahjong::Tests {
             Frames();
             EXPECT_EQ(DisplayText(Element(kEntry, "EntryCaptionNickname")), Tr(CoreManager::GetUIStrings(), "upload.field.nickname").c_str());
             ExpectPassesTheMatrix(kEntry, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(kEntry, output.width, output.height, kButtonAir);
             }
         });

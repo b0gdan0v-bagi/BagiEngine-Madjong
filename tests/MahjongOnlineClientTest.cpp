@@ -31,30 +31,9 @@ namespace BECore::Mahjong::Tests {
         constexpr uint64_t kSeed = 23;
         constexpr milliseconds kBackoff(100);
         constexpr milliseconds kGiveUp(5000);
-        constexpr int kStepLimit = 20000;
         constexpr int kOtherFormat = 2;
 
-        constexpr StringView kShortMatch = R"({"hands":8,"level":1})";
         constexpr StringView kHintsAllowed = R"({"hands":8,"hintsAllowed":true,"level":1})";
-
-        MahjongSeatedGame Started() {
-            return StartedGame(kSeed, kShortMatch);
-        }
-
-        /// Plays the computer's choice for whichever seat has one, until the hand is over.
-        void PlayToHandOver(MahjongSeatedGame& game) {
-            for (int step = 0; step < kStepLimit && PhaseOfMatch(game.GetMatch()) == SessionPhase::Playing; ++step) {
-                bool moved = false;
-                for (int seat = 0; seat < kSeatCount && !moved; ++seat) {
-                    if (const Optional<String> action = ComputerActionText(game, seat)) {
-                        ASSERT_TRUE(PerformSeatText(game, seat, *action).has_value());
-                        moved = true;
-                    }
-                }
-                ASSERT_TRUE(moved);
-            }
-            ASSERT_EQ(PhaseOfMatch(game.GetMatch()), SessionPhase::HandOver);
-        }
 
         /// The message that brings @p seat the view text @p view and the actions @p game lists for it.
         String ViewMessage(const MahjongSeatedGame& game, int seat, StringView view, uint64_t version) {
@@ -407,7 +386,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(start.has_value());
         EXPECT_TRUE(std::holds_alternative<StartMessage>(*start));
 
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         Link().PushText(LobbyText(0, AnnAndBob(), RoomPhase::Playing));
         Link().PushText(ViewText(game, 0));
         Pump();
@@ -427,7 +406,7 @@ namespace BECore::Mahjong::Tests {
     // ---- Acting -------------------------------------------------------------------------------------------------------------------
 
     TEST_F(MahjongOnlineClientTest, ActSendsTheListedActionStampedWithTheVersionOfTheView) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
         const size_t sentBefore = Link().sent.size();
 
@@ -441,7 +420,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongOnlineClientTest, AStaleActionIsSilentAndTheNextViewIsShown) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
         const uint32_t serial = _client->Notice().serial;
         const uint64_t firstVersion = _client->Table().version;
@@ -457,7 +436,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongOnlineClientTest, AnErrorOfTheGameIsShownAsItsWord) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
         ReceiveError(RoomErrors::kIllegalAction, "action");
         EXPECT_STREQ(KeyOf(*_client), "online.error.notNow");
@@ -469,8 +448,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongOnlineClientTest, NextHandIsListedInAFinishedHandAndTheReadyFlagsComeWithTheView) {
-        MahjongSeatedGame game = Started();
-        ASSERT_NO_FATAL_FAILURE(PlayToHandOver(game));
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
+        ASSERT_TRUE(PlayToHandOver(game));
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
 
         const OnlineTable& table = _client->Table();
@@ -529,7 +508,7 @@ namespace BECore::Mahjong::Tests {
     // ---- Losing the connection ----------------------------------------------------------------------------------------------------
 
     TEST_F(MahjongOnlineClientTest, ALostConnectionFreezesTheTableAndTheReturnFindsTheGameAgain) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
         const uint32_t revision = _client->SessionRevision();
         const uint32_t serial = _client->Notice().serial;
@@ -570,7 +549,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongOnlineClientTest, TheSessionIsForgottenWhenTheRoomIsGoneAndKeptWhenTheServerCannotBeReached) {
         // room_gone: the server does not know the token
         {
-            MahjongSeatedGame game = Started();
+            MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
             ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
             const uint32_t revision = _client->SessionRevision();
             Link().PushClosed();
@@ -711,7 +690,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongOnlineClientTest, DisconnectKeepsTheSessionAndSaysNothing) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
         const uint32_t revision = _client->SessionRevision();
         const uint32_t serial = _client->Notice().serial;
@@ -836,7 +815,7 @@ namespace BECore::Mahjong::Tests {
     // ---- Views the model will not read --------------------------------------------------------------------------------------------
 
     TEST_F(MahjongOnlineClientTest, AViewOfAnotherFormatIsRefusedInWordsTheClientClosesAndTheSessionIsForgotten) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAsHost());
         const uint32_t revision = _client->SessionRevision();
         const String view = JsonWith(ViewTextOf(game, 0), "/format", Format("{}", kOtherFormat));
@@ -856,7 +835,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongOnlineClientTest, AViewThatDoesNotParseKeepsTheLastGoodTableWithANotice) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
         const OnlineTable good = _client->Table();
 
@@ -885,7 +864,7 @@ namespace BECore::Mahjong::Tests {
     // ---- Redraw by version --------------------------------------------------------------------------------------------------------
 
     TEST_F(MahjongOnlineClientTest, AFrameWithNothingToDoChangesNothingAndKeepsTheCapacities) {
-        MahjongSeatedGame game = Started();
+        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(game));
         Receive(ViewText(game, 0));
 
@@ -933,7 +912,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(moved());
         Receive(LobbyText(0, AnnAndBob(), RoomPhase::Playing));
         EXPECT_TRUE(moved());
-        Receive(ViewText(Started(), 0));
+        Receive(ViewText(StartedGame(kSeed, kShortMatchOptions), 0));
         EXPECT_TRUE(moved());
         Link().PushClosed();
         Pump();

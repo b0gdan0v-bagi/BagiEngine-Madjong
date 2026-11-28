@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
@@ -10,11 +11,9 @@
 
 namespace BECore::Mahjong::Tests {
 
-    // The hands of the other three seats. They hold no pair and no two suit tiles near each other, so no discard of a quiet seat (or of
-    // a draw listed in a test) opens a claim window; honours are single in each hand.
+    // The hands of the other three seats (`kQuiet2` and `kQuiet3` are in `HandTestSupport.h`). They hold no pair and no two suit tiles
+    // near each other, so no discard of a quiet seat (or of a draw listed in a test) opens a claim window; honours are single in each hand.
     inline constexpr const char* kQuiet1 = "2p 5p 8p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
-    inline constexpr const char* kQuiet2 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd";
-    inline constexpr const char* kQuiet3 = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd";
 
     /// East holds `east` (13 tiles), the others the quiet hands; `live` is the start of the live wall.
     inline FixedWallSpec SpecOf(const char* east, const String& live) {
@@ -25,6 +24,71 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = kQuiet3;
         spec.live = live;
         return spec;
+    }
+
+    /// East holds three east winds, `live` is the start of the live wall. Seats 2 and 3 hold no south wind, so a test may give East
+    /// all four of them.
+    inline FixedWallSpec KongTableSpec(const String& live = {}) {
+        FixedWallSpec spec = SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", live);
+        spec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Wd";
+        spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Rd Gd";
+        return spec;
+    }
+
+    /// East draws the fourth east wind at once and can declare the concealed kong; the loose tiles are `8p 4s`.
+    inline FixedWallSpec ConcealedKongSpec() {
+        FixedWallSpec spec = KongTableSpec("Ew");
+        spec.loose = "8p 4s";
+        return spec;
+    }
+
+    // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
+    inline constexpr const char* kTwoSidedWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
+
+    // East waits on the red dragon (123p 456s 789m and three east winds). On that live wall it draws the 9p first and the red dragon
+    // as its second draw.
+    inline constexpr const char* kRedDragonHand = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
+    inline constexpr const char* kRedDragonLive = "9p Wd Gd Nw Rd";
+
+    /// East has declared `kRedDragonHand` with its discard of the 9p and has drawn the red dragon, which wins.
+    inline HandModel RedDragonWinModel() {
+        HandModel model = MakeModel(SpecOf(kRedDragonHand, kRedDragonLive));
+        EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
+        return model;
+    }
+
+    /// East has declared the waiting `hand` (it draws a green dragon on its first turn and discards it) and has drawn `fourth`.
+    inline HandModel DeclaredPungModel(const char* hand, const char* fourth) {
+        HandModel model = MakeModel(SpecOf(hand, Format("Gd Wd Gd Nw {}", fourth)));
+        EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
+        return model;
+    }
+
+    // The window seat 1 (South) is asked in: East throws at it, and seats 2 and 3 hold no wind and claim nothing the cases look at.
+    inline constexpr const char* kSouthWindowEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
+    inline constexpr const char* kSouthWindowOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
+    inline constexpr const char* kSouthWindowOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
+    // A hand of seat 1 short of its pair: four partial sets (3p 4p, 6p 7p, 3s 4s, 6s 7s) and three single tiles. With a pair it is 3 from
+    // a win, and a pung of that pair leaves it 3 away (the partial sets beyond the sets still needed count for nothing).
+    inline constexpr const char* kPartials = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw";
+
+    /// The table of that window: seat 1 holds `seat1`, `live` is the start of the live wall.
+    inline FixedWallSpec SouthWindowSpec(const String& seat1, const String& live, const char* seat2 = kSouthWindowOther2) {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = kSouthWindowEast;
+        spec.hands[kSeat1] = seat1;
+        spec.hands[kSeat2] = seat2;
+        spec.hands[kSeat3] = kSouthWindowOther3;
+        spec.live = live;
+        return spec;
+    }
+
+    /// East has thrown `discard`, the only tile of the live wall, and the claim window is open.
+    inline HandModel SouthWindowModel(const String& seat1, const char* discard, Wind roundWind = Wind::East, const char* seat2 = kSouthWindowOther2) {
+        HandModel model = MakeModel(SouthWindowSpec(seat1, discard, seat2), kSeat0, roundWind);
+        EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
+        EXPECT_EQ(model.GetPhase(), Phase::Claim);
+        return model;
     }
 
     /**
@@ -42,16 +106,25 @@ namespace BECore::Mahjong::Tests {
         return spec;
     }
 
-    /// `OpenPungSpec` played to the draw of seat 1. The seats in `declaring` declare the calling hand in the lap (the hand has to be
-    /// waiting).
-    inline HandModel OpenPungModel(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, std::initializer_list<Seat> declaring = {}) {
-        HandModel model = MakeModel(OpenPungSpec(seat1, seat2, seat3));
+    /**
+     * The claim and the lap of `OpenPungSpec` played on `spec`, which may go on past the fifth live tile. The seats in `declaring`
+     * declare the calling hand in that lap (the hand has to be waiting).
+     */
+    inline HandModel PlayOpenPung(const FixedWallSpec& spec, std::initializer_list<Seat> declaring = {}) {
+        HandModel model = MakeModel(spec);
         EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);
         EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
         EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", declaring));
+        EXPECT_EQ(model.GetPhase(), Phase::Discard);
         EXPECT_EQ(model.CurrentSeat(), kSeat1);
         return model;
+    }
+
+    /// `OpenPungSpec` played to the draw of seat 1. The seats in `declaring` declare the calling hand in the lap (the hand has to be
+    /// waiting).
+    inline HandModel OpenPungModel(const char* seat1, const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, std::initializer_list<Seat> declaring = {}) {
+        return PlayOpenPung(OpenPungSpec(seat1, seat2, seat3), declaring);
     }
 
     // Seat 1 holds two 5p and pungs the 5p of East, then draws the fourth. Seats 2 and 3 wait on the 5p (so seat 2 can rob the kong once it
@@ -155,6 +228,29 @@ namespace BECore::Mahjong::Tests {
             return differs("legal");
         }
         return differs("a member the helper does not name");
+    }
+
+    /// The next numbers of a copy of `rng`, to tell whether two generators stand in the same place.
+    inline String RngState(MahjongRng rng) {
+        constexpr int kDraws = 3;
+        constexpr uint32_t kRange = 1000000000;
+        String text;
+        for (int i = 0; i < kDraws; ++i) {
+            AppendFormat(text, "{} ", rng.Below(kRange));
+        }
+        return text;
+    }
+
+    /// Whether `rng` stands where a fresh generator of `seed` does: nothing was drawn from it.
+    inline bool IsUntouched(const MahjongRng& rng, uint32_t seed) {
+        return RngState(rng) == RngState(MahjongRng(seed));
+    }
+
+    /// A `WorldLoop` on the calling thread from the last index to the first (the forward one is `Tools::SerialWorldLoop`).
+    inline void ReversedWorldLoop(int count, const std::function<void(int)>& body) {  //-NoStd: the body type of `WorldLoop`
+        for (int i = count - 1; i >= 0; --i) {
+            body(i);
+        }
     }
 
     /// `profile` with the weighted choosers switched on.

@@ -3,6 +3,7 @@
 #include <Mahjong/Arena/ArenaTester.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/HandTestSupport.h>
 
 namespace BECore::Mahjong::Arena {
@@ -22,12 +23,6 @@ namespace BECore::Mahjong::Arena {
         // and the ones that agree. The rest are ties that Normal breaks by its rng (the person's rng and the tester's are not the same stream).
         constexpr int64_t kPinnedDecisions = 90;
         constexpr int64_t kPinnedEqual = 82;
-
-        ArenaPlayer Bot(const char* spec) {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
-            EXPECT_TRUE(player.has_value());
-            return player.has_value() ? *player : ArenaPlayer{};
-        }
 
         LogSpec PersonsAt(SeatSetup seats, ComputerLevel level, uint32_t seed = kSeedA) {
             LogSpec spec;
@@ -97,17 +92,17 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, TheBotsMustBeComputerPlayers) {
-        EXPECT_TRUE(ValidateTesterBots({Bot("normal"), Bot("easy:skipClaimPercent=20"), Bot("normal:searchWorlds=2,searchCandidates=2,searchMargin=0")}).empty());
+        EXPECT_TRUE(ValidateTesterBots({PlayerOfSpec("normal"), PlayerOfSpec("easy:skipClaimPercent=20"), PlayerOfSpec("normal:searchWorlds=2,searchCandidates=2,searchMargin=0")}).empty());
         EXPECT_FALSE(ValidateTesterBots({}).empty());
-        const String random = ValidateTesterBots({Bot("normal"), Bot("random")});
+        const String random = ValidateTesterBots({PlayerOfSpec("normal"), PlayerOfSpec("random")});
         EXPECT_NE(random.find("random"), String::npos);
     }
 
     TEST(ArenaTesterTest, AnOracleIsNoBotToCompareWith) {
         for (const char* name : {"oracle-acceptance", "oracle-hands", "oracle-whole", "oracle-defence"}) {
-            const String alone = ValidateTesterBots({Bot(name)});
+            const String alone = ValidateTesterBots({PlayerOfSpec(name)});
             EXPECT_EQ(alone, Format("{} is no bot to compare with: an oracle needs the real hand, a log position is a view", name)) << name;
-            const String second = ValidateTesterBots({Bot("normal"), Bot(name)});
+            const String second = ValidateTesterBots({PlayerOfSpec("normal"), PlayerOfSpec(name)});
             EXPECT_NE(second.find(name), String::npos) << name;
             EXPECT_NE(second.find("an oracle needs the real hand"), String::npos) << name;
         }
@@ -121,10 +116,10 @@ namespace BECore::Mahjong::Arena {
         ASSERT_GT(view.legal.size(), 1U);
         const HandAction only = view.legal.front();
         view.legal = {only};
-        const TesterChoice forced = AnalyzeTesterDecision(view, only, Bot("normal"), 1);
+        const TesterChoice forced = AnalyzeTesterDecision(view, only, PlayerOfSpec("normal"), 1);
         EXPECT_TRUE(forced.forced);
         EXPECT_FALSE(forced.equal);
-        const TesterChoice asked = AnalyzeTesterDecision(positions.front().view, positions.front().logged, Bot("normal"), 1);
+        const TesterChoice asked = AnalyzeTesterDecision(positions.front().view, positions.front().logged, PlayerOfSpec("normal"), 1);
         EXPECT_FALSE(asked.forced);
         EXPECT_EQ(asked.equal, asked.chosen == positions.front().logged);
     }
@@ -139,7 +134,7 @@ namespace BECore::Mahjong::Arena {
                 discards += position.view.phase == Phase::Discard ? 1 : 0;
             }
         }
-        const TesterMatch match = Analysed({events}, {Bot("normal")});
+        const TesterMatch match = Analysed({events}, {PlayerOfSpec("normal")});
         EXPECT_EQ(Total(match, 0), choices);
         EXPECT_EQ(At(match.bots, 0)[static_cast<size_t>(TesterPhase::DiscardTurn)].decisions, discards);
         EXPECT_EQ(At(match.bots, 0)[static_cast<size_t>(TesterPhase::ClaimWindow)].decisions, choices - discards);
@@ -149,7 +144,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaTesterTest, APersonPlayedByNormalAgreesWithNormalWhereTheTieBreakDoesNotMatter) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
-        const ArenaPlayer normal = Bot("normal");
+        const ArenaPlayer normal = PlayerOfSpec("normal");
         int64_t fixed = 0;
         for (const Analyzer::LogPosition& position : PersonPositions(events)) {
             if (position.view.legal.size() < 2) {
@@ -175,7 +170,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaTesterTest, APersonPlayedByALowerLevelShowsDifferencesThatNameTheDecision) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Easy));
-        const TesterMatch match = Analysed(events, {Bot("normal")});
+        const TesterMatch match = Analysed(events, {PlayerOfSpec("normal")});
         ASSERT_FALSE(match.differences.empty());
         EXPECT_EQ(static_cast<int64_t>(match.differences.size()), Total(match, 0) - Equal(match, 0));
         for (size_t index = 1; index < match.differences.size(); ++index) {
@@ -191,7 +186,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(position->logged, difference.logged);
             EXPECT_EQ(difference.log, kLogName);
             EXPECT_NE(difference.chosen, difference.logged);
-            const TesterChoice again = AnalyzeTesterDecision(position->view, position->logged, Bot("normal"), DecisionSeed(kLogName, difference.hand, difference.actionIndex));
+            const TesterChoice again = AnalyzeTesterDecision(position->view, position->logged, PlayerOfSpec("normal"), DecisionSeed(kLogName, difference.hand, difference.actionIndex));
             EXPECT_EQ(again.chosen, difference.chosen);
             EXPECT_TRUE(Has(position->view.legal, difference.chosen));
         }
@@ -199,8 +194,8 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaTesterTest, TheFirstBotIsTheReferenceOfTheDifferences) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Easy));
-        const TesterMatch normalFirst = Analysed(events, {Bot("normal"), Bot("easy")});
-        const TesterMatch easyFirst = Analysed(events, {Bot("easy"), Bot("normal")});
+        const TesterMatch normalFirst = Analysed(events, {PlayerOfSpec("normal"), PlayerOfSpec("easy")});
+        const TesterMatch easyFirst = Analysed(events, {PlayerOfSpec("easy"), PlayerOfSpec("normal")});
         EXPECT_EQ(static_cast<int64_t>(normalFirst.differences.size()), Total(normalFirst, 0) - Equal(normalFirst, 0));
         EXPECT_EQ(static_cast<int64_t>(easyFirst.differences.size()), Total(easyFirst, 0) - Equal(easyFirst, 0));
         EXPECT_EQ(At(normalFirst.bots, 0), At(easyFirst.bots, 1));
@@ -220,7 +215,7 @@ namespace BECore::Mahjong::Arena {
             }
         }
         EXPECT_GT(second, 0);
-        const TesterMatch match = Analysed(both, {Bot("normal")});
+        const TesterMatch match = Analysed(both, {PlayerOfSpec("normal")});
         EXPECT_EQ(Total(match, 0), choices);
         bool seatOneDiffers = false;
         for (const TesterDifference& difference : match.differences) {
@@ -230,8 +225,8 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, ALogWithNoPersonGivesNoDecisionsAndNoError) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogAllComputers, ComputerLevel::Normal));
-        const std::expected<TesterMatch, String> match = AnalyzeTesterMatch(kLogName, events, {Bot("normal"), Bot("easy")});
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kAllComputers, ComputerLevel::Normal));
+        const std::expected<TesterMatch, String> match = AnalyzeTesterMatch(kLogName, events, {PlayerOfSpec("normal"), PlayerOfSpec("easy")});
         ASSERT_TRUE(match.has_value());
         ASSERT_EQ(match->bots.size(), 2U);
         EXPECT_EQ(Total(*match, 0), 0);
@@ -247,7 +242,7 @@ namespace BECore::Mahjong::Arena {
                 break;
             }
         }
-        const std::expected<TesterMatch, String> match = AnalyzeTesterMatch(kLogName, events, {Bot("normal")});
+        const std::expected<TesterMatch, String> match = AnalyzeTesterMatch(kLogName, events, {PlayerOfSpec("normal")});
         ASSERT_FALSE(match.has_value());
         EXPECT_EQ(String(match.error().c_str()).rfind(kLogName, 0), size_t{0});
     }
@@ -264,22 +259,7 @@ namespace BECore::Mahjong::Arena {
         ASSERT_TRUE(ReplayMatchLog(Vector<MatchLogEvent>(events.begin(), events.begin() + static_cast<ptrdiff_t>(first)), match).has_value());
         const Seat seat = events[first].seat;
         HandState state = match.Hand().Capture();
-        // Swap a concealed tile of another seat with a live-wall tile of another kind: what the person sees stays.
-        const Seat other = (seat + 1) % kSeatCount;
-        bool swapped = false;
-        for (size_t h = 0; h < state.hands[static_cast<size_t>(other)].concealed.size() && !swapped; ++h) {
-            for (size_t l = 0; l < state.live.size() && !swapped; ++l) {
-                const Tile hidden = state.hands[static_cast<size_t>(other)].concealed[h];
-                if (hidden == state.live[l]) {
-                    continue;
-                }
-                ASSERT_TRUE(state.hands[static_cast<size_t>(other)].RemoveConcealed(hidden));
-                state.hands[static_cast<size_t>(other)].AddConcealed(state.live[l]);
-                state.live[l] = hidden;
-                swapped = true;
-            }
-        }
-        ASSERT_TRUE(swapped);
+        ASSERT_TRUE(SwapHiddenTile(state, (seat + 1) % kSeatCount));
         const std::expected<HandModel, String> changed = HandModel::Restore(state);
         ASSERT_TRUE(changed.has_value()) << changed.error().c_str();
         ASSERT_NE(Snapshot(match.Hand()), Snapshot(*changed));
@@ -288,8 +268,8 @@ namespace BECore::Mahjong::Arena {
         const TableView b = MakeTableView(*changed, seat);
         ASSERT_EQ(a.legal, b.legal);
         for (const char* spec : {"normal", "easy", "10", "normal:searchWorlds=2,searchCandidates=2,searchMargin=0"}) {
-            const TesterChoice one = AnalyzeTesterDecision(a, events[first].action, Bot(spec), DecisionSeed(kLogName, 1, 0));
-            const TesterChoice two = AnalyzeTesterDecision(b, events[first].action, Bot(spec), DecisionSeed(kLogName, 1, 0));
+            const TesterChoice one = AnalyzeTesterDecision(a, events[first].action, PlayerOfSpec(spec), DecisionSeed(kLogName, 1, 0));
+            const TesterChoice two = AnalyzeTesterDecision(b, events[first].action, PlayerOfSpec(spec), DecisionSeed(kLogName, 1, 0));
             EXPECT_EQ(one.chosen, two.chosen) << spec;
             EXPECT_EQ(one.equal, two.equal) << spec;
             EXPECT_EQ(one.phase, two.phase) << spec;
@@ -298,7 +278,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaTesterTest, TheSameLogTwiceGivesTheSameNumbers) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Easy));
-        const Vector<ArenaPlayer> bots{Bot("normal"), Bot("easy:skipClaimPercent=20"), Bot("10")};
+        const Vector<ArenaPlayer> bots{PlayerOfSpec("normal"), PlayerOfSpec("easy:skipClaimPercent=20"), PlayerOfSpec("10")};
         const TesterMatch one = Analysed(events, bots);
         const TesterMatch two = Analysed(events, bots);
         ASSERT_EQ(one.bots.size(), two.bots.size());
@@ -324,7 +304,7 @@ namespace BECore::Mahjong::Arena {
         two.differences.push_back({"b.jsonl", 2, 3, 1, HandAction::MakePass(), HandAction::MakeDeclareWin()});
         one.differences.push_back({"a.jsonl", 1, 0, 0, HandAction::MakePass(), HandAction::MakeDeclareWin()});
 
-        const TesterResult result = MergeTesterMatches({Bot("normal")}, {one, two, three});
+        const TesterResult result = MergeTesterMatches({PlayerOfSpec("normal")}, {one, two, three});
         EXPECT_EQ(result.matches, 3);
         ASSERT_EQ(result.bots.size(), 1U);
         const BotAgreement& agreement = result.bots[0];
@@ -350,12 +330,12 @@ namespace BECore::Mahjong::Arena {
         ASSERT_EQ(result.differences.size(), 2U);
         EXPECT_EQ(result.differences[0].log, "a.jsonl");
         EXPECT_EQ(result.differences[1].log, "b.jsonl");
-        EXPECT_EQ(At(MergeTesterMatches({Bot("normal")}, {}).bots, 0).share[kTesterBothRow].n, 0U);
+        EXPECT_EQ(At(MergeTesterMatches({PlayerOfSpec("normal")}, {}).bots, 0).share[kTesterBothRow].n, 0U);
     }
 
     TEST(ArenaTesterTest, AMatchOfTheKnownPlayersHasPinnedNumbers) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
-        const TesterMatch match = Analysed(events, {Bot("normal")});
+        const TesterMatch match = Analysed(events, {PlayerOfSpec("normal")});
         EXPECT_EQ(Total(match, 0), kPinnedDecisions);
         EXPECT_EQ(Equal(match, 0), kPinnedEqual);
         EXPECT_EQ(match.differences.size(), static_cast<size_t>(kPinnedDecisions - kPinnedEqual));

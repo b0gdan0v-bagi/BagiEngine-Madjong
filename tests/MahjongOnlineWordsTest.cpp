@@ -12,10 +12,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        String Std(StringView text) {
-            return String(text.data(), text.size());
-        }
-
         /// The text of every key of one language of the shipped file.
         Map<String, String> TextsOf(const String& language) {
             Map<String, String> texts;
@@ -40,10 +36,10 @@ namespace BECore::Mahjong::Tests {
         Set<String> AllOnlineKeys() {
             Set<String> keys;
             for (const OnlineCodeWord& word : kKnownOnlineCodes) {
-                keys.insert(Std(word.key));
+                keys.insert(String(word.key));
             }
             for (const StringView key : kFixedOnlineKeys) {
-                keys.insert(Std(key));
+                keys.insert(String(key));
             }
             return keys;
         }
@@ -95,12 +91,12 @@ namespace BECore::Mahjong::Tests {
 
         Set<String> held;
         for (const StringView key : kFixedOnlineKeys) {
-            EXPECT_TRUE(held.insert(Std(key)).second) << Std(key) << " is in kFixedOnlineKeys twice";
-            EXPECT_TRUE(literals.contains(Std(key))) << Std(key) << " is in kFixedOnlineKeys but is no fixed key of the header";
+            EXPECT_TRUE(held.insert(String(key)).second) << String(key) << " is in kFixedOnlineKeys twice";
+            EXPECT_TRUE(literals.contains(String(key))) << String(key) << " is in kFixedOnlineKeys but is no fixed key of the header";
         }
         Set<String> ofTheCodes;
         for (const OnlineCodeWord& word : kKnownOnlineCodes) {
-            ofTheCodes.insert(Std(word.key));
+            ofTheCodes.insert(String(word.key));
         }
         for (const String& literal : literals) {
             EXPECT_TRUE(held.contains(literal) || ofTheCodes.contains(literal)) << literal << " is a fixed key of OnlineWords.h that kFixedOnlineKeys does not hold";
@@ -147,13 +143,13 @@ namespace BECore::Mahjong::Tests {
             OnlineCodes::kRoomFinished,
         };
         for (const StringView code : codes) {
-            EXPECT_NE(OnlineErrorKey(code), kOnlineUnknownKey) << Std(code);
+            EXPECT_NE(OnlineErrorKey(code), kOnlineUnknownKey) << String(code);
         }
         EXPECT_EQ(OnlineErrorKey(RoomClientCloseReasons::kRateLimited), OnlineErrorKey(RoomErrors::kRateLimited));
         // A code is listed once
         Set<String> seen;
         for (const OnlineCodeWord& word : kKnownOnlineCodes) {
-            EXPECT_TRUE(seen.insert(Std(word.code)).second) << Std(word.code) << " is listed twice";
+            EXPECT_TRUE(seen.insert(String(word.code)).second) << String(word.code) << " is listed twice";
         }
     }
 
@@ -165,8 +161,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         ForEachLanguage(strings, [&](PoolString) {
             const String text = OnlineNoticeText(strings, OnlineErrorKey("from_a_newer_server"), "from_a_newer_server");
-            EXPECT_NE(Std(text).find("from_a_newer_server"), String::npos) << Std(text);
-            EXPECT_EQ(Std(text).find('{'), String::npos) << Std(text);
+            EXPECT_NE(String(text).find("from_a_newer_server"), String::npos) << String(text);
+            EXPECT_EQ(String(text).find('{'), String::npos) << String(text);
         });
     }
 
@@ -174,7 +170,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(IsSilentOnlineCode(RoomErrors::kStaleAction));
         for (const OnlineCodeWord& word : kKnownOnlineCodes) {
             if (word.code != RoomErrors::kStaleAction) {
-                EXPECT_FALSE(IsSilentOnlineCode(word.code)) << Std(word.code);
+                EXPECT_FALSE(IsSilentOnlineCode(word.code)) << String(word.code);
             }
         }
         EXPECT_FALSE(IsSilentOnlineCode("unheard_of"));
@@ -186,7 +182,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(strings, [&](PoolString language) {
             for (const String& key : AllOnlineKeys()) {
                 const String text = OnlineNoticeText(strings, key, "x");
-                EXPECT_NE(Std(text), key) << language.ToStringView().data() << ": " << key << " has no text";
+                EXPECT_NE(String(text), key) << language.ToStringView().data() << ": " << key << " has no text";
                 EXPECT_FALSE(text.empty()) << key;
             }
         });

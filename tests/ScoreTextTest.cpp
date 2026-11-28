@@ -3,6 +3,7 @@
 #include <Mahjong/Table/SeatName.h>
 #include <set>
 #include <tests/ScoreTestSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -10,29 +11,14 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         /// The shipped table with the given language current; one per language, loaded once (the tests only read it).
-        const UIStrings& Words(StringView language) {
-            static UIStrings english;
-            static UIStrings russian;
-            static const bool loaded = [] {
-                EXPECT_TRUE(LoadShippedStrings(english).empty());
-                EXPECT_TRUE(LoadShippedStrings(russian).empty());
-                EXPECT_TRUE(english.SetLanguage("en"_intern));
-                EXPECT_TRUE(russian.SetLanguage("ru"_intern));
-                return true;
-            }();
-            (void)loaded;
-            return language == "ru" ? russian : english;
-        }
-
         const UIStrings& En() {
-            return Words("en");
+            return ShippedWords();
         }
 
         const UIStrings& Ru() {
-            return Words("ru");
+            return ShippedWords("ru"_intern);
         }
 
-        constexpr SeatSetup kNoPeople{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         constexpr SeatSetup kTwoSeatsOfPeople{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
 
         // The self-draw of ScoreHandTest: South (seat 1) draws the 4p after declaring with its first discard.
@@ -145,8 +131,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_STREQ(SeatName(En(), kSeat1, Wind::South).c_str(), "Seat 2 (South)");
         EXPECT_STREQ(SeatName(Ru(), kSeat1, Wind::South).c_str(), "Место 2 (Юг)");
         EXPECT_STREQ(SeatName(Ru(), kSeat3, Wind::North).c_str(), "Место 4 (Север)");
-        EXPECT_STREQ(SeatLabel(En(), kSeat2, kNoPeople).c_str(), "Seat 3");
-        EXPECT_STREQ(SeatLabel(Ru(), kSeat2, kNoPeople).c_str(), "Место 3");
+        EXPECT_STREQ(SeatLabel(En(), kSeat2, kAllComputers).c_str(), "Seat 3");
+        EXPECT_STREQ(SeatLabel(Ru(), kSeat2, kAllComputers).c_str(), "Место 3");
         EXPECT_STREQ(WindName(Ru(), Wind::East).c_str(), "Восток");
         EXPECT_STREQ(WindName(Ru(), Wind::West).c_str(), "Запад");
     }
@@ -159,7 +145,7 @@ namespace BECore::Mahjong::Tests {
         for (const UIStrings* strings : {&En(), &Ru()}) {
             EXPECT_EQ(SeatLabel(*strings, kSeat1, Wind::South, kDefaultSeatSetup), SeatName(*strings, kSeat1, Wind::South)) << "a computer is nobody";
             EXPECT_EQ(SeatLabel(*strings, kSeat0, Wind::East, kTwoSeatsOfPeople), SeatName(*strings, kSeat0, Wind::East)) << "two people: nobody is you";
-            EXPECT_EQ(SeatLabel(*strings, kSeat0, Wind::East, kNoPeople), SeatName(*strings, kSeat0, Wind::East));
+            EXPECT_EQ(SeatLabel(*strings, kSeat0, Wind::East, kAllComputers), SeatName(*strings, kSeat0, Wind::East));
         }
     }
 
@@ -252,7 +238,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(model.Result().has_value());
         const HandSettlement settlement = SettleHand(model);
 
-        const ScoreTable none = FormatScoreTable(En(), settlement, *model.Result(), TotalsAfter(settlement), kNoPeople);
+        const ScoreTable none = FormatScoreTable(En(), settlement, *model.Result(), TotalsAfter(settlement), kAllComputers);
         const ScoreTable two = FormatScoreTable(En(), settlement, *model.Result(), TotalsAfter(settlement), kTwoSeatsOfPeople);
 
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -270,11 +256,11 @@ namespace BECore::Mahjong::Tests {
 
         result.source = WinSource::Discard;
         result.from = kSeat3;
-        EXPECT_STREQ(FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kNoPeople).headline.c_str(), "Seat 3 (West) wins on the discard of Seat 4 (North)");
+        EXPECT_STREQ(FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers).headline.c_str(), "Seat 3 (West) wins on the discard of Seat 4 (North)");
 
         result.source = WinSource::RobbedKong;
         result.from = kSeat1;
-        EXPECT_STREQ(FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kNoPeople).headline.c_str(), "Seat 3 (West) wins by robbing the kong of Seat 2 (South)");
+        EXPECT_STREQ(FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers).headline.c_str(), "Seat 3 (West) wins by robbing the kong of Seat 2 (South)");
     }
 
     TEST(ScoreTextTest, ADrawnHandHasNoPaymentsAndNoLines) {
@@ -302,7 +288,7 @@ namespace BECore::Mahjong::Tests {
         result.winner = kSeat2;
         result.winningTile = T("Rd");
 
-        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kNoPeople);
+        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers);
 
         ASSERT_EQ(table.lines.size(), 1u);
         EXPECT_STREQ(table.lines[0].c_str(), "Limit: Thirteen orphans");
@@ -316,14 +302,14 @@ namespace BECore::Mahjong::Tests {
         }
         const HandSettlement settlement = MadeUpWin(lines);
 
-        const ScoreTable table = FormatScoreTable(En(), settlement, HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kNoPeople);
+        const ScoreTable table = FormatScoreTable(En(), settlement, HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kAllComputers);
 
         ASSERT_EQ(table.lines.size(), static_cast<size_t>(kMaxScoreLines));
         EXPECT_STREQ(table.lines[kMaxScoreLines - 2].c_str(), "Bonus tile (Flower 1): 4");
         EXPECT_STREQ(table.lines[kMaxScoreLines - 1].c_str(), "+5 more") << "20 lines: 15 shown, 5 summed up";
 
         lines.resize(kMaxScoreLines);
-        const ScoreTable exact = FormatScoreTable(En(), MadeUpWin(lines), HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kNoPeople);
+        const ScoreTable exact = FormatScoreTable(En(), MadeUpWin(lines), HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kAllComputers);
         ASSERT_EQ(exact.lines.size(), static_cast<size_t>(kMaxScoreLines)) << "exactly sixteen lines are all shown";
         EXPECT_STREQ(exact.lines.back().c_str(), "Bonus tile (Flower 1): 4");
     }
@@ -397,7 +383,7 @@ namespace BECore::Mahjong::Tests {
                 for (const Seat origin : {kSeat3, kNoSeat}) {
                     result.source = source;
                     result.from = origin;
-                    const String headline = FormatScoreTable(strings, settlement, result, TotalsAfter(settlement), kNoPeople).headline;
+                    const String headline = FormatScoreTable(strings, settlement, result, TotalsAfter(settlement), kAllComputers).headline;
                     EXPECT_NE(headline.find(winner), String::npos) << headline;
                     EXPECT_EQ(headline.find("handover."), String::npos) << "a key stands in for a missing text: " << headline;
                     EXPECT_EQ(headline.find('{'), String::npos) << "a placeholder was left: " << headline;
@@ -407,7 +393,7 @@ namespace BECore::Mahjong::Tests {
             }
             EXPECT_EQ(headlines.size(), 5u) << "self-draw, discard (known / unknown), robbed kong (known / unknown)";
 
-            const ScoreTable won = FormatScoreTable(strings, settlement, result, TotalsAfter(settlement), kNoPeople);
+            const ScoreTable won = FormatScoreTable(strings, settlement, result, TotalsAfter(settlement), kAllComputers);
             EXPECT_EQ(won.summary.find("handover."), String::npos);
             EXPECT_EQ(won.summary.find('{'), String::npos);
             EXPECT_NE(won.summary.find("2"), String::npos);
@@ -425,7 +411,7 @@ namespace BECore::Mahjong::Tests {
 
             HandSettlement drawn;
             drawn.kind = ResultKind::Drawn;
-            const ScoreTable none = FormatScoreTable(strings, drawn, HandResult{}, SeatScores{2000, 2000, 2000, 2000}, kNoPeople);
+            const ScoreTable none = FormatScoreTable(strings, drawn, HandResult{}, SeatScores{2000, 2000, 2000, 2000}, kAllComputers);
             EXPECT_STREQ(none.headline.c_str(), russian ? "Ничья" : "Drawn hand");
             EXPECT_STREQ(none.summary.c_str(), russian ? "Без выплат" : "No payments");
             EXPECT_TRUE(none.lines.empty());
@@ -463,14 +449,14 @@ namespace BECore::Mahjong::Tests {
         hand.melds = {OpenKong(T("1m")), ConcealedKong(T("Rd")), OpenChow(T("3s")), OpenKong(T("Ew"))};
         hand.concealed = {T("5p"), T("5p")};
 
-        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kNoPeople, &hand);
+        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers, &hand);
 
         ASSERT_EQ(table.winningTiles.size(), static_cast<size_t>(kMaxWinningTiles - 1)) << "three tiles in a chow, four in a kong, two in the pair";
         const Vector<Tile> expected = {T("1m"), T("1m"), T("1m"), T("1m"), T("Rd"), T("Rd"), T("Rd"), T("Rd"), T("3s"), T("4s"), T("5s"), T("Ew"), T("Ew"), T("Ew"), T("Ew"), T("5p"), T("5p")};
         EXPECT_EQ(table.winningTiles, expected) << "a chow runs up from its first tile";
 
         hand.melds.push_back(OpenKong(T("9m")));  // not a hand a game can reach: never more than the most the plate holds
-        EXPECT_EQ(FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kNoPeople, &hand).winningTiles.size(), static_cast<size_t>(kMaxWinningTiles));
+        EXPECT_EQ(FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers, &hand).winningTiles.size(), static_cast<size_t>(kMaxWinningTiles));
     }
 
     TEST(ScoreTextTest, WithoutTheHandTheWinningTileIsAlone) {
@@ -480,11 +466,11 @@ namespace BECore::Mahjong::Tests {
         result.winner = kSeat2;
         result.winningTile = T("Gd");
 
-        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kNoPeople);
+        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers);
 
         ASSERT_EQ(table.winningTiles.size(), 1u);
         EXPECT_EQ(table.winningTiles[0], T("Gd"));
-        EXPECT_TRUE(FormatScoreTable(En(), settlement, HandResult{}, TotalsAfter(settlement), kNoPeople).winningTiles.empty()) << "no winning tile, no tiles";
+        EXPECT_TRUE(FormatScoreTable(En(), settlement, HandResult{}, TotalsAfter(settlement), kAllComputers).winningTiles.empty()) << "no winning tile, no tiles";
     }
 
     TEST(ScoreTextTest, ATileTheDisplayHandDoesNotKnowIsLeftOut) {
@@ -496,7 +482,7 @@ namespace BECore::Mahjong::Tests {
         PlayerHand hand;
         hand.concealed = {T("2p"), Tile{}, T("5p"), T("9s")};
 
-        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kNoPeople, &hand);
+        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers, &hand);
 
         const Vector<Tile> expected = {T("2p"), T("9s"), T("5p")};
         EXPECT_EQ(table.winningTiles, expected);
@@ -527,7 +513,7 @@ namespace BECore::Mahjong::Tests {
         result.kind = ResultKind::Win;
         result.winner = kSeat2;
         result.winningTile = T("Rd");
-        const ScoreTable limit = FormatScoreTable(Ru(), settlement, result, TotalsAfter(settlement), kNoPeople);
+        const ScoreTable limit = FormatScoreTable(Ru(), settlement, result, TotalsAfter(settlement), kAllComputers);
         ASSERT_EQ(limit.lines.size(), 1u);
         EXPECT_STREQ(limit.lines[0].c_str(), "Лимит: Тринадцать сирот");
         EXPECT_STREQ(limit.summary.c_str(), "Выигрышная кость Красный дракон: счёт 500");
@@ -535,13 +521,13 @@ namespace BECore::Mahjong::Tests {
         settlement.breakdowns[kSeat2].limitHand.reset();
         settlement.breakdowns[kSeat2].points = 20;
         settlement.breakdowns[kSeat2].score = 20;
-        EXPECT_STREQ(FormatScoreTable(Ru(), settlement, result, TotalsAfter(settlement), kNoPeople).summary.c_str(), "Выигрышная кость Красный дракон: 20 очк., счёт 20");
+        EXPECT_STREQ(FormatScoreTable(Ru(), settlement, result, TotalsAfter(settlement), kAllComputers).summary.c_str(), "Выигрышная кость Красный дракон: 20 очк., счёт 20");
 
         Vector<ScoreLine> lines;
         for (int i = 0; i < kMaxScoreLines + 4; ++i) {
             lines.push_back(MakeLine(ScoreKind::Bonus, "F1", 4, 0));
         }
-        const ScoreTable many = FormatScoreTable(Ru(), MadeUpWin(lines), HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kNoPeople);
+        const ScoreTable many = FormatScoreTable(Ru(), MadeUpWin(lines), HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kAllComputers);
         ASSERT_EQ(many.lines.size(), static_cast<size_t>(kMaxScoreLines));
         EXPECT_STREQ(many.lines.back().c_str(), "ещё +5");
     }
@@ -556,7 +542,7 @@ namespace BECore::Mahjong::Tests {
         settlement.deltas = {100, -100, 100, -100};
         ASSERT_TRUE(match.ApplySettlement(settlement).has_value());
 
-        const StandingsTable table = FormatStandings(En(), match, kNoPeople);
+        const StandingsTable table = FormatStandings(En(), match, kAllComputers);
 
         EXPECT_STREQ(table.headline.c_str(), "Tied for first: Seat 1, Seat 3");
         EXPECT_EQ(Standing(table.rows[0]), "1|Seat 1|2100|first");
@@ -590,7 +576,7 @@ namespace BECore::Mahjong::Tests {
         settlement.deltas = {100, -100, 100, -100};
         ASSERT_TRUE(match.ApplySettlement(settlement).has_value());
 
-        const StandingsTable tied = FormatStandings(Ru(), match, kNoPeople);
+        const StandingsTable tied = FormatStandings(Ru(), match, kAllComputers);
         EXPECT_STREQ(tied.headline.c_str(), "Делят первое место: Место 1, Место 3");
         EXPECT_EQ(Standing(tied.rows[0]), "1|Место 1|2100|first");
         EXPECT_EQ(Standing(tied.rows[3]), "3|Место 4|1900");
@@ -610,7 +596,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ScoreTextTest, AllFourSeatsTiedShareTheFirstPlaceAndALoneLastSeatIsFourth) {
         Match match;
         ASSERT_TRUE(match.Start(MahjongSettings{}, 1).has_value());
-        const StandingsTable level = FormatStandings(En(), match, kNoPeople);
+        const StandingsTable level = FormatStandings(En(), match, kAllComputers);
         for (const StandingRow& row : level.rows) {
             EXPECT_EQ(row.place, 1);
             EXPECT_TRUE(row.first);
@@ -620,7 +606,7 @@ namespace BECore::Mahjong::Tests {
         settlement.kind = ResultKind::Drawn;
         settlement.deltas = {300, 0, 0, -300};
         ASSERT_TRUE(match.ApplySettlement(settlement).has_value());
-        const StandingsTable table = FormatStandings(En(), match, kNoPeople);
+        const StandingsTable table = FormatStandings(En(), match, kAllComputers);
         EXPECT_EQ(Standing(table.rows[0]), "1|Seat 1|2300|first");
         EXPECT_EQ(Standing(table.rows[1]), "2|Seat 2|2000");
         EXPECT_EQ(Standing(table.rows[2]), "2|Seat 3|2000");

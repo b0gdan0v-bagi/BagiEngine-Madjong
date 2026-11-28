@@ -2,11 +2,14 @@
 #include <Mahjong/Arena/ArenaReport.h>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 
 /// The numbers are worked out by hand. About 1 s in Debug.
 namespace BECore::Mahjong::Arena {
 
     namespace {
+
+        using Tests::PlayerOfSpec;
 
         /// The tolerance of a number worked out by hand to nine digits.
         constexpr double kTolerance = 1e-9;
@@ -16,12 +19,6 @@ namespace BECore::Mahjong::Arena {
         constexpr const char* kNormal = "normal";
         constexpr const char* kEasy = "easy";
         constexpr const char* kRandom = "random";
-
-        ArenaPlayer Player(StringView spec) {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
-            EXPECT_TRUE(player.has_value()) << String(spec.data(), spec.size());
-            return player.value_or(ArenaPlayer{});
-        }
 
         SeedRow Row(uint32_t seed, int points, int wins, int drawn, int declared, int winScore, int gaveWin, int lostHands, int standingScore) {
             SeedRow row;
@@ -47,7 +44,7 @@ namespace BECore::Mahjong::Arena {
         /// standing score of a seed 40, 30, 50, 20 (mean 35, sd 12.9099, half 12.6517); 3 of the 4 wins are self-draws.
         FocusResult NormalFocus() {
             FocusResult focus;
-            focus.player = Player(kNormal);
+            focus.player = PlayerOfSpec(kNormal);
             focus.rows = {Row(kFirstSeed, 400, 2, 0, 3, 80, 1, 2, 80), Row(kFirstSeed + 1, 200, 1, 0, 2, 40, 1, 3, 90), Row(kFirstSeed + 2, 0, 0, 1, 1, 0, 0, 3, 150),
                           Row(kFirstSeed + 3, -200, 1, 0, 2, 30, 2, 3, 60)};
             focus.focus.hands = 16;
@@ -95,7 +92,7 @@ namespace BECore::Mahjong::Arena {
         /// significant).
         FocusResult EasyFocus() {
             FocusResult focus;
-            focus.player = Player(kEasy);
+            focus.player = PlayerOfSpec(kEasy);
             focus.rows = {Row(kFirstSeed, -200, 0, 0, 1, 0, 3, 4, 240), Row(kFirstSeed + 1, -100, 0, 0, 1, 0, 1, 4, 200), Row(kFirstSeed + 2, -100, 0, 1, 0, 0, 1, 3, 165),
                           Row(kFirstSeed + 3, -100, 0, 0, 1, 0, 2, 4, 260)};
             focus.focus.hands = 16;
@@ -128,7 +125,7 @@ namespace BECore::Mahjong::Arena {
             ArenaResult result;
             result.first = kFirstSeed;
             result.count = 4;
-            result.others = Player(kRandom);
+            result.others = PlayerOfSpec(kRandom);
             result.timing = timing;
             result.focus.push_back(NormalFocus());
             if (withEasy) {
@@ -340,8 +337,8 @@ namespace BECore::Mahjong::Arena {
         ArenaConfig config;
         config.first = kMirrorFirstSeed;
         config.count = kMirrorSeeds;
-        config.focus = {Player(kNormal), Player(kNormal)};
-        config.others = Player(kNormal);
+        config.focus = {PlayerOfSpec(kNormal), PlayerOfSpec(kNormal)};
+        config.others = PlayerOfSpec(kNormal);
         const std::expected<ArenaResult, String> run = RunArena(config);
         ASSERT_TRUE(run.has_value()) << (run.has_value() ? "" : run.error().c_str());
         const FocusResult& focus = run->focus[0];

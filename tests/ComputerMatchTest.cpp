@@ -6,7 +6,7 @@
 #include <tests/MatchTestSupport.h>
 
 /// Normal plays all eight combinations of `SettingsOf`, Easy the three of `kLevelSubset`: the first test takes about 8 s in Debug.
-/// A search seat is a profile knob, no level: one short match of 4 hands plays it among three Normal ones.
+/// A search seat is a profile knob, no level: one short match plays it among three Normal ones.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -17,11 +17,11 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kFirstSeed = 700;
         /// Far more hands than a match of 16 counted ones needs, replayed draws included.
         constexpr int kHandLimit = 400;
-        /// The match with a search seat: 4 hands (a round is one hand), the seat that searches, a small budget (a search decision plays
-        /// worlds x candidates whole hands, in Debug about 10 ms each).
-        constexpr int kSearchMatchHands = 4;
-        constexpr Seat kSearchSeat = 1;
-        constexpr uint32_t kSearchMatchSeed = 710;
+        /// The matches with one seat of its own profile among three Normal ones: 4 hands (a round is one hand).
+        constexpr int kOneSeatMatchHands = 4;
+        constexpr Seat kProfileSeat = 1;
+        constexpr uint32_t kOneSeatMatchSeed = 710;
+        /// A small budget: a search decision plays worlds x candidates whole hands, in Debug about 10 ms each.
         constexpr int kSearchTestWorlds = 2;
         constexpr int kSearchTestCandidates = 3;
         /// The depth of the own-draws seat's match.
@@ -98,7 +98,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// One hand by four `ComputerPlayer`s that need not share a profile: the actor's own player decides, its action is listed and accepted.
-        void StepMixedHand(Array<ComputerPlayer, kSeatCount>& players, HandModel& hand, const String& where, int& steps, int& searchSteps) {
+        void StepMixedHand(Array<ComputerPlayer, kSeatCount>& players, HandModel& hand, const String& where, int& steps, int& seatSteps) {
             int handSteps = 0;
             while (hand.GetPhase() != Phase::Finished) {
                 ASSERT_LT(handSteps, kHandStepLimit) << where << ": the hand does not end";
@@ -112,7 +112,46 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(applied.has_value()) << where << " seat " << actor << ": " << Name(applied.error());
                 ++handSteps;
                 ++steps;
-                searchSteps += actor == kSearchSeat ? 1 : 0;
+                seatSteps += actor == kProfileSeat ? 1 : 0;
+            }
+        }
+
+        struct OneSeatMatch {
+            SeatScores scores{};
+            int steps = 0;
+            /// The steps of `kProfileSeat`.
+            int seatSteps = 0;
+        };
+
+        /// `kProfileSeat` plays `profile` among three Normal seats to the end of a short match: every action is legal and the seat acts.
+        /// `played` gets the final scores and the step counts when asked for.
+        void PlayOneSeatMatch(const LevelProfile& profile, const char* name, OneSeatMatch* played = nullptr) {
+            MahjongSettings settings;
+            settings.handsPerMatch = kOneSeatMatchHands;
+            const String where = Format("{} (seed {})", name, kOneSeatMatchSeed);
+            Match match;
+            ASSERT_TRUE(match.Start(settings, kOneSeatMatchSeed).has_value()) << where;
+
+            auto playerOf = [&](Seat seat) { return seat == kProfileSeat ? ComputerPlayer(SeatSeed(kOneSeatMatchSeed, seat), profile) : ComputerPlayer(SeatSeed(kOneSeatMatchSeed, seat)); };
+            Array<ComputerPlayer, kSeatCount> players{playerOf(0), playerOf(1), playerOf(2), playerOf(3)};
+
+            MatchTotals totals;
+            MatchAudit audit(settings, where, totals);
+            int steps = 0;
+            int seatSteps = 0;
+            while (match.GetPhase() == MatchPhase::InHand) {
+                ASSERT_LT(audit.HandIndex(), kHandLimit) << where << ": the match does not end";
+                ASSERT_NO_FATAL_FAILURE(audit.BeforeHand(match));
+                ASSERT_NO_FATAL_FAILURE(StepMixedHand(players, match.Hand(), Format("{} hand {}", where, audit.HandIndex()), steps, seatSteps));
+                const auto ended = match.EndHand();
+                ASSERT_TRUE(ended.has_value()) << where << ": " << Name(ended.error());
+                ASSERT_NO_FATAL_FAILURE(audit.AfterHand(match, ended.value()));
+            }
+            ASSERT_NO_FATAL_FAILURE(audit.AtEnd(match));
+            EXPECT_EQ(match.HandsPlayed(), kOneSeatMatchHands) << where;
+            EXPECT_GT(seatSteps, 0) << where << ": the seat of the profile never acted";
+            if (played != nullptr) {
+                *played = {match.Scores(), steps, seatSteps};
             }
         }
 
@@ -166,78 +205,20 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerMatchTest, OneSearchSeatAmongThreeNormalSeatsPlaysAShortMatchLegally) {
-        MahjongSettings settings;
-        settings.handsPerMatch = kSearchMatchHands;
-        const String where = Format("search match (seed {})", kSearchMatchSeed);
-        Match match;
-        ASSERT_TRUE(match.Start(settings, kSearchMatchSeed).has_value()) << where;
-
         LevelProfile search = kNormalProfile;
         search.searchWorlds = kSearchTestWorlds;
         search.searchCandidates = kSearchTestCandidates;
-        auto playerOf = [&](Seat seat) { return seat == kSearchSeat ? ComputerPlayer(SeatSeed(kSearchMatchSeed, seat), search) : ComputerPlayer(SeatSeed(kSearchMatchSeed, seat)); };
-        Array<ComputerPlayer, kSeatCount> players{playerOf(0), playerOf(1), playerOf(2), playerOf(3)};
-
-        MatchTotals totals;
-        MatchAudit audit(settings, where, totals);
-        int steps = 0;
-        int searchSteps = 0;
-        while (match.GetPhase() == MatchPhase::InHand) {
-            ASSERT_LT(audit.HandIndex(), kHandLimit) << where << ": the match does not end";
-            ASSERT_NO_FATAL_FAILURE(audit.BeforeHand(match));
-            ASSERT_NO_FATAL_FAILURE(StepMixedHand(players, match.Hand(), Format("{} hand {}", where, audit.HandIndex()), steps, searchSteps));
-            const auto ended = match.EndHand();
-            ASSERT_TRUE(ended.has_value()) << where << ": " << Name(ended.error());
-            ASSERT_NO_FATAL_FAILURE(audit.AfterHand(match, ended.value()));
-        }
-        ASSERT_NO_FATAL_FAILURE(audit.AtEnd(match));
-        EXPECT_EQ(match.HandsPlayed(), kSearchMatchHands) << where;
-        EXPECT_GT(searchSteps, 0) << "the search seat never acted";
-        RecordProperty("SearchMatchSteps", steps);
-        RecordProperty("SearchSeatSteps", searchSteps);
+        OneSeatMatch played;
+        ASSERT_NO_FATAL_FAILURE(PlayOneSeatMatch(search, "search match", &played));
+        RecordProperty("SearchMatchSteps", played.steps);
+        RecordProperty("SearchSeatSteps", played.seatSteps);
     }
-
-    namespace {
-
-        /// One seat plays `valued` among three Normal seats to the end of a short match, every action legal. `scores` gets the final scores
-        /// when asked for, so a caller can play the match again and compare.
-        void PlayOwnDrawsMatch(const LevelProfile& valued, const char* name, SeatScores* scores = nullptr) {
-            MahjongSettings settings;
-            settings.handsPerMatch = kSearchMatchHands;
-            const String where = Format("{} (seed {})", name, kSearchMatchSeed);
-            Match match;
-            ASSERT_TRUE(match.Start(settings, kSearchMatchSeed).has_value()) << where;
-
-            auto playerOf = [&](Seat seat) { return seat == kSearchSeat ? ComputerPlayer(SeatSeed(kSearchMatchSeed, seat), valued) : ComputerPlayer(SeatSeed(kSearchMatchSeed, seat)); };
-            Array<ComputerPlayer, kSeatCount> players{playerOf(0), playerOf(1), playerOf(2), playerOf(3)};
-
-            MatchTotals totals;
-            MatchAudit audit(settings, where, totals);
-            int steps = 0;
-            int valuedSteps = 0;
-            while (match.GetPhase() == MatchPhase::InHand) {
-                ASSERT_LT(audit.HandIndex(), kHandLimit) << where << ": the match does not end";
-                ASSERT_NO_FATAL_FAILURE(audit.BeforeHand(match));
-                ASSERT_NO_FATAL_FAILURE(StepMixedHand(players, match.Hand(), Format("{} hand {}", where, audit.HandIndex()), steps, valuedSteps));
-                const auto ended = match.EndHand();
-                ASSERT_TRUE(ended.has_value()) << where << ": " << Name(ended.error());
-                ASSERT_NO_FATAL_FAILURE(audit.AfterHand(match, ended.value()));
-            }
-            ASSERT_NO_FATAL_FAILURE(audit.AtEnd(match));
-            EXPECT_EQ(match.HandsPlayed(), kSearchMatchHands) << where;
-            EXPECT_GT(valuedSteps, 0) << "the own-draws seat never acted";
-            if (scores != nullptr) {
-                *scores = match.Scores();
-            }
-        }
-
-    }  // namespace
 
     TEST(ComputerMatchTest, OneOwnDrawsSeatAmongThreeNormalSeatsPlaysAShortMatchLegally) {
         LevelProfile valued = kNormalProfile;
         valued.ownDrawsDepth = kOwnDrawsTestDepth;
         valued.ownDrawsPickWait = true;
-        PlayOwnDrawsMatch(valued, "own-draws match");
+        PlayOneSeatMatch(valued, "own-draws match");
     }
 
     TEST(ComputerMatchTest, OneOwnDrawsSeatThatCountsTheWinsOnADiscardPlaysAShortMatchLegally) {
@@ -245,19 +226,19 @@ namespace BECore::Mahjong::Tests {
         valued.ownDrawsDepth = kOwnDrawsTestDepth;
         valued.ownDrawsPickWait = true;
         valued.ownDrawsDiscardWins = true;
-        PlayOwnDrawsMatch(valued, "own-draws match with the wins on a discard");
+        PlayOneSeatMatch(valued, "own-draws match with the wins on a discard");
     }
 
     TEST(ComputerMatchTest, OneSeatThatValuesItsClaimsPlaysAShortMatchLegally) {
         LevelProfile valued = kNormalProfile;
         valued.ownDrawsClaimDepth = kOwnDrawsTestDepth;
-        PlayOwnDrawsMatch(valued, "own-draws claims match");
+        PlayOneSeatMatch(valued, "own-draws claims match");
     }
 
     TEST(ComputerMatchTest, OneSeatThatDeclaresNowOrLaterPlaysAShortMatchLegally) {
         LevelProfile valued = kNormalProfile;
         valued.ownDrawsDeclareDepth = kOwnDrawsTestDepth;
-        PlayOwnDrawsMatch(valued, "own-draws declaration match");
+        PlayOneSeatMatch(valued, "own-draws declaration match");
     }
 
     TEST(ComputerMatchTest, OneWeightedSeatAmongThreeNormalSeatsPlaysLegallyForAnyWeightsAndTheSameMatchTwice) {
@@ -271,11 +252,11 @@ namespace BECore::Mahjong::Tests {
         }
         for (size_t index = 0; index < profiles.size(); ++index) {
             const String name = Format("weighted match {}", index);
-            SeatScores first{};
-            SeatScores again{};
-            ASSERT_NO_FATAL_FAILURE(PlayOwnDrawsMatch(profiles[index], name.c_str(), &first));
-            ASSERT_NO_FATAL_FAILURE(PlayOwnDrawsMatch(profiles[index], name.c_str(), &again));
-            EXPECT_EQ(first, again) << name;
+            OneSeatMatch first;
+            OneSeatMatch again;
+            ASSERT_NO_FATAL_FAILURE(PlayOneSeatMatch(profiles[index], name.c_str(), &first));
+            ASSERT_NO_FATAL_FAILURE(PlayOneSeatMatch(profiles[index], name.c_str(), &again));
+            EXPECT_EQ(first.scores, again.scores) << name;
         }
     }
 
@@ -291,11 +272,11 @@ namespace BECore::Mahjong::Tests {
         }
 
         void PlayValuedTwice(const LevelProfile& profile, const String& name) {
-            SeatScores first{};
-            SeatScores again{};
-            ASSERT_NO_FATAL_FAILURE(PlayOwnDrawsMatch(profile, name.c_str(), &first));
-            ASSERT_NO_FATAL_FAILURE(PlayOwnDrawsMatch(profile, name.c_str(), &again));
-            EXPECT_EQ(first, again) << name;
+            OneSeatMatch first;
+            OneSeatMatch again;
+            ASSERT_NO_FATAL_FAILURE(PlayOneSeatMatch(profile, name.c_str(), &first));
+            ASSERT_NO_FATAL_FAILURE(PlayOneSeatMatch(profile, name.c_str(), &again));
+            EXPECT_EQ(first.scores, again.scores) << name;
         }
 
     }  // namespace

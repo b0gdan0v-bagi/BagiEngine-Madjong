@@ -28,18 +28,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Output sizes (and the air a button keeps) the words are asked in: the design size, a small window, the narrowest windows.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
-        constexpr float kButtonAir = 8.0f;
         /// A row shared by flex weights adds up to the width of the plate only to the last bit of a float.
         constexpr float kRowTolerance = 0.01f;
-        constexpr float kMinControlHeight = 48.0f;
         constexpr int kHandsToTry = 20;
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
 
         /// The people play the hand on, each turn the first action on offer, and the computers run, up to the end of the hand.
         void PlayTheHandAsThePeople(MahjongGame& game) {
@@ -91,12 +82,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         String Text(const char* node, const char* element) const {
-            const UIElement* found = Element(node, element);
-            if (found != nullptr && found->Cast<UIDropdown>() != nullptr) {
-                const UIElement* chosen = found->Cast<UIDropdown>()->FindChosenOption();  // the header shows the chosen option
-                return chosen != nullptr ? DisplayText(chosen) : String("<none chosen>");
-            }
-            return DisplayText(found);
+            return DropdownAwareText(Element(node, element));
         }
 
         /// The Russian words of the winds, written out here and not taken from the table
@@ -128,28 +114,12 @@ namespace BECore::Mahjong::Tests {
             return Var("handsChoice");
         }
 
-        bool HandsSelected(const char* segment) const {
-            const UIElement* element = Element("Setup", segment);
-            const auto* button = element != nullptr ? element : nullptr;
-            return button != nullptr && button->selected;
-        }
-
         static void ExpectSameSettings(const MahjongSettings& actual, const MahjongSettings& expected) {
             EXPECT_EQ(actual.handsPerMatch, expected.handsPerMatch);
             EXPECT_EQ(actual.flowers, expected.flowers);
             EXPECT_EQ(actual.replayDrawnHand, expected.replayDrawnHand);
             EXPECT_EQ(actual.limit, expected.limit);
             EXPECT_EQ(actual.startingScore, expected.startingScore);
-        }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
-        }
-
-        bool OptionsShown() const {
-            const auto canvas = Canvas("Options");
-            return canvas && canvas->TakesInput();
         }
 
         MahjongHudComponent* Hud() const {
@@ -608,7 +578,7 @@ namespace BECore::Mahjong::Tests {
             ExpectPassesTheMatrix("SeatPlates", minTouch);
             ExpectPassesTheMatrix("CenterPanel", minTouch);
             ExpectPassesTheMatrix("HudMenu", minTouch);
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
                 ExpectWordsFit("SeatPlates", output.width, output.height, kButtonAir);
                 ExpectWordsFit("CenterPanel", output.width, output.height, kButtonAir);
@@ -638,7 +608,7 @@ namespace BECore::Mahjong::Tests {
             const UIStrings& strings = CoreManager::GetUIStrings();
             CoreManager::GetUIVars().Set("newGameWord"_intern, StringView(LongestText({Tr(strings, "hud.newGame"), Tr(strings, "hud.leaveRoom")})));
             ExpectPassesTheMatrix("HudMenu", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("HudMenu", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("HudMenu")), kButtonAir);
@@ -674,7 +644,7 @@ namespace BECore::Mahjong::Tests {
 
             // In every window, scale mode and user scale: the engine's touch minimum, and every word whole
             ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Setup", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
@@ -1020,7 +990,7 @@ namespace BECore::Mahjong::Tests {
             CoreManager::GetUIVars().Set("lastMove"_intern, StringView(longest));
 
             ExpectPassesTheMatrix("Hud", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Hud")), kButtonAir);  // in the portrait view too: the plate is narrower there
@@ -1203,7 +1173,7 @@ namespace BECore::Mahjong::Tests {
                 }
 
                 ExpectPassesTheMatrix("Hud", EngineTouchMinimum());
-                for (const Output& output : kOutputs) {
+                for (const ViewSize& output : kWordOutputs) {
                     ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
                 }
             });
@@ -1675,8 +1645,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(SetupShown());
         EXPECT_EQ(HandsChoiceVar(), "16");
-        EXPECT_TRUE(HandsSelected("Hands16"));
-        EXPECT_FALSE(HandsSelected("Hands8"));
+        EXPECT_TRUE(Selected("Setup", "Hands16"));
+        EXPECT_FALSE(Selected("Setup", "Hands8"));
         EXPECT_EQ(Hud()->PendingHands(), 16);
 
         _game->CloseSetup();
@@ -1688,8 +1658,8 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_EQ(HandsChoiceVar(), "8");
-        EXPECT_FALSE(HandsSelected("Hands16"));
-        EXPECT_TRUE(HandsSelected("Hands8"));
+        EXPECT_FALSE(Selected("Setup", "Hands16"));
+        EXPECT_TRUE(Selected("Setup", "Hands8"));
         EXPECT_EQ(Hud()->PendingHands(), 8);
     }
 
@@ -1704,8 +1674,8 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_EQ(HandsChoiceVar(), "12");
-        EXPECT_FALSE(HandsSelected("Hands16"));
-        EXPECT_FALSE(HandsSelected("Hands8"));
+        EXPECT_FALSE(Selected("Setup", "Hands16"));
+        EXPECT_FALSE(Selected("Setup", "Hands8"));
         EXPECT_EQ(Hud()->PendingHands(), 12);
     }
 
@@ -1721,8 +1691,8 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(Hud()->PendingHands(), 8);
         EXPECT_EQ(HandsChoiceVar(), "8");
-        EXPECT_TRUE(HandsSelected("Hands8"));
-        EXPECT_FALSE(HandsSelected("Hands16"));
+        EXPECT_TRUE(Selected("Setup", "Hands8"));
+        EXPECT_FALSE(Selected("Setup", "Hands16"));
         EXPECT_EQ(_game->GetSettings().handsPerMatch, 16) << "nothing is decided before Start";
         ExpectSameSettings(_game->GetSettings(), settings);
         EXPECT_EQ(_game->GetSession().Version(), version);
@@ -1734,8 +1704,8 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(Hud()->PendingHands(), 16);
         EXPECT_EQ(HandsChoiceVar(), "16");
-        EXPECT_TRUE(HandsSelected("Hands16"));
-        EXPECT_FALSE(HandsSelected("Hands8"));
+        EXPECT_TRUE(Selected("Setup", "Hands16"));
+        EXPECT_FALSE(Selected("Setup", "Hands8"));
     }
 
     TEST_F(MahjongHudTest, StartAfterTheShortGameBeginsAMatchOfEightHandsWithTheSeatsOfTheSameVisit) {
@@ -1807,7 +1777,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(SetupShown());
         EXPECT_EQ(Hud()->PendingHands(), 8);
         EXPECT_EQ(HandsChoiceVar(), "8");
-        EXPECT_TRUE(HandsSelected("Hands8"));
+        EXPECT_TRUE(Selected("Setup", "Hands8"));
 
         ASSERT_TRUE(ClickElement("Setup", "Start"));  // without touching the choice
         Draw();
@@ -1824,7 +1794,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(SetupShown());
         EXPECT_EQ(Hud()->PendingHands(), 16);
         EXPECT_EQ(HandsChoiceVar(), "16");
-        EXPECT_TRUE(HandsSelected("Hands16"));
+        EXPECT_TRUE(Selected("Setup", "Hands16"));
     }
 
     TEST_F(MahjongHudTest, AValueThatIsNeitherSixteenNorEightChangesNothingAndNeitherDoesAClosedPanel) {
@@ -2024,7 +1994,7 @@ namespace BECore::Mahjong::Tests {
 
             // The size matrix with both buttons there: the engine's touch minimum and every word whole
             ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("Setup", output.width, output.height, kButtonAir);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);

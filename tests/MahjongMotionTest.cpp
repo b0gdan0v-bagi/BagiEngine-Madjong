@@ -33,11 +33,6 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
             Draw();
         }
-
-        bool SetupShown() const {
-            const auto canvas = Canvas("Setup");
-            return canvas && canvas->TakesInput();
-        }
     };
 
     TEST_F(MahjongMotionTest, TheCanvasCarriesTheNamedMotion) {

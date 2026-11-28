@@ -15,35 +15,8 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStepsPerHand = 120;
         constexpr uint32_t kRandomFirstSeed = 900;
 
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-        // 123s 456s 789m 5p 6p and a pair of east winds: waits on 4p and 7p.
-        constexpr const char* kTwoSided = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p Ew Ew";
-
         const HandAction kPass = HandAction::MakePass();
         const HandAction kPung = HandAction::MakeClaim(ClaimKind::Pung);
-
-        /// East throws `discard`, the only tile of the live wall. Seat 1 holds `seat1`.
-        HandModel WindowModel(const char* seat1, const char* discard) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = discard;
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
-        /// East has declared the waiting `hand` and then draws `fourth`.
-        HandModel DeclaredPungModel(const char* hand, const char* fourth) {
-            HandModel model = MakeModel(SpecOf(hand, Format("Gd Wd Gd Nw {}", fourth)));
-            EXPECT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
-            return model;
-        }
 
         const TurnExplanation& TurnOf(const Optional<Explanation>& explained) {
             EXPECT_TRUE(explained.has_value() && explained->turn.has_value());
@@ -221,7 +194,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerExplainTest, KeepingTheWaitOfADeclaredHandIsExplainedByTheCopies) {
         // 123s 456s 789m 5p 6p Ew Ew (declared) draws a second 6p: discarding it keeps the wait on 4p and 7p, discarding the 5p turns it
         // into the pair wait.
-        HandModel model = MakeModel(SpecOf(kTwoSided, "Gd Wd Gd Nw 6p"));
+        HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd Wd Gd Nw 6p"));
         ASSERT_TRUE(Lap(model, "Gd Wd Gd Nw", {kSeat0}));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
         const TableView view = MakeTableView(model, kSeat0);
@@ -297,10 +270,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerExplainTest, AWinNeedsOnlyTheStep) {
-        // East waits on the red dragon, declares with the 9p it draws and draws the red dragon two laps later.
-        HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
-        const TableView view = MakeTableView(model, kSeat0);
+        const TableView view = MakeTableView(RedDragonWinModel(), kSeat0);
 
         const TurnExplanation turn = TurnOf(ExplainAdvice(view));
 
@@ -313,7 +283,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the claims -----
 
     TEST(ComputerExplainTest, APungThatLowersTheShantenCarriesItsRating) {
-        const HandModel model = WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
+        const HandModel model = SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         const TableView view = MakeTableView(model, kSeat1);
 
         const ClaimExplanation claim = ClaimOf(ExplainAdvice(view));
@@ -334,7 +304,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerExplainTest, AChowCarriesItsRatingAndTheOtherListedClaimsComeAfterIt) {
         // 4p 6p and 5p 5p beside 123s 789s: the 5p can be punged or taken as the chow 4p 5p 6p.
-        const HandModel model = WindowModel("4p 6p 5p 5p 1s 2s 3s 7s 8s 9s Nw Nw Wd", "5p");
+        const HandModel model = SouthWindowModel("4p 6p 5p 5p 1s 2s 3s 7s 8s 9s Nw Nw Wd", "5p");
         const TableView view = MakeTableView(model, kSeat1);
         const int before = Shanten(CountTiles(view.own.concealed), 0);
         const Vector<RatedClaim> rated = RateClaims(view, before, kNormalProfile);
@@ -367,7 +337,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerExplainTest, AChowIsExplainedWithItsRatingToo) {
-        const HandModel model = WindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
+        const HandModel model = SouthWindowModel("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p");
         const TableView view = MakeTableView(model, kSeat1);
 
         const ClaimExplanation claim = ClaimOf(ExplainAdvice(view));
@@ -382,7 +352,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerExplainTest, TwoExplanationsThatDifferOnlyInWhichChowTheyRateHaveDifferentDigests) {
         // 3p 4p and 4p 6p beside the 5p: the chows 3p 4p 5p and 4p 5p 6p are both listed. Swapping their lowest tiles in one copy
         // changes nothing but the chow, so the digests tell whether `Digest` reads the chow's tile.
-        const HandModel model = WindowModel("3p 4p 6p 1s 2s 3s 7s 8s 9s Nw Nw Wd 9m", "5p");
+        const HandModel model = SouthWindowModel("3p 4p 6p 1s 2s 3s 7s 8s 9s Nw Nw Wd 9m", "5p");
         const Optional<Explanation> explained = ExplainAdvice(MakeTableView(model, kSeat1));
         ASSERT_TRUE(explained.has_value() && explained->claim.has_value());
         Optional<Explanation> swapped = explained;
@@ -408,7 +378,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerExplainTest, PassingAWaitingHandCarriesTheWaitsOfTheHeldTiles) {
         // 1s-6s 7m-9m Rd Rd 4p 4p waits on the red dragon and on 4p but has not declared; the pung is listed and passed. East throws the
         // red dragon: one copy of it is left unseen, the 4p has two (the other two are East's, who does not show them).
-        const HandModel model = WindowModel("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "Rd");
+        const HandModel model = SouthWindowModel("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "Rd");
         const TableView view = MakeTableView(model, kSeat1);
 
         const ClaimExplanation claim = ClaimOf(ExplainAdvice(view));
@@ -426,7 +396,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerExplainTest, PassingWithNoGainListsTheBestClaimAsNotAcceptable) {
         // Four partial sets, a pair of 5m and three single tiles: the pung of the 5m leaves the shanten at 3.
-        const HandModel model = WindowModel("3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw 5m 5m", "5m");
+        const HandModel model = SouthWindowModel("3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw 5m 5m", "5m");
         const TableView view = MakeTableView(model, kSeat1);
 
         const ClaimExplanation claim = ClaimOf(ExplainAdvice(view));
@@ -443,13 +413,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerExplainTest, AMahjongClaimNeedsOnlyTheStep) {
         // Seat 1 waits on the red dragon and on 4p (shanpon) and has declared with its first discard; East throws the Rd.
-        FixedWallSpec spec;
-        spec.hands[kSeat0] = kEast;
-        spec.hands[kSeat1] = "Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p";
-        spec.hands[kSeat2] = kOther2;
-        spec.hands[kSeat3] = kOther3;
-        spec.live = "9p Wd Gd Nw Rd";
-        HandModel model = MakeModel(spec);
+        HandModel model = MakeModel(SouthWindowSpec("Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p 4p", "9p Wd Gd Nw Rd"));
         ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
         ASSERT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
         const TableView view = MakeTableView(model, kSeat1);
@@ -476,7 +440,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerExplainTest, NothingToExplainWhenNothingIsListed) {
         EXPECT_FALSE(ExplainAdvice(TableView{}).has_value());
-        const HandModel model = MakeModel(SpecOf(kTwoSided, "Gd"));
+        const HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd"));
         EXPECT_FALSE(ExplainAdvice(MakeTableView(model, kSeat1)).has_value());  // East acts
     }
 
@@ -649,7 +613,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerExplainTest, WithNoDeclaredOpponentEveryOptionIsSafe) {
-        const HandModel model = MakeModel(SpecOf(kTwoSided, "Gd"));
+        const HandModel model = MakeModel(SpecOf(kTwoSidedWait, "Gd"));
         const Optional<Explanation> explained = ExplainAdvice(MakeTableView(model, kSeat0));
 
         const TurnExplanation& turn = TurnOf(explained);

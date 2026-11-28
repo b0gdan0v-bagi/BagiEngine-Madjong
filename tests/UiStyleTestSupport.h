@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <tests/RectTestSupport.h>
 #include <tests/ShippedThemes.h>
 
 namespace BECore::Mahjong::Tests {
@@ -18,10 +19,9 @@ namespace BECore::Mahjong::Tests {
         return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
     }
 
-    /// Two rects equal to within a hundredth of a unit (what a draw call and a layout slot may differ by).
+    /// `SameRect` of a draw call and the layout slot it was made for.
     inline bool SameRect(const Rect& a, const Rect& b) {
-        constexpr float kSameRectEpsilon = 0.01f;
-        return std::abs(a.x - b.x) < kSameRectEpsilon && std::abs(a.y - b.y) < kSameRectEpsilon && std::abs(a.w - b.w) < kSameRectEpsilon && std::abs(a.h - b.h) < kSameRectEpsilon;
+        return SameRect(a, b, kDrawCallTolerance);
     }
 
     /// The colour of a role of the shipped `classic` theme (`kUiPaletteNames` and `kTablePaletteNames`: `surface`, `header`, `textMuted`, `accent`, ...). Read from the
@@ -44,16 +44,6 @@ namespace BECore::Mahjong::Tests {
     /// The gap between two rects one above the other (negative when they overlap).
     inline float GapBelow(const Rect& upper, const Rect& lower) {
         return lower.y - (upper.y + upper.h);
-    }
-
-    /// Whether two rects share no area (touching edges are apart).
-    inline bool Apart(const Rect& a, const Rect& b) {
-        return a.x + a.w <= b.x || a.x >= b.x + b.w || a.y + a.h <= b.y || a.y >= b.y + b.h;
-    }
-
-    /// `rect` grown by `margin` on every side.
-    inline Rect Grown(const Rect& rect, float margin) {
-        return Rect(rect.x - margin, rect.y - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin);
     }
 
     /// The discard blocks and the wall ring grown by `kPlatePadding`: what the HUD and the seat plates keep clear of (the table paints no plate there).

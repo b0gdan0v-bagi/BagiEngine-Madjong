@@ -47,10 +47,8 @@ namespace BECore::Mahjong::Tests {
         // Seat 1 waits on the 5p and declares with its discard of the Wd in the second lap; seat 0 is to act again (the table of `DiscardDangerTest`).
         constexpr const char* kViewerHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Ew Gd Rd Wd";
         constexpr const char* kWaitingHand = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Sw Sw";
-        constexpr const char* kSeat2Hand = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd";
-        constexpr const char* kSeat3Hand = "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd";
 
-        HandModel PlayedModel(const char* seat2 = kSeat2Hand, const char* seat3 = kSeat3Hand, const char* tail = "1p 2p") {
+        HandModel PlayedModel(const char* seat2 = kQuiet2, const char* seat3 = kQuiet3, const char* tail = "1p 2p") {
             FixedWallSpec spec;
             spec.hands[kSeat0] = kViewerHand;
             spec.hands[kSeat1] = kWaitingHand;

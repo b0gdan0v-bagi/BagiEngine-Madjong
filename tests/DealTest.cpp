@@ -21,58 +21,6 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kDealtTotal = static_cast<size_t>(kDealtTiles) * kSeatCount;
         constexpr size_t kFullWall = 136;
 
-        MahjongSettings Settings(bool flowers) {
-            MahjongSettings settings;
-            settings.flowers = flowers;
-            return settings;
-        }
-
-        Vector<int> Ids(const Vector<Tile>& tiles) {
-            Vector<int> ids;
-            for (const Tile tile : tiles) {
-                ids.push_back(tile.Id());
-            }
-            return ids;
-        }
-
-        Vector<int> Ids(const String& text) {
-            return Ids(ParseTiles(text).value());
-        }
-
-        Vector<int> SortedIds(const Vector<Tile>& tiles) {
-            Vector<int> ids = Ids(tiles);
-            std::sort(ids.begin(), ids.end());
-            return ids;
-        }
-
-        Vector<int> SortedIds(const String& text) {
-            return SortedIds(ParseTiles(text).value());
-        }
-
-        /// Every tile held by the four hands (concealed and bonus) and left in the wall, sorted.
-        Vector<int> EveryTile(const Array<PlayerHand, kSeatCount>& hands, const Wall& wall) {
-            Vector<int> ids;
-            for (const PlayerHand& hand : hands) {
-                for (const Tile tile : hand.concealed) {
-                    ids.push_back(tile.Id());
-                }
-                for (const Tile tile : hand.bonus) {
-                    ids.push_back(tile.Id());
-                }
-            }
-            for (const Tile tile : wall.LooseTiles()) {
-                ids.push_back(tile.Id());
-            }
-            for (const Tile tile : wall.LiveTiles()) {
-                ids.push_back(tile.Id());
-            }
-            for (const Tile tile : wall.DeadWall()) {
-                ids.push_back(tile.Id());
-            }
-            std::sort(ids.begin(), ids.end());
-            return ids;
-        }
-
         /// A wall of `size` tiles whose tile at position k is the kind `k % kKindCount`, so a position can be told from the tile.
         Wall PositionWall(size_t size) {
             Vector<Tile> order;
@@ -101,23 +49,13 @@ namespace BECore::Mahjong::Tests {
             return positions;
         }
 
-        /// Four hands without a bonus tile and with at most two copies of each kind, to build the rigged walls from.
-        FixedWallSpec PlainSpec() {
-            FixedWallSpec spec;
-            spec.hands[0] = "1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s";
-            spec.hands[1] = "1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw";
-            spec.hands[2] = "1p 2p 3p 4p 5p 6p 7p 8p 9p Rd Wd Gd Ew";
-            spec.hands[3] = "5s 6s 7s 8s 9s 1m 2m 3m 4m 5m 6m 7m 8m";
-            return spec;
-        }
-
     }  // namespace
 
     TEST(DealTest, EverySeatHoldsThirteenTiles) {
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSeedsToTry; ++seed) {
             for (const Seat east : {0, 1, 2, 3}) {
                 MahjongRng rng(seed);
-                Wall wall = MakeWall(rng, Settings(false), east);
+                Wall wall = MakeWall(rng, SettingsWithFlowers(false), east);
                 const Array<PlayerHand, kSeatCount> hands = DealHands(wall, east, false);
                 for (const PlayerHand& hand : hands) {
                     EXPECT_EQ(hand.concealed.size(), static_cast<size_t>(kDealtTiles)) << "seed " << seed;
@@ -136,9 +74,9 @@ namespace BECore::Mahjong::Tests {
         for (const bool flowers : {false, true}) {
             for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSeedsToTry; ++seed) {
                 MahjongRng rng(seed);
-                Wall wall = MakeWall(rng, Settings(flowers), 0);
+                Wall wall = MakeWall(rng, SettingsWithFlowers(flowers), 0);
                 const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, flowers);
-                EXPECT_EQ(EveryTile(hands, wall), SortedIds(BuildTileSet(flowers))) << "seed " << seed;
+                EXPECT_EQ(EveryTileId(hands, wall), SortedTileIds(BuildTileSet(flowers))) << "seed " << seed;
             }
         }
     }
@@ -147,7 +85,7 @@ namespace BECore::Mahjong::Tests {
         bool sawBonus = false;
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSeedsToTry; ++seed) {
             MahjongRng rng(seed);
-            Wall wall = MakeWall(rng, Settings(true), 0);
+            Wall wall = MakeWall(rng, SettingsWithFlowers(true), 0);
             const size_t before = wall.Remaining();
             const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, true);
             size_t bonus = 0;
@@ -180,44 +118,44 @@ namespace BECore::Mahjong::Tests {
                 for (const size_t position : DealtPositions(step)) {
                     expected.push_back(PositionTile(position));
                 }
-                EXPECT_EQ(SortedIds(hands[seat].concealed), SortedIds(expected)) << "east " << east << " seat " << seat;
+                EXPECT_EQ(SortedTileIds(hands[seat].concealed), SortedTileIds(expected)) << "east " << east << " seat " << seat;
             }
         }
     }
 
     TEST(DealTest, ABonusTileInTheDealIsReplacedByTheFirstLooseTile) {
-        FixedWallSpec spec = PlainSpec();
+        FixedWallSpec spec = MakeSampleHandsSpec();
         spec.hands[0] = "F1 1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s";
         spec.loose = "4s 5s 6s 7s";  // reserve 4s, 5s; the refills 6s, 7s
         Wall wall = MakeFixedWall(spec, true, 0);
         const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, true);
 
         EXPECT_EQ(hands[0].concealed.size(), static_cast<size_t>(kDealtTiles));
-        EXPECT_EQ(Ids(hands[0].bonus), (Vector<int>{Tile::FromFlower(0).Id()}));
-        EXPECT_EQ(Ids(hands[0].concealed), SortedIds("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s"));
+        EXPECT_EQ(TileIds(hands[0].bonus), (Vector<int>{Tile::FromFlower(0).Id()}));
+        EXPECT_EQ(TileIds(hands[0].concealed), SortedTileIds("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s"));
         // The loose tile 4s left the reserve and the first refill (6s, the live tail) joined it.
-        EXPECT_EQ(Ids(wall.LooseTiles()), Ids("5s 6s"));
+        EXPECT_EQ(TileIds(wall.LooseTiles()), TileIds("5s 6s"));
         for (Seat seat = 1; seat < kSeatCount; ++seat) {
-            EXPECT_EQ(Ids(hands[seat].concealed), SortedIds(spec.hands[seat]));
+            EXPECT_EQ(TileIds(hands[seat].concealed), SortedTileIds(spec.hands[seat]));
             EXPECT_TRUE(hands[seat].bonus.empty());
         }
     }
 
     TEST(DealTest, AReplacementThatIsABonusTileIsLaidOpenToo) {
-        FixedWallSpec spec = PlainSpec();
+        FixedWallSpec spec = MakeSampleHandsSpec();
         spec.hands[0] = "F1 1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s";
         spec.loose = "T1 5s 7s 8s";  // reserve T1, 5s; the refills 7s, 8s
         Wall wall = MakeFixedWall(spec, true, 0);
         const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, true);
 
         EXPECT_EQ(hands[0].concealed.size(), static_cast<size_t>(kDealtTiles));
-        EXPECT_EQ(Ids(hands[0].bonus), (Vector<int>{Tile::FromFlower(0).Id(), Tile::FromSeason(0).Id()}));
-        EXPECT_EQ(Ids(hands[0].concealed), SortedIds("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 5s"));
-        EXPECT_EQ(Ids(wall.LooseTiles()), Ids("7s 8s"));
+        EXPECT_EQ(TileIds(hands[0].bonus), (Vector<int>{Tile::FromFlower(0).Id(), Tile::FromSeason(0).Id()}));
+        EXPECT_EQ(TileIds(hands[0].concealed), SortedTileIds("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 5s"));
+        EXPECT_EQ(TileIds(wall.LooseTiles()), TileIds("7s 8s"));
     }
 
     TEST(DealTest, BonusTilesOfTwoSeatsUseTheLooseTilesInDealOrder) {
-        FixedWallSpec spec = PlainSpec();
+        FixedWallSpec spec = MakeSampleHandsSpec();
         spec.hands[0] = "F1 1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s";
         spec.hands[1] = "F2 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw";
         spec.loose = "4s 5s 6s 7s";
@@ -225,11 +163,11 @@ namespace BECore::Mahjong::Tests {
         const Array<PlayerHand, kSeatCount> hands = DealHands(wall, 0, true);
 
         // East's slot comes first in the first round: it gets the first loose tile (4s), seat 1 the second (5s).
-        EXPECT_EQ(Ids(hands[0].concealed), SortedIds("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s"));
-        EXPECT_EQ(Ids(hands[1].concealed), SortedIds("2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw 5s"));
-        EXPECT_EQ(Ids(hands[0].bonus), (Vector<int>{Tile::FromFlower(0).Id()}));
-        EXPECT_EQ(Ids(hands[1].bonus), (Vector<int>{Tile::FromFlower(1).Id()}));
-        EXPECT_EQ(Ids(wall.LooseTiles()), Ids("6s 7s"));
+        EXPECT_EQ(TileIds(hands[0].concealed), SortedTileIds("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s"));
+        EXPECT_EQ(TileIds(hands[1].concealed), SortedTileIds("2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw 5s"));
+        EXPECT_EQ(TileIds(hands[0].bonus), (Vector<int>{Tile::FromFlower(0).Id()}));
+        EXPECT_EQ(TileIds(hands[1].bonus), (Vector<int>{Tile::FromFlower(1).Id()}));
+        EXPECT_EQ(TileIds(wall.LooseTiles()), TileIds("6s 7s"));
     }
 
     TEST(DealTest, WithoutFlowersABonusTileStaysInTheConcealedHandAndIsNotReplaced) {
@@ -254,7 +192,7 @@ namespace BECore::Mahjong::Tests {
                 expected.push_back(order[position]);
             }
             EXPECT_TRUE(hands[step].bonus.empty()) << "seat " << step;
-            EXPECT_EQ(SortedIds(hands[step].concealed), SortedIds(expected)) << "seat " << step;
+            EXPECT_EQ(SortedTileIds(hands[step].concealed), SortedTileIds(expected)) << "seat " << step;
         }
         EXPECT_EQ(hands[0].CountConcealed(flower), 1);
         EXPECT_EQ(hands[1].CountConcealed(season), 1);
@@ -280,9 +218,9 @@ namespace BECore::Mahjong::Tests {
 
         const Array<PlayerHand, kSeatCount> hands = DealHands(wall, kEast, false);
 
-        EXPECT_EQ(SortedIds(hands[2].concealed), SortedIds(Vector<Tile>{PositionTile(2), PositionTile(3), PositionTile(4), PositionTile(5)}));
-        EXPECT_EQ(SortedIds(hands[3].concealed), SortedIds(Vector<Tile>{PositionTile(6), PositionTile(7), PositionTile(8), PositionTile(9)}));
-        EXPECT_EQ(SortedIds(hands[0].concealed), SortedIds(Vector<Tile>{PositionTile(10)}));
+        EXPECT_EQ(SortedTileIds(hands[2].concealed), SortedTileIds(Vector<Tile>{PositionTile(2), PositionTile(3), PositionTile(4), PositionTile(5)}));
+        EXPECT_EQ(SortedTileIds(hands[3].concealed), SortedTileIds(Vector<Tile>{PositionTile(6), PositionTile(7), PositionTile(8), PositionTile(9)}));
+        EXPECT_EQ(SortedTileIds(hands[0].concealed), SortedTileIds(Vector<Tile>{PositionTile(10)}));
         EXPECT_TRUE(hands[1].concealed.empty());
         EXPECT_EQ(wall.LiveCount(), 0u);
         EXPECT_EQ(wall.LooseCount(), kLooseTiles);
@@ -295,7 +233,7 @@ namespace BECore::Mahjong::Tests {
         for (const Tile tile : tiles) {
             hand.AddConcealed(tile);
         }
-        EXPECT_EQ(Ids(hand.concealed), SortedIds("1p 5p 5p 5p 1s Ew Rd"));
+        EXPECT_EQ(TileIds(hand.concealed), SortedTileIds("1p 5p 5p 5p 1s Ew Rd"));
         EXPECT_EQ(hand.CountConcealed(ParseTiles("5p").value().front()), 3);
         EXPECT_EQ(hand.CountConcealed(ParseTiles("9p").value().front()), 0);
     }

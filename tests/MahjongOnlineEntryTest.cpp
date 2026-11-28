@@ -9,10 +9,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        String Std(StringView text) {
-            return String(text.data(), text.size());
-        }
-
         void TypeAll(TextEntry& entry, std::initializer_list<const char*> characters) {
             for (const char* character : characters) {
                 entry.Append(character);
@@ -36,11 +32,11 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_LE(pad.size(), TextEntry::kPadMaxKeys) << language.ToStringView().data();
                 Set<String> seen;
                 for (const String& key : pad) {
-                    EXPECT_EQ(Utf8::CountCodePoints(key), 1u) << Std(key);
-                    EXPECT_TRUE(seen.insert(Std(key)).second) << Std(key) << " is on the pad twice";
+                    EXPECT_EQ(Utf8::CountCodePoints(key), 1u) << String(key);
+                    EXPECT_TRUE(seen.insert(String(key)).second) << String(key) << " is on the pad twice";
                     // every key of the pad can be typed by it
                     TextEntry typed(kind);
-                    EXPECT_TRUE(typed.Append(key)) << Std(key);
+                    EXPECT_TRUE(typed.Append(key)) << String(key);
                 }
             }
         });
@@ -52,7 +48,7 @@ namespace BECore::Mahjong::Tests {
         const Vector<String> code = TextEntry(TextEntry::Kind::Code).Pad(strings);
         ASSERT_EQ(code.size(), RoomLimits::kRoomCodeAlphabet.size());
         for (size_t i = 0; i < code.size(); ++i) {
-            EXPECT_EQ(Std(code[i]), String(1, RoomLimits::kRoomCodeAlphabet[i]));
+            EXPECT_EQ(String(code[i]), String(1, RoomLimits::kRoomCodeAlphabet[i]));
         }
 
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
@@ -61,11 +57,11 @@ namespace BECore::Mahjong::Tests {
         const Vector<String> cyrillic = TextEntry(TextEntry::Kind::Name).Pad(strings);
         ASSERT_FALSE(latin.empty());
         ASSERT_GE(cyrillic.size(), 2u);
-        EXPECT_EQ(Std(latin.front()), "A");
-        EXPECT_EQ(Std(cyrillic.front()), kA);
-        EXPECT_EQ(Std(latin.back()), " ");
-        EXPECT_EQ(Std(cyrillic.back()), " ");
-        EXPECT_EQ(Std(cyrillic[cyrillic.size() - 2]), "9");
+        EXPECT_EQ(String(latin.front()), "A");
+        EXPECT_EQ(String(cyrillic.front()), kA);
+        EXPECT_EQ(String(latin.back()), " ");
+        EXPECT_EQ(String(cyrillic.back()), " ");
+        EXPECT_EQ(String(cyrillic[cyrillic.size() - 2]), "9");
         EXPECT_NE(std::find(cyrillic.begin(), cyrillic.end(), String(kYa)), cyrillic.end());
         EXPECT_EQ(std::find(latin.begin(), latin.end(), String(kYa)), latin.end());
     }
@@ -84,15 +80,15 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(code.Text().empty());
 
         TypeAll(code, {"a", "B", "c", "2", "k"});
-        EXPECT_EQ(Std(code.Text()), "ABC2K");
+        EXPECT_EQ(String(code.Text()), "ABC2K");
         EXPECT_TRUE(code.IsComplete());
         EXPECT_FALSE(code.Append("D"));
-        EXPECT_EQ(Std(code.Text()), "ABC2K");
+        EXPECT_EQ(String(code.Text()), "ABC2K");
 
         EXPECT_TRUE(code.Backspace());
         EXPECT_FALSE(code.IsComplete());
         EXPECT_TRUE(code.Append("z"));
-        EXPECT_EQ(Std(code.Text()), "ABC2Z");
+        EXPECT_EQ(String(code.Text()), "ABC2Z");
     }
 
     TEST(MahjongOnlineEntry, ANameStopsAt24BytesAndNeverCutsACharacter) {
@@ -121,21 +117,21 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongOnlineEntry, ANameKeepsTheCaseTakesBothAlphabetsAndRefusesTheRest) {
         TextEntry name(TextEntry::Kind::Name);
         TypeAll(name, {"a", "B", " ", "7", kYa, kYoLower});
-        EXPECT_EQ(Std(name.Text()), Format("aB 7{}{}", kYa, kYoLower));
-        const String before = Std(name.Text());
+        EXPECT_EQ(String(name.Text()), Format("aB 7{}{}", kYa, kYoLower));
+        const String before = String(name.Text());
         for (const char* refused : {"!", "-", "\n", "\xC3\xA9" /* é */, "\xE2\x82\xAC" /* euro */, "ab", "\xFF"}) {
             EXPECT_FALSE(name.Append(refused)) << refused;
         }
-        EXPECT_EQ(Std(name.Text()), before);
+        EXPECT_EQ(String(name.Text()), before);
     }
 
     TEST(MahjongOnlineEntry, BackspaceRemovesOneWholeCharacter) {
         TextEntry name(TextEntry::Kind::Name);
         TypeAll(name, {"a", kYa, kYoLower});
         EXPECT_TRUE(name.Backspace());
-        EXPECT_EQ(Std(name.Text()), Format("a{}", kYa));
+        EXPECT_EQ(String(name.Text()), Format("a{}", kYa));
         EXPECT_TRUE(name.Backspace());
-        EXPECT_EQ(Std(name.Text()), "a");
+        EXPECT_EQ(String(name.Text()), "a");
         EXPECT_TRUE(name.Backspace());
         EXPECT_TRUE(name.Text().empty());
         EXPECT_FALSE(name.Backspace());
@@ -162,18 +158,18 @@ namespace BECore::Mahjong::Tests {
         TextEntry name(TextEntry::Kind::Name);
         name.Append("a");
         EXPECT_TRUE(name.Replace(String("Bob ").append(kYa).c_str()));
-        EXPECT_EQ(Std(name.Text()), Format("Bob {}", kYa));
+        EXPECT_EQ(String(name.Text()), Format("Bob {}", kYa));
         EXPECT_FALSE(name.Replace("Bob!"));
         EXPECT_FALSE(name.Replace("a very long name that passes the limit"));
-        EXPECT_EQ(Std(name.Text()), Format("Bob {}", kYa));
+        EXPECT_EQ(String(name.Text()), Format("Bob {}", kYa));
         EXPECT_TRUE(name.Replace(""));
         EXPECT_TRUE(name.Text().empty());
 
         TextEntry code(TextEntry::Kind::Code);
         EXPECT_TRUE(code.Replace("abcde"));
-        EXPECT_EQ(Std(code.Text()), "ABCDE");
+        EXPECT_EQ(String(code.Text()), "ABCDE");
         EXPECT_FALSE(code.Replace("ABCDEF"));
-        EXPECT_EQ(Std(code.Text()), "ABCDE");
+        EXPECT_EQ(String(code.Text()), "ABCDE");
     }
 
     TEST(MahjongOnlineEntry, CharFromKeycodeKnowsLettersDigitsAndTheSpaceOnly) {
@@ -202,7 +198,7 @@ namespace BECore::Mahjong::Tests {
         /// "refused" for nothing
         String Cleaned(StringView text) {
             const Optional<String> code = TextEntry::CleanRoomCode(text);
-            return code ? Std(*code) : String("<refused>");
+            return code ? String(*code) : String("<refused>");
         }
 
     }  // namespace

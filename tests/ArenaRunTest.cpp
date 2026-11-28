@@ -14,6 +14,7 @@ namespace BECore::Mahjong::Arena {
     namespace {
 
         using BECore::Tests::At;
+        using Tests::PlayerOfSpec;
 
         constexpr uint32_t kFirstSeed = Tests::kStrengthFirstSeed;
         constexpr int kStrengthSeeds = Tests::kStrengthSeeds;
@@ -33,20 +34,14 @@ namespace BECore::Mahjong::Arena {
         /// How long a probe index waits for another index of its loop to run beside it: a passing run never waits it out.
         constexpr std::chrono::seconds kOverlapLimit{20};
 
-        ArenaPlayer Player(StringView spec) {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
-            EXPECT_TRUE(player.has_value()) << String(spec.data(), spec.size());
-            return player.value_or(ArenaPlayer{});
-        }
-
         ArenaConfig ConfigOf(std::initializer_list<const char*> focus, const char* others, int count, uint32_t first = kFirstSeed) {
             ArenaConfig config;
             config.first = first;
             config.count = count;
             for (const char* spec : focus) {
-                config.focus.push_back(Player(spec));
+                config.focus.push_back(PlayerOfSpec(spec));
             }
-            config.others = Player(others);
+            config.others = PlayerOfSpec(others);
             return config;
         }
 
@@ -289,8 +284,8 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaRunTest, OneSeedIsTheFourRotationsOfPlayArenaHand) {
         constexpr uint32_t kSeed = 4007;
-        const ArenaPlayer focus = Player("normal");
-        const ArenaPlayer others = Player("random");
+        const ArenaPlayer focus = PlayerOfSpec("normal");
+        const ArenaPlayer others = PlayerOfSpec("random");
         const ArenaResult run = PlayConfig(ConfigOf({"normal"}, "random", 1, kSeed));
         const FocusResult& result = At(run.focus, 0);
         ASSERT_EQ(result.rows.size(), 1u);
@@ -376,7 +371,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_LT(result.focus.lostPoints, 0);
             for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kFewSeeds; ++seed) {
                 ArenaPlayers players;
-                players.fill(Player("normal"));
+                players.fill(PlayerOfSpec("normal"));
                 const std::expected<HandRecord, String> record = PlayArenaHand(seed, players);
                 ASSERT_TRUE(record.has_value());
                 EXPECT_EQ(IsSeat(record->from), record->kind == ResultKind::Win) << "seed " << seed;

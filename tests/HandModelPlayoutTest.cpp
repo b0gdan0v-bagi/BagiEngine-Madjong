@@ -69,11 +69,6 @@ namespace BECore::Mahjong::Tests {
             return counts;
         }
 
-        /// The tiles of a seat as the model counts a hand: the concealed ones and three for each meld.
-        size_t HeldTiles(const PlayerHand& hand) {
-            return hand.concealed.size() + kMeldedByAnySet * hand.melds.size();
-        }
-
         /// How many tiles a seat holds in the state the model is in.
         size_t ExpectedHeldTiles(const HandModel& model, Seat seat) {
             const size_t thirteen = static_cast<size_t>(kDealtTiles);
@@ -133,17 +128,15 @@ namespace BECore::Mahjong::Tests {
         /// when listed. Returns false when an invariant broke or the hand did not end.
         bool Playout(uint32_t seed, Mode mode, Outcome& outcome, bool withBruteForce = false) {
             MahjongRng rng(seed);
-            MahjongSettings settings;
-            settings.flowers = seed % 2 == 1;
-            const Seat east = static_cast<Seat>((seed / 2) % kSeatCount);
             HandModel model;
-            if (!model.Begin(settings, MakeWall(rng, settings, east), MakeSeatWinds(east), Wind::East).has_value()) {
-                ADD_FAILURE() << "seed " << seed << ": Begin refused the seat winds";
+            if (const ::testing::AssertionResult begun = BeginSeededHand(model, seed, rng); !begun) {
+                ADD_FAILURE() << begun.message();
                 return false;
             }
+            const bool flowers = model.GetSettings().flowers;
             const Vector<Tile> deadWall = model.GetWall().DeadWall();
             const String seedText = Format("seed {}", seed);
-            if (!CheckInvariants(model, settings.flowers, deadWall, seedText + " after Begin")) {
+            if (!CheckInvariants(model, flowers, deadWall, seedText + " after Begin")) {
                 return false;
             }
 
@@ -181,7 +174,7 @@ namespace BECore::Mahjong::Tests {
                     ADD_FAILURE() << where << ": " << Name(action.kind) << " was refused: " << Name(status.error());
                     return false;
                 }
-                if (!CheckInvariants(model, settings.flowers, deadWall, where)) {
+                if (!CheckInvariants(model, flowers, deadWall, where)) {
                     return false;
                 }
             }

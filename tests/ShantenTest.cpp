@@ -4,6 +4,7 @@
 #include <Mahjong/Game/Shanten.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
+#include <tests/HandTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -18,10 +19,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kShantenOfNothing = 2 * kSetsInHand;
         /// One tile in this many of a crowded hand is of any kind.
         constexpr uint32_t kStrangerOneIn = 6;
-
-        TileCounts Counts(const String& text) {
-            return CountTiles(ParseTiles(text).value());
-        }
 
         int ShantenOf(const String& hand, int meldCount = 0) {
             return Shanten(Counts(hand), meldCount);

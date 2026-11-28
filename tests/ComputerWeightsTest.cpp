@@ -9,7 +9,6 @@
 #include <Mahjong/Game/Match.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
-#include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -177,25 +176,6 @@ namespace BECore::Mahjong::Tests {
                 }
             });
             return tally;
-        }
-
-        constexpr const char* kEast = "1p 4p 7p 1s 4s 7s 1m 4m 7m 2m 5m 8m 9s";
-        constexpr const char* kOther2 = "2p 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
-        constexpr const char* kOther3 = "3p 6p 9p 3s 6s 9s 4m 7m Gd Wd 2m 7p 8s";
-        constexpr const char* kPartials = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw";
-
-        /// East throws `discard`, the only tile of the live wall; seat 1 (South) holds `seat1` and is the seat under test.
-        HandModel WindowModel(const String& seat1, const char* discard, Wind roundWind = Wind::East) {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = kEast;
-            spec.hands[kSeat1] = seat1;
-            spec.hands[kSeat2] = kOther2;
-            spec.hands[kSeat3] = kOther3;
-            spec.live = discard;
-            HandModel model = MakeModel(spec, kSeat0, roundWind);
-            EXPECT_TRUE(model.Discard(kSeat0, T(discard)).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
         }
 
         HandAction ClaimChoice(const TableView& view, const LevelProfile& profile, uint32_t seed = 1) {
@@ -616,17 +596,17 @@ namespace BECore::Mahjong::Tests {
             {"4p 5p 6p 1s 2s 3s 4s 5s 6s 9m 9m Nw Ww", "3p", kPass},
         };
         for (const Case& item : cases) {
-            const TableView view = MakeTableView(WindowModel(item.hand, item.discard), kSeat1);
+            const TableView view = MakeTableView(SouthWindowModel(item.hand, item.discard), kSeat1);
             ExpectClaimForEverySeed(view, Weighted(kNormalProfile), item.expected);
         }
         const Vector<Pair<String, const char*>> value = {{String(Format("{} Rd Rd", kPartials)), "Rd"}, {String(Format("{} Sw Sw", kPartials)), "Sw"}, {String(Format("{} Ew Ew", kPartials)), "Ew"}};
         for (const auto& [hand, discard] : value) {
-            ExpectClaimForEverySeed(MakeTableView(WindowModel(hand, discard), kSeat1), Weighted(kNormalProfile), kPung);
+            ExpectClaimForEverySeed(MakeTableView(SouthWindowModel(hand, discard), kSeat1), Weighted(kNormalProfile), kPung);
         }
         const String simple = Format("{} 5m 5m", kPartials);
-        ExpectClaimForEverySeed(MakeTableView(WindowModel(simple, "5m"), kSeat1), Weighted(kNormalProfile), kPass);
+        ExpectClaimForEverySeed(MakeTableView(SouthWindowModel(simple, "5m"), kSeat1), Weighted(kNormalProfile), kPass);
         // A pung and a chow of the same tile: the one Normal takes.
-        const TableView both = MakeTableView(WindowModel("4p 6p 5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m", "5p"), kSeat1);
+        const TableView both = MakeTableView(SouthWindowModel("4p 6p 5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m", "5p"), kSeat1);
         ASSERT_TRUE(Has(both.legal, kPung));
         ASSERT_TRUE(Has(both.legal, HandAction::MakeClaim(ClaimKind::Chow, T("4p"))));
         EXPECT_EQ(ClaimChoice(both, Weighted(kNormalProfile)), ClaimChoice(both, kNormalProfile));
@@ -634,7 +614,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerWeightsTest, AZeroMarginTakesTheEqualShantenClaimThatOnlyGainsAcceptanceAndAHugeOnePassesEverything) {
         // Four partial sets, a pair of 5m, three single tiles: the pung of the 5m leaves the shanten (3) as it is.
-        const TableView plain = MakeTableView(WindowModel(Format("{} 5m 5m", kPartials).c_str(), "5m"), kSeat1);
+        const TableView plain = MakeTableView(SouthWindowModel(Format("{} 5m 5m", kPartials).c_str(), "5m"), kSeat1);
         const int before = Shanten(CountTiles(plain.own.concealed), 0);
         const Vector<WeightedClaim> rated = RateClaimsWeighted(plain, before, Weighted(kNormalProfile));
         ASSERT_EQ(rated.size(), 1u);
@@ -646,7 +626,7 @@ namespace BECore::Mahjong::Tests {
         zero.wClaimMargin = 0;
         ExpectClaimForEverySeed(plain, zero, kPung);
 
-        const TableView lowers = MakeTableView(WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
+        const TableView lowers = MakeTableView(SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
         ExpectClaimForEverySeed(lowers, Weighted(kNormalProfile), kPung);
         LevelProfile huge = Weighted(kNormalProfile);
         huge.wClaimMargin = kWeightMax;
@@ -655,7 +635,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerWeightsTest, TheWallSlopeMakesAnEarlyWallPassWhatALateWallTakes) {
-        TableView early = MakeTableView(WindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
+        TableView early = MakeTableView(SouthWindowModel("5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd", "5p"), kSeat1);
         const int before = Shanten(CountTiles(early.own.concealed), 0);
         const LevelProfile base = Weighted(kNormalProfile);
         const Vector<WeightedClaim> rated = RateClaimsWeighted(early, before, base);

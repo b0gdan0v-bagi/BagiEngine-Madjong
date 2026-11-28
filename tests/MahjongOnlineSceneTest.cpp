@@ -1,6 +1,5 @@
 #include <BECore/Clipboard/FakeClipboard.h>
 #include <BECore/UI/UIVars.h>
-#include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Events/ClipboardEvents.h>
@@ -8,10 +7,10 @@
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Rooms/RoomErrors.h>
+#include <Rooms/RoomLimits.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
-#include <tests/MahjongHubTransport.h>
-#include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
@@ -21,21 +20,10 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kOnline = "Online";
         constexpr const char* kEntry = "OnlineEntry";
-        constexpr float kButtonAir = 8.0f;
         constexpr float kKeyAir = 4.0f;
-        constexpr float kFrameSeconds = 1.0f / 60.0f;
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {853.0f, 480.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         void PressKeyboard(SDL_Keycode key, bool shift = false, bool repeat = false) {
             SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_KMOD_LSHIFT : SDL_KMOD_NONE, repeat);
-        }
-
-        String Std(StringView text) {
-            return String(text.data(), text.size());
         }
 
         void PressWith(SDL_Keycode key, SDL_Keymod mod) {
@@ -70,11 +58,6 @@ namespace BECore::Mahjong::Tests {
 
         const OnlineScreens& Screens() const {
             return Require(MahjongOnlineComponent::GetActive()).Screens();
-        }
-
-        bool CanvasShown(const char* node) const {
-            const auto canvas = Canvas(node);
-            return canvas && canvas->TakesInput();
         }
 
         /// Whether the component shows the element (a hidden canvas keeps the rects of its last layout, so the style is asked).
@@ -134,7 +117,7 @@ namespace BECore::Mahjong::Tests {
         void ExpectTheCanvasFits(const char* node, float air = kButtonAir) {
             Draw();
             ExpectPassesTheMatrix(node, EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit(node, output.width, output.height, air);
             }
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), air);
@@ -172,7 +155,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongOnlineSceneTest, TheTableIsNotPlayedWhileThePanelIsOpen) {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
-        Lay(MakeModel(SpecOf("1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p"), kSeat0));
+        Lay(MakeModel(SpecOf(kPlainHand, "9p"), kSeat0));
         Draw();
         const String before = Snapshot(Hand());
         ClickHandTile(0);
@@ -328,9 +311,10 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
         EXPECT_TRUE(ItemShown(kEntry, "EntryCaptionCode"));
-        EXPECT_EQ(Screens().Pad().size(), 32u);
-        EXPECT_TRUE(ItemShown(kEntry, "PadKey31"));
-        EXPECT_FALSE(ItemShown(kEntry, "PadKey32"));
+        constexpr size_t kCodeKeys = RoomLimits::kRoomCodeAlphabet.size();
+        EXPECT_EQ(Screens().Pad().size(), kCodeKeys);
+        EXPECT_TRUE(ItemShown(kEntry, Format("PadKey{}", kCodeKeys - 1).c_str()));
+        EXPECT_FALSE(ItemShown(kEntry, Format("PadKey{}", kCodeKeys).c_str()));
         EXPECT_FALSE(ItemShown(kEntry, "PadRow4")) << "the rows with no key are hidden";
         EXPECT_TRUE(ItemShown(kEntry, "PadRow3"));
 
@@ -678,76 +662,19 @@ namespace BECore::Mahjong::Tests {
 
     // ----- A room played through the screens, over the real hub -----
 
-    namespace {
-
-        using std::chrono::milliseconds;
-        using std::chrono::seconds;
-
-        constexpr int kPumpLimit = 2000;
-        constexpr milliseconds kTick{10};
-        constexpr size_t kRoomCodeLength = 5;
-        constexpr const char* kTempFolder = "BagiMahjongOnlineSceneTest";
-        constexpr StringView kUrl = "ws://hub.test";
-
-    }  // namespace
-
-    /// The game of the scene on the in-memory hub of `MahjongHubTransport.h`, with its save folder in a temp directory (the slot `online` is written there by the HUD's flush).
-    class MahjongOnlineRoomTest : public MahjongOnlineSceneTest {
+    /// The game of the scene in a room on the in-memory hub: the slot `online` of its save folder is written by the HUD's flush.
+    class MahjongOnlineRoomTest : public MahjongHubSceneLayer<MahjongOnlineSceneTest> {
     protected:
-        void SetUp() override {
-            _folder = TestTempDirectory(kTempFolder);
-            BECore::Tests::RemoveDirectory(_folder);
-            SetMatchSaveDirectory(_folder);
-            MahjongOnlineSceneTest::SetUp();
-            if (HasFatalFailure()) {
-                return;
-            }
-            ASSERT_TRUE(_game->SetOnlineSettings(_world.MakeClientSettings(_links)));
-        }
-
-        void TearDown() override {
-            MahjongOnlineSceneTest::TearDown();  // the game stops: its last flush still goes to the folder
-            SetMatchSaveDirectory(Path());
-            BECore::Tests::RemoveDirectory(_folder);
-        }
-
-        /// Frames of the scene and of the other people of the room until @p done: the clock of the world moves by a tick, the others read what came, the scene updates and draws.
+        /// Frames of the scene and of the other people of the room until @p done.
         template <typename Done>
         bool PumpUntil(Done done, const Vector<HubPlayer*>& others = {}) {
-            for (int count = 0; count < kPumpLimit; ++count) {
-                if (done()) {
-                    return true;
-                }
-                _world.Advance(kTick);
-                for (HubPlayer* other : others) {
-                    other->Update();
-                }
-                Frame();
-                TellTheJudge();
-            }
-            return done();
-        }
-
-        /// The seat the game's client holds is the seat the judge compares its views with (a seat it chose is not in its `joined`).
-        void TellTheJudge() {
-            if (!_links.links.empty() && _game->GetOnline().Seat() >= 0) {
-                _links.Last().judgeSeat = _game->GetOnline().Seat();
-            }
+            return PumpFrames(done, others);
         }
 
         /// Only the others read what came: the scene shows what it showed. False when @p done did not come true within the limit.
         template <typename Done>
         bool LetOthersRun(const Vector<HubPlayer*>& others, Done done) {
-            for (int count = 0; count < kPumpLimit; ++count) {
-                if (done()) {
-                    return true;
-                }
-                _world.Advance(kTick);
-                for (HubPlayer* other : others) {
-                    other->Update();
-                }
-            }
-            return done();
+            return RunHubUntil(_world, others, done, kPumpLimit);
         }
 
         void Join(HubPlayer& player, const String& code, const char* name, const Vector<HubPlayer*>& others) {
@@ -760,7 +687,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
             Draw();
             ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-            for (int i = 0; i < 24; ++i) {
+            for (size_t i = 0; i < RoomLimits::kMaxNameBytes; ++i) {
                 EmitAction("MahjongOnlineBackspace");
             }
             for (const char* at = name; *at != 0; ++at) {
@@ -800,12 +727,8 @@ namespace BECore::Mahjong::Tests {
             GameManager::GetInstance().Initialize();
             _game = MahjongGame::GetActive();
             ASSERT_NE(_game, nullptr);
-            ASSERT_TRUE(_game->SetOnlineSettings(_world.MakeClientSettings(_links)));
+            ASSERT_TRUE(_game->SetOnlineSettings(ClientSettings()));
         }
-
-        MahjongHubWorld _world;
-        HubClientLinks _links;
-        Path _folder;
     };
 
     TEST_F(MahjongOnlineRoomTest, AHostCreatesARoomThroughTheClicksThreePeopleJoinAndTheStartedGameIsShown) {
@@ -818,7 +741,7 @@ namespace BECore::Mahjong::Tests {
 
         // The lobby: the code, the host on the first seat, the rest empty and free to take
         const String code = Var("onlineRoom");
-        ASSERT_EQ(code.size(), kRoomCodeLength);
+        ASSERT_EQ(code.size(), RoomLimits::kRoomCodeLength);
         EXPECT_EQ(code, String(_game->GetOnline().Room().c_str()));
         EXPECT_EQ(Text(kOnline, "OnlineTitleLobby"), "Room " + code);
         EXPECT_TRUE(ItemShown(kOnline, "OnlineTitleLobby"));
@@ -873,8 +796,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsTablePaused());
         EXPECT_FALSE(CanvasShown(kOnline));
         EXPECT_FALSE(Screens().IsOpen());
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u) << (_world.Judge().Offences().empty() ? "" : _world.Judge().Offences().front());
-        EXPECT_EQ(_world.Judge().NonText(), 0u);
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineRoomTest, ARoomMadeWithHintsAllowedSaysSoToTheHostInTheLobbyAndToTheSecondPlayerAtTheTable) {
@@ -922,7 +844,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
         ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }));
         const String code = Var("onlineRoom");
-        ASSERT_EQ(code.size(), kRoomCodeLength);
+        ASSERT_EQ(code.size(), RoomLimits::kRoomCodeLength);
 
         ASSERT_TRUE(ItemShown(kOnline, "OnlineCopy"));
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copy code");
@@ -931,7 +853,7 @@ namespace BECore::Mahjong::Tests {
         // The button: exactly the code on the clipboard
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCopy"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), code);
+        EXPECT_EQ(String(_clipboard->Content()), code);
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copied");
         EXPECT_FALSE(ItemShown(kOnline, "OnlineNotice")) << "the notice line is not used";
         EXPECT_TRUE(ItemShown(kOnline, "OnlineHostLine")) << "the line of the host stays";
@@ -954,7 +876,7 @@ namespace BECore::Mahjong::Tests {
         _clipboard->SetContent("not the code");
         ASSERT_TRUE(ClickElement(kOnline, "OnlineTitleLobby"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), code);
+        EXPECT_EQ(String(_clipboard->Content()), code);
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copied");
 
         // A refusal and a missing clipboard are words, not a crash
@@ -962,7 +884,7 @@ namespace BECore::Mahjong::Tests {
         _clipboard->SetRefuse(true);
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCopy"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), "not the code");
+        EXPECT_EQ(String(_clipboard->Content()), "not the code");
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Cannot copy");
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
@@ -1014,7 +936,7 @@ namespace BECore::Mahjong::Tests {
         _clipboard->SetContent("");
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCopy"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), boRoom);
+        EXPECT_EQ(String(_clipboard->Content()), boRoom);
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copied");
     }
 
@@ -1163,7 +1085,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsOnlineOpen());
         EXPECT_TRUE(_game->GetSession().IsRemote());
         EXPECT_EQ(Notice(), "");
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u);
+        ExpectJudgedClean(_world.Judge());
 
         // Leave: the session is forgotten and the slot goes with it; the local game is back behind Setup
         ASSERT_TRUE(_game->GetOnline().Leave());
@@ -1273,7 +1195,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(PumpUntil([&] { return SeatText(1) == "Zed (you)"; }, all));
         EXPECT_EQ(SeatText(0), "Bo");
         EXPECT_EQ(_game->StoredOnline().name, "Zed") << "a name sent from the list is stored as on Enter";
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u);
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineRoomsPageTest, ARoomGoneBetweenTheListAndTheTapShowsTheNoticeAndTheListWithoutItAndEscapeEndsTheBrowsing) {

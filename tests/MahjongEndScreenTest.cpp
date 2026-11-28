@@ -26,7 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kWorstPoints = 64;
         constexpr int kWorstDoubles = 12;
         constexpr int kWorstLinePoints = 32;  // the most one line can give: a concealed kong of terminals (2 x 2 x 2 x 4)
-        constexpr float kButtonAir = 8.0f;
         /// The shape of the score table (see `config/nodes/MahjongHandOver.xml`): the plate lies in the ground the hands leave free, so all
         /// four hands stay readable under it. The edges are those of the hands, melds and bonus tiles of the worst-case table.
         constexpr float kScoreTableLeft = 119.0f;
@@ -81,7 +80,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kScoreHeadlineHeight = 52.0f;
         constexpr float kScoreNextHeight = 56.0f;
         constexpr float kScoreNextWidth = 176.0f;
-        constexpr float kMinControlHeight = 48.0f;
         /// The standings lie on a Screen canvas that a 480 px window at the user scale 1.5 makes 320 units high (296 with a notch), so
         /// the plate keeps its rows 4 apart; the button is still 16 below them (a spacer of 8 between two gaps of 4).
         constexpr float kStandingsGap = 4.0f;
@@ -91,12 +89,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kStandingsRowPadding = 8.0f;
         constexpr float kMatchCoachRowHeight = 28.0f;  // MatchCoachRow: the plate (296) pays for it inside, so its rows are 24 high at 18
         constexpr int kHandLimit = 60;                 // hands of a 4-hand match with replayed draws
-        /// Output sizes the words are asked in: the design size, a small window, the narrowest windows and a wide short one.
-        struct Output {
-            float width;
-            float height;
-        };
-        constexpr Output kOutputs[] = {{1280.0f, 720.0f}, {731.0f, 411.0f}, {480.0f, 480.0f}, {480.0f, 853.0f}, {1707.0f, 480.0f}};
 
         /// The worst case of the score table's shape: sixteen lines, the tally row and the eighteen tiles of a hand of four kongs, all shown.
         void ShowTheWorstScoreTable(UICanvasComponent& canvas) {
@@ -303,11 +295,6 @@ namespace BECore::Mahjong::Tests {
             return DisplayText(found);
         }
 
-        bool Shown(const char* node) const {
-            const auto canvas = Canvas(node);
-            return canvas && canvas->TakesInput();
-        }
-
         /// The settlement the screen of the hand in progress must show, worked out from the model here.
         ScoreTable ExpectedTable() const {
             const HandSettlement settlement = SettleHand(Hand());
@@ -376,19 +363,19 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongEndScreenTest, TheScoreTableIsShownExactlyWhileTheHandIsOverAndHiddenAfterNextHand) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         Draw();
-        EXPECT_FALSE(Shown("HandOver")) << "a hand in play";
-        EXPECT_FALSE(Shown("HandOverAction")) << "a hand in play";
-        EXPECT_FALSE(Shown("MatchOver"));
+        EXPECT_FALSE(CanvasShown("HandOver")) << "a hand in play";
+        EXPECT_FALSE(CanvasShown("HandOverAction")) << "a hand in play";
+        EXPECT_FALSE(CanvasShown("MatchOver"));
 
         ASSERT_NO_FATAL_FAILURE(PlayHandOver());
-        EXPECT_TRUE(Shown("HandOver"));
-        EXPECT_TRUE(Shown("HandOverAction"));
-        EXPECT_FALSE(Shown("MatchOver"));
+        EXPECT_TRUE(CanvasShown("HandOver"));
+        EXPECT_TRUE(CanvasShown("HandOverAction"));
+        EXPECT_FALSE(CanvasShown("MatchOver"));
 
         ASSERT_TRUE(_game->GetSession().NextHand().has_value());
         Draw();
-        EXPECT_FALSE(Shown("HandOver"));
-        EXPECT_FALSE(Shown("HandOverAction"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOverAction"));
         EXPECT_EQ(_game->GetSession().GetPhase(), SessionPhase::Playing);
     }
 
@@ -460,7 +447,7 @@ namespace BECore::Mahjong::Tests {
         state.result = HandResult{};
         Lay(HandModel::ForDisplay(state));
         Draw();
-        ASSERT_TRUE(Shown("HandOver"));
+        ASSERT_TRUE(CanvasShown("HandOver"));
         ASSERT_EQ(Hand().Result()->kind, ResultKind::Drawn);
 
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -515,7 +502,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(Text("HandOverAction", "NextHand"), "Next hand");
         EXPECT_EQ(Text("HandOverAction", "NextHand").size(), Tr(CoreManager::GetUIStrings(), "handover.next").size());
         EXPECT_EQ(_game->GetSession().Version(), version) << "the game did not move";
-        EXPECT_TRUE(Shown("HandOver"));
+        EXPECT_TRUE(CanvasShown("HandOver"));
 
         ASSERT_TRUE(_game->SetLanguage("en"_intern));
         Draw();
@@ -559,7 +546,7 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(_game->GetMatch().Scores()[seat], before[seat] + deltas[seat]);
         }
-        EXPECT_FALSE(Shown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
     }
 
     TEST_F(MahjongEndScreenTest, ANextHandThatIsOutOfDateChangesNothing) {
@@ -574,8 +561,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetSession().Version(), version);
         EXPECT_EQ(_game->GetMatch().History().size(), history);
         Draw();
-        EXPECT_FALSE(Shown("HandOver"));
-        EXPECT_FALSE(Shown("HandOverAction"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOverAction"));
     }
 
     TEST_F(MahjongEndScreenTest, ANextHandFromAControlClientClosesTheScoreTable) {
@@ -595,14 +582,14 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
         Draw();
-        ASSERT_TRUE(Shown("HandOver"));
-        ASSERT_TRUE(Shown("HandOverAction"));
+        ASSERT_TRUE(CanvasShown("HandOver"));
+        ASSERT_TRUE(CanvasShown("HandOverAction"));
 
         ASSERT_TRUE(PerformActionText(*control, NextHandText()).has_value());
         Draw();
 
-        EXPECT_FALSE(Shown("HandOver"));
-        EXPECT_FALSE(Shown("HandOverAction"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOverAction"));
     }
 
     TEST_F(MahjongEndScreenTest, TheButtonOfTheLastHandSaysFinishAndLeadsToTheStandings) {
@@ -619,9 +606,9 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_EQ(finishing, 1);
         ASSERT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
-        EXPECT_FALSE(Shown("HandOver"));
-        EXPECT_FALSE(Shown("HandOverAction"));
-        EXPECT_TRUE(Shown("MatchOver"));
+        EXPECT_FALSE(CanvasShown("HandOver"));
+        EXPECT_FALSE(CanvasShown("HandOverAction"));
+        EXPECT_TRUE(CanvasShown("MatchOver"));
         const StandingsTable table = FormatStandings(CoreManager::GetUIStrings(), _game->GetMatch(), _game->GetSession().Seats());
         EXPECT_EQ(Var("matchOverHeadline"), table.headline.c_str());
         EXPECT_EQ(Text("MatchOver", "Headline"), table.headline.c_str());
@@ -668,13 +655,13 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongEndScreenTest, TheStandingsFollowTheMatchPhaseAsTheValueOfTheHudDataReadsIt) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         Draw();
-        EXPECT_FALSE(Shown("MatchOver")) << "a match in play";
+        EXPECT_FALSE(CanvasShown("MatchOver")) << "a match in play";
         const uint64_t reads = MahjongHudComponent::GetActive()->ValueReadCount();
         Draw();
         EXPECT_EQ(MahjongHudComponent::GetActive()->ValueReadCount(), reads) << "a steady frame reads no value";
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
-        EXPECT_TRUE(Shown("MatchOver"));
+        EXPECT_TRUE(CanvasShown("MatchOver"));
         EXPECT_GT(MahjongHudComponent::GetActive()->ValueReadCount(), reads);
         const uint64_t reached = MahjongHudComponent::GetActive()->ValueReadCount();
         Draw();
@@ -682,7 +669,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(MahjongHudComponent::GetActive()->ValueReadCount(), reached);
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         Draw();
-        EXPECT_FALSE(Shown("MatchOver")) << "a new match hides the standings";
+        EXPECT_FALSE(CanvasShown("MatchOver")) << "a new match hides the standings";
     }
 
     TEST_F(MahjongEndScreenTest, ARefusedValuesFileLeavesTheStandingsHiddenAndTheHandOverScreenWorks) {
@@ -692,27 +679,27 @@ namespace BECore::Mahjong::Tests {
         LogEvent::Flush();  // the refusal's lines are this test's, not a recorder's of another
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         ASSERT_NO_FATAL_FAILURE(PlayHandOver());
-        EXPECT_TRUE(Shown("HandOver")) << "the score table is not data";
+        EXPECT_TRUE(CanvasShown("HandOver")) << "the score table is not data";
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
-        EXPECT_FALSE(Shown("MatchOver"));
+        EXPECT_FALSE(CanvasShown("MatchOver"));
     }
 
     TEST_F(MahjongEndScreenTest, NewGameOnTheStandingsOpensTheSeatChoiceAndAStartHidesThem) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
-        ASSERT_TRUE(Shown("MatchOver"));
+        ASSERT_TRUE(CanvasShown("MatchOver"));
 
         ASSERT_TRUE(ClickElement("MatchOver", "NewGame"));
         Draw();
         EXPECT_TRUE(_game->IsSetupOpen());
-        EXPECT_TRUE(Shown("Setup"));
+        EXPECT_TRUE(CanvasShown("Setup"));
 
         ASSERT_TRUE(ClickElement("Setup", "Start"));
         Draw();
         EXPECT_FALSE(_game->IsSetupOpen());
-        EXPECT_FALSE(Shown("MatchOver")) << "a new match is in play";
+        EXPECT_FALSE(CanvasShown("MatchOver")) << "a new match is in play";
         EXPECT_EQ(_game->GetMatch().GetPhase(), MatchPhase::InHand);
     }
 
@@ -1067,7 +1054,7 @@ namespace BECore::Mahjong::Tests {
         auto canvas = Canvas("HandOver");
         auto action = Canvas("HandOverAction");
         ASSERT_TRUE(canvas && action);
-        ASSERT_TRUE(Shown("HandOver") && Shown("HandOverAction"));
+        ASSERT_TRUE(CanvasShown("HandOver") && CanvasShown("HandOverAction"));
         ASSERT_NO_FATAL_FAILURE(ShowTheWorstScoreTable(*canvas));
 
         // The score table promises that the four hands stay readable under it: there is no dim, it is the plate that is modal
@@ -1225,7 +1212,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
         ASSERT_TRUE(_game->SetLanguage("ru"_intern) && _game->SetLanguage("en"_intern));  // a new key for the publisher: the session did not move
         Draw();
-        ASSERT_TRUE(Shown("MatchOver"));
+        ASSERT_TRUE(CanvasShown("MatchOver"));
         const StandingsTable tied = FormatStandings(CoreManager::GetUIStrings(), _game->GetMatch(), _game->GetSession().Seats());
         EXPECT_EQ(tied.rows[0].place, 1);
         EXPECT_EQ(tied.rows[1].place, 1);
@@ -1299,7 +1286,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(StartShortMatch(kDefaultSeatSetup));
             ASSERT_GT(PlayHandAsPerson(), 0);
             Draw();
-            ASSERT_TRUE(Shown("HandOver"));
+            ASSERT_TRUE(CanvasShown("HandOver"));
             EXPECT_TRUE(Var("handOverCoach").empty()) << EnumUtils<HintsMode>::ToString(mode).data();
             EXPECT_FALSE(OnScreen("HandOver", "HandCoachRow")) << EnumUtils<HintsMode>::ToString(mode).data();
         }
@@ -1333,7 +1320,7 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
         Draw();
-        ASSERT_TRUE(Shown("MatchOver"));
+        ASSERT_TRUE(CanvasShown("MatchOver"));
 
         EXPECT_EQ(_game->GetCoach().MatchTally().moves, moves);
         const String expected = FormatCoachTally(CoreManager::GetUIStrings(), CoachTally{}, _game->GetCoach().MatchTally());
@@ -1357,7 +1344,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
-        ASSERT_TRUE(Shown("MatchOver"));
+        ASSERT_TRUE(CanvasShown("MatchOver"));
         EXPECT_TRUE(Var("matchOverCoach").empty());
         EXPECT_FALSE(OnScreen("MatchOver", "MatchCoachRow"));
     }
@@ -1399,14 +1386,14 @@ namespace BECore::Mahjong::Tests {
                         vars.Set(PoolString::Intern(Format("scoreLine{}", i)), StringView(text));
                     }
                     SCOPED_TRACE(EnumUtils<ScoreKind>::ToString(kind).data());
-                    for (const Output& output : kOutputs) {
+                    for (const ViewSize& output : kWordOutputs) {
                         ExpectWordsFit("HandOver", output.width, output.height, kButtonAir);
                     }
                 }
             }
             // The plate is text only; the buttons are in the canvas HandOverAction, and the longer of the two words of NextHand and Review fit there
             ASSERT_TRUE(Require(Canvas("HandOverAction")).SetElementVisible("ReviewHand"_intern, true));
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("HandOverAction", output.width, output.height, kButtonAir);
             }
             ExpectPassesTheMatrix("HandOver", EngineTouchMinimum());
@@ -1438,7 +1425,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             ExpectPassesTheMatrix("MatchOver", EngineTouchMinimum());
-            for (const Output& output : kOutputs) {
+            for (const ViewSize& output : kWordOutputs) {
                 ExpectWordsFit("MatchOver", output.width, output.height, kButtonAir);
             }
             EXPECT_GE(Require(Element("MatchOver", "NewGame")).rect.h, kMinControlHeight);
@@ -1455,30 +1442,30 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongEndScreenTest, TheScoreTableHasNoControlAndTheNewGameButtonOfTheHudIsHiddenWhileItIsShown) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         Draw();
-        EXPECT_TRUE(Shown("HudMenu")) << "a hand in play";
+        EXPECT_TRUE(CanvasShown("HudMenu")) << "a hand in play";
 
         ASSERT_NO_FATAL_FAILURE(PlayHandOver());
         // The score table is a screen of its own: the HUD buttons (New game, Rules) are hidden while it is up
-        EXPECT_FALSE(Shown("HudMenu"));
+        EXPECT_FALSE(CanvasShown("HudMenu"));
         auto plate = Canvas("HandOver");
         ASSERT_TRUE(plate);
         Vector<const UIElement*> controls;
-        CollectControls(plate->GetRoot(), controls);
+        CollectTextControls(plate->GetRoot(), controls);
         for (const UIElement* control : controls) {
             EXPECT_FALSE(control->IsInteractive()) << control->name.ToStringView().data() << ": the plate is text, the button is in HandOverAction";
         }
 
         ASSERT_TRUE(ClickElement("HandOverAction", "NextHand"));
         Draw();
-        EXPECT_TRUE(Shown("HudMenu"));
+        EXPECT_TRUE(CanvasShown("HudMenu"));
     }
 
     TEST_F(MahjongEndScreenTest, TheStandingsCoverTheWholeWindowSoTheNewGameButtonOfTheHudStaysAsItIs) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
-        ASSERT_TRUE(Shown("MatchOver"));
-        EXPECT_TRUE(Shown("HudMenu"));
+        ASSERT_TRUE(CanvasShown("MatchOver"));
+        EXPECT_TRUE(CanvasShown("HudMenu"));
         const UIElement* dim = Element("MatchOver", "Dim");
         ASSERT_NE(dim, nullptr);
         EXPECT_TRUE(dim->blocksInput);

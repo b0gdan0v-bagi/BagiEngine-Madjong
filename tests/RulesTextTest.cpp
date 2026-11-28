@@ -14,12 +14,11 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// The shipped table, loaded once; the tests change its language through `ForEachLanguage` and put it back.
-        UIStrings& Words() {
+        /// The cases switch its language, so this table is the file's own.
+        UIStrings& OwnWords() {
             static UIStrings strings;
-            static const bool loaded = LoadShippedStrings(strings).empty() && strings.SetLanguage("en"_intern);
-            EXPECT_TRUE(loaded);
-            return strings;
+            static UIStrings& loaded = LoadShippedWords(strings);
+            return loaded;
         }
 
         /// Whether `text` holds a digit outside its `{placeholders}`: a number that was typed in and not taken from the rules.
@@ -39,7 +38,7 @@ namespace BECore::Mahjong::Tests {
 
         template <typename Check>
         void ForEveryPage(Check&& check) {
-            UIStrings& strings = Words();
+            UIStrings& strings = OwnWords();
             ForEachLanguage(strings, [&](PoolString language) {
                 for (int page = 0; page < RulesPageCount(); ++page) {
                     check(language, page, FormatRulesPage(strings, page));
@@ -145,7 +144,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheTilePagesShowTheTilesAndTheOthersNone) {
-        const UIStrings& strings = Words();
+        const UIStrings& strings = OwnWords();
         const RulesPage tiles = FormatRulesPage(strings, 0);
         ASSERT_EQ(tiles.tileRows.size(), 2u);
         ASSERT_EQ(tiles.tileRows[0].size(), static_cast<size_t>(kRanksPerSuit));
@@ -165,7 +164,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheExampleOfTheSetsPageIsAWholeWinningHand) {
-        const RulesPage page = FormatRulesPage(Words(), 1);
+        const RulesPage page = FormatRulesPage(OwnWords(), 1);
         ASSERT_EQ(page.tileRows.size(), 1u);
         const Vector<Tile>& hand = page.tileRows[0];
         EXPECT_EQ(hand.size(), static_cast<size_t>(kDealtTiles + 1));
@@ -195,7 +194,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheExampleOfTheCallingPageIsAWaitingHandThatIsNotComplete) {
-        const RulesPage page = FormatRulesPage(Words(), 5);
+        const RulesPage page = FormatRulesPage(OwnWords(), 5);
         ASSERT_EQ(page.tileRows.size(), 1u);
         const Vector<Tile>& hand = page.tileRows[0];
         EXPECT_EQ(hand.size(), static_cast<size_t>(kDealtTiles));
@@ -259,7 +258,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulesTextTest, AnIndexOutOfRangeIsAnEmptyPage) {
         for (const int page : {-1, RulesPageCount(), RulesPageCount() + 5, 1000, -1000}) {
-            const RulesPage content = FormatRulesPage(Words(), page);
+            const RulesPage content = FormatRulesPage(OwnWords(), page);
             EXPECT_TRUE(content.title.empty()) << page;
             EXPECT_TRUE(content.lines.empty()) << page;
             EXPECT_TRUE(content.items.empty()) << page;
@@ -268,7 +267,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, ThePagerSaysWhereYouAre) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
         EXPECT_EQ(RulesPagerText(strings, 0), "Page 1 of 13");
         EXPECT_EQ(RulesPagerText(strings, 2), "Page 3 of 13");
@@ -366,7 +365,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, ThePagesNameTheButtonsAsTheTableShowsThem) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         ForEachLanguage(strings, [&](PoolString language) {
             const String where = String(language.ToStringView().data(), language.ToStringView().size());
             const String turn = AllText(FormatRulesPage(strings, 2));
@@ -384,7 +383,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheTextFollowsTheLanguageAndTheTilesDoNot) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
         Vector<RulesPage> english;
         for (int page = 0; page < RulesPageCount(); ++page) {
@@ -440,7 +439,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(RulesTextTest, ThePointsPageHoldsTheNumbersTheScoringGives) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         ForEachLanguage(strings, [&](PoolString language) {
             const String where = Where(language, kPointsPage);
             const RulesPage page = FormatRulesPage(strings, kPointsPage);
@@ -482,7 +481,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheDoublesForEveryoneAreTheDoublesTheScoringGives) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         const String quiet = kQuietChows;
         const ScoreBreakdown dragon = ScoreSeat(MakeInput(quiet + " Rd Rd Rd"));
         const ScoreBreakdown own = ScoreSeat(MakeInput(quiet + " Sw Sw Sw", {}, "", Wind::South, Wind::East));
@@ -506,7 +505,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheDoublesForTheWinnerAreTheDoublesTheScoringGives) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         constexpr const char* kNoPointsTiles = "5s 6s 7s 7m 8m 9m 3m 4m 5m 2p 3p 4p Ww Ww";
         const auto win = [](const char* concealed, const char* tile, WinSource source = WinSource::SelfDraw, std::initializer_list<Meld> melds = {}) {
             return MakeWinnerInput(concealed, tile, source, melds);
@@ -551,7 +550,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheLimitHandsOfThePageAreTheKindsOfTheEnumRange) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         constexpr int kFirst = static_cast<int>(ScoreKind::ConcealedPungsOneSuit);
         constexpr int kLast = static_cast<int>(ScoreKind::LooseTileFiveDots);
         constexpr int kLimitKinds = kLast - kFirst + 1;
@@ -572,7 +571,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, EveryScoreKindFromTheDoublesOnIsOnSomePageExceptTheFlowers) {
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         // The flowers and seasons are not offered to the player (`MahjongSettings::flowers` is false), so their doubles are not explained.
         const auto isFlowers = [](ScoreKind kind) { return kind == ScoreKind::OwnBonus || kind == ScoreKind::RoundBonus; };
         ForEachLanguage(strings, [&](PoolString language) {
@@ -608,7 +607,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(delta, 0);
         }
         // the page names the factor in both languages, and as a number only: no word for it ("double", "вдвое") that would outlive a change
-        UIStrings& strings = Words();
+        UIStrings& strings = OwnWords();
         ForEachLanguage(strings, [&](PoolString language) {
             const String text = AllText(FormatRulesPage(strings, kPaymentsPage));
             EXPECT_TRUE(Contains(text, kEastPaymentFactor)) << Where(language, kPaymentsPage);

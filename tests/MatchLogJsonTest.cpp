@@ -10,6 +10,8 @@
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/MatchLogTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
 /** The JSON form of the match log (`MatchLogJson.h`); the events come from matches played by four computers on a `TableSession` with an in-memory `MatchLog`. */
 namespace BECore::Mahjong::Tests {
@@ -20,13 +22,10 @@ namespace BECore::Mahjong::Tests {
 
         constexpr uint32_t kSeed = 41;
         constexpr int kSeedsToPlay = 3;
-        constexpr int kHandLimitPerMatch = 200;
         constexpr size_t kEastTiles = 14;
         constexpr size_t kOtherTiles = 13;
         constexpr int kBadSeat = 7;
         constexpr const char* kBadTile = "9z";
-
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         class MatchLogJsonTest : public ::testing::Test {
         protected:
@@ -49,12 +48,7 @@ namespace BECore::Mahjong::Tests {
             TableSession session(match);
             MatchLog log;
             StartLoggedMatch(session, log, seed);
-            for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-                session.RunComputers();
-                if (session.GetPhase() == SessionPhase::HandOver) {
-                    EXPECT_TRUE(session.NextHand().has_value());
-                }
-            }
+            EXPECT_TRUE(PlayOutMatch(session));
             return log.Events();
         }
 
@@ -1042,11 +1036,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogJsonTest, AStartFromAPositionWithFlowersKeepsTheBonusTiles) {
-        FixedWallSpec spec;
-        spec.hands[0] = "1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s";
-        spec.hands[1] = "1m 2m 3m 4m 5m 6m 7m 8m 9m Ew Sw Ww Nw";
-        spec.hands[2] = "1p 2p 3p 4p 5p 6p 7p 8p 9p Rd Wd Gd Ew";
-        spec.hands[3] = "5s 6s 7s 8s 9s 1m 2m 3m 4m 5m 6m 7m 8m";
+        FixedWallSpec spec = MakeSampleHandsSpec();
         spec.live = "F1 F2 T1";
         spec.loose = "T2";
         FixedStart state;
@@ -1154,13 +1144,7 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;
         ASSERT_TRUE(session.StartMatch(settings, kSeed, kAllComputers, UniformLevels(kDefaultLevel), MakeSamplePosition(3, 5)).has_value());
-        for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimitPerMatch; ++hands) {
-            session.RunComputers();
-            if (session.GetPhase() == SessionPhase::HandOver) {
-                ASSERT_TRUE(session.NextHand().has_value());
-            }
-        }
-        ASSERT_EQ(session.GetPhase(), SessionPhase::MatchOver);
+        ASSERT_TRUE(PlayOutMatch(session));
 
         const String text = LogText(log.Events());
         ExpectCanonical(text);

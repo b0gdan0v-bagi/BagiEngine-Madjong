@@ -12,28 +12,10 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kEastQuiet = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ww Nw Gd";
-
-        // Seat 0 draws the 5p; seat 1 holds 4p 6p and can chow it (seat 2 and 3 cannot).
-        FixedWallSpec ChowSpec() {
-            FixedWallSpec spec = SpecOf(kEastQuiet, "5p 9m");
-            spec.hands[kSeat1] = "4p 6p 2s 5s 8s 2m 5m 8m Sw Ww Nw Rd Wd";
-            spec.hands[kSeat2] = "4p 6p 3s 6s 9s 3m 6m 9m Sw Ww Nw Rd Wd";
-            spec.hands[kSeat3] = "3p 8p 3s 6s 9s 3m 6m 9m Sw Ww Nw Rd Wd";
-            return spec;
-        }
-
         // Seat 0 draws and discards the red dragon; seat 2 holds three of them and claims the kong.
         FixedWallSpec KongClaimSpec() {
-            FixedWallSpec spec = SpecOf(kEastQuiet, "Rd");
+            FixedWallSpec spec = SpecOf(kQuiet0, "Rd");
             spec.hands[kSeat2] = "Rd Rd Rd 3p 6p 9p 3s 6s 9s 3m 6m 9m Sw";
-            spec.loose = "8p 4s";
-            return spec;
-        }
-
-        // East holds three east winds, draws the fourth and declares a concealed kong; the loose tile is 8p.
-        FixedWallSpec ConcealedKongSpec() {
-            FixedWallSpec spec = SpecOf("Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd", "Ew");
             spec.loose = "8p 4s";
             return spec;
         }
@@ -55,7 +37,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the drawn tile -----
 
     TEST(HandModelMovesTest, TheSeatThatHasJustDrawnKnowsItsTileAndNoOtherSeatDoes) {
-        const HandModel model = MakeModel(SpecOf(kEastQuiet, "5p"));
+        const HandModel model = MakeModel(SpecOf(kQuiet0, "5p"));
 
         EXPECT_EQ(model.DrawnTile(kSeat0), T("5p"));
         EXPECT_FALSE(model.DrawnTile(kSeat1).IsValid());
@@ -65,7 +47,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelMovesTest, TheDrawnTileIsTheNextSeatsAfterADiscardWithoutAWindow) {
-        HandModel model = MakeModel(SpecOf(kEastQuiet, "5p Rd"));
+        HandModel model = MakeModel(SpecOf(kQuiet0, "5p Rd"));
 
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
 
@@ -137,7 +119,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelMovesTest, ADrawnTileThatIsReplacedGivesTheReplacement) {
-        FixedWallSpec spec = SpecOf(kEastQuiet, "F1");
+        FixedWallSpec spec = SpecOf(kQuiet0, "F1");
         spec.loose = "8p 4s";
         const HandModel model = MakeModel(spec, 0, Wind::East, true);
 
@@ -149,11 +131,11 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelMovesTest, ANewHandHasNoMoves) {
         EXPECT_TRUE(HandModel{}.Moves().empty());
-        EXPECT_TRUE(MakeModel(SpecOf(kEastQuiet, "5p")).Moves().empty());
+        EXPECT_TRUE(MakeModel(SpecOf(kQuiet0, "5p")).Moves().empty());
     }
 
     TEST(HandModelMovesTest, ADiscardIsLoggedWithAndWithoutTheDeclaration) {
-        HandModel plain = MakeModel(SpecOf(kEastQuiet, "5p"));
+        HandModel plain = MakeModel(SpecOf(kQuiet0, "5p"));
         ASSERT_TRUE(plain.Discard(kSeat0, T("5p")).has_value());
         ASSERT_EQ(plain.Moves().size(), 1u);
         const HandMove& move = plain.Moves()[0];
@@ -303,7 +285,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelMovesTest, ARefusedActionLogsNothing) {
-        HandModel model = MakeModel(SpecOf(kEastQuiet, "5p"));
+        HandModel model = MakeModel(SpecOf(kQuiet0, "5p"));
         const String before = Snapshot(model);
 
         EXPECT_EQ(Error(model.Discard(kSeat1, T("5p"))), HandError::NotYourTurn);
@@ -318,11 +300,11 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelMovesTest, ABeginClearsTheLog) {
-        HandModel model = MakeModel(SpecOf(kEastQuiet, "5p"));
+        HandModel model = MakeModel(SpecOf(kQuiet0, "5p"));
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         ASSERT_FALSE(model.Moves().empty());
 
-        const HandStatus begun = model.Begin(MahjongSettings{}, MakeFixedWall(SpecOf(kEastQuiet, "5p"), false, 0), MakeSeatWinds(0), Wind::East);
+        const HandStatus begun = model.Begin(MahjongSettings{}, MakeFixedWall(SpecOf(kQuiet0, "5p"), false, 0), MakeSeatWinds(0), Wind::East);
 
         ASSERT_TRUE(begun.has_value());
         EXPECT_TRUE(model.Moves().empty());
@@ -330,12 +312,12 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HandModelMovesTest, ABeginThatIsRefusedKeepsTheLog) {
-        HandModel model = MakeModel(SpecOf(kEastQuiet, "5p"));
+        HandModel model = MakeModel(SpecOf(kQuiet0, "5p"));
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         SeatWinds noEast = MakeSeatWinds(0);
         noEast[0] = Wind::West;
 
-        const HandStatus begun = model.Begin(MahjongSettings{}, MakeFixedWall(SpecOf(kEastQuiet, "5p"), false, 0), noEast, Wind::East);
+        const HandStatus begun = model.Begin(MahjongSettings{}, MakeFixedWall(SpecOf(kQuiet0, "5p"), false, 0), noEast, Wind::East);
 
         EXPECT_EQ(Error(begun), HandError::BadSeatWinds);
         EXPECT_EQ(model.Moves().size(), 1u);

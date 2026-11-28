@@ -1,4 +1,5 @@
 #include <BECore/Control/ControlService.h>
+#include <Common/Wait.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <chrono>
@@ -15,36 +16,18 @@
  */
 namespace BECore::Mahjong::Tests {
 
+    using BECore::Tests::WaitUntil;
+
     namespace {
 
         constexpr int kSeedsToSearch = 300;
         constexpr int kWorldsQuick = 1;
-        /// A passing test never waits this long.
-        constexpr auto kWaitLimit = std::chrono::seconds(60);
-        constexpr auto kPollPause = std::chrono::milliseconds(1);
+        /// A passing test never waits this long: a frame of the table is dear in Debug, so more than the engine's limit.
+        constexpr auto kTableWaitLimit = std::chrono::seconds(60);
         constexpr float kMostOf = 0.9f;
         constexpr float kTheRest = 0.2f;
         constexpr float kFrame = 0.01f;
         constexpr int kFramesWhileHeld = 20;
-
-        template <class Condition>
-        bool WaitUntil(Condition condition, std::chrono::steady_clock::duration limit = kWaitLimit) {
-            const auto end = std::chrono::steady_clock::now() + limit;
-            while (!condition()) {
-                if (std::chrono::steady_clock::now() > end) {
-                    return false;
-                }
-                std::this_thread::sleep_for(kPollPause);
-            }
-            return true;
-        }
-
-        LevelProfile SearchProfile(int worlds) {
-            LevelProfile profile = kNormalProfile;
-            profile.searchWorlds = worlds;
-            profile.searchCandidates = 2;
-            return profile;
-        }
 
         /// The first seed whose first step of a table of computers is a search (the one the table begins in its first frame).
         uint32_t SearchSeed(const MahjongSettings& settings, const LevelProfile& profile) {
@@ -68,7 +51,7 @@ namespace BECore::Mahjong::Tests {
         void TearDown() override {
             _hold.reset();                     // a case that held a search and did not release it
             MahjongTableTestBase::TearDown();  // the table leaves the scene: its runner drops the task, which ends by itself
-            EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; })) << "a task of this case did not end";
+            EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; }, kTableWaitLimit)) << "a task of this case did not end";
         }
 
         /// From now on every search of the process is parked until `_hold->Release()` or the end of the case; call it before the table
@@ -81,7 +64,7 @@ namespace BECore::Mahjong::Tests {
         void StartSearchTable(int worlds, AnimationSpeed speed = AnimationSpeed::Normal) {
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));  // closes `Setup`, as a person's start does
             _game->SetAnimationSpeed(speed);
-            const LevelProfile profile = SearchProfile(worlds);
+            const LevelProfile profile = TwoCandidateProfile(worlds);
             _seed = SearchSeed(_game->GetSettings(), profile);
             ASSERT_TRUE(_game->GetSession().StartMatch(_game->GetSettings(), _seed, kAllComputers, profile).has_value());
             Draw();
@@ -99,7 +82,7 @@ namespace BECore::Mahjong::Tests {
         void WaitOutAnUnheldSearch(int worlds) const {
             Match match;
             TableSession twin(match);
-            EXPECT_TRUE(twin.StartMatch(_game->GetSettings(), _seed, kAllComputers, SearchProfile(worlds)).has_value());
+            EXPECT_TRUE(twin.StartMatch(_game->GetSettings(), _seed, kAllComputers, TwoCandidateProfile(worlds)).has_value());
             Optional<ComputerStepJob> job = twin.BeginComputerStep();
             ASSERT_TRUE(job.has_value());
             const auto began = std::chrono::steady_clock::now();
@@ -112,7 +95,7 @@ namespace BECore::Mahjong::Tests {
         String TwinAfter(uint64_t steps, int worlds) const {
             Match match;
             TableSession twin(match);
-            EXPECT_TRUE(twin.StartMatch(_game->GetSettings(), _seed, kAllComputers, SearchProfile(worlds)).has_value());
+            EXPECT_TRUE(twin.StartMatch(_game->GetSettings(), _seed, kAllComputers, TwoCandidateProfile(worlds)).has_value());
             for (uint64_t step = 0; step < steps; ++step) {
                 EXPECT_TRUE(twin.StepComputer().has_value());
             }
@@ -122,11 +105,13 @@ namespace BECore::Mahjong::Tests {
         /// Frames of `kFrame` seconds until the version moves from `version`; the number of frames that were drawn while it did not move
         /// and a search was running.
         bool FramesUntilApplied(uint64_t version) {
-            return WaitUntil([&] {
-                Elapse(kFrame);
-                Draw();
-                return Version() != version;
-            });
+            return WaitUntil(
+                [&] {
+                    Elapse(kFrame);
+                    Draw();
+                    return Version() != version;
+                },
+                kTableWaitLimit);
         }
 
         uint32_t _seed = 1;
@@ -177,7 +162,7 @@ namespace BECore::Mahjong::Tests {
         const uint64_t version = Version();
         Elapse(Pause() * kMostOf);
         EXPECT_EQ(Version(), version) << "the pause is not over";
-        EXPECT_TRUE(WaitUntil([&] { return !_table->ComputerThinks(); })) << "the search never ended";
+        EXPECT_TRUE(WaitUntil([&] { return !_table->ComputerThinks(); }, kTableWaitLimit)) << "the search never ended";
         EXPECT_EQ(Version(), version) << "the answer waits for the pause end";
         Elapse(Pause() * kTheRest);
         EXPECT_GT(Version(), version) << "applied at the pause end";
@@ -225,7 +210,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_table->ComputerThinks());
         EXPECT_EQ(Version(), version);
         EXPECT_EQ(Snapshot(Hand()), before);
-        EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; })) << "the dropped task did not end";
+        EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; }, kTableWaitLimit)) << "the dropped task did not end";
     }
 
     TEST_F(MahjongTableThinkingTest, ASetupOrRulesScreenOverTheTableDropsTheSearch) {
@@ -249,7 +234,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(_table->ComputerThinks());
             EXPECT_EQ(Version(), version) << "a paused table plays nothing";
             EXPECT_EQ(Snapshot(Hand()), before);
-            EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; })) << "the dropped task did not end";
+            EXPECT_TRUE(WaitUntil([] { return ComputerThinking::TasksAlive() == 0; }, kTableWaitLimit)) << "the dropped task did not end";
             ASSERT_TRUE(_game->StartMatch(kSeed).has_value());  // closes the screen for the next round
         }
     }
@@ -264,7 +249,7 @@ namespace BECore::Mahjong::Tests {
         Elapse(kFrame);
         EXPECT_EQ(Version(), version + 1) << "the job of the old version is not applied";
         EXPECT_EQ(Snapshot(Hand()), before);
-        EXPECT_TRUE(WaitUntil([&] { return !_table->ComputerThinks(); })) << "the next frame's job never ended";
+        EXPECT_TRUE(WaitUntil([&] { return !_table->ComputerThinks(); }, kTableWaitLimit)) << "the next frame's job never ended";
         Elapse(Pause());
         EXPECT_GT(Version(), version + 1) << "the table plays on from the new state";
     }

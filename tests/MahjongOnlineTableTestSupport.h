@@ -8,67 +8,95 @@
 #include <tests/MahjongTableTestSupport.h>
 #include <vector>
 
-// Shared by `MahjongOnlineTableSceneTest` and `MahjongTableAllocTest`.
+// The scene beside a hub world, for the suites that play in a room through the screens or at its table (`MahjongTableAllocTest` among them).
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
         constexpr int kPumpLimit = 2000;
-        constexpr std::chrono::milliseconds kTick{10};
         constexpr float kFrameSeconds = 1.0f / 60.0f;
         constexpr StringView kUrl = "ws://hub.test";
         constexpr const char* kHostName = "Ann";
 
     }  // namespace
 
-    class MahjongOnlineTableTestBase : public MahjongTableTestBase {
+    /// A fixture of the scene (@p TFixture: a `MahjongTableTestBase`) beside a hub world: the game's client on the transports of the world,
+    /// its save in a temp folder, and frames that move the world, the other people of the room and the scene.
+    template <typename TFixture>
+    class MahjongHubSceneLayer : public TFixture {
     protected:
         void SetUp() override {
             _folder = TestTempDirectory(::testing::UnitTest::GetInstance()->current_test_suite()->name());
             BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
-            MahjongTableTestBase::SetUp();
-            if (HasFatalFailure()) {
+            TFixture::SetUp();
+            if (this->HasFatalFailure()) {
                 return;
             }
-            ASSERT_TRUE(_game->SetOnlineSettings(ClientSettings()));
-            _game->SetOnlineClock([this] { return _world.Now(); });
-        }
-
-        /// The game's client runs on the clock of the world, so what it waits for (a backoff, the give-up) passes with the frames.
-        virtual RoomClientSettings ClientSettings() {
-            return _world.MakeClientSettings(_links);
+            ASSERT_TRUE(this->_game->SetOnlineSettings(ClientSettings()));
         }
 
         void TearDown() override {
-            _others.clear();
-            MahjongTableTestBase::TearDown();
+            TFixture::TearDown();  // the game stops: its last flush still goes to the folder
             SetMatchSaveDirectory(Path());
             BECore::Tests::RemoveDirectory(_folder);
         }
 
-        /// One frame as the application runs it: the clock of the world, the others read what came, the scene updates and draws.
-        void Frame() {
-            _world.Advance(kTick);
-            for (const UniquePtr<HubPlayer>& other : _others) {
-                other->Update();
-            }
-            AdvanceTime(kFrameSeconds);
-            Draw();
-            if (!_links.links.empty() && _game->GetOnline().Seat() >= 0) {
-                _links.Last().judgeSeat = _game->GetOnline().Seat();
-            }
+        /// The settings of the game's client.
+        virtual RoomClientSettings ClientSettings() {
+            return _world.MakeClientSettings(_links);
         }
 
-        template <typename Done>
-        bool PumpUntil(Done done) {
+        /// One frame as the application runs it: the clock of the world moves, @p others read what came, the scene updates and draws.
+        template <typename TPeople>
+        void HubFrame(const TPeople& others) {
+            StepHub(_world, others);
+            this->AdvanceTime(kFrameSeconds);
+            this->Draw();
+            // a seat that the client chose is not in its `joined`: the judge is told
+            _world.SetChosenSeat(_links, this->_game->GetOnline().Seat());
+        }
+
+        /// `HubFrame`s until @p done is true; false when the limit came first.
+        template <typename Done, typename TPeople>
+        bool PumpFrames(Done done, const TPeople& others) {
             for (int count = 0; count < kPumpLimit; ++count) {
                 if (done()) {
                     return true;
                 }
-                Frame();
+                HubFrame(others);
             }
             return done();
+        }
+
+        MahjongHubWorld _world;
+        HubClientLinks _links;
+        Path _folder;
+    };
+
+    class MahjongOnlineTableTestBase : public MahjongHubSceneLayer<MahjongTableTestBase> {
+    protected:
+        void SetUp() override {
+            MahjongHubSceneLayer::SetUp();
+            if (HasFatalFailure()) {
+                return;
+            }
+            // The game's client runs on the clock of the world, so what it waits for (a backoff, the give-up) passes with the frames
+            _game->SetOnlineClock([this] { return _world.Now(); });
+        }
+
+        void TearDown() override {
+            _others.clear();
+            MahjongHubSceneLayer::TearDown();
+        }
+
+        void Frame() {
+            HubFrame(_others);
+        }
+
+        template <typename Done>
+        bool PumpUntil(Done done) {
+            return PumpFrames(done, _others);
         }
 
         /// The game's client hosts a room of @p hands hands with @p others more people (the seats left over are computers; @p hintsAllowed is the host's choice for the room), starts it, and waits for
@@ -129,10 +157,7 @@ namespace BECore::Mahjong::Tests {
             return false;
         }
 
-        MahjongHubWorld _world;
-        HubClientLinks _links;
         Vector<UniquePtr<HubPlayer>> _others;
-        Path _folder;
     };
 
 }  // namespace BECore::Mahjong::Tests

@@ -8,26 +8,12 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        const UIStrings& Words(StringView language) {
-            static UIStrings english;
-            static UIStrings russian;
-            static const bool loaded = [] {
-                EXPECT_TRUE(LoadShippedStrings(english).empty());
-                EXPECT_TRUE(LoadShippedStrings(russian).empty());
-                EXPECT_TRUE(english.SetLanguage("en"_intern));
-                EXPECT_TRUE(russian.SetLanguage("ru"_intern));
-                return true;
-            }();
-            (void)loaded;
-            return language == "ru" ? russian : english;
-        }
-
         String En(const HandMove& move, Wind wind) {
-            return MoveText(Words("en"), move, wind);
+            return MoveText(ShippedWords(), move, wind);
         }
 
         String Ru(const HandMove& move, Wind wind) {
-            return MoveText(Words("ru"), move, wind);
+            return MoveText(ShippedWords("ru"_intern), move, wind);
         }
 
         HandMove Discard(Seat seat, const char* tile, bool declaring = false) {
@@ -74,9 +60,10 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MoveTextTest, EveryKindIsWordedInEveryLanguageWithNoPlaceholderLeftAndTheKindsAreDistinct) {
-        for (const char* language : {"en", "ru"}) {
-            SCOPED_TRACE(language);
-            const UIStrings& strings = Words(language);
+        const PoolString languages[] = {"en"_intern, "ru"_intern};
+        for (const PoolString language : languages) {
+            SCOPED_TRACE(language.ToStringView().data());
+            const UIStrings& strings = ShippedWords(language);
             Set<String> sentences;
             for (const HandMove& move : EveryMove()) {
                 const String text = MoveText(strings, move, Wind::South);
@@ -92,7 +79,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MoveTextTest, TheSentencesOfAClaimNameTheTileAndTheConcealedKongNamesNone) {
-        for (const UIStrings* strings : {&Words("en"), &Words("ru")}) {
+        for (const UIStrings* strings : {&ShippedWords(), &ShippedWords("ru"_intern)}) {
             const HandMove concealed = ConcealedKong(2);
             const String kong = MoveText(*strings, concealed, Wind::West);
             for (const char* word : {"Dots", "Bamboo", "Characters", "Dragon", "Wind", "Круги", "Бамбук", "Знаки", "дракон", "Ветер"}) {
@@ -119,9 +106,9 @@ namespace BECore::Mahjong::Tests {
     TEST(MoveTextTest, AMoveOfNoSeatSaysNothing) {
         HandMove none;
         none.seat = kNoSeat;
-        EXPECT_TRUE(MoveText(Words("en"), none, Wind::East).empty());
+        EXPECT_TRUE(MoveText(ShippedWords(), none, Wind::East).empty());
         none.seat = kSeatCount;
-        EXPECT_TRUE(MoveText(Words("ru"), none, Wind::East).empty());
+        EXPECT_TRUE(MoveText(ShippedWords("ru"_intern), none, Wind::East).empty());
     }
 
     TEST(MoveTextTest, ADiscardOfNoTileStillSaysWhoDidIt) {

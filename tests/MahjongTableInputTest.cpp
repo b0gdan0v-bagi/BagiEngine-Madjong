@@ -14,11 +14,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// Seat 0 holds a hand that is far from waiting; as East it draws 9p.
-        constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         /// Seat 0 waits on Rd (a single); drawing 9p it can discard 9p or Rd and still wait, no other tile.
         constexpr const char* kWaitingHand = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
-        constexpr int kTilesThatCannotDeclare = kDealtTiles + 1 - 2;
+        constexpr size_t kTilesThatCannotDeclare = kDealtTiles + 1 - 2;
         /// Steps that fit in no pause: a fraction of the pause per event.
         constexpr float kPauseFraction = 0.4f;
         constexpr float kLongFrame = 100.0f;
@@ -27,21 +25,13 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableInputTest : public MahjongTableTestBase {
     protected:
+        using MahjongTableTestBase::StartWith;
+
         /// A match with `seats`, then a fixed hand laid: seat 0 holds `seat0Hand` (the quiet hands for the others), `eastSeat` deals.
         void StartWith(const SeatSetup& seats, const char* seat0Hand = kPlainHand, Seat eastSeat = kSeat0) {
             ASSERT_NO_FATAL_FAILURE(Start(seats));
             Lay(MakeModel(SpecOf(seat0Hand, "9p"), eastSeat));
             Draw();
-        }
-
-        /// The rectangles drawn in the colour of the veil over a tile that cannot declare.
-        int VeilCalls() const {
-            int veils = 0;
-            for (const DrawCall& call : _renderer->calls) {
-                const bool veil = call.kind == DrawKind::Rect && SameColor(call.color, kVeil);
-                veils += veil ? 1 : 0;
-            }
-            return veils;
         }
     };
 
@@ -145,10 +135,10 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableInputTest, ATileWhoseDeclaringDiscardIsNotLegalIsDimmedAndDoesNothingWhileDeclaring) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, kWaitingHand));
-        EXPECT_EQ(VeilCalls(), 0);
+        EXPECT_TRUE(RectsOf(kVeil).empty());
         EmitAction("MahjongDeclare", "on");
         Draw();
-        EXPECT_EQ(VeilCalls(), kTilesThatCannotDeclare) << "a veil over each tile that cannot declare, none over 9p and Rd";
+        EXPECT_EQ(RectsOf(kVeil).size(), kTilesThatCannotDeclare) << "a veil over each tile that cannot declare, none over 9p and Rd";
 
         const String before = Snapshot(Hand());
         ClickHandTile(IndexOf(kSeat0, T("Ew")));
@@ -452,15 +442,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableInputTest, ATapDoesNotSelectInAClaimWindowOfThePerson) {
-        constexpr SeatSetup personAtSeat1{SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
-        ASSERT_NO_FATAL_FAILURE(Start(personAtSeat1));
-        FixedWallSpec spec = SpecOf(kPlainHand, "5p");
-        spec.hands[kSeat1] = "4p 5p 5p 6p 7p 2s 5s 8s 2m 5m 8m Ww Nw";
-        HandModel model = MakeModel(spec);
-        ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-        ASSERT_EQ(model.GetPhase(), Phase::Claim);
-        Lay(model);
-        Draw();
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
+        ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
         const String before = Snapshot(Hand());
 
@@ -555,7 +538,7 @@ namespace BECore::Mahjong::Tests {
             }
         }
         EXPECT_EQ(veilsAtRaised, 1);
-        EXPECT_EQ(VeilCalls(), kTilesThatCannotDeclare);
+        EXPECT_EQ(RectsOf(kVeil).size(), kTilesThatCannotDeclare);
     }
 
     TEST_F(MahjongTableInputTest, AnUnchangedFrameWithASelectionDoesNotMoveTheVariables) {
