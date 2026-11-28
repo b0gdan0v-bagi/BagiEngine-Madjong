@@ -4,7 +4,7 @@
   Narrow 1080 x 768). The size of a tile is not written here: the solver (src/Mahjong/Table/TableSolver.h) takes the largest tile that fits
   the zone for what the rules allow it to hold, so a zone is never too small for its tiles. The comment after a zone gives it in design
   units (x y w x h) as it is after snapping to a quarter unit; the fractions are what counts. The layout is fitted to the real view
-  (uniform scale, centred) afterwards. The file is read at the start and again while the game runs (edit and save, or use the Config Editor):
+  (uniform scale, centred) afterwards. The file is read at the start and again on a Config Editor save or, where the disk is watched, an edit:
   a file that fails the reader or the check of the table (CheckTableLayoutSpec) is refused and the last good one stays.
 
   A zone is x, y, w, h, each 0..1. The seats are by screen position: 0 bottom (the viewer), 1 right, 2 top, 3 left.
