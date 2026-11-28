@@ -1,7 +1,7 @@
 #pragma once
 
 #include <algorithm>
-#include <atomic>  //-NoStd: the seeds are taken by an atomic counter
+#include <atomic>
 
 namespace BECore::Mahjong::Tools {
 
@@ -24,8 +24,8 @@ namespace BECore::Mahjong::Tools {
             return {};
         }
         Vector<String> errors(static_cast<size_t>(count));
-        std::atomic<int> nextIndex{0};         //-NoStd: see above
-        std::atomic<int> lowestFailed{count};  //-NoStd: see above
+        std::atomic<int> nextIndex{0};
+        std::atomic<int> lowestFailed{count};
         const auto work = [&] {
             auto play = makeWorker();
             for (;;) {
