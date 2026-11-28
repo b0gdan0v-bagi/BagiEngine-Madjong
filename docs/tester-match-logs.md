@@ -105,7 +105,7 @@ formats are in `docs/bot-arena.md`, "Logs of real games". It prints, in this ord
    results (win %, points a hand, drawn %, declared %, average winning score), grouped by the level when all the computers of the table
    have one level, else `mixed`.
 4. **The differences**: the decisions where the person's move differs from the first bot, each with the line to paste into
-   `BagiMahjongAnalyzer` (`--log ... --hand K --action I`).
+   `BagiMahjongAnalyzer` (`--log=... --hand=K --action=I`).
 
 Read the numbers with these limits in mind:
 

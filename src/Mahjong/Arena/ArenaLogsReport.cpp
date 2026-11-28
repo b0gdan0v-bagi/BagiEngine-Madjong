@@ -201,7 +201,7 @@ namespace BECore::Mahjong::Arena {
                 const TesterDifference& difference = tester.differences[index];
                 text.append(Format("{}{} hand {} action {} seat {}: logged {}, bot chose {}\n", kIndent, OneLine(difference.log), difference.hand, difference.actionIndex, difference.seat,
                                    Analyzer::ActionNotation(difference.logged).c_str(), Analyzer::ActionNotation(difference.chosen).c_str()));
-                text.append(Format("{}{}--log {} --hand {} --action {}\n", kIndent, kIndent, OneLine(difference.log), difference.hand, difference.actionIndex));
+                text.append(Format("{}{}--log={} --hand={} --action={}\n", kIndent, kIndent, OneLine(difference.log), difference.hand, difference.actionIndex));
             }
         }
 

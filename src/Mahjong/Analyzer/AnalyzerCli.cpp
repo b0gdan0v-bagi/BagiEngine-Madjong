@@ -1,7 +1,10 @@
 #include "AnalyzerCli.h"
 
+#include <Generated/AnalyzerFlags.gen.hpp>
+#include <Mahjong/Analyzer/AnalyzerFlags.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
+#include <Mahjong/ToolsCommon/CliFlags.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Analyzer {
@@ -21,10 +24,6 @@ namespace BECore::Mahjong::Analyzer {
 
         constexpr StringView kSkippedReason = "single legal action";
 
-        String Text(StringView view) {
-            return String(view.data(), view.size());
-        }
-
         /// The problem with the combination of options, or an empty text.
         String CheckCombination(const AnalyzerArgs& args) {
             const bool fromLog = !args.logFile.empty();
@@ -33,7 +32,7 @@ namespace BECore::Mahjong::Analyzer {
                 return Format("{} and {} cannot be combined: a position comes from one source", kLogOption, kPositionOption);
             }
             if (!fromLog && !fromText) {
-                return Format("give the position: {} FILE with {} and {} or {}, or {} FILE", kLogOption, kHandOption, kActionOption, kSeatOption, kPositionOption);
+                return Format("give the position: {}=FILE with {}=K and {}=I or {}=S, or {}=FILE", kLogOption, kHandOption, kActionOption, kSeatOption, kPositionOption);
             }
             if (fromText) {
                 for (const auto& [set, name] : {Pair<bool, StringView>{args.hand != 0, kHandOption}, Pair<bool, StringView>{args.action.has_value(), kActionOption},
@@ -51,7 +50,7 @@ namespace BECore::Mahjong::Analyzer {
                 return Format("{} and {} cannot be combined: one decision or every decision of a seat", kActionOption, kSeatOption);
             }
             if (!args.action.has_value() && !args.seat.has_value()) {
-                return Format("{} needs {} I (one decision) or {} S (every decision of a seat)", kLogOption, kActionOption, kSeatOption);
+                return Format("{} needs {}=I (one decision) or {}=S (every decision of a seat)", kLogOption, kActionOption, kSeatOption);
             }
             return {};
         }
@@ -176,93 +175,59 @@ namespace BECore::Mahjong::Analyzer {
     }
 
     String AnalyzerUsage() {
-        return Format("usage: BagiMahjongAnalyzer --log FILE --hand K (--action I | --seat S) [options]\n"
-                      "       BagiMahjongAnalyzer --position FILE [options]\n"
+        return Format("usage: BagiMahjongAnalyzer --log=FILE --hand=K (--action=I | --seat=S) [options]\n"
+                      "       BagiMahjongAnalyzer --position=FILE [options]\n"
                       "\n"
                       "Takes one position of one seat and prints, for every legal action, the expected points at the end of the hand with a 95 percent\n"
                       "interval, and the paired difference to the best action and to the action of a Normal player (same worlds, same rollouts).\n"
                       "The opponents and the seat's own later plays are Normal players; the hidden tiles are sampled uniformly. The numbers are against\n"
                       "Normal bots, not an equilibrium. docs/ev-analyzer.md explains how to read them.\n"
                       "\n"
+                      "A value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored, and a\n"
+                      "misspelt one is an error.\n"
+                      "\n"
                       "positions:\n"
-                      "  {log} FILE        a match log (logs/matches/*.jsonl); with {hand} and {action} or {seat}\n"
-                      "  {hand} K          the hand, counted from 1 (hand K is what happens after K-1 settlements)\n"
-                      "  {action} I        the decision: the action of that hand counted from 0, passes of a claim window included\n"
-                      "  {seat} S          every decision of seat S (0..3) in that hand, one report after another; one with a single legal action is one line\n"
-                      "  {position} FILE   a hand-written position in the tile notation (docs/ev-analyzer.md); - reads the standard input\n"
+                      "  {log}=FILE        a match log (logs/matches/*.jsonl); with {hand} and {action} or {seat}\n"
+                      "  {hand}=K          the hand, counted from 1 (hand K is what happens after K-1 settlements)\n"
+                      "  {action}=I        the decision: the action of that hand counted from 0, passes of a claim window included\n"
+                      "  {seat}=S          every decision of seat S (0..3) in that hand, one report after another; one with a single legal action is one line\n"
+                      "  {position}=FILE   a hand-written position in the tile notation (docs/ev-analyzer.md); {position}={stdin} reads the standard input\n"
                       "\n"
                       "options:\n"
-                      "  {worlds} N        the sampled worlds, {minWorlds} to {maxWorlds}; default {worldsDefault}\n"
-                      "  {seed} N          the seed of the worlds and their rollouts; default {seedDefault}\n"
-                      "  {jobs} N          N threads for the worlds (1 to {maxJobs}; 0 is one per core); the output is the same bytes whatever N is; default {jobsDefault}\n"
+                      "  {worlds}=N        the sampled worlds, {minWorlds} to {maxWorlds}; default {worldsDefault}\n"
+                      "  {seed}=N          the seed of the worlds and their rollouts; default {seedDefault}\n"
+                      "  {jobs}=N          N threads for the worlds (1 to {maxJobs}; 0 is one per core); the output is the same bytes whatever N is; default {jobsDefault}\n"
                       "  {json}            one JSON object per position on its own line, instead of the text\n"
                       "  {help}            this text\n"
                       "\n"
                       "exit code: {ok} done, {failed} a position could not be read or analyzed (the error is printed), {bad} bad arguments.\n",
                       FormatArg("log", kLogOption), FormatArg("hand", kHandOption), FormatArg("action", kActionOption), FormatArg("seat", kSeatOption), FormatArg("position", kPositionOption),
-                      FormatArg("worlds", kWorldsOption), FormatArg("minWorlds", kMinWorlds), FormatArg("maxWorlds", kMaxWorlds), FormatArg("worldsDefault", kDefaultWorlds),
-                      FormatArg("seed", kSeedOption), FormatArg("seedDefault", kDefaultSeed), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs),
-                      FormatArg("json", kJsonOption), FormatArg("help", kHelpOption), FormatArg("ok", kExitOk), FormatArg("failed", kExitAnalysisFailed), FormatArg("bad", kExitBadArguments));
+                      FormatArg("stdin", kStandardInputName), FormatArg("worlds", kWorldsOption), FormatArg("minWorlds", kMinWorlds), FormatArg("maxWorlds", kMaxWorlds),
+                      FormatArg("worldsDefault", kDefaultWorlds), FormatArg("seed", kSeedOption), FormatArg("seedDefault", kDefaultSeed), FormatArg("jobs", kJobsOption),
+                      FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs), FormatArg("json", kJsonOption), FormatArg("help", kHelpOption), FormatArg("ok", kExitOk),
+                      FormatArg("failed", kExitAnalysisFailed), FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<AnalyzerArgs, String> ParseAnalyzerArgs(Span<const StringView> args) {
+        AnalyzerFlags flags;
+        const Optional<String> error = Tools::ReadFlags(args, flags);
         AnalyzerArgs parsed;
-        for (size_t index = 0; index < args.size(); ++index) {
-            const StringView option = args[index];
-            if (option == kHelpOption) {
-                parsed.help = true;
-                return parsed;
-            }
-            if (option == kJsonOption) {
-                parsed.json = true;
-                continue;
-            }
-            const bool takesValue = option == kLogOption || option == kPositionOption || option == kHandOption || option == kActionOption || option == kSeatOption || option == kWorldsOption ||
-                                    option == kSeedOption || option == kJobsOption;
-            if (!takesValue) {
-                return std::unexpected(Format("unknown argument \"{}\"", option));
-            }
-            if (index + 1 >= args.size()) {
-                return std::unexpected(Format("{} needs a value", option));
-            }
-            const StringView value = args[++index];
-            if (option == kLogOption) {
-                parsed.logFile = Text(value);
-            } else if (option == kPositionOption) {
-                parsed.positionFile = Text(value);
-            } else if (option == kSeedOption) {
-                const std::expected<uint32_t, String> seed = Tools::ParseRanged<uint32_t>(option, value, 0, std::numeric_limits<uint32_t>::max());
-                if (!seed.has_value()) {
-                    return std::unexpected(seed.error());
-                }
-                parsed.config.seed = *seed;
-            } else if (option == kJobsOption) {
-                const std::expected<int, String> jobs = Tools::ParseJobs(option, value);
-                if (!jobs.has_value()) {
-                    return std::unexpected(jobs.error());
-                }
-                parsed.jobs = *jobs;
-            } else {
-                const bool isSeat = option == kSeatOption;
-                const bool isHand = option == kHandOption;
-                const bool isWorlds = option == kWorldsOption;
-                const int smallest = isHand ? 1 : (isWorlds ? kMinWorlds : 0);
-                const int largest = isSeat ? kSeatCount - 1 : (isWorlds ? kMaxWorlds : std::numeric_limits<int>::max());
-                const std::expected<int, String> number = Tools::ParseRanged<int>(option, value, smallest, largest);
-                if (!number.has_value()) {
-                    return std::unexpected(number.error());
-                }
-                if (isHand) {
-                    parsed.hand = *number;
-                } else if (isWorlds) {
-                    parsed.config.worlds = *number;
-                } else if (isSeat) {
-                    parsed.seat = static_cast<Seat>(*number);
-                } else {
-                    parsed.action = *number;
-                }
-            }
+        if (flags._help) {
+            parsed.help = true;
+            return parsed;
         }
+        if (error.has_value()) {
+            return std::unexpected(*error);
+        }
+        parsed.logFile = std::move(flags._log);
+        parsed.hand = flags._hand.value_or(parsed.hand);
+        parsed.action = flags._action;
+        parsed.seat = flags._seat;
+        parsed.positionFile = std::move(flags._position);
+        parsed.config.worlds = flags._worlds;
+        parsed.config.seed = flags._seed;
+        parsed.jobs = Tools::ResolveJobs(flags._jobs);
+        parsed.json = flags._json;
         const String problem = CheckCombination(parsed);
         if (!problem.empty()) {
             return std::unexpected(problem);

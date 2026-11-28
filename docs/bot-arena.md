@@ -136,7 +136,7 @@ A --logs=logs/matches/2026-11-09T18-30-10_seed1.jsonl --differences=0
   `A --focus=normal --others=<L> --first=4000 --seeds=1000`: the arena player takes each seat in turn, so as strong as the others it wins
   25 % of the hands. The sample of testers is small and the walls differ: read the order of magnitude.
 - **Differences.** Where a person's action differs from the first bot, in log order: the log, the hand (from 1), the action index (from
-  0), the seat, both actions in the notation of the analyzer, and the line `--log NAME --hand K --action I` for `BagiMahjongAnalyzer`.
+  0), the seat, both actions in the notation of the analyzer, and the line `--log=NAME --hand=K --action=I` for `BagiMahjongAnalyzer`.
 - **`--jobs=N`** plays whole matches in threads into slots of their own and merges them in name order: the same bytes at any N, and for
   files in any order (the report sorts by name). A match that replayed but whose positions cannot be built is named and counted, not
   hidden; its real-game numbers, which need no positions, still count.
