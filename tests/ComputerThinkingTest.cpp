@@ -1,4 +1,5 @@
 #include <Common/EngineEnvironment.h>
+#include <Common/Wait.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/Match.h>
@@ -13,34 +14,12 @@
 namespace BECore::Mahjong::Tests {
 
     using BECore::Tests::EngineEnvironment;
+    using BECore::Tests::WaitUntil;
 
     namespace {
 
         constexpr uint32_t kSeed = 31;
         constexpr int kStepLimit = 600;
-        /// A passing test never waits this long.
-        constexpr auto kWaitLimit = std::chrono::seconds(30);
-        constexpr auto kPollPause = std::chrono::milliseconds(1);
-
-        template <class Condition>
-        bool WaitUntil(Condition condition, std::chrono::steady_clock::duration limit = kWaitLimit) {
-            const auto end = std::chrono::steady_clock::now() + limit;
-            while (!condition()) {
-                if (std::chrono::steady_clock::now() > end) {
-                    return false;
-                }
-                std::this_thread::sleep_for(kPollPause);
-            }
-            return true;
-        }
-
-        LevelProfile SearchProfile(int worlds) {
-            LevelProfile profile = kNormalProfile;
-            profile.searchWorlds = worlds;
-            profile.searchCandidates = 2;
-            return profile;
-        }
-
         /// The first step of a table of computers that is a search (the ready ones are applied on the way), begun and handed over: the
         /// session and the match that made it are destroyed on return. With `ready` the first step that needs no search instead. Empty
         /// after an `ADD_FAILURE`: a default `ComputerStepJob` is never `Done`, so no caller may be handed one.
@@ -98,7 +77,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(ComputerThinkingTest, ASearchJobGivesInTheBackgroundTheActionOfTheSameJobRunAtOnce) {
         for (uint32_t seed = kSeed; seed < kSeed + 3; ++seed) {
-            const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), seed);
+            const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), seed);
             ASSERT_TRUE(job.has_value());
             ASSERT_FALSE(job->Ready());
             ComputerThinking thinking;
@@ -119,7 +98,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(ComputerThinkingTest, AReadyJobMakesNoTask) {
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed, true);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), kSeed, true);
         ASSERT_TRUE(job.has_value());
         ASSERT_TRUE(job->Ready());
         ComputerThinking thinking;
@@ -140,7 +119,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(thinking.Running());
         EXPECT_FALSE(thinking.TakeFinished().has_value());
 
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), kSeed);
         ASSERT_TRUE(job.has_value());
         ASSERT_TRUE(thinking.Start(*job));
         EXPECT_FALSE(thinking.Start(ComputerStepJob{})) << "the earlier run is dropped first";
@@ -162,7 +141,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(ComputerThinkingTest, ADroppedFinishedJobIsNotHandedOut) {
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), kSeed);
         ASSERT_TRUE(job.has_value());
         ComputerThinking thinking;
         ASSERT_TRUE(thinking.Start(*job));
@@ -176,7 +155,7 @@ namespace BECore::Mahjong::Tests {
 #if BE_SINGLE_THREAD
         GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
 #endif
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(kSearchMaxWorlds), kSeed);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(kSearchMaxWorlds), kSeed);
         ASSERT_TRUE(job.has_value());
         ASSERT_FALSE(job->Ready());
         ComputerThinking thinking;
@@ -193,9 +172,9 @@ namespace BECore::Mahjong::Tests {
 #if BE_SINGLE_THREAD
         GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
 #endif
-        const Optional<ComputerStepJob> slow = FirstJob(SearchProfile(kSearchMaxWorlds), kSeed);
+        const Optional<ComputerStepJob> slow = FirstJob(TwoCandidateProfile(kSearchMaxWorlds), kSeed);
         ASSERT_TRUE(slow.has_value());
-        const Optional<ComputerStepJob> quick = FirstJob(SearchProfile(1), kSeed + 1);
+        const Optional<ComputerStepJob> quick = FirstJob(TwoCandidateProfile(1), kSeed + 1);
         ASSERT_TRUE(quick.has_value());
         ComputerThinking thinking;
         ASSERT_TRUE(thinking.Start(*slow));
@@ -212,7 +191,7 @@ namespace BECore::Mahjong::Tests {
 #if BE_SINGLE_THREAD
         GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
 #endif
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(kSearchMaxWorlds), kSeed);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(kSearchMaxWorlds), kSeed);
         ASSERT_TRUE(job.has_value());
         auto thinking = MakeUnique<ComputerThinking>();
         ASSERT_TRUE(thinking->Start(*job));
@@ -225,7 +204,7 @@ namespace BECore::Mahjong::Tests {
 #if BE_SINGLE_THREAD
         GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
 #endif
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), kSeed);
         ASSERT_TRUE(job.has_value());
         const auto began = std::chrono::steady_clock::now();
         static_cast<void>(AtOnce(*job));
@@ -235,7 +214,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(thinking.Start(*job));
         const auto end = std::chrono::steady_clock::now() + watch;
         while (std::chrono::steady_clock::now() < end) {
-            std::this_thread::sleep_for(kPollPause);
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
             EXPECT_FALSE(thinking.TakeFinished().has_value());
         }
         EXPECT_TRUE(thinking.Running());
@@ -250,7 +229,7 @@ namespace BECore::Mahjong::Tests {
 #if BE_SINGLE_THREAD
         GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
 #endif
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), kSeed);
         ASSERT_TRUE(job.has_value());
         ScopedHold hold;
         ComputerThinking thinking;
@@ -265,7 +244,7 @@ namespace BECore::Mahjong::Tests {
 #if BE_SINGLE_THREAD
         GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
 #endif
-        const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), kSeed);
+        const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), kSeed);
         ASSERT_TRUE(job.has_value());
         ScopedHold hold;
         auto thinking = MakeUnique<ComputerThinking>();
@@ -279,9 +258,9 @@ namespace BECore::Mahjong::Tests {
 #if BE_SINGLE_THREAD
         GTEST_SKIP() << "needs a task that is parked (BE_SINGLE_THREAD runs it inside Start)";
 #endif
-        const Optional<ComputerStepJob> first = FirstJob(SearchProfile(1), kSeed);
+        const Optional<ComputerStepJob> first = FirstJob(TwoCandidateProfile(1), kSeed);
         ASSERT_TRUE(first.has_value());
-        const Optional<ComputerStepJob> second = FirstJob(SearchProfile(1), kSeed + 1);
+        const Optional<ComputerStepJob> second = FirstJob(TwoCandidateProfile(1), kSeed + 1);
         ASSERT_TRUE(second.has_value());
         ScopedHold hold;
         ComputerThinking thinking;
@@ -299,7 +278,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(ComputerThinkingTest, ASecondStartAfterAFinishedOneWorks) {
         ComputerThinking thinking;
         for (uint32_t seed = kSeed; seed < kSeed + 2; ++seed) {
-            const Optional<ComputerStepJob> job = FirstJob(SearchProfile(1), seed);
+            const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), seed);
             ASSERT_TRUE(job.has_value());
             ASSERT_TRUE(thinking.Start(*job));
             const Optional<ComputerStepJob> finished = Poll(thinking);

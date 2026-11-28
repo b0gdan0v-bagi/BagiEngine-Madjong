@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/ComputerThinking.h>
+#include <Mahjong/Game/ComputerLevel.h>
 #include <chrono>
 
 namespace BECore::Mahjong::Tests {
@@ -9,6 +10,14 @@ namespace BECore::Mahjong::Tests {
     /// check, so a loaded machine only weakens it, and no bet on the speed of the machine.
     inline constexpr int kHeldWatchFactor = 3;
     inline constexpr auto kHeldWatchMargin = std::chrono::milliseconds(20);
+
+    /// Normal with a search of `worlds` worlds between two candidates: the smallest search there is to run in the background.
+    inline LevelProfile TwoCandidateProfile(int worlds) {
+        LevelProfile profile = kNormalProfile;
+        profile.searchWorlds = worlds;
+        profile.searchCandidates = 2;
+        return profile;
+    }
 
     /// Holds every search task of the process (`ComputerThinking::SetHeld`) for its lifetime, so a test can make a search that is
     /// running for as long as it wants. A case that holds must release (or end) before its fixture checks that no task is left.
