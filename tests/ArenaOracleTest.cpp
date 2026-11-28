@@ -351,7 +351,9 @@ namespace BECore::Mahjong::Arena {
             EXPECT_TRUE(SameTableView(view, MakeTableView(*world, position.actor)));
             // The world's own rng is not read.
             EXPECT_EQ(first.GetSeed(), position.rngSeed);
-            EXPECT_EQ(source(view, second)->GetWall().LiveTiles(), world->GetWall().LiveTiles());
+            const Optional<HandModel> again = source(view, second);
+            ASSERT_TRUE(again.has_value());
+            EXPECT_EQ(again->GetWall().LiveTiles(), world->GetWall().LiveTiles());
         }
     }
 

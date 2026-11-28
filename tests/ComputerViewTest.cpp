@@ -41,7 +41,7 @@ namespace BECore::Mahjong::Tests {
             HandModel model = MakeModel(OpenPungSpec(seat1WithFlower, kSeat2Waits, kSeat3Waits), kSeat0, Wind::East, true);
             EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
             EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            Lap(model, "Wd Rd Gd Wd", {kSeat2});
+            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", {kSeat2}));
             return model;
         }
 
@@ -278,7 +278,7 @@ namespace BECore::Mahjong::Tests {
         HandModel model = MakeModel(spec, kSeat0, Wind::East, true);
         // East then waits on the red dragon and declares with its first discard, the 9p it draws.
         ASSERT_EQ(model.GetHand(kSeat0).bonus.size(), 1u);
-        Lap(model, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
 
         const TableView view = MakeTableView(model, kSeat1);
 

@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <Mahjong/Analyzer/AnalyzerReport.h>
 #include <Mahjong/Arena/ArenaTester.h>
 #include <gtest/gtest.h>
@@ -9,6 +10,7 @@ namespace BECore::Mahjong::Arena {
     namespace {
 
         using namespace BECore::Mahjong::Tests;
+        using BECore::Tests::At;
 
         constexpr uint32_t kSeedA = 41;
         constexpr uint32_t kSeedB = 77;
@@ -47,7 +49,7 @@ namespace BECore::Mahjong::Arena {
             const int hands = CountEvents(events, MatchLogKind::Settlement) + 1;
             for (int hand = 1; hand <= hands; ++hand) {
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                    if (events.front().seats[static_cast<size_t>(seat)] != SeatKind::Person) {
+                    if (At(events, 0).seats[static_cast<size_t>(seat)] != SeatKind::Person) {
                         continue;
                     }
                     const auto found = Analyzer::PositionsOfSeat(events, hand, seat);
@@ -61,7 +63,7 @@ namespace BECore::Mahjong::Arena {
 
         int64_t Total(const TesterMatch& match, size_t bot) {
             int64_t sum = 0;
-            for (const PhaseCount& count : match.bots[bot]) {
+            for (const PhaseCount& count : At(match.bots, bot)) {
                 sum += count.decisions;
             }
             return sum;
@@ -69,7 +71,7 @@ namespace BECore::Mahjong::Arena {
 
         int64_t Equal(const TesterMatch& match, size_t bot) {
             int64_t sum = 0;
-            for (const PhaseCount& count : match.bots[bot]) {
+            for (const PhaseCount& count : At(match.bots, bot)) {
                 sum += count.equal;
             }
             return sum;
@@ -139,8 +141,8 @@ namespace BECore::Mahjong::Arena {
         }
         const TesterMatch match = Analysed({events}, {Bot("normal")});
         EXPECT_EQ(Total(match, 0), choices);
-        EXPECT_EQ(match.bots[0][static_cast<size_t>(TesterPhase::DiscardTurn)].decisions, discards);
-        EXPECT_EQ(match.bots[0][static_cast<size_t>(TesterPhase::ClaimWindow)].decisions, choices - discards);
+        EXPECT_EQ(At(match.bots, 0)[static_cast<size_t>(TesterPhase::DiscardTurn)].decisions, discards);
+        EXPECT_EQ(At(match.bots, 0)[static_cast<size_t>(TesterPhase::ClaimWindow)].decisions, choices - discards);
         EXPECT_GT(discards, 0);
         EXPECT_GT(choices - discards, 0) << "a person is asked in claim windows too";
     }
@@ -201,8 +203,8 @@ namespace BECore::Mahjong::Arena {
         const TesterMatch easyFirst = Analysed(events, {Bot("easy"), Bot("normal")});
         EXPECT_EQ(static_cast<int64_t>(normalFirst.differences.size()), Total(normalFirst, 0) - Equal(normalFirst, 0));
         EXPECT_EQ(static_cast<int64_t>(easyFirst.differences.size()), Total(easyFirst, 0) - Equal(easyFirst, 0));
-        EXPECT_EQ(normalFirst.bots[0], easyFirst.bots[1]);
-        EXPECT_EQ(normalFirst.bots[1], easyFirst.bots[0]);
+        EXPECT_EQ(At(normalFirst.bots, 0), At(easyFirst.bots, 1));
+        EXPECT_EQ(At(normalFirst.bots, 1), At(easyFirst.bots, 0));
         EXPECT_GT(Equal(normalFirst, 1), Equal(normalFirst, 0));
     }
 
@@ -246,7 +248,7 @@ namespace BECore::Mahjong::Arena {
             }
         }
         const std::expected<TesterMatch, String> match = AnalyzeTesterMatch(kLogName, events, {Bot("normal")});
-        EXPECT_FALSE(match.has_value());
+        ASSERT_FALSE(match.has_value());
         EXPECT_EQ(String(match.error().c_str()).rfind(kLogName, 0), size_t{0});
     }
 
@@ -348,7 +350,7 @@ namespace BECore::Mahjong::Arena {
         ASSERT_EQ(result.differences.size(), 2U);
         EXPECT_EQ(result.differences[0].log, "a.jsonl");
         EXPECT_EQ(result.differences[1].log, "b.jsonl");
-        EXPECT_EQ(MergeTesterMatches({Bot("normal")}, {}).bots[0].share[kTesterBothRow].n, 0U);
+        EXPECT_EQ(At(MergeTesterMatches({Bot("normal")}, {}).bots, 0).share[kTesterBothRow].n, 0U);
     }
 
     TEST(ArenaTesterTest, AMatchOfTheKnownPlayersHasPinnedNumbers) {

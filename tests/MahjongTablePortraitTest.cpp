@@ -69,8 +69,9 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        const Scene& MahjongScene() const {
-            return *_manager->GetSceneByName("MahjongScene"_intern);
+        /// Null when there is no scene.
+        const Scene* MahjongScene() const {
+            return _manager->GetSceneByName("MahjongScene"_intern);
         }
 
         /// A rect of the view in output pixels as the window shows it.
@@ -147,11 +148,12 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTablePortraitTest, ATallOutputDrawsThePortraitViewAndALandscapeOneNot) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        ASSERT_NE(MahjongScene(), nullptr);
         for (const MatrixWindow& window : PortraitWindows()) {
             SetWindow(*_renderer, window);
             Draw();
-            EXPECT_EQ(MahjongScene().GetViewWidth(), kPortraitViewWidth) << window.label.c_str();
-            EXPECT_EQ(MahjongScene().GetViewHeight(), kPortraitViewHeight) << window.label.c_str();
+            EXPECT_EQ(MahjongScene()->GetViewWidth(), kPortraitViewWidth) << window.label.c_str();
+            EXPECT_EQ(MahjongScene()->GetViewHeight(), kPortraitViewHeight) << window.label.c_str();
             EXPECT_EQ(_table->GetLayout().shape, TableShape::Portrait) << window.label.c_str();
             EXPECT_EQ(_table->GetLayout().viewWidth, kPortraitViewWidth) << window.label.c_str();
             EXPECT_EQ(_table->GetLayout().viewHeight, kPortraitViewHeight) << window.label.c_str();
@@ -159,7 +161,7 @@ namespace BECore::Mahjong::Tests {
         for (const MatrixWindow& window : {DesignWindowOf(TableShape::Landscape), MakePhoneWindow(1920.0f, 1080.0f, 1.0f)}) {
             SetWindow(*_renderer, window);
             Draw();
-            EXPECT_EQ(MahjongScene().GetViewWidth(), kViewWidth) << window.label.c_str();
+            EXPECT_EQ(MahjongScene()->GetViewWidth(), kViewWidth) << window.label.c_str();
             EXPECT_EQ(_table->GetLayout().shape, TableShape::Landscape) << window.label.c_str();
         }
     }

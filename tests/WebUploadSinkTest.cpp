@@ -266,7 +266,7 @@ namespace BECore::Mahjong::Tests {
 
         fixture.sink.Send(Piece("two", 0));
         fixture.sink.Pump(kStart);
-        EXPECT_EQ(fixture.poster.posts.size(), 1U);
+        ASSERT_EQ(fixture.poster.posts.size(), 1U);
         EXPECT_EQ(fixture.poster.posts[0].path, "/matches/two/0");
 
         UploadPiece exact = Piece("three", 0);
@@ -289,6 +289,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(fixture.sink.Counters().droppedMatches, 1U);
         EXPECT_EQ(fixture.sink.QueuedPieces(), WebUploadSink::kMaxQueuedPieces - 1);
         fixture.sink.Pump(kStart);
+        ASSERT_FALSE(fixture.poster.posts.empty());
         EXPECT_EQ(fixture.poster.posts[0].path, "/matches/new/0");
 
         // Bytes: pieces of 1 MiB, four fit

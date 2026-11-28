@@ -1,4 +1,5 @@
 #include <Common/EngineEnvironment.h>
+#include <Common/Require.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/MatchLogJson.h>
@@ -96,6 +97,24 @@ namespace BECore::Mahjong::Tests {
             return piece;
         }
 
+        /// The match logs go into a temporary folder while it lives; on every exit of the case the old folder is back and the temporary one is gone.
+        class TempLogFolder {
+        public:
+            TempLogFolder() : _path(TestTempPath(kFolderStem)), _before(MatchLogDirectory()) {
+                SetMatchLogDirectory(_path);
+            }
+            ~TempLogFolder() {
+                SetMatchLogDirectory(_before);
+                RemoveDirectory(_path);
+            }
+            TempLogFolder(const TempLogFolder&) = delete;
+            TempLogFolder& operator=(const TempLogFolder&) = delete;
+
+        private:
+            Path _path;
+            Path _before;
+        };
+
         class MatchUploadTest : public ::testing::Test {
         protected:
             static void SetUpTestSuite() {
@@ -170,7 +189,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(piece.matchId, "match-1");
             EXPECT_EQ(piece.index, at);
             EXPECT_EQ(piece.end, at < hands ? UploadPieceEnd::Open : UploadPieceEnd::Ended) << "piece " << at;
-            EXPECT_FALSE(piece.lines.empty());
+            ASSERT_FALSE(piece.lines.empty());
             EXPECT_EQ(piece.lines.back(), '\n');
         }
         EXPECT_FALSE(table.uploader.IsRecording()) << "the match is closed after End";
@@ -178,25 +197,19 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchUploadTest, ThePiecesAssembleIntoTheLogThatReplaysAndIsTheFileOfTheWriter) {
-        const Path folder = TestTempPath(kFolderStem);
-        const Path before = MatchLogDirectory();
-        SetMatchLogDirectory(folder);
-
+        const TempLogFolder folder;
         MatchLogWriter writer;
         UploadTable table;
         table.uploader.SetNext(&writer);
         ASSERT_NO_FATAL_FAILURE(table.Start());
         ASSERT_NO_FATAL_FAILURE(table.PlayMatch());
         const Path file = writer.FilePath();
-        SetMatchLogDirectory(before);
 
         const auto assembled = AssemblePieces(table.sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
         const Vector<MatchLogEvent> events = ExpectReplays(*assembled);
-        EXPECT_EQ(events.back().kind, MatchLogKind::End);
+        EXPECT_EQ(Back(events).kind, MatchLogKind::End);
         EXPECT_EQ(String(assembled->c_str(), assembled->size()), ReadFile(file));
-
-        RemoveDirectory(folder);
     }
 
     TEST_F(MatchUploadTest, AMatchGivenUpByANewStartEndsWithAnAbandonedPieceAndStillReplays) {
@@ -212,6 +225,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.sink.pieces[1].matchId, "match-1");
         EXPECT_TRUE(table.uploader.IsRecording());
         ASSERT_NO_FATAL_FAILURE(table.PlayMatch());
+        ASSERT_GT(table.sink.pieces.size(), 2u);
         EXPECT_EQ(table.sink.pieces[2].matchId, "match-2") << "the new match has its own id";
         EXPECT_EQ(table.sink.pieces[2].index, 0u);
         const auto assembled = AssemblePieces({table.sink.pieces[0], table.sink.pieces[1]});
@@ -232,7 +246,7 @@ namespace BECore::Mahjong::Tests {
         const auto assembled = AssemblePieces(pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
         const Vector<MatchLogEvent> events = ExpectReplays(*assembled);
-        EXPECT_FALSE(events.empty());
+        ASSERT_FALSE(events.empty());
         EXPECT_NE(events.back().kind, MatchLogKind::End);
 
         const size_t sent = table.sink.pieces.size();
@@ -353,6 +367,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(AssemblePieces({Piece("m", 0, UploadPieceEnd::Ended), Piece("m", 1)}).has_value()) << "a piece after Ended";
         EXPECT_FALSE(AssemblePieces({Piece("m", 0, UploadPieceEnd::Abandoned), Piece("m", 1)}).has_value()) << "a piece after Abandoned";
         const auto gap = AssemblePieces({Piece("m", 0), Piece("m", 2)});
+        ASSERT_FALSE(gap.has_value());
         EXPECT_NE(String(gap.error().c_str()).find("1"), String::npos) << "the error names the missing piece";
     }
 

@@ -1,4 +1,5 @@
 #include <Common/Printers.h>
+#include <Common/Require.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TableLayoutSpec.h>
 #include <Mahjong/Table/TableRegions.h>
@@ -11,6 +12,8 @@
 namespace BECore::Mahjong::Tests {
 
     namespace {
+
+        using BECore::Tests::At;
 
         constexpr float kTolerance = 0.001f;
         /// The most discards the layout must survive, all by one seat and spread over the seats.
@@ -910,6 +913,7 @@ namespace BECore::Mahjong::Tests {
     TEST(TableLayoutTest, TheHandStripStopsAtTheEdgesOfTheFirstAndTheLastTile) {
         const TableLayout layout = MakeTableLayout(BusyInput(0));
         const Vector<TileSlot> hand = SlotsOf(layout, SlotRole::HandTile, 0);
+        ASSERT_EQ(hand.size(), 14u);
         const float y = hand[0].rect.y + hand[0].rect.h / 2.0f;
         EXPECT_FALSE(HitHandTile(layout, hand.front().rect.x - 0.5f, y).has_value());
         EXPECT_EQ(HitHandTile(layout, hand.front().rect.x + 0.1f, y), 0);
@@ -1150,6 +1154,7 @@ namespace BECore::Mahjong::Tests {
         input.melds[2] = {MakeMeld(MeldKind::Pung)};
         const TableLayout layout = MakeTableLayout(input);
         const Vector<TileSlot> melds = SlotsOf(layout, SlotRole::MeldTile, 0);
+        ASSERT_EQ(melds.size(), 7u);
         const TileSize tile = ExpectOneTileSize(layout, SlotRole::MeldTile, 0);
         const Rect chow = BoundsOfMeld(layout, 0, 0);
         const Rect kong = BoundsOfMeld(layout, 0, 1);
@@ -1425,6 +1430,7 @@ namespace BECore::Mahjong::Tests {
             input.concealedCount[0] = count;
             const Vector<TileSlot> hand = SlotsOf(MakeTableLayout(input), SlotRole::HandTile, 0);
             ASSERT_EQ(static_cast<int>(hand.size()), count);
+            ASSERT_GE(static_cast<int>(full.size()), count);
             for (int i = 0; i < count; ++i) {
                 EXPECT_EQ(hand[i].rect.x, full[i].rect.x);
             }
@@ -1496,6 +1502,7 @@ namespace BECore::Mahjong::Tests {
         }
         // three rows lie as the desktop block's rows do, without overlap: the block is as high as its three rows
         const Vector<TileSlot> three = SlotsOf(MakeTableLayout(PhoneInput(WorstInput(0, 18, 0), kPhoneHandTileMaxW)), SlotRole::DiscardTile, 0);
+        ASSERT_GT(three.size(), static_cast<size_t>(kDiscardsPerRow));
         EXPECT_EQ(three[kDiscardsPerRow].rect.y - three[0].rect.y, three[0].rect.h);
     }
 
@@ -1911,6 +1918,7 @@ namespace BECore::Mahjong::Tests {
         input.concealedCount[0] = 13;
         const Vector<TileSlot> thirteen = SlotsOf(InPortrait(input), SlotRole::HandTile, 0);
         ASSERT_EQ(thirteen.size(), 13u);
+        ASSERT_GE(full.size(), thirteen.size());
         for (size_t i = 0; i < thirteen.size(); ++i) {
             EXPECT_EQ(thirteen[i].rect.x, full[i].rect.x);
         }
@@ -2129,17 +2137,18 @@ namespace BECore::Mahjong::Tests {
             const Array<Rect, 4> firstBonus = {Rect(72, 616, 24, 32), Rect(1161, 192, 24, 18), Rect(852, 58, 17, 22), Rect(95, 192, 24, 18)};
             const Array<Rect, 4> firstDiscard = {Rect(544, 442, 28, 37), Rect(1116, 408, 37, 28), Rect(562, 94, 26, 34), Rect(124, 268, 37, 28)};
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                EXPECT_TRUE(SameRect(SlotsOf(layout, SlotRole::HandTile, seat)[0].rect, firstHand[seat])) << "hand of seat " << seat;
-                EXPECT_TRUE(SameRect(SlotsOf(layout, SlotRole::MeldTile, seat)[0].rect, firstMeld[seat])) << "melds of seat " << seat;
-                EXPECT_TRUE(SameRect(SlotsOf(layout, SlotRole::BonusTile, seat)[0].rect, firstBonus[seat])) << "bonus of seat " << seat;
-                EXPECT_TRUE(SameRect(SlotsOf(layout, SlotRole::DiscardTile, seat)[0].rect, firstDiscard[seat])) << "discard of seat " << seat;
+                EXPECT_TRUE(SameRect(At(SlotsOf(layout, SlotRole::HandTile, seat), 0).rect, firstHand[seat])) << "hand of seat " << seat;
+                EXPECT_TRUE(SameRect(At(SlotsOf(layout, SlotRole::MeldTile, seat), 0).rect, firstMeld[seat])) << "melds of seat " << seat;
+                EXPECT_TRUE(SameRect(At(SlotsOf(layout, SlotRole::BonusTile, seat), 0).rect, firstBonus[seat])) << "bonus of seat " << seat;
+                EXPECT_TRUE(SameRect(At(SlotsOf(layout, SlotRole::DiscardTile, seat), 0).rect, firstDiscard[seat])) << "discard of seat " << seat;
             }
             const Vector<TileSlot> wall = SlotsOf(layout, SlotRole::WallStack, 0);
+            ASSERT_FALSE(wall.empty());
             EXPECT_TRUE(SameRect(wall.front().rect, Rect(458, 268, 14, 14)));
             EXPECT_TRUE(SameRect(wall.back().rect, Rect(458, 282, 14, 14)));
         }
         // the 14th tile of the viewer's hand
-        EXPECT_TRUE(SameRect(SlotsOf(InLandscape(input), SlotRole::HandTile, 0)[13].rect, Rect(696, 648, 48, 64)));
+        EXPECT_TRUE(SameRect(At(SlotsOf(InLandscape(input), SlotRole::HandTile, 0), 13).rect, Rect(696, 648, 48, 64)));
     }
 
     TEST(TableLayoutTest, TheOtherShapesKeepTheViewersHandTileAndThePlatesOfTheirDesign) {
@@ -2163,7 +2172,7 @@ namespace BECore::Mahjong::Tests {
              {Rect(96.0f + kWideWingWidth, 532, 152, 80), Rect(1000.0f + kWideWingWidth, 180, 152, 80), Rect(400.0f + kWideWingWidth, 100, 152, 80), Rect(124.0f + kWideWingWidth, 180, 152, 80)}}};
         for (const Golden& golden : goldens) {
             const TableLayout layout = MakeTableLayout(input, golden.width, golden.height);
-            EXPECT_TRUE(SameRect(SlotsOf(layout, SlotRole::HandTile, 0)[0].rect, golden.hand)) << golden.name << " hand";
+            EXPECT_TRUE(SameRect(At(SlotsOf(layout, SlotRole::HandTile, 0), 0).rect, golden.hand)) << golden.name << " hand";
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 EXPECT_TRUE(SameRect(layout.zones.seatPlates[seat], golden.plates[seat])) << golden.name << " plate of seat " << seat;
             }
@@ -2193,7 +2202,7 @@ namespace BECore::Mahjong::Tests {
             for (Seat seat = 1; seat < kSeatCount; ++seat) {
                 const Sizes& expected = golden.opponents[static_cast<size_t>(seat - 1)];
                 const auto upright = [&](SlotRole role) {
-                    const TileSlot slot = SlotsOf(layout, role, seat)[0];
+                    const TileSlot slot = At(SlotsOf(layout, role, seat), 0);
                     return slot.rotation == 0 ? slot.rect.w : slot.rect.h;
                 };
                 EXPECT_EQ(upright(SlotRole::HandTile), expected.hand) << golden.name << " hand of seat " << seat;

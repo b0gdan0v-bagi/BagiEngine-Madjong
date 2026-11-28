@@ -77,7 +77,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
             spec.live = Format("Wd Gd Nw {}", kPriorityTile);
             HandModel model = MakeModel(spec);
-            Lap(model, "Wd Gd Nw", {kSeat2});
+            EXPECT_TRUE(Lap(model, "Wd Gd Nw", {kSeat2}));
             EXPECT_TRUE(model.GetHand(kSeat2).callingDeclared);
             EXPECT_EQ(model.CurrentSeat(), kSeat3);
             EXPECT_TRUE(model.Discard(kSeat3, T(kPriorityTile)).has_value());
@@ -98,7 +98,7 @@ namespace BECore::Mahjong::Tests {
             FixedWallSpec spec = MahjongSpec();
             spec.liveAfterDeal = liveAfterDeal;
             HandModel model = MakeModel(spec);
-            Lap(model, Format("{} Wd Gd", kUseless), {kSeat0});
+            EXPECT_TRUE(Lap(model, Format("{} Wd Gd", kUseless), {kSeat0}));
             EXPECT_EQ(model.CurrentSeat(), kSeat3);
             EXPECT_TRUE(model.Discard(kSeat3, T(kRed)).has_value());
             return model;
@@ -439,7 +439,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = MahjongSpec();
         spec.live = Format("{} Wd Gd Wd", kUseless);
         HandModel model = MakeModel(spec);
-        Lap(model, Format("{} Wd Gd", kUseless), {kSeat0});
+        ASSERT_TRUE(Lap(model, Format("{} Wd Gd", kUseless), {kSeat0}));
 
         ASSERT_TRUE(model.Discard(kSeat3, T("Wd")).has_value());
 
@@ -450,6 +450,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, MahjongBeatsAPungAndAChowWhenAllThreeClaim) {
         HandModel model = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
         const Vector<Seat> pending = model.PendingClaimSeats();
         ASSERT_EQ(pending.size(), 3u);
@@ -473,6 +474,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, AMahjongClaimThatNoWaitingSeatCanBeatSettlesTheWindowAtOnce) {
         HandModel model = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
         // Seat 2 is the farthest from the discarder: neither the chow of seat 0 nor the pung of seat 1 could beat it, so the table
@@ -488,6 +490,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, APungThatNoWaitingSeatCanBeatSettlesTheWindowAtOnce) {
         HandModel model = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
         ASSERT_TRUE(model.Pass(kSeat2).has_value());
@@ -502,6 +505,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, APungBeatsAChowWhateverTheOrderOfTheDecisions) {
         HandModel model = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
         ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Chow, T(kPriorityChow)).has_value());
@@ -519,6 +523,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, AChowIsCarriedOutWhenTheOthersPass) {
         HandModel model = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
         ASSERT_TRUE(model.Pass(kSeat2).has_value());
@@ -534,6 +539,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, EveryoneMayPassAndThenTheSeatAfterTheDiscarderDraws) {
         HandModel model = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
         for (const Seat seat : model.PendingClaimSeats()) {
@@ -549,6 +555,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HandModelClaimTest, ADecisionIsMadeOnceAndARefusedClaimLeavesTheSeatFree) {
         HandModel model = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
         // Claims the seat cannot make: a pung or a kong without the tiles, a chow by a seat that is not next, a mahjong that is not one.
@@ -577,6 +584,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelClaimTest, AnActionOutsideItsPhaseIsRefusedAndNothingChanges) {
         // In the window only the claims are possible ...
         HandModel window = PriorityWindow();
+        ASSERT_FALSE(HasFailure());
         ASSERT_EQ(window.GetPhase(), Phase::Claim);
         const String inWindow = Snapshot(window);
         EXPECT_EQ(Error(window.Discard(kSeat3, T("Rd"))), HandError::WrongPhase);
@@ -607,7 +615,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = "2s 5s 8s 2m 5m 8m 4p 7p 1p Ww Nw Wd Gd";
             spec.live = "9p 9s Gd Rd";
             HandModel model = MakeModel(spec);
-            Lap(model, "9p 9s Gd", {kSeat0, kSeat1});
+            ASSERT_TRUE(Lap(model, "9p 9s Gd", {kSeat0, kSeat1}));
             ASSERT_TRUE(model.Discard(kSeat3, T(kRed)).has_value());
             ASSERT_EQ(model.GetPhase(), Phase::Claim);
             ASSERT_EQ(model.PendingClaimSeats().size(), 2u);
@@ -638,7 +646,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 3m 6m 9m Ww Nw Wd Gd";
         spec.live = "9p Gd 9s Rd";
         HandModel model = MakeModel(spec, kSeat2);
-        Lap(model, "9p Gd 9s", {kSeat2, kSeat0});
+        ASSERT_TRUE(Lap(model, "9p Gd 9s", {kSeat2, kSeat0}));
         ASSERT_EQ(model.CurrentSeat(), kSeat1);
         ASSERT_TRUE(model.Discard(kSeat1, T(kRed)).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
@@ -661,7 +669,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = "1p 7p 1s 4s 7s 1m 4m 7m Sw Ww Nw Gd Rd";
         spec.live = "9p Wd Gd 5p";
         HandModel model = MakeModel(spec);
-        Lap(model, "9p Wd Gd", {kSeat0});
+        ASSERT_TRUE(Lap(model, "9p Wd Gd", {kSeat0}));
         ASSERT_TRUE(model.Discard(kSeat3, T("5p")).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
         const Vector<ClaimOption> options = model.LegalClaims(kSeat0);

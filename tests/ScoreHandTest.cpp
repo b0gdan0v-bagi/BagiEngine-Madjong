@@ -55,7 +55,7 @@ namespace BECore::Mahjong::Tests {
         HandModel PlayToSelfDrawWin(Seat shift = kSeat0) {
             const Seat south = (kSeat1 + shift) % kSeatCount;
             HandModel model = MakeModel(ShiftedBy(SelfDrawSpec(), shift), shift);
-            Lap(model, kSelfDrawLap, {south});
+            EXPECT_TRUE(Lap(model, kSelfDrawLap, {south}));
             EXPECT_EQ(model.CurrentSeat(), south);
             EXPECT_TRUE(model.DeclareWin(south).has_value());
             return model;
@@ -130,7 +130,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
             EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            Lap(model, "Wd Rd Gd Wd", {kSeat2});
+            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", {kSeat2}));
             EXPECT_EQ(model.CurrentSeat(), kSeat1);
             EXPECT_TRUE(model.UpgradeKong(kSeat1, T(kFifth)).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::RobKong);
@@ -324,7 +324,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Chow, T("4p")).has_value());
-        Lap(model, "Nw Ww Gd Ew", {kSeat1});
+        ASSERT_TRUE(Lap(model, "Nw Ww Gd Ew", {kSeat1}));
         ASSERT_EQ(model.CurrentSeat(), kSeat1);
         ASSERT_TRUE(model.DeclareWin(kSeat1).has_value());
 
@@ -346,7 +346,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = SelfDrawSpec("9m 2p 6p 7p");
         spec.liveAfterDeal = 4;
         HandModel model = MakeModel(spec);
-        Lap(model, "Ew Nw Ww", {});
+        ASSERT_TRUE(Lap(model, "Ew Nw Ww", {}));
         ASSERT_TRUE(model.Discard(kSeat3, T("Gd")).has_value());  // the live wall is empty: East has nothing to draw
         ASSERT_EQ(model.GetPhase(), Phase::Finished);
         ASSERT_EQ(model.Result()->kind, ResultKind::Drawn);

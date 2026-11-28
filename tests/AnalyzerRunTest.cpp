@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <Mahjong/Analyzer/AnalyzerRun.h>
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
@@ -11,6 +12,7 @@ namespace BECore::Mahjong::Tests {
         using Analyzer::ActionRow;
         using Analyzer::AnalyzerConfig;
         using Analyzer::PositionAnalysis;
+        using BECore::Tests::Require;
 
         constexpr int kWorlds = 60;
         constexpr int kFewWorlds = 12;
@@ -73,13 +75,14 @@ namespace BECore::Mahjong::Tests {
         }
 
         const ActionRow& NormalRow(const PositionAnalysis& analysis) {
-            return *eastl::find_if(analysis.rows.begin(), analysis.rows.end(), [](const ActionRow& row) { return row.isNormal; });
+            const auto row = eastl::find_if(analysis.rows.begin(), analysis.rows.end(), [](const ActionRow& candidate) { return candidate.isNormal; });
+            return Require(row != analysis.rows.end() ? &*row : nullptr);
         }
 
         // East has declared and draws its winning tile (a pair of red dragons completes the hand).
         HandModel WinModel() {
             HandModel model = MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p Wd Gd Nw Rd"));
-            Lap(model, "9p Wd Gd Nw", {kSeat0});
+            EXPECT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
             return model;
         }
 

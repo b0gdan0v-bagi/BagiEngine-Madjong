@@ -131,7 +131,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_TRUE(_table->DeclareNext());
         EXPECT_EQ(Var("declareNext"), "on");
-        const auto* declare = Element("Actions", "Declare")->GetComponent<UIToggleComponent>();
+        const auto* declare = Require(Element("Actions", "Declare")).GetComponent<UIToggleComponent>();
         ASSERT_NE(declare, nullptr);
         EXPECT_TRUE(declare->IsOn()) << "the switch shows that the flag is on";
 
@@ -157,6 +157,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_table->DeclareNext()) << "the flag stays until a discard goes through";
 
         ClickHandTile(IndexOf(kSeat0, T("Rd")));
+        ASSERT_FALSE(Hand().Discards().empty());
         EXPECT_EQ(Hand().Discards().front().tile, T("Rd"));
         EXPECT_TRUE(Hand().GetHand(kSeat0).callingDeclared);
     }
@@ -166,6 +167,7 @@ namespace BECore::Mahjong::Tests {
 
         ClickHandTile(IndexOf(kSeat0, T("Ew")));
 
+        ASSERT_FALSE(Hand().Discards().empty());
         EXPECT_EQ(Hand().Discards().front().tile, T("Ew"));
         EXPECT_FALSE(Hand().GetHand(kSeat0).callingDeclared);
     }
@@ -508,6 +510,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Snapshot(Hand()), before);
         EXPECT_EQ(_table->SelectedHandIndex(), declaring);
         TapHandTile(declaring);
+        ASSERT_FALSE(Hand().Discards().empty());
         EXPECT_EQ(Hand().Discards().front().tile, T("Rd"));
         EXPECT_TRUE(Hand().GetHand(kSeat0).callingDeclared);
     }
@@ -677,6 +680,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(CoverShown());
         EXPECT_TRUE(_table->GetButtons()[ButtonKind::Declare].shown);
         EXPECT_FALSE(ClickHandTile(IndexOf(kSeat0, T("9p"))));
+        ASSERT_FALSE(Hand().Discards().empty());
         EXPECT_EQ(Hand().Discards().front().tile, T("9p"));
     }
 

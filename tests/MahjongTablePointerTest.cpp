@@ -67,7 +67,10 @@ namespace BECore::Mahjong::Tests {
         /// shipped canvases never are.
         IntrusivePtr<SceneNode> AddShieldOver(const Rect& rect) {
             Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
-            EXPECT_NE(scene, nullptr);
+            if (scene == nullptr) {
+                ADD_FAILURE() << "no scene MahjongScene";
+                return {};
+            }
             IntrusivePtr<SceneNode> node = scene->GetRootNode().AddChild("PointerShield"_intern);
             node->SetLayer(kShieldLayer);
             auto transform = New<TransformComponent>();
@@ -119,6 +122,7 @@ namespace BECore::Mahjong::Tests {
         const TileSlot* slot = HandSlot(0);
         ASSERT_NE(slot, nullptr);
         IntrusivePtr<SceneNode> shield = AddShieldOver(slot->rect);
+        ASSERT_TRUE(shield);
         Draw();
         const String before = Snapshot(Hand());
         const uint64_t version = _game->GetSession().Version();

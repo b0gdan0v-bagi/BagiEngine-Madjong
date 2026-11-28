@@ -227,7 +227,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
         ASSERT_EQ(model.Moves().back().meld, 0);
-        Lap(model, "Wd Rd Gd");
+        ASSERT_TRUE(Lap(model, "Wd Rd Gd"));
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
 
         ASSERT_TRUE(model.Discard(kSeat0, T("2s")).has_value());
@@ -266,6 +266,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(move.tile, T("5p"));
         EXPECT_EQ(move.from, kNoSeat);
         EXPECT_EQ(move.meld, 0);
+        ASSERT_EQ(model.GetHand(kSeat1).melds.size(), 1u);
         EXPECT_EQ(model.GetHand(kSeat1).melds[0].kind, MeldKind::Kong);
     }
 

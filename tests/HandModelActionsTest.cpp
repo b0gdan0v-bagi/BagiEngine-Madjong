@@ -77,7 +77,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(model.Discard(kSeat0, T(kFifth)).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
             EXPECT_TRUE(model.Claim(kSeat1, ClaimKind::Pung).has_value());
-            Lap(model, "Wd Rd Gd Wd", declaring);
+            EXPECT_TRUE(Lap(model, "Wd Rd Gd Wd", declaring));
             EXPECT_EQ(model.CurrentSeat(), kSeat1);
             return model;
         }
@@ -139,7 +139,7 @@ namespace BECore::Mahjong::Tests {
 
         // East has declared and draws the winning tile: the discards and the win.
         HandModel declared = MakeModel(WaitingSpec("9p Wd Gd Nw Rd"));
-        Lap(declared, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(declared, "9p Wd Gd Nw", {kSeat0}));
         ASSERT_TRUE(declared.GetHand(kSeat0).callingDeclared);
 
         // East discards the 5p: seat 1 has the chows and the pass.
@@ -280,7 +280,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandModelActionsTest, ADeclaredHandOffersTheWinAndNoMoreDeclarations) {
         // East discards 9p with the declaration (the rest waits on the red dragon), the others discard, East draws the red dragon.
         HandModel model = MakeModel(WaitingSpec("9p Wd Gd Nw Rd"));
-        Lap(model, "9p Wd Gd Nw", {kSeat0});
+        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat0}));
         ASSERT_TRUE(model.GetHand(kSeat0).callingDeclared);
         ASSERT_EQ(model.CurrentSeat(), kSeat0);
 

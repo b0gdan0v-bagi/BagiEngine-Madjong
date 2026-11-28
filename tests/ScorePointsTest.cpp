@@ -1,6 +1,9 @@
+#include <Common/Require.h>
 #include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::At;
 
     namespace {
 
@@ -79,7 +82,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(open.points, kSimplePungOpen);
         EXPECT_EQ(concealed.points, kSimplePungConcealed);
         EXPECT_EQ(LinePoints(concealed, ScoreKind::Pung), kSimplePungConcealed);
-        EXPECT_EQ(concealed.lines[0].tile, T("5p"));
+        EXPECT_EQ(At(concealed.lines, 0).tile, T("5p"));
     }
 
     TEST(ScorePointsTest, PungOfTerminalsScoresFourOpenAndEightConcealed) {

@@ -67,9 +67,9 @@ namespace BECore::Mahjong::Tests {
         /// so the first of the pad.
         String RepeatedLetter(const UIStrings& strings, size_t bytes) {
             const Vector<String> pad = TextEntry(TextEntry::Kind::Name).Pad(strings);
-            const String& letter = pad.front();
+            const String& letter = At(pad, 0);
             String name;
-            while (name.size() + letter.size() <= bytes) {
+            while (!letter.empty() && name.size() + letter.size() <= bytes) {
                 name += letter;
             }
             return name;
@@ -85,12 +85,10 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        Scene& TheScene() const {
-            return *_manager->GetSceneByName("MahjongScene"_intern);
-        }
-
         void SetCanvasShown(const char* node, bool shown) {
-            ASSERT_TRUE(UICanvasComponent::SetVisibleByName(TheScene(), PoolString::Intern(node), shown));
+            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            ASSERT_NE(scene, nullptr);
+            ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), shown));
         }
 
         /// Shows exactly these elements of @p kPageElements (the rest of them hidden).
@@ -149,6 +147,7 @@ namespace BECore::Mahjong::Tests {
             vars.Set("onlineRoom"_intern, "WWWWW");
 
             const Vector<String> pad = TextEntry(TextEntry::Kind::Name).Pad(strings);
+            ASSERT_FALSE(pad.empty());
             for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
                 vars.Set(PoolString::Intern(Format("padKey{}", key)), StringView(pad[key % pad.size()]));
             }
@@ -161,7 +160,7 @@ namespace BECore::Mahjong::Tests {
             for (const Output& output : kOutputs) {
                 ExpectWordsFit(node, output.width, output.height, air);
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas(node), air);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(node)), air);
             EXPECT_TRUE(cut.empty()) << node << ": " << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         }
 
@@ -184,7 +183,7 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_NO_FATAL_FAILURE(SetCanvasShown(kOnline, true));
         Draw();
-        EXPECT_TRUE(Canvas(kOnline)->TakesInput());
+        EXPECT_TRUE(Require(Canvas(kOnline)).TakesInput());
         EXPECT_NE(Element(kOnline, "OnlineDim"), nullptr);
     }
 

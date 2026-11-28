@@ -170,7 +170,7 @@ namespace BECore::Mahjong::Tests {
             spec.hands[kSeat3] = kQuiet3;
             spec.live = "9s 1s 4s 7s 8m";
             HandModel model = MakeModel(spec);
-            Lap(model, "9s Wd Wd Gd", {kSeat0});
+            EXPECT_TRUE(Lap(model, "9s Wd Wd Gd", {kSeat0}));
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;
         }

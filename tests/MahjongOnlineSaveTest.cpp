@@ -147,7 +147,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(game->IsSetupOpen()) << "the game plays on";
         game->FlushSave();
         EXPECT_TRUE(PathExists(folder / kOnlineFile)) << "the file stays until a choice replaces it";
-        EXPECT_EQ(Slot().error().kind, SaveProblemKind::Broken);
+        const std::expected<OnlineValues, SaveProblem> broken = Slot();
+        ASSERT_FALSE(broken.has_value());
+        EXPECT_EQ(broken.error().kind, SaveProblemKind::Broken);
     }
 
     TEST_F(MahjongOnlineSaveTest, ARoomIsKeptWhenTheClientKeepsItAndForgottenWhenItDoesNot) {

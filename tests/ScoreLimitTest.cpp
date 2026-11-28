@@ -1,8 +1,12 @@
+#include <Common/Require.h>
 #include <Mahjong/Game/HandShape.h>
 #include <tests/ScoreTestSupport.h>
 
 // The limit hands of ScoreSeat: the owner's eleven, 12 kinds because seven pairs has two. Hands are written with the winning tile in them.
 namespace BECore::Mahjong::Tests {
+
+    using BECore::Tests::At;
+    using BECore::Tests::Require;
 
     namespace {
 
@@ -40,15 +44,14 @@ namespace BECore::Mahjong::Tests {
 
         /// A limit hand: its name, the limit as the score, and the one line of it.
         void ExpectLimitHand(const ScoreBreakdown& breakdown, ScoreKind kind) {
-            ASSERT_TRUE(breakdown.limitHand.has_value());
-            EXPECT_EQ(*breakdown.limitHand, kind);
+            EXPECT_EQ(Require(breakdown.limitHand), kind);
             EXPECT_TRUE(breakdown.won);
             EXPECT_EQ(breakdown.score, kLimit);
             EXPECT_EQ(breakdown.raw, kLimit);
             EXPECT_EQ(breakdown.points, 0);
             EXPECT_EQ(breakdown.doubles, 0);
-            ASSERT_EQ(breakdown.lines.size(), 1u);
-            EXPECT_EQ(breakdown.lines[0].kind, kind);
+            EXPECT_EQ(breakdown.lines.size(), 1u);
+            EXPECT_EQ(At(breakdown.lines, 0).kind, kind);
         }
 
         /// A hand that scores by its points: no limit hand, the lines of a normal score.

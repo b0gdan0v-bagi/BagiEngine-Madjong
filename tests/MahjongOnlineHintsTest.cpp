@@ -459,7 +459,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             ASSERT_TRUE(OnScreen("Hints", "RoomHintsText"));
             ExpectPassesTheMatrix("Hints", EngineTouchMinimum());
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*Canvas("Hints"), 0.0f);
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Hints")), 0.0f);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
@@ -562,7 +562,9 @@ namespace BECore::Mahjong::Tests {
         _game->CloseSetup();
         _game->GetSession().RunComputers();
         ASSERT_TRUE(_game->GetSession().ActorIsPerson());
-        ASSERT_TRUE(_game->GetSession().PerformPerson(Hand().LegalActions(_game->GetSession().Actor()).front()).has_value());
+        const auto legal = Hand().LegalActions(_game->GetSession().Actor());
+        ASSERT_FALSE(legal.empty());
+        ASSERT_TRUE(_game->GetSession().PerformPerson(legal.front()).has_value());
         const CoachTally local = _game->GetCoach().MatchTally();
         ASSERT_EQ(local.moves, 1);
 

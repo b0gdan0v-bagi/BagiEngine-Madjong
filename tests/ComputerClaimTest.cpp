@@ -76,7 +76,7 @@ namespace BECore::Mahjong::Tests {
         spec.hands[kSeat3] = kOther3;
         spec.live = "9p Wd Gd Nw Rd";
         HandModel model = MakeModel(spec);
-        Lap(model, "9p Wd Gd Nw", {kSeat1});
+        ASSERT_TRUE(Lap(model, "9p Wd Gd Nw", {kSeat1}));
         ASSERT_TRUE(model.GetHand(kSeat1).callingDeclared);
         ASSERT_TRUE(model.Discard(kSeat0, T("Rd")).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);

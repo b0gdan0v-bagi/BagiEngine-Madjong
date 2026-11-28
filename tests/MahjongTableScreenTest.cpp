@@ -100,7 +100,7 @@ namespace BECore::Mahjong::Tests {
         /// scene has the scale 1 there).
         void ExpectPicturesInTheirButtons(const char* node, float buttonWidth) {
             for (int i = 0; i < kButtonCount; ++i) {
-                SetShown(static_cast<ButtonKind>(i), true, node);
+                ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), true, node));
             }
             auto canvas = Canvas(node);
             ASSERT_TRUE(canvas) << node;
@@ -199,7 +199,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(Element("Handoff", "Reveal"), nullptr);
         EXPECT_EQ(ButtonAction(Element("Handoff", "Reveal")), "MahjongReveal"_intern);
         EXPECT_EQ(ElementText(Element("Handoff", "Reveal")), String("{#cover.show}"));
-        EXPECT_EQ(Element("Handoff", "HandoffText")->GetComponent<UITextComponent>()->text, String("{#cover.text}"));
+        EXPECT_EQ(Require(Require(Element("Handoff", "HandoffText")).GetComponent<UITextComponent>()).text, String("{#cover.text}"));
     }
 
     TEST_F(MahjongTableScreenTest, EveryActionButtonHasTheColourOfItsRoleAndTheRowKeepsTheGapOfTheGrid) {
@@ -215,9 +215,9 @@ namespace BECore::Mahjong::Tests {
         const UIElement* row = Element("Actions", "ActionRow");
         ASSERT_NE(row, nullptr);
         EXPECT_EQ(row->style.stack.spacing, kButtonGap);
-        Draw();                                                                  // the table publishes its regions to the canvas
-        ASSERT_TRUE(Canvas("Actions")->SetElementVisible("Hint"_intern, true));  // a hidden element has no rect
-        Canvas("Actions")->UpdateLayout(kViewWidth, kViewHeight);
+        Draw();                                                                          // the table publishes its regions to the canvas
+        ASSERT_TRUE(Require(Canvas("Actions")).SetElementVisible("Hint"_intern, true));  // a hidden element has no rect
+        Require(Canvas("Actions")).UpdateLayout(kViewWidth, kViewHeight);
         EXPECT_EQ(row->rect.w, kRowWidth) << "the row fills its region: four buttons and three gaps";
         const UIElement* hint = ResolvedElement("Actions", "Hint");
         ASSERT_NE(hint, nullptr);
@@ -262,10 +262,10 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(language.ToStringView().data());
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
-                    SetShown(static_cast<ButtonKind>(i), false);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
                 }
                 for (const ButtonKind kind : kinds) {
-                    SetShown(kind, true);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(kind, true));
                 }
                 // The touch size is held where the rule keeps `Actions` (but for the windows of 640 x 480 and 720 x 480, see `ActionsMayBeSmall`); elsewhere `ActionsCompact` holds it (below)
                 ExpectMatrixExceptTouchWhere(*canvas, "Actions", EngineTouchMinimum(), ActionsMayBeSmall);
@@ -332,10 +332,10 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(band.IsEmpty());
         for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
             for (int i = 0; i < kButtonCount; ++i) {
-                SetShown(static_cast<ButtonKind>(i), false);
+                ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
             }
             for (const ButtonKind kind : kinds) {
-                SetShown(kind, true);
+                ASSERT_NO_FATAL_FAILURE(SetShown(kind, true));
             }
             LayOutInWindow(*canvas, window);
             const UIElement* row = Element("Actions", "ActionRow");
@@ -379,10 +379,10 @@ namespace BECore::Mahjong::Tests {
         const Rect& block = layout.zones.discards[0];  // the viewer's discards, the row's neighbour on the left
         for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
             for (int i = 0; i < kButtonCount; ++i) {
-                SetShown(static_cast<ButtonKind>(i), false);
+                ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
             }
             for (const ButtonKind kind : kinds) {
-                SetShown(kind, true);
+                ASSERT_NO_FATAL_FAILURE(SetShown(kind, true));
             }
             LayOutInWindow(*canvas, design);
             const UIElement* row = Element("Actions", "ActionRow");
@@ -422,10 +422,10 @@ namespace BECore::Mahjong::Tests {
             CoreManager::GetUIVars().Set("actionHint"_intern, StringView(Longest(sentences)));
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
-                    SetShown(static_cast<ButtonKind>(i), false);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
                 }
                 for (const ButtonKind kind : kinds) {
-                    SetShown(kind, true);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(kind, true));
                 }
                 const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*canvas, 0.0f, TableShape::Narrow);
                 for (const String& line : cut) {
@@ -439,13 +439,13 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(ShapeOf(window), TableShape::Narrow) << window.label.c_str();
             const TableLayout worst = MakeWorstCaseTableLayout(0, window);
             for (const ButtonKind kind : FullestButtonSets()[1]) {
-                SetShown(kind, true);
+                ASSERT_NO_FATAL_FAILURE(SetShown(kind, true));
             }
             LayOutOnTheTable({"Actions"}, window);
             for (const char* name : {"ActionRow", "Hint"}) {
-                ExpectClearOfTable(Element("Actions", name)->rect, worst, window.label.c_str());
+                ExpectClearOfTable(Require(Element("Actions", name)).rect, worst, window.label.c_str());
             }
-            EXPECT_TRUE(Apart(Element("Actions", "Hint")->rect, Element("Actions", "ActionRow")->rect)) << window.label.c_str();
+            EXPECT_TRUE(Apart(Require(Element("Actions", "Hint")).rect, Require(Element("Actions", "ActionRow")).rect)) << window.label.c_str();
         }
     }
 
@@ -470,9 +470,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FLOAT_EQ(row->style.stack.spacing, kCompactSpacing);
         EXPECT_FLOAT_EQ(row->style.rect.height.value, kActionButtonHeight);
         for (const char* name : {"Win", "Pung", "Chow2", "Pass", "HintButton"}) {
-            EXPECT_FLOAT_EQ(Element("ActionsCompact", name)->style.rect.width.value, kCompactButtonWidth) << name;
+            EXPECT_FLOAT_EQ(Require(Element("ActionsCompact", name)).style.rect.width.value, kCompactButtonWidth) << name;
         }
-        EXPECT_FLOAT_EQ(Element("ActionsCompact", "Declare")->style.rect.width.value, kCompactDeclareWidth);
+        EXPECT_FLOAT_EQ(Require(Element("ActionsCompact", "Declare")).style.rect.width.value, kCompactDeclareWidth);
         // The rule counts the buttons of the fullest window, and the hint button that the hints offer with it: the biggest set the canvases
         // have to hold at once
         size_t fullest = 0;
@@ -555,7 +555,7 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStopsFitting[] = {kCompactButtonCount, 4, 3, 2};
         ASSERT_EQ(variants.size(), std::size(kStopsFitting));
         ASSERT_EQ(std::size(kCompactRowVariants), std::size(kStopsFitting));
-        EXPECT_FLOAT_EQ(Element("ActionsCompact", "ActionRow")->style.rect.height.value, kActionButtonHeight) << "one line in the file";
+        EXPECT_FLOAT_EQ(Require(Element("ActionsCompact", "ActionRow")).style.rect.height.value, kActionButtonHeight) << "one line in the file";
         EXPECT_FLOAT_EQ(CompactRowHeight(kCompactRowVariants[0].maxWidth + 1.0f), kActionButtonHeight);
         for (size_t i = 0; i < std::size(kStopsFitting); ++i) {
             const int fits = kStopsFitting[i];
@@ -586,10 +586,10 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(language.ToStringView().data());
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
-                    SetShown(static_cast<ButtonKind>(i), false, "ActionsCompact");
+                    ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false, "ActionsCompact"));
                 }
                 for (const ButtonKind kind : kinds) {
-                    SetShown(kind, true, "ActionsCompact");
+                    ASSERT_NO_FATAL_FAILURE(SetShown(kind, true, "ActionsCompact"));
                 }
                 ASSERT_TRUE(canvas->SetElementVisible("HintButton"_intern, true)) << "the hint button ends every set";
                 ExpectPassesTheMatrix("ActionsCompact", minTouch);
@@ -623,10 +623,10 @@ namespace BECore::Mahjong::Tests {
             // With the fullest turn and the fullest window under it, as the matrix test of the buttons has them
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
-                    SetShown(static_cast<ButtonKind>(i), false);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
                 }
                 for (const ButtonKind kind : kinds) {
-                    SetShown(kind, true);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(kind, true));
                 }
                 // The touch size is held where the rule keeps `Actions` (but for the windows of 640 x 480 and 720 x 480, see `ActionsMayBeSmall`); elsewhere `ActionsCompact` holds it (below)
                 ExpectMatrixExceptTouchWhere(*canvas, "Actions", EngineTouchMinimum(), ActionsMayBeSmall);
@@ -657,7 +657,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_GE(plate.y, 0.0f) << window.label.c_str();
             EXPECT_LE(plate.x + plate.w, ViewOf(window).width) << window.label.c_str();
             EXPECT_LE(plate.y + plate.h, ViewOf(window).height) << window.label.c_str();
-            EXPECT_TRUE(Apart(plate, Element("Actions", "ActionRow")->rect)) << window.label.c_str() << ": the hint does not lie over the buttons it explains";
+            EXPECT_TRUE(Apart(plate, Require(Element("Actions", "ActionRow")).rect)) << window.label.c_str() << ": the hint does not lie over the buttons it explains";
             const TableLayout layout = MakeWorstCaseTableLayout(0, window);
             for (const TileSlot& slot : layout.slots) {
                 EXPECT_TRUE(Apart(slot.rect, plate)) << window.label.c_str() << ": the hint covers role " << static_cast<int>(slot.role) << " seat " << slot.seat << " index " << slot.index;
@@ -674,7 +674,9 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableScreenTest, TheCoverPassesTheSizeMatrixInEveryLanguageWithTheLongestSeatName) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "Handoff"_intern, true);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
 
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
@@ -696,7 +698,9 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableScreenTest, TheCoverFollowsTheModalAnatomy) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "Handoff"_intern, true);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Vector<String> names;
@@ -707,7 +711,7 @@ namespace BECore::Mahjong::Tests {
             }
             CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView(Longest(names)));
             Draw();
-            Canvas("Handoff")->UpdateLayout(kViewWidth, kViewHeight);
+            Require(Canvas("Handoff")).UpdateLayout(kViewWidth, kViewHeight);
 
             const UIElement* plate = Element("Handoff", "Plate");
             const UIElement* text = Element("Handoff", "HandoffText");
@@ -737,10 +741,10 @@ namespace BECore::Mahjong::Tests {
             const TableLayout layout = MakeWorstCaseTableLayout(0, window);
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
-                    SetShown(static_cast<ButtonKind>(i), false);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(static_cast<ButtonKind>(i), false));
                 }
                 for (const ButtonKind kind : kinds) {
-                    SetShown(kind, true);
+                    ASSERT_NO_FATAL_FAILURE(SetShown(kind, true));
                 }
                 LayOutOnTheTable({"Actions"}, window);
                 const UIElement* row = Element("Actions", "ActionRow");

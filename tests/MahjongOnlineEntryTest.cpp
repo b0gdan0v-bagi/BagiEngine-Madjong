@@ -59,6 +59,8 @@ namespace BECore::Mahjong::Tests {
         const Vector<String> latin = TextEntry(TextEntry::Kind::Name).Pad(strings);
         ASSERT_TRUE(strings.SetLanguage("ru"_intern));
         const Vector<String> cyrillic = TextEntry(TextEntry::Kind::Name).Pad(strings);
+        ASSERT_FALSE(latin.empty());
+        ASSERT_GE(cyrillic.size(), 2u);
         EXPECT_EQ(Std(latin.front()), "A");
         EXPECT_EQ(Std(cyrillic.front()), kA);
         EXPECT_EQ(Std(latin.back()), " ");

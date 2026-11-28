@@ -28,6 +28,9 @@ namespace BECore::Mahjong::Tests {
             BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
             MahjongTableTestBase::SetUp();
+            if (HasFatalFailure()) {
+                return;
+            }
             ASSERT_TRUE(_game->SetOnlineSettings(ClientSettings()));
             _game->SetOnlineClock([this] { return _world.Now(); });
         }

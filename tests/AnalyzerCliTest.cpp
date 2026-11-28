@@ -132,6 +132,9 @@ namespace BECore::Mahjong::Tests {
         Vector<Analyzer::LogPosition> DecisionsOf(Seat seat) {
             const std::expected<Vector<MatchLogEvent>, String> events = ParseMatchLog(CompleteLog());
             EXPECT_TRUE(events.has_value());
+            if (!events.has_value()) {
+                return {};
+            }
             const std::expected<Vector<Analyzer::LogPosition>, String> positions = Analyzer::PositionsOfSeat(*events, 1, seat);
             EXPECT_TRUE(positions.has_value());
             return positions.has_value() ? *positions : Vector<Analyzer::LogPosition>();

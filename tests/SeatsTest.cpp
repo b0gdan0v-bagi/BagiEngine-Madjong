@@ -8,8 +8,11 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr int kSeedsToTry = 300;
+        /// Above every scripted total.
+        constexpr int kPastTheScript = 1000;
 
-        /// A scripted draw: the totals each call returns, in call order; also records which seats rolled.
+        /// A scripted draw: the totals each call returns, in call order; also records which seats rolled. A call past the script
+        /// fails the case and answers a total above every earlier one, so the roll-off still ends.
         struct ScriptedRolls {
             Vector<int> totals;
             Vector<Seat> rolled;
@@ -18,7 +21,12 @@ namespace BECore::Mahjong::Tests {
             SeatRoller AsRoller() {
                 return [this](Seat seat) {
                     rolled.push_back(seat);
-                    return totals.at(next++);
+                    const size_t call = next++;
+                    if (call < totals.size()) {
+                        return totals[call];
+                    }
+                    ADD_FAILURE() << "the draw rolls past the script";
+                    return kPastTheScript + static_cast<int>(call);
                 };
             }
         };
