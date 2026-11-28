@@ -6,7 +6,6 @@
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/SessionTestSupport.h>
-#include <vector>
 
 namespace BECore::Mahjong::Tests {
 
@@ -23,6 +22,9 @@ namespace BECore::Mahjong::Tests {
         constexpr int kHandLimitPerMatch = 200;
 
         constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
+
+        /// The calls that change a session, each of which makes a begun computer step stale.
+        CORE_ENUM(Change, uint8_t, StartMatch, ResumeMatch, NextHand, PerformPerson, StepComputer, RunComputers)
 
         /// The seat the draw of East gives a match started with `seed`; the East draw does not depend on the settings.
         Seat EastOf(uint32_t seed) {
@@ -74,7 +76,7 @@ namespace BECore::Mahjong::Tests {
             AppendFormat(text, " | hands {} version {}", table.match.HandsPlayed(), table.session.Version());
             AppendFormat(text, " viewer {} phase {}", table.session.Viewer(), Name(table.session.GetPhase()));
             for (const ComputerLevel level : table.session.Levels()) {
-                text += " level " + Name(level);
+                AppendFormat(text, " level {}", Name(level));
             }
             return text;
         }
@@ -864,7 +866,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(TableSessionTest, AJobIsStaleAfterAnyChangeAndNothingIsAppliedOrLogged) {
-        enum class Change : uint8_t { StartMatch, ResumeMatch, NextHand, PerformPerson, StepComputer, RunComputers };
         for (const Change change : {Change::StartMatch, Change::ResumeMatch, Change::NextHand, Change::PerformPerson, Change::StepComputer, Change::RunComputers}) {
             SCOPED_TRACE(static_cast<int>(change));
             SearchTable stale;
@@ -1096,7 +1097,6 @@ namespace BECore::Mahjong::Tests {
         /// A session in remote mode over the display copy of a started match, seat `viewer` face up and `actor` waited for.
         struct RemoteTable {
             Table source;
-            MatchLog log;
             Match match;
             TableSession session{match};
             SeatNames names;

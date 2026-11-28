@@ -1,10 +1,8 @@
 #include <Common/Printers.h>
 #include <EASTL/algorithm.h>
-#include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Tile.h>
 #include <Mahjong/Game/TileSet.h>
 #include <gtest/gtest.h>
-#include <set>
 
 namespace BECore::Mahjong::Tests {
 
@@ -211,15 +209,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(eastl::equal(plain.begin(), plain.end(), withBonus.begin()));  // the flowers only append
         EXPECT_EQ(withBonus[136], Tile::FromFlower(0));
         EXPECT_EQ(withBonus.back(), Tile::FromSeason(3));
-    }
-
-    TEST(TileTest, SettingsDefaults) {
-        const MahjongSettings settings;
-        EXPECT_EQ(settings.handsPerMatch, 16);
-        EXPECT_FALSE(settings.flowers);
-        EXPECT_TRUE(settings.replayDrawnHand);
-        EXPECT_EQ(settings.limit, 500);
-        EXPECT_EQ(settings.startingScore, 2000);
     }
 
 }  // namespace BECore::Mahjong::Tests

@@ -3,7 +3,6 @@
 #include <Mahjong/Game/Tile.h>
 #include <Mahjong/Game/TileSet.h>
 #include <gtest/gtest.h>
-#include <set>
 
 namespace BECore::Mahjong::Tests {
 
