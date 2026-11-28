@@ -1,4 +1,4 @@
-# The hits of engine/CI/scripts/check_types.py that other entries still own: `<path> <rule id> <count>`, sorted.
+# The allowed hits of engine/CI/scripts/check_types.py: `<path> <rule id> <count>`, sorted.
 # The list only shrinks: a fix removes or lowers its lines, and `python3 engine/CI/scripts/check_types.py --root . --baseline
 # CI/types_baseline.txt --update-baseline` rewrites the file after it. A diff that adds a line or raises a count is a finding: fix the
 # new hit with the alias of BECore/Types, or mark a real boundary `//-NoStd: <why>`; never baseline it.
