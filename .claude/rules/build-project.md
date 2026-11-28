@@ -70,6 +70,18 @@ One case alone, from `build/<p>` (the data paths of the tests are relative to it
 
 `BagiMahjongControlSmoke` (`be_add_game_control_tests(BagiMahjong SCRIPT tests/control_smoke.py)` in `CMakeLists.txt`) starts `BagiMahjong --headless --control` (no window) on a free port, once on the real clock and once with `--manual-clock`, and plays a hand and a match over WebSocket; it takes about 5 minutes in Debug on a quiet machine and 7 to 8 while other builds load every core (a frame of a modal screen of the skin takes about 1 s in the headless software renderer and every request takes a frame), so `CMakeLists.txt` gives it a `TIMEOUT` of 600 s, not the engine's 120. It does not build the executable: `cmake --build --preset <p> --target BagiMahjong MahjongTests` first (a missing executable is a skip, exit code 77). It runs by hand as `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
 
+**Thread sanitizer** (`engine/cmake/CLAUDE.md`, "Sanitizers and fuzzing"). `macos-tsan` builds the game, the tools and the engine with ThreadSanitizer. A report does not stop the process, which ends with an error, so a test fails even when every case passes: look for `WARNING: ThreadSanitizer` in `build/macos-tsan/Testing/Temporary/LastTest.log`. By explicit name or for a QA request only:
+
+```bash
+cmake --preset macos-tsan
+cmake --build --preset macos-tsan       # every target, a full build of its own
+ctest --preset macos-tsan-fast          # macos-tsan adds the smoke tests
+# one case by hand; BagiMahjongArena and BagiMahjongCharts take the same variable
+cd build/macos-tsan && TSAN_OPTIONS="suppressions='$(cd ../.. && pwd)/engine/cmake/sanitizers/tsan.supp'" bin/MahjongTests --gtest_filter=Suite.Case
+```
+
+The test presets set `TSAN_OPTIONS` themselves. The only suppressions are the engine's `tsan.supp`, under the rules in its header (a new line is engine work); the game has none of its own.
+
 ### Local overrides
 
 `CMakeUserPresets.json` (git-ignored) holds per-machine settings. It may inherit from the shared presets, but it needs its own build preset to appear in CMake Tools:
