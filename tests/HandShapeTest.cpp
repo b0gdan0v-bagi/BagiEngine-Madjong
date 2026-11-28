@@ -1,6 +1,7 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
+#include <tests/HandTestSupport.h>
 
 /**
  * The hand shape. Pure logic: no engine services. Hands are written in the tile notation of `Tile.h`; waits are written as the
@@ -15,10 +16,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kTwoMelds = 2;
         constexpr int kThreeMelds = 3;
         constexpr int kFourMelds = kSetsInHand;
-
-        TileCounts Counts(const String& text) {
-            return CountTiles(ParseTiles(text).value());
-        }
 
         /// "<pair>: <set> <set> ...", a chow as C<first> and a pung as P<first> (the order `Decompose` returns).
         String Describe(const Decomposition& decomposition) {

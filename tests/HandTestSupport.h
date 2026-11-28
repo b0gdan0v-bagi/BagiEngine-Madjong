@@ -6,11 +6,15 @@
 #include <Mahjong/Arena/ArenaPlayer.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/HandModel.h>
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/MahjongRng.h>
+#include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/Payments.h>
+#include <Mahjong/Game/PlayerHand.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/Tile.h>
+#include <Mahjong/Game/Wall.h>
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 
@@ -61,6 +65,18 @@ namespace BECore::Mahjong::Tests {
     /// The tile of a text such as "5p" or "Rd"; the text is the test's own, so a bad one aborts at once.
     inline Tile T(const char* text) {
         return TryParse(text).value();
+    }
+
+    /// The tiles of a text counted per kind; a text that does not read fails the case.
+    inline TileCounts Counts(const String& text) {
+        return CountTiles(BECore::Tests::Require(ParseTiles(text)));
+    }
+
+    /// The tiles of a seat as the model counts a hand: the concealed ones and three for each meld, a kong too, so that it is 14 for
+    /// the seat to act and 13 for the others whatever the kongs.
+    inline size_t HeldTiles(const PlayerHand& hand) {
+        constexpr size_t kCountedPerMeld = 3;
+        return hand.concealed.size() + kCountedPerMeld * hand.melds.size();
     }
 
     /// The error of a status, nullopt for a success (to compare with `EXPECT_EQ`).
@@ -231,6 +247,18 @@ namespace BECore::Mahjong::Tests {
     }
 
     // ----- playing a hand with random legal actions -----
+
+    /// Begins `model` as the hand of `seed`: flowers on odd seeds, East at a seat that follows the seed, the east round, the wall
+    /// dealt by `rng`. A failure when `Begin` refuses.
+    [[nodiscard]] inline ::testing::AssertionResult BeginSeededHand(HandModel& model, uint32_t seed, MahjongRng& rng) {
+        MahjongSettings settings;
+        settings.flowers = seed % 2 == 1;
+        const Seat east = static_cast<Seat>((seed / 2) % kSeatCount);
+        if (!model.Begin(settings, MakeWall(rng, settings, east), MakeSeatWinds(east), Wind::East).has_value()) {
+            return ::testing::AssertionFailure() << "seed " << seed << ": Begin refused the seat winds";
+        }
+        return ::testing::AssertionSuccess();
+    }
 
     /// Which player draws the hand: one that takes every win and declares whenever it can, or one that never wins.
     CORE_ENUM(Mode, uint8_t, SeekWin, NeverWin)

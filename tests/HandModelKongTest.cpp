@@ -19,7 +19,6 @@ namespace BECore::Mahjong::Tests {
 
         constexpr size_t kTilesInHand = static_cast<size_t>(kDealtTiles);
         constexpr size_t kTilesInKong = static_cast<size_t>(kCopiesPerTile);
-        constexpr size_t kMeldedByKong = 3;
 
         constexpr const char* kEast = "Ew";
         constexpr const char* kLoose = "8p";  // the first loose tile of `ConcealedKongSpec`
@@ -28,12 +27,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kWaitingEast = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
         constexpr const char* kWaitingTile = "Rd";
         constexpr const char* kFirstDiscard = "9p";
-
-        /// The tiles of a hand as the model counts them: the concealed ones and three for each meld, so that it is 14 for the seat to
-        /// act and 13 for the others whatever the kongs.
-        size_t HeldTiles(const PlayerHand& hand) {
-            return hand.concealed.size() + kMeldedByKong * hand.melds.size();
-        }
 
         // ----- the upgraded kong -----
 

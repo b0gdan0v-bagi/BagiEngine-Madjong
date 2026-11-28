@@ -3,6 +3,7 @@
 #include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
+#include <tests/HandTestSupport.h>
 
 /**
  * `IsWaiting` and the pruned `WinningTiles` against a reference kept here: the loop over all 34 kinds with `IsWinningShape`. Hands
@@ -21,10 +22,6 @@ namespace BECore::Mahjong::Tests {
             TileCounts meldTiles{};
             int meldCount = 0;
         };
-
-        TileCounts Counts(const String& text) {
-            return CountTiles(ParseTiles(text).value());
-        }
 
         Vector<Tile> WaitsOn(const String& text) {
             return Vector<Tile>{ParseTiles(text).value()[0]};
