@@ -37,13 +37,14 @@ namespace BECore::Mahjong {
     [[nodiscard]] Seat EastOf(const SeatWinds& winds) noexcept;
 
     /// The dice of a seat in the draw for East: returns the total of 2d6 for that seat. A seam, so that a test can script the rolls.
-    using SeatRoller = eastl::function<int(Seat)>;
+    /// A parameter only, never stored or returned.
+    using SeatRoller = FunctionRef<int(Seat)>;
 
     /**
      * @brief Decides who is East. Each seat in the running rolls (in seat order); the highest total wins; a tie among the highest rolls
      *        again among the tied seats only (the others are out).
      */
-    [[nodiscard]] Seat DecideEast(const SeatRoller& roll);
+    [[nodiscard]] Seat DecideEast(SeatRoller roll);
 
     /// The draw for East with real dice: each seat rolls 2d6 from `rng`, then the winds follow counter-clockwise from East.
     [[nodiscard]] SeatWinds RollSeatWinds(MahjongRng& rng);

@@ -18,7 +18,7 @@ namespace BECore::Mahjong::Tests {
             Vector<Seat> rolled;
             size_t next = 0;
 
-            SeatRoller AsRoller() {
+            auto AsRoller() {
                 return [this](Seat seat) {
                     rolled.push_back(seat);
                     const size_t call = next++;

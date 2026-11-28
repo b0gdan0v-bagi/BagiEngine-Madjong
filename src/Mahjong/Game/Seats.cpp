@@ -22,7 +22,7 @@ namespace BECore::Mahjong {
         return eastCount == 1 ? east : kNoSeat;
     }
 
-    Seat DecideEast(const SeatRoller& roll) {
+    Seat DecideEast(SeatRoller roll) {
         Vector<Seat> running;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             running.push_back(seat);

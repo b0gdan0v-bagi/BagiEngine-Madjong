@@ -99,7 +99,7 @@ namespace BECore::Mahjong::Tests {
 
     /// Calls `fn(window)` for every case of `UILayoutMatrix()`: each aspect ratio at each size that fits 4K, with no insets, a notch and
     /// side insets.
-    inline void ForEachMatrixWindow(const std::function<void(const MatrixWindow&)>& fn) {
+    inline void ForEachMatrixWindow(FunctionRef<void(const MatrixWindow&)> fn) {
         for (const UIMatrixCase& matrixCase : UILayoutMatrix()) {
             MatrixWindow window;
             window.label = matrixCase.label;
@@ -183,7 +183,7 @@ namespace BECore::Mahjong::Tests {
     /// Calls `fn(window)` for every window the table is checked in: the matrix of the engine, then the landscape phones, the portrait ones and
     /// the narrow windows. The rule `TableProfileFor` gives the phone profile to some windows of the matrix too (the short ones), so a check of
     /// the table takes the layout of its window (`TableLayoutFor`).
-    inline void ForEachTableWindow(const std::function<void(const MatrixWindow&)>& fn) {
+    inline void ForEachTableWindow(FunctionRef<void(const MatrixWindow&)> fn) {
         ForEachMatrixWindow(fn);
         for (const MatrixWindow& window : PhoneWindows()) {
             fn(window);
@@ -195,7 +195,7 @@ namespace BECore::Mahjong::Tests {
 
     /// Calls `fn(window)` for every case of the matrix and for the narrow windows the matrix lacks: what the loops of the touch size and of the
     /// words (`MatrixFailuresExceptTouchWhere`, `WordsThatDoNotFitOnTheMatrix`) run over.
-    inline void ForEachMatrixAndNarrowWindow(const std::function<void(const MatrixWindow&)>& fn) {
+    inline void ForEachMatrixAndNarrowWindow(FunctionRef<void(const MatrixWindow&)> fn) {
         ForEachMatrixWindow(fn);
         for (const MatrixWindow& window : NarrowWindows()) {
             fn(window);
@@ -393,7 +393,7 @@ namespace BECore::Mahjong::Tests {
     /// canvas runs with each of the three scale modes and the user scales 1.0 and 1.5, a `SceneView` canvas once, as the engine's helper
     /// does. Every canvas is laid out against the view of its window's shape; `portraitWindows` false leaves the portrait windows out (a
     /// canvas with no portrait variant yet). Returns the failures, empty when the canvas passes.
-    inline Vector<UIMatrixFailure> MatrixFailuresExceptTouchWhere(UICanvasComponent& canvas, float minTouchSize, const std::function<bool(const MatrixWindow&)>& skip, bool portraitWindows = true) {
+    inline Vector<UIMatrixFailure> MatrixFailuresExceptTouchWhere(UICanvasComponent& canvas, float minTouchSize, FunctionRef<bool(const MatrixWindow&)> skip, bool portraitWindows = true) {
         canvas.UpdateLayout(kViewWidth, kViewHeight);
         UICanvasLayout& layout = canvas.GetLayout();
         const UICanvasScaleParams saved = layout.params;
@@ -496,7 +496,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     /// `MatrixFailuresExceptTouchWhere` as an expectation, with the name of the node in the message.
-    inline void ExpectMatrixExceptTouchWhere(UICanvasComponent& canvas, const char* node, float minTouchSize, const std::function<bool(const MatrixWindow&)>& skip) {
+    inline void ExpectMatrixExceptTouchWhere(UICanvasComponent& canvas, const char* node, float minTouchSize, FunctionRef<bool(const MatrixWindow&)> skip) {
         const auto failures = MatrixFailuresExceptTouchWhere(canvas, minTouchSize, skip);
         EXPECT_TRUE(failures.empty()) << node << ": " << DescribeMatrixFailures(failures).c_str();
     }
