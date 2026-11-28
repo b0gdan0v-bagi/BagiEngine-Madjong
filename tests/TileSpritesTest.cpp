@@ -1,4 +1,3 @@
-#include <Common/EngineEnvironment.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <gtest/gtest.h>
 #include <tests/AtlasTestSupport.h>
@@ -10,8 +9,6 @@
 // tools/make_tiles.py --check` (which also holds that no two cells, so no two backs, are the same picture).
 namespace BECore::Mahjong::Tests {
 
-    using namespace BECore::Tests;
-
     namespace {
 
         constexpr StringView kTileSpritePrefix = "Tile_";
@@ -20,10 +17,6 @@ namespace BECore::Mahjong::Tests {
 
     class TileSpritesTest : public ::testing::Test {
     protected:
-        static void SetUpTestSuite() {
-            EngineEnvironment::EnsureCoreServices();
-        }
-
         void SetUp() override {
             _sprites = ReadLibrarySprites(kTileSpritePrefix);
             ASSERT_FALSE(HasFailure());
@@ -160,7 +153,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(TileAtlasTest, TheGridHoldsEveryCellAndTheAtlasSizeIsTheGrid) {
+    TEST_F(TileSpritesTest, TheGridHoldsEveryCellAndTheAtlasSizeIsTheGrid) {
         EXPECT_EQ(kAtlasWidth, kAtlasColumns * kCellWidth);
         EXPECT_EQ(kAtlasHeight, kAtlasRows * kCellHeight);
         EXPECT_EQ(kDrawnCells, kTileIdCount + 2 * kTileBackSetCount);

@@ -4,7 +4,6 @@
 #include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Table/CallingMarks.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>

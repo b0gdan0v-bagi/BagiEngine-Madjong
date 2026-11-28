@@ -15,7 +15,7 @@
 
 namespace BECore::Mahjong::Tests {
 
-    inline bool SameColor(const Color& a, const Color& b) {
+    constexpr bool SameColor(const Color& a, const Color& b) {
         return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
     }
 

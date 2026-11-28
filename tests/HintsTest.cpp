@@ -1,3 +1,4 @@
+#include <BECore/Text/Utf8.h>
 #include <Common/Printers.h>
 #include <Common/Require.h>
 #include <Mahjong/Game/ComputerClaim.h>
@@ -9,14 +10,12 @@
 #include <Mahjong/Table/HintCard.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <gtest/gtest.h>
-#include <set>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/HintsTestSupport.h>
 #include <tests/SessionTestSupport.h>
 #include <tests/StringsTestSupport.h>
-#include <vector>
 
 /**
  * The pure helper of the hints (`Table/Hints.h`, `Table/HintCard.h`). Fixed walls with the answers worked out by hand; the waiting
@@ -149,11 +148,6 @@ namespace BECore::Mahjong::Tests {
                 view.legal.push_back(HandAction::MakeDiscard(T(tile), true));
             }
             return view;
-        }
-
-        /// The length of a text in letters (the Cyrillic ones are two bytes of UTF-8).
-        size_t Letters(const String& text) {
-            return static_cast<size_t>(std::count_if(text.begin(), text.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; }));
         }
 
         /// The card of the advice of `view` (`ExplainAdviceFor`) with `tally` under it.
@@ -647,7 +641,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(RowText(pungCard.rows[0]), Format("Best|5p |Pung|{}|{}", StepsWord(pung.chosen->after.shanten), pung.chosen->after.acceptance));
         const HintCard chow = CardOf(strings, of("claimChow"));
         ASSERT_FALSE(chow.rows.empty());
-        EXPECT_EQ(RowText(chow.rows[0]).substr(0, 19), "Best|4p 5p 6p |Chow");
+        EXPECT_TRUE(StringView(RowText(chow.rows[0])).starts_with("Best|4p 5p 6p |Chow")) << RowText(chow.rows[0]);
 
         // A pass: a hand that waits stays ready with its 3 unseen winning copies; a pass that gains nothing keeps its steps.
         const HintCard waiting = CardOf(strings, of("passWaiting"));
@@ -696,7 +690,7 @@ namespace BECore::Mahjong::Tests {
         const TurnExplanation turn = Require(Require(ExplainAdviceFor(discard)).turn);
         ASSERT_GT(turn.equalChoices, 0);
         ASSERT_FALSE(turn.alternatives.empty());
-        ASSERT_EQ(turn.alternatives.front().keep > turn.chosen.keep, true);
+        ASSERT_GT(turn.alternatives.front().keep, turn.chosen.keep);
         const Vector<String> lines = Lines(strings, discard);
         EXPECT_NE(std::find(lines.begin(), lines.end(), Format("Rated the same: {} more; drop a useless honour first.", turn.equalChoices)), lines.end());
     }
@@ -857,12 +851,12 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(strings, [&](PoolString language) {
             size_t longest = 0;
             for (const String& key : others) {
-                longest = std::max(longest, Letters(Tr(strings, key.c_str())));
+                longest = std::max(longest, Utf8::CountCodePoints(Tr(strings, key.c_str())));
             }
             for (const String& key : mine) {
                 const String text = Tr(strings, key.c_str());
                 EXPECT_NE(text, key) << language.ToStringView().data();
-                EXPECT_LE(Letters(text), longest) << language.ToStringView().data() << " " << key;
+                EXPECT_LE(Utf8::CountCodePoints(text), longest) << language.ToStringView().data() << " " << key;
             }
         });
     }

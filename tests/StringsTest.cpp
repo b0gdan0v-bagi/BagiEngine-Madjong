@@ -6,8 +6,6 @@
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/Words.h>
 #include <gtest/gtest.h>
-#include <map>
-#include <set>
 #include <tests/ShippedScene.h>
 #include <tests/StringsTestSupport.h>
 

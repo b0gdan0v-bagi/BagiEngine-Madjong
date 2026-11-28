@@ -12,7 +12,6 @@
 #include <tests/HandTestSupport.h>
 #include <tests/HintsTestSupport.h>
 #include <tests/StringsTestSupport.h>
-#include <vector>
 
 namespace BECore::Mahjong::Tests {
 
