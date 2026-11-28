@@ -1,0 +1,201 @@
+#include <BECore/Config/XmlDocument.h>
+#include <BECore/Cook/ContentCooker.h>
+#include <BECore/Reflection/BinaryDeserializer.h>
+#include <BECore/Reflection/BinarySerializer.h>
+#include <BECore/Reflection/TypeRegistry.h>
+#include <BECore/Reflection/XmlDeserializer.h>
+#include <BECore/Reflection/XmlFieldDiff.h>
+#include <Common/Printers.h>
+#include <Common/TempPath.h>
+#include <Mahjong/Online/OnlineServerUrl.h>
+#include <Mahjong/Table/HudValues.h>
+#include <gtest/gtest.h>
+#include <tests/ShippedScene.h>
+
+// What the release cook and the Config Editor make of the game's configs that are reflected types, over the shipped files
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        using BECore::Tests::ReadFile;
+        using BECore::Tests::TestTempFolder;
+
+        constexpr StringView kEditedAddress = "wss://edited.example.test";
+        constexpr LevelIndex kViewLevel = 0;
+
+        Path ShippedFileOf(StringView stem) {
+            return ShippedConfigDirectory() / Format("{}.xml", stem).c_str();
+        }
+
+        /// The cooker of @p stem in the program's registry, with the typed object the Config Editor opens the file as; null and a failure
+        /// without one
+        const ContentCooker* TypedCookerOf(StringView stem) {
+            const ContentCooker* cooker = ContentCookRegistry::GetInstance().Find(stem);
+            if (cooker == nullptr || cooker->makeRoot == nullptr) {
+                ADD_FAILURE() << "no typed cooker for the config " << String(stem).c_str();
+                return nullptr;
+            }
+            return cooker;
+        }
+
+        /// Cooks the shipped file into @p cooked with the findings the release cook refuses a file for, and holds the cooked content to
+        /// read as the XML does
+        void CookShippedFile(const ContentCooker& cooker, BinarySerializer& cooked) {
+            XmlDocument document;
+            ASSERT_TRUE(document.LoadFromFile(ShippedFileOf(cooker.stem)));
+            XmlDeserializer source;
+            ASSERT_TRUE(source.LoadFromXmlNode(document.GetRoot()));
+            source.SetDiagnostics(DiagnosticsMode::Error);
+            source.SetStrictValues(cooker.strictValues);
+            Vector<String> findings;
+            cooker.cook(cooker, source, cooked, findings);
+            ASSERT_TRUE(findings.empty()) << findings.front().c_str();
+
+            XmlDeserializer xml;
+            ASSERT_TRUE(xml.LoadFromXmlNode(document.GetRoot()));
+            BinaryDeserializer binary;
+            ASSERT_TRUE(binary.LoadFromBuffer(cooked.GetData()));
+            EXPECT_EQ(cooker.describe(cooker, binary), cooker.describe(cooker, xml));
+        }
+
+        /// The text of a save of the document @p text loads as, with no object in between. A save lays a document out its own way, so this,
+        /// not @p text, is what a save of the editor is compared with
+        String SavedAsLoaded(const String& text) {
+            const TestTempFolder folder("MahjongTypedConfigs");
+            const Path file(folder.Write("loaded.xml", text));
+            XmlDocument document;
+            EXPECT_TRUE(document.LoadFromFile(file));
+            EXPECT_TRUE(document.SaveToFile(file));
+            return ReadFile(file);
+        }
+
+        /// The text a save of the Config Editor leaves in a file that held @p text: the typed object is read from it as the editor reads
+        /// it, @p edit changes the object, and only the fields that differ are patched into the loaded document
+        template <typename T, typename TEdit>
+        String SavedByTheEditor(const ContentCooker& cooker, const String& text, TEdit edit) {
+            const TestTempFolder folder("MahjongTypedConfigs");
+            const Path file(folder.Write("saved.xml", text));
+            XmlDocument document;
+            const TypeInfo* type = TypeRegistry::GetInstance().Find(cooker.rootType);
+            if (type == nullptr || !document.LoadFromFile(file)) {
+                ADD_FAILURE() << "the editor cannot open the file";
+                return {};
+            }
+            const ValueLinkScope scope(cooker.stem);
+            const OwnedObject object = cooker.makeRoot();
+            XmlDeserializer reader;
+            reader.SetStrictValues(true);
+            EXPECT_TRUE(reader.LoadFromXmlNode(document.GetRoot()));
+            type->deserialize(object.Get(), reader);
+            reader.FinishLoad();
+            EXPECT_FALSE(reader.HasErrors());
+
+            XmlSerializer base;
+            type->serialize(object.Get(), base);
+            edit(*static_cast<T*>(object.Get()));
+            XmlSerializer current;
+            type->serialize(object.Get(), current);
+            XmlFieldDiff::PatchChangedFields(current.GetRootNode(), base.GetRootNode(), document.GetRoot().GetPugiNode());
+            EXPECT_TRUE(document.SaveToFile(file));
+            return ReadFile(file);
+        }
+
+        /// The HUD's data as @p text reads, held to be free of errors
+        HudValuesParse ParseHudText(const String& text) {
+            pugi::xml_document document;
+            EXPECT_TRUE(document.load_string(text.c_str())) << text.c_str();
+            HudValuesParse parse = ParseHudValues(document.document_element(), kHudValuesName);
+            EXPECT_TRUE(parse.Ok()) << (parse.Ok() ? "" : parse.errors.front().c_str());
+            return parse;
+        }
+
+        OnlineServerConfig ReadAddress(IDeserializer& reader) {
+            OnlineServerConfig config = ReadOnlineServerConfig(reader);
+            EXPECT_FALSE(reader.HasErrors());
+            return config;
+        }
+
+    }  // namespace
+
+    TEST(MahjongTypedConfigs, TheCookedOnlineConfigGivesTheGameTheShippedAddress) {
+        const ContentCooker* cooker = TypedCookerOf(kOnlineConfigName);
+        ASSERT_NE(cooker, nullptr);
+        BinarySerializer cooked;
+        ASSERT_NO_FATAL_FAILURE(CookShippedFile(*cooker, cooked));
+
+        XmlDocument document;
+        ASSERT_TRUE(document.LoadFromFile(ShippedFileOf(kOnlineConfigName)));
+        XmlDeserializer xml;
+        ASSERT_TRUE(xml.LoadFromXmlNode(document.GetRoot()));
+        BinaryDeserializer binary;
+        ASSERT_TRUE(binary.LoadFromBuffer(cooked.GetData()));
+        const String shipped = ReadAddress(xml).webServer;
+        EXPECT_FALSE(shipped.empty());
+        EXPECT_EQ(ReadAddress(binary).webServer, shipped);
+    }
+
+    TEST(MahjongTypedConfigs, ASaveOfAnEditedAddressChangesThatAttributeOnly) {
+        const ContentCooker* cooker = TypedCookerOf(kOnlineConfigName);
+        ASSERT_NE(cooker, nullptr);
+        const String shipped = ReadFile(ShippedFileOf(kOnlineConfigName));
+        String address;
+        const String edited = SavedByTheEditor<OnlineServerConfig>(*cooker, shipped, [&address](OnlineServerConfig& config) {
+            address = config.webServer;
+            config.webServer.assign(kEditedAddress.data(), kEditedAddress.size());
+        });
+        const String original = SavedAsLoaded(shipped);
+
+        EXPECT_NE(original.find("<!--"), String::npos);
+        const String attribute = Format("webServer=\"{}\"", address);
+        const size_t at = original.find(attribute);
+        ASSERT_NE(at, String::npos);
+        String expected = original;
+        expected.replace(at, attribute.size(), Format("webServer=\"{}\"", kEditedAddress));
+        EXPECT_EQ(edited, expected);
+    }
+
+    TEST(MahjongTypedConfigs, TheCookedHudValuesLinkBothValuesToTheViewLevel) {
+        const ContentCooker* cooker = TypedCookerOf(kHudValuesName);
+        ASSERT_NE(cooker, nullptr);
+        BinarySerializer cooked;
+        ASSERT_NO_FATAL_FAILURE(CookShippedFile(*cooker, cooked));
+
+        BinaryDeserializer binary;
+        ASSERT_TRUE(binary.LoadFromBuffer(cooked.GetData()));
+        const HudValuesParse parse = ParseHudValues(binary, kHudValuesName);
+        ASSERT_TRUE(parse.Ok()) << parse.errors.front().c_str();
+        ASSERT_EQ(parse.values.context.Size(), 1U);
+        for (const Value<bool>* value : {&parse.values.moveLineShown, &parse.values.matchOverShown}) {
+            EXPECT_TRUE(value->IsSlot());
+            EXPECT_EQ(value->Reads(), LevelBit(kViewLevel));
+        }
+    }
+
+    TEST(MahjongTypedConfigs, ASaveOfUneditedHudValuesChangesNothing) {
+        const ContentCooker* cooker = TypedCookerOf(kHudValuesName);
+        ASSERT_NE(cooker, nullptr);
+        const String shipped = ReadFile(ShippedFileOf(kHudValuesName));
+        EXPECT_EQ(SavedByTheEditor<HudValues>(*cooker, shipped, [](const HudValues&) {}), SavedAsLoaded(shipped));
+    }
+
+    TEST(MahjongTypedConfigs, AnEditOfALiteralHudValueKeepsTheCommentAndTheReadBesideIt) {
+        const ContentCooker* cooker = TypedCookerOf(kHudValuesName);
+        ASSERT_NE(cooker, nullptr);
+        const String text(R"(<MahjongHudValues>
+  <context view="HudFacts" />
+  <!-- kept -->
+  <moveLineShown value="false" />
+  <matchOverShown from="view.matchOver" />
+</MahjongHudValues>
+)");
+        const String saved = SavedByTheEditor<HudValues>(*cooker, text, [](HudValues& values) { values.moveLineShown = true; });
+
+        EXPECT_NE(saved.find("<!-- kept -->"), String::npos) << saved.c_str();
+        EXPECT_NE(saved.find(R"(<context view="HudFacts" />)"), String::npos) << saved.c_str();
+        EXPECT_NE(saved.find(R"(<matchOverShown from="view.matchOver" />)"), String::npos) << saved.c_str();
+        const HudValuesParse parse = ParseHudText(saved);
+        EXPECT_EQ(parse.values.moveLineShown, Value<bool>(true)) << saved.c_str();
+        EXPECT_TRUE(parse.values.matchOverShown.IsSlot());
+    }
+
+}  // namespace BECore::Mahjong::Tests

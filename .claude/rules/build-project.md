@@ -8,7 +8,7 @@ paths:
 
 # Build, format and include facts of this repository
 
-Read by the skills `build`, `clang-format`, `strip-pch-includes`, `alltests` and `artgen` (they read it by path: it is not loaded into every session). The skills are symlinks into `engine/.claude/skills/` (the same text as in the engine repository); what differs between the repositories is here. This file has the same headings and fields as `engine/.claude/rules/build-project.md`, its template. The todo areas are in `todo-project.md`, not here.
+Read by the skills `build`, `clang-format`, `strip-pch-includes`, `alltests` and `artgen`, and for its section "Presets by purpose" by `qa` and `perf` (they read it by path: it is not loaded into every session). The skills are symlinks into `engine/.claude/skills/` (the same text as in the engine repository); what differs between the repositories is here. This file has the same headings and fields as `engine/.claude/rules/build-project.md`, its template. The todo areas are in `todo-project.md`, not here.
 
 ## Terms
 
@@ -70,6 +70,40 @@ One case alone, from `build/<p>` (the data paths of the tests are relative to it
 
 `BagiMahjongControlSmoke` (`be_add_game_control_tests(BagiMahjong SCRIPT tests/control_smoke.py)` in `CMakeLists.txt`) starts `BagiMahjong --headless --control` (no window) on a free port, once on the real clock and once with `--manual-clock`, and plays a hand and a match over WebSocket; it takes about 5 minutes in Debug on a quiet machine and 7 to 8 while other builds load every core (a frame of a modal screen of the skin takes about 1 s in the headless software renderer and every request takes a frame), so `CMakeLists.txt` gives it a `TIMEOUT` of 600 s, not the engine's 120. It does not build the executable: `cmake --build --preset <p> --target BagiMahjong MahjongTests` first (a missing executable is a skip, exit code 77). It runs by hand as `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
 
+**Sanitizers** (`engine/cmake/CLAUDE.md`, "Sanitizers and fuzzing"). `macos-asan` builds the game and the engine with AddressSanitizer and UBSan; a report stops the process, so it fails its test. By explicit name or for a QA request only:
+
+```bash
+cmake --preset macos-asan
+cmake --build --preset macos-asan --target BagiMahjong MahjongTests      # a full build of its own
+ctest --preset macos-asan-fast                                           # macos-asan adds the smoke tests
+```
+
+On Windows the preset is `windows-clang-asan`, configured and built through `python engine/CI/scripts/vs_env.py cmake ...`. The test presets set the runtime options; an executable started by hand needs the same ones (the engine's `.claude/rules/build-project.md`, "Tests", paragraph "Sanitizers").
+
+**Thread sanitizer** (`engine/cmake/CLAUDE.md`, "Sanitizers and fuzzing"). `macos-tsan` builds the game, the tools and the engine with ThreadSanitizer. A report does not stop the process, which ends with an error, so a test fails even when every case passes: look for `WARNING: ThreadSanitizer` in `build/macos-tsan/Testing/Temporary/LastTest.log`. By explicit name or for a QA request only:
+
+```bash
+cmake --preset macos-tsan
+cmake --build --preset macos-tsan       # every target, a full build of its own
+ctest --preset macos-tsan-fast          # macos-tsan adds the smoke tests
+# one case by hand; BagiMahjongArena and BagiMahjongCharts take the same variable
+cd build/macos-tsan && TSAN_OPTIONS="suppressions='$(cd ../.. && pwd)/engine/cmake/sanitizers/tsan.supp'" bin/MahjongTests --gtest_filter=Suite.Case
+```
+
+The test presets set `TSAN_OPTIONS` themselves. The only suppressions are the engine's `tsan.supp`, under the rules in its header (a new line is engine work); the game has none of its own.
+
+**Coverage** (`engine/cmake/CLAUDE.md`, "Coverage"). `macos-coverage` builds the game and the engine with Clang's source-based coverage. By explicit name or for a coverage request only:
+
+```bash
+cmake --preset macos-coverage
+cmake --build --preset macos-coverage --target MahjongTests                  # a full build of its own
+python3 engine/CI/scripts/coverage_report.py --root . --reset                # delete the profiles of earlier runs
+ctest --preset macos-coverage-fast                                           # macos-coverage adds the smoke tests: build their executables too
+python3 engine/CI/scripts/coverage_report.py --root . --ignore '/engine/'    # the game's own sources
+```
+
+The script prints where it wrote `summary.txt` and `html/index.html` (under the system temp folder; `--out` names another folder, outside every git work tree). The report takes every instrumented process that ran and exited since the reset, one started by hand too. Its limits (a crashed or killed process leaves no profile among them): the engine's `.claude/rules/build-project.md`, "Tests", paragraph "Coverage".
+
 ### Local overrides
 
 `CMakeUserPresets.json` (git-ignored) holds per-machine settings. It may inherit from the shared presets, but it needs its own build preset to appear in CMake Tools:
@@ -105,6 +139,19 @@ For explaining to the user. The workspace is `CI/BagiMahjong.code-workspace`: CM
 - **CMake: Select Configure Preset** and **CMake: Select Build Preset** pick the preset (also in the status bar).
 - **CMake: Configure** / **CMake: Delete Cache and Reconfigure** are the configure step of the `build` skill. **Build** (F7) is the build step.
 - F5 runs a debug configuration and builds first.
+
+## Presets by purpose
+
+Read by the skills `build`, `qa` and `perf` when a request names what the build is for and not a preset. `none`: no preset for this OS. The commands of the three diagnostic rows are in "Tests", the paragraphs "Sanitizers", "Thread sanitizer" and "Coverage".
+
+| Row | Purpose | When it is used | Value here, macOS | Value here, Windows |
+|-----|---------|-----------------|-------------------|---------------------|
+| everyday | build, test and play a change | no purpose is named: the `build` skill's default, the loop, the reviewer, `/qa` (the unattended `/qa-loop` takes the `Loop preset` of `qa-project.md`) | `macos-debug` | `windows-clang-debug` |
+| release measure | numbers that are kept and compared | `/perf` (the field `preset` of `perf-project.md`), arena numbers | `macos-release` | `windows-clang-release` |
+| profile | where the time and the allocations go (a trace, the profiler) | a profile build, `/perf-investigate` (the field `profilePreset`); the allocation test only when the owner asks | `macos-profile` | `windows-clang-profile-editor` |
+| sanitizer | memory errors and undefined behaviour | "under the sanitizers", AddressSanitizer, UBSan | `macos-asan` | `windows-clang-asan` |
+| threads | data races | "under the thread sanitizer", a race | `macos-tsan` | none |
+| coverage | which code the tests or a session ran | "coverage" | `macos-coverage` | none |
 
 ## Full test run (`alltests`)
 
