@@ -26,6 +26,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
       "about": "the Normal bot and its three Normal opponents, 60 seeds, one thread: microseconds per decision",
       "fast": true,
       "command": ["{bin}/BagiMahjongArena", "--focus=normal", "--others=normal", "--seeds=60", "--time"],
+      "traceCommand": ["{bin}/BagiMahjongArena", "--focus=normal", "--others=normal", "--seeds=60", "--time", "--trace={trace}"],
       "metrics": {
         "normal_us": {"source": "regex", "pattern": "^normal\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
         "others_us": {"source": "regex", "pattern": "^\\s+others \\(3 seats\\)\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
@@ -37,6 +38,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
       "about": "the Easy bot and its three Easy opponents, 60 seeds, one thread: microseconds per decision",
       "fast": false,
       "command": ["{bin}/BagiMahjongArena", "--focus=easy", "--others=easy", "--seeds=60", "--time"],
+      "traceCommand": ["{bin}/BagiMahjongArena", "--focus=easy", "--others=easy", "--seeds=60", "--time", "--trace={trace}"],
       "metrics": {
         "easy_us": {"source": "regex", "pattern": "^easy\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
         "others_us": {"source": "regex", "pattern": "^\\s+others \\(3 seats\\)\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
@@ -48,6 +50,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
       "about": "the search player (2 worlds, 3 candidates) against Normal, 6 seeds: microseconds per decision, i.e. per batch of rollouts",
       "fast": true,
       "command": ["{bin}/BagiMahjongArena", "--focus=normal:searchWorlds=2,searchCandidates=3", "--others=normal", "--seeds=6", "--time"],
+      "traceCommand": ["{bin}/BagiMahjongArena", "--focus=normal:searchWorlds=2,searchCandidates=3", "--others=normal", "--seeds=6", "--time", "--trace={trace}"],
       "metrics": {
         "search_us": {"source": "regex", "pattern": "^normal:\\S+\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"}
       }
@@ -124,6 +127,6 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
 - Headless, the present of the SDL software renderer is about 97 % of a frame (5.9 of 6 ms on the owner's M4 Pro), whatever the scene draws; `work_ms` (the frame without the present) is the number that moves with the table's code.
 - The set names presets for macOS and Windows only: on a desktop Linux or WSL `perf.py` stops with "names no preset for linux" until the engine has desktop Linux presets (entry `test-gaps-platforms`).
 - `editor-frame` builds its own editor preset (so it is not `fast`) and gates nothing. Release counts no allocations: read them with `perf.py --trace editor-frame`. On Windows it is reported `SKIPPED`, because `editor_frames.py` looks for the executable without `.exe`.
-- The arena writes no trace: it is plain C++ with no engine services (`src/Mahjong/Arena/CLAUDE.md`), so a `ScopedTrace` in it would break that layering. `perf-investigate` of `arena-*` uses the sampling profiler.
+- `perf.py --trace arena-*` records the arena's zones in the profile build (`docs/bot-arena.md`, "A trace of a run"); without `--trace` the timed commands have no recorder and their zones compile out. The functions inside a zone are the sampling profiler's (`perf-investigate`).
 - The web has no benchmark in the set; its profiler is the `web-release-stats` build (`docs/web.md`, "Profiling in the browser").
 - The sentinel (`todo-merge`): `ask` (it is offered after a merge, not run by itself). Its commands: the fast run `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/perf/perf.py --fast --json <scratchpad>/sentinel-<branch-id>.json` after the preflight of `.claude/skills/perf/SKILL.md` step 1; the repeat of the regressed ones `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/perf/perf.py --only <names> --repetitions 10 --no-build`; the investigate command an entry ends with: `/perf-investigate <benchmark>`. A report whose baseline is unavailable (`baselineError`) compared nothing: say that, never "no regression".

@@ -1,5 +1,6 @@
 #include "ArenaCli.h"
 
+#include <BECore/Profiler/ScopedTrace.h>
 #include <Generated/ArenaFlags.gen.hpp>
 #include <Mahjong/Arena/ArenaFlags.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
@@ -22,6 +23,7 @@ namespace BECore::Mahjong::Arena {
         constexpr StringView kDifferencesOption = "--differences";
         constexpr StringView kTableStatsOption = "--table-stats";
         constexpr StringView kJsonOption = "--json";
+        constexpr StringView kTraceOption = "--trace";
         constexpr StringView kHelpOption = "--help";
 
         constexpr char kListSeparator = ',';
@@ -64,6 +66,63 @@ namespace BECore::Mahjong::Arena {
             return Format("{} cannot be used with {}: {}", kJsonOption, option, why);
         }
 
+        /// The work the arguments ask for, `--help` apart.
+        int RunParsed(const ArenaArgs& parsed, const LogSource& source, ArenaCliOutput& output) {
+            if (parsed.tableStats) {
+                TableStatsConfig tableConfig;
+                tableConfig.first = parsed.config.first;
+                tableConfig.count = parsed.config.count;
+                tableConfig.jobs = parsed.config.jobs;
+                const std::expected<TableStats, String> stats = RunTableStats(tableConfig);
+                if (!stats.has_value()) {
+                    output.err = Format("error: {}\n", stats.error().c_str());
+                    return kExitRefusedAction;
+                }
+                output.out = FormatTableStats(*stats);
+                return kExitOk;
+            }
+            if (parsed.logMode) {
+                const std::expected<Vector<CheckedLog>, String> logs = ReadLogs(source, parsed.logsPath);
+                if (!logs.has_value()) {
+                    output.err = Format("error: {}\n", logs.error().c_str());
+                    return kExitCannotRead;
+                }
+                if (parsed.check) {
+                    output.out = FormatCheckLines(*logs);
+                    return kExitOk;
+                }
+                output.out = FormatCorpusSummary(SummariseLogs(*logs));
+                output.out.append(FormatLogAnalysis(AnalyseLogs(*logs, parsed.config.focus, parsed.config.jobs), parsed.differences));
+                return kExitOk;
+            }
+            const std::expected<ArenaResult, String> result = RunArena(parsed.config);
+            if (!result.has_value()) {
+                output.err = Format("error: {}\n", result.error().c_str());
+                return kExitRefusedAction;
+            }
+            if (parsed.json) {
+                output.out = FormatArenaReportJson(*result);
+                output.out.push_back('\n');
+            } else {
+                output.out = FormatArenaReport(*result);
+            }
+            return kExitOk;
+        }
+
+        int RunTraced(const ArenaArgs& parsed, StringView path, const LogSource& source, ArenaCliOutput& output) {
+            ScopedTrace trace(path);
+            const int code = RunParsed(parsed, source, output);
+            // Written here to learn whether it can be: the destructor writes again and only logs a failure
+            if (!trace.Write()) {
+                output.err.append(Format("error: {}\n", trace.GetError().c_str()));
+                return code == kExitOk ? kExitCannotWrite : code;
+            }
+#if !BE_PROFILER
+            output.err.append("note: this build has no profiler zones, so the trace holds none; build the preset macos-profile\n");
+#endif
+            return code;
+        }
+
     }  // namespace
 
     String ArenaUsage() {
@@ -97,10 +156,12 @@ namespace BECore::Mahjong::Arena {
                       "                  {focus}, {others}, {time} or {logs}\n"
                       "  {json}          print the report as one JSON document (the numbers of the text, more digits; the schema is in ArenaReportJson.h)\n"
                       "                  instead of the text; not with {logs}, {check}, {differences}, {tableStats} or {time}\n"
+                      "  {trace}=FILE    also write a Chrome trace of the whole run, in every mode (the report is the same); its zones need a profiler build\n"
+                      "                  (macos-profile), any other build writes a file without them and says so\n"
                       "  {help}          this text\n"
                       "\n"
-                      "exit code: {ok} done, {refused} an action was refused by the rules (a defect; the seed and the seat are printed) or the path of {logs} cannot be read,\n"
-                      "{bad} bad arguments.\n"
+                      "exit code: {ok} done, {refused} an action was refused by the rules (a defect; the seed and the seat are printed), the path of {logs} cannot be read or\n"
+                      "the file of {trace} cannot be written, {bad} bad arguments.\n"
                       "\n"
                       "interval: the four rotations of a seed share one wall, so the seed is the sample; a number is the mean over the seeds and\n"
                       "+- is 1.96 standard errors (normal approximation, fine from about 100 seeds). Read the paired rows for a difference.\n",
@@ -108,9 +169,9 @@ namespace BECore::Mahjong::Arena {
                       FormatArg("others", kOthersOption), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs),
                       FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption),
                       FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption),
-                      FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec), FormatArg("firstDefault", kDefaultFirstSeed),
-                      FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction),
-                      FormatArg("bad", kExitBadArguments));
+                      FormatArg("trace", kTraceOption), FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec),
+                      FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk),
+                      FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args) {
@@ -123,6 +184,9 @@ namespace BECore::Mahjong::Arena {
         }
         if (error.has_value()) {
             return std::unexpected(*error);
+        }
+        if (flags._trace.has_value() && flags._trace->empty()) {
+            return std::unexpected(Format("{} needs the path of the file: {}=<file>", kTraceOption, kTraceOption));
         }
         const StringView focusList = flags._focus.has_value() ? StringView(*flags._focus) : kDefaultFocusSpec;
         std::expected<Vector<ArenaPlayer>, String> focus = ParseFocusList(focusList);
@@ -148,6 +212,7 @@ namespace BECore::Mahjong::Arena {
         parsed.differences = flags._differences.value_or(parsed.differences);
         parsed.tableStats = flags._tableStats;
         parsed.json = flags._json;
+        parsed.trace = std::move(flags._trace);
         if (parsed.json) {
             if (parsed.logMode) {
                 return std::unexpected(NotWithJson(kLogsOption, "the logs are summarised as text"));
@@ -217,45 +282,10 @@ namespace BECore::Mahjong::Arena {
             output.out = ArenaUsage();
             return kExitOk;
         }
-        if (parsed->tableStats) {
-            TableStatsConfig tableConfig;
-            tableConfig.first = parsed->config.first;
-            tableConfig.count = parsed->config.count;
-            tableConfig.jobs = parsed->config.jobs;
-            const std::expected<TableStats, String> stats = RunTableStats(tableConfig);
-            if (!stats.has_value()) {
-                output.err = Format("error: {}\n", stats.error().c_str());
-                return kExitRefusedAction;
-            }
-            output.out = FormatTableStats(*stats);
-            return kExitOk;
+        if (parsed->trace.has_value()) {
+            return RunTraced(*parsed, *parsed->trace, source, output);
         }
-        if (parsed->logMode) {
-            const std::expected<Vector<CheckedLog>, String> logs = ReadLogs(source, parsed->logsPath);
-            if (!logs.has_value()) {
-                output.err = Format("error: {}\n", logs.error().c_str());
-                return kExitCannotRead;
-            }
-            if (parsed->check) {
-                output.out = FormatCheckLines(*logs);
-                return kExitOk;
-            }
-            output.out = FormatCorpusSummary(SummariseLogs(*logs));
-            output.out.append(FormatLogAnalysis(AnalyseLogs(*logs, parsed->config.focus, parsed->config.jobs), parsed->differences));
-            return kExitOk;
-        }
-        const std::expected<ArenaResult, String> result = RunArena(parsed->config);
-        if (!result.has_value()) {
-            output.err = Format("error: {}\n", result.error().c_str());
-            return kExitRefusedAction;
-        }
-        if (parsed->json) {
-            output.out = FormatArenaReportJson(*result);
-            output.out.push_back('\n');
-        } else {
-            output.out = FormatArenaReport(*result);
-        }
-        return kExitOk;
+        return RunParsed(*parsed, source, output);
     }
 
 }  // namespace BECore::Mahjong::Arena

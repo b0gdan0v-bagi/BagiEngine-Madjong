@@ -1,6 +1,6 @@
 // BagiMahjongArena: plays the computer players with no window and prints a table with intervals (docs/bot-arena.md), or reads a folder of
-// match logs (--logs). All the work is in src/Mahjong/Arena/ArenaCli; this file only hands over the arguments, reads the log files and
-// writes the streams.
+// match logs (--logs); --trace=<file> records the run for the profiler. All the work is in src/Mahjong/Arena/ArenaCli; this file only
+// hands over the arguments, reads the log files, names the main thread and writes the streams.
 #include <BECore/File/File.h>
 #include <Mahjong/Arena/ArenaCli.h>
 #include <cstdio>
@@ -62,6 +62,7 @@ namespace {
 }  // namespace
 
 int main(int argc, char** argv) {
+    BE_PROFILE_THREAD_ORDER("Main", 0);
     BECore::Vector<BECore::StringView> args;
     for (int index = 1; index < argc; ++index) {
         args.push_back(argv[index]);

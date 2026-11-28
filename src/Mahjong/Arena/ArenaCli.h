@@ -14,6 +14,8 @@ namespace BECore::Mahjong::Arena {
     inline constexpr int kExitRefusedAction = 1;
     /// The path of `--logs` cannot be read. The same number as a refused action: both are "the work could not be done".
     inline constexpr int kExitCannotRead = 1;
+    /// The file of `--trace` cannot be written, after a run that was otherwise done.
+    inline constexpr int kExitCannotWrite = 1;
     inline constexpr int kExitBadArguments = 2;
 
     /// The players when `--focus` / `--others` are left out.
@@ -33,6 +35,8 @@ namespace BECore::Mahjong::Arena {
         bool tableStats = false;
         /// The report of the played seeds as the JSON document of `ArenaReportJson.h`, not the text.
         bool json = false;
+        /// The Chrome trace file of the whole run, in every mode; empty when no trace was asked for.
+        Optional<String> trace;
     };
 
     /// The options of `--help`; `docs/bot-arena.md` has the same with examples.
@@ -45,8 +49,8 @@ namespace BECore::Mahjong::Arena {
      * `Tools::ReadFlags`). `--help` wins wherever it stands. `--table-stats` (the constants of the own-draws value,
      * `docs/own-draws-ev.md`) refuses `--focus`, `--others`, `--time` and `--logs`; `--json` (the report of the played seeds as a
      * document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and `--time`; the log mode (`--logs`) refuses the options
-     * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches. A bad
-     * argument is an error text that names it.
+     * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches.
+     * `--trace` goes with every mode and refuses an empty path. A bad argument is an error text that names it.
      */
     [[nodiscard]] std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args);
 
@@ -61,6 +65,10 @@ namespace BECore::Mahjong::Arena {
      *
      * The report (with `--json` the document and a newline) and `--help` go to `out`; an error (bad arguments with the usage, a refused action) goes to `err` with its exit code
      * constant. The same arguments give the same bytes, `--time` apart.
+     *
+     * With `--trace` the run is recorded by the engine's `ScopedTrace` (the profiler's primary backend is put back after it) and `out`
+     * is the same as without. A file that cannot be written is one line in `err` and `kExitCannotWrite`, an earlier failure keeping its
+     * own code. A build without the profiler writes a file with no zones and says so in `err`.
      */
     [[nodiscard]] int RunArenaCli(Span<const StringView> args, ArenaCliOutput& output);
 

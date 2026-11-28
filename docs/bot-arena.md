@@ -31,7 +31,7 @@ build/macos-release/bin/BagiMahjongArena --help
 
 Each preset builds into its own `build/<preset>/bin/`, so the Release arena and the Debug `MahjongTests` live side by side. Run the arena in Release: a Debug
 build is much slower. The program is not part of `ctest`; the library it is made of (`src/Mahjong/Arena/`) is tested by
-`ArenaPlayerTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaOracleTest`, the `ArenaCharts*Test` files and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongTests`.
+`ArenaPlayerTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, the `ArenaCharts*Test` files and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongTests`.
 
 The weights of the weighted player are tuned by self-play with `python3 tools/mahjong_tune.py train`, which drives this program through `--json` (the method, its budget and the pilot: `docs/bot-weights.md`), and `judge` plays the three judged calls of the final weights once (the verdict, "not stronger than Normal", is in "The judged run (stage 4)" there).
 
@@ -49,8 +49,8 @@ A --table-stats --first=4000 --seeds=1000 --jobs=14                # the table c
 ```
 
 Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
-hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--logs=PATH`, `--check`, `--differences=N` (these three: "Logs of real games"), `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
-printed), 2 is a bad argument (printed with the usage).
+hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--trace=FILE` (every mode; "A trace of a run"), `--logs=PATH`, `--check`, `--differences=N` (these three: "Logs of real games"), `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
+printed), a path of `--logs` that cannot be read or a file of `--trace` that cannot be written (the report is still printed), 2 is a bad argument (printed with the usage).
 
 **Threads.** `--jobs=N` is N threads in all (1 to 256; `--jobs=0` is one thread per core, the hardware concurrency). The seeds come first: a seed is played whole by
 one thread (all focus players, all four rotations) into a result slot of its own, and the slots are merged in seed order, so the report is the
@@ -73,6 +73,32 @@ so `normal,easy:skipClaimPercent=20,skipDeclarationPercent=10` is two players. (
 `mahjong-bot-search` did not beat Normal, so it is only these knobs; no level of the scale 1..10 uses them. Its measurements, its budget and the verdict are in
 `docs/bot-search.md`.) `random` is the "seek win" seat of `ComputerStrengthTest` (wins when it can, declares when it can, builds a set
 when it can, else any legal action).
+
+## A trace of a run
+
+`--trace=FILE` writes a Chrome trace (Perfetto, `engine/tools/perf/trace_summary.py`) of the whole run, in every mode; the report on
+stdout is the same as without it. The file is relative to the working folder and its folder must exist. The zones are compiled only
+into a profiler build; any other writes a file without them and says so on stderr.
+
+```bash
+cmake --preset macos-profile
+cmake --build --preset macos-profile --target BagiMahjongArena
+build/macos-profile/bin/BagiMahjongArena --focus=normal --others=normal --seeds=60 --trace=arena-trace.json
+python3 engine/tools/perf/perf.py --trace arena-decision           # the same for a benchmark, with the summary
+```
+
+| Zone | Covers |
+|------|--------|
+| `Arena::Seed` | one seed: every focus player on its four seats |
+| `Arena::Hand` | one hand |
+| `Arena::DiscardTurn` | one decision of a seat's own turn, from its view to the action |
+| `Arena::ClaimWindow` | one decision on another seat's tile: a claim or a robbed kong |
+| `Computer::TableView` | making the view of a seat (`MakeTableView`) |
+| `Computer::DecideClaim` | the claim choice (`DecideClaim`) |
+| `Search::*`, `SearchRun::*` | a search player: the sampled worlds and the rollouts |
+
+Inside a rollout the turn choice has no zone of its own: it is self time of `Search::Rollout`. The times of a traced run carry the
+profiler's cost: they say where the time goes and are not compared with the numbers of a Release run.
 
 ## The conventions
 

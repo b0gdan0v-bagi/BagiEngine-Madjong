@@ -151,6 +151,7 @@ namespace BECore::Mahjong {
     }
 
     ClaimDecision DecideClaim(const TableView& view, MahjongRng& rng, const LevelProfile& profile, SearchHandoff* handoff) {
+        BE_PROFILE_SCOPE("Computer::DecideClaim");
         if (const HandAction* mahjong = FindMahjong(view)) {
             return {*mahjong, ClaimStep::Mahjong};
         }

@@ -35,6 +35,18 @@ namespace BECore::Mahjong::Arena {
             }
         }
 
+        /// Runs `decide` in the zone of its kind of decision. The zone is around the whole call, so the clock that `decide` reads for
+        /// `--time` never counts what the zone costs.
+        template <typename TDecide>
+        auto InDecisionZone(Phase phase, TDecide&& decide) {
+            if (phase == Phase::Discard) {
+                BE_PROFILE_SCOPE("Arena::DiscardTurn");
+                return decide();
+            }
+            BE_PROFILE_SCOPE("Arena::ClaimWindow");
+            return decide();
+        }
+
     }  // namespace
 
     HandAction FinishDecision(PlayerDecision decision, const WorldLoop* worlds, WorldSource source) {
@@ -56,6 +68,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
+        BE_PROFILE_SCOPE("Arena::Hand");
         const MahjongSettings settings;
         MahjongRng wallRng(seed);
         const Seat east = static_cast<Seat>(seed % kSeatCount);
@@ -83,28 +96,34 @@ namespace BECore::Mahjong::Arena {
                 (*observer)(hand, actor);
             }
             const ArenaPlayer& player = players[actor];
-            const auto started = timing ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
-            HandAction action;
-            if (player.random) {
-                const Vector<HandAction> legal = hand.LegalActions(actor);
-                if (legal.empty()) {
-                    return std::unexpected(Format("{}: the random seat has no legal action", Where(seed, actor)));
+            const std::expected<HandAction, String> action = InDecisionZone(hand.GetPhase(), [&]() -> std::expected<HandAction, String> {
+                const auto started = timing ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+                HandAction chosen;
+                if (player.random) {
+                    const Vector<HandAction> legal = hand.LegalActions(actor);
+                    if (legal.empty()) {
+                        return std::unexpected(Format("{}: the random seat has no legal action", Where(seed, actor)));
+                    }
+                    chosen = ChooseSeekWin(legal, randomRng);
+                } else {
+                    const TableView view = MakeTableView(hand, actor);
+                    if (view.legal.empty()) {
+                        return std::unexpected(Format("{}: the computer seat has no legal action", Where(seed, actor)));
+                    }
+                    chosen = player.oracle != OracleKind::None ? ChooseOracle(hand, actor, player, computers[actor], worlds) : FinishDecision(computers[actor].Begin(view), worlds);
                 }
-                action = ChooseSeekWin(legal, randomRng);
-            } else {
-                const TableView view = MakeTableView(hand, actor);
-                if (view.legal.empty()) {
-                    return std::unexpected(Format("{}: the computer seat has no legal action", Where(seed, actor)));
+                if (timing) {
+                    const int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - started).count();
+                    record.nanoseconds[actor] += spent;
+                    record.slowestNanoseconds[actor] = eastl::max(record.slowestNanoseconds[actor], spent);
                 }
-                action = player.oracle != OracleKind::None ? ChooseOracle(hand, actor, player, computers[actor], worlds) : FinishDecision(computers[actor].Begin(view), worlds);
-            }
-            if (timing) {
-                const int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - started).count();
-                record.nanoseconds[actor] += spent;
-                record.slowestNanoseconds[actor] = eastl::max(record.slowestNanoseconds[actor], spent);
+                return chosen;
+            });
+            if (!action.has_value()) {
+                return std::unexpected(action.error());
             }
             ++record.decisions[actor];
-            const HandStatus applied = hand.Apply(actor, action);
+            const HandStatus applied = hand.Apply(actor, *action);
             if (!applied.has_value()) {
                 return std::unexpected(Format("{}: the model refused the action ({})", Where(seed, actor), EnumUtils<HandError>::ToString(applied.error())));
             }
