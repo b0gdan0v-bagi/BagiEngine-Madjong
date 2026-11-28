@@ -32,8 +32,16 @@ namespace BECore::Mahjong::Tests {
     /// never what a later message claims.
     class HubJudge {
     public:
+        static constexpr int kNoSeat = -1;
+
+        /// What the judge said of one text: the seat it compared with (below zero: none) and what is wrong.
+        struct Verdict {
+            int seat = kNoSeat;
+            Vector<String> offences;
+        };
+
         /// Judges a text the hub sends the connection @p id.
-        void Sent(ConnectionId id, StringView text) {
+        Verdict Sent(ConnectionId id, StringView text) {
             const BECore::Tests::JsonDoc parsed(text);
             // a text that is no JSON has no type and no seat
             String type;
@@ -41,11 +49,12 @@ namespace BECore::Mahjong::Tests {
             if (type == RoomMessageTypes::kJoined) {
                 _seats[id] = static_cast<int>(Member(parsed.Root(), "seat").AsInt64().value_or(kNoSeat));
             }
-            const auto held = _seats.find(id);
-            _log.Text(text, held == _seats.end() ? kNoSeat : held->second);
+            Verdict verdict{SeatOf(id), {}};
+            verdict.offences = _log.Text(text, verdict.seat);
             if (type == RoomMessageTypes::kLeft) {
                 _seats.erase(id);
             }
+            return verdict;
         }
 
         /// The seat a client of the connection chose.
@@ -53,13 +62,17 @@ namespace BECore::Mahjong::Tests {
             _seats[id] = seat;
         }
 
+        /// The seat the next text of the connection is judged with; below zero when it holds none.
+        [[nodiscard]] int SeatOf(ConnectionId id) const {
+            const auto held = _seats.find(id);
+            return held == _seats.end() ? kNoSeat : held->second;
+        }
+
         [[nodiscard]] RoomsJudgeLog& Log() {
             return _log;
         }
 
     private:
-        static constexpr int kNoSeat = -1;
-
         RoomsJudgeLog _log;
         Map<ConnectionId, int> _seats;
     };
