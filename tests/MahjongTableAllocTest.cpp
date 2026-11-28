@@ -346,8 +346,7 @@ namespace BECore::Mahjong::Tests {
         bool moved = true;
         bool presentFailed = false;
         bool missingFailed = false;
-        const uint64_t before = AllocTracker::GetThreadCounters().count;
-        for (int look = 0; look < 8; ++look) {
+        const auto lookOnce = [&] {
             now += static_cast<double>(kTableLayoutPollSeconds);
             due = poll.Due(now, kTableLayoutPollSeconds);
             const Optional<FileInfo> seen = GetFileInfo(present);
@@ -355,6 +354,11 @@ namespace BECore::Mahjong::Tests {
             newStamp = poll.StampIsNew(presentFailed ? std::nullopt : Optional<TableLayoutPoll::Stamp>(seen->modifyTimeNs));
             moved = poll.DocumentMoved(FingerprintOfXml(document.document_element()));
             missingFailed = !GetFileInfo(missing).has_value();
+        };
+        lookOnce();  // a thread's first failed SDL call (the missing file) allocates SDL's thread-local storage, once
+        const uint64_t before = AllocTracker::GetThreadCounters().count;
+        for (int look = 0; look < 8; ++look) {
+            lookOnce();
         }
         const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
 
