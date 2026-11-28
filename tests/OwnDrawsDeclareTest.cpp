@@ -1,5 +1,4 @@
 #include <EASTL/algorithm.h>
-#include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/ComputerTurn.h>
@@ -9,14 +8,13 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/OwnDrawsTestSupport.h>
 
 /// The declaration now or later (`ownDrawsDeclareDepth`, `ValueLater`). Views are made by hand: East's turn with 14 tiles.
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr int kDepth = 2;
-        constexpr int kLongWall = 60;
         constexpr int kRandomHands = 12;
         constexpr uint32_t kRandomFirstSeed = 1300;
         constexpr uint32_t kRngSeed = 5;
@@ -35,70 +33,14 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kDeadWait = "1p 2p 3p 4s 5s 6s 7m 8m 9m 2p 4p 9s 9s Nw";
         constexpr const char* kDeadWaitPile = "3p 3p 3p";
 
-        void ListDiscards(TableView& view) {
-            view.legal.clear();
-            const int meldCount = MeldCountOf(view);
-            const TileCounts meldTiles = CountMeldTiles(view.own.melds);
-            TileCounts counts = CountTiles(view.own.concealed);
-            for (uint8_t id = 0; id < kKindCount; ++id) {
-                if (counts[id] == 0) {
-                    continue;
-                }
-                view.legal.push_back(HandAction::MakeDiscard(Tile{id}));
-                --counts[id];
-                if (IsWaiting(counts, meldCount, meldTiles)) {
-                    view.legal.push_back(HandAction::MakeDiscard(Tile{id}, true));
-                }
-                ++counts[id];
-            }
-        }
-
-        /// East's view on its turn with the 14 tiles `hand`, the tiles `pile` lying open, `live` tiles in the wall. The listed actions: a
-        /// plain discard of every kind held, and the declaring one where the 13 left wait.
-        TableView MakeView(const char* hand, const char* pile = "", int live = kLongWall) {
-            TableView view;
-            view.seat = kSeat0;
-            view.phase = Phase::Discard;
-            view.currentSeat = kSeat0;
-            view.seatWind = Wind::East;
-            view.roundWind = Wind::East;
-            view.own.concealed = ParseTiles(hand).value();
-            eastl::sort(view.own.concealed.begin(), view.own.concealed.end());
-            for (const Tile tile : view.own.concealed) {
-                ++view.visible[tile.Id()];
-            }
-            const Vector<Tile> open = ParseTiles(pile).value();
-            for (const Tile tile : open) {
-                ++view.visible[tile.Id()];
-            }
-            view.liveCount = live;
-            ListDiscards(view);
-            return view;
-        }
-
         LevelProfile ByDeclaration(int depth = kDepth) {
             LevelProfile profile = kNormalProfile;
             profile.ownDrawsDeclareDepth = depth;
             return profile;
         }
 
-        const DiscardValue* Find(const Vector<DiscardValue>& values, Tile tile) {
-            const auto found = eastl::find_if(values.begin(), values.end(), [tile](const DiscardValue& value) { return value.tile == tile; });
-            return found == values.end() ? nullptr : &*found;
-        }
-
         bool Declares(const TableView& view) {
             return eastl::any_of(view.legal.begin(), view.legal.end(), [](const HandAction& action) { return action.kind == ActionKind::Discard && action.declareCalling; });
-        }
-
-        void ExpectSameValues(const Vector<DiscardValue>& a, const Vector<DiscardValue>& b) {
-            ASSERT_EQ(a.size(), b.size());
-            for (size_t i = 0; i < a.size(); ++i) {
-                EXPECT_EQ(a[i].tile, b[i].tile) << "entry " << i;
-                EXPECT_EQ(a[i].winChance, b[i].winChance) << "entry " << i;
-                EXPECT_EQ(a[i].meanWinScore, b[i].meanWinScore) << "entry " << i;
-                EXPECT_EQ(a[i].expected, b[i].expected) << "entry " << i;
-            }
         }
 
         // East's first draw is the tile of `live`; the others hold `other2` and `other3` (hidden tiles).
@@ -217,8 +159,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(Declares(viewA));
         const Vector<DiscardValue> valuesA = ValueLater(viewA, kModel);
         ASSERT_FALSE(valuesA.empty());
-        ExpectSameValues(valuesA, ValueLater(viewB, kModel));
-        ExpectSameValues(valuesA, ValueLater(viewA, kModel));
+        ExpectEqual(valuesA, ValueLater(viewB, kModel));
+        ExpectEqual(valuesA, ValueLater(viewA, kModel));
     }
 
     TEST(OwnDrawsDeclareTest, WithTheKnobOffTheTurnIsNormalsAndWithItOnNothingIsDrawnFromTheRng) {

@@ -1,6 +1,5 @@
 #include <Common/Require.h>
 #include <EASTL/algorithm.h>
-#include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/OwnDraws.h>
@@ -11,6 +10,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/OwnDrawsTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -19,8 +19,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr int kLongWall = 60;
-        constexpr int kDepth = 2;
         constexpr int kPerfectChance = static_cast<int>(kOwnDrawsProbBase);
         constexpr double kChanceTolerance = 1e-4;
         constexpr int kMeldSetSize = 3;
@@ -35,64 +33,6 @@ namespace BECore::Mahjong::Tests {
 
         // Two sets, 78m and 57p to join, a pair of east winds (East's own wind and the round wind) and two strays: 9s, 2m.
         constexpr const char* kOneFromWaiting = "1p 2p 3p 4s 5s 6s 7m 8m Ew Ew 5p 7p 9s 2m";
-
-        /// The listed actions of `view`: a plain discard of every kind held, and the declaring one where the tiles left wait.
-        void ListDiscards(TableView& view) {
-            view.legal.clear();
-            const int meldCount = MeldCountOf(view);
-            const TileCounts meldTiles = CountMeldTiles(view.own.melds);
-            TileCounts counts = CountTiles(view.own.concealed);
-            for (uint8_t id = 0; id < kKindCount; ++id) {
-                if (counts[id] == 0) {
-                    continue;
-                }
-                view.legal.push_back(HandAction::MakeDiscard(Tile{id}));
-                --counts[id];
-                if (IsWaiting(counts, meldCount, meldTiles)) {
-                    view.legal.push_back(HandAction::MakeDiscard(Tile{id}, true));
-                }
-                ++counts[id];
-            }
-        }
-
-        /// East's view on its turn with the 14 tiles `hand`, the tiles `pile` lying open, `live` tiles in the wall. Nothing else is
-        /// visible. The listed actions: a plain discard of every kind held, and the declaring one where the 13 left wait.
-        TableView MakeView(const char* hand, const char* pile = "", int live = kLongWall) {
-            TableView view;
-            view.seat = kSeat0;
-            view.phase = Phase::Discard;
-            view.currentSeat = kSeat0;
-            view.seatWind = Wind::East;
-            view.roundWind = Wind::East;
-            view.own.concealed = ParseTiles(hand).value();
-            eastl::sort(view.own.concealed.begin(), view.own.concealed.end());
-            for (const Tile tile : view.own.concealed) {
-                ++view.visible[tile.Id()];
-            }
-            const Vector<Tile> open = ParseTiles(pile).value();
-            for (const Tile tile : open) {
-                ++view.visible[tile.Id()];
-            }
-            view.liveCount = live;
-            ListDiscards(view);
-            return view;
-        }
-
-        const DiscardValue* Find(const Vector<DiscardValue>& values, const char* tile) {
-            const auto found = eastl::find_if(values.begin(), values.end(), [tile](const DiscardValue& value) { return value.tile == T(tile); });
-            return found == values.end() ? nullptr : &*found;
-        }
-
-        void ExpectEqual(const Vector<DiscardValue>& a, const Vector<DiscardValue>& b) {
-            ASSERT_EQ(a.size(), b.size());
-            for (size_t i = 0; i < a.size(); ++i) {
-                EXPECT_EQ(a[i].tile, b[i].tile) << "entry " << i;
-                EXPECT_EQ(a[i].winChance, b[i].winChance) << "entry " << i;
-                EXPECT_EQ(a[i].meanWinScore, b[i].meanWinScore) << "entry " << i;
-                EXPECT_EQ(a[i].valueWhenNotWinning, b[i].valueWhenNotWinning) << "entry " << i;
-                EXPECT_EQ(a[i].expected, b[i].expected) << "entry " << i;
-            }
-        }
 
         constexpr OwnDrawsModel kWithDiscardWins{.depth = kDepth, .discardWins = true};
         constexpr OwnDrawsModel kOnlyDraws{.depth = kDepth};
@@ -162,24 +102,6 @@ namespace BECore::Mahjong::Tests {
             int64_t heldWithLooseTile = 0;
         };
 
-        Meld OpenPung(const char* tile, Seat from) {
-            Meld meld;
-            meld.kind = MeldKind::Pung;
-            meld.first = T(tile);
-            meld.claimed = T(tile);
-            meld.from = from;
-            meld.fromDiscard = true;
-            return meld;
-        }
-
-        Meld ConcealedKong(const char* tile) {
-            Meld meld;
-            meld.kind = MeldKind::Kong;
-            meld.concealed = true;
-            meld.first = T(tile);
-            return meld;
-        }
-
         TableView GoldenView(const GoldenSpec& spec) {
             TableView view = MakeView(spec.hand, spec.pile, spec.live);
             view.seatWind = spec.seatWind;
@@ -227,11 +149,11 @@ namespace BECore::Mahjong::Tests {
                              .hand = "1p 2p 3p 4s 5s 6s 7m 8m Ew Ew 9s",
                              .heldDrop = "9s",
                              .pile = "5s",
-                             .melds = {OpenPung("Rd", kSeat1)}});
+                             .melds = {ClaimedPungOfText("Rd", kSeat1)}});
             specs.push_back({.how = "a concealed kong of 9m and a hand that waits on 8p after 2m",
                              .hand = "1p 2p 3p 4s 5s 6s 5m 5m 7p 9p 2m",
                              .heldDrop = "2m",
-                             .melds = {ConcealedKong("9m")},
+                             .melds = {ConcealedKongOfText("9m")},
                              .discardCount = 3});
             specs.push_back({.how = "kOneFromWaiting with the South wind pair, South not East, seats 2 and 3 declared",
                              .hand = "1p 2p 3p 4s 5s 6s 7m 8m Sw Sw 5p 7p 9s 2m",
@@ -550,6 +472,23 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
+        /// East's view of two tables that differ only in hidden tiles: it holds the same 13 tiles and draws the same tile; the other
+        /// hands and the rest of the live wall differ.
+        struct TwinViews {
+            TableView a;
+            TableView b;
+        };
+
+        TwinViews HiddenTwins() {
+            const char* east = "1p 2p 3p 4s 5s 6s 7m 8m Ew Ew 5p 7p 9s";
+            FixedWallSpec first = SpecOf(east, "2m");
+            FixedWallSpec second = SpecOf(east, "2m Rd Rd Rd");
+            second.hands[kSeat1] = kQuiet3;
+            second.hands[kSeat2] = kQuiet1;
+            second.hands[kSeat3] = kQuiet2;
+            return {MakeTableView(MakeModel(first), kSeat0), MakeTableView(MakeModel(second), kSeat0)};
+        }
+
     }  // namespace
 
     TEST(OwnDrawsTest, AValuePungOutranksASimplePairAtTheSameRating) {
@@ -742,15 +681,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(OwnDrawsTest, TwoTablesThatDifferOnlyInHiddenTilesGiveTheSameValues) {
-        // East holds the same 13 tiles and draws the same tile; the other hands and the rest of the live wall differ.
-        const char* east = "1p 2p 3p 4s 5s 6s 7m 8m Ew Ew 5p 7p 9s";
-        FixedWallSpec first = SpecOf(east, "2m");
-        FixedWallSpec second = SpecOf(east, "2m Rd Rd Rd");
-        second.hands[kSeat1] = kQuiet3;
-        second.hands[kSeat2] = kQuiet1;
-        second.hands[kSeat3] = kQuiet2;
-        const TableView viewA = MakeTableView(MakeModel(first), kSeat0);
-        const TableView viewB = MakeTableView(MakeModel(second), kSeat0);
+        const auto [viewA, viewB] = HiddenTwins();
 
         const Vector<DiscardValue> a = ValueDiscards(viewA, kDepth + 1);
         const Vector<DiscardValue> b = ValueDiscards(viewB, kDepth + 1);
@@ -969,14 +900,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(OwnDrawsTest, TwoTablesThatDifferOnlyInHiddenTilesGiveTheSameValuesWithTheDiscardWins) {
-        const char* east = "1p 2p 3p 4s 5s 6s 7m 8m Ew Ew 5p 7p 9s";
-        FixedWallSpec first = SpecOf(east, "2m");
-        FixedWallSpec second = SpecOf(east, "2m Rd Rd Rd");
-        second.hands[kSeat1] = kQuiet3;
-        second.hands[kSeat2] = kQuiet1;
-        second.hands[kSeat3] = kQuiet2;
-        const TableView viewA = MakeTableView(MakeModel(first), kSeat0);
-        const TableView viewB = MakeTableView(MakeModel(second), kSeat0);
+        const auto [viewA, viewB] = HiddenTwins();
         const OwnDrawsModel model{.depth = kDepth + 1, .discardWins = true};
 
         const Vector<DiscardValue> a = ValueDiscards(viewA, model);
