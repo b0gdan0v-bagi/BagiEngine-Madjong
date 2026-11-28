@@ -257,7 +257,7 @@ ROUND_DIGITS = 6
 
 def run_arena(arena: Path, focus: Sequence[str], others: str, first: int, seeds: int, jobs: int) -> dict:
     """One arena call with `--json`; the parsed document, or `TuneError` with the arena's own message."""
-    command = [str(arena), "--focus", ",".join(focus), "--others", others, "--first", str(first), "--seeds", str(seeds), "--jobs", str(jobs), "--json"]
+    command = [str(arena), f"--focus={','.join(focus)}", f"--others={others}", f"--first={first}", f"--seeds={seeds}", f"--jobs={jobs}", "--json"]
     try:
         result = subprocess.run(command, capture_output=True, text=True)
     except OSError as error:

@@ -25,7 +25,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
       "name": "arena-decision",
       "about": "the Normal bot and its three Normal opponents, 60 seeds, one thread: microseconds per decision",
       "fast": true,
-      "command": ["{bin}/BagiMahjongArena", "--focus", "normal", "--others", "normal", "--seeds", "60", "--time"],
+      "command": ["{bin}/BagiMahjongArena", "--focus=normal", "--others=normal", "--seeds=60", "--time"],
       "metrics": {
         "normal_us": {"source": "regex", "pattern": "^normal\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
         "others_us": {"source": "regex", "pattern": "^\\s+others \\(3 seats\\)\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
@@ -36,7 +36,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
       "name": "arena-easy",
       "about": "the Easy bot and its three Easy opponents, 60 seeds, one thread: microseconds per decision",
       "fast": false,
-      "command": ["{bin}/BagiMahjongArena", "--focus", "easy", "--others", "easy", "--seeds", "60", "--time"],
+      "command": ["{bin}/BagiMahjongArena", "--focus=easy", "--others=easy", "--seeds=60", "--time"],
       "metrics": {
         "easy_us": {"source": "regex", "pattern": "^easy\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
         "others_us": {"source": "regex", "pattern": "^\\s+others \\(3 seats\\)\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"},
@@ -47,7 +47,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
       "name": "arena-search",
       "about": "the search player (2 worlds, 3 candidates) against Normal, 6 seeds: microseconds per decision, i.e. per batch of rollouts",
       "fast": true,
-      "command": ["{bin}/BagiMahjongArena", "--focus", "normal:searchWorlds=2,searchCandidates=3", "--others", "normal", "--seeds", "6", "--time"],
+      "command": ["{bin}/BagiMahjongArena", "--focus=normal:searchWorlds=2,searchCandidates=3", "--others=normal", "--seeds=6", "--time"],
       "metrics": {
         "search_us": {"source": "regex", "pattern": "^normal:\\S+\\s+\\d+\\s+([0-9.]+)\\s+[0-9.]+\\s*$", "unit": "us/decision", "better": "lower"}
       }

@@ -38,9 +38,9 @@ mixed           1            8             25.00                 23.75          
 
 Differences from normal: 141 in all, 2 listed (log order)
   a.jsonl hand 1 action 16 seat 0: logged discard Gd, bot chose discard Rd
-    --log a.jsonl --hand 1 --action 16
+    --log=a.jsonl --hand=1 --action=16
   a.jsonl hand 2 action 3 seat 0: logged discard 9m, bot chose discard 1p
-    --log a.jsonl --hand 2 --action 3
+    --log=a.jsonl --hand=2 --action=3
 )GOLDEN";
 
         ArenaPlayer Bot(const char* spec) {
@@ -270,7 +270,7 @@ Differences from normal: 141 in all, 2 listed (log order)
         EXPECT_EQ(std::count(capped.begin(), capped.end(), '-') > 0, true);
         const String none = FormatLogAnalysis(analysis, 0);
         EXPECT_TRUE(Contains(none, Format("Differences from easy: {} in all, 0 listed (log order)\n", all).c_str()));
-        EXPECT_FALSE(Contains(none, "--hand"));
+        EXPECT_FALSE(Contains(none, "--hand="));
         const String every = FormatLogAnalysis(analysis, static_cast<int>(all) + 5);
         EXPECT_TRUE(Contains(every, Format("{} in all, {} listed", all, all).c_str()));
     }
@@ -280,7 +280,7 @@ Differences from normal: 141 in all, 2 listed (log order)
         ASSERT_FALSE(analysis.tester.differences.empty());
         const TesterDifference& first = analysis.tester.differences.front();
         const String text = FormatLogAnalysis(analysis, 1);
-        EXPECT_TRUE(Contains(text, Format("    --log {} --hand {} --action {}\n", first.log.c_str(), first.hand, first.actionIndex).c_str())) << text.c_str();
+        EXPECT_TRUE(Contains(text, Format("    --log={} --hand={} --action={}\n", first.log.c_str(), first.hand, first.actionIndex).c_str())) << text.c_str();
     }
 
     TEST(ArenaLogsReportTest, ACorpusWithoutAMatchPrintsEmptyTablesAndNoError) {

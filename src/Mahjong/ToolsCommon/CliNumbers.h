@@ -1,8 +1,6 @@
 #pragma once
 
 #include <charconv>
-#include <expected>
-#include <limits>
 
 namespace BECore::Mahjong::Tools {
 
@@ -22,23 +20,8 @@ namespace BECore::Mahjong::Tools {
         return value;
     }
 
-    /// The one sentence of every CLI that refuses a number; a front end that checks only part of the range itself still says all of it here.
-    template <typename T>
-    [[nodiscard]] String NotWholeNumber(StringView option, StringView value, T smallest, T largest) {
-        return Format("{}: \"{}\" is not a whole number from {} to {}", option, value, smallest, largest);
-    }
-
-    /// `value` as a number of `T` from `smallest` to `largest`, both ends included, or `NotWholeNumber`.
-    template <typename T>
-    [[nodiscard]] std::expected<T, String> ParseRanged(StringView option, StringView value, T smallest, T largest) {
-        const Optional<T> number = ParseWhole<T>(value);
-        if (!number.has_value() || *number < smallest || *number > largest) {
-            return std::unexpected(NotWholeNumber(option, value, smallest, largest));
-        }
-        return *number;
-    }
-
-    /// The threads of `--jobs N`: N from 1 to `kMaxJobs`, and 0 for the hardware concurrency (at least 1, at most `kMaxJobs`).
-    [[nodiscard]] std::expected<int, String> ParseJobs(StringView option, StringView value);
+    /// The threads that a `--jobs` of `jobs` asks for: 0 is the hardware concurrency (at least 1, at most `kMaxJobs`), any other value is
+    /// returned unchanged, the caller checks it.
+    [[nodiscard]] int ResolveJobs(int jobs);
 
 }  // namespace BECore::Mahjong::Tools

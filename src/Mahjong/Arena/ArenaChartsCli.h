@@ -5,7 +5,7 @@
 
 namespace BECore::Mahjong::Arena {
 
-    /// What the program measures: `Claims` is the default, so the old command lines and their bytes stand.
+    /// What the program measures; a command line without `--kind` charts the claims.
     CORE_ENUM(ChartKind, uint8_t, Claims, Discards)
 
     /// The word of `--kind`.
@@ -24,10 +24,11 @@ namespace BECore::Mahjong::Arena {
     [[nodiscard]] String ChartsUsage();
 
     /**
-     * @brief Reads the arguments (without the name of the program): `--kind claims|discards` (default `claims`), `--first`,
-     *        `--seeds`, `--worlds`, `--jobs` (0 = hardware concurrency), `--markdown`, `--help`.
+     * @brief Reads the arguments (without the name of the program): `--kind=claims|discards` (default `claims`), `--first=N`,
+     *        `--seeds=COUNT`, `--worlds=N`, `--jobs=N` (0 = hardware concurrency), `--markdown`, `--help` (the flags of `ArenaChartsFlags`;
+     *        what is ignored: `Tools::ReadFlags`).
      *
-     * `--help` wins over everything after it. A bad argument is an error text that names the option.
+     * `--help` wins wherever it stands. A bad argument is an error text that names the option.
      */
     [[nodiscard]] std::expected<ChartsArgs, String> ParseChartsArgs(Span<const StringView> args);
 

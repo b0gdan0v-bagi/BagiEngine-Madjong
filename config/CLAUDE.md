@@ -2,6 +2,7 @@
 
 ## Files
 
+- **Strict check:** every top-level `config/*.xml` is a row of `tests/MahjongConfigFilesTest.cpp`, either a reader (its type, read under the diagnostics mode Error; node files go through `SceneConfig`, so their findings name `SceneConfig.xml` and the node's index in the scene) or listed by hand with what checks it. A new config file without a row fails the test.
 - `ApplicationConfig.xml` — `mode="Game"` (`"Editor"` opens the scene editor).
 - `SceneConfig.xml` — the scene `MahjongScene` (`viewWidth` / `viewHeight` = `kViewWidth` / `kViewHeight`, and three `viewVariants`, in this order: `Portrait` (`orientation:portrait`), `Narrow` (`orientation:landscape;maxAspect:1.55`), `Wide` (`minAspect:2`), each with the design size of its shape: the table has four views, `Table/CLAUDE.md`) and one `<node ref="nodes/Mahjong<Name>"/>` per node; **the order is the draw and input order**. It replaces the engine's file, so it holds every scene the game uses.
 - **Content version:** `SceneConfig.xml` and every node file carry `contentVersion` on the root; the engine refuses a file of another version (the scene loads empty). Never edit a format change by hand: after an engine update that bumps it run `python3 engine/tools/migrate/migrate.py .` here and commit the diff (`engine/tools/migrate/CLAUDE.md`); `TheContentFilesAreAtTheVersionOfTheEngine` holds it. A button is a composed `UIElement` (`UITextComponent` + `UIInputClicker`), the segments and dropdown options too (version 3; a group's child may leave its action to the group).

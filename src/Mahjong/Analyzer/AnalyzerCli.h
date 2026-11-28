@@ -19,12 +19,12 @@ namespace BECore::Mahjong::Analyzer {
     inline constexpr StringView kStandardInputName = "-";
 
     struct AnalyzerArgs {
-        /// `--log FILE` with `--hand K` and `--action I` (one decision) or `--seat S` (every decision of that seat in the hand).
+        /// `--log=FILE` with `--hand=K` and `--action=I` (one decision) or `--seat=S` (every decision of that seat in the hand).
         String logFile;
         int hand = 0;
         Optional<int> action;
         Optional<Seat> seat;
-        /// `--position FILE`: a hand-written position (`ParsePosition`).
+        /// `--position=FILE`: a hand-written position (`ParsePosition`).
         String positionFile;
         /// `--worlds`, `--seed`; `normalSeed` stays the default.
         AnalyzerConfig config;
@@ -40,8 +40,8 @@ namespace BECore::Mahjong::Analyzer {
     [[nodiscard]] String FormatSkippedJson(StringView source, const LogPosition& position);
 
     /**
-     * @brief Reads the arguments (without the name of the program); the options are in `AnalyzerUsage()`. `--help` wins over
-     * everything after it, `--jobs 0` is the hardware concurrency. A bad argument is an error text that names it.
+     * @brief Reads the arguments (without the name of the program) by `Tools::ReadFlags`; the options are in `AnalyzerUsage()`.
+     * `--help` wins wherever it stands, `--jobs=0` is the hardware concurrency. A bad argument is an error text that names it.
      */
     [[nodiscard]] std::expected<AnalyzerArgs, String> ParseAnalyzerArgs(Span<const StringView> args);
 
