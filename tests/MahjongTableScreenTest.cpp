@@ -674,7 +674,9 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableScreenTest, TheCoverPassesTheSizeMatrixInEveryLanguageWithTheLongestSeatName) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "Handoff"_intern, true);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
 
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
@@ -696,7 +698,9 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableScreenTest, TheCoverFollowsTheModalAnatomy) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "Handoff"_intern, true);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Vector<String> names;

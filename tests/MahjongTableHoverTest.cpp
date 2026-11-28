@@ -226,8 +226,10 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(PlateText(), "");
 
-        UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "HandOver"_intern, false);
-        UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "HandOverAction"_intern, false);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        UICanvasComponent::SetVisibleByName(*scene, "HandOver"_intern, false);
+        UICanvasComponent::SetVisibleByName(*scene, "HandOverAction"_intern, false);
         for (Seat seat = kSeat0; seat < kSeatCount; ++seat) {
             const TileSlot tile = SlotWhere(SlotRole::HandTile, seat, seat1Tile);
             ASSERT_FALSE(HoverAt(tile.rect.x + tile.rect.w * 0.5f, tile.rect.y + tile.rect.h * 0.5f)) << "no canvas takes it";
@@ -354,6 +356,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableHoverTest, TheLongestNameOfEachLanguageFitsThePlate) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf(kPlainHand, "9p"))));
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Vector<String> candidates;
@@ -363,7 +367,7 @@ namespace BECore::Mahjong::Tests {
             const String longest = LongestText(candidates);
             ASSERT_FALSE(longest.empty());
             CoreManager::GetUIVars().Set("tileHoverText"_intern, StringView(longest));
-            UICanvasComponent::SetElementVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "TileHoverPlate"_intern, true);
+            UICanvasComponent::SetElementVisibleByName(*scene, "TileHoverPlate"_intern, true);
 
             ExpectWordsFit("TileHover", kViewWidth, kViewHeight, 0.0f);
             ExpectWordsFit("TileHover", kViewWidth / 2.0f, kViewHeight / 2.0f, 0.0f);
@@ -372,7 +376,7 @@ namespace BECore::Mahjong::Tests {
             const auto* label = element->GetComponent<UITextComponent>();
             ASSERT_NE(label, nullptr);
             EXPECT_EQ(String(label->GetDisplayText().data(), label->GetDisplayText().size()), String(longest.data(), longest.size()));
-            UICanvasComponent::SetElementVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "TileHoverPlate"_intern, false);
+            UICanvasComponent::SetElementVisibleByName(*scene, "TileHoverPlate"_intern, false);
         });
     }
 

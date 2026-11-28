@@ -85,12 +85,10 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        Scene& TheScene() const {
-            return *_manager->GetSceneByName("MahjongScene"_intern);
-        }
-
         void SetCanvasShown(const char* node, bool shown) {
-            ASSERT_TRUE(UICanvasComponent::SetVisibleByName(TheScene(), PoolString::Intern(node), shown));
+            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            ASSERT_NE(scene, nullptr);
+            ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), shown));
         }
 
         /// Shows exactly these elements of @p kPageElements (the rest of them hidden).

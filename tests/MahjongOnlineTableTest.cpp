@@ -426,7 +426,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongOnlineTableTest, AHandPlayedToTheEndReadsAsTheModelForEverySeatAtEveryProbe) {
         for (int index = 0; index < kProbedSeeds; ++index) {
             MahjongSeatedGame game = Started(kSeed + static_cast<uint64_t>(index));
-            PlayToHandOver(game, [](const MahjongSeatedGame& at) { ExpectEverySeatMatches(at); });
+            ASSERT_NO_FATAL_FAILURE(PlayToHandOver(game, [](const MahjongSeatedGame& at) { ExpectEverySeatMatches(at); }));
             ExpectEverySeatMatches(game);
             ASSERT_TRUE(PerformSeatText(game, 2, R"({"type":"next_hand"})").has_value());
 
@@ -444,7 +444,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(table.result.has_value());
         EXPECT_EQ(table.phase, SessionPhase::Playing);
 
-        PlayToHandOver(game, [](const MahjongSeatedGame&) {});
+        ASSERT_NO_FATAL_FAILURE(PlayToHandOver(game, [](const MahjongSeatedGame&) {}));
         ASSERT_TRUE(ReadSeat(game, 1, table).has_value());
         ASSERT_TRUE(table.result.has_value());
         EXPECT_EQ(table.phase, SessionPhase::HandOver);
@@ -456,7 +456,7 @@ namespace BECore::Mahjong::Tests {
         MahjongSeatedGame game = Started();
         game.GetMatch().Hand() = ConcealedKongModel();
         ExpectEverySeatMatches(game);
-        Perform(game, kSeat0, R"({"tile":"Ew","type":"concealed_kong"})");
+        ASSERT_NO_FATAL_FAILURE(Perform(game, kSeat0, R"({"tile":"Ew","type":"concealed_kong"})"));
 
         OnlineTable own;
         ASSERT_TRUE(ReadSeat(game, kSeat0, own).has_value());
@@ -486,9 +486,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(window.turn.current, kSeat3);
         EXPECT_FALSE(window.actions.empty());
 
-        Perform(game, kSeat0, R"({"type":"pass"})");
-        Perform(game, kSeat2, R"({"type":"pass"})");
-        Perform(game, kSeat1, R"({"claim":"pung","type":"claim"})");
+        ASSERT_NO_FATAL_FAILURE(Perform(game, kSeat0, R"({"type":"pass"})"));
+        ASSERT_NO_FATAL_FAILURE(Perform(game, kSeat2, R"({"type":"pass"})"));
+        ASSERT_NO_FATAL_FAILURE(Perform(game, kSeat1, R"({"claim":"pung","type":"claim"})"));
         ExpectEverySeatMatches(game);
 
         OnlineTable after;
@@ -589,7 +589,7 @@ namespace BECore::Mahjong::Tests {
         OnlineTable table;
         OnlineTable scratch;
         const auto readOnce = [&] { ASSERT_TRUE(ReadTexts(ViewTextOf(game, 0), ActionsTextOf(game, 0), table, scratch).has_value()); };
-        PlayToHandOver(game, [](const MahjongSeatedGame&) {});
+        ASSERT_NO_FATAL_FAILURE(PlayToHandOver(game, [](const MahjongSeatedGame&) {}));
         readOnce();
         readOnce();
         const size_t handCapacity = table.hand.capacity();
@@ -908,6 +908,7 @@ namespace BECore::Mahjong::Tests {
             OnlineTable table;
             const auto read = ReadTexts(WonView(2, scored), ActionsWithEverything(), table);
             ASSERT_TRUE(read.has_value()) << TextOf(read.error());
+            ASSERT_TRUE(table.result.has_value());
             ExpectSameBreakdown(table.result->breakdown, scored);
         }
         const ScoreBreakdown limit = ScoredLimitHand();
@@ -915,6 +916,7 @@ namespace BECore::Mahjong::Tests {
         OnlineTable table;
         const auto read = ReadTexts(WonView(1, limit), ActionsWithEverything(), table);
         ASSERT_TRUE(read.has_value()) << TextOf(read.error());
+        ASSERT_TRUE(table.result.has_value());
         ExpectSameBreakdown(table.result->breakdown, limit);
     }
 
@@ -922,6 +924,7 @@ namespace BECore::Mahjong::Tests {
         const String view = SetAt(WonView(3, ScoredWin(true)), "result/seats/0/breakdown", "\"not read\"");
         OnlineTable table;
         ASSERT_TRUE(ReadTexts(view, ActionsWithEverything(), table).has_value());
+        ASSERT_TRUE(table.result.has_value());
         EXPECT_FALSE(table.result->breakdown.lines.empty());
 
         String drawn = RichHandOverView();
@@ -933,6 +936,7 @@ namespace BECore::Mahjong::Tests {
             drawn = SetAt(drawn, Format("result/seats/{}/breakdown", seat), "\"not read\"");
         }
         ASSERT_TRUE(ReadTexts(drawn, ActionsWithEverything(), table).has_value());
+        ASSERT_TRUE(table.result.has_value());
         ExpectSameBreakdown(table.result->breakdown, ScoreBreakdown{});
     }
 
@@ -976,6 +980,7 @@ namespace BECore::Mahjong::Tests {
         const String full = ResizedList(WonView(2, ScoredWin(true)), "result/seats/2/breakdown/lines", static_cast<size_t>(kViewMaxScoreLines));
         OnlineTable table;
         ASSERT_TRUE(ReadTexts(full, ActionsWithEverything(), table).has_value());
+        ASSERT_TRUE(table.result.has_value());
         EXPECT_EQ(table.result->breakdown.lines.size(), static_cast<size_t>(kViewMaxScoreLines));
     }
 
@@ -984,8 +989,10 @@ namespace BECore::Mahjong::Tests {
         OnlineTable scratch;
         ASSERT_TRUE(ReadTexts(WonView(2, ScoredWin(true)), ActionsWithEverything(), table, scratch).has_value());
         ASSERT_TRUE(ReadTexts(WonView(0, ScoredLimitHand()), ActionsWithEverything(), table, scratch).has_value());
+        ASSERT_TRUE(table.result.has_value());
         ExpectSameBreakdown(table.result->breakdown, ScoredLimitHand());
         ASSERT_TRUE(ReadTexts(WonView(1, ScoredWin(false)), ActionsWithEverything(), table, scratch).has_value());
+        ASSERT_TRUE(table.result.has_value());
         ExpectSameBreakdown(table.result->breakdown, ScoredWin(false));
     }
 

@@ -187,7 +187,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
         // Shown by hand, and no draw after it (a draw would hide it again): the cover is a Screen canvas with a floor on its scale
         CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView("Seat 2 (South)"));
-        UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "Handoff"_intern, true);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
         auto cover = Canvas("Handoff");
         ASSERT_TRUE(cover);
 
@@ -435,7 +437,9 @@ namespace BECore::Mahjong::Tests {
         _game->OpenSetup();
         Draw();
         // The button beside Start, as it is when a saved match is on offer (the HUD test shows it by a real save)
-        UICanvasComponent::SetElementVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "Continue"_intern, true);
+        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        ASSERT_NE(scene, nullptr);
+        UICanvasComponent::SetElementVisibleByName(*scene, "Continue"_intern, true);
         auto setup = Canvas("Setup");
         ASSERT_TRUE(setup);
         EXPECT_EQ(setup->GetLayout().params.space, CanvasSpace::Screen) << "the seat choice is a Screen canvas";
