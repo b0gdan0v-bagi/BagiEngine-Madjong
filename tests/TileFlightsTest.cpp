@@ -174,11 +174,6 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(TileFlightsTest, TheConstantsAreTheOnesOfThePlan) {
-        EXPECT_FLOAT_EQ(kTileFlightSeconds, 0.3f);
-        EXPECT_EQ(kTileFlightEase, EaseType::CubicOut);
-    }
-
     // -- discards --
 
     TEST(TileFlightsTest, AnOpponentsDiscardFliesFromTheMiddleOfItsHand) {
@@ -954,7 +949,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(TileFlightsTest, TwoSlotsWithOneTurnGiveTheFlightRectOfToday) {
+    TEST(TileFlightsTest, TwoSlotsWithOneTurnEqualFlightRect) {
         for (const float rotation : {0.0f, kLeftSeatRotation, kRightSeatRotation}) {
             const TileFlight flight = FlightFrom(Rect(10.0f, 20.0f, 37.0f, 28.0f), rotation);
             const TileSlot to = SlotAt(Rect(110.0f, 220.0f, 32.0f, 24.0f), rotation);

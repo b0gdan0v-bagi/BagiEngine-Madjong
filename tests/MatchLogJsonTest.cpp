@@ -278,7 +278,7 @@ namespace BECore::Mahjong::Tests {
             const JsonDoc json(ViewOf(line));
             const int number = LevelNumber(level);
             EXPECT_TRUE(IsRaw(Member(json, "levels"), Format("[{},{},{},{}]", number, number, number, number))) << "numbers, never names";
-            EXPECT_FALSE(Has(json, "level")) << "version 4 has no single level";
+            EXPECT_FALSE(Has(json, "level")) << "a start line has no single `level`";
             const auto back = ReadEvent(line);
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(back->levels, start.levels);

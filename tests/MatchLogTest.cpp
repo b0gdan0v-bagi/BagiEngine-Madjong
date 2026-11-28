@@ -316,19 +316,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(status.error().problem, ReplayProblem::EndMismatch);
     }
 
-    TEST(MatchLogTest, ALogFromBeforeWindowsSettledEarlyReplaysAndAStrayDecisionIsStillRefused) {
-        // A log written before a window settled early holds the decisions of the seats asked after the one that settles it now: a
-        // pass of each such seat is put back after that decision, as the old rule logged it.
+    TEST(MatchLogTest, ALogWithPassesAfterTheSettlingDecisionReplaysAndAStrayDecisionIsStillRefused) {
+        // A replay accepts a log that holds, after the decision that settles a claim window, a pass of each seat still asked.
         constexpr uint32_t kSeedsToTry = 20;
         for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
             const PlayedMatch played = Play(seed);
-            Vector<MatchLogEvent> old;
-            const int added = WithOldWindowDecisions(played.events, old);
+            Vector<MatchLogEvent> withPasses;
+            const int added = WithOldWindowDecisions(played.events, withPasses);
             if (added == 0) {
                 continue;  // every window of this match waited for all its seats
             }
             Match replayed;
-            const ReplayStatus status = ReplayMatchLog(old, replayed);
+            const ReplayStatus status = ReplayMatchLog(withPasses, replayed);
             ASSERT_TRUE(status.has_value()) << "seed " << seed << ", stopped at event " << status.error().index << ": " << Name(status.error().problem);
             EXPECT_EQ(replayed.GetPhase(), MatchPhase::Finished);
             EXPECT_EQ(replayed.Scores(), played.match.Scores());
@@ -380,13 +379,13 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kSeedsToTry = 20;
         for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
             const PlayedMatch played = Play(seed);
-            Vector<MatchLogEvent> old;
-            if (WithOldWindowDecisions(played.events, old) == 0) {
+            Vector<MatchLogEvent> withPasses;
+            if (WithOldWindowDecisions(played.events, withPasses) == 0) {
                 continue;
             }
             RecordingWatcher watcher;
             Match replayed;
-            ASSERT_TRUE(ReplayMatchLog(old, replayed, nullptr, &watcher).has_value());
+            ASSERT_TRUE(ReplayMatchLog(withPasses, replayed, nullptr, &watcher).has_value());
             Vector<MatchLogEvent> actions;
             for (const MatchLogEvent& event : played.events) {
                 if (event.kind == MatchLogKind::Action) {
@@ -649,7 +648,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.session.GetPhase(), SessionPhase::MatchOver);
     }
 
-    TEST(MatchLogTest, ASessionWithoutASinkPlaysAsBefore) {
+    TEST(MatchLogTest, ASessionWithoutASinkPlays) {
         Match match;
         TableSession session(match);
         ASSERT_TRUE(session.StartMatch(ShortMatch(), kSeed, kAllComputers).has_value());
@@ -659,12 +658,12 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// `events` with, after each decision that settles a claim window, a pass of every seat that was still to be asked (the old rule's log).
+        /// `events` with, after each decision that settles a claim window, a pass of every seat that was still to be asked.
         Vector<MatchLogEvent> WithPassesOfSettledWindows(const Vector<MatchLogEvent>& events, Vector<size_t>& added) {
-            Vector<MatchLogEvent> old;
+            Vector<MatchLogEvent> withPasses;
             Match scratch;
             for (const MatchLogEvent& event : events) {
-                old.push_back(event);
+                withPasses.push_back(event);
                 if (event.kind == MatchLogKind::Start) {
                     EXPECT_TRUE(scratch.Start(event.settings, event.seed).has_value());
                 } else if (event.kind == MatchLogKind::Settlement) {
@@ -680,13 +679,13 @@ namespace BECore::Mahjong::Tests {
                             MatchLogEvent pass = event;
                             pass.seat = seat;
                             pass.action = HandAction::MakePass();
-                            added.push_back(old.size());
-                            old.push_back(pass);
+                            added.push_back(withPasses.size());
+                            withPasses.push_back(pass);
                         }
                     }
                 }
             }
-            return old;
+            return withPasses;
         }
 
     }  // namespace

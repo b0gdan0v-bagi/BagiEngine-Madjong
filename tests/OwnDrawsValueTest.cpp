@@ -97,7 +97,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(OwnDrawsValueTest, AStandingHandOfAnotherSeatIsTheMeanOverTheWinnersOfTheTable) {
-        // The mean over the three winners is sum / 3 points = sum x 1000 / 3 milli-points; the value is that rounded half up.
+        // The mean over the three winners is sum / 3 points = sum x 1000 / 3 milli-points; the value is that rounded half away from zero.
         for (const Seat seat : {kSeat1, kSeat2, kSeat3}) {
             for (const int standing : kScores) {
                 const TypicalScores typical = TypicalOf(kHighScore, kLowScore);
