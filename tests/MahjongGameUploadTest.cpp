@@ -11,6 +11,7 @@
 #include <regex>
 #include <tests/FixedWall.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
 /**
  * The game owns the recorder of the tester upload (`MahjongGame::GetUpload()`, `MatchUpload.h`) in the chain of its session. The game
@@ -29,7 +30,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kFolderStem = "bagi-mahjong-game-upload";
         constexpr const char* kSaveFolderStem = "bagi-mahjong-game-upload-saves";
         constexpr const char* kMatchFile = "match.save";
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         class FakeSink final : public IMatchUploadSink {
         public:
@@ -54,7 +54,7 @@ namespace BECore::Mahjong::Tests {
                 SetMatchLogDirectory(folder);
                 game = New<MahjongGame>();
                 game->SetSeats(kAllComputers);
-                game->SetSettings(Short());
+                game->SetSettings(ShortMatch());
             }
 
             void TearDown() override {
@@ -63,12 +63,6 @@ namespace BECore::Mahjong::Tests {
                 SetMatchSaveDirectory(_savesBefore);
                 RemoveDirectory(folder);
                 RemoveDirectory(saves);
-            }
-
-            static MahjongSettings Short() {
-                MahjongSettings settings;
-                settings.handsPerMatch = kShortMatchHands;
-                return settings;
             }
 
             void Upload() {
@@ -175,7 +169,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongGameUploadTest, TheMatchDealtBehindThePanelIsNotUploaded) {
         Upload();
         game->GetUpload().SetRecording(false);  // what BeginMatch(seed, false) does for the match Start() deals
-        ASSERT_TRUE(game->GetSession().StartMatch(Short(), kSeed, kAllComputers).has_value());
+        ASSERT_TRUE(game->GetSession().StartMatch(ShortMatch(), kSeed, kAllComputers).has_value());
         EXPECT_FALSE(game->GetUpload().IsRecording());
         ASSERT_NO_FATAL_FAILURE(PlayHand());
         game->Stop();

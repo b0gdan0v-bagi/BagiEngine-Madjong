@@ -14,6 +14,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <vector>
 
 /** The file of a match log (`MatchLogWriter.h`), and the global environment that keeps every test of the binary from leaving a `logs/` folder behind. */
@@ -34,8 +35,6 @@ namespace BECore::Mahjong::Tests {
         constexpr StringView kExampleStem = "2026-11-09T14-03-55_seed41";
         /// `2026-11-09T14-03-55_seed41.jsonl`, with `-2` ... before the extension for a second file of the same second.
         constexpr const char* kFileNamePattern = R"(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}_seed41(-\d+)?\.jsonl)";
-
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         /// The folder under the temporary directory that every test of the process writes its logs into (and that goes at the end).
         Path& SessionFolder() {
@@ -110,12 +109,6 @@ namespace BECore::Mahjong::Tests {
             IMatchLogSink& _writer;
             MatchLog _log;
         };
-
-        MahjongSettings ShortMatch() {
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            return settings;
-        }
 
         /// A match, its session, the writer and the in-memory copy of what the writer was told.
         struct WrittenTable {

@@ -13,6 +13,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <tests/StringsTestSupport.h>
 #include <vector>
 
@@ -996,8 +997,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HintsTest, NoHintsForASpectator) {
         Match match;
         TableSession session(match);
-        constexpr SeatSetup kNoPeople{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-        ASSERT_TRUE(session.StartMatch(MahjongSettings{}, 3, kNoPeople).has_value());
+        ASSERT_TRUE(session.StartMatch(MahjongSettings{}, 3, kAllComputers).has_value());
         ASSERT_EQ(session.GetPhase(), SessionPhase::Playing);
         ASSERT_EQ(session.Viewer(), kNoSeat);
 
@@ -1007,7 +1007,6 @@ namespace BECore::Mahjong::Tests {
     TEST(HintsTest, NoHintsUnderTheCoverAndTheViewersOwnHintsAfterReveal) {
         Match match;
         TableSession session(match);
-        constexpr SeatSetup kAllPeople{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person};
         ASSERT_TRUE(session.StartMatch(MahjongSettings{}, 3, kAllPeople).has_value());
         ASSERT_TRUE(session.HandoffPending());
 

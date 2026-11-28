@@ -510,13 +510,6 @@ namespace BECore::Mahjong::Tests {
             return MakeModel(SpecOf(kPlainHand, "5p"), east);
         }
 
-        /// A match with a person at `person` only.
-        static SeatSetup PersonAt(Seat person) {
-            SeatSetup seats = kAllComputers;
-            seats[static_cast<size_t>(person)] = SeatKind::Person;
-            return seats;
-        }
-
         /// Plays a match of four computers (8 hands) to the end through the session; `perHand` is called when a hand is over.
         template <typename Fn>
         void PlayMatchToTheEnd(Fn perHand) {

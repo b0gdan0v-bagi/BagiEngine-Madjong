@@ -4,6 +4,7 @@
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/OldLogSupport.h>
+#include <tests/SessionTestSupport.h>
 
 /** The recorder of a match (`Game/MatchLog.h`) and its hook in `TableSession`. Pure logic: no engine services, an in-memory `MatchLog`. */
 namespace BECore::Mahjong::Tests {
@@ -21,14 +22,6 @@ namespace BECore::Mahjong::Tests {
 
         /// Steps a loop that looks for a claim window takes before it gives up.
         constexpr int kStepLimit = 5000;
-
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-
-        MahjongSettings ShortMatch() {
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            return settings;
-        }
 
         /// A match, its session and a log on it.
         struct LoggedTable {

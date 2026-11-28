@@ -18,6 +18,7 @@ A helper is included as `<tests/Name.h>` (the repository root is the include roo
 | `MahjongControlTestSupport.h` | the game's answers as owned replies (`StateOf`, `ActionsOf`, `PerformOf`: a failure fails the test), `ActionText(action)`, `NextHandText()`, `CodeOf`, `Str`, `Strings`, `IntMember`, `IsListed` |
 | `OldLogSupport.h` | `WithOldWindowDecisions`: a log as an older game wrote it (a pass of each seat still asked after a window settled) |
 | `MatchTestSupport.h` | `SettingsOf(index)`, `ExpectWellFormed`, `MatchAudit` (invariants around every hand) |
+| `SessionTestSupport.h` | who sits at a session (`kAllComputers`, `kAllPeople`, `PersonAt`), `ShortMatch`, `SessionTable` (a match and its session); no scene |
 | `StringsTestSupport.h` | `LoadShippedStrings`, `ReadShippedEntries`, `PlaceholderNames`, `ForEachLanguage`, `LongestText` |
 | `ShippedThemes.h` | `kShippedThemeIds`, `LoadShippedThemes(themes)` (the shipped `config/UIThemes.xml`; problems returned); a scene fixture loads it in `SetUp` and clears `CoreManager::GetUIThemes()` in `TearDown` |
 | `ShippedScene.h` | the one place that knows where the scene is and expands the node refs (`LoadShippedSceneDocument`, `ShippedSceneXml`) |

@@ -165,7 +165,7 @@ Differences from normal: 141 in all, 2 listed (log order)
     }
 
     TEST(ArenaLogsReportTest, ATableNeedsAPersonAndAComputer) {
-        EXPECT_FALSE(RealGameOfMatch(PlayLog(Played(kSeedA, kLogAllComputers, UniformLevels(ComputerLevel::Normal)))).counted);
+        EXPECT_FALSE(RealGameOfMatch(PlayLog(Played(kSeedA, kAllComputers, UniformLevels(ComputerLevel::Normal)))).counted);
         const SeatSetup people{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person};
         EXPECT_FALSE(RealGameOfMatch(PlayLog(Played(kSeedA, people, UniformLevels(ComputerLevel::Normal)))).counted);
         EXPECT_FALSE(RealGameOfMatch({}).counted);

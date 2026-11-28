@@ -1188,7 +1188,7 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kSetStateSeed = 12;
         constexpr int kLastHandIndex = kFullMatchHands - 1;
         constexpr int kDealtHandsOfAFullMatch = kFullMatchHands;
-        constexpr const char* kAllPeople = "PPPP";
+        constexpr const char* kAllPeopleLetters = "PPPP";
         constexpr uint32_t kLogSeed = 41;
         constexpr int kHandsBeforeTheCut = 3;
         constexpr int kActionsIntoTheHand = 7;
@@ -1292,7 +1292,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameSetStateTest, TheLastHandOfAMatchEndsTheMatch) {
-        const String handsPlayed = Format("{{\"seats\": \"{}\", \"handsPlayed\": {}}}", kAllPeople, kLastHandIndex);
+        const String handsPlayed = Format("{{\"seats\": \"{}\", \"handsPlayed\": {}}}", kAllPeopleLetters, kLastHandIndex);
         ASSERT_NO_FATAL_FAILURE(Set(DealRequest(LimitHandDeal(), handsPlayed)));
         EXPECT_EQ(IntMember(State().View(), "handsPlayed"), kLastHandIndex);
         EXPECT_EQ(Str(Required(State().View(), "roundWind")), "North");
@@ -1583,7 +1583,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameSetStateLogTest, ACutAtTheStartOfAHandLeavesTheTableAsDealt) {
         const size_t cut = AfterHand(kHandsBeforeTheCut);
-        const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeople, cut);
+        const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeopleLetters, cut);
         ASSERT_NO_FATAL_FAILURE(Set(LogRequest(TextOf(events, events.size()), options)));
         EXPECT_EQ(Phase(), "playing");
         EXPECT_EQ(IntMember(State().View(), "handsPlayed"), kHandsBeforeTheCut - 1);
@@ -1596,7 +1596,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(events[middle - 1].kind, MatchLogKind::Action);
         const size_t window = InAClaimWindow(middle);
         for (const size_t cut : {middle, window}) {
-            const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeople, cut);
+            const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeopleLetters, cut);
             ASSERT_NO_FATAL_FAILURE(Set(LogRequest(TextOf(events, events.size()), options)));
             EXPECT_EQ(Phase(), "playing");
             ExpectTheTableAsItWasAt(cut);
@@ -1618,7 +1618,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameSetStateLogTest, ALogOfAnOlderFormatWorks) {
         const size_t cut = AfterHand(kHandsBeforeTheCut) + kActionsIntoTheHand;
-        const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeople, cut);
+        const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeopleLetters, cut);
         ASSERT_NO_FATAL_FAILURE(Set(LogRequest(TextOf(events, events.size(), kOlderFormatVersion), options)));
         ExpectTheTableAsItWasAt(cut);
     }
@@ -1673,7 +1673,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameSetStateLogTest, TheLogTheGameWritesIsThePrefixAndWhatIsPlayedNext) {
         const size_t cut = AfterHand(kHandsBeforeTheCut) + kActionsIntoTheHand;
-        const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeople, cut);
+        const String options = Format("{{\"seats\": \"{}\", \"until\": {}}}", kAllPeopleLetters, cut);
         ASSERT_NO_FATAL_FAILURE(Set(LogRequest(TextOf(events, events.size()), options)));
         const Path file = game->GetMatchLog().FilePath();
         ASSERT_FALSE(file.Empty());
@@ -1683,7 +1683,7 @@ namespace BECore::Mahjong::Tests {
         const auto read = ParseMatchLog(StringView(written.c_str(), written.size()));
         ASSERT_TRUE(read.has_value()) << read.error().c_str();
         ASSERT_GT(read->size(), cut);
-        EXPECT_EQ(SeatsToLetters(read->front().seats), kAllPeople);
+        EXPECT_EQ(SeatsToLetters(read->front().seats), kAllPeopleLetters);
         EXPECT_EQ(read->front().seed, events.front().seed);
         for (size_t at = 1; at < cut; ++at) {
             EXPECT_EQ((*read)[at], events[at]) << "event " << at;

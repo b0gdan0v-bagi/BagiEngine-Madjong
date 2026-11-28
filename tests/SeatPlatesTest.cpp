@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 #include <set>
 #include <tests/HandTestSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <tests/ShippedTableLayout.h>
 #include <tests/StringsTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -17,9 +18,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr uint32_t kSeed = 31;
-        constexpr int kActionLimit = 4000;
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
 
         UIStrings& Words() {
@@ -30,29 +28,6 @@ namespace BECore::Mahjong::Tests {
                 return true;
             }();
             return strings;
-        }
-
-        struct Table {
-            Match match;
-            TableSession session{match};
-
-            void Start(const SeatSetup& seats, uint32_t seed = kSeed, int hands = kShortMatchHands) {
-                MahjongSettings settings;
-                settings.handsPerMatch = hands;
-                ASSERT_TRUE(session.StartMatch(settings, seed, seats).has_value());
-            }
-
-            void Start(const SeatSetup& seats, const SeatLevels& levels) {
-                MahjongSettings settings;
-                settings.handsPerMatch = kShortMatchHands;
-                ASSERT_TRUE(session.StartMatch(settings, kSeed, seats, levels).has_value());
-            }
-        };
-
-        SeatSetup PersonAt(Seat seat) {
-            SeatSetup setup = kAllComputers;
-            setup[static_cast<size_t>(seat)] = SeatKind::Person;
-            return setup;
         }
 
         /// The name a plate shows: "Seat 2", and the word `seat.you` after it for the person at a table with one person.
@@ -66,7 +41,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// Checks the four plates against the match and the session, with `bottom` the seat the table shows at the bottom.
-        void ExpectPlates(const UIStrings& strings, const Table& table, Seat bottom) {
+        void ExpectPlates(const UIStrings& strings, const SessionTable& table, Seat bottom) {
             const auto plates = MakeSeatPlates(strings, table.session, table.match);
             const Seat turn = table.session.GetPhase() == SessionPhase::Playing ? table.match.Hand().CurrentSeat() : kNoSeat;
             int people = 0;
@@ -89,7 +64,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The seat at the bottom, worked out here: the viewer, else the person that is to act, else the first person, else seat 0.
-        Seat ExpectedBottom(const Table& table) {
+        Seat ExpectedBottom(const SessionTable& table) {
             if (IsSeat(table.session.Viewer())) {
                 return table.session.Viewer();
             }
@@ -106,8 +81,8 @@ namespace BECore::Mahjong::Tests {
 
         /// A computer table steps until `stop(table)` is true; false when the match ended or the limit was reached first.
         template <class Stop>
-        bool PlayComputersUntil(Table& table, Stop stop) {
-            for (int actions = 0; actions < kActionLimit; ++actions) {
+        bool PlayComputersUntil(SessionTable& table, Stop stop) {
+            for (int actions = 0; actions < kSessionActionLimit; ++actions) {
                 if (stop(table)) {
                     return true;
                 }
@@ -126,8 +101,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST(SeatPlatesTest, ThePersonOfAOnePersonTableIsAtTheBottomWithTheWordYou) {
         for (Seat person = 0; person < kSeatCount; ++person) {
-            Table table;
-            ASSERT_NO_FATAL_FAILURE(table.Start(PersonAt(person)));
+            SessionTable table;
+            ASSERT_NO_FATAL_FAILURE(table.StartShort(PersonAt(person)));
             EXPECT_EQ(BottomSeat(table.session), person);
             ASSERT_NO_FATAL_FAILURE(ExpectPlates(Words(), table, person));
             const auto plates = MakeSeatPlates(Words(), table.session, table.match);
@@ -140,8 +115,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(SeatPlatesTest, ASpectatorSeesSeatZeroAtTheBottomAndNoYou) {
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers));
         EXPECT_EQ(BottomSeat(table.session), 0);
         ASSERT_NO_FATAL_FAILURE(ExpectPlates(Words(), table, 0));
         for (const SeatPlateText& plate : MakeSeatPlates(Words(), table.session, table.match)) {
@@ -150,12 +125,12 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(SeatPlatesTest, WithTwoPeopleThePlatesFollowTheViewerAndHaveNoYou) {
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(kTwoPeople));
-        MahjongRng rng(kSeed);
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(kTwoPeople));
+        MahjongRng rng(kSessionSeed);
         Set<Seat> bottoms;
         int covered = 0;
-        for (int actions = 0; actions < kActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
+        for (int actions = 0; actions < kSessionActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
             if (!table.session.ActorIsPerson()) {
                 ASSERT_TRUE(table.session.StepComputer().has_value());
                 continue;
@@ -182,9 +157,9 @@ namespace BECore::Mahjong::Tests {
     TEST(SeatPlatesTest, TheTurnIsOnTheSeatWhoseTurnItIsAndOnTheDiscarderInAClaimWindow) {
         int claimWindows = 0;
         for (uint32_t seed = 1; seed <= 6; ++seed) {
-            Table table;
-            ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers, seed));
-            for (int actions = 0; actions < kActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
+            SessionTable table;
+            ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers, seed));
+            for (int actions = 0; actions < kSessionActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
                 const HandModel& hand = table.match.Hand();
                 ASSERT_NO_FATAL_FAILURE(ExpectPlates(Words(), table, 0));
                 const auto plates = MakeSeatPlates(Words(), table.session, table.match);
@@ -206,15 +181,15 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(SeatPlatesTest, NoPlateHasTheTurnWhenTheHandOrTheMatchIsOver) {
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers, kSeed, kShortMatchHands));
-        ASSERT_TRUE(PlayComputersUntil(table, [](const Table& t) { return t.session.GetPhase() == SessionPhase::HandOver; }));
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers));
+        ASSERT_TRUE(PlayComputersUntil(table, [](const SessionTable& t) { return t.session.GetPhase() == SessionPhase::HandOver; }));
         ASSERT_NO_FATAL_FAILURE(ExpectPlates(Words(), table, 0));
         for (const SeatPlateText& plate : MakeSeatPlates(Words(), table.session, table.match)) {
             EXPECT_FALSE(plate.turn);
         }
         EXPECT_EQ(TurnSeat(table.session, table.match.Hand()), kNoSeat);
-        EXPECT_FALSE(PlayComputersUntil(table, [](const Table& t) { return false; }));
+        EXPECT_FALSE(PlayComputersUntil(table, [](const SessionTable& t) { return false; }));
         ASSERT_EQ(table.session.GetPhase(), SessionPhase::MatchOver);
         ASSERT_NO_FATAL_FAILURE(ExpectPlates(Words(), table, 0));
         for (const SeatPlateText& plate : MakeSeatPlates(Words(), table.session, table.match)) {
@@ -225,8 +200,8 @@ namespace BECore::Mahjong::Tests {
     TEST(SeatPlatesTest, TheKindOfAPlateIsTheKindOfItsSeatAtEverySetup) {
         const SeatSetup setups[] = {kAllComputers, kTwoPeople, PersonAt(0), PersonAt(3), {SeatKind::Computer, SeatKind::Person, SeatKind::Person, SeatKind::Person}};
         for (const SeatSetup& setup : setups) {
-            Table table;
-            ASSERT_NO_FATAL_FAILURE(table.Start(setup));
+            SessionTable table;
+            ASSERT_NO_FATAL_FAILURE(table.StartShort(setup));
             for (const SeatPlateText& plate : MakeSeatPlates(Words(), table.session, table.match)) {
                 EXPECT_EQ(plate.kind, setup[static_cast<size_t>(plate.seat)]) << "seat " << plate.seat;
             }
@@ -237,8 +212,8 @@ namespace BECore::Mahjong::Tests {
         const SeatLevels levelSets[] = {{{{1}, {4}, {7}, {10}}}, {{{10}, {9}, {2}, {5}}}, UniformLevels(ComputerLevel{3})};
         for (const SeatLevels& levels : levelSets) {
             for (Seat person = 0; person < kSeatCount; ++person) {
-                Table table;
-                ASSERT_NO_FATAL_FAILURE(table.Start(PersonAt(person), levels));
+                SessionTable table;
+                ASSERT_NO_FATAL_FAILURE(table.StartShort(PersonAt(person), levels));
                 for (const SeatPlateText& plate : MakeSeatPlates(Words(), table.session, table.match)) {
                     EXPECT_EQ(LevelNumber(plate.level), LevelNumber(levels[static_cast<size_t>(plate.seat)])) << "person " << person << " seat " << plate.seat;
                 }
@@ -250,9 +225,9 @@ namespace BECore::Mahjong::Tests {
         int declaredPlates = 0;
         int seatsWithout = 0;
         for (uint32_t seed = 1; seed <= 8; ++seed) {
-            Table table;
-            ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers, seed));
-            for (int actions = 0; actions < kActionLimit && table.session.GetPhase() != SessionPhase::MatchOver; ++actions) {
+            SessionTable table;
+            ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers, seed));
+            for (int actions = 0; actions < kSessionActionLimit && table.session.GetPhase() != SessionPhase::MatchOver; ++actions) {
                 for (const SeatPlateText& plate : MakeSeatPlates(Words(), table.session, table.match)) {
                     const bool declared = table.match.Hand().GetHand(plate.seat).callingDeclared;
                     EXPECT_EQ(plate.calling, declared) << "seed " << seed << " seat " << plate.seat;
@@ -273,9 +248,9 @@ namespace BECore::Mahjong::Tests {
     TEST(SeatPlatesTest, AtTheHandsEndTheCallingStaysOnTheSeatThatDeclared) {
         bool seen = false;
         for (uint32_t seed = 1; seed <= 12 && !seen; ++seed) {
-            Table table;
-            ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers, seed));
-            ASSERT_TRUE(PlayComputersUntil(table, [](const Table& t) { return t.session.GetPhase() == SessionPhase::HandOver; }));
+            SessionTable table;
+            ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers, seed));
+            ASSERT_TRUE(PlayComputersUntil(table, [](const SessionTable& t) { return t.session.GetPhase() == SessionPhase::HandOver; }));
             for (const SeatPlateText& plate : MakeSeatPlates(Words(), table.session, table.match)) {
                 EXPECT_EQ(plate.calling, table.match.Hand().GetHand(plate.seat).callingDeclared);
                 seen = seen || plate.calling;
@@ -324,8 +299,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(SeatPlatesTest, TheWordsFollowTheLanguageOfTheTable) {
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(PersonAt(2)));
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(PersonAt(2)));
         UIStrings strings;
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         Set<String> names;
@@ -357,8 +332,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(SeatPlatesTest, InARoomAPersonIsCalledByTheNameAComputerByItsNumberAndTheViewerAloneIsYou) {
-        Table source;
-        ASSERT_NO_FATAL_FAILURE(source.Start(kAllComputers));
+        SessionTable source;
+        ASSERT_NO_FATAL_FAILURE(source.StartShort(kAllComputers));
         Match match;
         TableSession session{match};
         match.ShowRemote(source.match.GetSettings(), MatchPhase::InHand, 0, source.match.East(), source.match.Scores(), HandModel::ForDisplay(source.match.Hand().Capture()));

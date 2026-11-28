@@ -171,7 +171,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaLogsTest, TheCorpusCountsTheLogsThatReplay) {
         LogSpec mixed = PersonMatch(kSeedB, MatchPlatform::Web, "e5f6a7b");
-        mixed.seats = kLogAllComputers;
+        mixed.seats = kAllComputers;
         mixed.levels = {ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}};
         LogSpec given = PersonMatch(kSeedC, MatchPlatform::Desktop, "a1b2c3d");
         given.stopAfterHands = kGivenUpAfter;

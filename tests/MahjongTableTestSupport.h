@@ -28,6 +28,7 @@
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
 #include <tests/StringsTestSupport.h>
@@ -44,7 +45,6 @@ namespace BECore::Mahjong::Tests {
     using namespace BECore::Tests;
 
     inline constexpr uint32_t kSeed = 7;
-    inline constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
     inline constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
     /// A stand-in atlas: the draw calls carry the source rects, the pixels do not matter.
     inline constexpr uint32_t kTextureSide = 4;

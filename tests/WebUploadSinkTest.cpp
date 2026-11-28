@@ -4,6 +4,7 @@
 #include <Mahjong/WebUploadSink.h>
 #include <gtest/gtest.h>
 #include <map>
+#include <tests/SessionTestSupport.h>
 #include <vector>
 
 namespace BECore::Mahjong::Tests {
@@ -22,7 +23,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStatusTooMany = 429;
         constexpr int kStatusUnavailable = 503;
         constexpr double kStart = 1000.0;
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         /// What the page would answer to the post in flight; the test sets it, `Poll` hands it out once
         class FakePoster final : public IWebPoster {

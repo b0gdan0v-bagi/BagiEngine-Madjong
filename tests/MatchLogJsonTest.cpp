@@ -10,6 +10,7 @@
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
 /** The JSON form of the match log (`MatchLogJson.h`); the events come from matches played by four computers on a `TableSession` with an in-memory `MatchLog`. */
 namespace BECore::Mahjong::Tests {
@@ -25,8 +26,6 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kOtherTiles = 13;
         constexpr int kBadSeat = 7;
         constexpr const char* kBadTile = "9z";
-
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         class MatchLogJsonTest : public ::testing::Test {
         protected:

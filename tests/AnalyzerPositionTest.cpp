@@ -5,6 +5,7 @@
 #include <tests/ArenaLogTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -12,7 +13,6 @@ namespace BECore::Mahjong::Tests {
 
         using Analyzer::LogPosition;
 
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         constexpr int kHandLimit = 200;
         constexpr uint32_t kSeedA = 41;
         constexpr uint32_t kSeedB = 77;
@@ -31,12 +31,6 @@ namespace BECore::Mahjong::Tests {
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(logged)>, HandAction>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(hand)>, int>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(actionIndex)>, int>);
-        }
-
-        MahjongSettings ShortMatch() {
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            return settings;
         }
 
         Vector<MatchLogEvent> PlayedLog(uint32_t seed) {
@@ -477,7 +471,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr SeatSetup kAllPersons{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person};
         constexpr SeatSetup kTwoPersons{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
         constexpr uint32_t kSeedsToSearch = 40;
 
@@ -562,7 +555,7 @@ namespace BECore::Mahjong::Tests {
     TEST(AnalyzerPositionTest, TheDecisionsOfThePersonsOfOneReplayEqualThoseOfEachSeatAndHand) {
         size_t compared = 0;
         for (const uint32_t seed : {kSeedA, kSeedB, kSeedC}) {
-            for (const SeatSetup& seats : {kLogPersonFirst, kTwoPersons, kAllPersons}) {
+            for (const SeatSetup& seats : {kLogPersonFirst, kTwoPersons, kAllPeople}) {
                 LogSpec spec;
                 spec.seed = seed;
                 spec.seats = seats;
@@ -574,7 +567,7 @@ namespace BECore::Mahjong::Tests {
 
         // The positions come in log order, each with the numbers the command line takes.
         LogSpec spec;
-        spec.seats = kAllPersons;
+        spec.seats = kAllPeople;
         const Vector<MatchLogEvent> events = PlayLog(spec);
         const std::expected<Vector<LogPosition>, String> all = Analyzer::PositionsOfPersons(events);
         ASSERT_TRUE(all.has_value());
@@ -590,7 +583,7 @@ namespace BECore::Mahjong::Tests {
         for (uint32_t seed = kSeedA; seed < kSeedA + kSeedsToSearch; ++seed) {
             LogSpec spec;
             spec.seed = seed;
-            spec.seats = kAllPersons;
+            spec.seats = kAllPeople;
             int added = 0;
             const Vector<MatchLogEvent> old = WithPassesOfSettledWindows(PlayLog(spec), added);
             if (added == 0) {
@@ -609,7 +602,7 @@ namespace BECore::Mahjong::Tests {
         for (uint32_t seed = kSeedA; seed < kSeedA + kSeedsToSearch; ++seed) {
             LogSpec spec;
             spec.seed = seed;
-            spec.seats = kAllPersons;
+            spec.seats = kAllPeople;
             const Vector<MatchLogEvent> events = PlayLog(spec);
             const std::expected<Vector<LogPosition>, String> all = Analyzer::PositionsOfPersons(events);
             ASSERT_TRUE(all.has_value());

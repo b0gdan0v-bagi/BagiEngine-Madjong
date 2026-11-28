@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <vector>
 
 namespace BECore::Mahjong::Tests {
@@ -21,21 +22,7 @@ namespace BECore::Mahjong::Tests {
         /// Counted hands of a short match played by computers; a loop fails fast.
         constexpr int kHandLimitPerMatch = 200;
 
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-        constexpr SeatSetup kAllPeople{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person};
         constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
-
-        MahjongSettings ShortMatch() {
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            return settings;
-        }
-
-        SeatSetup PersonAt(Seat seat) {
-            SeatSetup setup = kAllComputers;
-            setup[static_cast<size_t>(seat)] = SeatKind::Person;
-            return setup;
-        }
 
         /// The seat the draw of East gives a match started with `seed`; the East draw does not depend on the settings.
         Seat EastOf(uint32_t seed) {

@@ -230,7 +230,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, ALogWithNoPersonGivesNoDecisionsAndNoError) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogAllComputers, ComputerLevel::Normal));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kAllComputers, ComputerLevel::Normal));
         const std::expected<TesterMatch, String> match = AnalyzeTesterMatch(kLogName, events, {Bot("normal"), Bot("easy")});
         ASSERT_TRUE(match.has_value());
         ASSERT_EQ(match->bots.size(), 2U);

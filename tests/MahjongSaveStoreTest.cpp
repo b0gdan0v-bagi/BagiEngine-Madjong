@@ -4,6 +4,7 @@
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <gtest/gtest.h>
+#include <tests/SessionTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -14,7 +15,6 @@ namespace BECore::Mahjong::Tests {
         constexpr StringView kRoom = "K7M4Q";
         constexpr StringView kToken = "00112233445566778899aabbccddeeff";
         constexpr StringView kUrl = "ws://rooms.test:8080";
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         /// The saved events of a short stretch of a match: the start, a whole hand of computers, its settlement and the first moves of the next.
         Vector<MatchLogEvent> PlayedEvents() {

@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -15,7 +16,6 @@ namespace BECore::Mahjong::Tests {
             return String(text.data(), text.size());
         }
 
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
         constexpr int kHandLimit = 200;
         constexpr uint32_t kMatchSeed = 41;
         constexpr const char* kWorlds = "--worlds=12";

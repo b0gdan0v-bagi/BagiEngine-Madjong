@@ -2,6 +2,7 @@
 #include <Mahjong/Table/HudFacts.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
 /// The facts are worked out here from what the HUD shows today (a last move text, the final standings), not taken from the function under test.
 namespace BECore::Mahjong::Tests {
@@ -10,7 +11,6 @@ namespace BECore::Mahjong::Tests {
 
         constexpr uint32_t kSeed = 31;
         constexpr int kActionLimit = 4000;
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         struct Table {
             Match match;

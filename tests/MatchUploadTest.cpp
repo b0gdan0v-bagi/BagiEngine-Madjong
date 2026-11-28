@@ -6,6 +6,7 @@
 #include <Mahjong/MatchLogWriter.h>
 #include <Mahjong/MatchUpload.h>
 #include <gtest/gtest.h>
+#include <tests/SessionTestSupport.h>
 #include <vector>
 
 namespace BECore::Mahjong::Tests {
@@ -18,7 +19,6 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kOtherSeed = 42;
         constexpr int kHandLimitPerMatch = 200;
         constexpr const char* kFolderStem = "bagi-mahjong-match-upload";
-        constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
 
         class FakeSink final : public IMatchUploadSink {
         public:
@@ -28,12 +28,6 @@ namespace BECore::Mahjong::Tests {
 
             Vector<UploadPiece> pieces;
         };
-
-        MahjongSettings ShortMatch() {
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            return settings;
-        }
 
         StringView View(const String& text) {
             return StringView(text.c_str(), text.size());
