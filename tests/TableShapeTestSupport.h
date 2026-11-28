@@ -14,9 +14,6 @@
  */
 namespace BECore::Mahjong::Tests {
 
-    /// The fill behind a set and the frame of a declared hand reach this far past the tiles (`kActingMargin` of the component).
-    inline constexpr float kActingMargin = 4.0f;
-    inline constexpr float kPendingMargin = 3.0f;
     /// A tolerance for a mark carried through the fit of the window (single floats).
     inline constexpr float kPixel = 0.05f;
     inline constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;

@@ -22,9 +22,6 @@ namespace BECore::Mahjong::Tests {
         /// A quarter of a second: exact in floats, so sums of it are exact; half a blink period (0.5 s) is a quarter.
         constexpr float kQuarter = 0.25f;
         constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
-        /// The fill behind a set and the frame of a pending discard reach this far past the tiles (`kActingMargin`, `kPendingMargin` of the component).
-        constexpr float kActingMargin = 4.0f;
-        constexpr float kPendingMargin = 3.0f;
         /// Seat 0 waits on the 5p with a pair of winds (the others wait as `kSeat2Waits`, `kSeat3Waits`) and declares with its first discard.
         constexpr const char* kWaitingHand0 = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Sw Sw";
 

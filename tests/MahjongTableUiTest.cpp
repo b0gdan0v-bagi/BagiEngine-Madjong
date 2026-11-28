@@ -220,9 +220,9 @@ namespace BECore::Mahjong::Tests {
         float area = 0.0f;
         for (const Rect& side : rim) {
             area += side.w * side.h;
-            EXPECT_TRUE(side.w == 8.0f || side.h == 8.0f) << "a rim side is 8 units wide";
+            EXPECT_TRUE(side.w == kRimWidth || side.h == kRimWidth) << "a rim side is 8 units wide";
         }
-        const float inner = (kViewWidth - 16.0f) * (kViewHeight - 16.0f);
+        const float inner = (kViewWidth - 2.0f * kRimWidth) * (kViewHeight - 2.0f * kRimWidth);
         EXPECT_FLOAT_EQ(area, kViewWidth * kViewHeight - inner);
     }
 
@@ -236,15 +236,16 @@ namespace BECore::Mahjong::Tests {
         for (size_t i = 0; i < lip.size(); ++i) {
             EXPECT_EQ(lip[i].x, _renderer->calls[5 + i].rect.x) << "the lip is drawn right after the rim";
             EXPECT_EQ(lip[i].y, _renderer->calls[5 + i].rect.y);
-            EXPECT_TRUE(lip[i].w == 2.0f || lip[i].h == 2.0f) << "a lip bar is 2 units wide";
-            EXPECT_GE(lip[i].x, 8.0f) << "inside the rim";
-            EXPECT_GE(lip[i].y, 8.0f);
-            EXPECT_LE(lip[i].x + lip[i].w, kViewWidth - 8.0f);
-            EXPECT_LE(lip[i].y + lip[i].h, kViewHeight - 8.0f);
+            EXPECT_TRUE(lip[i].w == kFeltLipWidth || lip[i].h == kFeltLipWidth) << "a lip bar is 2 units wide";
+            EXPECT_GE(lip[i].x, kRimWidth) << "inside the rim";
+            EXPECT_GE(lip[i].y, kRimWidth);
+            EXPECT_LE(lip[i].x + lip[i].w, kViewWidth - kRimWidth);
+            EXPECT_LE(lip[i].y + lip[i].h, kViewHeight - kRimWidth);
             area += lip[i].w * lip[i].h;
         }
-        const float inner = (kViewWidth - 16.0f) * (kViewHeight - 16.0f);
-        const float innerOfLip = (kViewWidth - 20.0f) * (kViewHeight - 20.0f);
+        const float inner = (kViewWidth - 2.0f * kRimWidth) * (kViewHeight - 2.0f * kRimWidth);
+        const float lipInset = kRimWidth + kFeltLipWidth;
+        const float innerOfLip = (kViewWidth - 2.0f * lipInset) * (kViewHeight - 2.0f * lipInset);
         EXPECT_FLOAT_EQ(area, inner - innerOfLip) << "the bars meet at the corners and do not overlap";
     }
 
@@ -314,7 +315,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_table->PanelScratchCapacity(), first);
     }
 
-    TEST_F(MahjongTableUiTest, EveryTileThatIsNotAWallStackHasAShadowOfTwoLayersOffsetBy2) {
+    TEST_F(MahjongTableUiTest, EveryTileThatIsNotAWallStackHasAShadowOfTwoOffsetLayers) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
 
@@ -337,8 +338,8 @@ namespace BECore::Mahjong::Tests {
             if (slot.role == SlotRole::WallStack) {
                 continue;
             }
-            EXPECT_EQ(tight[next].x, slot.rect.x + 2.0f);
-            EXPECT_EQ(tight[next].y, slot.rect.y + 2.0f);
+            EXPECT_EQ(tight[next].x, slot.rect.x + kTileShadowOffset);
+            EXPECT_EQ(tight[next].y, slot.rect.y + kTileShadowOffset);
             EXPECT_EQ(tight[next].w, slot.rect.w);
             EXPECT_EQ(tight[next].h, slot.rect.h);
             // The soft layer reaches past the tight one on every side and is drawn before it

@@ -77,13 +77,6 @@ namespace BECore::Mahjong {
         constexpr Color kPlainSuit{70, 110, 200, 255};
         constexpr Color kPlainHonour{200, 60, 50, 255};
         constexpr Color kPlainBonus{60, 160, 90, 255};
-        /// The highlight of the acting seat reaches this far past the hand; the pending discard's frame this far past the tile.
-        constexpr float kActingMargin = 4.0f;
-        constexpr float kPendingMargin = 3.0f;
-        /// A tile's shadow falls this far down and right.
-        constexpr float kShadowOffset = 2.0f;
-        /// How far the soft layer of a tile's shadow reaches past the tight one on every side, in view units.
-        constexpr float kShadowSoftMargin = 2.0f;
         /// The inner mark of a tile drawn without the atlas, as a fraction of the tile.
         constexpr float kPlainMarkInset = 0.25f;
 
@@ -1430,9 +1423,9 @@ namespace BECore::Mahjong {
         };
         // Two layers, drawn under the marks so the gold frame of a pending discard lies even over both
         const auto drawShadow = [&](const Rect& rect) {
-            const float margin = kShadowSoftMargin * unit;
-            renderer.DrawFilledRect(rect.x + kShadowOffset * unit - margin, rect.y + kShadowOffset * unit - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin, kTileShadowSoft);
-            renderer.DrawFilledRect(rect.x + kShadowOffset * unit, rect.y + kShadowOffset * unit, rect.w, rect.h, kTileShadow);
+            const float margin = kTileShadowSoftMargin * unit;
+            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit - margin, rect.y + kTileShadowOffset * unit - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin, kTileShadowSoft);
+            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit, rect.y + kTileShadowOffset * unit, rect.w, rect.h, kTileShadow);
         };
         const auto drawTile = [&](const Rect& rect, const TilePlacement& place, Optional<Tile> face) {
             drawShadow(rect);

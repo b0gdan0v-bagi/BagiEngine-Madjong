@@ -19,9 +19,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kSeat1HoldsThree5p = "5p 5p 5p 2s 5s 8s 2m 5m 8m Ww Nw Gd Wd";
         /// Seat 0 holds three 1p (no other seat holds one) and draws a fourth.
         constexpr const char* kThree1pHand = "1p 1p 1p 4s 7s 1m 4m 7m 4p 7p Sw Ew Gd";
-        /// The fill behind a set that was just laid and the frame of a declared hand (`kCallingFrameWidth` units wide on the border of the
-        /// same padded rectangle) reach this far past the tiles (`kActingMargin` of the component).
-        constexpr float kActingMargin = 4.0f;
         /// Seats 0 and 1 wait on the 5p with a pair of winds (seats 2 and 3 wait as `kSeat2Waits` and `kSeat3Waits`).
         constexpr const char* kWaitingHand0 = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Sw Sw";
         constexpr const char* kWaitingHand1 = "4p 6p 1m 2m 3m 4s 5s 6s 7m 8m 9m Nw Nw";
@@ -492,8 +489,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(tints[0].w, first->rect.w);
         EXPECT_EQ(tints[0].h, first->rect.h);
         const Vector<size_t> shadows = CallsOf(kTileShadow);
-        const auto shadowOfFirst =
-            std::find_if(shadows.begin(), shadows.end(), [&](size_t i) { return _renderer->calls[i].rect.x == first->rect.x + 2.0f && _renderer->calls[i].rect.y == first->rect.y + 2.0f; });
+        const auto shadowOfFirst = std::find_if(shadows.begin(), shadows.end(), [&](size_t i) {
+            return _renderer->calls[i].rect.x == first->rect.x + kTileShadowOffset && _renderer->calls[i].rect.y == first->rect.y + kTileShadowOffset;
+        });
         ASSERT_NE(shadowOfFirst, shadows.end());
         EXPECT_LT(*shadowOfFirst, At(CallsOf(kLastDiscardMark), 0)) << "shadow, face, then the tint";
 
@@ -728,8 +726,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(bars[0].h, expected.h);
         const Vector<size_t> calls = CallsOf(kClaimedEdge);
         const Vector<size_t> shadows = CallsOf(kTileShadow);
-        const auto shadow =
-            std::find_if(shadows.begin(), shadows.end(), [&](size_t i) { return _renderer->calls[i].rect.x == claimed->rect.x + 2.0f && _renderer->calls[i].rect.y == claimed->rect.y + 2.0f; });
+        const auto shadow = std::find_if(shadows.begin(), shadows.end(), [&](size_t i) {
+            return _renderer->calls[i].rect.x == claimed->rect.x + kTileShadowOffset && _renderer->calls[i].rect.y == claimed->rect.y + kTileShadowOffset;
+        });
         ASSERT_NE(shadow, shadows.end());
         EXPECT_LT(*shadow, At(calls, 0));
         EXPECT_GE(bars[0].x, claimed->rect.x);
@@ -1083,8 +1082,8 @@ namespace BECore::Mahjong::Tests {
         const TileSlot* first = SlotOf(SlotRole::MeldTile, kSeat1, 0, 0);
         ASSERT_NE(first, nullptr);
         const Vector<size_t> shadows = CallsOf(kTileShadow);
-        const auto shadow =
-            std::find_if(shadows.begin(), shadows.end(), [&](size_t i) { return _renderer->calls[i].rect.x == first->rect.x + 2.0f && _renderer->calls[i].rect.y == first->rect.y + 2.0f; });
+        const auto shadow = std::find_if(shadows.begin(), shadows.end(),
+                                         [&](size_t i) { return _renderer->calls[i].rect.x == first->rect.x + kTileShadowOffset && _renderer->calls[i].rect.y == first->rect.y + kTileShadowOffset; });
         ASSERT_NE(shadow, shadows.end());
         EXPECT_LT(At(CallsOf(kClaimHighlight), 0), *shadow);
     }
