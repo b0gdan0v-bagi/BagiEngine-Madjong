@@ -58,6 +58,7 @@ namespace BECore::Mahjong::Arena {
         LogSpec spec = PersonMatch(kSeedA, MatchPlatform::Web, "a1b2c3d");
         spec.stopAfterHands = kGivenUpAfter;
         const Vector<MatchLogEvent> events = PlayLog(spec);
+        ASSERT_FALSE(events.empty());
         ASSERT_NE(events.back().kind, MatchLogKind::End);
         const LogVerdict verdict = CheckMatchLog(View(LogText(events)));
         EXPECT_TRUE(verdict.ok);
@@ -73,6 +74,7 @@ namespace BECore::Mahjong::Arena {
         const Vector<MatchLogEvent> events = PlayLog(PersonMatch(kSeedB, MatchPlatform::Web, "a1b2c3d"));
         const LogVerdict verdict = CheckMatchLog(View(LogTextVersionFour(events)));
         ASSERT_TRUE(verdict.ok) << verdict.reason.c_str();
+        ASSERT_FALSE(verdict.events.empty());
         EXPECT_EQ(verdict.events.front().origin.platform, MatchPlatform::Unknown);
         EXPECT_TRUE(verdict.events.front().origin.build.empty());
     }
@@ -111,6 +113,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaLogsTest, AChangedActionDoesNotReplayAndTheEventIsNamed) {
         Vector<MatchLogEvent> events = PlayLog(PersonMatch(kSeedA, MatchPlatform::Desktop, "x"));
         const size_t action = FirstOf(events, MatchLogKind::Action);
+        ASSERT_LT(action, events.size());
         events[action].action = HandAction::MakeDeclareWin();
         const LogVerdict verdict = CheckMatchLog(View(LogText(events)));
         EXPECT_FALSE(verdict.ok);
@@ -121,6 +124,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaLogsTest, AChangedSettlementDoesNotReplayAndTheEventIsNamed) {
         Vector<MatchLogEvent> events = PlayLog(PersonMatch(kSeedA, MatchPlatform::Desktop, "x"));
         const size_t settlement = FirstOf(events, MatchLogKind::Settlement);
+        ASSERT_LT(settlement, events.size());
         events[settlement].settlement.deltas[0] += 1;
         const LogVerdict verdict = CheckMatchLog(View(LogText(events)));
         EXPECT_FALSE(verdict.ok);
@@ -133,6 +137,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_FALSE(empty.ok);
         EXPECT_EQ(String(empty.reason.c_str()), "does not replay: event 0 (NoStart)");
         Vector<MatchLogEvent> events = PlayLog(PersonMatch(kSeedA, MatchPlatform::Desktop, "x"));
+        ASSERT_FALSE(events.empty());
         events.erase(events.begin());
         const LogVerdict headless = CheckMatchLog(View(LogText(events)));
         EXPECT_FALSE(headless.ok);
@@ -159,7 +164,7 @@ namespace BECore::Mahjong::Arena {
             return std::unexpected(String("no such folder"));
         };
         const auto logs = ReadLogs(source, "logs/matches");
-        EXPECT_FALSE(logs.has_value());
+        ASSERT_FALSE(logs.has_value());
         EXPECT_EQ(String(logs.error().c_str()), "no such folder");
         EXPECT_EQ(seen, "logs/matches");
     }

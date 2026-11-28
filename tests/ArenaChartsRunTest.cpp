@@ -239,6 +239,8 @@ namespace BECore::Mahjong::Arena {
             }
             EXPECT_EQ(rows, whole.counters.rows);
             EXPECT_GE(whole.counters.claimWindows, whole.counters.excludedForWin);
+            ASSERT_EQ(head.seeds.size(), static_cast<size_t>(kHalf));
+            ASSERT_EQ(tail.seeds.size(), static_cast<size_t>(kSeeds - kHalf));
             for (size_t i = 0; i < whole.seeds.size(); ++i) {
                 const SeedRows& part = i < static_cast<size_t>(kHalf) ? head.seeds[i] : tail.seeds[i - static_cast<size_t>(kHalf)];
                 EXPECT_EQ(whole.seeds[i].seed, kFirstSeed + static_cast<uint32_t>(i));
@@ -534,6 +536,9 @@ namespace BECore::Mahjong::Arena {
             DiscardCounters sum = head.counters;
             sum.Add(tail.counters);
             EXPECT_TRUE(SameDiscardCounters(whole.counters, sum));
+            ASSERT_EQ(whole.seeds.size(), static_cast<size_t>(kSeeds));
+            ASSERT_EQ(head.seeds.size(), static_cast<size_t>(kHalf));
+            ASSERT_EQ(tail.seeds.size(), static_cast<size_t>(kSeeds - kHalf));
             for (size_t i = 0; i < whole.seeds.size(); ++i) {
                 const SeedDiscardRows& part = i < static_cast<size_t>(kHalf) ? head.seeds[i] : tail.seeds[i - static_cast<size_t>(kHalf)];
                 EXPECT_EQ(whole.seeds[i].seed, kFirstSeed + static_cast<uint32_t>(i));

@@ -169,6 +169,7 @@ namespace BECore::Mahjong::Tests {
                 expected.push_back(option);
             }
         }
+        ASSERT_EQ(expected.size(), 2u);
         for (size_t i = 0; i < 2; ++i) {
             ExpectNumbersOf(turn.alternatives[i], expected[i]);
         }

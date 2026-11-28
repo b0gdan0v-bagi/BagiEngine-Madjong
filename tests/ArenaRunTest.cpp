@@ -1,4 +1,5 @@
 #include <Common/Printers.h>
+#include <Common/Require.h>
 #include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/Arena/ArenaRun.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
@@ -11,6 +12,8 @@
 namespace BECore::Mahjong::Arena {
 
     namespace {
+
+        using BECore::Tests::At;
 
         constexpr uint32_t kFirstSeed = Tests::kStrengthFirstSeed;
         constexpr int kStrengthSeeds = Tests::kStrengthSeeds;
@@ -126,7 +129,7 @@ namespace BECore::Mahjong::Arena {
             };
             const std::expected<ArenaResult, String> result = RunArena(ConfigOf({"normal"}, "random", 1), player);
             EXPECT_TRUE(result.has_value()) << (result.has_value() ? "" : result.error().c_str());
-            return result.has_value() ? result->focus.at(0) : FocusResult{};
+            return result.has_value() ? At(result->focus, 0) : FocusResult{};
         }
 
     }  // namespace
@@ -160,8 +163,8 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(result.focus.standingScore, kAllScores);
         EXPECT_EQ(result.others.lost, 8);
         EXPECT_EQ(result.others.gaveWin, 4);
-        EXPECT_EQ(result.rows.at(0).gaveWin, 0);
-        EXPECT_EQ(result.rows.at(0).lostHands, 4);
+        EXPECT_EQ(At(result.rows, 0).gaveWin, 0);
+        EXPECT_EQ(At(result.rows, 0).lostHands, 4);
     }
 
     TEST(ArenaRunTest, TheFocusSeatDrawsTheWinningTileItself) {
@@ -179,9 +182,9 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(result.others.selfDraws, 0);
         EXPECT_EQ(result.others.standingScore, 3 * kAllScores);
         EXPECT_EQ(result.others.lostPoints, 3 * kAllDeltas);
-        EXPECT_EQ(result.rows.at(0).winsOfFocus, 4);
-        EXPECT_EQ(result.rows.at(0).lostHands, 0);
-        EXPECT_EQ(result.rows.at(0).standingScore, 0);
+        EXPECT_EQ(At(result.rows, 0).winsOfFocus, 4);
+        EXPECT_EQ(At(result.rows, 0).lostHands, 0);
+        EXPECT_EQ(At(result.rows, 0).standingScore, 0);
     }
 
     TEST(ArenaRunTest, AnotherSeatDrawsTheWinningTileItself) {
@@ -192,8 +195,8 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(result.focus.selfDraws, 0);
         EXPECT_EQ(result.others.selfDraws, 4);
         EXPECT_EQ(result.others.gaveWin, 0);
-        EXPECT_EQ(result.rows.at(0).gaveWin, 0);
-        EXPECT_EQ(result.rows.at(0).lostHands, 4);
+        EXPECT_EQ(At(result.rows, 0).gaveWin, 0);
+        EXPECT_EQ(At(result.rows, 0).lostHands, 4);
     }
 
     TEST(ArenaRunTest, ARobbedKongOfTheFocusSeatIsAGivenWin) {
@@ -201,7 +204,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(result.focus.gaveWin, 4);
         EXPECT_EQ(result.focus.lost, 4);
         EXPECT_EQ(result.others.gaveWin, 0);
-        EXPECT_EQ(result.rows.at(0).gaveWin, 4);
+        EXPECT_EQ(At(result.rows, 0).gaveWin, 4);
     }
 
     TEST(ArenaRunTest, ADrawnHandIsNeitherWonNorLost) {
@@ -219,15 +222,15 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(tally->lostPoints, 0);
         }
         EXPECT_EQ(result.focus.drawn, 4);
-        EXPECT_EQ(result.rows.at(0).drawn, 4);
-        EXPECT_EQ(result.rows.at(0).lostHands, 0);
-        EXPECT_EQ(result.rows.at(0).gaveWin, 0);
+        EXPECT_EQ(At(result.rows, 0).drawn, 4);
+        EXPECT_EQ(At(result.rows, 0).lostHands, 0);
+        EXPECT_EQ(At(result.rows, 0).gaveWin, 0);
     }
 
     TEST(ArenaRunTest, TheTotalsAreTheSumsOfTheRows) {
         const ArenaResult run = PlayConfig(ConfigOf({"normal"}, "random", kFewSeeds));
         ASSERT_EQ(run.focus.size(), 1u);
-        const FocusResult& result = run.focus[0];
+        const FocusResult& result = At(run.focus, 0);
         EXPECT_EQ(run.first, kFirstSeed);
         EXPECT_EQ(run.count, kFewSeeds);
         ASSERT_EQ(result.rows.size(), static_cast<size_t>(kFewSeeds));
@@ -289,7 +292,7 @@ namespace BECore::Mahjong::Arena {
         const ArenaPlayer focus = Player("normal");
         const ArenaPlayer others = Player("random");
         const ArenaResult run = PlayConfig(ConfigOf({"normal"}, "random", 1, kSeed));
-        const FocusResult& result = run.focus.at(0);
+        const FocusResult& result = At(run.focus, 0);
         ASSERT_EQ(result.rows.size(), 1u);
 
         SeedRow expected;
@@ -327,7 +330,7 @@ namespace BECore::Mahjong::Arena {
         // replay one game: the focus player wins exactly the rotation in which it sits on the winner's seat, and its points add up to 0.
         constexpr int kSeeds = 8;
         const ArenaResult run = PlayConfig(ConfigOf({"normal"}, "normal", kSeeds));
-        const FocusResult& result = run.focus.at(0);
+        const FocusResult& result = At(run.focus, 0);
         int wonSeeds = 0;
         int drawnSeeds = 0;
         for (const SeedRow& row : result.rows) {
@@ -358,7 +361,7 @@ namespace BECore::Mahjong::Arena {
     namespace {
 
         void ExpectEveryWonHandIsASelfDrawOrGivenByOneSeat(const ArenaResult& run) {
-            const FocusResult& result = run.focus.at(0);
+            const FocusResult& result = At(run.focus, 0);
             // Over all four seats every won hand that was not a self-draw was given by exactly one seat.
             EXPECT_EQ(result.focus.gaveWin + result.others.gaveWin, result.focus.wins + result.others.wins - result.focus.selfDraws - result.others.selfDraws);
             for (const ArenaTally* tally : {&result.focus, &result.others}) {
@@ -385,7 +388,7 @@ namespace BECore::Mahjong::Arena {
 
         void ExpectNormalAgainstRandomIsTheStrengthTest(const ArenaResult& run) {
             // The hands of `ComputerStrengthTest.cpp` (`ArenaTestSupport.h`).
-            const FocusResult& normal = run.focus.at(0);
+            const FocusResult& normal = At(run.focus, 0);
             EXPECT_EQ(normal.focus.hands, Tests::kStrengthHands);
             EXPECT_EQ(normal.focus.wins, Tests::kStrengthFocusWins);
             EXPECT_EQ(normal.others.wins, Tests::kStrengthRandomWins);
@@ -397,8 +400,8 @@ namespace BECore::Mahjong::Arena {
         }
 
         void ExpectEasyWinsLessThanNormalOnTheSameHands(const ArenaResult& run) {
-            const FocusResult& normal = run.focus.at(0);
-            const FocusResult& easy = run.focus.at(1);
+            const FocusResult& normal = At(run.focus, 0);
+            const FocusResult& easy = At(run.focus, 1);
             EXPECT_EQ(easy.player.name, "easy");
             EXPECT_EQ(easy.focus.hands, normal.focus.hands);
             EXPECT_LT(easy.focus.wins, normal.focus.wins);
@@ -408,7 +411,7 @@ namespace BECore::Mahjong::Arena {
         }
 
         void ExpectTheKindsAreCountedOncePerWonHand(const ArenaResult& run) {
-            const FocusResult& result = run.focus.at(0);
+            const FocusResult& result = At(run.focus, 0);
             for (const ArenaTally* tally : {&result.focus, &result.others}) {
                 int64_t sum = 0;
                 for (size_t kind = 0; kind < kScoreKindCount; ++kind) {
@@ -453,7 +456,7 @@ namespace BECore::Mahjong::Arena {
         const ArenaResult second = PlayConfig(config);
         ASSERT_EQ(first.focus.size(), second.focus.size());
         for (size_t index = 0; index < first.focus.size(); ++index) {
-            EXPECT_TRUE(SameFocus(first.focus[index], second.focus[index])) << index;
+            EXPECT_TRUE(SameFocus(At(first.focus, index), At(second.focus, index))) << index;
         }
     }
 
@@ -463,15 +466,15 @@ namespace BECore::Mahjong::Arena {
         const ArenaResult justEasy = PlayConfig(ConfigOf({"easy"}, "random", kFewSeeds));
         const ArenaResult swapped = PlayConfig(ConfigOf({"easy", "normal"}, "random", kFewSeeds));
         ASSERT_EQ(both.focus.size(), 2u);
-        EXPECT_EQ(both.focus[0].player.name, "normal");
-        EXPECT_EQ(both.focus[1].player.name, "easy");
-        EXPECT_TRUE(SameFocus(both.focus[0], justNormal.focus[0]));
-        EXPECT_TRUE(SameFocus(both.focus[1], justEasy.focus[0]));
-        EXPECT_TRUE(SameFocus(swapped.focus[0], justEasy.focus[0]));
-        EXPECT_TRUE(SameFocus(swapped.focus[1], justNormal.focus[0]));
+        EXPECT_EQ(At(both.focus, 0).player.name, "normal");
+        EXPECT_EQ(At(both.focus, 1).player.name, "easy");
+        EXPECT_TRUE(SameFocus(At(both.focus, 0), At(justNormal.focus, 0)));
+        EXPECT_TRUE(SameFocus(At(both.focus, 1), At(justEasy.focus, 0)));
+        EXPECT_TRUE(SameFocus(At(swapped.focus, 0), At(justEasy.focus, 0)));
+        EXPECT_TRUE(SameFocus(At(swapped.focus, 1), At(justNormal.focus, 0)));
         // The same walls for every focus player: the same player twice in the list gives the same rows.
         const ArenaResult twin = PlayConfig(ConfigOf({"normal", "normal"}, "random", kFewSeeds));
-        EXPECT_TRUE(SameRows(twin.focus[0].rows, twin.focus[1].rows));
+        EXPECT_TRUE(SameRows(At(twin.focus, 0).rows, At(twin.focus, 1).rows));
     }
 
     TEST(ArenaRunTest, TheWeightedSeatWithTheDefaultWeightsIsNormalOnTheSeedsOfTheStrengthTest) {
@@ -479,8 +482,8 @@ namespace BECore::Mahjong::Arena {
         for (const char* others : {"random", "normal"}) {
             const ArenaResult run = PlayConfig(ConfigOf({"normal", "normal:weighted=1"}, others, kStrengthSeeds));
             ASSERT_EQ(run.focus.size(), 2u) << others;
-            const FocusResult& normal = run.focus[0];
-            const FocusResult& weighted = run.focus[1];
+            const FocusResult& normal = At(run.focus, 0);
+            const FocusResult& weighted = At(run.focus, 1);
             EXPECT_EQ(weighted.player.name, "normal:weighted=1");
             EXPECT_GT(normal.focus.decisions, 0) << others;
             EXPECT_EQ(weighted.rows.size(), static_cast<size_t>(kStrengthSeeds)) << others;
@@ -495,8 +498,8 @@ namespace BECore::Mahjong::Arena {
         // At 0 the value features are not computed, so the depth (read only above 0) cannot matter.
         const ArenaResult run = PlayConfig(ConfigOf({"normal", "normal:weighted=1,wValueDiscard=0,wValueClaim=0,weightedValueDepth=2"}, "normal", kFewSeeds));
         ASSERT_EQ(run.focus.size(), 2u);
-        const FocusResult& normal = run.focus[0];
-        const FocusResult& weighted = run.focus[1];
+        const FocusResult& normal = At(run.focus, 0);
+        const FocusResult& weighted = At(run.focus, 1);
         EXPECT_GT(normal.focus.decisions, 0);
         EXPECT_TRUE(SameRows(normal.rows, weighted.rows));
         EXPECT_TRUE(SameTally(normal.focus, weighted.focus));
@@ -508,35 +511,35 @@ namespace BECore::Mahjong::Arena {
         // A few seeds, no refusal, and rows that are not Normal's, so the term is wired to the play.
         const ArenaResult run = PlayConfig(ConfigOf({"normal", "normal:weighted=1,wValueDiscard=2"}, "normal", kFewSeeds));
         ASSERT_EQ(run.focus.size(), 2u);
-        EXPECT_EQ(run.focus[1].rows.size(), static_cast<size_t>(kFewSeeds));
-        EXPECT_FALSE(SameRows(run.focus[0].rows, run.focus[1].rows));
+        EXPECT_EQ(At(run.focus, 1).rows.size(), static_cast<size_t>(kFewSeeds));
+        EXPECT_FALSE(SameRows(At(run.focus, 0).rows, At(run.focus, 1).rows));
     }
 
     TEST(ArenaRunTest, TimingIsKeptOnlyWhenAskedFor) {
         ArenaConfig config = ConfigOf({"normal"}, "normal", kTwoSeeds);
         const ArenaResult quiet = PlayConfig(config);
-        EXPECT_EQ(quiet.focus[0].focus.nanoseconds, 0);
-        EXPECT_EQ(quiet.focus[0].others.nanoseconds, 0);
+        EXPECT_EQ(At(quiet.focus, 0).focus.nanoseconds, 0);
+        EXPECT_EQ(At(quiet.focus, 0).others.nanoseconds, 0);
         config.timing = true;
         const ArenaResult timed = PlayConfig(config);
         EXPECT_TRUE(timed.timing);
-        EXPECT_GT(timed.focus[0].focus.nanoseconds, 0);
-        EXPECT_GT(timed.focus[0].others.nanoseconds, 0);
+        EXPECT_GT(At(timed.focus, 0).focus.nanoseconds, 0);
+        EXPECT_GT(At(timed.focus, 0).others.nanoseconds, 0);
         // The slowest decision is part of the sum and the mean cannot exceed it; without timing it stays 0.
-        EXPECT_EQ(quiet.focus[0].focus.slowestNanoseconds, 0);
-        EXPECT_GT(timed.focus[0].focus.slowestNanoseconds, 0);
-        EXPECT_LE(timed.focus[0].focus.slowestNanoseconds, timed.focus[0].focus.nanoseconds);
-        EXPECT_GE(timed.focus[0].focus.slowestNanoseconds * timed.focus[0].focus.decisions, timed.focus[0].focus.nanoseconds);
+        EXPECT_EQ(At(quiet.focus, 0).focus.slowestNanoseconds, 0);
+        EXPECT_GT(At(timed.focus, 0).focus.slowestNanoseconds, 0);
+        EXPECT_LE(At(timed.focus, 0).focus.slowestNanoseconds, At(timed.focus, 0).focus.nanoseconds);
+        EXPECT_GE(At(timed.focus, 0).focus.slowestNanoseconds * At(timed.focus, 0).focus.decisions, At(timed.focus, 0).focus.nanoseconds);
         // The decisions are counted either way and do not depend on the clock.
-        EXPECT_GT(quiet.focus[0].focus.decisions, 0);
-        EXPECT_EQ(timed.focus[0].focus.decisions, quiet.focus[0].focus.decisions);
-        EXPECT_TRUE(SameRows(timed.focus[0].rows, quiet.focus[0].rows));
+        EXPECT_GT(At(quiet.focus, 0).focus.decisions, 0);
+        EXPECT_EQ(At(timed.focus, 0).focus.decisions, At(quiet.focus, 0).focus.decisions);
+        EXPECT_TRUE(SameRows(At(timed.focus, 0).rows, At(quiet.focus, 0).rows));
     }
 
     TEST(ArenaRunTest, ARandomPlayerCanBeTheFocus) {
         const ArenaResult run = PlayConfig(ConfigOf({"random"}, "random", kFewSeeds));
-        EXPECT_EQ(run.focus.at(0).focus.hands, kSeatCount * kFewSeeds);
-        EXPECT_EQ(run.focus.at(0).focus.points + run.focus.at(0).others.points, 0);
+        EXPECT_EQ(At(run.focus, 0).focus.hands, kSeatCount * kFewSeeds);
+        EXPECT_EQ(At(run.focus, 0).focus.points + At(run.focus, 0).others.points, 0);
     }
 
     TEST(ArenaRunTest, ABadConfigIsAnError) {
@@ -559,7 +562,7 @@ namespace BECore::Mahjong::Arena {
             const ArenaResult threaded = PlayConfig(config);
             ASSERT_EQ(threaded.focus.size(), single.focus.size()) << jobs;
             for (size_t index = 0; index < single.focus.size(); ++index) {
-                EXPECT_TRUE(SameFocus(single.focus[index], threaded.focus[index])) << "jobs " << jobs << " focus " << index;
+                EXPECT_TRUE(SameFocus(At(single.focus, index), At(threaded.focus, index))) << "jobs " << jobs << " focus " << index;
             }
             EXPECT_EQ(FormatArenaReport(threaded), singleReport) << "jobs " << jobs;
         }
@@ -572,11 +575,11 @@ namespace BECore::Mahjong::Arena {
         ArenaConfig config = ConfigOf({kSearchFocus}, "random", kTwoSeeds);
         const ArenaResult single = PlayConfig(config);
         const String singleReport = FormatArenaReport(single);
-        EXPECT_GT(single.focus.at(0).focus.decisions, 0);
+        EXPECT_GT(At(single.focus, 0).focus.decisions, 0);
         config.jobs = kManyJobs;
         const ArenaResult threaded = PlayConfig(config);
         ASSERT_EQ(threaded.focus.size(), single.focus.size());
-        EXPECT_TRUE(SameFocus(single.focus[0], threaded.focus[0])) << "seeds " << kTwoSeeds << " jobs " << config.jobs;
+        EXPECT_TRUE(SameFocus(At(single.focus, 0), At(threaded.focus, 0))) << "seeds " << kTwoSeeds << " jobs " << config.jobs;
         EXPECT_EQ(FormatArenaReport(threaded), singleReport) << "seeds " << kTwoSeeds << " jobs " << config.jobs;
 
         config.count = 1;
@@ -584,9 +587,9 @@ namespace BECore::Mahjong::Arena {
             config.jobs = jobs;
             const ArenaResult one = PlayConfig(config);
             ASSERT_EQ(one.focus.size(), single.focus.size());
-            ASSERT_EQ(one.focus[0].rows.size(), 1u);
-            ASSERT_FALSE(single.focus[0].rows.empty());
-            EXPECT_TRUE(SameRows(one.focus[0].rows, {single.focus[0].rows.front()})) << "one seed, jobs " << jobs;
+            ASSERT_EQ(At(one.focus, 0).rows.size(), 1u);
+            ASSERT_FALSE(At(single.focus, 0).rows.empty());
+            EXPECT_TRUE(SameRows(At(one.focus, 0).rows, {At(single.focus, 0).rows.front()})) << "one seed, jobs " << jobs;
         }
     }
 
@@ -597,12 +600,12 @@ namespace BECore::Mahjong::Arena {
             ArenaConfig config = ConfigOf({spec}, "random", kTwoSeeds);
             const ArenaResult single = PlayConfig(config);
             const String singleReport = FormatArenaReport(single);
-            EXPECT_GT(single.focus.at(0).focus.decisions, 0) << spec;
+            EXPECT_GT(At(single.focus, 0).focus.decisions, 0) << spec;
             for (const int jobs : {kFewJobs, kManyJobs}) {
                 config.jobs = jobs;
                 const ArenaResult threaded = PlayConfig(config);
                 ASSERT_EQ(threaded.focus.size(), single.focus.size());
-                EXPECT_TRUE(SameFocus(single.focus[0], threaded.focus[0])) << spec << " jobs " << jobs;
+                EXPECT_TRUE(SameFocus(At(single.focus, 0), At(threaded.focus, 0))) << spec << " jobs " << jobs;
                 EXPECT_EQ(FormatArenaReport(threaded), singleReport) << spec << " jobs " << jobs;
             }
         }
@@ -691,14 +694,14 @@ namespace BECore::Mahjong::Arena {
         const ArenaResult single = PlayConfig(config);
         config.jobs = 2;
         const ArenaResult threaded = PlayConfig(config);
-        EXPECT_GT(threaded.focus[0].focus.nanoseconds, 0);
-        EXPECT_GT(threaded.focus[0].others.nanoseconds, 0);
+        EXPECT_GT(At(threaded.focus, 0).focus.nanoseconds, 0);
+        EXPECT_GT(At(threaded.focus, 0).others.nanoseconds, 0);
         // The slowest decision merges as a maximum, not a sum: it cannot exceed the sum of all of them.
-        EXPECT_GT(threaded.focus[0].focus.slowestNanoseconds, 0);
-        EXPECT_LE(threaded.focus[0].focus.slowestNanoseconds, threaded.focus[0].focus.nanoseconds);
+        EXPECT_GT(At(threaded.focus, 0).focus.slowestNanoseconds, 0);
+        EXPECT_LE(At(threaded.focus, 0).focus.slowestNanoseconds, At(threaded.focus, 0).focus.nanoseconds);
         // The clock is the only difference: the decisions and the rows are those of one thread.
-        EXPECT_EQ(threaded.focus[0].focus.decisions, single.focus[0].focus.decisions);
-        EXPECT_TRUE(SameRows(threaded.focus[0].rows, single.focus[0].rows));
+        EXPECT_EQ(At(threaded.focus, 0).focus.decisions, At(single.focus, 0).focus.decisions);
+        EXPECT_TRUE(SameRows(At(threaded.focus, 0).rows, At(single.focus, 0).rows));
     }
 
     TEST(ArenaRunTest, AFailingHandGivesTheErrorOfTheLowestSeedWhateverTheThreads) {
@@ -741,7 +744,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_FALSE(ErrorOf(config).empty());
         // More threads than seeds is fine: the extra ones are not started.
         config.jobs = kMaxJobs;
-        EXPECT_EQ(PlayConfig(config).focus.at(0).rows.size(), static_cast<size_t>(kTwoSeeds));
+        EXPECT_EQ(At(PlayConfig(config).focus, 0).rows.size(), static_cast<size_t>(kTwoSeeds));
     }
 
 }  // namespace BECore::Mahjong::Arena

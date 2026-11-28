@@ -759,11 +759,11 @@ namespace BECore::Mahjong::Tests {
         constexpr int kRunWorlds = 3;
         const auto begin = [&](int margin) {
             MahjongRng rng(kRngSeed);
-            Optional<SearchRun> run = BeginTurnSearch(view, rng, SearchProfile(kRunWorlds, kCandidates, margin));
-            EXPECT_TRUE(run.has_value());
-            return *run;
+            return BeginTurnSearch(view, rng, SearchProfile(kRunWorlds, kCandidates, margin));
         };
-        const int candidates = begin(0).StepsTotal() / kRunWorlds;
+        const Optional<SearchRun> counted = begin(0);
+        ASSERT_TRUE(counted.has_value());
+        const int candidates = counted->StepsTotal() / kRunWorlds;
         ASSERT_GE(candidates, kSearchMinCandidates);
         MahjongRng baselineRng(kRngSeed);
         const Vector<HandAction> listed = TurnCandidates(view, Normal(view, baselineRng), kCandidates);
@@ -776,25 +776,28 @@ namespace BECore::Mahjong::Tests {
         better.values[1] = 10;
         const SearchWorld skipped;
         {
-            SearchRun run = begin(0);
+            Optional<SearchRun> run = begin(0);
+            ASSERT_TRUE(run.has_value());
             const Array<SearchWorld, kRunWorlds> worlds = {better, skipped, better};
-            run.Finish(worlds);
-            EXPECT_TRUE(run.Done());
-            EXPECT_EQ(run.StepsDone(), run.StepsTotal());
-            EXPECT_EQ(run.Result(), listed[1]);
+            run->Finish(worlds);
+            EXPECT_TRUE(run->Done());
+            EXPECT_EQ(run->StepsDone(), run->StepsTotal());
+            EXPECT_EQ(run->Result(), listed[1]);
         }
         {
             // One played world has no spread to measure, so a margin keeps the baseline; so does a run where none was played.
-            SearchRun one = begin(30);
+            Optional<SearchRun> one = begin(30);
+            ASSERT_TRUE(one.has_value());
             const Array<SearchWorld, kRunWorlds> single = {skipped, better, skipped};
-            one.Finish(single);
-            EXPECT_TRUE(one.Done());
-            EXPECT_EQ(one.Result(), listed[0]);
-            SearchRun none = begin(0);
+            one->Finish(single);
+            EXPECT_TRUE(one->Done());
+            EXPECT_EQ(one->Result(), listed[0]);
+            Optional<SearchRun> none = begin(0);
+            ASSERT_TRUE(none.has_value());
             const Array<SearchWorld, kRunWorlds> nothing = {skipped, skipped, skipped};
-            none.Finish(nothing);
-            EXPECT_TRUE(none.Done());
-            EXPECT_EQ(none.Result(), listed[0]);
+            none->Finish(nothing);
+            EXPECT_TRUE(none->Done());
+            EXPECT_EQ(none->Result(), listed[0]);
         }
     }
 
@@ -803,53 +806,59 @@ namespace BECore::Mahjong::Tests {
         const LevelProfile profile = SearchProfile(3, kCandidates);
         const auto begin = [&] {
             MahjongRng rng(kRngSeed);
-            return *BeginTurnSearch(view, rng, profile);
+            return BeginTurnSearch(view, rng, profile);
         };
-        SearchRun source = begin();
+        Optional<SearchRun> source = begin();
+        ASSERT_TRUE(source.has_value());
         Vector<SearchWorld> worlds;
-        for (int i = 0; i < source.WorldCount(); ++i) {
-            worlds.push_back(source.PlayWorld(i));
+        for (int i = 0; i < source->WorldCount(); ++i) {
+            worlds.push_back(source->PlayWorld(i));
         }
 
         // A stepped run (one step is enough) ignores the worlds and steps on to the same answer.
         {
-            SearchRun run = begin();
-            run.Step();
-            const String before = Shown(run);
-            run.Finish(worlds);
-            EXPECT_EQ(Shown(run), before);
-            EXPECT_FALSE(run.Done());
-            StepToEnd(run, "stepped then finished");
-            SearchRun whole = begin();
-            StepToEnd(whole, "whole");
-            EXPECT_EQ(run.Result(), whole.Result());
+            Optional<SearchRun> run = begin();
+            ASSERT_TRUE(run.has_value());
+            run->Step();
+            const String before = Shown(*run);
+            run->Finish(worlds);
+            EXPECT_EQ(Shown(*run), before);
+            EXPECT_FALSE(run->Done());
+            StepToEnd(*run, "stepped then finished");
+            Optional<SearchRun> whole = begin();
+            ASSERT_TRUE(whole.has_value());
+            StepToEnd(*whole, "whole");
+            EXPECT_EQ(run->Result(), whole->Result());
         }
         // The wrong count, a played world with a short row.
         {
-            SearchRun run = begin();
-            run.Finish(Span<const SearchWorld>(worlds.data(), worlds.size() - 1));
-            EXPECT_EQ(Shown(run), Shown(begin()));
+            Optional<SearchRun> run = begin();
+            ASSERT_TRUE(run.has_value());
+            const String untouched = Shown(*run);
+            run->Finish(Span<const SearchWorld>(worlds.data(), worlds.size() - 1));
+            EXPECT_EQ(Shown(*run), untouched);
             Vector<SearchWorld> shortRow = worlds;
             shortRow[1].values.pop_back();
-            run.Finish(shortRow);
-            EXPECT_EQ(Shown(run), Shown(begin()));
-            run.Finish(worlds);
-            EXPECT_TRUE(run.Done());
+            run->Finish(shortRow);
+            EXPECT_EQ(Shown(*run), untouched);
+            run->Finish(worlds);
+            EXPECT_TRUE(run->Done());
         }
         // Twice: the second call, with worlds that would say otherwise, changes nothing.
         {
-            SearchRun run = begin();
-            run.Finish(worlds);
-            const HandAction answer = run.Result();
-            const String shown = Shown(run);
+            Optional<SearchRun> run = begin();
+            ASSERT_TRUE(run.has_value());
+            run->Finish(worlds);
+            const HandAction answer = run->Result();
+            const String shown = Shown(*run);
             Vector<SearchWorld> rigged = worlds;
             for (SearchWorld& world : rigged) {
                 world.values.front() = -1000000;
             }
-            run.Finish(rigged);
-            run.RunWorlds(SerialLoop);
-            EXPECT_EQ(Shown(run), shown);
-            EXPECT_EQ(run.Result(), answer);
+            run->Finish(rigged);
+            run->RunWorlds(SerialLoop);
+            EXPECT_EQ(Shown(*run), shown);
+            EXPECT_EQ(run->Result(), answer);
         }
     }
 
@@ -977,35 +986,39 @@ namespace BECore::Mahjong::Tests {
         const LevelProfile profile = SearchProfile(3, kCandidates);
         const auto begin = [&] {
             MahjongRng rng(kRngSeed);
-            return *BeginTurnSearch(view, rng, profile);
+            return BeginTurnSearch(view, rng, profile);
         };
 
-        SearchRun fresh = begin();
-        EXPECT_FALSE(fresh.UseWorldSource(WorldSource()));
-        EXPECT_FALSE(fresh.HasWorldSource());
+        Optional<SearchRun> fresh = begin();
+        ASSERT_TRUE(fresh.has_value());
+        EXPECT_FALSE(fresh->UseWorldSource(WorldSource()));
+        EXPECT_FALSE(fresh->HasWorldSource());
 
-        SearchRun stepped = begin();
-        stepped.Step();
-        EXPECT_FALSE(stepped.UseWorldSource(NoWorldSource()));
-        EXPECT_FALSE(stepped.HasWorldSource());
-        StepToEnd(stepped, "refused source");
+        Optional<SearchRun> stepped = begin();
+        ASSERT_TRUE(stepped.has_value());
+        stepped->Step();
+        EXPECT_FALSE(stepped->UseWorldSource(NoWorldSource()));
+        EXPECT_FALSE(stepped->HasWorldSource());
+        StepToEnd(*stepped, "refused source");
 
-        SearchRun finished = begin();
-        finished.RunWorlds(SerialLoop);
-        ASSERT_TRUE(finished.Done());
-        EXPECT_FALSE(finished.UseWorldSource(NoWorldSource()));
-        EXPECT_FALSE(finished.HasWorldSource());
-        EXPECT_EQ(finished.DroppedWorlds(), 0);
+        Optional<SearchRun> finished = begin();
+        ASSERT_TRUE(finished.has_value());
+        finished->RunWorlds(SerialLoop);
+        ASSERT_TRUE(finished->Done());
+        EXPECT_FALSE(finished->UseWorldSource(NoWorldSource()));
+        EXPECT_FALSE(finished->HasWorldSource());
+        EXPECT_EQ(finished->DroppedWorlds(), 0);
 
         // A run that took a source gives it to a copy, which then plays the source's worlds (none here), the original untouched.
-        SearchRun sourced = begin();
-        ASSERT_TRUE(sourced.UseWorldSource(NoWorldSource()));
-        SearchRun copy = sourced;
+        Optional<SearchRun> sourced = begin();
+        ASSERT_TRUE(sourced.has_value());
+        ASSERT_TRUE(sourced->UseWorldSource(NoWorldSource()));
+        SearchRun copy = *sourced;
         EXPECT_TRUE(copy.HasWorldSource());
         copy.RunWorlds(SerialLoop);
         EXPECT_EQ(copy.DroppedWorlds(), copy.WorldCount());
-        EXPECT_TRUE(sourced.HasWorldSource());
-        EXPECT_FALSE(sourced.Done());
+        EXPECT_TRUE(sourced->HasWorldSource());
+        EXPECT_FALSE(sourced->Done());
     }
 
     // No level may peek: a source of worlds is for the arena's oracle players only, which `BeginTurnSearch`

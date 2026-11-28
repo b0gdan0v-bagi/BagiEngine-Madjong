@@ -111,6 +111,12 @@ namespace BECore::Mahjong::Tests {
             return position.has_value() ? position->view : TableView{};
         }
 
+        String PositionError(const Vector<MatchLogEvent>& events, int hand, int index) {
+            const std::expected<LogPosition, String> position = Analyzer::PositionFromLog(events, hand, index);
+            EXPECT_FALSE(position.has_value()) << "hand " << hand << " action " << index << " should have been refused";
+            return position.has_value() ? String() : position.error();
+        }
+
         size_t IndexOfKind(const Vector<MatchLogEvent>& events, MatchLogKind kind, size_t from = 0) {
             for (size_t index = from; index < events.size(); ++index) {
                 if (events[index].kind == kind) {
@@ -284,10 +290,10 @@ namespace BECore::Mahjong::Tests {
 
     TEST(AnalyzerPositionTest, APositionOutOfRangeOrOfALogThatDoesNotReplayIsAnErrorThatSaysSo) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeedA);
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, 0, 0).error(), "hand 0"));
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, kFarHand, 0).error(), "hand 99"));
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, 1, -1).error(), "action -1"));
-        EXPECT_TRUE(Mentions(Analyzer::PositionFromLog(events, 1, kFarAction).error(), "action 9999"));
+        EXPECT_TRUE(Mentions(PositionError(events, 0, 0), "hand 0"));
+        EXPECT_TRUE(Mentions(PositionError(events, kFarHand, 0), "hand 99"));
+        EXPECT_TRUE(Mentions(PositionError(events, 1, -1), "action -1"));
+        EXPECT_TRUE(Mentions(PositionError(events, 1, kFarAction), "action 9999"));
         EXPECT_FALSE(Analyzer::PositionFromLog({}, 1, 0).has_value());
         EXPECT_FALSE(Analyzer::PositionsOfSeat(events, 1, kFarSeat).has_value());
         EXPECT_FALSE(Analyzer::PositionsOfSeat(events, kFarHand, kSeat0).has_value());

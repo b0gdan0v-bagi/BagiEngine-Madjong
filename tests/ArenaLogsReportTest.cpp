@@ -1,3 +1,4 @@
+#include <Common/Require.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
@@ -7,6 +8,7 @@ namespace BECore::Mahjong::Arena {
     namespace {
 
         using namespace BECore::Mahjong::Tests;
+        using BECore::Tests::At;
 
         constexpr uint32_t kSeedA = 41;
         constexpr uint32_t kSeedB = 77;
@@ -91,7 +93,7 @@ Differences from normal: 141 in all, 2 listed (log order)
                     continue;
                 }
                 for (size_t seat = 0; seat < kSeatCount; ++seat) {
-                    if (events.front().seats[seat] != SeatKind::Person) {
+                    if (At(events, 0).seats[seat] != SeatKind::Person) {
                         continue;
                     }
                     ++tally.hands;
@@ -200,7 +202,7 @@ Differences from normal: 141 in all, 2 listed (log order)
         const LogAnalysis analysis = AnalyseLogs(logs, {Bot("normal")}, 1);
         EXPECT_TRUE(analysis.notAnalysed.empty());
         EXPECT_EQ(analysis.tester.matches, 5);
-        EXPECT_GT(analysis.tester.bots[0].decisions[kTesterBothRow], 0);
+        EXPECT_GT(At(analysis.tester.bots, 0).decisions[kTesterBothRow], 0);
         EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel::Normal) - kMinLevel)].matches, 2);
         EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel::Easy) - kMinLevel)].matches, 2);
         EXPECT_EQ(analysis.realGame[kMixedGroup].matches, 1);
