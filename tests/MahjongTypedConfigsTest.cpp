@@ -58,17 +58,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(cooker.describe(cooker, binary), cooker.describe(cooker, xml));
         }
 
-        /// The text of a save of the document @p text loads as, with no object in between. A save lays a document out its own way, so this,
-        /// not @p text, is what a save of the editor is compared with
-        String SavedAsLoaded(const String& text) {
-            const TestTempFolder folder("MahjongTypedConfigs");
-            const Path file(folder.Write("loaded.xml", text));
-            XmlDocument document;
-            EXPECT_TRUE(document.LoadFromFile(file));
-            EXPECT_TRUE(document.SaveToFile(file));
-            return ReadFile(file);
-        }
-
         /// The text a save of the Config Editor leaves in a file that held @p text: the typed object is read from it as the editor reads
         /// it, @p edit changes the object, and only the fields that differ are patched into the loaded document
         template <typename T, typename TEdit>
@@ -143,15 +132,20 @@ namespace BECore::Mahjong::Tests {
             address = config.webServer;
             config.webServer.assign(kEditedAddress.data(), kEditedAddress.size());
         });
-        const String original = SavedAsLoaded(shipped);
 
-        EXPECT_NE(original.find("<!--"), String::npos);
         const String attribute = Format("webServer=\"{}\"", address);
-        const size_t at = original.find(attribute);
+        const size_t at = shipped.find(attribute);
         ASSERT_NE(at, String::npos);
-        String expected = original;
+        String expected = shipped;
         expected.replace(at, attribute.size(), Format("webServer=\"{}\"", kEditedAddress));
         EXPECT_EQ(edited, expected);
+    }
+
+    TEST(MahjongTypedConfigs, ASaveOfAnUneditedOnlineConfigChangesNothing) {
+        const ContentCooker* cooker = TypedCookerOf(kOnlineConfigName);
+        ASSERT_NE(cooker, nullptr);
+        const String shipped = ReadFile(ShippedFileOf(kOnlineConfigName));
+        EXPECT_EQ(SavedByTheEditor<OnlineServerConfig>(*cooker, shipped, [](const OnlineServerConfig&) {}), shipped);
     }
 
     TEST(MahjongTypedConfigs, TheCookedHudValuesLinkBothValuesToTheViewLevel) {
@@ -175,7 +169,7 @@ namespace BECore::Mahjong::Tests {
         const ContentCooker* cooker = TypedCookerOf(kHudValuesName);
         ASSERT_NE(cooker, nullptr);
         const String shipped = ReadFile(ShippedFileOf(kHudValuesName));
-        EXPECT_EQ(SavedByTheEditor<HudValues>(*cooker, shipped, [](const HudValues&) {}), SavedAsLoaded(shipped));
+        EXPECT_EQ(SavedByTheEditor<HudValues>(*cooker, shipped, [](const HudValues&) {}), shipped);
     }
 
     TEST(MahjongTypedConfigs, AnEditOfALiteralHudValueKeepsTheCommentAndTheReadBesideIt) {
