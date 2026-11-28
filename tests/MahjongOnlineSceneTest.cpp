@@ -1,6 +1,5 @@
 #include <BECore/Clipboard/FakeClipboard.h>
 #include <BECore/UI/UIVars.h>
-#include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Events/ClipboardEvents.h>
@@ -11,8 +10,7 @@
 #include <Rooms/RoomLimits.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
-#include <tests/MahjongHubTransport.h>
-#include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
@@ -23,7 +21,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kOnline = "Online";
         constexpr const char* kEntry = "OnlineEntry";
         constexpr float kKeyAir = 4.0f;
-        constexpr float kFrameSeconds = 1.0f / 60.0f;
 
         void PressKeyboard(SDL_Keycode key, bool shift = false, bool repeat = false) {
             SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_KMOD_LSHIFT : SDL_KMOD_NONE, repeat);
@@ -665,74 +662,19 @@ namespace BECore::Mahjong::Tests {
 
     // ----- A room played through the screens, over the real hub -----
 
-    namespace {
-
-        using std::chrono::milliseconds;
-        using std::chrono::seconds;
-
-        constexpr int kPumpLimit = 2000;
-        constexpr milliseconds kTick{10};
-        constexpr size_t kRoomCodeLength = 5;
-        constexpr const char* kTempFolder = "BagiMahjongOnlineSceneTest";
-        constexpr StringView kUrl = "ws://hub.test";
-
-    }  // namespace
-
-    /// The game of the scene on the in-memory hub of `MahjongHubTransport.h`, with its save folder in a temp directory (the slot `online` is written there by the HUD's flush).
-    class MahjongOnlineRoomTest : public MahjongOnlineSceneTest {
+    /// The game of the scene in a room on the in-memory hub: the slot `online` of its save folder is written by the HUD's flush.
+    class MahjongOnlineRoomTest : public MahjongHubSceneLayer<MahjongOnlineSceneTest> {
     protected:
-        void SetUp() override {
-            _folder = TestTempDirectory(kTempFolder);
-            BECore::Tests::RemoveDirectory(_folder);
-            SetMatchSaveDirectory(_folder);
-            MahjongOnlineSceneTest::SetUp();
-            if (HasFatalFailure()) {
-                return;
-            }
-            ASSERT_TRUE(_game->SetOnlineSettings(_world.MakeClientSettings(_links)));
-        }
-
-        void TearDown() override {
-            MahjongOnlineSceneTest::TearDown();  // the game stops: its last flush still goes to the folder
-            SetMatchSaveDirectory(Path());
-            BECore::Tests::RemoveDirectory(_folder);
-        }
-
-        /// Frames of the scene and of the other people of the room until @p done: the clock of the world moves by a tick, the others read what came, the scene updates and draws.
+        /// Frames of the scene and of the other people of the room until @p done.
         template <typename Done>
         bool PumpUntil(Done done, const Vector<HubPlayer*>& others = {}) {
-            for (int count = 0; count < kPumpLimit; ++count) {
-                if (done()) {
-                    return true;
-                }
-                _world.Advance(kTick);
-                for (HubPlayer* other : others) {
-                    other->Update();
-                }
-                Frame();
-                TellTheJudge();
-            }
-            return done();
-        }
-
-        /// The seat the game's client holds is the seat the judge compares its views with (a seat it chose is not in its `joined`).
-        void TellTheJudge() {
-            _world.SetChosenSeat(_links, _game->GetOnline().Seat());
+            return PumpFrames(done, others);
         }
 
         /// Only the others read what came: the scene shows what it showed. False when @p done did not come true within the limit.
         template <typename Done>
         bool LetOthersRun(const Vector<HubPlayer*>& others, Done done) {
-            for (int count = 0; count < kPumpLimit; ++count) {
-                if (done()) {
-                    return true;
-                }
-                _world.Advance(kTick);
-                for (HubPlayer* other : others) {
-                    other->Update();
-                }
-            }
-            return done();
+            return RunHubUntil(_world, others, done, kPumpLimit);
         }
 
         void Join(HubPlayer& player, const String& code, const char* name, const Vector<HubPlayer*>& others) {
@@ -785,12 +727,8 @@ namespace BECore::Mahjong::Tests {
             GameManager::GetInstance().Initialize();
             _game = MahjongGame::GetActive();
             ASSERT_NE(_game, nullptr);
-            ASSERT_TRUE(_game->SetOnlineSettings(_world.MakeClientSettings(_links)));
+            ASSERT_TRUE(_game->SetOnlineSettings(ClientSettings()));
         }
-
-        MahjongHubWorld _world;
-        HubClientLinks _links;
-        Path _folder;
     };
 
     TEST_F(MahjongOnlineRoomTest, AHostCreatesARoomThroughTheClicksThreePeopleJoinAndTheStartedGameIsShown) {
@@ -803,7 +741,7 @@ namespace BECore::Mahjong::Tests {
 
         // The lobby: the code, the host on the first seat, the rest empty and free to take
         const String code = Var("onlineRoom");
-        ASSERT_EQ(code.size(), kRoomCodeLength);
+        ASSERT_EQ(code.size(), RoomLimits::kRoomCodeLength);
         EXPECT_EQ(code, String(_game->GetOnline().Room().c_str()));
         EXPECT_EQ(Text(kOnline, "OnlineTitleLobby"), "Room " + code);
         EXPECT_TRUE(ItemShown(kOnline, "OnlineTitleLobby"));
@@ -906,7 +844,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
         ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }));
         const String code = Var("onlineRoom");
-        ASSERT_EQ(code.size(), kRoomCodeLength);
+        ASSERT_EQ(code.size(), RoomLimits::kRoomCodeLength);
 
         ASSERT_TRUE(ItemShown(kOnline, "OnlineCopy"));
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copy code");

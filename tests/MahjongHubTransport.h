@@ -232,12 +232,12 @@ namespace BECore::Mahjong::Tests {
         void operator()() const {}
     };
 
-    /// One step: the clock of @p world moves by @p tick and the hub ticks, then each of @p people (pointers to what has `Update()`) reads
-    /// what came.
+    /// One step: the clock of @p world moves by @p tick and the hub ticks, then each of @p people (pointers, raw or owning, to what has
+    /// `Update()`) reads what came.
     template <typename TPeople>
     void StepHub(MahjongHubWorld& world, const TPeople& people, std::chrono::milliseconds tick = kHubTick) {
         world.Advance(tick);
-        for (auto* person : people) {
+        for (const auto& person : people) {
             person->Update();
         }
     }
