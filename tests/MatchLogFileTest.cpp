@@ -10,7 +10,6 @@
 #include <Mahjong/MatchLogWriter.h>
 #include <Mahjong/Platform.h>
 #include <gtest/gtest.h>
-#include <regex>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
@@ -33,8 +32,6 @@ namespace BECore::Mahjong::Tests {
         /// A stamp and a name of the shape the writer makes, for the length of their parts only.
         constexpr StringView kExampleStamp = "2026-11-09T14-03-55";
         constexpr StringView kExampleStem = "2026-11-09T14-03-55_seed41";
-        /// `2026-11-09T14-03-55_seed41.jsonl`, with `-2` ... before the extension for a second file of the same second.
-        constexpr const char* kFileNamePattern = R"(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}_seed41(-\d+)?\.jsonl)";
 
         /// The folder under the temporary directory that every test of the process writes its logs into (and that goes at the end).
         Path& SessionFolder() {
@@ -76,6 +73,23 @@ namespace BECore::Mahjong::Tests {
 
         String NameOf(const Path& file) {
             return String(file.Filename().View());
+        }
+
+        bool IsDigit(char c) {
+            return c >= '0' && c <= '9';
+        }
+
+        /// `2026-11-09T14-03-55_seed41.jsonl`, with `-2` ... before the extension for a second file of the same second.
+        bool IsLogFileName(StringView name) {
+            constexpr StringView kStemShape = "####-##-##T##-##-##_seed41";  // `#` is any digit
+            constexpr StringView kExtension = ".jsonl";
+            if (name.size() < kStemShape.size() + kExtension.size() || !name.ends_with(kExtension)) {
+                return false;
+            }
+            const bool shaped = std::equal(kStemShape.begin(), kStemShape.end(), name.begin(), [](char shape, char c) { return shape == '#' ? IsDigit(c) : c == shape; });
+            const StringView suffix = name.substr(kStemShape.size(), name.size() - kStemShape.size() - kExtension.size());
+            const bool numbered = suffix.size() > 1 && suffix.front() == '-' && std::all_of(suffix.begin() + 1, suffix.end(), IsDigit);
+            return shaped && (suffix.empty() || numbered);
         }
 
         String StemOf(const Path& file) {
@@ -187,6 +201,30 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(folder.IsUnder(SessionFolder()));
     }
 
+    TEST_F(MatchLogFileTest, ALogFileNameIsTheStampAndTheSeedWithAnOptionalNumber) {
+        for (const StringView name : {"2026-11-09T14-03-55_seed41.jsonl", "2026-11-09T14-03-55_seed41-2.jsonl", "2026-11-09T14-03-55_seed41-100000.jsonl"}) {
+            EXPECT_TRUE(IsLogFileName(name)) << String(name);
+        }
+        for (const StringView name : {
+                 "2026-11-09T14-03-55_seed4.jsonl",
+                 "2026-11-09T14-03-55_seed411.jsonl",
+                 "2026-11-09T14-03-55_seed41-.jsonl",
+                 "2026-11-09T14-03-55_seed41-2a.jsonl",
+                 "2026-11-09T14-03-55_seed41-2-3.jsonl",
+                 "2026-11-09T14-03-55_seed41.json",
+                 "2026-11-09T14-03-55_seed41.jsonlx",
+                 "2026-11-09T14-03-55_seed41xjsonl",
+                 "x2026-11-09T14-03-55_seed41.jsonl",
+                 "2026-11-09 14-03-55_seed41.jsonl",
+                 "2026-1-09T14-03-55_seed41.jsonl",
+                 "2026-11-09T14-0a-55_seed41.jsonl",
+                 "2026-11-09T14-03-55_seed41",
+                 "",
+             }) {
+            EXPECT_FALSE(IsLogFileName(name)) << String(name);
+        }
+    }
+
     TEST_F(MatchLogFileTest, AMatchIsOneFileOfJsonLinesOneForEveryEvent) {
         WrittenTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start());
@@ -194,7 +232,7 @@ namespace BECore::Mahjong::Tests {
 
         const Vector<Path> files = FilesIn(folder);
         ASSERT_EQ(files.size(), 1u);
-        EXPECT_TRUE(std::regex_match(ToStdString(NameOf(files[0])), std::regex(kFileNamePattern))) << NameOf(files[0]).c_str();
+        EXPECT_TRUE(IsLogFileName(NameOf(files[0]))) << NameOf(files[0]).c_str();
         EXPECT_EQ(files[0], table.writer.FilePath());
         EXPECT_FALSE(table.writer.IsOpen()) << "the file is closed at End";
 
@@ -241,9 +279,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(files.size(), static_cast<size_t>(kStartsInARow));
         std::sort(paths.begin(), paths.end());
         EXPECT_EQ(std::unique(paths.begin(), paths.end()), paths.end()) << "two matches share a file";
-        const std::regex fileName(kFileNamePattern);
         for (const Path& file : files) {
-            EXPECT_TRUE(std::regex_match(ToStdString(NameOf(file)), fileName)) << NameOf(file).c_str();
+            EXPECT_TRUE(IsLogFileName(NameOf(file))) << NameOf(file).c_str();
         }
         // the suffix exists exactly for the files that share their second with an earlier one
         Vector<String> stamps;
