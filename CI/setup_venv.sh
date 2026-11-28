@@ -2,7 +2,7 @@
 # Setup the Python virtual environment of the game (macOS/Linux).
 # The venv is the engine's (engine/.venv): the engine's tools run from it. This script gets the
 # engine submodule, runs the engine's setup_venv.sh, then installs the game's own requirements.txt
-# (when there is one) into the same venv.
+# (when there is one) into the same venv. The arguments go on to the engine's script, which checks them.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
@@ -19,14 +19,19 @@ if [ ! -f "$ENGINE_SETUP" ]; then
     fi
 fi
 
-bash "$ENGINE_SETUP"
+bash "$ENGINE_SETUP" "$@"
 if [ $? -ne 0 ]; then
     exit 1
 fi
 
 if [ -f "$REQUIREMENTS" ]; then
     echo "[INFO] Installing the game's dependencies..."
-    uv pip install --python "$ENGINE_DIR/.venv/bin/python" -r "$REQUIREMENTS"
+    VENV_PYTHON="$ENGINE_DIR/.venv/bin/python"
+    if command -v uv > /dev/null 2>&1; then
+        uv pip install --python "$VENV_PYTHON" -r "$REQUIREMENTS"
+    else
+        "$VENV_PYTHON" -m pip install -r "$REQUIREMENTS"
+    fi
     if [ $? -ne 0 ]; then
         echo "[ERROR] Failed to install the game's dependencies"
         exit 1

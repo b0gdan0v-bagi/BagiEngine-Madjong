@@ -1,7 +1,8 @@
 # Setup the Python virtual environment of the game (PowerShell).
 # The venv is the engine's (engine\.venv): the engine's tools run from it. This script gets the
 # engine submodule, runs the engine's setup_venv.ps1, then installs the game's own requirements.txt
-# (when there is one) into the same venv.
+# (when there is one) into the same venv. The arguments go on to the engine's script, which checks them.
+# No param block: PowerShell would not bind "--no-login" to a switch.
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
@@ -18,14 +19,21 @@ if (-not (Test-Path $EngineSetup)) {
     }
 }
 
-& $EngineSetup
+# A child process, so that the code checked is the script's own: after "&", a script that ends without "exit" leaves the
+# $LASTEXITCODE of its last native command, and a failed todo sign-in must not fail the setup.
+powershell -NoProfile -ExecutionPolicy Bypass -File $EngineSetup @args
 if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
 if (Test-Path $Requirements) {
     Write-Host "[INFO] Installing the game's dependencies..." -ForegroundColor Cyan
-    uv pip install --python (Join-Path $EngineDir ".venv\Scripts\python.exe") -r $Requirements
+    $VenvPython = Join-Path $EngineDir ".venv\Scripts\python.exe"
+    if (Get-Command uv -ErrorAction SilentlyContinue) {
+        uv pip install --python $VenvPython -r $Requirements
+    } else {
+        & $VenvPython -m pip install -r $Requirements
+    }
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[ERROR] Failed to install the game's dependencies" -ForegroundColor Red
         exit 1

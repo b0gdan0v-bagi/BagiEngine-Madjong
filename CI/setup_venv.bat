@@ -3,7 +3,7 @@ setlocal
 
 rem The venv is the engine's (engine\.venv): the engine's tools run from it. This script gets the
 rem engine submodule, runs the engine's setup_venv.bat, then installs the game's own requirements.txt
-rem (when there is one) into the same venv.
+rem (when there is one) into the same venv. The arguments go on to the engine's script, which checks them.
 
 set "SCRIPT_DIR=%~dp0"
 set "REPO_ROOT=%SCRIPT_DIR%.."
@@ -20,13 +20,19 @@ if not exist "%ENGINE_SETUP%" (
     )
 )
 
-call "%ENGINE_SETUP%"
+call "%ENGINE_SETUP%" %*
 if %ERRORLEVEL% NEQ 0 exit /b 1
 
+rem "if errorlevel" reads the code when the line runs; the ERRORLEVEL variable in a block is expanded before the block starts.
 if exist "%REQUIREMENTS%" (
     echo [INFO] Installing the game's dependencies...
-    uv pip install --python "%ENGINE_DIR%\.venv\Scripts\python.exe" -r "%REQUIREMENTS%"
-    if %ERRORLEVEL% NEQ 0 (
+    where uv >nul 2>&1
+    if errorlevel 1 (
+        "%ENGINE_DIR%\.venv\Scripts\python.exe" -m pip install -r "%REQUIREMENTS%"
+    ) else (
+        uv pip install --python "%ENGINE_DIR%\.venv\Scripts\python.exe" -r "%REQUIREMENTS%"
+    )
+    if errorlevel 1 (
         echo [ERROR] Failed to install the game's dependencies
         exit /b 1
     )

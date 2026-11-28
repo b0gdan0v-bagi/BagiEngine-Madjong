@@ -13,7 +13,7 @@ Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0
 ```bash
 git clone --recurse-submodules <url> BagiEngine-Madjong
 cd BagiEngine-Madjong
-CI/setup_venv.sh          # Windows: CI\setup_venv.bat or .ps1; creates engine/.venv, needs uv
+CI/setup_venv.sh          # Windows: CI\setup_venv.bat or .ps1; creates engine/.venv (uv, else Python's venv); --no-login skips the todo sign-in offer
 ```
 
 The commit identity is local: set `user.email` / `user.name` in every new clone, both here and in `engine/` (`git -C engine config ...`), which has its own config.
