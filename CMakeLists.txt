@@ -123,11 +123,6 @@ if(ENGINE_BUILD_TESTS)
     # without the control server (ENGINE_WITH_REMOTE_CONTROL=OFF) the smoke could never connect
     if(ENGINE_WITH_REMOTE_CONTROL)
         be_add_game_control_tests(BagiMahjong SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/tests/control_smoke.py)
-        # The engine's 120 s is too short since the skin: the SDL software renderer of the headless game fills every feathered edge
-        # and shadow ring of a rounded box on a slow path, a frame of a modal screen takes about 1 s in Debug (the table about 0.25 s) and
-        # every request of the script takes a frame. The smoke takes about 320 s on a quiet Mac (Debug) and about 450 s while other builds
-        # load all cores (the workers of the todo loop), hence the margin; raise it again if a slower machine needs more
-        set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 600)
         if(MAHJONG_QA_TESTS AND Python3_FOUND)
             # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
             # (the same calls with the generic checks and tests/qa/invariants.py); a new file needs no edit here
@@ -145,8 +140,8 @@ if(ENGINE_BUILD_TESTS)
     endif()
 
     # Starts BagiMahjongServer on a free port and plays hands from Python over real sockets (ctest entry BagiMahjongRoomSmoke), the model is
-    # BagiRoomServerSmoke of the engine. Does not build the executable (a missing one is a skip, exit code 77). The TIMEOUT is that of
-    # BagiMahjongControlSmoke (the todo workers load all cores, three scenarios play whole hands in Debug); the script ends itself
+    # BagiRoomServerSmoke of the engine. Does not build the executable (a missing one is a skip, exit code 77). The long TIMEOUT is its own: the todo
+    # workers load all cores and three scenarios play whole hands in Debug; the script ends itself
     # under it (SCRIPT_DEADLINE_SECONDS of rooms_smoke.py), so keep that constant below this number
     if(TARGET BagiMahjongServer AND Python3_FOUND)
         add_test(NAME BagiMahjongRoomSmoke COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/rooms_smoke.py --exe $<TARGET_FILE:BagiMahjongServer>)
