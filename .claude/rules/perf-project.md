@@ -15,8 +15,8 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
 ```json
 {
   "area": "mahjong",
-  "preset": "macos-release",
-  "profilePreset": "macos-profile",
+  "preset": {"macos": "macos-release", "windows": "windows-clang-release"},
+  "profilePreset": {"macos": "macos-profile", "windows": "windows-clang-profile-editor"},
   "targets": ["BagiMahjong", "BagiMahjongArena", "MahjongTests"],
   "repetitions": 5,
   "thresholdPercent": 3,
@@ -66,6 +66,23 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
       }
     },
     {
+      "name": "editor-frame",
+      "about": "the frame of a headless editor with the game's scene (tools/perf/editor_frames.py): a fixed deal at the person's turn, the Viewport, the Scene Editor (node Table, MahjongTableComponent open) and the Game panel, 300 frames after 120 of warm-up. It needs the editor build; info only",
+      "fast": false,
+      "preset": {"macos": "macos-release-editor", "windows": "windows-msvc-release-editor"},
+      "profilePreset": {"macos": "macos-profile-editor", "windows": "windows-clang-profile-editor"},
+      "targets": ["BagiMahjong"],
+      "timeoutSeconds": 300,
+      "command": ["{python}", "{engine}/tools/perf/editor_frames.py", "--exe", "{bin}/BagiMahjong", "--reset", "{\"seed\": 1, \"seats\": \"PCCC\"}", "--select", "Table", "--component", "MahjongTableComponent", "--frames", "300", "--warmup", "120"],
+      "traceCommand": ["{python}", "{engine}/tools/perf/editor_frames.py", "--exe", "{bin}/BagiMahjong", "--reset", "{\"seed\": 1, \"seats\": \"PCCC\"}", "--select", "Table", "--component", "MahjongTableComponent", "--frames", "300", "--warmup", "120", "--trace", "{trace}"],
+      "metrics": {
+        "work_ms_p50": {"source": "json", "key": "workMsP50", "unit": "ms/frame", "better": "lower", "gate": false},
+        "work_ms_p99": {"source": "json", "key": "workMsP99", "unit": "ms/frame", "better": "lower", "gate": false},
+        "cpu_ms_p50": {"source": "json", "key": "cpuMsP50", "unit": "ms/frame", "better": "lower", "gate": false},
+        "draw_calls": {"source": "json", "key": "drawCalls", "unit": "per frame", "better": "lower", "gate": false}
+      }
+    },
+    {
       "name": "tests",
       "about": "MahjongTests in one process, one thread",
       "repetitions": 3,
@@ -81,7 +98,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
 
 ## Rendering (`/perf-render`)
 
-- **Target** when none is named: `table-frames`, the one benchmark of the set that draws. The game's name in a scenario header is `Mahjong`.
+- **Target** when none is named: `table-frames`, the benchmark that measures the game's own frame (`editor-frame` draws too, but measures the editor with the table in it). The game's name in a scenario header is `Mahjong`.
 - **Every command that starts the game**, `perf.py` included, runs with `BAGI_MAHJONG_SAVE_DIR=` set empty: saving is then off, so no saved match takes the table.
 - **Headless counts:** the command of `table-frames`. It makes no call, so it draws what the game starts with, the table under the open `Setup`. A comparison made by hand adds `--call reset '{"seed": 1, "seats": "PCCC"}'`: a fixed deal, the table played up to the person's turn (`CCCC` instead plays the whole hand inside the call and leaves the score table up). The set's command stays as it is.
 - **Windowed run** (batch breaks, uploads, GPU time): `BagiMahjong` of the `profilePreset` and a scenario in the scratchpad.
@@ -105,6 +122,8 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
 
 - **The seed of a match is random** (`MahjongGame`, `std::random_device`), so `table-frames` plays another deal each run: its draw calls move a little, which is why they are not gated. The arena runs are the same bytes every run; only their time moves.
 - Headless, the present of the SDL software renderer is about 97 % of a frame (5.9 of 6 ms on the owner's M4 Pro), whatever the scene draws; `work_ms` (the frame without the present) is the number that moves with the table's code.
+- The set names presets for macOS and Windows only: on a desktop Linux or WSL `perf.py` stops with "names no preset for linux" until the engine has desktop Linux presets (entry `test-gaps-platforms`).
+- `editor-frame` builds its own editor preset (so it is not `fast`) and gates nothing. Release counts no allocations: read them with `perf.py --trace editor-frame`. On Windows it is reported `SKIPPED`, because `editor_frames.py` looks for the executable without `.exe`.
 - The arena writes no trace: it is plain C++ with no engine services (`src/Mahjong/Arena/CLAUDE.md`), so a `ScopedTrace` in it would break that layering. `perf-investigate` of `arena-*` uses the sampling profiler.
 - The web has no benchmark in the set; its profiler is the `web-release-stats` build (`docs/web.md`, "Profiling in the browser").
 - The sentinel (`todo-merge`): `ask` (it is offered after a merge, not run by itself). Its commands: the fast run `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/perf/perf.py --fast --json <scratchpad>/sentinel-<branch-id>.json` after the preflight of `.claude/skills/perf/SKILL.md` step 1; the repeat of the regressed ones `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/perf/perf.py --only <names> --repetitions 10 --no-build`; the investigate command an entry ends with: `/perf-investigate <benchmark>`. A report whose baseline is unavailable (`baselineError`) compared nothing: say that, never "no regression".
