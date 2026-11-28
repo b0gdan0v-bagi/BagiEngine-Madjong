@@ -60,13 +60,19 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(CliNumbersTest, ZeroJobsIsTheHardwareConcurrencyInsideTheBounds) {
-        const std::expected<int, String> jobs = Tools::ParseJobs("--jobs", "0");
-        ASSERT_TRUE(jobs.has_value());
-        EXPECT_GE(*jobs, 1);
-        EXPECT_LE(*jobs, Tools::kMaxJobs);
+        const int jobs = Tools::ResolveJobs(0);
+        EXPECT_GE(jobs, 1);
+        EXPECT_LE(jobs, Tools::kMaxJobs);
         const uint32_t cores = Thread::HardwareConcurrency();
         if (cores >= 1 && cores <= static_cast<uint32_t>(Tools::kMaxJobs)) {
-            EXPECT_EQ(*jobs, static_cast<int>(cores));
+            EXPECT_EQ(jobs, static_cast<int>(cores));
+        }
+        EXPECT_EQ(Tools::ParseJobs("--jobs", "0"), jobs);
+    }
+
+    TEST(CliNumbersTest, JobsOtherThanZeroAreNotChanged) {
+        for (const int jobs : {1, 7, Tools::kMaxJobs, Tools::kMaxJobs + 1, -1}) {
+            EXPECT_EQ(Tools::ResolveJobs(jobs), jobs);
         }
     }
 

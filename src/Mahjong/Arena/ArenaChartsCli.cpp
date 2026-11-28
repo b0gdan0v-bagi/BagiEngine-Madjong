@@ -1,5 +1,8 @@
 #include "ArenaChartsCli.h"
 
+#include <Generated/ArenaChartsFlags.gen.hpp>
+#include <Mahjong/Arena/ArenaChartsFlags.h>
+#include <Mahjong/ToolsCommon/CliFlags.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
 
 namespace BECore::Mahjong::Arena {
@@ -39,12 +42,13 @@ namespace BECore::Mahjong::Arena {
                       "  discards  every own turn where Normal's rule picks a discard and the value reading picks another: the value reading's\n"
                       "            discard against Normal's (docs/charts-discards.md)\n"
                       "\n"
-                      "options:\n"
-                      "  {kind} KIND     claims or discards; default {kindDefault}\n"
-                      "  {first} N       the first seed; default {firstDefault}\n"
-                      "  {seeds} COUNT   the number of seeds, one hand each (1 to {maxSeeds}); default {seedsDefault}\n"
-                      "  {worlds} N      the worlds (sampled hidden tiles, each with a rollout per action) per window or turn (1 to {maxWorlds}); default {worldsDefault}\n"
-                      "  {jobs} N        N threads in all (1 to {maxJobs}; 0 is one per core), whole seeds each; the report is the same bytes whatever N is;\n"
+                      "options (a value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored,\n"
+                      "and a misspelt one is an error):\n"
+                      "  {kind}=KIND     claims or discards; default {kindDefault}\n"
+                      "  {first}=N       the first seed; default {firstDefault}\n"
+                      "  {seeds}=COUNT   the number of seeds, one hand each (1 to {maxSeeds}); default {seedsDefault}\n"
+                      "  {worlds}=N      the worlds (sampled hidden tiles, each with a rollout per action) per window or turn (1 to {maxWorlds}); default {worldsDefault}\n"
+                      "  {jobs}=N        N threads in all (1 to {maxJobs}; 0 is one per core), whole seeds each; the report is the same bytes whatever N is;\n"
                       "                  default {jobsDefault}\n"
                       "  {markdown}      print the tables as markdown (the numbers of the doc are pasted from it)\n"
                       "  {help}          this text\n"
@@ -59,51 +63,26 @@ namespace BECore::Mahjong::Arena {
     }
 
     std::expected<ChartsArgs, String> ParseChartsArgs(Span<const StringView> args) {
+        ArenaChartsFlags flags;
+        const Optional<String> error = Tools::ReadFlags(args, flags);
         ChartsArgs parsed;
-        for (size_t index = 0; index < args.size(); ++index) {
-            const StringView option = args[index];
-            if (option == kHelpOption) {
-                parsed.help = true;
-                return parsed;
-            }
-            if (option == kMarkdownOption) {
-                parsed.markdown = true;
-                continue;
-            }
-            const bool takesValue = option == kKindOption || option == kFirstOption || option == kSeedsOption || option == kWorldsOption || option == kJobsOption;
-            if (!takesValue) {
-                return std::unexpected(Format("unknown argument \"{}\"", option));
-            }
-            if (index + 1 >= args.size()) {
-                return std::unexpected(Format("{} needs a value", option));
-            }
-            const StringView value = args[++index];
-            if (option == kKindOption) {
-                const std::expected<ChartKind, String> kind = ParseKind(value);
-                if (!kind.has_value()) {
-                    return std::unexpected(kind.error());
-                }
-                parsed.kind = *kind;
-            } else if (option == kJobsOption) {
-                const std::expected<int, String> jobs = Tools::ParseJobs(option, value);
-                if (!jobs.has_value()) {
-                    return std::unexpected(jobs.error());
-                }
-                parsed.config.jobs = *jobs;
-            } else if (option == kFirstOption) {
-                const std::expected<uint32_t, String> first = Tools::ParseRanged<uint32_t>(option, value, 0, std::numeric_limits<uint32_t>::max());
-                if (!first.has_value()) {
-                    return std::unexpected(first.error());
-                }
-                parsed.config.first = *first;
-            } else {
-                const std::expected<int, String> number = Tools::ParseRanged<int>(option, value, 1, std::numeric_limits<int>::max());
-                if (!number.has_value()) {
-                    return std::unexpected(number.error());
-                }
-                (option == kSeedsOption ? parsed.config.count : parsed.config.worlds) = *number;
-            }
+        if (flags._help) {
+            parsed.help = true;
+            return parsed;
         }
+        if (error.has_value()) {
+            return std::unexpected(*error);
+        }
+        const std::expected<ChartKind, String> kind = ParseKind(flags._kind);
+        if (!kind.has_value()) {
+            return std::unexpected(kind.error());
+        }
+        parsed.kind = *kind;
+        parsed.markdown = flags._markdown;
+        parsed.config.first = flags._first;
+        parsed.config.count = flags._seeds;
+        parsed.config.worlds = flags._worlds;
+        parsed.config.jobs = Tools::ResolveJobs(flags._jobs);
         const String problem = ValidateChartsConfig(parsed.config);
         if (!problem.empty()) {
             return std::unexpected(problem);

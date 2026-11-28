@@ -2,7 +2,7 @@
 
 ## What this is
 
-`BagiMahjongCharts --kind discards` answers one question over many hands: **on an own turn, when does the discard that the points
+`BagiMahjongCharts --kind=discards` answers one question over many hands: **on an own turn, when does the discard that the points
 reading prefers gain points over the discard Normal makes, and where does Normal's rule lose?** It is the second set of charts next to
 the claim charts (`docs/charts-claims.md`; same machinery, same habits): a table of classes with the mean points the valued discard
 gains over Normal's discard, its 95 percent interval and the number of turns behind it.
@@ -79,8 +79,8 @@ seeds is no basis for any class).
 
 | Range | Command | Seeds | Worlds |
 |-------|---------|-------|--------|
-| discovery | `BagiMahjongCharts --kind discards --first 500000 --seeds 1400 --worlds 100 --jobs 12 --markdown` | 500000 .. 501399 | 100 |
-| confirmation | `BagiMahjongCharts --kind discards --first 600000 --seeds 1400 --worlds 100 --jobs 12 --markdown` | 600000 .. 601399 | 100 |
+| discovery | `BagiMahjongCharts --kind=discards --first=500000 --seeds=1400 --worlds=100 --jobs=12 --markdown` | 500000 .. 501399 | 100 |
+| confirmation | `BagiMahjongCharts --kind=discards --first=600000 --seeds=1400 --worlds=100 --jobs=12 --markdown` | 600000 .. 601399 | 100 |
 
 - The two ranges are disjoint, of the same size and with the same worlds. Neither touches the cost range (400000 .. 400019), the cost
   range of the claim study (100000 .. 100019) or its two study ranges (200000 .. 202399 and 300000 .. 302399). The discovery range is
@@ -91,7 +91,7 @@ seeds is no basis for any class).
   far larger than the noise of the worlds of one row, so the seeds and rows are worth more than more worlds ("Cost" below).
 - The discovery range is expected to hold about 15 000 rows (about ten and a half a seed). A cell the thirds of the wall or the value
   held thin out may stay `few`: that is a result.
-- `--jobs 12` is the threads of one run on a machine that other loops share; the output does not depend on it.
+- `--jobs=12` is the threads of one run on a machine that other loops share; the output does not depend on it.
 - **How a finding is read.** The cells read are every cell of the main table (18) and of the six one-way tables (stage 3, open sets 3,
   East 2, shanten 3, cost 2, value held 3: 16), 34 numbers in each range. A class **holds** when it is `significant` in the discovery
   range and its confirmation mean has the same sign and is `significant` too. A class that holds is a **finding**. A class that is
@@ -103,7 +103,7 @@ seeds is no basis for any class).
 
 ## Cost
 
-`BagiMahjongCharts --kind discards --first 400000 --seeds 20 --worlds W --jobs 10` in Release (`macos-release`, 14 cores, shared with
+`BagiMahjongCharts --kind=discards --first=400000 --seeds=20 --worlds=W --jobs=10` in Release (`macos-release`, 14 cores, shared with
 other loops: load average 13 to 77 during the runs), run before the protocol was fixed; only the counters and the times are used.
 `user` is the CPU time of all the threads.
 
@@ -156,12 +156,12 @@ and by the spread between turns. So W = 100 and 1400 seeds are chosen (about 15 
 export PATH="$PWD/engine/.venv/bin:$PATH"          # the reflection generator needs jinja2
 cmake --preset macos-release
 cmake --build --preset macos-release --target BagiMahjongCharts
-build/macos-release/bin/BagiMahjongCharts --kind discards --first 1 --seeds 4 --worlds 50 --jobs 0
+build/macos-release/bin/BagiMahjongCharts --kind=discards --first=1 --seeds=4 --worlds=50 --jobs=0
 ```
 
-The program is the one of `docs/charts-claims.md` with `--kind discards` (the default kind is `claims`, so the old command lines and
-their bytes stand; any other value is an error that names `--kind`). `--first`, `--seeds`, `--worlds` (per own turn here), `--jobs`
-(threads in all, 0 = one per core; whole seeds each), `--markdown` (the tables as markdown: the numbers of this doc are pasted from
+The program is the one of `docs/charts-claims.md` with `--kind=discards` (the default kind is `claims`: a command without the option
+gives the claim report; any other value is an error that names `--kind`). `--first=N`, `--seeds=COUNT`, `--worlds=N` (per own turn
+here), `--jobs=N` (threads in all, 0 = one per core; whole seeds each), `--markdown` (the tables as markdown: the numbers of this doc are pasted from
 it, never typed) and `--help` are as there; the same arguments give the same bytes at any `--jobs`, and the exit codes are the arena's
 (0, 1 a refused action or a turn that cannot be measured: a defect, the seed and the turn are printed, 2 bad arguments).
 
@@ -319,7 +319,8 @@ Run on 2026-11-15 with `BagiMahjongCharts` built in Release from the sources of 
 document's protocol and nothing else), on a machine shared with other loops: the discovery run took 1111 s and the confirmation run
 1405 s with 12 threads (CPU 7606 s and 7555 s), load average 47 to 93 and 54 to 93, longer than the 15 minutes the "Cost" section asked
 for because of that load (the work was about 7 600 CPU seconds a run against the 7 000 estimated). Both runs exit with code 0, `not
-analysable 0`. The counters of the two ranges:
+analysable 0`. The commands of this document are written for the current program; the build of that commit takes `--name value`. The
+counters of the two ranges:
 
 | Range | Hands | Own turns | Other step | No valued discard | Same as Normal | Measured (rows) | Rows per hand |
 |-------|-------|-----------|------------|-------------------|----------------|-----------------|---------------|
@@ -331,7 +332,7 @@ its name in both).
 
 ### Discovery range
 
-`build/macos-release/bin/BagiMahjongCharts --kind discards --first 500000 --seeds 1400 --worlds 100 --jobs 12 --markdown`
+`build/macos-release/bin/BagiMahjongCharts --kind=discards --first=500000 --seeds=1400 --worlds=100 --jobs=12 --markdown`
 
 Discard charts: seeds 500000 .. 501399 (1400 seeds), 100 worlds per turn.
 
@@ -412,7 +413,7 @@ caveat: against three Normal bots, hidden tiles uniform, both discards followed 
 
 ### Confirmation range
 
-`build/macos-release/bin/BagiMahjongCharts --kind discards --first 600000 --seeds 1400 --worlds 100 --jobs 12 --markdown`
+`build/macos-release/bin/BagiMahjongCharts --kind=discards --first=600000 --seeds=1400 --worlds=100 --jobs=12 --markdown`
 
 Discard charts: seeds 600000 .. 601399 (1400 seeds), 100 worlds per turn.
 

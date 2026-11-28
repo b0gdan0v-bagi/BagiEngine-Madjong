@@ -38,7 +38,11 @@ namespace BECore::Mahjong::Tools {
         return *number;
     }
 
-    /// The threads of `--jobs N`: N from 1 to `kMaxJobs`, and 0 for the hardware concurrency (at least 1, at most `kMaxJobs`).
+    /// The threads that a `--jobs` of `jobs` asks for: 0 is the hardware concurrency (at least 1, at most `kMaxJobs`), any other value is
+    /// returned unchanged, the caller checks it.
+    [[nodiscard]] int ResolveJobs(int jobs);
+
+    /// The threads of `--jobs N`: N from 1 to `kMaxJobs`, and 0 as `ResolveJobs` reads it.
     [[nodiscard]] std::expected<int, String> ParseJobs(StringView option, StringView value);
 
 }  // namespace BECore::Mahjong::Tools
