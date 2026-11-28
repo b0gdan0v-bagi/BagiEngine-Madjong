@@ -2,6 +2,7 @@
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/ArenaTestSupport.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -45,12 +46,6 @@ Differences from normal: 141 in all, 2 listed (log order)
     --log=a.jsonl --hand=2 --action=3
 )GOLDEN";
 
-        ArenaPlayer Bot(const char* spec) {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
-            EXPECT_TRUE(player.has_value());
-            return player.has_value() ? *player : ArenaPlayer{};
-        }
-
         LogSpec Played(uint32_t seed, SeatSetup seats, const SeatLevels& levels, int stopAfterHands = 0) {
             LogSpec spec;
             spec.seed = seed;
@@ -58,10 +53,6 @@ Differences from normal: 141 in all, 2 listed (log order)
             spec.levels = levels;
             spec.stopAfterHands = stopAfterHands;
             return spec;
-        }
-
-        LogSource SourceOf(Vector<LogFile> files) {
-            return [files](StringView) -> std::expected<Vector<LogFile>, String> { return files; };
         }
 
         /// The known corpus: a Normal person among Normal computers, one among Easy ones, one among Easy and Normal computers (mixed), a
@@ -76,7 +67,7 @@ Differences from normal: 141 in all, 2 listed (log order)
         }
 
         Vector<CheckedLog> Checked(const Vector<LogFile>& files) {
-            const auto logs = ReadLogs(SourceOf(files), ".");
+            const auto logs = ReadLogs(LogSourceOf(files), ".");
             EXPECT_TRUE(logs.has_value());
             return logs.has_value() ? *logs : Vector<CheckedLog>{};
         }
@@ -199,7 +190,7 @@ Differences from normal: 141 in all, 2 listed (log order)
 
     TEST(ArenaLogsReportTest, TheAnalysisHoldsTheThreeParts) {
         const Vector<CheckedLog> logs = Checked(KnownCorpus());
-        const LogAnalysis analysis = AnalyseLogs(logs, {Bot("normal")}, 1);
+        const LogAnalysis analysis = AnalyseLogs(logs, {PlayerOfSpec("normal")}, 1);
         EXPECT_TRUE(analysis.notAnalysed.empty());
         EXPECT_EQ(analysis.tester.matches, 5);
         EXPECT_GT(At(analysis.tester.bots, 0).decisions[kTesterBothRow], 0);
@@ -226,18 +217,18 @@ Differences from normal: 141 in all, 2 listed (log order)
 
     TEST(ArenaLogsReportTest, TheSameBytesAtAnyNumberOfThreads) {
         const Vector<CheckedLog> logs = Checked(KnownCorpus());
-        const String single = FormatLogAnalysis(AnalyseLogs(logs, {Bot("normal"), Bot("easy")}, 1), kShownDifferences);
+        const String single = FormatLogAnalysis(AnalyseLogs(logs, {PlayerOfSpec("normal"), PlayerOfSpec("easy")}, 1), kShownDifferences);
         EXPECT_FALSE(single.empty());
         for (const int jobs : {2, 5, 64}) {
-            EXPECT_EQ(FormatLogAnalysis(AnalyseLogs(logs, {Bot("normal"), Bot("easy")}, jobs), kShownDifferences), single) << "jobs " << jobs;
+            EXPECT_EQ(FormatLogAnalysis(AnalyseLogs(logs, {PlayerOfSpec("normal"), PlayerOfSpec("easy")}, jobs), kShownDifferences), single) << "jobs " << jobs;
         }
     }
 
     TEST(ArenaLogsReportTest, TheOrderOfTheSourceDoesNotChangeTheBytes) {
         Vector<LogFile> files = KnownCorpus();
-        const String one = FormatLogAnalysis(AnalyseLogs(Checked(files), {Bot("normal")}, 2), kShownDifferences);
+        const String one = FormatLogAnalysis(AnalyseLogs(Checked(files), {PlayerOfSpec("normal")}, 2), kShownDifferences);
         eastl::reverse(files.begin(), files.end());
-        EXPECT_EQ(FormatLogAnalysis(AnalyseLogs(Checked(files), {Bot("normal")}, 2), kShownDifferences), one);
+        EXPECT_EQ(FormatLogAnalysis(AnalyseLogs(Checked(files), {PlayerOfSpec("normal")}, 2), kShownDifferences), one);
     }
 
     TEST(ArenaLogsReportTest, AMatchThatCannotBeAnalysedIsNamedAndCountedAndStillInTheRealNumbers) {
@@ -254,7 +245,7 @@ Differences from normal: 141 in all, 2 listed (log order)
                 }
             }
         }
-        const LogAnalysis analysis = AnalyseLogs(logs, {Bot("normal")}, 2);
+        const LogAnalysis analysis = AnalyseLogs(logs, {PlayerOfSpec("normal")}, 2);
         ASSERT_EQ(analysis.notAnalysed.size(), size_t{1});
         EXPECT_EQ(String(analysis.notAnalysed[0].c_str()).rfind("a.jsonl", 0), size_t{0});
         EXPECT_EQ(analysis.tester.matches, 4);
@@ -264,7 +255,7 @@ Differences from normal: 141 in all, 2 listed (log order)
     }
 
     TEST(ArenaLogsReportTest, TheDifferencesAreCappedAndTheCountIsAlwaysPrinted) {
-        const LogAnalysis analysis = AnalyseLogs(Checked(KnownCorpus()), {Bot("easy")}, 1);
+        const LogAnalysis analysis = AnalyseLogs(Checked(KnownCorpus()), {PlayerOfSpec("easy")}, 1);
         const size_t all = analysis.tester.differences.size();
         ASSERT_GT(all, size_t{3});
         const String capped = FormatLogAnalysis(analysis, kShownDifferences);
@@ -278,7 +269,7 @@ Differences from normal: 141 in all, 2 listed (log order)
     }
 
     TEST(ArenaLogsReportTest, ADifferenceHasTheLineThatOpensItInTheAnalyzer) {
-        const LogAnalysis analysis = AnalyseLogs(Checked(KnownCorpus()), {Bot("easy")}, 1);
+        const LogAnalysis analysis = AnalyseLogs(Checked(KnownCorpus()), {PlayerOfSpec("easy")}, 1);
         ASSERT_FALSE(analysis.tester.differences.empty());
         const TesterDifference& first = analysis.tester.differences.front();
         const String text = FormatLogAnalysis(analysis, 1);
@@ -286,14 +277,14 @@ Differences from normal: 141 in all, 2 listed (log order)
     }
 
     TEST(ArenaLogsReportTest, ACorpusWithoutAMatchPrintsEmptyTablesAndNoError) {
-        const String text = FormatLogAnalysis(AnalyseLogs({}, {Bot("normal")}, 3), 20);
+        const String text = FormatLogAnalysis(AnalyseLogs({}, {PlayerOfSpec("normal")}, 3), 20);
         EXPECT_TRUE(Contains(text, "matches analysed 0, not analysed 0"));
         EXPECT_TRUE(Contains(text, "no match with a person and a computer seat was settled"));
         EXPECT_TRUE(Contains(text, "Differences from normal: 0 in all, 0 listed"));
     }
 
     TEST(ArenaLogsReportTest, TheTextOfAKnownCorpusIsPinned) {
-        const String text = FormatLogAnalysis(AnalyseLogs(Checked(KnownCorpus()), {Bot("normal")}, 1), kShownDifferences);
+        const String text = FormatLogAnalysis(AnalyseLogs(Checked(KnownCorpus()), {PlayerOfSpec("normal")}, 1), kShownDifferences);
         EXPECT_EQ(String(text.c_str()), String(kPinnedAnalysis));
     }
 

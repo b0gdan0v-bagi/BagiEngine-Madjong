@@ -18,12 +18,6 @@ namespace BECore::Mahjong::Arena {
         constexpr uint32_t kFirstSeed = kStrengthFirstSeed;
         constexpr int kSeedCount = kStrengthSeeds;
 
-        ArenaPlayer Player(StringView spec) {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
-            EXPECT_TRUE(player.has_value()) << ToStd(spec) << ": " << (player.has_value() ? "" : player.error().c_str());
-            return player.value_or(ArenaPlayer{});
-        }
-
         String ErrorOf(StringView spec) {
             const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
             EXPECT_FALSE(player.has_value()) << "\"" << ToStd(spec) << "\" should be refused";
@@ -44,18 +38,18 @@ namespace BECore::Mahjong::Arena {
     }  // namespace
 
     TEST(ArenaPlayerTest, TheLevelsAndRandomAreRead) {
-        EXPECT_TRUE(Player("random").random);
-        EXPECT_EQ(Player("random").name, "random");
+        EXPECT_TRUE(PlayerOfSpec("random").random);
+        EXPECT_EQ(PlayerOfSpec("random").name, "random");
         for (const char* level : {"easy", "normal"}) {
-            const ArenaPlayer player = Player(level);
+            const ArenaPlayer player = PlayerOfSpec(level);
             EXPECT_FALSE(player.random);
             EXPECT_EQ(player.name, level);
             EXPECT_EQ(PlayerName(player), level);
         }
-        EXPECT_EQ(Player("easy").profile, ProfileOf(ComputerLevel::Easy));
-        EXPECT_EQ(Player("normal").profile, ProfileOf(ComputerLevel::Normal));
+        EXPECT_EQ(PlayerOfSpec("easy").profile, ProfileOf(ComputerLevel::Easy));
+        EXPECT_EQ(PlayerOfSpec("normal").profile, ProfileOf(ComputerLevel::Normal));
         EXPECT_FALSE(ParseArenaPlayer("hard").has_value());
-        EXPECT_EQ(Player("normal").profile, kNormalProfile);
+        EXPECT_EQ(PlayerOfSpec("normal").profile, kNormalProfile);
     }
 
     TEST(ArenaPlayerTest, TwoProfilesThatDifferInOneFieldAreNotEqual) {
@@ -72,7 +66,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, KnobsAreSetOnTheProfileOfTheLevel) {
-        const ArenaPlayer claim = Player("normal:skipClaimPercent=35");
+        const ArenaPlayer claim = PlayerOfSpec("normal:skipClaimPercent=35");
         EXPECT_EQ(claim.name, "normal:skipClaimPercent=35");
         EXPECT_EQ(claim.profile.skipClaimPercent, 35);
         EXPECT_EQ(claim.profile.skipAcceptancePercent, 0);
@@ -80,28 +74,28 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(claim.profile.takeValueClaimsAtEqualShanten);
 
         // The knobs start from the level: Easy keeps its other numbers.
-        const ArenaPlayer easy = Player("easy:takeValueClaimsAtEqualShanten=1");
+        const ArenaPlayer easy = PlayerOfSpec("easy:takeValueClaimsAtEqualShanten=1");
         EXPECT_TRUE(easy.profile.takeValueClaimsAtEqualShanten);
         EXPECT_EQ(easy.profile.skipAcceptancePercent, kEasyProfile.skipAcceptancePercent);
         EXPECT_EQ(easy.profile.skipDeclarationPercent, kEasyProfile.skipDeclarationPercent);
         EXPECT_EQ(easy.profile.skipClaimPercent, kEasyProfile.skipClaimPercent);
-        EXPECT_FALSE(Player("easy:takeValueClaimsAtEqualShanten=0").profile.takeValueClaimsAtEqualShanten);
+        EXPECT_FALSE(PlayerOfSpec("easy:takeValueClaimsAtEqualShanten=0").profile.takeValueClaimsAtEqualShanten);
 
-        const ArenaPlayer several = Player("easy:skipClaimPercent=20,skipAcceptancePercent=100,skipDeclarationPercent=0");
+        const ArenaPlayer several = PlayerOfSpec("easy:skipClaimPercent=20,skipAcceptancePercent=100,skipDeclarationPercent=0");
         EXPECT_EQ(several.profile.skipClaimPercent, 20);
         EXPECT_EQ(several.profile.skipAcceptancePercent, 100);
         EXPECT_EQ(several.profile.skipDeclarationPercent, 0);
-        EXPECT_FALSE(Player("normal:skipClaimPercent=0").random);
+        EXPECT_FALSE(PlayerOfSpec("normal:skipClaimPercent=0").random);
     }
 
     TEST(ArenaPlayerTest, TheSearchKnobsAreSetFromTheSpec) {
-        const ArenaPlayer search = Player("normal:searchWorlds=8,searchCandidates=3,searchMargin=5");
+        const ArenaPlayer search = PlayerOfSpec("normal:searchWorlds=8,searchCandidates=3,searchMargin=5");
         EXPECT_EQ(search.profile.searchWorlds, 8);
         EXPECT_EQ(search.profile.searchCandidates, 3);
         EXPECT_EQ(search.profile.searchMargin, 5);
         EXPECT_EQ(search.profile.skipClaimPercent, kNormalProfile.skipClaimPercent);
         // Only the worlds named: the candidates and the margin stay at the neutral defaults.
-        const ArenaPlayer worlds = Player("normal:searchWorlds=2");
+        const ArenaPlayer worlds = PlayerOfSpec("normal:searchWorlds=2");
         EXPECT_EQ(worlds.profile.searchWorlds, 2);
         EXPECT_EQ(worlds.profile.searchCandidates, kNormalProfile.searchCandidates);
         EXPECT_EQ(worlds.profile.searchMargin, kNormalProfile.searchMargin);
@@ -111,22 +105,22 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
-        const ArenaPlayer weighted = Player("normal:weighted=1,wShanten=3000");
+        const ArenaPlayer weighted = PlayerOfSpec("normal:weighted=1,wShanten=3000");
         EXPECT_TRUE(weighted.profile.weighted);
         EXPECT_EQ(weighted.profile.wShanten, 3000);
         EXPECT_EQ(weighted.profile.wAcceptance, kNormalWeightAcceptance);
         EXPECT_EQ(weighted.profile.wClaimMargin, kNormalWeightClaimMargin);
-        EXPECT_EQ(Player(Format("normal:wClaimWall={}", kWeightMax)).profile.wClaimWall, kWeightMax);
+        EXPECT_EQ(PlayerOfSpec(Format("normal:wClaimWall={}", kWeightMax)).profile.wClaimWall, kWeightMax);
         EXPECT_EQ(weighted.profile.wValueDiscard, kNormalWeightValueDiscard);
         EXPECT_EQ(weighted.profile.wValueClaim, kNormalWeightValueClaim);
         EXPECT_EQ(weighted.profile.weightedValueDepth, kWeightedValueDepth);
-        const ArenaPlayer valued = Player("normal:weighted=1,wValueDiscard=7,wValueClaim=9,weightedValueDepth=2");
+        const ArenaPlayer valued = PlayerOfSpec("normal:weighted=1,wValueDiscard=7,wValueClaim=9,weightedValueDepth=2");
         EXPECT_EQ(valued.profile.wValueDiscard, 7);
         EXPECT_EQ(valued.profile.wValueClaim, 9);
         EXPECT_EQ(valued.profile.weightedValueDepth, 2);
-        EXPECT_EQ(Player(Format("normal:wValueDiscard={}", kWeightMax)).profile.wValueDiscard, kWeightMax);
-        EXPECT_EQ(Player(Format("normal:wValueClaim={}", kWeightMax)).profile.wValueClaim, kWeightMax);
-        EXPECT_EQ(Player(Format("normal:weightedValueDepth={}", kOwnDrawsMaxDepth)).profile.weightedValueDepth, kOwnDrawsMaxDepth);
+        EXPECT_EQ(PlayerOfSpec(Format("normal:wValueDiscard={}", kWeightMax)).profile.wValueDiscard, kWeightMax);
+        EXPECT_EQ(PlayerOfSpec(Format("normal:wValueClaim={}", kWeightMax)).profile.wValueClaim, kWeightMax);
+        EXPECT_EQ(PlayerOfSpec(Format("normal:weightedValueDepth={}", kOwnDrawsMaxDepth)).profile.weightedValueDepth, kOwnDrawsMaxDepth);
         EXPECT_TRUE(Contains(ErrorOf(Format("normal:wValueDiscard={}", kWeightMax + 1)), "outside 0.."));
         EXPECT_TRUE(Contains(ErrorOf(Format("normal:wValueClaim={}", kWeightMax + 1)), "outside 0.."));
         EXPECT_TRUE(Contains(ErrorOf(Format("normal:weightedValueDepth={}", kOwnDrawsMaxDepth + 1)), "outside 0.."));
@@ -155,20 +149,20 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
         static_assert(kProfileFieldCount == 26, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
-            const ArenaPlayer player = Player(spec);
+            const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
             EXPECT_FALSE(player.random);
             EXPECT_EQ(player.name, spec);
             EXPECT_EQ(player.profile, kNormalProfile);
         }
-        const ArenaPlayer knobs = Player("oracle-defence:searchWorlds=2,skipClaimPercent=10");
+        const ArenaPlayer knobs = PlayerOfSpec("oracle-defence:searchWorlds=2,skipClaimPercent=10");
         EXPECT_EQ(knobs.oracle, OracleKind::Defence);
         EXPECT_EQ(knobs.name, "oracle-defence:searchWorlds=2,skipClaimPercent=10");
         EXPECT_EQ(knobs.profile.searchWorlds, 2);
         EXPECT_EQ(knobs.profile.skipClaimPercent, 10);
         // The search oracles start from the shipped budget and the knobs override it.
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-hands", OracleKind::Hands}, {"oracle-whole", OracleKind::WholeHand}}) {
-            const ArenaPlayer player = Player(spec);
+            const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
             EXPECT_EQ(player.name, spec);
             EXPECT_EQ(player.profile.searchWorlds, kSearchWorlds);
@@ -176,19 +170,19 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(player.profile.searchMargin, kSearchMargin);
             EXPECT_EQ(player.profile.skipClaimPercent, kNormalProfile.skipClaimPercent);
         }
-        const ArenaPlayer wide = Player("oracle-hands:searchWorlds=8,searchMargin=10");
+        const ArenaPlayer wide = PlayerOfSpec("oracle-hands:searchWorlds=8,searchMargin=10");
         EXPECT_EQ(wide.profile.searchWorlds, 8);
         EXPECT_EQ(wide.profile.searchCandidates, kSearchCandidates);
         EXPECT_EQ(wide.profile.searchMargin, 10);
         EXPECT_EQ(wide.name, "oracle-hands:searchWorlds=8,searchMargin=10");
-        EXPECT_EQ(Player("oracle-whole:searchCandidates=2").profile.searchCandidates, kSearchMinCandidates);
+        EXPECT_EQ(PlayerOfSpec("oracle-whole:searchCandidates=2").profile.searchCandidates, kSearchMinCandidates);
         // A search oracle with no worlds or with one candidate would be plain Normal.
         EXPECT_TRUE(Contains(ErrorOf("oracle-hands:searchWorlds=0"), "oracle-hands:searchWorlds=0"));
         EXPECT_TRUE(Contains(ErrorOf("oracle-whole:searchCandidates=1"), "plain Normal"));
         EXPECT_TRUE(Contains(ErrorOf("oracle-whole:searchCandidates=0"), "plain Normal"));
         // An ordinary player is no oracle.
         for (const char* spec : {"normal", "easy:skipClaimPercent=20", "random", "7"}) {
-            EXPECT_EQ(Player(spec).oracle, OracleKind::None) << spec;
+            EXPECT_EQ(PlayerOfSpec(spec).oracle, OracleKind::None) << spec;
         }
         // A bad oracle name names the part and lists the four oracles.
         for (const char* spec : {"oracle-wise", "oracle-", "oracle-acceptance2:searchWorlds=2"}) {
@@ -208,7 +202,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_TRUE(Contains(error, "plays no search")) << error;
         }
         EXPECT_TRUE(Contains(ErrorOf("oracle-acceptance:skipClaimPercent=5,searchMargin=10"), "searchMargin"));
-        EXPECT_EQ(Player("oracle-acceptance:skipClaimPercent=5").profile.skipClaimPercent, 5);
+        EXPECT_EQ(PlayerOfSpec("oracle-acceptance:skipClaimPercent=5").profile.skipClaimPercent, 5);
     }
 
     TEST(ArenaPlayerTest, ABadSpecIsAnErrorThatNamesThePart) {
@@ -241,7 +235,7 @@ namespace BECore::Mahjong::Arena {
             // Normal has every percent, the worlds, the margin and the depth at 0, the candidates at their default and the take-value flag on (the pick-wait and
             // danger flags off): the other value is the largest value, and for a flag the opposite of Normal's.
             const int other = knob.percent != nullptr ? knob.maxValue : (kNormalProfile.*knob.flag ? 0 : 1);
-            const ArenaPlayer player = Player(Format("normal:{}={}", name, other));
+            const ArenaPlayer player = PlayerOfSpec(Format("normal:{}={}", name, other));
             const LevelProfile& set = player.profile;
             const bool changed[kProfileFieldCount] = {set.skipAcceptancePercent != kNormalProfile.skipAcceptancePercent,
                                                       set.skipDeclarationPercent != kNormalProfile.skipDeclarationPercent,
@@ -297,7 +291,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, AHandIsDeterministicAndKeepsItsBooks) {
-        const ArenaPlayers players = Table(Player("normal"), 1, Player("random"));
+        const ArenaPlayers players = Table(PlayerOfSpec("normal"), 1, PlayerOfSpec("random"));
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + 8; ++seed) {
             const std::expected<HandRecord, String> first = PlayArenaHand(seed, players);
             const std::expected<HandRecord, String> second = PlayArenaHand(seed, players);
@@ -321,7 +315,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaPlayerTest, ASearchSeatPlaysTheSameHandWithAndWithoutALoopOverItsWorlds) {
         // Seat 1 searches (one world, two candidates, no margin: it leaves Normal's choice where the world says so), the others are random.
-        const ArenaPlayers players = Table(Player("normal:searchWorlds=1,searchCandidates=2,searchMargin=0"), 1, Player("random"));
+        const ArenaPlayers players = Table(PlayerOfSpec("normal:searchWorlds=1,searchCandidates=2,searchMargin=0"), 1, PlayerOfSpec("random"));
         constexpr uint32_t kSearchSeeds = 2;
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSearchSeeds; ++seed) {
             const std::expected<HandRecord, String> plain = PlayArenaHand(seed, players);
@@ -344,7 +338,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, ALoopChangesNothingForPlayersThatDoNotSearch) {
-        const ArenaPlayers players = Table(Player("normal"), 0, Player("random"));
+        const ArenaPlayers players = Table(PlayerOfSpec("normal"), 0, PlayerOfSpec("random"));
         Tools::WorldThreads pool(3);
         const WorldLoop loop = pool.AsLoop();
         const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, players);
@@ -357,7 +351,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TimingIsKeptOnlyWhenAskedFor) {
-        const ArenaPlayers players = Table(Player("normal"), 0, Player("random"));
+        const ArenaPlayers players = Table(PlayerOfSpec("normal"), 0, PlayerOfSpec("random"));
         const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, players, false);
         const std::expected<HandRecord, String> timed = PlayArenaHand(kFirstSeed, players, true);
         ASSERT_TRUE(plain.has_value());
@@ -371,7 +365,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaPlayerTest, WinKindsAreTheKindsOfTheSettlement) {
         // Four Normal players play like `ComputerTable(seed)` (the same seat seeds), so the same hand is finished here and settled.
         const MahjongSettings settings;
-        const ArenaPlayers players = Table(Player("normal"), 0, Player("normal"));
+        const ArenaPlayers players = Table(PlayerOfSpec("normal"), 0, PlayerOfSpec("normal"));
         int wins = 0;
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + 24; ++seed) {
             MahjongRng wallRng(seed);
@@ -410,8 +404,8 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaPlayerTest, TheArenaPlaysTheHandsOfComputerStrengthTest) {
         // Normal on each seat in turn against three random seats: the reference of `ArenaTestSupport.h`, which `ComputerStrengthTest` plays too.
-        const ArenaPlayer normal = Player("normal");
-        const ArenaPlayer random = Player("random");
+        const ArenaPlayer normal = PlayerOfSpec("normal");
+        const ArenaPlayer random = PlayerOfSpec("random");
         int hands = 0;
         int focusWins = 0;
         int randomWins = 0;
@@ -438,7 +432,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaPlayerTest, AProfilePlayerPlaysLikeTheComputerPlayerOfItsLevel) {
         // The Easy profile through the arena is `ComputerPlayer(seed, Easy)`: four Easy seats play the hand of `ComputerTable(seed, Easy)`.
         const MahjongSettings settings;
-        const ArenaPlayers players = Table(Player("easy"), 0, Player("easy"));
+        const ArenaPlayers players = Table(PlayerOfSpec("easy"), 0, PlayerOfSpec("easy"));
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + 12; ++seed) {
             MahjongRng wallRng(seed);
             const Seat east = static_cast<Seat>(seed % kSeatCount);
@@ -457,7 +451,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaPlayerTest, FourSearchSeatsPlayTheHandOfTheComputerTableWhateverTheLoop) {
         // The search seats are `ComputerPlayer`s, so the arena's hand is the one `ComputerTable` plays by the same profile: with no loop
         // (the worlds one after the other) and with a pool of threads alike.
-        const ArenaPlayer search = Player("normal:searchWorlds=2,searchCandidates=2");
+        const ArenaPlayer search = PlayerOfSpec("normal:searchWorlds=2,searchCandidates=2");
         ArenaPlayers players;
         players.fill(search);
         Tools::WorldThreads pool(3);

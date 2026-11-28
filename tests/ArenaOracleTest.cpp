@@ -7,6 +7,7 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 
 /// About 20 s in Debug: the search oracles playing hands are the dear part.
@@ -24,12 +25,6 @@ namespace BECore::Mahjong::Arena {
         constexpr int kWholeHandCount = 10;
         constexpr int kSearchedHandCount = 2;
         constexpr uint32_t kRngStride = 1000;
-
-        ArenaPlayer Player(StringView spec) {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer(spec);
-            EXPECT_TRUE(player.has_value()) << ToStd(spec) << ": " << (player.has_value() ? "" : player.error().c_str());
-            return player.value_or(ArenaPlayer{});
-        }
 
         ArenaPlayers Table(const ArenaPlayer& player) {
             ArenaPlayers players;
@@ -51,7 +46,7 @@ namespace BECore::Mahjong::Arena {
 
         Vector<Position> Positions(int seeds, int stride) {
             Vector<Position> positions;
-            const ArenaPlayers players = Table(Player("normal"));
+            const ArenaPlayers players = Table(PlayerOfSpec("normal"));
             for (int index = 0; index < seeds; ++index) {
                 const uint32_t seed = kFirstSeed + static_cast<uint32_t>(index);
                 int step = 0;
@@ -106,7 +101,7 @@ namespace BECore::Mahjong::Arena {
         }
 
         HandAction OracleDefence(const HandModel& hand, Seat seat, uint32_t rngSeed) {
-            const ArenaPlayer defence = Player("oracle-defence");
+            const ArenaPlayer defence = PlayerOfSpec("oracle-defence");
             ComputerPlayer computer(rngSeed, defence.profile);
             return ChooseOracle(hand, seat, defence, computer, nullptr);
         }
@@ -179,7 +174,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaOracleTest, TheAcceptanceOracleChoosesListedActionsAndSometimesDiffersFromNormal) {
-        const ArenaPlayer oracle = Player("oracle-acceptance");
+        const ArenaPlayer oracle = PlayerOfSpec("oracle-acceptance");
         int differs = 0;
         for (const Position& position : Positions(kDecisionSeedCount, 1)) {
             const TableView view = MakeTableView(position.hand, position.actor);
@@ -268,7 +263,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaOracleTest, TheDefenceNeverLeavesTheLegalListAndOnlyMovesAWinningDiscard) {
         int replaced = 0;
-        const ArenaPlayer defence = Player("oracle-defence");
+        const ArenaPlayer defence = PlayerOfSpec("oracle-defence");
         for (const Position& position : Positions(kDefenceSeedCount, 1)) {
             const TableView view = MakeTableView(position.hand, position.actor);
             ComputerPlayer computer(position.rngSeed, defence.profile);
@@ -361,7 +356,7 @@ namespace BECore::Mahjong::Arena {
         constexpr int kPositionsOfAKind = 3;
         constexpr int kThreadCounts[] = {2, 5};
         for (const char* spec : {"oracle-hands", "oracle-whole"}) {
-            const ArenaPlayer oracle = Player(spec);
+            const ArenaPlayer oracle = PlayerOfSpec(spec);
             EXPECT_EQ(oracle.profile.searchWorlds, kSearchWorlds);
             EXPECT_EQ(oracle.profile.searchCandidates, kSearchCandidates);
             EXPECT_EQ(oracle.profile.searchMargin, kSearchMargin);
@@ -389,8 +384,8 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaOracleTest, TheSearchOraclesAreNotTheHonestSearch) {
         // Over the hands of a few seeds the oracle with the real hands decides otherwise than the honest search at least once.
-        const ArenaPlayer oracle = Player("oracle-hands");
-        const ArenaPlayer honest = Player("normal:searchWorlds=2,searchCandidates=4,searchMargin=30");
+        const ArenaPlayer oracle = PlayerOfSpec("oracle-hands");
+        const ArenaPlayer honest = PlayerOfSpec("normal:searchWorlds=2,searchCandidates=4,searchMargin=30");
         int differs = 0;
         for (const Position& position : SearchedPositions(Phase::Discard, 12)) {
             ComputerPlayer oraclePlayer(position.rngSeed, oracle.profile);
@@ -404,14 +399,14 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaOracleTest, FourSearchOraclesPlayAHandToItsEnd) {
         for (const char* spec : {"oracle-hands", "oracle-whole"}) {
-            const auto record = PlayArenaHand(kFirstSeed, Table(Player(spec)));
+            const auto record = PlayArenaHand(kFirstSeed, Table(PlayerOfSpec(spec)));
             EXPECT_TRUE(record.has_value()) << spec << ": " << (record.has_value() ? "" : record.error().c_str());
         }
     }
 
     TEST(ArenaOracleTest, FourOracleSeatsPlayWholeHands) {
         for (const char* spec : {"oracle-acceptance", "oracle-defence", "oracle-defence:searchWorlds=2"}) {
-            const ArenaPlayers players = Table(Player(spec));
+            const ArenaPlayers players = Table(PlayerOfSpec(spec));
             // The search of the last spec plays whole hands in each decision: a few hands are enough.
             const int hands = StringView(spec).find("searchWorlds") == StringView::npos ? kWholeHandCount : kSearchedHandCount;
             for (int index = 0; index < hands; ++index) {

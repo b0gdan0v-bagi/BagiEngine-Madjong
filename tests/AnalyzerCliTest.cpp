@@ -1,10 +1,11 @@
 #include <BECore/Control/JsonView.h>
+#include <EASTL/algorithm.h>
 #include <Mahjong/Analyzer/AnalyzerCli.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaLogTestSupport.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
-#include <tests/SessionTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -16,7 +17,6 @@ namespace BECore::Mahjong::Tests {
             return String(text.data(), text.size());
         }
 
-        constexpr int kHandLimit = 200;
         constexpr uint32_t kMatchSeed = 41;
         constexpr const char* kWorlds = "--worlds=12";
         constexpr const char* kFewWorlds = "--worlds=2";
@@ -33,27 +33,13 @@ namespace BECore::Mahjong::Tests {
                                                "discards 3 Ww\n"
                                                "pending 5p from 3\n";
 
+        /// The log of a short match of computers; without `withHandEvents` the same log with its hand events left out.
         String PlayedLogText(bool withHandEvents) {
-            Match match;
-            TableSession session(match);
-            MatchLog log;
-            session.SetLogSink(&log);
-            MahjongSettings settings;
-            settings.handsPerMatch = kShortMatchHands;
-            EXPECT_TRUE(session.StartMatch(settings, kMatchSeed, kAllComputers, kDefaultLevel).has_value());
-            for (int hands = 0; session.GetPhase() != SessionPhase::MatchOver && hands < kHandLimit; ++hands) {
-                session.RunComputers();
-                if (session.GetPhase() == SessionPhase::HandOver) {
-                    EXPECT_TRUE(session.NextHand().has_value());
-                }
+            Vector<MatchLogEvent> events = PlayLog({.seed = kMatchSeed});
+            if (!withHandEvents) {
+                events.erase(eastl::remove_if(events.begin(), events.end(), [](const MatchLogEvent& event) { return event.kind == MatchLogKind::Hand; }), events.end());
             }
-            String text;
-            for (const MatchLogEvent& event : log.Events()) {
-                if (withHandEvents || event.kind != MatchLogKind::Hand) {
-                    AppendEventLine(text, event);
-                }
-            }
-            return text;
+            return LogText(events);
         }
 
         /// Played once per process, so each shard that holds a case reading the log pays for it (about 0.5 s in Debug). The cases stay apart:

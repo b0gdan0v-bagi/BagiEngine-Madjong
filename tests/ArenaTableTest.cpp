@@ -1,5 +1,6 @@
 #include <Mahjong/Arena/ArenaTable.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
@@ -9,6 +10,8 @@ namespace BECore::Mahjong::Arena {
 
     namespace {
 
+        using Tests::NormalArenaPlayer;
+
         constexpr uint32_t kFirstSeed = 4000;
         constexpr int kFewSeeds = 6;
         constexpr int kManyJobs = 3;
@@ -16,17 +19,11 @@ namespace BECore::Mahjong::Arena {
         constexpr Seat kSeatB = 1;
         constexpr Seat kSeatD = 3;
 
-        ArenaPlayer Normal() {
-            const std::expected<ArenaPlayer, String> player = ParseArenaPlayer("normal");
-            EXPECT_TRUE(player.has_value());
-            return player.value_or(ArenaPlayer{});
-        }
-
         TableStatsConfig ConfigOf(int count, int jobs) {
             TableStatsConfig config;
             config.first = kFirstSeed;
             config.count = count;
-            config.player = Normal();
+            config.player = NormalArenaPlayer();
             config.jobs = jobs;
             return config;
         }
@@ -200,7 +197,7 @@ namespace BECore::Mahjong::Arena {
     /// turn is with nobody declared, and no seat has more turns than decisions.
     TEST(ArenaTableTest, TheObserverCollectsTurnsAndChangesNothing) {
         ArenaPlayers players;
-        players.fill(Normal());
+        players.fill(NormalArenaPlayer());
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + static_cast<uint32_t>(kFewSeeds); ++seed) {
             OwnTurns turns;
             const HandObserver observer = MakeOwnTurnObserver(turns);

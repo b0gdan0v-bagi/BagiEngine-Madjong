@@ -1,6 +1,7 @@
 #include <Mahjong/Arena/ArenaChartsWindows.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 
 /// A few seconds in Debug: whole hands of four Normal seats, and a few dozen worlds per measured window.
@@ -18,16 +19,8 @@ namespace BECore::Mahjong::Arena {
         constexpr int kWindowIndex = 3;
         constexpr Seat kClaimer = 1;
 
-        ArenaPlayers NormalPlayers() {
-            const std::expected<ArenaPlayer, String> normal = ParseArenaPlayer("normal");
-            EXPECT_TRUE(normal.has_value());
-            ArenaPlayers players;
-            players.fill(normal.value_or(ArenaPlayer{}));
-            return players;
-        }
-
         ClaimWindows Collect(uint32_t seed) {
-            const std::expected<ClaimWindows, String> windows = CollectClaimWindows(seed, NormalPlayers());
+            const std::expected<ClaimWindows, String> windows = CollectClaimWindows(seed, FourNormalPlayers());
             EXPECT_TRUE(windows.has_value()) << (windows.has_value() ? "" : windows.error().c_str());
             return windows.value_or(ClaimWindows{});
         }
@@ -42,21 +35,6 @@ namespace BECore::Mahjong::Arena {
                 text += Format(" | {}", window.view.legal.size());
             }
             return text;
-        }
-
-        /// Seat 1 holds a pair of 5p and 4p 6p: East's 5p can be a chow (4p 5p 6p) or a pung, and no kong.
-        TableView ChowAndPungWindow() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
-            spec.hands[kSeat1] = "4p 5p 5p 6p 1s 2s 7s 8s 3m 4m 8m 9m Ww";
-            spec.hands[kSeat2] = kQuiet2;
-            spec.hands[kSeat3] = kQuiet3;
-            spec.live = "5p Rd Gd Wd";
-            spec.loose = "9m 9s";
-            HandModel model = MakeModel(spec);
-            EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
-            EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return MakeTableView(model, kClaimer);
         }
 
         Analyzer::PositionAnalysis Analyze(const TableView& view, uint32_t handSeed, int windowIndex) {
