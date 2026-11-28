@@ -1,6 +1,7 @@
 #include <Common/Printers.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
+#include <Rooms/RoomLimits.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongHubTransport.h>
 
@@ -14,8 +15,7 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStepLimit = 2000;
         constexpr int kHostLevel = 3;
         constexpr int kFirstSeats = 4;
-        constexpr int kListBurst = 5;
-        constexpr seconds kPastIdle{40};
+        constexpr seconds kPastIdle = RoomLimits::kIdleTimeout + seconds(10);
 
         OnlineRoomOptions OpenRoom(bool hintsAllowed = false, int hands = kShortMatchHands, int level = kHostLevel) {
             OnlineRoomOptions options;
@@ -221,7 +221,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(HostRoom(host, OpenRoom(), "Ann"));
         ASSERT_TRUE(BrowseAndLoad(guest));
         // the clock stands still: the burst of the server's list bucket is spent, then it refuses
-        for (int ask = 1; ask < kListBurst; ++ask) {
+        for (int ask = 1; ask < RoomLimits::kListBurst; ++ask) {
             ASSERT_TRUE(guest.Client().Browse(kUrl)) << ask;
             guest.Update();
             EXPECT_TRUE(guest.Client().Rooms().loaded) << ask;
@@ -238,7 +238,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(guest.Client().Rooms().rooms.front().code, host.Client().Room());
 
         // a while later the bucket has a token again
-        _world.Advance(seconds(3));
+        _world.Advance(RoomLimits::kListRefill + seconds(1));
         guest.Update();
         EXPECT_TRUE(Refresh(guest));
         EXPECT_EQ(guest.Client().Stage(), OnlineStage::Browsing);

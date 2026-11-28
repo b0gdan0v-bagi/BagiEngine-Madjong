@@ -4,6 +4,7 @@
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
+#include <Rooms/RoomLimits.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongHubTransport.h>
 #include <tests/ShippedScene.h>
@@ -513,7 +514,7 @@ namespace BECore::Mahjong::Tests {
         const RoomSession session = first.Client().SessionToKeep();
         first.Client().Disconnect();
         // Nobody is in the room: it closes after the abandoned time
-        world.Advance(std::chrono::minutes(11));
+        world.Advance(RoomLimits::kAbandonedTimeout + std::chrono::minutes(1));
 
         Person second(world);
         second.screens.SetStoredRoom(String(session.room).c_str());

@@ -5,6 +5,7 @@
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Table/Words.h>
+#include <Rooms/RoomLimits.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
@@ -25,8 +26,8 @@ namespace BECore::Mahjong::Tests {
         constexpr float kKeyAir = 4.0f;
         constexpr size_t kSeats = 4;
         constexpr size_t kListRows = 3;
-        /// The longest a name can be: 24 bytes, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
-        constexpr size_t kNameBytes = 24;
+        /// The longest a name can be, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
+        constexpr size_t kNameBytes = RoomLimits::kMaxNameBytes;
         /// A name on a seat row shares the row with the seat's number and `Sit here`, and in a canvas of 262 units it has about 120 of them: a name longer than this many bytes
         /// of wide letters is cut at the smallest text size (it is the player's text, not a word of the game).
         constexpr size_t kSeatNameBytes = 10;
@@ -104,7 +105,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The longest text each variable of the panel can have in the current language: the notices by code points among every known code, the seat texts among every
-        /// occupant, a name of the full 24 bytes, a room code of the widest letters, the keys of the widest pad.
+        /// occupant, a name of the full length, a room code of the widest letters, the keys of the widest pad.
         static void SetWorstVars() {
             const UIStrings& strings = CoreManager::GetUIStrings();
             UIVars& vars = CoreManager::GetUIVars();

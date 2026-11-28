@@ -8,6 +8,7 @@
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Rooms/RoomErrors.h>
+#include <Rooms/RoomLimits.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongHubTransport.h>
@@ -313,9 +314,10 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
         EXPECT_TRUE(ItemShown(kEntry, "EntryCaptionCode"));
-        EXPECT_EQ(Screens().Pad().size(), 32u);
-        EXPECT_TRUE(ItemShown(kEntry, "PadKey31"));
-        EXPECT_FALSE(ItemShown(kEntry, "PadKey32"));
+        constexpr size_t kCodeKeys = RoomLimits::kRoomCodeAlphabet.size();
+        EXPECT_EQ(Screens().Pad().size(), kCodeKeys);
+        EXPECT_TRUE(ItemShown(kEntry, Format("PadKey{}", kCodeKeys - 1).c_str()));
+        EXPECT_FALSE(ItemShown(kEntry, Format("PadKey{}", kCodeKeys).c_str()));
         EXPECT_FALSE(ItemShown(kEntry, "PadRow4")) << "the rows with no key are hidden";
         EXPECT_TRUE(ItemShown(kEntry, "PadRow3"));
 
@@ -743,7 +745,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
             Draw();
             ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-            for (int i = 0; i < 24; ++i) {
+            for (size_t i = 0; i < RoomLimits::kMaxNameBytes; ++i) {
                 EmitAction("MahjongOnlineBackspace");
             }
             for (const char* at = name; *at != 0; ++at) {

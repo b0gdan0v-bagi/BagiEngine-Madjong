@@ -3,7 +3,8 @@
 
     python3 tests/rooms_smoke.py --exe build/macos-debug/bin/BagiMahjongServer
 
-Scenarios, on a server with --computer-delay-ms 0 --reconnect-grace-ms 300 (the room is `mahjong`, 8 hands, computers at level 1):
+Scenarios, on the engine's `RoomServer` (computers that move at once, a short reconnect grace; the room is `mahjong` with
+`GAME_OPTIONS`):
   * a host and a guest with two computers play a hand to its end (`hand_over`), send `next_hand` and see the next hand dealt; the
     room is made with `hintsAllowed` and every seat's view says so;
   * the guest drops mid-hand, a computer plays its seat once the grace has passed, the guest returns with its token and gets
@@ -38,7 +39,6 @@ GAME = "mahjong"
 GAME_OPTIONS = {"hands": 8, "level": 1}
 SEAT_COUNT = 4
 GUEST_SEAT = 1
-RECONNECT_GRACE_S = 0.3  # the grace the engine's RoomServer starts the server with (--reconnect-grace-ms 300)
 GUEST_DROP_DISCARDS = 4  # the guest drops on its turn once this many tiles are discarded
 HAND_LIMIT_SECONDS = 90.0  # a hand of four seats at Debug speed, polled every few milliseconds
 # The whole script must end under the ctest TIMEOUT of BagiMahjongRoomSmoke (CMakeLists.txt, 600 s): a run that is slow but moving then
@@ -503,7 +503,7 @@ def scenario_reconnect(smoke: Any, player: type, port: int) -> None:
     dropped_at = len(host.messages)
     smoke.run_until(lambda: any(smoke.shows_away_human(message) for message in host.messages[dropped_at:]), host.poll,
                     "the host was never told that the guest is away", Deadline.wait_limit())
-    time.sleep(RECONNECT_GRACE_S)
+    time.sleep(smoke.RECONNECT_GRACE_MS / 1000.0)
     smoke.run_until(lambda: len(host.state().get("discards", [])) > dropped_discards or host.saw_hand_over,
                     lambda: (host.poll(), host.act_if_its_turn()), "no computer took the seat after the grace", Deadline.wait_limit())
 
