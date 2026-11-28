@@ -194,6 +194,14 @@ namespace BECore::Mahjong {
             _setupOpen = false;
             _optionsOpen = false;
             _canContinue = false;  // whoever closes the panel has moved on from the offer
+            _dealtUnseen = false;  // and sees the table, which can be played from here
+        }
+
+        /// Whether leaving the app from `Setup` loses nothing: no room's table, and the local match is not in a hand or is still the one
+        /// `Start()` dealt behind a panel that has not been closed since. The system Back is not taken on such a `Setup`, so it quits;
+        /// Escape closes the panel as on any other.
+        [[nodiscard]] bool NothingToLose() const {
+            return !_onlineTable && (_dealtUnseen || _match.GetPhase() != MatchPhase::InHand);
         }
 
         /// Whether the page `Options` is open over the table. `CloseSetup()` closes it too.
@@ -367,7 +375,7 @@ namespace BECore::Mahjong {
         void ApplySavedOnline();
         /// Marks the slot to be written.
         void FollowOnlineSession();
-        /// The panels over the table close; the offer of `Continue` stays.
+        /// The panels over the table close; what is known of the `Setup` under them (the offer of `Continue`, `NothingToLose()`) stays.
         void EnterOnlineTable();
         /// The room's ledger is enabled exactly while `CoachActive()`, dropped with @p restart.
         void SyncRoomCoach(bool restart);
@@ -399,6 +407,7 @@ namespace BECore::Mahjong {
         uint64_t _savedCounter = 0;                                   // the recorder's counter at the last write of the match slot
         MahjongPrefsSave _savedPrefs;                                 // what the prefs slot holds (the defaults while there is none)
         bool _canContinue = false;
+        bool _dealtUnseen = false;  // the table is the one `Start()` dealt, and `Setup` has not been closed over it
         RoomClientSettings _onlineSettings;
         OnlineClock _onlineClock;  // until the client exists
         OnlineValues _storedOnline;

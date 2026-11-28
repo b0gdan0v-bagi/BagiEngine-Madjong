@@ -6,8 +6,9 @@
 
 /**
  * Closing a panel over the table without applying anything: the cross of `Setup` (its place in the title band too), the Escape key and the
- * system Back, on `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were. On the bare table Back
- * is nobody's and the app quits. The screens of a hand and the rules: `MahjongBackScreensTest.cpp`.
+ * system Back, on `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were. On the bare table, and
+ * on the first `Setup` of a visit with no saved match, Back is nobody's and the app quits. The screens of a hand, the rules and `Setup` over
+ * a finished match: `MahjongBackScreensTest.cpp`.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -93,6 +94,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
         EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(PressBack()) << "the dealt table has been seen and can be played";
+        Draw();
+        EXPECT_FALSE(SetupShown());
     }
 
     TEST_F(MahjongSetupCloseTest, EscapeDoesTheSameAsTheCross) {
@@ -197,6 +201,46 @@ namespace BECore::Mahjong::Tests {
         const QuitCounter counter;
 
         EXPECT_EQ(BackHandlers(), 0u);
+        EXPECT_FALSE(PressBack());
+        EXPECT_EQ(counter.quits, 1);
+    }
+
+    TEST_F(MahjongSetupCloseTest, OnTheFirstPanelOfAVisitBackQuitsWhileEscapeClosesItAndAfterThatBackIsThePanelsAgain) {
+        _game->Start();
+        Draw();
+        ASSERT_TRUE(SetupShown());
+        const QuitCounter counter;
+
+        EXPECT_EQ(BackHandlers(), 0u);
+        EXPECT_FALSE(PressBack());
+        Draw();
+        EXPECT_EQ(counter.quits, 1);
+        ASSERT_TRUE(SetupShown());
+
+        PressKey(SDLK_ESCAPE);
+        Draw();
+        ASSERT_FALSE(SetupShown());
+
+        ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
+        Draw();
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_FALSE(SetupShown());
+        EXPECT_EQ(counter.quits, 1);
+    }
+
+    TEST_F(MahjongSetupCloseTest, TheOnlinePanelOverTheFirstSeatChoiceTakesOneBackAndTheNextQuits) {
+        _game->Start();
+        _game->OpenOnline();
+        Draw();
+        const QuitCounter counter;
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_FALSE(_game->IsOnlineOpen());
+        ASSERT_TRUE(SetupShown());
+        EXPECT_EQ(counter.quits, 0);
+
         EXPECT_FALSE(PressBack());
         EXPECT_EQ(counter.quits, 1);
     }

@@ -185,6 +185,7 @@ namespace BECore::Mahjong::Tests {
                 IntrusivePtr<MahjongGame> game = StartedGame();
                 EXPECT_FALSE(game->CanContinue()) << what;
                 EXPECT_TRUE(game->IsSetupOpen()) << what;
+                EXPECT_TRUE(game->NothingToLose()) << what;
                 EXPECT_EQ(game->GetSession().GetPhase(), SessionPhase::Playing) << what;
                 game->GetSession().RunComputers();
                 EXPECT_NE(game->GetSession().GetPhase(), SessionPhase::MatchOver) << what;
@@ -261,6 +262,7 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<MahjongGame> second = StartedGame();
         EXPECT_TRUE(second->CanContinue());
         EXPECT_TRUE(second->IsSetupOpen());
+        EXPECT_FALSE(second->NothingToLose()) << "the panel offers the saved match";
         EXPECT_EQ(State(*second), State(*game));
         EXPECT_EQ(ListedText(*second), ListedText(*game));
         EXPECT_EQ(second->GetLevels()[0], ComputerLevel::Easy);

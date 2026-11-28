@@ -184,6 +184,11 @@ namespace BECore::Mahjong {
             return game.GetSession().HandoffPending() ? BackScreen::Cover : BackScreen::None;
         }
 
+        /// Whether the system Back, unlike Escape, is left to the system: the app quits.
+        bool LeavesBackToSystem(const MahjongGame& game) {
+            return TopBackScreen(game) == BackScreen::Setup && game.NothingToLose();
+        }
+
     }  // namespace
 
     MahjongHudComponent* MahjongHudComponent::s_active = nullptr;
@@ -308,8 +313,12 @@ namespace BECore::Mahjong {
         PublishRules(game);
         PublishReview(game);
         ApplyValues();
-        const bool wantsBack = game != nullptr && TopBackScreen(*game) != BackScreen::None;
-        _back.Sync(wantsBack, [this] { return IsEnabled() && IsSceneActive() && TakeEscape(); });
+        const bool wantsBack = game != nullptr && TopBackScreen(*game) != BackScreen::None && !LeavesBackToSystem(*game);
+        _back.Sync(wantsBack, [this] {
+            // Asked again: the handler is that of the last draw, and the press before this one may have opened such a `Setup`
+            const MahjongGame* active = MahjongGame::GetActive();
+            return IsEnabled() && IsSceneActive() && active != nullptr && !LeavesBackToSystem(*active) && TakeEscape();
+        });
     }
 
     void MahjongHudComponent::PublishNumbers(const MahjongGame* game) {
