@@ -82,7 +82,7 @@ namespace BECore::Mahjong::Tests {
                         }
                         ++judged;
                         const float ratio = ContrastRatio(Over(ink, plate), plate);
-                        const String pair = NameOf(ink) + " on " + ground.token;
+                        const String pair = Format("{} on {}", NameOf(ink), ground.token);
                         if (ratio < kMinTextContrast && !IsKnownLowContrastPair(themes.GetTheme().ToStringView(), pair)) {
                             problems.insert(
                                 Format("theme '{}': {} ({}) has the contrast {:.2f}, under {:.1f}: {}", themes.GetTheme().ToStringView(), path, state.state, ratio, kMinTextContrast, pair));
@@ -91,7 +91,7 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             for (const auto& child : element.children) {
-                JudgeTree(*child, themes, grounds, path + "/" + String(child->name.ToStringView()), problems, judged);
+                JudgeTree(*child, themes, grounds, Format("{}/{}", path, child->name.ToStringView()), problems, judged);
             }
         }
 
@@ -345,7 +345,7 @@ namespace BECore::Mahjong::Tests {
 
         const auto stray = MakeCard("panels", "ink");
         ASSERT_TRUE(themes.SetTheme(legible));
-        (void)ContrastProblems(*stray, themes, "Stray");
+        [[maybe_unused]] const Vector<String> strayProblems = ContrastProblems(*stray, themes, "Stray");
         EXPECT_EQ(MissingTokenProblems(themes).size(), 1u) << "a token that no theme has is reported";
     }
 

@@ -33,7 +33,7 @@ namespace BECore::Mahjong::Tests {
             Vector<Plate> plates;
             for (const char* role : kWithDeepEnd) {
                 plates.push_back({String(role), laidOn(role)});
-                const String deep = String(role) + "Deep";
+                const String deep = Format("{}Deep", role);
                 plates.push_back({deep, laidOn(deep.c_str())});
             }
             for (const char* role : kSingle) {
@@ -47,7 +47,7 @@ namespace BECore::Mahjong::Tests {
         Vector<String> TextProblems(const UIThemes& themes) {
             Vector<String> problems;
             const auto judge = [&](const char* role, const Plate& plate) {
-                const String pair = String(role) + " on " + plate.name;
+                const String pair = Format("{} on {}", role, plate.name);
                 const float ratio = ContrastRatio(Token(themes, role), plate.color);
                 if (ratio < kMinTextContrast && !IsKnownLowContrastPair(themes.GetTheme().ToStringView(), pair)) {
                     problems.push_back(Format("theme '{}': {} has the contrast {:.2f}, under {:.1f}", themes.GetTheme().ToStringView(), pair, ratio, kMinTextContrast));

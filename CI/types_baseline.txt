@@ -16,5 +16,3 @@ src/Mahjong/MatchUpload.h function 2
 src/Mahjong/ToolsCommon/WorldThreads.cpp function 4
 src/Mahjong/ToolsCommon/WorldThreads.h function 3
 tests/ComputerSearchTest.cpp function 1
-tests/MahjongEndScreenTest.cpp function 1
-tests/MahjongTouchTestSupport.h function 5
