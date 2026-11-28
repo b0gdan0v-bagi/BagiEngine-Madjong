@@ -28,10 +28,6 @@ namespace BECore::Mahjong::Tests {
             SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_KMOD_LSHIFT : SDL_KMOD_NONE, repeat);
         }
 
-        String Std(StringView text) {
-            return String(text.data(), text.size());
-        }
-
         void PressWith(SDL_Keycode key, SDL_Keymod mod) {
             SDLEvents::KeyDownEvent::Emit(key, mod, false);
         }
@@ -860,8 +856,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsTablePaused());
         EXPECT_FALSE(CanvasShown(kOnline));
         EXPECT_FALSE(Screens().IsOpen());
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u) << (_world.Judge().Offences().empty() ? "" : _world.Judge().Offences().front());
-        EXPECT_EQ(_world.Judge().NonText(), 0u);
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineRoomTest, ARoomMadeWithHintsAllowedSaysSoToTheHostInTheLobbyAndToTheSecondPlayerAtTheTable) {
@@ -918,7 +913,7 @@ namespace BECore::Mahjong::Tests {
         // The button: exactly the code on the clipboard
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCopy"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), code);
+        EXPECT_EQ(String(_clipboard->Content()), code);
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copied");
         EXPECT_FALSE(ItemShown(kOnline, "OnlineNotice")) << "the notice line is not used";
         EXPECT_TRUE(ItemShown(kOnline, "OnlineHostLine")) << "the line of the host stays";
@@ -941,7 +936,7 @@ namespace BECore::Mahjong::Tests {
         _clipboard->SetContent("not the code");
         ASSERT_TRUE(ClickElement(kOnline, "OnlineTitleLobby"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), code);
+        EXPECT_EQ(String(_clipboard->Content()), code);
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copied");
 
         // A refusal and a missing clipboard are words, not a crash
@@ -949,7 +944,7 @@ namespace BECore::Mahjong::Tests {
         _clipboard->SetRefuse(true);
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCopy"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), "not the code");
+        EXPECT_EQ(String(_clipboard->Content()), "not the code");
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Cannot copy");
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
@@ -1001,7 +996,7 @@ namespace BECore::Mahjong::Tests {
         _clipboard->SetContent("");
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCopy"));
         Frame();
-        EXPECT_EQ(Std(_clipboard->Content()), boRoom);
+        EXPECT_EQ(String(_clipboard->Content()), boRoom);
         EXPECT_EQ(Text(kOnline, "OnlineCopy"), "Copied");
     }
 
@@ -1150,7 +1145,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsOnlineOpen());
         EXPECT_TRUE(_game->GetSession().IsRemote());
         EXPECT_EQ(Notice(), "");
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u);
+        ExpectJudgedClean(_world.Judge());
 
         // Leave: the session is forgotten and the slot goes with it; the local game is back behind Setup
         ASSERT_TRUE(_game->GetOnline().Leave());
@@ -1260,7 +1255,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(PumpUntil([&] { return SeatText(1) == "Zed (you)"; }, all));
         EXPECT_EQ(SeatText(0), "Bo");
         EXPECT_EQ(_game->StoredOnline().name, "Zed") << "a name sent from the list is stored as on Enter";
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u);
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineRoomsPageTest, ARoomGoneBetweenTheListAndTheTapShowsTheNoticeAndTheListWithoutItAndEscapeEndsTheBrowsing) {

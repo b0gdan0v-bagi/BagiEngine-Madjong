@@ -13,7 +13,8 @@
 /**
  * The engine's `HubWorld` (a `RoomHub` on a clock the test moves, with in-memory transports for `RoomClient`s) as the game's tests need it.
  * The game's own here: `MahjongSeatedGame` registered as `mahjong`, the judge of `MahjongRoomsJudge.h` over every text the hub sends (a seat
- * sees its own hand and nothing of the others'), the room settings of the tests, a client's settings on the world and `HubPlayer`.
+ * sees its own hand and nothing of the others'), the room settings of the tests, a client's settings on the world, `HubPlayer` and the
+ * loops that step a world and the people on it.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -222,5 +223,61 @@ namespace BECore::Mahjong::Tests {
         OnlineClient _client;
         uint64_t _actedVersion = kNever;
     };
+
+    /// The clock's step of a world, where a case needs no other.
+    inline constexpr std::chrono::milliseconds kHubTick{10};
+
+    /// What the people of a world do after they have read when a case has nothing for them to do.
+    struct HubNoAct {
+        void operator()() const {}
+    };
+
+    /// One step: the clock of @p world moves by @p tick and the hub ticks, then each of @p people (pointers to what has `Update()`) reads
+    /// what came.
+    template <typename TPeople>
+    void StepHub(MahjongHubWorld& world, const TPeople& people, std::chrono::milliseconds tick = kHubTick) {
+        world.Advance(tick);
+        for (auto* person : people) {
+            person->Update();
+        }
+    }
+
+    /// Steps the world until @p done: each step is `StepHub` and then @p act, what the people do once all of them have read. False when
+    /// @p limit steps did not get there.
+    template <typename TPeople, typename TDone, typename TAct = HubNoAct>
+    bool RunHubUntil(MahjongHubWorld& world, const TPeople& people, TDone done, int limit, std::chrono::milliseconds tick = kHubTick, TAct act = {}) {
+        for (int count = 0; count < limit; ++count) {
+            if (done()) {
+                return true;
+            }
+            StepHub(world, people, tick);
+            act();
+        }
+        return done();
+    }
+
+    /// @p steps steps of the world whatever happens, so that what is on its way arrives.
+    template <typename TPeople, typename TAct = HubNoAct>
+    void SettleHub(MahjongHubWorld& world, const TPeople& people, int steps, TAct act = {}) {
+        RunHubUntil(world, people, [] { return false; }, steps, kHubTick, act);
+    }
+
+    /// Whether the client of @p person (a `HubPlayer`, or what has a `Client()` as it does) is in @p stage.
+    template <typename TPerson>
+    [[nodiscard]] bool InStage(TPerson& person, OnlineStage stage) {
+        return person.Client().Stage() == stage;
+    }
+
+    /// @p host asks the hub at @p url for a room, and the world runs until it is in the lobby.
+    [[nodiscard]] inline ::testing::AssertionResult HostHubRoom(MahjongHubWorld& world, HubPlayer& host, StringView url, const OnlineRoomOptions& options, const char* name, int limit) {
+        if (!host.Client().Host(url, name, options)) {
+            return ::testing::AssertionFailure() << "the client refused to host";
+        }
+        const Array<HubPlayer*, 1> alone{&host};
+        if (!RunHubUntil(world, alone, [&] { return InStage(host, OnlineStage::Lobby); }, limit)) {
+            return ::testing::AssertionFailure() << "the host did not get to the lobby";
+        }
+        return ::testing::AssertionSuccess();
+    }
 
 }  // namespace BECore::Mahjong::Tests

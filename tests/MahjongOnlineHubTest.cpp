@@ -19,7 +19,6 @@ namespace BECore::Mahjong::Tests {
         using Players = Vector<HubPlayer*>;
 
         constexpr StringView kUrl = "ws://hub.test";
-        constexpr milliseconds kTick{10};
         constexpr int kStepLimit = 60000;
         constexpr int kWarmUpVersion = 20;
         constexpr int kSettleSteps = 20;
@@ -29,36 +28,20 @@ namespace BECore::Mahjong::Tests {
             return OnlineRoomOptions{kShortMatchHands, kMinLevel, hintsAllowed};
         }
 
-        /// One step of the world: the clock moves and the hub ticks, every client reads what came, then every client plays.
-        void Step(MahjongHubWorld& world, const Players& players, bool withNextHand, milliseconds step = kTick) {
-            world.Advance(step);
-            for (HubPlayer* player : players) {
-                player->Update();
-            }
+        /// What the people of these cases do once all have read: they play.
+        void ActAll(const Players& players, bool withNextHand) {
             for (HubPlayer* player : players) {
                 player->ActFirst(withNextHand);
             }
         }
 
         template <typename Done>
-        bool RunUntil(MahjongHubWorld& world, const Players& players, Done done, bool withNextHand = true, milliseconds step = kTick) {
-            for (int count = 0; count < kStepLimit; ++count) {
-                if (done()) {
-                    return true;
-                }
-                Step(world, players, withNextHand, step);
-            }
-            return done();
+        bool RunUntil(MahjongHubWorld& world, const Players& players, Done done, bool withNextHand = true, milliseconds step = kHubTick) {
+            return RunHubUntil(world, players, done, kStepLimit, step, [&] { ActAll(players, withNextHand); });
         }
 
         void Settle(MahjongHubWorld& world, const Players& players, int steps = kSettleSteps) {
-            for (int count = 0; count < steps; ++count) {
-                Step(world, players, false);
-            }
-        }
-
-        bool InStage(const HubPlayer& player, OnlineStage stage) {
-            return player.Client().Stage() == stage;
+            SettleHub(world, players, steps, [&] { ActAll(players, false); });
         }
 
         bool AllInPhase(const Players& players, SessionPhase phase) {
@@ -71,8 +54,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         void HostRoom(MahjongHubWorld& world, HubPlayer& host, const char* name = "Ann", bool hintsAllowed = false) {
-            ASSERT_TRUE(host.Client().Host(kUrl, name, ShortMatch(hintsAllowed)));
-            ASSERT_TRUE(RunUntil(world, {&host}, [&] { return InStage(host, OnlineStage::Lobby); }));
+            ASSERT_TRUE(HostHubRoom(world, host, kUrl, ShortMatch(hintsAllowed), name, kStepLimit));
         }
 
         void JoinRoom(MahjongHubWorld& world, HubPlayer& player, const HubPlayer& host, const char* name) {
@@ -84,12 +66,6 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(host.Client().Start());
             ASSERT_TRUE(RunUntil(world, players, [&] { return std::all_of(players.begin(), players.end(), [](const HubPlayer* player) { return player->Client().HasTable(); }); }, false));
             ASSERT_NE(world.Game(), nullptr);
-        }
-
-        void ExpectJudgedClean(MahjongHubWorld& world) {
-            EXPECT_GT(world.Judge().Texts(), 0u);
-            EXPECT_EQ(world.Judge().NonText(), 0u);
-            EXPECT_TRUE(world.Judge().Offences().empty()) << world.Judge().Offences().front();
         }
 
         void ExpectNoNotice(const HubPlayer& player) {
@@ -237,7 +213,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(player->Table().ready == (Array<bool, kSeatCount>{}));
             ExpectNoNotice(*player);
         }
-        ExpectJudgedClean(world);
+        ExpectJudgedClean(world.Judge());
     }
 
     // ----- (b) four people -----
@@ -255,7 +231,7 @@ namespace BECore::Mahjong::Tests {
             for (const HubPlayer* player : players) {
                 EXPECT_EQ(player->Table().hintsAllowed, allowed) << "allowed " << allowed;
             }
-            ExpectJudgedClean(world);
+            ExpectJudgedClean(world.Judge());
         }
     }
 
@@ -293,10 +269,7 @@ namespace BECore::Mahjong::Tests {
         };
         // a step by hand: the clients have read what the hub sent and have not answered yet, so each table is the latest version
         for (int count = 0; count < kStepLimit && !AllInPhase(players, SessionPhase::HandOver); ++count) {
-            world.Advance(kTick);
-            for (HubPlayer* player : players) {
-                player->Update();
-            }
+            StepHub(world, players);
             compareAll();
             for (HubPlayer* player : players) {
                 player->ActFirst(false);
@@ -312,7 +285,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(player->Table().phase == SessionPhase::HandOver);
             EXPECT_TRUE(player->Table().result.has_value());
         }
-        ExpectJudgedClean(world);
+        ExpectJudgedClean(world.Judge());
     }
 
     // ----- (c) a person drops and comes back -----
@@ -347,7 +320,8 @@ namespace BECore::Mahjong::Tests {
 
         // past the grace a computer plays the seat; the guest, who cannot connect, still holds the old table
         for (int second = 0; second < static_cast<int>(BECore::RoomLimits::kReconnectGrace.count()) + 5; ++second) {
-            Step(world, players, false, seconds(1));
+            StepHub(world, players, seconds(1));
+            ActAll(players, false);
         }
         EXPECT_GT(world.Game()->GetStateVersion(), frozenVersion) << "a computer plays the absent seat after the grace";
         EXPECT_TRUE(InStage(guest, OnlineStage::Reconnecting));
@@ -363,7 +337,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(guest.Client().SessionRevision(), revision) << "nothing to save again";
         ASSERT_TRUE(RunUntil(world, players, [&] { return !host.Client().Lobby().seats[static_cast<size_t>(seat)].away; }, false));
         ASSERT_TRUE(RunUntil(world, players, [&] { return AllInPhase(players, SessionPhase::HandOver); }, false));
-        ExpectJudgedClean(world);
+        ExpectJudgedClean(world.Judge());
     }
 
     // ----- (d) a new client resumes from the saved session -----
@@ -395,7 +369,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(back.Client().SessionToKeep().IsValid());
         ASSERT_TRUE(RunUntil(world, players, [&] { return AllInPhase(players, SessionPhase::HandOver); }, false));
         ExpectNoNotice(back);
-        ExpectJudgedClean(world);
+        ExpectJudgedClean(world.Judge());
     }
 
     TEST(MahjongOnlineHubTest, ASessionOfARoomThatNoLongerExistsEndsWithTheRoomGoneWordAndNoSession) {
@@ -415,7 +389,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(back.Client().Notice().key, OnlineErrorKey("room_gone"));
         EXPECT_FALSE(back.Client().SessionToKeep().IsValid());
         EXPECT_NE(back.Client().SessionRevision(), revision) << "the game is told to erase the saved session";
-        ExpectJudgedClean(world);
+        ExpectJudgedClean(world.Judge());
     }
 
     // ----- (e) the host leaves; a started room is not joined -----
@@ -447,7 +421,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(late.Client().SessionToKeep().IsValid());
         EXPECT_TRUE(InStage(guest, OnlineStage::Game));
         ExpectNoNotice(guest);
-        ExpectJudgedClean(world);
+        ExpectJudgedClean(world.Judge());
     }
 
 }  // namespace BECore::Mahjong::Tests

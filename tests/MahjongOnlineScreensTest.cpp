@@ -13,18 +13,11 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        using std::chrono::milliseconds;
-
         constexpr StringView kUrl = "ws://hub.test";
-        constexpr milliseconds kTick{10};
         constexpr int kStepLimit = 20000;
         constexpr int kSettleSteps = 10;
         constexpr int kSeats = 4;
         constexpr int kHostSeat = 0;
-
-        String Std(StringView text) {
-            return String(text.data(), text.size());
-        }
 
         /// One person at one screen: the client on a world, the pages over it and a string table of its own.
         struct Person {
@@ -66,32 +59,13 @@ namespace BECore::Mahjong::Tests {
 
         using People = Vector<Person*>;
 
-        void Step(MahjongHubWorld& world, const People& people) {
-            world.Advance(kTick);
-            for (Person* person : people) {
-                person->Update();
-            }
-        }
-
         template <typename Done>
         bool RunUntil(MahjongHubWorld& world, const People& people, Done done) {
-            for (int count = 0; count < kStepLimit; ++count) {
-                if (done()) {
-                    return true;
-                }
-                Step(world, people);
-            }
-            return done();
+            return RunHubUntil(world, people, done, kStepLimit);
         }
 
         void Settle(MahjongHubWorld& world, const People& people) {
-            for (int count = 0; count < kSettleSteps; ++count) {
-                Step(world, people);
-            }
-        }
-
-        bool InStage(Person& person, OnlineStage stage) {
-            return person.Client().Stage() == stage;
+            SettleHub(world, people, kSettleSteps);
         }
 
         /// The host fills the Host form and creates the room; true when it is in its lobby.
@@ -114,7 +88,7 @@ namespace BECore::Mahjong::Tests {
             person.screens.Open(person.Client());
             EXPECT_TRUE(person.screens.ShowJoin());
             person.Fill(OnlineField::Name, name);
-            person.Fill(OnlineField::Code, Std(code).c_str());
+            person.Fill(OnlineField::Code, code.c_str());
             return person.screens.Enter(person.Client(), kUrl);
         }
 
@@ -144,15 +118,15 @@ namespace BECore::Mahjong::Tests {
         }
 
         String HostOfRow(Person& person, int row) {
-            return Std(person.Client().Rooms().rooms[person.screens.RoomIndex(row)].host);
+            return String(person.Client().Rooms().rooms[person.screens.RoomIndex(row)].host);
         }
 
         String NoticeOf(const Person& person) {
-            return Std(person.screens.NoticeKey());
+            return String(person.screens.NoticeKey());
         }
 
         String KeyOf(StringView code) {
-            return Std(OnlineErrorKey(code));
+            return String(OnlineErrorKey(code));
         }
 
     }  // namespace
@@ -166,12 +140,12 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(host.screens.ShowHost());
         EXPECT_EQ(host.screens.Page(), OnlinePage::Host);
-        EXPECT_EQ(Std(host.screens.Name().Text()), "Player") << "the name starts as the default one of the language";
+        EXPECT_EQ(String(host.screens.Name().Text()), "Player") << "the name starts as the default one of the language";
         EXPECT_TRUE(host.screens.CanCreate());
 
         ASSERT_TRUE(host.screens.Create(host.Client(), kUrl));
         EXPECT_EQ(host.screens.Page(), OnlinePage::Lobby) << "connecting shows the lobby page with a status";
-        EXPECT_EQ(Std(host.screens.StatusKey()), Std(kOnlineConnectingKey));
+        EXPECT_EQ(String(host.screens.StatusKey()), String(kOnlineConnectingKey));
 
         ASSERT_TRUE(RunUntil(world, {&host}, [&] { return InStage(host, OnlineStage::Lobby); }));
         EXPECT_EQ(host.screens.Page(), OnlinePage::Lobby);
@@ -254,12 +228,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(guest.screens.Page(), OnlinePage::Lobby);
         ASSERT_TRUE(RunUntil(world, {&host, &guest}, [&] { return InStage(guest, OnlineStage::Lobby); }));
         EXPECT_EQ(guest.Client().Room(), host.Client().Room());
-        EXPECT_EQ(Std(guest.screens.Code().Text()), Std(host.Client().Room())) << "the code is folded to upper case as it is typed";
+        EXPECT_EQ(String(guest.screens.Code().Text()), String(host.Client().Room())) << "the code is folded to upper case as it is typed";
         EXPECT_NE(guest.Client().Seat(), kHostSeat);
         EXPECT_TRUE(guest.screens.NoticeKey().empty());
         Settle(world, {&host, &guest});
         const OnlineLobbySeat& seat = host.Client().Lobby().seats[static_cast<size_t>(guest.Client().Seat())];
-        EXPECT_EQ(Std(seat.name), "Bob");
+        EXPECT_EQ(String(seat.name), "Bob");
     }
 
     TEST(MahjongOnlineScreens, AWrongCodeLeavesThePlayerOnTheJoinFormWithTheNoticeOnce) {
@@ -269,7 +243,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(RunUntil(world, {&guest}, [&] { return InStage(guest, OnlineStage::Idle) && guest.screens.Page() != OnlinePage::Lobby; }));
         EXPECT_EQ(guest.screens.Page(), OnlinePage::Join);
         EXPECT_EQ(NoticeOf(guest), KeyOf(RoomErrors::kUnknownRoom));
-        EXPECT_EQ(Std(guest.screens.Code().Text()), "ABCDE") << "the form keeps what was typed";
+        EXPECT_EQ(String(guest.screens.Code().Text()), "ABCDE") << "the form keeps what was typed";
         EXPECT_TRUE(guest.screens.StatusKey().empty());
 
         // Shown once: a frame with nothing new changes nothing; the next move of the player clears it
@@ -427,7 +401,7 @@ namespace BECore::Mahjong::Tests {
         guest.player.Sever();
         Settle(world, both);
         EXPECT_EQ(guest.screens.Page(), OnlinePage::Lobby);
-        EXPECT_EQ(Std(guest.screens.StatusKey()), Std(kOnlineReconnectingKey));
+        EXPECT_EQ(String(guest.screens.StatusKey()), String(kOnlineReconnectingKey));
         EXPECT_EQ(guest.Client().Room(), host.Client().Room()) << "the lobby stays readable";
         EXPECT_TRUE(guest.screens.NoticeKey().empty());
 
@@ -505,7 +479,7 @@ namespace BECore::Mahjong::Tests {
 
         // A new run: the game stored the room, the client has nothing yet
         Person second(world);
-        second.screens.SetStoredRoom(Std(room).c_str());
+        second.screens.SetStoredRoom(String(room).c_str());
         second.screens.Open(second.Client());
         EXPECT_EQ(second.screens.Page(), OnlinePage::Menu);
         ASSERT_TRUE(second.screens.CanReturn());
@@ -516,7 +490,7 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(second.screens.Resume(second.Client(), session));
         EXPECT_EQ(second.screens.Page(), OnlinePage::Lobby);
-        EXPECT_EQ(Std(second.screens.StatusKey()), Std(kOnlineReconnectingKey));
+        EXPECT_EQ(String(second.screens.StatusKey()), String(kOnlineReconnectingKey));
         ASSERT_TRUE(RunUntil(world, {&second}, [&] { return second.Client().HasTable(); }));
         EXPECT_EQ(second.screens.Page(), OnlinePage::Closed) << "the table of the room is the scene's";
         EXPECT_TRUE(second.screens.StatusKey().empty());
@@ -542,7 +516,7 @@ namespace BECore::Mahjong::Tests {
         world.Advance(std::chrono::minutes(11));
 
         Person second(world);
-        second.screens.SetStoredRoom(Std(session.room).c_str());
+        second.screens.SetStoredRoom(String(session.room).c_str());
         second.screens.Open(second.Client());
         ASSERT_TRUE(second.screens.CanReturn());
         ASSERT_TRUE(second.screens.Resume(second.Client(), session));
@@ -568,9 +542,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(person.screens.PressKey(0));
         EXPECT_TRUE(person.screens.PressKey(person.screens.Pad().size() - 1));
         EXPECT_FALSE(person.screens.PressKey(person.screens.Pad().size()));
-        EXPECT_EQ(Std(person.screens.Code().Text()), "A9");
+        EXPECT_EQ(String(person.screens.Code().Text()), "A9");
         EXPECT_TRUE(person.screens.Backspace());
-        EXPECT_EQ(Std(person.screens.Code().Text()), "A");
+        EXPECT_EQ(String(person.screens.Code().Text()), "A");
         for (int count = 0; count < 10; ++count) {
             person.screens.PressKey(1);
         }
@@ -581,17 +555,17 @@ namespace BECore::Mahjong::Tests {
         // The name: the pad is the letters of the language; a default name follows the language until the player edits it
         ASSERT_TRUE(person.strings.SetLanguage("ru"_intern));
         person.screens.Refresh(person.strings);
-        EXPECT_EQ(Std(person.screens.Name().Text()), Std(TextEntry::DefaultName(person.strings)));
+        EXPECT_EQ(String(person.screens.Name().Text()), String(TextEntry::DefaultName(person.strings)));
         ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
         person.screens.Refresh(person.strings);
         const uint64_t version = person.screens.Version();
-        EXPECT_EQ(Std(person.screens.Pad().front()), "\xD0\x90");
+        EXPECT_EQ(String(person.screens.Pad().front()), "\xD0\x90");
         ASSERT_TRUE(person.screens.PressKey(1));
         EXPECT_GT(person.screens.Version(), version);
         ASSERT_TRUE(person.strings.SetLanguage("en"_intern));
         person.screens.Refresh(person.strings);
-        EXPECT_EQ(Std(person.screens.Pad().front()), "A") << "the pad is made again for the language";
-        EXPECT_NE(Std(person.screens.Name().Text()), Std(TextEntry::DefaultName(person.strings))) << "an edited name stays";
+        EXPECT_EQ(String(person.screens.Pad().front()), "A") << "the pad is made again for the language";
+        EXPECT_NE(String(person.screens.Name().Text()), String(TextEntry::DefaultName(person.strings))) << "an edited name stays";
     }
 
     TEST(MahjongOnlineScreens, APasteFillsTheCodeOnTheJoinFormAndOnTheCodePadAndNowhereElse) {
@@ -606,7 +580,7 @@ namespace BECore::Mahjong::Tests {
 
         uint64_t version = person.screens.Version();
         EXPECT_TRUE(person.screens.PasteCode("  ab3k9 "));
-        EXPECT_EQ(Std(person.screens.Code().Text()), "AB3K9");
+        EXPECT_EQ(String(person.screens.Code().Text()), "AB3K9");
         EXPECT_GT(person.screens.Version(), version);
         version = person.screens.Version();
         EXPECT_TRUE(person.screens.PasteCode("ab3k9"));
@@ -618,21 +592,21 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(person.screens.Backspace());
         ASSERT_TRUE(person.screens.PressKey(0));
         EXPECT_TRUE(person.screens.PasteCode("Join my room, the code is mm7nn"));
-        EXPECT_EQ(Std(person.screens.Code().Text()), "MM7NN");
+        EXPECT_EQ(String(person.screens.Code().Text()), "MM7NN");
         ASSERT_TRUE(person.screens.Done());
         ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
-        const String name = Std(person.screens.Name().Text());
+        const String name = String(person.screens.Name().Text());
         EXPECT_FALSE(person.screens.PasteCode("zz7zz"));
-        EXPECT_EQ(Std(person.screens.Code().Text()), "MM7NN");
-        EXPECT_EQ(Std(person.screens.Name().Text()), name);
+        EXPECT_EQ(String(person.screens.Code().Text()), "MM7NN");
+        EXPECT_EQ(String(person.screens.Name().Text()), name);
         EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
         EXPECT_FALSE(person.screens.NoteNothingToPaste(ClipboardStatus::Empty));
 
         // on the form, which has no pad, a text with no code says so in the notice line
         ASSERT_TRUE(person.screens.Done());
         EXPECT_FALSE(person.screens.PasteCode("hello world"));
-        EXPECT_EQ(Std(person.screens.NoticeKey()), Std(kOnlinePasteNotCodeKey));
-        EXPECT_EQ(Std(person.screens.Code().Text()), "MM7NN");
+        EXPECT_EQ(String(person.screens.NoticeKey()), String(kOnlinePasteNotCodeKey));
+        EXPECT_EQ(String(person.screens.Code().Text()), "MM7NN");
         EXPECT_TRUE(person.screens.PasteCode("zz7zz"));
         EXPECT_TRUE(person.screens.NoticeKey().empty()) << "a paste that worked is a move";
     }
@@ -647,9 +621,9 @@ namespace BECore::Mahjong::Tests {
         person.screens.Refresh(person.strings);
 
         EXPECT_FALSE(person.screens.PasteCode("hello world"));
-        EXPECT_EQ(Std(person.screens.Code().Text()), "AB3K9") << "a refused paste leaves the field as it was";
+        EXPECT_EQ(String(person.screens.Code().Text()), "AB3K9") << "a refused paste leaves the field as it was";
         EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::NotACode);
-        EXPECT_EQ(Std(person.screens.PasteNoteKey()), Std(kOnlinePasteNotCodeKey));
+        EXPECT_EQ(String(person.screens.PasteNoteKey()), String(kOnlinePasteNotCodeKey));
         const uint64_t version = person.screens.Version();
         EXPECT_FALSE(person.screens.PasteCode("hello again"));
         EXPECT_EQ(person.screens.Version(), version) << "the same note is no change";
@@ -658,11 +632,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(person.screens.PressKey(0)) << "the code is full, but the key is a move all the same";
         EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
         EXPECT_TRUE(person.screens.NoteNothingToPaste(ClipboardStatus::Empty));
-        EXPECT_EQ(Std(person.screens.PasteNoteKey()), Std(kOnlinePasteEmptyKey));
+        EXPECT_EQ(String(person.screens.PasteNoteKey()), String(kOnlinePasteEmptyKey));
         EXPECT_TRUE(person.screens.Backspace());
         EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
         EXPECT_TRUE(person.screens.NoteNothingToPaste(ClipboardStatus::Refused));
-        EXPECT_EQ(Std(person.screens.PasteNoteKey()), Std(kOnlinePasteRefusedKey));
+        EXPECT_EQ(String(person.screens.PasteNoteKey()), String(kOnlinePasteRefusedKey));
         EXPECT_TRUE(person.screens.NoteNothingToPaste(ClipboardStatus::Unavailable));
         EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::Refused);
         EXPECT_FALSE(person.screens.NoteNothingToPaste(ClipboardStatus::Ok));
@@ -685,7 +659,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(host.screens.CopyState(), OnlineCopyState::None);
 
         ASSERT_TRUE(HostRoom(world, host));
-        EXPECT_EQ(Std(host.screens.RoomCodeToCopy(host.Client())), Std(host.Client().Room()));
+        EXPECT_EQ(String(host.screens.RoomCodeToCopy(host.Client())), String(host.Client().Room()));
         EXPECT_EQ(host.screens.RoomCodeToCopy(host.Client()).size(), RoomLimits::kRoomCodeLength);
         EXPECT_EQ(host.screens.CopyState(), OnlineCopyState::None);
 
@@ -727,7 +701,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(host.screens.CopyState(), OnlineCopyState::None);
         ASSERT_TRUE(HostRoom(world, host));
         EXPECT_EQ(host.screens.CopyState(), OnlineCopyState::None) << "a new room starts with its own button";
-        EXPECT_EQ(Std(host.screens.RoomCodeToCopy(host.Client())), Std(host.Client().Room()));
+        EXPECT_EQ(String(host.screens.RoomCodeToCopy(host.Client())), String(host.Client().Room()));
     }
 
     TEST(MahjongOnlineScreens, AStoredNameStaysAndAFrameWithNothingNewChangesNothing) {
@@ -737,7 +711,7 @@ namespace BECore::Mahjong::Tests {
         person.screens.SetStoredName("no! way");
         ASSERT_TRUE(person.strings.SetLanguage("ru"_intern));
         person.screens.Refresh(person.strings);
-        EXPECT_EQ(Std(person.screens.Name().Text()), "Kira");
+        EXPECT_EQ(String(person.screens.Name().Text()), "Kira");
         person.screens.Open(person.Client());
         ASSERT_TRUE(person.screens.ShowHost());
         ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
@@ -745,7 +719,7 @@ namespace BECore::Mahjong::Tests {
 
         const uint64_t version = person.screens.Version();
         for (int count = 0; count < kSettleSteps; ++count) {
-            Step(world, {&person});
+            StepHub(world, People{&person});
         }
         EXPECT_EQ(person.screens.Version(), version);
     }
@@ -772,7 +746,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(OnlineServerUrl(false, "", hosted), kStandardUrl) << "an empty variable is no variable";
         EXPECT_EQ(OnlineServerUrl(false, "ws://example.test:9", hosted), String("ws://example.test:9"));
         EXPECT_EQ(OnlineServerUrl(false, nullptr, OnlineServerConfig{}), kStandardUrl);
-        EXPECT_EQ(Std(kStandardUrl).rfind("ws", 0), 0u);
+        EXPECT_EQ(String(kStandardUrl).rfind("ws", 0), 0u);
     }
 
     TEST(MahjongOnlineServerUrl, TheBrowserTakesTheConfigAndNothingElse) {
@@ -802,7 +776,7 @@ namespace BECore::Mahjong::Tests {
         XmlDeserializer reader;
         ASSERT_TRUE(reader.LoadFromXmlNode(config.GetRoot()));
         const OnlineServerConfig shipped = ReadOnlineServerConfig(reader);
-        EXPECT_EQ(Std(shipped.webServer).rfind("wss://", 0), 0u) << "a typo in config/MahjongOnlineConfig.xml reads as not set: " << Std(shipped.webServer);
+        EXPECT_EQ(String(shipped.webServer).rfind("wss://", 0), 0u) << "a typo in config/MahjongOnlineConfig.xml reads as not set: " << String(shipped.webServer);
         // The browser build offers `Online` exactly when this is not empty (the component hides the button on an empty address) and connects to it
         EXPECT_EQ(OnlineServerUrl(true, nullptr, shipped), shipped.webServer);
         EXPECT_FALSE(OnlineServerUrl(true, nullptr, shipped).empty());

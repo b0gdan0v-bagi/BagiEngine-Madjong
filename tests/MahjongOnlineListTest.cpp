@@ -8,11 +8,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        using std::chrono::milliseconds;
         using std::chrono::seconds;
 
         constexpr StringView kUrl = "ws://hub.test";
-        constexpr milliseconds kTick{10};
         constexpr int kStepLimit = 2000;
         constexpr int kHostLevel = 3;
         constexpr int kFirstSeats = 4;
@@ -33,27 +31,15 @@ namespace BECore::Mahjong::Tests {
             /// Steps the world until @p done or the step limit.
             template <typename Done>
             bool RunUntil(Done done, std::initializer_list<HubPlayer*> players) {
-                for (int count = 0; count < kStepLimit; ++count) {
-                    if (done()) {
-                        return true;
-                    }
-                    _world.Advance(kTick);
-                    for (HubPlayer* player : players) {
-                        player->Update();
-                    }
-                }
-                return done();
+                return RunHubUntil(_world, players, done, kStepLimit);
             }
 
             void Pump(HubPlayer& player) {
                 player.Update();
             }
 
-            bool HostRoom(HubPlayer& host, const OnlineRoomOptions& options, const char* name = "Ann") {
-                if (!host.Client().Host(kUrl, name, options)) {
-                    return false;
-                }
-                return RunUntil([&] { return host.Client().Stage() == OnlineStage::Lobby; }, {&host});
+            ::testing::AssertionResult HostRoom(HubPlayer& host, const OnlineRoomOptions& options, const char* name = "Ann") {
+                return HostHubRoom(_world, host, kUrl, options, name, kStepLimit);
             }
 
             /// Starts browsing and waits for the first list.
@@ -70,11 +56,6 @@ namespace BECore::Mahjong::Tests {
                     return false;
                 }
                 return RunUntil([&] { return !player.Client().Rooms().pending; }, {&player});
-            }
-
-            void ExpectJudgedClean() {
-                EXPECT_GT(_world.Judge().Texts(), 0u);
-                EXPECT_TRUE(_world.Judge().Offences().empty()) << _world.Judge().Offences().front();
             }
 
             static StringView NoticeKey(const HubPlayer& player) {
@@ -111,7 +92,7 @@ namespace BECore::Mahjong::Tests {
         // a guest browsing is in no room: nothing of a room to keep or to show
         EXPECT_FALSE(guest.Client().SessionToKeep().IsValid());
         EXPECT_TRUE(guest.Client().Room().empty());
-        ExpectJudgedClean();
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineListTest, TwoOpenRoomsAreListedInTheOrderTheyWereMade) {
@@ -173,7 +154,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(fromCode.seats[2].name, "Cy");
         EXPECT_FALSE(fromList.canStart);
         EXPECT_FALSE(listed.Client().IsHost());
-        ExpectJudgedClean();
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineListTest, ARoomThatClosedBeforeTheJoinGivesTheNoticeAndAFreshListWithoutItOnTheSameConnection) {
@@ -204,7 +185,7 @@ namespace BECore::Mahjong::Tests {
         // it is the connection that listed: nobody opened another
         EXPECT_LE(_world.Hub().GetConnectionCount(), connections);
         EXPECT_EQ(guest.Links().links.size(), 1u);
-        ExpectJudgedClean();
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineListTest, ARoomThatFilledUpBeforeTheJoinGivesRoomFullAndAListWithoutIt) {
@@ -355,7 +336,7 @@ namespace BECore::Mahjong::Tests {
         const uint64_t version = guest.Client().Version();
         constexpr int kIdleFrames = 50;
         for (int frame = 0; frame < kIdleFrames; ++frame) {
-            _world.Advance(kTick);
+            _world.Advance(kHubTick);
             guest.Update();
         }
         EXPECT_EQ(guest.Client().Version(), version);

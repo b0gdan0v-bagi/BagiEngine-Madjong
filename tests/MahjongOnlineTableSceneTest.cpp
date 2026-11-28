@@ -220,7 +220,7 @@ namespace BECore::Mahjong::Tests {
             Frame();
         }
         EXPECT_EQ(MatchSlot(), savedBefore);
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u);
+        ExpectJudgedClean(_world.Judge());
 
         // The control API does not see the room
         IControllableGame* control = _game->AsControllable();
@@ -286,7 +286,7 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u);
+        ExpectJudgedClean(_world.Judge());
     }
 
     TEST_F(MahjongOnlineTableSceneTest, AWinOnADiscardWhoseWinnerLacksTheWinningTileIsDrawnWithoutAnAssertion) {
@@ -743,7 +743,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(severed);
         EXPECT_TRUE(resumed);
         EXPECT_GT(startsBefore, 0u);
-        EXPECT_EQ(_world.Judge().Offences().size(), 0u) << (_world.Judge().Offences().empty() ? "" : _world.Judge().Offences().front());
+        ExpectJudgedClean(_world.Judge());
 
         Frame();
         Frame();

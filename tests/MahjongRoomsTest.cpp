@@ -39,7 +39,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kStaleEvery = 40;
         constexpr int kStallSeconds = 5;
         constexpr int kWarmUpVersion = 20;
-        constexpr const char* kShortMatch = "{\"hands\": 8, \"level\": 1}";
 
         /// Whether @p actual is the JSON value @p expected says (key order does not matter); a failure shows both texts.
         ::testing::AssertionResult IsJson(JsonView actual, StringView expected) {
@@ -66,22 +65,6 @@ namespace BECore::Mahjong::Tests {
         std::expected<void, ControlError> StartWith(MahjongSeatedGame& game, uint64_t seed, StringView options) {
             const ParsedDoc document(options);
             return game.Start(seed, document);
-        }
-
-        bool HasActions(const ISeatedGame& game, int seat) {
-            const std::expected<UniquePtr<SeatedActions>, ControlError> actions = game.GetSeatActions(seat);
-            return actions && *actions != nullptr && (*actions)->Count() > 0;
-        }
-
-        /// Plays the move of the first seat whose computer has one; false when no seat has any.
-        bool PlayAComputerMove(MahjongSeatedGame& game) {
-            for (int seat = 0; seat < kSeatCount; ++seat) {
-                if (const Optional<String> action = ComputerActionText(game, seat)) {
-                    EXPECT_TRUE(PerformSeatText(game, seat, Viewed(*action)).has_value());
-                    return true;
-                }
-            }
-            return false;
         }
 
         /// A game whose view gives something away, to prove that the judge and the equal-views test can fail.
@@ -177,7 +160,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             /// A room of @p people clients (the host first), not started; the seats left over are the computers' on `start`.
-            Vector<ConnectionId> MakeLobby(int people, const char* options = kShortMatch) {
+            Vector<ConnectionId> MakeLobby(int people, const char* options = kShortMatchOptions) {
                 Vector<ConnectionId> ids = HubHarness::MakeLobby(people, kSeatedGameName, options);
                 _room = Client(ids[0]).roomCode;
                 return ids;
@@ -269,12 +252,6 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        void ExpectJudgedClean(RoomsHarness& harness) {
-            EXPECT_GT(harness.Judge().Texts(), 0u);
-            EXPECT_EQ(harness.Judge().NonText(), 0u);
-            EXPECT_TRUE(harness.Judge().Offences().empty()) << harness.Judge().Offences().front();
-        }
-
         /// The own concealed tiles of the seat as the game really holds them, as the text of a list of tiles
         String OwnTilesOf(const RoomsHarness& harness, int seat) {
             return WriteToText([&](JsonWriter& writer) { WriteTiles(writer, harness.Game()->GetMatch().Hand().GetHand(seat).concealed); });
@@ -328,7 +305,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Member(view->Root(), "finished").AsBool(), Optional<bool>(true));
         }
         ExpectNoErrors(harness, people);
-        ExpectJudgedClean(harness);
+        ExpectJudgedClean(harness.Judge());
     }
 
     // ----- (b) four people -----
@@ -373,7 +350,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(errors, stale);
         // all four ready by hand: the next hand is dealt
         ASSERT_TRUE(RunUntil(harness, people, [&] { return harness.Game()->GetMatch().History().size() == 1u && AllInPhase(harness, people, "playing"); }));
-        ExpectJudgedClean(harness);
+        ExpectJudgedClean(harness.Judge());
     }
 
     // ----- (c) a person drops -----
@@ -457,7 +434,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(harness.Game()->GetStateVersion(), waiting) << "the returned person's seat is no longer a computer's";
         ASSERT_TRUE(RunUntil(harness, playing, [&] { return AllInPhase(harness, playing, "hand_over"); }, false));
         ExpectNoErrors(harness, playing);
-        ExpectJudgedClean(harness);
+        ExpectJudgedClean(harness.Judge());
     }
 
     TEST(MahjongRoomsPlayTest, APersonWhoDropsOnTheEndScreenIsReadyForByAComputerAfterTheGrace) {
@@ -487,7 +464,7 @@ namespace BECore::Mahjong::Tests {
         const ConnectionId back = ReturnWithToken(harness, room, token, 1);
         EXPECT_EQ(LastPhase(harness.Client(back)), "playing");
         EXPECT_TRUE(IsJson(Member(LastState(harness.Client(back)), "ready"), "[false,false,false,false]"));
-        ExpectJudgedClean(harness);
+        ExpectJudgedClean(harness.Judge());
     }
 
     // ----- (d) the judge can fail -----
@@ -521,22 +498,14 @@ namespace BECore::Mahjong::Tests {
             return std::any_of(offences.begin(), offences.end(), [&](const String& offence) { return offence.find(part) != String::npos; });
         }
 
-        void PlayToHandOver(MahjongSeatedGame& game) {
-            for (int step = 0; step < kTickLimit && PhaseOfMatch(game.GetMatch()) == SessionPhase::Playing; ++step) {
-                if (!PlayAComputerMove(game)) {
-                    break;
-                }
-            }
-        }
-
     }  // namespace
 
     TEST(MahjongRoomsJudgeTest, HonestViewsPassTheJudgeAtEveryStageOfAHand) {
-        MahjongSeatedGame game = StartedGame(7, kShortMatch);
+        MahjongSeatedGame game = StartedGame(7, kShortMatchOptions);
         for (int seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_TRUE(JudgeRoomMessage(ViewMessageOf(game, seat), seat).empty()) << seat;
         }
-        PlayToHandOver(game);
+        ASSERT_TRUE(PlayToHandOver(game));
         ASSERT_EQ(PhaseOfMatch(game.GetMatch()), SessionPhase::HandOver);
         for (int seat = 0; seat < kSeatCount; ++seat) {
             const Vector<String> offences = JudgeRoomMessage(ViewMessageOf(game, seat), seat);
@@ -546,7 +515,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongRoomsJudgeTest, TheJudgeFindsWhatItIsMeantToFindInHandMadeTexts) {
-        MahjongSeatedGame game = StartedGame(7, kShortMatch);
+        MahjongSeatedGame game = StartedGame(7, kShortMatchOptions);
         const String honest = ViewMessageOf(game, 0);
         ASSERT_TRUE(JudgeRoomMessage(honest, 0).empty());
 
@@ -566,8 +535,8 @@ namespace BECore::Mahjong::Tests {
         // a view of another seat than the client's
         EXPECT_TRUE(Says(JudgeRoomMessage(honest, 1), "seat of the client"));
         // `result` while the hand is played, copied from a finished hand
-        MahjongSeatedGame finished = StartedGame(7, kShortMatch);
-        PlayToHandOver(finished);
+        MahjongSeatedGame finished = StartedGame(7, kShortMatchOptions);
+        ASSERT_TRUE(PlayToHandOver(finished));
         const SeatViewDoc finishedView(finished, 0);
         const String result(Member(finishedView, "result").Raw());
         ASSERT_FALSE(result.empty());
@@ -676,7 +645,7 @@ namespace BECore::Mahjong::Tests {
                         }
                     }
                 }
-                if (!PlayAComputerMove(game)) {
+                if (!StepOnce(game)) {
                     break;
                 }
             }
@@ -688,7 +657,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(MahjongRoomsEqualViewsTest, TheViewOfASeatDoesNotDependOnTheTilesItCannotSee) {
-        const TwinReport report = CompareTwins(StartedGame(7, kShortMatch), kTwinHands);
+        const TwinReport report = CompareTwins(StartedGame(7, kShortMatchOptions), kTwinHands);
         EXPECT_GT(report.compared, 100u);
         EXPECT_LT(report.refused, report.compared) << "most twins are real positions";
         EXPECT_EQ(report.differing, 0u) << report.firstDifference;
@@ -697,7 +666,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongRoomsEqualViewsTest, AGameThatShowsTheNeighboursTilesIsCaughtByTheTwins) {
         for (const Leak leak : {Leak::ExtraKey, Leak::NeighbourAsOwn}) {
             LeakyMahjongSeatedGame game(leak);
-            ASSERT_TRUE(StartWith(game, 7, kShortMatch).has_value());
+            ASSERT_TRUE(StartWith(game, 7, kShortMatchOptions).has_value());
             // the twin is a copy of the leaky game, so the leak is in the comparison
             const RandomFn rng = MakeSequence(99);
             size_t differing = 0;
@@ -709,7 +678,7 @@ namespace BECore::Mahjong::Tests {
                     twin.GetMatch().Hand() = std::move(*restored);
                     differing += ViewTextOf(twin, 0) == ViewTextOf(game, 0) ? 0 : 1;
                 }
-                PlayAComputerMove(game);
+                StepOnce(game);
             }
             EXPECT_GT(differing, 0u) << "leak " << static_cast<int>(leak);
         }
@@ -845,7 +814,7 @@ namespace BECore::Mahjong::Tests {
         // after all that the game goes on
         EXPECT_TRUE(harness.Act(actor));
         EXPECT_GT(harness.Game()->GetStateVersion(), version);
-        ExpectJudgedClean(harness);
+        ExpectJudgedClean(harness.Judge());
     }
 
     namespace {
@@ -956,7 +925,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongRoomsHintsTest, EverySeatOfARoomMadeWithHintsAllowedSaysSoAndOneMadeWithoutSaysNot) {
         for (const bool allowed : {true, false}) {
             RoomsHarness harness;
-            const Vector<ConnectionId> people = harness.MakeLobby(kPersonSeats, allowed ? kHintsRoom : kShortMatch);
+            const Vector<ConnectionId> people = harness.MakeLobby(kPersonSeats, allowed ? kHintsRoom : kShortMatchOptions);
             harness.Start(people[0]);
             ASSERT_NE(harness.Game(), nullptr);
             for (int seat = 0; seat < kSeatCount; ++seat) {
@@ -964,7 +933,7 @@ namespace BECore::Mahjong::Tests {
             }
             ASSERT_TRUE(RunUntil(harness, people, [&] { return harness.Game()->GetStateVersion() > kSettingMoves; }));
             ExpectEveryViewSays(harness, people, allowed);
-            ExpectJudgedClean(harness);
+            ExpectJudgedClean(harness.Judge());
         }
     }
 
@@ -1026,7 +995,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(IsJson(Member(SeatViewDoc(*harness.Game(), seat), "hintsAllowed"), "false")) << "seat " << seat;
         }
         ExpectEveryViewSays(harness, everyone, false);
-        ExpectJudgedClean(harness);
+        ExpectJudgedClean(harness.Judge());
     }
 
 }  // namespace BECore::Mahjong::Tests
