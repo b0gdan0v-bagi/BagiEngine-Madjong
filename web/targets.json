@@ -1,12 +1,19 @@
 {
   "format": 1,
   "targets": {
-    "mahjong-web": {
+    "mahjong-editor": {
       "game": "BagiMahjong",
       "preset": "web-editor",
       "site": "engine.bagiz.dev",
       "page": "mahjong",
       "access": "approved",
+      "area": "mahjong"
+    },
+    "mahjong-web": {
+      "game": "BagiMahjong",
+      "preset": "web-release",
+      "service": "bagi-mahjong",
+      "address": "mahjong.bagiz.dev",
       "area": "mahjong"
     }
   }
