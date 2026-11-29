@@ -334,6 +334,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(TableProfileFor(1280.0f, 720.0f, 2.0f, kMinTouch).phone) << "1280 x 720 pixels at 2 are a 640 x 360 window";
     }
 
+    TEST(TouchRegimeTest, ADesktopCountsInThePixelDensityAndAPhoneInTheLargerOfItAndTheDisplayScale) {
+        EXPECT_EQ(TouchDensity(false, 1.0f, 2.625f), 1.0f) << "the display scale of a monitor does not move the rules";
+        EXPECT_EQ(TouchDensity(false, 2.0f, 1.0f), 2.0f);
+        EXPECT_EQ(TouchDensity(true, 1.0f, 2.625f), 2.625f);
+        EXPECT_EQ(TouchDensity(true, 3.0f, 1.0f), 3.0f);
+        EXPECT_EQ(TouchDensity(true, 1.0f, 0.0f), 1.0f) << "no display scale";
+        EXPECT_EQ(TouchDensity(true, 1.0f, std::nanf("")), 1.0f);
+    }
+
+    TEST(TouchRegimeTest, APhoneThatReportsADensityOf1GetsThePhoneProfileByItsDisplayScale) {
+        // 2400 x 1080 at 420 dpi, as SDL reports it on Android: window units are pixels, the display scale is 2.625
+        EXPECT_FALSE(TableProfileFor(2400.0f, 1080.0f, TouchDensity(false, 1.0f, 2.625f), kMinTouch).phone);
+        const TableProfile profile = TableProfileFor(2400.0f, 1080.0f, TouchDensity(true, 1.0f, 2.625f), kMinTouch);
+        EXPECT_TRUE(profile.phone);
+        EXPECT_NEAR(profile.handTileW, kMinTouch * 2.625f / 1.5f, 0.01f) << "the fit of the table is 1080 / 720";
+    }
+
     TEST(TouchRegimeTest, ASizeADensityOrAMinimumThatIsNotPositiveGetsTheDesktopProfile) {
         EXPECT_EQ(TableProfileFor(0.0f, 330.0f, 1.0f, kMinTouch), TableProfile{});
         EXPECT_EQ(TableProfileFor(915.0f, -1.0f, 1.0f, kMinTouch), TableProfile{});

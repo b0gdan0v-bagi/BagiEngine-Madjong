@@ -23,6 +23,7 @@
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/MahjongGame.h>
+#include <Mahjong/Platform.h>
 #include <Mahjong/Table/CallingMarks.h>
 #include <Mahjong/Table/CenterPanel.h>
 #include <Mahjong/Table/EmblemAtlas.h>
@@ -146,7 +147,8 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        /// The window as the touch rules see it: the layout context of the main window and the touch minimum of the UI settings.
+        /// The window as the touch rules see it: the layout context of the main window and the touch minimum of the UI settings. The pixel
+        /// density of this context is `TouchDensity`, so the context serves the touch rules only.
         struct WindowNumbers {
             UILayoutContext context;
             float minTouchSize = 0.0f;
@@ -154,7 +156,9 @@ namespace BECore::Mahjong {
         WindowNumbers ReadWindow() {
             const IRenderer& renderer = *CoreManager::GetRenderer();
             const UIEnvironment& environment = CoreManager::GetUIEnvironment();
-            return WindowNumbers{environment.MakeContext(CoreManager::GetMainWindow().Get(), renderer.GetOutputWidth(), renderer.GetOutputHeight()), environment.GetSettings().minTouchSize};
+            UILayoutContext context = environment.MakeContext(CoreManager::GetMainWindow().Get(), renderer.GetOutputWidth(), renderer.GetOutputHeight());
+            context.pixelDensity = TouchDensity(kPhoneBuild, context.pixelDensity, context.displayScale);
+            return WindowNumbers{context, environment.GetSettings().minTouchSize};
         }
 
         /// Whether the pointer is a touch screen or a pen: neither rests on a tile, and a click of either turns the tap regime on.

@@ -35,7 +35,10 @@ namespace BECore::Mahjong {
         return config;
     }
 
-    String OnlineServerUrl(bool browser, const char* fromEnvironment, const OnlineServerConfig& config) {
+    String OnlineServerUrl(bool browser, bool phone, const char* fromEnvironment, const OnlineServerConfig& config) {
+        if (phone) {
+            return String();
+        }
         if (browser) {
             return config.webServer;
         }
@@ -46,6 +49,9 @@ namespace BECore::Mahjong {
     }
 
     String OnlineServerUrl() {
+        if (kPhoneBuild) {
+            return String();
+        }
         OnlineServerConfig config;
         if (kBrowserBuild) {
             // XML or a cooked file: the reader is the manager's choice
@@ -54,7 +60,7 @@ namespace BECore::Mahjong {
                 LogDeserializeErrors(kOnlineConfigName, *reader);
             }
         }
-        return OnlineServerUrl(kBrowserBuild, std::getenv(kOnlineServerVariable.data()), config);
+        return OnlineServerUrl(kBrowserBuild, kPhoneBuild, std::getenv(kOnlineServerVariable.data()), config);
     }
 
 }  // namespace BECore::Mahjong

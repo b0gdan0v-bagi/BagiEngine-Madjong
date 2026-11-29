@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!--
+    The game's phone overlay: it replaces the engine's file of the same name as a whole. SDL_WINDOW_RESIZABLE is what lets the device
+    turn the window: SDL locks the activity of a fixed window that is wider than high to landscape, whatever the manifest says.
+    No SDL_WINDOW_VULKAN (the renderer is the SDL one).
+-->
+<root>
+  <window
+    width="1920"
+    height="1080"
+    windowFlags="SDL_WINDOW_FULLSCREEN|SDL_WINDOW_HIGH_PIXEL_DENSITY|SDL_WINDOW_RESIZABLE" />
+</root>

@@ -1,6 +1,6 @@
 # BagiEngine-Madjong
 
-Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..10) or hot seat at one screen, on desktop or in a browser; external clients play through the control API (`engine/tools/control`). The tile art is drawn by a script of this repository.
+Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..10) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop only). The tile art is drawn by a script of this repository.
 
 ## Principles
 
@@ -35,9 +35,37 @@ build/macos-debug/bin/BagiMahjong
 - **Tile art:** `python3 tools/make_tiles.py` (`--check` tells whether the committed atlas is up to date).
 - **Release content** (binary configs; written down, not run, the owner's step): `cmake --preset macos-release`, then `cmake --build --preset macos-release --target BagiMahjongCook`. Ship `build/macos-release/cooked/BagiMahjong/layer0/config` in place of `engine/config` and `layer1/config` in place of `config/`. Cook with the build that ships, and again after every change of a config or of the engine (what is cooked: `config/CLAUDE.md`, "The release cook").
 
+## Android
+
+The machine needs the Android SDK with `platform-tools`, a `build-tools`, a platform (`platforms;android-<n>`) and an NDK, and a JDK. The SDK and the NDK are found in the usual folders (`ANDROID_HOME` and `ANDROID_NDK_ROOT` name others), Android Studio's JDK on macOS (`JAVA_HOME` names another). The APK is for 64-bit ARM phones with Android 8 or newer. From a checkout set up as above:
+
+```bash
+export PATH="$PWD/engine/.venv/bin:$PATH"
+cmake --preset android-release                # android-debug for a debug build
+cmake --build --preset android-release        # build/android-release/bin/libBagiMahjong.so
+python3 engine/tools/mobile/android_apk.py build --manifest build/android-release/android/BagiMahjong.json \
+    --label Mahjong --orientation all         # build/android-release/apk/BagiMahjong.apk, package dev.bagi.mahjong
+python3 engine/tools/mobile/android_apk.py run --apk build/android-release/apk/BagiMahjong.apk   # install, start and check
+```
+
+`run` takes the connected phone (USB debugging on) or emulator, `--device <serial>` of `adb devices` picks one; `adb install -r <apk>` only installs (`adb` is in the SDK's `platform-tools`). Without a phone: the emulator (`engine/tools/mobile/CLAUDE.md`, "Emulator").
+
+**The key.** The APK is signed with the SDK's debug key unless a key is named. A release key is made once with the JDK's `keytool` (Android Studio's is in `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/`), kept outside the repository and backed up; its password goes only into `BAGI_KEYSTORE_PASSWORD`, never onto a command line:
+
+```bash
+mkdir -p ~/keys && keytool -genkeypair -keystore ~/keys/mahjong.keystore -alias mahjong -keyalg RSA -keysize 4096 -validity 10000
+read -rs BAGI_KEYSTORE_PASSWORD && export BAGI_KEYSTORE_PASSWORD    # typed without echo
+python3 engine/tools/mobile/android_apk.py build --manifest build/android-release/android/BagiMahjong.json \
+    --label Mahjong --orientation all --keystore ~/keys/mahjong.keystore --key-alias mahjong --version-code 2 --version-name 0.2
+```
+
+A phone refuses an update signed with another key or with a lower `--version-code`. Uninstalling the app to get around that removes its saves.
+
+On the phone saves and match logs are in the app's own storage. There is no online play, no control API and none of the command-line tools.
+
 ## Online play
 
-The first screen (`Setup`) has an `Online` button (on the desktop; in the browser when `config/MahjongOnlineConfig.xml` names a server, hosting in `docs/web.md`): **Host a room** (name, 8 or 16 hands, the level of the computer seats, hints, and whether the room is joined `By code` or is an `Open` room that others see in the list, then the code to give to friends), **Join a room** (name and the five-character code), **Open rooms** (the rooms of others that wait for players, three to a page with their host, free seats, hands, level and hints; Refresh asks again, a tap joins), then the lobby (take a seat, the host starts) and, after a drop or a restart, **Return to room** while the game goes on. The name is typed on a pad of keys or on the keyboard. When the host starts, the panel closes and the room's table is the game's own scene: your tiles face up, the others' as backs, the plates carry the players' names, a claim window offers its buttons, and at a hand's end the score table is a ready check (**Next hand** says how many of four have read it). **Leave room** takes the place of **New game**; a lost connection shows on the line under the discards while the last table stays, and the game goes on when the link is back. Hints, advice and the coach are off in a room, and so are the marks of a claim that lost and the level emblems of the computer seats (`src/Mahjong/Online/CLAUDE.md`).
+The first screen (`Setup`) has an `Online` button (on the desktop; in the browser when `config/MahjongOnlineConfig.xml` names a server, hosting in `docs/web.md`; none on Android): **Host a room** (name, 8 or 16 hands, the level of the computer seats, hints, and whether the room is joined `By code` or is an `Open` room that others see in the list, then the code to give to friends), **Join a room** (name and the five-character code), **Open rooms** (the rooms of others that wait for players, three to a page with their host, free seats, hands, level and hints; Refresh asks again, a tap joins), then the lobby (take a seat, the host starts) and, after a drop or a restart, **Return to room** while the game goes on. The name is typed on a pad of keys or on the keyboard. When the host starts, the panel closes and the room's table is the game's own scene: your tiles face up, the others' as backs, the plates carry the players' names, a claim window offers its buttons, and at a hand's end the score table is a ready check (**Next hand** says how many of four have read it). **Leave room** takes the place of **New game**; a lost connection shows on the line under the discards while the last table stays, and the game goes on when the link is back. Hints, advice and the coach are off in a room, and so are the marks of a claim that lost and the level emblems of the computer seats (`src/Mahjong/Online/CLAUDE.md`).
 
 `BagiMahjongServer` is a headless program (no window, no renderer) that keeps rooms of the game `mahjong` in memory; it is not built for the browser. The desktop game connects to `ws://localhost:8080` unless `BAGI_MAHJONG_SERVER` names another address; the browser page connects to the `wss://` address of that config file.
 
@@ -67,6 +95,7 @@ The first thing of others that ships (a library, font, picture or sound; an acce
 |------|------|
 | `src/Mahjong/` | the game: rules and computer players (`Game/`), pure scene logic (`Table/`), scene components (`Components/`), saves, arena, analyzer |
 | `config/`, `assets/` | the scene, one file per node, the strings in two languages, the tile atlas |
+| `mobile/config/` | the settings of the phone build over the engine's |
 | `tests/` | gtest cases and the control API smoke |
 | `tools/`, `docs/`, `web/`, `CI/` | tile art and screenshots, the docs above, the web app, setup and the VS Code workspace |
 | `engine/` | the engine; changes go to its branch `games/mahjong`, then the pointer moves here |
