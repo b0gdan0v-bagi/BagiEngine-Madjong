@@ -61,6 +61,27 @@ cmake --preset web-release -DENGINE_WEB_COOKED_DIR="$PWD/build/macos-release/coo
 
 The value stays in the cache of that build folder until it is set empty (`-DENGINE_WEB_COOKED_DIR=`): later configures, those of `build_and_deploy.py` too, keep it, and an edited XML does not reach the page until it is cooked again.
 
+## The editor page on engine.bagiz.dev
+
+Written down, not run; a real deploy is the owner's. The target `mahjong-web` of `web/targets.json` puts the editor build of the game (a debug build) at `https://engine.bagiz.dev/mahjong/`, for approved accounts only; the page `mahjong` and its access rule belong to the site's repository. How a target, the upload and the token work: `engine/tools/web/DEPLOY.md` ("Targets", "A site page", "The editor page").
+
+A local look, and the dry run of the deploy:
+
+```bash
+python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # into build/web-editor-dist
+python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
+python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy --dry-run         # runs nothing; without --deploy no upload lines
+```
+
+The first command needs the SDK, so a worker folder builds a `-local` preset of `web-editor` and runs `package.py` as above, with `build/web-editor-dist` as the output.
+
+**The deploy** runs the target `mahjong-web`: from the page Builds of BagiTodo, or by the steps of the engine's skill `deploy-editor` (`engine/.claude/skills/deploy-editor/SKILL.md`; this repository does not link it). It builds `origin/main` (the game and the engine commit it records, both pushed) in a checkout of its own under `~/.cache/bagi-web-deploy/`, not the working copy and not the branch chosen on Builds: the version Builds shows is that branch's, not the page's. The gate is the full test run (area `mahjong`), and `ENGINE_SITE_UPLOAD_TOKEN` is in the `.env` of the main checkout.
+
+- **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14 as at the top of this file: `python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy`. It installs the SDK into the deploy checkout and links the main checkout's `engine/.venv` there (a Builds worktree has no venv to link), and with the tests it may pass the hour Builds allows.
+- **A trap, until the engine fixes it:** the linked `engine/.venv` is untracked in the submodule of that checkout, so the gate refuses with `has uncommitted changes (... engine)`. Once per machine, add the line `/.venv` to the file that `git -C ~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout/engine rev-parse --git-path info/exclude` names, then run again.
+
+**What differs from the `bagi-mahjong` page** (below): the site keeps no matches (a post gets 404 and the game stops sending for that session), and the room server refuses `Online` unless `https://engine.bagiz.dev` is among its `BAGI_ROOMS_ORIGINS` (the owner's setting).
+
 ## Deploy to Railway
 
 Written down, not run; the owner runs it. The project is `games and servers`. After `railway login` and `railway link` to it, in a service made once (`railway add --service <name>`); both `build_and_deploy.py --deploy` commands (the web page here, the room server below) refuse a commit with no green full test run or a changed tree, and `--skip-alltests` deploys anyway (`engine/tools/alltests/CLAUDE.md`):

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "targets": {
+    "mahjong-web": {
+      "game": "BagiMahjong",
+      "preset": "web-editor",
+      "site": "engine.bagiz.dev",
+      "page": "mahjong",
+      "access": "approved",
+      "area": "mahjong"
+    }
+  }
+}
