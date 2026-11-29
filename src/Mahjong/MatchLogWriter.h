@@ -19,9 +19,11 @@ namespace BECore::Mahjong {
      * @brief The sink that writes a match down: one JSON line per event (`MatchLogJson.h`) into a file of its own.
      *
      * Opened at the `Start` event and closed at `End`, at the next `Start` and by the destructor; the name and the folder are in
-     * `src/Mahjong/CLAUDE.md`, "Match log". Every line is flushed at once, so a crash or a match given up keeps the log up to its last
-     * event. **It never fails the game:** a folder or file that cannot be made, or a write that fails, is one warning, the file is
-     * closed and the match goes on unlogged.
+     * `src/Mahjong/CLAUDE.md`, "Match log". Every line is handed to the OS at once (`TextFileWriter::Flush`), so a crash, a kill or a
+     * match given up keeps the log up to its last event; the file is never synced to the disk, so a power loss may lose its end. No
+     * `Sync` belongs here: events are logged on the main thread on every move, and a disk sync takes milliseconds, on a busy disk
+     * seconds or more. **It never fails the game:** a folder or file that cannot be made, or a write that fails, is one warning, the
+     * file is closed and the match goes on unlogged.
      */
     class MatchLogWriter final : public IMatchLogSink {
     public:
