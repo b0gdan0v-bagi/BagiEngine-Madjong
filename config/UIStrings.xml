@@ -186,6 +186,10 @@
         <string key="review.verdict.differs" text="Differs from the computer"/>
         <string key="review.verdict.none" text="Nothing to judge"/>
         <string key="review.tally" text="Matched the computer: {agreed} of {moves}"/>
+        <string key="practice.question" text="What do you discard?"/>
+        <string key="practice.right" text="Right"/>
+        <string key="practice.differs" text="Differs from the computer"/>
+        <string key="practice.score" text="Right on the first try: {right} of {total}"/>
         <string key="rules.back" text="Back"/>
         <string key="rules.next" text="Next"/>
         <string key="rules.close" text="Close"/>
@@ -565,6 +569,10 @@
         <string key="review.verdict.differs" text="Не как у компьютера"/>
         <string key="review.verdict.none" text="Оценивать нечего"/>
         <string key="review.tally" text="Совпало с компьютером: {agreed} из {moves}"/>
+        <string key="practice.question" text="Что сбросить?"/>
+        <string key="practice.right" text="Верно"/>
+        <string key="practice.differs" text="Не как у компьютера"/>
+        <string key="practice.score" text="Верно с первой попытки: {right} из {total}"/>
         <string key="rules.back" text="Назад"/>
         <string key="rules.next" text="Далее"/>
         <string key="rules.close" text="Закрыть"/>
