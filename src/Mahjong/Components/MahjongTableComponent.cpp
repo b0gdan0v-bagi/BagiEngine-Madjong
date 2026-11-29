@@ -186,13 +186,17 @@ namespace BECore::Mahjong {
             return client != nullptr && client->Stage() == OnlineStage::Game && !client->Table().actions.empty() && session.Actor() == session.Viewer();
         }
 
-        /// Whether a person is to act and may; in a room, when the server lists an action for the viewer.
+        /// Whether a person is to act and may; in a room, when the server lists an action for the viewer; in the practice, while the
+        /// position has no answer.
         bool PersonActs(const MahjongGame& game) {
             const TableSession& session = game.GetSession();
             if (!TableIsLive(game) || session.GetPhase() != SessionPhase::Playing || session.HandoffPending()) {
                 return false;
             }
-            return game.IsOnlineTable() ? ServerListsActions(game) : session.ActorIsPerson();
+            if (game.IsOnlineTable()) {
+                return ServerListsActions(game);
+            }
+            return game.IsPracticeOpen() ? !game.GetPractice().Answered() : session.ActorIsPerson();
         }
 
         /// Whether a computer is to act and may. Never in a room: the server plays its computers.
@@ -545,6 +549,16 @@ namespace BECore::Mahjong {
     }
 
     const Vector<HandAction>& MahjongTableComponent::LegalFor(const MahjongGame& game, Seat actor) {
+        if (game.IsPracticeOpen()) {
+            // The question is which tile to discard: nothing else the position would allow is offered
+            _legal.clear();
+            for (const HandAction& action : game.GetPractice().Current()->view.legal) {
+                if (action.kind == ActionKind::Discard && !action.declareCalling) {
+                    _legal.push_back(action);
+                }
+            }
+            return _legal;
+        }
         if (!game.IsOnlineTable()) {
             _legal = game.GetMatch().Hand().LegalActions(actor);
             return _legal;
@@ -558,6 +572,13 @@ namespace BECore::Mahjong {
     }
 
     HandStatus MahjongTableComponent::Perform(MahjongGame& game, const HandAction& action) {
+        if (game.IsPracticeOpen()) {
+            // An answer, never a move: the position stays on the table
+            if (action.kind != ActionKind::Discard || action.declareCalling || !game.AnswerPractice(action.tile)) {
+                return std::unexpected(HandError::NotYourTurn);
+            }
+            return {};
+        }
         if (!game.IsOnlineTable()) {
             return game.GetSession().PerformPerson(action);
         }
@@ -584,7 +605,7 @@ namespace BECore::Mahjong {
         ActionButtons buttons;
         const TableSession& session = game.GetSession();
         if (PersonActs(game)) {
-            const ButtonsKey key{&game, game.IsOnlineTable(), session.Version(), session.StartCount(), session.Actor()};
+            const ButtonsKey key{&game, &session, session.Version(), session.StartCount(), session.Actor()};
             if (_offeredKey != key) {
                 const HandModel& hand = game.GetMatch().Hand();
                 // The tile of the window: the discard that waits for a claim, the tile of a kong that waits to be robbed (invalid in a turn)
@@ -771,7 +792,7 @@ namespace BECore::Mahjong {
         const Seat actor = game->GetSession().Actor();
         const PlayerHand& held = game->GetMatch().Hand().GetHand(actor);
         // The layout is the last frame's: it must be of this hand
-        if (hit && (_shown.layout.viewer != actor || *hit < 0 || *hit >= static_cast<int>(held.concealed.size()))) {
+        if (hit && (SeenHandOf(*game) != _seenHand || _shown.layout.viewer != actor || *hit < 0 || *hit >= static_cast<int>(held.concealed.size()))) {
             return true;
         }
         // A handler of the action this makes may switch the scene and destroy the component: nothing of it is touched after the call
@@ -845,7 +866,8 @@ namespace BECore::Mahjong {
 
     MahjongTableComponent::SeenHand MahjongTableComponent::SeenHandOf(const MahjongGame& game) {
         const Match& match = game.GetMatch();
-        return SeenHand{&game, match.HandsPlayed(), match.History().size(), game.GetSession().StartCount()};
+        const TableSession& session = game.GetSession();
+        return SeenHand{&game, &session, match.HandsPlayed(), match.History().size(), session.StartCount()};
     }
 
     void MahjongTableComponent::HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore) {
@@ -1347,6 +1369,8 @@ namespace BECore::Mahjong {
         PublishSelectedText(_drawnSelected ? _selectedTile : Tile{});
         // The drawn tile is tinted only in a face-up hand: under the cover and for a spectator nothing marks it
         const int drawnIndex = IsSeat(bottom) && session.GetPhase() == SessionPhase::Playing && faces.seat == bottom ? DrawnIndexOf(hand, bottom) : -1;
+        // The computer's tile, framed once the position of the practice is answered and not a frame before
+        const Tile advised = game->IsPracticeOpen() && game->GetPractice().Answered() ? game->GetPractice().Current()->explained.Action().tile : Tile{};
 
         // The keeps-waiting bars, not tied to the hints switch: only on the viewer's own turn in a face-up hand, the guard before the
         // view because the view allocates
@@ -1354,7 +1378,7 @@ namespace BECore::Mahjong {
         if (IsSeat(bottom) && session.GetPhase() == SessionPhase::Playing && faces.seat == bottom && hand.GetPhase() == Phase::Discard && hand.CurrentSeat() == bottom &&
             hand.GetHand(bottom).callingDeclared) {
             // The same key as the buttons: the bars are worked out again only when the session moved
-            const ButtonsKey key{game, game->IsOnlineTable(), session.Version(), session.StartCount(), bottom};
+            const ButtonsKey key{game, &session, session.Version(), session.StartCount(), bottom};
             if (_keepsKey != key) {
                 // In a room `legal` is the server's list (a display hand lists nothing): it says what may be discarded
                 _keeps = KeepsWaitingDiscards(game->ViewerTableView(bottom));
@@ -1524,6 +1548,9 @@ namespace BECore::Mahjong {
                     }
                     if (windMarks && slot.seat == bottom) {
                         drawWindMark(rect, WindMarkOf(held.concealed[slot.index], seatWind, roundWind));
+                    }
+                    if (advised.IsValid() && slot.seat == bottom && held.concealed[slot.index] == advised) {
+                        DrawFrame(renderer, rect, kPendingMargin * unit, kAdvisedFrame);
                     }
                     if (_declareNext && slot.seat == session.Actor() && !_declaring[held.concealed[slot.index].Id()]) {
                         renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kVeil);
