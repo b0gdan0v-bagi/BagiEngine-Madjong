@@ -111,8 +111,9 @@ option(MAHJONG_QA_TESTS "Register the QA ctest entries (BagiMahjongScenario.*, B
 
 if(ENGINE_BUILD_TESTS)
     file(GLOB MAHJONG_TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
-    # Two executables, so that a run can leave out what does not test the shipped game (ctest label tools): MahjongToolsTests holds the
-    # tests of the tools, the control API's whole matches and the computer player's measurements of seconds; MahjongTests all the rest
+    # Two executables, so that the <p>-apk presets (CMakePresets.json) can leave out what does not test the shipped game, by the ctest
+    # label tools (set below on the Python tests and the control smoke too): MahjongToolsTests holds the tests of the tools, the control
+    # API's whole matches and the computer player's measurements of seconds; MahjongTests all the rest
     set(MAHJONG_TOOLS_TESTS_REGEX "/tests/((Arena|Analyzer)[^/]*|CliNumbers|PlaySeeds|ReportText|ComputerWeights|ComputerSearchHeavy|MahjongGameControl)Test\\.cpp$")
     set(MAHJONG_TOOLS_TEST_SOURCES ${MAHJONG_TEST_SOURCES})
     list(FILTER MAHJONG_TOOLS_TEST_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_TESTS_REGEX}")
@@ -149,6 +150,7 @@ if(ENGINE_BUILD_TESTS)
         # several worker folders building and testing at once slow every frame
         if(Python3_FOUND)
             set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 150)
+            set_property(TEST BagiMahjongControlSmoke APPEND PROPERTY LABELS tools)
         endif()
         if(MAHJONG_QA_TESTS AND Python3_FOUND)
             # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
@@ -215,6 +217,7 @@ if(ENGINE_BUILD_TESTS)
     if(Python3_FOUND)
         add_test(NAME MahjongCollectLogs COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/collect_logs_test.py)
         set_tests_properties(MahjongCollectLogs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS unit)
+        set_property(TEST MahjongCollectLogs APPEND PROPERTY LABELS tools)
     else()
         message(WARNING "Python3 not found, the test MahjongCollectLogs is not registered")
     endif()
@@ -223,6 +226,7 @@ if(ENGINE_BUILD_TESTS)
     if(Python3_FOUND)
         add_test(NAME MahjongTune COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/mahjong_tune_test.py)
         set_tests_properties(MahjongTune PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS unit)
+        set_property(TEST MahjongTune APPEND PROPERTY LABELS tools)
     else()
         message(WARNING "Python3 not found, the test MahjongTune is not registered")
     endif()
@@ -238,6 +242,7 @@ if(ENGINE_BUILD_TESTS)
             LABELS unit
             ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
         )
+        set_property(TEST MahjongQaChecks APPEND PROPERTY LABELS tools)
     elseif(MAHJONG_QA_TESTS)
         message(WARNING "Python3 not found, the test MahjongQaChecks is not registered")
     endif()

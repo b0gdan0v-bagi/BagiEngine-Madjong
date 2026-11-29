@@ -1,6 +1,6 @@
 # tests/ — the two gtest executables and the smoke tests
 
-Rules of the engine: `engine/.claude/rules/tests-module.md`. New rule code gets a gtest case. **Which executable:** tests of what ships go to `MahjongTests`; tests of `Arena/`, `Analyzer/`, `ToolsCommon/`, the control adapter's match tests and computer-player cases of 2 s or more in Debug go to `MahjongToolsTests` (a shorter run leaves it out), whose files the regex of `CMakeLists.txt` names. A new feature gets a new test file when the existing one is big and shared. `MahjongTypesCheck` covers `tests/` too. **This file lists helpers and what each file is for, not what each test checks.**
+Rules of the engine: `engine/.claude/rules/tests-module.md`. New rule code gets a gtest case. **Which executable:** tests of what ships go to `MahjongTests`; tests of `Arena/`, `Analyzer/`, `ToolsCommon/`, the control adapter's match tests and computer-player cases of 2 s or more in Debug go to `MahjongToolsTests` (`<p>-apk` leaves it out), whose files the regex of `CMakeLists.txt` names. A new feature gets a new test file when the existing one is big and shared. `MahjongTypesCheck` covers `tests/` too. **This file lists helpers and what each file is for, not what each test checks.**
 
 ## Helpers (header only)
 

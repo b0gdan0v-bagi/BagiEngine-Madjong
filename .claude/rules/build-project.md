@@ -55,17 +55,18 @@ The common configure triggers (the skill states them; this repository adds the o
 
 ### Tests
 
-`be_add_game_tests` registers each of the two gtest executables as the entries `<exe>.Shard<k>`: each shard runs many cases in one process (`engine/.claude/rules/tests-module.md`, "Rules"). `MahjongTests` tests what ships, `MahjongToolsTests` the rest (`tests/CLAUDE.md` says what goes where); a `ctest` run needs both built, else the shards of the missing one fail as "Not Run". The test presets are the engine's and pick the entries by label:
+`be_add_game_tests` registers each of the two gtest executables as the entries `<exe>.Shard<k>`: each shard runs many cases in one process (`engine/.claude/rules/tests-module.md`, "Rules"). `MahjongTests` tests what ships, `MahjongToolsTests` the rest (`tests/CLAUDE.md` says what goes where); a `ctest` run needs both built, else the shards of the missing one fail as "Not Run". The test presets are the engine's (`<p>-apk` is this repository's, in `CMakePresets.json`) and pick the entries by label:
 
 | Preset | Entries |
 |--------|---------|
-| `<p>` | all but label `extended`: `unit` (the shards of both, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongCookVerify`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`) |
+| `<p>` | all but label `extended`: `unit` (the shards of both, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongCookVerify`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`). Some carry the second label `tools` (what does not ship is tested there): the shards of `MahjongToolsTests`, `MahjongCollectLogs`, `MahjongTune`, `BagiMahjongControlSmoke` |
+| `<p>-apk` | the tests of what ships, for the desktop debug presets: `<p>` without `tools` and `scenario`. `alltests` and the APK publish gate take it only with the engine entry `alltests-apk-suite`. With `ENGINE_TESTS_PER_CASE=ON` the tool cases carry no label, so they run too |
 | `<p>-all` | every entry: also `extended` (`MahjongTypesCheck`, `MahjongIncludesCheck`, `MahjongPoolStringsCheck`, `MahjongLogCalls`, the engine's room server tests) |
 | `<p>-fast` | `<p>` without `smoke` and `scenario`: the `unit` entries |
 | `<p>-smoke` | label `smoke` only, the `extended` one included (the engine's `BagiRoomServerSmoke`) |
 | `<p>-scenarios` | label `scenario` only; with the QA entries off there is none and the preset fails |
 
-`MahjongQaChecks` (`unit`) and the scenario entries exist only with `MAHJONG_QA_TESTS`.
+`MahjongQaChecks` (`unit`, `tools`) and the scenario entries exist only with `MAHJONG_QA_TESTS`.
 
 One case alone, from `build/<p>` (the data paths of the tests are relative to it), in the executable that holds its file: `bin/MahjongTests --gtest_filter=Suite.Case` or `bin/MahjongToolsTests --gtest_filter=Suite.Case` (the other one runs no case and passes). A leak between cases shows in the whole binary in one process, `bin/<exe> --gtest_shuffle --gtest_repeat=3` (long in Debug: run it in the background).
 
