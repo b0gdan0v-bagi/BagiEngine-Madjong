@@ -4,6 +4,7 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Game/MatchLog.h>
 
 namespace BECore::Mahjong {
 
@@ -55,6 +56,15 @@ namespace BECore::Mahjong {
      * (`kPracticeNearSevenPairs`); `IsClearBest`.
      */
     [[nodiscard]] Optional<PracticePuzzle> MakePracticePuzzle(const Match& match, Seat seat);
+
+    /**
+     * @brief The puzzles of the decisions the people made in the match log `events`, in its order (`MakePracticePuzzle` before each of
+     *        their actions).
+     *
+     * Only hands that a later `Settlement` of the same match ends: an unsettled hand may be the one being played now, also in an older
+     * copy of a resumed match, and in a hot seat showing it would be peeking. A log that does not replay gives nothing.
+     */
+    [[nodiscard]] Vector<PracticePuzzle> PracticePuzzlesFromLog(Span<const MatchLogEvent> events);
 
     /// The seed number `index` of the sequence of `seed`: a fixed mixing, so one seed gives one sequence on every platform.
     [[nodiscard]] uint32_t PracticeSeed(uint32_t seed, uint32_t index);

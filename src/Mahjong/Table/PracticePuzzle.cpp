@@ -58,6 +58,37 @@ namespace BECore::Mahjong {
             state.windowSerial = 0;
         }
 
+        /// For each event, whether a `Settlement` follows it before the next match starts: its hand is over.
+        Vector<bool> SettledEvents(Span<const MatchLogEvent> events) {
+            Vector<bool> settled(events.size(), false);
+            bool over = false;
+            for (size_t index = events.size(); index > 0; --index) {
+                const MatchLogKind kind = events[index - 1].kind;
+                settled[index - 1] = over;
+                over = kind != MatchLogKind::Start && (over || kind == MatchLogKind::Settlement);
+            }
+            return settled;
+        }
+
+        /// The puzzles of the people's decisions in the settled hands, taken while a replay passes them.
+        class PuzzleCollector final : public IReplayWatcher {
+        public:
+            PuzzleCollector(const Vector<bool>& settled, Vector<PracticePuzzle>& puzzles) : _settled(settled), _puzzles(puzzles) {}
+
+            void BeforeAction(size_t index, const MatchLogEvent& event, const Match& match) override {
+                if (event.by != SeatKind::Person || !_settled[index]) {
+                    return;
+                }
+                if (Optional<PracticePuzzle> puzzle = MakePracticePuzzle(match, event.seat)) {
+                    _puzzles.push_back(eastl::move(*puzzle));
+                }
+            }
+
+        private:
+            const Vector<bool>& _settled;
+            Vector<PracticePuzzle>& _puzzles;
+        };
+
         /// The hand of `match` played on by computers seeded `seed`: the first puzzle at turn `target` or later.
         Optional<PracticePuzzle> FirstPuzzleFrom(Match& match, uint32_t seed, int target) {
             ComputerTable computers(seed);
@@ -119,6 +150,17 @@ namespace BECore::Mahjong {
         puzzle.scores = match.Scores();
         puzzle.settings = match.GetSettings();
         return puzzle;
+    }
+
+    Vector<PracticePuzzle> PracticePuzzlesFromLog(Span<const MatchLogEvent> events) {
+        const Vector<bool> settled = SettledEvents(events);
+        Vector<PracticePuzzle> puzzles;
+        PuzzleCollector collector(settled, puzzles);
+        Match scratch;
+        if (!ReplayMatchLog(events, scratch, nullptr, &collector)) {
+            puzzles.clear();
+        }
+        return puzzles;
     }
 
     uint32_t PracticeSeed(uint32_t seed, uint32_t index) {
