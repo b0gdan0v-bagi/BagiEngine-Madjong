@@ -5,6 +5,7 @@
 #include <tests/ArenaLogTestSupport.h>
 #include <tests/CoachCardTestSupport.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
@@ -633,6 +634,30 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ClickHandTile(AnswerIndex(true));
         EXPECT_TRUE(_game->GetPractice().Answered());
+    }
+
+    class MahjongPracticeRoomSceneTest : public MahjongOnlineTableTestBase {};
+
+    TEST_F(MahjongPracticeRoomSceneTest, TheRoomsOptionsPageHasNoPracticeButtonAndTheLocalOneHasItAgain) {
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        ASSERT_TRUE(_game->IsOnlineTable());
+        _game->OpenOptions();
+        Draw();
+        SettleTransitions();
+        EXPECT_FALSE(OnScreen("Options", "OptionsPractice"));
+        EXPECT_TRUE(OnScreen("Options", "OptionsRules"));
+        EmitAction("MahjongPractice");
+        EXPECT_FALSE(_game->IsPracticeOpen());
+        EXPECT_TRUE(_game->IsOptionsOpen());
+
+        ASSERT_TRUE(_game->GetOnline().Leave());
+        ASSERT_TRUE(PlayUntil([&] { return !_game->IsOnlineTable(); }));
+        _game->CloseOnline();
+        _game->CloseSetup();
+        _game->OpenOptions();
+        Draw();
+        SettleTransitions();
+        EXPECT_TRUE(OnScreen("Options", "OptionsPractice"));
     }
 
 }  // namespace BECore::Mahjong::Tests

@@ -58,14 +58,18 @@ namespace BECore::Mahjong {
      * `MahjongContinue` is ignored while the panel is closed or `CanContinue()` is false. The language action is accepted only while
      * `Options` is open, and a language the table does not have is refused (the variable shows the language the game really has).
      *
+     * **Practice.** `MahjongPractice` (the button `OptionsPractice`, hidden in a room) is taken only while `Options` is open and
+     * `MahjongGame::CanPractice()`. While the practice is open `HudMenu` is hidden and `MahjongOptions` and `MahjongReview` are ignored.
+     *
      * **Options.** `MahjongSetSpeed` takes `slow` | `normal` | `fast` (`TryParseSpeed`); any other text, and the action while the page is
      * closed, is ignored. `MahjongSetTheme` takes a theme id of the table of themes (`MahjongGame::SetTheme`): an id it lacks, and the action
      * while the page is closed, changes nothing (the variable `themeChoice` shows the theme the game really has).
      * The level is not set here: it is a choice of each computer seat on `Setup`.
      *
      * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). One
-     * press is one step on the topmost of: the review, the rules, `Options`, `Setup`, the score table or the standings, the hot-seat cover. A
-     * screen does what its button does: it closes (the rules from any page), the score table `NextHand`, the standings `NewGame`. The cover
+     * press is one step on the topmost of: the review, the rules, `Options`, `Setup`, the practice, the score table or the standings, the
+     * hot-seat cover. A screen does what its button does: it closes (the rules from any page, the practice back to the local table), the
+     * score table `NextHand`, the standings `NewGame`. The cover
      * takes the press and stays, so no hand is shown. So does an end screen while its button cannot be pressed: the score table is held back
      * (`HandOverHeld`), the consent question lies over it, or in a room the button would send nothing. The component keeps a Back handler on
      * the stack only while one of these screens is up, as of the last draw. One exception, for Back alone: on `Setup` as the topmost screen
@@ -210,14 +214,18 @@ namespace BECore::Mahjong {
         void PublishRulesPage();
         void PublishReview(const MahjongGame* game);
         void PublishReviewPage(const MahjongGame& game, const HandReview& review);
-        /// `HudMenu` (New game, Options) is shown exactly while neither the score table nor the rules are up and no review is open (`IsReviewOpen()`).
+        /// `HudMenu` (New game, Options) is shown exactly while neither the score table nor the rules are up and neither a review nor the practice is open.
         void ShowHudMenu();
+        /// Shows or hides `HudMenu` when the practice opened or closed.
+        void PublishPractice(const MahjongGame* game);
 
         SeatSetup _pending = kDefaultSeatSetup;
         SeatLevels _pendingLevels = UniformLevels(kDefaultLevel);
         int _pendingHands = kFullMatchHands;
         bool _setupShown = false;
         bool _optionsShown = false;                // the canvas `Options`
+        bool _practiceButtonHidden = false;        // `OptionsPractice`, as the file has it: shown
+        bool _practiceShown = false;               // the practice as `HudMenu` last saw it
         bool _continueShown = false;               // the button `Continue` of the panel
         const TableSession* _numbersOf = nullptr;  // the session (the local one or a room's display copy) and the version the variables show
         uint64_t _numbersVersion = 0;

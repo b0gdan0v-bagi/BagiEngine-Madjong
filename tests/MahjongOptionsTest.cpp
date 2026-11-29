@@ -53,6 +53,7 @@ namespace BECore::Mahjong::Tests {
                 names.insert(names.end(), row.segments, row.segments + row.count);
             }
             names.push_back("OptionsRules");
+            names.push_back("OptionsPractice");
             names.push_back("Back");
             return names;
         }
@@ -149,6 +150,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(ButtonAction(Element("Options", "Back")), "MahjongOptionsBack"_intern);
         ASSERT_TRUE(IsButton(Element("Options", "OptionsRules")));
         EXPECT_EQ(ButtonAction(Element("Options", "OptionsRules")), "MahjongRules"_intern);
+        ASSERT_TRUE(IsButton(Element("Options", "OptionsPractice")));
+        EXPECT_EQ(ButtonAction(Element("Options", "OptionsPractice")), "MahjongPractice"_intern);
         EXPECT_EQ(ButtonAction(Element("HudMenu", "Options")), "MahjongOptions"_intern);
     }
 
@@ -180,6 +183,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             EXPECT_EQ(Text("Title"), Tr(strings, "options.title").c_str());
             EXPECT_EQ(Text("Back"), Tr(strings, "options.back").c_str());
+            EXPECT_EQ(Text("OptionsPractice"), Tr(strings, "options.practice").c_str());
             EXPECT_EQ(Text("LanguageCaption"), Tr(strings, "setup.language").c_str());
             EXPECT_EQ(Text("HintsCaption"), Tr(strings, "setup.hints").c_str());
             EXPECT_EQ(Text("HintsOff"), Tr(strings, "setup.off").c_str());
@@ -306,9 +310,14 @@ namespace BECore::Mahjong::Tests {
         const UIElement* rules = Element("Options", "OptionsRules");
         ASSERT_NE(rules, nullptr);
         EXPECT_EQ(rules->rect.h, kMainButtonHeight);
-        EXPECT_EQ(rules->rect.y, back->rect.y) << "Rules and Back are one row";
+        const UIElement* practice = Element("Options", "OptionsPractice");
+        ASSERT_NE(practice, nullptr);
+        EXPECT_EQ(practice->rect.h, kMainButtonHeight);
+        EXPECT_EQ(rules->rect.y, back->rect.y) << "Rules, Practice and Back are one row";
+        EXPECT_EQ(practice->rect.y, back->rect.y);
         EXPECT_EQ(rules->rect.x, plate.x + kModalPadding);
-        EXPECT_EQ(back->rect.x, rules->rect.x + rules->rect.w + kModalGap);
+        EXPECT_NEAR(practice->rect.x, rules->rect.x + rules->rect.w + kModalGap, 0.01f);
+        EXPECT_NEAR(back->rect.x, practice->rect.x + practice->rect.w + kModalGap, 0.01f);
         EXPECT_EQ(back->rect.x + back->rect.w, plate.x + plate.w - kModalPadding);
         EXPECT_EQ(back->rect.y + back->rect.h, plate.y + plate.h - kModalPadding) << "the plate holds the row of Rules and Back and nothing more";
 
@@ -351,14 +360,70 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(row->box.cornerRadius.topLeft, static_cast<float>(kCornerSmall)) << name;
             EXPECT_GT(row->box.borderWidth, 0.0f) << name << ": a raised row";
         }
-        for (const char* name : {"OptionsRules", "Back"}) {
+        for (const char* name : {"OptionsRules", "OptionsPractice", "Back"}) {
             const UIElement* button = Element("Options", name);
             ASSERT_NE(button, nullptr) << name;
             EXPECT_EQ(button->box.cornerRadius.topLeft, static_cast<float>(kCornerMiddle)) << name;
             EXPECT_EQ(Require(button->GetComponent<UITextComponent>()).fontWeight, kFontWeightBold) << name;
         }
         EXPECT_TRUE(SameColor(Require(Element("Options", "OptionsRules")).color, PaletteColor("neutral")));
+        EXPECT_TRUE(SameColor(Require(Element("Options", "OptionsPractice")).color, PaletteColor("neutral")));
         EXPECT_TRUE(SameColor(Require(Element("Options", "Back")).color, PaletteColor("primary")));
+    }
+
+    // ----- the practice -----
+
+    TEST_F(MahjongOptionsTest, PracticeClosesThePageAndTheMenuIsHiddenUntilThePracticeCloses) {
+        ASSERT_NO_FATAL_FAILURE(OpenPage());
+        const Match* local = &_game->GetMatch();
+
+        ASSERT_TRUE(ClickElement("Options", "OptionsPractice"));
+        Draw();
+
+        EXPECT_TRUE(_game->IsPracticeOpen());
+        EXPECT_FALSE(OptionsShown());
+        EXPECT_FALSE(CanvasShown("HudMenu"));
+        EmitAction("MahjongOptions");
+        EXPECT_FALSE(_game->IsOptionsOpen()) << "its button is hidden: the action is out of date";
+
+        ASSERT_TRUE(ClickElement("Actions", "PracticeClose"));
+        Draw();
+        EXPECT_FALSE(_game->IsPracticeOpen());
+        EXPECT_EQ(&_game->GetMatch(), local);
+        EXPECT_TRUE(CanvasShown("HudMenu"));
+        EXPECT_FALSE(OptionsShown()) << "closing returns to the table";
+    }
+
+    TEST_F(MahjongOptionsTest, ThePracticeActionIsIgnoredWhileThePageIsClosed) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        EmitAction("MahjongPractice");
+        EXPECT_FALSE(_game->IsPracticeOpen()) << "under Setup";
+        _game->CloseSetup();
+        EmitAction("MahjongPractice");
+        EXPECT_FALSE(_game->IsPracticeOpen()) << "on the bare table";
+    }
+
+    TEST_F(MahjongOptionsTest, AReviewActionInThePracticeOpensNothingOverAHandOverOfTheLocalTable) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        TableSession& session = _game->GetSession();
+        for (int guard = 0; guard < kActionLimit && session.GetPhase() == SessionPhase::Playing; ++guard) {
+            session.RunComputers();
+            if (session.GetPhase() != SessionPhase::Playing) {
+                break;
+            }
+            const Vector<HandAction> actions = Hand().LegalActions(session.Actor());
+            ASSERT_FALSE(actions.empty());
+            ASSERT_TRUE(session.PerformPerson(actions.front()).has_value());
+        }
+        Draw();
+        ASSERT_TRUE(_game->ReviewOffered());
+        ASSERT_TRUE(_game->OpenPractice(kSeed));
+        Draw();
+
+        EmitAction("MahjongReview");
+
+        EXPECT_FALSE(_game->IsReviewOpen());
+        EXPECT_TRUE(_game->IsPracticeOpen());
     }
 
     // ----- nothing behind the page takes input -----

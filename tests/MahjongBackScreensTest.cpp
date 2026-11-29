@@ -4,8 +4,8 @@
 #include <tests/MahjongTableTestSupport.h>
 
 /**
- * Escape and the system Back on the screens of a hand and on the rules (`Components/CLAUDE.md`, "Back is Escape"): the rules close, the score
- * table and the standings do what their button does, the hot-seat cover takes the press and stays. Those cases run once with each of the two.
+ * Escape and the system Back on the screens of a hand, on the rules and on the practice (`Components/CLAUDE.md`, "Back is Escape"): the rules
+ * and the practice close, the score table and the standings do what their button does, the hot-seat cover takes the press and stays. Those cases run once with each of the two.
  * `Setup` over a finished match is where the two part: Escape closes it, Back is left to the system and quits.
  */
 namespace BECore::Mahjong::Tests {
@@ -261,6 +261,49 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetSession().Version(), version);
         Draw();
         EXPECT_TRUE(CoverShown());
+    }
+
+    TEST_P(MahjongBackScreensTest, ThePracticeClosesFirstAndTheScoreTableUnderItTakesNoPress) {
+        ASSERT_NO_FATAL_FAILURE(StartShortMatch(kDefaultSeatSetup));
+        ASSERT_NO_FATAL_FAILURE(PlayHandOver());
+        const size_t settled = _game->GetMatch().History().size();
+        ASSERT_TRUE(_game->OpenPractice(kSeed));
+        Draw();
+
+        Press();
+
+        EXPECT_FALSE(_game->IsPracticeOpen());
+        EXPECT_EQ(_game->GetMatch().History().size(), settled);
+        EXPECT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
+        EXPECT_TRUE(CanvasShown("HandOverAction"));
+        Press();
+        EXPECT_EQ(_game->GetMatch().History().size(), settled + 1);
+    }
+
+    TEST_P(MahjongBackScreensTest, ThePracticeOverTheCoverOfAHotSeatClosesBackToTheCover) {
+        ASSERT_NO_FATAL_FAILURE(StartWith(kTwoPeople, MakeModel(SpecOf(kPlainHand, "9p"))));
+        ASSERT_TRUE(_game->GetSession().HandoffPending());
+        ASSERT_TRUE(_game->OpenPractice(kSeed));
+        Draw();
+        EXPECT_FALSE(CoverShown());
+
+        Press();
+
+        EXPECT_FALSE(_game->IsPracticeOpen());
+        EXPECT_TRUE(CoverShown());
+        EXPECT_TRUE(_game->GetSession().HandoffPending());
+    }
+
+    TEST_P(MahjongBackScreensTest, OnAnAnsweredPracticeOverTheBareTableOnePressClosesItAndBackQuitsAgain) {
+        ASSERT_NO_FATAL_FAILURE(StartShortMatch(kDefaultSeatSetup));
+        ASSERT_TRUE(_game->OpenPractice(kSeed));
+        ASSERT_TRUE(_game->AnswerPractice(_game->GetPractice().Current()->explained.Action().tile));
+        Draw();
+
+        Press();
+
+        EXPECT_FALSE(_game->IsPracticeOpen());
+        EXPECT_EQ(BackHandlers(), 0u);
     }
 
     TEST_F(MahjongBackQuitsTest, BackOnTheSeatChoiceOverAFinishedMatchQuitsWithThePanelUp) {

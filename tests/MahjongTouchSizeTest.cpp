@@ -546,7 +546,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Require(Element("Setup", "SeatsCaptionRow")).rect.IsEmpty()) << "the captions of the groups give their room to the rows here";
     }
 
-    TEST_F(MahjongTouchSizeTest, ThePageOptionsHasRulesBesideBackAndRulesGivesWayToThePagesOfTheRules) {
+    TEST_F(MahjongTouchSizeTest, ThePageOptionsHasRulesPracticeAndBackInOneRowAndRulesGivesWayToThePagesOfTheRules) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->CloseSetup();
         Draw();
@@ -559,12 +559,16 @@ namespace BECore::Mahjong::Tests {
         ForEachMatrixWindow([&](const MatrixWindow& window) {
             LayOutInWindow(*options, window);
             const UIElement* rules = Element("Options", "OptionsRules");
+            const UIElement* practice = Element("Options", "OptionsPractice");
             const UIElement* back = Element("Options", "Back");
             const UIElement* plate = Element("Options", "Plate");
-            ASSERT_TRUE(rules != nullptr && back != nullptr && plate != nullptr);
-            EXPECT_NEAR(rules->rect.y, back->rect.y, 0.01f) << window.label.c_str() << ": one row";
-            EXPECT_NEAR(rules->rect.h, back->rect.h, 0.01f) << window.label.c_str();
-            EXPECT_FALSE(Intersects(rules->rect, back->rect)) << window.label.c_str();
+            ASSERT_TRUE(rules != nullptr && practice != nullptr && back != nullptr && plate != nullptr);
+            for (const UIElement* other : {practice, back}) {
+                EXPECT_NEAR(rules->rect.y, other->rect.y, 0.01f) << window.label.c_str() << ": one row";
+                EXPECT_NEAR(rules->rect.h, other->rect.h, 0.01f) << window.label.c_str();
+            }
+            EXPECT_FALSE(Intersects(rules->rect, practice->rect)) << window.label.c_str();
+            EXPECT_FALSE(Intersects(practice->rect, back->rect)) << window.label.c_str();
             EXPECT_GE(rules->rect.x, plate->rect.x - 0.01f) << window.label.c_str();
             EXPECT_LE(back->rect.x + back->rect.w, plate->rect.x + plate->rect.w + 0.01f) << window.label.c_str();
         });

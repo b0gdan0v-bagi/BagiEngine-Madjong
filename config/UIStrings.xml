@@ -290,6 +290,7 @@
         <string key="hud.options" text="Options"/>
         <string key="options.title" text="Options"/>
         <string key="options.back" text="Back"/>
+        <string key="options.practice" text="Practice"/>
         <string key="options.hintsHints" text="Hints"/>
         <string key="options.hintsCoach" text="Coach"/>
         <string key="options.speed" text="Speed"/>
@@ -678,6 +679,7 @@
         <string key="hud.options" text="Настройки"/>
         <string key="options.title" text="Настройки"/>
         <string key="options.back" text="Назад"/>
+        <string key="options.practice" text="Тренировка"/>
         <string key="options.hintsHints" text="Советы"/>
         <string key="options.hintsCoach" text="Тренер"/>
         <string key="options.speed" text="Скорость"/>
