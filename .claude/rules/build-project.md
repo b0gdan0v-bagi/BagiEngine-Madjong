@@ -50,6 +50,7 @@ The common configure triggers (the skill states them; this repository adds the o
 - The engine is another repository: a build never edits `engine/`. A missing engine feature is `needs engine change`, not a patch here.
 - Executables land in `build/<preset>/bin/` (`BagiMahjong[.exe]`, `MahjongTests`, `BagiMahjongArena`, `BagiMahjongServer`): every preset has its own, so Debug and Release do not overwrite each other.
 - The web presets (`web-release`, `web-release-single-thread`, `-local` ones in worker folders) build `BagiMahjong` only, into `build/<preset>/bin/`; there are no tests, no arena and no control server there. `package.py ... --game BagiMahjong` writes `dist/` (git-ignored). The web-like desktop build and the commands: `docs/web.md`.
+- The Android presets (`android-debug`, `android-release`, `android-release-stats`) build `BagiMahjong` only, as `build/<preset>/bin/libBagiMahjong.so`; there are no tests, tools or server there. `engine/tools/mobile/android_apk.py` packs the APK from `build/<preset>/android/BagiMahjong.json`; the steps: `README.md`, "Android".
 - `BagiMahjong` opens a window, so it is never started to check a build (to launch it use the `run` skill). `MahjongTests` opens none.
 
 ### Tests
