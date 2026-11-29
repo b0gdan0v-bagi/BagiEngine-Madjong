@@ -113,3 +113,11 @@ The vendored code of the engine: `engine/src/Modules/EABase/`, `dr_libs/`, `fmt/
 - `needs engine change`: an entry of the **game** area whose work needs a change in `engine/` that no merged or eligible engine entry covers. (An entry of the engine area is never skipped for being in `engine/`.)
 - A `deep` level: scoring, the hand model, the computer player, the control protocol, an engine core change.
 - Example answer lines: `{"area": "mahjong", "id": "mahjong-layouts", "verdict": "eligible", "size": "M", "level": "normal", "touches": ["config/nodes/MahjongHud.xml", "src/Mahjong/Components/MahjongHudComponent.cpp"], "reason": "one line"}`, `{"area": "mahjong", "id": "mahjong-hints", "verdict": "skip", "size": null, "reason": "needs engine change: it waits for the in-game UI of the engine"}`.
+
+## Build targets
+
+What BagiTodo's page Builds may build on the owner's Mac (the BagiTodo docs, `machines.md`, "Builds": a clean worktree of its own, the first code span of each cell). An Artifact `url:` deploys and leaves no file, so there is no `Publish`. `mahjong-web` uploads the closed editor page of `web/targets.json`: it builds `origin/main` whatever branch the page names, behind the full test run, with the site's token from the `.env` of the main checkout (`docs/web.md`, "The editor page on engine.bagiz.dev"). It is a deploy: the loop never runs it.
+
+| Target | Repository | Command | Artifact | Publish |
+|--------|------------|---------|----------|---------|
+| `mahjong-web` | `.` | `python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy` | `url:` | - |
