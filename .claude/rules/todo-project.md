@@ -121,3 +121,6 @@ What BagiTodo's page Builds may build on the owner's Mac (the BagiTodo docs, `ma
 | Target | Repository | Command | Artifact | Publish |
 |--------|------------|---------|----------|---------|
 | `mahjong-web` | `.` | `python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy` | `url:` | - |
+| `mahjong-apk` | `.` | `python3 engine/tools/mobile/apk_target.py --target BagiMahjong --area mahjong --label Mahjong --orientation all` | `build/android-release/apk/BagiMahjong.apk` | `python3 engine/tools/mobile/apk_target.py --target BagiMahjong --publish mahjong-android --publish-file --area mahjong` |
+
+`mahjong-apk` builds the Release APK signed with Mahjong's key and leaves it with BagiTodo. Its Publish button sends that same file, never rebuilt, to the app page `engine.bagiz.dev/mahjong-android` for approved accounts, behind a green full test run. The key (`BAGI_APK_*`) and `ENGINE_SITE_UPLOAD_TOKEN` come from the `.env` of the main checkout. The loop never runs the Publish (`engine/tools/mobile/CLAUDE.md`, "Build targets").
