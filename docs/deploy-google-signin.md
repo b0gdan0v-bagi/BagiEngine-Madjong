@@ -86,13 +86,13 @@ railway variables --service bagi-mahjong \
 
 ## 7. Сборка и выкладка
 
-Из корня игры, на свежем `main`:
+Страницу выкладывает цель `mahjong-web` из `web/targets.json`. Она собирает `origin/main`, а не рабочую копию, поэтому сначала запушьте `main` и коммит движка, который он записывает. Затем из корня игры:
 
 ```bash
-python3 engine/tools/web/build_and_deploy.py --source-dir . --game BagiMahjong --service bagi-mahjong --deploy
+python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy
 ```
 
-С `--dry-run` команда только покажет, что будет выполнено. Если менялись правила или протокол комнат, пересоберите и сервер комнат `bagi-mahjong-rooms` (см. [web.md](web.md), раздел «The room server on Railway»), иначе клиент и сервер разойдутся.
+С `--dry-run` команда только покажет, что будет выполнено, и ничего не запустит. До первой выкладки с машины один раз сделайте `railway link` для папки выкладки: см. [web.md](web.md), раздел «Deploy to Railway» (там же проверка, что страница поднялась; остальное о целях — раздел «Deploy targets»). Если менялись правила или протокол комнат, пересоберите и сервер комнат `bagi-mahjong-rooms` (см. [web.md](web.md), раздел «The room server on Railway»), иначе клиент и сервер разойдутся.
 
 ## 8. Проверка
 

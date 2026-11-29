@@ -116,8 +116,8 @@ The vendored code of the engine: `engine/src/Modules/EABase/`, `dr_libs/`, `fmt/
 
 ## Build targets
 
-What BagiTodo's page Builds may build on the owner's Mac (the BagiTodo docs, `machines.md`, "Builds": a clean worktree of its own, the first code span of each cell). An Artifact `url:` deploys and leaves no file, so there is no `Publish`. `mahjong-web` uploads the closed editor page of `web/targets.json`: it builds `origin/main` whatever branch the page names, behind the full test run, with the site's token from the `.env` of the main checkout (`docs/web.md`, "The editor page on engine.bagiz.dev"). It is a deploy: the loop never runs it.
+What BagiTodo's page Builds may build on the owner's Mac (the BagiTodo docs, `machines.md`, "Builds": a clean worktree of its own, the first code span of each cell). An Artifact `url:` deploys and leaves no file, so there is no `Publish`. `mahjong-editor` uploads the closed editor page of `web/targets.json`: it builds `origin/main` whatever branch the page names, behind the full test run, with the site's token from the `.env` of the main checkout (`docs/web.md`, "The editor page on engine.bagiz.dev"). It is a deploy: the loop never runs it. The public game's target `mahjong-web` has no row, since the Build of such a row would deploy the public page at once: it is run by command (`docs/web.md`, "Deploy to Railway").
 
 | Target | Repository | Command | Artifact | Publish |
 |--------|------------|---------|----------|---------|
-| `mahjong-web` | `.` | `python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy` | `url:` | - |
+| `mahjong-editor` | `.` | `python3.14 engine/tools/web/build_and_deploy.py --target mahjong-editor --deploy` | `url:` | - |
