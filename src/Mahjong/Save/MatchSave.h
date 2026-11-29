@@ -23,7 +23,9 @@ namespace BECore::Mahjong {
 
     /// The slot names are the file names of saves already on a player's disk
     inline constexpr StringView kMatchSlot = "match";
+    inline constexpr StringView kMatchLiveSlot = "match-live";
     inline constexpr StringView kPrefsSlot = "settings";
+    inline constexpr StringView kPrefsLiveSlot = "settings-live";
     inline constexpr StringView kOnlineSlot = "online";
 
     /// A sanity cap on what is parsed, far above a 16-hand match
@@ -126,6 +128,9 @@ namespace BECore::Mahjong {
      * whether the match comes out.
      */
     [[nodiscard]] std::expected<Vector<MatchLogEvent>, String> ParseMatchSaveText(StringView text);
+
+    /// Whether @p later goes on from @p base: it begins with every event of @p base (`MatchLogEvent::operator==`), equal lists included.
+    [[nodiscard]] bool ContinuesSavedMatch(const Vector<MatchLogEvent>& base, const Vector<MatchLogEvent>& later);
 
     /// `coach` implies `hintsOn`.
     [[nodiscard]] MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, const SeatLevels& levels, AnimationSpeed speed = kDefaultAnimationSpeed,

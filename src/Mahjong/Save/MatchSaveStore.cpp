@@ -83,31 +83,29 @@ namespace BECore::Mahjong {
     }
 
     template <typename State>
-    bool MatchSaveStore::Write(StringView slot, const State& state) {
-        if (const auto saved = _service.Save(slot, kMahjongSaveSchema, state); !saved) {
+    bool MatchSaveStore::Write(StringView slot, const State& state, WriteDurability durability) {
+        if (const auto saved = _service.Save(slot, kMahjongSaveSchema, state, durability); !saved) {
             LOG_WARNING("MatchSaveStore: the slot '{}' could not be written: {}", slot, saved.error().detail);
             return false;
         }
         return true;
     }
 
-    bool MatchSaveStore::SaveMatch(const Vector<MatchLogEvent>& events) {
-        BE_PROFILE_SCOPE("MatchSave::SaveMatch");
+    bool MatchSaveStore::WriteMatch(StringView slot, const Vector<MatchLogEvent>& events, WriteDurability durability) {
         if (!IsOn()) {
             return false;
         }
         MahjongMatchSave state;
         state.log = MatchSaveText(events);
-        return Write(kMatchSlot, state);
+        return Write(slot, state, durability);
     }
 
-    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::LoadMatch() const {
-        BE_PROFILE_SCOPE("MatchSave::LoadMatch");
+    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::ReadMatch(StringView slot) const {
         if (!IsOn()) {
             return std::unexpected(SavingIsOff());
         }
         MahjongMatchSave state;  // a failed load may fill it partly, so it is only read after a success
-        if (const auto loaded = _service.Load(kMatchSlot, kMahjongSaveSchema, state); !loaded) {
+        if (const auto loaded = _service.Load(slot, kMahjongSaveSchema, state); !loaded) {
             return std::unexpected(ProblemOf(loaded.error()));
         }
         auto events = ParseMatchSaveText(StringView(state.log.c_str(), state.log.size()));
@@ -117,29 +115,72 @@ namespace BECore::Mahjong {
         return eastl::move(*events);
     }
 
+    bool MatchSaveStore::SaveMatch(const Vector<MatchLogEvent>& events) {
+        BE_PROFILE_SCOPE("MatchSave::SaveMatch");
+        return WriteMatch(kMatchSlot, events, WriteDurability::Synced);
+    }
+
+    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::LoadMatch() const {
+        BE_PROFILE_SCOPE("MatchSave::LoadMatch");
+        return ReadMatch(kMatchSlot);
+    }
+
     void MatchSaveStore::ClearMatch() {
+        ClearLiveMatch();
         if (IsOn()) {
             _service.Delete(kMatchSlot);
         }
     }
 
-    bool MatchSaveStore::SavePrefs(const MahjongPrefsSave& prefs) {
-        return IsOn() && Write(kPrefsSlot, prefs);
+    bool MatchSaveStore::SaveLiveMatch(const Vector<MatchLogEvent>& events) {
+        BE_PROFILE_SCOPE("MatchSave::SaveLiveMatch");
+        return WriteMatch(kMatchLiveSlot, events, WriteDurability::Flushed);
     }
 
-    std::expected<MahjongPrefsSave, SaveProblem> MatchSaveStore::LoadPrefs() const {
+    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::LoadLiveMatch() const {
+        BE_PROFILE_SCOPE("MatchSave::LoadLiveMatch");
+        return ReadMatch(kMatchLiveSlot);
+    }
+
+    void MatchSaveStore::ClearLiveMatch() {
+        if (IsOn()) {
+            _service.Delete(kMatchLiveSlot);
+        }
+    }
+
+    bool MatchSaveStore::SavePrefs(const MahjongPrefsSave& prefs) {
+        if (!IsOn() || !Write(kPrefsSlot, prefs, WriteDurability::Synced)) {
+            return false;
+        }
+        _service.Delete(kPrefsLiveSlot);
+        return true;
+    }
+
+    std::expected<MahjongPrefsSave, SaveProblem> MatchSaveStore::ReadPrefsSlot(StringView slot) const {
         if (!IsOn()) {
             return std::unexpected(SavingIsOff());
         }
         MahjongPrefsSave state;
-        if (const auto loaded = _service.Load(kPrefsSlot, kMahjongSaveSchema, state); !loaded) {
+        if (const auto loaded = _service.Load(slot, kMahjongSaveSchema, state); !loaded) {
             return std::unexpected(ProblemOf(loaded.error()));
         }
         return state;
     }
 
+    std::expected<MahjongPrefsSave, SaveProblem> MatchSaveStore::LoadPrefs() const {
+        return ReadPrefsSlot(kPrefsSlot);
+    }
+
+    bool MatchSaveStore::SaveLivePrefs(const MahjongPrefsSave& prefs) {
+        return IsOn() && Write(kPrefsLiveSlot, prefs, WriteDurability::Flushed);
+    }
+
+    std::expected<MahjongPrefsSave, SaveProblem> MatchSaveStore::LoadLivePrefs() const {
+        return ReadPrefsSlot(kPrefsLiveSlot);
+    }
+
     bool MatchSaveStore::SaveOnline(const MahjongOnlineSave& save) {
-        return IsOn() && Write(kOnlineSlot, save);
+        return IsOn() && Write(kOnlineSlot, save, WriteDurability::Synced);
     }
 
     std::expected<OnlineValues, SaveProblem> MatchSaveStore::LoadOnline() const {

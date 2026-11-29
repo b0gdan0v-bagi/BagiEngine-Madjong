@@ -749,6 +749,25 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(Has(ParseError(many.substr(2)), "more than"));
     }
 
+    TEST(MahjongSaveTest, ASavedMatchGoesOnFromAnotherOnlyWhenItBeginsWithAllOfIt) {
+        const Vector<MatchLogEvent> whole = WithoutHandsAndEnd(WholeLog());
+        const size_t action = IndexOf(whole, MatchLogKind::Action);
+        ASSERT_LT(action + 1, whole.size());
+        const Vector<MatchLogEvent> front(whole.begin(), whole.begin() + action + 1);
+
+        EXPECT_TRUE(ContinuesSavedMatch(front, front)) << "equal lists";
+        EXPECT_TRUE(ContinuesSavedMatch(front, whole));
+        EXPECT_FALSE(ContinuesSavedMatch(whole, front)) << "a shorter one goes on from nothing";
+        EXPECT_FALSE(ContinuesSavedMatch(front, Vector<MatchLogEvent>()));
+
+        const Vector<MatchLogEvent> otherSeed = WithoutHandsAndEnd(WholeLog(4));
+        EXPECT_FALSE(ContinuesSavedMatch(front, otherSeed));
+
+        Vector<MatchLogEvent> changed = whole;
+        changed[action].seat = NextSeat(changed[action].seat);
+        EXPECT_FALSE(ContinuesSavedMatch(front, changed)) << "an action of the shared part differs";
+    }
+
     TEST(MahjongSaveTest, TheRecorderKeepsTheMatchAndPassesEverythingOn) {
         MatchRecorder recorder;
         MatchLog next;
