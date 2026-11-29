@@ -25,6 +25,31 @@ namespace BECore::Mahjong {
             return id;
         }
 
+        /// False, and one warning naming @p what, when the saved @p events do not replay on @p match.
+        bool ReplaysSaved(const Vector<MatchLogEvent>& events, StringView what, Match& match) {
+            const ReplayStatus replayed = ReplayMatchLog(events, match);
+            if (!replayed) {
+                LOG_WARNING("MahjongGame: {} is not used: event {} does not replay ({})", what, replayed.error().index, EnumUtils<ReplayProblem>::ToString(replayed.error().problem));
+            }
+            return replayed.has_value();
+        }
+
+        /// The choices of a loaded prefs slot; nothing when there is none, and nothing with one warning naming @p what when it cannot be used.
+        Optional<PrefsValues> UsablePrefs(const std::expected<MahjongPrefsSave, SaveProblem>& loaded, StringView what) {
+            if (!loaded) {
+                if (loaded.error().kind == SaveProblemKind::Broken) {
+                    LOG_WARNING("MahjongGame: {} are not used: {}", what, loaded.error().detail);
+                }
+                return std::nullopt;
+            }
+            std::expected<PrefsValues, String> values = ReadPrefs(*loaded);
+            if (!values) {
+                LOG_WARNING("MahjongGame: {} are not used: {}", what, values.error());
+                return std::nullopt;
+            }
+            return std::move(*values);
+        }
+
     }  // namespace
 
     MahjongGame::MahjongGame() : _store(CoreManager::GetFileSystem()) {
@@ -145,13 +170,13 @@ namespace BECore::Mahjong {
         _dealtUnseen = !resumed;  // after the deal, whose start closes the panel and so clears it
         // Only now, with the slots read: an earlier flush would write the defaults over them
         UnsubscribeAll();
-        Subscribe<LifecycleEvents::EnterBackgroundEvent, &MahjongGame::FlushSave>(this);
+        Subscribe<LifecycleEvents::EnterBackgroundEvent, &MahjongGame::SaveAtRest>(this);
     }
 
     void MahjongGame::Stop() {
         UnsubscribeAll();
         CloseOnline();
-        FlushSave();
+        SaveAtRest();
         _upload.Abandon();  // a match given up by the game closing tells the store so
     }
 
@@ -237,17 +262,18 @@ namespace BECore::Mahjong {
     }
 
     void MahjongGame::ApplySavedPrefs() {
-        const std::expected<MahjongPrefsSave, SaveProblem> loaded = _store.LoadPrefs();
-        if (!loaded) {
-            if (loaded.error().kind == SaveProblemKind::Broken) {
-                LOG_WARNING("MahjongGame: the saved settings are not used: {}", loaded.error().detail);
-            }
-            return;
+        const std::expected<MahjongPrefsSave, SaveProblem> synced = _store.LoadPrefs();
+        _syncedPrefs = synced ? *synced : MahjongPrefsSave{};
+        _savedPrefs = _syncedPrefs;  // what a slot holds, so nothing is written until a choice changes
+        // A synced save deletes the live copy, so one that is there is the newer
+        const std::expected<MahjongPrefsSave, SaveProblem> live = _store.LoadLivePrefs();
+        Optional<PrefsValues> values = UsablePrefs(live, "the latest settings");
+        if (values) {
+            _savedPrefs = *live;
+        } else {
+            values = UsablePrefs(synced, "the saved settings");
         }
-        _savedPrefs = *loaded;  // what the slot holds, so nothing is written until a choice changes
-        const std::expected<PrefsValues, String> values = ReadPrefs(*loaded);
         if (!values) {
-            LOG_WARNING("MahjongGame: the saved settings are not used: {}", values.error());
             return;
         }
         SetLanguage(PoolString::Intern(StringView(values->language.c_str(), values->language.size())));  // a language the table lacks stays out
@@ -373,22 +399,33 @@ namespace BECore::Mahjong {
     }
 
     bool MahjongGame::ResumeSavedMatch() {
-        std::expected<Vector<MatchLogEvent>, SaveProblem> loaded = _store.LoadMatch();
-        if (!loaded) {
-            if (loaded.error().kind == SaveProblemKind::Broken) {
-                LOG_WARNING("MahjongGame: the saved match is not used: {}", loaded.error().detail);
+        const std::expected<Vector<MatchLogEvent>, SaveProblem> checkpoint = _store.LoadMatch();
+        if (!checkpoint) {
+            if (checkpoint.error().kind == SaveProblemKind::Broken) {
+                LOG_WARNING("MahjongGame: the saved match is not used: {}", checkpoint.error().detail);
             }
             return false;
         }
-        const Vector<MatchLogEvent>& events = *loaded;
         Match scratch;  // the replay is checked here, and a finished match is not offered, before the session is touched
-        if (const ReplayStatus replayed = ReplayMatchLog(events, scratch); !replayed) {
-            LOG_WARNING("MahjongGame: the saved match is not used: event {} does not replay ({})", replayed.error().index, EnumUtils<ReplayProblem>::ToString(replayed.error().problem));
+        if (!ReplaysSaved(*checkpoint, "the saved match", scratch)) {
             return false;
         }
-        if (scratch.GetPhase() == MatchPhase::Finished) {
+        const Vector<MatchLogEvent>* chosen = &*checkpoint;
+        MatchPhase phase = scratch.GetPhase();
+        // The live copy has the latest moves, but it was not synced: it is taken only when it goes on from the synced one and replays
+        const std::expected<Vector<MatchLogEvent>, SaveProblem> live = _store.LoadLiveMatch();
+        if (!live) {
+            if (live.error().kind == SaveProblemKind::Broken) {
+                LOG_WARNING("MahjongGame: the live copy of the saved match is not used: {}", live.error().detail);
+            }
+        } else if (Match latest; ContinuesSavedMatch(*checkpoint, *live) && ReplaysSaved(*live, "the live copy of the saved match", latest)) {
+            chosen = &*live;
+            phase = latest.GetPhase();
+        }
+        if (phase == MatchPhase::Finished) {
             return false;
         }
+        const Vector<MatchLogEvent>& events = *chosen;
         ApplyLanguage();
         ApplyTheme();
         _recorder.SetRecording(true);  // the match goes on being saved
@@ -400,7 +437,12 @@ namespace BECore::Mahjong {
             LOG_WARNING("MahjongGame: the saved match is not used: event {} was refused ({})", resumed.error().index, EnumUtils<ReplayProblem>::ToString(resumed.error().problem));
             return false;
         }
-        _savedCounter = _recorder.Counter();  // the slot already holds exactly this
+        _savedCounter = _recorder.Counter();  // the slots already hold this, so only a change is written
+        // The replay skips the passes an older log has after a settled window. No live copy could go on from such a checkpoint, so it does not
+        // count as this match, and the first change writes it anew
+        const bool held = ContinuesSavedMatch(*checkpoint, _recorder.Events());
+        _checkpointStart = held ? _session.StartCount() : 0;
+        _checkpointCounter = held && _recorder.Events().size() == checkpoint->size() ? _savedCounter : 0;
         // The panel shows the resumed match's own choices when it opens again (the prefs may be newer than the match)
         _seats = start.seats;
         _levels = start.levels;
@@ -447,27 +489,64 @@ namespace BECore::Mahjong {
     }
 
     void MahjongGame::FlushSave() {
+        WriteSaves(false);
+    }
+
+    void MahjongGame::SaveAtRest() {
+        WriteSaves(true);
+    }
+
+    void MahjongGame::WriteMatchSave(bool atRest) {
+        // The match of a room is no match of this machine, so a frame leaves the slots alone meanwhile. The recorder holds the local match
+        // only, which at rest is synced in a room too
+        if (!atRest && _onlineTable) {
+            return;
+        }
+        // At rest the synced slot is brought up to date, also when the live one already is
+        const uint64_t counter = _recorder.Counter();
+        if (counter == (atRest ? _checkpointCounter : _savedCounter)) {
+            return;
+        }
+        if (!atRest) {
+            _savedCounter = counter;  // a failed write is one warning, and a frame does not retry it until something changes
+        }
+        if (!_recorder.IsRecording()) {  // a match dealt behind the panel is not kept, and must not touch the slots
+            return;
+        }
+        if (_recorder.Finished()) {
+            _store.ClearMatch();
+            _checkpointStart = 0;
+            _savedCounter = _checkpointCounter = counter;
+            return;
+        }
+        const bool held = _checkpointStart == _session.StartCount();
+        if (!atRest && held && _session.GetPhase() != SessionPhase::HandOver) {
+            _store.SaveLiveMatch(_recorder.Events());
+        } else if (_store.SaveMatch(_recorder.Events())) {
+            if (!held) {
+                _store.ClearLiveMatch();  // an older live copy, of the same seed for one, must not go on from the new match
+            }
+            _checkpointStart = _session.StartCount();
+            _savedCounter = _checkpointCounter = counter;
+        }
+    }
+
+    void MahjongGame::WriteSaves(bool atRest) {
         FollowOnlineSession();  // also with saving off: `StoredOnline()` follows the client
         if (!_store.Open(SaveDirectory())) {
             return;
         }
-        // The match of a room is no match of this machine: the slot keeps the local one for `Continue`
-        if (const uint64_t counter = _recorder.Counter(); !_onlineTable && counter != _savedCounter) {
-            _savedCounter = counter;
-            if (_recorder.IsRecording()) {  // a match dealt behind the panel is not kept, and must not touch the slot
-                if (_recorder.Finished()) {
-                    _store.ClearMatch();
-                } else {
-                    _store.SaveMatch(_recorder.Events());
-                }
-            }
-        }
+        WriteMatchSave(atRest);
         const int hands = _settings.handsPerMatch;
         const bool handsAreAChoice = hands == kFullMatchHands || hands == kShortMatchHands;
         const MahjongPrefsSave prefs = MakePrefs(_language.ToStringView(), HintsOn(), _seats, handsAreAChoice ? hands : _savedPrefs.hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView());
-        if (!(prefs == _savedPrefs)) {
-            _savedPrefs = prefs;
-            _store.SavePrefs(prefs);
+        if (!atRest) {
+            if (!(prefs == _savedPrefs)) {
+                _savedPrefs = prefs;
+                _store.SaveLivePrefs(prefs);
+            }
+        } else if (!(prefs == _syncedPrefs && prefs == _savedPrefs) && _store.SavePrefs(prefs)) {  // the second: changed back with no frame between
+            _savedPrefs = _syncedPrefs = prefs;
         }
         if (_onlineDirty) {
             _onlineDirty = false;  // a failed write is one warning and is not retried until something changes

@@ -29,6 +29,7 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kFolderStem = "bagi-mahjong-game-upload";
         constexpr const char* kSaveFolderStem = "bagi-mahjong-game-upload-saves";
         constexpr const char* kMatchFile = "match.save";
+        constexpr const char* kLiveMatchFile = "match-live.save";
 
         bool Is32HexDigits(StringView text) {
             return text.size() == 32 && text.find_first_not_of("0123456789abcdef") == StringView::npos;
@@ -254,8 +255,15 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(sink.pieces.empty()) << "a hand of the continued match is not sent";
 
         game->FlushSave();
-        EXPECT_NE(ReadFile(saves / kMatchFile), saved) << "the continued match goes on being saved";
+        const String atHandEnd = ReadFile(saves / kMatchFile);
+        EXPECT_NE(atHandEnd, saved) << "the continued match goes on being saved";
+        ASSERT_TRUE(game->GetSession().NextHand().has_value());
+        ASSERT_TRUE(game->GetSession().StepComputer().has_value());
+        game->FlushSave();
+        EXPECT_EQ(ReadFile(saves / kMatchFile), atHandEnd);
+        EXPECT_TRUE(PathExists(saves / kLiveMatchFile)) << "a move goes to the live copy";
         game->Stop();
+        EXPECT_NE(ReadFile(saves / kMatchFile), atHandEnd) << "which the match follows when the game stops";
         EXPECT_TRUE(sink.pieces.empty()) << "and giving it up says nothing to the store";
 
         // The next match the person begins is recorded again
