@@ -2,7 +2,6 @@
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonDoc.h>
 #include <Common/Require.h>
-#include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/BuildInfo.h>
 #include <Mahjong/MahjongGame.h>
@@ -10,13 +9,14 @@
 #include <Mahjong/MatchLogWriter.h>
 #include <Mahjong/Platform.h>
 #include <gtest/gtest.h>
+#include <tests/GameFileEnvironments.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
 #include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
 
-/** The file of a match log (`MatchLogWriter.h`), and the global environment that keeps every test of the binary from leaving a `logs/` folder behind. */
+/** The file of a match log (`MatchLogWriter.h`); the global environment that points the logs at a temporary folder is in `GameFileEnvironments.h`. */
 namespace BECore::Mahjong::Tests {
 
     using namespace BECore::Tests;
@@ -27,37 +27,9 @@ namespace BECore::Mahjong::Tests {
         constexpr int kSeedsToSearch = 200;
         constexpr int kStartsInARow = 3;
         constexpr int kControlStepLimit = 400;
-        constexpr const char* kFolderStem = "bagi-mahjong-match-logs";
         /// A stamp and a name of the shape the writer makes, for the length of their parts only.
         constexpr StringView kExampleStamp = "2026-11-09T14-03-55";
         constexpr StringView kExampleStem = "2026-11-09T14-03-55_seed41";
-
-        /// The folder under the temporary directory that every test of the process writes its logs into (and that goes at the end).
-        Path& SessionFolder() {
-            static Path folder;
-            return folder;
-        }
-
-        /// Points the writer at a fresh temporary folder for the whole run of the test binary, so that the many tests that start a
-        /// `MahjongGame` (and so write a log) leave nothing in the build folder or the repository, and removes it at the end.
-        class MatchLogFolderEnvironment final : public ::testing::Environment {
-        public:
-            void SetUp() override {
-                _before = MatchLogDirectory();
-                SessionFolder() = TestTempPath(kFolderStem);
-                SetMatchLogDirectory(SessionFolder() / "default");
-            }
-
-            void TearDown() override {
-                RemoveDirectory(SessionFolder());
-                SetMatchLogDirectory(_before);
-            }
-
-        private:
-            Path _before;
-        };
-
-        [[maybe_unused]] ::testing::Environment* const kMatchLogFolderEnvironment = ::testing::AddGlobalTestEnvironment(new MatchLogFolderEnvironment);
 
         /// The files of `folder`, by name.
         Vector<Path> FilesIn(const Path& folder) {
@@ -167,7 +139,7 @@ namespace BECore::Mahjong::Tests {
             void SetUp() override {
                 _before = MatchLogDirectory();
                 const auto* info = ::testing::UnitTest::GetInstance()->current_test_info();
-                folder = SessionFolder() / info->name();
+                folder = MatchLogSessionFolder() / info->name();
                 SetMatchLogDirectory(folder);
             }
 
@@ -196,8 +168,8 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST_F(MatchLogFileTest, TheEnvironmentPointsTheLogsAtATemporaryFolder) {
-        EXPECT_FALSE(SessionFolder().Empty());
-        EXPECT_TRUE(folder.IsUnder(SessionFolder()));
+        EXPECT_FALSE(MatchLogSessionFolder().Empty());
+        EXPECT_TRUE(folder.IsUnder(MatchLogSessionFolder()));
     }
 
     TEST_F(MatchLogFileTest, ALogFileNameIsTheStampAndTheSeedWithAnOptionalNumber) {

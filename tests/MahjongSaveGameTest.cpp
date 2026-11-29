@@ -10,6 +10,7 @@
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
+#include <tests/GameFileEnvironments.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MatchLogTestSupport.h>
 #include <tests/OldLogSupport.h>
@@ -35,24 +36,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kPrefsFile = "settings.save";
         constexpr const char* kLivePrefsFile = "settings-live.save";
         constexpr const char* kOnlineFile = "online.save";
-
-        /// Switches saving off for the whole run of the test binary: the games that other tests build must not write `saves/`.
-        class SavingOffEnvironment final : public ::testing::Environment {
-        public:
-            void SetUp() override {
-                _before = MatchSaveDirectory();
-                SetMatchSaveDirectory(Path());
-            }
-
-            void TearDown() override {
-                SetMatchSaveDirectory(_before);
-            }
-
-        private:
-            Path _before;
-        };
-
-        [[maybe_unused]] ::testing::Environment* const kSavingOffEnvironment = ::testing::AddGlobalTestEnvironment(new SavingOffEnvironment);
 
         class MahjongSaveGameTest : public ::testing::Test {
         protected:

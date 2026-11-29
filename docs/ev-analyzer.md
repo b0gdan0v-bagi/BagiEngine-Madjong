@@ -31,7 +31,7 @@ $A --help
 ```
 
 Run it in Release: a Debug build is many times slower. It is not part of `ctest`; the library it is made of (`src/Mahjong/Analyzer/`) is
-tested by `AnalyzerRunTest`, `AnalyzerPositionTest`, `AnalyzerReportTest` and `AnalyzerCliTest` in `MahjongTests`.
+tested by `AnalyzerRunTest`, `AnalyzerPositionTest`, `AnalyzerReportTest` and `AnalyzerCliTest` in `MahjongToolsTests`.
 
 ```bash
 $A --log=logs/matches/<file>.jsonl --hand=1 --action=17          # one decision of a match the game wrote

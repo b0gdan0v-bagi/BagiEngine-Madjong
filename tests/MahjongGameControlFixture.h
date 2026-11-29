@@ -5,6 +5,7 @@
 #include <Common/JsonEdit.h>
 #include <Mahjong/MahjongGame.h>
 #include <gtest/gtest.h>
+#include <tests/GameFileEnvironments.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/ShippedThemes.h>
@@ -66,6 +67,9 @@ namespace BECore::Mahjong::Tests {
         }
 
         void SetUp() override {
+            // the games of these cases write nothing, whatever other files the binary holds
+            EXPECT_TRUE(MatchSaveDirectory().Empty());
+            EXPECT_TRUE(MatchLogDirectory().IsUnder(MatchLogSessionFolder()));
             EXPECT_TRUE(LoadShippedThemes(CoreManager::GetUIThemes()).empty());
             game = New<MahjongGame>();
             control = game->AsControllable();

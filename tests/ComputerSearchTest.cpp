@@ -8,31 +8,15 @@
 #include <Mahjong/Game/Shanten.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
-#include <tests/ComputerTestSupport.h>
-#include <tests/MatchTestSupport.h>
+#include <tests/ComputerSearchTestSupport.h>
 
-/// The budgets are a few worlds and a few candidates, so a Debug run stays short.
+/// The search cases of seconds each in Debug are in `ComputerSearchHeavyTest.cpp`.
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr uint32_t kRngSeed = 17;
         constexpr uint32_t kRngRange = 1000000000;
-        constexpr int kWorlds = 2;
-        constexpr int kCandidates = 3;
-        /// Far above any margin the arena accepts: no paired difference is that many tenths of its error.
-        constexpr int kHugeMargin = 1000000;
-        constexpr int kStatesPerPhase = 12;
-        constexpr uint32_t kFirstStateSeed = 5000;
         constexpr uint32_t kWholeHandSeeds = 2;
-
-        LevelProfile SearchProfile(int worlds = kWorlds, int candidates = kCandidates, int margin = 0) {
-            LevelProfile profile = kNormalProfile;
-            profile.searchWorlds = worlds;
-            profile.searchCandidates = candidates;
-            profile.searchMargin = margin;
-            return profile;
-        }
 
         /// The state of `rng` after the one draw a search decision makes.
         MahjongRng AfterOneDraw(MahjongRng rng) {
@@ -58,94 +42,6 @@ namespace BECore::Mahjong::Tests {
 
         // Seat 1 may pung the 5p (and does not wait): a window with Pass and a claim.
         constexpr const char* kPungHand = "5p 5p 1s 2s 3s 4s 5s 6s 7m 8m 9m Nw Wd";
-
-        /// The first decision of the wanted kind from `seed` on, after `skip` earlier ones, that a search would look at: a turn with no
-        /// win, or a window with no mahjong claim, a hand that does not wait and at least two actions. Normal plays up to it.
-        Optional<TableView> FindDecision(uint32_t seed, bool turn, int skip) {
-            Match match;
-            EXPECT_TRUE(match.Start(SettingsOf(static_cast<int>(seed % 2)), seed).has_value());
-            HandModel& hand = match.Hand();
-            ComputerTable table(seed);
-            for (int step = 0; hand.GetPhase() != Phase::Finished && step < kHandStepLimit; ++step) {
-                const Seat actor = ComputerTable::NextActor(hand);
-                const TableView view = MakeTableView(hand, actor);
-                const bool wanted =
-                    turn ? view.phase == Phase::Discard && FindAction(view, ActionKind::DeclareWin) == nullptr
-                         : view.phase == Phase::Claim && FindMahjong(view) == nullptr && view.legal.size() > 1 && Shanten(CountTiles(view.own.concealed), MeldCountOf(view)) > kWaitingShanten;
-                if (wanted && skip-- <= 0) {
-                    return view;
-                }
-                if (!table.Step(hand).has_value()) {
-                    break;
-                }
-            }
-            return std::nullopt;
-        }
-
-        Vector<TableView> FindDecisions(bool turn) {
-            Vector<TableView> views;
-            for (int i = 0; i < kStatesPerPhase; ++i) {
-                if (const Optional<TableView> view = FindDecision(kFirstStateSeed + static_cast<uint32_t>(i), turn, i % 4)) {
-                    views.push_back(*view);
-                }
-            }
-            return views;
-        }
-
-        HandAction Normal(const TableView& view, MahjongRng rng) {
-            return view.phase == Phase::Discard ? ChooseTurnAction(view, rng, kNormalProfile) : ChooseClaimAction(view, rng, kNormalProfile);
-        }
-
-        Optional<SearchRun> Begin(const TableView& view, MahjongRng& rng, const LevelProfile& profile) {
-            return view.phase == Phase::Discard ? BeginTurnSearch(view, rng, profile) : BeginClaimSearch(view, rng, profile);
-        }
-
-        Optional<HandAction> AtOnce(const TableView& view, MahjongRng& rng, const LevelProfile& profile) {
-            return view.phase == Phase::Discard ? SearchTurnAction(view, rng, profile) : SearchClaimAction(view, rng, profile);
-        }
-
-        /// Steps `run` one `Step()` at a time to its end, checking the counters on the way; returns the number of steps taken.
-        int StepToEnd(SearchRun& run, const String& where) {
-            int steps = 0;
-            int done = run.StepsDone();
-            while (!run.Done()) {
-                run.Step();
-                ++steps;
-                EXPECT_GE(run.StepsDone(), done) << where;
-                done = run.StepsDone();
-                EXPECT_LE(steps, run.StepsTotal()) << where;
-                if (steps > run.StepsTotal()) {
-                    break;
-                }
-            }
-            EXPECT_EQ(run.StepsDone(), run.StepsTotal()) << where;
-            return steps;
-        }
-
-        HandAction Searching(const TableView& view, MahjongRng& rng, const LevelProfile& profile) {
-            return view.phase == Phase::Discard ? ChooseTurnAction(view, rng, profile) : ChooseClaimAction(view, rng, profile);
-        }
-
-        /// A loop of `RunWorlds` on real threads (the caller and `threads - 1` more, taking the next index from an atomic counter, as the
-        /// arena's pool does).
-        WorldLoop ThreadLoop(int threads) {
-            return [threads](int count, WorldBody body) {
-                std::atomic<int> next{0};
-                const auto work = [&] {
-                    for (int i = next.fetch_add(1); i < count; i = next.fetch_add(1)) {
-                        body(i);
-                    }
-                };
-                Vector<Thread> helpers;
-                for (int t = 1; t < threads; ++t) {
-                    helpers.emplace_back("Search helper", work);
-                }
-                work();
-                for (Thread& helper : helpers) {
-                    helper.join();
-                }
-            };
-        }
 
         /// The base seed a search decision draws from `rng`, read from a copy.
         uint32_t BaseSeedOf(MahjongRng rng) {
@@ -369,67 +265,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Has(kongCandidates, HandAction::MakeConcealedKong(T("1p"))));
     }
 
-    // ----- the answer: listed, repeatable, the margin -----
-
-    TEST(ComputerSearchTest, TheAnswerIsListedRepeatableAndAHugeMarginKeepsNormalsChoice) {
-        for (const bool turn : {true, false}) {
-            const Vector<TableView> views = FindDecisions(turn);
-            ASSERT_GE(views.size(), static_cast<size_t>(kStatesPerPhase / 2)) << (turn ? "turns" : "windows");
-            int overridden = 0;
-            for (size_t i = 0; i < views.size(); ++i) {
-                const TableView& view = views[i];
-                const String where = Format("{}{}", String(turn ? "turn " : "window "), i);
-                MahjongRng first(kRngSeed + static_cast<uint32_t>(i));
-                MahjongRng second(kRngSeed + static_cast<uint32_t>(i));
-                const HandAction answer = Searching(view, first, SearchProfile());
-                EXPECT_TRUE(Has(view.legal, answer)) << where;
-                EXPECT_EQ(answer, Searching(view, second, SearchProfile())) << where;
-                EXPECT_EQ(RngState(first), RngState(second)) << where;
-                overridden += answer != Normal(view, MahjongRng(kRngSeed + static_cast<uint32_t>(i))) ? 1 : 0;
-
-                // A margin no difference can clear: Normal's choice, whatever the worlds said.
-                MahjongRng huge(kRngSeed + static_cast<uint32_t>(i));
-                EXPECT_EQ(Searching(view, huge, SearchProfile(kWorlds, kCandidates, kHugeMargin)), Normal(view, MahjongRng(kRngSeed + static_cast<uint32_t>(i)))) << where;
-            }
-            // The search can leave Normal's choice: with no margin it does somewhere (a fact of these seeds, not a promise of the rule).
-            EXPECT_GT(overridden, 0) << (turn ? "turns" : "windows");
-        }
-    }
-
     // ----- the resumable run -----
-
-    TEST(ComputerSearchTest, ASteppedRunGivesTheAtOnceAnswerAndLeavesTheRngWhereTheAtOnceCallDoes) {
-        constexpr size_t kViewsPerPhase = 2;
-        struct Knobs {
-            int worlds;
-            int margin;
-        };
-        for (const bool turn : {true, false}) {
-            const Vector<TableView> views = FindDecisions(turn);
-            ASSERT_GE(views.size(), kViewsPerPhase);
-            for (size_t i = 0; i < kViewsPerPhase; ++i) {
-                for (const Knobs knobs : {Knobs{1, 0}, Knobs{2, 30}, Knobs{5, 0}, Knobs{5, 30}}) {
-                    const LevelProfile profile = SearchProfile(knobs.worlds, kCandidates, knobs.margin);
-                    const String where = Format("{}{} worlds {} margin {}", String(turn ? "turn " : "window "), i, knobs.worlds, knobs.margin);
-                    MahjongRng atOnce(kRngSeed + static_cast<uint32_t>(i));
-                    MahjongRng begun(kRngSeed + static_cast<uint32_t>(i));
-                    const Optional<HandAction> expected = AtOnce(views[i], atOnce, profile);
-                    Optional<SearchRun> run = Begin(views[i], begun, profile);
-                    ASSERT_EQ(run.has_value(), expected.has_value()) << where;
-                    ASSERT_TRUE(run.has_value()) << where;
-                    // The one draw is made by the factory, before any step.
-                    EXPECT_EQ(RngState(begun), RngState(atOnce)) << where;
-                    EXPECT_FALSE(run->Done()) << where;
-                    EXPECT_EQ(run->StepsDone(), 0) << where;
-                    EXPECT_GE(run->StepsTotal(), knobs.worlds * kSearchMinCandidates) << where;
-                    EXPECT_LE(run->StepsTotal(), knobs.worlds * kCandidates) << where;
-                    StepToEnd(*run, where);
-                    EXPECT_EQ(run->Result(), *expected) << where;
-                    EXPECT_EQ(RngState(begun), RngState(atOnce)) << where;
-                }
-            }
-        }
-    }
 
     TEST(ComputerSearchTest, AStepAfterTheEndChangesNothingAndACopyOfAHalfSteppedRunFinishesAlike) {
         for (const bool turn : {true, false}) {
@@ -488,52 +324,6 @@ namespace BECore::Mahjong::Tests {
             expectNone(*view, kNormalProfile, "knob off");
             expectNone(*view, SearchProfile(kWorlds, 1), "one candidate asked for");
             expectNone(*view, SearchProfile(0, kCandidates), "no worlds");
-        }
-    }
-
-    // ----- the worlds played in any order -----
-
-    TEST(ComputerSearchTest, AnyLoopOverTheWorldsGivesTheSteppedRunsAnswerAndCounters) {
-        constexpr size_t kViewsPerPhase = 2;
-        struct Knobs {
-            int worlds;
-            int margin;
-        };
-        Vector<Pair<const char*, WorldLoop>> loops;
-        loops.emplace_back("serial", Tools::SerialWorldLoop);
-        loops.emplace_back("reversed", ReversedWorldLoop);
-        loops.emplace_back("1 thread", ThreadLoop(1));
-        loops.emplace_back("2 threads", ThreadLoop(2));
-        loops.emplace_back("5 threads", ThreadLoop(5));
-        for (const bool turn : {true, false}) {
-            const Vector<TableView> views = FindDecisions(turn);
-            ASSERT_GE(views.size(), kViewsPerPhase);
-            for (size_t i = 0; i < kViewsPerPhase; ++i) {
-                for (const Knobs knobs : {Knobs{3, 0}, Knobs{5, 30}}) {
-                    const LevelProfile profile = SearchProfile(knobs.worlds, kCandidates, knobs.margin);
-                    const String where = Format("{}{} worlds {} margin {}", String(turn ? "turn " : "window "), i, knobs.worlds, knobs.margin);
-                    MahjongRng atOnce(kRngSeed + static_cast<uint32_t>(i));
-                    const Optional<HandAction> expected = AtOnce(views[i], atOnce, profile);
-                    ASSERT_TRUE(expected.has_value()) << where;
-                    MahjongRng stepping(kRngSeed + static_cast<uint32_t>(i));
-                    Optional<SearchRun> stepped = Begin(views[i], stepping, profile);
-                    ASSERT_TRUE(stepped.has_value()) << where;
-                    StepToEnd(*stepped, where);
-
-                    for (const auto& [name, loop] : loops) {
-                        MahjongRng rng(kRngSeed + static_cast<uint32_t>(i));
-                        Optional<SearchRun> run = Begin(views[i], rng, profile);
-                        ASSERT_TRUE(run.has_value()) << where << " " << name;
-                        EXPECT_EQ(run->WorldCount(), knobs.worlds) << where;
-                        run->RunWorlds(loop);
-                        EXPECT_TRUE(run->Done()) << where << " " << name;
-                        EXPECT_EQ(run->Result(), *expected) << where << " " << name;
-                        EXPECT_EQ(run->StepsDone(), stepped->StepsDone()) << where << " " << name;
-                        EXPECT_EQ(run->StepsTotal(), stepped->StepsTotal()) << where << " " << name;
-                        EXPECT_EQ(RngState(rng), RngState(atOnce)) << where << " " << name;
-                    }
-                }
-            }
         }
     }
 

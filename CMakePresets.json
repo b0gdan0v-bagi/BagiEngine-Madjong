@@ -1,5 +1,19 @@
 {
     "version": 6,
     "cmakeMinimumRequired": { "major": 3, "minor": 31, "patch": 0 },
-    "include": ["engine/CMakePresets.json"]
+    "include": ["engine/CMakePresets.json"],
+    "testPresets": [
+        {
+            "name": "test-apk",
+            "hidden": true,
+            "description": "The tests of what ships: the default set without the scenario entries and the label tools",
+            "filter": { "exclude": { "label": "^(extended|native-watch|scenario|tools)$" } }
+        },
+        { "name": "macos-debug-apk", "inherits": ["test-apk", "macos-debug"] },
+        { "name": "macos-rmlui-debug-apk", "inherits": ["test-apk", "macos-rmlui-debug"] },
+        { "name": "windows-clang-debug-apk", "inherits": ["test-apk", "windows-clang-debug"] },
+        { "name": "windows-msvc-debug-apk", "inherits": ["test-apk", "windows-msvc-debug"] },
+        { "name": "windows-vs2022-debug-apk", "inherits": ["test-apk", "windows-vs2022-debug"] },
+        { "name": "windows-vs2022-clangcl-debug-apk", "inherits": ["test-apk", "windows-vs2022-clangcl-debug"] }
+    ]
 }
