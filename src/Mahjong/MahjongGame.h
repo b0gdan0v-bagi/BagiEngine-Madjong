@@ -10,6 +10,7 @@
 #include <Mahjong/MatchUpload.h>
 #include <Mahjong/Online/OnlineClient.h>
 #include <Mahjong/Online/OnlineMirror.h>
+#include <Mahjong/PracticeTable.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <Mahjong/Table/AnimationSpeed.h>
@@ -71,21 +72,34 @@ namespace BECore::Mahjong {
         /// not remember). Read at `Start()`.
         [[nodiscard]] bool SavesAreRemembered() const;
 
-        /// The match the table shows: the display copy of the room's table while `IsOnlineTable()`, else the local one.
+        /// The match the table shows: the display copy of the room's table while `IsOnlineTable()`, else the position of the practice while
+        /// `IsPracticeOpen()`, else the local one.
         Match& GetMatch() {
-            return _onlineTable ? _displayMatch : _match;
+            if (_onlineTable) {
+                return _displayMatch;
+            }
+            return _practice.IsOpen() ? _practice.GetMatch() : _match;
         }
         const Match& GetMatch() const {
-            return _onlineTable ? _displayMatch : _match;
+            if (_onlineTable) {
+                return _displayMatch;
+            }
+            return _practice.IsOpen() ? _practice.GetMatch() : _match;
         }
 
-        /// The session over the match the table shows. While `IsOnlineTable()` it is the display session (remote mode: nothing is played
-        /// through it, `Game/TableSession.h`).
+        /// The session over the match the table shows. In a room and in the practice it is a display session (remote mode: nothing is
+        /// played through it, `Game/TableSession.h`).
         TableSession& GetSession() {
-            return _onlineTable ? _displaySession : _session;
+            if (_onlineTable) {
+                return _displaySession;
+            }
+            return _practice.IsOpen() ? _practice.GetSession() : _session;
         }
         const TableSession& GetSession() const {
-            return _onlineTable ? _displaySession : _session;
+            if (_onlineTable) {
+                return _displaySession;
+            }
+            return _practice.IsOpen() ? _practice.GetSession() : _session;
         }
 
         /// This machine's own match and session, whatever the table shows: what the save, the match log, the upload and the control API see.
@@ -192,8 +206,10 @@ namespace BECore::Mahjong {
         }
         void OpenSetup() {
             _setupOpen = true;
+            _practice.Close();
         }
         void CloseSetup() {
+            _practice.Close();
             _setupOpen = false;
             _optionsOpen = false;
             _canContinue = false;  // whoever closes the panel has moved on from the offer
@@ -271,6 +287,29 @@ namespace BECore::Mahjong {
             return _setupOpen || _optionsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
         }
 
+        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table, `Setup` and the online panel closed.
+        [[nodiscard]] bool CanPractice() const;
+        /// Puts a practice position on the table, from dealt positions of a seed from `std::random_device`, and closes `Options`, the rules
+        /// and the review. False, and nothing changes, when `CanPractice()` is not true or a practice is open. `OpenSetup()` and
+        /// `CloseSetup()` end it, so every new match, `Continue`, accepted control action and room's table do.
+        bool OpenPractice();
+        /// `OpenPractice()` with the seed given: the seam of a test.
+        bool OpenPractice(uint32_t seed);
+        /// The table shows the local game again, as it was.
+        void ClosePractice();
+        [[nodiscard]] bool IsPracticeOpen() const;
+        /// The position on show, its answer and the score; of use while `IsPracticeOpen()`.
+        [[nodiscard]] const PracticeSession& GetPractice() const;
+        /// The one answer to the position on show: the discard of `tile` (`PracticeTable::Answer`).
+        bool AnswerPractice(Tile tile);
+        /// The next position, after an answer.
+        bool NextPractice();
+        /// Whether there were match logs to take positions from when the practice was opened.
+        [[nodiscard]] bool PracticeHasLogs() const;
+        /// `PracticeTable::SetFromLogs`.
+        bool SetPracticeFromLogs(bool fromLogs);
+        [[nodiscard]] bool PracticeFromLogs() const;
+
         /// The client of the online play, made on first use. It lives as long as the game, so the screens and the table of a room read the
         /// same one.
         OnlineClient& GetOnline();
@@ -322,9 +361,12 @@ namespace BECore::Mahjong {
         bool CoachOn() const {
             return _hintsMode == HintsMode::Coach;
         }
-        /// The mode at the table on screen: the player's choice outside a room; in a room `Off` unless the host allowed hints
+        /// The mode at the table on screen: the player's choice; `Off` in the practice and in a room whose host did not allow hints
         /// (`OnlineTable::hintsAllowed`). What decides whether a hint is on screen asks `HintsActive()` / `CoachActive()`, not the three above.
         HintsMode EffectiveHintsMode() const {
+            if (_practice.IsOpen()) {
+                return HintsMode::Off;  // the position is a question: nothing may say its answer
+            }
             return _onlineTable && !_online->Table().hintsAllowed ? HintsMode::Off : _hintsMode;
         }
         bool HintsActive() const {
@@ -440,6 +482,7 @@ namespace BECore::Mahjong {
         bool _onlineTable = false;
         uint32_t _noticeAtTable = 0;  // `OnlineClient::Notice().serial` when the table went live: a later one is a word for the player
         bool _roomEndNotice = false;
+        PracticeTable _practice;  // the third pair; the local one never sees it either
     };
 
 }  // namespace BECore::Mahjong

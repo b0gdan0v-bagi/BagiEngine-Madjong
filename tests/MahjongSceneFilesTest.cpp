@@ -19,9 +19,10 @@ namespace BECore::Mahjong::Tests {
 
         /// The nodes of `MahjongScene` in scene order, which is the order of the references, the draw order and the input order.
         constexpr SceneNode kSceneNodes[] = {
-            {"Table", 0},        {"Hints", 5},      {"HintsButton", 6}, {"Actions", 10},     {"ActionsCompact", 10}, {"Hud", 10},          {"SeatPlates", 10}, {"CenterPanel", 10}, {"HudMenu", 10},
-            {"HintsWhy", 11},    {"TileHover", 12}, {"Handoff", 20},    {"HandOver", 25},    {"HandOverAction", 26}, {"MatchOver", 25},    {"Setup", 30},      {"Options", 31},     {"Online", 32},
-            {"OnlineEntry", 33}, {"Consent", 34},   {"Rules", 35},      {"RulesAction", 36}, {"Review", 37},         {"ReviewAction", 38},
+            {"Table", 0},           {"Hints", 5},        {"HintsButton", 6}, {"Actions", 10},      {"ActionsCompact", 10}, {"Hud", 10},         {"SeatPlates", 10},
+            {"CenterPanel", 10},    {"HudMenu", 10},     {"HintsWhy", 11},   {"Practice", 11},     {"TileHover", 12},      {"Handoff", 20},     {"HandOver", 25},
+            {"HandOverAction", 26}, {"MatchOver", 25},   {"Setup", 30},      {"Options", 31},      {"Online", 32},         {"OnlineEntry", 33}, {"Consent", 34},
+            {"Rules", 35},          {"RulesAction", 36}, {"Review", 37},     {"ReviewAction", 38},
         };
 
         String NodeFileStem(const char* name) {
@@ -324,7 +325,10 @@ namespace BECore::Mahjong::Tests {
             while (!pending.empty()) {
                 UIElement* element = pending.back();
                 pending.pop_back();
-                canvas->SetElementVisible(element->name, true);
+                // The buttons of the practice are never up beside an action button and the row has no room for both; `MahjongTouchSizeTest`
+                // holds them in every window
+                const PoolString name = element->name;
+                canvas->SetElementVisible(name, name != "PracticeNext"_intern && name != "PracticeSource"_intern && name != "PracticeClose"_intern);
                 for (const auto& child : element->children) {
                     pending.push_back(child.Get());
                 }

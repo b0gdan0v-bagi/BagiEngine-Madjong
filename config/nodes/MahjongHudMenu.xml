@@ -11,8 +11,8 @@
   table like the other canvases of the table: the canvas scale differs from the table's fit, and the landscape and wide places are corners
   of the window, not of the table, so a region cannot hold them; the two variants that use the table's free ground (portrait, narrow) are
   placed by units of this canvas and MahjongHudTest and MahjongTouchSizeTest hold them clear of every tile on the size matrix (with insets
-  they lie nearer the table, as the HUD does). Hidden by the component while HandOver or Rules is shown; MatchOver, Setup and Options are
-  Screen canvases whose dim covers the whole window, so the buttons stay under them.
+  they lie nearer the table, as the HUD does). Hidden by the component while HandOver or Rules is shown, and in a review or the practice;
+  MatchOver, Setup and Options are Screen canvases whose dim covers the whole window, so the buttons stay under them.
   Variants, later ones replace earlier: a canvas of at most 440 units wide and a nearly square window (aspect up to 1.1, where
   ActionsCompact may hold the bottom) make a column of the three at the right edge; a narrow window (up to 1.55) puts the row in the
   bottom left corner; a portrait window puts the column at the left edge in the middle. A nearly square window may leave a button over the

@@ -3,11 +3,11 @@
 {"method": "get_state", "expect": {"pointers": {"/state/phase": "hand_over", "/state/handsPlayed": 0}}}
 {"method": "step", "params": {"frames": 2}, "note": "frames in which the scene reads the game"}
 {"method": "step", "params": {"frames": 1, "dt": 0.25}, "note": "one long frame: a screen that has just opened takes no click while it shows"}
-{"method": "ui_tree", "expect": {"pointers": {"/canvases/11/node": "HandOver", "/canvases/11/visible": true, "/canvases/12/node": "HandOverAction", "/canvases/12/visible": true, "/canvases/7/node": "HudMenu", "/canvases/7/visible": false, "/canvases/14/node": "Setup", "/canvases/14/visible": false}}, "note": "the score table and its button are up, the menu of the table is not"}
+{"method": "ui_tree", "expect": {"pointers": {"/canvases/12/node": "HandOver", "/canvases/12/visible": true, "/canvases/13/node": "HandOverAction", "/canvases/13/visible": true, "/canvases/7/node": "HudMenu", "/canvases/7/visible": false, "/canvases/15/node": "Setup", "/canvases/15/visible": false}}, "note": "the score table and its button are up, the menu of the table is not"}
 {"method": "set_state", "params": {"seats": "PPPP", "settings": {"handsPerMatch": 8}, "deal": {"hands": ["Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw", "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m", "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m", "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m"], "live": "Gd Wd 1p 9s Nw", "east": 0}, "handsPlayed": 7, "scores": [100, 200, 300, 400]}, "note": "the last hand of the match: the standings are not shown while it is played"}
 {"method": "step", "params": {"frames": 2}, "note": "frames in which the scene reads the game"}
 {"method": "step", "params": {"frames": 1, "dt": 0.25}, "note": "one long frame: a screen that has just opened takes no click while it shows"}
-{"method": "ui_tree", "expect": {"pointers": {"/canvases/11/node": "HandOver", "/canvases/11/visible": false, "/canvases/13/node": "MatchOver", "/canvases/13/visible": false}}}
+{"method": "ui_tree", "expect": {"pointers": {"/canvases/12/node": "HandOver", "/canvases/12/visible": false, "/canvases/14/node": "MatchOver", "/canvases/14/visible": false}}}
 {"method": "perform_action", "params": {"type": "discard", "tile": "Gd", "declareCalling": true}, "expect": {"versionStep": 1}}
 {"method": "perform_action", "params": {"type": "discard", "tile": "Wd", "declareCalling": false}, "expect": {"versionStep": 1}}
 {"method": "perform_action", "params": {"type": "discard", "tile": "1p", "declareCalling": false}, "expect": {"versionStep": 1}}
@@ -15,8 +15,8 @@
 {"method": "perform_action", "params": {"type": "win"}, "expect": {"versionStep": 1}}
 {"method": "step", "params": {"frames": 2}, "note": "frames in which the scene reads the game"}
 {"method": "step", "params": {"frames": 1, "dt": 0.25}, "note": "one long frame: a screen that has just opened takes no click while it shows"}
-{"method": "ui_tree", "expect": {"pointers": {"/canvases/11/node": "HandOver", "/canvases/11/visible": true}}, "note": "the winning hand shows the score table again"}
+{"method": "ui_tree", "expect": {"pointers": {"/canvases/12/node": "HandOver", "/canvases/12/visible": true}}, "note": "the winning hand shows the score table again"}
 {"method": "perform_action", "params": {"type": "next_hand"}, "expect": {"versionStep": 1}, "note": "the last hand was the last"}
 {"method": "step", "params": {"frames": 2}, "note": "frames in which the scene reads the game"}
 {"method": "step", "params": {"frames": 1, "dt": 0.25}, "note": "one long frame: a screen that has just opened takes no click while it shows"}
-{"method": "ui_tree", "expect": {"pointers": {"/canvases/13/node": "MatchOver", "/canvases/13/visible": true, "/canvases/11/node": "HandOver", "/canvases/11/visible": false, "/canvases/14/node": "Setup", "/canvases/14/visible": false}}, "note": "the standings are up and the score table is gone"}
+{"method": "ui_tree", "expect": {"pointers": {"/canvases/14/node": "MatchOver", "/canvases/14/visible": true, "/canvases/12/node": "HandOver", "/canvases/12/visible": false, "/canvases/15/node": "Setup", "/canvases/15/visible": false}}, "note": "the standings are up and the score table is gone"}

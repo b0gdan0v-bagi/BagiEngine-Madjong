@@ -702,6 +702,26 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    /// A practice position on the table, asked and then answered: its words, card and buttons are published once
+    TEST_F(MahjongTableAllocTest, APracticePositionAskedAndAnsweredAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        ASSERT_TRUE(_game->OpenPractice(kSeed));
+        Draw();
+        Draw();
+        ASSERT_TRUE(OnScreen("Practice", "PracticePanel"));
+        ASSERT_TRUE(OnScreen("Actions", "PracticeClose"));
+        ExpectSteadyFrameInBothLanguages("asked");
+
+        ASSERT_TRUE(_game->AnswerPractice(_game->GetPractice().Current()->explained.Action().tile));
+        Draw();
+        Draw();
+        ASSERT_TRUE(OnScreen("Practice", "PracticeCoachCard"));
+        ExpectSteadyFrameInBothLanguages("answered");
+
+        EXPECT_TRUE(OnScreen("Practice", "PracticeCoachCard"));
+        EXPECT_TRUE(OnScreen("Actions", "PracticeNext"));
+    }
+
     /// The table of a room: the display pair is made again only when the client's version moved (`SyncOnlineTable`), the buttons and the
     /// keeps-waiting bars only when the display session moved, the words only when the session, the language or the client moved. The
     /// clock of the world stands still in the measured frames, so nothing comes from the server in them.

@@ -49,6 +49,7 @@ namespace BECore::Mahjong {
             static constexpr auto Setup = "Setup"_intern;
             static constexpr auto Continue = "Continue"_intern;
             static constexpr auto Options = "Options"_intern;
+            static constexpr auto OptionsPractice = "OptionsPractice"_intern;
             static constexpr auto HandOver = "HandOver"_intern;
             static constexpr auto WinTiles = "WinTiles"_intern;
             static constexpr auto handOverHeadline = "handOverHeadline"_intern;
@@ -95,6 +96,7 @@ namespace BECore::Mahjong {
         constexpr StringView kSetLanguageAction = "MahjongSetLanguage";
         constexpr StringView kOptionsAction = "MahjongOptions";
         constexpr StringView kOptionsBackAction = "MahjongOptionsBack";
+        constexpr StringView kPracticeAction = "MahjongPractice";
         constexpr StringView kSetupCloseAction = "MahjongSetupClose";
         constexpr StringView kSetSpeedAction = "MahjongSetSpeed";
         constexpr StringView kSetThemeAction = "MahjongSetTheme";
@@ -158,7 +160,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, HandOver, Standings, Cover)
+        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, Practice, HandOver, Standings, Cover)
 
         /// The screen the next Escape or Back goes to, the topmost by the layers of the node files; the online pages are not the HUD's.
         BackScreen TopBackScreen(const MahjongGame& game) {
@@ -173,6 +175,9 @@ namespace BECore::Mahjong {
             }
             if (game.IsSetupOpen()) {
                 return BackScreen::Setup;
+            }
+            if (game.IsPracticeOpen()) {
+                return BackScreen::Practice;  // before the end screens and the cover: those of the local table are not up under it
             }
             if (game.GetSession().GetPhase() == SessionPhase::HandOver) {
                 return BackScreen::HandOver;
@@ -312,6 +317,7 @@ namespace BECore::Mahjong {
         PublishEndScreens(game);
         PublishRules(game);
         PublishReview(game);
+        PublishPractice(game);
         ApplyValues();
         const bool wantsBack = game != nullptr && TopBackScreen(*game) != BackScreen::None && !LeavesBackToSystem(*game);
         _back.Sync(wantsBack, [this] {
@@ -463,6 +469,11 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::PublishOptions(const MahjongGame* game) {
         const bool open = game != nullptr && game->IsOptionsOpen();
+        // A room has no practice, and its table may come or go with the page up; a closing page keeps what it showed
+        if (open && game->IsOnlineTable() != _practiceButtonHidden) {
+            _practiceButtonHidden = game->IsOnlineTable();
+            UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::OptionsPractice, !_practiceButtonHidden);
+        }
         if (open == _optionsShown) {
             return;
         }
@@ -597,7 +608,16 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::ShowHudMenu() {
         const MahjongGame* game = MahjongGame::GetActive();
-        UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown && !(game != nullptr && game->IsReviewOpen()));
+        const bool covered = game != nullptr && (game->IsReviewOpen() || game->IsPracticeOpen());
+        UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown && !covered);
+    }
+
+    void MahjongHudComponent::PublishPractice(const MahjongGame* game) {
+        const bool open = game != nullptr && game->IsPracticeOpen();
+        if (open != _practiceShown) {
+            _practiceShown = open;
+            ShowHudMenu();
+        }
     }
 
     void MahjongHudComponent::PublishRulesPage() {
@@ -820,6 +840,9 @@ namespace BECore::Mahjong {
             case BackScreen::Setup:
                 game->CloseSetup();
                 break;
+            case BackScreen::Practice:
+                game->ClosePractice();
+                break;
             case BackScreen::HandOver: {
                 const MahjongTableComponent* table = MahjongTableComponent::GetActive();
                 if (!questionUp && (table == nullptr || !table->HandOverHeld())) {
@@ -889,14 +912,21 @@ namespace BECore::Mahjong {
             return;
         }
         if (action == kOptionsAction) {
-            // Under `Setup` or behind the rules the button cannot be pressed: such an event is out of date
-            if (!game->IsSetupOpen() && !game->IsRulesOpen()) {
+            // Under `Setup`, behind the rules and in the practice the button cannot be pressed: such an event is out of date
+            if (!game->IsSetupOpen() && !game->IsRulesOpen() && !game->IsPracticeOpen()) {
                 game->OpenOptions();
             }
             return;
         }
         if (action == kOptionsBackAction) {
             game->CloseOptions();
+            return;
+        }
+        if (action == kPracticeAction) {
+            // A button of `Options`: out of date while the page is closed
+            if (game->IsOptionsOpen() && game->CanPractice()) {
+                game->OpenPractice();
+            }
             return;
         }
         if (action == kRulesAction) {
@@ -949,9 +979,10 @@ namespace BECore::Mahjong {
             return;
         }
         if (action == kReviewAction) {
-            // Out of date in a room, with another screen up, while the plate waits for the flying tile and when the hand has no decision
+            // Out of date in a room, with another screen up, in the practice (the local hand over is not on the table), while the plate
+            // waits for the flying tile and when the hand has no decision
             const MahjongTableComponent* table = MahjongTableComponent::GetActive();
-            if (game->IsTablePaused() || !game->ReviewOffered() || (table != nullptr && table->HandOverHeld())) {
+            if (game->IsTablePaused() || game->IsPracticeOpen() || !game->ReviewOffered() || (table != nullptr && table->HandOverHeld())) {
                 return;
             }
             _reviewPage = 0;  // the screen opens on its first decision, whatever the order of the events

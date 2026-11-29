@@ -3,7 +3,8 @@
   The page of what a player sets once: a modal Screen canvas like Setup (ScaleWithScreen, minScale 0.6), hidden here, layer 31. The
   Options button of HudMenu (MahjongOptions) opens it over the table, which is paused meanwhile; Setup never shows it. MahjongHudComponent
   shows it exactly while MahjongGame::IsOptionsOpen(); Back (MahjongOptionsBack) closes it, and OptionsRules beside it (MahjongRules)
-  closes it and opens the pages of the rules, which have no button of their own on the HUD. The rows are the shapes of the rows of Setup: the
+  closes it and opens the pages of the rules, which have no button of their own on the HUD. OptionsPractice between them (MahjongPractice,
+  flex 1.5 for the longer word; hidden in a room) closes it and opens the practice mode. The rows are the shapes of the rows of Setup: the
   language MahjongSetLanguage (value = the language id, variable language), the hints MahjongSetHints (value off, hints or coach, variable
   hintsChoice, published by MahjongHintsComponent; Coach includes the hints), the speed MahjongSetSpeed (value slow, normal or fast, variable
   speedChoice; the pace of the computers, the flights and the marks of a claim, at once), the theme MahjongSetTheme (value = a theme id of
@@ -18,7 +19,7 @@
   units high the note is hidden (a word of 12 units does not fit its share of the height), on one of at most 440 wide so is the caption of UploadRow.
   The roomy shape (a canvas of 1280 x 720 units) is the anatomy of the modal screens: the plate is the safe area at most 448 high
   (32 padding + 48 title band + 4 x 64 rows + 64 ButtonRow + 6 x 8 spacing; BackGap is empty, so the 8 + 8 round it set the buttons 16 apart
-  from the rows) and the title, the rows and ButtonRow (Rules and Back, half the width each) share its height by flex weights that come out at 48 / 64 (0.75 / 1) and stop
+  from the rows) and the title, the rows and ButtonRow (Rules, Practice and Back) share its height by flex weights that come out at 48 / 64 (0.75 / 1) and stop
   growing there (maxHeight). A row has no vertical padding: its caption and its group are 87.5 % of its height and centred, which
   is the 4 padding round a 56 segment of a row of 64. The variant for a canvas of at most 360 units high hides the Title;
   the variant for a canvas of at most 440 units wide takes the whole safe width for the plate and narrows the caption of
@@ -203,6 +204,12 @@
                   <components>
                     <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#hud.rules}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
                     <component type="UIInputClicker" action="MahjongRules"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="OptionsPractice" flex="1.5" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.practice}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongPractice"/>
                   </components>
                 </element>
                 <element type="UIElement" name="Back" flex="1" fontSize="28" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">

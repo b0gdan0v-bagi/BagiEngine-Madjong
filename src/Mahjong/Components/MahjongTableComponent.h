@@ -49,7 +49,7 @@ namespace BECore::Mahjong {
     inline constexpr float kComputerStepSeconds = 1.0f;
 
     /// The nodes whose `SceneView` canvas gets the regions of the table (`PublishRegions`), by the names of the scene file.
-    inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Actions", "HandOver"};
+    inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Practice", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
     /**
@@ -83,7 +83,8 @@ namespace BECore::Mahjong {
      * hand and the keeps-waiting bars read public data (`PlayerHand::callingDeclared`), never a tile; the bars do not depend on the
      * `Hints` switch.
      *
-     * **Playing.** A person acts while `TableSession::ActorIsPerson()` and no cover is up; a refused action changes nothing. The tap regime
+     * **Playing.** A person acts while `TableSession::ActorIsPerson()` and no cover is up (in the practice: until the position is
+     * answered, and the action is that answer); a refused action changes nothing. The tap regime
      * (`UsesTapToSelect`) turns the first click on a tile into a selection that holds only in the discard turn it was made in.
      *
      * **The pointer.** The table is one `PointerTargetComponent` for all its tiles (they are slots of the layout, not nodes), with the whole
@@ -232,10 +233,12 @@ namespace BECore::Mahjong {
         /// A click on a hand tile: `StepTap` says what it does. Needs `PersonToAct()`.
         void TapHandTile(MahjongGame& game, const Optional<int>& hit);
         /// What the person to act at @p actor may do now: `LegalActions` of the hand, in a room the server's own list (`OnlineTable::actions`,
-        /// without `next_hand`: a display hand lists nothing). Valid until the next call.
+        /// without `next_hand`: a display hand lists nothing), in the practice the position's discards that declare nothing. Valid until
+        /// the next call.
         [[nodiscard]] const Vector<HandAction>& LegalFor(const MahjongGame& game, Seat actor);
-        /// Plays @p action for the person to act: through the session, or in a room as the first entry of the server's list that equals it
-        /// (`OnlineClient::Act`). An action the server does not list is refused (`NotYourTurn`), which is a click that is out of date.
+        /// Plays @p action for the person to act: through the session, in a room as the first entry of the server's list that equals it
+        /// (`OnlineClient::Act`), in the practice as the answer (`MahjongGame::AnswerPractice`). An action the server does not list or the
+        /// practice does not take is refused (`NotYourTurn`), which is a click that is out of date.
         HandStatus Perform(MahjongGame& game, const HandAction& action);
         /// The buttons for what the person to act can do now (all hidden when none can), `_declaring` made with them; clears `_declareNext`
         /// when `Declare` is not offered.
@@ -252,6 +255,7 @@ namespace BECore::Mahjong {
         /// The hand whose `Moves()` the `_movesSeen` entries belong to; a new match is not the old one however many moves it has made.
         struct SeenHand {
             const MahjongGame* game = nullptr;
+            const TableSession* session = nullptr;  // the table shown: the local game, a room and the practice count apart
             int handsPlayed = -1;
             size_t settled = 0;
             uint64_t starts = 0;  // `TableSession::StartCount()`
@@ -334,7 +338,7 @@ namespace BECore::Mahjong {
         /// What the buttons were made from: `LegalActions` allocates, and the model moves only through the session, which bumps its version.
         struct ButtonsKey {
             const MahjongGame* game = nullptr;
-            bool online = false;  // the display session of a room has versions of its own
+            const TableSession* session = nullptr;  // the table shown: the local game, a room and the practice count apart
             uint64_t version = 0;
             uint64_t starts = 0;
             Seat actor = kNoSeat;
