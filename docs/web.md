@@ -45,7 +45,7 @@ The chords of the overlay and of the trace download, and the tool that summarise
 
 ## The web app
 
-`web/app.json` names the page's home-screen app (name, any orientation, the felt colour, the icons of `web/icons/`, made by `python3 tools/make_app_icons.py`); `build_and_deploy.py` picks it up by itself. On a phone the first tap asks for fullscreen and locks no orientation: a phone held upright gets the portrait table (`engine/tools/web/CLAUDE.md`).
+`web/app.json` names the page's home-screen app (name, any orientation, the felt colour, the icons of `web/icons/`, made by `python3 tools/make_app_icons.py`); `build_and_deploy.py` and `web_target.py` pick it up by themselves. On a phone the first tap asks for fullscreen and locks no orientation: a phone held upright gets the portrait table (`engine/tools/web/CLAUDE.md`).
 
 ## What differs in the browser
 
@@ -59,54 +59,76 @@ Written down, not run; the owner's step. With the commands as written here the p
 cmake --preset web-release -DENGINE_WEB_COOKED_DIR="$PWD/build/macos-release/cooked/BagiMahjong"
 ```
 
-The value stays in the cache of that build folder until it is set empty (`-DENGINE_WEB_COOKED_DIR=`): later configures, those of a hand run of `build_and_deploy.py` too, keep it, and an edited XML does not reach the page until it is cooked again. A target deploy builds in a checkout of its own ("Deploy targets"), so a value set in this checkout does not reach it: it ships the XML.
+The value stays in the cache of that build folder until it is set empty (`-DENGINE_WEB_COOKED_DIR=`): later configures, those of a hand run of `build_and_deploy.py` too, keep it, and an edited XML does not reach the page until it is cooked again. A Builds worktree, like the checkout of a hand target deploy ("Deploy targets"), does not see a value set in this checkout: both ship the XML. A hand run of `web_target.py` here keeps it.
 
 ## Deploy targets
 
-`web/targets.json` names two pages, each deployed by `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy`: `mahjong-web`, the public game ("Deploy to Railway"), and `mahjong-editor`, the editor page. A real deploy is the owner's. How targets work: `engine/tools/web/DEPLOY.md` ("Targets", "The checkout", "The gate in checkout mode").
+`web/targets.json` names two pages: `mahjong-web`, the public game ("Deploy to Railway"), and `mahjong-editor`, the editor page ("The editor page on engine.bagiz.dev"). A real deploy is the owner's. How targets work: `engine/tools/web/DEPLOY.md` ("Targets"). There are two ways to put a page up.
+
+**From the page Builds of BagiTodo**, the usual one; each target has a row of its name in `.claude/rules/todo-project.md`, "Build targets":
+
+- **Build** runs `web_target.py` in a clean worktree of its own, `~/.claude/todo/builds/BagiEngine-Madjong/<target>`, at the commit of the chosen branch of the main checkout (`main` or a `todo/` one). It uploads nothing: it leaves `build/web-target/<target>.tar`, which BagiTodo keeps on the Mac, and starts the full test run (area `mahjong`) in the background, not for a `todo/` branch.
+- **Publish**, after the look, sends exactly that file from the worktree `<target>-publish`. It refuses a `todo/` branch, another commit than the build's and a commit without a green full run (it runs or waits for one).
+- **The machine needs** the engine commit the game records pushed (the worktree clones the submodule from GitHub); the SDK in the main checkout at the commit the engine records, else every build installs about 2 GB; `python3.14`.
+- Details: `engine/tools/web/DEPLOY.md`, "A build that is kept" and "Publish of a kept build". Both dry runs of `web_target.py` (`--dry-run`, `--publish-file --dry-run`) work in a worker folder.
+
+**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
 
 - The target is read from the `web/targets.json` of the working copy, but the build is not of the working copy: it is of `origin/main` (the game and the engine commit it records, both pushed), in the checkout `~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout`.
 - The gate is the full test run of that commit (area `mahjong`): a commit with no green one gets the run started by the deploy itself, and `--skip-alltests` is refused.
 - Both targets share the checkout, so one runs at a time: a second run is refused.
 - With `--dry-run` added nothing runs, so it works in a worker folder too; for `mahjong-web` it still wants `railway` on `PATH`.
-- **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14 as at the top of this file. It installs the SDK into the deploy checkout and links the main checkout's `engine/.venv` there (a Builds worktree has no venv to link), and with the tests it may pass the hour Builds allows.
+- **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14 as at the top of this file. It installs the SDK into the deploy checkout and links the main checkout's `engine/.venv` there, and with the tests it may take over an hour.
 - **A trap, until the engine fixes it:** the linked `engine/.venv` is untracked in the submodule of that checkout, so the gate refuses with `has uncommitted changes (... engine)`. Once per machine, add the line `/.venv` to the file that `git -C ~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout/engine rev-parse --git-path info/exclude` names, then run again.
 
 ## The editor page on engine.bagiz.dev
 
 Written down, not run; a real deploy is the owner's. The target `mahjong-editor` of `web/targets.json` puts the editor build of the game (a debug build) at `https://engine.bagiz.dev/mahjong/`, for approved accounts only; the page `mahjong` and its access rule belong to the site's repository. How a target, the upload and the token work: `engine/tools/web/DEPLOY.md` ("Targets", "A site page", "The editor page").
 
-A local look, and the dry run of the deploy:
+A local look, and the dry runs of both ways to deploy:
 
 ```bash
 python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # into build/web-editor-dist
 python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
-python3.14 engine/tools/web/build_and_deploy.py --target mahjong-editor --deploy --dry-run      # runs nothing; without --deploy no upload lines
+python3.14 engine/tools/web/web_target.py --target mahjong-editor --dry-run                     # the Build of Builds: runs nothing
+python3.14 engine/tools/web/web_target.py --target mahjong-editor --publish-file --dry-run      # its Publish: sends nothing, reads no token
+python3.14 engine/tools/web/build_and_deploy.py --target mahjong-editor --deploy --dry-run      # by hand: runs nothing; without --deploy no upload lines
 ```
 
 The first command needs the SDK, so a worker folder builds a `-local` preset of `web-editor` and runs `package.py` as above, with `build/web-editor-dist` as the output.
 
-**The deploy** runs the target `mahjong-editor` ("Deploy targets"): from the page Builds of BagiTodo, or by the steps of the engine's skill `deploy-editor` (`engine/.claude/skills/deploy-editor/SKILL.md`; this repository does not link it). The branch chosen on Builds is not what is built: the version Builds shows is that branch's, not the page's. `ENGINE_SITE_UPLOAD_TOKEN` is in the `.env` of the main checkout.
+**The deploy** of the target `mahjong-editor` ("Deploy targets") is from the page Builds (Build, then Publish of the kept file), or by hand through the steps of the engine's skill `deploy-editor` (`engine/.claude/skills/deploy-editor/SKILL.md`; this repository does not link it), which builds `origin/main`. Either needs `ENGINE_SITE_UPLOAD_TOKEN` in the `.env` of the main checkout and the page `mahjong` on the site.
 
 **What differs from the `bagi-mahjong` page** (below): the site keeps no matches (a post gets 404 and the game stops sending for that session), and the room server refuses `Online` unless `https://engine.bagiz.dev` is among its `BAGI_ROOMS_ORIGINS` (the owner's setting).
 
 ## Deploy to Railway
 
-Written down, not run; the owner runs it. The project is `games and servers`; after `railway login` and `railway link` to it in the game root, the public page's service is made once (`railway add --service bagi-mahjong`). The page at `https://mahjong.bagiz.dev` is deployed by the target `mahjong-web` ("Deploy targets"; the page Builds has no row for it):
+Written down, not run; the owner runs it. The project is `games and servers`; after `railway login` and `railway link` to it in the game root, the public page's service is made once (`railway add --service bagi-mahjong`). The page at `https://mahjong.bagiz.dev` is built and published by the row `mahjong-web` of the page Builds ("Deploy targets").
+
+The Railway CLI keeps its project link per folder, so the link of the game root covers neither of the folders a deploy of this page runs in. A Publish takes `RAILWAY_TOKEN` from the `.env` of the main checkout (`.env.example`; a project token, which carries its project and environment). Without a token it needs `railway login` and a linked project: the target in `web/targets.json` names no `project` / `environment`, so the CLI's link for the publish worktree decides. Once per machine:
+
+```bash
+mkdir -p ~/.claude/todo/builds/BagiEngine-Madjong
+cd ~/.claude/todo/builds/BagiEngine-Madjong && railway link      # games and servers
+```
+
+The CLI is expected to find a parent folder's link: **not checked**. If the first Publish refuses for want of a project, run `railway link` inside `mahjong-web-publish` there, which that Publish has made. Never create that folder by hand: BagiTodo refuses one that is no worktree.
+
+The other way is by hand ("Deploy targets"):
 
 ```bash
 python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy --dry-run
 python3.14 engine/tools/web/build_and_deploy.py --target mahjong-web --deploy
 ```
 
-`railway up` runs in the folder `build/web-deploy` of the deploy checkout, and the Railway CLI keeps its project link per folder, so the link of the game root does not cover it. Once per machine:
+Its `railway up` runs in the folder `build/web-deploy` of the deploy checkout, which needs a link of its own. Once per machine:
 
 ```bash
 mkdir -p ~/.cache/bagi-web-deploy/BagiEngine-Madjong
 cd ~/.cache/bagi-web-deploy/BagiEngine-Madjong && railway link      # games and servers
 ```
 
-The CLI is expected to find a parent folder's link: **not checked**. The end of the run means Railway accepted the upload, not that the page is live: check that `https://mahjong.bagiz.dev/healthz` answers.
+The parent folder's link is the same expectation, **not checked**. Either way, the end of the run means Railway accepted the upload, not that the page is live: check that `https://mahjong.bagiz.dev/healthz` answers.
 
 The service `bagi-mahjong` takes its Railway settings (builder Dockerfile, health check `/healthz`, restart on failure, limits) from `web/.railway/railway.ts`, an IaC partial that owns only it, the volume `bagi-mahjong-volume` (`/data`, the match store) included (a resize made in the dashboard must be copied into `sizeMB` before the next apply; never apply a plan that changes the existing volume: a volume cannot shrink): after a change, `cd web && npm install && railway config plan`, then `railway config apply`.
 
@@ -129,7 +151,7 @@ python3 engine/tools/rooms/build_and_deploy.py --source-dir . --server-target Ba
 
    The preset is the engine's `linux-server-release`, which the game's presets include. It builds for `linux/amd64` in Docker (slow in emulation on an arm Mac), stages the executable with a runtime-only `Dockerfile` and uploads a few MB; Railway compiles nothing. `--deploy` refuses a commit with no green full test run or a changed tree, and `--skip-alltests` deploys anyway (`engine/tools/alltests/CLAUDE.md`). `--dry-run` prints the commands. This Linux build of `BagiMahjongServer` has not been run yet: the first deploy is its first compile.
 5. Check `https://rooms-mahjong.bagiz.dev/healthz` answers `ok`.
-6. The web page again, by the target of "Deploy to Railway", so it carries the config: an edited config is committed and pushed first, because the target builds `origin/main`.
+6. The web page again, so it carries the config: by the row `mahjong-web` from a commit on `main`, or by the hand deploy of "Deploy to Railway", which wants that commit pushed because it builds `origin/main`. Either way an edited config is committed first.
 
 **One replica.** The rooms live in the memory of the process: a second replica would split them in two servers that do not know each other's codes, so the partial pins one. A redeploy or a restart loses every room; a client that reconnects is told `room_gone`.
 
