@@ -46,6 +46,13 @@ namespace BECore::Mahjong {
         return scale > kCompactMinScale ? scale : kCompactMinScale;
     }
 
+    /// The `pixelDensity` the touch rules below take: output pixels per unit of `minTouchSize`. SDL on Android has window units equal
+    /// to pixels (a pixel density of 1, which would ask a finger to hit that many physical pixels) and gives the screen's density as the
+    /// display scale, so a phone takes the larger of the two. A desktop and the browser keep the pixel density, whatever the display scale.
+    [[nodiscard]] constexpr float TouchDensity(bool phone, float pixelDensity, float displayScale) noexcept {
+        return phone && displayScale > pixelDensity ? displayScale : pixelDensity;
+    }
+
     /// The height in output pixels of the bar the table leaves under itself (it is centred, so the bar above is as high); 0 where the
     /// table fills the height. The safe area is not taken off.
     [[nodiscard]] constexpr float BarUnderTable(float outputWidth, float outputHeight, float viewWidth = kViewWidth, float viewHeight = kViewHeight) noexcept {
@@ -118,7 +125,7 @@ namespace BECore::Mahjong {
      * The profile of the table in an output of this size (`TableProfile`): desktop where the desktop hand tile reaches the touch minimum
      * (`UISettings::minTouchSize`, in window units) after the fit of the table and the pixel density, else phone with a hand tile just
      * wide enough to reach it, at most `kPhoneHandTileMaxW` (a window too small for the minimum gets the widest tile, the best it can
-     * give). Sizes are output pixels, `pixelDensity` the output pixels per window unit (as in `NeedsCompactActions`). Desktop for an
+     * give). Sizes are output pixels, `pixelDensity` is `TouchDensity` (as in `NeedsCompactActions`). Desktop for an
      * output of no size, so the first frame shows the desktop table, and for a portrait or narrow view, whose layout ignores the profile
      * (`UsesTapToSelect` covers the small tile). The component and the tests use this one rule.
      */

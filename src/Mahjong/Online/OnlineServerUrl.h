@@ -33,13 +33,13 @@ namespace BECore::Mahjong {
     /// Pure: it asks no service.
     [[nodiscard]] OnlineServerConfig ReadOnlineServerConfig(IDeserializer& reader);
 
-    /// The browser gives `config.webServer` (possibly empty: no server to offer, the environment is ignored); a desktop gives
-    /// @p fromEnvironment (`BAGI_MAHJONG_SERVER`, or null) when not empty, else `kDefaultOnlineServerUrl` (the config is ignored). Pure, so a
-    /// test can drive both builds.
-    [[nodiscard]] String OnlineServerUrl(bool browser, const char* fromEnvironment, const OnlineServerConfig& config);
+    /// A phone gets an empty address whatever else is set (its build has no sockets). The browser gives `config.webServer` (possibly
+    /// empty: not set, the environment is ignored); a desktop gives @p fromEnvironment (`BAGI_MAHJONG_SERVER`, or null) when not empty,
+    /// else `kDefaultOnlineServerUrl` (the config is ignored). Pure, so a test can drive every build.
+    [[nodiscard]] String OnlineServerUrl(bool browser, bool phone, const char* fromEnvironment, const OnlineServerConfig& config);
 
     /// For this build, this process's environment and the loaded config. Empty exactly when there is no server to offer (a browser
-    /// without an address): the `Online` button is then hidden.
+    /// without an address, or a phone): the `Online` button is then hidden.
     [[nodiscard]] String OnlineServerUrl();
 
 }  // namespace BECore::Mahjong

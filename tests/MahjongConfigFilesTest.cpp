@@ -39,4 +39,17 @@ namespace BECore::Mahjong::Tests {
         BECore::Tests::ExpectConfigFilesClean(ShippedConfigDirectory(), readers, byHand);
     }
 
+    TEST_F(MahjongConfigFilesTest, ThePhoneWindowIsFullScreenAndLetsTheDeviceTurnIt) {
+        const XmlConfig config = XmlConfig::Create();
+        ASSERT_TRUE(config.LoadFromFile(ShippedConfigDirectory().Parent() / "mobile" / "config" / "SDLWindowConfig.xml"));
+        const Optional<StringView> flags = config.GetRoot().GetChild("window").GetAttribute("windowFlags");
+        ASSERT_TRUE(flags.has_value());
+        const String listed = Format("|{}|", *flags);
+        // The file replaces the engine's as a whole, so it repeats what the engine's asks for
+        for (const char* wanted : {"|SDL_WINDOW_FULLSCREEN|", "|SDL_WINDOW_HIGH_PIXEL_DENSITY|", "|SDL_WINDOW_RESIZABLE|"}) {
+            EXPECT_NE(listed.find(wanted), String::npos) << wanted << " in " << listed;
+        }
+        EXPECT_EQ(listed.find("|SDL_WINDOW_VULKAN|"), String::npos) << "the phone's renderer is the SDL one";
+    }
+
 }  // namespace BECore::Mahjong::Tests

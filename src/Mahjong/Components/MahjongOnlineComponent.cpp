@@ -261,7 +261,7 @@ namespace BECore::Mahjong {
         if (!_setupButtonChecked) {
             _setupButtonChecked = true;
             if (OnlineServerUrl().empty()) {
-                // No server address (the browser build without `webServer` in `MahjongOnlineConfig`): the button is not offered
+                // No server address (a browser build without `webServer` in `MahjongOnlineConfig`, or a phone): the button is not offered
                 UICanvasComponent::SetElementVisibleByName(GetScene(), PoolString::Intern(kSetupOnlineButton), false);
             }
         }
