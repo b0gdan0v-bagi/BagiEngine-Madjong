@@ -24,7 +24,7 @@ The commit identity is local: set `user.email` / `user.name` in every new clone,
 export PATH="$PWD/engine/.venv/bin:$PATH"     # the reflection generator needs jinja2
 cmake --preset macos-debug                    # the engine's presets; list: cmake --list-presets
 cmake --build --preset macos-debug
-ctest --preset macos-debug                    # MahjongTests, the headless control API smoke and the cook check of config/
+ctest --preset macos-debug                    # MahjongTests and MahjongToolsTests, the headless control API smoke and the cook check of config/
 build/macos-debug/bin/BagiMahjong
 ```
 

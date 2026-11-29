@@ -28,8 +28,8 @@ Fields the `build` skill reads. The presets are the engine's (`CMakePresets.json
 | Field | Meaning | Value here |
 |-------|---------|------------|
 | Product | the executable (target name; the file is `build/{Clang\|MSVC}{macOS\|Windows}/<name>[.exe]`) | `BagiMahjong` |
-| Tests | the gtest targets; the argument `tests` builds exactly these (`--target <tests>`) | `MahjongTests` |
-| Default build | what `cmake --build --preset <p>` with no `--target` builds | every target: `BagiMahjong` and `MahjongTests` |
+| Tests | the gtest targets; the argument `tests` builds exactly these (`--target <tests>`) | `MahjongTests`, `MahjongToolsTests` |
+| Default build | what `cmake --build --preset <p>` with no `--target` builds | every target: `BagiMahjong`, `MahjongTests`, `MahjongToolsTests` and the tools |
 | Source paths | the paths of `git status --porcelain -- <paths>` (a configure trigger) and of the `BE_CLASS` / `BE_EVENT` / `BE_REFLECT_FIELD` search | `src tests` |
 | Extra configure triggers | cases besides the common ones (below) that need `cmake --preset <p>` | the submodule pointer `engine` moved (`git status --porcelain -- engine`, or `git diff HEAD -- engine`) |
 | Extra failure hints | cause and fix for a configure, compile or link failure that is specific to this repository | see "Failure hints" |
@@ -48,18 +48,18 @@ The common configure triggers (the skill states them; this repository adds the o
 ### Gotchas
 
 - The engine is another repository: a build never edits `engine/`. A missing engine feature is `needs engine change`, not a patch here.
-- Executables land in `build/<preset>/bin/` (`BagiMahjong[.exe]`, `MahjongTests`, `BagiMahjongArena`, `BagiMahjongServer`): every preset has its own, so Debug and Release do not overwrite each other.
+- Executables land in `build/<preset>/bin/` (`BagiMahjong[.exe]`, `MahjongTests`, `MahjongToolsTests`, `BagiMahjongArena`, `BagiMahjongServer`): every preset has its own, so Debug and Release do not overwrite each other.
 - The web presets (`web-release`, `web-release-single-thread`, `-local` ones in worker folders) build `BagiMahjong` only, into `build/<preset>/bin/`; there are no tests, no arena and no control server there. `package.py ... --game BagiMahjong` writes `dist/` (git-ignored). The web-like desktop build and the commands: `docs/web.md`.
 - The Android presets (`android-debug`, `android-release`, `android-release-stats`) build `BagiMahjong` only, as `build/<preset>/bin/libBagiMahjong.so`; there are no tests, tools or server there. `engine/tools/mobile/android_apk.py` packs the APK from `build/<preset>/android/BagiMahjong.json`; the steps: `README.md`, "Android".
-- `BagiMahjong` opens a window, so it is never started to check a build (to launch it use the `run` skill). `MahjongTests` opens none.
+- `BagiMahjong` opens a window, so it is never started to check a build (to launch it use the `run` skill). The test executables open none.
 
 ### Tests
 
-`be_add_game_tests` registers `MahjongTests` as the entries `MahjongTests.Shard<k>`: each shard runs many cases in one process (`engine/.claude/rules/tests-module.md`, "Rules"). The test presets are the engine's and pick the entries by label:
+`be_add_game_tests` registers each of the two gtest executables as the entries `<exe>.Shard<k>`: each shard runs many cases in one process (`engine/.claude/rules/tests-module.md`, "Rules"). `MahjongTests` tests what ships, `MahjongToolsTests` the rest (`tests/CLAUDE.md` says what goes where); a `ctest` run needs both built, else the shards of the missing one fail as "Not Run". The test presets are the engine's and pick the entries by label:
 
 | Preset | Entries |
 |--------|---------|
-| `<p>` | all but label `extended`: `unit` (the shards, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongCookVerify`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`) |
+| `<p>` | all but label `extended`: `unit` (the shards of both, `MahjongCollectLogs`, `MahjongTune`) and `smoke` (`BagiMahjongControlSmoke`, `BagiMahjongCookVerify`, `BagiMahjongRoomSmoke`, `BagiMahjongThirdPartyNotices`) |
 | `<p>-all` | every entry: also `extended` (`MahjongTypesCheck`, `MahjongIncludesCheck`, `MahjongPoolStringsCheck`, `MahjongLogCalls`, the engine's room server tests) |
 | `<p>-fast` | `<p>` without `smoke` and `scenario`: the `unit` entries |
 | `<p>-smoke` | label `smoke` only, the `extended` one included (the engine's `BagiRoomServerSmoke`) |
@@ -67,9 +67,9 @@ The common configure triggers (the skill states them; this repository adds the o
 
 `MahjongQaChecks` (`unit`) and the scenario entries exist only with `MAHJONG_QA_TESTS`.
 
-One case alone, from `build/<p>` (the data paths of the tests are relative to it): `bin/MahjongTests --gtest_filter=Suite.Case`. A leak between cases shows in the whole binary in one process, `bin/MahjongTests --gtest_shuffle --gtest_repeat=3` (long in Debug: run it in the background).
+One case alone, from `build/<p>` (the data paths of the tests are relative to it), in the executable that holds its file: `bin/MahjongTests --gtest_filter=Suite.Case` or `bin/MahjongToolsTests --gtest_filter=Suite.Case` (the other one runs no case and passes). A leak between cases shows in the whole binary in one process, `bin/<exe> --gtest_shuffle --gtest_repeat=3` (long in Debug: run it in the background).
 
-`BagiMahjongControlSmoke` (`be_add_game_control_tests(BagiMahjong SCRIPT tests/control_smoke.py)` in `CMakeLists.txt`) starts `BagiMahjong --headless --control` (no window) on a free port, once on the real clock and once with `--manual-clock`, and plays over WebSocket. On the real clock every request takes a frame (slow in Debug in the headless software renderer), so that run plays a short scenario (the state push, a `step`, the pages of the rules opened and closed by clicks, a screenshot); everything else, a whole hand and the turning of those pages included, runs on the manual clock, where a request without a `step` draws nothing. In the parallel `ctest --preset <p>` it takes about 90 to 95 s in Debug on a loaded Mac (about 60 s by hand). `CMakeLists.txt` gives it a `TIMEOUT` of its own, 150 s instead of the engine's 120 s, since several worker folders building and testing at once slow every frame: a check added to the real clock is paid in frames. It does not build the executable: `cmake --build --preset <p> --target BagiMahjong MahjongTests` first (a missing executable is a skip, exit code 77). It runs by hand as `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
+`BagiMahjongControlSmoke` (`be_add_game_control_tests(BagiMahjong SCRIPT tests/control_smoke.py)` in `CMakeLists.txt`) starts `BagiMahjong --headless --control` (no window) on a free port, once on the real clock and once with `--manual-clock`, and plays over WebSocket. On the real clock every request takes a frame (slow in Debug in the headless software renderer), so that run plays a short scenario (the state push, a `step`, the pages of the rules opened and closed by clicks, a screenshot); everything else, a whole hand and the turning of those pages included, runs on the manual clock, where a request without a `step` draws nothing. In the parallel `ctest --preset <p>` it takes about 90 to 95 s in Debug on a loaded Mac (about 60 s by hand). `CMakeLists.txt` gives it a `TIMEOUT` of its own, 150 s instead of the engine's 120 s, since several worker folders building and testing at once slow every frame: a check added to the real clock is paid in frames. It does not build the executable: `cmake --build --preset <p> --target BagiMahjong MahjongTests MahjongToolsTests` first (a missing `BagiMahjong` is a skip, exit code 77). It runs by hand as `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
 
 `BagiMahjongCookVerify` (`be_add_game_cook_test(BagiMahjong)` in `CMakeLists.txt`) runs `BagiMahjong` with `--cook-verify` and no window, cooking into `build/<p>/cook-verify/BagiMahjong` (`config/CLAUDE.md`, "The release cook"); it does not build the executable either, and a missing one is a skip.
 
@@ -77,7 +77,7 @@ One case alone, from `build/<p>` (the data paths of the tests are relative to it
 
 ```bash
 cmake --preset macos-asan
-cmake --build --preset macos-asan --target BagiMahjong MahjongTests      # a full build of its own
+cmake --build --preset macos-asan --target BagiMahjong MahjongTests MahjongToolsTests   # a full build of its own
 ctest --preset macos-asan-fast                                           # macos-asan adds the smoke tests
 ```
 
@@ -89,7 +89,7 @@ On Windows the preset is `windows-clang-asan`, configured and built through `pyt
 cmake --preset macos-tsan
 cmake --build --preset macos-tsan       # every target, a full build of its own
 ctest --preset macos-tsan-fast          # macos-tsan adds the smoke tests
-# one case by hand; BagiMahjongArena and BagiMahjongCharts take the same variable
+# one case by hand; MahjongToolsTests, BagiMahjongArena and BagiMahjongCharts take the same variable
 cd build/macos-tsan && TSAN_OPTIONS="suppressions='$(cd ../.. && pwd)/engine/cmake/sanitizers/tsan.supp'" bin/MahjongTests --gtest_filter=Suite.Case
 ```
 
@@ -99,7 +99,7 @@ The test presets set `TSAN_OPTIONS` themselves. The only suppressions are the en
 
 ```bash
 cmake --preset macos-coverage
-cmake --build --preset macos-coverage --target MahjongTests                  # a full build of its own
+cmake --build --preset macos-coverage --target MahjongTests MahjongToolsTests   # a full build of its own
 python3 engine/CI/scripts/coverage_report.py --root . --reset                # delete the profiles of earlier runs
 ctest --preset macos-coverage-fast                                           # macos-coverage adds the smoke tests: build their executables too
 python3 engine/CI/scripts/coverage_report.py --root . --ignore '/engine/'    # the game's own sources
@@ -217,7 +217,7 @@ Fields the `strip-pch-includes` skill reads (it shares `Python`, `Format scope` 
 |-------|---------|------------|
 | PCH | the header whose includes are dropped from sources; always the engine's, relative to `<engine>` | `engine/src/Modules/BECore/pch.h` (the script's default) |
 | Strip example dir | a bounded folder of `<R>` for the dry run and the first real pass | `src/Mahjong/Game` |
-| After a pass | what to build and run to validate the scope | `cmake --build --preset <p>` (the `build` skill), then build and run `MahjongTests` (`ctest --preset <p>`) |
+| After a pass | what to build and run to validate the scope | `cmake --build --preset <p>` (the `build` skill), then build and run `MahjongTests` and `MahjongToolsTests` (`ctest --preset <p>`) |
 
 The commands, written with the values of this game:
 

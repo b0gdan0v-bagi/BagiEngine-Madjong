@@ -17,7 +17,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
   "area": "mahjong",
   "preset": {"macos": "macos-release", "windows": "windows-clang-release"},
   "profilePreset": {"macos": "macos-profile", "windows": "windows-clang-profile-editor"},
-  "targets": ["BagiMahjong", "BagiMahjongArena", "MahjongTests"],
+  "targets": ["BagiMahjong", "BagiMahjongArena", "MahjongTests", "MahjongToolsTests"],
   "repetitions": 5,
   "thresholdPercent": 3,
   "benchmarks": [
@@ -87,10 +87,20 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
     },
     {
       "name": "tests",
-      "about": "MahjongTests in one process, one thread",
+      "about": "the product tests (MahjongTests) in one process, one thread",
       "repetitions": 3,
       "warmup": 0,
       "command": ["{bin}/MahjongTests", "--gtest_brief=1"],
+      "metrics": {
+        "wall_s": {"source": "wall", "unit": "s", "better": "lower"}
+      }
+    },
+    {
+      "name": "tools-tests",
+      "about": "the tool tests (MahjongToolsTests) in one process, one thread",
+      "repetitions": 3,
+      "warmup": 0,
+      "command": ["{bin}/MahjongToolsTests", "--gtest_brief=1"],
       "metrics": {
         "wall_s": {"source": "wall", "unit": "s", "better": "lower"}
       }

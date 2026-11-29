@@ -2,7 +2,7 @@
     "about": "The products of BagiMahjong for engine/tools/dev/dev.py and the VS Code panel Bagi Dev (engine/tools/dev/CLAUDE.md). {bin} is build/<preset>/bin.",
     "products": [
         { "name": "game", "label": "BagiMahjong (desktop)", "target": "BagiMahjong", "run": ["{bin}/BagiMahjong{exe}"] },
-        { "name": "tests", "label": "MahjongTests + ctest", "targets": ["BagiMahjong", "MahjongTests"], "run": ["ctest", "--preset", "{preset}"] },
+        { "name": "tests", "label": "Mahjong tests + ctest", "targets": ["BagiMahjong", "MahjongTests", "MahjongToolsTests"], "run": ["ctest", "--preset", "{preset}"] },
         { "name": "server", "label": "Room server on :8081", "target": "BagiMahjongServer", "run": ["{bin}/BagiMahjongServer{exe}", "--port", "8081"] },
         {
             "name": "web",

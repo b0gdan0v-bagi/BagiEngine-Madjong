@@ -1,6 +1,6 @@
 # BagiMahjong
 
-Classic Chinese mahjong for four seats on BagiEngine (the submodule `engine/`, branch `games/mahjong`; see `.claude/rules/engine-and-todo.md`). `MahjongGame` is an `IGame` (name `Mahjong`, scene `MahjongScene`); executable `BagiMahjong`, module `MahjongModule`, tests `MahjongTests`, namespace `BECore::Mahjong`. How a game plugs into the engine: `engine/src/Modules/Games/CLAUDE.md`. Build commands: `README.md` and `.claude/rules/build-project.md`.
+Classic Chinese mahjong for four seats on BagiEngine (the submodule `engine/`, branch `games/mahjong`; see `.claude/rules/engine-and-todo.md`). `MahjongGame` is an `IGame` (name `Mahjong`, scene `MahjongScene`); executable `BagiMahjong`, module `MahjongModule`, tests `MahjongTests` and `MahjongToolsTests`, namespace `BECore::Mahjong`. How a game plugs into the engine: `engine/src/Modules/Games/CLAUDE.md`. Build commands: `README.md` and `.claude/rules/build-project.md`.
 
 ## State
 
