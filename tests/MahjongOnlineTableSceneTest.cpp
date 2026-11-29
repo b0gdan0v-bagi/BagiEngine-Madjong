@@ -1,4 +1,7 @@
+#include <BECore/File/File.h>
+#include <BECore/GameManager/CoreManager.h>
 #include <BECore/Lifecycle/AppLifecycle.h>
+#include <BECore/Lifecycle/LifecycleEvents.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIInputClicker.h>
 #include <BECore/UI/UIVars.h>
@@ -11,6 +14,7 @@
 #include <Mahjong/Online/OnlineMirror.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Save/MatchSave.h>
+#include <Mahjong/Save/MatchSaveStore.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/TileAtlas.h>
@@ -243,6 +247,33 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetLocalMatch().Scores(), localScores);
         EXPECT_EQ(MatchSlot(), savedBefore);
         EXPECT_TRUE(StateText(*control).has_value()) << "the control API plays the local game again";
+    }
+
+    TEST_F(MahjongOnlineTableSceneTest, EnteringTheBackgroundInARoomSyncsTheLocalMatch) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Frame();
+        TableSession& session = _game->GetLocalSession();
+        session.RunComputers();
+        const Vector<HandAction> legal = _game->GetLocalMatch().Hand().LegalActions(session.Actor());
+        ASSERT_FALSE(legal.empty());
+        ASSERT_TRUE(session.PerformPerson(legal.front()).has_value());
+        _game->OpenSetup();  // the table is not played behind the panel
+        Frame();
+        MatchSaveStore store(CoreManager::GetFileSystem());
+        ASSERT_TRUE(store.Open(_folder));
+        const auto before = store.LoadMatch();
+        const auto live = store.LoadLiveMatch();
+        ASSERT_TRUE(before.has_value() && live.has_value());
+        ASSERT_GT(live->size(), before->size()) << "a move that only the live copy holds";
+
+        ASSERT_NO_FATAL_FAILURE(StartRoom());
+        Frame();
+        const uint64_t syncs = FileSyncCount();
+        LifecycleEvents::EnterBackgroundEvent::Emit();
+        EXPECT_GT(FileSyncCount(), syncs);
+        const auto after = store.LoadMatch();
+        ASSERT_TRUE(after.has_value());
+        EXPECT_TRUE(*after == *live);
     }
 
     TEST_F(MahjongOnlineTableSceneTest, NoReviewIsOfferedInARoomAndTheTableGoingLiveClosesTheOneOfTheLocalGame) {

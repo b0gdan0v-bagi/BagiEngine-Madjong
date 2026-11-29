@@ -202,6 +202,79 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(store->LoadMatch().has_value());
     }
 
+    TEST_F(MatchSaveStoreTest, OnlyTheLiveSavesDoNotWaitForTheDisk) {
+        ASSERT_TRUE(store->Open(folder));
+        const Vector<MatchLogEvent> events = PlayedEvents();
+        const auto syncsOf = [](const auto& save) {
+            const uint64_t before = FileSyncCount();
+            EXPECT_TRUE(save());
+            return FileSyncCount() - before;
+        };
+        EXPECT_EQ(syncsOf([&] { return store->SaveLiveMatch(events); }), 0u);
+        EXPECT_EQ(syncsOf([&] { return store->SaveLivePrefs(SomePrefs()); }), 0u);
+        EXPECT_EQ(syncsOf([&] { return store->SaveMatch(events); }), 1u);
+        EXPECT_EQ(syncsOf([&] { return store->SavePrefs(SomePrefs()); }), 1u);
+        EXPECT_EQ(syncsOf([&] { return store->SaveOnline(MakeOnlineSave("Ann", SomeSession())); }), 1u);
+    }
+
+    TEST_F(MatchSaveStoreTest, TheLiveMatchIsASlotOfItsOwnAndClearingTheMatchRemovesBoth) {
+        ASSERT_TRUE(store->Open(folder));
+        const Vector<MatchLogEvent> events = PlayedEvents();
+        const Vector<MatchLogEvent> start(events.begin(), events.begin() + 1);
+        const auto missing = store->LoadLiveMatch();
+        ASSERT_FALSE(missing.has_value());
+        EXPECT_EQ(missing.error().kind, SaveProblemKind::Missing);
+
+        ASSERT_TRUE(store->SaveLiveMatch(events));
+        EXPECT_TRUE(BECore::Tests::PathExists(folder / "match-live.save"));
+        EXPECT_FALSE(store->LoadMatch().has_value()) << "the live copy is not the match slot";
+        ASSERT_TRUE(store->SaveMatch(start));
+        EXPECT_TRUE(BECore::Tests::PathExists(folder / "match-live.save")) << "whether the live copy goes is the caller's decision";
+        const auto live = store->LoadLiveMatch();
+        ASSERT_TRUE(live.has_value());
+        EXPECT_EQ(*live, events);
+        const auto checkpoint = store->LoadMatch();
+        ASSERT_TRUE(checkpoint.has_value());
+        EXPECT_EQ(*checkpoint, start);
+
+        store->ClearLiveMatch();
+        EXPECT_FALSE(BECore::Tests::PathExists(folder / "match-live.save"));
+        EXPECT_TRUE(BECore::Tests::PathExists(folder / "match.save"));
+
+        ASSERT_TRUE(store->SaveLiveMatch(events));
+        store->ClearMatch();
+        EXPECT_FALSE(BECore::Tests::PathExists(folder / "match.save"));
+        EXPECT_FALSE(BECore::Tests::PathExists(folder / "match-live.save"));
+
+        PutBytes("match-live.save", "garbage");
+        const auto broken = store->LoadLiveMatch();
+        ASSERT_FALSE(broken.has_value());
+        EXPECT_EQ(broken.error().kind, SaveProblemKind::Broken);
+        EXPECT_FALSE(broken.error().detail.empty());
+    }
+
+    TEST_F(MatchSaveStoreTest, TheLivePrefsAreASlotOfTheirOwnThatASyncedSaveRemoves) {
+        ASSERT_TRUE(store->Open(folder));
+        const auto missing = store->LoadLivePrefs();
+        ASSERT_FALSE(missing.has_value());
+        EXPECT_EQ(missing.error().kind, SaveProblemKind::Missing);
+
+        ASSERT_TRUE(store->SaveLivePrefs(SomePrefs()));
+        EXPECT_TRUE(BECore::Tests::PathExists(folder / "settings-live.save"));
+        EXPECT_FALSE(store->LoadPrefs().has_value()) << "the live copy is not the prefs slot";
+        const auto live = store->LoadLivePrefs();
+        ASSERT_TRUE(live.has_value());
+        EXPECT_EQ(*live, SomePrefs());
+
+        ASSERT_TRUE(store->SavePrefs(MahjongPrefsSave{}));
+        EXPECT_FALSE(BECore::Tests::PathExists(folder / "settings-live.save"));
+
+        PutBytes("settings-live.save", "garbage");
+        const auto broken = store->LoadLivePrefs();
+        ASSERT_FALSE(broken.has_value());
+        EXPECT_EQ(broken.error().kind, SaveProblemKind::Broken);
+    }
+
     TEST_F(MatchSaveStoreTest, ALeftoverTemporaryFileIsNotASave) {
         ASSERT_TRUE(store->Open(folder));
         PutBytes("match.save.tmp", "half a write");
@@ -217,7 +290,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(store->IsOn());
         EXPECT_FALSE(store->SaveMatch(PlayedEvents()));
         EXPECT_FALSE(store->SavePrefs(SomePrefs()));
+        EXPECT_FALSE(store->SaveLiveMatch(PlayedEvents()));
+        EXPECT_FALSE(store->SaveLivePrefs(SomePrefs()));
         store->ClearMatch();
+        store->ClearLiveMatch();
+        const auto liveMatch = store->LoadLiveMatch();
+        ASSERT_FALSE(liveMatch.has_value());
+        EXPECT_EQ(liveMatch.error().kind, SaveProblemKind::Missing);
+        const auto livePrefs = store->LoadLivePrefs();
+        ASSERT_FALSE(livePrefs.has_value());
+        EXPECT_EQ(livePrefs.error().kind, SaveProblemKind::Missing);
         const auto match = store->LoadMatch();
         ASSERT_FALSE(match.has_value());
         EXPECT_EQ(match.error().kind, SaveProblemKind::Missing);

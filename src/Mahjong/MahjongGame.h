@@ -45,16 +45,19 @@ namespace BECore::Mahjong {
         IControllableGame* AsControllable() override;
 
         /// Applies the saved choices of `Setup` and opens the panel over a match: the saved one when it replays (`CanContinue()`), else a
-        /// random one that is not saved (the panel's `Start` begins the one that is). From here to `Stop()` entering the background calls
-        /// `FlushSave()`.
+        /// random one that is not saved (the panel's `Start` begins the one that is). Writes no save. From here to `Stop()` entering the
+        /// background syncs the saves as `Stop()` does.
         void Start() override;
-        /// Closes the online panel, writes what changed (`FlushSave()`), ends the flush on entering the background and gives up the match
-        /// being recorded for upload (an `Abandoned` piece).
+        /// Closes the online panel, ends the save on entering the background and gives up the match being recorded for upload (an
+        /// `Abandoned` piece). Before that syncs what only the live slots hold or no slot does: the local match, in a room too, and the choices
+        /// of `Setup`; writes the online slot when it changed.
         void Stop() override;
         void Reset() override;
 
-        /// Writes the match in progress and the choices of `Setup` when they differ from what was written last. Cheap when nothing
-        /// changed, so a frame hook can call it (one write for a burst of computer steps). `src/Mahjong/Save/CLAUDE.md`.
+        /// The save of a frame: the match in progress (not while a room's table is up), the choices of `Setup` and the online slot, each
+        /// when it differs from what was written last. A move and a changed choice do not wait for the disk: a crash or a kill keeps them,
+        /// a power loss may not. The first save of a match, the end of a hand and the online slot are synced. Cheap when nothing changed,
+        /// so a frame hook can call it (one write for a burst of computer steps). `src/Mahjong/Save/CLAUDE.md`.
         void FlushSave();
 
         /// Whether `Start()` put a saved match on the table behind `Setup`. Cleared by `ContinueMatch()`, any new match and the panel closing.
@@ -383,6 +386,10 @@ namespace BECore::Mahjong {
         void LeaveOnlineTable(bool openSetup);
         /// False (one warning unless nothing is saved or it is finished) when the saved match cannot be put on the table.
         bool ResumeSavedMatch();
+        /// The save when no frame may follow (the background, `Stop()`): what `FlushSave()` writes, the match and the choices synced.
+        void SaveAtRest();
+        void WriteSaves(bool atRest);
+        void WriteMatchSave(bool atRest);
 
         Match _match;
         MahjongSettings _settings;
@@ -404,8 +411,11 @@ namespace BECore::Mahjong {
         MatchRecorder _recorder;  // the session's sink; forwards to _upload
         MatchSaveStore _store;
         SaveStorageState _storage = SaveStorageState::NotApplicable;  // `MatchSaveStorage()` at the last `Start()`
-        uint64_t _savedCounter = 0;                                   // the recorder's counter at the last write of the match slot
-        MahjongPrefsSave _savedPrefs;                                 // what the prefs slot holds (the defaults while there is none)
+        uint64_t _savedCounter = 0;                                   // the recorder's counter at the last write of the match
+        uint64_t _checkpointCounter = 0;                              // the counter the synced match slot is up to date with
+        uint64_t _checkpointStart = 0;                                // `StartCount()` of the match that slot holds, 0: none
+        MahjongPrefsSave _savedPrefs;                                 // what the newest prefs slot holds (the defaults while there is none)
+        MahjongPrefsSave _syncedPrefs;                                // what `settings`, the synced one, holds (the same)
         bool _canContinue = false;
         bool _dealtUnseen = false;  // the table is the one `Start()` dealt, and `Setup` has not been closed over it
         RoomClientSettings _onlineSettings;

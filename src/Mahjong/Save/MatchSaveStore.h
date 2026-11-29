@@ -32,10 +32,13 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief The three slots of `MatchSave.h` over a `SaveGameService`; the game owns the store.
+     * @brief The slots of `MatchSave.h` over a `SaveGameService`; the game owns the store.
      *
      * With saving off every call does nothing and answers "nothing there". It never fails the game: a failed write is one warning
      * and leaves the old file, a failed read is a `SaveProblem`. Not thread safe (the main thread).
+     *
+     * The saves of the live slots do not wait for the disk (`WriteDurability::Flushed`): they survive a crash or a kill, but after a
+     * power loss a live slot may be old, new or damaged. Every other save is synced.
      */
     class MatchSaveStore {
     public:
@@ -49,14 +52,24 @@ namespace BECore::Mahjong {
             return _ready;
         }
 
-        /// False, and one warning, when it was not written.
+        /// False, and one warning, when it was not written. The live copy is left alone.
         bool SaveMatch(const Vector<MatchLogEvent>& events);
         /// Parsed only (`ParseMatchSaveText`); whether they replay is for `ReplayMatchLog`.
         [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> LoadMatch() const;
+        /// Deletes both match slots, the live one first: an interrupted clear leaves no live copy without the match it went on from.
         void ClearMatch();
 
+        /// `SaveMatch` on the live slot.
+        bool SaveLiveMatch(const Vector<MatchLogEvent>& events);
+        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> LoadLiveMatch() const;
+        void ClearLiveMatch();
+
+        /// A successful save deletes the live copy of the prefs, which is then no newer than this one.
         bool SavePrefs(const MahjongPrefsSave& prefs);
         [[nodiscard]] std::expected<MahjongPrefsSave, SaveProblem> LoadPrefs() const;
+
+        bool SaveLivePrefs(const MahjongPrefsSave& prefs);
+        [[nodiscard]] std::expected<MahjongPrefsSave, SaveProblem> LoadLivePrefs() const;
 
         /// The session is **a secret** (`MahjongOnlineSave`); `LoadOnline` is checked by `ReadOnline`, and its `Broken` detail never holds the token.
         bool SaveOnline(const MahjongOnlineSave& save);
@@ -65,7 +78,11 @@ namespace BECore::Mahjong {
 
     private:
         template <typename State>
-        bool Write(StringView slot, const State& state);
+        bool Write(StringView slot, const State& state, WriteDurability durability);
+
+        bool WriteMatch(StringView slot, const Vector<MatchLogEvent>& events, WriteDurability durability);
+        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> ReadMatch(StringView slot) const;
+        [[nodiscard]] std::expected<MahjongPrefsSave, SaveProblem> ReadPrefsSlot(StringView slot) const;
 
         SaveGameService _service;
         Path _directory;  // also when opening failed

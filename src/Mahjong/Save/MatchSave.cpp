@@ -95,6 +95,10 @@ namespace BECore::Mahjong {
         return events;
     }
 
+    bool ContinuesSavedMatch(const Vector<MatchLogEvent>& base, const Vector<MatchLogEvent>& later) {
+        return later.size() >= base.size() && std::equal(base.begin(), base.end(), later.begin());
+    }
+
     MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, ComputerLevel level, AnimationSpeed speed, bool coach, StringView theme) {
         return MakePrefs(language, hintsOn, seats, handsPerMatch, UniformLevels(level), speed, coach, theme);
     }

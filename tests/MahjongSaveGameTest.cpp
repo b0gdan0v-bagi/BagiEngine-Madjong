@@ -1,3 +1,4 @@
+#include <BECore/File/File.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Lifecycle/LifecycleEvents.h>
 #include <Common/EngineEnvironment.h>
@@ -11,6 +12,8 @@
 #include <tests/FixedWall.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MatchLogTestSupport.h>
+#include <tests/OldLogSupport.h>
+#include <tests/SessionTestSupport.h>
 #include <tests/ShippedThemes.h>
 #include <tests/StringsTestSupport.h>
 
@@ -28,7 +31,9 @@ namespace BECore::Mahjong::Tests {
         constexpr int kEventsKept = 20;
         constexpr const char* kFolderPrefix = "BagiMahjongSaveGameTest";
         constexpr const char* kMatchFile = "match.save";
+        constexpr const char* kLiveMatchFile = "match-live.save";
         constexpr const char* kPrefsFile = "settings.save";
+        constexpr const char* kLivePrefsFile = "settings-live.save";
         constexpr const char* kOnlineFile = "online.save";
 
         /// Switches saving off for the whole run of the test binary: the games that other tests build must not write `saves/`.
@@ -175,6 +180,50 @@ namespace BECore::Mahjong::Tests {
                 return events ? *events : Vector<MatchLogEvent>();
             }
 
+            void WriteLiveMatch(const Vector<MatchLogEvent>& events) const {
+                MatchSaveStore store(CoreManager::GetFileSystem());
+                ASSERT_TRUE(store.Open(folder));
+                ASSERT_TRUE(store.SaveLiveMatch(events));
+            }
+
+            Vector<MatchLogEvent> ReadLiveMatch() const {
+                MatchSaveStore store(CoreManager::GetFileSystem());
+                EXPECT_TRUE(store.Open(folder));
+                auto events = store.LoadLiveMatch();
+                EXPECT_TRUE(events.has_value());
+                return events ? *events : Vector<MatchLogEvent>();
+            }
+
+            /// How many times @p save made the disk be waited for.
+            template <typename Save>
+            static uint64_t SyncsOf(const Save& save) {
+                const uint64_t before = FileSyncCount();
+                save();
+                return FileSyncCount() - before;
+            }
+
+            static uint64_t SyncsOfFrame(MahjongGame& game) {
+                return SyncsOf([&game] { game.FlushSave(); });
+            }
+
+            /// A move that a frame saved is synced by @p rest with no further move, and a second @p rest has nothing to sync.
+            template <typename Rest>
+            void ExpectRestSyncsTheLiveMoves(const Rest& rest) {
+                IntrusivePtr<MahjongGame> game = StartedGame();
+                // The choices stay the defaults, so only the match is waited for
+                ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 16}"));
+                game->FlushSave();
+                ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+                ASSERT_EQ(Phase(*game), "playing");
+                ASSERT_EQ(SyncsOfFrame(*game), 0u);
+                const Vector<MatchLogEvent> latest = ReadLiveMatch();
+                ASSERT_FALSE(ReadMatch() == latest);
+
+                EXPECT_EQ(SyncsOf([&] { rest(*game); }), 1u);
+                EXPECT_TRUE(ReadMatch() == latest) << "the synced slot holds the latest table";
+                EXPECT_EQ(SyncsOf([&] { rest(*game); }), 0u) << "nothing new";
+            }
+
             Path Slot(const char* name) const {
                 return folder / name;
             }
@@ -217,8 +266,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSaveGameTest, TheSlotIsWrittenByFlushOnceForABurstOfPlay) {
-        // The notifier fires once per successful write or delete of a slot, so it counts the writes of `FlushSave`. A flush writes the
-        // match slot when the recorder's counter moved and the prefs slot when they differ from what it holds; the online slot is not
+        // The notifier fires once per successful write or delete of a slot, so it counts the writes of the game. A flush writes one match
+        // slot when the recorder's counter moved and the live prefs when the choices differ from the newest copy; the online slot is not
         // dirty here.
         int notified = 0;
         SetSaveChangedHandler([&notified] { ++notified; });
@@ -227,7 +276,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, 0) << "the burst of play writes nothing by itself";
 
-        // First flush: the match slot once (however many events there were) plus the prefs slot once, because the seats "CCCC" differ
+        // First flush: the match slot once (however many events there were) plus the live prefs once, because the seats "CCCC" differ
         // from the default "PCCC" the game starts with: 1 + 1.
         constexpr int kFirstFlushWrites = 2;
         game->FlushSave();
@@ -239,18 +288,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(PathExists(Slot(kMatchFile))) << "nothing changed, so nothing is written";
         EXPECT_EQ(notified, kFirstFlushWrites);
 
-        // `next_hand` moves the recorder's counter: the match slot again, once; the prefs are as saved: +1.
+        // `next_hand` plays to the end of the next hand: the match slot again, once; the prefs are as saved: +1.
         ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         game->FlushSave();
         EXPECT_TRUE(PathExists(Slot(kMatchFile)));
         EXPECT_EQ(notified, kFirstFlushWrites + 1);
 
-        // `Stop` flushes whatever changed: the next hand is the match slot once more, nothing else: +1.
+        // `Stop` writes whatever changed and syncs the choices: the match slot, the prefs slot and the delete of the live prefs: +3.
         RemoveFileIfPresent(Slot(kMatchFile));
         ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         game->Stop();  // the game ends: whatever changed is written
         EXPECT_TRUE(PathExists(Slot(kMatchFile)));
-        EXPECT_EQ(notified, kFirstFlushWrites + 2);
+        EXPECT_TRUE(PathExists(Slot(kPrefsFile)));
+        EXPECT_FALSE(PathExists(Slot(kLivePrefsFile)));
+        EXPECT_EQ(notified, kFirstFlushWrites + 1 + 3);
     }
 
     TEST_F(MahjongSaveGameTest, AMatchInTheMiddleOfAHandIsTheTableBehindTheSeatChoice) {
@@ -395,8 +446,10 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(NextHand(*game));
         }
         ASSERT_EQ(Phase(*game), "match_over");
+        ASSERT_NO_FATAL_FAILURE(WriteLiveMatch(ReadMatch()));
         game->FlushSave();
         EXPECT_FALSE(PathExists(Slot(kMatchFile)));
+        EXPECT_FALSE(PathExists(Slot(kLiveMatchFile)));
         EXPECT_FALSE(StartedGame()->CanContinue());
     }
 
@@ -729,7 +782,7 @@ namespace BECore::Mahjong::Tests {
         game->SetOnlineName("Ann");
         game->FlushSave();
         EXPECT_TRUE(PathExists(Slot(kMatchFile)));
-        EXPECT_TRUE(PathExists(Slot(kPrefsFile)));
+        EXPECT_TRUE(PathExists(Slot(kLivePrefsFile)));
         EXPECT_TRUE(PathExists(Slot(kOnlineFile)));
 
         IntrusivePtr<MahjongGame> second = StartedGame();
@@ -749,7 +802,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(Reset(*earlier, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
             earlier->SetHintsOn(false);
             earlier->SetOnlineName("Ann");
-            earlier->FlushSave();
+            earlier->Stop();
         }
         const String match = ReadFile(Slot(kMatchFile));
         const String prefs = ReadFile(Slot(kPrefsFile));
@@ -841,6 +894,210 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(second->CanContinue());
         EXPECT_EQ(State(*second), State(*game));
         EXPECT_EQ(second->GetAnimationSpeed(), AnimationSpeed::Slow);
+    }
+
+    TEST_F(MahjongSaveGameTest, AMoveDoesNotWaitForTheDiskButTheStartOfAMatchAndTheEndOfAHandDo) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        EXPECT_EQ(SyncsOfFrame(*game), 1u) << "the first save of a new match";
+        const String atStart = ReadFile(Slot(kMatchFile));
+        EXPECT_FALSE(PathExists(Slot(kLiveMatchFile)));
+
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+        ASSERT_EQ(Phase(*game), "playing");
+        EXPECT_EQ(SyncsOfFrame(*game), 0u);
+        const String firstMove = ReadFile(Slot(kLiveMatchFile));
+        ASSERT_FALSE(firstMove.empty());
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+        ASSERT_EQ(Phase(*game), "playing");
+        EXPECT_EQ(SyncsOfFrame(*game), 0u);
+        EXPECT_NE(ReadFile(Slot(kLiveMatchFile)), firstMove);
+        EXPECT_EQ(ReadFile(Slot(kMatchFile)), atStart);
+
+        for (int step = 0; step < kStepsPerSeed && Phase(*game) == "playing"; ++step) {
+            ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+        }
+        ASSERT_EQ(Phase(*game), "hand_over");
+        EXPECT_EQ(SyncsOfFrame(*game), 1u) << "the end of a hand";
+        EXPECT_NE(ReadFile(Slot(kMatchFile)), atStart);
+    }
+
+    TEST_F(MahjongSaveGameTest, EnteringTheBackgroundSyncsTheMovesThatOnlyTheLiveSlotHolds) {
+        ExpectRestSyncsTheLiveMoves([](MahjongGame&) { LifecycleEvents::EnterBackgroundEvent::Emit(); });
+    }
+
+    TEST_F(MahjongSaveGameTest, StopSyncsTheMovesThatOnlyTheLiveSlotHolds) {
+        ExpectRestSyncsTheLiveMoves([](MahjongGame& game) { game.Stop(); });
+    }
+
+    TEST_F(MahjongSaveGameTest, TheLiveCopyBringsBackTheLatestMoveOnlyWhenItCanBeTrusted) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        game->FlushSave();
+        const String atCheckpoint = State(*game);
+        const Vector<MatchLogEvent> checkpoint = ReadMatch();
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+        game->FlushSave();
+        const String latestState = State(*game);
+        const Vector<MatchLogEvent> latest = ReadLiveMatch();
+        ASSERT_GT(latest.size(), checkpoint.size());
+        ASSERT_NE(latestState, atCheckpoint);
+
+        const auto expectOffered = [this](const String& state, const char* what) {
+            IntrusivePtr<MahjongGame> second = StartedGame();
+            ASSERT_TRUE(second->CanContinue()) << what;
+            EXPECT_EQ(State(*second), state) << what;
+        };
+        ASSERT_NO_FATAL_FAILURE(expectOffered(latestState, "a game that was never stopped"));
+
+        WriteFile(Slot(kLiveMatchFile), "this is not a save");
+        ASSERT_NO_FATAL_FAILURE(expectOffered(atCheckpoint, "a damaged live copy"));
+
+        Vector<MatchLogEvent> wrongSeat = latest;
+        wrongSeat[checkpoint.size()].seat = NextSeat(wrongSeat[checkpoint.size()].seat);
+        ASSERT_NO_FATAL_FAILURE(WriteLiveMatch(wrongSeat));
+        ASSERT_NO_FATAL_FAILURE(expectOffered(atCheckpoint, "a live copy that goes on and does not replay"));
+
+        Match match;
+        TableSession session(match);
+        MatchRecorder otherMatch;
+        session.SetLogSink(&otherMatch);
+        ASSERT_TRUE(session.StartMatch(MahjongSettings{}, kSeed + 1, kAllComputers).has_value());
+        session.RunComputers();
+        ASSERT_GT(otherMatch.Events().size(), latest.size());
+        ASSERT_NO_FATAL_FAILURE(WriteLiveMatch(otherMatch.Events()));
+        ASSERT_NO_FATAL_FAILURE(expectOffered(atCheckpoint, "a live copy of another match"));
+
+        ASSERT_NO_FATAL_FAILURE(WriteMatch(latest));
+        ASSERT_NO_FATAL_FAILURE(WriteLiveMatch(checkpoint));
+        ASSERT_NO_FATAL_FAILURE(expectOffered(latestState, "an older live copy"));
+
+        WriteFile(Slot(kMatchFile), "this is not a save");
+        ASSERT_NO_FATAL_FAILURE(WriteLiveMatch(latest));
+        EXPECT_FALSE(StartedGame()->CanContinue()) << "no live copy stands in for a damaged match";
+        RemoveFileIfPresent(Slot(kMatchFile));
+        EXPECT_FALSE(StartedGame()->CanContinue()) << "nor for a missing one";
+    }
+
+    TEST_F(MahjongSaveGameTest, ANewMatchOfTheSameSeedDoesNotTakeTheLiveMovesOfTheOldOne) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        constexpr StringView kOptions = "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}";
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, kOptions));
+        game->FlushSave();
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
+        game->FlushSave();
+        ASSERT_TRUE(PathExists(Slot(kLiveMatchFile)));
+
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, kOptions));  // the same start event as the old match's
+        game->FlushSave();
+        IntrusivePtr<MahjongGame> second = StartedGame();
+        ASSERT_TRUE(second->CanContinue());
+        EXPECT_EQ(State(*second), State(*game));
+    }
+
+    TEST_F(MahjongSaveGameTest, WhileANewMatchCannotBeSyncedNoLiveCopyOfItIsWritten) {
+        MakeDirectory(Slot(kMatchFile));  // a folder where the file belongs: the write fails
+        IntrusivePtr<MahjongGame> game = NewGame();
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        game->FlushSave();
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+        game->FlushSave();
+        EXPECT_FALSE(PathExists(Slot(kLiveMatchFile)));
+
+        RemoveDirectory(Slot(kMatchFile));
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, 1));
+        EXPECT_EQ(SyncsOfFrame(*game), 1u) << "the next change tries again";
+        EXPECT_TRUE(StartedGame()->CanContinue());
+        EXPECT_FALSE(PathExists(Slot(kLiveMatchFile)));
+    }
+
+    TEST_F(MahjongSaveGameTest, AMatchContinuedFromTheLiveCopyIsSyncedWhenTheGameStops) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8}"));
+        game->FlushSave();
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
+        game->FlushSave();
+
+        IntrusivePtr<MahjongGame> second = StartedGame();
+        ASSERT_TRUE(second->CanContinue());
+        second->Stop();
+        RemoveFileIfPresent(Slot(kLiveMatchFile));
+        IntrusivePtr<MahjongGame> third = StartedGame();
+        ASSERT_TRUE(third->CanContinue());
+        EXPECT_EQ(State(*third), State(*game));
+    }
+
+    TEST_F(MahjongSaveGameTest, AMatchSavedWithPassesOfASettledWindowIsSyncedAnewAtItsFirstChange) {
+        // A match of computers in the middle of a hand, as an older game saved it
+        Vector<MatchLogEvent> old;
+        int added = 0;
+        for (int seed = 1; seed <= kSeedsToSearch && added == 0; ++seed) {
+            Match match;
+            TableSession session(match);
+            MatchRecorder recorder;
+            session.SetLogSink(&recorder);
+            ASSERT_TRUE(session.StartMatch(MahjongSettings{}, seed, kAllComputers).has_value());
+            while (added == 0 && session.GetPhase() == SessionPhase::Playing) {
+                ASSERT_TRUE(session.StepComputer().has_value());
+                old.clear();
+                added = session.GetPhase() == SessionPhase::Playing ? WithOldWindowDecisions(recorder.Events(), old) : 0;
+            }
+        }
+        ASSERT_GT(added, 0);
+        ASSERT_NO_FATAL_FAILURE(WriteMatch(old));
+
+        IntrusivePtr<MahjongGame> second = StartedGame();
+        ASSERT_TRUE(second->ContinueMatch());
+        ASSERT_TRUE(second->GetSession().StepComputer().has_value());
+        ASSERT_EQ(Phase(*second), "playing");
+        EXPECT_EQ(SyncsOfFrame(*second), 1u) << "no live copy could go on from the old log";
+        ASSERT_TRUE(second->GetSession().StepComputer().has_value());
+        ASSERT_EQ(Phase(*second), "playing");
+        EXPECT_EQ(SyncsOfFrame(*second), 0u);
+
+        IntrusivePtr<MahjongGame> third = StartedGame();
+        ASSERT_TRUE(third->CanContinue());
+        EXPECT_EQ(State(*third), State(*second)) << "the latest move of a game that was never stopped";
+    }
+
+    TEST_F(MahjongSaveGameTest, AChangedChoiceIsSavedWithoutWaitingForTheDiskAndStopSyncsIt) {
+        IntrusivePtr<MahjongGame> game = StartedGame();
+        game->SetAnimationSpeed(AnimationSpeed::Slow);
+        EXPECT_EQ(SyncsOfFrame(*game), 0u);
+        EXPECT_TRUE(PathExists(Slot(kLivePrefsFile)));
+        EXPECT_FALSE(PathExists(Slot(kPrefsFile)));
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow) << "a game that was never stopped";
+
+        EXPECT_EQ(SyncsOf([&game] { game->Stop(); }), 1u);
+        EXPECT_TRUE(PathExists(Slot(kPrefsFile)));
+        EXPECT_FALSE(PathExists(Slot(kLivePrefsFile)));
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow);
+    }
+
+    TEST_F(MahjongSaveGameTest, AChoiceChangedBackWithNoFrameBeforeStopIsTheOneOfTheNextStart) {
+        IntrusivePtr<MahjongGame> game = StartedGame();
+        game->SetAnimationSpeed(AnimationSpeed::Slow);
+        game->FlushSave();
+        game->SetAnimationSpeed(kDefaultAnimationSpeed);  // what the synced slot, which is not there, stands for
+        game->Stop();
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), kDefaultAnimationSpeed);
+    }
+
+    TEST_F(MahjongSaveGameTest, ALiveCopyOfTheChoicesThatCannotBeUsedLeavesTheSyncedOnes) {
+        MatchSaveStore store(CoreManager::GetFileSystem());
+        ASSERT_TRUE(store.Open(folder));
+        const auto prefsAt = [](AnimationSpeed speed) { return MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel, speed); };
+        ASSERT_TRUE(store.SavePrefs(prefsAt(AnimationSpeed::Slow)));
+        ASSERT_TRUE(store.SaveLivePrefs(prefsAt(AnimationSpeed::Fast)));
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Fast) << "the live copy is the newer";
+
+        MahjongPrefsSave refused = prefsAt(AnimationSpeed::Fast);
+        refused.seats = "PC";
+        ASSERT_TRUE(store.SaveLivePrefs(refused));
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow);
+
+        WriteFile(Slot(kLivePrefsFile), "this is not a save");
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow);
     }
 
     TEST_F(MahjongSaveGameTest, EnteringTheBackgroundWritesNothingBeforeStartOrAfterStop) {
