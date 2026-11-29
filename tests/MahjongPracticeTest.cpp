@@ -1,4 +1,8 @@
+#include <Common/TempPath.h>
+#include <Common/TestFiles.h>
+#include <Mahjong/MatchLogWriter.h>
 #include <Mahjong/Table/UiPalette.h>
+#include <tests/ArenaLogTestSupport.h>
 #include <tests/CoachCardTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
@@ -21,6 +25,9 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kSeedWithAKong = 224;
         /// Seat 0 waits on Rd (a single); drawing 9p it may declare the calling hand.
         constexpr const char* kWaitingHand = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd";
+        /// The seed of the match whose log gives the positions of a person.
+        constexpr uint32_t kLogSeed = 41;
+        constexpr const char* kLogName = "2026-11-01T10-00-00_seed41.jsonl";
 
         /// The first practice seed from 1 whose first position `fits`.
         template <typename TFits>
@@ -430,7 +437,7 @@ namespace BECore::Mahjong::Tests {
             const UIStrings& strings = CoreManager::GetUIStrings();
             // The cards of many positions, answered with the computer's tile and with another
             Vector<HintCard> cards;
-            Vector<String> prompts;
+            Vector<String> prompts{Tr(strings, "practice.noPositions")};
             Vector<String> scores{Tr(strings, "practice.score", {{"right", "999"}, {"total", "999"}})};
             for (uint32_t seed = 1; seed <= 12; ++seed) {
                 SeedPracticeSource source(seed);
@@ -461,6 +468,158 @@ namespace BECore::Mahjong::Tests {
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Practice")), 0.0f);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
+    }
+
+    // ----- the buttons -----
+
+    /// The practice over a log folder of the case's own, empty until it writes into it.
+    class MahjongPracticeButtonsTest : public MahjongPracticeTest {
+    protected:
+        void SetUp() override {
+            MahjongPracticeTest::SetUp();
+            _logsBefore = MatchLogDirectory();
+            SetMatchLogDirectory(Path(_logs.PathOf("")));
+        }
+
+        void TearDown() override {
+            SetMatchLogDirectory(_logsBefore);
+            MahjongPracticeTest::TearDown();
+        }
+
+        /// Two frames: the node `Practice` shows a button after the canvas of the buttons has drawn.
+        void DrawButtons() {
+            Draw();
+            Draw();
+        }
+
+        /// Which of `PracticeNext`, `PracticeSource` and `PracticeClose` are on screen in the canvas on `node`.
+        void ExpectButtons(bool next, bool source, bool close, const char* node = "Actions") const {
+            EXPECT_EQ(CanvasShown(node) && OnScreen(node, "PracticeNext"), next) << node;
+            EXPECT_EQ(CanvasShown(node) && OnScreen(node, "PracticeSource"), source) << node;
+            EXPECT_EQ(CanvasShown(node) && OnScreen(node, "PracticeClose"), close) << node;
+        }
+
+        String SourceWord() const {
+            const UIElement& button = Require(Element("Actions", "PracticeSource"));
+            return DisplayText(&button, "");
+        }
+
+        BECore::Tests::TestTempFolder _logs{"bagi-mahjong-practice-scene-logs"};
+
+    private:
+        Path _logsBefore;
+    };
+
+    TEST_F(MahjongPracticeButtonsTest, CloseIsUpWhileThePracticeIsOpenAndNextOnceItIsAnswered) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        SetMatchLogDirectory(Path());  // the match just started has a log in the case's folder
+        DrawButtons();
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(false, false, false));
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        DrawButtons();
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(false, false, true));
+        const TableView first = Puzzle().view;
+
+        EmitAction("MahjongPracticeNext");
+        EXPECT_TRUE(Puzzle().view == first) << "no next position before the answer";
+
+        ASSERT_TRUE(_game->AnswerPractice(Advised()));
+        DrawButtons();
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(true, false, true));
+
+        ASSERT_TRUE(ClickElement("Actions", "PracticeNext"));
+        DrawButtons();
+        EXPECT_FALSE(_game->GetPractice().Answered());
+        EXPECT_FALSE(Puzzle().view == first);
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(false, false, true));
+
+        ASSERT_TRUE(ClickElement("Actions", "PracticeClose"));
+        DrawButtons();
+        EXPECT_FALSE(_game->IsPracticeOpen());
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(false, false, false));
+        EXPECT_FALSE(OnScreen("Practice", "PracticePanel"));
+    }
+
+    TEST_F(MahjongPracticeButtonsTest, TheCompactRowHoldsTheSameButtonsInASmallWindow) {
+        SetWindow(*_renderer, CompactWindows().front());
+        ASSERT_TRUE(IsCompactWindow(CompactWindows().front()));
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        ASSERT_TRUE(_game->AnswerPractice(Advised()));
+        DrawButtons();
+        SettleTransitions();
+
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(true, false, true, "ActionsCompact"));
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(false, false, false, "Actions"));
+        const auto [x, y] = OutputCenterOf(Require(Canvas("ActionsCompact")), Require(Element("ActionsCompact", "PracticeNext")));
+        ASSERT_TRUE(Click(x, y));
+        EXPECT_FALSE(_game->GetPractice().Answered());
+    }
+
+    TEST_F(MahjongPracticeButtonsTest, TheActionsAreIgnoredWhileThePracticeIsClosedOrTheTableIsPaused) {
+        _logs.Write(kLogName, LogText(PlayLog({.seed = kLogSeed, .seats = kLogPersonFirst})));
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        for (const char* action : {"MahjongPracticeNext", "MahjongPracticeSource", "MahjongPracticeClose"}) {
+            EmitAction(action);
+        }
+        EXPECT_FALSE(_game->IsPracticeOpen());
+
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        ASSERT_TRUE(_game->AnswerPractice(Advised()));
+        const uint64_t version = _game->GetPractice().Version();
+        _game->OpenRules();
+        for (const char* action : {"MahjongPracticeNext", "MahjongPracticeSource", "MahjongPracticeClose"}) {
+            EmitAction(action);
+        }
+        EXPECT_TRUE(_game->IsPracticeOpen());
+        EXPECT_EQ(_game->GetPractice().Version(), version);
+        EXPECT_FALSE(_game->PracticeFromLogs());
+    }
+
+    TEST_F(MahjongPracticeButtonsTest, TheSourceButtonSwitchesBetweenTheLogsAndTheDealsAndSaysTheOtherOne) {
+        _logs.Write(kLogName, LogText(PlayLog({.seed = kLogSeed, .seats = kLogPersonFirst})));
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        DrawButtons();
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(false, true, true));
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            DrawButtons();
+            EXPECT_EQ(SourceWord(), Tr(CoreManager::GetUIStrings(), "practice.myMatches"));
+        });
+        DrawButtons();
+
+        ASSERT_TRUE(ClickElement("Actions", "PracticeSource"));
+        DrawButtons();
+        EXPECT_TRUE(_game->PracticeFromLogs());
+        EXPECT_EQ(SourceWord(), Tr(CoreManager::GetUIStrings(), "practice.newDeals"));
+        EXPECT_EQ(Var("practicePrompt"), PageOf(*_game).prompt);
+
+        ASSERT_TRUE(ClickElement("Actions", "PracticeSource"));
+        DrawButtons();
+        EXPECT_FALSE(_game->PracticeFromLogs());
+        EXPECT_EQ(SourceWord(), Tr(CoreManager::GetUIStrings(), "practice.myMatches"));
+    }
+
+    TEST_F(MahjongPracticeButtonsTest, LogsWithNoPositionKeepTheSourceAndThePromptSaysSoUntilTheNextChange) {
+        _logs.Write(kLogName, "not a log\n");
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        DrawButtons();
+        ASSERT_NO_FATAL_FAILURE(ExpectButtons(false, true, true));
+        const TableView shown = Puzzle().view;
+
+        ASSERT_TRUE(ClickElement("Actions", "PracticeSource"));
+        DrawButtons();
+
+        EXPECT_FALSE(_game->PracticeFromLogs());
+        EXPECT_TRUE(Puzzle().view == shown);
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            Draw();
+            EXPECT_EQ(Var("practicePrompt"), Tr(CoreManager::GetUIStrings(), "practice.noPositions"));
+        });
+
+        ASSERT_TRUE(_game->AnswerPractice(Advised()));
+        Draw();
+        EXPECT_EQ(Var("practicePrompt"), PageOf(*_game).prompt);
     }
 
     TEST_F(MahjongPracticeTest, AClickBeforeTheNewPositionIsDrawnIsNoAnswer) {

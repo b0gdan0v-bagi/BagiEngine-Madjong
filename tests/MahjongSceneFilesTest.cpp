@@ -325,7 +325,10 @@ namespace BECore::Mahjong::Tests {
             while (!pending.empty()) {
                 UIElement* element = pending.back();
                 pending.pop_back();
-                canvas->SetElementVisible(element->name, true);
+                // The buttons of the practice are never up beside an action button and the row has no room for both; `MahjongTouchSizeTest`
+                // holds them in every window
+                const PoolString name = element->name;
+                canvas->SetElementVisible(name, name != "PracticeNext"_intern && name != "PracticeSource"_intern && name != "PracticeClose"_intern);
                 for (const auto& child : element->children) {
                     pending.push_back(child.Get());
                 }

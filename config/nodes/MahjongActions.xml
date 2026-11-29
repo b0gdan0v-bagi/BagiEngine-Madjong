@@ -15,7 +15,10 @@
   bottom inset). Why two: a SceneView canvas is scaled by the table's fit, has no minimum scale, and a variant sees view units, never
   output pixels, so no variant of this canvas can make a button bigger in a small window. ActionsCompact is a Screen canvas with
   minScale and serves the windows where these buttons are under 32 px and the bar under the table holds its row above the safe area.
-  Both hold the same 13 elements, equal by name, action, value, word and picture (MahjongTableScreenTest compares them).
+  Both hold the same 16 elements, equal by name, action, value, word and picture (MahjongTableScreenTest compares them).
+  PracticeNext, PracticeSource and PracticeClose are the buttons of the practice mode, no kinds of ActionButtons: MahjongPracticeComponent
+  shows them by element name (both canvases follow) while the practice is open, when the table shows no other button. PracticeSource says
+  the source it switches to ({practiceSourceWord}) and is wider, for the longer of its two words.
   Named deviations, where this canvas stays under 32 px: the 1:1 portrait window of 480 px (25.5 px; the table fills the window, so
   there is no bar for a bigger row) and the near-square narrow window with side insets (610 x 600: 31.6 px, clear of the hand, because
   the row of ActionsCompact would lie on the tiles). MahjongTouchSizeTest names them in ActionsMayBeSmall.
@@ -31,6 +34,24 @@
         </element>
         <element type="UIStack" name="ActionRow" region="table.actions" anchor="Stretch" direction="Horizontal" spacing="8" wrapChildren="true">
           <children>
+          <element type="UIElement" name="PracticeNext" visible="false" width="104" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#practice.next}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongPracticeNext"/>
+            </components>
+          </element>
+          <element type="UIElement" name="PracticeSource" visible="false" width="152" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{practiceSourceWord}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongPracticeSource"/>
+            </components>
+          </element>
+          <element type="UIElement" name="PracticeClose" visible="false" width="104" height="56" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#practice.close}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongPracticeClose"/>
+            </components>
+          </element>
           <element type="UIElement" name="Win" visible="false" width="104" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
               <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Win}" align="Center" verticalAlign="Center" wrap="false"/>
@@ -227,6 +248,9 @@
       <variants>
         <variant when="orientation:portrait">
           <overrides>
+            <set element="PracticeNext" width="92" height="68" />
+            <set element="PracticeSource" height="68" />
+            <set element="PracticeClose" width="92" height="68" />
             <set element="Win" width="92" height="68" />
             <set element="Mahjong" width="92" height="68" />
             <set element="Pung" width="92" height="68" />
@@ -244,6 +268,8 @@
         </variant>
         <variant when="orientation:landscape;maxAspect:1.55">
           <overrides>
+            <set element="PracticeNext" width="84" fontSize="18" />
+            <set element="PracticeClose" width="84" fontSize="18" />
             <set element="Win" width="84" fontSize="18" />
             <set element="Mahjong" width="84" />
             <set element="Pung" width="84" />

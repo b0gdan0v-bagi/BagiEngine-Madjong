@@ -190,6 +190,11 @@
         <string key="practice.right" text="Right"/>
         <string key="practice.differs" text="Differs from the computer"/>
         <string key="practice.score" text="Right on the first try: {right} of {total}"/>
+        <string key="practice.next" text="Next"/>
+        <string key="practice.close" text="Close"/>
+        <string key="practice.myMatches" text="My matches"/>
+        <string key="practice.newDeals" text="New deals"/>
+        <string key="practice.noPositions" text="No positions in your matches yet"/>
         <string key="rules.back" text="Back"/>
         <string key="rules.next" text="Next"/>
         <string key="rules.close" text="Close"/>
@@ -573,6 +578,11 @@
         <string key="practice.right" text="Верно"/>
         <string key="practice.differs" text="Не как у компьютера"/>
         <string key="practice.score" text="Верно с первой попытки: {right} из {total}"/>
+        <string key="practice.next" text="Далее"/>
+        <string key="practice.close" text="Закрыть"/>
+        <string key="practice.myMatches" text="Мои матчи"/>
+        <string key="practice.newDeals" text="Новые раздачи"/>
+        <string key="practice.noPositions" text="В ваших матчах пока нет позиций"/>
         <string key="rules.back" text="Назад"/>
         <string key="rules.next" text="Далее"/>
         <string key="rules.close" text="Закрыть"/>

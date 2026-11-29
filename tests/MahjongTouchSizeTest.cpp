@@ -1103,4 +1103,67 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(InteractiveOf(*compact), expected) << "a button added to Actions or to HintsButton needs its copy in ActionsCompact, or the narrow windows lose it";
     }
 
+    TEST_F(MahjongCompactRowTest, TheButtonsOfThePracticeAreTouchTargetsClearOfEachOtherAndEveryTileWithTheirWordsInEveryWindow) {
+        constexpr const char* kButtons[] = {"PracticeNext", "PracticeSource", "PracticeClose"};
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        const auto actions = Canvas("Actions");
+        const auto compact = Canvas("ActionsCompact");
+        ASSERT_TRUE(actions && compact);
+        // All three, which a practice with logs shows once answered; shown by hand, and no draw after it
+        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "ActionsCompact"_intern, true));
+        for (const char* name : kButtons) {
+            ASSERT_TRUE(actions->SetElementVisible(PoolString::Intern(name), true)) << name;
+            ASSERT_TRUE(compact->SetElementVisible(PoolString::Intern(name), true)) << name;
+        }
+
+        size_t compactWindows = 0;
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            for (const char* word : {"practice.myMatches", "practice.newDeals"}) {
+                SCOPED_TRACE(word);
+                const String source = Tr(CoreManager::GetUIStrings(), word);
+                CoreManager::GetUIVars().Set("practiceSourceWord"_intern, StringView(source));
+                ExpectMatrixExceptTouchWhere(*actions, "Actions", EngineTouchMinimum(), ActionsMayBeSmall);
+                ExpectPassesTheMatrix("ActionsCompact", EngineTouchMinimum());
+                for (const auto& output : kWordOutputs) {
+                    ExpectWordsFit("Actions", output.width, output.height, 0.0f);
+                    ExpectWordsFit("ActionsCompact", output.width, output.height, 0.0f);
+                }
+                for (UICanvasComponent* canvas : {actions.Get(), compact.Get()}) {
+                    const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(*canvas, 0.0f);
+                    EXPECT_TRUE(cut.empty()) << (cut.empty() ? "" : cut.front());
+                }
+                const auto expectApart = [&](const MatrixWindow& window) {
+                    SCOPED_TRACE(window.label.c_str());
+                    const bool small = IsCompactWindow(window);
+                    compactWindows += small ? 1u : 0u;
+                    UICanvasComponent& canvas = small ? *compact : *actions;
+                    LayOutInWindow(canvas, window);
+                    const TableLayout layout = MakeWorstCaseTableLayout(0, window);
+                    Vector<Rect> placed;
+                    for (const char* name : kButtons) {
+                        const UIElement& button = Require(Element(small ? "ActionsCompact" : "Actions", name));
+                        ASSERT_FALSE(button.rect.IsEmpty()) << name;
+                        const Rect rect = ToView(button.rect, canvas, window);
+                        ExpectClearOfTable(rect, layout, name);
+                        for (const Rect& other : placed) {
+                            EXPECT_TRUE(Apart(rect, other)) << name;
+                        }
+                        placed.push_back(rect);
+                        if (small) {  // the windows of the compact row, which the matrix has none of
+                            const Rect output = canvas.GetLayout().GetResolved().transform.ToOutput(button.rect.x, button.rect.y, button.rect.w, button.rect.h);
+                            EXPECT_GE(std::min(output.w, output.h) / window.pixelDensity, EngineTouchMinimum()) << name;
+                            ExpectInsideTheWindow(canvas, button.rect, window, String(name));
+                        }
+                    }
+                };
+                ForEachTableWindow(expectApart);
+                for (const MatrixWindow& window : CompactWindows()) {
+                    expectApart(window);
+                }
+            }
+        });
+        EXPECT_GT(compactWindows, 0u);
+    }
+
 }  // namespace BECore::Mahjong::Tests

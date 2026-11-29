@@ -2,7 +2,8 @@
 <!--
   The action buttons for the windows where the buttons of Actions would be under the touch minimum and the bar under the table holds
   this row above the bottom inset (Table/TouchRegime.h, NeedsCompactActions). Elsewhere Actions stays, so this row never lies on the
-  viewer's hand. The same 13 buttons (equal to Actions by name, action, value, word and picture; MahjongTableScreenTest compares them)
+  viewer's hand. The same 16 buttons (equal to Actions by name, action, value, word and picture, the three of the practice mode among
+  them; MahjongTableScreenTest compares them)
   and the HintButton, which MahjongHintsComponent shows by name where this canvas is shown (the node HintsButton is hidden then). It
   is a Screen canvas because a SceneView canvas is scaled by the table's fit and cannot be made bigger than the table: minScale
   makes a 56 unit button 33.6 px. The row lies at the bottom, on the bar, and keeps to the safe area, so a home bar lifts it.
@@ -18,6 +19,24 @@
       <elements>
         <element type="UIStack" name="ActionRow" anchor="Bottom" width="100%" height="56" direction="Horizontal" spacing="8" wrapChildren="true">
           <children>
+          <element type="UIElement" name="PracticeNext" visible="false" width="100" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#practice.next}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongPracticeNext"/>
+            </components>
+          </element>
+          <element type="UIElement" name="PracticeSource" visible="false" width="152" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{practiceSourceWord}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongPracticeSource"/>
+            </components>
+          </element>
+          <element type="UIElement" name="PracticeClose" visible="false" width="100" height="56" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#practice.close}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongPracticeClose"/>
+            </components>
+          </element>
           <element type="UIElement" name="Win" visible="false" width="100" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
               <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Win}" align="Center" verticalAlign="Center" wrap="false"/>
