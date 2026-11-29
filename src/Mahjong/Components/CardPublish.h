@@ -22,6 +22,8 @@ namespace BECore::Mahjong {
     inline constexpr CardNames kCoachCardNames{"", "card"};
     /// The card of the hand review (node `Review`): `ReviewCardRow0`, `reviewCardTitle` ...
     inline constexpr CardNames kReviewCardNames{"Review", "reviewCard"};
+    /// The card of an answered practice position (node `Practice`): `PracticeCardRow0`, `practiceCardTitle` ...
+    inline constexpr CardNames kPracticeCardNames{"Practice", "practiceCard"};
 
     /**
      * @brief Publishes @p card into the variables and elements of @p canvas that @p names builds.

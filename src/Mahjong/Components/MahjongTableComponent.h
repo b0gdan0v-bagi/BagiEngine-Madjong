@@ -49,7 +49,7 @@ namespace BECore::Mahjong {
     inline constexpr float kComputerStepSeconds = 1.0f;
 
     /// The nodes whose `SceneView` canvas gets the regions of the table (`PublishRegions`), by the names of the scene file.
-    inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Actions", "HandOver"};
+    inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Practice", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
     /**

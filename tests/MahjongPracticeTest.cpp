@@ -1,8 +1,14 @@
 #include <Mahjong/Table/UiPalette.h>
+#include <tests/CoachCardTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongTouchTestSupport.h>
+#include <tests/UiStyleTestSupport.h>
 
-/** The practice at the table (`Components/MahjongTableComponent.h`, `PracticeTable.h`): what it draws, takes and marks of a position, and the way back to the local table. */
+/**
+ * The practice on the screen (`Components/MahjongTableComponent.h`, `Components/MahjongPracticeComponent.h`, `PracticeTable.h`): what the table
+ * draws, takes and marks of a position, what the node `Practice` says of it, and the way back to the local table.
+ */
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -27,6 +33,11 @@ namespace BECore::Mahjong::Tests {
             }
             ADD_FAILURE() << "no such position";
             return 1;
+        }
+
+        /// What the page of the practice says now, in the language of the strings.
+        PracticePage PageOf(const MahjongGame& game) {
+            return FormatPractice(CoreManager::GetUIStrings(), game.GetPractice());
         }
 
         bool IsPlainDiscard(const HandAction& action) {
@@ -309,6 +320,147 @@ namespace BECore::Mahjong::Tests {
         _game->ClosePractice();
         Draw();
         EXPECT_FALSE(_table->SelectedHandIndex().has_value());
+    }
+
+    // ----- the words of the node `Practice` -----
+
+    TEST_F(MahjongPracticeTest, TheScreenAsksBeforeTheAnswerAndSaysTheVerdictWithTheCardAfterItInBothLanguages) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        EXPECT_FALSE(OnScreen("Practice", "PracticePanel"));
+        for (const bool right : {false, true}) {
+            _game->ClosePractice();
+            ASSERT_NO_FATAL_FAILURE(StartPractice());
+            ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+                SCOPED_TRACE(language.ToStringView().data());
+                Draw();
+                const PracticePage page = PageOf(*_game);
+                ASSERT_FALSE(page.prompt.empty());
+                EXPECT_TRUE(OnScreen("Practice", "PracticePanel"));
+                EXPECT_FALSE(OnScreen("Practice", "PracticeCoachCard")) << "nothing says the answer before it";
+                EXPECT_EQ(Var("practicePrompt"), page.prompt);
+                EXPECT_EQ(Var("practiceScore"), page.score);
+                EXPECT_EQ(CardVars("practiceCard"), CardTexts(HintCard{}));
+            });
+
+            ASSERT_TRUE(_game->AnswerPractice(Puzzle().view.own.concealed[static_cast<size_t>(AnswerIndex(right))]));
+
+            ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+                SCOPED_TRACE(language.ToStringView().data());
+                Draw();
+                const PracticePage page = PageOf(*_game);
+                ASSERT_TRUE(page.card.has_value());
+                EXPECT_EQ(Var("practicePrompt"), page.prompt);
+                EXPECT_EQ(Var("practiceScore"), page.score);
+                EXPECT_EQ(CardVars("practiceCard"), CardTexts(*page.card));
+                EXPECT_TRUE(OnScreen("Practice", "PracticeCoachCard"));
+                EXPECT_TRUE(OnScreen("Practice", "PracticeCardRow1"));
+                EXPECT_FALSE(OnScreen("HintsWhy", "CoachCard"));
+            });
+        }
+
+        ASSERT_TRUE(_game->NextPractice());
+        Draw();
+        EXPECT_FALSE(OnScreen("Practice", "PracticeCoachCard")) << "the next position has no card";
+        EXPECT_EQ(CardVars("practiceCard"), CardTexts(HintCard{}));
+
+        ASSERT_TRUE(_game->AnswerPractice(Advised()));
+        Draw();
+        _game->ClosePractice();
+        Draw();
+        EXPECT_FALSE(OnScreen("Practice", "PracticePanel"));
+        EXPECT_FALSE(OnScreen("Practice", "PracticeCoachCard"));
+        EXPECT_EQ(Var("practicePrompt"), String());
+        EXPECT_EQ(CardVars("practiceCard"), CardTexts(HintCard{}));
+    }
+
+    TEST_F(MahjongPracticeTest, AFrameAtRestSetsNoVariable) {
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        for (const bool answered : {false, true}) {
+            if (answered) {
+                ASSERT_TRUE(_game->AnswerPractice(Advised()));
+            }
+            Draw();
+            Draw();
+            const uint64_t version = CoreManager::GetUIVars().GetVersion();
+            Draw();
+            EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version) << answered;
+        }
+    }
+
+    TEST_F(MahjongPracticeTest, ThePanelLiesClearOfEveryTileAndTheCardOnTheWallRingInEveryWindow) {
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        ASSERT_TRUE(_game->AnswerPractice(Puzzle().view.own.concealed[static_cast<size_t>(AnswerIndex(false))]));
+        Draw();
+        size_t looked = 0;
+        ForEachTableWindow([&](const MatrixWindow& window) {
+            SCOPED_TRACE(window.label.c_str());
+            LayOutOnTheTable({"Practice"}, window);
+            const TableLayout full = MakeWorstCaseTableLayout(kSeat0, window);
+            const UIElement& panel = Require(Element("Practice", "PracticePanel"));
+            const UIElement& card = Require(Element("Practice", "PracticeCoachCard"));
+            ASSERT_FALSE(panel.rect.IsEmpty());
+            ASSERT_FALSE(card.rect.IsEmpty());
+            ExpectClearOfTable(panel.rect, full, "PracticePanel");
+            EXPECT_TRUE(Holds(full.zones.wall, card.rect, 0.01f)) << "on the ring";
+            for (const TileSlot& slot : full.slots) {
+                if (slot.role != SlotRole::WallStack) {
+                    EXPECT_TRUE(Apart(slot.rect, card.rect)) << "role " << static_cast<int>(slot.role) << " seat " << slot.seat;
+                    ++looked;
+                }
+            }
+            for (const char* name : {"PracticeCardTitle", "PracticeCardHead", "PracticeCardRow0", "PracticeCardRow1", "PracticeCardFoot0"}) {
+                const UIElement& part = Require(Element("Practice", name));
+                ASSERT_GT(part.rect.w, 0.0f) << name;
+                EXPECT_TRUE(Holds(card.rect, part.rect, 0.01f)) << name;
+                EXPECT_FALSE(part.IsHitTestable()) << name << " takes no input";
+            }
+            EXPECT_FALSE(panel.IsHitTestable());
+            EXPECT_FALSE(card.IsHitTestable());
+        });
+        EXPECT_GT(looked, 0u);
+    }
+
+    TEST_F(MahjongPracticeTest, TheLongestWordsOfThePracticeFitOnTheSizeMatrixInEveryLanguage) {
+        ASSERT_NO_FATAL_FAILURE(StartPractice());
+        ASSERT_TRUE(_game->AnswerPractice(Puzzle().view.own.concealed[static_cast<size_t>(AnswerIndex(false))]));
+
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            Draw();  // the words of the language
+            const UIStrings& strings = CoreManager::GetUIStrings();
+            // The cards of many positions, answered with the computer's tile and with another
+            Vector<HintCard> cards;
+            Vector<String> prompts;
+            Vector<String> scores{Tr(strings, "practice.score", {{"right", "999"}, {"total", "999"}})};
+            for (uint32_t seed = 1; seed <= 12; ++seed) {
+                SeedPracticeSource source(seed);
+                PracticeSession session;
+                ASSERT_TRUE(session.Start(source));
+                prompts.push_back(FormatPractice(strings, session).prompt);
+                for (const bool right : {false, true}) {
+                    ASSERT_TRUE(right ? session.Next() : true);
+                    const Tile advised = session.Current()->explained.Action().tile;
+                    const Vector<HandAction>& legal = session.Current()->view.legal;
+                    const auto answer = eastl::find_if(legal.begin(), legal.end(), [&](const HandAction& action) { return IsPlainDiscard(action) && (action.tile == advised) == right; });
+                    ASSERT_NE(answer, legal.end());
+                    ASSERT_TRUE(session.Answer(*answer));
+                    const PracticePage page = FormatPractice(strings, session);
+                    prompts.push_back(page.prompt);
+                    cards.push_back(*page.card);
+                }
+            }
+            ASSERT_TRUE(OnScreen("Practice", "PracticeCoachCard"));
+            SetLongestCardTexts(cards, "practiceCard");
+            CoreManager::GetUIVars().Set("practicePrompt"_intern, StringView(LongestText(prompts)));
+            CoreManager::GetUIVars().Set("practiceScore"_intern, StringView(LongestText(scores)));
+            Draw();
+            ExpectPassesTheMatrix("Practice", EngineTouchMinimum());
+            for (const auto& output : kWordOutputs) {
+                ExpectWordsFit("Practice", output.width, output.height, 0.0f);
+            }
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Practice")), 0.0f);
+            EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+        });
     }
 
     TEST_F(MahjongPracticeTest, AClickBeforeTheNewPositionIsDrawnIsNoAnswer) {

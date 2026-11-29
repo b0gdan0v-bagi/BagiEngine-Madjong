@@ -30,6 +30,8 @@ A release can ship binary content: the game's executable cooks `config/` and rea
 
 ## Words
 
+The node `Practice` says `{practicePrompt}` and `{practiceScore}` (keys `practice.*`) and, after the answer, a card of its own under `practiceCard*` (`CardPublish.h`).
+
 The label `SelectedTile` (node `Hud`) says `{selectedTileText}` (key `table.selectedTile`), above the viewer's hand; the table component shows it only while a tile is selected.
 
 The label `TileHoverLabel` (node `TileHover`) says `{tileHoverText}`, the `TileName` of the face-up tile under the pointer: it has no key of its own (`tile.*`, `suit.*`, `wind.*`). Under it `TileHoverDanger` says `{tileHoverDanger}` (`hints.hover.*`) on a hand tile with a danger bar.
