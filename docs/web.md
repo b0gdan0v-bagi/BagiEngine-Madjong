@@ -49,7 +49,7 @@ The chords of the overlay and of the trace download, and the tool that summarise
 
 ## What differs in the browser
 
-Saves are the desktop's, kept in the site's IndexedDB (the folder `/bagi/saves`): the `Setup` choices, `Continue` after a reload or a closed tab (the last complete save of the match) and the room session of `Online` (`Return to room`) survive. Clearing the site data clears them. The tabs of one origin share the folder, the last flush wins, and a tab does not see another's writes until it is reloaded. A private window (or a browser that refuses IndexedDB) plays as before, with no saving and no `Continue`. No match log file and no control API, no bot arena; finished matches are posted to the service when the tester says yes (`docs/tester-match-logs.md`). Online play is on when `config/MahjongOnlineConfig.xml` names a `wss://` server in `webServer`: the `Online` button of `Setup` is there only then (below).
+Saves are the desktop's, kept in the site's IndexedDB (the folder `/bagi/saves`): the `Setup` choices, `Continue` after a reload or a closed tab (the last complete save of the match) and the room session of `Online` (`Return to room`) survive. Clearing the site data clears them. The tabs of one origin share the folder, the last flush wins, and a tab does not see another's writes until it is reloaded. A private window (or a browser that refuses IndexedDB) plays as before, with no saving and no `Continue`. No match log file, no bot arena, and no control API in a Release page (a Debug page, `web-editor` or `web-debug`, dials a bridge on this machine when its address carries a token: `engine/.claude/rules/control-web-link.md`); finished matches are posted to the service when the tester says yes (`docs/tester-match-logs.md`). Online play is on when `config/MahjongOnlineConfig.xml` names a `wss://` server in `webServer`: the `Online` button of `Setup` is there only then (below).
 
 ## Cooked content
 
@@ -81,21 +81,64 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 - **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14 as at the top of this file. It installs the SDK into the deploy checkout and links the main checkout's `engine/.venv` there, and with the tests it may take over an hour.
 - **A trap, until the engine fixes it:** the linked `engine/.venv` is untracked in the submodule of that checkout, so the gate refuses with `has uncommitted changes (... engine)`. Once per machine, add the line `/.venv` to the file that `git -C ~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout/engine rev-parse --git-path info/exclude` names, then run again.
 
-## The editor page on engine.bagiz.dev
+## The editor page on this machine
 
-Written down, not run; a real deploy is the owner's. The target `mahjong-editor` of `web/targets.json` puts the editor build of the game (a debug build) at `https://engine.bagiz.dev/mahjong/`, for approved accounts only; the page `mahjong` and its access rule belong to the site's repository. How a target, the upload and the token work: `engine/tools/web/DEPLOY.md` ("Targets", "A site page", "The editor page").
-
-A local look, and the dry runs of both ways to deploy:
+In a checkout with its own SDK, `build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). A worker folder builds the `-local` preset and packages it:
 
 ```bash
-python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # into build/web-editor-dist
+python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # an own SDK: into build/web-editor-dist
+export EM_CACHE="$PWD/build/emcache-web" EMSDK_PYTHON="$(command -v python3.14)"                # a worker: its own Emscripten cache
+cmake --preset web-editor-local && cmake --build --preset web-editor-local --target BagiMahjong
+python3 engine/tools/web/package.py build/web-editor-local/bin build/web-editor-dist --game BagiMahjong --app web/app.json
 python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
+build/web-venv/bin/python engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
+```
+
+In that smoke check 3 says `cannot judge` (the editor's picture moves), and check 8 fails although saves work (`web-smoke-saves-check-loading-panel` below). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; that file looks for Playwright in `engine/build/web-venv`, so put the game's venv on its `PATH`.
+
+**Works** (the worker's build, headless Chromium, a 1600x900 window; no real browser window yet):
+- The page starts in the editor with the reload notice. The hierarchy lists every node of `MahjongScene` in order. The inspector draws the canvas fields and the element tree; the game's components have no fields, only their checkbox, and a canvas's `variants` are not shown (the engine's limit). An edit in the inspector or by `scene_set` shows in the viewport at once.
+- In the viewport's `Play` input mode: the tester question over `Setup` (the page asks it as any web page does), `Start`, a discard (the tiles are small in a panel, so a click selects and a second one discards), an action button; the computers play on. The size presets 16:9, 4:3, 21:9 and 9:16 pick the four table views. `ui_tree` calls `HintButton` too small in a small landscape picture (a `SceneView` canvas has no floor). `Online` opens its menu; hosting, joining and the room list were not tried (they call the hosted server). `Continue` shows after a reload.
+- Config Editor: `MahjongHudValues` (a path is read-only) and `MahjongOnlineConfig` are typed, `TableLayout`, `UIStrings` and `UIThemes` are XML trees. A saved `TableLayout` zone moves the table at once. `UIThemes` is read at the start, so its save changes no picture, and in a page a reload discards it; `UIStrings` is read the same way (its save was not tried).
+- Sprite Library lists the tiles. The engine's log has no warning or error; the browser console has the Debug note about blocking the main thread, a deprecation note of the audio node and, under screenshots, GPU readback notes.
+- Save (the button and `scene_save`, which answers `persistent: false`) clears the unsaved mark. A reload brings back the shipped scene, configs and dock layout; the game's own save is kept ("What differs in the browser"): the `Setup` choices, `Continue` and the answer to the tester question.
+
+**Does not work** (proposed todo ids; what a Save writes was checked on the desktop editor with `--content-overlay`, since a page's files cannot be read):
+- `web-smoke-saves-check-loading-panel` (engine): the smoke's check 8 takes the loading panel over the canvas for the game's first frame on this slow-loading page, so it reads and writes the save folder before the game has started.
+- A Save writes the running game's state into `SceneConfig.xml`, also with nothing edited: what the components changed (a canvas's or an element's visibility, tile pictures) becomes an override on the `<node ref>`, and a changed element brings the canvas's whole element list with it (entries `editor-play-in-editor` and `prefab-overrides-reflection`; `config/CLAUDE.md`, "Files").
+- `mahjong-hudmenu-covers-hand-small` (mahjong): in a very small landscape picture, such as the 4:3 preset in a viewport some 480 pixels wide, the `NewGame` button of `HudMenu` covers the first tile of the hand (the same in a 477x358 desktop window; clear at 640x480).
+
+**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one. A worker adds `-DCMAKE_TOOLCHAIN_FILE=<the toolchain file of web-editor-local>` to the configure, since `web-debug` has no `-local` preset, and exports the two variables above.
+
+```bash
+cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
+python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
+cmake --build --preset macos-debug --target BagiMahjong                                       # the editor
+PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
+# in another terminal; the editor runs a game of its own, so keep it off saves/ and logs/
+BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= build/macos-debug/bin/BagiMahjong --editor --attach=ws://127.0.0.1:8765
+```
+
+Seen with a headless editor (a windowed one was not tried):
+
+| Attached to | Works | Does not |
+|-------------|-------|----------|
+| a `web-debug` page (the game) | the tree, the components, a click on the picture that selects a node, a field and a layer edit that show in the page, Save (`kept only in the page's memory`); after the page quits the editor stays, read-only. No warning in either log | nothing found |
+| a `web-editor` page | the tree, the components, a field edit, Save (the page's own unsaved mark clears) | a click on the picture, refused: that page's picture is its whole editor window |
+
+`engine/tools/control/tests/attach_smoke.py --exe build/macos-debug/bin/BagiMahjong --game-exe engine/tools/web/web_game.py` (with `PATH` and `BAGI_WEB_DIST` as above and the two empty variables) prints `attach: FAILED` for this game: it passes the pick, the edit and the Save, then looks for the hierarchy's search field, which the reveal of the picked node has scrolled out of view in a tree as long as this one. A copy that scrolls back first passed to the end.
+
+## The editor page on engine.bagiz.dev
+
+Written down, not run; a real deploy is the owner's. The target `mahjong-editor` of `web/targets.json` puts the editor build of the game (a debug build) at `https://engine.bagiz.dev/mahjong/`, for approved accounts only; the page `mahjong` and its access rule belong to the site's repository. How a target, the upload and the token work: `engine/tools/web/DEPLOY.md` ("Targets", "A site page", "The editor page"). A local look is the section above.
+
+The dry runs of both ways to deploy:
+
+```bash
 python3.14 engine/tools/web/web_target.py --target mahjong-editor --dry-run                     # the Build of Builds: runs nothing
 python3.14 engine/tools/web/web_target.py --target mahjong-editor --publish-file --dry-run      # its Publish: sends nothing, reads no token
 python3.14 engine/tools/web/build_and_deploy.py --target mahjong-editor --deploy --dry-run      # by hand: runs nothing; without --deploy no upload lines
 ```
-
-The first command needs the SDK, so a worker folder builds a `-local` preset of `web-editor` and runs `package.py` as above, with `build/web-editor-dist` as the output.
 
 **The deploy** of the target `mahjong-editor` ("Deploy targets") is from the page Builds (Build, then Publish of the kept file), or by hand through the steps of the engine's skill `deploy-editor` (`engine/.claude/skills/deploy-editor/SKILL.md`; this repository does not link it), which builds `origin/main`. Either needs `ENGINE_SITE_UPLOAD_TOKEN` in the `.env` of the main checkout and the page `mahjong` on the site.
 
