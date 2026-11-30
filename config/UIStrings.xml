@@ -214,11 +214,15 @@
         <string key="rules.turn.line2" text="Click a tile of your hand to discard it; the tile you have just drawn lies apart at the right end. East, the dealer, starts with {eastDealt} tiles."/>
         <string key="rules.turn.line3" text="Discards lie in front of their seat in the order thrown, and everyone sees them. The turn goes counter-clockwise to the next seat."/>
         <string key="rules.turn.line4" text="The buttons ({pung}, {kong}, {chow}, {pass}, {mahjong}, {declare}) appear only when that move is possible; point at one to read what it does."/>
+        <string key="rules.turn.line4.noChow" text="The buttons ({pung}, {kong}, {pass}, {mahjong}, {declare}) appear only when that move is possible; point at one to read what it does."/>
         <string key="rules.claims.title" text="Claims and their priority"/>
         <string key="rules.claims.line1" text="When a seat discards, the others may take the tile out of turn if it completes a set; if nobody can, the next seat draws at once."/>
         <string key="rules.claims.line2" text="{chow}: a run of three, only for the seat right after the discarder. {pung}: three equal tiles, from any seat. {kong}: four equal tiles, from any seat."/>
+        <string key="rules.claims.line2.noChow" text="{pung}: three equal tiles, from any seat. {kong}: four equal tiles, from any seat. A discard is never taken for a chow."/>
         <string key="rules.claims.line3" text="{mahjong}: the tile completes your hand; you must have declared the ready hand first (see the page about the calling hand)."/>
+        <string key="rules.claims.line3.noCalling" text="{mahjong}: the tile completes your hand; you need no declared ready hand (see the page about the calling hand)."/>
         <string key="rules.claims.line4" text="Priority: {mahjong} first, then {pung} or {kong}, then {chow}. Two claims of {mahjong}: the seat farther counter-clockwise from the discarder wins."/>
+        <string key="rules.claims.line4.noChow" text="Priority: {mahjong} first, then {pung} or {kong}. Two claims of {mahjong}: the seat farther counter-clockwise from the discarder wins."/>
         <string key="rules.claims.line5" text="A claimed set is laid face up and its owner discards without drawing; after a kong a loose tile is drawn. {pass} lets the tile go; each seat decides once."/>
         <string key="rules.kongs.title" text="Kongs and the loose tile"/>
         <string key="rules.kongs.line1" text="A kong is four equal tiles, made three ways: {kong} on a discard when you hold three, {concealedKong} from four equal tiles of your hand, or {upgrade} to an open pung."/>
@@ -226,28 +230,39 @@
         <string key="rules.kongs.line3" text="After a kong you draw a loose tile from the reserve of {loose} tiles at the break of the wall; the reserve is refilled from the end of the live wall."/>
         <string key="rules.kongs.line4" text="The last {deadWall} tiles of the wall are the dead wall and are never drawn."/>
         <string key="rules.kongs.line5" text="A kong added to a pung can be robbed: a seat with a declared ready hand that the tile completes may take it with {mahjong} and wins."/>
+        <string key="rules.kongs.line5.noRobbing" text="A kong added to a pung cannot be robbed: nobody may take the tile that is added to it."/>
+        <string key="rules.kongs.line5.noCalling" text="A kong added to a pung can be robbed: a seat whose hand the tile completes may take it with {mahjong} and wins."/>
         <string key="rules.calling.title" text="The calling hand"/>
         <string key="rules.calling.line1" text="A hand is calling when one tile more completes it: {dealt} tiles that wait for a winning tile. Below: this hand waits for two kinds."/>
         <string key="rules.calling.line2" text="To declare it press {declare}, then click the tile to discard; the {dealt} tiles that stay must be waiting."/>
         <string key="rules.calling.line3" text="Without the declaration you cannot win, on a discard or on your own draw. After it you are not bound to keep the hand."/>
+        <string key="rules.calling.line3.noCalling" text="You can win without the declaration, on a discard or on your own draw. If you declare, you are not bound to keep the hand."/>
         <string key="rules.calling.line4" text="If you win after declaring with your first discard of the hand, the win scores extra."/>
         <string key="rules.calling.line5" text="With the hints on, the row in the top left corner of the table shows the tiles your hand waits for and how many copies you cannot see."/>
+        <string key="rules.calling.marks" text="With the hints on, dangerous discards are marked against declared hands only: an opponent who has not declared may be waiting too."/>
         <string key="rules.end.title" text="The end of a hand"/>
         <string key="rules.end.line1" text="A hand ends when somebody wins, or when the live wall is empty at a draw: a drawn hand, nobody pays."/>
         <string key="rules.end.line2" text="You win with {mahjong} on a discard or a robbed kong, and with {win} on your own draw; you need a winning hand and a declared ready hand."/>
+        <string key="rules.end.line2.noCalling" text="You win with {mahjong} on a discard or a robbed kong, and with {win} on your own draw; you need a winning hand, declared or not."/>
+        <string key="rules.end.line2.noRobbing" text="You win with {mahjong} on a discard, and with {win} on your own draw; you need a winning hand and a declared ready hand."/>
+        <string key="rules.end.line2.noCallingNoRobbing" text="You win with {mahjong} on a discard, and with {win} on your own draw; you need a winning hand, declared or not."/>
         <string key="rules.end.line3" text="A drawn hand is played again with the same dealer and does not count as a hand of the match."/>
+        <string key="rules.end.line3.counted" text="A drawn hand counts as a hand of the match, and the deal moves on to the next seat."/>
         <string key="rules.end.line4" text="After a hand the score table shows what each seat scored and, after a win, the winner's lines and the change of points; press {nextHand} to go on."/>
+        <string key="rules.end.minimum" text="A winning hand has to score at least {minimum} points; one that scores less cannot win."/>
         <string key="rules.points.title" text="Points"/>
         <string key="rules.points.line1" text="The winner gets {winPoints} points for winning, {wallTilePoints} more for a tile drawn from the wall (a loose tile too) and {onlyTilePoints} more when only one kind of tile could complete the hand."/>
         <string key="rules.points.line2" text="A chow is worth nothing. A pung of simples laid open is worth {simplePung}; a pung of terminals, winds or dragons is worth x{honourFactor}, a concealed set x{concealedFactor}, a kong x{kongFactor}."/>
         <string key="rules.points.line3" text="A pair of dragons, of your own wind or of the round wind is worth {pairPoints} points; a pair that is both your wind and the round wind, the sum."/>
         <string key="rules.points.line4" text="A set completed by a winning discard counts as open (a robbed kong too); one completed by your own draw counts as concealed. Some examples:"/>
+        <string key="rules.points.line4.noRobbing" text="A set completed by a winning discard counts as open; one completed by your own draw counts as concealed. Some examples:"/>
         <string key="rules.points.open" text="Open: {line}"/>
         <string key="rules.points.concealed" text="Concealed: {line}"/>
         <string key="rules.doubles.title" text="Doubles for everyone"/>
         <string key="rules.doubles.line1" text="Every seat can double its points. Each double doubles them, and doubles add up: two doubles make the points four times larger."/>
         <string key="rules.doubles.line2" text="A dragon set, an own wind set and a round wind set are a pung or kong of dragons, of your own wind or of the round wind."/>
         <string key="rules.doubles.line3" text="One suit: every tile of one suit, open sets too, with honours or without them (without them it is worth more)."/>
+        <string key="rules.doubles.line3.noOneSuit" text="A hand of one suit, with honours or without them, earns no double under these rules."/>
         <string key="rules.doubles.line4" text="The score of a hand is the points times the multiplier of the doubles, at most the limit of {limit} points, rounded up to a multiple of {rounding}."/>
         <string key="rules.winner.title" text="Doubles for the winner"/>
         <string key="rules.winner.line1" text="Only the winner gets these doubles, on top of the ones for everyone. Each is listed with its value."/>
@@ -256,19 +271,27 @@
         <string key="rules.winner.line4" text="Fully concealed: no open set. Several kongs: at least {severalKongs} of them, but not all four. Calling hand, first hand: declared with your first discard."/>
         <string key="rules.limit.title" text="Limit hands"/>
         <string key="rules.limit.line1" text="A limit hand scores the limit, {limit} points, whatever it adds up to, and nothing else is counted. These are the hands:"/>
+        <string key="rules.limit.none" text="These rules have no limit hand: every win is scored by its points and doubles, up to the limit of {limit} points."/>
         <string key="rules.limit.line2" text="Four pungs or kongs: concealed pungs of one suit, honours only, terminals only, all green; big three dragons, big four winds, four kongs."/>
+        <string key="rules.limit.line2.some" text="Of the limit hands of four pungs or kongs, only those listed below score the limit under these rules."/>
         <string key="rules.limit.line3" text="Seven pairs of honours or of one suit. Orphans: one of each of the {orphans} terminals and honours and one of them twice."/>
+        <string key="rules.limit.line3.some" text="Of the seven pairs and the orphans, only the hands listed below score the limit; the others win with their ordinary score."/>
         <string key="rules.limit.line4" text="Two depend on the last tile: a win on the last live tile, drawn by yourself, when it is the one of dots, or on a loose tile when it is the five of dots."/>
+        <string key="rules.limit.line4.lastOnly" text="One depends on the last tile: a win on the last live tile, drawn by yourself, when it is the one of dots."/>
+        <string key="rules.limit.line4.looseOnly" text="One depends on a loose tile: a win on it, when it is the five of dots."/>
         <string key="rules.payments.title" text="Payments"/>
         <string key="rules.payments.line1" text="Every loser pays the winner the winner's score, even a loser whose own hand scored more."/>
         <string key="rules.payments.line2" text="The losers also settle among themselves: of two losers the one with the lower score pays the other the difference; equal scores pay nothing."/>
         <string key="rules.payments.line3" text="Every payment of East, paid or received, is {eastFactor} times larger."/>
+        <string key="rules.payments.line3.eastSame" text="East pays and receives like every other seat."/>
         <string key="rules.payments.line4" text="A drawn hand pays nothing. The points of the table always add up to the same total."/>
         <string key="rules.match.title" text="The match"/>
         <string key="rules.match.line1" text="Everyone starts with {startScore} points. A match is {fullHands} hands, or {shortHands} in the short game, chosen when you start."/>
         <string key="rules.match.line2" text="The hands make {rounds} rounds of one wind each: {east}, {south}, {west}, {north}. The round wind and the hand are shown at the top left."/>
         <string key="rules.match.line3" text="East deals. When East wins, East deals again; when another seat wins, the deal and the winds move on to the next seat. An East repeat counts as a hand."/>
         <string key="rules.match.line4" text="A drawn hand is played again with the same dealer and does not count. After the last hand the seat with the most points wins the match."/>
+        <string key="rules.match.line4.counted" text="A drawn hand counts, and the deal moves on. After the last hand the seat with the most points wins the match."/>
+        <string key="rules.match.preset" text="These rules are the preset {preset}."/>
         <string key="setup.title" text="New game: who plays?"/>
         <string key="setup.close" text="Close"/>
         <string key="setup.closeMark" text="×"/>
@@ -604,11 +627,15 @@
         <string key="rules.turn.line2" text="Чтобы сбросить, нажмите кость в руке; только что взятая лежит отдельно справа. Восток, сдающий, начинает с {eastDealt} костей."/>
         <string key="rules.turn.line3" text="Сброшенные кости лежат перед своим местом в порядке сброса, их видят все. Ход идёт против часовой стрелки к следующему месту."/>
         <string key="rules.turn.line4" text="Кнопки ({pung}, {kong}, {chow}, {pass}, {mahjong}, {declare}) появляются, только когда ход возможен; наведите на кнопку, чтобы прочесть пояснение."/>
+        <string key="rules.turn.line4.noChow" text="Кнопки ({pung}, {kong}, {pass}, {mahjong}, {declare}) появляются, только когда ход возможен; наведите на кнопку, чтобы прочесть пояснение."/>
         <string key="rules.claims.title" text="Взять сброс и порядок"/>
         <string key="rules.claims.line1" text="Когда кто-то сбросил кость, остальные могут взять её вне очереди, если она завершает набор; если никто не может, ход сразу идёт дальше."/>
         <string key="rules.claims.line2" text="{chow}: три подряд, только у места сразу после сбросившего. {pung}: три одинаковые, у любого места. {kong}: четыре одинаковые, у любого места."/>
+        <string key="rules.claims.line2.noChow" text="{pung}: три одинаковые, у любого места. {kong}: четыре одинаковые, у любого места. На чи сброс не берут."/>
         <string key="rules.claims.line3" text="{mahjong}: кость завершает руку; нужна заранее объявленная заявка (см. страницу о заявке)."/>
+        <string key="rules.claims.line3.noCalling" text="{mahjong}: кость завершает руку; объявленная заявка не нужна (см. страницу о заявке)."/>
         <string key="rules.claims.line4" text="Порядок: сначала {mahjong}, затем {pung} или {kong}, затем {chow}. Если {mahjong} просят двое, выигрывает тот, кто дальше от сбросившего против часовой."/>
+        <string key="rules.claims.line4.noChow" text="Порядок: сначала {mahjong}, затем {pung} или {kong}. Если {mahjong} просят двое, выигрывает тот, кто дальше от сбросившего против часовой."/>
         <string key="rules.claims.line5" text="Взятый набор выкладывается открыто, его владелец сбрасывает без добора; после конга берётся запасная кость. {pass}: пропустить; каждый решает один раз."/>
         <string key="rules.kongs.title" text="Конги и запасная кость"/>
         <string key="rules.kongs.line1" text="Конг — четыре одинаковые кости, трёх видов: {kong} на сброс, когда в руке три такие; {concealedKong} из четырёх одинаковых костей руки; {upgrade} к открытому пуну."/>
@@ -616,28 +643,39 @@
         <string key="rules.kongs.line3" text="После конга берётся запасная кость из резерва в {loose} кости у места разлома стены; резерв пополняется с конца живой стены."/>
         <string key="rules.kongs.line4" text="Последние {deadWall} костей стены — мёртвая стена, их никогда не берут."/>
         <string key="rules.kongs.line5" text="Конг, добавленный к пуну, можно ограбить: место с объявленной заявкой, которому эта кость нужна, берёт её словом {mahjong} и выигрывает."/>
+        <string key="rules.kongs.line5.noRobbing" text="Конг, добавленный к пуну, нельзя ограбить: добавленную к нему кость никто не берёт."/>
+        <string key="rules.kongs.line5.noCalling" text="Конг, добавленный к пуну, можно ограбить: место, чью руку эта кость завершает, берёт её словом {mahjong} и выигрывает."/>
         <string key="rules.calling.title" text="Заявка"/>
         <string key="rules.calling.line1" text="Рука готова, если ей не хватает одной кости: {dealt} костей ждут выигрышную. Ниже рука ждёт две кости разного вида."/>
         <string key="rules.calling.line2" text="Чтобы объявить заявку, нажмите «{declare}», затем кость для сброса; оставшиеся {dealt} костей должны ждать."/>
         <string key="rules.calling.line3" text="Без заявки выиграть нельзя ни на сбросе, ни на своём ходу. После неё вы не обязаны хранить руку."/>
+        <string key="rules.calling.line3.noCalling" text="Выиграть можно и без заявки, на сбросе или на своём ходу. Объявив её, вы не обязаны хранить руку."/>
         <string key="rules.calling.line4" text="Если вы выиграли, объявив заявку первым сбросом в раздаче, выигрыш даёт дополнительные очки."/>
         <string key="rules.calling.line5" text="Когда помощь включена, ряд в левом верхнем углу стола показывает, каких костей ждёт рука и сколько копий вам не видно."/>
+        <string key="rules.calling.marks" text="Когда помощь включена, опасные сбросы отмечаются только против объявленных заявок: соперник без заявки тоже может ждать."/>
         <string key="rules.end.title" text="Конец раздачи"/>
         <string key="rules.end.line1" text="Раздача кончается, когда кто-то выиграл или когда в живой стене нет кости для взятия: ничья, никто не платит."/>
         <string key="rules.end.line2" text="Выигрывают словом {mahjong} на сброс или ограбив конг и словом {win} на свою кость; рука должна быть выигрышной и заявка объявлена."/>
+        <string key="rules.end.line2.noCalling" text="Выигрывают словом {mahjong} на сброс или ограбив конг и словом {win} на свою кость; нужна выигрышная рука, с заявкой или без."/>
+        <string key="rules.end.line2.noRobbing" text="Выигрывают словом {mahjong} на сброс и словом {win} на свою кость; рука должна быть выигрышной и заявка объявлена."/>
+        <string key="rules.end.line2.noCallingNoRobbing" text="Выигрывают словом {mahjong} на сброс и словом {win} на свою кость; нужна выигрышная рука, с заявкой или без."/>
         <string key="rules.end.line3" text="Ничья переигрывается с тем же сдающим и не засчитывается как раздача матча."/>
+        <string key="rules.end.line3.counted" text="Ничья засчитывается как раздача матча, и сдача переходит к следующему месту."/>
         <string key="rules.end.line4" text="После раздачи таблица показывает очки каждого места, а после выигрыша ещё строки победителя и изменение очков; нажмите {nextHand}, чтобы идти дальше."/>
+        <string key="rules.end.minimum" text="Выигрышная рука должна набрать не меньше {minimum} очков; с меньшим счётом выиграть нельзя."/>
         <string key="rules.points.title" text="Очки"/>
         <string key="rules.points.line1" text="Победитель получает: за победу {winPoints}, за кость из стены (запасная тоже) {wallTilePoints}, за ожидание на одну кость {onlyTilePoints}."/>
         <string key="rules.points.line2" text="Чи очков не даёт. Открытый пун из простых костей: {simplePung}; пун из крайних, ветров и драконов: x{honourFactor}; закрытый набор: x{concealedFactor}; конг: x{kongFactor}."/>
         <string key="rules.points.line3" text="Пара драконов, своего ветра или ветра раунда даёт {pairPoints}; пара, которая и свой ветер, и ветер раунда, даёт сумму."/>
         <string key="rules.points.line4" text="Набор, завершённый выигрышным сбросом, считается открытым (ограбленным конгом тоже); завершённый своей костью — закрытым. Примеры:"/>
+        <string key="rules.points.line4.noRobbing" text="Набор, завершённый выигрышным сбросом, считается открытым; завершённый своей костью — закрытым. Примеры:"/>
         <string key="rules.points.open" text="Открытый: {line}"/>
         <string key="rules.points.concealed" text="Закрытый: {line}"/>
         <string key="rules.doubles.title" text="Удвоения для всех"/>
         <string key="rules.doubles.line1" text="Каждое место может удвоить очки. Каждое удвоение удваивает их, удвоения складываются: два удвоения делают очки в четыре раза больше."/>
         <string key="rules.doubles.line2" text="Драконы, свой ветер и ветер раунда — это пун или конг из драконов, из своего ветра или из ветра раунда."/>
         <string key="rules.doubles.line3" text="Одна масть: все кости одной масти, открытые наборы тоже, с почётными или без них (без них выше)."/>
+        <string key="rules.doubles.line3.noOneSuit" text="Рука одной масти, с почётными костями или без них, по этим правилам удвоения не даёт."/>
         <string key="rules.doubles.line4" text="Счёт руки: очки, умноженные на множитель удвоений, не выше лимита {limit}, с округлением вверх до кратного {rounding}."/>
         <string key="rules.winner.title" text="Удвоения победителя"/>
         <string key="rules.winner.line1" text="Только победитель получает эти удвоения, сверх общих для всех. У каждого указано значение."/>
@@ -646,19 +684,27 @@
         <string key="rules.winner.line4" text="Полностью закрытая: нет открытых наборов. Несколько конгов: не меньше {severalKongs}, но не все четыре. Заявка с первого хода: объявлена первым сбросом."/>
         <string key="rules.limit.title" text="Лимитные руки"/>
         <string key="rules.limit.line1" text="Лимитная рука даёт лимит, {limit} очков, сколько бы она ни набрала, и больше ничего не считается. Вот эти руки:"/>
+        <string key="rules.limit.none" text="В этих правилах нет лимитных рук: каждый выигрыш считается по очкам и удвоениям, не выше лимита в {limit} очков."/>
         <string key="rules.limit.line2" text="Четыре пуна или конга: тайные пуны одной масти, только почётные, только крайние, всё зелёное; большие три дракона, большие четыре ветра, четыре конга."/>
+        <string key="rules.limit.line2.some" text="Из лимитных рук из четырёх пунов или конгов по этим правилам лимит дают только перечисленные ниже."/>
         <string key="rules.limit.line3" text="Семь пар почётных или одной масти. Сироты: по кости каждого из {orphans} видов крайних и почётных и ещё одна из них."/>
+        <string key="rules.limit.line3.some" text="Из семи пар и сирот лимит дают только руки, перечисленные ниже; остальные выигрывают с обычным счётом."/>
         <string key="rules.limit.line4" text="Две зависят от последней кости: победа на последней кости стены, если вы взяли её сами и это один круг, или на запасной кости, если это пять кругов."/>
+        <string key="rules.limit.line4.lastOnly" text="Одна зависит от последней кости: победа на последней кости стены, если вы взяли её сами и это один круг."/>
+        <string key="rules.limit.line4.looseOnly" text="Одна зависит от запасной кости: победа на ней, если это пять кругов."/>
         <string key="rules.payments.title" text="Расчёт"/>
         <string key="rules.payments.line1" text="Каждый проигравший платит победителю счёт победителя, даже если его собственная рука набрала больше."/>
         <string key="rules.payments.line2" text="Проигравшие рассчитываются и между собой: из двух проигравших тот, у кого счёт ниже, платит другому разницу; при равных счетах никто не платит."/>
         <string key="rules.payments.line3" text="Каждая выплата Востока, отданная или полученная, умножается на {eastFactor}."/>
+        <string key="rules.payments.line3.eastSame" text="Восток платит и получает так же, как все остальные места."/>
         <string key="rules.payments.line4" text="Ничья ничего не платит. Сумма очков за столом всегда остаётся одной и той же."/>
         <string key="rules.match.title" text="Матч"/>
         <string key="rules.match.line1" text="Все начинают с {startScore} очков. Матч длится {fullHands} раздач, а в коротком варианте {shortHands}; выбирается при начале игры."/>
         <string key="rules.match.line2" text="Раздачи делятся на {rounds} раундов по одному ветру: {east}, {south}, {west}, {north}. Ветер раунда и номер раздачи показаны слева вверху."/>
         <string key="rules.match.line3" text="Сдаёт Восток. Если выиграл Восток, он сдаёт снова; если другое место, сдача и ветра переходят к следующему месту. Повтор Востока считается раздачей."/>
         <string key="rules.match.line4" text="Ничья переигрывается с тем же сдающим и не считается. После последней раздачи побеждает место с наибольшим числом очков."/>
+        <string key="rules.match.line4.counted" text="Ничья засчитывается, и сдача переходит дальше. После последней раздачи выигрывает место с наибольшим числом очков."/>
+        <string key="rules.match.preset" text="Это набор правил {preset}."/>
         <string key="setup.title" text="Новая игра: кто играет?"/>
         <string key="setup.close" text="Закрыть"/>
         <string key="setup.closeMark" text="×"/>

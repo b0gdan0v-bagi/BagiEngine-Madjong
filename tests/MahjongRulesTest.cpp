@@ -1,6 +1,7 @@
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
@@ -64,10 +65,15 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
+        /// The page `page` of the rules of the match on the table, in the current language.
+        RulesPage ShownPage(int page) const {
+            return FormatRulesPage(CoreManager::GetUIStrings(), _game->GetMatch().GetSettings(), page);
+        }
+
         /// The screen shows the page `page`: the variables and the elements are what `FormatRulesPage` and `RulesPagerText` make now.
         void ExpectPageShown(int page) {
             const UIStrings& strings = CoreManager::GetUIStrings();
-            const RulesPage expected = FormatRulesPage(strings, page);
+            const RulesPage expected = ShownPage(page);
             EXPECT_EQ(Var("rulesTitle"), expected.title);
             EXPECT_EQ(Var("rulesPager"), RulesPagerText(strings, page));
             EXPECT_EQ(Text("Rules", "Title"), expected.title);
@@ -271,6 +277,66 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version);
+    }
+
+    // ----- the rules of the match on the table -----
+
+    TEST_F(MahjongRulesTest, TheScreenShowsTheRulesOfTheMatchAndRepublishesWhenTheyChange) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        const RulePreset* preset = FindRulePreset("no-east-factor");
+        ASSERT_NE(preset, nullptr);
+        MahjongSettings variant = _game->GetSettings();
+        ApplyPreset(variant, *preset);
+        _game->SetSettings(variant);
+        ASSERT_TRUE(_game->StartMatch(11).has_value());
+        ASSERT_NO_FATAL_FAILURE(PressRules());
+        constexpr int kPaymentsPage = 11;
+        ASSERT_NO_FATAL_FAILURE(GoToPage(kPaymentsPage));
+
+        ASSERT_NO_FATAL_FAILURE(ExpectPageShown(kPaymentsPage));
+        const String ofVariant = Var("rulesLine2");
+        EXPECT_NE(ofVariant, FormatRulesPage(CoreManager::GetUIStrings(), MahjongSettings{}, kPaymentsPage).lines[2]);
+
+        // Through the session the pages stay open: the same page, the other rules.
+        ASSERT_TRUE(_game->GetSession().StartMatch(MahjongSettings{}, 12, kDefaultSeatSetup, UniformLevels(kDefaultLevel)).has_value());
+        Draw();
+
+        ASSERT_TRUE(RulesShown());
+        ASSERT_NO_FATAL_FAILURE(ExpectPageShown(kPaymentsPage));
+        EXPECT_NE(Var("rulesLine2"), ofVariant);
+    }
+
+    TEST_F(MahjongRulesTest, EveryWordOfAMatchWithEveryRuleSwitchedFitsThePlate) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        MahjongSettings settings = _game->GetSettings();
+        settings.rules.play.callingRequired = false;
+        settings.rules.play.chowAllowed = false;
+        settings.rules.play.robbingKongAllowed = false;
+        settings.rules.play.minimumScore = 100;
+        settings.rules.doubles.oneSuitWithHonours = 0;
+        settings.rules.doubles.oneSuitNoHonours = 0;
+        settings.rules.eastPaymentFactor = 1;
+        settings.rules.limitHands.allGreen = false;
+        settings.rules.limitHands.thirteenOrphans = false;
+        settings.rules.limitHands.lastTileOneDot = false;
+        settings.replayDrawnHand = false;
+        settings.rulesName = "no-calling"_intern;
+        _game->SetSettings(settings);
+        ASSERT_TRUE(_game->StartMatch(11).has_value());
+        ASSERT_NO_FATAL_FAILURE(PressRules());
+
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            ASSERT_TRUE(_game->SetLanguage(language));
+            for (int page = 0; page < RulesPageCount(); ++page) {
+                SCOPED_TRACE(page);
+                ASSERT_NO_FATAL_FAILURE(GoToPage(page));
+                ASSERT_NO_FATAL_FAILURE(ExpectPageShown(page));
+                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Rules")), kButtonAir);
+                EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+                Draw();
+            }
+        });
     }
 
     // ----- what closes it, what it ignores -----
@@ -514,7 +580,7 @@ namespace BECore::Mahjong::Tests {
             for (int page = 0; page < RulesPageCount(); ++page) {
                 SCOPED_TRACE(page);
                 ASSERT_NO_FATAL_FAILURE(GoToPage(page));
-                const RulesPage expected = FormatRulesPage(CoreManager::GetUIStrings(), page);
+                const RulesPage expected = ShownPage(page);
                 const Rect& inner = plate->rect;
                 const Vector<const UIElement*> blocks = ShownBlocks();
                 ASSERT_GE(blocks.size(), 2u) << "at least the title and the pager";
@@ -773,12 +839,12 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(page);
             ASSERT_TRUE(_game->SetLanguage("en"_intern));
             ASSERT_NO_FATAL_FAILURE(GoToPage(page));
-            const RulesPage english = FormatRulesPage(CoreManager::GetUIStrings(), page);
+            const RulesPage english = ShownPage(page);
             const String englishTitle = Var("rulesTitle");
 
             ASSERT_TRUE(_game->SetLanguage("ru"_intern));
             Draw();
-            const RulesPage russian = FormatRulesPage(CoreManager::GetUIStrings(), page);
+            const RulesPage russian = ShownPage(page);
             EXPECT_NE(Var("rulesTitle"), englishTitle);
             ASSERT_EQ(russian.lines.size(), english.lines.size());
             ASSERT_EQ(russian.items.size(), english.items.size());

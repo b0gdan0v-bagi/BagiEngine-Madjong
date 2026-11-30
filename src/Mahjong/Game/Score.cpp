@@ -107,7 +107,7 @@ namespace BECore::Mahjong {
             }
             breakdown.raw = ShiftSaturating(breakdown.points, breakdown.doubles);
             const int cap = LimitCap(input.limit, input.rules.rounding);
-            breakdown.score = RoundUpToTen(breakdown.raw < cap ? breakdown.raw : cap, input.rules.rounding);
+            breakdown.score = RoundUpTo(breakdown.raw < cap ? breakdown.raw : cap, input.rules.rounding);
         }
 
         /// `onlyWinningTile` is read from the hand, not from the reading, so `ScoreSeat` finds it once.

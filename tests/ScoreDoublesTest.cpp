@@ -187,7 +187,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(breakdown.points, kHonourPungConcealed);
         EXPECT_EQ(breakdown.doubles, kTwoDoubles);
         EXPECT_EQ(breakdown.raw, kHonourPungConcealed << kTwoDoubles);
-        EXPECT_EQ(breakdown.score, RoundUpToTen(breakdown.raw));
+        EXPECT_EQ(breakdown.score, RoundUpTo(breakdown.raw));
     }
 
     TEST(ScoreDoublesTest, ScoreIsRoundedUpToTen) {
@@ -257,14 +257,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(breakdown.score, kLimit);
     }
 
-    TEST(ScoreDoublesTest, RoundUpToTen) {
-        EXPECT_EQ(RoundUpToTen(0), 0);
-        EXPECT_EQ(RoundUpToTen(1), 10);
-        EXPECT_EQ(RoundUpToTen(10), 10);
-        EXPECT_EQ(RoundUpToTen(11), 20);
-        EXPECT_EQ(RoundUpToTen(495), 500);
-        EXPECT_EQ(RoundUpToTen(500), 500);
-        static_assert(RoundUpToTen(31) == 40);
+    TEST(ScoreDoublesTest, RoundUpTo) {
+        EXPECT_EQ(RoundUpTo(0), 0);
+        EXPECT_EQ(RoundUpTo(1), 10);
+        EXPECT_EQ(RoundUpTo(10), 10);
+        EXPECT_EQ(RoundUpTo(11), 20);
+        EXPECT_EQ(RoundUpTo(495), 500);
+        EXPECT_EQ(RoundUpTo(500), 500);
+        static_assert(RoundUpTo(31) == 40);
     }
 
     // ----- the readings -----

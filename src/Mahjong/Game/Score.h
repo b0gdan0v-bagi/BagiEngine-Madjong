@@ -89,9 +89,9 @@ namespace BECore::Mahjong {
         }
     };
 
-    // The rounding of a score: `step` is `RuleSet::rounding`, positive. The classic one is ten, hence the names.
+    // The rounding of a score: `step` is `RuleSet::rounding`, positive.
 
-    [[nodiscard]] constexpr int RoundDownToTen(int value, int step = kScoreRounding) noexcept {
+    [[nodiscard]] constexpr int RoundDownTo(int value, int step = kScoreRounding) noexcept {
         return value - value % step;
     }
 
@@ -99,11 +99,11 @@ namespace BECore::Mahjong {
     /// Every score is at most this and a multiple of `step`, whatever the limit is (also `INT_MAX`); what the sums of scores do is
     /// bounded by `kMaxLimit` (`IsPlayable`), not here.
     [[nodiscard]] constexpr int LimitCap(int limit, int step = kScoreRounding) noexcept {
-        return limit > 0 ? RoundDownToTen(limit, step) : 0;
+        return limit > 0 ? RoundDownTo(limit, step) : 0;
     }
 
     /// `value` rounded up to a multiple of `step`; the result has to fit an `int` (a value below a `LimitCap` of the same step does).
-    [[nodiscard]] constexpr int RoundUpToTen(int value, int step = kScoreRounding) noexcept {
+    [[nodiscard]] constexpr int RoundUpTo(int value, int step = kScoreRounding) noexcept {
         const int rest = value % step;
         return rest == 0 ? value : value + step - rest;
     }
