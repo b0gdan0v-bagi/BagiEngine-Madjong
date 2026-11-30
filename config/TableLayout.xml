@@ -45,10 +45,10 @@
       <Discards x="0.425" y="0.61388889" w="0.13125" h="0.25694444"/>  <!-- 544 442 168x185 -->
       <Plate x="0.075" y="0.73888889" w="0.11875" h="0.11111111"/>  <!-- 96 532 152x80 -->
     </Seat>
-    <!-- The right seat, turned: the columns hand, melds, bonus from the edge inwards. The Bonus starts at y 192, below the region table.moveLine
-         (it ends at y 172 and reaches over this column). The Hand and the Melds end at y 576 and 600: the hand row of the
-         phone profile starts at y 608. The Discards start at x 968: the region table.hint ends at x 960, and the block ends at
-         y 436, above table.actions (y 440). The plate lies right of that region, below table.moveLine and left of the Bonus column. -->
+    <!-- The right seat, turned: the columns hand, melds, bonus from the edge inwards, the Bonus from y 192. The Hand and the Melds end at y 576
+         and 600: the hand row of the phone profile starts at y 608. The Discards start at x 968: the region table.hint ends at x 960, and
+         the block ends at y 436, above table.actions (y 440). The plate lies right of that region and of table.moveLine (it ends at x 984),
+         and left of the Bonus column. -->
     <Seat position="1">
       <Hand x="0.9609375" y="0.17777778" w="0.0328125" h="0.62222222" minTileW="32"/>  <!-- 1230 128 42x448 -->
       <Melds x="0.92890625" y="0.17777778" w="0.02890625" h="0.65555556" minTileW="28"/>  <!-- 1189 128 37x472 -->
@@ -82,7 +82,7 @@
     <!-- Free ground for the canvases of the table (MahjongHud, MahjongActions, MahjongHints, MahjongHintsButton; the names are in Table/TableRegions.h).
          A region lies on no tile of the worst-case table (every viewer, the phone profile too), no discard block, no plate and not on the wall
          ring; CheckTableLayoutSpec holds each. Wide borrows them a wing in. What each stays clear of is after it. -->
-    <Free name="table.moveLine" x="0.578125" y="0.12777778" w="0.35" h="0.11111111"/>  <!-- 740 92 448x80; right of the top discards and bonus tiles, above the right seat's plate (y 180) and its rows (they start at y 128 / 192) -->
+    <Free name="table.moveLine" x="0.56875" y="0.12777778" w="0.2" h="0.16666667"/>  <!-- 728 92 256x120; right of the top discards (their plate ends at x 722), below the top bonus tiles, left of the right seat's plate (x 1000) and of the row of HudMenu where a phone's insets move it down and in (in 16:9 it starts about x 1025), above table.hint (y 256) -->
     <Free name="table.selectedTile" x="0.215625" y="0.71111111" w="0.203125" h="0.06666667"/>  <!-- 276 512 260x48; between the bottom plate and the bottom discards, above the bonus row of both the desktop and the phone profile, below the left discards -->
     <Free name="table.hint" x="0.65" y="0.35555556" w="0.1" h="0.24444444"/>  <!-- 832 256 128x176; the gutter between the wall ring (ends x 822) and the right discards (start x 968) -->
     <Free name="table.actions" x="0.5625" y="0.61111111" w="0.34375" h="0.16666667"/>  <!-- 720 440 440x120; right of the bottom discards of both profiles (they end x 712), below the right discards and plate, above the phone profile's meld row (y 564) -->

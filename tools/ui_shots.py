@@ -35,6 +35,11 @@ units, the output (and with it the native copy, up to the largest `maxSize`) is 
 reports another density. The file names carry the picture size only, so the small copies of two densities have the same names and pair in
 `shots.py diff`: give each density a label of its own.
 
+`--safe-area T,R,B,L` (window units, the order of `safeArea` in `set_window`) gives the headless window the insets of a phone: one
+`set_window` with the size and density of the run, before the theme and the scenes. The names do not carry them either: a label of its own.
+
+    python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label cutout --window 915x412 --density 2.625 --safe-area 28,52,32,30
+
 The pictures are never committed: `--out` may not lie inside a git work tree, and the default is
 `~/.claude/plans/mahjong-ui-skin-shots`. The engine's helpers are found through BAGI_ENGINE_DIR (default: `engine` of this repository).
 Exit code: 0 done, 1 failed, 77 skipped (the executable does not exist).
@@ -354,6 +359,17 @@ def parse_density(text: str) -> float:
     return density
 
 
+def parse_safe_area(text: str) -> dict[str, float]:
+    """Four finite numbers `T,R,B,L` as the `safeArea` of `set_window`; the limits of the insets are the engine's to judge."""
+    try:
+        insets = [float(part) for part in text.split(",")]
+    except ValueError:
+        insets = []
+    if len(insets) != 4 or not all(math.isfinite(inset) for inset in insets):
+        raise argparse.ArgumentTypeError(f"'{text}' is not T,R,B,L (for example 28,52,32,30)")
+    return dict(zip(("top", "right", "bottom", "left"), insets))
+
+
 def scene_short_name(full_name: str) -> str:
     return full_name.split("-", 1)[1]
 
@@ -367,7 +383,7 @@ def parse_scenes(text: str) -> list[str]:
     return names
 
 
-def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: float, chosen: list[str] | None, theme: Optional[str]) -> int:
+def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: float, safe_area: Optional[dict[str, float]], chosen: list[str] | None, theme: Optional[str]) -> int:
     """Takes the scenes (all, or the short names in `chosen`); returns how many pictures were written."""
     scenes = [(name, scene) for name, scene in SCENES if chosen is None or scene_short_name(name) in chosen]
     count = 0
@@ -379,6 +395,8 @@ def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: fl
         try:
             reported = client.call("status")["window"]["density"]
             check(math.isclose(reported, density, rel_tol=1e-6), f"the game runs at density {reported}, not {density}")
+            if safe_area is not None:
+                client.call("set_window", {"width": window[0], "height": window[1], "density": density, "safeArea": safe_area})
             if theme is not None:
                 choose_theme(client, theme)
             for name, scene in scenes:
@@ -406,6 +424,8 @@ def main() -> int:
                         help="the size of the headless window (default %dx%d); another size is made by a temporary config/SDLWindowConfig.xml" % DEFAULT_WINDOW)
     parser.add_argument("--density", type=parse_density, default=1.0, metavar="D",
                         help="output pixels per window unit (default 1): the pictures of the same window on a denser display")
+    parser.add_argument("--safe-area", type=parse_safe_area, default=None, metavar="T,R,B,L",
+                        help="the insets of the window in window units, as a phone has them (default none)")
     parser.add_argument("--scenes", default=None, metavar="a,b",
                         help="only these scenes (names without the NN- prefix), only the small copy; default all nine, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
@@ -431,7 +451,7 @@ def main() -> int:
     folder = out / args.label
     try:
         with temporary_window_config(args.window):
-            count = run(args.exe.resolve(), folder, args.seed, args.window, args.density, chosen, args.theme)  # the game runs with its own directory as the working directory
+            count = run(args.exe.resolve(), folder, args.seed, args.window, args.density, args.safe_area, chosen, args.theme)  # the game runs with its own directory as the working directory
     except (ShotFailure, GameLaunchError) as error:
         print(f"FAILED: {error}")
         return EXIT_FAILED

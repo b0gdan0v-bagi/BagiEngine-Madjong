@@ -94,7 +94,7 @@ python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1 
 build/web-venv/bin/python engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
 ```
 
-In that smoke check 3 says `cannot judge` (the editor's picture moves), and check 8 fails although saves work (`web-smoke-saves-check-loading-panel` below). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; that file looks for Playwright in `engine/build/web-venv`, so put the game's venv on its `PATH`.
+In that smoke check 3 says `cannot judge` (the editor's picture moves), so it exits 1; the other checks pass (since engine 0.31.21 the saves check waits for the module to run). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; that file looks for Playwright in `engine/build/web-venv`, so put the game's venv on its `PATH`.
 
 **Works** (the worker's build, headless Chromium, a 1600x900 window; no real browser window yet):
 - The page starts in the editor with the reload notice. The hierarchy lists every node of `MahjongScene` in order. The inspector draws the canvas fields and the element tree; the game's components have no fields, only their checkbox, and a canvas's `variants` are not shown (the engine's limit). An edit in the inspector or by `scene_set` shows in the viewport at once.
@@ -103,10 +103,8 @@ In that smoke check 3 says `cannot judge` (the editor's picture moves), and chec
 - Sprite Library lists the tiles. The engine's log has no warning or error; the browser console has the Debug note about blocking the main thread, a deprecation note of the audio node and, under screenshots, GPU readback notes.
 - Save (the button and `scene_save`, which answers `persistent: false`) clears the unsaved mark. A reload brings back the shipped scene, configs and dock layout; the game's own save is kept ("What differs in the browser"): the `Setup` choices, `Continue` and the answer to the tester question.
 
-**Does not work** (proposed todo ids; what a Save writes was checked on the desktop editor with `--content-overlay`, since a page's files cannot be read):
-- `web-smoke-saves-check-loading-panel` (engine): the smoke's check 8 takes the loading panel over the canvas for the game's first frame on this slow-loading page, so it reads and writes the save folder before the game has started.
+**Does not work** (what a Save writes was checked on the desktop editor with `--content-overlay`, since a page's files cannot be read):
 - A Save writes the running game's state into `SceneConfig.xml`, also with nothing edited: what the components changed (a canvas's or an element's visibility, tile pictures) becomes an override on the `<node ref>`, and a changed element brings the canvas's whole element list with it (entries `editor-play-in-editor` and `prefab-overrides-reflection`; `config/CLAUDE.md`, "Files").
-- `mahjong-hudmenu-covers-hand-small` (mahjong): in a very small landscape picture, such as the 4:3 preset in a viewport some 480 pixels wide, the `NewGame` button of `HudMenu` covers the first tile of the hand (the same in a 477x358 desktop window; clear at 640x480).
 
 **The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one. A worker adds `-DCMAKE_TOOLCHAIN_FILE=<the toolchain file of web-editor-local>` to the configure, since `web-debug` has no `-local` preset, and exports the two variables above.
 
