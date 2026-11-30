@@ -45,6 +45,15 @@ namespace BECore::Mahjong {
         /// The adapter of the control API (`MahjongGameControl.h`).
         IControllableGame* AsControllable() override;
 
+#if BE_WITH_EDITOR
+        /// The cheat commands and the debug panel of the editor (`Editor/CLAUDE.md`).
+        void RegisterEditorTools(GameEditorTools& tools) override;
+        /// The events of the local match as the save keeps them (`MatchRecorder::Events`): empty for a match that is not recorded.
+        const Vector<MatchLogEvent>& GetRecordedEvents() const {
+            return _recorder.Events();
+        }
+#endif
+
         /// Applies the saved choices of `Setup` and opens the panel over a match: the saved one when it replays (`CanContinue()`), else a
         /// random one that is not saved (the panel's `Start` begins the one that is). Writes no save. From here to `Stop()` entering the
         /// background syncs the saves as `Stop()` does.

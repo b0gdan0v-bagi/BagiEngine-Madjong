@@ -232,6 +232,11 @@ namespace BECore::Mahjong {
         /// The name of the player of `seat` that `ShowRemote` gave; empty for a local game and for a number that is no seat.
         [[nodiscard]] const String& NameOf(Seat seat) const noexcept;
 
+        /// The seed the computer players of the match started or resumed last were made from (the `seed` of its `Start`); 0 before the first.
+        [[nodiscard]] uint32_t Seed() const noexcept {
+            return _seed;
+        }
+
         /// The level of each seat of the match started last (the entries of person seats are kept, they play nothing); all `kDefaultLevel`
         /// before the first start.
         [[nodiscard]] const SeatLevels& Levels() const noexcept {
@@ -346,6 +351,7 @@ namespace BECore::Mahjong {
 
         Match& _match;
         Optional<ComputerTable> _table;
+        uint32_t _seed = 0;
         SeatSetup _seats = kDefaultSeatSetup;
         SeatLevels _levels = UniformLevels(kDefaultLevel);
         Seat _viewer = kNoSeat;

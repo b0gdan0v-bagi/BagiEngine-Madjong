@@ -53,6 +53,7 @@ namespace BECore::Mahjong {
         } else {
             _table.emplace(seed, levels);
         }
+        _seed = seed;
         _seats = seats;
         _levels = levels;
         LeaveRemote();
@@ -96,6 +97,7 @@ namespace BECore::Mahjong {
             return replayed;
         }
         _table.emplace(seed, levels);
+        _seed = seed;
         _seats = seats;
         _levels = levels;
         LeaveRemote();
