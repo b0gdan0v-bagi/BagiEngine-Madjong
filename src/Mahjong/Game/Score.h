@@ -108,6 +108,16 @@ namespace BECore::Mahjong {
         return rest == 0 ? value : value + step - rest;
     }
 
+    /// What the points and doubles of the lines of a reading come to: `ScoreBreakdown::raw` and `score`.
+    struct ScoreTotals {
+        int raw = 0;
+        int score = 0;
+    };
+
+    /// `raw` is `points` x 2^`doubles`, saturating at the largest `int`; `score` is `min(raw, LimitCap(limit, rounding))` rounded up to a
+    /// multiple of `rounding` (positive). A limit hand is not scored this way.
+    [[nodiscard]] ScoreTotals TotalsOf(int points, int doubles, int limit, int rounding) noexcept;
+
     /**
      * @brief The score of one seat: every reading of its hand is scored and the best one (the largest `raw`; a tie keeps the first) is
      *        returned with all its lines.

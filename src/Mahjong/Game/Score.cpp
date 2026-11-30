@@ -105,9 +105,9 @@ namespace BECore::Mahjong {
                 breakdown.points += line.points;
                 breakdown.doubles += line.doubles;
             }
-            breakdown.raw = ShiftSaturating(breakdown.points, breakdown.doubles);
-            const int cap = LimitCap(input.limit, input.rules.rounding);
-            breakdown.score = RoundUpTo(breakdown.raw < cap ? breakdown.raw : cap, input.rules.rounding);
+            const ScoreTotals totals = TotalsOf(breakdown.points, breakdown.doubles, input.limit, input.rules.rounding);
+            breakdown.raw = totals.raw;
+            breakdown.score = totals.score;
         }
 
         /// `onlyWinningTile` is read from the hand, not from the reading, so `ScoreSeat` finds it once.
@@ -143,6 +143,14 @@ namespace BECore::Mahjong {
         }
 
     }  // namespace
+
+    ScoreTotals TotalsOf(int points, int doubles, int limit, int rounding) noexcept {
+        ScoreTotals totals;
+        totals.raw = ShiftSaturating(points, doubles);
+        const int cap = LimitCap(limit, rounding);
+        totals.score = RoundUpTo(totals.raw < cap ? totals.raw : cap, rounding);
+        return totals;
+    }
 
     ScoreBreakdown ScoreSeat(const ScoreInput& input) {
         const Vector<Reading> readings = BuildReadings(input);
