@@ -1,6 +1,6 @@
 # BagiEngine-Madjong
 
-Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..10) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop only). The tile art is drawn by a script of this repository.
+Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..10) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop, and a Debug web page through a bridge on the same machine). The tile art is drawn by a script of this repository.
 
 ## Principles
 
@@ -31,7 +31,7 @@ build/macos-debug/bin/BagiMahjong
 - **One command per product:** `python3 engine/tools/dev/dev.py run game` (also `tests`, `server`, `web`, `arena`, `analyzer`; `chain online-local` starts the room server and two games; `info` lists all), described in `dev.json`; the VS Code panel **Bagi Dev** (`engine/tools/vscode/bagi-dev`) has the same buttons and switches build flags as `<preset>-dev` presets in `CMakeUserPresets.json` (`engine/tools/dev/CLAUDE.md`).
 - **Bot arena** (Release, `docs/bot-arena.md`): measures the computer players over thousands of seeds.
 - **EV analyzer** (Release, `docs/ev-analyzer.md`): the expected points of every legal action of one position.
-- **Browser** (Emscripten, `docs/web.md`): build, smoke, deploy. Saves (choices, `Continue`, the room session) are kept in the site's IndexedDB, none in a private window; no match log file or control API there. In the page, finished matches (moves and score, an optional nickname) are sent to the service when the tester says yes; it can be switched off in Options (`docs/tester-match-logs.md`).
+- **Browser** (Emscripten, `docs/web.md`): build, smoke, deploy. Saves (choices, `Continue`, the room session) are kept in the site's IndexedDB, none in a private window; no match log file there, and no control API in a Release page (a Debug page dials a bridge, `docs/web.md`). In the page, finished matches (moves and score, an optional nickname) are sent to the service when the tester says yes; it can be switched off in Options (`docs/tester-match-logs.md`).
 - **Tile art:** `python3 tools/make_tiles.py` (`--check` tells whether the committed atlas is up to date).
 - **Release content** (binary configs; written down, not run, the owner's step): `cmake --preset macos-release`, then `cmake --build --preset macos-release --target BagiMahjongCook`. Ship `build/macos-release/cooked/BagiMahjong/layer0/config` in place of `engine/config` and `layer1/config` in place of `config/`. Cook with the build that ships, and again after every change of a config or of the engine (what is cooked: `config/CLAUDE.md`, "The release cook").
 
