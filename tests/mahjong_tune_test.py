@@ -37,6 +37,21 @@ SKIP_ON_WINDOWS = unittest.skipIf(sys.platform == "win32", "the fake arena is a 
 DECISION_RANGE = (100000, 101000)
 CONFIRMATION_RANGE = (130000, 131000)
 
+# The end of both fake arenas: the document carries the identity of the `--rules` it knows (none for the file that is the classic); from the
+# call `editedFromCall` on the hash is another, as of a preset file edited during a run.
+FAKE_RULES = """
+wanted = options.get("--rules")
+if wanted is not None:
+    found = {{"no-calling": {{"name": "no-calling", "hash": "1111"}}, "no-one-suit": {{"name": "no-one-suit", "hash": "2222"}},
+             "classic-copy.xml": None}}[wanted]
+    if found is not None:
+        if sum(1 for _ in open({calls!r})) - 1 >= config.get("editedFromCall", 10 ** 9):
+            found["hash"] = "9999"
+        document["rules"] = found
+"""
+
+NO_CALLING = {"hash": "1111", "name": "no-calling"}
+
 FAKE_ARENA = """#!{python}
 import hashlib, json, math, sys
 config = json.load(open({config!r}))
@@ -111,8 +126,10 @@ for index, spec in enumerate(focus):
     entry["paired"] = None if index == 0 else dict(against=focus[0], pointsPerHand=paired(points, half), winPercent=paired(wins, half),
                                                    gaveWinPercent=paired(0), standingScore=paired(0))
     entries.append(entry)
-print(json.dumps({{"format": "bagi-arena-report", "version": 1, "first": first, "seeds": int(options["--seeds"]),
-                  "handsPerFocus": 4 * int(options["--seeds"]), "others": options["--others"], "focus": entries}}))
+document = {{"format": "bagi-arena-report", "version": 1, "first": first, "seeds": int(options["--seeds"]),
+            "handsPerFocus": 4 * int(options["--seeds"]), "others": options["--others"], "focus": entries}}
+""" + FAKE_RULES + """
+print(json.dumps(document))
 """
 
 JUDGE_ARENA = """#!{python}
@@ -129,7 +146,8 @@ key = judgement + ":" + options["--first"]
 if key in config.get("failKeys", []):
     print("the fake arena fails on purpose", file=sys.stderr)
     sys.exit(1)
-row = config["calls"][key]
+# the probe of `--rules` is a call of the exploration range, which no judgement plays
+row = {{"points": [0, 0], "wins": [25, 0]}} if options["--first"] == "4000" else config["calls"][key]
 seeds = int(options["--seeds"])
 
 def interval(values):
@@ -143,8 +161,10 @@ entries = [dict(name="normal", pointsPerHand=interval(row["points"]) if judgemen
 if count == 2:
     entries.append(dict(name="tuned", pointsPerHand=interval([9, 9]), winPercent=interval([9, 9]),
                         paired=dict(pointsPerHand=paired(row["points"]), winPercent=paired(row["wins"]))))
-print(json.dumps({{"format": "bagi-arena-report", "version": 1, "first": int(options["--first"]), "seeds": seeds, "handsPerFocus": 4 * seeds,
-                  "others": others, "focus": entries}}))
+document = {{"format": "bagi-arena-report", "version": 1, "first": int(options["--first"]), "seeds": seeds, "handsPerFocus": 4 * seeds,
+            "others": others, "focus": entries}}
+""" + FAKE_RULES + """
+print(json.dumps(document))
 """
 
 DEFAULT_CONFIG = {"scale": 1.0, "noise": 0.05, "half": 0.1}
@@ -439,11 +459,13 @@ def own_call(points, wins) -> dict:
     return {"hands": 1000, "points": {"half": points[1], "mean": points[0]}, "wallSeconds": 1.5, "wins": {"half": wins[1], "mean": wins[0]}}
 
 
-def finished_log(folder: Path, generations: int = tune.TRAINING_GENERATIONS, name: str = "train.jsonl") -> Path:
+def finished_log(folder: Path, generations: int = tune.TRAINING_GENERATIONS, name: str = "train.jsonl", rules: dict = None) -> Path:
     """A `train` log of toy numbers: the new mean of generation g has `wShanten` 5000 + g, and the best monitored row is the first one."""
     path = folder / name
     header = {"candidates": 4, "exploreFirst": 4000, "kind": "header", "monitorSeeds": 10, "seed": 1, "seeds": 10,
               "startWeights": tune.weights_dict(tune.start_weights()), "trainFirst": 200000, "weightNames": [weight.name for weight in tune.WEIGHTS]}
+    if rules is not None:
+        header["rules"] = rules
     lines = [tune.log_line(header)]
     for generation in range(generations):
         new_mean = tune.weights_dict(tuple(5000 + generation if weight.name == "wShanten" else weight.start for weight in tune.WEIGHTS))
@@ -860,6 +882,49 @@ class JudgeTest(unittest.TestCase):
         self.assertIn("cannot run the arena", err)
         self.assertFalse(self.ledger.exists())
 
+    def test_two_presets_and_the_classic_share_no_entry_of_one_ledger(self) -> None:
+        _, classic, _ = self.judge()
+        self.assertNotIn("rules:", classic)
+        code, first, err = self.judge("--rules", "no-calling")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(first.splitlines()[1], "rules: no-calling (hash 1111)")
+        self.assertEqual(self.judge("--rules", "no-one-suit")[0], 0)
+        calls = self.calls()
+        self.assertEqual(len(calls), 6 + 7 + 7)  # a preset is asked for its name first
+        self.assertTrue(all("--rules" not in call for call in calls[:6]))
+        self.assertEqual({call["--rules"] for call in calls[6:13]}, {"no-calling"})
+        self.assertEqual((calls[6]["--first"], calls[6]["--seeds"], calls[6]["--focus"]), ("4000", "1", "normal"))
+        classic_keys = {f"{self.spec}|{judgement}|{first}|1000" for judgement in "ABC" for first in (100000, 130000)}
+        expected = classic_keys | {f"{key}|no-calling|1111" for key in classic_keys} | {f"{key}|no-one-suit|2222" for key in classic_keys}
+        self.assertEqual(set(tune.read_ledger(self.ledger)["entries"]), expected)
+        self.calls_path.unlink()
+        self.assertEqual(self.judge("--rules", "no-calling")[1], first)
+        self.assertEqual(len(self.calls()), 1)  # the probe: every judged call is in the ledger
+
+    def test_a_log_of_other_rules_is_not_judged_from(self) -> None:
+        classic = finished_log(self.temp, name="classic.jsonl")
+        preset = finished_log(self.temp, name="preset.jsonl", rules=NO_CALLING)
+        common = ("--arena", str(self.arena), "--ledger", str(self.ledger), "--jobs", "1")
+        for source in (("--from-log", str(classic), "--rules", "no-calling"), ("--from-log", str(preset)),
+                       ("--from-log", str(preset), "--rules", "no-one-suit")):
+            code, _, err = run_main("judge", *source, *common)
+            self.assertEqual(code, 2, source)
+            self.assertIn("was trained under the rules", err)
+        with mock.patch.object(tune, "DEFAULT_JUDGE_LOG", classic):  # the log nobody named is held to the same
+            self.assertEqual(run_main("judge", "--rules", "no-calling", *common)[0], 2)
+        self.assertTrue(all(call["--first"] == "4000" for call in self.calls()), self.calls())  # probes only
+        self.assertFalse(self.ledger.exists())
+        code, _, err = run_main("judge", "--from-log", str(preset), "--rules", "no-calling", *common)
+        self.assertEqual(code, 0, err)
+
+    def test_a_preset_edited_during_a_judge_stores_only_the_calls_before(self) -> None:
+        self.set_outcome(editedFromCall=3)  # the probe and both calls of A are of the first hash
+        code, out, err = self.judge("--rules", "no-calling")
+        self.assertEqual(code, 1)
+        self.assertIn("was the preset file edited", err)
+        self.assertNotIn("verdict", out)
+        self.assertEqual(sorted(key.split("|")[1] for key in tune.read_ledger(self.ledger)["entries"]), ["A", "A"])
+
     def test_train_still_refuses_the_judged_ranges(self) -> None:
         code, _, err = run_main("train", "--seed", "1", "--candidates", "4", "--seeds", "10", "--train-first", "100000",
                                 "--log", str(self.temp / "train.jsonl"), "--arena", str(self.arena))
@@ -1044,6 +1109,56 @@ class TrainTest(unittest.TestCase):
         for left, right in zip(sorted(trained), sorted(trained)[1:]):
             self.assertLessEqual(left[1], right[0])  # no overlap
         self.assertEqual(calls[1]["--others"], mean)  # generation 0 plays the start weights as the mean
+
+    def test_the_classic_writes_no_rules_and_calls_as_without_the_option(self) -> None:
+        plain, named, copy = (self.temp / name for name in ("plain.jsonl", "named.jsonl", "copy.jsonl"))
+        self.assertEqual(self.train(plain, generations=2)[0], 0)
+        calls = self.calls()
+        self.calls_path.unlink()
+        self.assertEqual(self.train(named, "--rules", "classic", generations=2)[0], 0)
+        self.assertEqual(self.calls(), calls)
+        self.calls_path.unlink()
+        code, out, err = self.train(copy, "--rules", "classic-copy.xml", generations=2)  # a file the arena calls the classic
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.calls()[1:], calls)  # after the probe
+        self.assertNotIn("rules:", out)
+        self.assertTrue(all("--rules" not in call for call in calls))
+        self.assertNotIn("rules", read_records(plain)[0])
+        self.assertEqual(without_wall_seconds(named), without_wall_seconds(plain))
+        self.assertEqual(without_wall_seconds(copy), without_wall_seconds(plain))
+
+    def test_a_preset_is_on_every_call_and_in_the_header(self) -> None:
+        whole, parts = self.temp / "whole.jsonl", self.temp / "parts.jsonl"
+        code, out, err = self.train(whole, "--rules", "no-calling", generations=2)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("rules: no-calling (hash 1111)", out)
+        calls = self.calls()
+        self.assertEqual(len(calls), 1 + 1 + 2 * 2)  # the probe, the start's monitoring, two calls a generation
+        self.assertEqual({call["--rules"] for call in calls}, {"no-calling"})
+        self.assertEqual((calls[0]["--first"], calls[0]["--seeds"], calls[0]["--focus"]), ("4000", "1", "normal"))
+        self.assertEqual(read_records(whole)[0]["rules"], NO_CALLING)
+        self.assertEqual(self.train(parts, "--rules", "no-calling", generations=1)[0], 0)
+        self.assertEqual(self.train(parts, "--resume", "--rules", "no-calling", generations=2)[0], 0)
+        self.assertEqual(without_wall_seconds(parts), without_wall_seconds(whole))
+
+    def test_a_resume_under_other_rules_is_refused_both_ways(self) -> None:
+        classic, preset = self.temp / "classic.jsonl", self.temp / "preset.jsonl"
+        self.train(classic, generations=1)
+        self.train(preset, "--rules", "no-calling", generations=1)
+        before = classic.read_bytes(), preset.read_bytes()
+        for log, rules in ((classic, ("--rules", "no-calling")), (preset, ()), (preset, ("--rules", "no-one-suit"))):
+            code, _, err = self.train(log, "--resume", *rules, generations=2)
+            self.assertEqual(code, 2, (log.name, rules))
+            self.assertIn("the log was made under the rules", err)
+        self.assertEqual((classic.read_bytes(), preset.read_bytes()), before)
+
+    def test_a_preset_edited_during_a_run_stops_it(self) -> None:
+        self.set_config(**DEFAULT_CONFIG, editedFromCall=2)  # the probe and the start's monitoring are of the first hash
+        log = self.temp / "edited.jsonl"
+        code, _, err = self.train(log, "--rules", "no-calling")
+        self.assertEqual(code, 1)
+        self.assertIn("was the preset file edited", err)
+        self.assertEqual([record["kind"] for record in read_records(log)], ["header"])
 
     def test_a_judged_range_is_refused_through_the_command_line(self) -> None:
         log = self.temp / "refused.jsonl"

@@ -10,10 +10,12 @@ namespace BECore::Mahjong::Arena {
         using Tools::AddLeft;
         using Tools::AddRight;
         using Tools::EndLine;
+        using Tools::kSignificantWidth;
+        using Tools::kSignificantWord;
         using Tools::Plain;
+        using Tools::SignedWithInterval;
         using Tools::WithInterval;
 
-        constexpr int kPrecision = Tools::kPlainPrecision;
         constexpr int kNameMinWidth = 22;
         constexpr int kHandsWidth = 7;
         /// "100.00 +- 100.00", "-1234.56 +- 123.45".
@@ -30,17 +32,8 @@ namespace BECore::Mahjong::Arena {
         constexpr int kShareMinWidth = 10;
         constexpr int kKindMinWidth = 24;
         constexpr const char* kIndent = "  ";
-        constexpr StringView kSignificantWord = "significant";
-        constexpr int kSignificantWidth = static_cast<int>(kSignificantWord.size());
         constexpr StringView kOthersLabel = "others (per seat)";
         constexpr double kNanosecondsPerMicrosecond = 1000.0;
-
-        String SignedWithInterval(const MeanInterval& interval) {
-            if (!interval.hasInterval) {
-                return Format("{:+.{}f}", interval.mean, kPrecision);
-            }
-            return Format("{:+.{}f} +- {:.{}f}", interval.mean, kPrecision, interval.half, kPrecision);
-        }
 
         int NameWidth(const ArenaResult& result) {
             int width = kNameMinWidth;
@@ -48,13 +41,6 @@ namespace BECore::Mahjong::Arena {
                 width = eastl::max(width, static_cast<int>(focus.player.name.size()));
             }
             return width;
-        }
-
-        String IntervalRule(const ArenaResult& result) {
-            if (result.count < static_cast<int>(kMinSeedsForInterval)) {
-                return Format("{} seed: no interval (it needs at least {} seeds)", result.count, kMinSeedsForInterval);
-            }
-            return Format("+- is {} standard errors over the seeds (a 95 percent interval); the {} rotations of a seed play one wall, so a seed is one sample", kIntervalZ, kSeatCount);
         }
 
         void AddHeader(String& text, const ArenaResult& result) {
@@ -69,7 +55,7 @@ namespace BECore::Mahjong::Arena {
             if (Tools::ReportsRules(result.settings)) {
                 text.append(Format("{}\n", Tools::RulesReportLine(result.settings)));
             }
-            text.append(Format("{}\n", IntervalRule(result)));
+            text.append(Format("{}\n", SeedIntervalLine(result.count)));
         }
 
         void AddMainTable(String& text, const ArenaResult& result, int nameWidth) {
@@ -238,6 +224,13 @@ namespace BECore::Mahjong::Arena {
         }
 
     }  // namespace
+
+    String SeedIntervalLine(int seeds) {
+        if (seeds < static_cast<int>(kMinSeedsForInterval)) {
+            return Format("{} seed: no interval (it needs at least {} seeds)", seeds, kMinSeedsForInterval);
+        }
+        return Format("+- is {} standard errors over the seeds (a 95 percent interval); the {} rotations of a seed play one wall, so a seed is one sample", kIntervalZ, kSeatCount);
+    }
 
     String FormatArenaReport(const ArenaResult& result, const ArenaReportOptions& options) {
         String text;

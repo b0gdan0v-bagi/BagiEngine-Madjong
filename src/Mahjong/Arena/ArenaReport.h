@@ -22,4 +22,7 @@ namespace BECore::Mahjong::Arena {
      */
     [[nodiscard]] String FormatArenaReport(const ArenaResult& result, const ArenaReportOptions& options = {});
 
+    /// The line of a header that says what the `+-` of a table over `seeds` seeds of four rotations is, without the newline.
+    [[nodiscard]] String SeedIntervalLine(int seeds);
+
 }  // namespace BECore::Mahjong::Arena

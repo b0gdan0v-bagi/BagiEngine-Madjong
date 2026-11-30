@@ -41,6 +41,18 @@ namespace BECore::Mahjong::Tools {
         return Format("{:.{}f} +- {:.{}f}", interval.mean, kPlainPrecision, interval.half, kPlainPrecision);
     }
 
+    /// The word a report puts beside a difference whose interval excludes 0.
+    inline constexpr StringView kSignificantWord = "significant";
+    inline constexpr int kSignificantWidth = static_cast<int>(kSignificantWord.size());
+
+    /// `WithInterval` for a difference: the mean carries its sign.
+    [[nodiscard]] inline String SignedWithInterval(const MeanInterval& interval) {
+        if (!interval.hasInterval) {
+            return Format("{:+.{}f}", interval.mean, kPlainPrecision);
+        }
+        return Format("{:+.{}f} +- {:.{}f}", interval.mean, kPlainPrecision, interval.half, kPlainPrecision);
+    }
+
     [[nodiscard]] inline Vector<double> AsDoubles(const Vector<int>& values) {
         Vector<double> result;
         result.reserve(values.size());
