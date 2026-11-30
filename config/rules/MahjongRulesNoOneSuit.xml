@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The classic with no double for a hand of one suit, with honours or without. -->
+<rules name="no-one-suit" base="classic">
+  <doubles oneSuitWithHonours="0" oneSuitNoHonours="0" />
+</rules>

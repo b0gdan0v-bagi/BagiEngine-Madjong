@@ -1,0 +1,204 @@
+#include "RulePresets.h"
+
+#include <BECore/Reflection/ReaderLimits.h>
+#include <BECore/Reflection/XmlDeserializer.h>
+#include <Generated/MahjongRulePresetFiles.h>
+#include <Mahjong/Game/Match.h>
+
+namespace BECore::Mahjong {
+
+    namespace {
+
+        constexpr StringView kRootElement = "rules";
+        constexpr const char* kNameAttribute = "name";
+        constexpr const char* kBaseAttribute = "base";
+
+        /// What a file says about itself, before its rules are read. The views are into the document.
+        struct PresetHead {
+            StringView name;
+            Optional<StringView> base;
+        };
+
+        [[nodiscard]] bool IsPresetName(StringView name) noexcept {
+            return !name.empty() && name.size() <= kMaxRulePresetNameLength &&
+                   eastl::all_of(name.begin(), name.end(), [](char character) { return (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9') || character == '-'; });
+        }
+
+        [[nodiscard]] std::expected<PresetHead, String> ReadHead(StringView text, pugi::xml_document& document) {
+            if (text.size() > ReaderLimits::kMaxXmlDocumentBytes) {
+                return std::unexpected(String("rules preset: the file is larger than the limit of an XML document"));
+            }
+            const pugi::xml_parse_result parsed = document.load_buffer(text.data(), text.size(), pugi::parse_default, pugi::encoding_utf8);
+            if (!parsed) {
+                return std::unexpected(Format("rules preset: not an XML document: {} (at byte {})", parsed.description(), parsed.offset));
+            }
+            const pugi::xml_node root = document.document_element();
+            if (StringView(root.name()) != kRootElement) {
+                return std::unexpected(Format("rules preset: the root element is '{}', not '{}'", root.name(), kRootElement));
+            }
+            const pugi::xml_attribute name = root.attribute(kNameAttribute);
+            if (!name) {
+                return std::unexpected(String("rules preset: name: missing"));
+            }
+            PresetHead head;
+            head.name = name.value();
+            if (!IsPresetName(head.name)) {
+                return std::unexpected(Format("rules preset: name: '{}' is not a name (a-z, 0-9 and '-', at most {} characters)", head.name, kMaxRulePresetNameLength));
+            }
+            if (const pugi::xml_attribute base = root.attribute(kBaseAttribute)) {
+                head.base = StringView(base.value());
+            }
+            return head;
+        }
+
+        [[nodiscard]] const RulePreset* FindIn(Span<const RulePreset> presets, StringView name) noexcept {
+            for (const RulePreset& preset : presets) {
+                if (preset.name.ToStringView() == name) {
+                    return &preset;
+                }
+            }
+            return nullptr;
+        }
+
+        /// The key to blame for rules that are not playable. Each part is put into the classic rules alone, since its bounds are its own;
+        /// only the minimum score is held to another value (the limit as the rounding cuts it), so it is what is left.
+        [[nodiscard]] StringView UnplayableKey(const RuleSet& rules) noexcept {
+            const auto playableAlone = [&rules](auto member) {
+                MahjongSettings settings;
+                settings.rules.*member = rules.*member;
+                return IsPlayable(settings);
+            };
+            if (!playableAlone(&RuleSet::points)) {
+                return "points";
+            }
+            if (!playableAlone(&RuleSet::doubles)) {
+                return "doubles";
+            }
+            if (!playableAlone(&RuleSet::rounding)) {
+                return "rounding";
+            }
+            if (!playableAlone(&RuleSet::severalKongsCount)) {
+                return "severalKongsCount";
+            }
+            if (!playableAlone(&RuleSet::obviousCopies)) {
+                return "obviousCopies";
+            }
+            if (!playableAlone(&RuleSet::eastPaymentFactor)) {
+                return "eastPaymentFactor";
+            }
+            return "play.minimumScore";
+        }
+
+    }  // namespace
+
+    Span<const RulePresetFile> ShippedRulePresetFiles() noexcept {
+        return kRulePresetFiles;
+    }
+
+    std::expected<RulePreset, String> ParseRulePreset(StringView text, Span<const RulePreset> known) {
+        pugi::xml_document document;
+        const std::expected<PresetHead, String> head = ReadHead(text, document);
+        if (!head) {
+            return std::unexpected(head.error());
+        }
+        RuleSet rules;
+        if (head->base) {
+            const RulePreset* base = FindIn(known, *head->base);
+            if (base == nullptr) {
+                return std::unexpected(Format("rules preset '{}': base: unknown preset '{}'", head->name, *head->base));
+            }
+            rules = base->rules;
+        }
+
+        XmlDeserializer reader;
+        reader.LoadFromXmlNode(XmlNode(document.document_element()));
+        reader.SetStrictValues(true);
+        reader.SetDiagnostics(DiagnosticsMode::Error);
+        reader.NoteKnownKey(kNameAttribute);
+        reader.NoteKnownKey(kBaseAttribute);
+        rules.Deserialize(reader);
+        reader.FinishLoad();
+        if (reader.HasErrors()) {
+            const DeserializeError& error = reader.GetErrors().front();
+            return std::unexpected(Format("rules preset '{}': {}: {}", head->name, error.path, error.errorMessage));
+        }
+
+        if (rules.rounding > kDefaultLimit) {
+            return std::unexpected(Format("rules preset '{}': rounding: {} is above the default limit {}, so every score would be 0", head->name, rules.rounding, kDefaultLimit));
+        }
+        MahjongSettings settings;
+        settings.rules = rules;
+        if (!IsPlayable(settings)) {
+            return std::unexpected(Format("rules preset '{}': {}: outside the bounds of a playable match", head->name, UnplayableKey(rules)));
+        }
+        if (const RulePreset* same = FindIn(known, head->name); same != nullptr && !(same->rules == rules)) {
+            return std::unexpected(Format("rules preset '{}': name: already the name of other rules", head->name));
+        }
+        return RulePreset{PoolString::Intern(head->name), rules, RulesHash(rules)};
+    }
+
+    std::expected<Vector<RulePreset>, String> LoadRulePresets(Span<const RulePresetFile> files) {
+        Vector<pugi::xml_document> documents(files.size());
+        Vector<PresetHead> heads;
+        const auto fileOf = [&heads](StringView name) { return eastl::find_if(heads.begin(), heads.end(), [name](const PresetHead& head) { return head.name == name; }); };
+        for (size_t index = 0; index < files.size(); ++index) {
+            const std::expected<PresetHead, String> head = ReadHead(files[index].text, documents[index]);
+            if (!head) {
+                return std::unexpected(Format("{}: {}", files[index].fileName, head.error()));
+            }
+            if (const auto first = fileOf(head->name); first != heads.end()) {
+                return std::unexpected(Format("{}: rules preset '{}': name: already used by {}", files[index].fileName, head->name, files[first - heads.begin()].fileName));
+            }
+            heads.push_back(*head);
+        }
+        for (size_t index = 0; index < files.size(); ++index) {
+            if (const Optional<StringView> base = heads[index].base; base && fileOf(*base) == heads.end()) {
+                return std::unexpected(Format("{}: rules preset '{}': base: unknown preset '{}'", files[index].fileName, heads[index].name, *base));
+            }
+        }
+
+        // Passes over the files until each had its base read before it; a pass that reads nothing leaves a cycle only
+        Vector<RulePreset> presets;
+        Vector<bool> read(files.size(), false);
+        while (presets.size() < files.size()) {
+            const size_t before = presets.size();
+            for (size_t index = 0; index < files.size(); ++index) {
+                if (read[index] || (heads[index].base && FindIn(presets, *heads[index].base) == nullptr)) {
+                    continue;
+                }
+                std::expected<RulePreset, String> preset = ParseRulePreset(files[index].text, presets);
+                if (!preset) {
+                    return std::unexpected(Format("{}: {}", files[index].fileName, preset.error()));
+                }
+                presets.push_back(*preset);
+                read[index] = true;
+            }
+            if (presets.size() == before) {
+                const size_t index = static_cast<size_t>(eastl::find(read.begin(), read.end(), false) - read.begin());
+                return std::unexpected(Format("{}: rules preset '{}': base: a cycle of bases", files[index].fileName, heads[index].name));
+            }
+        }
+        return presets;
+    }
+
+    Span<const RulePreset> ShippedRulePresets() {
+        static const Vector<RulePreset> presets = [] {
+            std::expected<Vector<RulePreset>, String> loaded = LoadRulePresets(ShippedRulePresetFiles());
+            if (!loaded) {
+                LOG_ERROR("RulePresets: {}", loaded.error());
+                return Vector<RulePreset>();
+            }
+            return eastl::move(*loaded);
+        }();
+        return presets;
+    }
+
+    const RulePreset* FindRulePreset(StringView name) {
+        return FindIn(ShippedRulePresets(), name);
+    }
+
+    void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept {
+        settings.rules = preset.rules;
+    }
+
+}  // namespace BECore::Mahjong

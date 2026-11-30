@@ -1,0 +1,16 @@
+# Rules/ — the rule presets
+
+`RulePresets.h`: a `RuleSet` (`../Game/RuleSet.h`) under a name, with the hash of its values. Reading is here because `Game/` knows no XML. Nothing here needs a `CoreManager`: the tools have none.
+
+## The files
+
+`config/rules/MahjongRules<Name>.xml`, one preset each (the stem has to be unique under `config/`, which the engine scans as a whole): `classic` and the house variants `no-one-suit`, `no-east-factor`, `no-calling`.
+
+- **Compiled in:** the root `CMakeLists.txt` writes their text into `Generated/MahjongRulePresetFiles.h`, because the tools have no content roots and the room server's image holds the executable only. The game reads none through `ConfigManager`; an edit needs a build (which configures again by itself).
+- **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic, `RuleSet{}`).
+- `classic` lists every value, as the template of a new preset, so a new field of `RuleSet` goes there.
+- **Strict:** an unknown key, a bad value, rules no match starts with at the default settings and a rounding above the default limit are errors.
+
+## The hash
+
+`RulesHash` is over the values, not the name or the text of a file, so a comment or a changed order in a file moves nothing. Changing a value of a shipped preset is changing its identity: add a preset under a new name instead. A field added to `RuleSet` must stay out of the hash at the value that keeps the old play (`HashFields` in `RuleSet.cpp`).

@@ -192,6 +192,7 @@ namespace BECore::Mahjong::Tests {
             {"settings.limit", false, "the name of a member in the error text of set_state"},
             {"settings.replayDrawnHand", false, "the name of a member in the error text of set_state"},
             {"settings.startingScore", false, "the name of a member in the error text of set_state"},
+            {"play.minimumScore", false, "a key of a rules preset file in its error (RulePresets.cpp)"},
             {"table.plate.", true, "the four seat plate regions (TableRegions.h)"},
             {"table.centerPanel", false, "a region name (TableRegions.h)"},
             {"table.wall", false, "a region name"},

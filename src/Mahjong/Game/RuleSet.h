@@ -177,4 +177,13 @@ namespace BECore::Mahjong {
     /// (`IsPlayable(MahjongSettings)`).
     [[nodiscard]] bool IsPlayable(const RuleSet& rules) noexcept;
 
+    /**
+     * @brief A hash of the values of `rules`, the same on every platform: how a log tells that a preset still means what it meant.
+     *
+     * FNV-1a over the name and the value of each field in declaration order, so renaming or reordering a field moves every hash.
+     * **A field added later is left out of the hash while it holds the value that keeps the old play**, so that the hashes in older
+     * logs stay valid.
+     */
+    [[nodiscard]] uint64_t RulesHash(const RuleSet& rules) noexcept;
+
 }  // namespace BECore::Mahjong

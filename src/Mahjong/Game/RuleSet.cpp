@@ -29,11 +29,47 @@ namespace BECore::Mahjong {
             return playable;
         }
 
+        /// Room for any `int` in decimal
+        constexpr size_t kDecimalBytes = 12;
+
+        /// FNV-1a, continued from `hash`.
+        void HashText(uint64_t& hash, StringView text) noexcept {
+            for (const char character : text) {
+                hash ^= static_cast<uint8_t>(character);
+                hash *= StringUtils::hashPrime;
+            }
+        }
+
+        /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.
+        template <typename T>
+        void HashFields(uint64_t& hash, const T& value) noexcept {
+            T::ForEachFieldStatic(value, [&hash](StringView name, const auto& field) {
+                HashText(hash, name);
+                if constexpr (std::is_integral_v<std::remove_cvref_t<decltype(field)>>) {
+                    char digits[kDecimalBytes];
+                    const std::to_chars_result written = std::to_chars(digits, digits + kDecimalBytes, static_cast<int>(field));
+                    HashText(hash, "=");
+                    HashText(hash, StringView(digits, static_cast<size_t>(written.ptr - digits)));
+                    HashText(hash, ";");
+                } else {
+                    HashText(hash, "{");
+                    HashFields(hash, field);
+                    HashText(hash, "}");
+                }
+            });
+        }
+
     }  // namespace
 
     bool IsPlayable(const RuleSet& rules) noexcept {
         return ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) && IsWithin(rules.rounding, 1, kMaxScoreRounding) &&
                IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) && IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor);
+    }
+
+    uint64_t RulesHash(const RuleSet& rules) noexcept {
+        uint64_t hash = StringUtils::hashOffset;
+        HashFields(hash, rules);
+        return hash;
     }
 
 }  // namespace BECore::Mahjong

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The classic with East paying and receiving as every other seat. -->
+<rules name="no-east-factor" base="classic" eastPaymentFactor="1" />
