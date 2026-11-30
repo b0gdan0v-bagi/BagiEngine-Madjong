@@ -24,9 +24,9 @@ namespace BECore::Mahjong::Arena {
     [[nodiscard]] String ChartsUsage();
 
     /**
-     * @brief Reads the arguments (without the name of the program): `--kind=claims|discards` (default `claims`), `--first=N`,
-     *        `--seeds=COUNT`, `--worlds=N`, `--jobs=N` (0 = hardware concurrency), `--markdown`, `--help` (the flags of `ArenaChartsFlags`;
-     *        what is ignored: `Tools::ReadFlags`).
+     * @brief Reads the arguments (without the name of the program): `--kind=claims|discards` (default `claims`), `--rules=NAME|FILE`
+     *        (`Tools::ResolveRulesOption`; default the classic), `--first=N`, `--seeds=COUNT`, `--worlds=N`, `--jobs=N` (0 = hardware
+     *        concurrency), `--markdown`, `--help` (the flags of `ArenaChartsFlags`; what is ignored: `Tools::ReadFlags`).
      *
      * `--help` wins wherever it stands. A bad argument is an error text that names the option.
      */

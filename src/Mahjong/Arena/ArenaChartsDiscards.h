@@ -99,12 +99,13 @@ namespace BECore::Mahjong::Arena {
     };
 
     /**
-     * @brief Plays the hand of `seed` and keeps every own turn the charts measure (`SelectDiscardPair` says `Measured`).
+     * @brief Plays the hand of `seed` under `settings` and keeps every own turn the charts measure (`SelectDiscardPair` says
+     *        `Measured`).
      *
      * The observer of `PlayArenaHand` reads `MakeTableView(hand, actor)` in `Phase::Discard` and nothing else of the model, so the hand
      * is played exactly as without it.
      */
-    [[nodiscard]] std::expected<DiscardTurns, String> CollectDiscardTurns(uint32_t seed, const ArenaPlayers& players);
+    [[nodiscard]] std::expected<DiscardTurns, String> CollectDiscardTurns(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players);
 
     /// One measured turn: the class, the pair (kept for the report's examples) and what the valued discard gains over Normal's.
     struct DiscardRow {

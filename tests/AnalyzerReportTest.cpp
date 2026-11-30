@@ -260,7 +260,7 @@ namespace BECore::Mahjong::Analyzer {
     TEST(AnalyzerReportTest, ALineWithoutALabelIsTheBytesTheOldToolWrote) {
         // No command line gives an empty label, so this fixture is the line of `--position` with `source` set to `null` by hand.
         const String text = Tests::GoldenText("position_claim.txt");
-        const std::expected<TableView, String> view = ParsePosition(StringView(text.c_str(), text.size()));
+        const std::expected<TableView, String> view = ParsePosition(StringView(text.c_str(), text.size()), MahjongSettings{});
         ASSERT_TRUE(view.has_value()) << view.error().c_str();
         AnalyzerConfig config;
         config.worlds = kGoldenWorlds;

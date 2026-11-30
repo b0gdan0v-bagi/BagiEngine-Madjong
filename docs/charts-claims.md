@@ -69,7 +69,9 @@ cmake --build --preset macos-release --target BagiMahjongCharts
 build/macos-release/bin/BagiMahjongCharts --first=1 --seeds=4 --worlds=50 --jobs=0
 ```
 
-Options: `--first=N` (the first seed), `--seeds=COUNT` (one hand each; 1 to `kMaxSeeds` = 1 000 000), `--worlds=N` (per window; 1 to `kMaxChartWorlds` = 1 000 000), `--jobs=N` (threads in all, 0 = one per core; whole
+Options: `--rules=NAME|FILE` (the rules every hand and its worlds are played under: a shipped preset or a preset file, as in
+`docs/bot-arena.md`, "Rules"; default `classic`; the header of rules other than the classic has a line `rules: <name> (hash ...)`;
+the numbers of this doc are the classic's), `--first=N` (the first seed), `--seeds=COUNT` (one hand each; 1 to `kMaxSeeds` = 1 000 000), `--worlds=N` (per window; 1 to `kMaxChartWorlds` = 1 000 000), `--jobs=N` (threads in all, 0 = one per core; whole
 seeds each, so it helps up to the number of seeds), `--markdown` (the tables as markdown: the numbers of this doc are pasted from it,
 never typed), `--help`. A value is written `--name=value`, the first of a repeated option wins, an argument that is no option is
 ignored and a misspelt one is an error. The same arguments give the same bytes at any `--jobs`. Exit codes as the arena: 0, 1 (a refused action or a

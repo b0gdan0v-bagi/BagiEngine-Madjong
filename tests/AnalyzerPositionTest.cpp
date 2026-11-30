@@ -22,13 +22,14 @@ namespace BECore::Mahjong::Tests {
 
         // LogPosition holds a view, a seat, who played it, an action and two numbers: never a model.
         void CheckMembers(const LogPosition& position) {
-            const auto& [view, seat, by, logged, hand, actionIndex] = position;
+            const auto& [view, seat, by, logged, hand, actionIndex, rulesName] = position;
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(view)>, TableView>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(seat)>, Seat>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(by)>, SeatKind>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(logged)>, HandAction>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(hand)>, int>);
             static_assert(std::is_same_v<std::remove_cvref_t<decltype(actionIndex)>, int>);
+            static_assert(std::is_same_v<std::remove_cvref_t<decltype(rulesName)>, PoolString>);
         }
 
         int HandCount(const Vector<MatchLogEvent>& events) {
@@ -112,13 +113,13 @@ namespace BECore::Mahjong::Tests {
         }
 
         TableView Parse(const String& text) {
-            const std::expected<TableView, String> view = Analyzer::ParsePosition(text);
+            const std::expected<TableView, String> view = Analyzer::ParsePosition(text, MahjongSettings{});
             EXPECT_TRUE(view.has_value()) << (view.has_value() ? "" : view.error().c_str());
             return view.has_value() ? *view : TableView{};
         }
 
         String ParseError(const String& text) {
-            const std::expected<TableView, String> view = Analyzer::ParsePosition(text);
+            const std::expected<TableView, String> view = Analyzer::ParsePosition(text, MahjongSettings{});
             EXPECT_FALSE(view.has_value()) << "the position should have been refused";
             return view.has_value() ? String() : view.error();
         }

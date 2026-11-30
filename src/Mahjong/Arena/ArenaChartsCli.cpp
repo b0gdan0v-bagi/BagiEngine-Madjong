@@ -4,12 +4,14 @@
 #include <Mahjong/Arena/ArenaChartsFlags.h>
 #include <Mahjong/ToolsCommon/CliFlags.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 
 namespace BECore::Mahjong::Arena {
 
     namespace {
 
         constexpr StringView kKindOption = "--kind";
+        constexpr StringView kRulesOption = "--rules";
         constexpr StringView kFirstOption = "--first";
         constexpr StringView kSeedsOption = "--seeds";
         constexpr StringView kWorldsOption = "--worlds";
@@ -45,6 +47,8 @@ namespace BECore::Mahjong::Arena {
                       "options (a value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored,\n"
                       "and a misspelt one is an error):\n"
                       "  {kind}=KIND     claims or discards; default {kindDefault}\n"
+                      "  {rules}=NAME    the rules every hand is played under: a shipped preset ({presets}) or the path of a preset\n"
+                      "                  file ending in {extension}; the report names rules other than the classic; default {rulesDefault}\n"
                       "  {first}=N       the first seed; default {firstDefault}\n"
                       "  {seeds}=COUNT   the number of seeds, one hand each (1 to {maxSeeds}); default {seedsDefault}\n"
                       "  {worlds}=N      the worlds (sampled hidden tiles, each with a rollout per action) per window or turn (1 to {maxWorlds}); default {worldsDefault}\n"
@@ -59,7 +63,8 @@ namespace BECore::Mahjong::Arena {
                       FormatArg("worlds", kWorldsOption), FormatArg("jobs", kJobsOption), FormatArg("markdown", kMarkdownOption), FormatArg("help", kHelpOption),
                       FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultChartSeeds), FormatArg("worldsDefault", kDefaultChartWorlds), FormatArg("maxJobs", kMaxJobs),
                       FormatArg("maxSeeds", kMaxSeeds), FormatArg("maxWorlds", kMaxChartWorlds), FormatArg("jobsDefault", kDefaultJobs), FormatArg("ok", kExitOk),
-                      FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
+                      FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments), FormatArg("rules", kRulesOption), FormatArg("presets", ShippedRulePresetNames().c_str()),
+                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName));
     }
 
     std::expected<ChartsArgs, String> ParseChartsArgs(Span<const StringView> args) {
@@ -83,6 +88,13 @@ namespace BECore::Mahjong::Arena {
         parsed.config.count = flags._seeds;
         parsed.config.worlds = flags._worlds;
         parsed.config.jobs = Tools::ResolveJobs(flags._jobs);
+        if (flags._rules.has_value()) {
+            const std::expected<RulePreset, String> preset = Tools::ResolveRulesOption(*flags._rules);
+            if (!preset.has_value()) {
+                return std::unexpected(Format("{}: {}", kRulesOption, preset.error().c_str()));
+            }
+            ApplyPreset(parsed.config.settings, *preset);
+        }
         const String problem = ValidateChartsConfig(parsed.config);
         if (!problem.empty()) {
             return std::unexpected(problem);

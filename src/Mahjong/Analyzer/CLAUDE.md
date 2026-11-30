@@ -2,6 +2,8 @@
 
 Namespace `BECore::Mahjong::Analyzer`, plain C++, no engine services. The program is `BagiMahjongAnalyzer` (`tools/analyzer/main.cpp` forwards `argv` and supplies the reader of files and of `-`); usage, the position text, how to read the columns and the measurement of the default: `docs/ev-analyzer.md`.
 
+**Rules:** a log is analyzed under its own (`LogPosition::rulesName`; the rules themselves are in the view), a hand-written position under the settings `ParsePosition` is given (`--rules`, refused with `--log`). A report and a JSON line name them (`ReportedRules`) only when they are not the classic, so classic output keeps its bytes.
+
 **A position is a `TableView` and nothing else.** Every entry point takes or returns a `TableView` (`MakeTableView(model, seat)`), never a `HandModel`, so "the analysis sees what the seat sees" holds by the types. A log position is replayed to the decision and reduced to the view of the acting seat; a hand-written position gets an arbitrary consistent fill for its hidden tiles and is reduced at once (the fill never reaches the analysis).
 
 | File | What |

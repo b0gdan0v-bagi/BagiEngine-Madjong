@@ -4,6 +4,7 @@
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/MatchLogJson.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/SessionTestSupport.h>
 
@@ -23,11 +24,20 @@ namespace BECore::Mahjong::Tests {
         int hands = kShortMatchHands;
         /// Stop once this many hands are settled (0 = play to the end): a match given up. A match of that many hands is over, not given up.
         int stopAfterHands = 0;
+        /// The shipped preset the match is played under; empty: the classic.
+        StringView preset;
     };
 
     inline Vector<MatchLogEvent> PlayLog(const LogSpec& spec) {
         MahjongSettings settings;
         settings.handsPerMatch = spec.hands;
+        if (!spec.preset.empty()) {
+            const RulePreset* preset = FindRulePreset(spec.preset);
+            EXPECT_NE(preset, nullptr);
+            if (preset != nullptr) {
+                ApplyPreset(settings, *preset);
+            }
+        }
         Match match;
         TableSession session(match);
         session.SetLogOrigin(spec.origin);

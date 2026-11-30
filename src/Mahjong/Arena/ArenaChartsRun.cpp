@@ -143,6 +143,7 @@ namespace BECore::Mahjong::Arena {
         seeds.jobs = config.jobs;
         seeds.focus.push_back(*normal);
         seeds.others = *normal;
+        seeds.settings = config.settings;
         const String problem = ValidateArenaConfig(seeds);
         if (!problem.empty()) {
             return problem;
@@ -163,7 +164,7 @@ namespace BECore::Mahjong::Arena {
         }
         ArenaPlayers players;
         players.fill(*normal);
-        return RunCharts(config, [&players](uint32_t seed) { return CollectClaimWindows(seed, players); });
+        return RunCharts(config, [&config, &players](uint32_t seed) { return CollectClaimWindows(seed, config.settings, players); });
     }
 
     std::expected<ChartsResult, String> RunCharts(const ChartsConfig& config, const ChartsHandSource& source) {
@@ -182,6 +183,7 @@ namespace BECore::Mahjong::Arena {
         result.first = config.first;
         result.count = config.count;
         result.worlds = config.worlds;
+        result.settings = config.settings;
         result.seeds.reserve(seedCount);
         for (SeedSlot& slot : slots) {
             result.counters.Add(slot.counters);
@@ -207,7 +209,7 @@ namespace BECore::Mahjong::Arena {
         }
         ArenaPlayers players;
         players.fill(*normal);
-        return RunDiscardCharts(config, [&players](uint32_t seed) { return CollectDiscardTurns(seed, players); });
+        return RunDiscardCharts(config, [&config, &players](uint32_t seed) { return CollectDiscardTurns(seed, config.settings, players); });
     }
 
     std::expected<DiscardChartsResult, String> RunDiscardCharts(const ChartsConfig& config, const DiscardHandSource& source) {
@@ -226,6 +228,7 @@ namespace BECore::Mahjong::Arena {
         result.first = config.first;
         result.count = config.count;
         result.worlds = config.worlds;
+        result.settings = config.settings;
         result.seeds.reserve(seedCount);
         for (DiscardSlot& slot : slots) {
             result.counters.Add(slot.counters);

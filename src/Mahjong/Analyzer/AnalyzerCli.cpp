@@ -6,6 +6,7 @@
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/ToolsCommon/CliFlags.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -16,6 +17,7 @@ namespace BECore::Mahjong::Analyzer {
         constexpr StringView kActionOption = "--action";
         constexpr StringView kSeatOption = "--seat";
         constexpr StringView kPositionOption = "--position";
+        constexpr StringView kRulesOption = "--rules";
         constexpr StringView kWorldsOption = "--worlds";
         constexpr StringView kSeedOption = "--seed";
         constexpr StringView kJobsOption = "--jobs";
@@ -25,7 +27,7 @@ namespace BECore::Mahjong::Analyzer {
         constexpr StringView kSkippedReason = "single legal action";
 
         /// The problem with the combination of options, or an empty text.
-        String CheckCombination(const AnalyzerArgs& args) {
+        String CheckCombination(const AnalyzerArgs& args, bool hasRules) {
             const bool fromLog = !args.logFile.empty();
             const bool fromText = !args.positionFile.empty();
             if (fromLog && fromText) {
@@ -42,6 +44,9 @@ namespace BECore::Mahjong::Analyzer {
                     }
                 }
                 return {};
+            }
+            if (hasRules) {
+                return Format("{} is for {}, not for {}: a log carries its own rules", kRulesOption, kPositionOption, kLogOption);
             }
             if (args.hand == 0) {
                 return Format("{} needs {} (the number of the hand, counted from 1)", kLogOption, kHandOption);
@@ -147,12 +152,13 @@ namespace BECore::Mahjong::Analyzer {
             if (!text.has_value()) {
                 return text.error();
             }
-            const std::expected<TableView, String> view = ParsePosition(StringView(text->data(), text->size()));
+            const std::expected<TableView, String> view = ParsePosition(StringView(text->data(), text->size()), args.settings);
             if (!view.has_value()) {
                 return Format("{}: {}", file, view.error().c_str());
             }
             PositionLabel label;
             label.source = args.positionFile;
+            label.rulesName = args.settings.rulesName;
             return reporter.Report(*view, label);
         }
 
@@ -166,6 +172,10 @@ namespace BECore::Mahjong::Analyzer {
         WriteAction(writer, position.view.legal.front());
         writer.Member("actionIndex", position.actionIndex);
         writer.Member("hand", position.hand);
+        if (const MahjongSettings rules = ReportedRules(position.view, position.rulesName); Tools::ReportsRules(rules)) {
+            writer.Key("rules");
+            WriteRules(writer, rules);
+        }
         writer.Member("seat", position.seat);
         writer.Member("skipped", kSkippedReason);
         writer.Member("source", source);
@@ -194,6 +204,9 @@ namespace BECore::Mahjong::Analyzer {
                       "  {position}=FILE   a hand-written position in the tile notation (docs/ev-analyzer.md); {position}={stdin} reads the standard input\n"
                       "\n"
                       "options:\n"
+                      "  {rules}=NAME      with {position}: the rules the hand is played under, a shipped preset ({presets}) or the path of a\n"
+                      "                    preset file ending in {extension}; default {rulesDefault}; a log is analyzed under its own rules; the report names rules\n"
+                      "                    other than the classic\n"
                       "  {worlds}=N        the sampled worlds, {minWorlds} to {maxWorlds}; default {worldsDefault}\n"
                       "  {seed}=N          the seed of the worlds and their rollouts; default {seedDefault}\n"
                       "  {jobs}=N          N threads for the worlds (1 to {maxJobs}; 0 is one per core); the output is the same bytes whatever N is; default {jobsDefault}\n"
@@ -205,7 +218,8 @@ namespace BECore::Mahjong::Analyzer {
                       FormatArg("stdin", kStandardInputName), FormatArg("worlds", kWorldsOption), FormatArg("minWorlds", kMinWorlds), FormatArg("maxWorlds", kMaxWorlds),
                       FormatArg("worldsDefault", kDefaultWorlds), FormatArg("seed", kSeedOption), FormatArg("seedDefault", kDefaultSeed), FormatArg("jobs", kJobsOption),
                       FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs), FormatArg("json", kJsonOption), FormatArg("help", kHelpOption), FormatArg("ok", kExitOk),
-                      FormatArg("failed", kExitAnalysisFailed), FormatArg("bad", kExitBadArguments));
+                      FormatArg("failed", kExitAnalysisFailed), FormatArg("bad", kExitBadArguments), FormatArg("rules", kRulesOption), FormatArg("presets", ShippedRulePresetNames().c_str()),
+                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName));
     }
 
     std::expected<AnalyzerArgs, String> ParseAnalyzerArgs(Span<const StringView> args) {
@@ -228,9 +242,16 @@ namespace BECore::Mahjong::Analyzer {
         parsed.config.seed = flags._seed;
         parsed.jobs = Tools::ResolveJobs(flags._jobs);
         parsed.json = flags._json;
-        const String problem = CheckCombination(parsed);
+        const String problem = CheckCombination(parsed, flags._rules.has_value());
         if (!problem.empty()) {
             return std::unexpected(problem);
+        }
+        if (flags._rules.has_value()) {
+            const std::expected<RulePreset, String> preset = Tools::ResolveRulesOption(*flags._rules);
+            if (!preset.has_value()) {
+                return std::unexpected(Format("{}: {}", kRulesOption, preset.error().c_str()));
+            }
+            ApplyPreset(parsed.settings, *preset);
         }
         return parsed;
     }

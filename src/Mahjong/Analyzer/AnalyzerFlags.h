@@ -20,6 +20,8 @@ namespace BECore::Mahjong::Analyzer {
         /// The literals are the first and the last seat, `kSeatCount - 1` (an attribute takes numbers only, here and below).
         BE_REFLECT_FIELD BE_FIELD_ATTRS(range(0, 3)) Optional<Seat> _seat;
         BE_REFLECT_FIELD String _position;
+        /// Given with an empty value too: it is refused, not the classic.
+        BE_REFLECT_FIELD Optional<String> _rules;
         /// The literals are `kMinWorlds` and `kMaxWorlds`.
         BE_REFLECT_FIELD BE_FIELD_ATTRS(range(1, 1000000)) int _worlds = kDefaultWorlds;
         BE_REFLECT_FIELD uint32_t _seed = kDefaultSeed;

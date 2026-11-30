@@ -21,17 +21,22 @@ namespace BECore::Mahjong::Analyzer {
         int actionIndex = 0;
         bool hasLogged = false;
         HandAction logged;
+        /// The preset of the view's rules (`MahjongSettings::rulesName`); a report names it unless it is the classic (empty).
+        PoolString rulesName;
     };
 
     [[nodiscard]] PositionLabel LabelOfLogPosition(StringView file, const LogPosition& position);
+
+    /// The settings a report names the rules by: the rules of `view` under the preset's name.
+    [[nodiscard]] MahjongSettings ReportedRules(const TableView& view, PoolString rulesName) noexcept;
 
     /// The one place that writes an action for a person (`discard 5p declare`, `claim chow 3s-4s-5s`, `pass`).
     [[nodiscard]] String ActionNotation(const HandAction& action);
 
     /**
-     * @brief The text of one analysis: the header, the position (written from `view`, the view the analysis was made on) and a row
-     * per legal action, best EV first, `view.legal` order breaking a tie. Columns and notes: `docs/ev-analyzer.md`, "Reading the
-     * report". The header says the opponents are Normal bots and the numbers are not an equilibrium. A cell without a number is blank,
+     * @brief The text of one analysis: the header, the position (written from `view`, the view the analysis was made on; a line names
+     * rules other than the classic) and a row per legal action, best EV first, `view.legal` order breaking a tie. Columns and notes:
+     * `docs/ev-analyzer.md`, "Reading the report". The header says the opponents are Normal bots and the numbers are not an equilibrium. A cell without a number is blank,
      * never `nan`.
      *
      * Fixed-width columns, `kReportPrecision` digits and no locale: the same input gives the same bytes on every platform.
@@ -46,6 +51,7 @@ namespace BECore::Mahjong::Analyzer {
      * ```
      * {"version", "source", "hand", "actionIndex"          the label (null when not from a log / unnamed)
      *  "logged": action object | null,
+     *  "rules": {"hash", "name"} as a log writes them, the member left out under the classic,
      *  "seat", "seatWind", "roundWind", "phase", "own": "1p 2p ...", "pending": "5p" | null, "liveTiles",
      *  "worldsAsked", "worldsPlayed", "worldsDropped", "seed", "normalSeed", "intervalZ",
      *  "opponents": "normal", "opponentLevel": 5, "seatAfterAction": "normal", "hiddenTiles": "uniform", "points": "this hand",
