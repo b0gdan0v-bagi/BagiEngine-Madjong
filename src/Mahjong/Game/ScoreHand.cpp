@@ -1,5 +1,6 @@
 #include "ScoreHand.h"
 
+#include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/HandShape.h>
 
 namespace BECore::Mahjong {
@@ -23,18 +24,14 @@ namespace BECore::Mahjong {
             return 0;
         }
 
-        ScoreInput MakeScoreInput(const HandModel& model, Seat seat, const Optional<HandResult>& result) {
+        /// What the score of `seat` reads from the hand and the table, win or no win.
+        ScoreInput MakeSeatInput(const HandModel& model, Seat seat) {
             ScoreInput input;
             input.hand = model.GetHand(seat);
             input.seatWind = model.SeatWind(seat);
             input.roundWind = model.RoundWind();
             input.limit = model.GetSettings().limit;
             input.rules = model.GetSettings().rules;
-            if (result.has_value() && result->kind == ResultKind::Win && result->winner == seat) {
-                input.won = true;
-                input.result = *result;
-                input.visibleWinningTileCopies = CountVisibleCopies(model, result->winningTile);
-            }
             return input;
         }
 
@@ -50,6 +47,22 @@ namespace BECore::Mahjong {
         return copies;
     }
 
+    ScoreInput MakeWinInput(const HandModel& model, const HandResult& win) {
+        ScoreInput input = MakeSeatInput(model, win.winner);
+        input.won = true;
+        input.result = win;
+        input.visibleWinningTileCopies = CountVisibleCopies(model, win.winningTile);
+        // With the tiles of a waiting hand only, the winner has not taken the tile: a claim that is asked about, whose discard is
+        // still in the pile.
+        if (static_cast<int>(input.hand.concealed.size()) + kTilesPerSet * static_cast<int>(input.hand.melds.size()) == kDealtTiles) {
+            input.hand.AddConcealed(win.winningTile);
+            if (win.source == WinSource::Discard) {
+                --input.visibleWinningTileCopies;
+            }
+        }
+        return input;
+    }
+
     HandSettlement SettleHand(const HandModel& finished) {
         const Optional<HandResult>& result = finished.Result();
         HandSettlement settlement;
@@ -58,7 +71,8 @@ namespace BECore::Mahjong {
         settlement.east = finished.East();
         settlement.roundWind = finished.RoundWind();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            settlement.breakdowns[seat] = ScoreSeat(MakeScoreInput(finished, seat, result));
+            const bool wins = settlement.winner == seat;
+            settlement.breakdowns[seat] = ScoreSeat(wins ? MakeWinInput(finished, *result) : MakeSeatInput(finished, seat));
             settlement.scores[seat] = settlement.breakdowns[seat].score;
         }
         settlement.deltas = Settle(settlement.scores, settlement.winner, settlement.east, finished.GetSettings().rules.eastPaymentFactor);

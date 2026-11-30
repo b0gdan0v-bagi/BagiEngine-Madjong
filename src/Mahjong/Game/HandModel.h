@@ -21,7 +21,7 @@ namespace BECore::Mahjong {
               NotWaiting,      // a calling hand is declared with a discard that leaves a hand that is not waiting
               AlreadyCalling,  // the seat has declared its calling hand already
               NotCalling,      // the rules ask for the calling-hand declaration to win and it is not made
-              CannotWin,       // the declaration does not stand in the way but the hand is not a winning one (or the tile was not drawn)
+              CannotWin,       // the declaration does not stand in the way but there is no win: shape, minimum score, or a tile not drawn
               IllegalClaim,    // the claim is not possible for the seat (claim window)
               AlreadyDecided,  // the seat has claimed or passed already (claim window)
               IllegalKong,     // no four equal concealed tiles to declare, or no open pung of that kind with the fourth tile in hand
@@ -209,7 +209,8 @@ namespace BECore::Mahjong {
      * tile and the pung stays a pung in the owner's hand.
      *
      * The procedure follows `settings.rules.play` (`PlayRules`): whether a win needs the calling hand declared (the declaration
-     * itself is always open), whether there are chows, whether a kong can be robbed.
+     * itself is always open), whether there are chows, whether a kong can be robbed, and the least score a win must come to (a win
+     * below it is neither listed nor accepted).
      *
      * A model that was never begun is a finished, drawn hand, so a result exists exactly when the phase is `Finished`.
      *
@@ -312,8 +313,8 @@ namespace BECore::Mahjong {
         /**
          * @brief The current seat wins with the tile it has just drawn (a self-draw win).
          *
-         * Needs the calling-hand declaration where the rules ask for it (`NotCalling`) and a winning shape (`CannotWin`, which also
-         * covers a seat that did not draw its tile, such as after a claim).
+         * Needs the calling-hand declaration where the rules ask for it (`NotCalling`) and a winning shape worth the minimum score
+         * (`CannotWin`, which also covers a seat that did not draw its tile, such as after a claim).
          */
         HandStatus DeclareWin(Seat seat);
 
@@ -340,15 +341,16 @@ namespace BECore::Mahjong {
          * `chowFirst` is the lowest tile of the chosen sequence (only for `ClaimKind::Chow`). The claim is stored and carried out when
          * the window is decided (priority: `Game/CLAUDE.md`, "HandModel"). Errors, in this order: `WrongPhase`;
          * `NotYourTurn` (not a seat, the discarder or the kong's owner, or a seat that is not in the window because it has no legal
-         * claim; this comes first for every kind of claim); `AlreadyDecided`; for a seat in the window, `NotCalling` / `CannotWin` for
-         * a mahjong claim without a declaration the rules ask for or without a winning hand; `IllegalClaim` for any other claim the seat cannot make
-         * (in `Phase::RobKong` that is every claim but mahjong).
+         * claim; this comes first for every kind of claim); `AlreadyDecided`; for a seat in the window, a mahjong claim it cannot make
+         * is `NotCalling` without a declaration the rules ask for and `CannotWin` otherwise (shape or minimum score); `IllegalClaim`
+         * for any other claim the seat cannot make (in `Phase::RobKong` that is every claim but mahjong).
          */
         HandStatus Claim(Seat seat, ClaimKind kind, Tile chowFirst = Tile{});
 
         /// Everything `seat` can do now, in this order: the discards (each distinct tile, also with the calling-hand declaration where
         /// `Discard` accepts it), `DeclareWin`, the kongs; or, in a window, the `LegalClaims` plus `Pass`. Empty for a seat that is
-        /// not to act and for a number that is no seat. The returned list is its one allocation; an empty answer makes none.
+        /// not to act and for a number that is no seat. The returned list is its one allocation and an empty answer makes none, except
+        /// under a minimum score, where a winning shape is scored.
         [[nodiscard]] Vector<HandAction> LegalActions(Seat seat) const;
         /// Carries out `action` for `seat` through the method of its kind, with its errors. An action that `LegalActions` would not
         /// list (once the fields its kind ignores are left empty) is refused.

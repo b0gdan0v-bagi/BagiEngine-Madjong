@@ -151,7 +151,7 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool chowAllowed = true;
         /// A pung upgraded to a kong may be taken for a mahjong.
         BE_REFLECT_FIELD bool robbingKongAllowed = true;
-        /// The least score a win must come to; 0: any.
+        /// The least score a win must come to; 0: any. A match takes no more than a hand can score (`IsPlayable(MahjongSettings)`).
         BE_REFLECT_FIELD int minimumScore = 0;
 
         bool operator==(const PlayRules&) const = default;

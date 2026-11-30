@@ -24,12 +24,21 @@ namespace BECore::Mahjong {
      * @brief The copies of the winning kind `winningTile` that lie open on the table: in the shared pile and in the open melds of all
      *        four seats, the winner's too.
      *
-     * The winning tile itself is not counted: a win on a discard has taken it out of the pile, a robbed kong has taken it out of the
-     * kong (so the owner's pung of three counts three), a self-draw holds it among the concealed tiles. Concealed kongs and tiles
-     * are not visible. This is the one place of the reading "obviously last of four" (`Game/CLAUDE.md`, "Scoring readings decided by
-     * the owner").
+     * The winning tile itself is not counted: a win on a discard has taken it out of the pile (`MakeWinInput` leaves out one that is
+     * still pending), a robbed kong has taken it out of the kong (so the owner's pung of three counts three), a self-draw holds it
+     * among the concealed tiles. Concealed kongs and tiles are not visible. This is the one place of the reading "obviously last of
+     * four" (`Game/CLAUDE.md`, "Scoring readings decided by the owner").
      */
     [[nodiscard]] int CountVisibleCopies(const HandModel& model, Tile winningTile) noexcept;
+
+    /**
+     * @brief What a win is scored from, for the settlement of a finished hand and for the minimum score of one not yet made, so the
+     *        two cannot differ.
+     *
+     * `win` is the result of `model`, or a win `model` is only asked about: a self-draw by the current seat, or a claim in an open
+     * window, where the winner does not hold the tile yet.
+     */
+    [[nodiscard]] ScoreInput MakeWinInput(const HandModel& model, const HandResult& win);
 
     /**
      * @brief Scores the four seats of a finished hand and settles the payments.

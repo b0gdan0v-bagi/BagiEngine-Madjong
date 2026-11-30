@@ -50,7 +50,7 @@ namespace BECore::Mahjong {
 
     bool IsPlayable(const MahjongSettings& settings) noexcept {
         return settings.handsPerMatch > 0 && settings.handsPerMatch <= kMaxHandsPerMatch && settings.handsPerMatch % kRoundsPerMatch == 0 && settings.limit >= 0 && settings.limit <= kMaxLimit &&
-               IsScoreInBounds(settings.startingScore) && IsPlayable(settings.rules);
+               IsScoreInBounds(settings.startingScore) && IsPlayable(settings.rules) && settings.rules.play.minimumScore <= LimitCap(settings.limit, settings.rules.rounding);
     }
 
     MatchStatus Match::DealHand(const MatchProgress& progress, HandModel& hand) {
