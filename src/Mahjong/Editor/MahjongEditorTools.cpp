@@ -6,7 +6,6 @@
 #include <Games/GameEditorTools.h>
 #include <Mahjong/Editor/MahjongEditorCheats.h>
 #include <Mahjong/MahjongOptions.h>
-#include <Mahjong/MahjongStateJson.h>
 
 namespace BECore::Mahjong {
 
@@ -18,8 +17,6 @@ namespace BECore::Mahjong {
         constexpr StringView kParamSeed = "seed";
         constexpr StringView kParamNumber = "number";
         constexpr StringView kParamKind = "kind";
-
-        constexpr NamedValue<SeatKind> kSeatKindNames[] = {{"person", SeatKind::Person}, {"computer", SeatKind::Computer}};
 
         /// What a command does with its arguments, whose declared types the engine has checked.
         using CommandBody = std::expected<void, ControlError> (*)(MahjongGame& game, JsonView arguments);
@@ -49,11 +46,7 @@ namespace BECore::Mahjong {
             if (!text) {
                 return Vector<Tile>();
             }
-            Optional<Vector<Tile>> tiles = ParseTiles(*text);
-            if (!tiles) {
-                return InvalidParams(Format("'{}' has to be tiles in notation with one space between them, such as \"1p 5s Ew\"", name));
-            }
-            return std::move(*tiles);
+            return ParseCheatTiles(name, *text);
         }
 
         std::expected<void, ControlError> RunDeal(MahjongGame& game, JsonView arguments) {

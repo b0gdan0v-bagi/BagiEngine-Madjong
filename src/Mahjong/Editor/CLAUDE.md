@@ -22,3 +22,12 @@ A success answers `{"phase", "seed", "version"}` of the local session. Errors: `
 - `deal` and `hand` go through `StartSetState` (the `deal` form): settings, scores, seats and levels are kept and the computers run to the first person, so a computer East has moved already. Of a finished match `deal` deals the last hand. `seed` (absent: `TableSession::Seed()`) also seeds the computers and the next hands. The `hand` parameter of `deal` takes no bonus tile (the deal would replace it); one among the `draws` is laid open.
 - `finish_hand` plays a person's seat by a computer of the default level through `PerformPerson`: the log says a person did it, and the coach counts those moves.
 - `seat` replays the recorded events with the new `seats` (`set_state`, the `log` form), so the log file, the save and the next match's seats follow. The computers' random state starts anew and they run to the next person. An unrecorded match (the one dealt behind `Setup`) is refused; the kind a seat has already is a success that changes nothing, the screens included.
+
+## The debug panel's model
+
+`MahjongDebugPanelModel` (an `IPanelModel`, no ImGui) is the local match as a reflected view and the cheats run from the view's own fields, through `MahjongEditorCheats`. `IPanelModel` and the panel interpreter are in `RuntimeModule`, so **an editor build links `MahjongModule` against it** (`CMakeLists.txt`), and with it everything that links the game, the room server and the tools included.
+
+- `Update()` makes the view again only when the game, `Version()`, `StartCount()` or `IsOnlineTable()` moved, so a steady frame allocates nothing.
+- `available` is false with no game, in an online room and before a match; the lines of the match are then empty. No tile of any seat is shown.
+- Commands (`MahjongDebugCommands`): `mahjongDebug.deal`, `.hand`, `.finishHand`, `.nextHand`, `.finishMatch` and `.toggleSeat` (the argument is the seat, anything else does nothing). The answer to the last cheat is `status`, `failed` for a refusal, whose text is the cheat's.
+- Inputs: `tiles`, `draws`, `dealSeat` (-1: the first person), `handNumber`, `wallSeed` (empty: the match's seed).

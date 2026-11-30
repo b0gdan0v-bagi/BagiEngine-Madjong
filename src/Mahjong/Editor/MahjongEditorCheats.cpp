@@ -124,6 +124,14 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
+    std::expected<Vector<Tile>, ControlError> ParseCheatTiles(StringView name, StringView text) {
+        Optional<Vector<Tile>> tiles = ParseTiles(text);
+        if (!tiles) {
+            return InvalidParams(Format("'{}' has to be tiles in notation with one space between them, such as \"1p 5s Ew\"", name));
+        }
+        return std::move(*tiles);
+    }
+
     std::expected<void, ControlError> CheatDeal(MahjongGame& game, const DealCheat& deal) {
         if (std::expected<void, ControlError> ready = RequireMatch(game); !ready) {
             return ready;

@@ -17,6 +17,11 @@ be_add_module(Mahjong LINK
     SDLModule
 )
 be_add_game_reflection(MahjongModule)
+# The debug panel of the editor (src/Mahjong/Editor) is an IPanelModel drawn by the panel interpreter, both of which an editor build
+# has in RuntimeModule
+if(BE_EDITOR_ENABLED)
+    target_link_libraries(MahjongModule PUBLIC RuntimeModule)
+endif()
 
 # The bot arena, the EV analyzer and what they share (ToolsCommon) are plain C++ over the rules and hold the oracles, which look at
 # every hand. They leave MahjongModule for a library of their own that only the three programs and the two test executables link, so the game
