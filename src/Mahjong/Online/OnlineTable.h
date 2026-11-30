@@ -15,8 +15,9 @@
 namespace BECore::Mahjong {
 
     /// What a table of the rules can hold, which is what a view may claim (`ReadOnlineView` refuses more, `MakeDisplayState` never
-    /// allocates more): a hand has at most a winning hand's tiles and four sets, the wall and the pile at most the set without bonus
-    /// tiles (a room plays without them), a seat at most all bonus tiles.
+    /// allocates more): a hand has at most a winning hand's tiles and four sets, a seat at most all bonus tiles, the wall and the pile
+    /// at most the set without bonus tiles. That holds under a preset with them too: the deal takes more tiles out of the wall than
+    /// they add to the set.
     inline constexpr int kViewMaxConcealed = kWinningHandTiles;
     inline constexpr int kViewMaxMelds = kSetsInHand;
     inline constexpr int kViewMaxBonus = kBonusCount;

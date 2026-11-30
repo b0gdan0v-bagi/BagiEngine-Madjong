@@ -80,7 +80,7 @@ when it can, else any legal action).
 ## Rules
 
 `--rules=<name|file>` plays every hand under a rule preset (`src/Mahjong/Rules/CLAUDE.md`), in the table of players, in
-`--table-stats` and, as the first of the two rules, in `--compare-rules` (`--matrix` has its rules in its own list). The value is the name of a shipped preset (`classic`, `no-one-suit`, `no-east-factor`, `no-calling`) or the path of
+`--table-stats` and, as the first of the two rules, in `--compare-rules` (`--matrix` has its rules in its own list). The value is the name of a shipped preset (`classic`, `no-one-suit`, `no-east-factor`, `no-calling`, `classic-flowers`) or the path of
 a preset file ending in `.xml`; `--help` lists the shipped names. Rules other than the classic add a line `rules: <name> (hash ...)`
 under the header of the text and a member `rules` (`{"hash":...,"name":...}`) to the JSON; without the option, and with `classic`,
 the bytes are those of a run that knows no presets. `--logs` refuses it: a log carries its own rules.
@@ -113,11 +113,11 @@ A --compare-rules=no-calling --seeds=20000 --jobs=0
 A --rules=no-one-suit --compare-rules=no-east-factor --focus=easy --seeds=4000 --json
 ```
 
-**Paired or unpaired**, as the header says. When both rules take the same tiles (every shipped preset does) a seed's two hands share
-a wall: `B - A` is the mean of the per-seed differences with the interval of those, as a paired row. The winning score and the losing
-seat score have no value in a drawn hand and are compared over the seeds with a value under both, so such a `B - A` need not be the
-`B` column minus the `A` column. Rules that take other tiles (flowers; no shipped preset and no option sets them yet) play other
-walls: `B - A` is the difference of the two means and its half-width `sqrt(hA^2 + hB^2)`.
+**Paired or unpaired**, as the header says. When both rules take the same tiles (all shipped presets but `classic-flowers`) a
+seed's two hands share a wall: `B - A` is the mean of the per-seed differences with the interval of those, as a paired row. The
+winning score and the losing seat score have no value in a drawn hand and are compared over the seeds with a value under both, so
+such a `B - A` need not be the `B` column minus the `A` column. Rules that take other tiles (those with flowers against those
+without) play other walls: `B - A` is the difference of the two means and its half-width `sqrt(hA^2 + hB^2)`.
 
 **The hands.** Compared: drawn %; discards per hand (how long a hand is); declared % (the seats that declared the calling hand); the
 winning score; points moved per hand (what the seats that gained points gained together, 0 in a drawn hand); the losing seat score
@@ -200,9 +200,10 @@ profiler's cost: they say where the time goes and are not compared with the numb
 
 They are those of `ComputerStrengthTest`, so the old numbers come out exactly:
 
-- **Walls.** The seed `s` is the wall `MakeWall(MahjongRng(s), settings, east)` with `east = s % 4`, round wind East, flowers
-  off, one hand per seed; the settings are the default ones with the rules of `--rules`, which move no tile. Every focus player plays
-  the same walls, so any two of them can be compared hand by hand.
+- **Walls.** The seed `s` is the wall `MakeWall(MahjongRng(s), settings, east)` with `east = s % 4`, round wind East, one hand
+  per seed; the settings are the default ones with the rules of `--rules`, which move no tile unless they bring the flowers
+  (`classic-flowers`: another set, so other walls). Every focus player plays the same walls, so any two of them can be compared hand
+  by hand.
 - **Seats.** For each seed the focus player plays each of the four seats in turn, against the "others" on the other three: four
   hands (one per seat, the rotations) per seed, so `--seeds=1000` is 4000 hands per focus player. A computer on seat `i` is
   `ComputerPlayer(SeatSeed(seed, i), level)`; the random seats share one `MahjongRng(seed * 13 + 5)`.

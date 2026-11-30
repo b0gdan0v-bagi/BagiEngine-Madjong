@@ -128,6 +128,22 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(Hud()->CurrentRulesPage(), page);
         }
 
+        /// Every page of the open screen, in both languages: shown as formatted, and no word cut in any window of the matrix.
+        void ExpectEveryPageShownAndFitting() {
+            ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+                SCOPED_TRACE(language.ToStringView().data());
+                ASSERT_TRUE(_game->SetLanguage(language));
+                for (int page = 0; page < RulesPageCount(); ++page) {
+                    SCOPED_TRACE(page);
+                    ASSERT_NO_FATAL_FAILURE(GoToPage(page));
+                    ASSERT_NO_FATAL_FAILURE(ExpectPageShown(page));
+                    const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Rules")), kButtonAir);
+                    EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+                    Draw();
+                }
+            });
+        }
+
         /// The children of the plate that the page shows, in the order of the file (a hidden one has no rect).
         Vector<const UIElement*> ShownBlocks() const {
             Vector<const UIElement*> blocks;
@@ -325,18 +341,20 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->StartMatch(11).has_value());
         ASSERT_NO_FATAL_FAILURE(PressRules());
 
-        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
-            SCOPED_TRACE(language.ToStringView().data());
-            ASSERT_TRUE(_game->SetLanguage(language));
-            for (int page = 0; page < RulesPageCount(); ++page) {
-                SCOPED_TRACE(page);
-                ASSERT_NO_FATAL_FAILURE(GoToPage(page));
-                ASSERT_NO_FATAL_FAILURE(ExpectPageShown(page));
-                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Rules")), kButtonAir);
-                EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
-                Draw();
-            }
-        });
+        ASSERT_NO_FATAL_FAILURE(ExpectEveryPageShownAndFitting());
+    }
+
+    TEST_F(MahjongRulesTest, EveryWordOfAMatchWithFlowersFitsThePlate) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        const RulePreset* preset = FindRulePreset("classic-flowers");
+        ASSERT_NE(preset, nullptr);
+        MahjongSettings settings = _game->GetSettings();
+        ApplyPreset(settings, *preset);
+        _game->SetSettings(settings);
+        ASSERT_TRUE(_game->StartMatch(11).has_value());
+        ASSERT_NO_FATAL_FAILURE(PressRules());
+
+        ASSERT_NO_FATAL_FAILURE(ExpectEveryPageShownAndFitting());
     }
 
     // ----- what closes it, what it ignores -----

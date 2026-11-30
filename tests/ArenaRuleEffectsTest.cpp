@@ -1,4 +1,5 @@
 #include <EASTL/sort.h>
+#include <Mahjong/Arena/ArenaCli.h>
 #include <Mahjong/Arena/ArenaRuleEffects.h>
 #include <Mahjong/ToolsCommon/RulesOption.h>
 #include <cmath>
@@ -310,6 +311,35 @@ namespace BECore::Mahjong::Arena {
         const RuleEffectsResult single = Played(one);
         EXPECT_EQ(MetricOf(single, RuleMetric::Discards).difference.n, 1u);
         EXPECT_FALSE(MetricOf(single, RuleMetric::Discards).difference.hasInterval);
+    }
+
+    TEST(ArenaRuleEffectsTest, ThePresetWithFlowersIsComparedUnpairedAndItsBytesDoNotFollowTheThreads) {
+        const MahjongSettings flowers = SettingsOf("classic-flowers");
+        EXPECT_FALSE(SameTileSet(MahjongSettings{}, flowers));
+        const RuleEffectsResult result = Played(ConfigOf(MahjongSettings{}, flowers));
+        EXPECT_FALSE(result.paired);
+        EXPECT_EQ(result.a.winners[Of(ScoreKind::Bonus)].holdings, 0);
+        EXPECT_GT(result.b.winners[Of(ScoreKind::Bonus)].holdings, 0);
+        EXPECT_GT(result.b.winners[Of(ScoreKind::OwnBonus)].holdings + result.b.winners[Of(ScoreKind::RoundBonus)].holdings, 0);
+
+        const String seeds = Format("--seeds={}", kSeeds);
+        const String jobs = Format("--jobs={}", kManyJobs);
+        for (const bool json : {false, true}) {
+            const auto report = [&](StringView threads) {
+                Vector<StringView> args{"--compare-rules=classic-flowers", seeds, threads};
+                if (json) {
+                    args.push_back("--json");
+                }
+                ArenaCliOutput output;
+                EXPECT_EQ(RunArenaCli(Span<const StringView>(args.data(), args.size()), output), kExitOk) << output.err.c_str();
+                return output.out;
+            };
+            const String alone = report("--jobs=1");
+            EXPECT_EQ(report(jobs), alone) << json;
+            if (!json) {
+                EXPECT_NE(alone.find("different tile sets: unpaired"), String::npos) << alone.c_str();
+            }
+        }
     }
 
     TEST(ArenaRuleEffectsTest, AnyNumberOfThreadsGivesTheSameResult) {

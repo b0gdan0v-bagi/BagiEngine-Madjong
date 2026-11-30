@@ -417,7 +417,7 @@ namespace BECore::Mahjong::Analyzer {
 
             HandState state;
             state.settings = settings;
-            state.settings.flowers = false;
+            state.settings.flowers = settings.rules.flowers;
             for (const SeatDraft& seat : draft.seats) {
                 state.settings.flowers = state.settings.flowers || seat.hasBonus;
             }

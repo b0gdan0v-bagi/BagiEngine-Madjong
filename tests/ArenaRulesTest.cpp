@@ -133,6 +133,22 @@ namespace BECore::Mahjong::Arena {
         ExpectContains(refused.error(), "--rules cannot be used with --logs");
     }
 
+    TEST(ArenaRulesTest, ThePresetWithFlowersBringsItsTileSetToItsSideOnly) {
+        const StringView compare[] = {"--compare-rules=classic-flowers"};
+        const std::expected<ArenaArgs, String> parsed = ParseArenaArgs(compare);
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        ASSERT_TRUE(parsed->compareSettings.has_value());
+        EXPECT_FALSE(parsed->config.settings.flowers);
+        EXPECT_TRUE(parsed->compareSettings->flowers);
+        EXPECT_EQ(RulesNameOf(*parsed->compareSettings), StringView("classic-flowers"));
+
+        const String seeds = Format("--seeds={}", kSeeds);
+        // `Output` expects the exit code of a run in which the rules refused no action
+        const String line = "\nrules: classic-flowers (hash ";
+        ExpectContains(Output({"--rules=classic-flowers", seeds}), line);
+        ExpectContains(Output({"--rules=classic-flowers", seeds, "--table-stats"}), line);
+    }
+
     TEST(ArenaRulesTest, SettingsNoMatchCanStartWithAreRefused) {
         ArenaConfig config;
         config.focus.push_back(Tests::NormalArenaPlayer());

@@ -1,3 +1,4 @@
+#include <Mahjong/Game/TileSet.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
@@ -12,7 +13,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kPresets[] = {"no-one-suit", "no-east-factor", "no-calling", "classic"};
+        constexpr const char* kPresets[] = {"no-one-suit", "no-east-factor", "no-calling", "classic-flowers", "classic"};
         constexpr const char* kNotAName[] = {R"("my-house")", R"("")", "1", "null", "true", R"(["classic"])", R"({"name":"classic"})"};
 
         StringView Viewed(const String& text) {
@@ -52,6 +53,19 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Str(Required(rules, "hash")), RulesHashText(found->hash)) << preset;
             EXPECT_EQ(game->GetMatch().GetSettings().rules, found->rules) << preset;
             EXPECT_EQ(game->GetMatch().Hand().GetSettings().rules, found->rules) << preset;
+        }
+
+        /// The hand on the table has the 144-tile set exactly when @p flowers.
+        void ExpectTileSet(bool flowers) {
+            EXPECT_EQ(game->GetMatch().GetSettings().flowers, flowers);
+            const HandModel& hand = game->GetMatch().Hand();
+            size_t tiles = hand.GetWall().Remaining() + hand.Discards().size();
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                const PlayerHand& held = hand.GetHand(seat);
+                tiles += held.concealed.size() + held.bonus.size();
+                EXPECT_TRUE(held.melds.empty()) << "a count of a hand with no claim yet";
+            }
+            EXPECT_EQ(tiles, flowers ? kTileSetSizeWithBonus : kTileSetSize);
         }
 
         void Set(StringView request) {
@@ -98,6 +112,61 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(game->GetSettings().rulesName.Empty()) << "the classic is stored as no name";
     }
 
+    // Every seat a person: no computer moves after the deal, so the tiles can be counted
+    TEST_F(MahjongControlRulesTest, TheTileSetOfAPresetComesAndGoesWithIt) {
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 7, "seats": "PPPP", "rules": "classic-flowers"})"));
+        ExpectTileSet(true);
+        ASSERT_NO_FATAL_FAILURE(Reset("{}"));
+        ExpectTileSet(true);
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"rules": "classic"})"));
+        ExpectTileSet(false);
+        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(R"({"settings": {"rules": "classic-flowers", "flowers": true}})")));
+        ASSERT_NO_FATAL_FAILURE(ExpectPlays("classic-flowers"));
+        ExpectTileSet(true);
+        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(R"({"settings": {"rules": "classic", "flowers": false}})")));
+        ExpectTileSet(false);
+    }
+
+    TEST_F(MahjongControlRulesTest, FlowersTurnedOnByTheOptionStayAcrossPresetsWithoutThem) {
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 7, "seats": "PPPP", "flowers": true})"));
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"rules": "no-calling"})"));
+        ASSERT_NO_FATAL_FAILURE(ExpectPlays("no-calling"));
+        ExpectTileSet(true);
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"flowers": false})"));
+        ExpectTileSet(false);
+    }
+
+    TEST_F(MahjongControlRulesTest, FlowersCannotBeTurnedOffUnderAPresetThatPlaysThem) {
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 7})"));
+        const auto expectRefused = [&](const std::expected<void, ControlError>& result, const char* what, const String& state, uint64_t version) {
+            ASSERT_FALSE(result.has_value()) << what;
+            EXPECT_EQ(ErrorCodeOf(result.error()), "invalid_params") << what;
+            for (const char* part : {"flowers", "classic-flowers"}) {
+                EXPECT_NE(result.error().message.find(part), String::npos) << what << ": " << result.error().message.c_str();
+            }
+            EXPECT_EQ(control->GetStateVersion(), version) << what;
+            EXPECT_EQ(String(State().Text()), state) << what;
+        };
+        // The preset given by the call itself, then the one the game keeps
+        for (const char* preset : {"classic", "classic-flowers"}) {
+            ASSERT_NO_FATAL_FAILURE(Reset(Format(R"({{"rules": "{}"}})", preset)));
+            const String state = String(State().Text());
+            const uint64_t version = control->GetStateVersion();
+            const MahjongSettings settings = game->GetSettings();
+            expectRefused(ResetText(*control, R"({"rules": "classic-flowers", "flowers": false})"), "reset", state, version);
+            expectRefused(SetStateText(*control, DealRequest(R"({"settings": {"rules": "classic-flowers", "flowers": false}})")), "set_state", state, version);
+            if (settings.rules.flowers) {
+                expectRefused(ResetText(*control, R"({"flowers": false})"), "reset, kept preset", state, version);
+                expectRefused(SetStateText(*control, DealRequest(R"({"settings": {"flowers": false}})")), "set_state, kept preset", state, version);
+            }
+            EXPECT_EQ(game->GetSettings().rules, settings.rules) << preset;
+            EXPECT_EQ(game->GetSettings().flowers, settings.flowers) << preset;
+        }
+        // Leaving the preset in the same call is no contradiction
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"flowers": false, "rules": "classic"})"));
+        ASSERT_NO_FATAL_FAILURE(ExpectPlays("classic"));
+    }
+
     TEST_F(MahjongControlRulesTest, ADealTakesThePresetOfItsSettingsAndKeepsIt) {
         ASSERT_NO_FATAL_FAILURE(Set(DealRequest(R"({"settings": {"rules": "no-east-factor"}})")));
         ASSERT_NO_FATAL_FAILURE(ExpectPlays("no-east-factor"));
@@ -111,6 +180,16 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(ExpectPlays("no-calling"));
         ASSERT_NO_FATAL_FAILURE(Reset("{}"));
         ASSERT_NO_FATAL_FAILURE(ExpectPlays("no-one-suit"));
+    }
+
+    TEST_F(MahjongControlRulesTest, ALogOfTheFlowersPresetBringsItsTileSetForItsMatchOnly) {
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 7, "seats": "PPPP"})"));
+        ASSERT_NO_FATAL_FAILURE(Set(LogRequest("classic-flowers")));
+        ASSERT_NO_FATAL_FAILURE(ExpectPlays("classic-flowers"));
+        ExpectTileSet(true);
+        ASSERT_NO_FATAL_FAILURE(Reset("{}"));
+        ASSERT_NO_FATAL_FAILURE(ExpectPlays("classic"));
+        ExpectTileSet(false);
     }
 
     TEST_F(MahjongControlRulesTest, ALogOfAnUnknownPresetIsRefusedByName) {

@@ -3,11 +3,13 @@
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Mahjong/Rules/RulePresets.h>
+#include <Rooms/RoomProtocol.h>
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongJsonTestSupport.h>
 #include <tests/MahjongOnlineTestSupport.h>
+#include <tests/MahjongRoomsJudge.h>
 
 /// The rule preset of a room: the host's `rules` option of `Start`.
 namespace BECore::Mahjong::Tests {
@@ -15,7 +17,7 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr uint32_t kSeed = 7;
-        constexpr const char* kPresets[] = {"classic", "no-one-suit", "no-east-factor", "no-calling"};
+        constexpr const char* kPresets[] = {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers"};
 
         StringView Viewed(const String& text) {
             return StringView(text.c_str(), text.size());
@@ -108,6 +110,29 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(game.GetStateVersion(), version) << options;
             EXPECT_EQ(ViewTextOf(game, 0), before) << options;
         }
+    }
+
+    TEST(MahjongSeatedRulesTest, TheViewsOfAHandWithFlowersPassTheJudge) {
+        MahjongSeatedGame game = RoomOf("classic-flowers");
+        RoomsJudgeLog judge;
+        const auto judgeEverySeat = [&judge](const MahjongSeatedGame& room) {
+            for (int seat = 0; seat < kSeatCount; ++seat) {
+                const std::expected<UniquePtr<SeatedView>, ControlError> view = room.GetSeatView(seat);
+                const std::expected<UniquePtr<SeatedActions>, ControlError> actions = room.GetSeatActions(seat);
+                ASSERT_TRUE(view.has_value() && actions.has_value());
+                judge.Text(MakeViewMessage("ABCDE", seat, room.GetStateVersion(), room.IsFinished(), **view, **actions), seat);
+            }
+        };
+
+        ASSERT_TRUE(PlayToHandOver(game, judgeEverySeat));
+        judgeEverySeat(game);
+
+        ExpectJudgedClean(judge);
+        size_t laid = 0;
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            laid += game.GetMatch().Hand().GetHand(seat).bonus.size();
+        }
+        EXPECT_GT(laid, 0u) << "the hand judged shows bonus tiles";
     }
 
     TEST(MahjongSeatedRulesTest, EastIsPaidByTheFactorOfThePreset) {

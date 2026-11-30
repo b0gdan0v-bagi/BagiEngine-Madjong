@@ -13,6 +13,7 @@
 #include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/TableSession.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerSearchTestSupport.h>
 #include <tests/ComputerTestSupport.h>
@@ -110,6 +111,7 @@ namespace BECore::Mahjong::Tests {
                  rules.play.minimumScore = kSomeMinimum;
                  rules.play.callingRequired = false;
              }},
+            {"Flowers", [](RuleSet& rules) { rules.flowers = true; }},
         };
 
         constexpr int kHandsOfAShortMatch = kSeatCount;
@@ -131,6 +133,7 @@ namespace BECore::Mahjong::Tests {
                 settings.handsPerMatch = kHandsOfAShortMatch;
                 settings.replayDrawnHand = false;
                 GetParam().change(settings.rules);
+                settings.flowers = settings.rules.flowers;
                 return settings;
             }
 
@@ -377,6 +380,29 @@ namespace BECore::Mahjong::Tests {
         MahjongRng rng(kRngSeed);
 
         EXPECT_TRUE(GivesAWorld(view, rng));
+    }
+
+    TEST(RuleSetComputerTest, AWorldOfRulesWithFlowersHoldsThemAllWhileNoneLiesOpen) {
+        const RulePreset* preset = FindRulePreset("classic-flowers");
+        ASSERT_NE(preset, nullptr);
+        MahjongSettings settings;
+        ApplyPreset(settings, *preset);
+        HandModel model;
+        ASSERT_TRUE(model.Begin(settings, MakeFixedWall(QuietSpec(), true), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        const TableView view = MakeTableView(model, kSeat0);
+        for (const PublicSeat& seat : view.seats) {
+            ASSERT_TRUE(seat.bonus.empty());
+        }
+        MahjongRng rng(kRngSeed);
+
+        const Optional<HandModel> world = SampleWorld(view, rng);
+
+        ASSERT_TRUE(world.has_value());
+        EXPECT_TRUE(world->GetSettings().flowers);
+        EXPECT_TRUE(SameTableView(view, MakeTableView(*world, kSeat0), {.moves = true}));
+        EXPECT_EQ(world->GetWall().Remaining(), model.GetWall().Remaining());
+        const Vector<int> ids = WallTileIds(world->GetWall());
+        EXPECT_EQ(eastl::count_if(ids.begin(), ids.end(), [](int id) { return Tile{static_cast<uint8_t>(id)}.IsBonus(); }), static_cast<ptrdiff_t>(kBonusCount));
     }
 
     TEST_P(RuleSetVariantTest, EveryDecisionOfSeededHandsGivesAWorldOfTheRules) {

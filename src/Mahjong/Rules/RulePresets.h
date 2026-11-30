@@ -53,7 +53,8 @@ namespace BECore::Mahjong {
     /// The names of the shipped presets as an error lists them, separated by commas.
     [[nodiscard]] String ShippedRulePresetNames();
 
-    /// Puts the preset's rules and name into @p settings (the classic's name as empty); the other options stay.
+    /// Puts the preset's rules and name into @p settings (the classic's name as empty) and sets `flowers` to the preset's tile set:
+    /// flowers turned on beside rules without them stay, flowers the earlier rules brought go with them. The other options stay.
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept;
 
 }  // namespace BECore::Mahjong

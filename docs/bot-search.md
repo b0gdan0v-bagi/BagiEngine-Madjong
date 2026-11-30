@@ -31,7 +31,8 @@ Normal declares the calling hand the candidates are the declaring discards only 
 construction: the unseen copies of every kind (`UnseenCopies`) are a pool; each other seat gets `13 - 3 * (open melds + concealed
 kongs)` concealed tiles drawn from it, and the rest is dealt in random order to the wall (the live count of the view, the loose
 reserve, the dead wall). A declared opponent is drawn again, up to `kWorldDeclaredTries` (400) times, until its 13 tiles wait. The
-flowers are inferred from the size of the pool. The world is a real `HandModel` (`HandModel::Restore`), and the test of the sampler
+flowers come with the rules of the view; turned on beside rules without them, they are inferred from the open ones or the size of
+the pool. The world is a real `HandModel` (`HandModel::Restore`), and the test of the sampler
 is that `MakeTableView(world, seat)` equals the view it came from field by field.
 
 The approximations of the sample, from the header of `ComputerWorld.h`: the order and the discarders of the pile are drawn at random;

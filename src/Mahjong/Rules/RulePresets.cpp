@@ -169,6 +169,7 @@ namespace BECore::Mahjong {
         }
         MahjongSettings settings;
         settings.rules = rules;
+        settings.flowers = rules.flowers;
         if (!IsPlayable(settings)) {
             return std::unexpected(Format("rules preset '{}': {}: outside the bounds of a playable match", head->name, UnplayableKey(rules)));
         }
@@ -247,7 +248,9 @@ namespace BECore::Mahjong {
     }
 
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept {
+        const bool turnedOnApart = settings.flowers && !settings.rules.flowers;
         settings.rules = preset.rules;
+        settings.flowers = preset.rules.flowers || turnedOnApart;
         settings.rulesName = preset.name.ToStringView() == kClassicRulesName ? PoolString() : preset.name;
     }
 

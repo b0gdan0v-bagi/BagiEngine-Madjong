@@ -417,7 +417,6 @@ namespace BECore::Mahjong {
                 return Fail("settings", starting.error().c_str());
             }
             settings.handsPerMatch = *hands;
-            settings.flowers = *flowers;
             settings.replayDrawnHand = *replay;
             settings.limit = *limit;
             settings.startingScore = *starting;
@@ -428,6 +427,12 @@ namespace BECore::Mahjong {
                     }
                 }
             }
+            // After the rules, which set the switch to their own tile set: the log's value is what its match was played with
+            if (settings.rules.flowers && !*flowers) {
+                const StringView name = RulesNameOf(settings);
+                return Fail("settings", Format("flowers: has to be true under the rules preset \"{}\"", name).c_str());
+            }
+            settings.flowers = *flowers;
             return settings;
         }
 

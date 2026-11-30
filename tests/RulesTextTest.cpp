@@ -3,6 +3,7 @@
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/TileSet.h>
 #include <Mahjong/Game/Wall.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
@@ -37,6 +38,18 @@ namespace BECore::Mahjong::Tests {
 
         RulesPage ClassicPage(const UIStrings& strings, int page) {
             return FormatRulesPage(strings, MahjongSettings{}, page);
+        }
+
+        /// The settings of a match under the preset with flowers and seasons.
+        MahjongSettings FlowersSettings() {
+            MahjongSettings settings;
+            const RulePreset* preset = FindRulePreset("classic-flowers");
+            if (preset == nullptr) {
+                ADD_FAILURE() << "no preset classic-flowers";
+                return settings;
+            }
+            ApplyPreset(settings, *preset);
+            return settings;
         }
 
         template <typename Check>
@@ -580,23 +593,67 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
-    TEST(RulesTextTest, EveryScoreKindFromTheDoublesOnIsOnSomePageExceptTheFlowers) {
+    TEST(RulesTextTest, EveryScoreKindFromTheDoublesOnIsOnSomePageOfATableWithFlowers) {
         UIStrings& strings = OwnWords();
-        // The flowers and seasons are not offered to the player (`MahjongSettings::flowers` is false), so their doubles are not explained.
-        const auto isFlowers = [](ScoreKind kind) { return kind == ScoreKind::OwnBonus || kind == ScoreKind::RoundBonus; };
+        const MahjongSettings flowers = FlowersSettings();
         ForEachLanguage(strings, [&](PoolString language) {
             String all;
+            String classic;
             for (int page = 0; page < RulesPageCount(); ++page) {
-                AppendFormat(all, "{}\n", AllText(ClassicPage(strings, page)));
+                AppendFormat(all, "{}\n", AllText(FormatRulesPage(strings, flowers, page)));
+                AppendFormat(classic, "{}\n", AllText(ClassicPage(strings, page)));
             }
+            const String where = String(language.ToStringView().data(), language.ToStringView().size());
             for (int kind = static_cast<int>(ScoreKind::DragonSet); kind < static_cast<int>(EnumUtils<ScoreKind>::Count()); ++kind) {
                 const ScoreKind scoreKind = static_cast<ScoreKind>(kind);
-                if (isFlowers(scoreKind)) {
-                    continue;
-                }
-                EXPECT_TRUE(Contains(all, ScoreKindName(strings, scoreKind))) << String(language.ToStringView().data(), language.ToStringView().size()) << ": " << Name(scoreKind) << " is on no page";
+                EXPECT_TRUE(Contains(all, ScoreKindName(strings, scoreKind))) << where << ": " << Name(scoreKind) << " is on no page";
+                // A table without flowers explains no double of theirs
+                const bool ofFlowers = scoreKind == ScoreKind::OwnBonus || scoreKind == ScoreKind::RoundBonus;
+                EXPECT_EQ(Contains(classic, ScoreKindName(strings, scoreKind)), !ofFlowers) << where << ": " << Name(scoreKind);
             }
+            EXPECT_TRUE(Contains(all, ScoreKindName(strings, ScoreKind::Bonus))) << where;
+            EXPECT_FALSE(Contains(classic, ScoreKindName(strings, ScoreKind::Bonus))) << where;
         });
+    }
+
+    // ----- a table with flowers -----
+
+    TEST(RulesTextTest, WithFlowersThePagesCountTheTilesAndListWhatABonusTileIsWorth) {
+        UIStrings& strings = OwnWords();
+        MahjongSettings settings = FlowersSettings();
+        // Values no other number of the pages has
+        settings.rules.points.bonus = 47;
+        settings.rules.doubles.ownBonus = 2;
+        settings.rules.doubles.roundBonus = 3;
+        ForEachLanguage(strings, [&](PoolString language) {
+            const RulesPage tiles = FormatRulesPage(strings, settings, kTilesPage);
+            EXPECT_TRUE(Contains(AllText(tiles), static_cast<int>(kTileSetSizeWithBonus))) << Where(language, kTilesPage);
+            EXPECT_FALSE(Contains(AllText(tiles), static_cast<int>(kTileSetSize))) << Where(language, kTilesPage);
+            EXPECT_EQ(tiles.lines.size(), ClassicPage(strings, kTilesPage).lines.size() + 1) << Where(language, kTilesPage);
+            for (int wind = 0; wind < kWindCount; ++wind) {
+                EXPECT_TRUE(Contains(tiles.lines.back(), WindName(strings, static_cast<Wind>(wind)))) << Where(language, kTilesPage);
+            }
+
+            const RulesPage kongs = FormatRulesPage(strings, settings, kKongsPage);
+            EXPECT_NE(kongs.title, ClassicPage(strings, kKongsPage).title) << Where(language, kKongsPage);
+            EXPECT_EQ(kongs.lines.size(), ClassicPage(strings, kKongsPage).lines.size() + 1) << Where(language, kKongsPage);
+            EXPECT_TRUE(Contains(kongs.lines.back(), static_cast<int>(kBonusCount))) << Where(language, kKongsPage);
+
+            EXPECT_TRUE(HasItem(FormatRulesPage(strings, settings, kPointsPage), ScoreLineText(strings, ScoreLine{ScoreKind::Bonus, Tile{}, 47, 0}))) << Where(language, kPointsPage);
+            const RulesPage doubles = FormatRulesPage(strings, settings, kDoublesPage);
+            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::OwnBonus, Tile{}, 0, 2}))) << Where(language, kDoublesPage);
+            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::RoundBonus, Tile{}, 0, 3}))) << Where(language, kDoublesPage);
+        });
+    }
+
+    TEST(RulesTextTest, WithFlowersTheKongsPageShowsTheEightBonusTiles) {
+        const RulesPage page = FormatRulesPage(OwnWords(), FlowersSettings(), kKongsPage);
+        ASSERT_EQ(page.tileRows.size(), 1u);
+        const Vector<Tile>& row = page.tileRows[0];
+        ASSERT_EQ(row.size(), static_cast<size_t>(kBonusCount));
+        for (size_t i = 0; i < row.size(); ++i) {
+            EXPECT_EQ(row[i], Tile(static_cast<uint8_t>(kFirstFlowerId + i))) << i;
+        }
     }
 
     TEST(RulesTextTest, ThePaymentsPageSaysWhatSettleDoes) {

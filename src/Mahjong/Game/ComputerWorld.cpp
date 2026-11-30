@@ -199,7 +199,7 @@ namespace BECore::Mahjong {
         const int wallPlayable = static_cast<int>(pool.size()) - hiddenTotal;
         const int wallWithoutBonus = wallPlayable - view.liveCount - static_cast<int>(kDeadWallTiles);
         const auto fitsReserve = [](int loose) { return loose >= 0 && loose <= static_cast<int>(kLooseTiles); };
-        const bool flowers = bonusOpenCount > 0 || !fitsReserve(wallWithoutBonus);
+        const bool flowers = view.rules.flowers || bonusOpenCount > 0 || !fitsReserve(wallWithoutBonus);
         const int unseenBonus = flowers ? static_cast<int>(kBonusCount) - bonusOpenCount : 0;
         const int looseCount = wallWithoutBonus + unseenBonus;
         if (!fitsReserve(looseCount)) {

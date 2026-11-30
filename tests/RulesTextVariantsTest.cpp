@@ -9,6 +9,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
+        constexpr int kTilesPage = 0;
         constexpr int kTurnPage = 2;
         constexpr int kClaimsPage = 3;
         constexpr int kKongsPage = 4;
@@ -72,6 +73,14 @@ namespace BECore::Mahjong::Tests {
             settings.rulesName = "abcdefgh-abcdefgh-abcdefgh-abcde"_intern;
         }
 
+        /// Flowers turned on over the classic rules, with nothing to score for them.
+        void FlowersWorthNothing(MahjongSettings& settings) {
+            settings.flowers = true;
+            settings.rules.points.bonus = 0;
+            settings.rules.doubles.ownBonus = 0;
+            settings.rules.doubles.roundBonus = 0;
+        }
+
         Vector<Case> EveryCase() {
             Vector<Case> cases = LimitHandCases();
             for (const RulePreset& preset : ShippedRulePresets()) {
@@ -82,6 +91,20 @@ namespace BECore::Mahjong::Tests {
             cases.push_back({"minimum", With([](MahjongSettings& s) { s.rules.play.minimumScore = 100; })});
             cases.push_back({"no first discard double", With([](MahjongSettings& s) { s.rules.doubles.callingFirstHand = 0; })});
             cases.push_back({"drawn hands count", With([](MahjongSettings& s) { s.replayDrawnHand = false; })});
+            cases.push_back({"flowers by the option", With([](MahjongSettings& s) { s.flowers = true; })});
+            cases.push_back({"flowers, no own bonus double", With([](MahjongSettings& s) {
+                                 s.flowers = true;
+                                 s.rules.doubles.ownBonus = 0;
+                             })});
+            cases.push_back({"flowers, no round bonus double", With([](MahjongSettings& s) {
+                                 s.flowers = true;
+                                 s.rules.doubles.roundBonus = 0;
+                             })});
+            cases.push_back({"flowers worth nothing", With(&FlowersWorthNothing)});
+            cases.push_back({"flowers, everything off", With([](MahjongSettings& s) {
+                                 SwitchOffEverything(s);
+                                 s.flowers = true;
+                             })});
             cases.push_back({"no limit hand", With(&SwitchOffEveryLimitHand)});
             cases.push_back({"everything off", With(&SwitchOffEverything)});
             cases.push_back({"everything off, no limit hand", With([](MahjongSettings& s) {
@@ -154,6 +177,7 @@ namespace BECore::Mahjong::Tests {
             {"East factor 1", With([](MahjongSettings& s) { s.rules.eastPaymentFactor = 1; }), {kPaymentsPage}},
             {"a limit hand off", With([](MahjongSettings& s) { s.rules.limitHands.looseTileFiveDots = false; }), {kLimitPage}},
             {"drawn hands count", With([](MahjongSettings& s) { s.replayDrawnHand = false; }), {kHandEndPage, kMatchPage}},
+            {"flowers", With([](MahjongSettings& s) { s.flowers = true; }), {kTilesPage, kKongsPage, kPointsPage, kDoublesPage, kWinnerPage}},
             {"a preset's name", With([](MahjongSettings& s) { s.rulesName = "house"_intern; }), {kMatchPage}},
         };
         UIStrings& strings = OwnWords();
@@ -167,6 +191,44 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         });
+    }
+
+    TEST(RulesTextVariantsTest, WithFlowersWhatABonusTileCannotScoreIsNotSaid) {
+        const UIStrings& strings = ShippedWords();
+        const MahjongSettings all = With([](MahjongSettings& s) { s.flowers = true; });
+        const MahjongSettings nothing = With(&FlowersWorthNothing);
+        const MahjongSettings roundOnly = With([](MahjongSettings& s) {
+            s.flowers = true;
+            s.rules.doubles.ownBonus = 0;
+        });
+        const MahjongSettings ownOnly = With([](MahjongSettings& s) {
+            s.flowers = true;
+            s.rules.doubles.roundBonus = 0;
+        });
+        const auto page = [&](const MahjongSettings& settings, int index) { return FormatRulesPage(strings, settings, index); };
+
+        // The tiles, the replacement and the loose tile are said whatever a bonus tile is worth
+        EXPECT_EQ(page(nothing, kKongsPage).lines, page(all, kKongsPage).lines);
+        EXPECT_EQ(page(nothing, kKongsPage).tileRows, page(all, kKongsPage).tileRows);
+
+        EXPECT_EQ(page(nothing, kPointsPage).items, page(MahjongSettings{}, kPointsPage).items);
+        EXPECT_EQ(page(nothing, kDoublesPage).items, page(MahjongSettings{}, kDoublesPage).items);
+        EXPECT_EQ(page(nothing, kWinnerPage).lines[1], page(MahjongSettings{}, kWinnerPage).lines[1]) << "a bonus tile worth nothing spoils no hand of no points";
+        EXPECT_NE(page(all, kWinnerPage).lines[1], page(MahjongSettings{}, kWinnerPage).lines[1]);
+        EXPECT_EQ(page(nothing, kTilesPage).lines.size(), page(all, kTilesPage).lines.size() - 1) << "no line about the winds of the bonus tiles";
+
+        EXPECT_FALSE(Lists(page(roundOnly, kDoublesPage), strings, ScoreKind::OwnBonus, 1));
+        EXPECT_TRUE(Lists(page(roundOnly, kDoublesPage), strings, ScoreKind::RoundBonus, 1));
+        EXPECT_TRUE(Lists(page(ownOnly, kDoublesPage), strings, ScoreKind::OwnBonus, 1));
+        EXPECT_FALSE(Lists(page(ownOnly, kDoublesPage), strings, ScoreKind::RoundBonus, 1));
+        const String both = page(all, kTilesPage).lines.back();
+        const String round = page(roundOnly, kTilesPage).lines.back();
+        const String own = page(ownOnly, kTilesPage).lines.back();
+        EXPECT_NE(round, both);
+        EXPECT_NE(own, both);
+        EXPECT_NE(own, round);
+
+        EXPECT_FALSE(GiveSameRulesPages(all, MahjongSettings{}));
     }
 
     TEST(RulesTextVariantsTest, TheNumbersAreThoseOfTheSettings) {

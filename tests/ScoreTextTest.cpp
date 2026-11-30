@@ -199,6 +199,38 @@ namespace BECore::Mahjong::Tests {
 
     // ----- the end of a hand -----
 
+    TEST(ScoreTextTest, TheLinesOfAWinnerWithBonusTilesNameThemTwiceForOneThatIsBothInEveryLanguage) {
+        // South in the East round: the second flower is its own, the first season the round's; the third flower is neither
+        ScoreInput input = MakeWinnerInput("1p 2p 3p 7m 8m 9m 4s 5s 6s 2p 3p 4p 5m 5m", "4p", WinSource::SelfDraw, {}, Wind::South, Wind::East);
+        input.hand.bonus = ParseTiles("F2 T1 F3").value();
+        const ScoreBreakdown south = ScoreSeat(input);
+        // East in the East round: the first flower is both
+        input.seatWind = Wind::East;
+        input.hand.bonus = ParseTiles("F1").value();
+        const ScoreBreakdown east = ScoreSeat(input);
+
+        const auto linesOf = [](const UIStrings& strings, const ScoreBreakdown& breakdown) {
+            const HandSettlement settlement = MadeUpWin(breakdown.lines);
+            HandResult result;
+            result.kind = ResultKind::Win;
+            result.winner = kSeat2;
+            result.winningTile = T("4p");
+            return FormatScoreTable(strings, settlement, result, TotalsAfter(settlement), kDefaultSeatSetup).lines;
+        };
+        const auto expectLines = [&](const UIStrings& strings, const ScoreBreakdown& breakdown, std::initializer_list<const char*> expected) {
+            const Vector<String> lines = linesOf(strings, breakdown);
+            for (const char* line : expected) {
+                EXPECT_EQ(eastl::count(lines.begin(), lines.end(), String(line)), 1) << line;
+            }
+        };
+        expectLines(En(), south, {"Bonus tile (Flower 2): 4", "Bonus tile (Season 1): 4", "Bonus tile (Flower 3): 4", "Own wind bonus (Flower 2): x2", "Round wind bonus (Season 1): x2"});
+        expectLines(Ru(), south,
+                    {"Бонусная кость (Цветок 2): 4", "Бонусная кость (Сезон 1): 4", "Бонусная кость (Цветок 3): 4", "Бонус своего ветра (Цветок 2): x2", "Бонус ветра раунда (Сезон 1): x2"});
+        EXPECT_EQ(CountLines(south, ScoreKind::OwnBonus) + CountLines(south, ScoreKind::RoundBonus), 2) << "no line for the third flower";
+        expectLines(En(), east, {"Bonus tile (Flower 1): 4", "Own wind bonus (Flower 1): x2", "Round wind bonus (Flower 1): x2"});
+        expectLines(Ru(), east, {"Бонусная кость (Цветок 1): 4", "Бонус своего ветра (Цветок 1): x2", "Бонус ветра раунда (Цветок 1): x2"});
+    }
+
     TEST(ScoreTextTest, TheWorkedSelfDrawFormatsToTheExpectedRows) {
         const HandModel model = PlayToSelfDrawWin();
         ASSERT_EQ(model.GetPhase(), Phase::Finished);

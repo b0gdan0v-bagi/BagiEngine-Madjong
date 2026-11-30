@@ -29,6 +29,7 @@ Subfolders have their own `CLAUDE.md`: `Game/` (the rules), `Online/` (the room:
 - **Actions** (`WriteAction` / `ActionFromJson`; the tile, seat and breakdown writers live in `MahjongWireJson.h`, which the tools, the save, the log and the room include instead of the adapter). `illegal_action` = well-formed but not listed; `invalid_params` = malformed.
 - **`reset`** (`MahjongOptions.h`, shared with `set_state` and the room's `Start`): all optional; given values are kept for the next match; anything invalid changes nothing. `level` and `levels` together are `invalid_params`.
 - **`rules`** (`reset`, and `settings.rules` of a deal) is the name of a shipped preset only (`Rules/CLAUDE.md`): a client names no file and sends no values. The state's `rules` is that name with the hash. It is no saved choice (as `flowers`): matches of this run keep it, `Continue` plays the saved match's own and leaves the choice alone. The log form plays the log's rules and leaves the choice alone too.
+- **`flowers`** is read after `rules`, which bring their own tile set (`Rules/CLAUDE.md`): false while the rules, given or kept, play with flowers is `invalid_params`.
 - Output is English in every language (ids, notation). `GetStateVersion()` is `TableSession::Version()`. Smoke test: `tests/control_smoke.py`.
 
 ## Match log

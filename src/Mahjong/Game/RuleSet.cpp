@@ -29,6 +29,8 @@ namespace BECore::Mahjong {
             return playable;
         }
 
+        /// `RuleSet::flowers`, younger than the hashes that logs carry
+        constexpr StringView kFlowersField = "flowers";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -43,7 +45,12 @@ namespace BECore::Mahjong {
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.
         template <typename T>
         void HashFields(uint64_t& hash, const T& value) noexcept {
-            T::ForEachFieldStatic(value, [&hash](StringView name, const auto& field) {
+            T::ForEachFieldStatic(value, [&hash, &value](StringView name, const auto& field) {
+                if constexpr (std::is_same_v<T, RuleSet>) {
+                    if (name == kFlowersField && !value.flowers) {
+                        return;
+                    }
+                }
                 HashText(hash, name);
                 if constexpr (std::is_integral_v<std::remove_cvref_t<decltype(field)>>) {
                     char digits[kDecimalBytes];

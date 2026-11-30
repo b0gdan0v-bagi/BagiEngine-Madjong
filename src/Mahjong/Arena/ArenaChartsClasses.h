@@ -12,8 +12,9 @@ namespace BECore::Mahjong::Arena {
     /// are a handful of samples (30 is where the normal quantile 1.96 is within 5 percent of Student's).
     inline constexpr int kFewSeeds = 30;
 
-    /// The live wall at the deal: the ring without the loose reserve, the dead wall and the 13 tiles of each seat (flowers off, as
-    /// the arena plays). East's first draw comes after it, so the first window sees at most one tile less.
+    /// The live wall at the deal of the set without bonus tiles: the ring without the loose reserve, the dead wall and the 13 tiles
+    /// of each seat. East's first draw comes after it, so the first window sees at most one tile less. The classes are fixed on it:
+    /// under rules with flowers, whose live wall is longer, the stages stay these.
     inline constexpr int kLiveWallAtDeal = RingSize(kStacksPerSide) - static_cast<int>(kLooseTiles) - static_cast<int>(kDeadWallTiles) - kSeatCount * kDealtTiles;
     /// The stages of the wall are thirds of `kLiveWallAtDeal` (rounded down; the early third takes the remainder).
     inline constexpr int kLiveStageThird = kLiveWallAtDeal / 3;

@@ -58,7 +58,8 @@ namespace BECore::Mahjong {
         Vector<String> lines;
         /// Short items with a number ("Dragon set: x2"), at most `kRulesMaxItems`, shown in `kRulesItemColumns` columns.
         Vector<String> items;
-        /// The examples: at most `kRulesMaxTileRows` rows of at most `kRulesMaxRowTiles` playable tiles each (no text, so no language).
+        /// The examples: at most `kRulesMaxTileRows` rows of at most `kRulesMaxRowTiles` tiles each (no text, so no language); bonus
+        /// tiles only on a table with flowers.
         Vector<Vector<Tile>> tileRows;
     };
 
