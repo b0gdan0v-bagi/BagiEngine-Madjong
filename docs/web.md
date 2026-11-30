@@ -108,6 +108,26 @@ In that smoke check 3 says `cannot judge` (the editor's picture moves), and chec
 - A Save writes the running game's state into `SceneConfig.xml`, also with nothing edited: what the components changed (a canvas's or an element's visibility, tile pictures) becomes an override on the `<node ref>`, and a changed element brings the canvas's whole element list with it (entries `editor-play-in-editor` and `prefab-overrides-reflection`; `config/CLAUDE.md`, "Files").
 - `mahjong-hudmenu-covers-hand-small` (mahjong): in a very small landscape picture, such as the 4:3 preset in a viewport some 480 pixels wide, the `NewGame` button of `HudMenu` covers the first tile of the hand (the same in a 477x358 desktop window; clear at 640x480).
 
+**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one. A worker adds `-DCMAKE_TOOLCHAIN_FILE=<the toolchain file of web-editor-local>` to the configure, since `web-debug` has no `-local` preset, and exports the two variables above.
+
+```bash
+cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
+python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
+cmake --build --preset macos-debug --target BagiMahjong                                       # the editor
+PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
+# in another terminal; the editor runs a game of its own, so keep it off saves/ and logs/
+BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= build/macos-debug/bin/BagiMahjong --editor --attach=ws://127.0.0.1:8765
+```
+
+Seen with a headless editor (a windowed one was not tried):
+
+| Attached to | Works | Does not |
+|-------------|-------|----------|
+| a `web-debug` page (the game) | the tree, the components, a click on the picture that selects a node, a field and a layer edit that show in the page, Save (`kept only in the page's memory`); after the page quits the editor stays, read-only. No warning in either log | nothing found |
+| a `web-editor` page | the tree, the components, a field edit, Save (the page's own unsaved mark clears) | a click on the picture, refused: that page's picture is its whole editor window |
+
+`engine/tools/control/tests/attach_smoke.py --exe build/macos-debug/bin/BagiMahjong --game-exe engine/tools/web/web_game.py` (with `PATH` and `BAGI_WEB_DIST` as above and the two empty variables) prints `attach: FAILED` for this game: it passes the pick, the edit and the Save, then looks for the hierarchy's search field, which the reveal of the picked node has scrolled out of view in a tree as long as this one. A copy that scrolls back first passed to the end.
+
 ## The editor page on engine.bagiz.dev
 
 Written down, not run; a real deploy is the owner's. The target `mahjong-editor` of `web/targets.json` puts the editor build of the game (a debug build) at `https://engine.bagiz.dev/mahjong/`, for approved accounts only; the page `mahjong` and its access rule belong to the site's repository. How a target, the upload and the token work: `engine/tools/web/DEPLOY.md` ("Targets", "A site page", "The editor page"). A local look is the section above.
