@@ -37,6 +37,8 @@ ENGINE_SMOKE = ENGINE_DIR / "tools" / "rooms" / "smoke.py"
 
 GAME = "mahjong"
 GAME_OPTIONS = {"hands": 8, "level": 1}
+CLASSIC_RULES = "classic"
+VARIANT_RULES = "no-calling"
 SEAT_COUNT = 4
 GUEST_SEAT = 1
 GUEST_DROP_DISCARDS = 4  # the guest drops on its turn once this many tiles are discarded
@@ -175,7 +177,7 @@ def check_result(result: Any, offences: Offences) -> None:
 
 def check_state(state: Any, seat: int, offences: Offences) -> None:
     where = "view"
-    required = {"phase", "seat", "seatWind", "roundWind", "east", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed"}
+    required = {"phase", "seat", "seatWind", "roundWind", "east", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed", "rules"}
     if not check_keys(state, where, required, {"result"}, offences):
         return
     phase = state["phase"]
@@ -195,6 +197,12 @@ def check_state(state: Any, seat: int, offences: Offences) -> None:
         offend(offences, "view.ready", "is not four booleans")
     if not is_bool(state["hintsAllowed"]):
         offend(offences, "view.hintsAllowed", "is not a boolean")
+    # the preset's name and hash, never the values of the rules
+    rules = state["rules"]
+    if check_keys(rules, "view.rules", {"hash", "name"}, set(), offences):
+        for key in ("hash", "name"):
+            if not is_string(rules[key]):
+                offend(offences, f"view.rules.{key}", "is not a string")
     discards = state["discards"]
     if not isinstance(discards, list):
         offend(offences, "view.discards", "is not a list")
@@ -300,7 +308,8 @@ def sample_view(seat: int, phase: str = PHASE_PLAYING) -> dict[str, Any]:
     state: dict[str, Any] = {
         "phase": phase, "seat": seat, "seatWind": winds[seat], "roundWind": "East", "east": 0, "hand": hand,
         "turn": {"phase": "discard", "current": 0, "pendingTile": None, "yourTurn": seat == 0}, "seats": seats, "discards": [{"tile": "9s", "seat": 3}],
-        "wall": 67, "handsPlayed": 0, "handsTotal": 8, "version": 1, "ready": [False] * SEAT_COUNT, "format": 1, "hintsAllowed": False,
+        "wall": 67, "handsPlayed": 0, "handsTotal": 8, "version": 1, "ready": [False] * SEAT_COUNT, "format": 2, "hintsAllowed": False,
+        "rules": {"hash": "0123456789abcdef", "name": CLASSIC_RULES},
     }
     if phase != PHASE_PLAYING:
         state["result"] = sample_result()
@@ -345,6 +354,10 @@ def self_check_judge(smoke: Any) -> None:
     cannot_miss("a format number that is a string", mutated(honest, lambda m: m["view"].update(format="1")), 0, "view.format")
     cannot_miss("a view without the hints setting", mutated(honest, lambda m: m["view"].pop("hintsAllowed")), 0, "'hintsAllowed'")
     cannot_miss("a hints setting that is a string", mutated(honest, lambda m: m["view"].update(hintsAllowed="true")), 0, "view.hintsAllowed")
+    cannot_miss("a view without the rules", mutated(honest, lambda m: m["view"].pop("rules")), 0, "'rules'")
+    cannot_miss("rules without their hash", mutated(honest, lambda m: m["view"]["rules"].pop("hash")), 0, "'hash'")
+    cannot_miss("a rules name that is a number", mutated(honest, lambda m: m["view"]["rules"].update(name=1)), 0, "view.rules.name")
+    cannot_miss("the values of the rules", mutated(honest, lambda m: m["view"]["rules"].update(limit=500)), 0, "'limit'")
     cannot_miss("a view of another seat", honest, 1, "seat of the client")
     cannot_miss("a result while the hand is played", mutated(honest, lambda m: m["view"].update(result=sample_result())), 0, "view.result")
     cannot_miss("a result that is not four hands", mutated(over, lambda m: m["view"]["result"].update(seats=[])), 0, "view.result.seats")
@@ -453,6 +466,14 @@ def check_hints_setting(smoke: Any, humans: list[Any], allowed: bool) -> None:
         smoke.check(human.state().get("hintsAllowed") is allowed, f"seat {human.seat}: hintsAllowed is {human.state().get('hintsAllowed')}, the host chose {allowed}")
 
 
+def check_rules(smoke: Any, humans: list[Any], name: str) -> None:
+    """Every seat's last view names the preset the room was made with, with one hash for all of them."""
+    for human in humans:
+        rules = human.state().get("rules", {})
+        smoke.check(rules.get("name") == name, f"seat {human.seat}: the rules are {rules.get('name')}, the room was made with {name}")
+        smoke.check(rules == humans[0].state()["rules"], f"seat {human.seat}: the rules {rules} differ from another seat's")
+
+
 def close_all(humans: list[Any]) -> None:
     for human in humans:
         human.close()
@@ -476,6 +497,7 @@ def scenario_hand_and_next(smoke: Any, player: type, port: int) -> None:
         smoke.check(human.state()["ready"] == [False] * SEAT_COUNT, f"seat {human.seat}: the ready flags were not cleared by the deal")
         smoke.check("result" not in human.state(), f"seat {human.seat}: the new hand still shows a result")
     check_hints_setting(smoke, humans, True)
+    check_rules(smoke, humans, CLASSIC_RULES)
     check_clean(smoke, humans)
     close_all(humans)
 
@@ -519,10 +541,11 @@ def scenario_reconnect(smoke: Any, player: type, port: int) -> None:
 
 
 def scenario_four_people(smoke: Any, player: type, port: int) -> None:
-    humans = open_table(smoke, player, port, SEAT_COUNT)
+    humans = open_table(smoke, player, port, SEAT_COUNT, {**GAME_OPTIONS, "rules": VARIANT_RULES})
     humans[0].send({"type": "start"})
     play(smoke, humans, lambda: all(human.saw_hand_over for human in humans), "the hand of four people did not end")
     check_hints_setting(smoke, humans, False)
+    check_rules(smoke, humans, VARIANT_RULES)
     for human in humans:
         result = human.state()["result"] if human.phase() == PHASE_HAND_OVER else None
         if result is not None:

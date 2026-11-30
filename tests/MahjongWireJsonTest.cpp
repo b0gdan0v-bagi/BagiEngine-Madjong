@@ -113,7 +113,7 @@ namespace BECore::Mahjong::Tests {
             return Written([&](JsonWriter& writer) { WriteTableState(writer, context, view); });
         }
 
-        const OnlineViewParts kOnlineParts{{true, false, true, false}, 1, true};
+        const OnlineViewParts kOnlineParts{{true, false, true, false}, 2, true};
 
         /// The three members only the online view has.
         const char* const kOnlineMembers[] = {"/format", "/hintsAllowed", "/ready"};
@@ -141,7 +141,7 @@ namespace BECore::Mahjong::Tests {
 
             const JsonDoc doc(Viewed(online));
             ASSERT_TRUE(doc.IsParsed()) << online.c_str();
-            EXPECT_EQ(Member(doc.Root(), "format").AsInt64(), 1);
+            EXPECT_EQ(Member(doc.Root(), "format").AsInt64(), 2);
             EXPECT_TRUE(Member(doc.Root(), "hintsAllowed").IsBool());
             ASSERT_EQ(Member(doc.Root(), "ready").Size(), static_cast<size_t>(kSeatCount));
         }
@@ -384,9 +384,9 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongWireJsonTest, TheOnlineViewOfOneFixedPositionIsThisText) {
         Match match;
         ASSERT_TRUE(match.Start(MahjongSettings{}, 5, MakeSamplePosition()).has_value());
-        EXPECT_EQ(OnlineStateText(match, 1), R"({"discards":[],"east":0,"format":1,"hand":["1m","2m","3m","4m","5m","6m","7m","8m","9m","Ew","Sw","Ww","Nw"],)"
+        EXPECT_EQ(OnlineStateText(match, 1), R"({"discards":[],"east":0,"format":2,"hand":["1m","2m","3m","4m","5m","6m","7m","8m","9m","Ew","Sw","Ww","Nw"],)"
                                              R"("handsPlayed":0,"handsTotal":16,"hintsAllowed":true,"phase":"playing","ready":[true,false,true,false],)"
-                                             R"("roundWind":"East","seat":1,"seatWind":"South","seats":[)"
+                                             R"("roundWind":"East","rules":{"hash":"c54865f1b66b5faf","name":"classic"},"seat":1,"seatWind":"South","seats":[)"
                                              R"({"bonus":[],"calling":false,"concealedCount":14,"concealedKongs":0,"discardCount":0,"melds":[],"score":250,"wind":"East"},)"
                                              R"({"bonus":[],"calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":120,"wind":"South"},)"
                                              R"({"bonus":[],"calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":-40,"wind":"West"},)"

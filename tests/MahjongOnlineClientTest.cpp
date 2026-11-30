@@ -31,7 +31,7 @@ namespace BECore::Mahjong::Tests {
         constexpr uint64_t kSeed = 23;
         constexpr milliseconds kBackoff(100);
         constexpr milliseconds kGiveUp(5000);
-        constexpr int kOtherFormat = 2;
+        constexpr int kOtherFormat = kOnlineViewFormat + 1;
 
         constexpr StringView kHintsAllowed = R"({"hands":8,"hintsAllowed":true,"level":1})";
 

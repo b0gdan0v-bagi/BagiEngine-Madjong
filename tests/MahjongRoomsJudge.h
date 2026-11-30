@@ -154,9 +154,10 @@ namespace BECore::Mahjong::Tests {
 
         inline void CheckState(JsonView state, int seat, Offences& offences) {
             const String where = "view";
-            if (!CheckKeys(state, where,
-                           {"phase", "seat", "seatWind", "roundWind", "east", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed"},
-                           {"result"}, offences)) {
+            if (!CheckKeys(
+                    state, where,
+                    {"phase", "seat", "seatWind", "roundWind", "east", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed", "rules"},
+                    {"result"}, offences)) {
                 return;
             }
             String phaseName;
@@ -184,6 +185,14 @@ namespace BECore::Mahjong::Tests {
             }
             if (!Member(state, "hintsAllowed").IsBool()) {
                 Offend(offences, "view.hintsAllowed", "is not a boolean");
+            }
+            // the preset's name and hash, never the values of the rules
+            if (const JsonView rules = Member(state, "rules"); CheckKeys(rules, "view.rules", {"hash", "name"}, {}, offences)) {
+                for (const char* key : {"hash", "name"}) {
+                    if (!Member(rules, key).IsString()) {
+                        Offend(offences, Format("view.rules.{}", key), "is not a string");
+                    }
+                }
             }
             const JsonView discards = Member(state, "discards");
             if (!discards.IsArray()) {

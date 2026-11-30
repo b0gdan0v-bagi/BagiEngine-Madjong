@@ -67,11 +67,6 @@ namespace BECore::Mahjong {
             writer.EndArray();
         }
 
-        /// A hash as the 16 digits the log holds: a JSON number does not carry 64 bits.
-        String HashDigits(uint64_t hash) {
-            return Format("{:016x}", hash);
-        }
-
         void WriteSettings(JsonWriter& writer, const MahjongSettings& settings) {
             writer.BeginObject();
             writer.Member("flowers", settings.flowers);
@@ -79,10 +74,7 @@ namespace BECore::Mahjong {
             writer.Member("limit", settings.limit);
             writer.Member("replayDrawnHand", settings.replayDrawnHand);
             writer.Key(kRulesKey);
-            writer.BeginObject();
-            writer.Member("hash", HashDigits(RulesHash(settings.rules)));
-            writer.Member("name", RulesNameOf(settings));
-            writer.EndObject();
+            WriteRules(writer, settings);
             writer.Member("startingScore", settings.startingScore);
             writer.EndObject();
         }
@@ -391,7 +383,7 @@ namespace BECore::Mahjong {
             if (preset == nullptr) {
                 return std::unexpected(Under(kRulesKey, Format("name: is no rule preset of this game: \"{}\"", *name)));
             }
-            if (const String own = HashDigits(preset->hash); *hash != own) {
+            if (const String own = RulesHashText(preset->hash); *hash != own) {
                 return std::unexpected(Under(kRulesKey, Format("hash: the rules of the preset \"{}\" have the hash {} here, the log says \"{}\"", *name, own, *hash)));
             }
             ApplyPreset(settings, *preset);

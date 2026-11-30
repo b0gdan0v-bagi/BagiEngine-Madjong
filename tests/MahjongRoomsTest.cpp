@@ -529,6 +529,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(honest), "/view/format"), 0), "'format'"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/format", R"("1")"), 0), "view.format"));
         // a view of another seat than the client's
+        // the rules: the preset's name and hash and nothing else
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(honest), "/view/rules"), 0), "'rules'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(honest), "/view/rules/hash"), 0), "'hash'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/rules/name", "1"), 0), "view.rules.name"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/rules/limit", "500"), 0), "'limit'"));
         EXPECT_TRUE(Says(JudgeRoomMessage(honest, 1), "seat of the client"));
         // `result` while the hand is played, copied from a finished hand
         MahjongSeatedGame finished = StartedGame(7, kShortMatchOptions);

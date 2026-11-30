@@ -588,8 +588,8 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(MahjongSeatedGameViewTest, AViewHoldsOnlyTheOwnTilesWhileTheHandIsPlayedAndNoKindOrLevel) {
-        const Set<String> topKeys = {"phase",    "seat", "seatWind",    "roundWind",  "east",    "hand",  "turn",   "seats",
-                                     "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed"};
+        const Set<String> topKeys = {"phase", "seat",        "seatWind",   "roundWind", "east",  "hand",   "turn",         "seats", "discards",
+                                     "wall",  "handsPlayed", "handsTotal", "version",   "ready", "format", "hintsAllowed", "rules"};
         const Set<String> seatKeys = {"wind", "score", "concealedCount", "melds", "concealedKongs", "bonus", "discardCount", "calling"};
         MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
         for (int step = 0; step < kStepLimit && PhaseIs(game, SessionPhase::Playing); ++step) {
@@ -805,7 +805,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the bytes of the room -----
 
     // The literals are the objects the documented format gives for each position (the tiles of each seat in the order of the tile ids, the
-    // public table, `ready` all false, `format` 1, `hintsAllowed` false), dumped by `python3 -c 'import json; print(json.dumps(obj,
+    // public table, `ready` all false, `format` 2, the classic `rules`, `hintsAllowed` false), dumped by `python3 -c 'import json; print(json.dumps(obj,
     // sort_keys=True, separators=(",", ":"), ensure_ascii=False))'`: made from the positions' description, not from the writer. A `null`
     // member is written as `null`.
 
@@ -824,22 +824,24 @@ namespace BECore::Mahjong::Tests {
     // and 4 drawn leave 64 in the wall; the version is the start's and the announcement of the laid position.
     TEST(MahjongSeatedGamePinTest, TheViewsAndTheActionsOfAClaimWindowAreTheseTexts) {
         MahjongSeatedGame game = GameWith(PriorityWindow());
-        EXPECT_EQ(ViewTextOf(game, 0), R"({"discards":[{"seat":0,"tile":"Wd"},{"seat":1,"tile":"Gd"},{"seat":2,"tile":"Nw"},{"seat":3,"tile":"4p"}],"east":0,"format":1,)"
-                                       R"("hand":["3p","5p","1s","2s","4s","7s","8s","1m","4m","7m","Sw","Ww","Gd"],"handsPlayed":0,"handsTotal":8,"hintsAllowed":false,)"
-                                       R"("phase":"playing","ready":[false,false,false,false],"roundWind":"East","seat":0,"seatWind":"East","seats":[{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
-                                       R"("calling":true,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"North"}],)"
-                                       R"("turn":{"current":3,"pendingTile":"4p","phase":"claim","yourTurn":true},"version":2,"wall":64})");
-        EXPECT_EQ(ViewTextOf(game, 3), R"({"discards":[{"seat":0,"tile":"Wd"},{"seat":1,"tile":"Gd"},{"seat":2,"tile":"Nw"},{"seat":3,"tile":"4p"}],"east":0,"format":1,)"
-                                       R"("hand":["2p","5p","8p","2s","5s","8s","9s","2m","5m","8m","Nw","Rd","Wd"],"handsPlayed":0,"handsTotal":8,"hintsAllowed":false,)"
-                                       R"("phase":"playing","ready":[false,false,false,false],"roundWind":"East","seat":3,"seatWind":"North","seats":[{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
-                                       R"("calling":true,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"North"}],)"
-                                       R"("turn":{"current":3,"pendingTile":"4p","phase":"claim","yourTurn":false},"version":2,"wall":64})");
+        EXPECT_EQ(ViewTextOf(game, 0),
+                  R"({"discards":[{"seat":0,"tile":"Wd"},{"seat":1,"tile":"Gd"},{"seat":2,"tile":"Nw"},{"seat":3,"tile":"4p"}],"east":0,"format":2,)"
+                  R"("hand":["3p","5p","1s","2s","4s","7s","8s","1m","4m","7m","Sw","Ww","Gd"],"handsPlayed":0,"handsTotal":8,"hintsAllowed":false,)"
+                  R"("phase":"playing","ready":[false,false,false,false],"roundWind":"East","rules":{"hash":"c54865f1b66b5faf","name":"classic"},"seat":0,"seatWind":"East","seats":[{"bonus":[],)"
+                  R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
+                  R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
+                  R"("calling":true,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
+                  R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"North"}],)"
+                  R"("turn":{"current":3,"pendingTile":"4p","phase":"claim","yourTurn":true},"version":2,"wall":64})");
+        EXPECT_EQ(ViewTextOf(game, 3),
+                  R"({"discards":[{"seat":0,"tile":"Wd"},{"seat":1,"tile":"Gd"},{"seat":2,"tile":"Nw"},{"seat":3,"tile":"4p"}],"east":0,"format":2,)"
+                  R"("hand":["2p","5p","8p","2s","5s","8s","9s","2m","5m","8m","Nw","Rd","Wd"],"handsPlayed":0,"handsTotal":8,"hintsAllowed":false,)"
+                  R"("phase":"playing","ready":[false,false,false,false],"roundWind":"East","rules":{"hash":"c54865f1b66b5faf","name":"classic"},"seat":3,"seatWind":"North","seats":[{"bonus":[],)"
+                  R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
+                  R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
+                  R"("calling":true,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
+                  R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":1,"melds":[],"score":2000,"wind":"North"}],)"
+                  R"("turn":{"current":3,"pendingTile":"4p","phase":"claim","yourTurn":false},"version":2,"wall":64})");
         EXPECT_EQ(ActionsTextOf(game, 0), R"([{"claim":"chow","first":"3p","type":"claim"},{"type":"pass"}])");
         EXPECT_EQ(ActionsTextOf(game, 1), R"([{"claim":"pung","type":"claim"},{"type":"pass"}])");
         EXPECT_EQ(ActionsTextOf(game, 3), R"([])");
@@ -869,38 +871,42 @@ namespace BECore::Mahjong::Tests {
     // Four quiet hands and no wall: the hand is drawn at once, so nothing is won, paid or scored; the ready check is all that moves.
     TEST(MahjongSeatedGamePinTest, TheReadyCheckOfADrawnHandIsTheseTexts) {
         MahjongSeatedGame game = GameWith(DrawnHand());
-        EXPECT_EQ(ViewTextOf(game, 1), R"({"discards":[],"east":0,"format":1,"hand":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"handsPlayed":0,)"
-                                       R"("handsTotal":8,"hintsAllowed":false,"phase":"hand_over","ready":[false,false,false,false],"result":{"deltas":[0,0,0,0],)"
-                                       R"("from":null,"kind":"drawn","lastLiveTile":false,"loose":false,"scores":[0,0,0,0],"seats":[{"bonus":[],"breakdown":{"doubles":0,)"
-                                       R"("limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["1p","4p","7p","1s","2s","4s","7s","8s","1m",)"
-                                       R"("4m","7m","Sw","Ww"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,)"
-                                       R"("won":false},"concealed":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"melds":[]},{"bonus":[],)"
-                                       R"("breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s",)"
-                                       R"("6s","9s","3m","6m","9m","Sw","Ww","Nw","Wd"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],)"
-                                       R"("points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s","6s","9s","3m","6m","9m","Sw","Ww","Nw","Gd"],)"
-                                       R"("melds":[]}],"source":null,"winner":null,"winningTile":null},"roundWind":"East","seat":1,"seatWind":"South","seats":[{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"North"}],)"
-                                       R"("turn":{"current":null,"pendingTile":null,"phase":"finished","yourTurn":false},"version":2,"wall":0})");
+        EXPECT_EQ(
+            ViewTextOf(game, 1),
+            R"({"discards":[],"east":0,"format":2,"hand":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"handsPlayed":0,)"
+            R"("handsTotal":8,"hintsAllowed":false,"phase":"hand_over","ready":[false,false,false,false],"result":{"deltas":[0,0,0,0],)"
+            R"("from":null,"kind":"drawn","lastLiveTile":false,"loose":false,"scores":[0,0,0,0],"seats":[{"bonus":[],"breakdown":{"doubles":0,)"
+            R"("limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["1p","4p","7p","1s","2s","4s","7s","8s","1m",)"
+            R"("4m","7m","Sw","Ww"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,)"
+            R"("won":false},"concealed":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"melds":[]},{"bonus":[],)"
+            R"("breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s",)"
+            R"("6s","9s","3m","6m","9m","Sw","Ww","Nw","Wd"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],)"
+            R"("points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s","6s","9s","3m","6m","9m","Sw","Ww","Nw","Gd"],)"
+            R"("melds":[]}],"source":null,"winner":null,"winningTile":null},"roundWind":"East","rules":{"hash":"c54865f1b66b5faf","name":"classic"},"seat":1,"seatWind":"South","seats":[{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"North"}],)"
+            R"("turn":{"current":null,"pendingTile":null,"phase":"finished","yourTurn":false},"version":2,"wall":0})");
         EXPECT_EQ(ActionsTextOf(game, 2), R"([{"type":"next_hand"}])");
         EXPECT_EQ(OutcomeOf(game, 0, kNextHand), R"({"applied":{"type":"next_hand"},"phase":"hand_over","version":3})");
-        EXPECT_EQ(ViewTextOf(game, 1), R"({"discards":[],"east":0,"format":1,"hand":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"handsPlayed":0,)"
-                                       R"("handsTotal":8,"hintsAllowed":false,"phase":"hand_over","ready":[true,false,false,false],"result":{"deltas":[0,0,0,0],"from":null,)"
-                                       R"("kind":"drawn","lastLiveTile":false,"loose":false,"scores":[0,0,0,0],"seats":[{"bonus":[],"breakdown":{"doubles":0,)"
-                                       R"("limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["1p","4p","7p","1s","2s","4s","7s","8s","1m",)"
-                                       R"("4m","7m","Sw","Ww"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,)"
-                                       R"("won":false},"concealed":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"melds":[]},{"bonus":[],)"
-                                       R"("breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s",)"
-                                       R"("6s","9s","3m","6m","9m","Sw","Ww","Nw","Wd"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],)"
-                                       R"("points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s","6s","9s","3m","6m","9m","Sw","Ww","Nw","Gd"],)"
-                                       R"("melds":[]}],"source":null,"winner":null,"winningTile":null},"roundWind":"East","seat":1,"seatWind":"South","seats":[{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
-                                       R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"North"}],)"
-                                       R"("turn":{"current":null,"pendingTile":null,"phase":"finished","yourTurn":false},"version":3,"wall":0})");
+        EXPECT_EQ(
+            ViewTextOf(game, 1),
+            R"({"discards":[],"east":0,"format":2,"hand":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"handsPlayed":0,)"
+            R"("handsTotal":8,"hintsAllowed":false,"phase":"hand_over","ready":[true,false,false,false],"result":{"deltas":[0,0,0,0],"from":null,)"
+            R"("kind":"drawn","lastLiveTile":false,"loose":false,"scores":[0,0,0,0],"seats":[{"bonus":[],"breakdown":{"doubles":0,)"
+            R"("limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["1p","4p","7p","1s","2s","4s","7s","8s","1m",)"
+            R"("4m","7m","Sw","Ww"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,)"
+            R"("won":false},"concealed":["2p","5p","8p","2s","5s","8s","2m","5m","8m","Ww","Nw","Wd","Gd"],"melds":[]},{"bonus":[],)"
+            R"("breakdown":{"doubles":0,"limitHand":null,"lines":[],"points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s",)"
+            R"("6s","9s","3m","6m","9m","Sw","Ww","Nw","Wd"],"melds":[]},{"bonus":[],"breakdown":{"doubles":0,"limitHand":null,"lines":[],)"
+            R"("points":0,"raw":0,"score":0,"won":false},"concealed":["3p","6p","9p","3s","6s","9s","3m","6m","9m","Sw","Ww","Nw","Gd"],)"
+            R"("melds":[]}],"source":null,"winner":null,"winningTile":null},"roundWind":"East","rules":{"hash":"c54865f1b66b5faf","name":"classic"},"seat":1,"seatWind":"South","seats":[{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"East"},{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"South"},{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"West"},{"bonus":[],)"
+            R"("calling":false,"concealedCount":13,"concealedKongs":0,"discardCount":0,"melds":[],"score":2000,"wind":"North"}],)"
+            R"("turn":{"current":null,"pendingTile":null,"phase":"finished","yourTurn":false},"version":3,"wall":0})");
         EXPECT_EQ(OutcomeOf(game, 1, kNextHand), R"({"applied":{"type":"next_hand"},"phase":"hand_over","version":4})");
         EXPECT_EQ(OutcomeOf(game, 2, kNextHand), R"({"applied":{"type":"next_hand"},"phase":"hand_over","version":5})");
         EXPECT_EQ(OutcomeOf(game, 3, kNextHand), R"({"applied":{"type":"next_hand"},"phase":"playing","settlement":{"deltas":[0,0,0,0],"kind":"drawn","scores":[0,0,0,0],)"

@@ -98,8 +98,12 @@ namespace BECore::Mahjong {
             hintsAllowed = *flag;
         }
 
-        // Every option is read and checked: from here on a failure of the match leaves the previous one in place.
         MahjongSettings settings;
+        if (const std::expected<void, ControlError> read = ReadRulesOption(options, kRulesOptionKey, kRulesOptionKey, settings); !read) {
+            return read;
+        }
+
+        // Every option is read and checked: from here on a failure of the match leaves the previous one in place.
         settings.handsPerMatch = handsPerMatch;
         Match match;
         const uint32_t matchSeed = FoldSeed(seed);
