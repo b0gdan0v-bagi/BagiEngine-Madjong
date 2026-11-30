@@ -20,6 +20,8 @@ namespace BECore::Mahjong::Arena {
         BE_REFLECT_FIELD Optional<String> _rules;
         /// Like `_rules`: an empty value is refused.
         BE_REFLECT_FIELD Optional<String> _compareRules;
+        /// Like `_rules`: an empty value is refused.
+        BE_REFLECT_FIELD Optional<String> _matrix;
         BE_REFLECT_FIELD Optional<uint32_t> _first;
         BE_REFLECT_FIELD Optional<int> _seeds;
         /// The literals are 0 and `kMaxJobs` (an attribute takes numbers only).

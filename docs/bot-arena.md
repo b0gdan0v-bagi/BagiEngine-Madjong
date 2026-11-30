@@ -31,7 +31,7 @@ build/macos-release/bin/BagiMahjongArena --help
 
 Each preset builds into its own `build/<preset>/bin/`, so the Release arena and the Debug `MahjongTests` live side by side. Run the arena in Release: a Debug
 build is much slower. The program is not part of `ctest`; the library it is made of (`src/Mahjong/Arena/`) is tested by
-`ArenaPlayerTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
+`ArenaPlayerTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, `ArenaMatrixTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
 
 The weights of the weighted player are tuned by self-play with `python3 tools/mahjong_tune.py train`, which drives this program through `--json` (the method, its budget and the pilot: `docs/bot-weights.md`), and `judge` plays the three judged calls of the final weights once (the verdict, "not stronger than Normal", is in "The judged run (stage 4)" there).
 
@@ -48,10 +48,11 @@ A --focus=normal,normal:weighted=1 --others=normal --seeds=20 --json   # the rep
 A --table-stats --first=4000 --seeds=1000 --jobs=14                # the table constants of the own-draws value (below)
 A --focus=normal --others=normal --seeds=1000 --rules=no-calling   # the same walls under a house variant ("Rules")
 A --compare-rules=no-calling --seeds=20000 --jobs=0                # what a rule changes ("What a rule changes")
+A --matrix=classic,no-calling --focus=normal,easy --others=normal  # rules x player ("The matrix: rules x players")
 ```
 
-Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--rules=NAME|FILE` (default `classic`: "Rules"), `--compare-rules=NAME|FILE` ("What a rule changes"), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
-hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--trace=FILE` (every mode; "A trace of a run"), `--logs=PATH`, `--check`, `--differences=N` (these three: "Logs of real games"), `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`, with `--compare-rules` in `ArenaRuleEffectsReport.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
+Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--rules=NAME|FILE` (default `classic`: "Rules"), `--compare-rules=NAME|FILE` ("What a rule changes"), `--matrix=LIST` ("The matrix: rules x players"), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
+hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--trace=FILE` (every mode; "A trace of a run"), `--logs=PATH`, `--check`, `--differences=N` (these three: "Logs of real games"), `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`, with `--compare-rules` in `ArenaRuleEffectsReport.h`, with `--matrix` in `ArenaMatrixReport.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
 printed), a path of `--logs` that cannot be read or a file of `--trace` that cannot be written (the report is still printed), 2 is a bad argument (printed with the usage).
 
 **Threads.** `--jobs=N` is N threads in all (1 to 256; `--jobs=0` is one thread per core, the hardware concurrency). The seeds come first: a seed is played whole by
@@ -79,7 +80,7 @@ when it can, else any legal action).
 ## Rules
 
 `--rules=<name|file>` plays every hand under a rule preset (`src/Mahjong/Rules/CLAUDE.md`), in the table of players, in
-`--table-stats` and, as the first of the two rules, in `--compare-rules`. The value is the name of a shipped preset (`classic`, `no-one-suit`, `no-east-factor`, `no-calling`) or the path of
+`--table-stats` and, as the first of the two rules, in `--compare-rules` (`--matrix` has its rules in its own list). The value is the name of a shipped preset (`classic`, `no-one-suit`, `no-east-factor`, `no-calling`) or the path of
 a preset file ending in `.xml`; `--help` lists the shipped names. Rules other than the classic add a line `rules: <name> (hash ...)`
 under the header of the text and a member `rules` (`{"hash":...,"name":...}`) to the JSON; without the option, and with `classic`,
 the bytes are those of a run that knows no presets. `--logs` refuses it: a log carries its own rules.
@@ -137,6 +138,35 @@ kind of line; several lines of one kind in a hand (a pung per set) count once.
 A line held under neither rules has no row. **A line worth nothing under the rules is not written** (`Game/CLAUDE.md`, "Scoring"), so
 a double a preset switches off reads as 0 % although hands of that shape are still won. The player is the same program under both: it
 reads the rules from its view, and its measured constants stay the classic's ("Rules").
+
+## The matrix: rules x players
+
+`--matrix=<name|file>,...` (the values of `--rules`, a name once) asks how players stand under several rule sets. It runs the table of
+players once under each rules of the list, over the same seeds, with the players of `--focus` (at least two; the first is the
+baseline, `[1]`) against `--others`. Every row is therefore exactly the run of `--rules=<that one>`. It goes with `--focus`,
+`--others`, `--first`, `--seeds`, `--jobs`, `--json` and `--trace` and refuses `--rules`, `--compare-rules`, `--time`, `--logs`,
+`--check`, `--differences` and `--table-stats`. The rules times the seeds times the focus players are bounded like the seeds.
+
+```bash
+A --matrix=classic,no-calling --focus=normal,easy --others=normal --seeds=1000 --jobs=0
+A --matrix=classic,no-one-suit,my-rules.xml --focus=normal,normal:weighted=1 --others=normal --seeds=1000 --json
+```
+
+The text numbers the players (a spec is long) and prints the rules with their hashes, then:
+
+| Table | Cells |
+|-------|-------|
+| `[1] under each rules` | the baseline's own points a hand and wins % |
+| `points/hand, paired difference against [1]` | rules x player: the paired row of "How to read the interval" |
+| `wins %, paired difference against [1]` | the same for the wins |
+
+**A cell is read within its row.** The two players of a cell met the same walls under the same rules; the rows are not paired with
+each other here (what a rule changes: `--compare-rules`), and every cell is one more try for "one `significant` row among twenty".
+When the baseline is also the `--others` player, its four rotations of a seed are one game, so it reads 0 points a hand by
+construction and a difference against it is the other player's own result.
+
+`--json` prints `bagi-arena-matrix`: a row per rules, each holding the whole `bagi-arena-report` document of that run (the text
+shows two of its numbers; the rest, such as the paired `gaveWinPercent`, is in the document).
 
 ## A trace of a run
 

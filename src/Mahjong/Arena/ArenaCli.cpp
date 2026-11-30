@@ -4,6 +4,7 @@
 #include <Generated/ArenaFlags.gen.hpp>
 #include <Mahjong/Arena/ArenaFlags.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
+#include <Mahjong/Arena/ArenaMatrixReport.h>
 #include <Mahjong/Arena/ArenaRuleEffectsReport.h>
 #include <Mahjong/Arena/ArenaTester.h>
 #include <Mahjong/ToolsCommon/CliFlags.h>
@@ -18,6 +19,7 @@ namespace BECore::Mahjong::Arena {
         constexpr StringView kOthersOption = "--others";
         constexpr StringView kRulesOption = "--rules";
         constexpr StringView kCompareRulesOption = "--compare-rules";
+        constexpr StringView kMatrixOption = "--matrix";
         constexpr StringView kFirstOption = "--first";
         constexpr StringView kSeedsOption = "--seeds";
         constexpr StringView kJobsOption = "--jobs";
@@ -34,14 +36,23 @@ namespace BECore::Mahjong::Arena {
         constexpr char kKnobMarker = '=';
         constexpr char kLevelMarker = ':';
 
-        /// A part that sets a knob (`name=value`, no colon) continues the spec before it, so `easy:a=1,b=2,normal` is two players.
-        std::expected<Vector<ArenaPlayer>, String> ParseFocusList(StringView list) {
-            Vector<String> specs;
+        /// The parts of a list between its commas, the empty ones too.
+        Vector<StringView> SplitList(StringView list) {
+            Vector<StringView> parts;
             size_t begin = 0;
             while (begin <= list.size()) {
                 const size_t comma = list.find(kListSeparator, begin);
                 const size_t end = comma == StringView::npos ? list.size() : comma;
-                const StringView part = list.substr(begin, end - begin);
+                parts.push_back(list.substr(begin, end - begin));
+                begin = end + 1;
+            }
+            return parts;
+        }
+
+        /// A part that sets a knob (`name=value`, no colon) continues the spec before it, so `easy:a=1,b=2,normal` is two players.
+        std::expected<Vector<ArenaPlayer>, String> ParseFocusList(StringView list) {
+            Vector<String> specs;
+            for (const StringView part : SplitList(list)) {
                 const bool continuesKnobs = !specs.empty() && part.find(kKnobMarker) != StringView::npos && part.find(kLevelMarker) == StringView::npos;
                 if (continuesKnobs) {
                     specs.back().push_back(kListSeparator);
@@ -49,7 +60,6 @@ namespace BECore::Mahjong::Arena {
                 } else {
                     specs.emplace_back(part.data(), part.size());
                 }
-                begin = end + 1;
             }
             Vector<ArenaPlayer> players;
             for (const String& spec : specs) {
@@ -100,6 +110,46 @@ namespace BECore::Mahjong::Arena {
             return {};
         }
 
+        String NotWithMatrix(StringView option, StringView why) {
+            return Format("{} cannot be used with {}: {}", kMatrixOption, option, why);
+        }
+
+        /// Why the arguments do not go with `--matrix`; empty when they do.
+        String MatrixProblem(const ArenaFlags& flags, size_t focusCount) {
+            if (flags._rules.has_value()) {
+                return NotWithMatrix(kRulesOption, "the rules of the rows are in its list");
+            }
+            if (flags._compareRules.has_value()) {
+                return NotWithMatrix(kCompareRulesOption, "each is a report of its own");
+            }
+            if (flags._time) {
+                return NotWithMatrix(kTimeOption, "it compares the results of the players, not their time");
+            }
+            if (flags._logs.has_value()) {
+                return NotWithMatrix(kLogsOption, "a log carries its own rules");
+            }
+            if (flags._check) {
+                return NotWithMatrix(kCheckOption, "it prints one line per log file");
+            }
+            if (flags._differences.has_value()) {
+                return NotWithMatrix(kDifferencesOption, "it lists the differences of the log mode");
+            }
+            if (flags._tableStats) {
+                return NotWithMatrix(kTableStatsOption, "each is a report of its own");
+            }
+            if (focusCount < kMinMatrixPlayers) {
+                return Format("{} compares the players of {} with the first one, so it takes at least {}, not {}", kMatrixOption, kFocusOption, kMinMatrixPlayers, focusCount);
+            }
+            return {};
+        }
+
+        MatrixConfig MatrixConfigOf(const ArenaArgs& parsed) {
+            MatrixConfig config;
+            config.arena = parsed.config;
+            config.rules = parsed.matrixRules;
+            return config;
+        }
+
         RuleEffectsConfig RuleEffectsConfigOf(const ArenaArgs& parsed) {
             RuleEffectsConfig config;
             config.first = parsed.config.first;
@@ -118,6 +168,37 @@ namespace BECore::Mahjong::Arena {
             }
             ApplyPreset(settings, *preset);
             return settings;
+        }
+
+        /// Why the config of the mode that plays the seeds cannot be played; empty when it can.
+        String PlayedConfigProblem(const ArenaArgs& parsed) {
+            if (!parsed.matrixRules.empty()) {
+                return ValidateMatrixConfig(MatrixConfigOf(parsed));
+            }
+            if (parsed.compareSettings.has_value()) {
+                return ValidateRuleEffectsConfig(RuleEffectsConfigOf(parsed));
+            }
+            return ValidateArenaConfig(parsed.config);
+        }
+
+        /// What a run that has a text and a document prints: the one that was asked for, or its error.
+        template <typename Result>
+        int PrintRun(const std::expected<Result, String>& result, bool json, String (*formatJson)(const Result&), String (*formatText)(const Result&), ArenaCliOutput& output) {
+            if (!result.has_value()) {
+                output.err = Format("error: {}\n", result.error().c_str());
+                return kExitRefusedAction;
+            }
+            if (json) {
+                output.out = formatJson(*result);
+                output.out.push_back('\n');
+            } else {
+                output.out = formatText(*result);
+            }
+            return kExitOk;
+        }
+
+        String ArenaText(const ArenaResult& result) {
+            return FormatArenaReport(result);
         }
 
         /// The work the arguments ask for, `--help` apart.
@@ -151,31 +232,12 @@ namespace BECore::Mahjong::Arena {
                 return kExitOk;
             }
             if (parsed.compareSettings.has_value()) {
-                const std::expected<RuleEffectsResult, String> effects = RunRuleEffects(RuleEffectsConfigOf(parsed));
-                if (!effects.has_value()) {
-                    output.err = Format("error: {}\n", effects.error().c_str());
-                    return kExitRefusedAction;
-                }
-                if (parsed.json) {
-                    output.out = FormatRuleEffectsJson(*effects);
-                    output.out.push_back('\n');
-                } else {
-                    output.out = FormatRuleEffectsReport(*effects);
-                }
-                return kExitOk;
+                return PrintRun(RunRuleEffects(RuleEffectsConfigOf(parsed)), parsed.json, &FormatRuleEffectsJson, &FormatRuleEffectsReport, output);
             }
-            const std::expected<ArenaResult, String> result = RunArena(parsed.config);
-            if (!result.has_value()) {
-                output.err = Format("error: {}\n", result.error().c_str());
-                return kExitRefusedAction;
+            if (!parsed.matrixRules.empty()) {
+                return PrintRun(RunMatrix(MatrixConfigOf(parsed)), parsed.json, &FormatMatrixJson, &FormatMatrixReport, output);
             }
-            if (parsed.json) {
-                output.out = FormatArenaReportJson(*result);
-                output.out.push_back('\n');
-            } else {
-                output.out = FormatArenaReport(*result);
-            }
-            return kExitOk;
+            return PrintRun(RunArena(parsed.config), parsed.json, &FormatArenaReportJson, &ArenaText, output);
         }
 
         int RunTraced(const ArenaArgs& parsed, StringView path, const LogSource& source, ArenaCliOutput& output) {
@@ -207,11 +269,16 @@ namespace BECore::Mahjong::Arena {
                       "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8); default {focusDefault}\n"
                       "  {others}=SPEC   the player on the three other seats; default {othersDefault}\n"
                       "  {rules}=NAME    the rules every hand is played under: a shipped preset ({presets}) or the path of a preset\n"
-                      "                  file ending in {extension}; the report names rules other than the classic; default {rulesDefault}; not with {logs}\n"
+                      "                  file ending in {extension}; the report names rules other than the classic; default {rulesDefault}; not with {logs} or\n"
+                      "                  {matrix}\n"
                       "  {compareRules}=NAME\n"
                       "                  instead of the table of players: what a rule changes. The one player of {focus} sits on all four seats and plays every\n"
                       "                  seed once under the rules of {rules} (A) and once under these (B, the same values); not with {others}, {time}, {logs},\n"
                       "                  {check}, {differences} or {tableStats}\n"
+                      "  {matrix}=LIST   instead of the table of players: rules x player. The players of {focus} (at least two) play the same seeds against\n"
+                      "                  {others} under each rules of the list (the values of {rules}, separated by commas, a name once); each cell is a\n"
+                      "                  player's paired difference against the first one; not with {rules}, {compareRules}, {time}, {logs}, {check},\n"
+                      "                  {differences} or {tableStats}\n"
                       "  {first}=N       the first seed; default {firstDefault}\n"
                       "  {seeds}=COUNT   the number of seeds (at most {maxSeeds}; seeds times focus players too), four hands per focus player per seed;\n"
                       "                  default {seedsDefault}\n"
@@ -230,8 +297,8 @@ namespace BECore::Mahjong::Arena {
                       "                  (the chance that another seat wins in a round, the mean scores, how hands are won); with {first}, {seeds}, {jobs}; not with\n"
                       "                  {focus}, {others}, {time} or {logs}\n"
                       "  {json}          print the report as one JSON document (the numbers of the text, more digits; the schema is in ArenaReportJson.h,\n"
-                      "                  with {compareRules} in ArenaRuleEffectsReport.h) instead of the text; not with {logs}, {check}, {differences},\n"
-                      "                  {tableStats} or {time}\n"
+                      "                  with {compareRules} in ArenaRuleEffectsReport.h, with {matrix} in ArenaMatrixReport.h) instead of the text; not with\n"
+                      "                  {logs}, {check}, {differences}, {tableStats} or {time}\n"
                       "  {trace}=FILE    also write a Chrome trace of the whole run, in every mode (the report is the same); its zones need a profiler build\n"
                       "                  (macos-profile), any other build writes a file without them and says so\n"
                       "  {help}          this text\n"
@@ -242,13 +309,14 @@ namespace BECore::Mahjong::Arena {
                       "interval: the four rotations of a seed share one wall, so the seed is the sample; a number is the mean over the seeds and\n"
                       "+- is 1.96 standard errors (normal approximation, fine from about 100 seeds). Read the paired rows for a difference.\n",
                       FormatArg("levels", Format("1..{}, easy = 1, normal = {}", kMaxLevel, LevelNumber(ComputerLevel::Normal)).c_str()), FormatArg("focus", kFocusOption),
-                      FormatArg("others", kOthersOption), FormatArg("rules", kRulesOption), FormatArg("compareRules", kCompareRulesOption), FormatArg("presets", ShippedRulePresetNames().c_str()),
-                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption),
-                      FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption),
-                      FormatArg("check", kCheckOption), FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption),
-                      FormatArg("json", kJsonOption), FormatArg("trace", kTraceOption), FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec),
-                      FormatArg("othersDefault", kDefaultOthersSpec), FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds),
-                      FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
+                      FormatArg("others", kOthersOption), FormatArg("rules", kRulesOption), FormatArg("compareRules", kCompareRulesOption), FormatArg("matrix", kMatrixOption),
+                      FormatArg("presets", ShippedRulePresetNames().c_str()), FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName),
+                      FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs),
+                      FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption), FormatArg("differences", kDifferencesOption),
+                      FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption), FormatArg("trace", kTraceOption),
+                      FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec), FormatArg("firstDefault", kDefaultFirstSeed),
+                      FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction),
+                      FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args) {
@@ -307,6 +375,11 @@ namespace BECore::Mahjong::Arena {
                 return std::unexpected(NotWithJson(kTimeOption, "the time of a decision is not deterministic and not in the document"));
             }
         }
+        if (flags._matrix.has_value()) {
+            if (const String problem = MatrixProblem(flags, parsed.config.focus.size()); !problem.empty()) {
+                return std::unexpected(problem);
+            }
+        }
         if (flags._compareRules.has_value()) {
             if (const String problem = CompareRulesProblem(flags, parsed.config.focus.size()); !problem.empty()) {
                 return std::unexpected(problem);
@@ -359,8 +432,16 @@ namespace BECore::Mahjong::Arena {
             }
             parsed.compareSettings = *settings;
         }
-        const String problem = parsed.compareSettings.has_value() ? ValidateRuleEffectsConfig(RuleEffectsConfigOf(parsed)) : ValidateArenaConfig(parsed.config);
-        if (!problem.empty()) {
+        if (flags._matrix.has_value()) {
+            for (const StringView rules : SplitList(*flags._matrix)) {
+                const std::expected<MahjongSettings, String> settings = SettingsOfRules(kMatrixOption, rules, MahjongSettings{});
+                if (!settings.has_value()) {
+                    return std::unexpected(settings.error());
+                }
+                parsed.matrixRules.push_back(*settings);
+            }
+        }
+        if (const String problem = PlayedConfigProblem(parsed); !problem.empty()) {
             return std::unexpected(problem);
         }
         return parsed;

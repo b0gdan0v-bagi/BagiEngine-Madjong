@@ -2,6 +2,7 @@
 
 #include <Mahjong/Arena/ArenaLogs.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
+#include <Mahjong/Arena/ArenaMatrix.h>
 #include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/Arena/ArenaReportJson.h>
 #include <Mahjong/Arena/ArenaRuleEffects.h>
@@ -38,7 +39,11 @@ namespace BECore::Mahjong::Arena {
         /// The rules B of `--compare-rules`, which asks what they change against `config.settings`: the one player of `config.focus`
         /// sits on all four seats, and `config` holds the defaults of the fields that mode does not read.
         Optional<MahjongSettings> compareSettings;
-        /// The report as a JSON document (of `ArenaReportJson.h`, with `compareSettings` of `ArenaRuleEffectsReport.h`), not the text.
+        /// The rules of `--matrix`, in order; empty without the option. With them `config` holds the players and seeds of every row
+        /// (`MatrixConfig::arena`).
+        Vector<MahjongSettings> matrixRules;
+        /// The report as a JSON document (of `ArenaReportJson.h`, with `compareSettings` of `ArenaRuleEffectsReport.h`, with
+        /// `matrixRules` of `ArenaMatrixReport.h`), not the text.
         bool json = false;
         /// The Chrome trace file of the whole run, in every mode; empty when no trace was asked for.
         Optional<String> trace;
@@ -55,6 +60,8 @@ namespace BECore::Mahjong::Arena {
      * with every mode that plays seeds. `--table-stats` (the constants of the own-draws value,
      * `docs/own-draws-ev.md`) refuses `--focus`, `--others`, `--time` and `--logs`; `--compare-rules` (the same values as `--rules`)
      * takes one player in `--focus` and refuses `--others`, `--time`, `--logs`, `--check`, `--differences` and `--table-stats`;
+     * `--matrix` (a list of values of `--rules`) takes at least two players in `--focus` and refuses `--rules`, `--compare-rules`,
+     * `--time`, `--logs`, `--check`, `--differences` and `--table-stats`;
      * `--json` (the report of the played seeds as a document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and
      * `--time`; the log mode (`--logs`) refuses the options
      * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches.
