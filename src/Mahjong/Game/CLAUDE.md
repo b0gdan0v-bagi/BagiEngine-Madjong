@@ -48,13 +48,13 @@ The break, the loose reserve (refilled from the live tail) and the dead wall (ne
 
 ## Scoring
 
-`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. `ScoreBreakdown { won, lines, points, doubles, raw, limitHand, score }`: `raw = points << doubles` (saturating), `score` = `min(raw, LimitCap(limit))` rounded up, limit and score both by `rules.rounding`. Every number comes from `ScoreInput::rules`; a line worth no points and no doubles is not written (a limit hand's line always is).
+`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. `ScoreBreakdown { won, lines, points, doubles, raw, limitHand, score }`: `raw = points << doubles` (saturating), `score` = `min(raw, LimitCap(limit))` rounded up, limit and score both by `rules.rounding`. Every number but the limit comes from `ScoreInput::rules`; a line worth no points and no doubles is not written (a limit hand's line always is).
 
 - **Readings** (`ScoreReading`; how they are made: its header): the hand is read as sets and a pair; the reading with the largest `raw` wins, all lines come from one reading.
 - **Points and doubles for everyone:** pungs and kongs (by terminal/honour, concealed, kong), pairs of dragons / own wind / round wind, bonus tiles; a chow scores nothing. Doubles: a dragon / own wind / round wind set, one suit (with or without honours), own / round flower.
 - **Winner** (`ScoreWinner`): the points `Win`, `WinTileFromWall`, `OnlyWinningTile` and the doubles from `ScoreKind::OnlyPungs` on.
-- **Limit hands** (`ScoreLimit`, `FindLimitHand`, winner only): score `LimitCap(limit)` as a single line, no other line read; first match wins in the enum order. Seven pairs (one suit or honours), concealed pungs of one suit, honours only, terminals only, all green, big three dragons, big four winds, four kongs, thirteen orphans, last tile 1 dot, loose tile 5 dots (the last two need a complete reading too).
-- **Payments** (`Settle`): every loser pays the winner the winner's score, losers settle pairwise by the difference, any payment involving East is x`kEastPaymentFactor`; zero-sum; a drawn hand pays nothing. `SettleHand(model)` scores all four seats (also in a drawn hand, for the score table). `CountVisibleCopies`: copies in the pile and in open melds, not the winning tile, not concealed kongs.
+- **Limit hands** (`ScoreLimit`, `FindLimitHand`, winner only; the last kinds of `ScoreKind`): score the `LimitCap` as a single line, no other line read; first match wins in the enum order (the last two need a complete reading too). One switched off in `rules.limitHands` is skipped, the rest still looked for; the winning shapes stay, so seven pairs or thirteen orphans that are off score by their lines.
+- **Payments** (`Settle`): every loser pays the winner the winner's score, losers settle pairwise by the difference, any payment involving East is x`rules.eastPaymentFactor` (`SettleHand` passes it, `Settle` defaults to the classic); zero-sum; a drawn hand pays nothing. `SettleHand(model)` scores all four seats (also in a drawn hand, for the score table). `CountVisibleCopies`: copies in the pile and in open melds, not the winning tile, not concealed kongs.
 
 ### Scoring readings decided by the owner (2026-11-08)
 

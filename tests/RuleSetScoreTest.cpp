@@ -70,6 +70,34 @@ namespace BECore::Mahjong::Tests {
             };
         }
 
+        /// One limit hand, its switch and a hand that is it under the classic rules and no other limit hand.
+        struct LimitCase {
+            ScoreKind kind;
+            bool LimitHandRules::* on;
+            ScoreInput input;
+        };
+
+        Vector<LimitCase> LimitCases() {
+            ScoreInput last = MakeWinnerInput("1p 2p 3p 7m 8m 9m 5s 6s 7s Ww Ww Ww 4m 4m", "1p");
+            last.result.lastLiveTile = true;
+            ScoreInput loose = MakeWinnerInput("3p 4p 5p 7m 8m 9m 5s 6s 7s Ww Ww Ww 4m 4m", "5p");
+            loose.result.loose = true;
+            return {
+                {ScoreKind::ConcealedPungsOneSuit, &LimitHandRules::concealedPungsOneSuit, WinOf("1p 1p 1p 3p 3p 3p 5p 5p 5p 8p 8p 8p 9p 9p")},
+                {ScoreKind::HonoursOnly, &LimitHandRules::honoursOnly, WinOf("Ew Ew Ew Sw Sw Sw Rd Rd Rd Wd Wd Wd Gd Gd")},
+                {ScoreKind::TerminalsOnly, &LimitHandRules::terminalsOnly, WinOf("1p 1p 1p 9p 9p 9p 1s 1s 1s 9m 9m 9m 9s 9s")},
+                {ScoreKind::AllGreen, &LimitHandRules::allGreen, WinOf("2s 2s 2s 4s 4s 4s 6s 6s 6s 8s 8s 8s Gd Gd")},
+                {ScoreKind::SevenPairsHonours, &LimitHandRules::sevenPairsHonours, WinOf("Ew Ew Sw Sw Ww Ww Nw Nw Rd Rd Wd Wd Gd Gd")},
+                {ScoreKind::SevenPairsOneSuit, &LimitHandRules::sevenPairsOneSuit, WinOf("1p 1p 2p 2p 3p 3p 4p 4p 5p 5p 6p 6p 7p 7p")},
+                {ScoreKind::BigThreeDragons, &LimitHandRules::bigThreeDragons, WinOf("Rd Rd Rd Wd Wd Wd Gd Gd Gd 5p 5p 5p 8p 8p")},
+                {ScoreKind::BigFourWinds, &LimitHandRules::bigFourWinds, WinOf("Ew Ew Ew Sw Sw Sw Ww Ww Ww Nw Nw Nw 5p 5p")},
+                {ScoreKind::FourKongs, &LimitHandRules::fourKongs, WinOf("8s 8s", {OpenKong(T("2p")), OpenKong(T("3s")), ConcealedKong(T("4m")), ConcealedKong(T("6p"))})},
+                {ScoreKind::ThirteenOrphans, &LimitHandRules::thirteenOrphans, WinOf("1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd Gd")},
+                {ScoreKind::LastTileOneDot, &LimitHandRules::lastTileOneDot, last},
+                {ScoreKind::LooseTileFiveDots, &LimitHandRules::looseTileFiveDots, loose},
+            };
+        }
+
         ScoreBreakdown ScoreUnder(ScoreInput input, const RuleSet& rules) {
             input.rules = rules;
             return ScoreSeat(input);
@@ -204,6 +232,47 @@ namespace BECore::Mahjong::Tests {
 
         // The standing hands of a hand that is not finished are scored too.
         EXPECT_EQ(LinePoints(SettleHand(model).breakdowns[kSeat2], ScoreKind::Pair), 12);
+    }
+
+    TEST(RuleSetScoreTest, ALimitHandThatIsOffIsScoredByItsLines) {
+        const Vector<LimitCase> cases = LimitCases();
+        EXPECT_EQ(cases.size(), LimitHandRules::GetStaticFieldCount()) << "a limit hand of the rules has no case here";
+        for (const LimitCase& testCase : cases) {
+            EXPECT_EQ(ScoreUnder(testCase.input, RuleSet{}).limitHand, testCase.kind) << Name(testCase.kind);
+            RuleSet rules;
+            rules.limitHands.*testCase.on = false;
+
+            const ScoreBreakdown off = ScoreUnder(testCase.input, rules);
+
+            EXPECT_FALSE(off.limitHand.has_value()) << Name(testCase.kind);
+            EXPECT_EQ(CountLines(off, ScoreKind::Win), 1) << Name(testCase.kind);
+            EXPECT_EQ(off.score, RoundUpToTen(eastl::min(off.raw, kLimit))) << Name(testCase.kind);
+        }
+    }
+
+    TEST(RuleSetScoreTest, TheLimitHandsAfterOneThatIsOffAreStillFound) {
+        const ScoreInput windsOfHonours = WinOf("Ew Ew Ew Sw Sw Sw Ww Ww Ww Nw Nw Nw Rd Rd");
+        RuleSet rules;
+        ASSERT_EQ(ScoreUnder(windsOfHonours, rules).limitHand, ScoreKind::HonoursOnly);
+        rules.limitHands.honoursOnly = false;
+
+        EXPECT_EQ(ScoreUnder(windsOfHonours, rules).limitHand, ScoreKind::BigFourWinds);
+    }
+
+    TEST(RuleSetScoreTest, AHandIsPaidByEastsFactorOfItsSettings) {
+        constexpr int kFactor = 5;
+        HandModel played = ContestedWindow();
+        ASSERT_TRUE(played.Claim(kSeat2, ClaimKind::Mahjong).has_value());
+        ASSERT_EQ(played.GetPhase(), Phase::Finished);
+        HandState state = played.Capture();
+        state.settings.rules.eastPaymentFactor = kFactor;
+        const auto restored = HandModel::Restore(state);
+        ASSERT_TRUE(restored.has_value()) << restored.error().c_str();
+
+        const HandSettlement settlement = SettleHand(*restored);
+
+        EXPECT_EQ(settlement.deltas, Settle(settlement.scores, kSeat2, kSeat0, kFactor));
+        EXPECT_NE(settlement.deltas, Settle(settlement.scores, kSeat2, kSeat0));
     }
 
     TEST(RuleSetScoreTest, EveryNumberHasItsBounds) {

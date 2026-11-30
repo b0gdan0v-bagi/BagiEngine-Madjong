@@ -7,11 +7,11 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The most a seat's points change in one hand at the largest limit (`Settle`): the winner collects its score from each of the
-        /// other seats, and a loser pays it and settles with the two other losers, each at most one score gap; so a seat moves by
-        /// `kSeatCount - 1` payments, each at most `LimitCap(kMaxLimit)` and, when East takes part, `kEastPaymentFactor` times that.
-        /// The worst seat is East winning (three doubled payments in) or East losing (one doubled payment to the winner and two doubled gaps).
-        constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount - 1) * kEastPaymentFactor * LimitCap(kMaxLimit);
+        /// The most a seat's points change in one hand under any playable settings (`Settle`): the winner collects its score from each of
+        /// the other seats, and a loser pays it and settles with the two other losers, each at most one score gap; so a seat moves by
+        /// `kSeatCount - 1` payments, each at most `kMaxLimit` (no rounding takes a score past the limit) times East's factor. The worst
+        /// seat is East, whose every payment is multiplied.
+        constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount - 1) * kMaxEastPaymentFactor * kMaxLimit;
         /// A match is exactly `handsPerMatch` hands of points (a drawn hand moves none) only while an East repeat counts as a hand.
         static_assert(kEastRepeatCountsAsHand, "without it the number of hands of a match is unbounded and so are the points");
         static_assert(kMaxScore + kMaxHandsPerMatch * kMaxChangeInHand <= std::numeric_limits<int>::max(), "the points of a seat stay in the range of an int in every playable match");

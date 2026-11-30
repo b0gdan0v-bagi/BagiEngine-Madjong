@@ -14,12 +14,12 @@ namespace BECore::Mahjong {
      *
      * `rounded` are the scores of the four seats (`ScoreBreakdown::score`). Every loser pays the winner the winner's score, whatever
      * the loser's own score is (also when it is larger). The losers settle pairwise: the one with the lower score pays the other the
-     * difference. A payment involving `east` is multiplied by `kEastPaymentFactor`. The result is zero-sum. A `winner` that is no seat
-     * (`kNoSeat`, a drawn hand) gives all zeros.
+     * difference. A payment involving `east` is multiplied by `eastFactor` (`RuleSet::eastPaymentFactor`). The result is zero-sum. A
+     * `winner` that is no seat (`kNoSeat`, a drawn hand) gives all zeros.
      *
-     * The amounts are `int`: a score is at most `LimitCap(limit)` and a playable match has `limit <= kMaxLimit` (`IsPlayable`), so a
-     * seat's change is at most (`kSeatCount` - 1) x `kEastPaymentFactor` x `LimitCap(kMaxLimit)`; a larger limit is not checked here.
+     * The amounts are `int`: a playable match (`IsPlayable`) has a score of at most `kMaxLimit` and a factor of at most
+     * `kMaxEastPaymentFactor`, so a seat's change is at most (`kSeatCount` - 1) x the two; larger ones are not checked here.
      */
-    [[nodiscard]] SeatScores Settle(const SeatScores& rounded, Seat winner, Seat east);
+    [[nodiscard]] SeatScores Settle(const SeatScores& rounded, Seat winner, Seat east, int eastFactor = kEastPaymentFactor);
 
 }  // namespace BECore::Mahjong

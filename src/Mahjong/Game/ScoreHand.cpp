@@ -61,7 +61,7 @@ namespace BECore::Mahjong {
             settlement.breakdowns[seat] = ScoreSeat(MakeScoreInput(finished, seat, result));
             settlement.scores[seat] = settlement.breakdowns[seat].score;
         }
-        settlement.deltas = Settle(settlement.scores, settlement.winner, settlement.east);
+        settlement.deltas = Settle(settlement.scores, settlement.winner, settlement.east, finished.GetSettings().rules.eastPaymentFactor);
         return settlement;
     }
 
