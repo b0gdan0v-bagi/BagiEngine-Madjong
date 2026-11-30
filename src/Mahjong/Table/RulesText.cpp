@@ -23,7 +23,10 @@ namespace BECore::Mahjong {
         class RulesArgs {
         public:
             RulesArgs(const UIStrings& strings, const MahjongSettings& settings) : _strings(strings) {
-                Number("tiles", static_cast<long long>(kTileSetSize));
+                Number("tiles", static_cast<long long>(settings.flowers ? kTileSetSizeWithBonus : kTileSetSize));
+                Number("bonus", kBonusCount);
+                Number("flowers", kFlowerCount);
+                Number("seasons", kSeasonCount);
                 Number("ranks", kRanksPerSuit);
                 Number("copies", kCopiesPerTile);
                 Number("dealt", kDealtTiles);
@@ -114,7 +117,7 @@ namespace BECore::Mahjong {
         }
 
         /// Page 1: one suit in rank order, then the honours.
-        TileRows TileRowsOfTiles() {
+        TileRows TileRowsOfTiles(const MahjongSettings&) {
             Vector<Tile> suit;
             for (int rank = 1; rank <= kRanksPerSuit; ++rank) {
                 suit.push_back(Tile::Suited(TileSuit::Dots, rank));
@@ -130,12 +133,27 @@ namespace BECore::Mahjong {
         }
 
         /// Page 2: a whole winning hand (`kWinningHandTiles`).
-        TileRows TileRowsOfSets() {
+        TileRows TileRowsOfSets(const MahjongSettings&) {
             return {Row("2p 3p 4p 5s 5s 5s 7m 8m 9m Rd Rd Rd 9p 9p")};
         }
 
+        /// Page 5: the bonus tiles, the flowers then the seasons; no row on a table without them.
+        TileRows TileRowsOfKongs(const MahjongSettings& settings) {
+            if (!settings.flowers) {
+                return {};
+            }
+            Vector<Tile> bonus;
+            for (int index = 0; index < kFlowerCount; ++index) {
+                bonus.push_back(Tile::FromFlower(index));
+            }
+            for (int index = 0; index < kSeasonCount; ++index) {
+                bonus.push_back(Tile::FromSeason(index));
+            }
+            return {eastl::move(bonus)};
+        }
+
         /// Page 6: a hand that waits (`kDealtTiles` tiles).
-        TileRows TileRowsOfCalling() {
+        TileRows TileRowsOfCalling(const MahjongSettings&) {
             return {Row("2p 3p 4p 5s 5s 5s 7m 8m 9m Ew Ew 6p 7p")};
         }
 
@@ -188,13 +206,16 @@ namespace BECore::Mahjong {
             add("rules.points.open", ScoreKind::Kong, simple, simplePung * points.kongFactor);
             add("rules.points.concealed", ScoreKind::Kong, dragon, honourPung * points.concealedFactor * points.kongFactor);
             add(nullptr, ScoreKind::Pair, dragon, points.pair);
+            if (settings.flowers) {
+                add(nullptr, ScoreKind::Bonus, Tile{}, points.bonus);
+            }
             return items;
         }
 
         /// Page 9: the doubles every seat can have.
         Items ItemsOfDoubles(const UIStrings& strings, const MahjongSettings& settings) {
             const ScoreDoubles& doubles = settings.rules.doubles;
-            return DoublesItems(strings, ScoreKind::DragonSet, ScoreKind::OneSuitNoHonours, [&](ScoreKind kind) {
+            return DoublesItems(strings, ScoreKind::DragonSet, ScoreKind::RoundBonus, [&](ScoreKind kind) {
                 switch (kind) {
                     case ScoreKind::DragonSet:
                         return doubles.dragonSet;
@@ -206,8 +227,12 @@ namespace BECore::Mahjong {
                         return doubles.oneSuitWithHonours;
                     case ScoreKind::OneSuitNoHonours:
                         return doubles.oneSuitNoHonours;
+                    case ScoreKind::OwnBonus:
+                        return settings.flowers ? doubles.ownBonus : 0;
+                    case ScoreKind::RoundBonus:
+                        return settings.flowers ? doubles.roundBonus : 0;
                     default:
-                        ASSERT(false, "RulesText: a kind between DragonSet and OneSuitNoHonours has no doubles here");
+                        ASSERT(false, "RulesText: a kind between DragonSet and RoundBonus has no doubles here");
                         return 0;
                 }
             });
@@ -309,9 +334,15 @@ namespace BECore::Mahjong {
         bool CountsDrawnHand(const MahjongSettings& settings) {
             return !settings.replayDrawnHand;
         }
+        bool HasFlowers(const MahjongSettings& settings) {
+            return settings.flowers;
+        }
+        bool HasNoFlowers(const MahjongSettings& settings) {
+            return !settings.flowers;
+        }
 
-        /// A line of `kPages` that is not true under some settings: the first row of its key that applies puts `instead` in its place, a
-        /// null one leaves the line out.
+        /// A title or a line of `kPages` that is not true under some settings: the first row of its key that applies puts `instead` in its
+        /// place, a null one leaves the line out.
         struct LineVariant {
             const char* line;
             bool (*applies)(const MahjongSettings&);
@@ -319,12 +350,19 @@ namespace BECore::Mahjong {
         };
 
         const LineVariant kLineVariants[] = {
+            {"rules.tiles.line1", &HasFlowers, "rules.tiles.line1.flowers"},
+            {"rules.tiles.line4", &HasFlowers, "rules.tiles.line4.flowers"},
+            {"rules.tiles.line5", [](const MahjongSettings& s) { return HasNoFlowers(s) || (s.rules.doubles.ownBonus == 0 && s.rules.doubles.roundBonus == 0); }, nullptr},
+            {"rules.tiles.line5", [](const MahjongSettings& s) { return s.rules.doubles.roundBonus == 0; }, "rules.tiles.line5.ownOnly"},
+            {"rules.tiles.line5", [](const MahjongSettings& s) { return s.rules.doubles.ownBonus == 0; }, "rules.tiles.line5.roundOnly"},
             {"rules.turn.line4", &HasNoChow, "rules.turn.line4.noChow"},
             {"rules.claims.line2", &HasNoChow, "rules.claims.line2.noChow"},
             {"rules.claims.line3", &NeedsNoCalling, "rules.claims.line3.noCalling"},
             {"rules.claims.line4", &HasNoChow, "rules.claims.line4.noChow"},
+            {"rules.kongs.title", &HasFlowers, "rules.kongs.title.flowers"},
             {"rules.kongs.line5", &HasNoRobbing, "rules.kongs.line5.noRobbing"},
             {"rules.kongs.line5", &NeedsNoCalling, "rules.kongs.line5.noCalling"},
+            {"rules.kongs.line6", &HasNoFlowers, nullptr},
             {"rules.calling.line3", &NeedsNoCalling, "rules.calling.line3.noCalling"},
             {"rules.calling.line4", [](const MahjongSettings& s) { return s.rules.doubles.callingFirstHand == 0; }, nullptr},
             {"rules.calling.marks", [](const MahjongSettings& s) { return !NeedsNoCalling(s); }, nullptr},
@@ -335,6 +373,8 @@ namespace BECore::Mahjong {
             {"rules.end.minimum", [](const MahjongSettings& s) { return s.rules.play.minimumScore <= 0; }, nullptr},
             {"rules.points.line4", &HasNoRobbing, "rules.points.line4.noRobbing"},
             {"rules.doubles.line3", [](const MahjongSettings& s) { return s.rules.doubles.oneSuitWithHonours == 0 && s.rules.doubles.oneSuitNoHonours == 0; }, "rules.doubles.line3.noOneSuit"},
+            {"rules.winner.line2", [](const MahjongSettings& s) { return HasFlowers(s) && s.rules.points.bonus > 0; }, "rules.winner.line2.flowers"},
+            {"rules.winner.line3", &HasFlowers, "rules.winner.line3.flowers"},
             {"rules.limit.line1", &HasNoLimitHand, "rules.limit.none"},
             {"rules.limit.line2", &HasNoLimitHand, nullptr},
             {"rules.limit.line2",
@@ -358,7 +398,7 @@ namespace BECore::Mahjong {
             {"rules.match.preset", [](const MahjongSettings& s) { return s.rulesName.Empty(); }, nullptr},
         };
 
-        /// The key whose sentence stands where `line` does under `settings`; null for no line.
+        /// The key whose text stands where `line` does under `settings`; null for no line (a title always has a text).
         const char* KeyUnder(const char* line, const MahjongSettings& settings) {
             for (const LineVariant& variant : kLineVariants) {
                 if (StringView(variant.line) == line && variant.applies(settings)) {
@@ -374,16 +414,16 @@ namespace BECore::Mahjong {
             const char* title;
             Array<const char*, kRulesMaxLines> lines;
             Items (*items)(const UIStrings&, const MahjongSettings&);
-            TileRows (*tileRows)();
+            TileRows (*tileRows)(const MahjongSettings&);
         };
 
         // The keys are literals on purpose: the test of the strings finds them in the sources and holds every key of the file to a user.
         const PageSpec kPages[] = {
-            {"rules.tiles.title", {"rules.tiles.line1", "rules.tiles.line2", "rules.tiles.line3", "rules.tiles.line4", nullptr, nullptr}, nullptr, &TileRowsOfTiles},
+            {"rules.tiles.title", {"rules.tiles.line1", "rules.tiles.line2", "rules.tiles.line3", "rules.tiles.line4", "rules.tiles.line5", nullptr}, nullptr, &TileRowsOfTiles},
             {"rules.sets.title", {"rules.sets.line1", "rules.sets.line2", "rules.sets.line3", "rules.sets.line4", "rules.sets.line5", nullptr}, nullptr, &TileRowsOfSets},
             {"rules.turn.title", {"rules.turn.line1", "rules.turn.line2", "rules.turn.line3", "rules.turn.line4", nullptr, nullptr}, nullptr, nullptr},
             {"rules.claims.title", {"rules.claims.line1", "rules.claims.line2", "rules.claims.line3", "rules.claims.line4", "rules.claims.line5", nullptr}, nullptr, nullptr},
-            {"rules.kongs.title", {"rules.kongs.line1", "rules.kongs.line2", "rules.kongs.line3", "rules.kongs.line4", "rules.kongs.line5", nullptr}, nullptr, nullptr},
+            {"rules.kongs.title", {"rules.kongs.line1", "rules.kongs.line2", "rules.kongs.line3", "rules.kongs.line4", "rules.kongs.line5", "rules.kongs.line6"}, nullptr, &TileRowsOfKongs},
             {"rules.calling.title",
              {"rules.calling.line1", "rules.calling.line2", "rules.calling.line3", "rules.calling.line4", "rules.calling.line5", "rules.calling.marks"},
              nullptr,
@@ -410,7 +450,7 @@ namespace BECore::Mahjong {
         }
         const PageSpec& spec = kPages[static_cast<size_t>(page)];
         const RulesArgs args(strings, settings);
-        out.title = args.Text(spec.title);
+        out.title = args.Text(KeyUnder(spec.title, settings));
         for (const char* line : spec.lines) {
             if (const char* key = line != nullptr ? KeyUnder(line, settings) : nullptr; key != nullptr) {
                 out.lines.push_back(args.Text(key));
@@ -420,13 +460,13 @@ namespace BECore::Mahjong {
             out.items = spec.items(strings, settings);
         }
         if (spec.tileRows != nullptr) {
-            out.tileRows = spec.tileRows();
+            out.tileRows = spec.tileRows(settings);
         }
         return out;
     }
 
     bool GiveSameRulesPages(const MahjongSettings& a, const MahjongSettings& b) noexcept {
-        return a.rules == b.rules && a.rulesName == b.rulesName && a.limit == b.limit && a.startingScore == b.startingScore && a.replayDrawnHand == b.replayDrawnHand;
+        return a.rules == b.rules && a.rulesName == b.rulesName && a.flowers == b.flowers && a.limit == b.limit && a.startingScore == b.startingScore && a.replayDrawnHand == b.replayDrawnHand;
     }
 
     String RulesPagerText(const UIStrings& strings, int page) {
