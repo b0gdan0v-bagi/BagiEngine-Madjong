@@ -11,6 +11,7 @@ namespace BECore::Mahjong {
 
         constexpr StringView kKeyHands = "hands";
         constexpr StringView kKeyFlowers = "flowers";
+        constexpr StringView kKeyRules = "rules";
 
         std::unexpected<ControlError> NoMatchStarted() {
             return std::unexpected(MakeControlError(GameControlErrors::kNoActiveModel, "no match has been started"));
@@ -178,6 +179,9 @@ namespace BECore::Mahjong {
             return read;
         }
         if (const std::expected<void, ControlError> read = ReadBoolOption(options, kKeyFlowers, kKeyFlowers, settings.flowers); !read) {
+            return read;
+        }
+        if (const std::expected<void, ControlError> read = ReadRulesOption(options, kKeyRules, kKeyRules, settings); !read) {
             return read;
         }
         if (!IsPlayable(settings)) {

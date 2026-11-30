@@ -231,6 +231,7 @@ def play_mahjong(client: BagiControlClient) -> None:
 
     check_level(client)
     check_seat_levels(client)
+    check_rules(client)
     check_set_state(client)
 
 
@@ -398,6 +399,20 @@ def check_level(client: BagiControlClient) -> None:
     check(get_state(client)["level"] == EASY_LEVEL, "a reset without a level did not keep the level")
     client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "level": NORMAL_LEVEL})
     check(get_state(client)["level"] == NORMAL_LEVEL, "the level did not go back to Normal (5)")
+
+
+def check_rules(client: BagiControlClient) -> None:
+    """`reset` takes a rule preset by name: the state names it, it stays across resets, and an unknown name changes nothing."""
+    client.call("reset", {"seed": SEED, "seats": "PCCC", "hands": SHORT_MATCH_HANDS, "rules": "no-calling"})
+    rules = get_state(client)["rules"]
+    check(rules["name"] == "no-calling", f"the state says the rules {rules} after a reset with no-calling")
+    version = client.call("get_state")["version"]
+    expect_error("invalid_params", lambda: client.call("reset", {"rules": "my-house"}), "an unknown rule preset")
+    check(client.call("get_state")["version"] == version, "a refused reset changed the state")
+    client.call("reset", {"seed": SEED, "seats": "PCCC", "hands": SHORT_MATCH_HANDS})
+    check(get_state(client)["rules"] == rules, "a reset without rules did not keep the preset")
+    client.call("reset", {"seed": SEED, "seats": "PCCC", "hands": SHORT_MATCH_HANDS, "rules": "classic"})
+    check(get_state(client)["rules"]["name"] == "classic", "the rules did not go back to the classic")
 
 
 def check_seat_levels(client: BagiControlClient) -> None:
