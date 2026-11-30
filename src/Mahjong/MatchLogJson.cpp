@@ -5,6 +5,7 @@
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/Rules/RulePresets.h>
 
 namespace BECore::Mahjong {
 
@@ -22,6 +23,7 @@ namespace BECore::Mahjong {
         constexpr StringView kPlatformUnknown = "unknown";
         constexpr StringView kNicknameKey = "nickname";
         constexpr StringView kStateKey = "state";
+        constexpr StringView kRulesKey = "rules";
         constexpr unsigned char kFirstPrintableByte = 0x20;
         constexpr unsigned char kDeleteByte = 0x7F;
 
@@ -65,12 +67,22 @@ namespace BECore::Mahjong {
             writer.EndArray();
         }
 
+        /// A hash as the 16 digits the log holds: a JSON number does not carry 64 bits.
+        String HashDigits(uint64_t hash) {
+            return Format("{:016x}", hash);
+        }
+
         void WriteSettings(JsonWriter& writer, const MahjongSettings& settings) {
             writer.BeginObject();
             writer.Member("flowers", settings.flowers);
             writer.Member("handsPerMatch", settings.handsPerMatch);
             writer.Member("limit", settings.limit);
             writer.Member("replayDrawnHand", settings.replayDrawnHand);
+            writer.Key(kRulesKey);
+            writer.BeginObject();
+            writer.Member("hash", HashDigits(RulesHash(settings.rules)));
+            writer.Member("name", RulesNameOf(settings));
+            writer.EndObject();
             writer.Member("startingScore", settings.startingScore);
             writer.EndObject();
         }
@@ -362,7 +374,31 @@ namespace BECore::Mahjong {
             return origin;
         }
 
-        std::expected<MahjongSettings, String> ReadSettings(JsonView object) {
+        /// Puts the rules of the preset that @p json names into @p settings, when the log's hash is still the preset's.
+        std::expected<void, String> ReadRules(JsonView json, MahjongSettings& settings) {
+            if (!json.IsObject()) {
+                return Fail(kRulesKey, "has to be an object");
+            }
+            const auto name = ReadString(json, "name");
+            if (!name) {
+                return std::unexpected(Under(kRulesKey, name.error()));
+            }
+            const auto hash = ReadString(json, "hash");
+            if (!hash) {
+                return std::unexpected(Under(kRulesKey, hash.error()));
+            }
+            const RulePreset* preset = FindRulePreset(EaView(*name));
+            if (preset == nullptr) {
+                return std::unexpected(Under(kRulesKey, Format("name: is no rule preset of this game: \"{}\"", *name)));
+            }
+            if (const String own = HashDigits(preset->hash); *hash != own) {
+                return std::unexpected(Under(kRulesKey, Format("hash: the rules of the preset \"{}\" have the hash {} here, the log says \"{}\"", *name, own, *hash)));
+            }
+            ApplyPreset(settings, *preset);
+            return {};
+        }
+
+        std::expected<MahjongSettings, String> ReadSettings(JsonView object, int version) {
             const Optional<JsonView> member = FindParam(object, "settings");
             if (!member || !member->IsObject()) {
                 return Fail("settings", "has to be an object");
@@ -393,6 +429,13 @@ namespace BECore::Mahjong {
             settings.replayDrawnHand = *replay;
             settings.limit = *limit;
             settings.startingScore = *starting;
+            if (version >= kMatchLogRulesVersion) {
+                if (const Optional<JsonView> rules = FindParam(*member, kRulesKey)) {
+                    if (const std::expected<void, String> read = ReadRules(*rules, settings); !read) {
+                        return Fail("settings", read.error().c_str());
+                    }
+                }
+            }
             return settings;
         }
 
@@ -411,7 +454,7 @@ namespace BECore::Mahjong {
                 return std::unexpected(seed.error());
             }
             event.seed = static_cast<uint32_t>(*seed);
-            const auto settings = ReadSettings(json);
+            const auto settings = ReadSettings(json, *version);
             if (!settings) {
                 return std::unexpected(settings.error());
             }

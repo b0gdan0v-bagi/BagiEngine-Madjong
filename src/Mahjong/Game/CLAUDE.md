@@ -10,7 +10,7 @@ Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drive
 | `MahjongRng.h` | seeded mt19937 with a hand-written Fisher-Yates. **Never `std::shuffle` or `std::*_distribution`**: one seed must give one game on every platform |
 | `Wall`, `Deal`, `PlayerHand.h`, `FixedWall` | the wall, the deal, melds; `FixedWall`: a wall laid out tile by tile (a position to start from) |
 | `HandShape`, `Shanten` | pure functions on tile counts (`Shanten` knows four sets and a pair only) |
-| `RuleSet`, `MahjongSettings.h` | the settings of a game; `rules`: points, doubles, rounding, thresholds, East's factor, limit hands, the procedure of a hand. `IsPlayable(RuleSet)` bounds every number. A new rule that is a number or a switch goes there; one that needs a new pattern or step is code |
+| `RuleSet`, `MahjongSettings.h` | the settings of a game; `rulesName`: the preset `rules` come from (`../Rules/`), **empty for the classic**, read by `RulesNameOf`; whoever changes `rules` keeps the name true, or the match's log does not read back. `rules`: points, doubles, rounding, thresholds, East's factor, limit hands, the procedure of a hand. `IsPlayable(RuleSet)` bounds every number. A new rule that is a number or a switch goes there; one that needs a new pattern or step is code |
 | `HandModel`, `Score*`, `Payments`, `ScoreHand`, `Match` | one hand, scoring, a match (below) |
 | `Computer*`, `DiscardDanger`, `OwnDraws*`, `ComputerWeights` | the computer player and its knobs (below); `ComputerWeights` (`docs/bot-weights.md`) is in no level and the hints never use it |
 | `TableSession`, `MatchLog` | who acts next; the log of a match (below) |

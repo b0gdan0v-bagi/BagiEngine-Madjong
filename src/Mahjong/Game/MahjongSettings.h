@@ -11,6 +11,8 @@ namespace BECore::Mahjong {
     inline constexpr int kDefaultLimit = 500;
     /// The points each seat starts a match with.
     inline constexpr int kStartingScore = 2000;
+    /// The name of the classic rules, the preset of settings that name none (`RulesNameOf`).
+    inline constexpr StringView kClassicRulesName = "classic";
 
     /// The bounds of a playable match (`IsPlayable`, `Match::Start`): what a seat's points can reach is then below the largest `int`
     /// whatever the settings are (the proof is a `static_assert` in `Match.cpp`), so the arithmetic of a settlement never saturates.
@@ -36,6 +38,13 @@ namespace BECore::Mahjong {
         int startingScore = kStartingScore;
         /// The numbers and switches of the play; the classic rules by default.
         RuleSet rules;
+        /// The preset `rules` come from (`src/Mahjong/Rules`), the name a log and a save carry; **the classic is stored as empty**.
+        /// Whoever changes `rules` keeps it true: a log whose rules are not those of the name is refused when it is read.
+        PoolString rulesName;
     };
+
+    [[nodiscard]] constexpr StringView RulesNameOf(const MahjongSettings& settings) noexcept {
+        return settings.rulesName.Empty() ? kClassicRulesName : settings.rulesName.ToStringView();
+    }
 
 }  // namespace BECore::Mahjong

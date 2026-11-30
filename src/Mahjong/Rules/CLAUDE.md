@@ -13,4 +13,4 @@
 
 ## The hash
 
-`RulesHash` is over the values, not the name or the text of a file, so a comment or a changed order in a file moves nothing. Changing a value of a shipped preset is changing its identity: add a preset under a new name instead. A field added to `RuleSet` must stay out of the hash at the value that keeps the old play (`HashFields` in `RuleSet.cpp`).
+A match log, and so a save, carries a preset as its name and hash; the settings carry the name (`MahjongSettings::rulesName`, the classic as empty: `ApplyPreset`). `RulesHash` is over the values, not the name or the text of a file, so a comment or a changed order in a file moves nothing. Changing a value of a shipped preset is changing its identity: add a preset under a new name instead. A field added to `RuleSet` must stay out of the hash at the value that keeps the old play (`HashFields` in `RuleSet.cpp`).

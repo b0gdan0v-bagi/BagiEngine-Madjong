@@ -199,6 +199,7 @@ namespace BECore::Mahjong {
 
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept {
         settings.rules = preset.rules;
+        settings.rulesName = preset.name.ToStringView() == kClassicRulesName ? PoolString() : preset.name;
     }
 
 }  // namespace BECore::Mahjong

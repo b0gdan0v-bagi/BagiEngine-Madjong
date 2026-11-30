@@ -2,7 +2,6 @@
 #include <Common/TempPath.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
-#include <pugixml.hpp>
 #include <tests/ShippedScene.h>
 
 /// The rule presets: the shipped files, their hashes and what the reader refuses.

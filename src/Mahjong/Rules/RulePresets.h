@@ -6,9 +6,9 @@
 namespace BECore::Mahjong {
 
     /*
-     * Rule presets: a `RuleSet` under a name, with the hash of its values. The shipped ones are `config/rules/*.xml`, compiled into the
-     * program, so every binary knows them with no content root (the tools have none) and nothing here needs a `CoreManager`. The file
-     * format: `src/Mahjong/Rules/CLAUDE.md`. `Game/` stays free of XML, so reading lives here.
+     * Rule presets: a `RuleSet` under a name, with the hash of its values. The shipped ones are the XML files of `config/rules/`, compiled
+     * into the program, so every binary knows them with no content root (the tools have none) and nothing here needs a `CoreManager`. The
+     * file format: `src/Mahjong/Rules/CLAUDE.md`. `Game/` stays free of XML, so reading lives here.
      */
 
     /// A name is made of `a-z`, `0-9` and `-` and is not longer than this: it goes into a log, a room's options and a command line.
@@ -49,7 +49,7 @@ namespace BECore::Mahjong {
     /// The shipped preset of that name, or null. Allocates nothing after the first call.
     [[nodiscard]] const RulePreset* FindRulePreset(StringView name);
 
-    /// Puts the preset's rules into @p settings; the other options stay.
+    /// Puts the preset's rules and name into @p settings (the classic's name as empty); the other options stay.
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept;
 
 }  // namespace BECore::Mahjong

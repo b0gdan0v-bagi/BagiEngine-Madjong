@@ -6,7 +6,7 @@ namespace BECore::Mahjong {
 
         bool SameSettings(const MahjongSettings& a, const MahjongSettings& b) noexcept {
             return a.handsPerMatch == b.handsPerMatch && a.flowers == b.flowers && a.replayDrawnHand == b.replayDrawnHand && a.limit == b.limit && a.startingScore == b.startingScore &&
-                   a.rules == b.rules;
+                   a.rules == b.rules && a.rulesName == b.rulesName;
         }
 
         /// What replays of a settlement: the outcome and the money, not the breakdowns.
