@@ -3,7 +3,9 @@
 #if BE_WITH_EDITOR
 
 #include <BECore/Control/ControlParams.h>
+#include <BECore/GameManager/CoreManager.h>
 #include <Games/GameEditorTools.h>
+#include <Mahjong/Editor/MahjongDebugPanel.h>
 #include <Mahjong/Editor/MahjongEditorCheats.h>
 #include <Mahjong/MahjongOptions.h>
 
@@ -17,6 +19,10 @@ namespace BECore::Mahjong {
         constexpr StringView kParamSeed = "seed";
         constexpr StringView kParamNumber = "number";
         constexpr StringView kParamKind = "kind";
+
+        /// The panel's window is `###GamePanel/mahjong/<id>`: a layout keeps it by this id
+        constexpr StringView kPanelId = "debug";
+        constexpr StringView kPanelTitle = "Mahjong debug";
 
         /// What a command does with its arguments, whose declared types the engine has checked.
         using CommandBody = std::expected<void, ControlError> (*)(MahjongGame& game, JsonView arguments);
@@ -148,6 +154,12 @@ namespace BECore::Mahjong {
                   .summary = "Gives a seat to a person or to a computer by replaying the recorded match",
                   .params = {{String(kParamSeat), GameCommandParamType::Integer, true, "0..3"}, {String(kParamKind), GameCommandParamType::String, true, "\"person\" or \"computer\""}}},
                  &RunSeat);
+
+        GameToolPanel panel;
+        panel.id = String(kPanelId);
+        panel.title = String(kPanelTitle);
+        panel.draw = [host = MakeUnique<MahjongDebugPanel>(*this, CoreManager::GetConfigManager())] { host->Draw(); };
+        tools.AddPanel(std::move(panel));
     }
 
 }  // namespace BECore::Mahjong

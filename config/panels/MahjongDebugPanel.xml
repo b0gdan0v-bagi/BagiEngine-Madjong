@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<!--
+The editor's debug panel of the game (src/Mahjong/Editor/CLAUDE.md). The game draws it inside the window "Mahjong debug", so of the
+window attributes of the format only width and height count: the size the window first opens in. Its texts are English literals: an
+editor panel, not words of the game.
+-->
+<PanelAsset id="MahjongDebug" title="Mahjong debug" open="true" width="460" height="560">
+  <sources>
+    <item name="match" model="MahjongDebugPanelModel"/>
+  </sources>
+  <elements>
+    <element type="PanelText" id="noMatch" text="No local match: start one, or leave the online room" style="Disabled" wrap="true" visible="!match.available"/>
+    <element type="PanelRow" id="matchRow" visible="match.available">
+      <elements>
+        <element type="PanelText" id="versionLabel" text="Version" style="Disabled"/>
+        <element type="PanelText" id="version" bind="match.version" mono="true" tooltip="The state version of the local session"/>
+        <element type="PanelText" id="seedLabel" text="Seed" style="Disabled"/>
+        <element type="PanelText" id="seed" bind="match.seed" mono="true" tooltip="The seed of the match started or resumed last"/>
+      </elements>
+    </element>
+    <element type="PanelRow" id="handRow" visible="match.available">
+      <elements>
+        <element type="PanelText" id="handLabel" text="Hand" style="Disabled"/>
+        <element type="PanelText" id="hand" bind="match.hand"/>
+        <element type="PanelText" id="phaseLabel" text="Phase" style="Disabled"/>
+        <element type="PanelText" id="phase" bind="match.phase"/>
+        <element type="PanelText" id="actorLabel" text="To act" style="Disabled"/>
+        <element type="PanelText" id="actor" bind="match.actor"/>
+      </elements>
+    </element>
+    <element type="PanelTable" id="seats" source="match.seats" borders="true" visible="match.available">
+      <columns>
+        <item type="Text" id="seat" title="Seat" field="seat"/>
+        <item type="Text" id="wind" title="Wind" field="wind"/>
+        <item type="Text" id="score" title="Score" field="score"/>
+        <item type="Button" id="toggle" title="Player" icon="refresh-cw" field="kind" command="mahjongDebug.toggleSeat" argument="seat" tooltip="Switch between a person and a computer"/>
+      </columns>
+    </element>
+    <element type="PanelSeparator" id="dealTitle" title="Deal"/>
+    <element type="PanelInput" id="tiles" bind="match.tiles" hint="13 tiles: 1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Rd Rd" tooltip="The tiles of the seat, which becomes East"/>
+    <element type="PanelInput" id="draws" bind="match.draws" hint="Tiles drawn after the deal, in order (optional)"/>
+    <element type="PanelRow" id="dealSeatRow">
+      <elements>
+        <element type="PanelText" id="dealSeatLabel" text="Seat" style="Disabled"/>
+        <element type="PanelRadio" id="firstPerson" bind="match.dealSeat" value="-1" text="First person"/>
+        <element type="PanelRadio" id="seat0" bind="match.dealSeat" value="0" text="0"/>
+        <element type="PanelRadio" id="seat1" bind="match.dealSeat" value="1" text="1"/>
+        <element type="PanelRadio" id="seat2" bind="match.dealSeat" value="2" text="2"/>
+        <element type="PanelRadio" id="seat3" bind="match.dealSeat" value="3" text="3"/>
+      </elements>
+    </element>
+    <element type="PanelInput" id="wallSeed" bind="match.wallSeed" hint="Match's seed" text="Wall seed" tooltip="Shuffles the tiles not named, for Deal and Go to hand"/>
+    <element type="PanelButton" id="deal" text="Deal" command="mahjongDebug.deal" enableWhen="match.available"/>
+    <element type="PanelSeparator" id="matchTitle" title="Match"/>
+    <element type="PanelRow" id="goToRow">
+      <elements>
+        <element type="PanelNumber" id="handNumber" bind="match.handNumber" stepper="true" min="1" max="16" width="8"/>
+        <element type="PanelButton" id="goToHand" text="Go to hand" command="mahjongDebug.hand" enableWhen="match.available"/>
+      </elements>
+    </element>
+    <element type="PanelRow" id="finishRow">
+      <elements>
+        <element type="PanelButton" id="finishHand" text="Finish hand" command="mahjongDebug.finishHand" enableWhen="match.available" tooltip="Play the hand to its end, the seats of people too"/>
+        <element type="PanelButton" id="nextHand" text="Next hand" command="mahjongDebug.nextHand" enableWhen="match.available"/>
+        <element type="PanelButton" id="finishMatch" text="Finish match" command="mahjongDebug.finishMatch" enableWhen="match.available"/>
+      </elements>
+    </element>
+    <element type="PanelText" id="done" bind="match.status" style="Success" wrap="true" visible="!match.failed"/>
+    <element type="PanelText" id="refused" bind="match.status" style="Error" wrap="true" visible="match.failed"/>
+  </elements>
+</PanelAsset>

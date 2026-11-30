@@ -46,7 +46,7 @@ namespace BECore::Mahjong {
         IControllableGame* AsControllable() override;
 
 #if BE_WITH_EDITOR
-        /// The cheat commands of the editor (`Editor/CLAUDE.md`).
+        /// The cheat commands and the debug panel of the editor (`Editor/CLAUDE.md`).
         void RegisterEditorTools(GameEditorTools& tools) override;
         /// The events of the local match as the save keeps them (`MatchRecorder::Events`): empty for a match that is not recorded.
         const Vector<MatchLogEvent>& GetRecordedEvents() const {

@@ -1,4 +1,4 @@
-# Editor/ — the cheats of the editor
+# Editor/ — the cheats and the debug panel of the editor
 
 Editor builds only: every file is whole under `#if BE_WITH_EDITOR`, so an editor web page has the tools and the shipped web build does not. The hook, the names and what the engine does with a command: `engine/.claude/rules/games-editor-tools.md`.
 
@@ -31,3 +31,13 @@ A success answers `{"phase", "seed", "version"}` of the local session. Errors: `
 - `available` is false with no game, in an online room and before a match; the lines of the match are then empty. No tile of any seat is shown.
 - Commands (`MahjongDebugCommands`): `mahjongDebug.deal`, `.hand`, `.finishHand`, `.nextHand`, `.finishMatch` and `.toggleSeat` (the argument is the seat, anything else does nothing). The answer to the last cheat is `status`, `failed` for a refusal, whose text is the cheat's.
 - Inputs: `tiles`, `draws`, `dealSeat` (-1: the first person), `handNumber`, `wallSeed` (empty: the match's seed).
+
+## The debug panel
+
+`MahjongDebugPanel` draws `config/panels/MahjongDebugPanel.xml` over the model, inside the window the editor begins for the game's panel `debug`. **The game hosts the asset itself**, not the engine's `AssetPanelWidget`: that needs a line in a `WidgetsConfig.xml` of the game (which replaces the engine's whole list), and its loader refuses command ids outside the engine's table. The host checks the commands and the model's name with predicates of its own.
+
+- The window is `Mahjong debug` (`###GamePanel/mahjong/debug`), in the Editor run mode only; the palette row `Mahjong: Panel Mahjong debug` shows and hides it.
+- The first draw reads the asset. `ConfigChangedEvent` and `ConfigReloadFailedEvent` of it are applied at the next draw (hot reload); a bad file keeps the last good asset under its problems.
+- Of the asset's window attributes only `width` and `height` count: the size of a window the ImGui settings do not know. The editor begins a game's panel too small for the controls and spends ImGui's first-use condition doing so, hence the host asks the settings.
+- A click runs `RunCommand` of the model after the walk and is never an `EditorCommandEvent`.
+- A headless client (`imgui_find`, `imgui_click`) finds a control by its label: `Deal`, `Go to hand`, `Finish hand`, `Next hand`, `Finish match`, the radios `First person` and `0` to `3`, the fields `##tiles`, `##draws`, `##wallSeed` and `##handNumber`; the four seat buttons share `##toggle` (`labelContains`), in seat order.

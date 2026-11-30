@@ -2,7 +2,7 @@
 
 Subfolders have their own `CLAUDE.md`: `Game/` (the rules), `Online/` (the seated game of a room server), `Save/` (save and Continue), `Table/` (pure scene logic), `Components/` (the scene), `Arena/` (bot measurement), `Analyzer/` (the EV of a position).
 
-`Editor/` (the cheat commands `mahjong.*`, editor builds only) has one too.
+`Editor/` (the cheat commands `mahjong.*` and the debug panel, editor builds only) has one too.
 
 ## MahjongGame
 
