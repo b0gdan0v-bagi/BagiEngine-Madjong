@@ -884,7 +884,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(row, nullptr);
                 const String label = Format("{} x{}", String(window.label.c_str()), userScale);
                 // The scale and the row height of the rule are those of the engine's layout of the file
-                EXPECT_NEAR(resolved.scale, CompactScale(window.outputWidth, window.outputHeight, userScale), 0.0001f) << label;
+                EXPECT_NEAR(resolved.scale, CompactScale(window.outputWidth, window.outputHeight, userScale, window.pixelDensity), 0.0001f) << label;
                 EXPECT_FLOAT_EQ(row->rect.h, CompactRowHeight(window.outputWidth / resolved.scale)) << label;
                 // The verdict is the comparison of the bar, less the bottom inset that lifts the row, with that row
                 const bool fitsTheBar = BarUnderTableOf(window) - BottomInsetOf(window) >= row->rect.h * resolved.scale;

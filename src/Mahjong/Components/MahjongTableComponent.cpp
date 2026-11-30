@@ -1293,6 +1293,8 @@ namespace BECore::Mahjong {
         IRenderer& renderer = *CoreManager::GetRenderer();
         const ViewSize view = ActiveViewSize(GetScene());
         const WindowNumbers window = ReadWindow();
+        // This node draws first, so every canvas lays out with the floor of this window in the same frame
+        _touchFloor.Apply(GetScene(), window.context.pixelDensity);
         const TableProfile profile = ProfileOf(window, view);
         _drawnSmallHandTile = HasSmallHandTile(window, view, profile);
         const float viewWidth = view.width;

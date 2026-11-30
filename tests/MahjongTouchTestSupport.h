@@ -4,6 +4,7 @@
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIEnvironment.h>
 #include <BECore/UI/UIPreview.h>
+#include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TouchRegime.h>
 #include <tests/MahjongButtonSupport.h>
@@ -241,16 +242,25 @@ namespace BECore::Mahjong::Tests {
         return context;
     }
 
-    /// Lays the canvas out in the window as the game does (the scene's view size, the density of the window) in the scale mode and at
-    /// the user scale given (a `SceneView` canvas ignores both), and returns where it is. The rects of the elements are in canvas
-    /// units afterwards; the canvas keeps the scale mode until its next `UpdateLayout`, which takes it from the file again. The canvas lies
-    /// against the regions of the table in this window (`PublishTableRegionsOf`) while it is laid out; it holds the regions of the last
-    /// draw again afterwards, so the next draw, which publishes only a change, finds them as it left them.
+    /// The `minScale` the table gives the canvas in the window, whatever density the fixture drew last: the field holds the floor of that
+    /// draw, so it is made again from the floor of the file.
+    inline float MinScaleIn(const UICanvasComponent& canvas, const MatrixWindow& window) {
+        const MahjongTableComponent* table = MahjongTableComponent::GetActive();
+        return CanvasFloor(table != nullptr ? table->GetTouchFloor().FileFloorOf(canvas) : canvas._minScale, window.pixelDensity);
+    }
+
+    /// Lays the canvas out in the window as the game does (the scene's view size, the density of the window and the floor it gives the
+    /// canvas) in the scale mode and at the user scale given (a `SceneView` canvas ignores both), and returns where it is. The rects of
+    /// the elements are in canvas units afterwards; the canvas keeps the scale mode and the floor until its next `UpdateLayout`, which
+    /// takes them from its fields again. The canvas lies against the regions of the table in this window (`PublishTableRegionsOf`) while
+    /// it is laid out; it holds the regions of the last draw again afterwards, so the next draw, which publishes only a change, finds them
+    /// as it left them.
     inline UICanvasResolved LayOutInWindow(UICanvasComponent& canvas, const MatrixWindow& window, CanvasScaleMode mode = CanvasScaleMode::ScaleWithScreen, float userScale = 1.0f) {
         canvas.UpdateLayout(kViewWidth, kViewHeight);  // the reflected fields of the component reach the layout on its first update
         UICanvasLayout& layout = canvas.GetLayout();
         if (layout.params.space == CanvasSpace::Screen) {
             layout.params.scaleMode = mode;
+            layout.params.minScale = MinScaleIn(canvas, window);
         }
         const UIRegionSet published = layout.regions;
         layout.regions.Clear();
@@ -418,6 +428,7 @@ namespace BECore::Mahjong::Tests {
                     layout.params = saved;
                     if (screen) {
                         layout.params.scaleMode = mode;
+                        layout.params.minScale = MinScaleIn(canvas, window);
                     }
                     layout.Update(ContextOf(window, userScale));
 
@@ -469,6 +480,7 @@ namespace BECore::Mahjong::Tests {
                     layout.params = saved;
                     if (screen) {
                         layout.params.scaleMode = mode;
+                        layout.params.minScale = MinScaleIn(canvas, window);
                     }
                     layout.Update(ContextOf(window, userScale));
                     const float scale = layout.GetResolved().scale;

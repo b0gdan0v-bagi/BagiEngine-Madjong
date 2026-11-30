@@ -29,6 +29,13 @@ namespace BECore::Mahjong {
         return scaleX < scaleY ? scaleX : scaleY;
     }
 
+    /// The `minScale` a `Screen` canvas takes at a `TouchDensity`. A node file writes it in window units per canvas unit, the unit of the
+    /// touch minimum, so a control keeps its size under the finger on a dense screen; the engine reads the field in output pixels. A
+    /// density that is not positive keeps the file's.
+    [[nodiscard]] constexpr float CanvasFloor(float fileFloor, float pixelDensity) noexcept {
+        return pixelDensity > 0.0f ? fileFloor * pixelDensity : fileFloor;
+    }
+
     /// The scale settings of the canvas `ActionsCompact` (`ScaleWithScreen`, `match` 0.5), which the file repeats
     /// (`MahjongTableScreenTest`), so `CompactScale` is the scale the canvas really gets.
     inline constexpr float kCompactReferenceWidth = 1280.0f;
@@ -36,14 +43,15 @@ namespace BECore::Mahjong {
     inline constexpr float kCompactMinScale = 0.6f;
 
     /// The scale (output pixels per canvas unit) of `ActionsCompact`: the engine's `ScaleWithScreen` at `match` 0.5 times the user scale,
-    /// at least `kCompactMinScale`. A user scale that is not positive counts as 1, as the engine's scaler does.
-    [[nodiscard]] inline float CompactScale(float outputWidth, float outputHeight, float userScale = 1.0f) noexcept {
+    /// at least `CanvasFloor(kCompactMinScale, pixelDensity)`. A user scale that is not positive counts as 1, as the engine's scaler does.
+    [[nodiscard]] inline float CompactScale(float outputWidth, float outputHeight, float userScale = 1.0f, float pixelDensity = 1.0f) noexcept {
+        const float floor = CanvasFloor(kCompactMinScale, pixelDensity);
         const float user = userScale > 0.0f ? userScale : 1.0f;
         if (!(outputWidth > 0.0f) || !(outputHeight > 0.0f)) {
-            return kCompactMinScale;
+            return floor;
         }
         const float scale = std::sqrt((outputWidth / kCompactReferenceWidth) * (outputHeight / kCompactReferenceHeight)) * user;
-        return scale > kCompactMinScale ? scale : kCompactMinScale;
+        return scale > floor ? scale : floor;
     }
 
     /// The `pixelDensity` the touch rules below take: output pixels per unit of `minTouchSize`. SDL on Android has window units equal
@@ -116,7 +124,7 @@ namespace BECore::Mahjong {
         if (!(ActionButtonHeightFor(ShapeOfView(viewWidth, viewHeight)) * fit / pixelDensity < minTouchSize)) {
             return false;
         }
-        const float scale = CompactScale(outputWidth, outputHeight, userScale);
+        const float scale = CompactScale(outputWidth, outputHeight, userScale, pixelDensity);
         const float inset = bottomInset > 0.0f ? bottomInset : 0.0f;
         return BarUnderTable(outputWidth, outputHeight, viewWidth, viewHeight) - inset >= CompactRowHeight(outputWidth / scale) * scale;
     }
