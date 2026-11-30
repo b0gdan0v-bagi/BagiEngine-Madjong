@@ -60,6 +60,11 @@ namespace BECore::Mahjong {
             return IsWinningShape(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()));
         }
 
+        /// Whether the declaration does not keep `hand` from winning: it is made, or the rules do not ask for it.
+        bool MayWin(const PlayerHand& hand, const PlayRules& play) noexcept {
+            return hand.callingDeclared || !play.callingRequired;
+        }
+
         /// A tile can be the lowest, the middle or the highest of a chow.
         constexpr int kMostChowStarts = kTilesPerSet;
         /// Mahjong, pung, kong and every chow.
@@ -93,13 +98,13 @@ namespace BECore::Mahjong {
         }
 
         /// Every claim `seat` could make on `tile` discarded by `from`, or added to a kong of `from` (`mahjongOnly`: a kong can be
-        /// robbed only to win). A mahjong claim needs the calling-hand declaration.
-        ClaimOptionList ClaimOptionsFor(const PlayerHand& hand, Seat seat, Seat from, Tile tile, bool mahjongOnly) {
+        /// robbed only to win).
+        ClaimOptionList ClaimOptionsFor(const PlayerHand& hand, const PlayRules& play, Seat seat, Seat from, Tile tile, bool mahjongOnly) {
             ClaimOptionList options;
             if (seat == from || !tile.IsPlayable()) {
                 return options;
             }
-            if (hand.callingDeclared && WinsWith(hand, tile)) {
+            if (MayWin(hand, play) && WinsWith(hand, tile)) {
                 options.push_back({ClaimKind::Mahjong, Tile{}});
             }
             if (mahjongOnly) {
@@ -112,7 +117,7 @@ namespace BECore::Mahjong {
             if (copies >= kKongTilesFromHand) {
                 options.push_back({ClaimKind::Kong, Tile{}});
             }
-            if (seat == NextSeat(from)) {
+            if (play.chowAllowed && seat == NextSeat(from)) {
                 for (const Tile first : ChowStarts(hand, tile)) {
                     options.push_back({ClaimKind::Chow, first});
                 }
@@ -238,6 +243,9 @@ namespace BECore::Mahjong {
                     return std::unexpected(Format("seat {} has a concealed meld that is no kong", seat));
                 }
                 if (meld.kind == MeldKind::Chow) {
+                    if (!state.settings.rules.play.chowAllowed) {
+                        return std::unexpected(Format("seat {} has a chow, which the rules do not allow", seat));
+                    }
                     if (!meld.first.IsSuit() || meld.first.Rank() > kLastChowStartRank) {
                         return std::unexpected(Format("seat {} has a chow that cannot exist (first tile id {})", seat, meld.first.Id()));
                     }
@@ -312,6 +320,9 @@ namespace BECore::Mahjong {
             return std::unexpected(Format("the drawn tile is not in the hand of seat {}", state.current));
         }
 
+        if (state.phase == Phase::RobKong && !state.settings.rules.play.robbingKongAllowed) {
+            return std::unexpected(Format("a kong is open to robbing, which the rules do not allow"));
+        }
         const bool window = state.phase == Phase::Claim || state.phase == Phase::RobKong;
         if (!window) {
             if (state.pendingTile.IsValid()) {
@@ -369,7 +380,7 @@ namespace BECore::Mahjong {
                     continue;
                 }
                 // Who is in the window is fixed by the hands when it opens, and no hand changes meanwhile: the seats that could claim.
-                const ClaimOptionList options = ClaimOptionsFor(model._hands[seat], seat, model._current, model._pendingTile, model._phase == Phase::RobKong);
+                const ClaimOptionList options = ClaimOptionsFor(model._hands[seat], model._settings.rules.play, seat, model._current, model._pendingTile, model._phase == Phase::RobKong);
                 if (status == ClaimStatus::NotInWindow) {
                     if (!options.empty()) {
                         return std::unexpected(Format("seat {} could claim the pending tile but is not in the window", seat));
@@ -462,7 +473,7 @@ namespace BECore::Mahjong {
             return turn;
         }
         const PlayerHand& hand = _hands[seat];
-        if (!hand.callingDeclared) {
+        if (!MayWin(hand, _settings.rules.play)) {
             return std::unexpected(HandError::NotCalling);
         }
         if (!_drawnTile.IsValid() || !IsWinningHand(hand)) {
@@ -504,7 +515,7 @@ namespace BECore::Mahjong {
             return std::unexpected(HandError::IllegalKong);
         }
         _moves.push_back({.kind = MoveKind::UpgradeKong, .seat = seat, .tile = tile, .meld = static_cast<int>(pung - hand.melds.data())});
-        if (!OpenWindow(Phase::RobKong, seat, tile)) {
+        if (!_settings.rules.play.robbingKongAllowed || !OpenWindow(Phase::RobKong, seat, tile)) {
             CompleteKong(seat, tile);
         }
         return {};
@@ -527,7 +538,7 @@ namespace BECore::Mahjong {
         const PlayerHand& hand = _hands[seat];
         const Tile tile = _pendingTile;
         if (kind == ClaimKind::Mahjong) {
-            if (!hand.callingDeclared) {
+            if (!MayWin(hand, _settings.rules.play)) {
                 return std::unexpected(HandError::NotCalling);
             }
             if (!tile.IsPlayable() || !WinsWith(hand, tile)) {
@@ -535,7 +546,7 @@ namespace BECore::Mahjong {
             }
         }
         ClaimOption claim{kind, kind == ClaimKind::Chow ? chowFirst : Tile{}};
-        const ClaimOptionList options = ClaimOptionsFor(hand, seat, _current, tile, _phase == Phase::RobKong);
+        const ClaimOptionList options = ClaimOptionsFor(hand, _settings.rules.play, seat, _current, tile, _phase == Phase::RobKong);
         if (eastl::find(options.begin(), options.end(), claim) == options.end()) {
             return std::unexpected(HandError::IllegalClaim);
         }
@@ -580,7 +591,7 @@ namespace BECore::Mahjong {
         if (_displayOnly || !AwaitsClaim(seat)) {
             return {};
         }
-        const ClaimOptionList options = ClaimOptionsFor(_hands[seat], seat, _current, _pendingTile, _phase == Phase::RobKong);
+        const ClaimOptionList options = ClaimOptionsFor(_hands[seat], _settings.rules.play, seat, _current, _pendingTile, _phase == Phase::RobKong);
         return Vector<ClaimOption>(options.begin(), options.end());
     }
 
@@ -605,7 +616,7 @@ namespace BECore::Mahjong {
                     actions.push_back(HandAction::MakeDiscard(tile, true));
                 }
             }
-            if (hand.callingDeclared && _drawnTile.IsValid() && IsWinningHand(hand)) {
+            if (MayWin(hand, _settings.rules.play) && _drawnTile.IsValid() && IsWinningHand(hand)) {
                 actions.push_back(HandAction::MakeDeclareWin());
             }
             for (size_t i = 0; i < hand.concealed.size(); ++i) {
@@ -622,7 +633,7 @@ namespace BECore::Mahjong {
             }
         } else if (AwaitsClaim(seat)) {
             actions.reserve(kMostWindowActions);
-            for (const ClaimOption& option : ClaimOptionsFor(_hands[seat], seat, _current, _pendingTile, _phase == Phase::RobKong)) {
+            for (const ClaimOption& option : ClaimOptionsFor(_hands[seat], _settings.rules.play, seat, _current, _pendingTile, _phase == Phase::RobKong)) {
                 actions.push_back(HandAction::MakeClaim(option.kind, option.chowFirst));
             }
             actions.push_back(HandAction::MakePass());
@@ -685,7 +696,7 @@ namespace BECore::Mahjong {
     bool HandModel::OpenWindow(Phase phase, Seat from, Tile tile) {
         bool open = false;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (!ClaimOptionsFor(_hands[seat], seat, from, tile, phase == Phase::RobKong).empty()) {
+            if (!ClaimOptionsFor(_hands[seat], _settings.rules.play, seat, from, tile, phase == Phase::RobKong).empty()) {
                 _claimStatus[seat] = ClaimStatus::Waiting;
                 open = true;
             }
@@ -726,7 +737,7 @@ namespace BECore::Mahjong {
             // The waiting seat would win with its strongest option: a higher priority, or the same one from farther away.
             const int bestPriority = ClaimPriority(_claims[best].kind);
             const bool farther = Offset(_current, seat) > Offset(_current, best);
-            for (const ClaimOption& option : ClaimOptionsFor(_hands[seat], seat, _current, _pendingTile, _phase == Phase::RobKong)) {
+            for (const ClaimOption& option : ClaimOptionsFor(_hands[seat], _settings.rules.play, seat, _current, _pendingTile, _phase == Phase::RobKong)) {
                 const int priority = ClaimPriority(option.kind);
                 if (priority > bestPriority || (priority == bestPriority && farther)) {
                     return false;
