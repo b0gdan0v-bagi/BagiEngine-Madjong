@@ -94,11 +94,11 @@ namespace BECore::Mahjong::Tests {
             return PumpFrames(done, _others);
         }
 
-        /// The game's client hosts a room of @p hands hands with @p others more people (the seats left over are computers; @p hintsAllowed is the host's choice for the room), starts it, and waits for
-        /// the table.
-        void StartRoom(int hands = kShortMatchHands, int others = 3, bool hintsAllowed = false) {
+        /// The game's client hosts a room of @p hands hands with @p others more people (the seats left over are computers; @p hintsAllowed is the host's choice for the room, @p rules its preset),
+        /// starts it, and waits for the table.
+        void StartRoom(int hands = kShortMatchHands, int others = 3, bool hintsAllowed = false, PoolString rules = {}) {
             OnlineClient& client = _game->GetOnline();
-            ASSERT_TRUE(client.Host(kUrl, kHostName, OnlineRoomOptions{hands, kMinLevel, hintsAllowed}));
+            ASSERT_TRUE(client.Host(kUrl, kHostName, OnlineRoomOptions{hands, kMinLevel, hintsAllowed, false, rules}));
             ASSERT_TRUE(PumpUntil([&] { return client.Stage() == OnlineStage::Lobby; }));
             for (const char* name : {"Bo", "Cy", "Di"}) {
                 if (static_cast<int>(_others.size()) == others) {

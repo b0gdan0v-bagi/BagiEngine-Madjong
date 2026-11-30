@@ -242,6 +242,31 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_client->HostedOptions()->isPublic);
     }
 
+    TEST_F(MahjongOnlineClientTest, HostNamesTheRulesOnlyForAPresetThatIsNotTheClassic) {
+        ASSERT_TRUE(_client->Host(kUrl, "Ann", {8, 1}));
+        Link().PushOpened();
+        Pump();
+        EXPECT_EQ(Sent<CreateRoomMessage>(0).options, R"({"hands":8,"hintsAllowed":false,"level":1})");
+
+        _client->Disconnect();
+        MakeClient();
+        OnlineRoomOptions variant{8, 1};
+        variant.rules = "no-calling"_intern;
+        ASSERT_TRUE(_client->Host(kUrl, "Ann", variant));
+        Link().PushOpened();
+        Pump();
+        EXPECT_EQ(Sent<CreateRoomMessage>(0).options, R"({"hands":8,"hintsAllowed":false,"level":1,"rules":"no-calling"})");
+
+        _client->Disconnect();
+        MakeClient();
+        OnlineRoomOptions unknown{8, 1};
+        unknown.rules = "my-house"_intern;
+        const size_t links = _transports.Count();
+        EXPECT_FALSE(_client->Host(kUrl, "Ann", unknown));
+        EXPECT_EQ(_transports.Count(), links);
+        EXPECT_STREQ(KeyOf(*_client), "online.error.server");
+    }
+
     TEST_F(MahjongOnlineClientTest, TheTableReadsTheRoomsHintsSettingFromTheView) {
         MahjongSeatedGame allowed = StartedGame(kSeed, kHintsAllowed);
         ASSERT_NO_FATAL_FAILURE(EnterAGame(allowed));
@@ -813,6 +838,28 @@ namespace BECore::Mahjong::Tests {
     }
 
     // ---- Views the model will not read --------------------------------------------------------------------------------------------
+
+    TEST_F(MahjongOnlineClientTest, AViewOfRulesThisGameDoesNotHaveIsRefusedInWordsTheClientClosesAndTheSessionIsForgotten) {
+        const MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
+        const Pair<const char*, const char*> changes[] = {{"/rules/name", R"("my-house")"}, {"/rules/hash", R"("0000000000000000")"}};
+        for (const auto& [pointer, value] : changes) {
+            SCOPED_TRACE(pointer);
+            MakeClient();
+            ASSERT_NO_FATAL_FAILURE(EnterAsHost());
+            const uint32_t revision = _client->SessionRevision();
+            const String view = JsonWith(ViewTextOf(game, 0), pointer, value);
+            Link().PushText(LobbyText(0, AnnAndBob(), RoomPhase::Playing));
+            Link().PushText(ViewMessage(game, 0, view, game.GetStateVersion()));
+            Pump();
+
+            EXPECT_EQ(_client->Stage(), OnlineStage::Idle);
+            EXPECT_FALSE(_client->HasTable());
+            EXPECT_STREQ(KeyOf(*_client), "online.error.rules");
+            EXPECT_TRUE(Link().closeCalled);
+            EXPECT_FALSE(_client->SessionToKeep().IsValid());
+            EXPECT_GT(_client->SessionRevision(), revision);
+        }
+    }
 
     TEST_F(MahjongOnlineClientTest, AViewOfAnotherFormatIsRefusedInWordsTheClientClosesAndTheSessionIsForgotten) {
         MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);

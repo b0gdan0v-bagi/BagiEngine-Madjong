@@ -467,7 +467,7 @@ namespace BECore::Mahjong {
                 _screens.SetHintsAllowed(value == kHintsAllowedValue);
             }
         } else if (action == kCreateAction) {
-            _screens.Create(client, OnlineServerUrl());
+            _screens.Create(client, OnlineServerUrl(), game->GetSettings().rulesName);
             StoreName(*game);
         } else if (action == kEnterAction) {
             _screens.Enter(client, OnlineServerUrl());

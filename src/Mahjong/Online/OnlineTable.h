@@ -10,6 +10,7 @@
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Game/Tile.h>
 #include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/Rules/RulePresets.h>
 
 namespace BECore::Mahjong {
 
@@ -83,6 +84,9 @@ namespace BECore::Mahjong {
      */
     struct OnlineTable {
         int format = 0;
+        /// The rules of the room: this program's own preset of the view's name, whose hash is the view's too. Set by every good read;
+        /// null in a table made by hand, which stands for the classic.
+        const RulePreset* rules = nullptr;
         /// The room's setting. Additive: a view without the key, or with a value that is not a boolean, says false and is read all the same.
         bool hintsAllowed = false;
         SessionPhase phase = SessionPhase::Playing;
@@ -106,8 +110,9 @@ namespace BECore::Mahjong {
         Optional<OnlineResult> result;
     };
 
-    /// `Format`: `format` is missing or not the number this client speaks (reconnecting would not help); `Malformed`: anything else.
-    CORE_ENUM(OnlineViewErrorKind, uint8_t, Format, Malformed)
+    /// `Format`: `format` is missing or not the number this client speaks. `Rules`: `rules` names a preset this program does not have,
+    /// or has with another hash. Reconnecting would help with neither. `Malformed`: anything else.
+    CORE_ENUM(OnlineViewErrorKind, uint8_t, Format, Malformed, Rules)
 
     struct OnlineViewError {
         OnlineViewErrorKind kind = OnlineViewErrorKind::Malformed;

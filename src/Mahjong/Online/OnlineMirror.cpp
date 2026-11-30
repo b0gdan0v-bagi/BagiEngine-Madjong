@@ -100,6 +100,9 @@ namespace BECore::Mahjong {
         HandState& hand = out.hand;
 
         hand.settings = MahjongSettings{};
+        if (table.rules != nullptr) {
+            ApplyPreset(hand.settings, *table.rules);
+        }
         hand.settings.handsPerMatch = table.handsTotal;
         hand.seatWinds = MakeSeatWinds(table.east);
         hand.roundWind = table.roundWind;

@@ -225,7 +225,7 @@ namespace BECore::Mahjong {
         return true;
     }
 
-    bool OnlineScreens::Create(OnlineClient& client, StringView url) {
+    bool OnlineScreens::Create(OnlineClient& client, StringView url, PoolString rules) {
         if (_page != OnlinePage::Host || client.Stage() != OnlineStage::Idle) {
             return false;
         }
@@ -236,6 +236,7 @@ namespace BECore::Mahjong {
         }
         _origin = OnlinePage::Host;
         _inRoom = false;
+        _options.rules = rules;
         const bool sent = client.Host(url, _name.Text(), _options);
         Sync(client);
         return sent;

@@ -612,6 +612,28 @@ namespace BECore::Mahjong {
                 return true;
             }
 
+            bool ReadRules() {
+                return InObject(_view, "rules", [&](JsonView rules) {
+                    StringView name;
+                    if (!GetString(rules, "name", name)) {
+                        return false;
+                    }
+                    const RulePreset* preset = FindRulePreset(name);
+                    if (preset == nullptr) {
+                        return Fail("name", Format("'{}' is no rule preset of this game", name).c_str(), OnlineViewErrorKind::Rules);
+                    }
+                    StringView hash;
+                    if (!GetString(rules, "hash", hash)) {
+                        return false;
+                    }
+                    if (const String own = RulesHashText(preset->hash); hash != ViewOf(own)) {
+                        return Fail("hash", Format("is '{}', the preset has {} here", hash, own).c_str(), OnlineViewErrorKind::Rules);
+                    }
+                    _t.rules = preset;
+                    return true;
+                });
+            }
+
             /// The room's setting; missing or not a boolean is false, never a read error (additive key: `src/Mahjong/Online/CLAUDE.md`).
             void ReadHintsAllowed() {
                 _t.hintsAllowed = GetParamBool(_view, kHintsAllowedKey).value_or(false);
@@ -620,7 +642,7 @@ namespace BECore::Mahjong {
             void ReadTable() {
                 int64_t number = 0;
                 ReadHintsAllowed();
-                const bool good = GetNamed(_view, "phase", kSessionPhaseNames, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetEnum(_view, "seatWind", _t.seatWind) &&
+                const bool good = ReadRules() && GetNamed(_view, "phase", kSessionPhaseNames, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetEnum(_view, "seatWind", _t.seatWind) &&
                                   GetEnum(_view, "roundWind", _t.roundWind) && GetSeat(_view, "east", _t.east, false) && GetTiles(_view, "hand", kViewMaxConcealed, _t.hand) &&
                                   InObject(_view, "turn", [&](JsonView turn) { return ReadTurn(turn); }) && ReadSeats() && ReadDiscards() && GetCount(_view, "wall", _t.wall, kViewMaxPile) &&
                                   ReadHandCounts() && CheckCurrentSeat() && GetInt(_view, "version", 0, std::numeric_limits<int64_t>::max(), number) && ReadReady() && ReadActions();

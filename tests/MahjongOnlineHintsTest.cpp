@@ -49,17 +49,26 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// The lap of the notes above on a fixed wall, state by state; the last is the viewer to act with 14 tiles, or, when @p viewerHasDiscarded, seat 1 (a
-        /// person who waits) to act after the viewer's declaring discard.
-        Vector<HandModel> PlayedStates(const char* seat2, const char* seat3, bool viewerHasDiscarded) {
+        /// The first lap on the fixed wall of the notes above, state by state, under @p settings; the last is the viewer to act with 14 tiles.
+        Vector<HandModel> FirstLapStates(const char* seat2, const char* seat3, const MahjongSettings& settings = {}) {
             FixedWallSpec spec;
             spec.hands[kSeat0] = kViewerHand;
             spec.hands[kSeat1] = kWaitingHand;
             spec.hands[kSeat2] = seat2;
             spec.hands[kSeat3] = seat3;
             spec.live = kLive;
-            Vector<HandModel> states{MakeModel(spec)};
+            HandModel dealt;
+            EXPECT_TRUE(dealt.Begin(settings, MakeFixedWall(spec, false), MakeSeatWinds(kSeat0), Wind::East).has_value());
+            Vector<HandModel> states{dealt};
             Play(states, "Ew Rd Nw Ww");
+            EXPECT_EQ(states.back().CurrentSeat(), kSeat0);
+            return states;
+        }
+
+        /// The two laps of the notes above; the last is the viewer to act with 14 tiles, or, when @p viewerHasDiscarded, seat 1 (a person who waits) to act
+        /// after the viewer's declaring discard.
+        Vector<HandModel> PlayedStates(const char* seat2, const char* seat3, bool viewerHasDiscarded) {
+            Vector<HandModel> states = FirstLapStates(seat2, seat3);
             Play(states, "Gd Wd 9m Ew", {kSeat1});
             EXPECT_EQ(states.back().CurrentSeat(), kSeat0);
             if (viewerHasDiscarded) {
@@ -82,9 +91,9 @@ namespace BECore::Mahjong::Tests {
     class MahjongOnlineHintsTest : public MahjongOnlineTableTestBase {
     protected:
         /// A room whose host (the viewer, seat 0) has @p mode; the other three seats are people who never act, so no computer plays and the laid position stays where it is.
-        void StartHintsRoom(bool allowed, HintsMode mode = HintsMode::Hints) {
+        void StartHintsRoom(bool allowed, HintsMode mode = HintsMode::Hints, PoolString rules = {}) {
             _game->SetHintsMode(mode);
-            ASSERT_NO_FATAL_FAILURE(StartRoom(kShortMatchHands, 3, allowed));
+            ASSERT_NO_FATAL_FAILURE(StartRoom(kShortMatchHands, 3, allowed, rules));
             ASSERT_EQ(_game->GetOnline().Seat(), kHostSeat);
             ASSERT_EQ(_game->GetOnline().Lobby().seats[kIdleSeat].kind, BECore::SeatKind::Human);
         }
@@ -202,6 +211,7 @@ namespace BECore::Mahjong::Tests {
 
         const Optional<HandAction> advice = AdviceFor(server);
         ASSERT_TRUE(advice.has_value());
+        EXPECT_TRUE(advice->declareCalling);
         const uint64_t version = _game->GetSession().Version();
         PressHint();
         ASSERT_TRUE(AdviceShown());
@@ -209,6 +219,30 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Var("hintAdvice"), String(expected.c_str(), expected.size()));
         EXPECT_EQ(_game->GetSession().Version(), version) << "a hint never moves the table";
         EXPECT_TRUE(Lists(ActionKind::Discard)) << "and sends nothing";
+    }
+
+    TEST_F(MahjongOnlineHintsTest, TheAdviceOfARoomIsTheAdviceUnderTheRoomsRules) {
+        ASSERT_NO_FATAL_FAILURE(StartHintsRoom(true, HintsMode::Hints, "no-calling"_intern));
+        const MahjongSettings& settings = _world.Game()->GetMatch().GetSettings();
+        ASSERT_FALSE(settings.rules.play.callingRequired);
+        ASSERT_NO_FATAL_FAILURE(LayStates(FirstLapStates(kSeat2Hand, kSeat3Hand, settings)));
+        const TableView server = ServerView();
+        const TableView mine = _game->ViewerTableView(Viewer());
+        EXPECT_EQ(mine.rules, server.rules);
+
+        // On a later turn the classic declares the wait; where a win needs no declaration this one gains nothing
+        TableView classic = mine;
+        classic.rules = RuleSet{};
+        const Optional<HandAction> declared = AdviceFor(classic);
+        ASSERT_TRUE(declared.has_value());
+        EXPECT_TRUE(declared->declareCalling);
+        const Optional<HandAction> advice = AdviceFor(mine);
+        ASSERT_TRUE(advice.has_value());
+        EXPECT_FALSE(advice->declareCalling);
+        PressHint();
+        ASSERT_TRUE(AdviceShown());
+        const String expected = AdviceText(CoreManager::GetUIStrings(), server, *advice);
+        EXPECT_EQ(Var("hintAdvice"), String(expected.c_str(), expected.size()));
     }
 
     TEST_F(MahjongOnlineHintsTest, TheViewOfTheDisplayCopyAgreesWithTheViewOfTheServersOwnSeat) {

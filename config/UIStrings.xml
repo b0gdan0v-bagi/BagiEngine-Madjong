@@ -329,6 +329,7 @@
         <string key="online.error.noAnswer" text="The server does not answer. Try again later."/>
         <string key="online.error.viewFormat" text="The server speaks another version of the game. Update the game."/>
         <string key="online.error.badView" text="The table sent by the server could not be read."/>
+        <string key="online.error.rules" text="This game does not know the rules of the room. Update the game."/>
         <string key="online.error.server" text="The server did not understand the request. Try again."/>
         <string key="online.error.notNow" text="That is not possible right now."/>
         <string key="online.error.unknown" text="Something went wrong ({code})."/>
@@ -718,6 +719,7 @@
         <string key="online.error.noAnswer" text="Сервер не отвечает. Попробуйте позже."/>
         <string key="online.error.viewFormat" text="Сервер работает по другой версии игры. Обновите игру."/>
         <string key="online.error.badView" text="Не удалось прочитать стол, присланный сервером."/>
+        <string key="online.error.rules" text="Эта версия игры не знает правил комнаты. Обновите игру."/>
         <string key="online.error.server" text="Сервер не понял запрос. Попробуйте ещё раз."/>
         <string key="online.error.notNow" text="Сейчас это невозможно."/>
         <string key="online.error.unknown" text="Что-то пошло не так ({code})."/>

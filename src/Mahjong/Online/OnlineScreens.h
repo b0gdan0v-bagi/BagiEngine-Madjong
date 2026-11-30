@@ -187,8 +187,9 @@ namespace BECore::Mahjong {
         /// Listed on the `Rooms` page of others, or joined by its code only (the default).
         bool SetPublic(bool isPublic);
 
-        /// Sends the form; incomplete fields send nothing and say why in the notice (`bad_name`, `unknown_room`).
-        bool Create(OnlineClient& client, StringView url);
+        /// Sends the form; incomplete fields send nothing and say why in the notice (`bad_name`, `unknown_room`). The form has no choice
+        /// of the rules: @p rules is the preset the host's own game is set to (`OnlineRoomOptions::rules`).
+        bool Create(OnlineClient& client, StringView url, PoolString rules = {});
         bool Enter(OnlineClient& client, StringView url);
         /// `Menu` only, with `CanReturn()`; @p session is the client's own `SessionToKeep()` or the one the game stored.
         bool Resume(OnlineClient& client, const RoomSession& session);
