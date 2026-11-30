@@ -39,8 +39,8 @@ namespace BECore::Mahjong::Arena {
         return ClaimChartKind::Chow;
     }
 
-    TileGroup TileGroupOf(Tile tile, Wind seatWind, Wind roundWind) noexcept {
-        if (IsValueTile(tile, seatWind, roundWind)) {
+    TileGroup TileGroupOf(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept {
+        if (IsValueTile(tile, seatWind, roundWind, rules)) {
             return TileGroup::ValueHonour;
         }
         if (tile.IsHonour()) {
@@ -84,7 +84,7 @@ namespace BECore::Mahjong::Arena {
         const int before = Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
         ClaimClass cls;
         cls.kind = KindOfClaim(claim.claim);
-        cls.tile = TileGroupOf(view.pendingTile, view.seatWind, view.roundWind);
+        cls.tile = TileGroupOf(view.pendingTile, view.seatWind, view.roundWind, view.rules);
         cls.shantenBefore = ShantenBin(before);
         cls.shantenChange = ShantenChangeOf(before, RateClaim(view, claim).shanten);
         cls.stage = StageOfLiveCount(view.liveCount);

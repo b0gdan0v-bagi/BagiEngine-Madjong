@@ -1,5 +1,8 @@
 #include "ComputerView.h"
 
+#include <Mahjong/Game/MahjongSettings.h>
+#include <Mahjong/Game/Score.h>
+
 namespace BECore::Mahjong {
 
     namespace {
@@ -90,7 +93,14 @@ namespace BECore::Mahjong {
         view.visible = CountVisible(model, seat, view.seats);
         view.liveCount = static_cast<int>(model.GetWall().LiveCount());
         view.legal = model.LegalActions(seat);
+        view.rules = model.GetSettings().rules;
         return view;
+    }
+
+    int AssumedLimit(const RuleSet& rules) noexcept {
+        const int minimum = rules.play.minimumScore;
+        // A match takes a minimum of at most the `LimitCap` of its limit: this is the least limit whose cap is not below it.
+        return minimum <= LimitCap(kDefaultLimit, rules.rounding) ? kDefaultLimit : minimum + rules.rounding - 1;
     }
 
 }  // namespace BECore::Mahjong

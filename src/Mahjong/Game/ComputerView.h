@@ -3,6 +3,7 @@
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/PlayerHand.h>
+#include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/Tile.h>
 
@@ -64,6 +65,8 @@ namespace BECore::Mahjong {
         int liveCount = 0;
         /// `HandModel::LegalActions(seat)`: the list the player chooses from.
         Vector<HandAction> legal;
+        /// The rules the hand is played under (public: one set for the table).
+        RuleSet rules;
 
         /// Compares every member: the tests hold "no peeking" against it, so a new field is compared without touching them.
         bool operator==(const TableView&) const = default;
@@ -71,5 +74,9 @@ namespace BECore::Mahjong {
 
     /// The view of `seat` on `model`; empty (`TableView{}`) for a number that is no seat.
     [[nodiscard]] TableView MakeTableView(const HandModel& model, Seat seat);
+
+    /// The limit a reader of a view scores with, since the view holds none: the default one, or, for a minimum score the default does
+    /// not allow, the least limit a match of `rules` can have.
+    [[nodiscard]] int AssumedLimit(const RuleSet& rules) noexcept;
 
 }  // namespace BECore::Mahjong

@@ -9,18 +9,18 @@
 namespace BECore::Mahjong {
 
     /// What `KeepValue` says of a tile: the higher, the more the seat wants to keep it when the hand is no nearer to a win either way.
-    inline constexpr int kKeepWorthless = 0;  // an honour that is no dragon, not the own wind and not the round wind
+    inline constexpr int kKeepWorthless = 0;  // an honour that is no value tile (`IsValueTile`)
     inline constexpr int kKeepTerminal = 1;
     inline constexpr int kKeepSimple = 2;
-    inline constexpr int kKeepValueTile = 3;  // a dragon, the own wind, the round wind: a pung of it scores a double
+    inline constexpr int kKeepValueTile = 3;  // a value tile
     static_assert(kKeepValueTile - kKeepWorthless == kKeepSpread, "the span of KeepValue that the weighted rating assumes");
 
     /// The copies of `tile` the seat cannot see (`kCopiesPerTile - view.visible`, never below 0); 0 for a tile that is not playable.
     [[nodiscard]] int UnseenCopies(const TableView& view, Tile tile) noexcept;
 
-    /// Whether a pung of `tile` scores a double for the seat: a dragon, the seat's own wind or the round wind. The computer and the
-    /// arena ask it; the scoring states the same rule on its own (`AddSetDoubles`, `PairPoints`).
-    [[nodiscard]] bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind) noexcept;
+    /// Whether a pung of `tile` scores a double for the seat under `rules`: a dragon, the seat's own wind or the round wind whose
+    /// double is not 0. The computer and the arena ask it; the scoring states the same rule on its own (`AddSetDoubles`).
+    [[nodiscard]] bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept;
 
     /// The number of melds the seat has (the `meldCount` of the shanten functions).
     [[nodiscard]] int MeldCountOf(const TableView& view) noexcept;
@@ -44,7 +44,7 @@ namespace BECore::Mahjong {
     }
 
     /// How much the seat wants to keep `tile` (`kKeep...`); it only breaks ties, efficiency decides first.
-    [[nodiscard]] int KeepValue(Tile tile, Wind seatWind, Wind roundWind) noexcept;
+    [[nodiscard]] int KeepValue(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept;
 
     /// The unseen copies of the kinds that lower `Shanten(counts, meldCount)` (`ImprovingTiles`) for a hand of `3n + 1` tiles. At
     /// shanten 0 these are the unseen copies of the winning tiles of the four-sets-and-a-pair shape.
@@ -113,7 +113,7 @@ namespace BECore::Mahjong {
         DeclareWin,   // 1
         Declare,      // 2: the calling hand is declared with the discard
         Kong,         // 3
-        KeepWaiting,  // 4: a declared hand keeps its wait
+        KeepWaiting,  // 4: a declared hand keeps its wait; also 2 where the declaration would give nothing
         Discard,      // 5: `BestDiscard` (also what a handoff placeholder says)
     };
 
@@ -132,8 +132,10 @@ namespace BECore::Mahjong {
      *
      * The first rule that applies wins (`TurnStep`; the rules in order: `Game/CLAUDE.md`, "Computer player"). With
      * `profile.searchWorlds` above 0 the search (`ComputerSearch.h`) runs after step 1 and may replace the choice of steps 2 to 5.
-     * With `profile.weighted` step 5 is the weighted chooser (`ComputerWeights.h`). Always an element of `view.legal`. Seven pairs and thirteen orphans are not aimed at (`Shanten` does not look at
-     * them), but steps 1 and 2 take them whenever the model lists them.
+     * With `profile.weighted` step 5 is the weighted chooser (`ComputerWeights.h`). Where `view.rules` do not ask for the declaration
+     * to win, step 2 declares only if that adds a double; otherwise it makes the same discard undeclared (`KeepWaiting`, no
+     * `skipDeclarationPercent` roll). Always an element of `view.legal`. Seven pairs and thirteen orphans are not aimed at
+     * (`Shanten` does not look at them), but steps 1 and 2 take them whenever the model lists them.
      *
      * With a `handoff`, a decision that is a search is not played: the run (begun, so the one draw is made) goes into `handoff->run`
      * and `Pass` comes back as a placeholder. Any other decision is answered as without a handoff and leaves `handoff->run` empty.

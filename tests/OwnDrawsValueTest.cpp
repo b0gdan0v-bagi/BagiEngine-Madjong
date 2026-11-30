@@ -1,4 +1,5 @@
 #include <Mahjong/Game/OwnDrawsValue.h>
+#include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
 #include <climits>
 #include <cmath>
@@ -64,7 +65,8 @@ namespace BECore::Mahjong::Tests {
             for (Seat winner = 0; winner < kSeatCount; ++winner) {
                 for (Seat east = 0; east < kSeatCount; ++east) {
                     const SeatScores scores = {score, score, score, score};
-                    EXPECT_EQ(WinPayoff(score, winner == east), Settle(scores, winner, east)[winner] * kMilliPerPoint) << "score " << score << " winner " << winner << " east " << east;
+                    EXPECT_EQ(WinPayoff(score, winner == east, kEastPaymentFactor), Settle(scores, winner, east)[winner] * kMilliPerPoint)
+                        << "score " << score << " winner " << winner << " east " << east;
                 }
             }
         }
@@ -72,17 +74,17 @@ namespace BECore::Mahjong::Tests {
 
     TEST(OwnDrawsValueTest, AWinOfEastIsSixTimesTheScoreAndOfAnotherSeatFourTimes) {
         // The factor is 2: East is paid 3 x 2 x s, another seat 2 x s from East and s from each of the two others.
-        EXPECT_EQ(WinPayoff(130, true), 6 * 130 * kMilliPerPoint);
-        EXPECT_EQ(WinPayoff(130, false), 4 * 130 * kMilliPerPoint);
+        EXPECT_EQ(WinPayoff(130, true, kEastPaymentFactor), 6 * 130 * kMilliPerPoint);
+        EXPECT_EQ(WinPayoff(130, false, kEastPaymentFactor), 4 * 130 * kMilliPerPoint);
     }
 
     TEST(OwnDrawsValueTest, ALimitHandScoreDoesNotOverflow) {
         const int cap = LimitCap(INT_MAX);
 
-        EXPECT_GT(WinPayoff(cap, true), static_cast<int64_t>(cap));
-        EXPECT_EQ(WinPayoff(cap, true), 6 * static_cast<int64_t>(cap) * kMilliPerPoint);
-        EXPECT_GT(NotWinningValue(cap, true), 0);
-        EXPECT_GT(NotWinningValue(cap, false), 0);
+        EXPECT_GT(WinPayoff(cap, true, kEastPaymentFactor), static_cast<int64_t>(cap));
+        EXPECT_EQ(WinPayoff(cap, true, kEastPaymentFactor), 6 * static_cast<int64_t>(cap) * kMilliPerPoint);
+        EXPECT_GT(NotWinningValue(cap, true, kEastPaymentFactor), 0);
+        EXPECT_GT(NotWinningValue(cap, false, kEastPaymentFactor), 0);
     }
 
     TEST(OwnDrawsValueTest, AStandingHandOfEastIsSettledExactlyAsTheTableDoes) {
@@ -92,7 +94,7 @@ namespace BECore::Mahjong::Tests {
             const int sum = SumOverWinners(kSeat0, kSeat0, typical.winner, standing, typical.loser);
 
             EXPECT_EQ(sum % (kSeatCount - 1), 0) << "standing " << standing;
-            EXPECT_EQ(NotWinningValue(standing, true, typical), sum / (kSeatCount - 1) * kMilliPerPoint) << "standing " << standing;
+            EXPECT_EQ(NotWinningValue(standing, true, kEastPaymentFactor, typical), sum / (kSeatCount - 1) * kMilliPerPoint) << "standing " << standing;
         }
     }
 
@@ -103,7 +105,7 @@ namespace BECore::Mahjong::Tests {
                 const TypicalScores typical = TypicalOf(kHighScore, kLowScore);
                 const int sum = SumOverWinners(seat, kSeat0, typical.winner, standing, typical.loser);
                 const int64_t mean = sum * kMilliPerPoint;
-                const int64_t value = NotWinningValue(standing, false, typical);
+                const int64_t value = NotWinningValue(standing, false, kEastPaymentFactor, typical);
 
                 EXPECT_LE(std::abs(value * (kSeatCount - 1) - mean), (kSeatCount - 1) / 2) << "seat " << seat << " standing " << standing;
             }
@@ -114,25 +116,25 @@ namespace BECore::Mahjong::Tests {
         // Winner 90, loser 10, standing 70: points = 2 x (70 - 10) - 90 = 30. East: x2 = 60 points. Another seat: x4/3 = 40 points exactly.
         const TypicalScores typical = TypicalOf(kHighScore, kLowScore);
 
-        EXPECT_EQ(NotWinningValue(70, true, typical), 60 * kMilliPerPoint);
-        EXPECT_EQ(NotWinningValue(70, false, typical), 40 * kMilliPerPoint);
+        EXPECT_EQ(NotWinningValue(70, true, kEastPaymentFactor, typical), 60 * kMilliPerPoint);
+        EXPECT_EQ(NotWinningValue(70, false, kEastPaymentFactor, typical), 40 * kMilliPerPoint);
         // Standing 10 (= the loser): points = -90, a pure payment to the winner: East -180, another seat -120.
-        EXPECT_EQ(NotWinningValue(10, true, typical), -180 * kMilliPerPoint);
-        EXPECT_EQ(NotWinningValue(10, false, typical), -120 * kMilliPerPoint);
+        EXPECT_EQ(NotWinningValue(10, true, kEastPaymentFactor, typical), -180 * kMilliPerPoint);
+        EXPECT_EQ(NotWinningValue(10, false, kEastPaymentFactor, typical), -120 * kMilliPerPoint);
     }
 
     TEST(OwnDrawsValueTest, ARepeatingFractionIsRoundedToTheNearestMilliPoint) {
         // Another seat, standing 0, winner 10, loser 0: points = -10, x4/3 = -13.333 points, -13333 milli-points (away from zero at a half).
-        EXPECT_EQ(NotWinningValue(0, false, TypicalOf(10, 0)), -13333);
+        EXPECT_EQ(NotWinningValue(0, false, kEastPaymentFactor, TypicalOf(10, 0)), -13333);
         // Standing 20, winner 20, loser 0: points = 2 x 20 - 20 = 20, x4/3 = 26.667 points, 26667 milli-points.
-        EXPECT_EQ(NotWinningValue(20, false, TypicalOf(20, 0)), 26667);
+        EXPECT_EQ(NotWinningValue(20, false, kEastPaymentFactor, TypicalOf(20, 0)), 26667);
     }
 
     TEST(OwnDrawsValueTest, ABetterStandingHandIsWorthMore) {
         for (const bool east : {true, false}) {
-            int64_t previous = NotWinningValue(0, east);
+            int64_t previous = NotWinningValue(0, east, kEastPaymentFactor);
             for (const int score : {10, 40, 160, 500}) {
-                const int64_t value = NotWinningValue(score, east);
+                const int64_t value = NotWinningValue(score, east, kEastPaymentFactor);
                 EXPECT_GT(value, previous) << "east " << east << " score " << score;
                 previous = value;
             }

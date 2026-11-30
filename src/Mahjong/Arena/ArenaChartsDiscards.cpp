@@ -65,7 +65,7 @@ namespace BECore::Mahjong::Arena {
         const TileCounts melds = CountMeldTiles(view.own.melds);
         int most = 0;
         for (uint8_t id = 0; id < kKindCount; ++id) {
-            if (IsValueTile(Tile{id}, view.seatWind, view.roundWind)) {
+            if (IsValueTile(Tile{id}, view.seatWind, view.roundWind, view.rules)) {
                 most = eastl::max(most, concealed[id] + melds[id]);
             }
         }

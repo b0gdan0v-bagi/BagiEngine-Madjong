@@ -48,7 +48,7 @@ namespace BECore::Mahjong::Arena {
     [[nodiscard]] bool IsChartedClaim(const HandAction& action) noexcept;
 
     [[nodiscard]] ClaimChartKind KindOfClaim(ClaimKind kind) noexcept;
-    [[nodiscard]] TileGroup TileGroupOf(Tile tile, Wind seatWind, Wind roundWind) noexcept;
+    [[nodiscard]] TileGroup TileGroupOf(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept;
     /// `shanten` at or below 0 is `Zero` (a hand to claim into is never below it).
     [[nodiscard]] ShantenBefore ShantenBin(int shanten) noexcept;
     [[nodiscard]] ShantenChange ShantenChangeOf(int before, int after) noexcept;

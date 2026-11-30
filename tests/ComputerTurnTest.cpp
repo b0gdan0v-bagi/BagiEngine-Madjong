@@ -385,21 +385,21 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerTurnTest, KeepValueRanksTilesByWhatTheSeatWantsFromThem) {
         // The seat wind is South, the round wind West.
-        EXPECT_EQ(KeepValue(T("Nw"), Wind::South, Wind::West), kKeepWorthless);
-        EXPECT_EQ(KeepValue(T("Ew"), Wind::South, Wind::West), kKeepWorthless);
-        EXPECT_EQ(KeepValue(T("Sw"), Wind::South, Wind::West), kKeepValueTile);
-        EXPECT_EQ(KeepValue(T("Ww"), Wind::South, Wind::West), kKeepValueTile);
-        EXPECT_EQ(KeepValue(T("Rd"), Wind::South, Wind::West), kKeepValueTile);
-        EXPECT_EQ(KeepValue(T("Gd"), Wind::South, Wind::West), kKeepValueTile);
-        EXPECT_EQ(KeepValue(T("1p"), Wind::South, Wind::West), kKeepTerminal);
-        EXPECT_EQ(KeepValue(T("9m"), Wind::South, Wind::West), kKeepTerminal);
-        EXPECT_EQ(KeepValue(T("5s"), Wind::South, Wind::West), kKeepSimple);
-        EXPECT_EQ(KeepValue(T("2p"), Wind::South, Wind::West), kKeepSimple);
+        EXPECT_EQ(KeepValue(T("Nw"), Wind::South, Wind::West, RuleSet{}), kKeepWorthless);
+        EXPECT_EQ(KeepValue(T("Ew"), Wind::South, Wind::West, RuleSet{}), kKeepWorthless);
+        EXPECT_EQ(KeepValue(T("Sw"), Wind::South, Wind::West, RuleSet{}), kKeepValueTile);
+        EXPECT_EQ(KeepValue(T("Ww"), Wind::South, Wind::West, RuleSet{}), kKeepValueTile);
+        EXPECT_EQ(KeepValue(T("Rd"), Wind::South, Wind::West, RuleSet{}), kKeepValueTile);
+        EXPECT_EQ(KeepValue(T("Gd"), Wind::South, Wind::West, RuleSet{}), kKeepValueTile);
+        EXPECT_EQ(KeepValue(T("1p"), Wind::South, Wind::West, RuleSet{}), kKeepTerminal);
+        EXPECT_EQ(KeepValue(T("9m"), Wind::South, Wind::West, RuleSet{}), kKeepTerminal);
+        EXPECT_EQ(KeepValue(T("5s"), Wind::South, Wind::West, RuleSet{}), kKeepSimple);
+        EXPECT_EQ(KeepValue(T("2p"), Wind::South, Wind::West, RuleSet{}), kKeepSimple);
         EXPECT_LT(kKeepWorthless, kKeepTerminal);
         EXPECT_LT(kKeepTerminal, kKeepSimple);
         EXPECT_LT(kKeepSimple, kKeepValueTile);
         // A wind that is both the own and the round wind is still one value.
-        EXPECT_EQ(KeepValue(T("Ew"), Wind::East, Wind::East), kKeepValueTile);
+        EXPECT_EQ(KeepValue(T("Ew"), Wind::East, Wind::East, RuleSet{}), kKeepValueTile);
     }
 
     TEST(ComputerTurnTest, AcceptanceCountsTheUnseenCopiesOfTheImprovingTiles) {

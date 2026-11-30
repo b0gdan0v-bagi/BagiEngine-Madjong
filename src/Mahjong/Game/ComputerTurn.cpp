@@ -101,6 +101,12 @@ namespace BECore::Mahjong {
             return HandAction::MakeDiscard(waits.front().tile, true);
         }
 
+        /// Whether declaring the calling hand with this discard gains anything: the rules ask for it to win, or it adds a double (a
+        /// declaration with the first discard).
+        bool DeclarationPays(const TableView& view) noexcept {
+            return view.rules.play.callingRequired || (view.own.discardCount == 0 && view.rules.doubles.callingFirstHand > 0);
+        }
+
         /// Step 2 with `ownDrawsDeclareDepth`, after the declaration is chosen: the best discard that does not declare, when it is worth
         /// strictly more than the best declaration (`ValueLater` against `ValueWaits`); nullopt declares. No rng.
         Optional<HandAction> ChooseLaterDiscard(const TableView& view, const LevelProfile& profile) {
@@ -148,7 +154,7 @@ namespace BECore::Mahjong {
             const int acceptance = AcceptanceOf(view, counts, meldCount);
             ++counts[id];
             const Tile tile{id};
-            return {tile, shanten, acceptance, KeepValue(tile, view.seatWind, view.roundWind), danger};
+            return {tile, shanten, acceptance, KeepValue(tile, view.seatWind, view.roundWind, view.rules), danger};
         }
 
         /// The kinds whose discard leaves the lowest shanten, and that shanten.
@@ -219,7 +225,7 @@ namespace BECore::Mahjong {
             Vector<Candidate> candidates;
             for (const uint8_t id : FindLowestShanten(counts, MeldCountOf(view)).kinds) {
                 const Tile tile{id};
-                candidates.push_back({tile, 0, KeepValue(tile, view.seatWind, view.roundWind)});
+                candidates.push_back({tile, 0, KeepValue(tile, view.seatWind, view.roundWind, view.rules)});
             }
             return candidates.empty() ? Tile{} : PickBest(candidates, rng);
         }
@@ -290,12 +296,14 @@ namespace BECore::Mahjong {
         return nullptr;
     }
 
-    bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind) noexcept {
-        return tile.IsDragon() || tile == Tile::FromWind(static_cast<int>(seatWind)) || tile == Tile::FromWind(static_cast<int>(roundWind));
+    bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept {
+        const ScoreDoubles& doubles = rules.doubles;
+        return (tile.IsDragon() && doubles.dragonSet > 0) || (tile == Tile::FromWind(static_cast<int>(seatWind)) && doubles.ownWindSet > 0) ||
+               (tile == Tile::FromWind(static_cast<int>(roundWind)) && doubles.roundWindSet > 0);
     }
 
-    int KeepValue(Tile tile, Wind seatWind, Wind roundWind) noexcept {
-        if (IsValueTile(tile, seatWind, roundWind)) {
+    int KeepValue(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept {
+        if (IsValueTile(tile, seatWind, roundWind, rules)) {
             return kKeepValueTile;
         }
         if (tile.IsSimple()) {
@@ -325,7 +333,7 @@ namespace BECore::Mahjong {
             const int copies = UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
             ++counts[action.tile.Id()];
             if (copies != kNotWaiting) {
-                discards.push_back({action.tile, copies, KeepValue(action.tile, view.seatWind, view.roundWind), dangers[action.tile.Id()]});
+                discards.push_back({action.tile, copies, KeepValue(action.tile, view.seatWind, view.roundWind, view.rules), dangers[action.tile.Id()]});
             }
         }
         return discards;
@@ -401,6 +409,9 @@ namespace BECore::Mahjong {
         }
         const Optional<HandAction> declaration = profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile) : ChooseWaitingDiscard(view, rng, true, profile.readDanger);
         if (declaration.has_value()) {
+            if (!DeclarationPays(view)) {
+                return {HandAction::MakeDiscard(declaration->tile), TurnStep::KeepWaiting};
+            }
             if (!Roll(rng, profile.skipDeclarationPercent)) {
                 if (profile.ownDrawsDeclareDepth > 0) {
                     if (const Optional<HandAction> later = ChooseLaterDiscard(view, profile)) {

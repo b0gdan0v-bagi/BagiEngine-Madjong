@@ -10,12 +10,13 @@ The entry `mahjong-own-draws-ev`: a computer seat rates each discard (and claim,
 
 `ValueDiscards(view, depth)` (step 5 of the turn) and `ValueWaits(view)` (step 2), `src/Mahjong/Game/OwnDraws.{h,cpp}`, pure functions of a `TableView` (no peeking, no rng). The arithmetic and the table constants are `OwnDrawsValue.{h,cpp}`.
 
+- **The rules** are the view's: its points, doubles, rounding and East's factor score and pay a win, a win below its minimum score counts as none, and where winning needs no declaration "declare later" loses only the first-discard double. The constants below were measured under the classic rules, and so was every number of the arena on this page.
 - **Fixed point.** A probability is an integer over `kOwnDrawsProbBase` (1 000 000), a value an `int64_t` in milli-points, every division rounds half up through `RoundedDiv`. One input gives one choice on every platform.
-- **What a win pays** (`WinPayoff`): the winner gets its score from each of the three others, and a payment with East is `kEastPaymentFactor` times larger.
+- **What a win pays** (`WinPayoff`): the winner gets its score from each of the three others, and a payment with East is East's factor of the rules times larger.
 - **The standing hand when another seat wins** (`NotWinningValue`): the seat pays that winner a typical winner's score and settles with the two other losers by the difference of the scores (`ScoreSeat` of the standing hand against a typical loser's score); an East seat has the East factor on all three payments, another seat on the payment with East only (expected factor as a fraction of integers). A drawn hand pays nothing.
 - **The opponents are one table**: after the seat's `i`-th next draw nobody else has won with chance `Alive(i, d) = (1 - h(d))^i`, `d` the other seats that have declared. No hand of an opponent is modelled.
 - **The search** is an expectimax over the seat's next `depth` draws from the unseen copies; only draws that lower the shanten branch (`ImprovingTiles`), every other draw is one "unchanged" branch; the discard after a draw is the best of those that keep the lowest shanten; a memo keyed on the state removes transpositions. Root candidates: the listed plain discards within `kSearchShantenSlack` of the best shanten, at most `kOwnDrawsMaxCandidates`. A hand that waits is taken as declared and valued in closed form over all the draws the wall leaves; where the search stops with a hand that does not wait, it does not win any more and the standing hand is what is left.
-- **Left out on purpose:** a win on an opponent's discard (see the table below: 76 % of the won hands of four Normal seats), the opponents' hands, the limit setting (`kDefaultLimit`), the tile of an unchanged draw.
+- **Left out on purpose:** a win on an opponent's discard (see the table below: 76 % of the won hands of four Normal seats), the opponents' hands, the limit setting (`AssumedLimit`), the tile of an unchanged draw.
 
 ## The constants and the command that reproduces them
 
