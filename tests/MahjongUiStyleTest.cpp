@@ -450,7 +450,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongUiStyleTest, EveryPositionAndSizeOfTheFileIsAMultipleOfTheGridUnit) {
-        EXPECT_TRUE(Of(_report, Rule::Grid).empty()) << Describe(Of(_report, Rule::Grid));
+        // The one exception is the row of HandOverAction in a short window (the reason: MahjongHandOverAction.xml). Held exactly, so another
+        // size off the grid fails, and so does this expectation once the variant is gone
+        const Vector<Violation> found = Of(_report, Rule::Grid);
+        ASSERT_EQ(found.size(), 1u) << Describe(found);
+        EXPECT_EQ(found[0].element, "Buttons") << Describe(found);
+        EXPECT_EQ(found[0].attribute, "height") << Describe(found);
+        EXPECT_EQ(found[0].value, "54") << Describe(found);
     }
 
     TEST_F(MahjongUiStyleTest, EveryButtonAndToggleOfTheFileHasAnAction) {

@@ -5,6 +5,7 @@
 #include <BECore/Resource/ResourceHandle.h>
 #include <BECore/Scene/Components/PointerTargetComponent.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <Mahjong/Components/CanvasTouchFloor.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/AnimationSpeed.h>
@@ -69,6 +70,8 @@ namespace BECore::Mahjong {
      *
      * **The regions** of the layout just built (`MakeTableRegions`) go to the canvases of `kRegionNodes`. The `Table` node is first in the
      * scene, so they are set before those canvases lay out in the same frame; a node the scene lacks is looked for again at the next draw.
+     *
+     * **The touch floor** of every `Screen` canvas of the scene is written for the window's density before they draw (`CanvasTouchFloor`).
      *
      * **No peeking.** While the hand is played only the viewer's concealed tiles (`TableSession::Viewer()`) are face up, none under the
      * hot-seat cover. When the hand is over, and all the time while no seat is a person (a watched match), all four hands are face up: a
@@ -142,6 +145,11 @@ namespace BECore::Mahjong {
         /// The index (in the viewer's concealed tiles) of the tile drawn raised by the last `OnDraw`; the hints draw their marks on its `RaisedRect`.
         [[nodiscard]] Optional<int> SelectedHandIndex() const noexcept {
             return _drawnSelected;
+        }
+
+        /// The floors the `Screen` canvases were given by their files.
+        [[nodiscard]] const CanvasTouchFloor& GetTouchFloor() const noexcept {
+            return _touchFloor;
         }
 
         /// The capacities of the scratch lists the panels are meshed into (`DrawPanel`): a steady frame leaves both as they were.
@@ -318,6 +326,7 @@ namespace BECore::Mahjong {
         /// Ends the running flights where they are; a highlight that waited for them starts.
         void EndFlights();
 
+        CanvasTouchFloor _touchFloor;
         ResourceHandle<ITexture> _atlas;
         ResourceHandle<ITexture> _emblems;               // `Table/EmblemAtlas.h`
         IntrusivePtr<ITexture> _felt;                    // the felt made from pixels (`Table/TableLook.h`); empty when the renderer gave none

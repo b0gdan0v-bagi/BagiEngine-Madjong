@@ -335,10 +335,7 @@ namespace BECore::Mahjong::Tests {
                         const UIElement* button = Element("HudMenu", name);
                         ASSERT_NE(button, nullptr) << name;
                         ASSERT_FALSE(button->rect.IsEmpty()) << label << " " << name;
-                        if (IsMatrixWindow(window)) {  // the phone windows are held to the layout of the table here, not to the touch size of the HUD (the entry `mahjong-phone-hand-size` leaves it)
-                            EXPECT_GE(std::min(button->rect.w, button->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f)
-                                << label << " " << name << ": a touch target as the user sees it";
-                        }
+                        EXPECT_GE(std::min(button->rect.w, button->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name << ": a touch target as the user sees it";
                         for (const char* other : buttons) {
                             if (other != name) {
                                 EXPECT_FALSE(Intersects(button->rect, Require(Element("HudMenu", other)).rect)) << label << ": " << name << " touches " << other;
@@ -348,7 +345,7 @@ namespace BECore::Mahjong::Tests {
                         EXPECT_LE(button->rect.x + button->rect.w, resolved.contentBounds.x + resolved.contentBounds.w + 0.01f) << label << " " << name;
                         EXPECT_LE(button->rect.y + button->rect.h, resolved.contentBounds.y + resolved.contentBounds.h + 0.01f) << label << " " << name;
                     }
-                    checked += IsMatrixWindow(window) ? 1 : 0;
+                    ++checked;
                 }
             }
             if (window.HasInsets()) {
@@ -359,12 +356,7 @@ namespace BECore::Mahjong::Tests {
                 ExpectClearOfTable(ToView(Require(Element("HudMenu", name)).rect, *menu, window), layout, window.label.c_str());
             }
         });
-        size_t narrowAtDensityOne = 0;  // the narrow windows join the matrix's in the touch size of the HUD (`IsMatrixWindow`)
-        for (const MatrixWindow& window : NarrowWindows()) {
-            narrowAtDensityOne += IsMatrixWindow(window) ? 1 : 0;
-        }
-        EXPECT_GT(narrowAtDensityOne, 0u);
-        EXPECT_EQ(checked, (BECore::Tests::UILayoutMatrix().size() + narrowAtDensityOne) * 6);
+        EXPECT_EQ(checked, (BECore::Tests::UILayoutMatrix().size() + PhoneWindows().size() + NarrowWindows().size()) * 6);
     }
 
     TEST_F(MahjongTouchSizeTest, TheButtonsOfTheReviewBarAreTouchTargetsInEveryWindowInsideTheBarAndNeverTouchEachOther) {
@@ -690,9 +682,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_LE(output.x + output.w, window.outputWidth + 0.01f) << window.label.c_str();
             EXPECT_LE(output.y + output.h, window.outputHeight + 0.01f) << window.label.c_str();
             // A touch target as the user sees it (the same rule as New game)
-            if (IsMatrixWindow(window)) {  // see the Options button
-                EXPECT_GE(std::min(output.w, output.h) / window.pixelDensity, EngineTouchMinimum() - 0.01f) << window.label.c_str();
-            }
+            EXPECT_GE(std::min(output.w, output.h) / window.pixelDensity, EngineTouchMinimum() - 0.01f) << window.label.c_str();
 
             // The button has ignoreSafeArea, so no inset moves it: every window is checked against the hands, insets included. The plate of
             // the portrait table lies over the middle of the view, where the viewer's discards are: it covers them on purpose, so only the hands count there
@@ -770,9 +760,7 @@ namespace BECore::Mahjong::Tests {
                     const Rect output = action->GetLayout().GetResolved().transform.ToOutput(button->rect.x, button->rect.y, button->rect.w, button->rect.h);
                     EXPECT_GE(output.x, -0.01f) << window.label.c_str();
                     EXPECT_LE(output.x + output.w, window.outputWidth + 0.01f) << window.label.c_str();
-                    if (IsMatrixWindow(window)) {
-                        EXPECT_GE(std::min(output.w, output.h) / window.pixelDensity, EngineTouchMinimum() - 0.01f) << window.label.c_str() << " " << button->name.ToStringView().data();
-                    }
+                    EXPECT_GE(std::min(output.w, output.h) / window.pixelDensity, EngineTouchMinimum() - 0.01f) << window.label.c_str() << " " << button->name.ToStringView().data();
                 }
                 ++checked;
             });
@@ -884,7 +872,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(row, nullptr);
                 const String label = Format("{} x{}", String(window.label.c_str()), userScale);
                 // The scale and the row height of the rule are those of the engine's layout of the file
-                EXPECT_NEAR(resolved.scale, CompactScale(window.outputWidth, window.outputHeight, userScale), 0.0001f) << label;
+                EXPECT_NEAR(resolved.scale, CompactScale(window.outputWidth, window.outputHeight, userScale, window.pixelDensity), 0.0001f) << label;
                 EXPECT_FLOAT_EQ(row->rect.h, CompactRowHeight(window.outputWidth / resolved.scale)) << label;
                 // The verdict is the comparison of the bar, less the bottom inset that lifts the row, with that row
                 const bool fitsTheBar = BarUnderTableOf(window) - BottomInsetOf(window) >= row->rect.h * resolved.scale;

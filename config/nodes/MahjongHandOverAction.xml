@@ -15,6 +15,10 @@
   sides, and the plate of HandOver is 724 high with a gap of 112 (the variant of that file): the ratio of the two scales reaches 1.6 there (the
   1:1 window of 480 px) and 56 x 1.6 = 90 fits the gap, so the button stays in the middle of the window as in a landscape one. MahjongTouchSizeTest and
   MahjongEndScreenTest hold the place against the plate and the hands in every window of the matrix.
+  In a landscape window shorter than about 305 window units (780 x 300) the floor of the canvas outgrows the fit of the table by more than the gap
+  holds: a row of 56 covers the last seat row, one of 52 is under the touch minimum. The variant maxHeight:508 (the canvas is that low only there
+  and in a window wider than 32:9) gives the row 54, off the grid of the UI style on purpose: no size on it is both (crossAlign Stretch hands the
+  buttons the row's height). The condition is on the canvas, since the plate, a SceneView canvas, cannot see how high the window is.
   The two buttons are a row Buttons (as wide as the canvas: the 320 units of the narrowest window hold the 288 of the two and the gap, and the 16 of the spacers' gaps) with a flex spacer at each end, as the tile trays of Rules have: a
   stack has no main-axis centring, and a hidden element takes no room, so NextHand stands in the middle alone, as it did before there was a
   second button, and both stand side by side, as a group, while the component shows ReviewHand (exactly while MahjongGame::ReviewOffered(): a hand
@@ -45,6 +49,13 @@
           </children>
         </element>
       </elements>
+      <variants>
+        <variant when="maxHeight:508">
+          <overrides>
+            <set element="Buttons" height="54" />
+          </overrides>
+        </variant>
+      </variants>
     </component>
   </components>
 </node>

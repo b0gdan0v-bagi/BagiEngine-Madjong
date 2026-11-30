@@ -30,6 +30,15 @@ namespace BECore::Mahjong::Tests {
             return static_cast<float>(lines) * kActionButtonHeight + static_cast<float>(lines - 1) * kCompactSpacing;
         }
 
+        /// The sizes of the engine's matrix and of small phones and narrow windows, each read as a size in window units.
+        Vector<ViewSize> WindowSizes() {
+            Vector<ViewSize> sizes{{360.0f, 640.0f}, {390.0f, 844.0f}, {780.0f, 300.0f}, {915.0f, 330.0f}, {480.0f, 480.0f}, {610.0f, 600.0f}, {320.0f, 900.0f}};
+            for (const BECore::Tests::UIMatrixCase& matrixCase : BECore::Tests::UILayoutMatrix()) {
+                sizes.push_back({matrixCase.context.outputWidth, matrixCase.context.outputHeight});
+            }
+            return sizes;
+        }
+
         /// The size of a button of `Actions` in window units, worked out here.
         float ButtonSize(float width, float height, float density = kDensity) {
             return kActionButtonHeight * std::min(width / kViewWidth, height / kViewHeight) / density;
@@ -212,6 +221,47 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FLOAT_EQ(BarUnderTable(480.0f, 853.0f), (853.0f - 270.0f) / 2.0f);
         EXPECT_NEAR(BarUnderTable(1280.0f, 720.0f), 0.0f, 0.01f);
         EXPECT_NEAR(BarUnderTable(3840.0f, 411.0f), 0.0f, 0.01f) << "bars at the sides, none under";
+    }
+
+    TEST(TouchRegimeTest, TheFloorOfACanvasCountsWindowUnitsSoItGrowsWithTheDensity) {
+        EXPECT_FLOAT_EQ(CanvasFloor(kCompactMinScale, 1.0f), kCompactMinScale);
+        EXPECT_FLOAT_EQ(CanvasFloor(0.6f, 2.0f), 1.2f);
+        EXPECT_FLOAT_EQ(CanvasFloor(0.5f, 2.6f), 1.3f);
+        EXPECT_FLOAT_EQ(CanvasFloor(0.6f, 0.0f), 0.6f) << "no density keeps the file's floor";
+        EXPECT_FLOAT_EQ(CanvasFloor(0.6f, -2.0f), 0.6f);
+        EXPECT_FLOAT_EQ(CompactScale(480.0f, 480.0f, 1.0f, 2.0f), CanvasFloor(kCompactMinScale, 2.0f));
+        EXPECT_FLOAT_EQ(CompactScale(0.0f, 480.0f, 1.0f, 2.0f), CanvasFloor(kCompactMinScale, 2.0f));
+    }
+
+    TEST(TouchRegimeTest, AWindowAtADensityOf2IsJudgedAsTheSameWindowAtADensityOf1) {
+        constexpr float kDense = 2.0f;
+        size_t compact = 0;
+        size_t phone = 0;
+        for (const ViewSize& size : WindowSizes()) {
+            const float w = size.width;
+            const float h = size.height;
+            SCOPED_TRACE(Format("{}x{}", w, h).c_str());
+            const TableShape shape = ShapeOfOutput(w, h);
+            const float viewWidth = DesignWidthOf(shape);
+            const float viewHeight = DesignHeightOf(shape);
+            for (const float userScale : {1.0f, 1.5f}) {
+                EXPECT_FLOAT_EQ(CompactScale(kDense * w, kDense * h, userScale, kDense), kDense * CompactScale(w, h, userScale)) << userScale;
+                for (const float inset : {0.0f, 12.0f}) {
+                    const bool atOne = NeedsCompactActions(w, h, 1.0f, kMinTouch, userScale, viewWidth, viewHeight, inset);
+                    EXPECT_EQ(NeedsCompactActions(kDense * w, kDense * h, kDense, kMinTouch, userScale, viewWidth, viewHeight, kDense * inset), atOne) << userScale << " inset " << inset;
+                    compact += atOne ? 1u : 0u;
+                }
+            }
+            const TableProfile profile = TableProfileFor(w, h, 1.0f, kMinTouch, viewWidth, viewHeight);
+            const TableProfile dense = TableProfileFor(kDense * w, kDense * h, kDense, kMinTouch, viewWidth, viewHeight);
+            EXPECT_EQ(dense.phone, profile.phone);
+            EXPECT_FLOAT_EQ(dense.handTileW, profile.handTileW);
+            EXPECT_EQ(UsesTapToSelect(false, kDense * w, kDense * h, kDense, kMinTouch, dense.handTileW, viewWidth, viewHeight),
+                      UsesTapToSelect(false, w, h, 1.0f, kMinTouch, profile.handTileW, viewWidth, viewHeight));
+            phone += profile.phone ? 1u : 0u;
+        }
+        EXPECT_GT(compact, 0u) << "the sizes reach both canvases of the action buttons";
+        EXPECT_GT(phone, 0u) << "and both profiles of the table";
     }
 
     TEST(TouchRegimeTest, ABiggerTouchMinimumMovesTheBoundaryOfTheCompactRowUp) {
