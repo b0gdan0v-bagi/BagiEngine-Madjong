@@ -31,13 +31,16 @@ namespace BECore::Mahjong {
      *   (`kDeadWallTiles`) and the rest as the loose reserve (at most `kLooseTiles`). The view does not say whether the set has bonus
      *   tiles: with a bonus tile laid open by anyone it has; otherwise the number of tiles that are left has to fit a wall without them,
      *   or else a wall with all eight. A bonus tile is never in a hidden hand (a drawn one is laid open and replaced at once), only
-     *   in the wall. The other settings (`limit`, the starting score) are the defaults: the view does not hold them.
+     *   in the wall.
+     * - The world is played under `view.rules`. The view holds no other setting: the limit is `AssumedLimit`, the starting score the
+     *   default.
      * - The pile is rebuilt from `visible`: what is visible and neither held by the seat nor in an open meld is in the pile (the kind
      *   counts are exact); how many tiles each seat put in it follows from its `discardCount` less the claimed tiles taken from it;
      *   which kind belongs to which seat and in which order is drawn at random (the pending discard of a claim window is the last).
      * - The drawn tile of the seat to act: the tile of a listed `UpgradeKong`, else, for a listed `DeclareWin`, a tile that completes
-     *   the hand, else none (after a claim the tile is not a draw, and nothing tells the two apart). The robbed kong's tile is the
-     *   owner's drawn tile.
+     *   the hand, else none (after a claim the tile is not a draw, and nothing tells the two apart). Under a minimum score the tile
+     *   and whether it came from the loose reserve are taken so that the world lists the win exactly when the view does (a live draw
+     *   when one does that). The robbed kong's tile is the owner's drawn tile.
      * - A claim window is reopened with every seat that could claim undecided (`PendingClaimSeats()` is in seat order; the search lets
      *   the seat of the view decide first): what earlier seats passed before is not in the view, so they decide again.
      *
@@ -45,7 +48,8 @@ namespace BECore::Mahjong {
      * really holds (its hand need not wait after the declaration, and the sample of a declared hand with fewer than three melds often
      * does not wait); a declared opponent with two or more discards declared on its second discard, never its first
      * (`callingAtDiscardCount` `kWorldLateDeclarationDiscards`, 0 when it has made one), so the double for a declaration on the first
-     * discard is never given to it; the move log is empty; the drawn tile is not from the loose reserve.
+     * discard is never given to it; the move log is empty; the drawn tile is not from the loose reserve unless a minimum score
+     * needs it to be.
      *
      * `nullopt` when the view has no legal action (it is not the seat's turn, or the hand is over), is the view of no seat, or the pool
      * does not fit the places (no wall length is possible, a hand too short, a kong with no kind to be, a pile that disagrees with

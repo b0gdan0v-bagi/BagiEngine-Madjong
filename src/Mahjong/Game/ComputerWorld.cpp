@@ -61,8 +61,8 @@ namespace BECore::Mahjong {
             return IsWaiting(counts, static_cast<int>(sample.melds.size()), meldTiles);
         }
 
-        /// The tile a self-draw win was made with: random among the tiles whose removal leaves a hand that waits for exactly it.
-        Tile PickWinningDraw(const TableView& view, MahjongRng& rng) {
+        /// The tiles a self-draw win can have been made with: those whose removal leaves a hand that waits for exactly them.
+        Vector<Tile> WinningDraws(const TableView& view) {
             TileCounts counts = CountTiles(view.own.concealed);
             const TileCounts meldTiles = CountMeldTiles(view.own.melds);
             const int meldCount = static_cast<int>(view.own.melds.size());
@@ -80,10 +80,39 @@ namespace BECore::Mahjong {
                 }
                 ++counts[tile.Id()];
             }
+            return candidates;
+        }
+
+        /// The tile a self-draw win was made with: random among `WinningDraws`.
+        Tile PickWinningDraw(const TableView& view, MahjongRng& rng) {
+            const Vector<Tile> candidates = WinningDraws(view);
             if (candidates.empty()) {
                 return view.own.concealed.back();
             }
             return candidates[rng.Below(static_cast<uint32_t>(candidates.size()))];
+        }
+
+        /// Under a minimum score the drawn tile and whether it came from the loose reserve decide whether the win is listed, and the
+        /// view says neither: sets a pair of `candidates` under which the hand lists what the view lists, a live draw when one does.
+        /// Leaves `state` without them when no pair does.
+        void SetDrawThatListsTheSame(HandState& state, const TableView& view, const Vector<Tile>& candidates, MahjongRng& rng) {
+            for (const bool loose : {false, true}) {
+                Vector<Tile> fitting;
+                for (const Tile tile : candidates) {
+                    HandState trial = state;
+                    trial.drawnTile = tile;
+                    trial.drawnLoose = loose;
+                    const std::expected<HandModel, String> model = HandModel::Restore(eastl::move(trial));
+                    if (model && model->LegalActions(view.seat) == view.legal) {
+                        fitting.push_back(tile);
+                    }
+                }
+                if (!fitting.empty()) {
+                    state.drawnTile = PickOne(fitting, rng);
+                    state.drawnLoose = loose;
+                    return;
+                }
+            }
         }
 
     }  // namespace
@@ -266,6 +295,8 @@ namespace BECore::Mahjong {
 
         HandState state;
         state.settings.flowers = flowers;
+        state.settings.rules = view.rules;
+        state.settings.limit = AssumedLimit(view.rules);
         state.seatWinds = MakeSeatWinds(east);
         state.roundWind = view.roundWind;
         state.east = east;
@@ -316,9 +347,13 @@ namespace BECore::Mahjong {
             state.drawnTile = view.pendingTile;
         } else if (view.phase == Phase::Discard) {
             // The view does not say which tile was drawn; what the legal actions need of it is all that is set.
-            if (const HandAction* upgrade = FindAction(view, ActionKind::UpgradeKong)) {
+            const HandAction* upgrade = FindAction(view, ActionKind::UpgradeKong);
+            const bool wins = FindAction(view, ActionKind::DeclareWin) != nullptr;
+            if (view.rules.play.minimumScore > 0 && (upgrade != nullptr || wins)) {
+                SetDrawThatListsTheSame(state, view, upgrade != nullptr ? Vector<Tile>{upgrade->tile} : WinningDraws(view), rng);
+            } else if (upgrade != nullptr) {
                 state.drawnTile = upgrade->tile;
-            } else if (FindAction(view, ActionKind::DeclareWin) != nullptr) {
+            } else if (wins) {
                 state.drawnTile = PickWinningDraw(view, rng);
             }
         }
