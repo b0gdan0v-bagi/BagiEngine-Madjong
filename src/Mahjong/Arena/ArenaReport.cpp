@@ -10,10 +10,12 @@ namespace BECore::Mahjong::Arena {
         using Tools::AddLeft;
         using Tools::AddRight;
         using Tools::EndLine;
+        using Tools::kSignificantWidth;
+        using Tools::kSignificantWord;
         using Tools::Plain;
+        using Tools::SignedWithInterval;
         using Tools::WithInterval;
 
-        constexpr int kPrecision = Tools::kPlainPrecision;
         constexpr int kNameMinWidth = 22;
         constexpr int kHandsWidth = 7;
         /// "100.00 +- 100.00", "-1234.56 +- 123.45".
@@ -30,17 +32,8 @@ namespace BECore::Mahjong::Arena {
         constexpr int kShareMinWidth = 10;
         constexpr int kKindMinWidth = 24;
         constexpr const char* kIndent = "  ";
-        constexpr StringView kSignificantWord = "significant";
-        constexpr int kSignificantWidth = static_cast<int>(kSignificantWord.size());
         constexpr StringView kOthersLabel = "others (per seat)";
         constexpr double kNanosecondsPerMicrosecond = 1000.0;
-
-        String SignedWithInterval(const MeanInterval& interval) {
-            if (!interval.hasInterval) {
-                return Format("{:+.{}f}", interval.mean, kPrecision);
-            }
-            return Format("{:+.{}f} +- {:.{}f}", interval.mean, kPrecision, interval.half, kPrecision);
-        }
 
         int NameWidth(const ArenaResult& result) {
             int width = kNameMinWidth;

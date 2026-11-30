@@ -1,5 +1,6 @@
 #include "ArenaReportJson.h"
 
+#include <Mahjong/Arena/ArenaJsonNumbers.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/ToolsCommon/RulesOption.h>
 
@@ -7,37 +8,9 @@ namespace BECore::Mahjong::Arena {
 
     namespace {
 
-        constexpr double kScale = 1000000.0;
-        static_assert(kArenaReportJsonPrecision == 6, "Rounded() scales by 10^kArenaReportJsonPrecision");
-
-        /// Rounded to the precision of the document, and never a negative zero.
-        double Rounded(double value) {
-            const double rounded = std::round(value * kScale) / kScale;
-            return rounded == 0.0 ? 0.0 : rounded;
-        }
-
-        void WriteRounded(JsonWriter& writer, StringView key, double value) {
-            writer.Member(key, Rounded(value));
-        }
-
-        /// The members of an interval in key order; `significant` follows for a paired one.
-        void BeginInterval(JsonWriter& writer, const MeanInterval& interval) {
-            writer.BeginObject();
-            WriteRounded(writer, "half", interval.hasInterval ? interval.half : 0.0);
-            writer.Member("hasInterval", interval.hasInterval);
-            WriteRounded(writer, "mean", interval.mean);
-        }
-
-        void WriteInterval(JsonWriter& writer, const MeanInterval& interval) {
-            BeginInterval(writer, interval);
-            writer.EndObject();
-        }
-
-        void WritePaired(JsonWriter& writer, const MeanInterval& interval) {
-            BeginInterval(writer, interval);
-            writer.Member("significant", IsSignificant(interval));
-            writer.EndObject();
-        }
+        using JsonNumbers::WriteInterval;
+        using JsonNumbers::WritePaired;
+        using JsonNumbers::WriteRounded;
 
         void WriteOthersRow(JsonWriter& writer, const ArenaTally& others, int64_t seats) {
             writer.BeginObject();
