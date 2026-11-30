@@ -16,7 +16,7 @@ namespace BECore::Mahjong::Tests {
         using BECore::Tests::JsonWithout;
 
         constexpr uint64_t kSeed = 31;
-        constexpr const char* kPresets[] = {"classic", "no-one-suit", "no-east-factor", "no-calling"};
+        constexpr const char* kPresets[] = {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers"};
 
         StringView Viewed(const String& text) {
             return StringView(text.c_str(), text.size());
@@ -46,6 +46,7 @@ namespace BECore::Mahjong::Tests {
             const DisplayState state = MakeDisplayState(table, OnlineLobby{});
             for (const MahjongSettings* settings : {&state.settings, &state.hand.settings}) {
                 EXPECT_EQ(settings->rules, preset->rules) << name;
+                EXPECT_EQ(settings->flowers, preset->rules.flowers) << name;
                 EXPECT_EQ(settings->rulesName, game.GetMatch().GetSettings().rulesName) << name;
                 EXPECT_EQ(settings->handsPerMatch, kShortMatchHands) << name;
             }

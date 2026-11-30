@@ -223,6 +223,26 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(second->GetSettings().rulesName.Empty());
     }
 
+    TEST_F(RulePresetSaveTest, ASavedMatchWithFlowersResumesWithThemAndTheGameKeepsItsOwnTiles) {
+        const MahjongSettings settings = SettingsOf("classic-flowers");
+        IntrusivePtr<MahjongGame> game = New<MahjongGame>();
+        game->SetSettings(settings);
+        ASSERT_TRUE(game->StartMatch(kSeed).has_value());
+        const size_t wall = game->GetMatch().Hand().GetWall().Remaining();
+        game->FlushSave();
+
+        IntrusivePtr<MahjongGame> second = New<MahjongGame>();
+        second->Start();
+        ASSERT_TRUE(second->CanContinue());
+        const MahjongSettings& resumed = second->GetMatch().GetSettings();
+        EXPECT_TRUE(resumed.rules == settings.rules);
+        EXPECT_TRUE(resumed.flowers);
+        EXPECT_EQ(RulesNameOf(resumed), "classic-flowers");
+        EXPECT_EQ(second->GetMatch().Hand().GetWall().Remaining(), wall);
+        EXPECT_TRUE(second->GetSettings().rulesName.Empty());
+        EXPECT_FALSE(second->GetSettings().flowers);
+    }
+
     TEST_F(RulePresetSaveTest, ASaveOfAnUnknownPresetIsOneWarningAndIsNotOffered) {
         MatchLogEvent start;
         start.seed = kSeed;

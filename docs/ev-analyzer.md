@@ -111,6 +111,9 @@ rules do not allow (a chow where no chow is allowed) is an error. Under rules ot
 `rules: <name> (hash ...)` above the seat, and every JSON line, a skipped decision's too, a member `rules` (`{"hash":...,"name":...}`);
 classic output has neither. The sampled worlds are scored with the default limit under any rules, since a view holds no limit.
 
+A position under a preset with flowers (`classic-flowers`) has the bonus tiles: the 144-tile set, in which those no `bonus` line lays
+open are unseen tiles of the wall.
+
 ## Reading the report
 
 The second position at 4000 worlds (the first lines are the header, which states the approximations in words):

@@ -115,6 +115,23 @@ namespace BECore::Mahjong::Analyzer {
         EXPECT_FALSE(ParsePosition(position, noChow).has_value());
     }
 
+    TEST(AnalyzerRulesTest, APositionUnderRulesWithFlowersHasTheirTileSetWithNoBonusLine) {
+        const RulePreset* preset = FindRulePreset("classic-flowers");
+        ASSERT_NE(preset, nullptr);
+        MahjongSettings flowers;
+        ApplyPreset(flowers, *preset);
+        const std::expected<TableView, String> plain = ParsePosition(kWaitingPosition, MahjongSettings{});
+        const std::expected<TableView, String> with = ParsePosition(kWaitingPosition, flowers);
+        ASSERT_TRUE(plain.has_value()) << plain.error().c_str();
+        ASSERT_TRUE(with.has_value()) << with.error().c_str();
+        // No tile of the set is named as laid open, so the eight more are all in the wall
+        EXPECT_EQ(with->liveCount, plain->liveCount + static_cast<int>(kBonusCount));
+
+        const CliRun run = RunOn(kWaitingPosition, {kPositionArg, kFewWorlds, "--rules=classic-flowers"});
+        ASSERT_EQ(run.code, kExitOk) << run.err.c_str();
+        EXPECT_TRUE(Has(run.out, TextLineOf("classic-flowers"))) << run.out.c_str();
+    }
+
     TEST(AnalyzerRulesTest, ALogIsAnalyzedUnderItsOwnRulesWhichTheReportNames) {
         const Vector<MatchLogEvent> events = LogUnder("no-calling");
         const std::expected<LogPosition, String> first = PositionFromLog(events, 1, 0);

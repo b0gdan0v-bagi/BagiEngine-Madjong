@@ -47,8 +47,9 @@ namespace BECore::Mahjong::Analyzer {
      * @brief A hand-written position, as the view of its seat (`docs/ev-analyzer.md`, "Where a position comes from"). Line based; `#`
      *        starts a comment; tiles are the notation of `Tile.h`; seats are 0..3 and run counter-clockwise.
      *
-     * The position is of a hand played under the rules and the limit of `settings`, for which the text has no line (whether the set has
-     * flowers is the text's own, not the settings'): a meld those rules do not allow cannot exist.
+     * The position is of a hand played under the rules and the limit of `settings`, for which the text has no line: a meld those rules
+     * do not allow cannot exist. The set has the bonus tiles when the rules play with them or the text has a `bonus` line
+     * (`settings.flowers` is not read).
      *
      * | line | meaning |
      * |------|---------|

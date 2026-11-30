@@ -28,10 +28,10 @@ namespace BECore::Mahjong {
      *   holds the pending tile besides). A declared opponent's tiles are drawn again, up to `kWorldDeclaredTries` times, until its 13
      *   tiles wait (`IsWaiting`); after the last try it keeps the last draw.
      * - What is left of the pool goes to the wall with the unseen bonus tiles, shuffled: `view.liveCount` live tiles, the dead wall
-     *   (`kDeadWallTiles`) and the rest as the loose reserve (at most `kLooseTiles`). The view does not say whether the set has bonus
-     *   tiles: with a bonus tile laid open by anyone it has; otherwise the number of tiles that are left has to fit a wall without them,
-     *   or else a wall with all eight. A bonus tile is never in a hidden hand (a drawn one is laid open and replaced at once), only
-     *   in the wall.
+     *   (`kDeadWallTiles`) and the rest as the loose reserve (at most `kLooseTiles`). The set has the bonus tiles when `view.rules`
+     *   play with them or anyone has one laid open. The view does not say whether they were turned on beside rules without them:
+     *   with none laid open, the number of tiles that are left has to fit a wall without them, or else a wall with all eight. A bonus
+     *   tile is never in a hidden hand (a drawn one is laid open and replaced at once), only in the wall.
      * - The world is played under `view.rules`. The view holds no other setting: the limit is `AssumedLimit`, the starting score the
      *   default.
      * - The pile is rebuilt from `visible`: what is visible and neither held by the seat nor in an open meld is in the pile (the kind

@@ -49,6 +49,7 @@ namespace BECore::Mahjong::Tests {
             int openKong = 0;
             int wins = 0;
             int draws = 0;
+            int bonusLaid = 0;
             int matchOver = 0;
             int checks = 0;
         };
@@ -121,6 +122,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(hand.Discards()[index].seat, want.Discards()[index].seat);
             }
             EXPECT_EQ(hand.GetWall().LiveCount(), want.GetWall().LiveCount());
+            EXPECT_EQ(hand.GetWall().LooseCount(), want.GetWall().LooseCount());
             EXPECT_EQ(hand.GetWall().Remaining(), want.GetWall().Remaining());
             for (Seat other = 0; other < kSeatCount; ++other) {
                 EXPECT_EQ(hand.SeatWind(other), want.SeatWind(other));
@@ -155,6 +157,7 @@ namespace BECore::Mahjong::Tests {
                 ExpectOpenMeldsEqual(shownSeat.openMelds, wantSeat.openMelds, where + ".openMelds");
                 EXPECT_EQ(shownSeat.concealedKongs, wantSeat.concealedKongs) << where;
                 EXPECT_EQ(shownSeat.bonus, wantSeat.bonus) << where;
+                coverage.bonusLaid += static_cast<int>(wantSeat.bonus.size());
                 EXPECT_EQ(shownSeat.discardCount, wantSeat.discardCount) << where;
                 EXPECT_EQ(shownSeat.callingDeclared, wantSeat.callingDeclared) << where;
                 EXPECT_EQ(hand.GetHand(other).concealed.size(), want.GetHand(other).concealed.size()) << where;
@@ -218,9 +221,9 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// Plays a match to its end, comparing every `every` steps (and the last step of each hand).
-        Coverage PlayAndCompare(uint64_t seed, int every) {
+        Coverage PlayAndCompare(uint64_t seed, int every, StringView options = kShortMatchOptions) {
             Coverage coverage;
-            MahjongSeatedGame game = StartedGame(seed, kShortMatchOptions);
+            MahjongSeatedGame game = StartedGame(seed, options);
             for (int step = 0; step < kStepLimit; ++step) {
                 const bool handOver = PhaseOfMatch(game.GetMatch()) != SessionPhase::Playing;
                 if (step % every == 0 || handOver) {
@@ -271,6 +274,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(total.othersConcealedKong, 0);
         EXPECT_GT(total.draws, 0);
         EXPECT_GT(total.checks, 0);
+    }
+
+    TEST(MahjongOnlineMirrorTest, TheCopyOfARoomWithFlowersHoldsItsWallAndBonusRows) {
+        const Coverage seen = PlayAndCompare(kSeed, kSampleEvery, R"({"hands":8,"level":1,"rules":"classic-flowers"})");
+        EXPECT_GT(seen.bonusLaid, 0);
+        EXPECT_GT(seen.matchOver, 0);
     }
 
     TEST(MahjongOnlineMirrorTest, TheOwnTilesAreRealAndEveryoneElsesAreInvalidOnAFreshHand) {

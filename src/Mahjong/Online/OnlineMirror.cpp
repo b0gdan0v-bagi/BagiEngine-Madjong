@@ -1,5 +1,7 @@
 #include "OnlineMirror.h"
 
+#include <Mahjong/Game/TileSet.h>
+
 namespace BECore::Mahjong {
 
     namespace {
@@ -166,7 +168,8 @@ namespace BECore::Mahjong {
         hand.windowSerial = 0;
 
         const int live = Bounded(table.wall, kViewMaxPile);
-        const int reserve = eastl::clamp(kViewMaxPile - TilesOutsideTheWall(out, table) - live - static_cast<int>(kDeadWallTiles), 0, static_cast<int>(kLooseTiles));
+        const int setSize = static_cast<int>(hand.settings.flowers ? kTileSetSizeWithBonus : kTileSetSize);
+        const int reserve = eastl::clamp(setSize - TilesOutsideTheWall(out, table) - live - static_cast<int>(kDeadWallTiles), 0, static_cast<int>(kLooseTiles));
         hand.live.assign(static_cast<size_t>(live), Tile{});
         hand.loose.assign(static_cast<size_t>(reserve), Tile{});
         hand.dead.assign(kDeadWallTiles, Tile{});
