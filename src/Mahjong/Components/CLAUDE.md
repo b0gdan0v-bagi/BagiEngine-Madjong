@@ -49,7 +49,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - **Words:** no turn word: the turn is the gold of a seat plate and the light of the centre panel. Seat plates and the centre panel are painted by the table; the HUD's labels carry words only, in the regions of the table. Plates are public: shown under the cover too.
 - **Data fields:** `MoveLine` and `MatchOver` are shown by `config/MahjongHudValues.xml` over `HudFacts` (public), read at attach and on its `ConfigChangedEvent`. A faulty file keeps the values in use; a missing one at the start leaves both hidden. No visibility in C++.
 - **In a room** (`IsOnlineTable()`): plates and sentences name the players (`SeatWho`); `newGameWord` reads `Leave room` and calls `OnlineClient::Leave()` once; the end of the table, not the click, opens `Setup`. `HandOverAction` sends the server's listed `next_hand`, disabled while none is listed; the score table is the server's settlement (a display hand cannot be scored). `MoveLine` says the lost connection while `Reconnecting`.
-- **`HudMenu`** names no table region.
+- **`HudMenu`** names no table region, so in the landscape and wide tables `table.moveLine` ends left of the row also where a phone's insets move it (`MahjongHudMenuTest`).
 - **Save:** the HUD calls `FlushSave()` each frame (`../Save/CLAUDE.md`).
 - **`Setup`:** the component keeps the pending choices (taken from the game when the panel opens; a person's seat keeps its level) and applies them only on `Start`; `SetupClose` applies nothing.
 - **`Options`:** its actions apply at once and only while it is open; an unknown theme id changes nothing. `Practice` hides in a room.

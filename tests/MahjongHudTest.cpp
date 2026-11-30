@@ -7,6 +7,7 @@
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Table/MoveText.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
@@ -203,6 +204,19 @@ namespace BECore::Mahjong::Tests {
                     }
                 }
             }
+            return LongestText(candidates);
+        }
+
+        /// The longest word the move line says in a room, in the current language: the lost connection or a notice of the client.
+        static String LongestRoomNoticeText() {
+            const UIStrings& strings = CoreManager::GetUIStrings();
+            Vector<String> candidates;
+            for (const OnlineCodeWord& word : kKnownOnlineCodes) {
+                candidates.push_back(OnlineNoticeText(strings, word.key));
+            }
+            candidates.push_back(OnlineNoticeText(strings, kOnlineUnknownKey, "too_many_failed_joins"));
+            candidates.push_back(OnlineNoticeText(strings, kOnlineBadViewKey));
+            candidates.push_back(OnlineNoticeText(strings, kOnlineReconnectingKey));
             return LongestText(candidates);
         }
     };
@@ -988,16 +1002,18 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             SetWorstVars();
-            const String longest = LongestMoveText();
-            ASSERT_FALSE(longest.empty());
-            CoreManager::GetUIVars().Set("lastMove"_intern, StringView(longest));
+            for (const String& longest : {LongestMoveText(), LongestRoomNoticeText()}) {
+                SCOPED_TRACE(longest.c_str());
+                ASSERT_FALSE(longest.empty());
+                CoreManager::GetUIVars().Set("lastMove"_intern, StringView(longest));
 
-            ExpectPassesTheMatrix("Hud", EngineTouchMinimum());
-            for (const ViewSize& output : kWordOutputs) {
-                ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
+                ExpectPassesTheMatrix("Hud", EngineTouchMinimum());
+                for (const ViewSize& output : kWordOutputs) {
+                    ExpectWordsFit("Hud", output.width, output.height, kButtonAir);
+                }
+                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Hud")), kButtonAir);  // in the portrait view too: the plate is narrower there
+                EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
             }
-            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Hud")), kButtonAir);  // in the portrait view too: the plate is narrower there
-            EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
     }
 

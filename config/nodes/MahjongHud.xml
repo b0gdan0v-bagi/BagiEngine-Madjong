@@ -7,7 +7,8 @@
   the labels stay where they are, like the tiles. The New game button is in the node HudMenu, a Screen canvas, because a control of a
   SceneView canvas is only 21 px high in a small window.
   MoveLine (region table.moveLine) holds the last move in words, right of the top discards (its text fills what the plate leaves inside its
-  padding, so the tall portrait region holds more lines).
+  padding and wraps, so a narrower, taller region holds more lines). In the landscape and wide tables it is narrow enough to end left of the
+  row of HudMenu also where a phone's insets move that row down and in, which they never do to the table (MahjongHudMenuTest).
   SelectedTile (region table.selectedTile) is the name of the tile selected by a tap, above the viewer's hand; MahjongTableComponent
   publishes selectedTileText and shows it while a tile is selected. MahjongHudComponent publishes lastMove (the round, the wall and the
   seats' winds and points are in the node CenterPanel, the seats' names in SeatPlates). MahjongHudTest holds the worst texts and checks that
