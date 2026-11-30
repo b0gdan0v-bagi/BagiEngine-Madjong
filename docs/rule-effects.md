@@ -1,9 +1,9 @@
 # What the shipped rule presets change
 
-The three house variants of `config/rules/` against the classic, measured by the bot arena (`docs/bot-arena.md`: "What a rule
-changes" and "The matrix: rules x players" explain every column). **Every number is of the Normal computer player.** It reads the
-rules from its view but is tuned for none of the presets, and its measured constants are the classic's, so a page of numbers says
-what a rule does to a table that Normal plays, not how people who adapt to it would play.
+The three house variants of `config/rules/` and the classic with flowers, each against the classic, measured by the bot arena
+(`docs/bot-arena.md`: "What a rule changes" and "The matrix: rules x players" explain every column). **Every number is of the
+Normal computer player.** It reads the rules from its view but is tuned for none of the presets, and its measured constants are the
+classic's, so a page of numbers says what a rule does to a table that Normal plays, not how people who adapt to it would play.
 
 | Preset | What differs from the classic | Hash measured |
 |--------|-------------------------------|---------------|
@@ -11,6 +11,7 @@ what a rule does to a table that Normal plays, not how people who adapt to it wo
 | `no-one-suit` | no double for a hand of one suit, with honours or without | `697c832cdc19083b` |
 | `no-east-factor` | East pays and receives as every other seat | `c544ddf1b66842c0` |
 | `no-calling` | a win needs no declared calling hand; declaring stays possible | `43d44c2b963a62c8` |
+| `classic-flowers` | the flower and season tiles are in the set, so their points and doubles can be scored | `a976d7f89641ae6c` |
 
 ## The runs
 
@@ -21,12 +22,13 @@ fixed before the runs. `A` is `build/macos-release/bin/BagiMahjongArena`:
 A --compare-rules=no-one-suit --first=50000 --seeds=20000 --jobs=0
 A --compare-rules=no-east-factor --first=50000 --seeds=20000 --jobs=0
 A --compare-rules=no-calling --first=50000 --seeds=20000 --jobs=0
+A --compare-rules=classic-flowers --first=50000 --seeds=20000 --jobs=0
 A --matrix=classic,no-one-suit,no-east-factor,no-calling --focus=normal,normal:weighted=1,wShanten=7698,wAcceptance=8,wKeep=1,wSafe=1,wClaimRank=0,wClaimValue=6229,wClaimMargin=1358,wClaimWall=0,wValueDiscard=4,wValueClaim=2 --others=normal --first=50000 --seeds=1000 --jobs=0
 ```
 
-A comparison is Normal on all four seats, one hand a seed under each rules, 20000 paired seeds. The shipped presets move no tile, so
-both hands of a seed share a wall. A difference printed `+0.00 +- 0.00` and not marked significant is exactly 0 below, except where
-the text says it is not.
+A comparison is Normal on all four seats, one hand a seed under each rules, 20000 seeds. The three house variants move no tile, so
+both hands of a seed share a wall and the comparison is paired; `classic-flowers` plays another tile set and is compared
+unpaired. A difference printed `+0.00 +- 0.00` and not marked significant is exactly 0 below, except where the text says it is not.
 
 ## no-one-suit
 
@@ -102,10 +104,48 @@ kong move beyond the interval. The losing seat score moves by less than 0.01, wh
 With this many rows compared, a mark or two by chance is expected. Whether a player who uses the freedom to change a waiting hand gains from the rule
 is not measured.
 
+## classic-flowers
+
+| the hands | classic | classic-flowers | B - A |
+|-----------|---------|-----------------|-------|
+| drawn % | 0.21 | 0.17 | -0.04 +- 0.09 |
+| discards per hand | 35.73 | 35.69 | -0.03 +- 0.22 |
+| declared % | 56.12 | 56.01 | -0.11 +- 0.48 |
+| winning score | 45.22 | 88.84 | +43.62 +- 1.33, significant |
+| points moved per hand | 214.53 | 493.72 | +279.19 +- 6.91, significant |
+| losing seat score | 9.13 | 30.26 | +21.13 +- 0.36, significant |
+| winning score sd | 31.48 | 90.50 | |
+| winning score 90 % | 70 | 160 | |
+| seat points change sd | 156.00 | 393.26 | |
+
+| line | seats | classic % | classic-flowers % | classic-flowers added | B - A per 100 hands |
+|------|-------|-----------|-------------------|-----------------------|---------------------|
+| `Bonus` | winners | 0.00 | 71.88 | 20.65 | +71.75 +- 0.62, significant |
+| `OwnBonus` | winners | 0.00 | 28.05 | 80.50 | +28.00 +- 0.62, significant |
+| `RoundBonus` | winners | 0.00 | 27.33 | 81.00 | +27.29 +- 0.62, significant |
+| `NoPoints` | winners | 13.14 | 3.72 | 21.43 | -9.41 +- 0.54, significant |
+| `LooseTile` | winners | 0.30 | 1.50 | 94.52 | +1.20 +- 0.18, significant |
+| `LooseTileFiveDots` | winners | 0.02 | 0.07 | - (500.00) | +0.05 +- 0.04, significant |
+| `WinTileFromWall` | winners | 24.02 | 23.11 | 5.19 | -0.90 +- 0.83, significant |
+| `Bonus` | others of won hands | 0.00 | 71.77 | 22.58 | |
+| `OwnBonus` | others of won hands | 0.00 | 28.25 | 32.42 | |
+| `RoundBonus` | others of won hands | 0.00 | 28.01 | 32.26 | |
+
+**The hands run as before and score far more.** The draws, the length of the hands and the declarations differ by less than their
+intervals. The mean winning score about doubles, a hand moves more than twice the points, a losing seat scores more than three
+times as much, and the spreads grow with it: the winning score's almost threefold, a seat's change of points two and a half times.
+About 72 winners in 100 hold a bonus tile, and more than a quarter a double of the own wind's number, as many one of the round
+wind's. Two lines move because a bonus tile changes what else counts: a hand of no points becomes rare, as the tile's points spoil
+it, and wins on a loose tile grow, as the replacement of a bonus tile is one (the limit hand on a loose tile with it). The seeds do
+not share a wall here, so an interval is that of two independent samples and small differences are resolved less well than in the
+paired runs above; with this many rows compared, a mark such as the one of the tile from the wall can be chance. Normal's
+measured constants are not those of the longer wall.
+
 ## The classic's tuned weights under each preset
 
 The final weights of stage 3 of `docs/bot-weights.md`, tuned under the classic and not adopted, in one seat against three Normal
-seats (the last command above; the paired difference against Normal in that seat, the same walls):
+seats (the matrix command above, which does not take `classic-flowers`; the paired difference against Normal in that seat, the
+same walls):
 
 | rules | points a hand | wins % |
 |-------|---------------|--------|
@@ -114,9 +154,10 @@ seats (the last command above; the paired difference against Normal in that seat
 | `no-east-factor` | +4.25 +- 2.12, significant | +0.00 +- 0.99 |
 | `no-calling` | +6.57 +- 3.30, significant | +0.00 +- 0.97 |
 
-Under each preset the weights show what the judged run of the classic showed: more points a hand and no more wins. The rows are not
-compared with each other (they are other games: `no-east-factor` moves fewer points to begin with). **This is one range of 1000
-seeds and no verdict**: the verdict rule and its judged ranges are those of `docs/bot-weights.md`, and they were not played here.
+Under each preset of the matrix the weights show what the judged run of the classic showed: more points a hand and no more wins.
+The rows are not compared with each other (they are other games: `no-east-factor` moves fewer points to begin with). **This is one
+range of 1000 seeds and no verdict**: the verdict rule and its judged ranges are those of `docs/bot-weights.md`, and they were
+not played here.
 
 ## Not measured
 
