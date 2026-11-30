@@ -1,0 +1,160 @@
+#include <Mahjong/Analyzer/AnalyzerCli.h>
+#include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/MatchLogJson.h>
+#include <gtest/gtest.h>
+#include <tests/ArenaLogTestSupport.h>
+
+/// The analyzer under a rule preset: a hand-written position with `--rules`, and a log under its own rules.
+namespace BECore::Mahjong::Analyzer {
+
+    namespace {
+
+        constexpr const char* kWorlds = "--worlds=4";
+        /// For a case that reads which rows and lines there are, not their numbers.
+        constexpr const char* kFewWorlds = "--worlds=1";
+        constexpr const char* kPositionArg = "--position=table.txt";
+        constexpr const char* kLogArg = "--log=match.jsonl";
+        constexpr uint32_t kLogSeed = 41;
+
+        /// East's turn with a waiting hand after any of several discards: it wins or loses points in its worlds.
+        constexpr const char* kWaitingPosition = "seat 0\n"
+                                                 "hand 1p 2p 3p 4p 5p 6p 4s 5s 6s 7m 8m 5p 5p Ww\n";
+
+        /// East holds a complete hand it has just drawn and has declared nothing.
+        constexpr const char* kCompletePosition = "seat 0\n"
+                                                  "hand 1p 2p 3p 4p 5p 6p 4s 5s 6s 7m 8m 9m 5p 5p\n";
+
+        struct CliRun {
+            int code = 0;
+            String out;
+            String err;
+        };
+
+        /// The program over one file, whatever its name.
+        CliRun RunOn(const String& file, std::initializer_list<StringView> args) {
+            const FileReader reader = [file](StringView) -> std::expected<String, String> { return file; };
+            const Vector<StringView> list(args.begin(), args.end());
+            AnalyzerCliOutput output;
+            CliRun run;
+            run.code = RunAnalyzerCli(Span<const StringView>(list.data(), list.size()), reader, output);
+            run.out = std::move(output.out);
+            run.err = std::move(output.err);
+            return run;
+        }
+
+        bool Has(const String& text, StringView part) {
+            return StringView(text).find(part) != StringView::npos;
+        }
+
+        String TextLineOf(StringView preset) {
+            const RulePreset* found = FindRulePreset(preset);
+            EXPECT_NE(found, nullptr);
+            return found == nullptr ? String() : Format("\nrules: {} (hash {})\n", preset, RulesHashText(found->hash));
+        }
+
+        String JsonMemberOf(StringView preset) {
+            const RulePreset* found = FindRulePreset(preset);
+            EXPECT_NE(found, nullptr);
+            return found == nullptr ? String() : Format(R"("rules":{{"hash":"{}","name":"{}"}},"seat":)", RulesHashText(found->hash), preset);
+        }
+
+        Vector<MatchLogEvent> LogUnder(StringView preset) {
+            return Mahjong::Tests::PlayLog({.seed = kLogSeed, .stopAfterHands = 1, .preset = preset});
+        }
+
+    }  // namespace
+
+    TEST(AnalyzerRulesTest, EastsFactorMovesTheValuesOfAPosition) {
+        const CliRun classic = RunOn(kWaitingPosition, {kPositionArg, kWorlds, "--json"});
+        const CliRun variant = RunOn(kWaitingPosition, {kPositionArg, kWorlds, "--json", "--rules=no-east-factor"});
+        ASSERT_EQ(classic.code, kExitOk) << classic.err.c_str();
+        ASSERT_EQ(variant.code, kExitOk) << variant.err.c_str();
+        EXPECT_FALSE(Has(classic.out, "\"rules\""));
+        EXPECT_TRUE(Has(variant.out, JsonMemberOf("no-east-factor"))) << variant.out.c_str();
+        // Compared with the rules taken out: what is left differs in the numbers alone
+        String stripped = variant.out;
+        const String member = JsonMemberOf("no-east-factor");
+        const size_t at = stripped.find(member);
+        ASSERT_NE(at, String::npos);
+        stripped.replace(at, member.size(), "\"seat\":");
+        EXPECT_NE(stripped, classic.out);
+
+        const CliRun text = RunOn(kWaitingPosition, {kPositionArg, kFewWorlds, "--rules=no-east-factor"});
+        EXPECT_TRUE(Has(text.out, TextLineOf("no-east-factor"))) << text.out.c_str();
+    }
+
+    TEST(AnalyzerRulesTest, TheClassicByNameKeepsTheBytesOfARunWithoutTheOption) {
+        for (const StringView format : {StringView("--json"), StringView("--seed=1")}) {
+            const CliRun without = RunOn(kWaitingPosition, {kPositionArg, kFewWorlds, format});
+            const CliRun named = RunOn(kWaitingPosition, {kPositionArg, kFewWorlds, format, "--rules=classic"});
+            ASSERT_EQ(without.code, kExitOk) << without.err.c_str();
+            EXPECT_EQ(named.out, without.out);
+            EXPECT_FALSE(Has(without.out, "rules:"));
+        }
+    }
+
+    TEST(AnalyzerRulesTest, AnUndeclaredWinIsListedWhereNoDeclarationIsRequired) {
+        const CliRun classic = RunOn(kCompletePosition, {kPositionArg, kFewWorlds});
+        const CliRun variant = RunOn(kCompletePosition, {kPositionArg, kFewWorlds, "--rules=no-calling"});
+        ASSERT_EQ(classic.code, kExitOk) << classic.err.c_str();
+        ASSERT_EQ(variant.code, kExitOk) << variant.err.c_str();
+        EXPECT_FALSE(Has(classic.out, "\nwin "));
+        EXPECT_TRUE(Has(variant.out, "\nwin ")) << variant.out.c_str();
+    }
+
+    TEST(AnalyzerRulesTest, APositionTheRulesDoNotAllowIsRefused) {
+        const MahjongSettings classic;
+        MahjongSettings noChow;
+        noChow.rules.play.chowAllowed = false;
+        const StringView position = "seat 0\n"
+                                    "hand 4p 5p 6p 4s 5s 6s 7m 8m 9m 5p 5p\n"
+                                    "discards 3 Ww\n"
+                                    "meld 0 chow 1p from 3\n";
+        const std::expected<TableView, String> allowed = ParsePosition(position, classic);
+        EXPECT_TRUE(allowed.has_value()) << allowed.error().c_str();
+        EXPECT_FALSE(ParsePosition(position, noChow).has_value());
+    }
+
+    TEST(AnalyzerRulesTest, ALogIsAnalyzedUnderItsOwnRulesWhichTheReportNames) {
+        const Vector<MatchLogEvent> events = LogUnder("no-calling");
+        const std::expected<LogPosition, String> first = PositionFromLog(events, 1, 0);
+        ASSERT_TRUE(first.has_value()) << first.error().c_str();
+        EXPECT_EQ(first->rulesName.ToStringView(), StringView("no-calling"));
+        EXPECT_FALSE(first->view.rules.play.callingRequired);
+
+        const String log = Mahjong::Tests::LogText(events);
+        const CliRun text = RunOn(log, {kLogArg, "--hand=1", "--action=0", kFewWorlds});
+        ASSERT_EQ(text.code, kExitOk) << text.err.c_str();
+        EXPECT_TRUE(Has(text.out, TextLineOf("no-calling"))) << text.out.c_str();
+
+        // The line of a decision with one legal action names them too, and so does every decision of a seat
+        LogPosition forced = *first;
+        forced.view.legal.resize(1);
+        const String line = FormatSkippedJson(kLogArg, forced);
+        EXPECT_TRUE(Has(line, JsonMemberOf("no-calling"))) << line.c_str();
+        const std::expected<Vector<LogPosition>, String> decisions = PositionsOfSeat(events, 1, first->seat);
+        ASSERT_TRUE(decisions.has_value()) << decisions.error().c_str();
+        for (const LogPosition& decision : *decisions) {
+            EXPECT_EQ(decision.rulesName, first->rulesName);
+        }
+
+        const std::expected<LogPosition, String> classic = PositionFromLog(LogUnder(""), 1, 0);
+        ASSERT_TRUE(classic.has_value()) << classic.error().c_str();
+        EXPECT_TRUE(classic->rulesName.Empty());
+        EXPECT_FALSE(Has(FormatSkippedJson(kLogArg, *classic), "\"rules\""));
+    }
+
+    TEST(AnalyzerRulesTest, TheOptionGoesWithAPositionOnlyAndAWrongValueIsABadArgument) {
+        const CliRun withLog = RunOn(String(), {kLogArg, "--hand=1", "--action=0", "--rules=classic"});
+        EXPECT_EQ(withLog.code, kExitBadArguments);
+        EXPECT_TRUE(Has(withLog.err, "--rules is for --position, not for --log")) << withLog.err.c_str();
+
+        for (const StringView option : {StringView("--rules=classics"), StringView("--rules=")}) {
+            const CliRun wrong = RunOn(kWaitingPosition, {kPositionArg, option});
+            EXPECT_EQ(wrong.code, kExitBadArguments);
+            EXPECT_TRUE(Has(wrong.err, "--rules: ")) << wrong.err.c_str();
+            EXPECT_TRUE(wrong.out.empty());
+        }
+    }
+
+}  // namespace BECore::Mahjong::Analyzer

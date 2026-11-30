@@ -5,7 +5,7 @@
 namespace BECore::Mahjong::Arena {
 
     /**
-     * @brief The text of the charts: the header (range, worlds, counters, `kFewRows`, `kFewSeeds`, the caveat), the main table (kind x shanten before
+     * @brief The text of the charts: the header (range, worlds, rules other than the classic, counters, `kFewRows`, `kFewSeeds`, the caveat), the main table (kind x shanten before
      *        x stage of the wall) and the one-way tables (kind, tile group, shanten change, East, open sets).
      *
      * Every cell is a line `rows seeds gain +- half` with the word `significant` or `few`, followed by its `Normal takes` and `Normal
@@ -18,7 +18,7 @@ namespace BECore::Mahjong::Arena {
     [[nodiscard]] String FormatChartsMarkdown(const ChartsResult& result);
 
     /**
-     * @brief The text of the discard charts: the header (range, worlds, counters, the gain rule, the caveat), the main table (value held
+     * @brief The text of the discard charts: the header (range, worlds, rules other than the classic, counters, the gain rule, the caveat), the main table (value held
      *        x shanten after Normal's discard x cost of the valued discard) and the one-way tables (stage, open sets, East, shanten,
      *        cost, value held).
      *

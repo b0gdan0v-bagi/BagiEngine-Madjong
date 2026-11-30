@@ -67,9 +67,8 @@ namespace BECore::Mahjong::Arena {
         return run.Result();
     }
 
-    std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
+    std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
         BE_PROFILE_SCOPE("Arena::Hand");
-        const MahjongSettings settings;
         MahjongRng wallRng(seed);
         const Seat east = static_cast<Seat>(seed % kSeatCount);
         HandModel hand;

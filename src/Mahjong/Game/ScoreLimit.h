@@ -13,6 +13,8 @@ namespace BECore::Mahjong {
      * tile as 5 dots. The owner's readings: `Game/CLAUDE.md` ("Scoring readings decided by the owner").
      * A hand that is two limit hands is named by the more specific one (seven pairs of honours is `SevenPairsHonours`, not
      * `HonoursOnly`), otherwise the first in the order of `ScoreKind`. They score the same, so only the name differs.
+     * A hand switched off in `input.rules.limitHands` is not found, and the others are still looked for. The switches say what scores
+     * the limit, not which shapes win: seven pairs and thirteen orphans that are off are scored by the ordinary lines.
      */
     [[nodiscard]] Optional<ScoreKind> FindLimitHand(const Vector<Reading>& readings, const ScoreInput& input);
 

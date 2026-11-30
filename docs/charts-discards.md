@@ -160,7 +160,8 @@ build/macos-release/bin/BagiMahjongCharts --kind=discards --first=1 --seeds=4 --
 ```
 
 The program is the one of `docs/charts-claims.md` with `--kind=discards` (the default kind is `claims`: a command without the option
-gives the claim report; any other value is an error that names `--kind`). `--first=N`, `--seeds=COUNT`, `--worlds=N` (per own turn
+gives the claim report; any other value is an error that names `--kind`). `--rules=NAME|FILE` (as there: the header names rules other
+than the classic, the numbers of this doc are the classic's), `--first=N`, `--seeds=COUNT`, `--worlds=N` (per own turn
 here), `--jobs=N` (threads in all, 0 = one per core; whole seeds each), `--markdown` (the tables as markdown: the numbers of this doc are pasted from
 it, never typed) and `--help` are as there; the same arguments give the same bytes at any `--jobs`, and the exit codes are the arena's
 (0, 1 a refused action or a turn that cannot be measured: a defect, the seed and the turn are printed, 2 bad arguments).

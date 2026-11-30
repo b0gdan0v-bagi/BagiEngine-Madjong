@@ -206,6 +206,8 @@ namespace BECore::Mahjong {
             WriteResult(writer, hand);
         }
         writer.Member("roundWind", EnumUtils<Wind>::ToString(view.roundWind));
+        writer.Key("rules");
+        WriteRules(writer, context.match.GetSettings());
         writer.Key("seat");
         WriteSeatOrNull(writer, context.viewSeat);
         writer.Key("seatWind");

@@ -3,6 +3,7 @@
 #include <EASTL/sort.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/ToolsCommon/ReportText.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 
 namespace BECore::Mahjong::Analyzer {
 
@@ -185,6 +186,9 @@ namespace BECore::Mahjong::Analyzer {
         void AddPosition(String& text, const TableView& view, const PositionLabel& label) {
             text.push_back('\n');
             text.append(LabelLine(label));
+            if (const MahjongSettings rules = ReportedRules(view, label.rulesName); Tools::ReportsRules(rules)) {
+                text.append(Format("{}\n", Tools::RulesReportLine(rules)));
+            }
             text.append(Format("seat {} ({} wind), round {}, phase {}, live tiles {}\n", static_cast<int>(view.seat), Text(EnumUtils<Wind>::ToString(view.seatWind)),
                                Text(EnumUtils<Wind>::ToString(view.roundWind)), Text(EnumUtils<Phase>::ToString(view.phase)), view.liveCount));
             text.append(Format("hand: {}\n", TilesText(view.own.concealed)));
@@ -291,6 +295,13 @@ namespace BECore::Mahjong::Analyzer {
 
     }  // namespace
 
+    MahjongSettings ReportedRules(const TableView& view, PoolString rulesName) noexcept {
+        MahjongSettings settings;
+        settings.rules = view.rules;
+        settings.rulesName = rulesName;
+        return settings;
+    }
+
     PositionLabel LabelOfLogPosition(StringView file, const LogPosition& position) {
         PositionLabel label;
         label.source = Text(file);
@@ -298,6 +309,7 @@ namespace BECore::Mahjong::Analyzer {
         label.actionIndex = position.actionIndex;
         label.hasLogged = true;
         label.logged = position.logged;
+        label.rulesName = position.rulesName;
         return label;
     }
 
@@ -365,6 +377,10 @@ namespace BECore::Mahjong::Analyzer {
         writer.Member("phase", EnumUtils<Phase>::ToString(view.phase));
         writer.Member("points", kPointsKind);
         writer.Member("roundWind", EnumUtils<Wind>::ToString(view.roundWind));
+        if (const MahjongSettings rules = ReportedRules(view, label.rulesName); Tools::ReportsRules(rules)) {
+            writer.Key("rules");
+            WriteRules(writer, rules);
+        }
         writer.Key("seat");
         WriteSeatOrNull(writer, view.seat);
         writer.Member("seatAfterAction", kSeatAfterActionKind);

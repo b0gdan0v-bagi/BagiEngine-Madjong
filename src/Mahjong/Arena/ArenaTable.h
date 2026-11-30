@@ -44,6 +44,8 @@ namespace BECore::Mahjong::Arena {
         uint32_t first = 0;
         int count = 0;
         String player;
+        /// `TableStatsConfig::settings`; the report names its rules when they are not the classic.
+        MahjongSettings settings;
         int64_t hands = 0;
         int64_t drawn = 0;
         Array<int64_t, kWinSourceCount> wonBySource{};
@@ -100,6 +102,8 @@ namespace BECore::Mahjong::Arena {
         uint32_t first = kDefaultFirstSeed;
         int count = kDefaultSeedCount;
         ArenaPlayer player;
+        /// What every hand is played under.
+        MahjongSettings settings;
         int jobs = kDefaultJobs;
     };
 

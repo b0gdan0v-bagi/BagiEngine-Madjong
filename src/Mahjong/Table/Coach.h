@@ -59,7 +59,8 @@ namespace BECore::Mahjong {
      * `pending` is the discard of a claim window (invalid in a turn). `stepsBefore` is the shanten of the hand before the move (of the 14
      * tiles in a turn). `handWaits`: the advice is to pass a claim because the hand waits (not for lack of gain). `byPoints`: the advice
      * of a waiting hand offered a kong that keeps its wait was decided by points (`RateWaitingKong`). The pass of a waiting hand has the
-     * numbers of the wait (`Waiting`), so it compares with a claim's row.
+     * numbers of the wait (`Waiting`), so it compares with a claim's row. `declaredForNothing`: the person declared where the advice
+     * keeps the wait undeclared (the rules need no declaration and it would add no double).
      */
     struct CoachNote {
         Seat seat = kNoSeat;
@@ -69,6 +70,7 @@ namespace BECore::Mahjong {
         int stepsBefore = 0;
         bool handWaits = false;
         bool byPoints = false;
+        bool declaredForNothing = false;
         CoachSide advisedSide;
         CoachSide takenSide;
 

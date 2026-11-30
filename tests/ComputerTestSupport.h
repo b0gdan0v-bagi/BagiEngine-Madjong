@@ -227,6 +227,9 @@ namespace BECore::Mahjong::Tests {
         if (x.legal != y.legal) {
             return differs("legal");
         }
+        if (x.rules != y.rules) {
+            return differs("the rules");
+        }
         return differs("a member the helper does not name");
     }
 

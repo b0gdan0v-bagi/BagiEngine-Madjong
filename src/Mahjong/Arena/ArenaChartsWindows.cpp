@@ -34,7 +34,7 @@ namespace BECore::Mahjong::Arena {
 
     }  // namespace
 
-    std::expected<ClaimWindows, String> CollectClaimWindows(uint32_t seed, const ArenaPlayers& players) {
+    std::expected<ClaimWindows, String> CollectClaimWindows(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players) {
         ClaimWindows collected;
         String problem;
         const HandObserver observer = [&collected, &problem, seed](const HandModel& hand, Seat actor) {
@@ -59,7 +59,7 @@ namespace BECore::Mahjong::Arena {
             }
             collected.windows.push_back({index, eastl::move(view)});
         };
-        const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, nullptr, &observer);
+        const std::expected<HandRecord, String> record = PlayArenaHand(seed, settings, players, false, nullptr, &observer);
         if (!record.has_value()) {
             return std::unexpected(record.error());
         }

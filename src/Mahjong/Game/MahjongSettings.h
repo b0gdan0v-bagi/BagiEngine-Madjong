@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Mahjong/Game/RuleSet.h>
+
 namespace BECore::Mahjong {
 
     /// Hands in a full match and in a short one (a match is played over `handsPerMatch` hands).
@@ -9,6 +11,8 @@ namespace BECore::Mahjong {
     inline constexpr int kDefaultLimit = 500;
     /// The points each seat starts a match with.
     inline constexpr int kStartingScore = 2000;
+    /// The name of the classic rules, the preset of settings that name none (`RulesNameOf`).
+    inline constexpr StringView kClassicRulesName = "classic";
 
     /// The bounds of a playable match (`IsPlayable`, `Match::Start`): what a seat's points can reach is then below the largest `int`
     /// whatever the settings are (the proof is a `static_assert` in `Match.cpp`), so the arithmetic of a settlement never saturates.
@@ -18,7 +22,7 @@ namespace BECore::Mahjong {
     inline constexpr int kMaxScore = 100'000'000;
 
     /**
-     * @brief The options of a game. The rules of one hand use `flowers` (and the scoring of a hand `limit`); the match (`Match.h`) uses
+     * @brief The options of a game. A hand uses `flowers` and `rules` (and its scoring `limit`); the match (`Match.h`) uses
      *        `handsPerMatch`, `replayDrawnHand` and `startingScore`.
      */
     struct MahjongSettings {
@@ -28,10 +32,19 @@ namespace BECore::Mahjong {
         bool flowers = false;
         /// A drawn hand is replayed by the same East instead of counting towards handsPerMatch.
         bool replayDrawnHand = true;
-        /// The most a hand can pay, in points (scoring uses it rounded down to a multiple of 10, `LimitCap`); `0..kMaxLimit`.
+        /// The most a hand can pay, in points (scoring uses it rounded down by `RuleSet::rounding`, `LimitCap`); `0..kMaxLimit`.
         int limit = kDefaultLimit;
         /// The points of each seat when the match starts; within `+-kMaxScore`.
         int startingScore = kStartingScore;
+        /// The numbers and switches of the play; the classic rules by default.
+        RuleSet rules;
+        /// The preset `rules` come from (`src/Mahjong/Rules`), the name a log and a save carry; **the classic is stored as empty**.
+        /// Whoever changes `rules` keeps it true: a log whose rules are not those of the name is refused when it is read.
+        PoolString rulesName;
     };
+
+    [[nodiscard]] constexpr StringView RulesNameOf(const MahjongSettings& settings) noexcept {
+        return settings.rulesName.Empty() ? kClassicRulesName : settings.rulesName.ToStringView();
+    }
 
 }  // namespace BECore::Mahjong

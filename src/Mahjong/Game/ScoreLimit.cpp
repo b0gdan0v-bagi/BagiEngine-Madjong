@@ -110,46 +110,52 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
         const PlayerHand& hand = input.hand;
+        const LimitHandRules& on = input.rules.limitHands;
         const TileCounts held = HeldTiles(hand);
-        const bool sevenPairs = IsSevenPairsHand(hand);
         const bool complete = AnyCompleteReading(readings);
         const bool honoursOnly = EveryHeldTile(held, [](Tile tile) { return tile.IsHonour(); });
 
-        if (sevenPairs) {
-            return honoursOnly ? ScoreKind::SevenPairsHonours : ScoreKind::SevenPairsOneSuit;
+        // A switch that is off lets the later checks run: no return before its kind is known to be on.
+        if (IsSevenPairsHand(hand)) {
+            if (honoursOnly && on.sevenPairsHonours) {
+                return ScoreKind::SevenPairsHonours;
+            }
+            if (!honoursOnly && on.sevenPairsOneSuit) {
+                return ScoreKind::SevenPairsOneSuit;
+            }
         }
-        if (HasConcealedPungsOneSuit(readings, hand)) {
+        if (on.concealedPungsOneSuit && HasConcealedPungsOneSuit(readings, hand)) {
             return ScoreKind::ConcealedPungsOneSuit;
         }
-        if (honoursOnly && complete) {
+        if (on.honoursOnly && honoursOnly && complete) {
             return ScoreKind::HonoursOnly;
         }
-        if (EveryHeldTile(held, [](Tile tile) { return tile.IsTerminal(); }) && complete) {
+        if (on.terminalsOnly && complete && EveryHeldTile(held, [](Tile tile) { return tile.IsTerminal(); })) {
             return ScoreKind::TerminalsOnly;
         }
-        if (HasAllGreen(readings, held)) {
+        if (on.allGreen && HasAllGreen(readings, held)) {
             return ScoreKind::AllGreen;
         }
-        if (AnyReading(readings, IsBigThreeDragons)) {
+        if (on.bigThreeDragons && AnyReading(readings, IsBigThreeDragons)) {
             return ScoreKind::BigThreeDragons;
         }
-        if (AnyReading(readings, IsBigFourWinds)) {
+        if (on.bigFourWinds && AnyReading(readings, IsBigFourWinds)) {
             return ScoreKind::BigFourWinds;
         }
-        if (AnyReading(readings, IsFourKongs)) {
+        if (on.fourKongs && AnyReading(readings, IsFourKongs)) {
             return ScoreKind::FourKongs;
         }
-        if (IsThirteenOrphansHand(hand)) {
+        if (on.thirteenOrphans && IsThirteenOrphansHand(hand)) {
             return ScoreKind::ThirteenOrphans;
         }
-        // These two read the circumstances, but only of a hand that is complete (the shapes of the limit hands above returned already).
+        // These two read the circumstances, but only of a hand of four sets and a pair.
         if (!complete) {
             return std::nullopt;
         }
-        if (input.result.lastLiveTile && input.result.winningTile == Tile::Suited(TileSuit::Dots, kLastTileLimitRank)) {
+        if (on.lastTileOneDot && input.result.lastLiveTile && input.result.winningTile == Tile::Suited(TileSuit::Dots, kLastTileLimitRank)) {
             return ScoreKind::LastTileOneDot;
         }
-        if (input.result.loose && input.result.winningTile == Tile::Suited(TileSuit::Dots, kLooseTileLimitRank)) {
+        if (on.looseTileFiveDots && input.result.loose && input.result.winningTile == Tile::Suited(TileSuit::Dots, kLooseTileLimitRank)) {
             return ScoreKind::LooseTileFiveDots;
         }
         return std::nullopt;

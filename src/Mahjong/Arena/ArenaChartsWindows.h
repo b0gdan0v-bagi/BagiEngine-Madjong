@@ -27,13 +27,13 @@ namespace BECore::Mahjong::Arena {
     };
 
     /**
-     * @brief Plays the hand of `seed` and keeps every claim window the charts measure.
+     * @brief Plays the hand of `seed` under `settings` and keeps every claim window the charts measure.
      *
      * A window qualifies when the seat's `TableView` lists `Pass`, at least one chow, pung or kong claim and no mahjong claim. The
      * observer of `PlayArenaHand` reads `MakeTableView(hand, actor)` and nothing else of the model, so the hand is played exactly as
      * without it. A window that lists a claim but not `Pass` is a defect and comes back as an error, never counted away.
      */
-    [[nodiscard]] std::expected<ClaimWindows, String> CollectClaimWindows(uint32_t seed, const ArenaPlayers& players);
+    [[nodiscard]] std::expected<ClaimWindows, String> CollectClaimWindows(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players);
 
     /// One claim of a window against `Pass`, in the same worlds.
     struct ClaimRow {

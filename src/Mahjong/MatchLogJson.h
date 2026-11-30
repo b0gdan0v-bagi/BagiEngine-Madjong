@@ -13,13 +13,18 @@ namespace BECore::Mahjong {
      * `MatchLogWriter`. The version history is in `src/Mahjong/CLAUDE.md`, "Match log".
      *
      * ```
-     * {"event":"start","version":7,"seed":N,"settings":{"handsPerMatch","flowers","replayDrawnHand","limit","startingScore"},"seats":"PCCC","levels":[5,5,2,10],"platform":"desktop"|"web"|"unknown","build":"a1b2c3d","gameVersion":"0.1.0","nickname":"Anna","state":{"deal":{"hands":[[13
-     * tiles] x4],"live":[...],"loose":[...],"east":s,"liveAfterDeal":n},"handsPlayed":n,"scores":[4]}}
+     * {"event":"start","version":8,"seed":N,"settings":{"handsPerMatch","flowers","replayDrawnHand","limit","startingScore","rules":{"name":"classic","hash":"<16 hex
+     * digits>"}},"seats":"PCCC","levels":[5,5,2,10],"platform":"desktop"|"web"|"unknown","build":"a1b2c3d","gameVersion":"0.1.0","nickname":"Anna","state":{"deal":{"hands":[[13 tiles]
+     * x4],"live":[...],"loose":[...],"east":s,"liveAfterDeal":n},"handsPlayed":n,"scores":[4]}}
      * {"event":"hand","number":handsPlayed,"east":s,"roundWind":"East","winds":["East",...],"deal":[{"concealed":["1p",...],"bonus":[...]} x4]}
      * {"event":"action","seat":s,"by":"person"|"computer","action":{...}}
      * {"event":"settlement","kind":"win"|"drawn","winner":s|null,"east":s,"roundWind":"..","scores":[4],"deltas":[4],"seats":[{"breakdown":{...}} x4]}
      * {"event":"end","scores":[4],"standings":[seats, best first]}
      * ```
+     * `settings.rules` is written always, the classic too: the name of the rule preset (`src/Mahjong/Rules`) and `RulesHash` of the
+     * settings' rules. The values are not in the log: the reader takes them from the shipped preset of that name and refuses an unknown
+     * name and a hash that is not the preset's, so rules that are no shipped preset cannot be read back. A `start` without it, or of an
+     * older version, is the classic.
      * `nickname` and `state` are written only when there is one: `state` is the position a match began from (`Start`'s `FixedStart`;
      * `liveAfterDeal` only when set). Tiles are the notation of `Tile.h` (`5p`, `Ew`, `Rd`, `F1`), winds the names of `Wind` (`East` ...),
      * seats the numbers 0..3 and the `seats` letters of `start` those of the control `reset` (P a person, C a computer).
@@ -38,7 +43,7 @@ namespace BECore::Mahjong {
      */
 
     /// The `version` of the `start` line that is written.
-    inline constexpr int kMatchLogFormatVersion = 7;
+    inline constexpr int kMatchLogFormatVersion = 8;
 
     /// The oldest `version` that is still read.
     inline constexpr int kMatchLogOldestVersion = 1;
@@ -68,6 +73,10 @@ namespace BECore::Mahjong {
     /// The first `version` whose `start` line may have `state`, the position a match began from; an older line's is not looked at.
     inline constexpr int kMatchLogStateVersion = 7;
     static_assert(kMatchLogStateVersion > kMatchLogNicknameVersion && kMatchLogStateVersion <= kMatchLogFormatVersion);
+
+    /// The first `version` whose `start` line has `settings.rules`, the preset of the match; an older line's is not looked at.
+    inline constexpr int kMatchLogRulesVersion = 8;
+    static_assert(kMatchLogRulesVersion > kMatchLogStateVersion && kMatchLogRulesVersion <= kMatchLogFormatVersion);
 
     /// A level name that files of version 2 hold and no level has now: read as `Normal`, not refused.
     inline constexpr StringView kMatchLogRetiredLevelName = "hard";

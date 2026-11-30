@@ -39,7 +39,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     bool IsValueClaim(const TableView& view, ClaimKind kind) noexcept {
-        return (kind == ClaimKind::Pung || kind == ClaimKind::Kong) && IsValueTile(view.pendingTile, view.seatWind, view.roundWind);
+        return (kind == ClaimKind::Pung || kind == ClaimKind::Kong) && IsValueTile(view.pendingTile, view.seatWind, view.roundWind, view.rules);
     }
 
     int ClaimRank(ClaimKind kind) noexcept {

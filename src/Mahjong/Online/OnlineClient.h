@@ -30,6 +30,8 @@ namespace BECore::Mahjong {
         bool hintsAllowed = false;
         /// Listed for `Browse`; false: joined by its code only.
         bool isPublic = false;
+        /// The name of the rule preset the room plays (`Rules/RulePresets.h`), empty for the classic as in `MahjongSettings::rulesName`.
+        PoolString rules;
     };
 
     /// One open room of a list the server sent. A fact the listing does not carry is none.

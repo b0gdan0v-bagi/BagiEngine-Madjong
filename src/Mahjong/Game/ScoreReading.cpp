@@ -71,7 +71,7 @@ namespace BECore::Mahjong {
                 if (counts[id] >= kTilesPerSet) {
                     reading.sets.push_back({MeldKind::Pung, tile, true});
                 } else if (counts[id] == kTilesInPair) {
-                    const int points = PairPoints(tile, input.seatWind, input.roundWind);
+                    const int points = PairPoints(tile, input.seatWind, input.roundWind, input.rules.points.pair);
                     if (points > bestPairPoints) {
                         bestPairPoints = points;
                         reading.pair = tile;
@@ -102,14 +102,14 @@ namespace BECore::Mahjong {
         return summary;
     }
 
-    int PairPoints(Tile pair, Wind seatWind, Wind roundWind) noexcept {
+    int PairPoints(Tile pair, Wind seatWind, Wind roundWind, int each) noexcept {
         int points = 0;
         if (pair.IsDragon()) {
-            points += kPairPoints;
+            points += each;
         }
         if (pair.IsWind()) {
-            points += pair == WindTile(seatWind) ? kPairPoints : 0;
-            points += pair == WindTile(roundWind) ? kPairPoints : 0;
+            points += pair == WindTile(seatWind) ? each : 0;
+            points += pair == WindTile(roundWind) ? each : 0;
         }
         return points;
     }

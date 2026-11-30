@@ -15,6 +15,8 @@ namespace BECore::Mahjong::Arena {
         BE_CLASS(ArenaChartsFlags)
 
         BE_REFLECT_FIELD String _kind{ChartKindName(ChartKind::Claims)};
+        /// Given with an empty value too: it is refused, not the classic.
+        BE_REFLECT_FIELD Optional<String> _rules;
         BE_REFLECT_FIELD uint32_t _first = kDefaultFirstSeed;
         BE_REFLECT_FIELD BE_FIELD_ATTRS(range(1, 2147483647)) int _seeds = kDefaultChartSeeds;
         BE_REFLECT_FIELD BE_FIELD_ATTRS(range(1, 2147483647)) int _worlds = kDefaultChartWorlds;

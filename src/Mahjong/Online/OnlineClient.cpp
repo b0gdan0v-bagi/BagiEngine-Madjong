@@ -52,7 +52,8 @@ namespace BECore::Mahjong {
     bool OnlineClient::Host(StringView url, StringView name, const OnlineRoomOptions& options) {
         const bool handsOk = options.hands == kShortMatchHands || options.hands == kFullMatchHands;
         const bool levelOk = options.level >= kMinLevel && options.level <= kMaxLevel;
-        if (!handsOk || !levelOk) {
+        const bool rulesOk = options.rules.Empty() || FindRulePreset(options.rules.ToStringView()) != nullptr;
+        if (!handsOk || !levelOk || !rulesOk) {
             SetNoticeForCode(ControlErrors::kInvalidParams);
             return false;
         }
@@ -68,6 +69,9 @@ namespace BECore::Mahjong {
         writer.Member(kHandsOptionKey, options.hands);
         writer.Member(kHintsAllowedKey, options.hintsAllowed);
         writer.Member(kLevelOptionKey, options.level);
+        if (!options.rules.Empty()) {
+            writer.Member(kRulesOptionKey, options.rules.ToStringView());
+        }
         writer.EndObject();
         const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, optionsText, options.isPublic));
         if (sent) {
@@ -322,9 +326,9 @@ namespace BECore::Mahjong {
             Bump();
             return true;
         }
-        if (read.error().kind == OnlineViewErrorKind::Format) {
+        if (read.error().kind != OnlineViewErrorKind::Malformed) {
             // Reconnecting would give the same answer
-            SetNotice(kOnlineViewFormatKey);
+            SetNotice(read.error().kind == OnlineViewErrorKind::Rules ? kOnlineRulesKey : kOnlineViewFormatKey);
             ForgetSession();
             CloseConnection();
             ForgetView();

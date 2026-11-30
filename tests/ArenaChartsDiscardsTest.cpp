@@ -67,7 +67,7 @@ namespace BECore::Mahjong::Arena {
         }
 
         DiscardTurns Collect(uint32_t seed) {
-            const std::expected<DiscardTurns, String> turns = CollectDiscardTurns(seed, FourNormalPlayers());
+            const std::expected<DiscardTurns, String> turns = CollectDiscardTurns(seed, MahjongSettings{}, FourNormalPlayers());
             EXPECT_TRUE(turns.has_value()) << (turns.has_value() ? "" : turns.error().c_str());
             return turns.value_or(DiscardTurns{});
         }
@@ -322,7 +322,7 @@ namespace BECore::Mahjong::Arena {
                     ++own;
                 }
             };
-            ASSERT_TRUE(PlayArenaHand(seed, FourNormalPlayers(), false, nullptr, &observer).has_value());
+            ASSERT_TRUE(PlayArenaHand(seed, MahjongSettings{}, FourNormalPlayers(), false, nullptr, &observer).has_value());
             const DiscardTurns collected = Collect(seed);
             EXPECT_EQ(collected.ownTurns, own);
             size_t next = 0;

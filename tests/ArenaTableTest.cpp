@@ -201,8 +201,8 @@ namespace BECore::Mahjong::Arena {
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + static_cast<uint32_t>(kFewSeeds); ++seed) {
             OwnTurns turns;
             const HandObserver observer = MakeOwnTurnObserver(turns);
-            const std::expected<HandRecord, String> watched = PlayArenaHand(seed, players, false, nullptr, &observer);
-            const std::expected<HandRecord, String> plain = PlayArenaHand(seed, players);
+            const std::expected<HandRecord, String> watched = PlayArenaHand(seed, MahjongSettings{}, players, false, nullptr, &observer);
+            const std::expected<HandRecord, String> plain = PlayArenaHand(seed, MahjongSettings{}, players);
             ASSERT_TRUE(watched.has_value() && plain.has_value()) << seed;
             EXPECT_EQ(watched->winner, plain->winner) << seed;
             EXPECT_EQ(watched->scores, plain->scores) << seed;

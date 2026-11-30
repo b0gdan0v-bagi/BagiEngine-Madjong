@@ -20,7 +20,7 @@ namespace BECore::Mahjong::Arena {
         constexpr Seat kClaimer = 1;
 
         ClaimWindows Collect(uint32_t seed) {
-            const std::expected<ClaimWindows, String> windows = CollectClaimWindows(seed, FourNormalPlayers());
+            const std::expected<ClaimWindows, String> windows = CollectClaimWindows(seed, MahjongSettings{}, FourNormalPlayers());
             EXPECT_TRUE(windows.has_value()) << (windows.has_value() ? "" : windows.error().c_str());
             return windows.value_or(ClaimWindows{});
         }

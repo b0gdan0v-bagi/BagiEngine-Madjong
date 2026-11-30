@@ -65,7 +65,7 @@ namespace BECore::Mahjong::Arena {
         const TileCounts melds = CountMeldTiles(view.own.melds);
         int most = 0;
         for (uint8_t id = 0; id < kKindCount; ++id) {
-            if (IsValueTile(Tile{id}, view.seatWind, view.roundWind)) {
+            if (IsValueTile(Tile{id}, view.seatWind, view.roundWind, view.rules)) {
                 most = eastl::max(most, concealed[id] + melds[id]);
             }
         }
@@ -119,7 +119,7 @@ namespace BECore::Mahjong::Arena {
         return cls;
     }
 
-    std::expected<DiscardTurns, String> CollectDiscardTurns(uint32_t seed, const ArenaPlayers& players) {
+    std::expected<DiscardTurns, String> CollectDiscardTurns(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players) {
         DiscardTurns collected;
         const HandObserver observer = [&collected](const HandModel& hand, Seat actor) {
             if (hand.GetPhase() != Phase::Discard) {
@@ -143,7 +143,7 @@ namespace BECore::Mahjong::Arena {
                     break;
             }
         };
-        const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, nullptr, &observer);
+        const std::expected<HandRecord, String> record = PlayArenaHand(seed, settings, players, false, nullptr, &observer);
         if (!record.has_value()) {
             return std::unexpected(record.error());
         }

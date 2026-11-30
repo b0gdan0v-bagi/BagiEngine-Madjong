@@ -194,6 +194,8 @@ python3 engine/tools/rooms/build_and_deploy.py --source-dir . --server-target Ba
 5. Check `https://rooms-mahjong.bagiz.dev/healthz` answers `ok`.
 6. The web page again, so it carries the config: by the row `mahjong-web` from a commit on `main`, or by the hand deploy of "Deploy to Railway", which wants that commit pushed because it builds `origin/main`. Either way an edited config is committed first.
 
+**The server and the page go together.** A client reads exactly its own view format (`kOnlineViewFormat`; the view names the match's rule preset) and refuses another in words, so after a change of it deploy the server and the web page from one commit.
+
 **One replica.** The rooms live in the memory of the process: a second replica would split them in two servers that do not know each other's codes, so the partial pins one. A redeploy or a restart loses every room; a client that reconnects is told `room_gone`.
 
 **The live check** (the owner, in two browsers or a browser and a phone):

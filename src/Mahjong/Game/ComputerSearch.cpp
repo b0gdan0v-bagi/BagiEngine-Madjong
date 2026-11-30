@@ -72,7 +72,7 @@ namespace BECore::Mahjong {
                 }
                 --counts[action.tile.Id()];
                 const int shanten = Shanten(counts, melds);
-                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds), KeepValue(action.tile, view.seatWind, view.roundWind)});
+                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds), KeepValue(action.tile, view.seatWind, view.roundWind, view.rules)});
                 ++counts[action.tile.Id()];
                 best = eastl::min(best, shanten);
             }

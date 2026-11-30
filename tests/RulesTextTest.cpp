@@ -35,12 +35,16 @@ namespace BECore::Mahjong::Tests {
             return false;
         }
 
+        RulesPage ClassicPage(const UIStrings& strings, int page) {
+            return FormatRulesPage(strings, MahjongSettings{}, page);
+        }
+
         template <typename Check>
         void ForEveryPage(Check&& check) {
             UIStrings& strings = OwnWords();
             ForEachLanguage(strings, [&](PoolString language) {
                 for (int page = 0; page < RulesPageCount(); ++page) {
-                    check(language, page, FormatRulesPage(strings, page));
+                    check(language, page, ClassicPage(strings, page));
                 }
             });
         }
@@ -151,7 +155,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulesTextTest, TheTilePagesShowTheTilesAndTheOthersNone) {
         const UIStrings& strings = OwnWords();
-        const RulesPage tiles = FormatRulesPage(strings, kTilesPage);
+        const RulesPage tiles = ClassicPage(strings, kTilesPage);
         ASSERT_EQ(tiles.tileRows.size(), 2u);
         ASSERT_EQ(tiles.tileRows[0].size(), static_cast<size_t>(kRanksPerSuit));
         for (int rank = 1; rank <= kRanksPerSuit; ++rank) {
@@ -161,16 +165,16 @@ namespace BECore::Mahjong::Tests {
         for (const Tile tile : tiles.tileRows[1]) {
             EXPECT_TRUE(tile.IsHonour());
         }
-        EXPECT_TRUE(FormatRulesPage(strings, kTurnPage).tileRows.empty());
-        EXPECT_TRUE(FormatRulesPage(strings, kClaimsPage).tileRows.empty());
-        EXPECT_TRUE(FormatRulesPage(strings, kKongsPage).tileRows.empty());
+        EXPECT_TRUE(ClassicPage(strings, kTurnPage).tileRows.empty());
+        EXPECT_TRUE(ClassicPage(strings, kClaimsPage).tileRows.empty());
+        EXPECT_TRUE(ClassicPage(strings, kKongsPage).tileRows.empty());
         for (int page = kHandEndPage; page < RulesPageCount(); ++page) {
-            EXPECT_TRUE(FormatRulesPage(strings, page).tileRows.empty()) << page;
+            EXPECT_TRUE(ClassicPage(strings, page).tileRows.empty()) << page;
         }
     }
 
     TEST(RulesTextTest, TheExampleOfTheSetsPageIsAWholeWinningHand) {
-        const RulesPage page = FormatRulesPage(OwnWords(), kSetsPage);
+        const RulesPage page = ClassicPage(OwnWords(), kSetsPage);
         ASSERT_EQ(page.tileRows.size(), 1u);
         const Vector<Tile>& hand = page.tileRows[0];
         EXPECT_EQ(hand.size(), static_cast<size_t>(kDealtTiles + 1));
@@ -200,7 +204,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RulesTextTest, TheExampleOfTheCallingPageIsAWaitingHandThatIsNotComplete) {
-        const RulesPage page = FormatRulesPage(OwnWords(), kCallingPage);
+        const RulesPage page = ClassicPage(OwnWords(), kCallingPage);
         ASSERT_EQ(page.tileRows.size(), 1u);
         const Vector<Tile>& hand = page.tileRows[0];
         EXPECT_EQ(hand.size(), static_cast<size_t>(kDealtTiles));
@@ -264,7 +268,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulesTextTest, AnIndexOutOfRangeIsAnEmptyPage) {
         for (const int page : {-1, RulesPageCount(), RulesPageCount() + 5, 1000, -1000}) {
-            const RulesPage content = FormatRulesPage(OwnWords(), page);
+            const RulesPage content = ClassicPage(OwnWords(), page);
             EXPECT_TRUE(content.title.empty()) << page;
             EXPECT_TRUE(content.lines.empty()) << page;
             EXPECT_TRUE(content.items.empty()) << page;
@@ -374,17 +378,17 @@ namespace BECore::Mahjong::Tests {
         UIStrings& strings = OwnWords();
         ForEachLanguage(strings, [&](PoolString language) {
             const String where = String(language.ToStringView().data(), language.ToStringView().size());
-            const String turn = AllText(FormatRulesPage(strings, kTurnPage));
+            const String turn = AllText(ClassicPage(strings, kTurnPage));
             for (const ButtonKind kind : {ButtonKind::ClaimPung, ButtonKind::ClaimKong, ButtonKind::ClaimChow0, ButtonKind::Pass, ButtonKind::ClaimMahjong, ButtonKind::Declare}) {
                 EXPECT_TRUE(Contains(turn, WordOf(strings, kind))) << where << ": " << WordOf(strings, kind).c_str();
             }
-            const String claims = AllText(FormatRulesPage(strings, kClaimsPage));
+            const String claims = AllText(ClassicPage(strings, kClaimsPage));
             for (const ButtonKind kind : {ButtonKind::ClaimPung, ButtonKind::ClaimKong, ButtonKind::ClaimChow0, ButtonKind::Pass, ButtonKind::ClaimMahjong}) {
                 EXPECT_TRUE(Contains(claims, WordOf(strings, kind))) << where << ": " << WordOf(strings, kind).c_str();
             }
-            EXPECT_TRUE(Contains(AllText(FormatRulesPage(strings, kKongsPage)), WordOf(strings, ButtonKind::UpgradeKong))) << where;
-            EXPECT_TRUE(Contains(AllText(FormatRulesPage(strings, kCallingPage)), WordOf(strings, ButtonKind::Declare))) << where;
-            EXPECT_TRUE(Contains(AllText(FormatRulesPage(strings, kHandEndPage)), Tr(strings, "handover.next"))) << where;
+            EXPECT_TRUE(Contains(AllText(ClassicPage(strings, kKongsPage)), WordOf(strings, ButtonKind::UpgradeKong))) << where;
+            EXPECT_TRUE(Contains(AllText(ClassicPage(strings, kCallingPage)), WordOf(strings, ButtonKind::Declare))) << where;
+            EXPECT_TRUE(Contains(AllText(ClassicPage(strings, kHandEndPage)), Tr(strings, "handover.next"))) << where;
         });
     }
 
@@ -393,11 +397,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
         Vector<RulesPage> english;
         for (int page = 0; page < RulesPageCount(); ++page) {
-            english.push_back(FormatRulesPage(strings, page));
+            english.push_back(ClassicPage(strings, page));
         }
         ASSERT_TRUE(strings.SetLanguage("ru"_intern));
         for (int page = 0; page < RulesPageCount(); ++page) {
-            const RulesPage russian = FormatRulesPage(strings, page);
+            const RulesPage russian = ClassicPage(strings, page);
             const RulesPage& base = english[static_cast<size_t>(page)];
             EXPECT_NE(russian.title, base.title) << page;
             EXPECT_EQ(russian.lines.size(), base.lines.size()) << page;
@@ -448,7 +452,7 @@ namespace BECore::Mahjong::Tests {
         UIStrings& strings = OwnWords();
         ForEachLanguage(strings, [&](PoolString language) {
             const String where = Where(language, kPointsPage);
-            const RulesPage page = FormatRulesPage(strings, kPointsPage);
+            const RulesPage page = ClassicPage(strings, kPointsPage);
 
             struct Example {
                 ScoreInput input;
@@ -496,7 +500,7 @@ namespace BECore::Mahjong::Tests {
         const ScoreBreakdown noHonours = ScoreSeat(MakeInput("1p 2p 3p 4p 5p 6p 7p 8p 9p"));
         ForEachLanguage(strings, [&](PoolString language) {
             const String where = Where(language, kDoublesPage);
-            const RulesPage page = FormatRulesPage(strings, kDoublesPage);
+            const RulesPage page = ClassicPage(strings, kDoublesPage);
             ASSERT_EQ(page.items.size(), 5u) << where;  // the five kinds from `DragonSet` to `OneSuitNoHonours`
             EXPECT_EQ(page.items[0], DoublesItem(strings, dragon, ScoreKind::DragonSet)) << where;
             EXPECT_EQ(page.items[1], DoublesItem(strings, own, ScoreKind::OwnWindSet)) << where;
@@ -506,7 +510,7 @@ namespace BECore::Mahjong::Tests {
             // the order the page says: points times the multiplier, then the limit, then rounded up
             const ScoreBreakdown score = ScoreSeat(MakeInput(Format("{} Rd Rd Rd 5p 5p", quiet)));
             EXPECT_EQ(score.raw, score.points << score.doubles) << where;
-            EXPECT_EQ(score.score, RoundUpToTen(std::min(score.raw, LimitCap(kDefaultLimit)))) << where;
+            EXPECT_EQ(score.score, RoundUpTo(std::min(score.raw, LimitCap(kDefaultLimit)))) << where;
         });
     }
 
@@ -543,7 +547,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(cases.size(), static_cast<size_t>(kWinnerKinds));
         ForEachLanguage(strings, [&](PoolString language) {
             const String where = Where(language, kWinnerPage);
-            const RulesPage page = FormatRulesPage(strings, kWinnerPage);
+            const RulesPage page = ClassicPage(strings, kWinnerPage);
             ASSERT_EQ(page.items.size(), static_cast<size_t>(kWinnerKinds)) << where;
             for (size_t i = 0; i < cases.size(); ++i) {
                 const ScoreKind kind = static_cast<ScoreKind>(static_cast<int>(ScoreKind::OnlyPungs) + static_cast<int>(i));
@@ -563,7 +567,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(kLimitKinds, 12);
         ForEachLanguage(strings, [&](PoolString language) {
             const String where = Where(language, kLimitPage);
-            const RulesPage page = FormatRulesPage(strings, kLimitPage);
+            const RulesPage page = ClassicPage(strings, kLimitPage);
             ASSERT_EQ(page.items.size(), static_cast<size_t>(kLimitKinds)) << where;
             Set<String> names;
             for (int kind = kFirst; kind <= kLast; ++kind) {
@@ -583,7 +587,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(strings, [&](PoolString language) {
             String all;
             for (int page = 0; page < RulesPageCount(); ++page) {
-                AppendFormat(all, "{}\n", AllText(FormatRulesPage(strings, page)));
+                AppendFormat(all, "{}\n", AllText(ClassicPage(strings, page)));
             }
             for (int kind = static_cast<int>(ScoreKind::DragonSet); kind < static_cast<int>(EnumUtils<ScoreKind>::Count()); ++kind) {
                 const ScoreKind scoreKind = static_cast<ScoreKind>(kind);
@@ -615,7 +619,7 @@ namespace BECore::Mahjong::Tests {
         // the page names the factor in both languages, and as a number only: no word for it ("double", "вдвое") that would outlive a change
         UIStrings& strings = OwnWords();
         ForEachLanguage(strings, [&](PoolString language) {
-            const String text = AllText(FormatRulesPage(strings, kPaymentsPage));
+            const String text = AllText(ClassicPage(strings, kPaymentsPage));
             EXPECT_TRUE(Contains(text, kEastPaymentFactor)) << Where(language, kPaymentsPage);
             for (const char* word : {"double", "twice", "вдво", "дважды", "удво"}) {
                 EXPECT_EQ(text.find(word), String::npos) << Where(language, kPaymentsPage) << ": " << word;

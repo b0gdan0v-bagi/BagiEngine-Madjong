@@ -6,6 +6,7 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/ToolsCommon/PlaySeeds.h>
 #include <Mahjong/ToolsCommon/ReportText.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -288,6 +289,7 @@ namespace BECore::Mahjong::Arena {
         valid.count = config.count;
         valid.focus.push_back(config.player);
         valid.others = config.player;
+        valid.settings = config.settings;
         valid.jobs = config.jobs;
         const String problem = ValidateArenaConfig(valid);
         if (!problem.empty()) {
@@ -310,7 +312,7 @@ namespace BECore::Mahjong::Arena {
                     hitObserver(hand, actor);
                 };
                 const uint32_t seed = config.first + static_cast<uint32_t>(index);
-                const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, nullptr, &observer);
+                const std::expected<HandRecord, String> record = PlayArenaHand(seed, config.settings, players, false, nullptr, &observer);
                 if (!record.has_value()) {
                     return record.error();
                 }
@@ -326,6 +328,7 @@ namespace BECore::Mahjong::Arena {
         total.first = config.first;
         total.count = config.count;
         total.player = config.player.name;
+        total.settings = config.settings;
         for (const TableStats& slot : slots) {
             total.hands += slot.hands;
             total.drawn += slot.drawn;
@@ -352,6 +355,9 @@ namespace BECore::Mahjong::Arena {
         String text;
         const int64_t last = static_cast<int64_t>(stats.first) + stats.count - 1;
         text.append(Format("Table statistics: four {} seats, seeds {} .. {} ({} hands)\n", stats.player, stats.first, last, stats.hands));
+        if (Tools::ReportsRules(stats.settings)) {
+            text.append(Format("{}\n", Tools::RulesReportLine(stats.settings)));
+        }
         const int64_t won = stats.hands - stats.drawn;
         text.append(Format("hands won {}, drawn {} ({} %)\n", won, stats.drawn, Plain(PercentOf(stats.drawn, stats.hands))));
         for (size_t source = 0; source < kWinSourceCount; ++source) {

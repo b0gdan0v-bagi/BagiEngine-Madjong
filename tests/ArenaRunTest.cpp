@@ -297,7 +297,7 @@ namespace BECore::Mahjong::Arena {
             ArenaPlayers players;
             players.fill(others);
             players[focusSeat] = focus;
-            const std::expected<HandRecord, String> record = PlayArenaHand(kSeed, players);
+            const std::expected<HandRecord, String> record = PlayArenaHand(kSeed, MahjongSettings{}, players);
             ASSERT_TRUE(record.has_value());
             expected.pointsOfFocus += record->deltas[focusSeat];
             expected.winsOfFocus += record->winner == focusSeat ? 1 : 0;
@@ -372,7 +372,7 @@ namespace BECore::Mahjong::Arena {
             for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kFewSeeds; ++seed) {
                 ArenaPlayers players;
                 players.fill(PlayerOfSpec("normal"));
-                const std::expected<HandRecord, String> record = PlayArenaHand(seed, players);
+                const std::expected<HandRecord, String> record = PlayArenaHand(seed, MahjongSettings{}, players);
                 ASSERT_TRUE(record.has_value());
                 EXPECT_EQ(IsSeat(record->from), record->kind == ResultKind::Win) << "seed " << seed;
                 if (record->source == WinSource::SelfDraw && IsSeat(record->winner)) {
@@ -705,7 +705,7 @@ namespace BECore::Mahjong::Arena {
             if (seed == 4004 || (seed == 4002 && players[0].name != "normal" && players[1].name != "normal" && players[2].name != "normal" && players[3].name != "normal")) {
                 return std::unexpected(Format("seed {}: made up", seed));
             }
-            return PlayArenaHand(seed, players, timing, &worlds);
+            return PlayArenaHand(seed, MahjongSettings{}, players, timing, &worlds);
         };
         ArenaConfig config = ConfigOf({"normal", "easy"}, "random", kThreadSeeds);
         for (const int jobs : kJobCounts) {
@@ -719,7 +719,7 @@ namespace BECore::Mahjong::Arena {
             if (seed >= 4004) {
                 return std::unexpected(Format("seed {}: made up", seed));
             }
-            return PlayArenaHand(seed, players, timing, &worlds);
+            return PlayArenaHand(seed, MahjongSettings{}, players, timing, &worlds);
         };
         for (const int jobs : kJobCounts) {
             config.jobs = jobs;

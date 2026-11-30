@@ -38,8 +38,9 @@ namespace BECore::Mahjong {
      * @brief Each candidate discard of a seat on its turn, rated in points from the seat's own draws, best expected value first.
      *
      * A pure function of the `TableView` (so no peeking) and of `OwnDrawsValue.h`; no rng, no static state, so the answer does not
-     * depend on call order. Empty for `depth` below 1, for a view that is not `Phase::Discard` with the seat to act, and when no plain
-     * discard is listed. `depth` is clamped to `kOwnDrawsMaxDepth`.
+     * depend on call order. The scores and payments are those of `view.rules`, and a win below their minimum score counts as none.
+     * Empty for `depth` below 1, for a view that is not `Phase::Discard` with the seat to act, and when no plain discard is listed.
+     * `depth` is clamped to `kOwnDrawsMaxDepth`.
      *
      * **The candidates** are the listed plain (non-declaring) discards whose hand left has a shanten at most `kSearchShantenSlack` above
      * the best, at most `kOwnDrawsMaxCandidates` of them in the order of `RateDiscards`. Ties of `expected` keep that order.
@@ -54,9 +55,9 @@ namespace BECore::Mahjong {
      *
      * **What it leaves out**, all on purpose: the opponents are the table `Alive` (their number of declarations, no hand is modelled);
      * a win on a discard only with `OwnDrawsModel::discardWins` (and then without the priority between claims or the discards after
-     * the seat's last draw), else only the own draws; the limit is `kDefaultLimit` (the view has none; a lower setting only caps
-     * a score); a draw is taken from the whole unseen pool, the opponents' concealed tiles included, as every unseen copy is; the tile
-     * of an unchanged draw is not counted as seen or as discarded; a win on the last live tile is not marked.
+     * the seat's last draw), else only the own draws; the limit is `AssumedLimit` (the view has none; a lower setting only
+     * caps a score); a draw is taken from the whole unseen pool, the opponents' concealed tiles included, as every unseen copy is;
+     * the tile of an unchanged draw is not counted as seen or as discarded; a win on the last live tile is not marked.
      */
     [[nodiscard]] Vector<DiscardValue> ValueDiscards(const TableView& view, int depth);
 
@@ -81,7 +82,8 @@ namespace BECore::Mahjong {
      * declaration) and the first round is lost. That root is expanded over every draw that has an unseen copy, each followed by the
      * best discard that declares; the later declaration is one own discard more in `callingAtDiscardCount`, so what the lost round
      * costs comes out of `ScoreSeat` and the shorter horizon, not out of a constant. Below the root nothing differs. Empty where
-     * `ValueDiscards` is, and for a view that lists no declaring discard.
+     * `ValueDiscards` is, and for a view that lists no declaring discard. Where the rules do not ask for the declaration to win,
+     * no round is lost: the discards are rated as `ValueDiscards` rates them without the first-discard double.
      */
     [[nodiscard]] Vector<DiscardValue> ValueLater(const TableView& view, const OwnDrawsModel& model);
 

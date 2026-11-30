@@ -21,24 +21,24 @@ namespace BECore::Mahjong {
         return numerator < 0 ? -RoundedDiv(-numerator, denominator) : RoundedDiv(numerator, denominator);
     }
 
-    int64_t WinPayoff(int score, bool seatIsEast) noexcept {
-        // East: all kSeatCount - 1 payments are doubled. Another seat: East's payment is doubled, the other kSeatCount - 2 are not.
-        const int64_t payments = seatIsEast ? (kSeatCount - 1) * kEastPaymentFactor : kEastPaymentFactor + kOtherLosers;
+    int64_t WinPayoff(int score, bool seatIsEast, int eastFactor) noexcept {
+        // East: all kSeatCount - 1 payments carry the factor. Another seat: East's payment does, the other kSeatCount - 2 do not.
+        const int64_t payments = seatIsEast ? (kSeatCount - 1) * eastFactor : eastFactor + kOtherLosers;
         return payments * score * kMilliPerPoint;
     }
 
-    int64_t NotWinningValue(int standingScore, bool seatIsEast, const TypicalScores& typical) noexcept {
+    int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor, const TypicalScores& typical) noexcept {
         const int64_t points = kOtherLosers * (static_cast<int64_t>(standingScore) - typical.loser) - typical.winner;
-        // The factor of every payment as numerator / denominator: East has `kEastPaymentFactor` on all of them. Another seat has it on
-        // the payment with East only, which is the winner with chance 1/(kSeatCount - 1) and one of the losers otherwise, so each of
-        // its payments has the expected factor (kEastPaymentFactor + kSeatCount - 2) / (kSeatCount - 1).
-        const int64_t numerator = seatIsEast ? kEastPaymentFactor : kEastPaymentFactor + kOtherLosers;
+        // The factor of every payment as numerator / denominator: East has `eastFactor` on all of them. Another seat has it on the
+        // payment with East only, which is the winner with chance 1/(kSeatCount - 1) and one of the losers otherwise, so each of its
+        // payments has the expected factor (eastFactor + kSeatCount - 2) / (kSeatCount - 1).
+        const int64_t numerator = seatIsEast ? eastFactor : eastFactor + kOtherLosers;
         const int64_t denominator = seatIsEast ? 1 : kSeatCount - 1;
         return RoundedDivSigned(numerator * points * kMilliPerPoint, denominator);
     }
 
-    int64_t NotWinningValue(int standingScore, bool seatIsEast) noexcept {
-        return NotWinningValue(standingScore, seatIsEast, TypicalScoresOf(seatIsEast));
+    int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor) noexcept {
+        return NotWinningValue(standingScore, seatIsEast, eastFactor, TypicalScoresOf(seatIsEast));
     }
 
     int64_t DiscardRoundChance(int64_t share) noexcept {

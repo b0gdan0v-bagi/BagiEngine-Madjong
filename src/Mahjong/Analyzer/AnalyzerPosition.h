@@ -23,6 +23,8 @@ namespace BECore::Mahjong::Analyzer {
         HandAction logged;
         int hand = 0;
         int actionIndex = 0;
+        /// The preset of the log's match (`MahjongSettings::rulesName`, the classic as empty); the rules themselves are in `view`.
+        PoolString rulesName;
     };
 
     /**
@@ -45,6 +47,9 @@ namespace BECore::Mahjong::Analyzer {
      * @brief A hand-written position, as the view of its seat (`docs/ev-analyzer.md`, "Where a position comes from"). Line based; `#`
      *        starts a comment; tiles are the notation of `Tile.h`; seats are 0..3 and run counter-clockwise.
      *
+     * The position is of a hand played under the rules and the limit of `settings`, for which the text has no line (whether the set has
+     * flowers is the text's own, not the settings'): a meld those rules do not allow cannot exist.
+     *
      * | line | meaning |
      * |------|---------|
      * | `seat S` | the seat the position is for (default 0) |
@@ -66,7 +71,7 @@ namespace BECore::Mahjong::Analyzer {
      * then the wall, in a fixed order (the model needs some consistent fill; it never reaches the analysis, which gets
      * `MakeTableView`). `HandModel::Restore` judges what can exist, and `legal` comes from the model, not from the text. Nothing is guessed: an error names the line.
      */
-    [[nodiscard]] std::expected<TableView, String> ParsePosition(StringView text);
+    [[nodiscard]] std::expected<TableView, String> ParsePosition(StringView text, const MahjongSettings& settings);
     // clang-format on
 
 }  // namespace BECore::Mahjong::Analyzer

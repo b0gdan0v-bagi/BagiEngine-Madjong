@@ -1,6 +1,6 @@
 # Game/ — the rules as plain C++
 
-Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drives everything here. Every number of the rules is a named constant of its header.
+Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults.
 
 ## Files
 
@@ -10,6 +10,7 @@ Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drive
 | `MahjongRng.h` | seeded mt19937 with a hand-written Fisher-Yates. **Never `std::shuffle` or `std::*_distribution`**: one seed must give one game on every platform |
 | `Wall`, `Deal`, `PlayerHand.h`, `FixedWall` | the wall, the deal, melds; `FixedWall`: a wall laid out tile by tile (a position to start from) |
 | `HandShape`, `Shanten` | pure functions on tile counts (`Shanten` knows four sets and a pair only) |
+| `RuleSet`, `MahjongSettings.h` | the settings of a game; `rulesName`: the preset `rules` come from (`../Rules/`), **empty for the classic**, read by `RulesNameOf`; whoever changes `rules` keeps the name true, or the match's log does not read back. `rules`: points, doubles, rounding, thresholds, East's factor, limit hands, the procedure of a hand. `IsPlayable(RuleSet)` bounds every number. A new rule that is a number or a switch goes there; one that needs a new pattern or step is code |
 | `HandModel`, `Score*`, `Payments`, `ScoreHand`, `Match` | one hand, scoring, a match (below) |
 | `Computer*`, `DiscardDanger`, `OwnDraws*`, `ComputerWeights` | the computer player and its knobs (below); `ComputerWeights` (`docs/bot-weights.md`) is in no level and the hints never use it |
 | `TableSession`, `MatchLog` | who acts next; the log of a match (below) |
@@ -24,39 +25,41 @@ A model never begun is a finished drawn hand: a result exists exactly when the p
 
 - **Phases:** draws are automatic, so a seat only sees a phase it can act in. In `Claim`, `CurrentSeat()` is the discarder.
 - **Actions** return `std::expected<void, HandError>`; **a refused action changes nothing.** Nothing is compulsory. `LegalActions(seat)` lists exactly what `Apply(seat, action)` accepts: the computer player and the control API act through it.
+- **Switches** of `rules.play`: `callingRequired` (off: a win needs no declaration, which stays open and keeps its double), `chowAllowed`, `robbingKongAllowed` (off: an upgrade completes at once). `Restore` follows the same three.
 - **Claims:** a window opens only if some seat has a legal claim; each seat decides once, till no undecided seat can beat the best. Priority mahjong > pung/kong > chow; of two mahjong claims the larger `Offset` from the discarder wins.
 - **Kongs:** an upgrade only with the tile drawn this turn, not a kept copy, not right after a claim; it can be robbed.
+- **Minimum score** (`rules.play.minimumScore`): a win is listed and accepted only if the score it would settle at reaches it, both scored from `MakeWinInput`; with 0 nothing is scored during play.
 - `PendingTile()` is valid only while a window is open; `DrawnTile(seat)` only for the current seat that really drew.
 - `LastClaimWindow()` and `Moves()` are public data, so the table may show them to anyone.
 - **Capture / Restore** are for the search player and the tests; the rules never call them. `Restore` refuses a state no play could reach. **A new member of `HandModel` goes into `HandState`, `Capture`, `Restore` and the `Describe` of `HandModelRestoreTest` together.**
-- The shape and claim checks (`IsWaiting`, `AcceptanceOf`, `NextActor`) allocate nothing, `LegalActions` only its list.
+- The shape and claim checks (`IsWaiting`, `AcceptanceOf`, `NextActor`) allocate nothing, `LegalActions` only its list; scoring for a minimum allocates.
 
 ## Scoring
 
-`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. Order: points x 2^doubles (saturating), then the limit, then round up to ten.
+`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. Order: points x 2^doubles (saturating), then the limit, then round up (limit and score by `rules.rounding`). Every number but the limit comes from `ScoreInput::rules`; a line worth no points and no doubles is not written (a limit hand's line always is).
 
 - **Readings:** the hand is read as sets and a pair; the reading with the largest `raw` wins and all lines come from one reading. A seat that does not win scores its melds, concealed pungs and best pair, no chows looked for.
-- **Limit hands** (winner only) score the limit as a single line, no other line read; the first match in the enum order wins.
-- **Payments** (`Settle`) are zero-sum; a drawn hand pays nothing. `SettleHand(model)` scores all four seats, also in a drawn hand, for the score table.
+- **Limit hands** (winner only) score the limit as a single line, no other line read; the first match in the enum order wins. One switched off in `rules.limitHands` is skipped; the winning shapes stay, so seven pairs or thirteen orphans that are off score by their lines.
+- **Payments** (`Settle`) are zero-sum, East's share by `rules.eastPaymentFactor`; a drawn hand pays nothing. `SettleHand(model)` scores all four seats, also in a drawn hand, for the score table.
 
 ### Scoring readings decided by the owner (2026-11-08)
 
-Each is one place to change: no points = nothing but the 20 (`AddNoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `kObviouslyLastCopies`); calling in the first hand = with the first discard; terminals everywhere counts the pair and chows with 1/9; a winning discard opens its set, a self-draw does not (`AddDecompositionReadings`); a flower both own and round doubles twice; order is points x 2^doubles, then the limit, then round up; only winning tile = the 13 wait on that one kind; limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set is a pung or kong of the pair's suit, four kongs open or concealed; a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. Flowers are never offered to a player (`flowers = false`; only the control `reset` turns them on).
+Each is one place to change: no points = nothing but the 20 (`AddNoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `rules.obviousCopies`); calling in the first hand = with the first discard; terminals everywhere counts the pair and chows with 1/9; a winning discard opens its set, a self-draw does not (`AddDecompositionReadings`); a flower both own and round doubles twice; order is points x 2^doubles, then the limit, then round up; only winning tile = the 13 wait on that one kind; limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set is a pung or kong of the pair's suit, four kongs open or concealed; a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. Flowers are never offered to a player (`flowers = false`; only the control `reset` turns them on).
 
 ## Match
 
-One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` (`IsPlayable`): every save, log and `set_state` starts through it, so no sum of points leaves an `int` (`static_assert` in `Match.cpp`). `ApplySettlement` is for tests. After the match, `East()` / `Winds()` describe the hand that would come next. A start from a `FixedStart` has no draw for East; the seed seeds the next hands.
+One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` and `RuleSet.h` (`IsPlayable`; `minimumScore` at most the `LimitCap`): every save, log and `set_state` starts through it, so no sum of points leaves an `int` (`static_assert` in `Match.cpp`). `ApplySettlement` is for tests. After the match, `East()` / `Winds()` describe the hand that would come next. A start from a `FixedStart` has no draw for East; the seed seeds the next hands.
 
 ## Computer player
 
-A computer never gets the `HandModel`: it gets `MakeTableView(model, seat)`, so **no peeking is true by construction**; the hints and the control API reuse the view. `TableView` has a defaulted `==` the no-peeking tests compare by, so a new field is covered at once. It chooses only from `view.legal`; its own `MahjongRng` only breaks ties.
+A computer never gets the `HandModel`: it gets `MakeTableView(model, seat)` (with the `rules`: **read from the view, never taken as the classic**), so **no peeking is true by construction**; the hints and the control API reuse the view. `TableView` has a defaulted `==` the no-peeking tests compare by, so a new field is covered at once. It chooses only from `view.legal`; its own `MahjongRng` only breaks ties.
 
-- **Turn** (`TurnStep`), first rule that applies: (1) `DeclareWin`; (2) declare the calling hand with the discard that leaves the most unseen winning copies; (3) a kong when the hand without it is no worse; (4) a declared hand keeps the wait with the most unseen copies; (5) `BestDiscard`: lowest `Shanten`, then highest acceptance, then lowest `KeepValue`, then the rng (with `readDanger` the lowest danger before `KeepValue` in 2, 4 and 5). Seven pairs, orphans and limit hands are never aimed at.
-- **Claims** (`ClaimStep`): (1) mahjong whenever listed; (2) a waiting hand passes all but a kong that keeps the wait and pays more; (3) a claim that lowers the shanten, or keeps it for a value pung/kong, best by shanten, acceptance, rank, rng; (4) else `Pass`. No defence.
+- **Turn** (`TurnStep`), first rule that applies: (1) `DeclareWin`; (2) declare the calling hand with the discard that leaves the most unseen winning copies (skipped where winning needs no declaration and it would add no double); (3) a kong when the hand without it is no worse; (4) a hand that is declared, or wins without it, keeps the wait with the most unseen copies; (5) `BestDiscard`: lowest `Shanten`, then highest acceptance, then lowest `KeepValue`, then the rng (with `readDanger` the lowest danger before `KeepValue` in 2, 4 and 5). Seven pairs, orphans and limit hands are never aimed at.
+- **Claims** (`ClaimStep`): (1) mahjong whenever listed; (2) a waiting hand passes all but a kong that keeps the wait and pays more; (3) a claim that lowers the shanten, or keeps it for a value pung/kong (a pung with a double under the rules), best by shanten, acceptance, rank, rng; (4) else `Pass`. No defence.
 - The choosers `DecideTurn` / `DecideClaim` return the action with the rule that decided (`TurnStep`, `ClaimStep`), and the pieces of the rating are public. **`ComputerExplain` (the hints' advice) builds on those only: a new chooser rule goes into `TurnStep` / `ClaimStep` and there**, and `RateDiscards` and the advice follow the chooser's one order (`IsBetter`).
 - **Levels** (`ComputerLevel.h`): 1..10, Easy 1, Normal 5 (default). 2..4 are skip-knob profiles between them; **6..10 are Normal placeholders**, because no player inside the time rule beats Normal (`docs/bot-search.md`, "Levels"). The search, own-draws, `weighted` and `readDanger` knobs are off in every level. **A knob that is off draws nothing from the rng**; Normal is pinned by golden scores in `ComputerLevelTest`. `SeatLevels` keeps all four entries, also of person seats, so a seat that turns computer again keeps its level. A player change is judged by the arena's paired row (`../Arena/CLAUDE.md`).
-- **Search** (`ComputerSearch.h`, `docs/bot-search.md`): when on, Normal's choice is the baseline and a candidate replaces it only beyond `searchMargin`, every candidate played in the same worlds with the same seed. A decision is a resumable `SearchRun`: begun = the one draw from the player's rng, after which it holds copies only and touches no rng or model. The worlds are independent: **`Game/` starts no thread and the answer is the stepped run's whatever the order.**
-- **Own-draws value** (`OwnDraws.h`, `docs/own-draws-ev.md`): a pure function of a `TableView`, **fixed point only**, no rng, no static state, so one view gives one answer on every platform.
+- **Search** (`ComputerSearch.h`, `docs/bot-search.md`): when on, Normal's choice is the baseline and a candidate replaces it only beyond `searchMargin`, every candidate played in the same worlds with the same seed. A world is a hand of the view's `rules` at `AssumedLimit` (the view holds no limit); under a minimum score it lists what the view lists. A decision is a resumable `SearchRun`: begun = the one draw from the player's rng, after which it holds copies only and touches no rng or model. The worlds are independent: **`Game/` starts no thread and the answer is the stepped run's whatever the order.**
+- **Own-draws value** (`OwnDraws.h`, `docs/own-draws-ev.md`): a pure function of a `TableView`, **fixed point only**, no rng, no static state, so one view gives one answer on every platform. A win under the minimum score counts as none; the typical scores stay as measured under the classic.
 - **Discard danger** (`DiscardDanger.h`) reads public data only. **A suit kind with all four copies seen is not safe by itself**, only an honour is.
 - `ComputerTable`: four players seeded by `SeatSeed(tableSeed, i)`; a refusal of a computer's action is a defect, returned as the error. It knows no seat setup; that is `TableSession`.
 

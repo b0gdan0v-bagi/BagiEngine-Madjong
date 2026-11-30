@@ -623,7 +623,7 @@ namespace BECore::Mahjong {
     void MahjongHudComponent::PublishRulesPage() {
         Scene& scene = GetScene();
         const UIStrings& strings = CoreManager::GetUIStrings();
-        const RulesPage page = FormatRulesPage(strings, _rulesPage);
+        const RulesPage page = FormatRulesPage(strings, _rulesSettings, _rulesPage);
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::rulesTitle, StringView(page.title));
         vars.Set(Ids::rulesPager, StringView(RulesPagerText(strings, _rulesPage)));
@@ -672,9 +672,12 @@ namespace BECore::Mahjong {
         }
         if (open) {
             const uint64_t stringsVersion = CoreManager::GetUIStrings().GetVersion();
-            if (!_rulesShown || _rulesPublishedPage != _rulesPage || _rulesStrings != stringsVersion) {
+            const Match& match = game->GetMatch();
+            const MahjongSettings& settings = match.GetPhase() == MatchPhase::NotStarted ? game->GetSettings() : match.GetSettings();
+            if (!_rulesShown || _rulesPublishedPage != _rulesPage || _rulesStrings != stringsVersion || !GiveSameRulesPages(_rulesSettings, settings)) {
                 _rulesPublishedPage = _rulesPage;
                 _rulesStrings = stringsVersion;
+                _rulesSettings = settings;
                 PublishRulesPage();
             }
         }

@@ -1,9 +1,7 @@
 #include "RulesText.h"
 
 #include <Mahjong/Game/Deal.h>
-#include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Match.h>
-#include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/TileSet.h>
 #include <Mahjong/Game/Wall.h>
@@ -17,15 +15,14 @@ namespace BECore::Mahjong {
         /// The dealt tiles and East's first draw.
         inline constexpr int kEastOpeningTiles = kDealtTiles + 1;
 
-        // The match page words these defaults: a change of either rule fails the build, then the words of the page are the fix.
-        static_assert(MahjongSettings{}.replayDrawnHand, "the page of the match says that a drawn hand is played again");
+        // No setting changes this rule: if the code does, the build fails here, then the words of the page are the fix.
         static_assert(kEastRepeatCountsAsHand, "the page of the match says that an East repeat counts as a hand");
 
-        /// The numbers and button words the page texts put in (`{dealt}`, `{pung}`, ...), from the named constants of the rules and the
-        /// string table, so no text holds a number of its own. Not copyable: the views of `_args` point into `_values`.
+        /// What the page texts put in (`{dealt}`, `{winPoints}`, `{pung}`, ...), from the settings of the match, the named constants and
+        /// the string table, so no text holds a number of its own. Not copyable: the views of `_args` point into `_values`.
         class RulesArgs {
         public:
-            explicit RulesArgs(const UIStrings& strings) : _strings(strings) {
+            RulesArgs(const UIStrings& strings, const MahjongSettings& settings) : _strings(strings) {
                 Number("tiles", static_cast<long long>(kTileSetSize));
                 Number("ranks", kRanksPerSuit);
                 Number("copies", kCopiesPerTile);
@@ -37,21 +34,23 @@ namespace BECore::Mahjong {
                 Number("loose", static_cast<long long>(kLooseTiles));
                 Number("deadWall", static_cast<long long>(kDeadWallTiles));
 
-                // The points and the doubles (`Score.h`), the payments, the match.
-                Number("winPoints", kWinPoints);
-                Number("wallTilePoints", kWinTileFromWallPoints);
-                Number("onlyTilePoints", kOnlyWinningTilePoints);
-                Number("simplePung", kOpenSimplePungPoints);
-                Number("honourFactor", kHonourPointsFactor);
-                Number("concealedFactor", kConcealedPointsFactor);
-                Number("kongFactor", kKongPointsFactor);
-                Number("pairPoints", kPairPoints);
-                Number("rounding", kScoreRounding);
-                Number("limit", LimitCap(kDefaultLimit));
-                Number("obviousCopies", kObviouslyLastCopies);
-                Number("severalKongs", kSeveralKongsCount);
-                Number("eastFactor", kEastPaymentFactor);
-                Number("startScore", kStartingScore);
+                // The points and the thresholds of the rules, the payments, the match.
+                const RuleSet& rules = settings.rules;
+                Number("winPoints", rules.points.win);
+                Number("wallTilePoints", rules.points.winTileFromWall);
+                Number("onlyTilePoints", rules.points.onlyWinningTile);
+                Number("simplePung", rules.points.openSimplePung);
+                Number("honourFactor", rules.points.honourFactor);
+                Number("concealedFactor", rules.points.concealedFactor);
+                Number("kongFactor", rules.points.kongFactor);
+                Number("pairPoints", rules.points.pair);
+                Number("rounding", rules.rounding);
+                Number("limit", LimitCap(settings.limit, rules.rounding));
+                Number("minimum", rules.play.minimumScore);
+                Number("obviousCopies", rules.obviousCopies);
+                Number("severalKongs", rules.severalKongsCount);
+                Number("eastFactor", rules.eastPaymentFactor);
+                Number("startScore", settings.startingScore);
                 Number("fullHands", kFullMatchHands);
                 Number("shortHands", kShortMatchHands);
                 Number("rounds", kRoundsPerMatch);
@@ -63,6 +62,9 @@ namespace BECore::Mahjong {
                 Add("dots", Tr(strings, "suit.Dots"));
                 Add("bamboo", Tr(strings, "suit.Bamboo"));
                 Add("characters", Tr(strings, "suit.Characters"));
+
+                const StringView preset = RulesNameOf(settings);
+                Add("preset", String(preset.data(), preset.size()));
 
                 Add("mahjong", WordOf(strings, ButtonKind::ClaimMahjong));
                 Add("pung", WordOf(strings, ButtonKind::ClaimPung));
@@ -144,52 +146,66 @@ namespace BECore::Mahjong {
             return ScoreLineText(strings, ScoreLine{kind, tile, points, doubles});
         }
 
-        /// The kinds of `first` to `last` as items, walked in enum order so a kind added between the two shows up by itself (`doublesOf`
-        /// must know it: the callers' switches assert in their `default`).
-        template <typename DoublesOf>
-        Items DoublesItems(const UIStrings& strings, ScoreKind first, ScoreKind last, DoublesOf doublesOf) {
+        /// The kinds of `first` to `last` that `isListed` keeps, walked in enum order so a kind added between the two shows up by itself
+        /// (the callers' switches assert in their `default`). `doublesOf` is what the line says besides the name.
+        template <typename IsListed, typename DoublesOf>
+        Items KindItems(const UIStrings& strings, ScoreKind first, ScoreKind last, IsListed isListed, DoublesOf doublesOf) {
             Items items;
             for (size_t kind = static_cast<size_t>(first); kind <= static_cast<size_t>(last); ++kind) {
                 const auto scoreKind = static_cast<ScoreKind>(kind);
-                items.push_back(ScoreItem(strings, scoreKind, Tile{}, 0, doublesOf(scoreKind)));
+                if (isListed(scoreKind)) {
+                    items.push_back(ScoreItem(strings, scoreKind, Tile{}, 0, doublesOf(scoreKind)));
+                }
             }
             return items;
         }
 
-        /// Page 8: worked examples of the points of a set, each the product of the named factors of `Score.h` that the scoring multiplies.
-        /// The tiles are examples, not rules: any simple, terminal and dragon would do.
-        Items ItemsOfPoints(const UIStrings& strings) {
+        /// The kinds of `first` to `last` that are worth a double, with its value.
+        template <typename DoublesOf>
+        Items DoublesItems(const UIStrings& strings, ScoreKind first, ScoreKind last, DoublesOf doublesOf) {
+            return KindItems(strings, first, last, [&](ScoreKind kind) { return doublesOf(kind) > 0; }, doublesOf);
+        }
+
+        /// Page 8: worked examples of the points of a set, each the product of the factors that the scoring multiplies; a set worth nothing
+        /// is not listed, as no score writes it. The tiles are examples, not rules: any simple, terminal and dragon would do.
+        Items ItemsOfPoints(const UIStrings& strings, const MahjongSettings& settings) {
             const Tile simple = Tile::Suited(TileSuit::Dots, 5);
             const Tile terminal = Tile::Suited(TileSuit::Bamboo, kRanksPerSuit);
             const Tile dragon = Tile::FromDragon(0);
-            const int simplePung = kOpenSimplePungPoints;
-            const int honourPung = simplePung * kHonourPointsFactor;
-            const auto open = [&](const String& line) { return Tr(strings, "rules.points.open", {{"line", line}}); };
-            const auto concealed = [&](const String& line) { return Tr(strings, "rules.points.concealed", {{"line", line}}); };
+            const ScorePoints& points = settings.rules.points;
+            const int simplePung = points.openSimplePung;
+            const int honourPung = simplePung * points.honourFactor;
             Items items;
-            items.push_back(open(ScoreItem(strings, ScoreKind::Pung, simple, simplePung, 0)));
-            items.push_back(open(ScoreItem(strings, ScoreKind::Pung, terminal, honourPung, 0)));
-            items.push_back(concealed(ScoreItem(strings, ScoreKind::Pung, simple, simplePung * kConcealedPointsFactor, 0)));
-            items.push_back(open(ScoreItem(strings, ScoreKind::Kong, simple, simplePung * kKongPointsFactor, 0)));
-            items.push_back(concealed(ScoreItem(strings, ScoreKind::Kong, dragon, honourPung * kConcealedPointsFactor * kKongPointsFactor, 0)));
-            items.push_back(ScoreItem(strings, ScoreKind::Pair, dragon, kPairPoints, 0));
+            const auto add = [&](const char* prefixKey, ScoreKind kind, Tile tile, int value) {
+                if (value > 0) {
+                    String line = ScoreItem(strings, kind, tile, value, 0);
+                    items.push_back(prefixKey != nullptr ? Tr(strings, prefixKey, {{"line", line}}) : eastl::move(line));
+                }
+            };
+            add("rules.points.open", ScoreKind::Pung, simple, simplePung);
+            add("rules.points.open", ScoreKind::Pung, terminal, honourPung);
+            add("rules.points.concealed", ScoreKind::Pung, simple, simplePung * points.concealedFactor);
+            add("rules.points.open", ScoreKind::Kong, simple, simplePung * points.kongFactor);
+            add("rules.points.concealed", ScoreKind::Kong, dragon, honourPung * points.concealedFactor * points.kongFactor);
+            add(nullptr, ScoreKind::Pair, dragon, points.pair);
             return items;
         }
 
-        /// Page 9: the doubles every seat can have, valued by the constants of the kinds so the page agrees with the score table.
-        Items ItemsOfDoubles(const UIStrings& strings) {
-            return DoublesItems(strings, ScoreKind::DragonSet, ScoreKind::OneSuitNoHonours, [](ScoreKind kind) {
+        /// Page 9: the doubles every seat can have.
+        Items ItemsOfDoubles(const UIStrings& strings, const MahjongSettings& settings) {
+            const ScoreDoubles& doubles = settings.rules.doubles;
+            return DoublesItems(strings, ScoreKind::DragonSet, ScoreKind::OneSuitNoHonours, [&](ScoreKind kind) {
                 switch (kind) {
                     case ScoreKind::DragonSet:
-                        return kDragonSetDoubles;
+                        return doubles.dragonSet;
                     case ScoreKind::OwnWindSet:
-                        return kOwnWindSetDoubles;
+                        return doubles.ownWindSet;
                     case ScoreKind::RoundWindSet:
-                        return kRoundWindSetDoubles;
+                        return doubles.roundWindSet;
                     case ScoreKind::OneSuitWithHonours:
-                        return kOneSuitWithHonoursDoubles;
+                        return doubles.oneSuitWithHonours;
                     case ScoreKind::OneSuitNoHonours:
-                        return kOneSuitNoHonoursDoubles;
+                        return doubles.oneSuitNoHonours;
                     default:
                         ASSERT(false, "RulesText: a kind between DragonSet and OneSuitNoHonours has no doubles here");
                         return 0;
@@ -198,33 +214,35 @@ namespace BECore::Mahjong {
         }
 
         /// Page 10: the doubles only the winner can have.
-        Items ItemsOfWinnerDoubles(const UIStrings& strings) {
-            return DoublesItems(strings, ScoreKind::OnlyPungs, ScoreKind::CallingFirstHand, [](ScoreKind kind) {
+        Items ItemsOfWinnerDoubles(const UIStrings& strings, const MahjongSettings& settings) {
+            const ScoreDoubles& doubles = settings.rules.doubles;
+            const bool robbing = settings.rules.play.robbingKongAllowed;
+            return DoublesItems(strings, ScoreKind::OnlyPungs, ScoreKind::CallingFirstHand, [&](ScoreKind kind) {
                 switch (kind) {
                     case ScoreKind::OnlyPungs:
-                        return kOnlyPungsDoubles;
+                        return doubles.onlyPungs;
                     case ScoreKind::NoPoints:
-                        return kNoPointsDoubles;
+                        return doubles.noPoints;
                     case ScoreKind::LooseTile:
-                        return kLooseTileDoubles;
+                        return doubles.looseTile;
                     case ScoreKind::LastTile:
-                        return kLastTileDoubles;
+                        return doubles.lastTile;
                     case ScoreKind::RobbedKong:
-                        return kRobbedKongDoubles;
+                        return robbing ? doubles.robbedKong : 0;
                     case ScoreKind::LittleFourWinds:
-                        return kLittleFourWindsDoubles;
+                        return doubles.littleFourWinds;
                     case ScoreKind::LittleThreeDragons:
-                        return kLittleThreeDragonsDoubles;
+                        return doubles.littleThreeDragons;
                     case ScoreKind::TerminalsOrHonoursEverywhere:
-                        return kTerminalsOrHonoursEverywhereDoubles;
+                        return doubles.terminalsOrHonoursEverywhere;
                     case ScoreKind::FullyConcealed:
-                        return kFullyConcealedDoubles;
+                        return doubles.fullyConcealed;
                     case ScoreKind::SeveralKongs:
-                        return kSeveralKongsDoubles;
+                        return doubles.severalKongs;
                     case ScoreKind::ObviouslyLast:
-                        return kObviouslyLastDoubles;
+                        return doubles.obviouslyLast;
                     case ScoreKind::CallingFirstHand:
-                        return kCallingFirstHandDoubles;
+                        return doubles.callingFirstHand;
                     default:
                         ASSERT(false, "RulesText: a kind between OnlyPungs and CallingFirstHand has no doubles here");
                         return 0;
@@ -232,9 +250,122 @@ namespace BECore::Mahjong {
             });
         }
 
-        /// Page 11: every limit hand, by name.
-        Items ItemsOfLimitHands(const UIStrings& strings) {
-            return DoublesItems(strings, ScoreKind::ConcealedPungsOneSuit, ScoreKind::LooseTileFiveDots, [](ScoreKind) { return 0; });
+        bool IsOn(const LimitHandRules& on, ScoreKind kind) {
+            switch (kind) {
+                case ScoreKind::ConcealedPungsOneSuit:
+                    return on.concealedPungsOneSuit;
+                case ScoreKind::HonoursOnly:
+                    return on.honoursOnly;
+                case ScoreKind::TerminalsOnly:
+                    return on.terminalsOnly;
+                case ScoreKind::AllGreen:
+                    return on.allGreen;
+                case ScoreKind::SevenPairsHonours:
+                    return on.sevenPairsHonours;
+                case ScoreKind::SevenPairsOneSuit:
+                    return on.sevenPairsOneSuit;
+                case ScoreKind::BigThreeDragons:
+                    return on.bigThreeDragons;
+                case ScoreKind::BigFourWinds:
+                    return on.bigFourWinds;
+                case ScoreKind::FourKongs:
+                    return on.fourKongs;
+                case ScoreKind::ThirteenOrphans:
+                    return on.thirteenOrphans;
+                case ScoreKind::LastTileOneDot:
+                    return on.lastTileOneDot;
+                case ScoreKind::LooseTileFiveDots:
+                    return on.looseTileFiveDots;
+                default:
+                    ASSERT(false, "RulesText: a kind between ConcealedPungsOneSuit and LooseTileFiveDots has no switch here");
+                    return false;
+            }
+        }
+
+        /// Page 11: the limit hands that are on, by name.
+        Items ItemsOfLimitHands(const UIStrings& strings, const MahjongSettings& settings) {
+            const LimitHandRules& on = settings.rules.limitHands;
+            return KindItems(strings, ScoreKind::ConcealedPungsOneSuit, ScoreKind::LooseTileFiveDots, [&](ScoreKind kind) { return IsOn(on, kind); }, [](ScoreKind) { return 0; });
+        }
+
+        bool HasNoLimitHand(const MahjongSettings& settings) {
+            for (size_t kind = static_cast<size_t>(ScoreKind::ConcealedPungsOneSuit); kind <= static_cast<size_t>(ScoreKind::LooseTileFiveDots); ++kind) {
+                if (IsOn(settings.rules.limitHands, static_cast<ScoreKind>(kind))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        bool NeedsNoCalling(const MahjongSettings& settings) {
+            return !settings.rules.play.callingRequired;
+        }
+        bool HasNoChow(const MahjongSettings& settings) {
+            return !settings.rules.play.chowAllowed;
+        }
+        bool HasNoRobbing(const MahjongSettings& settings) {
+            return !settings.rules.play.robbingKongAllowed;
+        }
+        bool CountsDrawnHand(const MahjongSettings& settings) {
+            return !settings.replayDrawnHand;
+        }
+
+        /// A line of `kPages` that is not true under some settings: the first row of its key that applies puts `instead` in its place, a
+        /// null one leaves the line out.
+        struct LineVariant {
+            const char* line;
+            bool (*applies)(const MahjongSettings&);
+            const char* instead;
+        };
+
+        const LineVariant kLineVariants[] = {
+            {"rules.turn.line4", &HasNoChow, "rules.turn.line4.noChow"},
+            {"rules.claims.line2", &HasNoChow, "rules.claims.line2.noChow"},
+            {"rules.claims.line3", &NeedsNoCalling, "rules.claims.line3.noCalling"},
+            {"rules.claims.line4", &HasNoChow, "rules.claims.line4.noChow"},
+            {"rules.kongs.line5", &HasNoRobbing, "rules.kongs.line5.noRobbing"},
+            {"rules.kongs.line5", &NeedsNoCalling, "rules.kongs.line5.noCalling"},
+            {"rules.calling.line3", &NeedsNoCalling, "rules.calling.line3.noCalling"},
+            {"rules.calling.line4", [](const MahjongSettings& s) { return s.rules.doubles.callingFirstHand == 0; }, nullptr},
+            {"rules.calling.marks", [](const MahjongSettings& s) { return !NeedsNoCalling(s); }, nullptr},
+            {"rules.end.line2", [](const MahjongSettings& s) { return NeedsNoCalling(s) && HasNoRobbing(s); }, "rules.end.line2.noCallingNoRobbing"},
+            {"rules.end.line2", &NeedsNoCalling, "rules.end.line2.noCalling"},
+            {"rules.end.line2", &HasNoRobbing, "rules.end.line2.noRobbing"},
+            {"rules.end.line3", &CountsDrawnHand, "rules.end.line3.counted"},
+            {"rules.end.minimum", [](const MahjongSettings& s) { return s.rules.play.minimumScore <= 0; }, nullptr},
+            {"rules.points.line4", &HasNoRobbing, "rules.points.line4.noRobbing"},
+            {"rules.doubles.line3", [](const MahjongSettings& s) { return s.rules.doubles.oneSuitWithHonours == 0 && s.rules.doubles.oneSuitNoHonours == 0; }, "rules.doubles.line3.noOneSuit"},
+            {"rules.limit.line1", &HasNoLimitHand, "rules.limit.none"},
+            {"rules.limit.line2", &HasNoLimitHand, nullptr},
+            {"rules.limit.line2",
+             [](const MahjongSettings& s) {
+                 const LimitHandRules& on = s.rules.limitHands;
+                 return !(on.concealedPungsOneSuit && on.honoursOnly && on.terminalsOnly && on.allGreen && on.bigThreeDragons && on.bigFourWinds && on.fourKongs);
+             },
+             "rules.limit.line2.some"},
+            {"rules.limit.line3", &HasNoLimitHand, nullptr},
+            {"rules.limit.line3",
+             [](const MahjongSettings& s) {
+                 const LimitHandRules& on = s.rules.limitHands;
+                 return !(on.sevenPairsHonours && on.sevenPairsOneSuit && on.thirteenOrphans);
+             },
+             "rules.limit.line3.some"},
+            {"rules.limit.line4", [](const MahjongSettings& s) { return !s.rules.limitHands.lastTileOneDot && !s.rules.limitHands.looseTileFiveDots; }, nullptr},
+            {"rules.limit.line4", [](const MahjongSettings& s) { return !s.rules.limitHands.lastTileOneDot; }, "rules.limit.line4.looseOnly"},
+            {"rules.limit.line4", [](const MahjongSettings& s) { return !s.rules.limitHands.looseTileFiveDots; }, "rules.limit.line4.lastOnly"},
+            {"rules.payments.line3", [](const MahjongSettings& s) { return s.rules.eastPaymentFactor == 1; }, "rules.payments.line3.eastSame"},
+            {"rules.match.line4", &CountsDrawnHand, "rules.match.line4.counted"},
+            {"rules.match.preset", [](const MahjongSettings& s) { return s.rulesName.Empty(); }, nullptr},
+        };
+
+        /// The key whose sentence stands where `line` does under `settings`; null for no line.
+        const char* KeyUnder(const char* line, const MahjongSettings& settings) {
+            for (const LineVariant& variant : kLineVariants) {
+                if (StringView(variant.line) == line && variant.applies(settings)) {
+                    return variant.instead;
+                }
+            }
+            return line;
         }
 
         /// One page: the key of its title, the keys of its lines (a null one ends the list) and the builders of its items and examples
@@ -242,7 +373,7 @@ namespace BECore::Mahjong {
         struct PageSpec {
             const char* title;
             Array<const char*, kRulesMaxLines> lines;
-            Items (*items)(const UIStrings&);
+            Items (*items)(const UIStrings&, const MahjongSettings&);
             TileRows (*tileRows)();
         };
 
@@ -253,14 +384,17 @@ namespace BECore::Mahjong {
             {"rules.turn.title", {"rules.turn.line1", "rules.turn.line2", "rules.turn.line3", "rules.turn.line4", nullptr, nullptr}, nullptr, nullptr},
             {"rules.claims.title", {"rules.claims.line1", "rules.claims.line2", "rules.claims.line3", "rules.claims.line4", "rules.claims.line5", nullptr}, nullptr, nullptr},
             {"rules.kongs.title", {"rules.kongs.line1", "rules.kongs.line2", "rules.kongs.line3", "rules.kongs.line4", "rules.kongs.line5", nullptr}, nullptr, nullptr},
-            {"rules.calling.title", {"rules.calling.line1", "rules.calling.line2", "rules.calling.line3", "rules.calling.line4", "rules.calling.line5", nullptr}, nullptr, &TileRowsOfCalling},
-            {"rules.end.title", {"rules.end.line1", "rules.end.line2", "rules.end.line3", "rules.end.line4", nullptr, nullptr}, nullptr, nullptr},
+            {"rules.calling.title",
+             {"rules.calling.line1", "rules.calling.line2", "rules.calling.line3", "rules.calling.line4", "rules.calling.line5", "rules.calling.marks"},
+             nullptr,
+             &TileRowsOfCalling},
+            {"rules.end.title", {"rules.end.line1", "rules.end.line2", "rules.end.line3", "rules.end.line4", "rules.end.minimum", nullptr}, nullptr, nullptr},
             {"rules.points.title", {"rules.points.line1", "rules.points.line2", "rules.points.line3", "rules.points.line4", nullptr, nullptr}, &ItemsOfPoints, nullptr},
             {"rules.doubles.title", {"rules.doubles.line1", "rules.doubles.line2", "rules.doubles.line3", "rules.doubles.line4", nullptr, nullptr}, &ItemsOfDoubles, nullptr},
             {"rules.winner.title", {"rules.winner.line1", "rules.winner.line2", "rules.winner.line3", "rules.winner.line4", nullptr, nullptr}, &ItemsOfWinnerDoubles, nullptr},
             {"rules.limit.title", {"rules.limit.line1", "rules.limit.line2", "rules.limit.line3", "rules.limit.line4", nullptr, nullptr}, &ItemsOfLimitHands, nullptr},
             {"rules.payments.title", {"rules.payments.line1", "rules.payments.line2", "rules.payments.line3", "rules.payments.line4", nullptr, nullptr}, nullptr, nullptr},
-            {"rules.match.title", {"rules.match.line1", "rules.match.line2", "rules.match.line3", "rules.match.line4", nullptr, nullptr}, nullptr, nullptr},
+            {"rules.match.title", {"rules.match.line1", "rules.match.line2", "rules.match.line3", "rules.match.line4", "rules.match.preset", nullptr}, nullptr, nullptr},
         };
 
     }  // namespace
@@ -269,26 +403,30 @@ namespace BECore::Mahjong {
         return static_cast<int>(std::size(kPages));
     }
 
-    RulesPage FormatRulesPage(const UIStrings& strings, int page) {
+    RulesPage FormatRulesPage(const UIStrings& strings, const MahjongSettings& settings, int page) {
         RulesPage out;
         if (page < 0 || page >= RulesPageCount()) {
             return out;
         }
         const PageSpec& spec = kPages[static_cast<size_t>(page)];
-        const RulesArgs args(strings);
+        const RulesArgs args(strings, settings);
         out.title = args.Text(spec.title);
-        for (const char* key : spec.lines) {
-            if (key != nullptr) {
+        for (const char* line : spec.lines) {
+            if (const char* key = line != nullptr ? KeyUnder(line, settings) : nullptr; key != nullptr) {
                 out.lines.push_back(args.Text(key));
             }
         }
         if (spec.items != nullptr) {
-            out.items = spec.items(strings);
+            out.items = spec.items(strings, settings);
         }
         if (spec.tileRows != nullptr) {
             out.tileRows = spec.tileRows();
         }
         return out;
+    }
+
+    bool GiveSameRulesPages(const MahjongSettings& a, const MahjongSettings& b) noexcept {
+        return a.rules == b.rules && a.rulesName == b.rulesName && a.limit == b.limit && a.startingScore == b.startingScore && a.replayDrawnHand == b.replayDrawnHand;
     }
 
     String RulesPagerText(const UIStrings& strings, int page) {

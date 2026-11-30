@@ -241,12 +241,12 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerClaimTest, IsValueTileIsADragonTheOwnWindOrTheRoundWind) {
-        EXPECT_TRUE(IsValueTile(T("Rd"), Wind::East, Wind::East));
-        EXPECT_TRUE(IsValueTile(T("Sw"), Wind::South, Wind::East));
-        EXPECT_TRUE(IsValueTile(T("Ew"), Wind::South, Wind::East));
-        EXPECT_FALSE(IsValueTile(T("Ww"), Wind::South, Wind::East));
-        EXPECT_FALSE(IsValueTile(T("5p"), Wind::South, Wind::East));
-        EXPECT_FALSE(IsValueTile(Tile{}, Wind::South, Wind::East));
+        EXPECT_TRUE(IsValueTile(T("Rd"), Wind::East, Wind::East, RuleSet{}));
+        EXPECT_TRUE(IsValueTile(T("Sw"), Wind::South, Wind::East, RuleSet{}));
+        EXPECT_TRUE(IsValueTile(T("Ew"), Wind::South, Wind::East, RuleSet{}));
+        EXPECT_FALSE(IsValueTile(T("Ww"), Wind::South, Wind::East, RuleSet{}));
+        EXPECT_FALSE(IsValueTile(T("5p"), Wind::South, Wind::East, RuleSet{}));
+        EXPECT_FALSE(IsValueTile(Tile{}, Wind::South, Wind::East, RuleSet{}));
     }
 
     // ----- every answer is listed, repeatable, and accepted by the model -----

@@ -25,8 +25,9 @@ namespace BECore::Mahjong {
     inline constexpr size_t kMaxHintLength = 90;
 
     /// How the scene file names a button: its element, the action and value it emits, the key of the word the file shows on it
-    /// (`button.<ButtonKind>`), the key of its hint (`hint.<ButtonKind>`; the three chows share `hint.ClaimChow`, the three concealed
-    /// kongs `hint.ConcealedKong`) and the most tiles pictured on it. The keys are literals that live as long as the program.
+    /// (`button.<ButtonKind>`), the key of its hint under the classic rules (`hint.<ButtonKind>`; the three chows share
+    /// `hint.ClaimChow`, the three concealed kongs `hint.ConcealedKong`; `HintKey` knows the rules) and the most tiles pictured on it.
+    /// The keys are literals that live as long as the program.
     struct ButtonSpec {
         const char* element;
         const char* action;
@@ -51,13 +52,14 @@ namespace BECore::Mahjong {
     /// The button that emits `action` with `value`, nullopt for an action that no button emits.
     [[nodiscard]] Optional<ButtonKind> ButtonOf(StringView action, StringView value) noexcept;
 
-    /// `SpecOf(kind).hintKey`, never empty.
-    [[nodiscard]] StringView HintKey(ButtonKind kind) noexcept;
+    /// The key of the sentence of the button under the rules `play`, never empty, a literal: `SpecOf(kind).hintKey`, but `Declare`
+    /// has another one where a win needs no declaration.
+    [[nodiscard]] StringView HintKey(ButtonKind kind, const PlayRules& play = {}) noexcept;
 
     [[nodiscard]] String WordOf(const UIStrings& strings, ButtonKind kind);
 
-    /// The sentence that tells the player what the button does (never empty).
-    [[nodiscard]] String HintOf(const UIStrings& strings, ButtonKind kind);
+    /// The sentence that tells the player what the button does under the rules `play` (never empty).
+    [[nodiscard]] String HintOf(const UIStrings& strings, ButtonKind kind, const PlayRules& play = {});
 
     /// One button. `Declare` performs no action: it only sets the flag of the next discard. `tiles` has fewer than `maxTiles` when a
     /// tile is not known; `hintKey` is empty while the button is not shown. The state holds no language, so it stays equal by value when
@@ -89,9 +91,10 @@ namespace BECore::Mahjong {
      * The buttons for the actions a seat can take now (`HandModel::LegalActions`). A discard is no button (the tile is clicked);
      * `Declare` is shown when some listed discard declares the calling hand. One `Chow` button per listed sequence and one concealed
      * kong button per listed tile, in the order listed. Pictured tiles: the three of a chow, the `pendingTile` (the discard or the
-     * robbed kong's tile; none when unknown) for a claim of mahjong, pung or kong, the tile of a concealed or upgraded kong.
+     * robbed kong's tile; none when unknown) for a claim of mahjong, pung or kong, the tile of a concealed or upgraded kong. The
+     * hint keys are those of the table's rules `play`.
      */
-    [[nodiscard]] ActionButtons MakeActionButtons(const Vector<HandAction>& legal, Optional<Tile> pendingTile = std::nullopt);
+    [[nodiscard]] ActionButtons MakeActionButtons(const Vector<HandAction>& legal, Optional<Tile> pendingTile = std::nullopt, const PlayRules& play = {});
 
     /// The tiles of the hand a chow takes: the two of its sequence besides the pending discard.
     struct ChowTakes {

@@ -9,20 +9,36 @@ namespace BECore::Mahjong::Tests {
             for (int round = 0; round < kSeatCount; ++round) {
                 for (int wind = 0; wind < kSeatCount; ++wind) {
                     const WindMark want = wind == seat && wind == round ? WindMark::Both : wind == seat ? WindMark::Seat : wind == round ? WindMark::Round : WindMark::None;
-                    EXPECT_EQ(WindMarkOf(Tile::FromWind(wind), static_cast<Wind>(seat), static_cast<Wind>(round)), want) << "wind " << wind << ", seat " << seat << ", round " << round;
+                    EXPECT_EQ(WindMarkOf(Tile::FromWind(wind), static_cast<Wind>(seat), static_cast<Wind>(round), RuleSet{}), want) << "wind " << wind << ", seat " << seat << ", round " << round;
                 }
             }
         }
+    }
+
+    TEST(WindMarksTest, AWindIsMarkedOnlyWhileTheRulesDoubleItsSet) {
+        RuleSet noOwnWind;
+        noOwnWind.doubles.ownWindSet = 0;
+        RuleSet noRoundWind;
+        noRoundWind.doubles.roundWindSet = 0;
+        const Tile south = Tile::FromWind(static_cast<int>(Wind::South));
+        const Tile east = Tile::FromWind(static_cast<int>(Wind::East));
+
+        EXPECT_EQ(WindMarkOf(south, Wind::South, Wind::East, noOwnWind), WindMark::None) << "its pair points alone mark nothing";
+        EXPECT_EQ(WindMarkOf(east, Wind::South, Wind::East, noOwnWind), WindMark::Round);
+        EXPECT_EQ(WindMarkOf(east, Wind::South, Wind::East, noRoundWind), WindMark::None);
+        EXPECT_EQ(WindMarkOf(south, Wind::South, Wind::East, noRoundWind), WindMark::Seat);
+        EXPECT_EQ(WindMarkOf(east, Wind::East, Wind::East, noOwnWind), WindMark::Round);
+        EXPECT_EQ(WindMarkOf(east, Wind::East, Wind::East, noRoundWind), WindMark::Seat);
     }
 
     TEST(WindMarksTest, NoOtherTileIsMarked) {
         for (uint8_t id = 0; id < kTileIdCount; ++id) {
             const Tile tile(id);
             if (!tile.IsWind()) {
-                EXPECT_EQ(WindMarkOf(tile, Wind::East, Wind::East), WindMark::None) << "tile id " << static_cast<int>(id);
+                EXPECT_EQ(WindMarkOf(tile, Wind::East, Wind::East, RuleSet{}), WindMark::None) << "tile id " << static_cast<int>(id);
             }
         }
-        EXPECT_EQ(WindMarkOf(Tile{}, Wind::East, Wind::East), WindMark::None);
+        EXPECT_EQ(WindMarkOf(Tile{}, Wind::East, Wind::East, RuleSet{}), WindMark::None);
     }
 
 }  // namespace BECore::Mahjong::Tests

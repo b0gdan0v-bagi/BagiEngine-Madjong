@@ -88,8 +88,9 @@ namespace BECore::Mahjong {
      * says how many have read the plate; `lastMove` is the lost connection or the client's own word while there is one.
      *
      * **The rules screen.** The page number is this component's (`CurrentRulesPage()`, 0 when the screen opens); `MahjongRulesNext` /
-     * `MahjongRulesBack` turn the pages (clamped) and the three rules actions are ignored while the screen is not open. The page is set when
-     * the page, the open state or the version of `UIStrings` moved; it reads and changes no state of the table.
+     * `MahjongRulesBack` turn the pages (clamped) and the three rules actions are ignored while the screen is not open. The pages are those
+     * of the rules of the table's match (before any match: of the game's settings). The page is set when the page, the open state, the
+     * version of `UIStrings` or a setting the pages read moved; it changes no state of the table.
      *
      * **The review screen** (`Review` and `ReviewAction`, the same shape): shown exactly while `MahjongGame::IsReviewOpen()`. The page is this
      * component's (`CurrentReviewPage()`, 0 when the review opens, clamped to the decisions it holds); `FormatReviewPage` is published, the
@@ -250,9 +251,10 @@ namespace BECore::Mahjong {
         bool _endScreenPublished = false;
         int _rulesPage = 0;  // the page the rules show; 0 whenever they are closed
         bool _rulesShown = false;
-        int _rulesPublishedPage = -1;  // the page and the language the elements show
+        int _rulesPublishedPage = -1;  // the page, the language and the rules the elements show
         uint64_t _rulesStrings = 0;
-        int _reviewPage = 0;  // the decision the review shows; 0 whenever it is closed
+        MahjongSettings _rulesSettings;  // a copy: the table's match may be replaced
+        int _reviewPage = 0;             // the decision the review shows; 0 whenever it is closed
         bool _reviewShown = false;
         int _reviewPublishedPage = -1;  // the page, the language and the review the elements show
         uint64_t _reviewStrings = 0;

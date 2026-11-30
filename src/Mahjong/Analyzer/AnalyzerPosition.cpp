@@ -69,6 +69,7 @@ namespace BECore::Mahjong::Analyzer {
             position.logged = event.action;
             position.hand = hand;
             position.actionIndex = actionIndex;
+            position.rulesName = model.GetSettings().rulesName;
             return position;
         }
 
@@ -385,7 +386,7 @@ namespace BECore::Mahjong::Analyzer {
         }
 
         /// The state of the position as the text describes it, with the unseen tiles dealt in a fixed order.
-        std::expected<HandState, String> BuildState(Draft& draft) {
+        std::expected<HandState, String> BuildState(Draft& draft, const MahjongSettings& settings) {
             if (draft.handLine == 0) {
                 return Failure(String("the position has no 'hand' line"));
             }
@@ -415,6 +416,7 @@ namespace BECore::Mahjong::Analyzer {
             }
 
             HandState state;
+            state.settings = settings;
             state.settings.flowers = false;
             for (const SeatDraft& seat : draft.seats) {
                 state.settings.flowers = state.settings.flowers || seat.hasBonus;
@@ -681,7 +683,7 @@ namespace BECore::Mahjong::Analyzer {
         return positions;
     }
 
-    std::expected<TableView, String> ParsePosition(StringView text) {
+    std::expected<TableView, String> ParsePosition(StringView text, const MahjongSettings& settings) {
         Vector<Words> lines;
         Vector<int> numbers;
         SplitLines(text, lines, numbers);
@@ -691,7 +693,7 @@ namespace BECore::Mahjong::Analyzer {
                 return Failure(*problem);
             }
         }
-        std::expected<HandState, String> state = BuildState(draft);
+        std::expected<HandState, String> state = BuildState(draft, settings);
         if (!state.has_value()) {
             return Failure(state.error());
         }

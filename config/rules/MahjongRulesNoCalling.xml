@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The classic where a win needs no declared calling hand; declaring stays possible and keeps its double. -->
+<rules name="no-calling" base="classic">
+  <play callingRequired="false" />
+</rules>

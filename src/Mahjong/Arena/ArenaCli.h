@@ -31,7 +31,8 @@ namespace BECore::Mahjong::Arena {
         String logsPath;
         bool check = false;
         int differences = kDefaultDifferences;
-        /// Plays four Normal seats over `config.first` / `count` / `jobs`; `config` holds the defaults of its other fields.
+        /// Plays four Normal seats over `config.first` / `count` / `jobs` under `config.settings`; `config` holds the defaults of its
+        /// other fields.
         bool tableStats = false;
         /// The report of the played seeds as the JSON document of `ArenaReportJson.h`, not the text.
         bool json = false;
@@ -46,7 +47,8 @@ namespace BECore::Mahjong::Arena {
      * @brief Reads the arguments (without the name of the program).
      *
      * The options are `ArenaUsage()` and `docs/bot-arena.md`, written `--name=value` (the flags of `ArenaFlags`; what is ignored:
-     * `Tools::ReadFlags`). `--help` wins wherever it stands. `--table-stats` (the constants of the own-draws value,
+     * `Tools::ReadFlags`). `--help` wins wherever it stands. `--rules` (`Tools::ResolveRulesOption`, which reads a preset file) goes
+     * with every mode that plays seeds. `--table-stats` (the constants of the own-draws value,
      * `docs/own-draws-ev.md`) refuses `--focus`, `--others`, `--time` and `--logs`; `--json` (the report of the played seeds as a
      * document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and `--time`; the log mode (`--logs`) refuses the options
      * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches.

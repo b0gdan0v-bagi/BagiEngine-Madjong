@@ -79,9 +79,11 @@ namespace BECore::Mahjong {
     /// Whether @p code is shown at all: `stale_action` only is not (the fresh view follows and the table is right again).
     [[nodiscard]] bool IsSilentOnlineCode(StringView code);
 
-    /// For a view the client will not read: another `format` (it needs a newer or an older game), and a broken view.
+    /// For a view the client will not read: another `format` (it needs a newer or an older game), a broken view, and rules it does not
+    /// have as the room does.
     inline constexpr StringView kOnlineViewFormatKey = "online.error.viewFormat";
     inline constexpr StringView kOnlineBadViewKey = "online.error.badView";
+    inline constexpr StringView kOnlineRulesKey = "online.error.rules";
 
     inline constexpr StringView kOnlineConnectingKey = "online.status.connecting";
     inline constexpr StringView kOnlineReconnectingKey = "online.status.reconnecting";
@@ -109,6 +111,7 @@ namespace BECore::Mahjong {
         kOnlineUnknownKey,
         kOnlineViewFormatKey,
         kOnlineBadViewKey,
+        kOnlineRulesKey,
         kOnlineConnectingKey,
         kOnlineReconnectingKey,
         kOnlineBrowsingKey,

@@ -17,32 +17,29 @@ namespace BECore::Mahjong {
 
         // ----- points -----
 
-        int SetPoints(const ReadingSet& set) noexcept {
-            int points = kOpenSimplePungPoints;
-            points *= set.first.IsSimple() ? 1 : kHonourPointsFactor;
-            points *= set.concealed ? kConcealedPointsFactor : 1;
-            points *= set.kind == MeldKind::Kong ? kKongPointsFactor : 1;
+        int SetPoints(const ReadingSet& set, const ScorePoints& rules) noexcept {
+            int points = rules.openSimplePung;
+            points *= set.first.IsSimple() ? 1 : rules.honourFactor;
+            points *= set.concealed ? rules.concealedFactor : 1;
+            points *= set.kind == MeldKind::Kong ? rules.kongFactor : 1;
             return points;
         }
 
-        void AddSetPoints(const Reading& reading, ScoreBreakdown& breakdown) {
+        void AddSetPoints(const Reading& reading, const ScoreInput& input, ScoreBreakdown& breakdown) {
             for (const ReadingSet& set : reading.sets) {
                 if (set.kind != MeldKind::Chow) {
-                    AddLine(breakdown, set.kind == MeldKind::Kong ? ScoreKind::Kong : ScoreKind::Pung, set.first, SetPoints(set), 0);
+                    AddLine(breakdown, set.kind == MeldKind::Kong ? ScoreKind::Kong : ScoreKind::Pung, set.first, SetPoints(set, input.rules.points), 0);
                 }
             }
         }
 
         void AddPairPoints(const Reading& reading, const ScoreInput& input, ScoreBreakdown& breakdown) {
-            const int points = PairPoints(reading.pair, input.seatWind, input.roundWind);
-            if (points > 0) {
-                AddLine(breakdown, ScoreKind::Pair, reading.pair, points, 0);
-            }
+            AddLine(breakdown, ScoreKind::Pair, reading.pair, PairPoints(reading.pair, input.seatWind, input.roundWind, input.rules.points.pair), 0);
         }
 
         void AddBonusPoints(const ScoreInput& input, ScoreBreakdown& breakdown) {
             for (const Tile bonus : input.hand.bonus) {
-                AddLine(breakdown, ScoreKind::Bonus, bonus, kBonusPoints, 0);
+                AddLine(breakdown, ScoreKind::Bonus, bonus, input.rules.points.bonus, 0);
             }
         }
 
@@ -55,13 +52,13 @@ namespace BECore::Mahjong {
                     continue;
                 }
                 if (set.first.IsDragon()) {
-                    AddLine(breakdown, ScoreKind::DragonSet, set.first, 0, kDragonSetDoubles);
+                    AddLine(breakdown, ScoreKind::DragonSet, set.first, 0, input.rules.doubles.dragonSet);
                 }
                 if (set.first == WindTile(input.seatWind)) {
-                    AddLine(breakdown, ScoreKind::OwnWindSet, set.first, 0, kOwnWindSetDoubles);
+                    AddLine(breakdown, ScoreKind::OwnWindSet, set.first, 0, input.rules.doubles.ownWindSet);
                 }
                 if (set.first == WindTile(input.roundWind)) {
-                    AddLine(breakdown, ScoreKind::RoundWindSet, set.first, 0, kRoundWindSetDoubles);
+                    AddLine(breakdown, ScoreKind::RoundWindSet, set.first, 0, input.rules.doubles.roundWindSet);
                 }
             }
         }
@@ -73,9 +70,9 @@ namespace BECore::Mahjong {
                 return;
             }
             if (suits.honours) {
-                AddLine(breakdown, ScoreKind::OneSuitWithHonours, Tile{}, 0, kOneSuitWithHonoursDoubles);
+                AddLine(breakdown, ScoreKind::OneSuitWithHonours, Tile{}, 0, input.rules.doubles.oneSuitWithHonours);
             } else {
-                AddLine(breakdown, ScoreKind::OneSuitNoHonours, Tile{}, 0, kOneSuitNoHonoursDoubles);
+                AddLine(breakdown, ScoreKind::OneSuitNoHonours, Tile{}, 0, input.rules.doubles.oneSuitNoHonours);
             }
         }
 
@@ -83,10 +80,10 @@ namespace BECore::Mahjong {
         void AddBonusDoubles(const ScoreInput& input, ScoreBreakdown& breakdown) {
             for (const Tile bonus : input.hand.bonus) {
                 if (BonusNumber(bonus) == static_cast<int>(input.seatWind)) {
-                    AddLine(breakdown, ScoreKind::OwnBonus, bonus, 0, kOwnBonusDoubles);
+                    AddLine(breakdown, ScoreKind::OwnBonus, bonus, 0, input.rules.doubles.ownBonus);
                 }
                 if (BonusNumber(bonus) == static_cast<int>(input.roundWind)) {
-                    AddLine(breakdown, ScoreKind::RoundBonus, bonus, 0, kRoundBonusDoubles);
+                    AddLine(breakdown, ScoreKind::RoundBonus, bonus, 0, input.rules.doubles.roundBonus);
                 }
             }
         }
@@ -109,8 +106,8 @@ namespace BECore::Mahjong {
                 breakdown.doubles += line.doubles;
             }
             breakdown.raw = ShiftSaturating(breakdown.points, breakdown.doubles);
-            const int cap = LimitCap(input.limit);
-            breakdown.score = RoundUpToTen(breakdown.raw < cap ? breakdown.raw : cap);
+            const int cap = LimitCap(input.limit, input.rules.rounding);
+            breakdown.score = RoundUpTo(breakdown.raw < cap ? breakdown.raw : cap, input.rules.rounding);
         }
 
         /// `onlyWinningTile` is read from the hand, not from the reading, so `ScoreSeat` finds it once.
@@ -120,7 +117,7 @@ namespace BECore::Mahjong {
             if (input.won) {
                 AddWinnerPoints(input, onlyWinningTile, breakdown);
             }
-            AddSetPoints(reading, breakdown);
+            AddSetPoints(reading, input, breakdown);
             AddPairPoints(reading, input, breakdown);
             AddBonusPoints(input, breakdown);
             AddSetDoubles(reading, input, breakdown);
@@ -137,9 +134,10 @@ namespace BECore::Mahjong {
         ScoreBreakdown LimitHandBreakdown(const ScoreInput& input, ScoreKind limitHand) {
             ScoreBreakdown breakdown;
             breakdown.won = true;
-            AddLine(breakdown, limitHand, Tile{}, 0, 0);
+            // Not through `AddLine`: this line carries neither points nor doubles.
+            breakdown.lines.push_back({limitHand, Tile{}, 0, 0});
             breakdown.limitHand = limitHand;
-            breakdown.raw = LimitCap(input.limit);
+            breakdown.raw = LimitCap(input.limit, input.rules.rounding);
             breakdown.score = breakdown.raw;
             return breakdown;
         }

@@ -95,6 +95,26 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(HintKey(ButtonKind::ConcealedKong0), HintKey(ButtonKind::UpgradeKong));
     }
 
+    TEST(ActionButtonsTest, TheDeclareSentenceHasAnotherFormWhereAWinNeedsNoDeclaration) {
+        PlayRules optional;
+        optional.callingRequired = false;
+        const ActionButtons buttons = MakeActionButtons({HandAction::MakeDiscard(T("1p"), true)}, std::nullopt, optional);
+        EXPECT_EQ(buttons[ButtonKind::Declare].hintKey, HintKey(ButtonKind::Declare, optional));
+        for (int i = 0; i < kButtonCount; ++i) {
+            const ButtonKind kind = static_cast<ButtonKind>(i);
+            EXPECT_EQ(HintKey(kind, optional) != HintKey(kind), kind == ButtonKind::Declare) << SpecOf(kind).element;
+        }
+
+        UIStrings strings;
+        ASSERT_TRUE(LoadShippedStrings(strings).empty());
+        ForEachLanguage(strings, [&](PoolString language) {
+            const String hint = HintOf(strings, ButtonKind::Declare, optional);
+            EXPECT_NE(hint, HintOf(strings, ButtonKind::Declare)) << language.ToStringView().data();
+            EXPECT_NE(hint, "hint.Declare.optional") << language.ToStringView().data() << ": the hint is translated";
+            EXPECT_LE(Utf8::CountCodePoints(hint), kMaxHintLength) << language.ToStringView().data();
+        });
+    }
+
     TEST(ActionButtonsTest, TheHintsAreDistinctInEveryLanguage) {
         UIStrings strings;
         ASSERT_TRUE(LoadShippedStrings(strings).empty());

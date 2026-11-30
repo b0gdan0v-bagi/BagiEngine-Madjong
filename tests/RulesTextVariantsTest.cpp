@@ -1,0 +1,244 @@
+#include <BECore/Text/Utf8.h>
+#include <Mahjong/Game/Score.h>
+#include <Mahjong/Rules/RulePresets.h>
+#include <Mahjong/Table/RulesText.h>
+#include <Mahjong/Table/ScoreText.h>
+#include <tests/StringsTestSupport.h>
+
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        constexpr int kTurnPage = 2;
+        constexpr int kClaimsPage = 3;
+        constexpr int kKongsPage = 4;
+        constexpr int kCallingPage = 5;
+        constexpr int kHandEndPage = 6;
+        constexpr int kPointsPage = 7;
+        constexpr int kDoublesPage = 8;
+        constexpr int kWinnerPage = 9;
+        constexpr int kLimitPage = 10;
+        constexpr int kPaymentsPage = 11;
+        constexpr int kMatchPage = 12;
+
+        /// The cases switch its language, so this table is the file's own.
+        UIStrings& OwnWords() {
+            static UIStrings strings;
+            static UIStrings& loaded = LoadShippedWords(strings);
+            return loaded;
+        }
+
+        struct Case {
+            String name;
+            MahjongSettings settings;
+        };
+
+        template <typename Change>
+        MahjongSettings With(Change&& change) {
+            MahjongSettings settings;
+            change(settings);
+            return settings;
+        }
+
+        constexpr bool LimitHandRules::* kLimitSwitches[] = {
+            &LimitHandRules::concealedPungsOneSuit, &LimitHandRules::honoursOnly,      &LimitHandRules::terminalsOnly, &LimitHandRules::allGreen,  &LimitHandRules::sevenPairsHonours,
+            &LimitHandRules::sevenPairsOneSuit,     &LimitHandRules::bigThreeDragons,  &LimitHandRules::bigFourWinds,  &LimitHandRules::fourKongs, &LimitHandRules::thirteenOrphans,
+            &LimitHandRules::lastTileOneDot,        &LimitHandRules::looseTileFiveDots};
+
+        Vector<Case> LimitHandCases() {
+            Vector<Case> cases;
+            for (size_t off = 0; off < std::size(kLimitSwitches); ++off) {
+                cases.push_back({Format("limit hand {} off", off), With([off](MahjongSettings& s) { s.rules.limitHands.*kLimitSwitches[off] = false; })});
+            }
+            return cases;
+        }
+
+        void SwitchOffEveryLimitHand(MahjongSettings& settings) {
+            for (const auto limitHand : kLimitSwitches) {
+                settings.rules.limitHands.*limitHand = false;
+            }
+        }
+
+        void SwitchOffEverything(MahjongSettings& settings) {
+            settings.rules.play.callingRequired = false;
+            settings.rules.play.chowAllowed = false;
+            settings.rules.play.robbingKongAllowed = false;
+            settings.rules.play.minimumScore = 500;
+            settings.rules.doubles.oneSuitWithHonours = 0;
+            settings.rules.doubles.oneSuitNoHonours = 0;
+            settings.rules.eastPaymentFactor = 1;
+            settings.replayDrawnHand = false;
+            // The longest name a preset may have.
+            settings.rulesName = "abcdefgh-abcdefgh-abcdefgh-abcde"_intern;
+        }
+
+        Vector<Case> EveryCase() {
+            Vector<Case> cases = LimitHandCases();
+            for (const RulePreset& preset : ShippedRulePresets()) {
+                cases.push_back({String(preset.name.ToStringView().data(), preset.name.ToStringView().size()), With([&](MahjongSettings& s) { ApplyPreset(s, preset); })});
+            }
+            cases.push_back({"no chow", With([](MahjongSettings& s) { s.rules.play.chowAllowed = false; })});
+            cases.push_back({"no robbing", With([](MahjongSettings& s) { s.rules.play.robbingKongAllowed = false; })});
+            cases.push_back({"minimum", With([](MahjongSettings& s) { s.rules.play.minimumScore = 100; })});
+            cases.push_back({"no first discard double", With([](MahjongSettings& s) { s.rules.doubles.callingFirstHand = 0; })});
+            cases.push_back({"drawn hands count", With([](MahjongSettings& s) { s.replayDrawnHand = false; })});
+            cases.push_back({"no limit hand", With(&SwitchOffEveryLimitHand)});
+            cases.push_back({"everything off", With(&SwitchOffEverything)});
+            cases.push_back({"everything off, no limit hand", With([](MahjongSettings& s) {
+                                 SwitchOffEverything(s);
+                                 SwitchOffEveryLimitHand(s);
+                             })});
+            return cases;
+        }
+
+        bool SameText(const RulesPage& a, const RulesPage& b) {
+            return a.lines == b.lines && a.items == b.items;
+        }
+
+        String AllText(const RulesPage& page) {
+            String text = page.title;
+            for (const String& line : page.lines) {
+                AppendFormat(text, "\n{}", line);
+            }
+            for (const String& item : page.items) {
+                AppendFormat(text, "\n{}", item);
+            }
+            return text;
+        }
+
+        bool Lists(const RulesPage& page, const UIStrings& strings, ScoreKind kind, int doubles = 0) {
+            return eastl::find(page.items.begin(), page.items.end(), ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, doubles})) != page.items.end();
+        }
+
+    }  // namespace
+
+    TEST(RulesTextVariantsTest, EveryPageUnderEveryPresetAndSwitchFitsThePlateAndLacksNoWord) {
+        UIStrings& strings = OwnWords();
+        const Vector<Case> cases = EveryCase();
+        ForEachLanguage(strings, [&](PoolString language) {
+            for (const Case& one : cases) {
+                for (int page = 0; page < RulesPageCount(); ++page) {
+                    const RulesPage content = FormatRulesPage(strings, one.settings, page);
+                    const String where = Format("{}, {}, page {}", language.ToStringView().data(), one.name, page + 1);
+                    EXPECT_FALSE(content.lines.empty()) << where.c_str();
+                    EXPECT_LE(content.lines.size(), static_cast<size_t>(kRulesMaxLines)) << where.c_str();
+                    if (!content.items.empty()) {
+                        EXPECT_LE(content.lines.size(), 4u) << where.c_str();
+                    }
+                    EXPECT_LE(PageHeight(content), kRulesInnerHeight) << where.c_str();
+                    for (const String& line : content.lines) {
+                        EXPECT_FALSE(line.empty()) << where.c_str();
+                        EXPECT_FALSE(StringView(line.data(), line.size()).starts_with("rules.")) << where.c_str() << ": a key is missing, " << line.c_str();
+                        EXPECT_LE(Utf8::CountCodePoints(line), kRulesMaxLineLength) << where.c_str() << ": " << line.c_str();
+                    }
+                    const String text = AllText(content);
+                    EXPECT_EQ(text.find('{'), String::npos) << where.c_str() << ": " << text.c_str();
+                }
+            }
+        });
+    }
+
+    TEST(RulesTextVariantsTest, ASettingRewordsThePagesThatSpeakOfItAndNoOther) {
+        struct Change {
+            const char* name;
+            MahjongSettings settings;
+            std::initializer_list<int> pages;
+        };
+        const Change changes[] = {
+            {"calling not required", With([](MahjongSettings& s) { s.rules.play.callingRequired = false; }), {kClaimsPage, kKongsPage, kCallingPage, kHandEndPage}},
+            {"no chow", With([](MahjongSettings& s) { s.rules.play.chowAllowed = false; }), {kTurnPage, kClaimsPage}},
+            {"no robbing", With([](MahjongSettings& s) { s.rules.play.robbingKongAllowed = false; }), {kKongsPage, kHandEndPage, kPointsPage, kWinnerPage}},
+            {"minimum score", With([](MahjongSettings& s) { s.rules.play.minimumScore = 100; }), {kHandEndPage}},
+            {"no one-suit double", With([](MahjongSettings& s) { s.rules.doubles.oneSuitWithHonours = s.rules.doubles.oneSuitNoHonours = 0; }), {kDoublesPage}},
+            {"no first discard double", With([](MahjongSettings& s) { s.rules.doubles.callingFirstHand = 0; }), {kCallingPage, kWinnerPage}},
+            {"East factor 1", With([](MahjongSettings& s) { s.rules.eastPaymentFactor = 1; }), {kPaymentsPage}},
+            {"a limit hand off", With([](MahjongSettings& s) { s.rules.limitHands.looseTileFiveDots = false; }), {kLimitPage}},
+            {"drawn hands count", With([](MahjongSettings& s) { s.replayDrawnHand = false; }), {kHandEndPage, kMatchPage}},
+            {"a preset's name", With([](MahjongSettings& s) { s.rulesName = "house"_intern; }), {kMatchPage}},
+        };
+        UIStrings& strings = OwnWords();
+        ForEachLanguage(strings, [&](PoolString language) {
+            for (const Change& change : changes) {
+                for (int page = 0; page < RulesPageCount(); ++page) {
+                    const bool reworded = !SameText(FormatRulesPage(strings, change.settings, page), FormatRulesPage(strings, MahjongSettings{}, page));
+                    const bool speaks = eastl::find(change.pages.begin(), change.pages.end(), page) != change.pages.end();
+                    EXPECT_EQ(reworded, speaks) << language.ToStringView().data() << ", " << change.name << ", page " << page + 1;
+                    EXPECT_FALSE(GiveSameRulesPages(change.settings, MahjongSettings{})) << change.name;
+                }
+            }
+        });
+    }
+
+    TEST(RulesTextVariantsTest, TheNumbersAreThoseOfTheSettings) {
+        const MahjongSettings settings = With([](MahjongSettings& s) {
+            ScorePoints& points = s.rules.points;
+            points.win = 31;
+            points.winTileFromWall = 37;
+            points.onlyWinningTile = 41;
+            points.openSimplePung = 3;
+            points.honourFactor = 5;
+            points.concealedFactor = 7;
+            points.kongFactor = 11;
+            points.pair = 43;
+            s.rules.play.minimumScore = 175;
+            s.rules.rounding = 25;
+            s.rules.severalKongsCount = 3;
+            s.rules.obviousCopies = 2;
+            s.rules.eastPaymentFactor = 6;
+            s.rules.doubles.dragonSet = 9;
+            s.limit = 1234;
+            s.startingScore = 4321;
+        });
+        struct Shown {
+            int page;
+            std::initializer_list<int> numbers;
+        };
+        constexpr int kLimitCap = 1225;
+        const Shown shown[] = {
+            {kHandEndPage, {175}},
+            {kPointsPage, {31, 37, 41, 3, 5, 7, 11, 43, 3 * 5 * 7 * 11}},
+            {kDoublesPage, {kLimitCap, 25}},
+            {kWinnerPage, {31, 2, 3}},
+            {kLimitPage, {kLimitCap}},
+            {kPaymentsPage, {6}},
+            {kMatchPage, {4321}},
+        };
+        const UIStrings& strings = ShippedWords();
+        for (const Shown& one : shown) {
+            const String text = AllText(FormatRulesPage(strings, settings, one.page));
+            for (const int number : one.numbers) {
+                EXPECT_NE(text.find(BECore::ToString(number)), String::npos) << "page " << one.page + 1 << " lacks " << number << ": " << text.c_str();
+            }
+        }
+        EXPECT_TRUE(Lists(FormatRulesPage(strings, settings, kDoublesPage), strings, ScoreKind::DragonSet, 9));
+    }
+
+    TEST(RulesTextVariantsTest, WhatCannotScoreIsNotListed) {
+        const UIStrings& strings = ShippedWords();
+        const MahjongSettings settings = With([](MahjongSettings& s) {
+            s.rules.doubles.oneSuitWithHonours = 0;
+            s.rules.doubles.onlyPungs = 0;
+            s.rules.play.robbingKongAllowed = false;
+            s.rules.limitHands.allGreen = false;
+            s.rules.points.pair = 0;
+        });
+
+        const RulesPage doubles = FormatRulesPage(strings, settings, kDoublesPage);
+        EXPECT_FALSE(Lists(doubles, strings, ScoreKind::OneSuitWithHonours));
+        EXPECT_EQ(doubles.items.size(), FormatRulesPage(strings, MahjongSettings{}, kDoublesPage).items.size() - 1);
+
+        const RulesPage winner = FormatRulesPage(strings, settings, kWinnerPage);
+        EXPECT_EQ(winner.items.size(), FormatRulesPage(strings, MahjongSettings{}, kWinnerPage).items.size() - 2) << "only pungs and the robbed kong";
+
+        const RulesPage limits = FormatRulesPage(strings, settings, kLimitPage);
+        EXPECT_FALSE(Lists(limits, strings, ScoreKind::AllGreen));
+        EXPECT_EQ(limits.items.size(), FormatRulesPage(strings, MahjongSettings{}, kLimitPage).items.size() - 1);
+
+        EXPECT_EQ(FormatRulesPage(strings, settings, kPointsPage).items.size(), FormatRulesPage(strings, MahjongSettings{}, kPointsPage).items.size() - 1);
+
+        const RulesPage none = FormatRulesPage(strings, With(&SwitchOffEveryLimitHand), kLimitPage);
+        EXPECT_TRUE(none.items.empty());
+        EXPECT_EQ(none.lines.size(), 1u) << "no line describes a hand";
+    }
+
+}  // namespace BECore::Mahjong::Tests

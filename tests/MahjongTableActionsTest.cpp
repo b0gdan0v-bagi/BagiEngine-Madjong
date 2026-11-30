@@ -484,6 +484,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(HintOnScreen(), Sentence(ButtonKind::Declare));
     }
 
+    TEST_F(MahjongTableActionsTest, TheDeclareSentenceFollowsTheRulesOfTheTable) {
+        MahjongSettings settings;
+        settings.rules.play.callingRequired = false;
+        HandModel model;
+        const FixedWallSpec spec = SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p");
+        ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
+        ASSERT_TRUE(_table->GetButtons()[ButtonKind::Declare].shown);
+
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Declare"));
+        Draw();
+
+        EXPECT_EQ(HintOnScreen(), String(HintOf(CoreManager::GetUIStrings(), ButtonKind::Declare, settings.rules.play)));
+        EXPECT_NE(HintOnScreen(), Sentence(ButtonKind::Declare));
+    }
+
     TEST_F(MahjongTableActionsTest, AClickOnAButtonStillPerformsItWhileItsHintIsUp) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
         ASSERT_NO_FATAL_FAILURE(HoverOver("Pung"));

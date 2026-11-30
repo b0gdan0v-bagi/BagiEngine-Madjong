@@ -1,5 +1,6 @@
 #include "ArenaRun.h"
 
+#include <Mahjong/Game/Match.h>
 #include <Mahjong/ToolsCommon/PlaySeeds.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 
@@ -147,6 +148,9 @@ namespace BECore::Mahjong::Arena {
             return Format("{} seeds for {} focus players are {} results to keep, at most {} (the seeds times the focus players)", config.count, config.focus.size(),
                           static_cast<int64_t>(config.count) * static_cast<int64_t>(config.focus.size()), kMaxSeeds);
         }
+        if (!IsPlayable(config.settings)) {
+            return Format("no match can be played with these settings: a number of the rules '{}' or of the limit is outside its bound", RulesNameOf(config.settings));
+        }
         const uint64_t last = static_cast<uint64_t>(config.first) + static_cast<uint64_t>(config.count) - 1;
         if (last > std::numeric_limits<uint32_t>::max()) {
             return Format("the seeds {} .. {} run past the largest seed", config.first, last);
@@ -158,7 +162,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     std::expected<ArenaResult, String> RunArena(const ArenaConfig& config) {
-        return RunArena(config, [](uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop& worlds) { return PlayArenaHand(seed, players, timing, &worlds); });
+        return RunArena(config, [&config](uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop& worlds) { return PlayArenaHand(seed, config.settings, players, timing, &worlds); });
     }
 
     std::expected<ArenaResult, String> RunArena(const ArenaConfig& config, const ArenaHandPlayer& playHand) {
@@ -180,6 +184,7 @@ namespace BECore::Mahjong::Arena {
         result.first = config.first;
         result.count = config.count;
         result.others = config.others;
+        result.settings = config.settings;
         result.timing = config.timing;
         for (size_t f = 0; f < focusCount; ++f) {
             FocusResult focus;

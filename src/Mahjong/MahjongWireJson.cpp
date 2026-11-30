@@ -100,6 +100,17 @@ namespace BECore::Mahjong {
         writer.EndArray();
     }
 
+    String RulesHashText(uint64_t hash) {
+        return Format("{:016x}", hash);
+    }
+
+    void WriteRules(JsonWriter& writer, const MahjongSettings& settings) {
+        writer.BeginObject();
+        writer.Member("hash", RulesHashText(RulesHash(settings.rules)));
+        writer.Member("name", RulesNameOf(settings));
+        writer.EndObject();
+    }
+
     void WriteBreakdown(JsonWriter& writer, const ScoreBreakdown& breakdown) {
         writer.BeginObject();
         writer.Member("doubles", breakdown.doubles);

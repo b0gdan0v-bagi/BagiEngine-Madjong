@@ -1,6 +1,7 @@
 #include "ArenaChartsReport.h"
 
 #include <Mahjong/ToolsCommon/ReportText.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -109,6 +110,16 @@ namespace BECore::Mahjong::Arena {
                 return String(OpenSetsName(sets));
             });
             return tables;
+        }
+
+        /// The line under the range that names rules other than the classic; empty under the classic.
+        String RulesText(const MahjongSettings& settings) {
+            return Tools::ReportsRules(settings) ? Format("{}\n", Tools::RulesReportLine(settings)) : String();
+        }
+
+        /// `RulesText` as a paragraph of the markdown.
+        String RulesParagraph(const MahjongSettings& settings) {
+            return Tools::ReportsRules(settings) ? Format("{}.\n\n", Tools::RulesReportLine(settings)) : String();
         }
 
         String RangeText(const ChartsResult& result) {
@@ -284,7 +295,7 @@ namespace BECore::Mahjong::Arena {
     }  // namespace
 
     String FormatChartsReport(const ChartsResult& result) {
-        String text = Format("Claim charts: {}\n{}\n{}\n{}\n", RangeText(result), CountersText(result.counters), GainRuleText(), CaveatText());
+        String text = Format("Claim charts: {}\n{}{}\n{}\n{}\n", RangeText(result), RulesText(result.settings), CountersText(result.counters), GainRuleText(), CaveatText());
         for (const ChartTable& table : BuildTables(result)) {
             AddTextTable(text, table);
         }
@@ -292,7 +303,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     String FormatChartsMarkdown(const ChartsResult& result) {
-        String text = Format("Claim charts: {}.\n\n{}.\n\n{}.\n\n{}.\n", RangeText(result), CountersText(result.counters), GainRuleText(), CaveatText());
+        String text = Format("Claim charts: {}.\n\n{}{}.\n\n{}.\n\n{}.\n", RangeText(result), RulesParagraph(result.settings), CountersText(result.counters), GainRuleText(), CaveatText());
         for (const ChartTable& table : BuildTables(result)) {
             AddMarkdownTable(text, table);
         }
@@ -300,7 +311,8 @@ namespace BECore::Mahjong::Arena {
     }
 
     String FormatDiscardChartsReport(const DiscardChartsResult& result) {
-        String text = Format("Discard charts: {}\n{}\n{}\n{}\n", DiscardRangeText(result), DiscardCountersText(result.counters), DiscardGainRuleText(), DiscardCaveatText());
+        String text =
+            Format("Discard charts: {}\n{}{}\n{}\n{}\n", DiscardRangeText(result), RulesText(result.settings), DiscardCountersText(result.counters), DiscardGainRuleText(), DiscardCaveatText());
         for (const ChartTable& table : BuildDiscardTables(result)) {
             AddTextTable(text, table);
         }
@@ -308,7 +320,8 @@ namespace BECore::Mahjong::Arena {
     }
 
     String FormatDiscardChartsMarkdown(const DiscardChartsResult& result) {
-        String text = Format("Discard charts: {}.\n\n{}.\n\n{}.\n\n{}.\n", DiscardRangeText(result), DiscardCountersText(result.counters), DiscardGainRuleText(), DiscardCaveatText());
+        String text = Format("Discard charts: {}.\n\n{}{}.\n\n{}.\n\n{}.\n", DiscardRangeText(result), RulesParagraph(result.settings), DiscardCountersText(result.counters), DiscardGainRuleText(),
+                             DiscardCaveatText());
         for (const ChartTable& table : BuildDiscardTables(result)) {
             AddMarkdownTable(text, table);
         }

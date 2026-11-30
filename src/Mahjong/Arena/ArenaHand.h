@@ -4,6 +4,7 @@
 #include <Mahjong/Arena/ArenaPlayer.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerSearch.h>
+#include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
 
@@ -50,10 +51,11 @@ namespace BECore::Mahjong::Arena {
     using HandObserver = MoveOnlyFunction<void(const HandModel& hand, Seat actor)>;
 
     /**
-     * @brief Plays the hand of `seed` with `players` on the four seats and says what happened.
+     * @brief Plays the hand of `seed` under `settings` with `players` on the four seats and says what happened.
      *
      * Follows the conventions of `ComputerStrengthTest` (the wall, `east = seed % 4`, East round wind, `ComputerTable::NextActor`, the
      * seat seeds, one shared rng and `ChooseSeekWin` for the random seats), so the old numbers come out: do not "tidy" any of them.
+     * The wall is made by `settings` and the hand plays by its rules; the players read them from their views.
      * Deterministic: the same arguments give the same record (the nanoseconds apart, which are measured only with `timing`).
      *
      * `worlds` plays a search decision's worlds (`SearchRun::RunWorlds`): null on the calling thread, a loop possibly on several. The
@@ -63,7 +65,7 @@ namespace BECore::Mahjong::Arena {
      * A refused action, a computer seat with nothing to choose from or a hand that does not end is a defect and comes back as an error
      * text naming the seed and the seat; it is never swallowed.
      */
-    [[nodiscard]] std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const ArenaPlayers& players, bool timing = false, const WorldLoop* worlds = nullptr,
+    [[nodiscard]] std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players, bool timing = false, const WorldLoop* worlds = nullptr,
                                                                   const HandObserver* observer = nullptr);
 
     /**

@@ -7,6 +7,7 @@
 #include <Mahjong/Arena/ArenaTester.h>
 #include <Mahjong/ToolsCommon/CliFlags.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -14,6 +15,7 @@ namespace BECore::Mahjong::Arena {
 
         constexpr StringView kFocusOption = "--focus";
         constexpr StringView kOthersOption = "--others";
+        constexpr StringView kRulesOption = "--rules";
         constexpr StringView kFirstOption = "--first";
         constexpr StringView kSeedsOption = "--seeds";
         constexpr StringView kJobsOption = "--jobs";
@@ -73,6 +75,7 @@ namespace BECore::Mahjong::Arena {
                 tableConfig.first = parsed.config.first;
                 tableConfig.count = parsed.config.count;
                 tableConfig.jobs = parsed.config.jobs;
+                tableConfig.settings = parsed.config.settings;
                 const std::expected<TableStats, String> stats = RunTableStats(tableConfig);
                 if (!stats.has_value()) {
                     output.err = Format("error: {}\n", stats.error().c_str());
@@ -137,6 +140,8 @@ namespace BECore::Mahjong::Arena {
                       "                  (easy:skipClaimPercent=20,skipDeclarationPercent=10), or an oracle that cheats and exists only here (oracle-acceptance,\n"
                       "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8); default {focusDefault}\n"
                       "  {others}=SPEC   the player on the three other seats; default {othersDefault}\n"
+                      "  {rules}=NAME    the rules every hand is played under: a shipped preset ({presets}) or the path of a preset\n"
+                      "                  file ending in {extension}; the report names rules other than the classic; default {rulesDefault}; not with {logs}\n"
                       "  {first}=N       the first seed; default {firstDefault}\n"
                       "  {seeds}=COUNT   the number of seeds (at most {maxSeeds}; seeds times focus players too), four hands per focus player per seed;\n"
                       "                  default {seedsDefault}\n"
@@ -166,7 +171,8 @@ namespace BECore::Mahjong::Arena {
                       "interval: the four rotations of a seed share one wall, so the seed is the sample; a number is the mean over the seeds and\n"
                       "+- is 1.96 standard errors (normal approximation, fine from about 100 seeds). Read the paired rows for a difference.\n",
                       FormatArg("levels", Format("1..{}, easy = 1, normal = {}", kMaxLevel, LevelNumber(ComputerLevel::Normal)).c_str()), FormatArg("focus", kFocusOption),
-                      FormatArg("others", kOthersOption), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs),
+                      FormatArg("others", kOthersOption), FormatArg("rules", kRulesOption), FormatArg("presets", ShippedRulePresetNames().c_str()), FormatArg("extension", Tools::kRulesFileExtension),
+                      FormatArg("rulesDefault", kClassicRulesName), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs),
                       FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption),
                       FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption),
                       FormatArg("trace", kTraceOption), FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec),
@@ -253,12 +259,22 @@ namespace BECore::Mahjong::Arena {
             if (flags._others.has_value()) {
                 return std::unexpected(NotWithLogs(kOthersOption, why));
             }
+            if (flags._rules.has_value()) {
+                return std::unexpected(NotWithLogs(kRulesOption, "a log carries its own rules"));
+            }
             if (parsed.config.timing) {
                 return std::unexpected(NotWithLogs(kTimeOption, "there is nothing to time"));
             }
             if (const String problem = ValidateTesterBots(parsed.config.focus); !problem.empty()) {
                 return std::unexpected(Format("{}: {}", kFocusOption, problem.c_str()));
             }
+        }
+        if (flags._rules.has_value()) {
+            const std::expected<RulePreset, String> preset = Tools::ResolveRulesOption(*flags._rules);
+            if (!preset.has_value()) {
+                return std::unexpected(Format("{}: {}", kRulesOption, preset.error().c_str()));
+            }
+            ApplyPreset(parsed.config.settings, *preset);
         }
         const String problem = ValidateArenaConfig(parsed.config);
         if (!problem.empty()) {

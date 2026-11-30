@@ -610,7 +610,7 @@ namespace BECore::Mahjong {
                 const HandModel& hand = game.GetMatch().Hand();
                 // The tile of the window: the discard that waits for a claim, the tile of a kong that waits to be robbed (invalid in a turn)
                 const Vector<HandAction>& legal = LegalFor(game, key.actor);
-                _offered = MakeActionButtons(legal, hand.PendingTile());
+                _offered = MakeActionButtons(legal, hand.PendingTile(), hand.GetSettings().rules.play);
                 _declaring.fill(false);
                 for (const HandAction& action : legal) {
                     if (action.kind == ActionKind::Discard && action.declareCalling) {
@@ -1549,7 +1549,7 @@ namespace BECore::Mahjong {
                         renderer.DrawFilledRect(rect.x, rect.y + rect.h - bar, rect.w, bar, kKeepsWaitingMark);
                     }
                     if (windMarks && slot.seat == bottom) {
-                        drawWindMark(rect, WindMarkOf(held.concealed[slot.index], seatWind, roundWind));
+                        drawWindMark(rect, WindMarkOf(held.concealed[slot.index], seatWind, roundWind, hand.GetSettings().rules));
                     }
                     if (advised.IsValid() && slot.seat == bottom && held.concealed[slot.index] == advised) {
                         DrawFrame(renderer, rect, kPendingMargin * unit, kAdvisedFrame);

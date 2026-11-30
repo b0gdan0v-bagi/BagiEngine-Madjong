@@ -10,8 +10,8 @@ matches go to the game's web service.** On a desktop nothing is sent and the opt
 A match log is a file of JSON lines, one file per match (`logs/matches/<time>_seed<seed>.jsonl` on a desktop build; the writer is off in
 the browser build, where the match goes to the service instead). The grammar is the header of `src/Mahjong/MatchLogJson.h`. The events:
 
-- `start`: the format `version` (now 6), the `seed`, the `settings` (hands per match, flowers, drawn hand replayed, limit, starting
-  score), `seats` (`PCCC`: a letter per seat, `P` a person, `C` a computer), `levels` (the strength 1..10 of each seat), and **the
+- `start`: the format `version` (now 8), the `seed`, the `settings` (hands per match, flowers, drawn hand replayed, limit, starting
+  score and, since version 8, `rules`: the name of the rule preset and the hash of its values), `seats` (`PCCC`: a letter per seat, `P` a person, `C` a computer), `levels` (the strength 1..10 of each seat), and **the
   origin** of the match: `platform` (`desktop`, `web` or `unknown`), `build` (the short git hash of the build, `unknown` outside a git
   work tree) and `gameVersion` (the version for testers, `kGameVersion` in `src/Mahjong/BuildInfo.h`, bumped by hand when a build is
   published), and, since version 6 and only when the tester typed one and said Send, a `nickname` (at most 24 bytes).
@@ -24,7 +24,9 @@ the browser build, where the match goes to the service instead). The grammar is 
 **There are no addresses, no user agent and no time in a log, and no name but the nickname above** (only the desktop file name carries the local time), and none in what the game sends. A signed-in tester's Google email is not in the log either: the service stamps it beside the match (below). The `build` is
 read when the project is configured (`cmake --preset`), so a commit made after that shows only after the next configure.
 
-Logs of format versions 1 to 5 are still read; before version 4 the platform is `unknown` and the build empty, before version 6 there is no nickname.
+Logs of format versions 1 to 7 are still read; before version 4 the platform is `unknown` and the build empty, before version 6 there is no
+nickname, before version 8 the rules are the classic. A log of a preset that the reading build does not know, or whose values have another
+hash there, does not read: the error names the preset.
 
 ## What the recorder in the game does
 
@@ -56,7 +58,7 @@ in pieces for the sink (`WebUploadSink`, below):
   offer, **Accept** / **Don't send**, and says the matches go **together with the Google email** (the owner's wording; a guest has no
   email, so for a guest nothing but the match and the nickname is stored).
 - **Where:** the volume of the web service, `MATCH_STORE` (`engine/tools/web/CLAUDE.md`, "Match logs"). Settings the owner makes on the
-  service: `MATCH_STORE`, `MATCH_LOG_VERSIONS=1-7` (the format is 7; with `1-6` every new match is refused with 400),
+  service: `MATCH_STORE`, `MATCH_LOG_VERSIONS=1-8` (the format is 8; with `1-7` every new match is refused with 400),
   `MATCH_FORWARDED_FOR=1`, `MATCH_COLLECT_TOKEN` and a volume; the sign-in variables are in `docs/deploy-google-signin.md`.
 - **Who is named:** a signed-in tester's match is stamped by the service with the verified Google email (`tester.json` beside the
   match, taken from Google's checked token, never from the page); a guest's match has no stamp. The nickname is an optional label.

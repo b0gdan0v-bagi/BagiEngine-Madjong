@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Tile.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/Table/Words.h>
@@ -10,8 +11,10 @@ namespace BECore::Mahjong {
     /**
      * The rules screen (the nodes `Rules` and `RulesAction`): the pages of text and tile pictures that explain the game, as plain data.
      * No scene, no renderer: the component only puts the page into variables. Every word is a key `rules.*` of `config/UIStrings.xml`;
-     * **every number a page prints is a `{placeholder}`** filled from the named constants of the rules, so a rule that changes in the
-     * code changes on the page. The words of the buttons come from `WordOf`, so a page names a button as the table shows it.
+     * **every number a page prints is a `{placeholder}`** filled from the settings of the match, or from a named constant for what no
+     * setting changes. A sentence that some settings make false has a key of its own that takes its place (or the line is left out), and
+     * a double of 0 or a limit hand that is off is not listed. The words of the buttons come from `WordOf`, so a page names a button as
+     * the table shows it.
      *
      * The screen is a plate of a fixed height and cannot scroll, so a page that does not fit (`PageHeight`) is split in two; a font is
      * never made smaller.
@@ -62,8 +65,11 @@ namespace BECore::Mahjong {
     /// How many pages the rules have.
     [[nodiscard]] int RulesPageCount() noexcept;
 
-    /// The page `page` (0-based) of the rules; an index out of range gives an empty page.
-    [[nodiscard]] RulesPage FormatRulesPage(const UIStrings& strings, int page);
+    /// The page `page` (0-based) of the rules of a match with `settings`; an index out of range gives an empty page.
+    [[nodiscard]] RulesPage FormatRulesPage(const UIStrings& strings, const MahjongSettings& settings, int page);
+
+    /// Whether the pages of `a` and of `b` are the same: they agree in every setting a page reads. Allocates nothing.
+    [[nodiscard]] bool GiveSameRulesPages(const MahjongSettings& a, const MahjongSettings& b) noexcept;
 
     /// "Page 3 of 13" (key `rules.pager`, `{n}` is `page + 1`, `{total}` the number of pages); the page is clamped into the range.
     [[nodiscard]] String RulesPagerText(const UIStrings& strings, int page);

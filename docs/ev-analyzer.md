@@ -31,16 +31,18 @@ $A --help
 ```
 
 Run it in Release: a Debug build is many times slower. It is not part of `ctest`; the library it is made of (`src/Mahjong/Analyzer/`) is
-tested by `AnalyzerRunTest`, `AnalyzerPositionTest`, `AnalyzerReportTest` and `AnalyzerCliTest` in `MahjongToolsTests`.
+tested by `AnalyzerRunTest`, `AnalyzerPositionTest`, `AnalyzerReportTest`, `AnalyzerCliTest` and `AnalyzerRulesTest` in
+`MahjongToolsTests`.
 
 ```bash
 $A --log=logs/matches/<file>.jsonl --hand=1 --action=17          # one decision of a match the game wrote
 $A --log=logs/matches/<file>.jsonl --hand=1 --seat=0 --worlds=1000   # every decision of seat 0 in hand 1, a quick scan
 $A --position=table.txt --jobs=0                                  # a hand-written position; --position=- reads the standard input
 $A --position=table.txt --json                                    # one JSON object on one line
+$A --position=table.txt --rules=no-calling                        # the same position under a house variant ("Rules")
 ```
 
-Options: `--log=FILE` with `--hand=K` and `--action=I` or `--seat=S`; `--position=FILE`; `--worlds=N` (1 to 1,000,000; default 16000),
+Options: `--log=FILE` with `--hand=K` and `--action=I` or `--seat=S`; `--position=FILE` with `--rules=NAME|FILE`; `--worlds=N` (1 to 1,000,000; default 16000),
 `--seed=N` (default 1), `--jobs=N` (1 to 256; 0 is one thread per core; default 1), `--json`, `--help`. A value is written
 `--name=value` (the shell does not expand a `~` after the `=`: write `$HOME`); the first of a repeated option wins; an argument that is
 no option is ignored and a misspelt one is an error. A bad value or combination (`--log` with `--position`, `--log` without `--hand`,
@@ -100,6 +102,15 @@ discards 3 Ww
 pending 5p from 3
 ```
 
+## Rules
+
+A **log** is analyzed under the rules of its match, which its `start` line names (`docs/tester-match-logs.md`), so `--rules` is refused
+with `--log`. A **hand-written position** has no line for the rules: `--rules=<name|file>` gives them (default `classic`), the name
+of a shipped preset or the path of a preset file ending in `.xml`, as in the arena (`docs/bot-arena.md`, "Rules"). A position those
+rules do not allow (a chow where no chow is allowed) is an error. Under rules other than the classic the text has a line
+`rules: <name> (hash ...)` above the seat, and every JSON line, a skipped decision's too, a member `rules` (`{"hash":...,"name":...}`);
+classic output has neither. The sampled worlds are scored with the default limit under any rules, since a view holds no limit.
+
 ## Reading the report
 
 The second position at 4000 worlds (the first lines are the header, which states the approximations in words):
@@ -133,7 +144,7 @@ claim pung                  -3.48      4.45     -27.12      5.95     -27.12     
 
 `--json` prints one object per position, on one line (JSON lines). `version` is `kAnalysisJsonVersion` (1); it grows when a field changes meaning or goes, not when one is added. Fields: the label (`source`,
 `hand`, `actionIndex`, `logged`: null when not from a log), the position (`seat`, `seatWind`, `roundWind`, `phase`, `own` in notation,
-`pending`, `liveTiles`), the run (`worldsAsked`, `worldsPlayed`, `worldsDropped`, `seed`, `normalSeed`, `intervalZ`) and the facts of the header
+`pending`, `liveTiles`), `rules` (only for rules other than the classic: "Rules"), the run (`worldsAsked`, `worldsPlayed`, `worldsDropped`, `seed`, `normalSeed`, `intervalZ`) and the facts of the header
 (`opponents`, `opponentLevel`, `seatAfterAction`, `hiddenTiles`, `points`), and `actions`, in the order of the text: `{action, text, ev, half,
 vsBest: {mean, half, significant} | null, vsNormal: {...} | null, best, normal, logged}`. `action` is the object of the control API
 (`WriteAction` of `MahjongWireJson.h`, `ActionFromJson` reads it back). Every number is rounded to 0.01 before it is stored. A `--seat` run prints a decision with a

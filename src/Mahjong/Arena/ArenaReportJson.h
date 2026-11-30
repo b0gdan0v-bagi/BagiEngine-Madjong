@@ -15,8 +15,9 @@ namespace BECore::Mahjong::Arena {
     /**
      * @brief Writes the report of `result` as one JSON document: the numbers of `FormatArenaReport` for a program to read (`tools/mahjong_tune.py`).
      *
-     * An object with `format`, `version`, `first`, `seeds`, `handsPerFocus`, `others` (the spec of the three other seats) and `focus`,
-     * an array in the order of `--focus`. A focus entry has `name`, `hands`, then `winPercent` and `pointsPerHand` (each an interval
+     * An object with `format`, `version`, `first`, `seeds`, `handsPerFocus`, `others` (the spec of the three other seats), `rules`
+     * (`{hash, name}` as a log writes them, only for rules other than the classic) and `focus`, an array in the order of `--focus`. A
+     * focus entry has `name`, `hands`, then `winPercent` and `pointsPerHand` (each an interval
      * `{mean, half, hasInterval}`: the cells of the main table), `drawnPercent`, `declaredPercent`, `avgWinScore` (plain numbers),
      * `others` (the row "others (per seat)": `hands`, `winPercent`, `pointsPerHand`, `drawnPercent`, `declaredPercent`, `avgWinScore`,
      * plain), `ends` (the table "how the hands end": `gaveWinPercent` and `standingScore` as intervals, `selfDrawPercentOfWins` and

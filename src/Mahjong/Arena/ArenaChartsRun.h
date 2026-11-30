@@ -21,6 +21,8 @@ namespace BECore::Mahjong::Arena {
         uint32_t first = kDefaultFirstSeed;
         int count = kDefaultChartSeeds;
         int worlds = kDefaultChartWorlds;
+        /// What every hand is played under; the worlds of a window follow the rules of its view.
+        MahjongSettings settings;
         /// The threads in all, 1 to `kMaxJobs`: `min(jobs, count)` threads each take whole seeds and play the worlds of their windows
         /// themselves. The result does not depend on it.
         int jobs = kDefaultJobs;
@@ -54,13 +56,15 @@ namespace BECore::Mahjong::Arena {
         uint32_t first = 0;
         int count = 0;
         int worlds = 0;
+        /// `ChartsConfig::settings`; a report names its rules when they are not the classic.
+        MahjongSettings settings;
         ChartsCounters counters;
         /// One per seed, in seed order.
         Vector<SeedRows> seeds;
     };
 
-    /// How the hand of a seed is played and its windows collected; `CollectClaimWindows` with four Normal seats for the program. It is
-    /// called from several threads, so it must not write anything shared. An error text names the seed, as those of `PlayArenaHand` do.
+    /// How the hand of a seed is played and its windows collected; `CollectClaimWindows` under `ChartsConfig::settings` with four Normal
+    /// seats for the program. It is called from several threads, so it must not write anything shared. An error text names the seed, as those of `PlayArenaHand` do.
     using ChartsHandSource = MoveOnlyFunction<std::expected<ClaimWindows, String>(uint32_t seed)>;
 
     /**
@@ -141,13 +145,15 @@ namespace BECore::Mahjong::Arena {
         uint32_t first = 0;
         int count = 0;
         int worlds = 0;
+        /// `ChartsConfig::settings`; a report names its rules when they are not the classic.
+        MahjongSettings settings;
         DiscardCounters counters;
         /// One per seed, in seed order.
         Vector<SeedDiscardRows> seeds;
     };
 
-    /// How the hand of a seed is played and its own turns collected; `CollectDiscardTurns` with four Normal seats for the program. Called
-    /// from several threads, so it must not write anything shared.
+    /// How the hand of a seed is played and its own turns collected; `CollectDiscardTurns` under `ChartsConfig::settings` with four
+    /// Normal seats for the program. Called from several threads, so it must not write anything shared.
     using DiscardHandSource = MoveOnlyFunction<std::expected<DiscardTurns, String>(uint32_t seed)>;
 
     /**

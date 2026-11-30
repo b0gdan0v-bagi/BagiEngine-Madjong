@@ -16,7 +16,7 @@ namespace BECore::Mahjong {
      */
     struct DisplayState {
         HandState hand;
-        /// `handsPerMatch` from the view; the rest is the default (a room never offers flowers).
+        /// `handsPerMatch` and the rule preset from the view; the rest is the default (a room never offers flowers).
         MahjongSettings settings;
         /// `Match::ShowRemote` gets `MatchPhase::Finished`; the hand shown is the last.
         bool matchOver = false;

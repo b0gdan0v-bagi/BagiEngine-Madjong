@@ -43,6 +43,26 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(PaymentsTest, AtAFactorOfOneEastPaysLikeAnySeat) {
+        // Seat 2 wins with 100; East (seat 0) has 60, seat 1 20, seat 3 30.
+        const SeatScores deltas = Settle({60, 20, 100, 30}, kSeat2, kSeat0, 1);
+
+        ExpectDeltas(deltas, {-100 + 40 + 30, -100 - 40 - 10, 300, -100 - 30 + 10});
+        EXPECT_EQ(Sum(deltas), 0);
+    }
+
+    TEST(PaymentsTest, TheLargestFactorAndScoreStayZeroSum) {
+        const SeatScores eastWins = Settle({kLargestScore, 0, 0, 0}, kSeat0, kSeat0, kMaxEastPaymentFactor);
+        ExpectDeltas(eastWins, {24 * kLargestScore, -8 * kLargestScore, -8 * kLargestScore, -8 * kLargestScore});
+
+        const SeatScores eastLoses = Settle({0, kLargestScore, kLargestScore, kLargestScore}, kSeat1, kSeat0, kMaxEastPaymentFactor);
+        ExpectDeltas(eastLoses, {-24 * kLargestScore, 10 * kLargestScore, 7 * kLargestScore, 7 * kLargestScore});
+
+        for (const SeatScores& deltas : {eastWins, eastLoses}) {
+            EXPECT_EQ(Sum(deltas), 0);
+        }
+    }
+
     TEST(PaymentsTest, TheWorkedPayment) {
         const SeatScores scores = {kWorkedEastScore, kWorkedWinnerScore, kWorkedSeat2Score, kWorkedSeat3Score};
 

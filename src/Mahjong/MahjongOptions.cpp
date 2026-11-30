@@ -3,6 +3,7 @@
 #include <BECore/Control/ControlParams.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/Rules/RulePresets.h>
 
 namespace BECore::Mahjong {
 
@@ -117,6 +118,19 @@ namespace BECore::Mahjong {
             return InvalidParams(Format("'{}' has to be true or false", path));
         }
         value = *flag;
+        return {};
+    }
+
+    std::expected<void, ControlError> ReadRulesOption(JsonView object, StringView key, StringView path, MahjongSettings& settings) {
+        if (!Has(object, key)) {
+            return {};
+        }
+        const Optional<String> name = GetParamString(object, key);
+        const RulePreset* preset = name ? FindRulePreset(StringView(name->data(), name->size())) : nullptr;
+        if (preset == nullptr) {
+            return InvalidParams(Format("'{}' has to be the name of a rule preset: {}", path, ShippedRulePresetNames()));
+        }
+        ApplyPreset(settings, *preset);
         return {};
     }
 

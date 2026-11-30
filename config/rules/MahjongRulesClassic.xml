@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The classic rules, every value listed: the template of a new preset. The format and what a change needs:
+  src/Mahjong/Rules/CLAUDE.md.
+-->
+<rules name="classic" rounding="10" severalKongsCount="2" obviousCopies="3" eastPaymentFactor="2">
+  <points win="20" winTileFromWall="2" onlyWinningTile="2" openSimplePung="2" honourFactor="2" concealedFactor="2" kongFactor="4" pair="2" bonus="4" />
+  <doubles dragonSet="1" ownWindSet="1" roundWindSet="1" oneSuitWithHonours="1" oneSuitNoHonours="3" ownBonus="1" roundBonus="1" onlyPungs="1" noPoints="1" looseTile="1" lastTile="1" robbedKong="1" littleFourWinds="2" littleThreeDragons="1" terminalsOrHonoursEverywhere="1" fullyConcealed="1" severalKongs="1" obviouslyLast="1" callingFirstHand="1" />
+  <limitHands concealedPungsOneSuit="true" honoursOnly="true" terminalsOnly="true" allGreen="true" sevenPairsHonours="true" sevenPairsOneSuit="true" bigThreeDragons="true" bigFourWinds="true" fourKongs="true" thirteenOrphans="true" lastTileOneDot="true" looseTileFiveDots="true" />
+  <play callingRequired="true" chowAllowed="true" robbingKongAllowed="true" minimumScore="0" />
+</rules>
