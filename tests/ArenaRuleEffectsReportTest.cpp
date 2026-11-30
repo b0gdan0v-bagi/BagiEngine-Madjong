@@ -1,5 +1,8 @@
 #include <Common/EngineEnvironment.h>
 #include <Common/Printers.h>
+#include <Common/TempPath.h>
+#include <Common/TestFiles.h>
+#include <Mahjong/Arena/ArenaCli.h>
 #include <Mahjong/Arena/ArenaRuleEffectsReport.h>
 #include <Mahjong/ToolsCommon/RulesOption.h>
 #include <gtest/gtest.h>
@@ -238,6 +241,17 @@ namespace BECore::Mahjong::Arena {
             Tests::ExpectCanonical(FormatRuleEffectsJson(result));
         }
 
+        ArenaCliOutput Cli(std::initializer_list<StringView> args, int expected) {
+            const Vector<StringView> list(args.begin(), args.end());
+            ArenaCliOutput output;
+            EXPECT_EQ(RunArenaCli(Span<const StringView>(list.data(), list.size()), output), expected) << output.err.c_str();
+            return output;
+        }
+
+        void ExpectContains(const String& text, StringView part) {
+            EXPECT_NE(StringView(text).find(part), StringView::npos) << "'" << ToStd(part) << "' in: " << text.c_str();
+        }
+
         class ArenaRuleEffectsReportTest : public ::testing::Test {
         protected:
             static void SetUpTestSuite() {
@@ -316,6 +330,40 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Member(Member(Member(doc, "metrics"), "winScore"), "difference").IsNull());
         EXPECT_TRUE(Member(Member(doc, "a"), "winScoreMax").IsNull());
         EXPECT_EQ(Member(doc, "winnerLines").Size(), 0u);
+    }
+
+    TEST_F(ArenaRuleEffectsReportTest, TheCommandPrintsWhatTheLibraryGives) {
+        const RuleEffectsResult result = Played(MahjongSettings{}, SettingsOf("no-calling"), kSeeds);
+        const String seeds = Format("--seeds={}", kSeeds);
+        EXPECT_EQ(Cli({"--compare-rules=no-calling", seeds}, kExitOk).out, FormatRuleEffectsReport(result));
+        EXPECT_EQ(Cli({"--compare-rules=no-calling", seeds, "--json", "--jobs=3"}, kExitOk).out, Format("{}\n", FormatRuleEffectsJson(result)));
+
+        const RuleEffectsResult other = Played(SettingsOf("no-one-suit"), SettingsOf("no-east-factor"), 1);
+        EXPECT_EQ(Cli({"--rules=no-one-suit", "--compare-rules=no-east-factor", "--focus=normal", "--first=4000", "--seeds=1"}, kExitOk).out, FormatRuleEffectsReport(other));
+    }
+
+    TEST_F(ArenaRuleEffectsReportTest, APresetFileIsComparedToo) {
+        const BECore::Tests::TestTempFolder folder{"MahjongRuleEffects"};
+        const Path file(folder.PathOf("rich.xml"));
+        BECore::Tests::WriteFile(file, R"(<rules name="rich-win" base="classic"><points win="60"/></rules>)");
+        const String option = Format("--compare-rules={}", file.View());
+        const ArenaCliOutput output = Cli({option, "--seeds=1"}, kExitOk);
+        ExpectContains(output.out, "A rules: classic (hash ");
+        ExpectContains(output.out, "B rules: rich-win (hash ");
+    }
+
+    TEST_F(ArenaRuleEffectsReportTest, WhatDoesNotGoWithTheComparisonIsRefused) {
+        for (const StringView option : {"--others=normal", "--time", "--logs=somewhere", "--check", "--differences=3", "--table-stats"}) {
+            const ArenaCliOutput output = Cli({"--compare-rules=no-calling", option}, kExitBadArguments);
+            const StringView name = option.substr(0, option.find('='));
+            ExpectContains(output.err, Format("error: --compare-rules cannot be used with {}: ", name));
+            EXPECT_TRUE(output.out.empty()) << ToStd(option);
+        }
+        ExpectContains(Cli({"--compare-rules=no-calling", "--focus=normal,easy"}, kExitBadArguments).err, "--compare-rules takes one player in --focus");
+        ExpectContains(Cli({"--compare-rules=nothing"}, kExitBadArguments).err, "error: --compare-rules: 'nothing' is no shipped preset");
+        ExpectContains(Cli({"--compare-rules="}, kExitBadArguments).err, "error: --compare-rules: ");
+        ExpectContains(Cli({"--compare-rules=no-calling", "--seeds=0"}, kExitBadArguments).err, "the number of seeds is 0");
+        ExpectContains(Cli({"--help"}, kExitOk).out, "--compare-rules=NAME");
     }
 
 }  // namespace BECore::Mahjong::Arena
