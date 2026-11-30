@@ -518,6 +518,10 @@ namespace BECore::Mahjong::Tests {
         pung.taken = HandAction::MakeClaim(ClaimKind::Pung);
         pung.takenSide = {CoachNumbers::Rated, 9, 99};
         notes.push_back(pung);
+        CoachNote declared = LongNote("Rd", "9m");
+        declared.taken.declareCalling = true;
+        declared.declaredForNothing = true;
+        notes.push_back(declared);
 
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());

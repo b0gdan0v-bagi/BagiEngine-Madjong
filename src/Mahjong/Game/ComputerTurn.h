@@ -113,7 +113,7 @@ namespace BECore::Mahjong {
         DeclareWin,   // 1
         Declare,      // 2: the calling hand is declared with the discard
         Kong,         // 3
-        KeepWaiting,  // 4: a declared hand keeps its wait; also 2 where the declaration would give nothing
+        KeepWaiting,  // 4: a hand that is declared, or wins without it, keeps its wait
         Discard,      // 5: `BestDiscard` (also what a handoff placeholder says)
     };
 
@@ -133,9 +133,10 @@ namespace BECore::Mahjong {
      * The first rule that applies wins (`TurnStep`; the rules in order: `Game/CLAUDE.md`, "Computer player"). With
      * `profile.searchWorlds` above 0 the search (`ComputerSearch.h`) runs after step 1 and may replace the choice of steps 2 to 5.
      * With `profile.weighted` step 5 is the weighted chooser (`ComputerWeights.h`). Where `view.rules` do not ask for the declaration
-     * to win, step 2 declares only if that adds a double; otherwise it makes the same discard undeclared (`KeepWaiting`, no
-     * `skipDeclarationPercent` roll). Always an element of `view.legal`. Seven pairs and thirteen orphans are not aimed at
-     * (`Shanten` does not look at them), but steps 1 and 2 take them whenever the model lists them.
+     * to win, step 2 is taken only if declaring adds a double (else skipped, with no `skipDeclarationPercent` roll), and step 4 keeps
+     * the wait of an undeclared hand too, so a kong of step 3 comes before it. Always an element of `view.legal`. Seven pairs and
+     * thirteen orphans are not aimed at (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the model lists
+     * them.
      *
      * With a `handoff`, a decision that is a search is not played: the run (begun, so the one draw is made) goes into `handoff->run`
      * and `Pass` comes back as a placeholder. Any other decision is answered as without a handoff and leaves `handoff->run` empty.

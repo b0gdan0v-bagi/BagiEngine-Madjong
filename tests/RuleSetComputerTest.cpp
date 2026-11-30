@@ -234,6 +234,33 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Decide(required).action, declared);
     }
 
+    TEST(RuleSetComputerTest, WhereCallingIsNotRequiredAWaitingHandTakesItsKongBeforeItKeepsTheWait) {
+        // East holds four east winds with the one it draws, and waits on 6m and 9m with the fourth thrown or set aside.
+        RuleSet rules;
+        rules.play.callingRequired = false;
+        TableView view = MakeTableView(BeginUnder(SpecOf("Ew Ew Ew 1p 2p 3p 4s 5s 6s 7m 8m 5p 5p", "Ew"), rules), kSeat0);
+        view.own.discardCount = 1;  // a declaration adds no double any more
+
+        const TurnDecision decision = Decide(view);
+
+        EXPECT_EQ(decision.step, TurnStep::Kong);
+        EXPECT_EQ(decision.action, HandAction::MakeConcealedKong(T("Ew")));
+    }
+
+    TEST(RuleSetComputerTest, ASearchedDiscardThatKeepsAnUndeclaredWaitIsLabelledSo) {
+        TableView view = FirstTurnWaiting(false);
+        view.own.discardCount = 1;
+        // No candidate beats the rules' choice by this margin, so the search answers with it.
+        const LevelProfile searching = SearchProfile(kWorlds, kCandidates, kHugeMargin);
+        MahjongRng rng(kRngSeed);
+        ASSERT_TRUE(Begin(view, rng, searching).has_value()) << "the decision is searched";
+
+        const TurnDecision decision = Decide(view, searching);
+
+        EXPECT_EQ(decision.action, HandAction::MakeDiscard(T("Gd")));
+        EXPECT_EQ(decision.step, TurnStep::KeepWaiting);
+    }
+
     TEST(RuleSetComputerTest, WhereCallingIsNotRequiredDeclaringLaterLosesNoRound) {
         TableView view = MakeView(kPairWait);
         const OwnDrawsModel model{.depth = 1};

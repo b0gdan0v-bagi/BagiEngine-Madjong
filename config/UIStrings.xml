@@ -114,6 +114,7 @@
         <string key="hint.ConcealedKong" text="Set four equal tiles from your hand aside and draw a spare tile."/>
         <string key="hint.UpgradeKong" text="Add the fourth tile to your open pung to make a kong; you draw a spare tile."/>
         <string key="hint.Declare" text="Announce you are one tile from mahjong (needed to win), then click the tile to discard."/>
+        <string key="hint.Declare.optional" text="Announce you are one tile from mahjong (optional here), then click the tile to discard."/>
         <string key="hints.waitCaption" text="Waiting for (unseen copies):"/>
         <string key="hints.adviseButton" text="Hint"/>
         <string key="hints.advice.discard" text="Discard {tile}."/>
@@ -167,6 +168,7 @@
         <string key="coach.would" text="Computer: {advice}"/>
         <string key="coach.complete" text="Your hand was complete: nothing beats a win."/>
         <string key="coach.undeclared" text="Your discard did not declare the ready hand."/>
+        <string key="coach.declaredForNothing" text="Declaring adds nothing here: it only shows that you wait."/>
         <string key="coach.tally.hand" text="Moves like the computer's: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in the match"/>
         <string key="coach.tally.match" text="Moves like the computer's: {agreed} of {moves} in the match"/>
         <string key="coach.card.tally.hand" text="Like the computer: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in all"/>
@@ -527,6 +529,7 @@
         <string key="hint.ConcealedKong" text="Выложите четыре одинаковые кости из руки и возьмите запасную."/>
         <string key="hint.UpgradeKong" text="Добавьте четвёртую кость к открытому пуну: получится конг; затем запасная кость."/>
         <string key="hint.Declare" text="Объявите, что не хватает одной кости (нужно для победы), затем нажмите кость для сброса."/>
+        <string key="hint.Declare.optional" text="Объявите, что не хватает одной кости (не обязательно), затем нажмите кость для сброса."/>
         <string key="hints.waitCaption" text="Ждёт (не видно копий):"/>
         <string key="hints.adviseButton" text="Подсказка"/>
         <string key="hints.advice.discard" text="Сбросьте: {tile}."/>
@@ -580,6 +583,7 @@
         <string key="coach.would" text="Компьютер: {advice}"/>
         <string key="coach.complete" text="Ваша рука была собрана: лучше победы нет."/>
         <string key="coach.undeclared" text="Ваш сброс не объявил заявку."/>
+        <string key="coach.declaredForNothing" text="Заявка здесь ничего не даёт: она лишь покажет, что вы ждёте."/>
         <string key="coach.tally.hand" text="Ходы как у компьютера: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} в матче"/>
         <string key="coach.tally.match" text="Ходы как у компьютера: {agreed} из {moves} в матче"/>
         <string key="coach.card.tally.hand" text="Как компьютер: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} всего"/>

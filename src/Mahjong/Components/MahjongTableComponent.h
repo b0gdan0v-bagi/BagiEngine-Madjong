@@ -362,7 +362,7 @@ namespace BECore::Mahjong {
         Array<bool, kTileIdCount> _keeps{};      // `KeepsWaitingDiscards` of the viewer's own turn
         Optional<ButtonKind> _hoveredButton;     // the shown button of `Actions` under the pointer at the last publication
         ChowTakes _chowTakes;
-        StringView _hintKey;               // the key of the sentence in `actionHint`: a literal of `SpecOf`, which lives as long as the program
+        StringView _hintKey;               // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program
         uint64_t _hintStringsVersion = 0;  // the string table version that sentence was looked up at
         bool _handoffShown = false;
         /// What the words of the cover (`handoffSeat`) were made from.

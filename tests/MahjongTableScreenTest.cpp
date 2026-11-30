@@ -62,6 +62,13 @@ namespace BECore::Mahjong::Tests {
             return "";
         }
 
+        /// The one sentence of a button that `HintOf` gives only under other rules than the classic.
+        String DeclareSentenceWithoutTheNeed() {
+            PlayRules optional;
+            optional.callingRequired = false;
+            return HintOf(CoreManager::GetUIStrings(), ButtonKind::Declare, optional);
+        }
+
     }  // namespace
 
     class MahjongTableScreenTest : public MahjongTableTestBase {
@@ -402,6 +409,7 @@ namespace BECore::Mahjong::Tests {
             for (int i = 0; i < kButtonCount; ++i) {
                 sentences.push_back(HintOf(CoreManager::GetUIStrings(), static_cast<ButtonKind>(i)));
             }
+            sentences.push_back(DeclareSentenceWithoutTheNeed());
             CoreManager::GetUIVars().Set("actionHint"_intern, StringView(LongestText(sentences)));
             for (const Vector<ButtonKind>& kinds : FullestButtonSets()) {
                 for (int i = 0; i < kButtonCount; ++i) {
@@ -600,6 +608,7 @@ namespace BECore::Mahjong::Tests {
             for (int i = 0; i < kButtonCount; ++i) {
                 sentences.push_back(HintOf(CoreManager::GetUIStrings(), static_cast<ButtonKind>(i)));
             }
+            sentences.push_back(DeclareSentenceWithoutTheNeed());
             const String longest = LongestText(sentences);
             EXPECT_LE(Utf8::CountCodePoints(longest), kMaxHintLength);
             CoreManager::GetUIVars().Set("actionHint"_intern, StringView(longest));

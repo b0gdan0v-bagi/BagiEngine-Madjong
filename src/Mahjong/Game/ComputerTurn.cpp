@@ -107,6 +107,21 @@ namespace BECore::Mahjong {
             return view.rules.play.callingRequired || (view.own.discardCount == 0 && view.rules.doubles.callingFirstHand > 0);
         }
 
+        /// Whether a waiting hand is kept waiting instead of rebuilt: it is declared, or it can win as it is.
+        bool KeepsItsWait(const TableView& view) noexcept {
+            return view.own.callingDeclared || !view.rules.play.callingRequired;
+        }
+
+        /// Step 4: the discard that keeps the wait without declaring. A hand that stays undeclared picks as step 2 would have, so
+        /// `ownDrawsPickWait` holds for it too.
+        Optional<HandAction> ChooseKeptWait(const TableView& view, MahjongRng& rng, const LevelProfile& profile) {
+            if (view.own.callingDeclared || !profile.ownDrawsPickWait) {
+                return ChooseWaitingDiscard(view, rng, false, profile.readDanger);
+            }
+            const Optional<HandAction> valued = ChooseValuedDeclaration(view, profile);
+            return valued.has_value() ? Optional<HandAction>(HandAction::MakeDiscard(valued->tile)) : std::nullopt;
+        }
+
         /// Step 2 with `ownDrawsDeclareDepth`, after the declaration is chosen: the best discard that does not declare, when it is worth
         /// strictly more than the best declaration (`ValueLater` against `ValueWaits`); nullopt declares. No rng.
         Optional<HandAction> ChooseLaterDiscard(const TableView& view, const LevelProfile& profile) {
@@ -249,9 +264,15 @@ namespace BECore::Mahjong {
             return HandAction::MakeDiscard(best.tile);
         }
 
+        /// Whether `tile` is a listed discard that leaves the hand waiting, undeclared.
+        bool LeavesWaiting(const TableView& view, Tile tile) {
+            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false);
+            return eastl::any_of(waiting.begin(), waiting.end(), [tile](const WaitingDiscard& discard) { return discard.tile == tile; });
+        }
+
         /// The step a searched choice stands for: the rule whose kind of action it is (the advice never searches, so this only has to
         /// be defined).
-        TurnStep StepOfSearched(const TableView& view, const HandAction& action) noexcept {
+        TurnStep StepOfSearched(const TableView& view, const HandAction& action) {
             if (action.kind == ActionKind::ConcealedKong || action.kind == ActionKind::UpgradeKong) {
                 return TurnStep::Kong;
             }
@@ -261,7 +282,8 @@ namespace BECore::Mahjong {
             if (action.declareCalling) {
                 return TurnStep::Declare;
             }
-            return view.own.callingDeclared ? TurnStep::KeepWaiting : TurnStep::Discard;
+            const bool keeps = view.own.callingDeclared || (KeepsItsWait(view) && LeavesWaiting(view, action.tile));
+            return keeps ? TurnStep::KeepWaiting : TurnStep::Discard;
         }
 
     }  // namespace
@@ -407,12 +429,9 @@ namespace BECore::Mahjong {
                 return {*searched, StepOfSearched(view, *searched)};
             }
         }
-        const Optional<HandAction> declaration = profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile) : ChooseWaitingDiscard(view, rng, true, profile.readDanger);
-        if (declaration.has_value()) {
-            if (!DeclarationPays(view)) {
-                return {HandAction::MakeDiscard(declaration->tile), TurnStep::KeepWaiting};
-            }
-            if (!Roll(rng, profile.skipDeclarationPercent)) {
+        if (DeclarationPays(view)) {
+            const Optional<HandAction> declaration = profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile) : ChooseWaitingDiscard(view, rng, true, profile.readDanger);
+            if (declaration.has_value() && !Roll(rng, profile.skipDeclarationPercent)) {
                 if (profile.ownDrawsDeclareDepth > 0) {
                     if (const Optional<HandAction> later = ChooseLaterDiscard(view, profile)) {
                         return {*later, TurnStep::Discard};
@@ -424,8 +443,8 @@ namespace BECore::Mahjong {
         if (const Optional<HandAction> kong = ChooseKong(view)) {
             return {*kong, TurnStep::Kong};
         }
-        if (view.own.callingDeclared) {
-            if (const Optional<HandAction> keeping = ChooseWaitingDiscard(view, rng, false, profile.readDanger)) {
+        if (KeepsItsWait(view)) {
+            if (const Optional<HandAction> keeping = ChooseKeptWait(view, rng, profile)) {
                 return {*keeping, TurnStep::KeepWaiting};
             }
         }

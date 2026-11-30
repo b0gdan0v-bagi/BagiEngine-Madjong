@@ -356,6 +356,8 @@ namespace BECore::Mahjong {
             footer.Add(Tr(strings, "hints.why.kong.points"));
         } else if (note.advised.declareCalling && note.taken.kind == ActionKind::Discard && !note.taken.declareCalling) {
             footer.Add(Tr(strings, "coach.undeclared"));
+        } else if (note.declaredForNothing) {
+            footer.Add(Tr(strings, "coach.declaredForNothing"));
         }
         EndFooter(card, tally);
         return card;

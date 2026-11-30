@@ -74,6 +74,7 @@ namespace BECore::Mahjong {
                 case TurnStep::Declare:
                 case TurnStep::KeepWaiting: {
                     note.advisedSide = WaitingSide(turn.chosen.waitCopies);
+                    note.declaredForNothing = turn.step == TurnStep::KeepWaiting && taken.declareCalling;
                     if (taken.kind != ActionKind::Discard) {
                         return note;
                     }
