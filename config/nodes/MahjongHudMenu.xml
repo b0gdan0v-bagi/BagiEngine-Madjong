@@ -17,6 +17,11 @@
   ActionsCompact may hold the bottom) make a column of the three at the right edge; a narrow window (up to 1.55) puts the row in the
   bottom left corner; a portrait window puts the column at the left edge in the middle. A nearly square window may leave a button over the
   end of the line of moves by a few units; no window of the matrix is that.
+  A small narrow window turns the row into an L in the same corner (Rules above Options, NewGame beside it): the floor keeps the buttons'
+  size while the table shrinks with the window, so the row reaches the viewer's hand. Its condition: maxWidth is where the row starts to be
+  clear of the hand at 4:3; from minAspect on, a window large enough to need no floor is wider than that and keeps the row; above
+  maxAspect the L would reach the left seat's tiles in windows where the row is still clear. Known limit: in still smaller windows no free
+  ground holds the three, and some button covers the table.
 -->
 <node name="HudMenu" layer="10" contentVersion="6">
   <components>
@@ -80,6 +85,13 @@
             <set element="Rules" anchor="BottomLeft" x="8" y="-8" />
             <set element="Options" anchor="BottomLeft" x="72" y="-8" />
             <set element="NewGame" anchor="BottomLeft" x="136" y="-8" />
+          </overrides>
+        </variant>
+        <variant when="orientation:landscape;minAspect:1.125;maxAspect:1.52;maxWidth:1016">
+          <overrides>
+            <set element="Rules" anchor="BottomLeft" x="8" y="-72" />
+            <set element="Options" anchor="BottomLeft" x="8" y="-8" />
+            <set element="NewGame" anchor="BottomLeft" x="72" y="-8" />
           </overrides>
         </variant>
         <variant when="orientation:portrait">
