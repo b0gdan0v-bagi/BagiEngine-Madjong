@@ -23,7 +23,7 @@ An uncut recording is cut first with `bagi_qa.py shrink`, or the report says why
 
 ## Terms
 
-`<engine>` is `engine`, `<R>` this repository, `<product>` `BagiMahjong` (`build/<preset>/bin/BagiMahjong`), `<invariants>` `tests/qa/invariants.py`, `<out>` the folder of one session (`Out folder` + `<date>-<slug>/`).
+`<engine>` is `engine`, `<R>` this repository, `<product>` `BagiMahjong` (`build/<preset>/bin/BagiMahjong`; the browser charter starts a page in its place, "A browser game"), `<invariants>` `tests/qa/invariants.py`, `<out>` the folder of one session (`Out folder` + `<date>-<slug>/`).
 
 ## Session
 
@@ -47,6 +47,23 @@ The game saves under `saves/` and writes `logs/matches/` in its working director
 
 **QA runs only on the owner's instruction** (`/qa`, `/qa-loop`, `tests/qa`, the scenario and replay ctest entries): they are not in the default ctest; switch them on with `cmake --preset <p> -DMAHJONG_QA_TESTS=ON` (they then include `MahjongQaChecks`).
 
+### A browser game
+
+The product of the browser charter is `engine/tools/web/web_game.py` as the executable (`launch(exe=...)`; its contract: `engine/.claude/rules/control-web-link.md`). Only a Debug page dials the control bridge, so the page is a `web-debug` build. The Emscripten SDK, the `-local` presets and the Playwright venv `build/web-venv`: `docs/web.md` (its head and "Browser smoke"). From the root:
+
+```bash
+cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
+python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
+PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" python3 <the session's script>
+```
+
+- A worker folder runs `export EM_CACHE="$PWD/build/emcache-web" EMSDK_PYTHON="$(command -v python3.14)"`, builds the preset `web-debug-local` of its `CMakeUserPresets.json` and packages `build/web-debug-local/bin`.
+- `bagi_qa.py` on the page takes the same `PATH` and `BAGI_WEB_DIST` (absolute). The venv goes on `PATH` because `web_game.py` itself falls back only to `engine/build/web-venv`.
+- Without a dist, Playwright or the browser `web_game.py` exits 77 and the launch fails with its `SKIPPED:` line: report the charter as skipped.
+- What differs from the desktop game: no `set_window` (the size is `--window` / `--density` in `extra` of the launch), no `--editor`, `status.window.headless` is false, and `BAGI_MAHJONG_SAVE_DIR` means nothing (each launch opens a new browser context, so the storage is empty and the tester question lies over `Setup`).
+- `QaSession` waits for a page no longer than for a desktop game (`DEFAULT_STARTUP_TIMEOUT` of `engine/tools/control/game_process.py`): a page that takes longer goes into the report and is an `engine` entry.
+- A finding of the browser charter is first replayed on the desktop build (`bagi_qa.py replay` as under "Replay of a reproduction", which tolerates the refused click on `Consent`). One that recurs only in the page is replayed with `bagi_qa.py replay --exe engine/tools/web/web_game.py` in the environment above; its scenario stays in `bug-<short>-repro.md` and never goes into `tests/scenarios/` (the scenario ctests play the desktop executable). Its area is `engine` when the cause is the bridge, the page or the engine.
+
 ## Invariants
 
 The generic ones (no new Warning / Error / Fatal line, a version that never goes back, a listed action that is accepted, every shown canvas laid out, no canvas with layout `issues`) are in `engine/tools/qa/CLAUDE.md`. The game's are in `<invariants>`, which holds the equations in its docstring; the module is the truth.
@@ -68,6 +85,7 @@ A charter is one sentence; `/qa` takes the first when none is named.
 | The claim and robbing windows | `set_state` from `positions.py` (`ROBBING_DEAL`, `LIMIT_DEAL`, the log with `until`): the action buttons of the window, `pendingTile`, a claim and a pass, the result's `source` |
 | The narrow windows | `set_window` 640 x 480 and 720 x 480 at `userScale` 1.5, 610 x 600 with no inset (the compact row `ActionsCompact`; with side insets the rule keeps `Actions`, `tests/CLAUDE.md`), 360 x 780 at density 2.6; `QaSession(ui_every=0)` and `unexpected_ui_issues(tree, window)` after each size, with `Options`, `Rules` and `Setup` open |
 | The editor: edit a node of the table and save into the overlay | `launch(exe=..., editor=True)`; `widen_left_dock`, `select_node(session, "CenterPanel")`, `set_number_field(session, LAYER_FIELD, 11)` (the node file says 10); `dirty` is true, `save`, `dirty` is false; `compare_scene_files` of `config/SceneConfig.xml` against `scene_document(session)["file"]`, scene `MahjongScene`, with the one edit `{"kind": "attribute", "path": "nodes/MahjongCenterPanel", "name": "layer", "value": "11"}`, every `<node ref>` staying; a second session on the same `content_overlay` shows the new layer (`scene_tree`) with no new Warning, Error or Fatal line; `shot(label, 1280)` of the selected node before Save, after Save and of the second start; `git status --short` at the end as before |
+| The browser page: a match over the bridge in both languages and in a phone window | the product of "A browser game". In each session first answer the tester question, `ui_click` canvas `Consent`, element `ConsentDecline`, after a `step` long enough for its show to end (a click during it is eaten): nothing is sent. Never `SetupOnline`, the `Online` button of `Setup` (the shipped `webServer` is the hosted room server). `reset` `PCCC` with `hands` 8, listed actions to `hand_over`, `next_hand` and on to `match_over`; one claim window by `set_state` (`robbing_deal()` and `CLAIM_WINDOW_ACTIONS` of `positions.py`, the `Handoff` cover answered with `Reveal`); `ui_findings` after control actions; `LanguageRu` / `LanguageEn` on the table, `Options` and the score table; a second session at a phone window (`extra=("--window=360x780", "--density=2.6")`, a size of the narrow-windows charter) with `unexpected_ui_issues(tree, window)`; a shot of the table, the claim window, the score table, the standings and `Options`, looked at by eye (the browser renders other pixels than the desktop: no reference compare) |
 
 ## Monkey
 
@@ -80,6 +98,7 @@ A charter is one sentence; `/qa` takes the first when none is named.
 | A language switch on every screen | `{"seats": "PCCC", "hands": 8}` | all (`click` reaches the language rows; the walk never runs `ui_findings`, so the plates' and the score table's labels are not checked: the charter by hand does that) |
 | The rules pages, the claim and robbing windows, the narrow windows | none: a walk has no `set_state`, does not read a page to its last one and does not call `unexpected_ui_issues` | none |
 | The editor: edit a node of the table and save into the overlay | none: a walk knows no ImGui | none |
+| The browser page: a match over the bridge in both languages and in a phone window | none: a walk would click `Online` | none |
 
 Budget per seed: the runner's default of 200 steps and `--minutes 3`, whichever ends first (a Debug game does 200 moves in about a minute). `monkey_moves` adds a `reset` per seat setup (`PCCC`, `PPCC`, `PPPC`, `CCCC`, 8 hands) and per level (1, 5, 10) and drops nothing: measured in Debug, a `set_window` takes 0.03 to 0.3 s, a `reset` of four computers at level 10 and a whole match 0.5 s.
 
