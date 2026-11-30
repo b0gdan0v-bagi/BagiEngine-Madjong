@@ -23,71 +23,72 @@ namespace BECore::Mahjong {
 
         // ----- the shape doubles; each reads a reading of four sets and a pair -----
 
-        void AddOnlyPungs(const Reading& reading, ScoreBreakdown& breakdown) {
+        void AddOnlyPungs(const Reading& reading, const RuleSet& rules, ScoreBreakdown& breakdown) {
             if (CountSets(reading, IsGroupSet) == kSetsInHand) {
-                AddLine(breakdown, ScoreKind::OnlyPungs, Tile{}, 0, kOnlyPungsDoubles);
+                AddLine(breakdown, ScoreKind::OnlyPungs, Tile{}, 0, rules.doubles.onlyPungs);
             }
         }
 
         /// Nothing scores but the win itself: no wall tile, no only winning tile, no flower, no pung, kong or scoring pair.
-        void AddNoPoints(ScoreBreakdown& breakdown) {
-            if (SumPoints(breakdown) == kWinPoints) {
-                AddLine(breakdown, ScoreKind::NoPoints, Tile{}, 0, kNoPointsDoubles);
+        void AddNoPoints(const RuleSet& rules, ScoreBreakdown& breakdown) {
+            if (SumPoints(breakdown) == rules.points.win) {
+                AddLine(breakdown, ScoreKind::NoPoints, Tile{}, 0, rules.doubles.noPoints);
             }
         }
 
-        void AddLittleFourWinds(const Reading& reading, ScoreBreakdown& breakdown) {
+        void AddLittleFourWinds(const Reading& reading, const RuleSet& rules, ScoreBreakdown& breakdown) {
             if (CountSets(reading, IsWindGroup) == kLittleFourWindsSets && reading.pair.IsWind()) {
-                AddLine(breakdown, ScoreKind::LittleFourWinds, reading.pair, 0, kLittleFourWindsDoubles);
+                AddLine(breakdown, ScoreKind::LittleFourWinds, reading.pair, 0, rules.doubles.littleFourWinds);
             }
         }
 
-        void AddLittleThreeDragons(const Reading& reading, ScoreBreakdown& breakdown) {
+        void AddLittleThreeDragons(const Reading& reading, const RuleSet& rules, ScoreBreakdown& breakdown) {
             if (CountSets(reading, IsDragonGroup) == kLittleThreeDragonsSets && reading.pair.IsDragon()) {
-                AddLine(breakdown, ScoreKind::LittleThreeDragons, reading.pair, 0, kLittleThreeDragonsDoubles);
+                AddLine(breakdown, ScoreKind::LittleThreeDragons, reading.pair, 0, rules.doubles.littleThreeDragons);
             }
         }
 
         /// Every set and the pair holds a terminal or an honour (a chow `1 2 3` or `7 8 9` does).
-        void AddTerminalsOrHonoursEverywhere(const Reading& reading, ScoreBreakdown& breakdown) {
+        void AddTerminalsOrHonoursEverywhere(const Reading& reading, const RuleSet& rules, ScoreBreakdown& breakdown) {
             const bool setsOk = CountSets(reading, HoldsTerminalOrHonour) == kSetsInHand;
             if (setsOk && (reading.pair.IsTerminal() || reading.pair.IsHonour())) {
-                AddLine(breakdown, ScoreKind::TerminalsOrHonoursEverywhere, Tile{}, 0, kTerminalsOrHonoursEverywhereDoubles);
+                AddLine(breakdown, ScoreKind::TerminalsOrHonoursEverywhere, Tile{}, 0, rules.doubles.terminalsOrHonoursEverywhere);
             }
         }
 
         /// No open set. A set completed by a winning discard or a robbed kong is open, which the reading says.
-        void AddFullyConcealed(const Reading& reading, ScoreBreakdown& breakdown) {
+        void AddFullyConcealed(const Reading& reading, const RuleSet& rules, ScoreBreakdown& breakdown) {
             const bool open = eastl::any_of(reading.sets.begin(), reading.sets.end(), [](const ReadingSet& set) { return !set.concealed; });
             if (!open) {
-                AddLine(breakdown, ScoreKind::FullyConcealed, Tile{}, 0, kFullyConcealedDoubles);
+                AddLine(breakdown, ScoreKind::FullyConcealed, Tile{}, 0, rules.doubles.fullyConcealed);
             }
         }
 
-        void AddSeveralKongs(const Reading& reading, ScoreBreakdown& breakdown) {
+        void AddSeveralKongs(const Reading& reading, const RuleSet& rules, ScoreBreakdown& breakdown) {
             const int kongs = CountSets(reading, IsKong);
-            if (kongs >= kSeveralKongsCount && kongs < kSetsInHand) {
-                AddLine(breakdown, ScoreKind::SeveralKongs, Tile{}, 0, kSeveralKongsDoubles);
+            if (kongs >= rules.severalKongsCount && kongs < kSetsInHand) {
+                AddLine(breakdown, ScoreKind::SeveralKongs, Tile{}, 0, rules.doubles.severalKongs);
             }
         }
 
         // ----- the doubles that do not read the shape -----
 
         void AddHandCircumstances(const ScoreInput& input, ScoreBreakdown& breakdown) {
+            const ScoreDoubles& doubles = input.rules.doubles;
             if (input.result.loose) {
-                AddLine(breakdown, ScoreKind::LooseTile, input.result.winningTile, 0, kLooseTileDoubles);
+                AddLine(breakdown, ScoreKind::LooseTile, input.result.winningTile, 0, doubles.looseTile);
             }
             if (input.result.lastLiveTile) {
-                AddLine(breakdown, ScoreKind::LastTile, input.result.winningTile, 0, kLastTileDoubles);
+                AddLine(breakdown, ScoreKind::LastTile, input.result.winningTile, 0, doubles.lastTile);
             }
             if (input.result.source == WinSource::RobbedKong) {
-                AddLine(breakdown, ScoreKind::RobbedKong, input.result.winningTile, 0, kRobbedKongDoubles);
+                AddLine(breakdown, ScoreKind::RobbedKong, input.result.winningTile, 0, doubles.robbedKong);
             }
-            if (input.visibleWinningTileCopies >= kObviouslyLastCopies) {
-                AddLine(breakdown, ScoreKind::ObviouslyLast, input.result.winningTile, 0, kObviouslyLastDoubles);
+            if (input.visibleWinningTileCopies >= input.rules.obviousCopies) {
+                AddLine(breakdown, ScoreKind::ObviouslyLast, input.result.winningTile, 0, doubles.obviouslyLast);
             }
             if (input.hand.callingDeclared && input.hand.callingAtDiscardCount == 0) {
-                AddLine(breakdown, ScoreKind::CallingFirstHand, Tile{}, 0, kCallingFirstHandDoubles);
+                AddLine(breakdown, ScoreKind::CallingFirstHand, Tile{}, 0, doubles.callingFirstHand);
             }
         }
 
@@ -104,24 +105,25 @@ namespace BECore::Mahjong {
     }
 
     void AddWinnerPoints(const ScoreInput& input, bool onlyWinning, ScoreBreakdown& breakdown) {
-        AddLine(breakdown, ScoreKind::Win, Tile{}, kWinPoints, 0);
+        const ScorePoints& points = input.rules.points;
+        AddLine(breakdown, ScoreKind::Win, Tile{}, points.win, 0);
         if (input.result.source == WinSource::SelfDraw) {
-            AddLine(breakdown, ScoreKind::WinTileFromWall, input.result.winningTile, kWinTileFromWallPoints, 0);
+            AddLine(breakdown, ScoreKind::WinTileFromWall, input.result.winningTile, points.winTileFromWall, 0);
         }
         if (onlyWinning) {
-            AddLine(breakdown, ScoreKind::OnlyWinningTile, input.result.winningTile, kOnlyWinningTilePoints, 0);
+            AddLine(breakdown, ScoreKind::OnlyWinningTile, input.result.winningTile, points.onlyWinningTile, 0);
         }
     }
 
     void AddWinnerDoubles(const Reading& reading, const ScoreInput& input, ScoreBreakdown& breakdown) {
         if (IsCompleteReading(reading)) {
-            AddOnlyPungs(reading, breakdown);
-            AddNoPoints(breakdown);
-            AddLittleFourWinds(reading, breakdown);
-            AddLittleThreeDragons(reading, breakdown);
-            AddTerminalsOrHonoursEverywhere(reading, breakdown);
-            AddFullyConcealed(reading, breakdown);
-            AddSeveralKongs(reading, breakdown);
+            AddOnlyPungs(reading, input.rules, breakdown);
+            AddNoPoints(input.rules, breakdown);
+            AddLittleFourWinds(reading, input.rules, breakdown);
+            AddLittleThreeDragons(reading, input.rules, breakdown);
+            AddTerminalsOrHonoursEverywhere(reading, input.rules, breakdown);
+            AddFullyConcealed(reading, input.rules, breakdown);
+            AddSeveralKongs(reading, input.rules, breakdown);
         }
         AddHandCircumstances(input, breakdown);
     }

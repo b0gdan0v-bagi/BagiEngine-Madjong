@@ -1,15 +1,13 @@
 #pragma once
 
 #include <EASTL/array.h>
+#include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/Seats.h>
 
 namespace BECore::Mahjong {
 
     /// A number per seat (indexed by seat): the rounded scores of a hand, or the change of each seat's points.
     using SeatScores = Array<int, kSeatCount>;
-
-    /// Every payment between two seats of which one is East is this times larger: East pays and receives double.
-    inline constexpr int kEastPaymentFactor = 2;
 
     /**
      * @brief The change of every seat's points after a hand won by `winner`.

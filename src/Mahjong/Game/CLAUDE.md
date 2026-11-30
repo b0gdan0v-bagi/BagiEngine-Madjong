@@ -1,6 +1,6 @@
 # Game/ — the rules as plain C++
 
-Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drives everything here. Every number of the rules is a named constant of its header.
+Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults.
 
 ## Files
 
@@ -14,13 +14,14 @@ Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drive
 | `HandShape`, `Shanten` | pure functions on tile counts: `Decompose`, `IsWaiting`, `WinningTiles`, seven pairs, thirteen orphans; `Shanten` (four sets and a pair only) |
 | `HandModel` | one hand from the deal to a result (below) |
 | `Score*`, `Payments`, `ScoreHand` | scoring and settlement (below) |
-| `Match`, `MahjongSettings.h` | a game of 16 or 8 hands (below) |
+| `RuleSet`, `MahjongSettings.h` | the settings of a game; `rules`: points, doubles, rounding, thresholds, East's factor, limit hands, the procedure of a hand. `IsPlayable(RuleSet)` bounds every number. A new rule that is a number or a switch goes there; one that needs a new pattern or step is code |
+| `Match` | a game of 16 or 8 hands (below) |
 | `ComputerView`, `ComputerTurn`, `ComputerClaim`, `ComputerPlayer`, `ComputerLevel.h` | the computer player (below) |
 | `ComputerExplain` | `ExplainAdvice(view)`: the numbers the hints' advice (Normal) is chosen by (below) |
 | `ComputerWorld`, `ComputerSearch` | `SampleWorld(view, rng)`: a whole hand consistent with a `TableView`; the search player, off in every level (below) |
 | `DiscardDanger` | `DangerOf` / `DiscardDangers(view)`: the danger of a discard to a declared opponent, from public data (below) |
 | `OwnDraws`, `OwnDrawsValue` | the value of a discard in points from the seat's own draws, behind knobs that no level turns on (below) |
-| `ComputerWeights` | `weighted` knob, no level: the discard and the claim chosen by a sum of weights, Normal's choices and draws at the default ones, except that it ignores `takeValueClaimsAtEqualShanten`; `wValueDiscard` / `wValueClaim` add the own-draws value (`ValueDiscards` / `ValueClaims`, depth `weightedValueDepth`), computed only above 0; the hints never use it (`docs/bot-weights.md`) |
+| `ComputerWeights` | `weighted` knob, no level: the discard and the claim chosen by a sum of weights (the own-draws value among them), Normal's choices and draws at the default ones; the hints never use it (`docs/bot-weights.md`) |
 | `TableSession` | who acts next, the computers, hot seat, the version (below) |
 | `MatchLog` | the log of a match as plain data and its replay (below) |
 
@@ -47,21 +48,21 @@ The break, the loose reserve (refilled from the live tail) and the dead wall (ne
 
 ## Scoring
 
-`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. `ScoreBreakdown { won, lines, points, doubles, raw, limitHand, score }`: `raw = points << doubles` (saturating), `score = RoundUpToTen(min(raw, LimitCap(limit)))`.
+`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. `ScoreBreakdown { won, lines, points, doubles, raw, limitHand, score }`: `raw = points << doubles` (saturating), `score` = `min(raw, LimitCap(limit))` rounded up, limit and score both by `rules.rounding`. Every number comes from `ScoreInput::rules`; a line worth no points and no doubles is not written (a limit hand's line always is).
 
-- **Readings** (`ScoreReading`): the hand is read as sets and a pair; the reading with the largest `raw` wins, all lines come from one reading. A winning discard or robbed kong opens the set that holds the tile (each placement is a candidate); a self-draw keeps it concealed; the pair opens nothing. Four undeclared equal tiles are a concealed pung. A seat that does not win: melds, concealed pungs, its best pair; no chows looked for.
-- **Points and doubles for everyone:** pungs and kongs (by terminal/honour, concealed, kong), pairs of dragons / own wind / round wind, bonus tiles; a chow scores nothing. Doubles: a dragon / own wind / round wind set, one suit (with or without honours), own / round flower. Each value is a `k*Points` / `k*Doubles` constant of `Score.h`.
-- **Winner** (`ScoreWinner`): `Win`, `WinTileFromWall`, `OnlyWinningTile`; doubles `OnlyPungs`, `NoPoints`, `LittleFourWinds`, `LittleThreeDragons`, `TerminalsOrHonoursEverywhere`, `FullyConcealed`, `SeveralKongs`, `LooseTile`, `LastTile`, `RobbedKong`, `ObviouslyLast`, `CallingFirstHand`.
+- **Readings** (`ScoreReading`; how they are made: its header): the hand is read as sets and a pair; the reading with the largest `raw` wins, all lines come from one reading.
+- **Points and doubles for everyone:** pungs and kongs (by terminal/honour, concealed, kong), pairs of dragons / own wind / round wind, bonus tiles; a chow scores nothing. Doubles: a dragon / own wind / round wind set, one suit (with or without honours), own / round flower.
+- **Winner** (`ScoreWinner`): the points `Win`, `WinTileFromWall`, `OnlyWinningTile` and the doubles from `ScoreKind::OnlyPungs` on.
 - **Limit hands** (`ScoreLimit`, `FindLimitHand`, winner only): score `LimitCap(limit)` as a single line, no other line read; first match wins in the enum order. Seven pairs (one suit or honours), concealed pungs of one suit, honours only, terminals only, all green, big three dragons, big four winds, four kongs, thirteen orphans, last tile 1 dot, loose tile 5 dots (the last two need a complete reading too).
 - **Payments** (`Settle`): every loser pays the winner the winner's score, losers settle pairwise by the difference, any payment involving East is x`kEastPaymentFactor`; zero-sum; a drawn hand pays nothing. `SettleHand(model)` scores all four seats (also in a drawn hand, for the score table). `CountVisibleCopies`: copies in the pile and in open melds, not the winning tile, not concealed kongs.
 
 ### Scoring readings decided by the owner (2026-11-08)
 
-Each is one place to change: no points = nothing but the 20 (`AddNoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `kObviouslyLastCopies`); calling in the first hand = with the first discard; terminals everywhere counts the pair and chows with 1/9; a winning discard opens its set, a self-draw does not (`AddDecompositionReadings`); a flower both own and round doubles twice; order is points x 2^doubles, then the limit, then round up; only winning tile = the 13 wait on that one kind; limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set is a pung or kong of the pair's suit, four kongs open or concealed; a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. Flowers are never offered to a player (`flowers = false`; only the control `reset` turns them on).
+Each is one place to change: no points = nothing but the 20 (`AddNoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `rules.obviousCopies`); calling in the first hand = with the first discard; terminals everywhere counts the pair and chows with 1/9; a winning discard opens its set, a self-draw does not (`AddDecompositionReadings`); a flower both own and round doubles twice; order is points x 2^doubles, then the limit, then round up; only winning tile = the 13 wait on that one kind; limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set is a pung or kong of the pair's suit, four kongs open or concealed; a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. Flowers are never offered to a player (`flowers = false`; only the control `reset` turns them on).
 
 ## Match
 
-`Start(settings, seed)` (`BadSettings` unless `IsPlayable`: the hands, `limit` and `startingScore` within the `kMax*` bounds of `MahjongSettings.h`; **the one place of the bounds**: every save, log and `set_state` starts through it; no sum of points leaves an `int`: `static_assert` in `Match.cpp`): one seed is one match (the draw for East, then one `MakeWall` per hand); each seat starts with `startingScore`. `EndHand()` settles, moves the deal, deals the next hand or finishes (`MatchPhase::Finished`, the last hand stays in `Hand()`). `ApplySettlement` feeds made-up settlements (tests). Bookkeeping is pure (`NextProgress`, `RoundWindOf`, `IsMatchOver`; the rules of the count are in `Match.h`). After the match, `East()` / `Winds()` describe the hand that would come next. `Start(settings, seed, FixedStart)` begins from a position (`FixedWall.h`): the first hand is its fixed deal with the hands counted and the scores given; no draw for East; the seed seeds the next hands; `BadDeal` if refused (also a seat's score beyond `+-kMaxScore`).
+`Start(settings, seed)` (`BadSettings` unless `IsPlayable`: the hands, `limit` and `startingScore` within the `kMax*` bounds of `MahjongSettings.h`, the `rules` within those of `RuleSet.h`; **the one place of the bounds**: every save, log and `set_state` starts through it; no sum of points leaves an `int`: `static_assert` in `Match.cpp`): one seed is one match (the draw for East, then one `MakeWall` per hand); each seat starts with `startingScore`. `EndHand()` settles, moves the deal, deals the next hand or finishes (`MatchPhase::Finished`, the last hand stays in `Hand()`). `ApplySettlement` feeds made-up settlements (tests). Bookkeeping is pure (`NextProgress`, `RoundWindOf`, `IsMatchOver`; the rules of the count are in `Match.h`). After the match, `East()` / `Winds()` describe the hand that would come next. `Start(settings, seed, FixedStart)` begins from a position (`FixedWall.h`): the first hand is its fixed deal with the hands counted and the scores given; no draw for East; the seed seeds the next hands; `BadDeal` if refused (also a seat's score beyond `+-kMaxScore`).
 
 ## Computer player
 

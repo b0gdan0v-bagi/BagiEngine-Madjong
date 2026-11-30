@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Mahjong/Game/RuleSet.h>
+
 namespace BECore::Mahjong {
 
     /// Hands in a full match and in a short one (a match is played over `handsPerMatch` hands).
@@ -18,7 +20,7 @@ namespace BECore::Mahjong {
     inline constexpr int kMaxScore = 100'000'000;
 
     /**
-     * @brief The options of a game. The rules of one hand use `flowers` (and the scoring of a hand `limit`); the match (`Match.h`) uses
+     * @brief The options of a game. A hand uses `flowers` and `rules` (and its scoring `limit`); the match (`Match.h`) uses
      *        `handsPerMatch`, `replayDrawnHand` and `startingScore`.
      */
     struct MahjongSettings {
@@ -28,10 +30,12 @@ namespace BECore::Mahjong {
         bool flowers = false;
         /// A drawn hand is replayed by the same East instead of counting towards handsPerMatch.
         bool replayDrawnHand = true;
-        /// The most a hand can pay, in points (scoring uses it rounded down to a multiple of 10, `LimitCap`); `0..kMaxLimit`.
+        /// The most a hand can pay, in points (scoring uses it rounded down by `RuleSet::rounding`, `LimitCap`); `0..kMaxLimit`.
         int limit = kDefaultLimit;
         /// The points of each seat when the match starts; within `+-kMaxScore`.
         int startingScore = kStartingScore;
+        /// The numbers and switches of the play; the classic rules by default.
+        RuleSet rules;
     };
 
 }  // namespace BECore::Mahjong

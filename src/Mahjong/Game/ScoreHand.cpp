@@ -29,6 +29,7 @@ namespace BECore::Mahjong {
             input.seatWind = model.SeatWind(seat);
             input.roundWind = model.RoundWind();
             input.limit = model.GetSettings().limit;
+            input.rules = model.GetSettings().rules;
             if (result.has_value() && result->kind == ResultKind::Win && result->winner == seat) {
                 input.won = true;
                 input.result = *result;

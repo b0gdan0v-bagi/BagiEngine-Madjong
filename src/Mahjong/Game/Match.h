@@ -50,7 +50,7 @@ namespace BECore::Mahjong {
 
     /// Why the match refused something. A refusal changes nothing.
     CORE_ENUM(MatchError, uint8_t,
-              BadSettings,      // `IsPlayable` is false (the hands, the limit or the starting score is outside its bound)
+              BadSettings,      // `IsPlayable` is false (the hands, the limit, the starting score or a rule is outside its bound)
               NotInHand,        // the match is not started or is over: there is no hand to end
               HandNotFinished,  // `EndHand` while the hand in progress has no result yet
               HandRefused,      // the next hand could not begin (cannot happen with winds made by `MakeSeatWinds`)

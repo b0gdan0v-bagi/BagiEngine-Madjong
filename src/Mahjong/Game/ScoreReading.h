@@ -71,8 +71,11 @@ namespace BECore::Mahjong {
         return Tile::FromWind(static_cast<int>(wind));
     }
 
+    /// Adds the line unless it is worth nothing, so a points value or a double that the rules set to 0 does not show in the score.
     inline void AddLine(ScoreBreakdown& breakdown, ScoreKind kind, Tile tile, int points, int doubles) {
-        breakdown.lines.push_back({kind, tile, points, doubles});
+        if (points != 0 || doubles != 0) {
+            breakdown.lines.push_back({kind, tile, points, doubles});
+        }
     }
 
     /// How the tiles of a hand lie in the suits (bonus tiles are not looked at): read by the one-suit doubles and the limit hands.
@@ -93,7 +96,7 @@ namespace BECore::Mahjong {
     /// Over the concealed tiles and the melds (a chow lies in one suit, so its first tile tells).
     [[nodiscard]] SuitSummary SummariseSuits(const PlayerHand& hand) noexcept;
 
-    /// `kPairPoints` for each of dragons, the own wind and the round wind the pair is (0 for any other tile).
-    [[nodiscard]] int PairPoints(Tile pair, Wind seatWind, Wind roundWind) noexcept;
+    /// `each` points for each of dragons, the own wind and the round wind the pair is (0 for any other tile).
+    [[nodiscard]] int PairPoints(Tile pair, Wind seatWind, Wind roundWind, int each) noexcept;
 
 }  // namespace BECore::Mahjong
