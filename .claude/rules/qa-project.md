@@ -40,7 +40,7 @@ An uncut recording is cut first with `bagi_qa.py shrink`, or the report says why
 | Bug area | `mahjong` (`engine` when the cause is in the engine) |
 | Bug id prefix | `bug-` |
 | Scenario folder | `tests/scenarios/` |
-| Editor content files | `none` |
+| Editor content files | the member `EDITOR_CONTENT_FILES` of `<invariants>`: `config/SceneConfig.xml` and every `config/nodes/Mahjong*.xml` |
 | Editor charter | `none` |
 
 The game saves under `saves/` and writes `logs/matches/` in its working directory (both git-ignored), so **a session runs with `BAGI_MAHJONG_SAVE_DIR=` set empty**: the game started by the QA tools inherits the environment, and an empty value switches saving off (`src/Mahjong/Save/CLAUDE.md`). A monkey run from the shell: `BAGI_MAHJONG_SAVE_DIR= python3 engine/tools/qa/bagi_monkey.py --exe build/macos-debug/bin/BagiMahjong --invariants tests/qa/invariants.py --seed 1 --start '{"seats": "PCCC", "hands": 8}'`. The ctest entries of the scenarios (`BagiMahjongScenario.*`, `BagiMahjongQaReplay.*`, registered only with `MAHJONG_QA_TESTS`) get it empty from `CMakeLists.txt`; a scenario played by hand with `bagi_play.py` does not, set it in the shell.
@@ -67,6 +67,7 @@ A charter is one sentence; `/qa` takes the first when none is named.
 | A whole match of four computers at every level | `reset` `CCCC` with `level` 1 to 10, `next_hand` to `match_over`, the points stay 4 x the start; levels 6 to 10 are Normal (`src/Mahjong/Game/CLAUDE.md`, "Levels"), a hand takes under a second in Debug, so a time budget per level is a guard only |
 | The claim and robbing windows | `set_state` from `positions.py` (`ROBBING_DEAL`, `LIMIT_DEAL`, the log with `until`): the action buttons of the window, `pendingTile`, a claim and a pass, the result's `source` |
 | The narrow windows | `set_window` 640 x 480 and 720 x 480 at `userScale` 1.5, 610 x 600 with no inset (the compact row `ActionsCompact`; with side insets the rule keeps `Actions`, `tests/CLAUDE.md`), 360 x 780 at density 2.6; `QaSession(ui_every=0)` and `unexpected_ui_issues(tree, window)` after each size, with `Options`, `Rules` and `Setup` open |
+| The editor: edit a node of the table and save into the overlay | `launch(exe=..., editor=True)`; `widen_left_dock`, `select_node(session, "CenterPanel")`, `set_number_field(session, LAYER_FIELD, 11)` (the node file says 10); `dirty` is true, `save`, `dirty` is false; `compare_scene_files` of `config/SceneConfig.xml` against `scene_document(session)["file"]`, scene `MahjongScene`, with the one edit `{"kind": "attribute", "path": "nodes/MahjongCenterPanel", "name": "layer", "value": "11"}`, every `<node ref>` staying; a second session on the same `content_overlay` shows the new layer (`scene_tree`) with no new Warning, Error or Fatal line; `shot(label, 1280)` of the selected node before Save, after Save and of the second start; `git status --short` at the end as before |
 
 ## Monkey
 
@@ -78,6 +79,7 @@ A charter is one sentence; `/qa` takes the first when none is named.
 | A whole match of four computers at every level | `{"seats": "CCCC", "hands": 8}` | `action,reset,step` |
 | A language switch on every screen | `{"seats": "PCCC", "hands": 8}` | all (`click` reaches the language rows; the walk never runs `ui_findings`, so the plates' and the score table's labels are not checked: the charter by hand does that) |
 | The rules pages, the claim and robbing windows, the narrow windows | none: a walk has no `set_state`, does not read a page to its last one and does not call `unexpected_ui_issues` | none |
+| The editor: edit a node of the table and save into the overlay | none: a walk knows no ImGui | none |
 
 Budget per seed: the runner's default of 200 steps and `--minutes 3`, whichever ends first (a Debug game does 200 moves in about a minute). `monkey_moves` adds a `reset` per seat setup (`PCCC`, `PPCC`, `PPPC`, `CCCC`, 8 hands) and per level (1, 5, 10) and drops nothing: measured in Debug, a `set_window` takes 0.03 to 0.3 s, a `reset` of four computers at level 10 and a whole match 0.5 s.
 
@@ -86,9 +88,20 @@ Budget per seed: the runner's default of 200 steps and `--minutes 3`, whichever 
 - `KNOWN_DEVIATIONS` of the module holds nothing today.
 - `KNOWN_UI_ISSUES` (layout issues of a window that are not bugs): none today. The `ui_tree` of the table, `Setup`, `Options` and the rules pages has no `issues` at 1280 x 720, 640 x 480 and 720 x 480 (at `userScale` 1 and 1.5), 610 x 600 with side insets and 360 x 780 at density 2.6.
 
+These are no names but properties the editor charter meets, so they are not filed (a name in `KNOWN_DEVIATIONS` would hide real faults):
+
+- Save writes the live scene, so what the components changed at run time (the visibility of a canvas or an element, tile pictures; a changed element brings its canvas's whole element list) becomes an override on a `<node ref>` and shows as `editor.saved_scene_changed` beside the asked edit, also with nothing edited (engine entries `editor-play-in-editor` and `prefab-overrides-reflection`; `engine/.claude/rules/control-scene-api.md`, "Saving (`scene_save`)": it writes the live scene).
+- `ui_tree` may call `HintButton` too small in a small landscape viewport (a `SceneView` canvas has no floor).
+
+What is a finding there: a lost `<node ref>`, the asked edit missing, a saved scene that does not load or logs a warning, a write into the checkout.
+
 ## The editor
 
-This game has no editor charter, so `/qa` and `/qa-loop` skip their editor steps. A scenario whose header has `--editor` never goes into `tests/scenarios/`: the scenario ctests would start the editor with it, and `bagi_play.py` does not guard the content files.
+The editor charter of "Standing charters" is run by `/qa` with a script of the session over the moves of `engine/tools/qa/bagi_qa_editor.py` (the general rules: "The editor" of `engine/.claude/rules/qa-project.md`); `/qa-loop` skips it while `Editor charter` of "Session" is `none`.
+
+- Save writes the copy in the content overlay (`QaSession` starts every editor with `--content-overlay`), never the checkout; the guard over `Editor content files` is the second line.
+- A violation of `compare_scene_files` is the script's to `flag`, once the properties under "Known deviations" are set aside. With no ready command, the session's script is its reproduction and goes into `bug-<short>-repro.md`.
+- A scenario whose header has `--editor` never goes into `tests/scenarios/`: the scenario ctests would start the editor with it, and `bagi_play.py` does not guard the content files.
 
 # The screenshots of this repository
 

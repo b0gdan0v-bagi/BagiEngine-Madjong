@@ -35,6 +35,7 @@ Choices a reader would otherwise have to guess:
 
 import json
 from collections import Counter
+from pathlib import Path
 
 from bagi_qa_checks import Move, Violation
 
@@ -74,6 +75,11 @@ RESET_KIND = "reset"
 RESET_METHOD = "reset"
 
 KNOWN_DEVIATIONS: set[str] = set()
+
+# The guard behind the editor's content overlay: what an editor session backs up first and puts back if it was written.
+# Relative to the repository root; globbed, so a new node file is guarded without an edit here.
+REPOSITORY = Path(__file__).resolve().parents[2]
+EDITOR_CONTENT_FILES = ("config/SceneConfig.xml", *sorted(path.relative_to(REPOSITORY).as_posix() for path in REPOSITORY.glob("config/nodes/Mahjong*.xml")))
 
 
 def is_int(value):

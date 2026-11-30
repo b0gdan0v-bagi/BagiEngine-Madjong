@@ -4,7 +4,9 @@ import json
 import unittest
 
 import real_states as real
-from qa_support import INVARIANTS, bagi_qa_checks, edited, names
+from qa_support import INVARIANTS, REPOSITORY, bagi_qa_checks, edited, names
+
+import bagi_qa_scene_file  # the engine's, on `sys.path` only after qa_support
 
 TRUE_STATES = {
     "persons turn": real.PERSONS_TURN,
@@ -318,6 +320,17 @@ class MonkeyMovesTest(unittest.TestCase):
         complete = self.moves([self.STEP, self.ACTION])
         self.assertEqual(self.moves(complete), complete)
         self.assertEqual(self.moves(list(reversed(complete))), complete)
+
+
+class EditorContentFilesTest(unittest.TestCase):
+    def test_the_guarded_files_exist_and_hold_every_node_file_of_the_scene(self):
+        files = INVARIANTS.editor_content_files
+        self.assertEqual([name for name in files if not (REPOSITORY / name).is_file()], [])
+        self.assertIn("config/SceneConfig.xml", files)
+        scenes = bagi_qa_scene_file.read_scene_file(REPOSITORY / "config/SceneConfig.xml").scenes
+        referenced = {f"config/{node.get('ref')}.xml" for scene in scenes for node in scene.iter("node") if node.get("ref")}
+        self.assertTrue(referenced)
+        self.assertEqual(referenced - set(files), set())
 
 
 if __name__ == "__main__":
