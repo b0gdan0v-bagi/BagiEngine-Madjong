@@ -479,6 +479,8 @@ python3 tools/mahjong_tune.py judge --rules=no-calling --from-log ~/.claude/plan
   ranges for those weights there, like any judged run; to only look, use the arena's `--matrix` on the exploration range.
 - A preset file must not change during a run: a call that reports another hash than the first one stops the command.
 
+How the classic's weights stand under the shipped presets: `docs/rule-effects.md`.
+
 ## Not done by this stage
 
 Left for the owner: **which levels, if any, take the weights**, and whether they become a named level (the verdict is "not stronger",
