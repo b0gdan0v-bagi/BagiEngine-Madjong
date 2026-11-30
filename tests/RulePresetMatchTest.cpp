@@ -4,6 +4,7 @@
 #include <Common/LogRecorder.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
+#include <Mahjong/Game/TileSet.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Rules/RulePresets.h>
@@ -118,6 +119,20 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(parsed->empty());
             const MahjongSettings& read = parsed->front().settings;
             EXPECT_TRUE(read.rules == preset.rules) << preset.name.CStr();
+            EXPECT_EQ(read.flowers, preset.rules.flowers) << preset.name.CStr();
+
+            // Right after a deal every tile of the set is in the wall or at a seat
+            Match dealt;
+            ASSERT_TRUE(dealt.Start(read, kSeed).has_value()) << preset.name.CStr();
+            size_t tiles = dealt.Hand().GetWall().Remaining();
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                tiles += dealt.Hand().GetHand(seat).concealed.size() + dealt.Hand().GetHand(seat).bonus.size();
+            }
+            EXPECT_EQ(tiles, preset.rules.flowers ? kTileSetSizeWithBonus : kTileSetSize) << preset.name.CStr();
+            const bool bonusDealt = eastl::any_of(parsed->begin(), parsed->end(), [](const MatchLogEvent& event) {
+                return eastl::any_of(event.bonus.begin(), event.bonus.end(), [](const Vector<Tile>& laid) { return !laid.empty(); });
+            });
+            EXPECT_EQ(bonusDealt, preset.rules.flowers) << preset.name.CStr();
             EXPECT_EQ(RulesNameOf(read), preset.name.ToStringView());
             EXPECT_EQ(read.rulesName, settings.rulesName) << preset.name.CStr();
 
@@ -166,6 +181,15 @@ namespace BECore::Mahjong::Tests {
         ExpectRefused(JsonWithout(View(line), "/settings/rules/name"), {"settings: rules.name"});
         ExpectRefused(JsonWithout(View(line), "/settings/rules/hash"), {"settings: rules.hash"});
         ExpectRefused(JsonWith(View(line), "/settings/rules/hash", "5"), {"settings: rules.hash"});
+    }
+
+    TEST_F(RulePresetMatchTest, ALogThatTurnsOffTheTileSetOfItsPresetIsRefused) {
+        const String line = JsonWith(View(StartLine(SettingsOf("classic-flowers"))), "/settings/flowers", "false");
+        ExpectRefused(line, {"line 1", "settings: flowers", "classic-flowers"});
+        // Rules without bonus tiles may be played with them
+        const MahjongSettings apart = SettingsRead(JsonWith(View(StartLine(SettingsOf("no-calling"))), "/settings/flowers", "true"));
+        EXPECT_TRUE(apart.flowers);
+        EXPECT_FALSE(apart.rules.flowers);
     }
 
     TEST_F(RulePresetMatchTest, AStartWithNoRulesOrOfAnOlderVersionIsTheClassic) {

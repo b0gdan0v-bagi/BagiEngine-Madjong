@@ -1,5 +1,6 @@
 #include <BECore/Reflection/XmlSerializer.h>
 #include <Common/TempPath.h>
+#include <Mahjong/Game/Match.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/ShippedScene.h>
@@ -9,7 +10,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kShippedNames[] = {"classic", "no-one-suit", "no-east-factor", "no-calling"};
+        constexpr const char* kShippedNames[] = {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers"};
 
         const RulePreset* Shipped(const char* name) {
             const RulePreset* preset = FindRulePreset(name);
@@ -119,9 +120,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(preset->rules == expected);
     }
 
+    TEST(RulePresetsTest, ClassicFlowersDiffersByItsTileSetOnly) {
+        const RulePreset* preset = Shipped("classic-flowers");
+        ASSERT_NE(preset, nullptr);
+        RuleSet expected;
+        expected.flowers = true;
+        EXPECT_TRUE(preset->rules == expected);
+    }
+
     /// Logs and rooms keep these numbers: one that moves here means that logs written before no longer read.
     TEST(RulePresetsTest, TheHashesOfTheShippedPresetsDoNotMove) {
-        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8};
+        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8, 0xa976d7f89641ae6c};
+        static_assert(std::size(expected) == std::size(kShippedNames));
         for (size_t index = 0; index < std::size(kShippedNames); ++index) {
             const RulePreset* preset = Shipped(kShippedNames[index]);
             ASSERT_NE(preset, nullptr);
@@ -132,13 +142,14 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulePresetsTest, AChangedValueOfAnyPartMovesTheHash) {
         const uint64_t classic = RulesHash(RuleSet{});
-        Vector<RuleSet> changed(6);
+        Vector<RuleSet> changed(7);
         changed[0].points.bonus += 1;
         changed[1].doubles.callingFirstHand = 0;
         changed[2].limitHands.looseTileFiveDots = false;
         changed[3].play.minimumScore = 1;
         changed[4].rounding = 5;
         changed[5].eastPaymentFactor = 3;
+        changed[6].flowers = true;
         Vector<uint64_t> seen{classic};
         for (const RuleSet& rules : changed) {
             const uint64_t hash = RulesHash(rules);
@@ -192,7 +203,7 @@ namespace BECore::Mahjong::Tests {
             {R"(<rules name="x" base=""/>)", "'x': base", "unknown"},
             {R"(<rules name="x" rouding="5"/>)", "'x': rouding", "Unknown attribute"},
             {R"(<rules name="x"><doubles oneSuit="0"/></rules>)", "'x': doubles.oneSuit", "Unknown attribute"},
-            {R"(<rules name="x"><flowers/></rules>)", "'x': flowers", "Unknown element"},
+            {R"(<rules name="x"><bonus/></rules>)", "'x': bonus", "Unknown element"},
             {R"(<rules name="x" rounding="ten"/>)", "'x': rounding", "ten"},
             {R"(<rules name="x"><play callingRequired="no"/></rules>)", "'x': play.callingRequired", "no"},
             {R"(<rules name="x"><points win="2.5"/></rules>)", "'x': points.win", "2.5"},
@@ -213,6 +224,16 @@ namespace BECore::Mahjong::Tests {
             ExpectContains(parsed.error(), wrong.first);
             ExpectContains(parsed.error(), wrong.second);
         }
+    }
+
+    TEST(RulePresetsTest, APresetTakesTheTileSetOfItsBaseUnlessItSaysItsOwn) {
+        const auto kept = ParseRulePreset(R"(<rules name="x" base="classic-flowers"><points bonus="8"/></rules>)", ShippedRulePresets());
+        ASSERT_TRUE(kept.has_value()) << kept.error().c_str();
+        EXPECT_TRUE(kept->rules.flowers);
+        EXPECT_EQ(kept->rules.points.bonus, 8);
+        const auto dropped = ParseRulePreset(R"(<rules name="y" base="classic-flowers" flowers="false"/>)", ShippedRulePresets());
+        ASSERT_TRUE(dropped.has_value()) << dropped.error().c_str();
+        EXPECT_TRUE(dropped->rules == RuleSet{});
     }
 
     TEST(RulePresetsTest, ANameMeansOneRuleSet) {
@@ -256,6 +277,33 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(settings.rules == preset->rules);
         EXPECT_EQ(settings.handsPerMatch, kShortMatchHands);
         EXPECT_EQ(settings.limit, 300);
+        EXPECT_FALSE(settings.flowers);
+    }
+
+    TEST(RulePresetsTest, TheTileSetAPresetBringsGoesWithItAndOneTurnedOnApartStays) {
+        const RulePreset* flowers = Shipped("classic-flowers");
+        const RulePreset* classic = Shipped("classic");
+        const RulePreset* noCalling = Shipped("no-calling");
+        ASSERT_TRUE(flowers != nullptr && classic != nullptr && noCalling != nullptr);
+        MahjongSettings settings;
+        ApplyPreset(settings, *flowers);
+        EXPECT_TRUE(settings.flowers);
+        EXPECT_TRUE(IsPlayable(settings));
+        ApplyPreset(settings, *classic);
+        EXPECT_FALSE(settings.flowers);
+
+        settings.flowers = true;
+        ApplyPreset(settings, *noCalling);
+        EXPECT_TRUE(settings.flowers);
+        EXPECT_TRUE(IsPlayable(settings));
+
+        ApplyPreset(settings, *flowers);
+        settings.flowers = false;
+        EXPECT_FALSE(IsPlayable(settings)) << "the rules have bonus tiles the hand would not";
+        Match match;
+        const MatchStatus started = match.Start(settings, 1);
+        ASSERT_FALSE(started.has_value());
+        EXPECT_EQ(started.error(), MatchError::BadSettings);
     }
 
 }  // namespace BECore::Mahjong::Tests

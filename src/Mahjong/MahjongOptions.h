@@ -36,6 +36,10 @@ namespace BECore::Mahjong {
     /// the member in the error, which lists the names.
     [[nodiscard]] std::expected<void, ControlError> ReadRulesOption(JsonView object, StringView key, StringView path, MahjongSettings& settings);
 
+    /// `flowers` under `key`, read after the rules: false is refused when the rules of `settings` play with the flower and season tiles.
+    /// `path` names the member in the error, which names the preset too.
+    [[nodiscard]] std::expected<void, ControlError> ReadFlowersOption(JsonView object, StringView key, StringView path, MahjongSettings& settings);
+
     /// The `levels` of a `reset` or a `set_state`: an array of four integers 1..10; nullopt for anything else (a number above INT64_MAX
     /// included, as `JsonView::AsInt64` refuses it).
     [[nodiscard]] Optional<SeatLevels> ReadResetLevels(JsonView list);

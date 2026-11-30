@@ -169,6 +169,8 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int severalKongsCount = kSeveralKongsCount;
         BE_REFLECT_FIELD int obviousCopies = kObviouslyLastCopies;
         BE_REFLECT_FIELD int eastPaymentFactor = kEastPaymentFactor;
+        /// The preset plays with the flower and season tiles. A hand reads `MahjongSettings::flowers`, which has to be on with this one.
+        BE_REFLECT_FIELD bool flowers = false;
 
         bool operator==(const RuleSet&) const = default;
     };

@@ -42,7 +42,8 @@ namespace BECore::Mahjong {
     [[nodiscard]] bool IsMatchOver(int handsPlayed, const MahjongSettings& settings) noexcept;
 
     /// `handsPerMatch` a positive multiple of `kRoundsPerMatch` up to `kMaxHandsPerMatch`, `limit` in `0..kMaxLimit` and `startingScore` in
-    /// `+-kMaxScore` (`MahjongSettings.h`). The one place of these bounds: every start, from a request, a save or a log, goes through it.
+    /// `+-kMaxScore` (`MahjongSettings.h`), playable rules, and `flowers` on under rules that have them. The one place of these bounds:
+    /// every start, from a request, a save or a log, goes through it.
     [[nodiscard]] bool IsPlayable(const MahjongSettings& settings) noexcept;
 
     /// Where a match stands: not started, a hand is in progress (`Hand()` may already be `Finished`, waiting for `EndHand`), or over.

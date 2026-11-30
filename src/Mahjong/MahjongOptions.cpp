@@ -134,4 +134,14 @@ namespace BECore::Mahjong {
         return {};
     }
 
+    std::expected<void, ControlError> ReadFlowersOption(JsonView object, StringView key, StringView path, MahjongSettings& settings) {
+        if (std::expected<void, ControlError> read = ReadBoolOption(object, key, path, settings.flowers); !read) {
+            return read;
+        }
+        if (!settings.flowers && settings.rules.flowers) {
+            return InvalidParams(Format("'{}' cannot be false: the rules preset '{}' plays with the flower and season tiles", path, RulesNameOf(settings)));
+        }
+        return {};
+    }
+
 }  // namespace BECore::Mahjong

@@ -28,7 +28,8 @@ namespace BECore::Mahjong {
     struct MahjongSettings {
         /// A positive multiple of 4 up to `kMaxHandsPerMatch` (the game offers `kFullMatchHands` or `kShortMatchHands`).
         int handsPerMatch = kFullMatchHands;
-        /// Play with the flower and season tiles.
+        /// Play with the flower and season tiles: the one switch of the tile set a hand reads. Has to be on under rules that have them
+        /// (`RuleSet::flowers`); other rules may have it turned on too.
         bool flowers = false;
         /// A drawn hand is replayed by the same East instead of counting towards handsPerMatch.
         bool replayDrawnHand = true;

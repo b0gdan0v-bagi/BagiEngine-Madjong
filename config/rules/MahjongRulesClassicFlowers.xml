@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The classic rules played with the flower and season tiles. What a bonus tile is worth (`points.bonus`) and what the one of the
+  own wind and of the round wind doubles (`doubles.ownBonus`, `doubles.roundBonus`) are the classic's values.
+-->
+<rules name="classic-flowers" base="classic" flowers="true" />

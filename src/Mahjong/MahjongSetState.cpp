@@ -54,13 +54,13 @@ namespace BECore::Mahjong {
             if (const std::expected<void, ControlError> read = ReadHandsOption(*member, "handsPerMatch", "settings.handsPerMatch", settings.handsPerMatch); !read) {
                 return std::unexpected(read.error());
             }
-            if (const std::expected<void, ControlError> read = ReadBoolOption(*member, "flowers", "settings.flowers", settings.flowers); !read) {
-                return std::unexpected(read.error());
-            }
             if (const std::expected<void, ControlError> read = ReadBoolOption(*member, "replayDrawnHand", "settings.replayDrawnHand", settings.replayDrawnHand); !read) {
                 return std::unexpected(read.error());
             }
             if (const std::expected<void, ControlError> read = ReadRulesOption(*member, "rules", "settings.rules", settings); !read) {
+                return std::unexpected(read.error());
+            }
+            if (const std::expected<void, ControlError> read = ReadFlowersOption(*member, "flowers", "settings.flowers", settings); !read) {
                 return std::unexpected(read.error());
             }
             if (Has(*member, "limit")) {
