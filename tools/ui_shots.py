@@ -4,10 +4,11 @@
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before --window 720x1280
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label navy --theme navy
+    python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label after --window 360x640 --density 2
 
 Starts one BagiMahjong (--headless --control --manual-clock) and, for each scene, sets up the state through the control API, steps a few
 frames and writes `<NN>-<scene>-<W>x<H>.png` (the native output of the headless window) and a copy scaled down by `maxSize 640` (its longer
-side is 640: 640x360 for the landscape window, 360x640 for the portrait one) into `<out>/<label>/`. The scenes: 01-fresh-table,
+side is 640: 640x360 for the default window, 360x640 for the 720x1280 one; a smaller output is never enlarged) into `<out>/<label>/`. The scenes: 01-fresh-table,
 02-claim-window, 03-score-table, 04-standings, 05-setup, 06-handoff, 07-options, 08-rules (the rules page: Options, then its Rules button)
 and 09-online (the online panel: New game, then the Online button of Setup; the panel opens without a server, it only shows its menu page).
 A scene that needs a particular state (a claim window, a won hand, the cover) tries the seeds `--seed .. --seed + 29` and prints the seed it
@@ -27,13 +28,21 @@ The size is the window of the headless game (1920 x 1080 from the engine's `SDLW
 `--window WxH` that is not the default the tool writes a **temporary** `config/SDLWindowConfig.xml` of the game (next to `SceneConfig.xml`;
 the game's file overrides the engine's) and removes it when it ends, also on Ctrl-C or a signal; it refuses to start when such a file is
 already there (a developer's own file is never overwritten) and the file is never committed. The scene picks its portrait view for an output
-at least as high as wide. The pictures are never committed: `--out` may not lie inside a git work tree, and the default is
+at least as high as wide.
+
+`--density D` (default 1) starts the game with D output pixels per window unit, as a Retina display or a phone has: `--window` stays in window
+units, the output (and with it the native copy, up to the largest `maxSize`) is D times larger on each side, and the run fails when the game
+reports another density. The file names carry the picture size only, so the small copies of two densities have the same names and pair in
+`shots.py diff`: give each density a label of its own.
+
+The pictures are never committed: `--out` may not lie inside a git work tree, and the default is
 `~/.claude/plans/mahjong-ui-skin-shots`. The engine's helpers are found through BAGI_ENGINE_DIR (default: `engine` of this repository).
 Exit code: 0 done, 1 failed, 77 skipped (the executable does not exist).
 """
 
 import argparse
 import base64
+import math
 import os
 import signal
 import subprocess
@@ -267,18 +276,26 @@ def screenshot(client: BagiControlClient, max_size: int) -> tuple[bytes, int, in
     return data, image.width, image.height
 
 
-def small_size(window: tuple[int, int]) -> tuple[int, int]:
-    """The size of the copy `maxSize` makes: the longer side becomes SMALL_MAX_SIZE, never enlarged, the other side rounded."""
-    scale = min(1.0, SMALL_MAX_SIZE / max(window))
-    return round(window[0] * scale), round(window[1] * scale)
+def round_half_up(value: float) -> int:
+    """The engine's rounding of a size (`std::lround`); Python's `round` takes a half to the even number."""
+    return math.floor(value + 0.5)
 
 
-def write_shots(client: BagiControlClient, folder: Path, name: str, window: tuple[int, int], small_only: bool) -> list[Path]:
+def output_size(window: tuple[int, int], density: float) -> tuple[int, int]:
+    return round_half_up(window[0] * density), round_half_up(window[1] * density)
+
+
+def copy_size(output: tuple[int, int], max_size: int) -> tuple[int, int]:
+    """The size of the picture `maxSize` makes: the longer side is cut to `max_size`, never enlarged, the other side rounded."""
+    scale = min(1.0, max_size / max(output))
+    return round_half_up(output[0] * scale), round_half_up(output[1] * scale)
+
+
+def write_shots(client: BagiControlClient, folder: Path, name: str, output: tuple[int, int], small_only: bool) -> list[Path]:
     written = []
-    copies = [(SMALL_MAX_SIZE, small_size(window))]
-    if not small_only:
-        copies.insert(0, (NATIVE_MAX_SIZE, window))
-    for max_size, (width, height) in copies:
+    max_sizes = [SMALL_MAX_SIZE] if small_only else [NATIVE_MAX_SIZE, SMALL_MAX_SIZE]
+    for max_size in max_sizes:
+        width, height = copy_size(output, max_size)
         data, got_width, got_height = screenshot(client, max_size)
         check((got_width, got_height) == (width, height), f"{name}: the picture is {got_width}x{got_height}, expected {width}x{height}")
         path = folder / f"{name}-{width}x{height}.png"
@@ -326,6 +343,17 @@ def parse_window(text: str) -> tuple[int, int]:
     return int(parts[0]), int(parts[1])
 
 
+def parse_density(text: str) -> float:
+    """A finite positive number; the range a window can have is the engine's to judge."""
+    try:
+        density = float(text)
+    except ValueError:
+        density = math.nan
+    if not math.isfinite(density) or density <= 0:
+        raise argparse.ArgumentTypeError(f"'{text}' is not a pixel density (for example 2)")
+    return density
+
+
 def scene_short_name(full_name: str) -> str:
     return full_name.split("-", 1)[1]
 
@@ -339,20 +367,23 @@ def parse_scenes(text: str) -> list[str]:
     return names
 
 
-def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], chosen: list[str] | None, theme: Optional[str]) -> int:
+def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: float, chosen: list[str] | None, theme: Optional[str]) -> int:
     """Takes the scenes (all, or the short names in `chosen`); returns how many pictures were written."""
     scenes = [(name, scene) for name, scene in SCENES if chosen is None or scene_short_name(name) in chosen]
     count = 0
     folder.mkdir(parents=True, exist_ok=True)
     port = free_port()
-    with GameProcess(build_game_command(exe, port, headless=True, manual_clock=True), cwd=exe.parent) as game:
+    flags = [] if density == 1.0 else [f"--density={density}"]
+    with GameProcess(build_game_command(exe, port, headless=True, manual_clock=True, extra=flags), cwd=exe.parent) as game:
         client = game.connect(port)
         try:
+            reported = client.call("status")["window"]["density"]
+            check(math.isclose(reported, density, rel_tol=1e-6), f"the game runs at density {reported}, not {density}")
             if theme is not None:
                 choose_theme(client, theme)
             for name, scene in scenes:
                 note = f"{scene(client, seed)}, theme {get_state(client).get('theme')}"
-                for path in write_shots(client, folder, name, window, small_only=chosen is not None):
+                for path in write_shots(client, folder, name, output_size(window, density), small_only=chosen is not None):
                     print(f"{path.name}: {note}", flush=True)
                     count += 1
             client.call("quit")
@@ -373,6 +404,8 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help=f"the folder of the folders (default {DEFAULT_OUT}); outside every git work tree")
     parser.add_argument("--window", type=parse_window, default=DEFAULT_WINDOW, metavar="WxH",
                         help="the size of the headless window (default %dx%d); another size is made by a temporary config/SDLWindowConfig.xml" % DEFAULT_WINDOW)
+    parser.add_argument("--density", type=parse_density, default=1.0, metavar="D",
+                        help="output pixels per window unit (default 1): the pictures of the same window on a denser display")
     parser.add_argument("--scenes", default=None, metavar="a,b",
                         help="only these scenes (names without the NN- prefix), only the small copy; default all nine, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
@@ -398,7 +431,7 @@ def main() -> int:
     folder = out / args.label
     try:
         with temporary_window_config(args.window):
-            count = run(args.exe.resolve(), folder, args.seed, args.window, chosen, args.theme)  # the game runs with its own directory as the working directory
+            count = run(args.exe.resolve(), folder, args.seed, args.window, args.density, chosen, args.theme)  # the game runs with its own directory as the working directory
     except (ShotFailure, GameLaunchError) as error:
         print(f"FAILED: {error}")
         return EXIT_FAILED
