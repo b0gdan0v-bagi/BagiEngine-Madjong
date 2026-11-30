@@ -33,7 +33,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 
 ## Files worth a note
 
-- **Goldens:** `MahjongRng` (values), `ComputerLevel` (scores of Normal), `ArenaReportJson`, `ArenaChartsReport`, `ArenaLogsReport`, `AnalyzerReport` (bytes of `golden/`), `MatchLogGolden` (real old logs: copy more from `logs/matches/`, no names), `MahjongGameSetState`. `ComputerSearchCost` is disabled cost cases, run in Release (`docs/bot-search.md`).
+- **Goldens:** `MahjongRng` (values), `ComputerLevel` (scores of Normal), `RuleSetClassicGolden` (the classic play of whole matches), `ArenaClassicRules` (its arena report), `ArenaReportJson`, `ArenaChartsReport`, `ArenaLogsReport`, `AnalyzerReport` (bytes of `golden/`), `MatchLogGolden` (real old logs: copy more from `logs/matches/`, no names), `MahjongGameSetState`. `ComputerSearchCost` is disabled cost cases, run in Release (`docs/bot-search.md`).
 - **No peeking** is proved by `ComputerView`, `ArenaTester`, `AnalyzerRun`, `HudFacts`.
 - **`TableLayout`:** properties, not pixels (tile sizes are read from the layout); the exact numbers are the named goldens `TheLandscapeTableKeepsTheNumbersOfItsDesign`, one per other shape.
 - **`MahjongSceneFiles`:** `kSceneNodes` is the one table of nodes and the contract of the table canvases. `MahjongTableAlloc` runs in `macos-profile` only.
