@@ -56,7 +56,7 @@ namespace BECore::Mahjong::Arena {
                         positions.push_back({hand, actor, seed * kRngStride + static_cast<uint32_t>(step)});
                     }
                 };
-                const auto record = PlayArenaHand(seed, players, false, nullptr, &observer);
+                const auto record = PlayArenaHand(seed, MahjongSettings{}, players, false, nullptr, &observer);
                 EXPECT_TRUE(record.has_value()) << (record.has_value() ? "" : record.error().c_str());
             }
             return positions;
@@ -399,7 +399,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaOracleTest, FourSearchOraclesPlayAHandToItsEnd) {
         for (const char* spec : {"oracle-hands", "oracle-whole"}) {
-            const auto record = PlayArenaHand(kFirstSeed, Table(PlayerOfSpec(spec)));
+            const auto record = PlayArenaHand(kFirstSeed, MahjongSettings{}, Table(PlayerOfSpec(spec)));
             EXPECT_TRUE(record.has_value()) << spec << ": " << (record.has_value() ? "" : record.error().c_str());
         }
     }
@@ -410,7 +410,7 @@ namespace BECore::Mahjong::Arena {
             // The search of the last spec plays whole hands in each decision: a few hands are enough.
             const int hands = StringView(spec).find("searchWorlds") == StringView::npos ? kWholeHandCount : kSearchedHandCount;
             for (int index = 0; index < hands; ++index) {
-                const auto record = PlayArenaHand(kFirstSeed + static_cast<uint32_t>(index), players);
+                const auto record = PlayArenaHand(kFirstSeed + static_cast<uint32_t>(index), MahjongSettings{}, players);
                 EXPECT_TRUE(record.has_value()) << spec << ": " << (record.has_value() ? "" : record.error().c_str());
             }
         }

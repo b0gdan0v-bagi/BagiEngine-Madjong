@@ -203,6 +203,9 @@ namespace BECore::Mahjong::Tests {
             {R"(<rules name="x"><doubles looseTile="-1"/></rules>)", "'x': doubles", "playable"},
             {R"(<rules name="x"><play minimumScore="501"/></rules>)", "'x': play.minimumScore", "playable"},
             {R"(<rules name="x" rounding="300"><play minimumScore="400"/></rules>)", "'x': play.minimumScore", "playable"},
+            {R"(<rules name="x" rounding="5" rounding="10"/>)", "'x': rounding", "written twice"},
+            {R"(<rules name="x"><play chowAllowed="false"/><play minimumScore="20"/></rules>)", "'x': play", "written twice"},
+            {R"(<rules name="x"><points win="30" win="40"/></rules>)", "'x': points.win", "written twice"},
         };
         for (const Case& wrong : cases) {
             const auto parsed = ParseRulePreset(wrong.text, ShippedRulePresets());

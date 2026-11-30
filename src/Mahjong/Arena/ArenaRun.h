@@ -26,6 +26,8 @@ namespace BECore::Mahjong::Arena {
         int count = kDefaultSeedCount;
         Vector<ArenaPlayer> focus;
         ArenaPlayer others;
+        /// What every hand is played under.
+        MahjongSettings settings;
         /// The decision times are the one result that is not a function of the config.
         bool timing = false;
         /// The threads in all, 1 to `kMaxJobs`: `min(jobs, count)` seed threads, and with fewer seeds than `jobs` each also owns
@@ -102,6 +104,8 @@ namespace BECore::Mahjong::Arena {
         uint32_t first = 0;
         int count = 0;
         ArenaPlayer others;
+        /// `ArenaConfig::settings`; a report names its rules when they are not the classic.
+        MahjongSettings settings;
         bool timing = false;
         /// In the order of `ArenaConfig::focus`.
         Vector<FocusResult> focus;
@@ -124,8 +128,8 @@ namespace BECore::Mahjong::Arena {
      */
     [[nodiscard]] std::expected<ArenaResult, String> RunArena(const ArenaConfig& config);
 
-    /// How a hand is played; `PlayArenaHand` for the program. It is called from several threads, so it must not write anything shared.
-    /// `worlds` is the loop of the calling seed thread's `WorldThreads` and lives for the call.
+    /// How a hand is played; `PlayArenaHand` under `ArenaConfig::settings` for the program. It is called from several threads, so it
+    /// must not write anything shared. `worlds` is the loop of the calling seed thread's `WorldThreads` and lives for the call.
     using ArenaHandPlayer = MoveOnlyFunction<std::expected<HandRecord, String>(uint32_t seed, const ArenaPlayers& players, bool timing, const WorldLoop& worlds)>;
 
     /// The seam for a test that makes a hand fail on chosen seeds; the error rules are those of `RunArena(config)`.

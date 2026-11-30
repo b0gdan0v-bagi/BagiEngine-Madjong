@@ -62,7 +62,7 @@ namespace BECore::Mahjong::Tests {
             Arena::ArenaPlayers players;
             players.fill(others);
             players[computerSeat] = focus;
-            const std::expected<Arena::HandRecord, String> record = Arena::PlayArenaHand(seed, players);
+            const std::expected<Arena::HandRecord, String> record = Arena::PlayArenaHand(seed, MahjongSettings{}, players);
             ASSERT_TRUE(record.has_value()) << record.error().c_str();
 
             for (Seat seat = 0; seat < kSeatCount; ++seat) {

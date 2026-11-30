@@ -1,5 +1,8 @@
 #include "ArenaReportJson.h"
 
+#include <Mahjong/MahjongWireJson.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
+
 namespace BECore::Mahjong::Arena {
 
     namespace {
@@ -121,6 +124,10 @@ namespace BECore::Mahjong::Arena {
         writer.Member("format", kArenaReportJsonFormat);
         writer.Member("handsPerFocus", static_cast<int64_t>(result.count) * static_cast<int64_t>(kSeatCount));
         writer.Member("others", result.others.name.c_str());
+        if (Tools::ReportsRules(result.settings)) {
+            writer.Key("rules");
+            WriteRules(writer, result.settings);
+        }
         writer.Member("seeds", result.count);
         writer.Member("version", kArenaReportJsonVersion);
         writer.EndObject();

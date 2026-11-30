@@ -322,7 +322,7 @@ namespace BECore::Mahjong::Arena {
                     ++own;
                 }
             };
-            ASSERT_TRUE(PlayArenaHand(seed, FourNormalPlayers(), false, nullptr, &observer).has_value());
+            ASSERT_TRUE(PlayArenaHand(seed, MahjongSettings{}, FourNormalPlayers(), false, nullptr, &observer).has_value());
             const DiscardTurns collected = Collect(seed);
             EXPECT_EQ(collected.ownTurns, own);
             size_t next = 0;

@@ -34,8 +34,9 @@ namespace BECore::Mahjong {
      * @brief The preset of one file, or what is wrong with it, naming the preset and the key.
      *
      * The `base` of the file is looked up in @p known. A name of @p known is accepted only with the same values, so that one name means
-     * one rule set. Anything the reader finds odd is an error (an unknown key, a bad value), and so are rules that no match could start
-     * with at the default settings and a rounding above the default limit, under which every score is 0.
+     * one rule set. Anything the reader finds odd is an error (an unknown key, a bad value, a name used twice in one element), and so
+     * are rules that no match could start with at the default settings and a rounding above the default limit, under which every score
+     * is 0.
      */
     [[nodiscard]] std::expected<RulePreset, String> ParseRulePreset(StringView text, Span<const RulePreset> known);
 
@@ -48,6 +49,9 @@ namespace BECore::Mahjong {
 
     /// The shipped preset of that name, or null. Allocates nothing after the first call.
     [[nodiscard]] const RulePreset* FindRulePreset(StringView name);
+
+    /// The names of the shipped presets as an error lists them, separated by commas.
+    [[nodiscard]] String ShippedRulePresetNames();
 
     /// Puts the preset's rules and name into @p settings (the classic's name as empty); the other options stay.
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept;

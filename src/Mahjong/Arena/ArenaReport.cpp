@@ -1,6 +1,7 @@
 #include "ArenaReport.h"
 
 #include <Mahjong/ToolsCommon/ReportText.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -65,6 +66,9 @@ namespace BECore::Mahjong::Arena {
                 text.append(Format("{}{}", index == 0 ? "" : ", ", result.focus[index].player.name));
             }
             text.append(Format("; others: {}\n", result.others.name));
+            if (Tools::ReportsRules(result.settings)) {
+                text.append(Format("{}\n", Tools::RulesReportLine(result.settings)));
+            }
             text.append(Format("{}\n", IntervalRule(result)));
         }
 

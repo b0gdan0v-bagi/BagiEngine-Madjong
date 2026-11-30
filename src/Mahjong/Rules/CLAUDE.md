@@ -9,7 +9,8 @@
 - **Compiled in:** the root `CMakeLists.txt` writes their text into `Generated/MahjongRulePresetFiles.h`, because the tools have no content roots and the room server's image holds the executable only. The game reads none through `ConfigManager`; an edit needs a build (which configures again by itself).
 - **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic, `RuleSet{}`).
 - `classic` lists every value, as the template of a new preset, so a new field of `RuleSet` goes there.
-- **Strict:** an unknown key, a bad value, rules no match starts with at the default settings and a rounding above the default limit are errors.
+- **Strict:** an unknown key, a bad value, a name used twice in one element (the XML reader would drop the second without a word), rules no match starts with at the default settings and a rounding above the default limit are errors.
+- A file of one's own, outside the build, is given to a tool as `--rules=<file>` (`ToolsCommon/RulesOption`); the game and the server know the shipped names only.
 
 ## The hash
 

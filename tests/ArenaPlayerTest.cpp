@@ -293,8 +293,8 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaPlayerTest, AHandIsDeterministicAndKeepsItsBooks) {
         const ArenaPlayers players = Table(PlayerOfSpec("normal"), 1, PlayerOfSpec("random"));
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + 8; ++seed) {
-            const std::expected<HandRecord, String> first = PlayArenaHand(seed, players);
-            const std::expected<HandRecord, String> second = PlayArenaHand(seed, players);
+            const std::expected<HandRecord, String> first = PlayArenaHand(seed, MahjongSettings{}, players);
+            const std::expected<HandRecord, String> second = PlayArenaHand(seed, MahjongSettings{}, players);
             ASSERT_TRUE(first.has_value()) << first.error().c_str();
             ASSERT_TRUE(second.has_value());
             EXPECT_EQ(first->kind, second->kind);
@@ -318,13 +318,13 @@ namespace BECore::Mahjong::Arena {
         const ArenaPlayers players = Table(PlayerOfSpec("normal:searchWorlds=1,searchCandidates=2,searchMargin=0"), 1, PlayerOfSpec("random"));
         constexpr uint32_t kSearchSeeds = 2;
         for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSearchSeeds; ++seed) {
-            const std::expected<HandRecord, String> plain = PlayArenaHand(seed, players);
+            const std::expected<HandRecord, String> plain = PlayArenaHand(seed, MahjongSettings{}, players);
             ASSERT_TRUE(plain.has_value()) << plain.error().c_str();
             EXPECT_GT(plain->decisions[1], 0);
             for (const int threads : {1, 2, 5}) {
                 Tools::WorldThreads pool(threads);
                 const WorldLoop loop = pool.AsLoop();
-                const std::expected<HandRecord, String> looped = PlayArenaHand(seed, players, false, &loop);
+                const std::expected<HandRecord, String> looped = PlayArenaHand(seed, MahjongSettings{}, players, false, &loop);
                 ASSERT_TRUE(looped.has_value()) << looped.error().c_str();
                 EXPECT_EQ(looped->kind, plain->kind) << "seed " << seed << " threads " << threads;
                 EXPECT_EQ(looped->winner, plain->winner) << "seed " << seed << " threads " << threads;
@@ -341,8 +341,8 @@ namespace BECore::Mahjong::Arena {
         const ArenaPlayers players = Table(PlayerOfSpec("normal"), 0, PlayerOfSpec("random"));
         Tools::WorldThreads pool(3);
         const WorldLoop loop = pool.AsLoop();
-        const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, players);
-        const std::expected<HandRecord, String> looped = PlayArenaHand(kFirstSeed, players, true, &loop);
+        const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, MahjongSettings{}, players);
+        const std::expected<HandRecord, String> looped = PlayArenaHand(kFirstSeed, MahjongSettings{}, players, true, &loop);
         ASSERT_TRUE(plain.has_value());
         ASSERT_TRUE(looped.has_value());
         EXPECT_EQ(looped->deltas, plain->deltas);
@@ -352,8 +352,8 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaPlayerTest, TimingIsKeptOnlyWhenAskedFor) {
         const ArenaPlayers players = Table(PlayerOfSpec("normal"), 0, PlayerOfSpec("random"));
-        const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, players, false);
-        const std::expected<HandRecord, String> timed = PlayArenaHand(kFirstSeed, players, true);
+        const std::expected<HandRecord, String> plain = PlayArenaHand(kFirstSeed, MahjongSettings{}, players, false);
+        const std::expected<HandRecord, String> timed = PlayArenaHand(kFirstSeed, MahjongSettings{}, players, true);
         ASSERT_TRUE(plain.has_value());
         ASSERT_TRUE(timed.has_value());
         // The play is the same; only the clock is added.
@@ -376,7 +376,7 @@ namespace BECore::Mahjong::Arena {
             ASSERT_TRUE(table.PlayHand(hand).has_value());
             const HandSettlement settlement = SettleHand(hand);
 
-            const std::expected<HandRecord, String> record = PlayArenaHand(seed, players);
+            const std::expected<HandRecord, String> record = PlayArenaHand(seed, MahjongSettings{}, players);
             ASSERT_TRUE(record.has_value()) << record.error().c_str();
             EXPECT_EQ(record->winner, settlement.winner) << "seed " << seed;
             EXPECT_EQ(record->scores, settlement.scores);
@@ -413,7 +413,7 @@ namespace BECore::Mahjong::Arena {
         int focusPoints = 0;
         for (int index = 0; index < kSeedCount; ++index) {
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const std::expected<HandRecord, String> record = PlayArenaHand(kFirstSeed + static_cast<uint32_t>(index), Table(normal, seat, random));
+                const std::expected<HandRecord, String> record = PlayArenaHand(kFirstSeed + static_cast<uint32_t>(index), MahjongSettings{}, Table(normal, seat, random));
                 ASSERT_TRUE(record.has_value()) << record.error().c_str();
                 ++hands;
                 focusWins += record->winner == seat ? 1 : 0;
@@ -441,7 +441,7 @@ namespace BECore::Mahjong::Arena {
             ComputerTable table(seed, ComputerLevel::Easy);
             ASSERT_TRUE(table.PlayHand(hand).has_value());
             const HandSettlement settlement = SettleHand(hand);
-            const std::expected<HandRecord, String> record = PlayArenaHand(seed, players);
+            const std::expected<HandRecord, String> record = PlayArenaHand(seed, MahjongSettings{}, players);
             ASSERT_TRUE(record.has_value());
             EXPECT_EQ(record->deltas, settlement.deltas) << "seed " << seed;
             EXPECT_EQ(record->winner, settlement.winner) << "seed " << seed;
@@ -467,7 +467,7 @@ namespace BECore::Mahjong::Arena {
             ASSERT_TRUE(table.PlayHand(hand).has_value());
             const HandSettlement settlement = SettleHand(hand);
             for (const WorldLoop* worlds : {static_cast<const WorldLoop*>(nullptr), &loop}) {
-                const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, worlds);
+                const std::expected<HandRecord, String> record = PlayArenaHand(seed, MahjongSettings{}, players, false, worlds);
                 ASSERT_TRUE(record.has_value()) << record.error().c_str();
                 EXPECT_EQ(record->deltas, settlement.deltas) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");
                 EXPECT_EQ(record->scores, settlement.scores) << "seed " << seed << (worlds != nullptr ? " pool" : " serial");

@@ -46,9 +46,10 @@ A --focus=normal --seeds=100 --time                                # add the tim
 A --focus=normal,normal:searchWorlds=8 --others=normal --seeds=1000 --jobs=0   # all the cores, the same bytes as --jobs=1
 A --focus=normal,normal:weighted=1 --others=normal --seeds=20 --json   # the report as one JSON document
 A --table-stats --first=4000 --seeds=1000 --jobs=14                # the table constants of the own-draws value (below)
+A --focus=normal --others=normal --seeds=1000 --rules=no-calling   # the same walls under a house variant ("Rules")
 ```
 
-Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
+Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--rules=NAME|FILE` (default `classic`: "Rules"), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
 hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--trace=FILE` (every mode; "A trace of a run"), `--logs=PATH`, `--check`, `--differences=N` (these three: "Logs of real games"), `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
 printed), a path of `--logs` that cannot be read or a file of `--trace` that cannot be written (the report is still printed), 2 is a bad argument (printed with the usage).
 
@@ -73,6 +74,30 @@ so `normal,easy:skipClaimPercent=20,skipDeclarationPercent=10` is two players. (
 `mahjong-bot-search` did not beat Normal, so it is only these knobs; no level of the scale 1..10 uses them. Its measurements, its budget and the verdict are in
 `docs/bot-search.md`.) `random` is the "seek win" seat of `ComputerStrengthTest` (wins when it can, declares when it can, builds a set
 when it can, else any legal action).
+
+## Rules
+
+`--rules=<name|file>` plays every hand under a rule preset (`src/Mahjong/Rules/CLAUDE.md`), in the table of players and in
+`--table-stats`. The value is the name of a shipped preset (`classic`, `no-one-suit`, `no-east-factor`, `no-calling`) or the path of
+a preset file ending in `.xml`; `--help` lists the shipped names. Rules other than the classic add a line `rules: <name> (hash ...)`
+under the header of the text and a member `rules` (`{"hash":...,"name":...}`) to the JSON; without the option, and with `classic`,
+the bytes are those of a run that knows no presets. `--logs` refuses it: a log carries its own rules.
+
+A preset of your own is a file that names itself, a shipped base and only what it changes, tried with no build:
+
+```xml
+<rules name="rich-dragons" base="classic">
+  <doubles dragonSet="2" />
+</rules>
+```
+
+`config/rules/MahjongRulesClassic.xml` lists every value there is. The file is refused (exit 2, naming the value and the reason) when
+it holds an unknown key, a bad value or one name twice in an element, names an unknown base, gives the name of a shipped preset to
+other values, or describes rules no match can start with. To compare two rule sets, run each and read the two reports: the same
+seeds are the same walls, but there is no paired row across runs.
+
+The numbers of this document are the classic's, and so are the constants of the own-draws value, which the players use under any
+preset.
 
 ## A trace of a run
 
@@ -104,8 +129,9 @@ profiler's cost: they say where the time goes and are not compared with the numb
 
 They are those of `ComputerStrengthTest`, so the old numbers come out exactly:
 
-- **Walls.** The seed `s` is the wall `MakeWall(MahjongRng(s), default settings, east)` with `east = s % 4`, round wind East, flowers
-  off, one hand per seed. Every focus player plays the same walls, so any two of them can be compared hand by hand.
+- **Walls.** The seed `s` is the wall `MakeWall(MahjongRng(s), settings, east)` with `east = s % 4`, round wind East, flowers
+  off, one hand per seed; the settings are the default ones with the rules of `--rules`, which move no tile. Every focus player plays
+  the same walls, so any two of them can be compared hand by hand.
 - **Seats.** For each seed the focus player plays each of the four seats in turn, against the "others" on the other three: four
   hands (one per seat, the rotations) per seed, so `--seeds=1000` is 4000 hands per focus player. A computer on seat `i` is
   `ComputerPlayer(SeatSeed(seed, i), level)`; the random seats share one `MahjongRng(seed * 13 + 5)`.

@@ -10,8 +10,9 @@ namespace BECore::Mahjong::Arena {
     };
 
     /**
-     * @brief The text of the report of `result`: the header, the table of the focus players, the table of how their hands end, the
-     *        paired rows, the score-line tables and, with timing, the table of the time per decision.
+     * @brief The text of the report of `result`: the header (with a line for rules other than the classic), the table of the focus
+     *        players, the table of how their hands end, the paired rows, the score-line tables and, with timing, the table of the time
+     *        per decision.
      *
      * The tables and their columns are in `docs/bot-arena.md`. With `result.timing` the last table is wall clock, the one thing in the
      * report that is not deterministic.

@@ -18,15 +18,6 @@ namespace BECore::Mahjong {
             return FindParam(object, key).has_value();
         }
 
-        /// The names of the shipped presets as an error lists them.
-        String PresetNames() {
-            String names;
-            for (const RulePreset& preset : ShippedRulePresets()) {
-                AppendFormat(names, "{}{}", names.empty() ? "" : ", ", preset.name.ToStringView());
-            }
-            return names;
-        }
-
     }  // namespace
 
     Optional<SeatLevels> ReadResetLevels(JsonView list) {
@@ -137,7 +128,7 @@ namespace BECore::Mahjong {
         const Optional<String> name = GetParamString(object, key);
         const RulePreset* preset = name ? FindRulePreset(StringView(name->data(), name->size())) : nullptr;
         if (preset == nullptr) {
-            return InvalidParams(Format("'{}' has to be the name of a rule preset: {}", path, PresetNames()));
+            return InvalidParams(Format("'{}' has to be the name of a rule preset: {}", path, ShippedRulePresetNames()));
         }
         ApplyPreset(settings, *preset);
         return {};

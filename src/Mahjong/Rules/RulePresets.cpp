@@ -60,6 +60,43 @@ namespace BECore::Mahjong {
             return nullptr;
         }
 
+        /// A name that stands twice among the attributes and child elements of @p element. The XML reader takes the first and says
+        /// nothing, so what the second one holds would be lost without a word.
+        [[nodiscard]] Optional<StringView> RepeatedName(const pugi::xml_node& element) {
+            Vector<StringView> seen;
+            const auto repeats = [&seen](StringView name) {
+                if (eastl::find(seen.begin(), seen.end(), name) != seen.end()) {
+                    return true;
+                }
+                seen.push_back(name);
+                return false;
+            };
+            for (const pugi::xml_attribute attribute : element.attributes()) {
+                if (repeats(attribute.name())) {
+                    return StringView(attribute.name());
+                }
+            }
+            for (const pugi::xml_node child : element.children()) {
+                if (child.type() == pugi::node_element && repeats(child.name())) {
+                    return StringView(child.name());
+                }
+            }
+            return std::nullopt;
+        }
+
+        /// The path of a name used twice in the root or in one of its elements: the two levels a rule set is written in.
+        [[nodiscard]] Optional<String> RepeatedKey(const pugi::xml_node& root) {
+            if (const Optional<StringView> name = RepeatedName(root)) {
+                return String(*name);
+            }
+            for (const pugi::xml_node child : root.children()) {
+                if (const Optional<StringView> name = RepeatedName(child)) {
+                    return Format("{}.{}", child.name(), *name);
+                }
+            }
+            return std::nullopt;
+        }
+
         /// The key to blame for rules that are not playable. Each part is put into the classic rules alone, since its bounds are its own;
         /// only the minimum score is held to another value (the limit as the rounding cuts it), so it is what is left.
         [[nodiscard]] StringView UnplayableKey(const RuleSet& rules) noexcept {
@@ -108,6 +145,10 @@ namespace BECore::Mahjong {
                 return std::unexpected(Format("rules preset '{}': base: unknown preset '{}'", head->name, *head->base));
             }
             rules = base->rules;
+        }
+
+        if (const Optional<String> repeated = RepeatedKey(document.document_element())) {
+            return std::unexpected(Format("rules preset '{}': {}: written twice", head->name, *repeated));
         }
 
         XmlDeserializer reader;
@@ -195,6 +236,14 @@ namespace BECore::Mahjong {
 
     const RulePreset* FindRulePreset(StringView name) {
         return FindIn(ShippedRulePresets(), name);
+    }
+
+    String ShippedRulePresetNames() {
+        String names;
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            AppendFormat(names, "{}{}", names.empty() ? "" : ", ", preset.name.ToStringView());
+        }
+        return names;
     }
 
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept {

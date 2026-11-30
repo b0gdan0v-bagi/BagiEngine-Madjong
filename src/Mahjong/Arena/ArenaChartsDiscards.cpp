@@ -143,7 +143,7 @@ namespace BECore::Mahjong::Arena {
                     break;
             }
         };
-        const std::expected<HandRecord, String> record = PlayArenaHand(seed, players, false, nullptr, &observer);
+        const std::expected<HandRecord, String> record = PlayArenaHand(seed, MahjongSettings{}, players, false, nullptr, &observer);
         if (!record.has_value()) {
             return std::unexpected(record.error());
         }
