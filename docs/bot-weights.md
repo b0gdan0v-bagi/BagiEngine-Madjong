@@ -458,6 +458,27 @@ interval that only just excludes 0 (each range alone does not): a small loss of 
 wins as well as points reads this as a miss, and it was fixed before any number was seen; the weights are a measurement, not a
 level. The two judged ranges are **spent** for these weights (the ledger refuses a replay), so a second tuning needs ranges of its own.
 
+## Under a rule preset
+
+Everything above is the classic's. Both commands take `--rules=<name|file>` (the values of the arena's `--rules`, `docs/bot-arena.md`,
+"Rules") and play every arena call under it. A preset gets the same method, **the same seed split and the same verdict rule**, with
+Normal under that preset as the baseline (Normal's measured constants stay the classic's). Whether a bot tuned under a preset is
+stronger than Normal there is answered by training under it and judging under it:
+
+```bash
+python3 tools/mahjong_tune.py train --rules=no-calling --log ~/.claude/plans/mahjong-tune/train-no-calling.jsonl --seed 11 \
+  --candidates 16 --seeds 200 --monitor-seeds 250 --generations 10 --train-first 300000 --max-seconds 450 --jobs 0   # then with --resume
+python3 tools/mahjong_tune.py judge --rules=no-calling --from-log ~/.claude/plans/mahjong-tune/train-no-calling.jsonl --jobs 0
+```
+
+- **A log name of its own per preset.** The default log and `train3.jsonl` are the classic's, and a log of other rules is neither
+  resumed nor judged from.
+- **One ledger serves all rules:** the key of a call under a preset holds its name and hash, so a judged range is played once per
+  weights and rules, and a preset whose values changed is another preset.
+- **`--weights` is judged under any rules**, which is how a bot tuned for one preset is judged under another. It spends the judged
+  ranges for those weights there, like any judged run; to only look, use the arena's `--matrix` on the exploration range.
+- A preset file must not change during a run: a call that reports another hash than the first one stops the command.
+
 ## Not done by this stage
 
 Left for the owner: **which levels, if any, take the weights**, and whether they become a named level (the verdict is "not stronger",

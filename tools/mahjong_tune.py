@@ -3,6 +3,7 @@
 
     python3 tools/mahjong_tune.py train --seed 1 --candidates 16 --seeds 250 [--generations 20] [--monitor-seeds 250] [--max-seconds 480]
         [--arena build/macos-release/bin/BagiMahjongArena] [--log ~/.claude/plans/mahjong-tune/train.jsonl] [--resume] [--jobs 0]
+        [--rules NAME|FILE]
 
 One generation is one arena call (`--json`): the current mean is the first focus player and the baseline of the paired rows, the N sampled
 candidates follow it, and all three other seats are the mean; a candidate's score is its paired points a hand. The elite (the best quarter)
@@ -18,10 +19,16 @@ same bytes (but `wallSeconds`) as an uninterrupted one. `--generations` is the n
 stops before a generation that would end after that many seconds since the command started (exit 0, the log is resumable).
 
     python3 tools/mahjong_tune.py judge [--from-log PATH | --weights name=value,...] [--generations 10] [--arena PATH] [--ledger PATH] [--jobs 0]
+        [--rules NAME|FILE]
 
 `judge` plays the judged ranges of `docs/bot-weights.md` for one set of weights, six arena calls (the judgements A against Normal, B seats
 turned and C against random, each on both ranges), and prints the verdict of the rule. A call is stored in a ledger outside git the moment it
-returns and is never played again for the same weights: the verdict is a function of the ledger, so a second command prints the same bytes.
+returns and is never played again for the same weights and rules: the verdict is a function of the ledger, so a second command prints the same bytes.
+
+`--rules` (default `classic`) plays every arena call of either command under that rule preset. Rules other than the classic are told apart
+by the name and hash the arena reports for them (one probe call at the start, `probe_rules`): they go into the log's header and the
+ledger's keys, a log of other rules is neither resumed nor judged from, and a call that reports other rules stops the command. A classic
+run writes neither.
 
 Exit code: 0 done (also when stopped by `--max-seconds`; for `judge`, the verdict printed), 1 the arena failed or a file cannot be read, 2 a
 refused or wrong command line. Standard library only.
@@ -252,12 +259,37 @@ def check_log_path(path: Path, git: str = "git") -> None:
 DOCUMENT_FORMAT = "bagi-arena-report"
 DOCUMENT_VERSION = 1
 NORMAL_SPEC = "normal"
+CLASSIC_RULES = "classic"  # the arena's default, which its documents do not name
 ROUND_DIGITS = 6
 
 
-def run_arena(arena: Path, focus: Sequence[str], others: str, first: int, seeds: int, jobs: int) -> dict:
+@dataclass(frozen=True)
+class Rules:
+    """A rule preset other than the classic: `value` is what `--rules` is given, `name` and `hash` are what the arena calls it."""
+    value: str
+    name: str
+    hash: str
+
+    @property
+    def identity(self) -> dict:
+        """The `rules` member of the arena's document and of a log's header."""
+        return {"hash": self.hash, "name": self.name}
+
+
+def identity_of(rules: Optional[Rules]) -> Optional[dict]:
+    return None if rules is None else rules.identity
+
+
+def rules_text(identity: Optional[dict]) -> str:
+    return CLASSIC_RULES if identity is None else f"{identity['name']} (hash {identity['hash']})"
+
+
+def call_arena(arena: Path, focus: Sequence[str], others: str, first: int, seeds: int, jobs: int, rules_value: Optional[str]) -> dict:
     """One arena call with `--json`; the parsed document, or `TuneError` with the arena's own message."""
-    command = [str(arena), f"--focus={','.join(focus)}", f"--others={others}", f"--first={first}", f"--seeds={seeds}", f"--jobs={jobs}", "--json"]
+    command = [str(arena), f"--focus={','.join(focus)}", f"--others={others}", f"--first={first}", f"--seeds={seeds}", f"--jobs={jobs}"]
+    if rules_value is not None:
+        command.append(f"--rules={rules_value}")
+    command.append("--json")
     try:
         result = subprocess.run(command, capture_output=True, text=True)
     except OSError as error:
@@ -275,9 +307,29 @@ def run_arena(arena: Path, focus: Sequence[str], others: str, first: int, seeds:
     return document
 
 
+def run_arena(arena: Path, focus: Sequence[str], others: str, first: int, seeds: int, jobs: int, rules: Optional[Rules] = None) -> dict:
+    """`call_arena` under `rules` (None: the classic). A document of other rules is a `TuneError`: a preset file can change during a run."""
+    document = call_arena(arena, focus, others, first, seeds, jobs, None if rules is None else rules.value)
+    if document.get("rules") != identity_of(rules):
+        raise TuneError(f"the arena played under the rules {rules_text(document.get('rules'))}, this command started under "
+                        f"{rules_text(identity_of(rules))}: was the preset file edited?")
+    return document
+
+
+def probe_rules(arena: Path, value: Optional[str], jobs: int) -> Optional[Rules]:
+    """What `--rules` names, asked of the arena by one hand's worth of a call on the exploration range; None for the classic, which
+    is also what a preset file with the classic's name and values is."""
+    if value is None or value == CLASSIC_RULES:
+        return None
+    found = call_arena(arena, [NORMAL_SPEC], NORMAL_SPEC, EXPLORE_RANGE[0], 1, jobs, value).get("rules")
+    return None if found is None else Rules(value, found["name"], found["hash"])
+
+
 def read_document_cells(document: dict) -> None:
-    """Reads every cell the tuner uses later, so a missing one is a `KeyError` here (a `TuneError` of `run_arena`), not a crash mid-record."""
+    """Reads every cell the tuner uses later, so a missing one is a `KeyError` here (a `TuneError` of `call_arena`), not a crash mid-record."""
     document["handsPerFocus"]
+    if "rules" in document:
+        document["rules"]["hash"], document["rules"]["name"]
     for index, entry in enumerate(document["focus"]):
         entry["pointsPerHand"]["mean"], entry["pointsPerHand"]["half"], entry["winPercent"]["mean"], entry["winPercent"]["half"]
         if index > 0:
@@ -347,6 +399,10 @@ def state_of_record(record: dict) -> State:
 
 def check_header(found: dict, expected: dict) -> None:
     """A resume continues the same run: every option that decides the numbers must be the log's."""
+    # Asked both ways: a classic header has no `rules`, so the walk below would not see a log that has them and a command that does not.
+    if found.get("rules") != expected.get("rules"):
+        raise TuneRefused(f"the log was made under the rules {rules_text(found.get('rules'))}, this command says "
+                          f"{rules_text(expected.get('rules'))}; --resume continues the same run")
     for key in sorted(expected):
         if found.get(key) != expected[key]:
             raise TuneRefused(f"the log was made with {key} {found.get(key)!r}, this command says {expected[key]!r}; --resume continues the same run")
@@ -369,10 +425,11 @@ class TrainOptions:
     jobs: int
     max_seconds: Optional[float]
     resume: bool
+    rules: Optional[Rules] = None
 
 
 def header_of(options: TrainOptions) -> dict:
-    return {
+    header = {
         "candidates": options.candidates,
         "exploreFirst": options.explore_first,
         "kind": HEADER,
@@ -383,10 +440,14 @@ def header_of(options: TrainOptions) -> dict:
         "trainFirst": options.train_first,
         "weightNames": [weight.name for weight in WEIGHTS],
     }
+    if options.rules is not None:
+        header["rules"] = options.rules.identity
+    return header
 
 
 def monitor_call(options: TrainOptions, weights: Weights) -> dict:
-    return run_arena(options.arena, [NORMAL_SPEC, weights_spec(weights)], NORMAL_SPEC, options.explore_first, options.monitor_seeds, options.jobs)
+    return run_arena(options.arena, [NORMAL_SPEC, weights_spec(weights)], NORMAL_SPEC, options.explore_first, options.monitor_seeds, options.jobs,
+                     options.rules)
 
 
 def start_header(options: TrainOptions) -> dict:
@@ -408,7 +469,7 @@ def play_generation(options: TrainOptions, state: State, generation: int, clock:
     candidates = sample_candidates(state, options.candidates, options.seed, generation)
     first, _ = training_range(options.train_first, options.seeds, generation)
     players = [weights_spec(mean)] + [weights_spec(weights) for weights in candidates]
-    document = run_arena(options.arena, players, weights_spec(mean), first, options.seeds, options.jobs)
+    document = run_arena(options.arena, players, weights_spec(mean), first, options.seeds, options.jobs, options.rules)
     focus = document["focus"]
     cells = [entry["paired"]["pointsPerHand"] for entry in focus[1:]]
     elite = elite_indices([cell["mean"] for cell in cells])
@@ -473,6 +534,8 @@ def train(options: TrainOptions, clock: Callable[[], float] = time.monotonic, ou
         append_line(log, header)
         state, generations, previous_seconds = initial_state(), [], 0.0
         print(f"start weights against Normal on [{options.explore_first}, {options.explore_first + options.monitor_seeds}): exactly 0, as it must be", file=out)
+    if options.rules is not None:
+        print(f"rules: {rules_text(options.rules.identity)}", file=out)
     done = len(generations)
     for generation in range(done, options.generations):
         if options.max_seconds is not None and clock() - began + previous_seconds >= options.max_seconds:
@@ -500,16 +563,20 @@ JUDGEMENTS = (JUDGEMENT_A, JUDGEMENT_B, JUDGEMENT_C)
 WINS_SEAT_PERCENT = 25.0  # the share of wins of one seat of four
 
 
-def weights_of_finished_log(path: Path, generations: int = TRAINING_GENERATIONS) -> Weights:
+def weights_of_finished_log(path: Path, generations: int = TRAINING_GENERATIONS, rules: Optional[Rules] = None) -> Weights:
     """The `newMean` of the last generation of a finished `train` log: the end of the run, never the best generation by a monitored number.
 
-    Refused (`TuneRefused`) when the log is not a `train` log or holds other than `generations` generations (an unfinished or a longer one)."""
+    Refused (`TuneRefused`) when the log is not a `train` log, was trained under other rules than `rules` (`--weights` judges a bot under
+    any rules) or holds other than `generations` generations (an unfinished or a longer one)."""
     try:
         header, records = read_log(path)
     except OSError as error:
         raise TuneError(f"cannot read the log {path}: {error}") from error
     if header.get("weightNames") != [weight.name for weight in WEIGHTS] or "trainFirst" not in header:
         raise TuneRefused(f"{path} is not the header of a train log of these weights")
+    if header.get("rules") != identity_of(rules):
+        raise TuneRefused(f"{path} was trained under the rules {rules_text(header.get('rules'))}, this command judges under "
+                          f"{rules_text(identity_of(rules))} (--weights judges weights under any rules)")
     if len(records) != generations:
         raise TuneRefused(f"{path} holds {len(records)} generations, a finished training holds {generations} (--generations): "
                           "the weights are the last generation's of a finished run")
@@ -618,8 +685,9 @@ LEDGER_VERSION = 1
 DEFAULT_LEDGER = DEFAULT_LOG.parent / "judged.json"
 
 
-def ledger_key(spec: str, judgement: str, first: int, seeds: int) -> str:
-    return f"{spec}|{judgement}|{first}|{seeds}"
+def ledger_key(spec: str, judgement: str, first: int, seeds: int, rules: Optional[Rules] = None) -> str:
+    key = f"{spec}|{judgement}|{first}|{seeds}"
+    return key if rules is None else f"{key}|{rules.name}|{rules.hash}"
 
 
 def empty_ledger() -> dict:
@@ -680,6 +748,7 @@ class JudgeOptions:
     arena: Path
     ledger: Path
     jobs: int
+    rules: Optional[Rules] = None
 
 
 def judged_call(judgement: str, spec: str) -> tuple:
@@ -721,20 +790,22 @@ def judge(options: JudgeOptions, play: Optional[Callable[..., dict]] = None, clo
     ledger = read_ledger(ledger_path)
     spec = weights_spec(options.weights)
     print(f"weights: {spec}", file=out)
+    if options.rules is not None:
+        print(f"rules: {rules_text(options.rules.identity)}", file=out)
     out.flush()
     for judgement, first in judged_calls():
-        key = ledger_key(spec, judgement, first, JUDGED_SEEDS)
+        key = ledger_key(spec, judgement, first, JUDGED_SEEDS, options.rules)
         if key in ledger["entries"]:
             continue
         focus, others = judged_call(judgement, spec)
         print(f"playing {judgement} on {first} ...", file=sys.stderr, flush=True)
         began = clock()
-        document = play(options.arena, focus, others, first, JUDGED_SEEDS, options.jobs)
+        document = play(options.arena, focus, others, first, JUDGED_SEEDS, options.jobs, options.rules)
         ledger = with_entry(ledger, key, stored_call(judgement, document, clock() - began))
         write_ledger(ledger_path, ledger)
     results = []
     for judgement in JUDGEMENTS:
-        calls = [ledger["entries"][ledger_key(spec, judgement, first, JUDGED_SEEDS)] for first in JUDGED_FIRSTS]
+        calls = [ledger["entries"][ledger_key(spec, judgement, first, JUDGED_SEEDS, options.rules)] for first in JUDGED_FIRSTS]
         for first, entry in zip(JUDGED_FIRSTS, calls):
             print(call_line(judgement, first, entry), file=out)
         results.append(JUDGE_FUNCTIONS[judgement](calls))
@@ -748,6 +819,9 @@ def judge(options: JudgeOptions, play: Optional[Callable[..., dict]] = None, clo
 
 DEFAULT_GENERATIONS = 20
 DEFAULT_MONITOR_SEEDS = 250
+
+
+RULES_HELP = "the rule preset every arena call is played under: a shipped name or a .xml preset file (default classic)"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -764,6 +838,7 @@ def build_parser() -> argparse.ArgumentParser:
                               help=f"seeds of the monitoring call (default {DEFAULT_MONITOR_SEEDS})")
     train_parser.add_argument("--max-seconds", type=float, default=None, help="stop before a generation that would end after this many seconds")
     train_parser.add_argument("--resume", action="store_true", help="continue an existing log of the same run")
+    train_parser.add_argument("--rules", default=None, help=RULES_HELP)
     train_parser.add_argument("--jobs", type=int, default=0, help="the arena's --jobs (default 0: one per core)")
     train_parser.add_argument("--train-first", type=int, default=TRAIN_FIRST_MIN, help=f"the first training seed (default and least {TRAIN_FIRST_MIN})")
     train_parser.add_argument("--explore-first", type=int, default=DEFAULT_EXPLORE_FIRST,
@@ -777,15 +852,17 @@ def build_parser() -> argparse.ArgumentParser:
     judge_parser.add_argument("--arena", type=Path, default=DEFAULT_ARENA, help=f"BagiMahjongArena (default {DEFAULT_ARENA.relative_to(ROOT)})")
     judge_parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER, help=f"the ledger of played calls, outside git (default {DEFAULT_LEDGER})")
     judge_parser.add_argument("--jobs", type=int, default=0, help="the arena's --jobs (default 0: one per core)")
+    judge_parser.add_argument("--rules", default=None, help=RULES_HELP)
     return parser
 
 
 def judge_main(arguments: argparse.Namespace) -> int:
+    rules = probe_rules(arguments.arena, arguments.rules, arguments.jobs)
     if arguments.weights is not None:
         weights = weights_from_option(arguments.weights)
     else:
-        weights = weights_of_finished_log((arguments.from_log or DEFAULT_JUDGE_LOG).expanduser(), arguments.generations)
-    return judge(JudgeOptions(weights=weights, arena=arguments.arena, ledger=arguments.ledger, jobs=arguments.jobs))
+        weights = weights_of_finished_log((arguments.from_log or DEFAULT_JUDGE_LOG).expanduser(), arguments.generations, rules)
+    return judge(JudgeOptions(weights=weights, arena=arguments.arena, ledger=arguments.ledger, jobs=arguments.jobs, rules=rules))
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -799,11 +876,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if arguments.candidates < 2:
         print("error: --candidates is at least 2", file=sys.stderr)
         return EXIT_REFUSED
-    options = TrainOptions(
-        arena=arguments.arena, log=arguments.log, seed=arguments.seed, candidates=arguments.candidates, seeds=arguments.seeds,
-        generations=arguments.generations, monitor_seeds=arguments.monitor_seeds, train_first=arguments.train_first,
-        explore_first=arguments.explore_first, jobs=arguments.jobs, max_seconds=arguments.max_seconds, resume=arguments.resume)
     try:
+        options = TrainOptions(
+            arena=arguments.arena, log=arguments.log, seed=arguments.seed, candidates=arguments.candidates, seeds=arguments.seeds,
+            generations=arguments.generations, monitor_seeds=arguments.monitor_seeds, train_first=arguments.train_first,
+            explore_first=arguments.explore_first, jobs=arguments.jobs, max_seconds=arguments.max_seconds, resume=arguments.resume,
+            rules=probe_rules(arguments.arena, arguments.rules, arguments.jobs))
         return train(options)
     except TuneError as error:
         print(f"error: {error}", file=sys.stderr)
