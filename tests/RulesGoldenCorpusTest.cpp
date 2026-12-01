@@ -285,16 +285,6 @@ namespace BECore::Mahjong::Tests {
             return HashLine(set, batch, hash);
         }
 
-        /// The stored line of the case `<what>/<batch>`; empty when there is none.
-        [[nodiscard]] String StoredLine(const String& file, StringView actual) {
-            for (const StringView line : GoldenLinesOf(file)) {
-                if (GoldenCaseOf(line) == GoldenCaseOf(actual)) {
-                    return String(line);
-                }
-            }
-            return String();
-        }
-
         class RulesGoldenCorpusRecord : public ::testing::TestWithParam<const char*> {};
 
     }  // namespace
@@ -304,7 +294,7 @@ namespace BECore::Mahjong::Tests {
         const String file = ReadGoldenRules(kFile);
         for (int batch = 0; batch < kBatches; ++batch) {
             const String actual = InputsLine(batch, MakeBatch(batch));
-            ASSERT_TRUE(SameGoldenLine(kRecord, "none", Format("inputs of batch {}", batch), StoredLine(file, actual), actual));
+            ASSERT_TRUE(SameGoldenLine(kRecord, "none", Format("inputs of batch {}", batch), GoldenLineOfCase(file, actual), actual));
         }
     }
 
@@ -313,7 +303,7 @@ namespace BECore::Mahjong::Tests {
         const String file = ReadGoldenRules(kFile);
         for (int batch = 0; batch < kBatches; ++batch) {
             const String actual = ScoresLine(set, batch, MakeBatch(batch));
-            EXPECT_TRUE(SameGoldenLine(kRecord, set, Format("batch {}", batch), StoredLine(file, actual), actual));
+            EXPECT_TRUE(SameGoldenLine(kRecord, set, Format("batch {}", batch), GoldenLineOfCase(file, actual), actual));
         }
     }
 

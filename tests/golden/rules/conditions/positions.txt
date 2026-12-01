@@ -1,0 +1,592 @@
+min-30-exact/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-30-exact/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-30-exact/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-30-exact/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+min-30-exact/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+min-30-exact/classic.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DWd 1=- 2=- 3=- do=0:DWd
+min-30-exact/classic.05 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DGd 2=- 3=- do=1:DGd
+min-30-exact/classic.06 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DSw,DSw* 3=- do=2:DSw*
+min-30-exact/classic.07 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-30-exact/classic.08 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-30-exact/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-30-exact/classic.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,30,0 deltas=-60,-30,120,-30
+min-30-exact/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/classic.s2 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0
+min-30-exact/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/min-30.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-30-exact/min-30.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-30-exact/min-30.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-30-exact/min-30.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+min-30-exact/min-30.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+min-30-exact/min-30.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DWd 1=- 2=- 3=- do=0:DWd
+min-30-exact/min-30.05 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DGd 2=- 3=- do=1:DGd
+min-30-exact/min-30.06 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DSw,DSw* 3=- do=2:DSw*
+min-30-exact/min-30.07 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-30-exact/min-30.08 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-30-exact/min-30.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-30-exact/min-30.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,30,0 deltas=-60,-30,120,-30
+min-30-exact/min-30.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/min-30.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/min-30.s2 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0
+min-30-exact/min-30.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/min-30-no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-30-exact/min-30-no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-30-exact/min-30-no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-30-exact/min-30-no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+min-30-exact/min-30-no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+min-30-exact/min-30-no-calling.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DWd 1=- 2=- 3=- do=0:DWd
+min-30-exact/min-30-no-calling.05 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DGd 2=- 3=- do=1:DGd
+min-30-exact/min-30-no-calling.06 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DSw,DSw* 3=- do=2:DSw*
+min-30-exact/min-30-no-calling.07 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-30-exact/min-30-no-calling.08 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-30-exact/min-30-no-calling.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-30-exact/min-30-no-calling.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,30,0 deltas=-60,-30,120,-30
+min-30-exact/min-30-no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/min-30-no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/min-30-no-calling.s2 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0
+min-30-exact/min-30-no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-exact/min-60.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-30-exact/min-60.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-30-exact/min-60.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-30-exact/min-60.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+min-30-exact/min-60.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+min-30-exact/min-60.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DWd 1=- 2=- 3=- do=0:DWd
+min-30-exact/min-60.05 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DGd 2=- 3=- do=1:DGd
+min-30-exact/min-60.06 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DSw,DSw* 3=- do=2:DSw*
+min-30-exact/min-60.07 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-30-exact/min-60.08 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-30-exact/min-60.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+min-30-under/classic.deal east=0 round=East limit=20 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-30-under/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-30-under/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-30-under/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+min-30-under/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+min-30-under/classic.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DWd 1=- 2=- 3=- do=0:DWd
+min-30-under/classic.05 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DGd 2=- 3=- do=1:DGd
+min-30-under/classic.06 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DSw,DSw* 3=- do=2:DSw*
+min-30-under/classic.07 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-30-under/classic.08 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-30-under/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-30-under/classic.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,20,0 deltas=-40,-20,80,-20
+min-30-under/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-under/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-under/classic.s2 won=1 points=22 doubles=0 raw=22 score=20 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0
+min-30-under/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-30-under/min-30.deal east=0 round=East limit=20 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-30-under/min-30.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-30-under/min-30.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-30-under/min-30.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+min-30-under/min-30.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+min-30-under/min-30.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DWd 1=- 2=- 3=- do=0:DWd
+min-30-under/min-30.05 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DGd 2=- 3=- do=1:DGd
+min-30-under/min-30.06 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DSw,DSw* 3=- do=2:DSw*
+min-30-under/min-30.07 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-30-under/min-30.08 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-30-under/min-30.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+min-30-under/min-30-no-calling.deal east=0 round=East limit=20 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-30-under/min-30-no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-30-under/min-30-no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-30-under/min-30-no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+min-30-under/min-30-no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+min-30-under/min-30-no-calling.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DWd 1=- 2=- 3=- do=0:DWd
+min-30-under/min-30-no-calling.05 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DGd 2=- 3=- do=1:DGd
+min-30-under/min-30-no-calling.06 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DSw,DSw* 3=- do=2:DSw*
+min-30-under/min-30-no-calling.07 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-30-under/min-30-no-calling.08 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-30-under/min-30-no-calling.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+min-60-exact/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,5s,5s,8s,8s,8s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-exact/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-exact/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-exact/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D5s,D8s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-exact/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-exact/classic.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-60-exact/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-60-exact/classic.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,60,0 deltas=-120,-60,240,-60
+min-60-exact/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/classic.s2 won=1 points=26 doubles=1 raw=52 score=60 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0 Pung/8s/4/0 CallingFirstHand/-/0/1
+min-60-exact/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/min-60.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,5s,5s,8s,8s,8s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-exact/min-60.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-exact/min-60.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-exact/min-60.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D5s,D8s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-exact/min-60.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-exact/min-60.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-60-exact/min-60.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-60-exact/min-60.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,60,0 deltas=-120,-60,240,-60
+min-60-exact/min-60.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/min-60.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/min-60.s2 won=1 points=26 doubles=1 raw=52 score=60 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0 Pung/8s/4/0 CallingFirstHand/-/0/1
+min-60-exact/min-60.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/min-60-no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,5s,5s,8s,8s,8s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-exact/min-60-no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-exact/min-60-no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-exact/min-60-no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D5s,D8s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-exact/min-60-no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-exact/min-60-no-calling.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-60-exact/min-60-no-calling.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-60-exact/min-60-no-calling.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,60,0 deltas=-120,-60,240,-60
+min-60-exact/min-60-no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/min-60-no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/min-60-no-calling.s2 won=1 points=26 doubles=1 raw=52 score=60 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0 Pung/8s/4/0 CallingFirstHand/-/0/1
+min-60-exact/min-60-no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-exact/min-300.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,5s,5s,8s,8s,8s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-exact/min-300.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-exact/min-300.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-exact/min-300.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D5s,D8s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-exact/min-300.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-exact/min-300.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-60-exact/min-300.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+min-60-under/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-under/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-under/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-under/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-under/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-under/classic.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-60-under/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-60-under/classic.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,50,0 deltas=-100,-50,200,-50
+min-60-under/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-under/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-under/classic.s2 won=1 points=22 doubles=1 raw=44 score=50 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0 CallingFirstHand/-/0/1
+min-60-under/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-under/min-30.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-under/min-30.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-under/min-30.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-under/min-30.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-under/min-30.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-under/min-30.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-60-under/min-30.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-60-under/min-30.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,50,0 deltas=-100,-50,200,-50
+min-60-under/min-30.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-under/min-30.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-under/min-30.s2 won=1 points=22 doubles=1 raw=44 score=50 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0 CallingFirstHand/-/0/1
+min-60-under/min-30.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-60-under/min-60.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-under/min-60.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-under/min-60.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-under/min-60.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-under/min-60.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-under/min-60.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-60-under/min-60.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+min-60-under/min-60-no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-60-under/min-60-no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+min-60-under/min-60-no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+min-60-under/min-60-no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+min-60-under/min-60-no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+min-60-under/min-60-no-calling.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-60-under/min-60-no-calling.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+min-300-exact/classic.deal east=0 round=East limit=300 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,9p,1s,9s,1m,9m,Ew,Sw,Ww,Nw,Rd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-300-exact/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+min-300-exact/classic.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+min-300-exact/classic.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+min-300-exact/classic.03 Discard cur=2 pending=- 0=- 1=- 2=D1p,D9p,D1s,D9s,D1m,D7m,D7m*,D9m,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+min-300-exact/classic.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D1p,D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D1p
+min-300-exact/classic.05 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-300-exact/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-300-exact/classic.end Win winner=2 tile=1p from=Discard giver=3 loose=0 last=0 scores=0,0,300,0 deltas=-600,-300,1200,-300
+min-300-exact/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/classic.s2 won=1 points=0 doubles=0 raw=300 score=300 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+min-300-exact/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/min-300.deal east=0 round=East limit=300 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,9p,1s,9s,1m,9m,Ew,Sw,Ww,Nw,Rd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-300-exact/min-300.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+min-300-exact/min-300.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+min-300-exact/min-300.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+min-300-exact/min-300.03 Discard cur=2 pending=- 0=- 1=- 2=D1p,D9p,D1s,D9s,D1m,D7m,D7m*,D9m,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+min-300-exact/min-300.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D1p,D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D1p
+min-300-exact/min-300.05 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-300-exact/min-300.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-300-exact/min-300.end Win winner=2 tile=1p from=Discard giver=3 loose=0 last=0 scores=0,0,300,0 deltas=-600,-300,1200,-300
+min-300-exact/min-300.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/min-300.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/min-300.s2 won=1 points=0 doubles=0 raw=300 score=300 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+min-300-exact/min-300.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/min-300-no-calling.deal east=0 round=East limit=300 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,9p,1s,9s,1m,9m,Ew,Sw,Ww,Nw,Rd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-300-exact/min-300-no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+min-300-exact/min-300-no-calling.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+min-300-exact/min-300-no-calling.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+min-300-exact/min-300-no-calling.03 Discard cur=2 pending=- 0=- 1=- 2=D1p,D9p,D1s,D9s,D1m,D7m,D7m*,D9m,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+min-300-exact/min-300-no-calling.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D1p,D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D1p
+min-300-exact/min-300-no-calling.05 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-300-exact/min-300-no-calling.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-300-exact/min-300-no-calling.end Win winner=2 tile=1p from=Discard giver=3 loose=0 last=0 scores=0,0,300,0 deltas=-600,-300,1200,-300
+min-300-exact/min-300-no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/min-300-no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-exact/min-300-no-calling.s2 won=1 points=0 doubles=0 raw=300 score=300 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+min-300-exact/min-300-no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-under/classic.deal east=0 round=East limit=290 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,9p,1s,9s,1m,9m,Ew,Sw,Ww,Nw,Rd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-300-under/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+min-300-under/classic.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+min-300-under/classic.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+min-300-under/classic.03 Discard cur=2 pending=- 0=- 1=- 2=D1p,D9p,D1s,D9s,D1m,D7m,D7m*,D9m,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+min-300-under/classic.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D1p,D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D1p
+min-300-under/classic.05 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+min-300-under/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+min-300-under/classic.end Win winner=2 tile=1p from=Discard giver=3 loose=0 last=0 scores=0,0,290,0 deltas=-580,-290,1160,-290
+min-300-under/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-under/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-under/classic.s2 won=1 points=0 doubles=0 raw=290 score=290 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+min-300-under/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+min-300-under/min-300.deal east=0 round=East limit=290 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,9p,1s,9s,1m,9m,Ew,Sw,Ww,Nw,Rd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-300-under/min-300.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+min-300-under/min-300.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+min-300-under/min-300.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+min-300-under/min-300.03 Discard cur=2 pending=- 0=- 1=- 2=D1p,D9p,D1s,D9s,D1m,D7m,D7m*,D9m,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+min-300-under/min-300.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D1p,D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D1p
+min-300-under/min-300.05 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-300-under/min-300.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+min-300-under/min-300-no-calling.deal east=0 round=East limit=290 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,9p,1s,9s,1m,9m,Ew,Sw,Ww,Nw,Rd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+min-300-under/min-300-no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+min-300-under/min-300-no-calling.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+min-300-under/min-300-no-calling.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+min-300-under/min-300-no-calling.03 Discard cur=2 pending=- 0=- 1=- 2=D1p,D9p,D1s,D9s,D1m,D7m,D7m*,D9m,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+min-300-under/min-300-no-calling.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D1p,D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D1p
+min-300-under/min-300-no-calling.05 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+min-300-under/min-300-no-calling.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+discard-undeclared/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+discard-undeclared/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+discard-undeclared/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+discard-undeclared/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+discard-undeclared/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+discard-undeclared/classic.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+discard-undeclared/classic.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+discard-undeclared/no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+discard-undeclared/no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+discard-undeclared/no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+discard-undeclared/no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+discard-undeclared/no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+discard-undeclared/no-calling.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+discard-undeclared/no-calling.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+discard-undeclared/no-calling.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,30,0 deltas=-60,-30,120,-30
+discard-undeclared/no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-undeclared/no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-undeclared/no-calling.s2 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0
+discard-undeclared/no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-undeclared/min-30-no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+discard-undeclared/min-30-no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+discard-undeclared/min-30-no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+discard-undeclared/min-30-no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd
+discard-undeclared/min-30-no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+discard-undeclared/min-30-no-calling.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+discard-undeclared/min-30-no-calling.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+discard-undeclared/min-30-no-calling.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,30,0 deltas=-60,-30,120,-30
+discard-undeclared/min-30-no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-undeclared/min-30-no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-undeclared/min-30-no-calling.s2 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0
+discard-undeclared/min-30-no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-declared/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+discard-declared/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+discard-declared/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+discard-declared/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+discard-declared/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+discard-declared/classic.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+discard-declared/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+discard-declared/classic.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,50,0 deltas=-100,-50,200,-50
+discard-declared/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-declared/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-declared/classic.s2 won=1 points=22 doubles=1 raw=44 score=50 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0 CallingFirstHand/-/0/1
+discard-declared/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-declared/no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,2p,4s,5s,5s,5s,6s,2m,3m,4m,7m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+discard-declared/no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+discard-declared/no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+discard-declared/no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DGd,DGd* 3=- do=2:DGd*
+discard-declared/no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D3p
+discard-declared/no-calling.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+discard-declared/no-calling.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+discard-declared/no-calling.end Win winner=2 tile=3p from=Discard giver=3 loose=0 last=0 scores=0,0,50,0 deltas=-100,-50,200,-50
+discard-declared/no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-declared/no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+discard-declared/no-calling.s2 won=1 points=22 doubles=1 raw=44 score=50 limit=- Win/-/20/0 OnlyWinningTile/3p/2/0 CallingFirstHand/-/0/1
+discard-declared/no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-undeclared/classic.deal east=0 round=East limit=500 0=1p,2p,3p,4s,5s,6s,2m,3m,4m,7m,8m,9m,Rd,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+draw-undeclared/classic.00 Discard cur=0 pending=- 0=D1p,D1p*,D2p,D2p*,D3p,D3p*,D4s,D4s*,D5s,D5s*,D6s,D6s*,D2m,D2m*,D3m,D3m*,D4m,D4m*,D7m,D7m*,D8m,D8m*,D9m,D9m*,DRd,DRd* 1=- 2=- 3=- do=0:W refused=NotCalling
+draw-undeclared/classic.last Discard cur=0 pending=- 0=D1p,D1p*,D2p,D2p*,D3p,D3p*,D4s,D4s*,D5s,D5s*,D6s,D6s*,D2m,D2m*,D3m,D3m*,D4m,D4m*,D7m,D7m*,D8m,D8m*,D9m,D9m*,DRd,DRd* 1=- 2=- 3=-
+draw-undeclared/no-calling.deal east=0 round=East limit=500 0=1p,2p,3p,4s,5s,6s,2m,3m,4m,7m,8m,9m,Rd,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+draw-undeclared/no-calling.00 Discard cur=0 pending=- 0=D1p,D1p*,D2p,D2p*,D3p,D3p*,D4s,D4s*,D5s,D5s*,D6s,D6s*,D2m,D2m*,D3m,D3m*,D4m,D4m*,D7m,D7m*,D8m,D8m*,D9m,D9m*,DRd,DRd*,W 1=- 2=- 3=- do=0:W
+draw-undeclared/no-calling.last Finished cur=0 pending=- 0=- 1=- 2=- 3=-
+draw-undeclared/no-calling.end Win winner=0 tile=Rd from=SelfDraw giver=0 loose=0 last=0 scores=60,0,0,0 deltas=360,-120,-120,-120
+draw-undeclared/no-calling.s0 won=1 points=26 doubles=1 raw=52 score=60 limit=- Win/-/20/0 WinTileFromWall/Rd/2/0 OnlyWinningTile/Rd/2/0 Pair/Rd/2/0 FullyConcealed/-/0/1
+draw-undeclared/no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-undeclared/no-calling.s2 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-undeclared/no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-undeclared/min-60-no-calling.deal east=0 round=East limit=500 0=1p,2p,3p,4s,5s,6s,2m,3m,4m,7m,8m,9m,Rd,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+draw-undeclared/min-60-no-calling.00 Discard cur=0 pending=- 0=D1p,D1p*,D2p,D2p*,D3p,D3p*,D4s,D4s*,D5s,D5s*,D6s,D6s*,D2m,D2m*,D3m,D3m*,D4m,D4m*,D7m,D7m*,D8m,D8m*,D9m,D9m*,DRd,DRd*,W 1=- 2=- 3=- do=0:W
+draw-undeclared/min-60-no-calling.last Finished cur=0 pending=- 0=- 1=- 2=- 3=-
+draw-undeclared/min-60-no-calling.end Win winner=0 tile=Rd from=SelfDraw giver=0 loose=0 last=0 scores=60,0,0,0 deltas=360,-120,-120,-120
+draw-undeclared/min-60-no-calling.s0 won=1 points=26 doubles=1 raw=52 score=60 limit=- Win/-/20/0 WinTileFromWall/Rd/2/0 OnlyWinningTile/Rd/2/0 Pair/Rd/2/0 FullyConcealed/-/0/1
+draw-undeclared/min-60-no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-undeclared/min-60-no-calling.s2 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-undeclared/min-60-no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/classic.deal east=0 round=East limit=500 0=1p,2p,3p,4s,5s,6s,2m,3m,4m,7m,8m,9m,Rd,Gd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+draw-declared/classic.00 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd,DRd*,DGd,DGd* 1=- 2=- 3=- do=0:DGd*
+draw-declared/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+draw-declared/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DSw 3=- do=2:DSw
+draw-declared/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DWd do=3:DWd
+draw-declared/classic.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd,W 1=- 2=- 3=- do=0:W
+draw-declared/classic.last Finished cur=0 pending=- 0=- 1=- 2=- 3=-
+draw-declared/classic.end Win winner=0 tile=Rd from=SelfDraw giver=0 loose=0 last=0 scores=110,0,0,0 deltas=660,-220,-220,-220
+draw-declared/classic.s0 won=1 points=26 doubles=2 raw=104 score=110 limit=- Win/-/20/0 WinTileFromWall/Rd/2/0 OnlyWinningTile/Rd/2/0 Pair/Rd/2/0 FullyConcealed/-/0/1 CallingFirstHand/-/0/1
+draw-declared/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/classic.s2 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/no-calling.deal east=0 round=East limit=500 0=1p,2p,3p,4s,5s,6s,2m,3m,4m,7m,8m,9m,Rd,Gd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+draw-declared/no-calling.00 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd,DRd*,DGd,DGd* 1=- 2=- 3=- do=0:DGd*
+draw-declared/no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+draw-declared/no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DSw 3=- do=2:DSw
+draw-declared/no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DWd do=3:DWd
+draw-declared/no-calling.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd,W 1=- 2=- 3=- do=0:W
+draw-declared/no-calling.last Finished cur=0 pending=- 0=- 1=- 2=- 3=-
+draw-declared/no-calling.end Win winner=0 tile=Rd from=SelfDraw giver=0 loose=0 last=0 scores=110,0,0,0 deltas=660,-220,-220,-220
+draw-declared/no-calling.s0 won=1 points=26 doubles=2 raw=104 score=110 limit=- Win/-/20/0 WinTileFromWall/Rd/2/0 OnlyWinningTile/Rd/2/0 Pair/Rd/2/0 FullyConcealed/-/0/1 CallingFirstHand/-/0/1
+draw-declared/no-calling.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/no-calling.s2 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/min-60.deal east=0 round=East limit=500 0=1p,2p,3p,4s,5s,6s,2m,3m,4m,7m,8m,9m,Rd,Gd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+draw-declared/min-60.00 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd,DRd*,DGd,DGd* 1=- 2=- 3=- do=0:DGd*
+draw-declared/min-60.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+draw-declared/min-60.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DSw 3=- do=2:DSw
+draw-declared/min-60.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DWd do=3:DWd
+draw-declared/min-60.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd,W 1=- 2=- 3=- do=0:W
+draw-declared/min-60.last Finished cur=0 pending=- 0=- 1=- 2=- 3=-
+draw-declared/min-60.end Win winner=0 tile=Rd from=SelfDraw giver=0 loose=0 last=0 scores=110,0,0,0 deltas=660,-220,-220,-220
+draw-declared/min-60.s0 won=1 points=26 doubles=2 raw=104 score=110 limit=- Win/-/20/0 WinTileFromWall/Rd/2/0 OnlyWinningTile/Rd/2/0 Pair/Rd/2/0 FullyConcealed/-/0/1 CallingFirstHand/-/0/1
+draw-declared/min-60.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/min-60.s2 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/min-60.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+draw-declared/min-300.deal east=0 round=East limit=500 0=1p,2p,3p,4s,5s,6s,2m,3m,4m,7m,8m,9m,Rd,Gd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+draw-declared/min-300.00 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd,DRd*,DGd,DGd* 1=- 2=- 3=- do=0:DGd*
+draw-declared/min-300.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+draw-declared/min-300.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DSw 3=- do=2:DSw
+draw-declared/min-300.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DWd do=3:DWd
+draw-declared/min-300.04 Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd 1=- 2=- 3=- do=0:W refused=CannotWin
+draw-declared/min-300.last Discard cur=0 pending=- 0=D1p,D2p,D3p,D4s,D5s,D6s,D2m,D3m,D4m,D7m,D8m,D9m,DRd 1=- 2=- 3=-
+chow/classic.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=4p,6p,2s,5s,8s,2m,5m,8m,Sw,Ww,Nw,Rd,Wd, 2=4p,6p,1s,2s,4s,7s,8s,1m,4m,7m,Ew,Sw,Ww, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+chow/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+chow/classic.01 Claim cur=0 pending=1 0=- 1=Chow4p,P 2=- 3=- do=2:Chow4p refused=NotYourTurn
+chow/classic.02 Claim cur=0 pending=1 0=- 1=Chow4p,P 2=- 3=- do=1:Chow4p
+chow/classic.last Discard cur=1 pending=- 0=- 1=D2s,D5s,D8s,D2m,D5m,D8m,DSw,DWw,DNw,DRd,DWd 2=- 3=-
+chow/no-chow.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=4p,6p,2s,5s,8s,2m,5m,8m,Sw,Ww,Nw,Rd,Wd, 2=4p,6p,1s,2s,4s,7s,8s,1m,4m,7m,Ew,Sw,Ww, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+chow/no-chow.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+chow/no-chow.01 Discard cur=1 pending=- 0=- 1=D4p,D6p,D2s,D5s,D8s,D2m,D5m,D8m,D9m,DSw,DWw,DNw,DRd,DWd 2=- 3=- do=2:Chow4p refused=WrongPhase
+chow/no-chow.02 Discard cur=1 pending=- 0=- 1=D4p,D6p,D2s,D5s,D8s,D2m,D5m,D8m,D9m,DSw,DWw,DNw,DRd,DWd 2=- 3=- do=1:Chow4p refused=WrongPhase
+chow/no-chow.last Discard cur=1 pending=- 0=- 1=D4p,D6p,D2s,D5s,D8s,D2m,D5m,D8m,D9m,DSw,DWw,DNw,DRd,DWd 2=- 3=-
+rob/classic.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob/classic.01 Claim cur=0 pending=1 0=- 1=Pung,P 2=- 3=- do=1:Pung
+rob/classic.02 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob/classic.03 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd*
+rob/classic.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob/classic.05 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob/classic.06 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob/classic.07 RobKong cur=1 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+rob/classic.last Finished cur=1 pending=- 0=- 1=- 2=- 3=-
+rob/classic.end Win winner=2 tile=5p from=RobbedKong giver=1 loose=0 last=0 scores=0,10,200,0 deltas=-420,-170,800,-210
+rob/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+rob/classic.s1 won=0 points=2 doubles=0 raw=2 score=10 limit=- Pung/5p/2/0
+rob/classic.s2 won=1 points=24 doubles=3 raw=192 score=200 limit=- Win/-/20/0 OnlyWinningTile/5p/2/0 Pair/Ew/2/0 RobbedKong/5p/0/1 ObviouslyLast/5p/0/1 CallingFirstHand/-/0/1
+rob/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+rob/no-robbing.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob/no-robbing.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob/no-robbing.01 Claim cur=0 pending=1 0=- 1=Pung,P 2=- 3=- do=1:Pung
+rob/no-robbing.02 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob/no-robbing.03 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd*
+rob/no-robbing.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob/no-robbing.05 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob/no-robbing.06 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob/no-robbing.07 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=- do=2:Mahjong refused=WrongPhase
+rob/no-robbing.last Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=-
+rob/no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob/no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob/no-calling.01 Claim cur=0 pending=1,2 0=- 1=Pung,P 2=Mahjong,P 3=- do=1:Pung
+rob/no-calling.02 Claim cur=0 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:P
+rob/no-calling.03 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob/no-calling.04 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd*
+rob/no-calling.05 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob/no-calling.06 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob/no-calling.07 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob/no-calling.08 RobKong cur=1 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+rob/no-calling.last Finished cur=1 pending=- 0=- 1=- 2=- 3=-
+rob/no-calling.end Win winner=2 tile=5p from=RobbedKong giver=1 loose=0 last=0 scores=0,10,200,0 deltas=-420,-170,800,-210
+rob/no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+rob/no-calling.s1 won=0 points=2 doubles=0 raw=2 score=10 limit=- Pung/5p/2/0
+rob/no-calling.s2 won=1 points=24 doubles=3 raw=192 score=200 limit=- Win/-/20/0 OnlyWinningTile/5p/2/0 Pair/Ew/2/0 RobbedKong/5p/0/1 ObviouslyLast/5p/0/1 CallingFirstHand/-/0/1
+rob/no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+rob/min-60.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob/min-60.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob/min-60.01 Claim cur=0 pending=1 0=- 1=Pung,P 2=- 3=- do=1:Pung
+rob/min-60.02 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob/min-60.03 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd*
+rob/min-60.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob/min-60.05 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob/min-60.06 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob/min-60.07 RobKong cur=1 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+rob/min-60.last Finished cur=1 pending=- 0=- 1=- 2=- 3=-
+rob/min-60.end Win winner=2 tile=5p from=RobbedKong giver=1 loose=0 last=0 scores=0,10,200,0 deltas=-420,-170,800,-210
+rob/min-60.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+rob/min-60.s1 won=0 points=2 doubles=0 raw=2 score=10 limit=- Pung/5p/2/0
+rob/min-60.s2 won=1 points=24 doubles=3 raw=192 score=200 limit=- Win/-/20/0 OnlyWinningTile/5p/2/0 Pair/Ew/2/0 RobbedKong/5p/0/1 ObviouslyLast/5p/0/1 CallingFirstHand/-/0/1
+rob/min-60.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+rob/min-300.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob/min-300.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob/min-300.01 Claim cur=0 pending=1 0=- 1=Pung,P 2=- 3=- do=1:Pung
+rob/min-300.02 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob/min-300.03 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd*
+rob/min-300.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob/min-300.05 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob/min-300.06 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob/min-300.07 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=- do=2:Mahjong refused=WrongPhase
+rob/min-300.last Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=-
+rob-passed/classic.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob-passed/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob-passed/classic.01 Claim cur=0 pending=1 0=- 1=Pung,P 2=- 3=- do=1:Pung
+rob-passed/classic.02 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob-passed/classic.03 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd*
+rob-passed/classic.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob-passed/classic.05 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob-passed/classic.06 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob-passed/classic.07 RobKong cur=1 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:P
+rob-passed/classic.last Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=-
+rob-passed/no-robbing.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob-passed/no-robbing.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob-passed/no-robbing.01 Claim cur=0 pending=1 0=- 1=Pung,P 2=- 3=- do=1:Pung
+rob-passed/no-robbing.02 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob-passed/no-robbing.03 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd*
+rob-passed/no-robbing.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob-passed/no-robbing.05 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob-passed/no-robbing.06 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob-passed/no-robbing.last Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=-
+rob-undeclared/classic.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob-undeclared/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob-undeclared/classic.01 Claim cur=0 pending=1 0=- 1=Pung,P 2=- 3=- do=1:Pung
+rob-undeclared/classic.02 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob-undeclared/classic.03 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd
+rob-undeclared/classic.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob-undeclared/classic.05 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob-undeclared/classic.06 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob-undeclared/classic.07 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=- do=2:Mahjong refused=WrongPhase
+rob-undeclared/classic.last Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw 2=- 3=-
+rob-undeclared/no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,5p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m, 1=1p,5p,5p,7p,2s,5s,8s,1m,4m,7m,Sw,Ww,Nw, 2=4p,6p,1s,2s,3s,4s,5s,6s,7m,8m,9m,Ew,Ew, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+rob-undeclared/no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D5p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D5p
+rob-undeclared/no-calling.01 Claim cur=0 pending=1,2 0=- 1=Pung,P 2=Mahjong,P 3=- do=1:Pung
+rob-undeclared/no-calling.02 Claim cur=0 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:P
+rob-undeclared/no-calling.03 Discard cur=1 pending=- 0=- 1=D1p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DSw,DWw,DNw 2=- 3=- do=1:DSw
+rob-undeclared/no-calling.04 Discard cur=2 pending=- 0=- 1=- 2=D4p,D6p,D1s,D2s,D3s,D4s,D5s,D6s,D7m,D8m,D9m,DEw,DWd,DWd* 3=- do=2:DWd
+rob-undeclared/no-calling.05 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DRd do=3:DRd
+rob-undeclared/no-calling.06 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DGd 1=- 2=- 3=- do=0:DGd
+rob-undeclared/no-calling.07 Discard cur=1 pending=- 0=- 1=D1p,D5p,D7p,D2s,D5s,D8s,D1m,D4m,D7m,DWw,DNw,U5p 2=- 3=- do=1:U5p
+rob-undeclared/no-calling.08 RobKong cur=1 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+rob-undeclared/no-calling.last Finished cur=1 pending=- 0=- 1=- 2=- 3=-
+rob-undeclared/no-calling.end Win winner=2 tile=5p from=RobbedKong giver=1 loose=0 last=0 scores=0,10,100,0 deltas=-220,-70,400,-110
+rob-undeclared/no-calling.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+rob-undeclared/no-calling.s1 won=0 points=2 doubles=0 raw=2 score=10 limit=- Pung/5p/2/0
+rob-undeclared/no-calling.s2 won=1 points=24 doubles=2 raw=96 score=100 limit=- Win/-/20/0 OnlyWinningTile/5p/2/0 Pair/Ew/2/0 RobbedKong/5p/0/1 ObviouslyLast/5p/0/1
+rob-undeclared/no-calling.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,1p,2p,2p,4p,4p,5p,5p,7p,7p,8p,8p,9p, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-one-suit/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+pairs-one-suit/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+pairs-one-suit/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4p,D5p,D7p,D8p,D9p,DGd,DGd* 3=- do=2:DGd*
+pairs-one-suit/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D9p
+pairs-one-suit/classic.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+pairs-one-suit/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+pairs-one-suit/classic.end Win winner=2 tile=9p from=Discard giver=3 loose=0 last=0 scores=0,0,500,0 deltas=-1000,-500,2000,-500
+pairs-one-suit/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/classic.s2 won=1 points=0 doubles=0 raw=500 score=500 limit=SevenPairsOneSuit SevenPairsOneSuit/-/0/0
+pairs-one-suit/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/no-seven-pairs-one-suit.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,1p,2p,2p,4p,4p,5p,5p,7p,7p,8p,8p,9p, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-one-suit/no-seven-pairs-one-suit.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+pairs-one-suit/no-seven-pairs-one-suit.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+pairs-one-suit/no-seven-pairs-one-suit.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4p,D5p,D7p,D8p,D9p,DGd,DGd* 3=- do=2:DGd*
+pairs-one-suit/no-seven-pairs-one-suit.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D9p
+pairs-one-suit/no-seven-pairs-one-suit.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+pairs-one-suit/no-seven-pairs-one-suit.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+pairs-one-suit/no-seven-pairs-one-suit.end Win winner=2 tile=9p from=Discard giver=3 loose=0 last=0 scores=0,0,360,0 deltas=-720,-360,1440,-360
+pairs-one-suit/no-seven-pairs-one-suit.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/no-seven-pairs-one-suit.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/no-seven-pairs-one-suit.s2 won=1 points=22 doubles=4 raw=352 score=360 limit=- Win/-/20/0 OnlyWinningTile/9p/2/0 OneSuitNoHonours/-/0/3 CallingFirstHand/-/0/1
+pairs-one-suit/no-seven-pairs-one-suit.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/no-limits.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,1p,2p,2p,4p,4p,5p,5p,7p,7p,8p,8p,9p, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-one-suit/no-limits.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+pairs-one-suit/no-limits.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+pairs-one-suit/no-limits.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4p,D5p,D7p,D8p,D9p,DGd,DGd* 3=- do=2:DGd*
+pairs-one-suit/no-limits.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D9p
+pairs-one-suit/no-limits.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+pairs-one-suit/no-limits.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+pairs-one-suit/no-limits.end Win winner=2 tile=9p from=Discard giver=3 loose=0 last=0 scores=0,0,360,0 deltas=-720,-360,1440,-360
+pairs-one-suit/no-limits.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/no-limits.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/no-limits.s2 won=1 points=22 doubles=4 raw=352 score=360 limit=- Win/-/20/0 OnlyWinningTile/9p/2/0 OneSuitNoHonours/-/0/3 CallingFirstHand/-/0/1
+pairs-one-suit/no-limits.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/min-300.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,1p,2p,2p,4p,4p,5p,5p,7p,7p,8p,8p,9p, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-one-suit/min-300.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+pairs-one-suit/min-300.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+pairs-one-suit/min-300.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D4p,D5p,D7p,D8p,D9p,DGd,DGd* 3=- do=2:DGd*
+pairs-one-suit/min-300.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D9p
+pairs-one-suit/min-300.04 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+pairs-one-suit/min-300.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+pairs-one-suit/min-300.end Win winner=2 tile=9p from=Discard giver=3 loose=0 last=0 scores=0,0,500,0 deltas=-1000,-500,2000,-500
+pairs-one-suit/min-300.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/min-300.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-one-suit/min-300.s2 won=1 points=0 doubles=0 raw=500 score=500 limit=SevenPairsOneSuit SevenPairsOneSuit/-/0/0
+pairs-one-suit/min-300.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=Ew,Ew,Sw,Sw,Ww,Ww,Nw,Nw,Rd,Rd,Wd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-honours/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+pairs-honours/classic.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+pairs-honours/classic.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+pairs-honours/classic.03 Discard cur=2 pending=- 0=- 1=- 2=D7m,D7m*,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+pairs-honours/classic.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DGd do=3:DGd
+pairs-honours/classic.05 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+pairs-honours/classic.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+pairs-honours/classic.end Win winner=2 tile=Gd from=Discard giver=3 loose=0 last=0 scores=0,0,500,0 deltas=-1000,-500,2000,-500
+pairs-honours/classic.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/classic.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/classic.s2 won=1 points=0 doubles=0 raw=500 score=500 limit=SevenPairsHonours SevenPairsHonours/-/0/0
+pairs-honours/classic.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/no-seven-pairs-honours.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=Ew,Ew,Sw,Sw,Ww,Ww,Nw,Nw,Rd,Rd,Wd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-honours/no-seven-pairs-honours.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+pairs-honours/no-seven-pairs-honours.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+pairs-honours/no-seven-pairs-honours.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+pairs-honours/no-seven-pairs-honours.03 Discard cur=2 pending=- 0=- 1=- 2=D7m,D7m*,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+pairs-honours/no-seven-pairs-honours.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DGd do=3:DGd
+pairs-honours/no-seven-pairs-honours.05 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+pairs-honours/no-seven-pairs-honours.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+pairs-honours/no-seven-pairs-honours.end Win winner=2 tile=Gd from=Discard giver=3 loose=0 last=0 scores=0,0,50,0 deltas=-100,-50,200,-50
+pairs-honours/no-seven-pairs-honours.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/no-seven-pairs-honours.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/no-seven-pairs-honours.s2 won=1 points=24 doubles=1 raw=48 score=50 limit=- Win/-/20/0 OnlyWinningTile/Gd/2/0 Pair/Ew/2/0 CallingFirstHand/-/0/1
+pairs-honours/no-seven-pairs-honours.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/min-300.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,4m,7m,9m, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=Ew,Ew,Sw,Sw,Ww,Ww,Nw,Nw,Rd,Rd,Wd,Wd,Gd, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-honours/min-300.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=0:D4m
+pairs-honours/min-300.01 Claim cur=0 pending=1 0=- 1=Chow2m,Chow3m,Chow4m,P 2=- 3=- do=1:P
+pairs-honours/min-300.02 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m 2=- 3=- do=1:D5m
+pairs-honours/min-300.03 Discard cur=2 pending=- 0=- 1=- 2=D7m,D7m*,DEw,DSw,DWw,DNw,DRd,DWd,DGd 3=- do=2:D7m*
+pairs-honours/min-300.04 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m,DGd do=3:DGd
+pairs-honours/min-300.05 Claim cur=3 pending=2 0=- 1=- 2=Mahjong,P 3=- do=2:Mahjong
+pairs-honours/min-300.last Finished cur=3 pending=- 0=- 1=- 2=- 3=-
+pairs-honours/min-300.end Win winner=2 tile=Gd from=Discard giver=3 loose=0 last=0 scores=0,0,500,0 deltas=-1000,-500,2000,-500
+pairs-honours/min-300.s0 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/min-300.s1 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-honours/min-300.s2 won=1 points=0 doubles=0 raw=500 score=500 limit=SevenPairsHonours SevenPairsHonours/-/0/0
+pairs-honours/min-300.s3 won=0 points=0 doubles=0 raw=0 score=0 limit=-
+pairs-mixed/classic.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,1p,2p,2p,3s,3s,5s,5s,6m,6m,8m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-mixed/classic.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+pairs-mixed/classic.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+pairs-mixed/classic.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D3s,D5s,D6m,D8m,D9m,DGd 3=- do=2:DGd
+pairs-mixed/classic.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D9m
+pairs-mixed/classic.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+pairs-mixed/classic.last Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+pairs-mixed/no-calling.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,1p,2p,2p,3s,3s,5s,5s,6m,6m,8m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-mixed/no-calling.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+pairs-mixed/no-calling.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+pairs-mixed/no-calling.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D3s,D5s,D6m,D8m,D9m,DGd 3=- do=2:DGd
+pairs-mixed/no-calling.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D9m
+pairs-mixed/no-calling.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+pairs-mixed/no-calling.last Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-
+pairs-mixed/no-limits.deal east=0 round=East limit=500 0=1p,3p,4p,6p,7p,1s,4s,7s,9s,1m,4m,7m,9m,Rd, 1=2p,8p,2s,3s,5s,6s,8s,9s,2m,3m,5m,6m,8m, 2=1p,1p,2p,2p,3s,3s,5s,5s,6m,6m,8m,8m,9m, 3=3p,6p,8p,9p,1s,3s,4s,6s,7s,2m,3m,6m,9m,
+pairs-mixed/no-limits.00 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m,DRd 1=- 2=- 3=- do=0:DRd
+pairs-mixed/no-limits.01 Discard cur=1 pending=- 0=- 1=D2p,D8p,D2s,D3s,D5s,D6s,D8s,D9s,D2m,D3m,D5m,D6m,D8m,DWd 2=- 3=- do=1:DWd
+pairs-mixed/no-limits.02 Discard cur=2 pending=- 0=- 1=- 2=D1p,D2p,D3s,D5s,D6m,D8m,D9m,DGd 3=- do=2:DGd
+pairs-mixed/no-limits.03 Discard cur=3 pending=- 0=- 1=- 2=- 3=D3p,D6p,D8p,D9p,D1s,D3s,D4s,D6s,D7s,D2m,D3m,D6m,D9m do=3:D9m
+pairs-mixed/no-limits.04 Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=- do=2:Mahjong refused=WrongPhase
+pairs-mixed/no-limits.last Discard cur=0 pending=- 0=D1p,D3p,D4p,D6p,D7p,D1s,D4s,D7s,D9s,D1m,D4m,D7m,D9m 1=- 2=- 3=-

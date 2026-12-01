@@ -11,11 +11,12 @@
 #include <Mahjong/Table/WindMarks.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
 #include <gtest/gtest.h>
+#include <tests/FixedWall.h>
 
 /**
- * What the records of `golden/rules/` share: the files, the rule sets, the line formats of a score input and of a breakdown, and the
- * adapters. The records outlive the C++ that scores, so every call a change of the rules' interface may reshape goes through an
- * adapter here: such a change edits this header and **no golden file**. Header only.
+ * What the records of `golden/rules/` share: the files, the rule sets, the line formats of a score input and of a breakdown, the
+ * scripts of hands laid out by hand, and the adapters. The records outlive the C++ that scores, so every call a change of the rules'
+ * interface may reshape goes through an adapter here: such a change edits this header and **no golden file**. Header only.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -76,6 +77,16 @@ namespace BECore::Mahjong::Tests {
             }
         }
         return SameGoldenLine(record, ruleSet, "the bytes between the lines", stored, actual);
+    }
+
+    /// The stored line of the case `actual` begins with; empty when the file has none.
+    [[nodiscard]] inline String GoldenLineOfCase(StringView file, StringView actual) {
+        for (const StringView line : GoldenLinesOf(file)) {
+            if (GoldenCaseOf(line) == GoldenCaseOf(actual)) {
+                return String(line);
+            }
+        }
+        return String();
     }
 
     /// FNV-1a over the bytes, continued from `hash`: one answer on every platform.
@@ -143,6 +154,13 @@ namespace BECore::Mahjong::Tests {
 
     // ----- the adapters -----
 
+    /// The default settings of a match under a rule set, its tile set with them.
+    [[nodiscard]] inline MahjongSettings GoldenSettings(const RulePreset& set) {
+        MahjongSettings settings;
+        ApplyPreset(settings, set);
+        return settings;
+    }
+
     /// The breakdown of an input (its own rules are not read) under a rule set.
     [[nodiscard]] inline ScoreBreakdown GoldenScore(ScoreInput input, const RulePreset& set) {
         input.rules = set.rules;
@@ -165,6 +183,92 @@ namespace BECore::Mahjong::Tests {
 
     [[nodiscard]] inline WindMark GoldenWindMark(Tile tile, Wind seatWind, Wind roundWind, const RulePreset& set) {
         return WindMarkOf(tile, seatWind, roundWind, set.rules);
+    }
+
+    // ----- a scripted hand -----
+
+    /// One step of a script; the seat `kNoSeat` makes every seat still asked pass.
+    struct GoldenStep {
+        Seat seat = kNoSeat;
+        HandAction action;
+    };
+
+    /// A deal laid out and what the seats do on it. East is seat 0.
+    struct GoldenScript {
+        FixedWallSpec spec;
+        Vector<GoldenStep> steps;
+    };
+
+    // Seats beside a winner at seat 2, with no pair and no two tiles of a suit near each other; they hold suits only, so the winner
+    // may hold any honour.
+    inline constexpr const char* kGoldenSuits0 = "1p 4p 7p 1s 4s 7s 1m 4m 7m 3p 6p 9m 9s";
+    inline constexpr const char* kGoldenSuits1 = "2p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9s 6m 3m";
+    inline constexpr const char* kGoldenSuits3 = "3p 6p 9p 3s 6s 8p 3m 6m 9m 1s 4s 7s 2m";
+
+    [[nodiscard]] inline FixedWallSpec GoldenSeats(const char* winner, const char* live) {
+        FixedWallSpec spec;
+        spec.hands[0] = kGoldenSuits0;
+        spec.hands[1] = kGoldenSuits1;
+        spec.hands[2] = winner;
+        spec.hands[3] = kGoldenSuits3;
+        spec.live = live;
+        return spec;
+    }
+
+    /// The tile of a notation text; a bad one fails the test.
+    [[nodiscard]] inline Tile GoldenTileOf(const char* text) {
+        const Optional<Tile> tile = TryParse(text);
+        EXPECT_TRUE(tile.has_value()) << text;
+        return tile.value_or(Tile{});
+    }
+
+    /// Each seat from East on discards the next tile of `tiles`, which it has just drawn, and nobody claims it; the discard number
+    /// `declareAt` declares the calling hand.
+    [[nodiscard]] inline Vector<GoldenStep> GoldenDiscards(const char* tiles, int declareAt) {
+        const Vector<Tile> parsed = ParseTiles(tiles).value_or(Vector<Tile>{});
+        EXPECT_FALSE(parsed.empty()) << tiles;
+        Vector<GoldenStep> steps;
+        for (size_t index = 0; index < parsed.size(); ++index) {
+            steps.push_back({static_cast<Seat>(index % kSeatCount), HandAction::MakeDiscard(parsed[index], static_cast<int>(index) == declareAt)});
+            steps.push_back({});
+        }
+        return steps;
+    }
+
+    /// `declareAt` of `GoldenDiscards`: nobody declares, or seat 2 does with its first or its second discard.
+    inline constexpr int kNoDeclaration = -1;
+    inline constexpr int kFirstDiscard = 2;
+    inline constexpr int kSecondDiscard = 6;
+
+    /// `GoldenDiscards` of `live`, whose last tile seat 3 draws and discards, and the claim of seat 2 for the win on it.
+    [[nodiscard]] inline Vector<GoldenStep> GoldenClaimedWin(const char* live, int declareAt) {
+        Vector<GoldenStep> steps = GoldenDiscards(live, declareAt);
+        // The last discard stays in its window.
+        steps.pop_back();
+        steps.push_back({2, HandAction::MakeClaim(ClaimKind::Mahjong)});
+        return steps;
+    }
+
+    /// East draws the 5 dots and discards it, seat 1 punges it; seat 2, which waits on it, discards a drawn tile (declaring when
+    /// `declare`), and seat 1 draws the fourth 5 dots and adds it to the pung. The answer of seat 2 to that is the caller's.
+    [[nodiscard]] inline GoldenScript GoldenUpgradedKong(bool declare) {
+        GoldenScript script;
+        script.spec = GoldenSeats("4p 6p 1s 2s 3s 4s 5s 6s 7m 8m 9m Ew Ew", "5p Wd Rd Gd 5p Gd");
+        script.spec.hands[1] = "5p 5p 1m 4m 7m 2s 5s 8s 1p 7p Sw Ww Nw";
+        const auto discard = [](Seat seat, const char* tile, bool declaring = false) { return GoldenStep{seat, HandAction::MakeDiscard(GoldenTileOf(tile), declaring)}; };
+        script.steps = {discard(0, "5p"),
+                        {1, HandAction::MakeClaim(ClaimKind::Pung)},
+                        {},
+                        discard(1, "Sw"),
+                        {},
+                        discard(2, "Wd", declare),
+                        {},
+                        discard(3, "Rd"),
+                        {},
+                        discard(0, "Gd"),
+                        {},
+                        {1, HandAction::MakeUpgradeKong(GoldenTileOf("5p"))}};
+        return script;
     }
 
     // ----- a score input as a line -----
