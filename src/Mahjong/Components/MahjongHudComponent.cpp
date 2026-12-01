@@ -369,7 +369,7 @@ namespace BECore::Mahjong {
         vars.Set(Ids::lastMove, StringView(lastMove));
         SetFacts(MakeHudFacts(match, session, roomLineUp));
 
-        const auto plates = MakeSeatPlates(strings, session, match);
+        const auto plates = MakeSeatPlates(strings, session);
         const CenterPanelText panel = MakeCenterPanel(strings, session, match);
         vars.Set(Ids::panelRound, StringView(panel.round));
         vars.Set(Ids::panelWall, StringView(panel.wallText));

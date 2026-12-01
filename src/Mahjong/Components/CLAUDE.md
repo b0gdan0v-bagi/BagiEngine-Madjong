@@ -46,7 +46,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 ## The HUD (`MahjongHudComponent`)
 
-- **Words:** no turn word: the turn is the gold of a seat plate and the light of the centre panel. Seat plates and the centre panel are painted by the table; the HUD's labels carry words only, in the regions of the table. Plates are public: shown under the cover too.
+- **Words:** no turn word: the turn is the gold of a seat plate and the light of the centre panel. Seat plates and the centre panel are painted by the table, their marks from `MakeSeatPlateFacts`; the HUD's labels carry words only, in the regions of the table. Plates are public: shown under the cover too.
 - **Data fields:** `MoveLine` and `MatchOver` are shown by `config/MahjongHudValues.xml` over `HudFacts` (public), read at attach and on its `ConfigChangedEvent`. A faulty file keeps the values in use; a missing one at the start leaves both hidden. No computed visibility in C++.
 - **In a room** (`IsOnlineTable()`): plates and sentences name the players (`SeatWho`); `newGameWord` reads `Leave room` and calls `OnlineClient::Leave()` once; the end of the table, not the click, opens `Setup`. `HandOverAction` sends the server's listed `next_hand`, disabled while none is listed; the score table is the server's settlement (a display hand cannot be scored). `MoveLine` says the lost connection while `Reconnecting`.
 - **`HudMenu`** names no table region, so in the landscape and wide tables `table.moveLine` ends left of the row also where a phone's insets move it (`MahjongHudMenuTest`).

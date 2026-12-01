@@ -399,22 +399,22 @@ namespace BECore::Mahjong {
 
         /// The emblem of a seat in its ring box, then the turn ring and the calling ring over it (both can show together). Without the atlas
         /// the calling ring falls back to a frame on the box; the turn is the plate's own frame then.
-        void DrawEmblem(IRenderer& renderer, ITexture* atlas, const Rect& box, SeatKind kind, ComputerLevel level, bool turn, bool calling, float unit) {
+        void DrawEmblem(IRenderer& renderer, ITexture* atlas, const Rect& box, const SeatPlateFacts& facts, float unit) {
             const auto drawCell = [&](int cell, const Color& tint) {
                 const Rect source = EmblemRect(cell);
                 renderer.DrawTexture(*atlas, &source, box.x, box.y, box.w, box.h, tint);
             };
             if (atlas == nullptr) {
-                if (calling) {
+                if (facts.calling) {
                     DrawFrame(renderer, box, kCallingFrameWidth * unit, kCallingFrame);
                 }
                 return;
             }
-            drawCell(kind == SeatKind::Computer ? ComputerCell(level) : PersonCell(), kUntinted);
-            if (turn) {
+            drawCell(facts.kind == SeatKind::Computer ? ComputerCell(facts.level) : PersonCell(), kUntinted);
+            if (facts.turn) {
                 drawCell(kTurnRingCell, kSeatTurnFrame);
             }
-            if (calling) {
+            if (facts.calling) {
                 drawCell(kCallingRingCell, kCallingFrame);
             }
         }
@@ -1447,18 +1447,20 @@ namespace BECore::Mahjong {
             drawFace(place, face);
         };
 
-        // The centre panel and the seat plates read public data only, so they show under the cover and for a spectator; the dealer is East
-        // of the hand shown
+        // The centre panel and the seat plates show public facts only, so they show under the cover and for a spectator
+        const Array<SeatPlateFacts, kSeatCount> facts = MakeSeatPlateFacts(session, hand);
         const Seat turnSeat = TurnSeat(session, hand);
         const Rect& panel = layout.zones.centerPanel;
         DrawPanel(renderer, panel, unit, false);
         const float corner = kSeatPlateCorner * unit;
-        if (IsSeat(turnSeat)) {
-            const Rect light = InsetAlong(PanelTurnLight(panel, SeatPosition(bottom, turnSeat), kPanelTurnLightWidth * unit), corner);
-            renderer.DrawFilledRect(light.x, light.y, light.w, light.h, kPanelTurnLight);
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if (facts[seat].turn) {
+                const Rect light = InsetAlong(PanelTurnLight(panel, SeatPosition(bottom, seat), kPanelTurnLightWidth * unit), corner);
+                renderer.DrawFilledRect(light.x, light.y, light.w, light.h, kPanelTurnLight);
+            }
         }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (hand.SeatWind(seat) == Wind::East) {
+            if (facts[seat].dealer) {
                 const Rect mark = PanelDealerMark(panel, SeatPosition(bottom, seat), kDealerMarkHeight * unit);
                 renderer.DrawFilledRect(mark.x, mark.y, mark.w, mark.h, kPanelDealerMark);
             }
@@ -1467,13 +1469,12 @@ namespace BECore::Mahjong {
         // The blink and frame of the last claim window go over the plate, its dealer bar and its emblem
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const Rect& box = layout.zones.seatPlates[seat];
-            DrawPanel(renderer, box, unit, seat == turnSeat);
-            if (hand.SeatWind(seat) == Wind::East) {
+            DrawPanel(renderer, box, unit, facts[seat].turn);
+            if (facts[seat].dealer) {
                 const Rect bar = InsetAlong(Rect(box.x, box.y, box.w, kDealerMarkHeight * unit), corner);
                 renderer.DrawFilledRect(bar.x, bar.y, bar.w, bar.h, kDealerMark);
             }
-            // The same public reads as `MakeSeatPlates`, without its words: no string is made per frame
-            DrawEmblem(renderer, _emblems.Get(), EmblemBox(box, unit), session.KindOf(seat), session.LevelOf(seat), seat == turnSeat, hand.GetHand(seat).callingDeclared, unit);
+            DrawEmblem(renderer, _emblems.Get(), EmblemBox(box, unit), facts[seat], unit);
             if (_lostLeft > 0.0f) {
                 if (seat == _lostWinner && BlinkIsOn(Seconds(kClaimLostSeconds) - _lostLeft, Seconds(kClaimBlinkSeconds))) {
                     DrawPanelTint(renderer, box, unit, kClaimHighlight);

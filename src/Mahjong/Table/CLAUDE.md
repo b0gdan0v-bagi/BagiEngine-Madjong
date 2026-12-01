@@ -12,7 +12,7 @@ What a header does is in the header; this table keeps only the contracts.
 | `TileAtlas.h`, `EmblemAtlas.h` | cells by arithmetic; must match `tools/make_tiles.py` / `tools/make_emblems.py` (change both together). A theme changes the backs and wall stacks, never the faces. `WhiteRect()`: the atlas's solid white, for a flat colour that stays in the atlas's batch |
 | `TablePalette`, `UiPalette.h` | the colours the table paints itself, from tokens of `config/UIThemes.xml` (a missing token is `kMissingTokenColor`); the marks are constants, since they sit on tiles no theme changes. The UI style: `config/CLAUDE.md`, "UI style" |
 | `TableLook` | the felt pixels; no random generator, so the same every run |
-| `SeatName`, `SeatPlates` | **the one definition** of how a seat is named (`SeatWho`: every sentence that names a seat takes one), of the seat at the bottom (`BottomSeat`) and of whose turn it is (`TurnSeat`) |
+| `SeatName`, `SeatPlates` | **the one definition** of how a seat is named (`SeatWho`: every sentence that names a seat takes one), of the seat at the bottom (`BottomSeat`) and of whose turn it is (`TurnSeat`). What the table marks a seat with is `MakeSeatPlateFacts` (no strings: asked in every frame); `SeatPlateText` and `CenterPanelText` are the HUD's words only |
 | `HintCard` | the coach's card; numbers from `Game/ComputerExplain.h` or the note, never a plural form: a number follows a colon |
 | `Coach` | `CoachLedger` records only while enabled and with one person at the table |
 | `HandReview` | replays a match log with an `IReplayWatcher`, so a view is the live one and no other seat's hand is read; the last hand by default, finished or not; a log that does not replay gives its `ReplayError` |
