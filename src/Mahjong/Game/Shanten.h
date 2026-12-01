@@ -30,6 +30,34 @@ namespace BECore::Mahjong {
     [[nodiscard]] int Shanten(const TileCounts& counts, int meldCount);
 
     /**
+     * @brief The one rule of `ImprovingTiles`, for a caller that has the shanten from elsewhere (a table of its own, say).
+     *
+     * `shantenOf(const TileCounts&)` answers `Shanten` of a hand with the caller's melds. It is asked for `counts` first and, unless
+     * that hand is complete, for `counts` with one tile added, of each kind that has a held tile nearby (`HasTileNearby`), in the
+     * order of the ids.
+     */
+    template <typename ShantenFn>
+    [[nodiscard]] FixedVector<Tile, kKindCount> ImprovingTilesBy(const TileCounts& counts, ShantenFn&& shantenOf) {
+        FixedVector<Tile, kKindCount> improving;
+        const int current = shantenOf(counts);
+        if (current <= kShantenComplete) {
+            return improving;
+        }
+        TileCounts probe = counts;
+        for (uint8_t id = 0; id < kKindCount; ++id) {
+            if (!HasTileNearby(counts, id)) {
+                continue;
+            }
+            ++probe[id];
+            if (shantenOf(probe) < current) {
+                improving.push_back(Tile{id});
+            }
+            --probe[id];
+        }
+        return improving;
+    }
+
+    /**
      * @brief The kinds whose addition lowers `Shanten(counts, meldCount)` by one, in the order of the tile ids.
      *
      * Meant for a hand of `3n + 1` tiles (the player after a discard): the tiles it is waiting for when it is at 0, the tiles that

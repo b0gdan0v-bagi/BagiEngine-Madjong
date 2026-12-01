@@ -168,29 +168,16 @@ namespace BECore::Mahjong {
                 return *slot;
             }
 
-            /// The answer of `ImprovingTiles` (its rule, written out), with the shanten of each probe taken from the same table as the
-            /// discards' (a probe is often the hand a line reaches by a draw); a change of that rule is a change here too.
+            /// The answer of `ImprovingTiles`, with the shanten of each probe taken from the same table as the discards' (a probe is often
+            /// the hand a line reaches by a draw).
             [[nodiscard]] const Vector<Tile>& ImprovingOf(const TileCounts& counts) {
                 Optional<Vector<Tile>>& slot = _facts[counts].improving;
                 if (slot.has_value()) {
                     return *slot;
                 }
-                Vector<Tile> improving;
-                const int current = ShantenOf(counts);
-                if (current > kShantenComplete) {
-                    TileCounts probe = counts;
-                    for (uint8_t id = 0; id < kKindCount; ++id) {
-                        if (!HasTileNearby(counts, id)) {
-                            continue;
-                        }
-                        ++probe[id];
-                        if (ShantenOf(probe) < current) {
-                            improving.push_back(Tile{id});
-                        }
-                        --probe[id];
-                    }
-                }
-                slot = eastl::move(improving);
+                // A node table: the slot stays where it is while `ShantenOf` adds hands.
+                const FixedVector<Tile, kKindCount> improving = ImprovingTilesBy(counts, [this](const TileCounts& hand) { return ShantenOf(hand); });
+                slot.emplace(improving.begin(), improving.end());
                 return *slot;
             }
 
@@ -611,7 +598,8 @@ namespace BECore::Mahjong {
             }
             const TableView after = ViewAfterClaim(view, action);
             if (action.claim == ClaimKind::Kong) {
-                // The loose tile is the first of the draws (the convention of `RateWaitingKong`), the best discard follows it.
+                // The loose tile is the first of the draws, of the searched ones too (`ValueClaims` in the header; the convention of
+                // `RateWaitingKong`), the best discard follows it.
                 Evaluator evaluator(after, held.depth, held.discardWins, kKongLooseDraws);
                 ranked.push_back({{action, MakeDiscardValue(Tile{}, evaluator.Start(CountTiles(after.own.concealed)))}, static_cast<int>(ranked.size())});
                 continue;

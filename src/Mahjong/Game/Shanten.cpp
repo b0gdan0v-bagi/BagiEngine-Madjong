@@ -154,23 +154,7 @@ namespace BECore::Mahjong {
     }
 
     FixedVector<Tile, kKindCount> FixedImprovingTiles(const TileCounts& counts, int meldCount) {
-        FixedVector<Tile, kKindCount> improving;
-        const int current = Shanten(counts, meldCount);
-        if (current <= kShantenComplete) {
-            return improving;
-        }
-        TileCounts probe = counts;
-        for (uint8_t id = 0; id < kKindCount; ++id) {
-            if (!HasTileNearby(counts, id)) {
-                continue;
-            }
-            ++probe[id];
-            if (Shanten(probe, meldCount) < current) {
-                improving.push_back(Tile{id});
-            }
-            --probe[id];
-        }
-        return improving;
+        return ImprovingTilesBy(counts, [meldCount](const TileCounts& hand) { return Shanten(hand, meldCount); });
     }
 
 }  // namespace BECore::Mahjong
