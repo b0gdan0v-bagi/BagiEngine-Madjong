@@ -9,7 +9,7 @@ What a header does is in the header; this table keeps only the contracts.
 | File | Contract |
 |------|----------|
 | `TableLayout*`, `TableSolver`, `TableRegions` | the table as rectangles and its named regions (below) |
-| `TileAtlas.h`, `EmblemAtlas.h` | cells by arithmetic; must match `tools/make_tiles.py` / `tools/make_emblems.py` (change both together). A theme changes the backs and wall stacks, never the faces |
+| `TileAtlas.h`, `EmblemAtlas.h` | cells by arithmetic; must match `tools/make_tiles.py` / `tools/make_emblems.py` (change both together). A theme changes the backs and wall stacks, never the faces. `WhiteRect()`: the atlas's solid white, for a flat colour that stays in the atlas's batch |
 | `TablePalette`, `UiPalette.h` | the colours the table paints itself, from tokens of `config/UIThemes.xml` (a missing token is `kMissingTokenColor`); the marks are constants, since they sit on tiles no theme changes. The UI style: `config/CLAUDE.md`, "UI style" |
 | `TableLook` | the felt pixels; no random generator, so the same every run |
 | `SeatName`, `SeatPlates` | **the one definition** of how a seat is named (`SeatWho`: every sentence that names a seat takes one), of the seat at the bottom (`BottomSeat`) and of whose turn it is (`TurnSeat`) |
