@@ -1,0 +1,1 @@
+t0057 won=1 points=30 doubles=2 raw=120 score=120 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 Pung/Ww/8/0 FullyConcealed/-/0/1 LooseTile/5p/0/1

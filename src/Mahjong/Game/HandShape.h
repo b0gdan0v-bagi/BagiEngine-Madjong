@@ -82,7 +82,8 @@ namespace BECore::Mahjong {
     [[nodiscard]] bool IsThirteenOrphans(const TileCounts& counts) noexcept;
 
     /// Seven pairs: seven different kinds twice each (a four of a kind is not two pairs), and either all of one suit (no honours) or
-    /// all honours (the limit hands `SevenPairsOneSuit` and `SevenPairsHonours` of `ScoreLimit.h`); pairs of mixed suits are no win.
+    /// all honours (what the limit hands `SevenPairsOneSuit` and `SevenPairsHonours` are told apart by); pairs of mixed suits are no
+    /// win.
     [[nodiscard]] bool IsSevenPairs(const TileCounts& counts) noexcept;
 
     /**

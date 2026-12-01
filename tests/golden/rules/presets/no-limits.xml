@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rules name="no-limits" base="classic">
+  <limitHands concealedPungsOneSuit="false" honoursOnly="false" terminalsOnly="false" allGreen="false" sevenPairsHonours="false" sevenPairsOneSuit="false" bigThreeDragons="false" bigFourWinds="false" fourKongs="false" thirteenOrphans="false" lastTileOneDot="false" looseTileFiveDots="false" />
+</rules>

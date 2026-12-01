@@ -15,7 +15,9 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`) |
 | `OwnDrawsTestSupport.h` | views made by hand (no model) and rated discards |
 | `HintsTestSupport.h` | hints, coach, calling marks without a scene; `SwappedOthersModel` proves no peeking |
-| `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers |
+| `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers, the classic payments |
+| `ScoreTableTestSupport.h` | score tables from the text of a `<table>` element, over a base or whole; rules with such a table over the classic; the shipped classic table |
+| `RulesGoldenSupport.h` | the records of `golden/rules/`: their rule sets, line formats, first-difference messages, scripted hands, and the adapters (the one place a change of the rules' interface is met) |
 | `ShantenReference.h` | the search over a hand's readings that the shipped `Shanten` has to agree with; the seeded hands of the shanten tests (`HandMaker`) |
 | `MahjongJsonTestSupport.h` | canonical JSON and `golden/` files; a defect in a line is made with the engine's `JsonWith` / `JsonWithout` |
 | `MahjongControlTestSupport.h`, `MahjongGameControlFixture.h` | the control adapter's answers as owned replies (a failure fails the test); the fixture of a game and its adapter, no scene |
@@ -35,6 +37,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 ## Files worth a note
 
 - **Goldens:** `MahjongRng` (values), `ComputerLevel` (scores of Normal), `RuleSetClassicGolden` (the classic play of whole matches), `ArenaClassicRules` (its arena report), `ArenaReportJson`, `ArenaChartsReport`, `ArenaLogsReport`, `AnalyzerReport` (bytes of `golden/`), `MatchLogGolden` (real old logs: copy more from `logs/matches/`, no names), `MahjongGameSetState`. `ComputerSearchCost` is disabled cost cases, run in Release (`docs/bot-search.md`).
+- **`golden/rules/`** (`RulesGolden*Test.cpp`, `ArenaRulesGoldenTest.cpp`) is the record of the rules as the former C++ scored them, which the data has to match (`docs/rules-in-data.md`, "The proof before the deletion"). **It is never written again** and has no writer, so the corpus generator, the chooser and the positions its checks play do not change either; only the arena reports, which follow the computer player, have one (a `DISABLED_Write...` case run by hand). A golden test reaches the rules through the adapters.
 - **No peeking** is proved by `ComputerView`, `ArenaTester`, `AnalyzerRun`, `HudFacts`.
 - **`TableLayout`:** properties, not pixels (tile sizes are read from the layout); the exact numbers are the named goldens `TheLandscapeTableKeepsTheNumbersOfItsDesign`, one per other shape.
 - **`MahjongSceneFiles`:** `kSceneNodes` is the one table of nodes and the contract of the table canvases. `MahjongTableAlloc` runs in `macos-profile` only.

@@ -2,6 +2,8 @@
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Game/ScoreTable.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
@@ -44,6 +46,7 @@ namespace BECore::Mahjong::Tests {
         constexpr float kScoreTileWidth = 24.0f;
         constexpr float kScoreLineRowHeight = 20.0f;
         constexpr float kScoreSummaryHeight = 24.0f;
+        constexpr float kPortraitScoreRulesHeight = 20.0f;  // HandRules under the summary: the band of the portrait plate is a column
         constexpr int kScoreColumns = 5;
         /// The same in the portrait view: the plate lies between the bonus columns of the side seats (x 94..118 and 602..626, y 308..452) and above the
         /// viewer's bonus tiles (from y 1112); two columns of lines and a taller gap, for the ratio of the window scale to the table's fit of 1.6
@@ -87,8 +90,10 @@ namespace BECore::Mahjong::Tests {
         constexpr float kStandingsRowHeight = 24.0f;
         constexpr float kStandingsBadgeSize = 20.0f;  // the row less its border, on the grid
         constexpr float kStandingsRowPadding = 8.0f;
-        constexpr float kMatchCoachRowHeight = 28.0f;  // MatchCoachRow: the plate (296) pays for it inside, so its rows are 24 high at 18
-        constexpr int kHandLimit = 60;                 // hands of a 4-hand match with replayed draws
+        constexpr float kMatchCoachRowHeight = 28.0f;      // MatchCoachRow: the plate (296) pays for it inside, so its rows are 24 high at 18
+        constexpr float kStandingsHeadlineHeight = 24.0f;  // the headline band of the standings (40): the headline over the rules in force
+        constexpr float kStandingsRulesHeight = 16.0f;
+        constexpr int kHandLimit = 60;  // hands of a 4-hand match with replayed draws
 
         /// The worst case of the score table's shape: sixteen lines, the tally row and the eighteen tiles of a hand of four kongs, all shown.
         void ShowTheWorstScoreTable(UICanvasComponent& canvas) {
@@ -152,8 +157,16 @@ namespace BECore::Mahjong::Tests {
             String standingsHeadline;
             String handTally;   // the longest line of the coach's tally under the score table
             String matchTally;  // and under the standings
+            String rules;       // the line of the rules with the longest name a preset can have
             Tile tile;          // the winning tile with the longest name (not a flower)
         };
+
+        /// The settings of a preset whose name is as long as a name can be, in the widest letter a name can hold.
+        MahjongSettings LongestPresetSettings() {
+            MahjongSettings settings;
+            settings.rulesName = PoolString::Intern(String(kMaxRulePresetNameLength, 'm'));
+            return settings;
+        }
 
         /// The longest texts of the screens in the current language of `strings`: the real formatters over every winner, East, kind of win, seat of the
         /// discarder, seat of the one person (the mark of "you") and winning tile, the longest found by code points.
@@ -238,6 +251,7 @@ namespace BECore::Mahjong::Tests {
             const String ready = Tr(strings, "online.table.ready", {{"n", Format("{}", kSeatCount)}, {"total", Format("{}", kSeatCount)}});
             worst.handTally = LongestText({FormatCoachTally(strings, kBig, kBig), ready});
             worst.matchTally = FormatCoachTally(strings, CoachTally{}, kBig);
+            worst.rules = FormatRulesInForce(strings, LongestPresetSettings());
             return worst;
         }
 
@@ -254,7 +268,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(rect.y, frame.y - 0.01f) << label << ": " << what.c_str();
                 EXPECT_LE(rect.y + rect.h, frame.y + frame.h + 0.01f) << label << ": " << what.c_str();
             };
-            for (const char* name : {"ScoreTable", "ScoreHeader", "ButtonGap", "Details", "WinTiles", "Lines", "HandCoachRow", "Summary"}) {
+            for (const char* name : {"ScoreTable", "ScoreHeader", "ButtonGap", "Details", "WinTiles", "Lines", "HandCoachRow", "SummaryBand", "Summary", "HandRules"}) {
                 const UIElement* element = Element("HandOver", name);
                 ASSERT_NE(element, nullptr) << name;
                 inside(element->rect, inner, name);
@@ -714,6 +728,35 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
     }
 
+    // ----- the rules in force -----
+
+    TEST_F(MahjongEndScreenTest, BothEndScreensNameTheClassicAndAPresetInTheLanguageOnScreen) {
+        for (const StringView preset : {kClassicRulesName, StringView("no-calling")}) {
+            SCOPED_TRACE(preset.data());
+            const RulePreset* found = FindRulePreset(preset);
+            ASSERT_NE(found, nullptr);
+            MahjongSettings settings = _game->GetSettings();
+            ApplyPreset(settings, *found);
+            _game->SetSettings(settings);
+            ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
+            ASSERT_NO_FATAL_FAILURE(PlayHandOver());
+            const String english = Format("Rules: {}", preset);
+            const String russian = Format("Правила: {}", preset);
+            EXPECT_EQ(Text("HandOver", "HandRules"), english);
+            ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+            Draw();
+            EXPECT_EQ(Text("HandOver", "HandRules"), russian);
+
+            ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
+            Draw();
+            ASSERT_TRUE(CanvasShown("MatchOver"));
+            EXPECT_EQ(Text("MatchOver", "MatchRules"), russian);
+            ASSERT_TRUE(_game->SetLanguage("en"_intern));
+            Draw();
+            EXPECT_EQ(Text("MatchOver", "MatchRules"), english);
+        }
+    }
+
     // ----- the look of the two screens -----
 
     TEST_F(MahjongEndScreenTest, TheScoreTableFollowsTheModalAnatomyAndTheGridGaps) {
@@ -820,6 +863,14 @@ namespace BECore::Mahjong::Tests {
 
             EXPECT_EQ(summary->rect.y + summary->rect.h, plate.y + plate.h - kModalPadding) << "the plate ends with the summary band: the button is in the gap above the details";
             EXPECT_EQ(details->rect.y + details->rect.h, summary->rect.y + summary->rect.h) << "the details stack is exactly full with the tally row shown";
+            const UIElement* rules = Element("HandOver", "HandRules");
+            ASSERT_NE(rules, nullptr);
+            EXPECT_TRUE(SameColor(Require(rules->GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
+            EXPECT_EQ(summary->rect.x, headline->rect.x);
+            EXPECT_EQ(rules->rect.y, summary->rect.y) << "the rules lie beside the summary";
+            EXPECT_EQ(rules->rect.h, kScoreSummaryHeight);
+            EXPECT_NEAR(rules->rect.x - (summary->rect.x + summary->rect.w), kScoreTableGap, 0.01f);
+            EXPECT_NEAR(rules->rect.x + rules->rect.w, headline->rect.x + headline->rect.w, 0.01f) << "the two fill the band";
             ExpectTheTableInsideThePlate(plate, "landscape");
 
             // The score table leaves the hands face up under it: no dim, and the plate is the only thing that blocks the clicks
@@ -844,7 +895,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_LE(next->rect.x + next->rect.w, plate.x + plate.w - kModalPadding);
             EXPECT_GE(next->rect.y, buttonGap->rect.y) << "inside the gap, not on the seat rows";
             EXPECT_LE(next->rect.y + next->rect.h, buttonGap->rect.y + buttonGap->rect.h) << "inside the gap, not on the lines";
-            for (const char* name : {"Headline", "ScoreHeader", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "WinTiles", "Lines", "HandCoachRow", "Summary"}) {
+            for (const char* name : {"Headline", "ScoreHeader", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "WinTiles", "Lines", "HandCoachRow", "Summary", "HandRules"}) {
                 EXPECT_FALSE(Intersects(next->rect, Require(Element("HandOver", name)).rect)) << name;
             }
             EXPECT_TRUE(Intersects(next->rect, plate)) << "the button lies on the plate";
@@ -912,9 +963,15 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(GapBelow(lines->rect, coachRow->rect), kScoreTableGap);
             EXPECT_EQ(coachRow->rect.h, kPortraitScoreCoachRowHeight);
             EXPECT_EQ(GapBelow(coachRow->rect, summary->rect), kScoreTableGap);
-            EXPECT_EQ(summary->rect.h, kPortraitScoreBandHeight);
-            EXPECT_EQ(summary->rect.y + summary->rect.h, plate.y + plate.h - kModalPadding) << "the plate ends with the summary band";
-            EXPECT_EQ(details->rect.y + details->rect.h, summary->rect.y + summary->rect.h) << "the details stack is exactly full";
+            const UIElement* rules = Element("HandOver", "HandRules");
+            ASSERT_NE(rules, nullptr);
+            EXPECT_EQ(GapBelow(summary->rect, rules->rect), kScoreTableGap) << "the rules lie under the summary";
+            EXPECT_EQ(rules->rect.h, kPortraitScoreRulesHeight);
+            EXPECT_EQ(rules->rect.w, headline->rect.w);
+            EXPECT_EQ(summary->rect.w, headline->rect.w);
+            EXPECT_EQ(summary->rect.h + kScoreTableGap + rules->rect.h, kPortraitScoreBandHeight);
+            EXPECT_EQ(rules->rect.y + rules->rect.h, plate.y + plate.h - kModalPadding) << "the plate ends with the summary band";
+            EXPECT_EQ(details->rect.y + details->rect.h, rules->rect.y + rules->rect.h) << "the details stack is exactly full";
             ExpectTheTableInsideThePlate(plate, "portrait");
             Vector<float> columns;
             for (int i = 0; i < kMaxScoreLines; ++i) {
@@ -1147,13 +1204,23 @@ namespace BECore::Mahjong::Tests {
             const Rect& plate = plateElement->rect;
             EXPECT_TRUE(SameColor(plateElement->color, PaletteColor("surface")));
 
+            const UIElement* band = Element("MatchOver", "HeadlineBand");
             const UIElement* headline = Element("MatchOver", "Headline");
-            ASSERT_NE(headline, nullptr);
-            EXPECT_TRUE(SameColor(headline->color, PaletteColor("header")));
-            EXPECT_EQ(headline->rect.x, plate.x + kModalPadding);
-            EXPECT_EQ(headline->rect.y, plate.y + kModalPadding);
+            const UIElement* rules = Element("MatchOver", "MatchRules");
+            ASSERT_TRUE(band != nullptr && headline != nullptr && rules != nullptr);
+            EXPECT_TRUE(SameColor(band->color, PaletteColor("header")));
+            EXPECT_EQ(band->rect.x, plate.x + kModalPadding);
+            EXPECT_EQ(band->rect.y, plate.y + kModalPadding);
+            EXPECT_EQ(headline->rect.y, band->rect.y);
+            EXPECT_EQ(headline->rect.w, band->rect.w);
+            EXPECT_EQ(headline->rect.h, kStandingsHeadlineHeight);
+            EXPECT_EQ(GapBelow(headline->rect, rules->rect), 0.0f) << "the rules close the band";
+            EXPECT_EQ(rules->rect.w, band->rect.w);
+            EXPECT_EQ(rules->rect.h, kStandingsRulesHeight);
+            EXPECT_EQ(rules->rect.y + rules->rect.h, band->rect.y + band->rect.h);
+            EXPECT_TRUE(SameColor(Require(rules->GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
 
-            const Rect* above = &headline->rect;
+            const Rect* above = &band->rect;
             for (int row = 0; row < kSeatCount; ++row) {
                 const UIElement* standing = Element("MatchOver", Format("Standing{}", row).c_str());
                 ASSERT_NE(standing, nullptr);
@@ -1363,6 +1430,7 @@ namespace BECore::Mahjong::Tests {
             UIVars& vars = CoreManager::GetUIVars();
             vars.Set("handOverHeadline"_intern, StringView(worst.headline));
             vars.Set("handOverSummary"_intern, StringView(worst.summary));
+            vars.Set("handOverRules"_intern, StringView(worst.rules));
             vars.Set("handOverCoach"_intern, StringView(worst.handTally));
             vars.Set("handOverButton"_intern, StringView(LongestText({Tr(strings, "handover.next"), Tr(strings, "handover.finish")})));
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -1371,15 +1439,25 @@ namespace BECore::Mahjong::Tests {
                 }
             }
 
-            // The longest line the rules can print, of every kind and in both forms (points and doubles), in all sixteen places at once
+            // The longest line the rules can print, of every kind and in every form (points, doubles, and the limit for a limit hand), in
+            // all sixteen places at once
+            const ScoreRuleTable& table = Require(ClassicScoreTable());
             for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
-                for (const int doubles : {0, 3}) {
+                const bool limitKind = eastl::any_of(table.limits.begin(), table.limits.end(), [kind](const ScoreLimitRow& row) { return row.kind == kind; });
+                struct Form {
+                    int doubles;
+                    bool isLimit;
+                };
+                for (const Form form : {Form{0, false}, Form{3, false}, Form{0, true}}) {
+                    if (form.isLimit && !limitKind) {
+                        continue;
+                    }
                     ScoreLine line;
                     line.kind = kind;
                     line.tile = LongestTile(strings, [&](Tile tile) { return CanNameTile(kind, tile); });  // the longest tile this kind can name
                     line.points = kWorstLinePoints;
-                    line.doubles = doubles;
-                    const String text = ScoreLineText(strings, line);
+                    line.doubles = form.doubles;
+                    const String text = ScoreLineText(strings, line, form.isLimit);
                     for (int i = 0; i < kMaxScoreLines; ++i) {
                         vars.Set(PoolString::Intern(Format("scoreLine{}", i)), StringView(text));
                     }
@@ -1415,6 +1493,7 @@ namespace BECore::Mahjong::Tests {
             UIVars& vars = CoreManager::GetUIVars();
             vars.Set("matchOverHeadline"_intern, StringView(worst.standingsHeadline));
             vars.Set("matchOverCoach"_intern, StringView(worst.matchTally));
+            vars.Set("matchOverRules"_intern, StringView(worst.rules));
             for (int row = 0; row < kSeatCount; ++row) {
                 vars.Set(PoolString::Intern(Format("standingPlace{}", row)), StringView("4"));
                 vars.Set(PoolString::Intern(Format("standingName{}", row)), StringView(worst.standingName));
@@ -1427,6 +1506,18 @@ namespace BECore::Mahjong::Tests {
                 ExpectWordsFit("MatchOver", output.width, output.height, kButtonAir);
             }
             EXPECT_GE(Require(Element("MatchOver", "NewGame")).rect.h, kMinControlHeight);
+            ForEachMatrixAndNarrowWindow([&](const MatrixWindow& window) {
+                for (const float userScale : {1.0f, 1.5f}) {
+                    auto canvas = Canvas("MatchOver");
+                    LayOutInWindow(*canvas, window, CanvasScaleMode::ScaleWithScreen, userScale);
+                    const Rect plate = Require(Element("MatchOver", "Plate")).rect;
+                    for (const char* name : {"HeadlineBand", "Headline", "MatchRules"}) {
+                        const Rect rect = Require(Element("MatchOver", name)).rect;
+                        EXPECT_TRUE(rect.x >= plate.x && rect.x + rect.w <= plate.x + plate.w && rect.y >= plate.y && rect.y + rect.h <= plate.y + plate.h)
+                            << name << " leaves the plate in " << window.label.c_str() << " x" << userScale;
+                    }
+                }
+            });
         });
     }
 

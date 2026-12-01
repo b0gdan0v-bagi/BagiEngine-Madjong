@@ -2,15 +2,44 @@
 
 `RulePresets.h`: a `RuleSet` (`../Game/RuleSet.h`) under a name, with the hash of its values. Reading is here because `Game/` knows no XML. Nothing here needs a `CoreManager`: the tools have none.
 
+The scoring, the payments and the conditions of a win and of claims are read from the rules data ("The score table"); before moving more of the rules there read `docs/rules-in-data.md` (what becomes data, the file, the hash, the proof).
+
+## The classic
+
+- **Its preset file is the one place its values are written.** `ClassicRules()` (declared in `../Game/RuleSet.h`) reads them at the first call (`ReadClassicRules`), as strictly as any preset's, and a default `RuleSet`, so default settings, score inputs and views, is a copy of it.
+- **The read never asks for the classic:** it starts from the empty rules (`kEmptyRules`) and nothing on its way makes a default `RuleSet` or `MahjongSettings`, so it calls neither `ParseRulePreset` nor `ShippedRulePresets()`.
+- **A file that does not read** (`classic` is not found, has a `base`, a value is wrong, the rules are not playable) logs an error and gives the empty rules: every value 0 and the table pointer null, and no match starts.
+- **Not before `main`:** no object of namespace scope holds a default rule set.
+
 ## The files
 
 `config/rules/MahjongRules<Name>.xml`, one preset each (the stem has to be unique under `config/`, which the engine scans as a whole): `classic`, the house variants `no-one-suit`, `no-east-factor`, `no-calling`, and `classic-flowers` (the classic with the flower and season tiles).
 
 - **Compiled in:** the root `CMakeLists.txt` writes their text into `Generated/MahjongRulePresetFiles.h`, because the tools have no content roots and the room server's image holds the executable only. The game reads none through `ConfigManager`; an edit needs a build (which configures again by itself).
-- **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers and the switch `flowers` as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic, `RuleSet{}`).
-- `classic` lists every value, as the template of a new preset, so a new field of `RuleSet` goes there.
+- **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers and the switch `flowers` as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic). The element `table` changes the base's score table (below).
+- `classic` lists every value, as the template of a new preset; a new field of `RuleSet` goes there, or it is 0 in every preset.
 - **Strict:** an unknown key, a bad value, a name used twice in one element (the XML reader would drop the second without a word), rules no match starts with at the default settings and a rounding above the default limit are errors.
 - A file of one's own, outside the build, is given to a tool as `--rules=<file>` (`ToolsCommon/RulesOption`); the game and the server know the shipped names only.
+
+## The score table
+
+`ScoreTableReader.h` reads the element `table` of a preset file into a `ScoreRuleTable` (`../Game/ScoreTable.h`); the classic file holds the table of the classic. `Game/` scores, pays and allows a win or a claim by it, and holds the numbers the formulas answer to bounds (`../Game/CLAUDE.md`, "Scoring").
+
+- **It travels with the rules:** `RuleSet::table`, not reflected; **null means the classic's**, and a table whose text is the classic's is stored as null, so default rules equal the classic preset's and equality of settings sees a table. Ask `ScoreTableOf(rules)`. `ParseRulePreset` reads a file's `table` over its base's; **a file with no base reads over the classic's**, table and values alike.
+- **`ClassicScoreTable()`** reads the classic file's `table` element alone at its first call: it makes no `RuleSet` and does not ask `ShippedRulePresets()`, which are made over it. If it does not read, no rules are playable.
+- **Groups** are child elements, one per family of lines: `winner`, `setPoints`, `pair`, `bonusPoints`, `setDoubles`, `suits`, `bonusDoubles`, `shape`, `circumstances`. The order of the groups is fixed (the order in a file says nothing); `winner`, `shape` and `circumstances` are of a winner only.
+- **A row** is `<line kind tile when points doubles>`: `kind` a `ScoreKind`; `when` a condition (absent: always); `points`, `doubles` numbers (absent: 0); `tile` what the line is about: `winning` (any group), `set` (`setPoints`, `setDoubles`), `tile` (`pair`, `bonusPoints`, `bonusDoubles`), `pair` (`shape`); absent: no tile. **Row order is line order inside a group.** A kind may stand in any group and among the limits, once in each.
+- **Limits:** `<limits><limit kind when score>`; **row order is priority**.
+- **Totals:** `<totals raw cap score>`, evaluated in this order, each result stored for the next (`total.raw`, `total.cap`).
+- **Payment:** `<payment amount>` is what one seat gives another after a won hand, asked for every ordered pair of seats; levels `rules` and `pay` (`../Game/ScoreFacts.h`). It reads the scores held to `0..kMaxLimit`; an answer is held to `0..kMaxPayment` (`../Game/Payments.h`), a negative one is 0, so a payment goes one way only. A drawn hand pays nothing and asks nothing. The computer players value their hands by the same formula.
+- **Win:** `<win may minimumAsked minimumMet>`. `may`: whether a seat may win this way at all (levels `rules`, `call`); `minimumAsked` (`rules`): whether a win has to be scored to be allowed; `minimumMet` (`rules`, `scored`): whether that score is enough. `scored` is the win's breakdown, so **a limit hand has no `points` and no `doubles` there**, only its `score`: a minimum counted in doubles refuses every limit hand unless the formula says otherwise.
+- **Claims:** `<claim chow robKong>`, asked for each claimant (`rules`, `claim`; `claim.fromPrevious`: it is the next seat after the one the tile comes from), so a preset may allow a chow from any seat: the priority of the claim window settles two.
+- **Readers ask rows by group and kind** (`../Game/RuleQuestions.h`): a value tile of the computer player and the arena's charts is one some `setDoubles` row, of any kind, doubles in an open pung; the table's wind marks are the `OwnWindSet` and `RoundWindSet` rows of that group, on wind tiles only; a declaration that pays without being needed is the `CallingFirstHand` row of `circumstances`. A preset that moves such a double to another group, or such a row under another kind, still scores it and those readers do not see it.
+- **Formulas** are computed values (`engine/src/Modules/BECore/Values/`) over the facts of `../Game/ScoreFacts.h`; the group or element decides the levels (`ScoreScope`), and the `pair` group has no `lines`. A parameter is read from `rules` (`rules.points.win`), so a preset changes it as a value. `&&` and `<` are XML-escaped; a long formula may break across lines.
+- **Over a base** a file lists only what changes: a row is found by group and kind and replaced attribute by attribute (an attribute cannot be taken away, only set); `off="true"` removes it; a new row goes to the end of its group, or `before="Kind"`, a row the group has at that point; a new limit row needs `score`. `totals`, `payment`, `win` and `claim` are replaced per attribute. A moved row is `off` in one preset and added again in one based on it.
+- **A table with no base** has every group (an empty element for none), `limits`, and every attribute of `totals`, `payment`, `win` and `claim`.
+- **Load errors** name the preset, the group, the row, the attribute and for a formula its column: an unknown element, attribute, kind or tile source, one the group has not, a name written twice, a kind twice in a group, `off` of a row the base lacks or with another attribute, `before` on a row the base has or naming none, a formula the compiler refuses.
+- **Identity:** the canonical text of a table is its rows in order, then the formulas of the other elements, every formula as `PrintExpression` writes it, so comments, spaces, attribute order and spare parentheses move nothing. Equal texts give one object, which lives as long as the process: tables compare by pointer.
 
 ## The tile set
 
@@ -18,4 +47,4 @@
 
 ## The hash
 
-A match log, and so a save, carries a preset as its name and hash; the settings carry the name (`MahjongSettings::rulesName`, the classic as empty: `ApplyPreset`). `RulesHash` is over the values, not the name or the text of a file, so a comment or a changed order in a file moves nothing. `ResolvePresetIdentity(name, hashText)` is the one check of such a pair, for every reader (the log, the room's view); the words of a refusal stay the reader's. Changing a value of a shipped preset is changing its identity: add a preset under a new name instead. A field added to `RuleSet` must stay out of the hash at the value that keeps the old play (`HashFields` in `RuleSet.cpp`, as `flowers` while false).
+A match log, and so a save, carries a preset as its name and hash; the settings carry the name (`MahjongSettings::rulesName`, the classic as empty: `ApplyPreset`). `RulesHash` is over the values and the score table, not the name or the text of a file, so a comment or a changed order of attributes in a file moves nothing. The table is mixed in (its canonical text) only when its digest is not `kClassicScoreTableDigest`, so rules with the classic table hash as their values alone. `ResolvePresetIdentity(name, hashText)` is the one check of such a pair, for every reader (the log, the room's view); the words of a refusal stay the reader's. Changing a value or the table of a shipped preset is changing its identity: add a preset under a new name instead. **A change of the classic table moves every rule set's hash**, and a test refuses it; the pinned digest is moved only when the text changes and the play does not. A field added to `RuleSet` must stay out of the hash at the value that keeps the old play (`HashFields` in `RuleSet.cpp`, as `flowers` while false).

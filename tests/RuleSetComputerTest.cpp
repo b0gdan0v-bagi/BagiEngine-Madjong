@@ -21,6 +21,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MatchLogTestSupport.h>
 #include <tests/OwnDrawsTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 #include <tests/SessionTestSupport.h>
 
 /// The computer player under rules that are not the classic ones: it reads them from its view.
@@ -170,7 +171,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RuleSetComputerTest, AValueTileIsOneWhosePungDoublesUnderTheRules) {
-        const auto keep = [](const char* tile, const RuleSet& rules) { return KeepValue(T(tile), Wind::South, Wind::East, rules); };
+        const auto keep = [](const char* tile, const RuleSet& rules) { return KeepValue(T(tile), ValueTilesOf(rules, Wind::South, Wind::East)); };
 
         RuleSet noDragons;
         noDragons.doubles.dragonSet = 0;
@@ -286,16 +287,20 @@ namespace BECore::Mahjong::Tests {
     TEST(RuleSetComputerTest, AWinPaysWhatSettleGivesUnderAnotherEastFactor) {
         constexpr int kScore = 130;
         for (const int factor : {1, 3, kMaxEastPaymentFactor}) {
+            RuleSet rules;
+            rules.eastPaymentFactor = factor;
             for (Seat winner = 0; winner < kSeatCount; ++winner) {
                 for (Seat east = 0; east < kSeatCount; ++east) {
                     const SeatScores scores = {kScore, kScore, kScore, kScore};
-                    EXPECT_EQ(WinPayoff(kScore, winner == east, factor), Settle(scores, winner, east, factor)[winner] * kMilliPerPoint)
+                    EXPECT_EQ(WinPayoff(kScore, winner == east, WinSource::SelfDraw, rules), ClassicSettle(scores, winner, east, factor)[winner] * kMilliPerPoint)
                         << "factor " << factor << " winner " << winner << " east " << east;
                 }
             }
         }
         // With no factor for East, standing next to a winner costs East what it costs anybody.
-        EXPECT_EQ(NotWinningValue(70, true, 1), NotWinningValue(70, false, 1));
+        RuleSet level;
+        level.eastPaymentFactor = 1;
+        EXPECT_EQ(NotWinningValue(70, true, level), NotWinningValue(70, false, level));
     }
 
     TEST(RuleSetComputerTest, TheOwnDrawsValuePaysByTheEastFactorOfTheRules) {

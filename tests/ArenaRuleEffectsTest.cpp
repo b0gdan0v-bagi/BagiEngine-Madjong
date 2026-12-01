@@ -14,7 +14,6 @@ namespace BECore::Mahjong::Arena {
         constexpr int kSeeds = 12;
         constexpr int kManyJobs = 3;
         constexpr int kLimit = 500;
-        constexpr int kRounding = 10;
         constexpr double kClose = 1e-9;
 
         MahjongSettings SettingsOf(StringView rules) {
@@ -120,7 +119,7 @@ namespace BECore::Mahjong::Arena {
     /// 20 + 4 + 8 points and one double are 64, a score of 70.
     TEST(ArenaRuleEffectsTest, ALineAddsWhatTheScoreLosesWithoutIt) {
         const ScoreBreakdown breakdown = BuiltBreakdown({{ScoreKind::Win, Tile{}, 20, 0}, {ScoreKind::Pung, Tile{}, 4, 0}, {ScoreKind::Pung, Tile{}, 8, 0}, {ScoreKind::DragonSet, Tile{}, 0, 1}}, 70);
-        const Vector<HeldLine> lines = HeldLines(breakdown, kLimit, kRounding);
+        const Vector<HeldLine> lines = HeldLines(breakdown, kLimit, RuleSet{});
         ASSERT_EQ(lines.size(), 3u) << "the two pungs are one holding";
         EXPECT_EQ(Held(lines, ScoreKind::Pung).points, 12);
         EXPECT_EQ(Held(lines, ScoreKind::Pung).addedScore, 70 - 40) << "20 doubled";
@@ -145,18 +144,18 @@ namespace BECore::Mahjong::Arena {
     /// 20 points and six doubles are far past the limit: one double less changes nothing.
     TEST(ArenaRuleEffectsTest, ALineOfACappedHandCanAddNothing) {
         const ScoreBreakdown breakdown = BuiltBreakdown({{ScoreKind::Win, Tile{}, 20, 0}, {ScoreKind::OneSuitNoHonours, Tile{}, 0, 3}, {ScoreKind::OnlyPungs, Tile{}, 0, 3}}, kLimit);
-        const Vector<HeldLine> lines = HeldLines(breakdown, kLimit, kRounding);
+        const Vector<HeldLine> lines = HeldLines(breakdown, kLimit, RuleSet{});
         EXPECT_EQ(Held(lines, ScoreKind::OnlyPungs).addedScore, kLimit - 160);
         EXPECT_EQ(Held(lines, ScoreKind::Win).addedScore, kLimit);
 
         const ScoreBreakdown deeper = BuiltBreakdown({{ScoreKind::Win, Tile{}, 20, 0}, {ScoreKind::OneSuitNoHonours, Tile{}, 0, 5}, {ScoreKind::OnlyPungs, Tile{}, 0, 1}}, kLimit);
-        EXPECT_EQ(Held(HeldLines(deeper, kLimit, kRounding), ScoreKind::OnlyPungs).addedScore, 0);
+        EXPECT_EQ(Held(HeldLines(deeper, kLimit, RuleSet{}), ScoreKind::OnlyPungs).addedScore, 0);
     }
 
     TEST(ArenaRuleEffectsTest, ALimitHandKeepsItsScoreInsteadOfAnAddedOne) {
         ScoreBreakdown breakdown = BuiltBreakdown({{ScoreKind::AllGreen, Tile{}, 0, 0}}, kLimit);
         breakdown.limitHand = ScoreKind::AllGreen;
-        const Vector<HeldLine> lines = HeldLines(breakdown, kLimit, kRounding);
+        const Vector<HeldLine> lines = HeldLines(breakdown, kLimit, RuleSet{});
         ASSERT_EQ(lines.size(), 1u);
         EXPECT_TRUE(lines[0].limitHand);
         EXPECT_EQ(lines[0].limitScore, kLimit);

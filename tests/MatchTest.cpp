@@ -1,6 +1,7 @@
 #include <Mahjong/Game/Match.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 // The match: the bookkeeping of the deal and the count, and the match fed with made-up settlements (no hand is played).
 namespace BECore::Mahjong::Tests {
@@ -292,7 +293,7 @@ namespace BECore::Mahjong::Tests {
         const Seat east = match.East();
         SeatScores scores{};
         scores[east] = kBoundLimit;
-        const SeatScores perHand = Settle(scores, east, east);
+        const SeatScores perHand = ClassicSettle(scores, east, east);
         ASSERT_EQ(perHand[east], kWorstHandChange);
 
         for (int hand = 0; hand < kBoundHands; ++hand) {

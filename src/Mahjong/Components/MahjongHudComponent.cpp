@@ -56,6 +56,7 @@ namespace BECore::Mahjong {
             static constexpr auto WinTiles = "WinTiles"_intern;
             static constexpr auto handOverHeadline = "handOverHeadline"_intern;
             static constexpr auto handOverSummary = "handOverSummary"_intern;
+            static constexpr auto handOverRules = "handOverRules"_intern;
             static constexpr auto handOverButton = "handOverButton"_intern;
             static constexpr auto handOverCoach = "handOverCoach"_intern;
             static constexpr auto HandCoachRow = "HandCoachRow"_intern;
@@ -79,6 +80,7 @@ namespace BECore::Mahjong {
             static constexpr auto ReviewVerdict = "ReviewVerdict"_intern;
             static constexpr auto matchOverHeadline = "matchOverHeadline"_intern;
             static constexpr auto matchOverCoach = "matchOverCoach"_intern;
+            static constexpr auto matchOverRules = "matchOverRules"_intern;
             static constexpr auto MatchCoachRow = "MatchCoachRow"_intern;
         };
 
@@ -513,6 +515,7 @@ namespace BECore::Mahjong {
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::handOverHeadline, StringView(table.headline));
         vars.Set(Ids::handOverSummary, StringView(table.summary));
+        vars.Set(Ids::handOverRules, StringView(FormatRulesInForce(strings, match.GetSettings())));
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const ScoreRow& row = table.rows[seat];
             const StringView cells[] = {row.name, row.wind, row.hand, row.change, row.total};
@@ -740,6 +743,7 @@ namespace BECore::Mahjong {
         const StandingsTable table = FormatStandings(strings, game.GetMatch(), SeatWho(game.GetSession()));
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::matchOverHeadline, StringView(table.headline));
+        vars.Set(Ids::matchOverRules, StringView(FormatRulesInForce(strings, game.GetMatch().GetSettings())));
         for (Seat row = 0; row < kSeatCount; ++row) {
             const StandingRow& standing = table.rows[row];
             vars.Set(IndexedName("standingPlace", row), StringView(Format("{}", standing.place)));

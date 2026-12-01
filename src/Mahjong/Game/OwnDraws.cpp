@@ -4,6 +4,7 @@
 #include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Score.h>
 
 namespace BECore::Mahjong {
@@ -146,7 +147,7 @@ namespace BECore::Mahjong {
             [[nodiscard]] int64_t NotWinningOf(const TileCounts& counts) {
                 Optional<int64_t>& slot = _facts[counts].notWinning;
                 if (!slot.has_value()) {
-                    slot = NotWinningValue(StandingScore(counts), _east, _view.rules.eastPaymentFactor);
+                    slot = NotWinningValue(StandingScore(counts), _east, _view.rules);
                 }
                 return *slot;
             }
@@ -224,9 +225,9 @@ namespace BECore::Mahjong {
                 return ScoreSeat(InputOf(HandOf(counts))).score;
             }
 
-            /// The score of the hand `counts` that wins with `tile` (a self-draw, or the discard of another seat), declared with the
+            /// The breakdown of the hand `counts` that wins with `tile` (a self-draw, or the discard of another seat), declared with the
             /// discard number `used` of the line.
-            [[nodiscard]] int WinScore(const TileCounts& counts, const TileCounts& drawn, int used, Tile tile, WinSource source) const {
+            [[nodiscard]] ScoreBreakdown WinScore(const TileCounts& counts, const TileCounts& drawn, int used, Tile tile, WinSource source) const {
                 const uint8_t id = tile.Id();
                 PlayerHand hand = HandOf(counts);
                 hand.AddConcealed(tile);
@@ -245,12 +246,12 @@ namespace BECore::Mahjong {
                 // The copies lying open: the pile and the open melds as the view shows them, and what the line has discarded (the root
                 // hand and the draws of the line, less the hand now).
                 input.visibleWinningTileCopies = _openCopies[id] + _root[id] + drawn[id] - counts[id];
-                return ScoreSeat(input).score;
+                return ScoreSeat(input);
             }
 
             /// The unseen winning copies of a hand that waits and the mean score and payoff of a win with one of them, by what the win is
-            /// (a self-draw or a discard of another seat), weighted by the copies. A kind whose win is below the minimum score of the
-            /// rules is no winning one.
+            /// (a self-draw or a discard of another seat), weighted by the copies. A kind whose win does not reach the minimum of the
+            /// rules is no winning one, and none is where the declared hand may not win that way.
             struct WinKinds {
                 int64_t copies = 0;
                 int64_t meanScore = 0;
@@ -261,16 +262,19 @@ namespace BECore::Mahjong {
                 int64_t scoreSum = 0;
                 int64_t paySum = 0;
                 WinKinds kinds;
+                if (!MaySeatWin(_view.rules, true, source)) {
+                    return kinds;
+                }
                 for (const Tile tile : winning) {
                     const int unseen = Unseen(line, tile.Id());
                     if (unseen > 0) {
-                        const int score = WinScore(counts, line.drawn, used, tile, source);
-                        if (score < _view.rules.play.minimumScore) {
+                        const ScoreBreakdown win = WinScore(counts, line.drawn, used, tile, source);
+                        if (!ReachesMinimum(_view.rules, win)) {
                             continue;
                         }
                         kinds.copies += unseen;
-                        scoreSum += unseen * static_cast<int64_t>(score);
-                        paySum += unseen * WinPayoff(score, _east, _view.rules.eastPaymentFactor);
+                        scoreSum += unseen * static_cast<int64_t>(win.score);
+                        paySum += unseen * WinPayoff(win.score, _east, source, _view.rules);
                     }
                 }
                 kinds.meanScore = kinds.copies > 0 ? RoundedDiv(scoreSum, kinds.copies) : 0;
@@ -291,7 +295,7 @@ namespace BECore::Mahjong {
                 WinKinds discardKinds;
                 int64_t discardChance = 0;
                 if (_discardWins) {
-                    // A minimum score may leave other kinds to a discard than to a draw.
+                    // The rules may leave other kinds to a discard than to a draw.
                     discardKinds = MeanWin(counts, line, used, winning, WinSource::Discard);
                     discardChance = DiscardRoundChance(shareOf(discardKinds.copies));
                 }
@@ -467,9 +471,9 @@ namespace BECore::Mahjong {
             return values;
         }
 
-        /// The candidates of `ValueDiscards` rated. With `undeclaredRoot` a discard that leaves a waiting hand does not declare it
-        /// (`Evaluator::StartUndeclared`).
-        Vector<DiscardValue> RateListedDiscards(const TableView& view, const OwnDrawsModel& model, bool undeclaredRoot) {
+        /// The candidates of `ValueDiscards` rated; `values` are `ValueTilesOf(view)`. With `undeclaredRoot` a discard that leaves a
+        /// waiting hand does not declare it (`Evaluator::StartUndeclared`).
+        Vector<DiscardValue> RateListedDiscards(const TableView& view, const OwnDrawsModel& model, const ValueTiles& values, bool undeclaredRoot) {
             if (model.depth < 1 || !IsOwnDiscardTurn(view)) {
                 return {};
             }
@@ -482,7 +486,7 @@ namespace BECore::Mahjong {
             TileCounts counts = CountTiles(view.own.concealed);
             // The chooser's order; the best shanten and the slack are those of the listed discards.
             Vector<DiscardOption> options;
-            for (const DiscardOption& option : RateDiscards(counts, MeldCountOf(view), view)) {
+            for (const DiscardOption& option : RateDiscards(counts, MeldCountOf(view), view, values)) {
                 if (listed[option.tile.Id()]) {
                     options.push_back(option);
                 }
@@ -511,7 +515,7 @@ namespace BECore::Mahjong {
     }
 
     Vector<DiscardValue> ValueDiscards(const TableView& view, const OwnDrawsModel& model) {
-        return RateListedDiscards(view, model, false);
+        return RateListedDiscards(view, model, ValueTilesOf(view), false);
     }
 
     Vector<DiscardValue> ValueLater(const TableView& view, const OwnDrawsModel& model) {
@@ -519,13 +523,13 @@ namespace BECore::Mahjong {
         if (!declares) {
             return {};
         }
-        if (view.rules.play.callingRequired) {
-            return RateListedDiscards(view, model, true);
+        if (!MayWinUndeclared(view.rules)) {
+            return RateListedDiscards(view, model, ValueTilesOf(view), true);
         }
         // Not declaring now loses no round here, only the double of a declaration with the first discard.
         TableView undeclared = view;
         undeclared.rules.doubles.callingFirstHand = 0;
-        return RateListedDiscards(undeclared, model, false);
+        return RateListedDiscards(undeclared, model, ValueTilesOf(undeclared), false);
     }
 
     Vector<DiscardValue> ValueWaits(const TableView& view, const OwnDrawsModel& model) {
@@ -572,6 +576,8 @@ namespace BECore::Mahjong {
             int order = 0;
         };
         Vector<Ranked> ranked;
+        // A claim changes neither the winds nor the rules, so every hand after one is rated by these.
+        const ValueTiles valueTiles = ValueTilesOf(view);
         // The pass first: it holds a tie, so a claim in front of it is worth strictly more.
         const OwnDrawsModel held{.depth = eastl::min(model.depth, kOwnDrawsMaxDepth), .discardWins = model.discardWins};
         {
@@ -590,7 +596,7 @@ namespace BECore::Mahjong {
                 ranked.push_back({{action, MakeDiscardValue(Tile{}, evaluator.Start(CountTiles(after.own.concealed)))}, static_cast<int>(ranked.size())});
                 continue;
             }
-            const Vector<DiscardValue> discards = ValueDiscards(after, held);
+            const Vector<DiscardValue> discards = RateListedDiscards(after, held, valueTiles, false);
             if (!discards.empty()) {
                 ranked.push_back({{action, discards.front()}, static_cast<int>(ranked.size())});
             }

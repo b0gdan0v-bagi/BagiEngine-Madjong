@@ -1,0 +1,10 @@
+t0055 won=1 points=72 doubles=1 raw=144 score=150 limit=- Win/-/20/0 WinTileFromWall/8s/2/0 OnlyWinningTile/8s/2/0 Kong/2p/8/0 Kong/3s/8/0 Kong/4m/16/0 Kong/6p/16/0 OnlyPungs/-/0/1
+t0185 won=1 points=96 doubles=3 raw=768 score=500 limit=- Win/-/20/0 WinTileFromWall/7p/2/0 OnlyWinningTile/7p/2/0 Kong/2p/8/0 Kong/9s/32/0 Kong/Ew/16/0 Kong/5m/16/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OnlyPungs/-/0/1
+h0142 won=1 points=102 doubles=2 raw=408 score=410 limit=- Win/-/20/0 OnlyWinningTile/Ww/2/0 Kong/2s/8/0 Kong/9m/32/0 Kong/5m/8/0 Kong/Rd/32/0 DragonSet/Rd/0/1 OnlyPungs/-/0/1
+h0150 won=1 points=104 doubles=2 raw=416 score=420 limit=- Win/-/20/0 WinTileFromWall/Ww/2/0 OnlyWinningTile/Ww/2/0 Kong/2s/8/0 Kong/9m/32/0 Kong/5m/8/0 Kong/Rd/32/0 DragonSet/Rd/0/1 OnlyPungs/-/0/1
+h0246 won=1 points=88 doubles=3 raw=704 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OnlyWinningTile/1p/2/0 Kong/2p/8/0 Kong/9s/32/0 Kong/Ew/16/0 Kong/5m/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OnlyPungs/-/0/1
+h0247 won=1 points=0 doubles=0 raw=500 score=500 limit=LastTileOneDot LastTileOneDot/-/0/0
+h0248 won=1 points=88 doubles=4 raw=1408 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OnlyWinningTile/1p/2/0 Kong/2p/8/0 Kong/9s/32/0 Kong/Ew/16/0 Kong/5m/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OnlyPungs/-/0/1 LooseTile/1p/0/1
+h0249 won=1 points=88 doubles=3 raw=704 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Kong/2p/8/0 Kong/9s/32/0 Kong/Ew/16/0 Kong/5m/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OnlyPungs/-/0/1
+h0250 won=1 points=88 doubles=4 raw=1408 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Kong/2p/8/0 Kong/9s/32/0 Kong/Ew/16/0 Kong/5m/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OnlyPungs/-/0/1 LastTile/5p/0/1
+h0251 won=1 points=0 doubles=0 raw=500 score=500 limit=LooseTileFiveDots LooseTileFiveDots/-/0/0

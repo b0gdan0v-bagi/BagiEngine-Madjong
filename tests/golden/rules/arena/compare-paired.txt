@@ -1,0 +1,51 @@
+Rule effects: seeds 4000 .. 4019 (20 seeds, one hand a seed under each of the rules), normal on all four seats
+A rules: classic (hash c54865f1b66b5faf)
+B rules: no-calling (hash 43d44c2b963a62c8)
+same walls: paired
++- is 1.96 standard errors over the seeds (a 95 percent interval)
+
+the hands
+metric                             A           B                 B - A
+drawn %                         0.00        0.00         +0.00 +- 0.00
+discards per hand              33.70       33.70         +0.00 +- 0.00
+declared %                     57.50        0.00       -57.50 +- 10.72  significant
+winning score                  46.50       46.50         +0.00 +- 0.00
+points moved per hand         233.00      233.00         +0.00 +- 0.00
+losing seat score               8.83        8.83         +0.00 +- 0.00
+self-draw % of wins            50.00       50.00
+winning score sd               19.54       19.54
+winning score median              30          30
+winning score 90 %                70          70
+winning score max                 80          80
+seat points change sd         153.39      153.39
+
+score lines of the winners
+line                                A %  A points  A doubles         A added      B %  B points  B doubles         B added   B - A per 100 hands
+Win                              100.00     20.00       0.00           30.00   100.00     20.00       0.00           30.00         +0.00 +- 0.00
+WinTileFromWall                   50.00      2.00       0.00            6.00    50.00      2.00       0.00            6.00         +0.00 +- 0.00
+OnlyWinningTile                   15.00      2.00       0.00            3.33    15.00      2.00       0.00            3.33         +0.00 +- 0.00
+Pung                              75.00      5.07       0.00            8.67    75.00      5.07       0.00            8.67         +0.00 +- 0.00
+Kong                              10.00     16.00       0.00           30.00    10.00     16.00       0.00           30.00         +0.00 +- 0.00
+Pair                              10.00      2.00       0.00            0.00    10.00      2.00       0.00            0.00         +0.00 +- 0.00
+DragonSet                         30.00      0.00       1.00           33.33    30.00      0.00       1.00           33.33         +0.00 +- 0.00
+RoundWindSet                       5.00      0.00       1.00           30.00     5.00      0.00       1.00           30.00         +0.00 +- 0.00
+NoPoints                          10.00      0.00       1.00           20.00    10.00      0.00       1.00           20.00         +0.00 +- 0.00
+FullyConcealed                     5.00      0.00       1.00           30.00     5.00      0.00       1.00           30.00         +0.00 +- 0.00
+
+score lines of the seats that did not win a won hand, per seat-hand
+line                                A %  A points  A doubles         A added      B %  B points  B doubles         B added
+Pung                              56.67      4.71       0.00           10.59    56.67      4.71       0.00           10.59
+Kong                               5.00     18.67       0.00           26.67     5.00     18.67       0.00           26.67
+Pair                              13.33      2.00       0.00            8.75    13.33      2.00       0.00            8.75
+DragonSet                         13.33      0.00       1.00            2.50    13.33      0.00       1.00            2.50
+OwnWindSet                         1.67      0.00       1.00            0.00     1.67      0.00       1.00            0.00
+RoundWindSet                       3.33      0.00       1.00           10.00     3.33      0.00       1.00           10.00
+
+B - A: the mean of the differences of the seeds that have a value under both rules, so a score row need not be B minus A
+winning score, losing seat score: of the won hands; a losing seat score is the mean of the three seats that did not win
+%: of the won hands (the winners) or of their losing seat-hands; points, doubles, added: means over the hands that hold the line
+added: the score minus that of the same reading without the line; a limit hand has none, - (n) is its mean score
+B - A per 100 hands: the hands whose winner holds the line, of all hands, drawn ones too
+a line worth nothing under the rules is not written, so a switched-off double reads as 0 %
+
+{"a":{"pointsSd":153.392027,"rules":{"hash":"c54865f1b66b5faf","name":"classic"},"selfDrawPercentOfWins":50.0,"winScoreMax":80,"winScoreMedian":30,"winScoreP90":70,"winScoreSd":19.540781,"won":20},"b":{"pointsSd":153.392027,"rules":{"hash":"43d44c2b963a62c8","name":"no-calling"},"selfDrawPercentOfWins":50.0,"winScoreMax":80,"winScoreMedian":30,"winScoreP90":70,"winScoreSd":19.540781,"won":20},"first":4000,"format":"bagi-arena-rule-effects","loserLines":[{"a":{"addedScore":10.588235,"doubles":0.0,"limitScore":null,"percent":56.666667,"points":4.705882},"b":{"addedScore":10.588235,"doubles":0.0,"limitScore":null,"percent":56.666667,"points":4.705882},"kind":"Pung"},{"a":{"addedScore":26.666667,"doubles":0.0,"limitScore":null,"percent":5.0,"points":18.666667},"b":{"addedScore":26.666667,"doubles":0.0,"limitScore":null,"percent":5.0,"points":18.666667},"kind":"Kong"},{"a":{"addedScore":8.75,"doubles":0.0,"limitScore":null,"percent":13.333333,"points":2.0},"b":{"addedScore":8.75,"doubles":0.0,"limitScore":null,"percent":13.333333,"points":2.0},"kind":"Pair"},{"a":{"addedScore":2.5,"doubles":1.0,"limitScore":null,"percent":13.333333,"points":0.0},"b":{"addedScore":2.5,"doubles":1.0,"limitScore":null,"percent":13.333333,"points":0.0},"kind":"DragonSet"},{"a":{"addedScore":0.0,"doubles":1.0,"limitScore":null,"percent":1.666667,"points":0.0},"b":{"addedScore":0.0,"doubles":1.0,"limitScore":null,"percent":1.666667,"points":0.0},"kind":"OwnWindSet"},{"a":{"addedScore":10.0,"doubles":1.0,"limitScore":null,"percent":3.333333,"points":0.0},"b":{"addedScore":10.0,"doubles":1.0,"limitScore":null,"percent":3.333333,"points":0.0},"kind":"RoundWindSet"}],"metrics":{"declaredPercent":{"a":57.5,"b":0.0,"difference":{"half":10.723584,"hasInterval":true,"mean":-57.5,"significant":true}},"discards":{"a":33.7,"b":33.7,"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false}},"drawnPercent":{"a":0.0,"b":0.0,"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false}},"losingScore":{"a":8.833333,"b":8.833333,"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false}},"pointsMoved":{"a":233.0,"b":233.0,"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false}},"winScore":{"a":46.5,"b":46.5,"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false}}},"paired":true,"player":"normal","seeds":20,"version":1,"winnerLines":[{"a":{"addedScore":30.0,"doubles":0.0,"limitScore":null,"percent":100.0,"points":20.0},"b":{"addedScore":30.0,"doubles":0.0,"limitScore":null,"percent":100.0,"points":20.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"Win"},{"a":{"addedScore":6.0,"doubles":0.0,"limitScore":null,"percent":50.0,"points":2.0},"b":{"addedScore":6.0,"doubles":0.0,"limitScore":null,"percent":50.0,"points":2.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"WinTileFromWall"},{"a":{"addedScore":3.333333,"doubles":0.0,"limitScore":null,"percent":15.0,"points":2.0},"b":{"addedScore":3.333333,"doubles":0.0,"limitScore":null,"percent":15.0,"points":2.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"OnlyWinningTile"},{"a":{"addedScore":8.666667,"doubles":0.0,"limitScore":null,"percent":75.0,"points":5.066667},"b":{"addedScore":8.666667,"doubles":0.0,"limitScore":null,"percent":75.0,"points":5.066667},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"Pung"},{"a":{"addedScore":30.0,"doubles":0.0,"limitScore":null,"percent":10.0,"points":16.0},"b":{"addedScore":30.0,"doubles":0.0,"limitScore":null,"percent":10.0,"points":16.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"Kong"},{"a":{"addedScore":0.0,"doubles":0.0,"limitScore":null,"percent":10.0,"points":2.0},"b":{"addedScore":0.0,"doubles":0.0,"limitScore":null,"percent":10.0,"points":2.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"Pair"},{"a":{"addedScore":33.333333,"doubles":1.0,"limitScore":null,"percent":30.0,"points":0.0},"b":{"addedScore":33.333333,"doubles":1.0,"limitScore":null,"percent":30.0,"points":0.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"DragonSet"},{"a":{"addedScore":30.0,"doubles":1.0,"limitScore":null,"percent":5.0,"points":0.0},"b":{"addedScore":30.0,"doubles":1.0,"limitScore":null,"percent":5.0,"points":0.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"RoundWindSet"},{"a":{"addedScore":20.0,"doubles":1.0,"limitScore":null,"percent":10.0,"points":0.0},"b":{"addedScore":20.0,"doubles":1.0,"limitScore":null,"percent":10.0,"points":0.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"NoPoints"},{"a":{"addedScore":30.0,"doubles":1.0,"limitScore":null,"percent":5.0,"points":0.0},"b":{"addedScore":30.0,"doubles":1.0,"limitScore":null,"percent":5.0,"points":0.0},"difference":{"half":0.0,"hasInterval":true,"mean":0.0,"significant":false},"kind":"FullyConcealed"}]}

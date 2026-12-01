@@ -1,0 +1,36 @@
+t0038 won=1 points=26 doubles=0 raw=26 score=30 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OnlyWinningTile/1p/2/0 Pair/Gd/2/0
+t0040 won=1 points=26 doubles=0 raw=26 score=30 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OnlyWinningTile/1p/2/0 Pair/Gd/2/0
+t0191 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/1p/2/0
+t0192 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/9p/2/0
+t0193 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/1s/2/0
+t0194 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/9s/2/0
+t0195 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/1m/2/0
+t0196 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/9m/2/0
+t0197 won=1 points=26 doubles=0 raw=26 score=30 limit=- Win/-/20/0 WinTileFromWall/Ew/2/0 Pair/Ew/4/0
+t0198 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/Sw/2/0
+t0199 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/Ww/2/0
+t0200 won=1 points=22 doubles=0 raw=22 score=30 limit=- Win/-/20/0 WinTileFromWall/Nw/2/0
+t0201 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Rd/2/0 Pair/Rd/2/0
+t0202 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Wd/2/0 Pair/Wd/2/0
+t0203 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0025 won=1 points=24 doubles=0 raw=24 score=0 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0029 won=1 points=24 doubles=0 raw=24 score=0 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0033 won=1 points=24 doubles=0 raw=24 score=0 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0037 won=1 points=24 doubles=0 raw=24 score=0 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0041 won=1 points=24 doubles=0 raw=24 score=0 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0045 won=1 points=24 doubles=0 raw=24 score=0 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0049 won=1 points=24 doubles=0 raw=24 score=10 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0053 won=1 points=24 doubles=0 raw=24 score=10 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0057 won=1 points=24 doubles=0 raw=24 score=20 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0061 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0065 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0069 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0073 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0078 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0082 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0086 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0090 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0094 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0098 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 Pair/Gd/2/0
+h0293 won=1 points=22 doubles=1 raw=44 score=50 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 LastTile/1p/0/1
+h0294 won=1 points=22 doubles=1 raw=44 score=50 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 LooseTile/1p/0/1

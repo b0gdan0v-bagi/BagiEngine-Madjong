@@ -100,7 +100,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaChartsClassesTest, TileGroupsKnowTheSeatsWindFromAnotherWind) {
         // Seat wind South, round wind East.
-        const auto group = [](const char* tile) { return TileGroupOf(T(tile), Wind::South, Wind::East, RuleSet{}); };
+        const auto group = [](const char* tile) { return TileGroupOf(T(tile), ValueTilesOf(RuleSet{}, Wind::South, Wind::East)); };
         EXPECT_EQ(group("2p"), TileGroup::Simple);
         EXPECT_EQ(group("8m"), TileGroup::Simple);
         EXPECT_EQ(group("1p"), TileGroup::Terminal);
@@ -113,7 +113,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(group("Ww"), TileGroup::OtherHonour);
         EXPECT_EQ(group("Nw"), TileGroup::OtherHonour);
         // The same wind is another seat's, so no value.
-        EXPECT_EQ(TileGroupOf(T("Sw"), Wind::West, Wind::East, RuleSet{}), TileGroup::OtherHonour);
+        EXPECT_EQ(TileGroupOf(T("Sw"), ValueTilesOf(RuleSet{}, Wind::West, Wind::East)), TileGroup::OtherHonour);
     }
 
     TEST(ArenaChartsClassesTest, OnlyAChowAPungAndAKongAreCharted) {

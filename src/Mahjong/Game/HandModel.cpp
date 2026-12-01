@@ -3,6 +3,7 @@
 #include <EASTL/sort.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/TileSet.h>
 
@@ -49,21 +50,16 @@ namespace BECore::Mahjong {
             return MoveKind::ClaimKong;
         }
 
-        /// Whether `hand` is a winning hand with `tile` added (the declaration is not looked at here).
+        /// Whether `hand` is a winning hand with `tile` added (whether the seat may win is not asked here).
         bool WinsWith(const PlayerHand& hand, Tile tile) {
             TileCounts counts = CountTiles(hand.concealed);
             ++counts[tile.Id()];
             return IsWinningShape(counts, static_cast<int>(hand.melds.size()));
         }
 
-        /// Whether the concealed tiles of `hand` with its melds form a winning hand (the declaration is not looked at here).
+        /// Whether the concealed tiles of `hand` with its melds form a winning hand (whether the seat may win is not asked here).
         bool IsWinningHand(const PlayerHand& hand) {
             return IsWinningShape(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()));
-        }
-
-        /// Whether the declaration does not keep `hand` from winning: it is made, or the rules do not ask for it.
-        bool MayWin(const PlayerHand& hand, const PlayRules& play) noexcept {
-            return hand.callingDeclared || !play.callingRequired;
         }
 
         /// The result of a win of `winner` on `tile`, as the model stands.
@@ -77,16 +73,16 @@ namespace BECore::Mahjong {
                     .lastLiveTile = source == WinSource::SelfDraw && !loose && model.GetWall().LiveCount() == 0};
         }
 
-        /// Whether `win`, of a winning shape, scores at least the minimum of the rules. With no minimum nothing is scored.
-        bool ReachesMinimum(const HandModel& model, const HandResult& win) {
-            const int minimum = model.GetSettings().rules.play.minimumScore;
-            return minimum <= 0 || ScoreSeat(MakeWinInput(model, win)).score >= minimum;
+        /// Whether `win`, of a winning shape, reaches the minimum of the rules. Nothing is scored unless one is asked.
+        bool MeetsMinimum(const HandModel& model, const HandResult& win) {
+            const RuleSet& rules = model.GetSettings().rules;
+            return !AsksMinimum(rules) || ReachesMinimum(rules, ScoreSeat(MakeWinInput(model, win)));
         }
 
-        /// Whether shape and score let `seat` win with the tile it has drawn (the declaration is not looked at here).
+        /// Whether shape and score let `seat` win with the tile it has drawn (whether the seat may win is not asked here).
         bool CanWinBySelfDraw(const HandModel& model, Seat seat, bool loose) {
             const Tile drawn = model.DrawnTile(seat);
-            return drawn.IsValid() && IsWinningHand(model.GetHand(seat)) && ReachesMinimum(model, MakeWin(model, seat, drawn, WinSource::SelfDraw, seat, loose));
+            return drawn.IsValid() && IsWinningHand(model.GetHand(seat)) && MeetsMinimum(model, MakeWin(model, seat, drawn, WinSource::SelfDraw, seat, loose));
         }
 
         using ChowStartList = FixedVector<Tile, kMostChowStarts>;
@@ -120,13 +116,16 @@ namespace BECore::Mahjong {
         /// kong (it can be robbed only to win).
         ClaimOptionList ClaimOptionsFor(const HandModel& model, Seat seat, Seat from, Tile tile, Phase window) {
             const PlayerHand& hand = model.GetHand(seat);
-            const PlayRules& play = model.GetSettings().rules.play;
+            const RuleSet& rules = model.GetSettings().rules;
             const bool robbing = window == Phase::RobKong;
             ClaimOptionList options;
             if (seat == from || !tile.IsPlayable()) {
                 return options;
             }
-            if (MayWin(hand, play) && WinsWith(hand, tile) && ReachesMinimum(model, MakeWin(model, seat, tile, robbing ? WinSource::RobbedKong : WinSource::Discard, from, false))) {
+            const bool fromPrevious = seat == NextSeat(from);
+            const WinSource source = robbing ? WinSource::RobbedKong : WinSource::Discard;
+            if (MaySeatWin(rules, hand.callingDeclared, source) && (!robbing || MayRobKong(rules, fromPrevious)) && WinsWith(hand, tile) &&
+                MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
                 options.push_back({ClaimKind::Mahjong, Tile{}});
             }
             if (robbing) {
@@ -139,7 +138,7 @@ namespace BECore::Mahjong {
             if (copies >= kKongTilesFromHand) {
                 options.push_back({ClaimKind::Kong, Tile{}});
             }
-            if (play.chowAllowed && seat == NextSeat(from)) {
+            if (MayChow(rules, fromPrevious)) {
                 for (const Tile first : ChowStarts(hand, tile)) {
                     options.push_back({ClaimKind::Chow, first});
                 }
@@ -265,7 +264,7 @@ namespace BECore::Mahjong {
                     return std::unexpected(Format("seat {} has a concealed meld that is no kong", seat));
                 }
                 if (meld.kind == MeldKind::Chow) {
-                    if (!state.settings.rules.play.chowAllowed) {
+                    if (!HasChows(state.settings.rules)) {
                         return std::unexpected(Format("seat {} has a chow, which the rules do not allow", seat));
                     }
                     if (!meld.first.IsSuit() || meld.first.Rank() > kLastChowStartRank) {
@@ -342,7 +341,7 @@ namespace BECore::Mahjong {
             return std::unexpected(Format("the drawn tile is not in the hand of seat {}", state.current));
         }
 
-        if (state.phase == Phase::RobKong && !state.settings.rules.play.robbingKongAllowed) {
+        if (state.phase == Phase::RobKong && !HasKongRobbing(state.settings.rules)) {
             return std::unexpected(Format("a kong is open to robbing, which the rules do not allow"));
         }
         const bool window = state.phase == Phase::Claim || state.phase == Phase::RobKong;
@@ -495,7 +494,7 @@ namespace BECore::Mahjong {
             return turn;
         }
         const PlayerHand& hand = _hands[seat];
-        if (!MayWin(hand, _settings.rules.play)) {
+        if (!MaySeatWin(_settings.rules, hand.callingDeclared, WinSource::SelfDraw)) {
             return std::unexpected(HandError::NotCalling);
         }
         if (!CanWinBySelfDraw(*this, seat, _drawnLoose)) {
@@ -537,7 +536,7 @@ namespace BECore::Mahjong {
             return std::unexpected(HandError::IllegalKong);
         }
         _moves.push_back({.kind = MoveKind::UpgradeKong, .seat = seat, .tile = tile, .meld = static_cast<int>(pung - hand.melds.data())});
-        if (!_settings.rules.play.robbingKongAllowed || !OpenWindow(Phase::RobKong, seat, tile)) {
+        if (!OpenWindow(Phase::RobKong, seat, tile)) {
             CompleteKong(seat, tile);
         }
         return {};
@@ -563,7 +562,8 @@ namespace BECore::Mahjong {
             if (kind != ClaimKind::Mahjong) {
                 return std::unexpected(HandError::IllegalClaim);
             }
-            return std::unexpected(MayWin(_hands[seat], _settings.rules.play) ? HandError::CannotWin : HandError::NotCalling);
+            const WinSource source = _phase == Phase::RobKong ? WinSource::RobbedKong : WinSource::Discard;
+            return std::unexpected(MaySeatWin(_settings.rules, _hands[seat].callingDeclared, source) ? HandError::CannotWin : HandError::NotCalling);
         }
         _claims[seat] = claim;
         _claimStatus[seat] = ClaimStatus::Claimed;
@@ -635,7 +635,7 @@ namespace BECore::Mahjong {
                     actions.push_back(HandAction::MakeDiscard(tile, true));
                 }
             }
-            if (MayWin(hand, _settings.rules.play) && CanWinBySelfDraw(*this, seat, _drawnLoose)) {
+            if (MaySeatWin(_settings.rules, hand.callingDeclared, WinSource::SelfDraw) && CanWinBySelfDraw(*this, seat, _drawnLoose)) {
                 actions.push_back(HandAction::MakeDeclareWin());
             }
             for (size_t i = 0; i < hand.concealed.size(); ++i) {

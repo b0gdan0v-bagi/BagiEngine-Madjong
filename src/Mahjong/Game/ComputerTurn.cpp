@@ -101,15 +101,9 @@ namespace BECore::Mahjong {
             return HandAction::MakeDiscard(waits.front().tile, true);
         }
 
-        /// Whether declaring the calling hand with this discard gains anything: the rules ask for it to win, or it adds a double (a
-        /// declaration with the first discard).
-        bool DeclarationPays(const TableView& view) noexcept {
-            return view.rules.play.callingRequired || (view.own.discardCount == 0 && view.rules.doubles.callingFirstHand > 0);
-        }
-
-        /// Whether a waiting hand is kept waiting instead of rebuilt: it is declared, or it can win as it is.
+        /// Whether a waiting hand is kept waiting instead of rebuilt: it is declared, or it may win as it is.
         bool KeepsItsWait(const TableView& view) noexcept {
-            return view.own.callingDeclared || !view.rules.play.callingRequired;
+            return view.own.callingDeclared || MayWinUndeclared(view.rules);
         }
 
         /// Step 4: the discard that keeps the wait without declaring. A hand that stays undeclared picks as step 2 would have, so
@@ -158,12 +152,12 @@ namespace BECore::Mahjong {
 
         /// The rating of the discard of kind `id`, whose shanten after it is `shanten`: the one place that rates a discard
         /// (`FindBestDiscards` and `RateDiscards` both call it). `counts` is left as it was.
-        DiscardOption RateDiscard(TileCounts& counts, int meldCount, const TableView& view, uint8_t id, int shanten, int danger) {
+        DiscardOption RateDiscard(TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, uint8_t id, int shanten, int danger) {
             --counts[id];
             const int acceptance = AcceptanceOf(view, counts, meldCount);
             ++counts[id];
             const Tile tile{id};
-            return {tile, shanten, acceptance, KeepValue(tile, view.seatWind, view.roundWind, view.rules), danger};
+            return {tile, shanten, acceptance, KeepValue(tile, values), danger};
         }
 
         /// The kinds whose discard leaves the lowest shanten, and that shanten.
@@ -208,7 +202,7 @@ namespace BECore::Mahjong {
             Vector<Candidate> candidates;
         };
 
-        BestDiscards FindBestDiscards(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger) {
+        BestDiscards FindBestDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger) {
             const LowestShanten lowest = FindLowestShanten(counts, meldCount);
             const DangerRanks dangers = DangerRanksOf(view, readDanger);
             BestDiscards best;
@@ -216,7 +210,7 @@ namespace BECore::Mahjong {
             best.acceptance = kNoAcceptance;
             TileCounts rest = counts;
             for (const uint8_t id : lowest.kinds) {
-                const DiscardOption option = RateDiscard(rest, meldCount, view, id, lowest.shanten, dangers[id]);
+                const DiscardOption option = RateDiscard(rest, meldCount, view, values, id, lowest.shanten, dangers[id]);
                 if (option.acceptance > best.acceptance) {
                     best.acceptance = option.acceptance;
                     best.candidates.clear();
@@ -231,10 +225,11 @@ namespace BECore::Mahjong {
         /// The discard of an inattentive seat: of the discards that leave the lowest shanten the lowest `KeepValue`, then `rng`; the
         /// acceptance is not looked at.
         Tile DiscardWithoutAcceptance(const TileCounts& counts, const TableView& view, MahjongRng& rng) {
+            const ValueTiles values = ValueTilesOf(view);
             Vector<Candidate> candidates;
             for (const uint8_t id : FindLowestShanten(counts, MeldCountOf(view)).kinds) {
                 const Tile tile{id};
-                candidates.push_back({tile, 0, KeepValue(tile, view.seatWind, view.roundWind, view.rules)});
+                candidates.push_back({tile, 0, KeepValue(tile, values)});
             }
             return candidates.empty() ? Tile{} : PickBest(candidates, rng);
         }
@@ -327,14 +322,12 @@ namespace BECore::Mahjong {
         return nullptr;
     }
 
-    bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept {
-        const ScoreDoubles& doubles = rules.doubles;
-        return (tile.IsDragon() && doubles.dragonSet > 0) || (tile == Tile::FromWind(static_cast<int>(seatWind)) && doubles.ownWindSet > 0) ||
-               (tile == Tile::FromWind(static_cast<int>(roundWind)) && doubles.roundWindSet > 0);
+    ValueTiles ValueTilesOf(const TableView& view) noexcept {
+        return ValueTilesOf(view.rules, view.seatWind, view.roundWind);
     }
 
-    int KeepValue(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept {
-        if (IsValueTile(tile, seatWind, roundWind, rules)) {
+    int KeepValue(Tile tile, const ValueTiles& values) noexcept {
+        if (values.Contains(tile)) {
             return kKeepValueTile;
         }
         if (tile.IsSimple()) {
@@ -368,6 +361,8 @@ namespace BECore::Mahjong {
         TileCounts counts = CountTiles(view.own.concealed);
         const TileCounts meldTiles = CountMeldTiles(view.own.melds);
         Vector<WaitingDiscard> discards;
+        // Asked at the first waiting discard: most turns list none.
+        Optional<ValueTiles> values;
         for (const HandAction& action : view.legal) {
             if (action.kind != ActionKind::Discard || action.declareCalling != declaring) {
                 continue;
@@ -376,20 +371,27 @@ namespace BECore::Mahjong {
             const Optional<int> copies = UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
             ++counts[action.tile.Id()];
             if (copies.has_value()) {
-                discards.push_back({action.tile, *copies, KeepValue(action.tile, view.seatWind, view.roundWind, view.rules), dangers[action.tile.Id()]});
+                if (!values.has_value()) {
+                    values = ValueTilesOf(view);
+                }
+                discards.push_back({action.tile, *copies, KeepValue(action.tile, *values), dangers[action.tile.Id()]});
             }
         }
         return discards;
     }
 
     Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger) {
+        return RateDiscards(counts, meldCount, view, ValueTilesOf(view), readDanger);
+    }
+
+    Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger) {
         const DangerRanks dangers = DangerRanksOf(view, readDanger);
         Vector<DiscardOption> options;
         const ShantenHand hand(counts, meldCount);
         TileCounts rest = counts;
         for (uint8_t id = 0; id < kKindCount; ++id) {
             if (counts[id] != 0) {
-                options.push_back(RateDiscard(rest, meldCount, view, id, hand.ShantenWithout(id), dangers[id]));
+                options.push_back(RateDiscard(rest, meldCount, view, values, id, hand.ShantenWithout(id), dangers[id]));
             }
         }
         // The chooser's order, then the lowest tile id: the first entry is what `BestDiscardRating` reports.
@@ -418,7 +420,7 @@ namespace BECore::Mahjong {
     }
 
     DiscardRating BestDiscard(const TileCounts& counts, int meldCount, const TableView& view, MahjongRng& rng, bool readDanger) {
-        const BestDiscards best = FindBestDiscards(counts, meldCount, view, readDanger);
+        const BestDiscards best = FindBestDiscards(counts, meldCount, view, ValueTilesOf(view), readDanger);
         if (best.candidates.empty()) {
             return {};
         }
@@ -427,7 +429,11 @@ namespace BECore::Mahjong {
     }
 
     DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger) {
-        const BestDiscards best = FindBestDiscards(counts, meldCount, view, readDanger);
+        return BestDiscardRating(counts, meldCount, view, ValueTilesOf(view), readDanger);
+    }
+
+    DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger) {
+        const BestDiscards best = FindBestDiscards(counts, meldCount, view, values, readDanger);
         const Candidate* first = nullptr;
         for (const Candidate& candidate : best.candidates) {
             // All have the best acceptance, so `IsBetter` compares danger, then keep; the first of an equal pair stays (the lowest id).
@@ -452,7 +458,7 @@ namespace BECore::Mahjong {
                 return {*searched, StepOfSearched(view, *searched)};
             }
         }
-        if (DeclarationPays(view)) {
+        if (DeclarationPays(view.rules, view.seatWind, view.roundWind, view.own.discardCount)) {
             const Optional<HandAction> declaration = profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile) : ChooseWaitingDiscard(view, rng, true, profile);
             if (declaration.has_value() && !Roll(rng, profile.skipDeclarationPercent)) {
                 if (profile.ownDrawsDeclareDepth > 0) {

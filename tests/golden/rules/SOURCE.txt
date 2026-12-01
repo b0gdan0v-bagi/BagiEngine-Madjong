@@ -1,0 +1,21 @@
+The records of the rules as C++ scored them: docs/rules-in-data.md, "The proof before the deletion".
+
+product commit  fb4bbc8 (the code in src/, config/ and CMakeLists.txt is as that commit has it)
+engine commit   f358a4955
+preset          macos-debug
+
+Written by the C++ rules, which are gone: these files are not written again, and their writers no longer exist. Commit 700b66f is
+the last that holds the writers (the DISABLED_Write... cases of the test of each record).
+
+files                     written
+presets/*.xml             by hand
+score_inputs.txt          once, from the scoring tests' inputs (a temporary hook), by hand and from seeds
+scores/*.txt              by RulesGoldenScoreTest
+corpus.txt                by RulesGoldenCorpusTest
+payments.txt              by RulesGoldenPaymentTest
+readers.txt               by RulesGoldenPaymentTest
+conditions/*.txt          by RulesGoldenConditionTest
+logs/*.jsonl              by RulesGoldenMatchLogTest
+
+The one record with a writer, which follows the computer player:
+arena/*.txt               ArenaRulesGoldenTest.DISABLED_WriteArenaReports (MahjongToolsTests)

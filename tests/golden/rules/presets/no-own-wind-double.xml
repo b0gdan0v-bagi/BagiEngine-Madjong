@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rules name="no-own-wind-double" base="classic">
+  <doubles ownWindSet="0" />
+</rules>

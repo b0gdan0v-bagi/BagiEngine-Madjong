@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ScoreTableTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -70,14 +71,14 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(spec.wordKey, nullptr) << spec.element;
             ASSERT_NE(spec.hintKey, nullptr) << spec.element;
             EXPECT_EQ(String(spec.wordKey), Format("button.{}", EnumUtils<ButtonKind>::ToString(kind).data())) << "the key of the word is derived from the kind";
-            EXPECT_EQ(HintKey(kind), StringView(spec.hintKey));
+            EXPECT_EQ(HintKey(kind, RuleSet{}), StringView(spec.hintKey));
             EXPECT_GE(spec.maxTiles, 0) << spec.element;
             EXPECT_LE(spec.maxTiles, kMaxButtonTiles) << spec.element;
             hintKeys.insert(spec.hintKey);
             ForEachLanguage(strings, [&](PoolString language) {
                 const String where = Format("{} in {}", spec.element, language.ToStringView().data());
                 const String word = WordOf(strings, kind);
-                const String hint = HintOf(strings, kind);
+                const String hint = HintOf(strings, kind, RuleSet{});
                 EXPECT_FALSE(word.empty()) << where;
                 EXPECT_NE(word, String(spec.wordKey)) << where << ": the word is translated";
                 EXPECT_FALSE(hint.empty()) << where;
@@ -88,31 +89,41 @@ namespace BECore::Mahjong::Tests {
         }
         // The three chows explain themselves alike and so do the three concealed kongs; every other sentence is its own
         EXPECT_EQ(hintKeys.size(), static_cast<size_t>(kButtonCount - (kChowButtons - 1) - (kConcealedKongButtons - 1)));
-        EXPECT_EQ(HintKey(ButtonKind::ClaimChow0), HintKey(ButtonKind::ClaimChow2));
-        EXPECT_EQ(HintKey(ButtonKind::ConcealedKong0), HintKey(ButtonKind::ConcealedKong2));
-        EXPECT_NE(HintKey(ButtonKind::Win), HintKey(ButtonKind::ClaimMahjong));
-        EXPECT_NE(HintKey(ButtonKind::ClaimPung), HintKey(ButtonKind::ClaimKong));
-        EXPECT_NE(HintKey(ButtonKind::ConcealedKong0), HintKey(ButtonKind::UpgradeKong));
+        EXPECT_EQ(HintKey(ButtonKind::ClaimChow0, RuleSet{}), HintKey(ButtonKind::ClaimChow2, RuleSet{}));
+        EXPECT_EQ(HintKey(ButtonKind::ConcealedKong0, RuleSet{}), HintKey(ButtonKind::ConcealedKong2, RuleSet{}));
+        EXPECT_NE(HintKey(ButtonKind::Win, RuleSet{}), HintKey(ButtonKind::ClaimMahjong, RuleSet{}));
+        EXPECT_NE(HintKey(ButtonKind::ClaimPung, RuleSet{}), HintKey(ButtonKind::ClaimKong, RuleSet{}));
+        EXPECT_NE(HintKey(ButtonKind::ConcealedKong0, RuleSet{}), HintKey(ButtonKind::UpgradeKong, RuleSet{}));
     }
 
     TEST(ActionButtonsTest, TheDeclareSentenceHasAnotherFormWhereAWinNeedsNoDeclaration) {
-        PlayRules optional;
-        optional.callingRequired = false;
+        RuleSet optional;
+        optional.play.callingRequired = false;
         const ActionButtons buttons = MakeActionButtons({HandAction::MakeDiscard(T("1p"), true)}, std::nullopt, optional);
         EXPECT_EQ(buttons[ButtonKind::Declare].hintKey, HintKey(ButtonKind::Declare, optional));
         for (int i = 0; i < kButtonCount; ++i) {
             const ButtonKind kind = static_cast<ButtonKind>(i);
-            EXPECT_EQ(HintKey(kind, optional) != HintKey(kind), kind == ButtonKind::Declare) << SpecOf(kind).element;
+            EXPECT_EQ(HintKey(kind, optional) != HintKey(kind, RuleSet{}), kind == ButtonKind::Declare) << SpecOf(kind).element;
         }
 
         UIStrings strings;
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         ForEachLanguage(strings, [&](PoolString language) {
             const String hint = HintOf(strings, ButtonKind::Declare, optional);
-            EXPECT_NE(hint, HintOf(strings, ButtonKind::Declare)) << language.ToStringView().data();
+            EXPECT_NE(hint, HintOf(strings, ButtonKind::Declare, RuleSet{})) << language.ToStringView().data();
             EXPECT_NE(hint, "hint.Declare.optional") << language.ToStringView().data() << ": the hint is translated";
             EXPECT_LE(Utf8::CountCodePoints(hint), kMaxHintLength) << language.ToStringView().data();
         });
+    }
+
+    TEST(ActionButtonsTest, TheDeclareSentenceFollowsTheFormulaOfAPresetNotItsSwitch) {
+        const RuleSet free = ClassicWithTable(R"(<win may="true" />)");
+        const RuleSet selfDrawOnly = ClassicWithTable(R"x(<win may="call.callingDeclared || call.source == SelfDraw" />)x");
+
+        EXPECT_EQ(HintKey(ButtonKind::Declare, free), "hint.Declare.optional");
+        EXPECT_EQ(HintKey(ButtonKind::Declare, selfDrawOnly), "hint.Declare") << "some win still needs the declaration";
+        const ActionButtons buttons = MakeActionButtons({HandAction::MakeDiscard(T("1p"), true)}, std::nullopt, free);
+        EXPECT_EQ(buttons[ButtonKind::Declare].hintKey, "hint.Declare.optional");
     }
 
     TEST(ActionButtonsTest, TheHintsAreDistinctInEveryLanguage) {
@@ -123,7 +134,7 @@ namespace BECore::Mahjong::Tests {
             Set<String> keys;
             for (int i = 0; i < kButtonCount; ++i) {
                 const ButtonKind kind = static_cast<ButtonKind>(i);
-                const String hint = HintOf(strings, kind);
+                const String hint = HintOf(strings, kind, RuleSet{});
                 hints.insert(String(hint.data(), hint.size()));
                 keys.insert(SpecOf(kind).hintKey);
             }
@@ -146,7 +157,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(WordOf(strings, ButtonKind::ClaimPung), String("Пун"));
         EXPECT_EQ(WordOf(strings, ButtonKind::ClaimChow1), String("Чи"));
         EXPECT_EQ(WordOf(strings, ButtonKind::Pass), String("Пас"));
-        EXPECT_EQ(HintOf(strings, ButtonKind::Pass), String("Пропустить сброшенную кость."));
+        EXPECT_EQ(HintOf(strings, ButtonKind::Pass, RuleSet{}), String("Пропустить сброшенную кость."));
         for (const ButtonKind kind : {ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2}) {
             EXPECT_EQ(SpecOf(kind).maxTiles, 3) << SpecOf(kind).element;
         }
@@ -164,33 +175,33 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         const Vector<HandAction> list = Claims({{ClaimKind::Pung, Tile{}}, {ClaimKind::Chow, T("4p")}});
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
-        const ActionButtons english = MakeActionButtons(list, T("5p"));
+        const ActionButtons english = MakeActionButtons(list, T("5p"), RuleSet{});
         ASSERT_TRUE(strings.SetLanguage("ru"_intern));
-        const ActionButtons russian = MakeActionButtons(list, T("5p"));
+        const ActionButtons russian = MakeActionButtons(list, T("5p"), RuleSet{});
 
         EXPECT_EQ(english, russian) << "MakeActionButtons is pure: the same list gives the same buttons in any language";
     }
 
     TEST(ActionButtonsTest, AChowPicturesItsThreeTilesInOrder) {
-        const ActionButtons buttons = MakeActionButtons(Claims({{ClaimKind::Chow, T("4p")}, {ClaimKind::Chow, T("7s")}}), T("5p"));
+        const ActionButtons buttons = MakeActionButtons(Claims({{ClaimKind::Chow, T("4p")}, {ClaimKind::Chow, T("7s")}}), T("5p"), RuleSet{});
 
         EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow0), (Vector<String>{"4p", "5p", "6p"}));
         EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow1), (Vector<String>{"7s", "8s", "9s"})) << "the chow at the end of a suit";
-        EXPECT_EQ(buttons[ButtonKind::ClaimChow0].hintKey, HintKey(ButtonKind::ClaimChow0));
+        EXPECT_EQ(buttons[ButtonKind::ClaimChow0].hintKey, HintKey(ButtonKind::ClaimChow0, RuleSet{}));
     }
 
     TEST(ActionButtonsTest, TheClaimsOfThePendingTilePictureIt) {
         const Vector<HandAction> list = Claims({{ClaimKind::Mahjong, Tile{}}, {ClaimKind::Kong, Tile{}}, {ClaimKind::Pung, Tile{}}});
 
-        const ActionButtons buttons = MakeActionButtons(list, T("Rd"));
+        const ActionButtons buttons = MakeActionButtons(list, T("Rd"), RuleSet{});
 
         for (const ButtonKind kind : {ButtonKind::ClaimMahjong, ButtonKind::ClaimPung, ButtonKind::ClaimKong}) {
             EXPECT_EQ(Pictured(buttons, kind), Vector<String>{"Rd"}) << SpecOf(kind).element;
-            EXPECT_EQ(buttons[kind].hintKey, HintKey(kind));
+            EXPECT_EQ(buttons[kind].hintKey, HintKey(kind, RuleSet{}));
         }
         EXPECT_TRUE(Pictured(buttons, ButtonKind::Pass).empty());
 
-        const ActionButtons unknown = MakeActionButtons(list);
+        const ActionButtons unknown = MakeActionButtons(list, std::nullopt, RuleSet{});
         for (const ButtonKind kind : {ButtonKind::ClaimMahjong, ButtonKind::ClaimPung, ButtonKind::ClaimKong}) {
             EXPECT_TRUE(Pictured(unknown, kind).empty()) << SpecOf(kind).element << ": no pending tile, no picture";
             EXPECT_TRUE(unknown[kind].shown);
@@ -200,7 +211,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ActionButtonsTest, TheKongsOfATurnPictureTheirTileAndTheOthersNone) {
         const ActionButtons buttons = MakeActionButtons({HandAction::MakeDiscard(T("1p"), true), HandAction::MakeDeclareWin(), HandAction::MakeConcealedKong(T("5p")),
                                                          HandAction::MakeConcealedKong(T("9m")), HandAction::MakeUpgradeKong(T("Ew"))},
-                                                        T("3s"));
+                                                        T("3s"), RuleSet{});
 
         EXPECT_EQ(Pictured(buttons, ButtonKind::ConcealedKong0), Vector<String>{"5p"});
         EXPECT_EQ(Pictured(buttons, ButtonKind::ConcealedKong1), Vector<String>{"9m"});
@@ -208,22 +219,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Pictured(buttons, ButtonKind::Win).empty());
         EXPECT_TRUE(Pictured(buttons, ButtonKind::Declare).empty());
         EXPECT_TRUE(buttons[ButtonKind::Declare].shown);
-        EXPECT_EQ(buttons[ButtonKind::Declare].hintKey, HintKey(ButtonKind::Declare));
+        EXPECT_EQ(buttons[ButtonKind::Declare].hintKey, HintKey(ButtonKind::Declare, RuleSet{}));
         EXPECT_FALSE(buttons[ButtonKind::Declare].hintKey.empty());
     }
 
     TEST(ActionButtonsTest, EveryShownButtonOfATurnHasItsHint) {
         const ActionButtons buttons =
-            MakeActionButtons({HandAction::MakeDiscard(T("1p"), true), HandAction::MakeDeclareWin(), HandAction::MakeConcealedKong(T("5p")), HandAction::MakeUpgradeKong(T("Ew"))}, T("3s"));
+            MakeActionButtons({HandAction::MakeDiscard(T("1p"), true), HandAction::MakeDeclareWin(), HandAction::MakeConcealedKong(T("5p")), HandAction::MakeUpgradeKong(T("Ew"))}, T("3s"), RuleSet{});
 
         for (int i = 0; i < kButtonCount; ++i) {
             const ButtonKind kind = static_cast<ButtonKind>(i);
-            EXPECT_EQ(buttons[kind].hintKey, buttons[kind].shown ? HintKey(kind) : StringView{}) << SpecOf(kind).element;
+            EXPECT_EQ(buttons[kind].hintKey, buttons[kind].shown ? HintKey(kind, RuleSet{}) : StringView{}) << SpecOf(kind).element;
         }
     }
 
     TEST(ActionButtonsTest, AButtonThatIsNotShownHasNoTilesAndNoHint) {
-        const ActionButtons buttons = MakeActionButtons(Claims({{ClaimKind::Pung, Tile{}}}), T("5p"));
+        const ActionButtons buttons = MakeActionButtons(Claims({{ClaimKind::Pung, Tile{}}}), T("5p"), RuleSet{});
 
         for (int i = 0; i < kButtonCount; ++i) {
             const ButtonState& button = buttons.buttons[static_cast<size_t>(i)];
@@ -238,7 +249,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ActionButtonsTest, NoActionsShowNoButtons) {
-        const ActionButtons buttons = MakeActionButtons({});
+        const ActionButtons buttons = MakeActionButtons({}, std::nullopt, RuleSet{});
 
         EXPECT_TRUE(Shown(buttons).empty());
         EXPECT_EQ(buttons, ActionButtons{});
@@ -246,18 +257,18 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ActionButtonsTest, DiscardsAreNoButtonsAndDeclareNeedsADeclaringDiscard) {
         Vector<HandAction> plain{HandAction::MakeDiscard(T("1p")), HandAction::MakeDiscard(T("2p"))};
-        EXPECT_TRUE(Shown(MakeActionButtons(plain)).empty());
+        EXPECT_TRUE(Shown(MakeActionButtons(plain, std::nullopt, RuleSet{})).empty());
 
         plain.push_back(HandAction::MakeDiscard(T("2p"), true));
         plain.push_back(HandAction::MakeDiscard(T("3p"), true));
-        EXPECT_EQ(Shown(MakeActionButtons(plain)), Vector<ButtonKind>{ButtonKind::Declare});
+        EXPECT_EQ(Shown(MakeActionButtons(plain, std::nullopt, RuleSet{})), Vector<ButtonKind>{ButtonKind::Declare});
     }
 
     TEST(ActionButtonsTest, TheWinAndTheKongsOfAnOwnTurn) {
         const Vector<HandAction> list{HandAction::MakeDiscard(T("1p")), HandAction::MakeDeclareWin(), HandAction::MakeConcealedKong(T("5p")), HandAction::MakeConcealedKong(T("9m")),
                                       HandAction::MakeUpgradeKong(T("Ew"))};
 
-        const ActionButtons buttons = MakeActionButtons(list);
+        const ActionButtons buttons = MakeActionButtons(list, std::nullopt, RuleSet{});
 
         EXPECT_EQ(Shown(buttons), (Vector<ButtonKind>{ButtonKind::Win, ButtonKind::ConcealedKong0, ButtonKind::ConcealedKong1, ButtonKind::UpgradeKong}));
         EXPECT_EQ(buttons[ButtonKind::Win].action, HandAction::MakeDeclareWin());
@@ -273,7 +284,7 @@ namespace BECore::Mahjong::Tests {
         const Vector<HandAction> list =
             Claims({{ClaimKind::Mahjong, Tile{}}, {ClaimKind::Kong, Tile{}}, {ClaimKind::Pung, Tile{}}, {ClaimKind::Chow, T("4p")}, {ClaimKind::Chow, T("5p")}, {ClaimKind::Chow, T("7s")}});
 
-        const ActionButtons buttons = MakeActionButtons(list);
+        const ActionButtons buttons = MakeActionButtons(list, std::nullopt, RuleSet{});
 
         EXPECT_EQ(Shown(buttons), (Vector<ButtonKind>{ButtonKind::ClaimMahjong, ButtonKind::ClaimPung, ButtonKind::ClaimKong, ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2,
                                                       ButtonKind::Pass}));
@@ -291,12 +302,13 @@ namespace BECore::Mahjong::Tests {
     TEST(ActionButtonsTest, AFourthChowIsDroppedAndAFourthConcealedKongToo) {
         // The rules never list more (a tile has three sequences, fourteen tiles hold three fours); a longer list must not write outside
         // the table
-        const ActionButtons chows = MakeActionButtons(Claims({{ClaimKind::Chow, T("1p")}, {ClaimKind::Chow, T("2p")}, {ClaimKind::Chow, T("3p")}, {ClaimKind::Chow, T("4p")}}));
+        const ActionButtons chows =
+            MakeActionButtons(Claims({{ClaimKind::Chow, T("1p")}, {ClaimKind::Chow, T("2p")}, {ClaimKind::Chow, T("3p")}, {ClaimKind::Chow, T("4p")}}), std::nullopt, RuleSet{});
         EXPECT_EQ(Pictured(chows, ButtonKind::ClaimChow2), (Vector<String>{"3p", "4p", "5p"}));
         EXPECT_EQ(Shown(chows), (Vector<ButtonKind>{ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::Pass}));
 
-        const ActionButtons kongs =
-            MakeActionButtons({HandAction::MakeConcealedKong(T("1p")), HandAction::MakeConcealedKong(T("2p")), HandAction::MakeConcealedKong(T("3p")), HandAction::MakeConcealedKong(T("4p"))});
+        const ActionButtons kongs = MakeActionButtons(
+            {HandAction::MakeConcealedKong(T("1p")), HandAction::MakeConcealedKong(T("2p")), HandAction::MakeConcealedKong(T("3p")), HandAction::MakeConcealedKong(T("4p"))}, std::nullopt, RuleSet{});
         EXPECT_EQ(Pictured(kongs, ButtonKind::ConcealedKong2), Vector<String>{"3p"});
         EXPECT_EQ(Shown(kongs), (Vector<ButtonKind>{ButtonKind::ConcealedKong0, ButtonKind::ConcealedKong1, ButtonKind::ConcealedKong2}));
     }
@@ -309,7 +321,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::Claim);
 
-        const ActionButtons buttons = MakeActionButtons(model.LegalActions(kSeat1), model.Discards().back().tile);
+        const ActionButtons buttons = MakeActionButtons(model.LegalActions(kSeat1), model.Discards().back().tile, RuleSet{});
 
         EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimPung), Vector<String>{"5p"});
         EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow0), (Vector<String>{"4p", "5p", "6p"}));
@@ -322,7 +334,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_TRUE(copy.Apply(kSeat1, button.action).has_value()) << SpecOf(static_cast<ButtonKind>(i)).element;
             }
         }
-        EXPECT_TRUE(Shown(MakeActionButtons(model.LegalActions(kSeat2))).empty()) << "a seat out of the window has no button";
+        EXPECT_TRUE(Shown(MakeActionButtons(model.LegalActions(kSeat2), std::nullopt, RuleSet{})).empty()) << "a seat out of the window has no button";
     }
 
 }  // namespace BECore::Mahjong::Tests

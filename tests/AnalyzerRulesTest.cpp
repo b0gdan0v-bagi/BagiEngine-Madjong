@@ -1,6 +1,13 @@
+#include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Analyzer/AnalyzerCli.h>
+#include <Mahjong/Analyzer/AnalyzerRun.h>
+#include <Mahjong/Game/ComputerWorld.h>
+#include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/MatchLogJson.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
 
@@ -100,6 +107,33 @@ namespace BECore::Mahjong::Analyzer {
         ASSERT_EQ(variant.code, kExitOk) << variant.err.c_str();
         EXPECT_FALSE(Has(classic.out, "\nwin "));
         EXPECT_TRUE(Has(variant.out, "\nwin ")) << variant.out.c_str();
+    }
+
+    TEST(AnalyzerRulesTest, AWinIsWorthWhatAPresetsConditionAndPaymentSettle) {
+        // A win needs no declaration and the winner alone is paid, five times its score by each seat.
+        const BECore::Tests::TestTempFolder folder{"MahjongAnalyzerRules"};
+        const Path path(folder.PathOf("winner.xml"));
+        BECore::Tests::WriteFile(path, R"x(<rules name="winner-paid" base="classic"><table><payment amount="select(pay.payeeWins, pay.payeeScore * 5, 0)"/><win may="true"/></table></rules>)x");
+        const std::expected<RulePreset, String> preset = Tools::ResolveRulesOption(path.View());
+        ASSERT_TRUE(preset.has_value()) << preset.error().c_str();
+        MahjongSettings settings;
+        ApplyPreset(settings, *preset);
+        const std::expected<TableView, String> view = ParsePosition(kCompletePosition, settings);
+        ASSERT_TRUE(view.has_value()) << view.error().c_str();
+
+        MahjongRng rng(kDefaultSeed);
+        Optional<HandModel> world = SampleWorld(*view, rng);
+        ASSERT_TRUE(world.has_value());
+        ASSERT_TRUE(world->DeclareWin(view->seat).has_value());
+        const HandSettlement settled = SettleHand(*world);
+        const int won = settled.deltas[view->seat];
+        ASSERT_EQ(won, settled.scores[view->seat] * 5 * (kSeatCount - 1));
+
+        const std::expected<PositionAnalysis, String> analysis = AnalyzePosition(*view, AnalyzerConfig{.worlds = 1}, Tools::SerialWorldLoop);
+        ASSERT_TRUE(analysis.has_value()) << analysis.error().c_str();
+        const auto row = eastl::find_if(analysis->rows.begin(), analysis->rows.end(), [](const ActionRow& one) { return one.action == HandAction::MakeDeclareWin(); });
+        ASSERT_NE(row, analysis->rows.end());
+        EXPECT_EQ(row->ev.mean, static_cast<double>(won));
     }
 
     TEST(AnalyzerRulesTest, APositionTheRulesDoNotAllowIsRefused) {

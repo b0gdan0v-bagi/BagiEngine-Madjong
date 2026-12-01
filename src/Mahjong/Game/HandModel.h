@@ -21,8 +21,8 @@ namespace BECore::Mahjong {
               TileNotInHand,   // the tile is not among the concealed tiles
               NotWaiting,      // a calling hand is declared with a discard that leaves a hand that is not waiting
               AlreadyCalling,  // the seat has declared its calling hand already
-              NotCalling,      // the rules ask for the calling-hand declaration to win and it is not made
-              CannotWin,       // the declaration does not stand in the way but there is no win: shape, minimum score, or a tile not drawn
+              NotCalling,      // the rules do not let the seat win this way (the classic: the calling-hand declaration is not made)
+              CannotWin,       // the seat may win but there is no win: shape, minimum score, or a tile not drawn
               IllegalClaim,    // the claim is not possible for the seat (claim window)
               AlreadyDecided,  // the seat has claimed or passed already (claim window)
               IllegalKong,     // no four equal concealed tiles to declare, or no open pung of that kind with the fourth tile in hand
@@ -215,9 +215,9 @@ namespace BECore::Mahjong {
      * An upgraded kong can be robbed, only to win: `Phase::RobKong` opens when another seat can win on the tile; the robber takes the
      * tile and the pung stays a pung in the owner's hand.
      *
-     * The procedure follows `settings.rules.play` (`PlayRules`): whether a win needs the calling hand declared (the declaration
-     * itself is always open), whether there are chows, whether a kong can be robbed, and the least score a win must come to (a win
-     * below it is neither listed nor accepted).
+     * What the rules of `settings` allow is asked of them (`RuleQuestions.h`): whether a seat may win this way (the classic asks for
+     * the calling hand declared; the declaration itself is always open), who may chow and who may rob a kong, and whether a win has to
+     * reach a minimum (one that does not is neither listed nor accepted).
      *
      * A model that was never begun is a finished, drawn hand, so a result exists exactly when the phase is `Finished`.
      *
@@ -320,7 +320,7 @@ namespace BECore::Mahjong {
         /**
          * @brief The current seat wins with the tile it has just drawn (a self-draw win).
          *
-         * Needs the calling-hand declaration where the rules ask for it (`NotCalling`) and a winning shape worth the minimum score
+         * Needs the rules to let the seat win by a self-draw (`NotCalling`) and a winning shape that reaches their minimum
          * (`CannotWin`, which also covers a seat that did not draw its tile, such as after a claim).
          */
         HandStatus DeclareWin(Seat seat);
@@ -336,7 +336,7 @@ namespace BECore::Mahjong {
         /**
          * @brief The current seat adds the fourth tile of an open pung of `tile` to it, making an upgraded kong.
          *
-         * Opens `Phase::RobKong` when another seat can rob it, otherwise (also when the rules allow no robbing) the kong is completed
+         * Opens `Phase::RobKong` when another seat can rob it, otherwise (also when the rules let no seat rob) the kong is completed
          * at once. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (no open pung of `tile`, or `tile` is not the tile drawn from the
          * wall this turn).
          */
@@ -349,7 +349,7 @@ namespace BECore::Mahjong {
          * the window is decided (priority: `Game/CLAUDE.md`, "HandModel"). Errors, in this order: `WrongPhase`;
          * `NotYourTurn` (not a seat, the discarder or the kong's owner, or a seat that is not in the window because it has no legal
          * claim; this comes first for every kind of claim); `AlreadyDecided`; for a seat in the window, a mahjong claim it cannot make
-         * is `NotCalling` without a declaration the rules ask for and `CannotWin` otherwise (shape or minimum score); `IllegalClaim`
+         * is `NotCalling` where the rules do not let the seat win this way and `CannotWin` otherwise (shape or minimum score); `IllegalClaim`
          * for any other claim the seat cannot make (in `Phase::RobKong` that is every claim but mahjong).
          */
         HandStatus Claim(Seat seat, ClaimKind kind, Tile chowFirst = Tile{});

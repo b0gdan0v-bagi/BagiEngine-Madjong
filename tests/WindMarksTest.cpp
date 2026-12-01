@@ -1,6 +1,7 @@
 #include <Mahjong/Table/WindMarks.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ScoreTableTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -29,6 +30,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(WindMarkOf(south, Wind::South, Wind::East, noRoundWind), WindMark::Seat);
         EXPECT_EQ(WindMarkOf(east, Wind::East, Wind::East, noOwnWind), WindMark::Round);
         EXPECT_EQ(WindMarkOf(east, Wind::East, Wind::East, noRoundWind), WindMark::Seat);
+    }
+
+    TEST(WindMarksTest, TheMarksFollowTheRowsOfAPreset) {
+        const RuleSet rules =
+            ClassicWithTable(R"x(<setDoubles><line kind="OwnWindSet" when="set.kind != Chow &amp;&amp; (set.first.wind || set.first.dragon)" /><line kind="RoundWindSet" off="true" /></setDoubles>)x");
+        const WindDoubles doubles = WindDoublesOf(rules, Wind::South, Wind::East);
+
+        for (int wind = 0; wind < kSeatCount; ++wind) {
+            EXPECT_EQ(WindMarkOf(Tile::FromWind(wind), doubles), WindMark::Seat) << wind;
+            EXPECT_EQ(WindMarkOf(Tile::FromWind(wind), Wind::South, Wind::East, rules), WindMark::Seat) << wind;
+        }
+        EXPECT_EQ(WindMarkOf(T("Rd"), doubles), WindMark::None) << "the bars are of wind tiles";
     }
 
     TEST(WindMarksTest, NoOtherTileIsMarked) {

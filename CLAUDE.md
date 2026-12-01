@@ -15,7 +15,7 @@ A nested `CLAUDE.md` loads when you work in its folder.
 | `src/Mahjong/` | `MahjongGame`, the control API, the match log JSON and file |
 | `src/Mahjong/Online/` | `MahjongSeatedGame`: the game in a room (server side, the ready check, the views); `OnlineClient`: the client model over `RoomClient` (stage, lobby, table, notice, session to keep); `OnlineScreens`, `TextEntry`: the screens' pure logic |
 | `src/Mahjong/Save/` | the save of a match and of the `Setup` choices, `Continue` |
-| `src/Mahjong/Rules/` | the rule presets (`config/rules/`): their reader and hash |
+| `src/Mahjong/Rules/` | the rule presets (`config/rules/`): their reader and hash; the classic's values and score table are read here |
 | `src/Mahjong/Game/` | the rules: wall, `HandModel`, scoring (and the owner's readings), `Match`, the computer player, `TableSession`, `MatchLog` |
 | `src/Mahjong/Table/` | pure scene logic: layout, words, seat plates, buttons, hints, flights, touch regime |
 | `src/Mahjong/Components/` | the scene: table, marks, flights, action buttons, HUD, setup, rules and end screens, hints |

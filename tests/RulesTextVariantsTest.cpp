@@ -1,8 +1,12 @@
 #include <BECore/Text/Utf8.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Rules/RulePresets.h>
+#include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
+#include <tests/HandTestSupport.h>
+#include <tests/ScoreTableTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -130,10 +134,68 @@ namespace BECore::Mahjong::Tests {
         }
 
         bool Lists(const RulesPage& page, const UIStrings& strings, ScoreKind kind, int doubles = 0) {
-            return eastl::find(page.items.begin(), page.items.end(), ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, doubles})) != page.items.end();
+            return eastl::find(page.items.begin(), page.items.end(), ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, doubles}, false)) != page.items.end();
+        }
+
+        bool ListsLimit(const RulesPage& page, const UIStrings& strings, ScoreKind kind) {
+            return eastl::find(page.items.begin(), page.items.end(), ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, 0}, true)) != page.items.end();
+        }
+
+        /// Whether `page` holds the sentence of `key`, the words of the buttons and the minimum of `settings` put in.
+        bool Says(const RulesPage& page, const UIStrings& strings, const MahjongSettings& settings, StringView key) {
+            const String mahjong = WordOf(strings, ButtonKind::ClaimMahjong);
+            const String pung = WordOf(strings, ButtonKind::ClaimPung);
+            const String kong = WordOf(strings, ButtonKind::ClaimKong);
+            const String chow = WordOf(strings, ButtonKind::ClaimChow0);
+            const String minimum = Format("{}", settings.rules.play.minimumScore);
+            const String line = Tr(strings, key, {{"mahjong", mahjong}, {"pung", pung}, {"kong", kong}, {"chow", chow}, {"minimum", minimum}});
+            return eastl::find(page.lines.begin(), page.lines.end(), line) != page.lines.end();
+        }
+
+        /// The pages of `settings` choose each sentence about a condition of play as the questions about its rules answer.
+        void ExpectThePagesOfTheAnswers(const UIStrings& strings, const MahjongSettings& settings) {
+            const RuleSet& rules = settings.rules;
+            const auto page = [&](int index) { return FormatRulesPage(strings, settings, index); };
+            const bool optional = IsCallingOptional(rules);
+            const bool chows = HasChows(rules);
+            const bool robbing = HasKongRobbing(rules);
+
+            EXPECT_TRUE(Says(page(kClaimsPage), strings, settings, chows ? "rules.claims.line2" : "rules.claims.line2.noChow"));
+            EXPECT_TRUE(Says(page(kClaimsPage), strings, settings, optional ? "rules.claims.line3.noCalling" : "rules.claims.line3"));
+            const StringView robbed = !robbing ? "rules.kongs.line5.noRobbing" : (optional ? "rules.kongs.line5.noCalling" : "rules.kongs.line5");
+            EXPECT_TRUE(Says(page(kKongsPage), strings, settings, robbed));
+            EXPECT_EQ(Says(page(kHandEndPage), strings, settings, "rules.end.minimum"), AsksMinimum(rules));
+            EXPECT_EQ(Lists(page(kWinnerPage), strings, ScoreKind::RobbedKong, rules.doubles.robbedKong), robbing && rules.doubles.robbedKong > 0);
         }
 
     }  // namespace
+
+    TEST(RulesTextVariantsTest, EveryShippedPresetsPagesSayWhatItsRulesAnswer) {
+        const UIStrings& strings = ShippedWords();
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
+            // The sentences and the lists of the pages describe the classic score table.
+            EXPECT_EQ(ScoreTableOf(preset.rules), ClassicScoreTable()) << "a preset with a table of its own needs words of its own on the rules pages (src/Mahjong/Table/CLAUDE.md)";
+            MahjongSettings settings;
+            ApplyPreset(settings, preset);
+            ExpectThePagesOfTheAnswers(strings, settings);
+        }
+    }
+
+    TEST(RulesTextVariantsTest, TheSentencesAboutPlayFollowAPresetsFormulas) {
+        const UIStrings& strings = ShippedWords();
+        const MahjongSettings settings = With([](MahjongSettings& s) {
+            s.rules = ClassicWithTable(R"(<win may="true" minimumAsked="true" /><claim chow="false" robKong="false" />)");
+            s.rulesName = "test"_intern;
+        });
+
+        ExpectThePagesOfTheAnswers(strings, settings);
+        EXPECT_TRUE(Says(FormatRulesPage(strings, settings, kClaimsPage), strings, settings, "rules.claims.line2.noChow"));
+        EXPECT_TRUE(Says(FormatRulesPage(strings, settings, kClaimsPage), strings, settings, "rules.claims.line3.noCalling"));
+        EXPECT_TRUE(Says(FormatRulesPage(strings, settings, kKongsPage), strings, settings, "rules.kongs.line5.noRobbing"));
+        EXPECT_TRUE(Says(FormatRulesPage(strings, settings, kHandEndPage), strings, settings, "rules.end.minimum"));
+        EXPECT_FALSE(GiveSameRulesPages(settings, With([](MahjongSettings& s) { s.rulesName = "test"_intern; })));
+    }
 
     TEST(RulesTextVariantsTest, EveryPageUnderEveryPresetAndSwitchFitsThePlateAndLacksNoWord) {
         UIStrings& strings = OwnWords();
@@ -275,6 +337,24 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Lists(FormatRulesPage(strings, settings, kDoublesPage), strings, ScoreKind::DragonSet, 9));
     }
 
+    TEST(RulesTextVariantsTest, TheExampleSetsAreWorthWhatThePresetsRowsSay) {
+        const UIStrings& strings = ShippedWords();
+        const MahjongSettings settings = With([](MahjongSettings& s) {
+            s.rules = ClassicWithTable(R"x(<setPoints><line kind="Pung" points="select(set.concealed, 70, 30)" /><line kind="Kong" off="true" /></setPoints>)x");
+            s.rulesName = "test"_intern;
+        });
+        const RulesPage page = FormatRulesPage(strings, settings, kPointsPage);
+        const auto lists = [&](StringView key, const char* tile, int points) {
+            const String line = ScoreLineText(strings, ScoreLine{ScoreKind::Pung, T(tile), points, 0}, false);
+            return eastl::find(page.items.begin(), page.items.end(), Tr(strings, key, {{"line", line}})) != page.items.end();
+        };
+
+        EXPECT_TRUE(lists("rules.points.open", "5p", 30));
+        EXPECT_TRUE(lists("rules.points.open", "9s", 30));
+        EXPECT_TRUE(lists("rules.points.concealed", "5p", 70));
+        EXPECT_EQ(page.items.size(), FormatRulesPage(strings, MahjongSettings{}, kPointsPage).items.size() - 2) << "no kong scores";
+    }
+
     TEST(RulesTextVariantsTest, WhatCannotScoreIsNotListed) {
         const UIStrings& strings = ShippedWords();
         const MahjongSettings settings = With([](MahjongSettings& s) {
@@ -293,7 +373,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(winner.items.size(), FormatRulesPage(strings, MahjongSettings{}, kWinnerPage).items.size() - 2) << "only pungs and the robbed kong";
 
         const RulesPage limits = FormatRulesPage(strings, settings, kLimitPage);
-        EXPECT_FALSE(Lists(limits, strings, ScoreKind::AllGreen));
+        EXPECT_FALSE(ListsLimit(limits, strings, ScoreKind::AllGreen));
+        EXPECT_TRUE(ListsLimit(limits, strings, ScoreKind::HonoursOnly));
         EXPECT_EQ(limits.items.size(), FormatRulesPage(strings, MahjongSettings{}, kLimitPage).items.size() - 1);
 
         EXPECT_EQ(FormatRulesPage(strings, settings, kPointsPage).items.size(), FormatRulesPage(strings, MahjongSettings{}, kPointsPage).items.size() - 1);

@@ -69,6 +69,7 @@ namespace BECore::Mahjong {
         Vector<RankedDiscard> NearBestDiscards(const TableView& view) {
             TileCounts counts = CountTiles(view.own.concealed);
             const int melds = MeldCountOf(view);
+            const ValueTiles values = ValueTilesOf(view);
             const ShantenHand hand(counts, melds);
             Vector<RankedDiscard> ranked;
             int best = std::numeric_limits<int>::max();
@@ -78,7 +79,7 @@ namespace BECore::Mahjong {
                 }
                 const int shanten = hand.ShantenWithout(action.tile.Id());
                 --counts[action.tile.Id()];
-                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds), KeepValue(action.tile, view.seatWind, view.roundWind, view.rules)});
+                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds), KeepValue(action.tile, values)});
                 ++counts[action.tile.Id()];
                 best = eastl::min(best, shanten);
             }
@@ -195,10 +196,11 @@ namespace BECore::Mahjong {
         Vector<HandAction> candidates;
         Add(candidates, baseline, maxCount);
         Add(candidates, HandAction::MakePass(), maxCount);
+        const ValueTiles values = ValueTilesOf(view);
         Vector<RankedClaim> claims;
         for (const HandAction& action : view.legal) {
             if (action.kind == ActionKind::Claim && action.claim != ClaimKind::Mahjong) {
-                claims.push_back({action, RateClaim(view, action), ClaimRank(action.claim), claims.size()});
+                claims.push_back({action, RateClaim(view, action, values), ClaimRank(action.claim), claims.size()});
             }
         }
         eastl::sort(claims.begin(), claims.end(), [](const RankedClaim& a, const RankedClaim& b) {

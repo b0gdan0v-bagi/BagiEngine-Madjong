@@ -90,6 +90,7 @@
         <string key="handover.next" text="Next hand"/>
         <string key="handover.finish" text="Finish match"/>
         <string key="handover.review" text="Review"/>
+        <string key="endscreen.rules" text="Rules: {preset}"/>
         <string key="matchover.wins" text="{winner} wins the match"/>
         <string key="matchover.tied2" text="Tied for first: {first}, {second}"/>
         <string key="matchover.tied3" text="Tied for first: {first}, {second}, {third}"/>
@@ -516,6 +517,7 @@
         <string key="handover.next" text="Следующая раздача"/>
         <string key="handover.finish" text="Закончить матч"/>
         <string key="handover.review" text="Разбор"/>
+        <string key="endscreen.rules" text="Правила: {preset}"/>
         <string key="matchover.wins" text="{winner} выигрывает матч"/>
         <string key="matchover.tied2" text="Делят первое место: {first}, {second}"/>
         <string key="matchover.tied3" text="Делят первое место: {first}, {second}, {third}"/>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- No line is worth anything, so only a limit hand writes one. -->
+<rules name="zeroed" base="classic">
+  <points win="0" winTileFromWall="0" onlyWinningTile="0" openSimplePung="0" pair="0" bonus="0" />
+  <doubles dragonSet="0" ownWindSet="0" roundWindSet="0" oneSuitWithHonours="0" oneSuitNoHonours="0" ownBonus="0" roundBonus="0" onlyPungs="0" noPoints="0" looseTile="0" lastTile="0" robbedKong="0" littleFourWinds="0" littleThreeDragons="0" terminalsOrHonoursEverywhere="0" fullyConcealed="0" severalKongs="0" obviouslyLast="0" callingFirstHand="0" />
+</rules>

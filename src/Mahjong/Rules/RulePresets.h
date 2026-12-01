@@ -44,12 +44,22 @@ namespace BECore::Mahjong {
     [[nodiscard]] Span<const RulePresetFile> ShippedRulePresetFiles() noexcept;
 
     /**
+     * @brief The rules of the file of @p files that is named `classic`: `ClassicRules()` is this over the shipped files.
+     *
+     * The file is read over the empty rules (`kEmptyRules`), as strictly as `ParseRulePreset` reads a value, so what it does not list
+     * stays 0. Its `table` element is passed over (`ClassicScoreTable` reads the shipped one) and a `base` is refused. No such file,
+     * anything the reader finds odd and rules that are not playable give the empty rules, with an error in the log. It never asks for
+     * the classic rules, so neither may anything it calls: no default `RuleSet` or `MahjongSettings` on its way.
+     */
+    [[nodiscard]] RuleSet ReadClassicRules(Span<const RulePresetFile> files);
+
+    /**
      * @brief The preset of one file, or what is wrong with it, naming the preset and the key.
      *
-     * The `base` of the file is looked up in @p known. A name of @p known is accepted only with the same values, so that one name means
-     * one rule set. Anything the reader finds odd is an error (an unknown key, a bad value, a name used twice in one element), and so
-     * are rules that no match could start with at the default settings and a rounding above the default limit, under which every score
-     * is 0.
+     * The `base` of the file is looked up in @p known; a file with none is read over the classic rules. A name of @p known is accepted
+     * only with the same values, so that one name means one rule set. Anything the reader finds odd is an error (an unknown key, a bad
+     * value, a name used twice in one element), and so are rules that no match could start with at the default settings and a rounding
+     * above the default limit, under which every score is 0.
      */
     [[nodiscard]] std::expected<RulePreset, String> ParseRulePreset(StringView text, Span<const RulePreset> known);
 

@@ -8,7 +8,7 @@
 // A hand needs no 13 or 14 tiles here: scoring does not check the count, so a test lists only the tiles it is about (plus `kQuietChows`).
 namespace BECore::Mahjong::Tests {
 
-    // The table of the rules, written out here and not taken from `Score.h`, so a wrong constant there fails a test.
+    // The numbers of the classic, written out here and not read from `ClassicRules()`, so a wrong number of its file fails a test.
     inline constexpr int kSimplePungOpen = 2;
     inline constexpr int kSimplePungConcealed = 4;
     inline constexpr int kHonourPungOpen = 4;
@@ -24,6 +24,13 @@ namespace BECore::Mahjong::Tests {
     inline constexpr int kWinning = 20;
     inline constexpr int kWallTile = 2;
     inline constexpr int kOnlyTile = 2;
+    inline constexpr int kHonourPointsFactor = 2;
+    inline constexpr int kKongPointsFactor = 4;
+    /// A score is a multiple of this.
+    inline constexpr int kScoreRounding = 10;
+    inline constexpr int kSeveralKongsCount = 2;
+    inline constexpr int kObviouslyLastCopies = 3;
+    inline constexpr int kEastPaymentFactor = 2;
 
     inline constexpr int kOneDouble = 1;
     inline constexpr int kTwoDoubles = 2;
@@ -110,7 +117,20 @@ namespace BECore::Mahjong::Tests {
         return static_cast<int>(eastl::count_if(breakdown.lines.begin(), breakdown.lines.end(), [kind](const ScoreLine& line) { return line.kind == kind; }));
     }
 
+    /// A number that is not negative as the classic rounds a score: up to the next multiple of its rounding.
+    constexpr int RoundedUp(int value) {
+        return (value + kScoreRounding - 1) / kScoreRounding * kScoreRounding;
+    }
+
     // ----- what every settled hand is -----
+
+    /// `Settle` under the classic with East paying `eastFactor` times, of a hand won by a self-draw (the classic asks neither how it
+    /// was won nor who gave the tile); `winner` is `kNoSeat` for a drawn hand.
+    inline SeatScores ClassicSettle(const SeatScores& scores, Seat winner, Seat east, int eastFactor = kEastPaymentFactor) {
+        RuleSet rules;
+        rules.eastPaymentFactor = eastFactor;
+        return Settle(scores, {.winner = winner, .east = east, .from = winner, .source = WinSource::SelfDraw}, rules);
+    }
 
     /// A line that only a winner has.
     inline bool IsWinnerLine(const ScoreLine& line) {
@@ -126,14 +146,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(breakdown.limitHand.has_value()) << "seat " << seat;
     }
 
-    /// What every settlement is: the scores are those of the breakdowns, the deltas are what `Settle` makes of the scores, the
+    /// What every settlement is: the scores are those of the breakdowns, the deltas are what `ClassicSettle` makes of the scores, the
     /// change sums to zero.
     inline void ExpectConsistent(const HandSettlement& settlement) {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(settlement.scores[seat], settlement.breakdowns[seat].score) << "seat " << seat;
             EXPECT_EQ(settlement.scores[seat] % kScoreRounding, 0) << "seat " << seat;
         }
-        const SeatScores expected = Settle(settlement.scores, settlement.winner, settlement.east);
+        const SeatScores expected = ClassicSettle(settlement.scores, settlement.winner, settlement.east);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(settlement.deltas[seat], expected[seat]) << "seat " << seat;
         }

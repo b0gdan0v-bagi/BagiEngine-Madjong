@@ -1,0 +1,14 @@
+t0047 won=1 points=42 doubles=5 raw=1344 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/1p/8/0 Pung/3p/4/0 Pung/5p/4/0 Pung/8p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0152 won=1 points=42 doubles=5 raw=1344 score=500 limit=- Win/-/20/0 WinTileFromWall/9p/2/0 Pung/1p/8/0 Pung/3p/4/0 Pung/5p/4/0 Pung/8p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0153 won=1 points=68 doubles=6 raw=4352 score=500 limit=- Win/-/20/0 WinTileFromWall/9p/2/0 OnlyWinningTile/9p/2/0 Kong/5p/16/0 Kong/8p/16/0 Pung/1p/8/0 Pung/3p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1 SeveralKongs/-/0/1
+t0154 won=1 points=40 doubles=5 raw=1280 score=500 limit=- Win/-/20/0 Pung/1p/8/0 Pung/3p/4/0 Pung/5p/4/0 Pung/8p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0159 won=1 points=42 doubles=5 raw=1344 score=500 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 Pung/1p/8/0 Pung/3p/4/0 Pung/5p/4/0 Pung/8p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0170 won=1 points=0 doubles=0 raw=500 score=500 limit=AllGreen AllGreen/-/0/0
+h0258 won=1 points=0 doubles=0 raw=500 score=500 limit=AllGreen AllGreen/-/0/0
+h0259 won=1 points=0 doubles=0 raw=500 score=500 limit=AllGreen AllGreen/-/0/0
+h0260 won=1 points=0 doubles=0 raw=500 score=500 limit=AllGreen AllGreen/-/0/0
+h0261 won=1 points=0 doubles=0 raw=500 score=500 limit=LastTileOneDot LastTileOneDot/-/0/0
+h0262 won=1 points=42 doubles=6 raw=2688 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/1p/8/0 Pung/3p/4/0 Pung/5p/4/0 Pung/8p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1 LooseTile/1p/0/1
+h0263 won=1 points=42 doubles=5 raw=1344 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 Pung/1p/8/0 Pung/3p/4/0 Pung/5p/4/0 Pung/8p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+h0264 won=1 points=42 doubles=6 raw=2688 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 Pung/1p/8/0 Pung/3p/4/0 Pung/5p/4/0 Pung/8p/4/0 OneSuitNoHonours/-/0/3 OnlyPungs/-/0/1 FullyConcealed/-/0/1 LastTile/5p/0/1
+h0265 won=1 points=0 doubles=0 raw=500 score=500 limit=LooseTileFiveDots LooseTileFiveDots/-/0/0

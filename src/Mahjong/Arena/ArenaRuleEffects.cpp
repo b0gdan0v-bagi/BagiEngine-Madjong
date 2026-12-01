@@ -39,7 +39,7 @@ namespace BECore::Mahjong::Arena {
             row.selfDraw = hand.Result()->source == WinSource::SelfDraw;
             size_t loser = 0;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const Vector<HeldLine> lines = HeldLines(settlement.breakdowns[seat], settings.limit, settings.rules.rounding);
+                const Vector<HeldLine> lines = HeldLines(settlement.breakdowns[seat], settings.limit, settings.rules);
                 if (seat == settlement.winner) {
                     for (const HeldLine& line : lines) {
                         row.winnerKinds[static_cast<size_t>(line.kind)] = true;
@@ -176,7 +176,7 @@ namespace BECore::Mahjong::Arena {
 
     }  // namespace
 
-    Vector<HeldLine> HeldLines(const ScoreBreakdown& breakdown, int limit, int rounding) {
+    Vector<HeldLine> HeldLines(const ScoreBreakdown& breakdown, int limit, const RuleSet& rules) {
         Vector<HeldLine> held;
         for (const ScoreLine& line : breakdown.lines) {
             auto found = eastl::find_if(held.begin(), held.end(), [&line](const HeldLine& one) { return one.kind == line.kind; });
@@ -194,7 +194,7 @@ namespace BECore::Mahjong::Arena {
                 one.limitHand = true;
                 one.limitScore = breakdown.score;
             } else {
-                one.addedScore = breakdown.score - TotalsOf(breakdown.points - one.points, breakdown.doubles - one.doubles, limit, rounding).score;
+                one.addedScore = breakdown.score - TotalsOf(breakdown.points - one.points, breakdown.doubles - one.doubles, limit, rules).score;
             }
         }
         return held;

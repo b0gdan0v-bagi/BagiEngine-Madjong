@@ -5,12 +5,13 @@
 #include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/MahjongRng.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Shanten.h>
 
 namespace BECore::Mahjong {
 
     /// What `KeepValue` says of a tile: the higher, the more the seat wants to keep it when the hand is no nearer to a win either way.
-    inline constexpr int kKeepWorthless = 0;  // an honour that is no value tile (`IsValueTile`)
+    inline constexpr int kKeepWorthless = 0;  // an honour that is no value tile (`ValueTilesOf`)
     inline constexpr int kKeepTerminal = 1;
     inline constexpr int kKeepSimple = 2;
     inline constexpr int kKeepValueTile = 3;  // a value tile
@@ -19,9 +20,9 @@ namespace BECore::Mahjong {
     /// The copies of `tile` the seat cannot see (`kCopiesPerTile - view.visible`, never below 0); 0 for a tile that is not playable.
     [[nodiscard]] int UnseenCopies(const TableView& view, Tile tile) noexcept;
 
-    /// Whether a pung of `tile` scores a double for the seat under `rules`: a dragon, the seat's own wind or the round wind whose
-    /// double is not 0. The computer and the arena ask it; the scoring states the same rule on its own (`AddSetDoubles`).
-    [[nodiscard]] bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept;
+    /// The value tiles of the seat of `view` under its rules (`RuleQuestions.h`). A rating takes them as an argument where it is
+    /// asked in a loop; without that argument it asks for them itself.
+    [[nodiscard]] ValueTiles ValueTilesOf(const TableView& view) noexcept;
 
     /// The number of melds the seat has (the `meldCount` of the shanten functions).
     [[nodiscard]] int MeldCountOf(const TableView& view) noexcept;
@@ -44,8 +45,9 @@ namespace BECore::Mahjong {
         return percent > 0 && static_cast<int>(rng.Below(kPercentBase)) < percent;
     }
 
-    /// How much the seat wants to keep `tile` (`kKeep...`); it only breaks ties, efficiency decides first.
-    [[nodiscard]] int KeepValue(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept;
+    /// How much the seat whose value tiles are `values` wants to keep `tile` (`kKeep...`); it only breaks ties, efficiency decides
+    /// first.
+    [[nodiscard]] int KeepValue(Tile tile, const ValueTiles& values) noexcept;
 
     /// The unseen copies of the kinds that lower `Shanten(counts, meldCount)` (`ImprovingTiles`) for a hand of `3n + 1` tiles. At
     /// shanten 0 these are the unseen copies of the winning tiles of the four-sets-and-a-pair shape.
@@ -98,12 +100,14 @@ namespace BECore::Mahjong {
     /// The shanten and the acceptance `BestDiscard` finds, with no rng: `tile` is the first of the tied discards (the lowest danger when
     /// `readDanger`, then the lowest `KeepValue`, then the lowest id). For comparing hands.
     [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger = false);
+    [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false);
 
     /// Every kind held, rated as `BestDiscard` rates it and sorted in its order: the lowest shanten, the highest acceptance, the lowest
     /// danger (all 0 without `readDanger`), the lowest `KeepValue`, then the lowest tile id. The first entry is `BestDiscardRating`; the
     /// entries equal to it in all four numbers are the candidates `BestDiscard` picks from. Unlike `BestDiscard` it computes the
     /// acceptance of every kind.
     [[nodiscard]] Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger = false);
+    [[nodiscard]] Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false);
 
     /// What `KongIsNoWorse` compares for a listed kong `action` (`ConcealedKong` or `UpgradeKong`) of the hand `counts`: the shanten and the
     /// acceptance of the hand without the kong (the four tiles, or the one drawn, out, a meld more); `tile` invalid.
@@ -139,9 +143,9 @@ namespace BECore::Mahjong {
      * `profile.searchWorlds` above 0 the search (`ComputerSearch.h`) runs after step 1 and may replace the choice of steps 2 to 5.
      * With `profile.weighted` step 5 is the weighted chooser (`ComputerWeights.h`). With `profile.rating` the discard of steps 2,
      * 4 and 5 is chosen by its orders (`BotRating.h`) wherever the step would have ranked by the order of `BestDiscard` or of the
-     * unseen winning copies. Where `view.rules` do not ask for the declaration to win, step 2 is taken only if declaring adds a
-     * double (else skipped, with no `skipDeclarationPercent` roll), and step 4 keeps the wait of an undeclared hand too, so a kong
-     * of step 3 comes before it. Always an element of `view.legal`. Seven pairs and
+     * unseen winning copies. Step 2 is taken only where declaring pays (`DeclarationPays`; else skipped, with no
+     * `skipDeclarationPercent` roll), and where `view.rules` let an undeclared hand win (`MayWinUndeclared`) step 4 keeps its wait
+     * too, so a kong of step 3 comes before it. Always an element of `view.legal`. Seven pairs and
      * thirteen orphans are not aimed at (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the model lists
      * them.
      *

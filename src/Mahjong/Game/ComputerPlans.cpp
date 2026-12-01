@@ -129,10 +129,10 @@ namespace BECore::Mahjong {
 
         /// The discards of a hand of `3n + 2` tiles that no other beats, in the order of the tile ids (`RateDiscards` lists discards
         /// that are equal in its numbers in that order).
-        Vector<PlanDiscard> BestPlanDiscards(const TableView& view, const TileCounts& counts, int meldCount, const PlanAim& aim) {
+        Vector<PlanDiscard> BestPlanDiscards(const TableView& view, const TileCounts& counts, int meldCount, const PlanAim& aim, const ValueTiles& values) {
             Vector<PlanDiscard> best;
             TileCounts rest = counts;
-            for (const DiscardOption& option : RateDiscards(counts, meldCount, view)) {
+            for (const DiscardOption& option : RateDiscards(counts, meldCount, view, values)) {
                 const uint8_t id = option.tile.Id();
                 --rest[id];
                 const bool offPlan = aim.plan == kHandPlanOneSuit && !IsOnSuit(option.tile, aim.suit);
@@ -165,13 +165,13 @@ namespace BECore::Mahjong {
             return a.rank > b.rank;
         }
 
-        PlanRating RatePlanClaim(const TableView& view, const HandAction& claim, const PlanAim& aim) {
+        PlanRating RatePlanClaim(const TableView& view, const HandAction& claim, const PlanAim& aim, const ValueTiles& values) {
             const TileCounts counts = ConcealedAfterClaim(view, claim);
             const int melds = MeldCountOf(view) + 1;
             if (claim.claim == ClaimKind::Kong) {
                 return RatePlanHand(view, counts, melds, aim);
             }
-            const Vector<PlanDiscard> best = BestPlanDiscards(view, counts, melds, aim);
+            const Vector<PlanDiscard> best = BestPlanDiscards(view, counts, melds, aim, values);
             return best.empty() ? RatePlanHand(view, counts, melds, aim) : best.front().plan;
         }
 
@@ -236,7 +236,7 @@ namespace BECore::Mahjong {
         if (plan == kHandPlanConcealed) {
             return BestDiscard(counts, MeldCountOf(view), view, rng, profile.readDanger).tile;
         }
-        const Vector<PlanDiscard> best = BestPlanDiscards(view, counts, MeldCountOf(view), AimOf(view, plan));
+        const Vector<PlanDiscard> best = BestPlanDiscards(view, counts, MeldCountOf(view), AimOf(view, plan), ValueTilesOf(view));
         return best.empty() ? Tile{} : PickOne(best, rng).tile;
     }
 
@@ -245,12 +245,14 @@ namespace BECore::Mahjong {
         if (PlanAllowsClaim(view, plan)) {
             const PlanAim aim = AimOf(view, plan);
             const int before = PlanShanten(CountTiles(view.own.concealed), MeldCountOf(view), aim);
+            // A claim changes neither the winds nor the rules, so every hand after one is rated by these.
+            const ValueTiles values = ValueTilesOf(view);
             for (const HandAction& action : view.legal) {
                 if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || (plan == kHandPlanPungs && action.claim == ClaimKind::Chow)) {
                     continue;
                 }
-                const PlanClaim candidate{action, RatePlanClaim(view, action, aim), ClaimRank(action.claim)};
-                const bool valueAtEqual = candidate.after.shanten == before && profile.takeValueClaimsAtEqualShanten && IsValueClaim(view, action.claim);
+                const PlanClaim candidate{action, RatePlanClaim(view, action, aim, values), ClaimRank(action.claim)};
+                const bool valueAtEqual = candidate.after.shanten == before && profile.takeValueClaimsAtEqualShanten && IsValueClaim(view, action.claim, values);
                 if (candidate.after.shanten >= before && !valueAtEqual) {
                     continue;
                 }

@@ -2,6 +2,7 @@
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <tests/FixedWall.h>
+#include <tests/ScoreTableTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
 /// Scoring reads every number from the rules of its input, and a match starts only with playable ones.
@@ -246,7 +247,7 @@ namespace BECore::Mahjong::Tests {
 
             EXPECT_FALSE(off.limitHand.has_value()) << Name(testCase.kind);
             EXPECT_EQ(CountLines(off, ScoreKind::Win), 1) << Name(testCase.kind);
-            EXPECT_EQ(off.score, RoundUpTo(eastl::min(off.raw, kLimit))) << Name(testCase.kind);
+            EXPECT_EQ(off.score, RoundedUp(eastl::min(off.raw, kLimit))) << Name(testCase.kind);
         }
     }
 
@@ -271,8 +272,24 @@ namespace BECore::Mahjong::Tests {
 
         const HandSettlement settlement = SettleHand(*restored);
 
-        EXPECT_EQ(settlement.deltas, Settle(settlement.scores, kSeat2, kSeat0, kFactor));
-        EXPECT_NE(settlement.deltas, Settle(settlement.scores, kSeat2, kSeat0));
+        EXPECT_EQ(settlement.deltas, ClassicSettle(settlement.scores, kSeat2, kSeat0, kFactor));
+        EXPECT_NE(settlement.deltas, ClassicSettle(settlement.scores, kSeat2, kSeat0));
+    }
+
+    TEST(RuleSetScoreTest, AHandIsPaidByThePaymentOfItsPresetWhichLearnsWhoGaveTheTile) {
+        HandModel played = ContestedWindow();
+        ASSERT_TRUE(played.Claim(kSeat2, ClaimKind::Mahjong).has_value());
+        ASSERT_EQ(played.GetPhase(), Phase::Finished);
+        HandState state = played.Capture();
+        state.settings.rules = ClassicWithTable(R"x(<payment amount="select(pay.payeeWins &amp;&amp; pay.payerGaveWin, pay.payeeScore, 0)" />)x");
+        const auto restored = HandModel::Restore(state);
+        ASSERT_TRUE(restored.has_value()) << restored.error().c_str();
+
+        const HandSettlement settlement = SettleHand(*restored);
+
+        const int score = settlement.scores[kSeat2];
+        ASSERT_GT(score, 0);
+        EXPECT_EQ(settlement.deltas, (SeatScores{0, 0, score, -score}));
     }
 
     TEST(RuleSetScoreTest, EveryNumberHasItsBounds) {

@@ -1,0 +1,4 @@
+t0051 won=1 points=28 doubles=0 raw=28 score=30 limit=- Win/-/20/0 WinTileFromWall/Ew/2/0 OnlyWinningTile/Ew/2/0 Pair/Ew/4/0
+t0187 won=1 points=28 doubles=0 raw=28 score=30 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 OnlyWinningTile/Gd/2/0 Pair/Ew/4/0
+h0295 won=1 points=28 doubles=1 raw=56 score=60 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 OnlyWinningTile/Gd/2/0 Pair/Ew/4/0 LastTile/Gd/0/1
+h0296 won=1 points=28 doubles=1 raw=56 score=60 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 OnlyWinningTile/Gd/2/0 Pair/Ew/4/0 LooseTile/Gd/0/1

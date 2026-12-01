@@ -30,15 +30,6 @@ namespace BECore::Mahjong {
             }
         }
 
-        // `IsLimitKind` relies on the limit hands being the last kinds.
-        static_assert(ScoreKind::ConcealedPungsOneSuit > ScoreKind::CallingFirstHand, "the limit hands come after every other kind");
-        static_assert(ScoreKind::LooseTileFiveDots > ScoreKind::ConcealedPungsOneSuit, "the limit hands are the last kinds");
-        static_assert(static_cast<size_t>(ScoreKind::LooseTileFiveDots) + 1 == EnumUtils<ScoreKind>::Count(), "LooseTileFiveDots is the last kind");
-
-        bool IsLimitKind(ScoreKind kind) noexcept {
-            return kind >= ScoreKind::ConcealedPungsOneSuit;
-        }
-
         constexpr StringView kNoCell = "-";
 
         /// The headline of a tie, by the number of the seats that share the first place, from two on: a whole sentence each.
@@ -149,9 +140,9 @@ namespace BECore::Mahjong {
         return Tr(strings, Format("score.kind.{}", EnumUtils<ScoreKind>::ToString(kind)).c_str());
     }
 
-    String ScoreLineText(const UIStrings& strings, const ScoreLine& line) {
+    String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit) {
         const String name = ScoreKindName(strings, line.kind);
-        if (IsLimitKind(line.kind)) {
+        if (isLimit) {
             return Tr(strings, "score.limit", {{"name", name}});
         }
         String text = name;
@@ -201,7 +192,7 @@ namespace BECore::Mahjong {
         const int count = static_cast<int>(breakdown.lines.size());
         const int shown = count > kMaxScoreLines ? kMaxScoreLines - 1 : count;
         for (int i = 0; i < shown; ++i) {
-            table.lines.push_back(ScoreLineText(strings, breakdown.lines[i]));
+            table.lines.push_back(ScoreLineText(strings, breakdown.lines[i], breakdown.limitHand.has_value()));
         }
         if (shown < count) {
             table.lines.push_back(Tr(strings, "handover.more", {{"n", Format("{}", count - shown)}}));
@@ -235,6 +226,10 @@ namespace BECore::Mahjong {
             table.headline = Tr(strings, kTiedKeys[tied - 2], Span<const WordArg>(names, static_cast<size_t>(tied)));
         }
         return table;
+    }
+
+    String FormatRulesInForce(const UIStrings& strings, const MahjongSettings& settings) {
+        return Tr(strings, "endscreen.rules", {{"preset", RulesNameOf(settings)}});
     }
 
     String FormatCoachTally(const UIStrings& strings, const CoachTally& hand, const CoachTally& match) {

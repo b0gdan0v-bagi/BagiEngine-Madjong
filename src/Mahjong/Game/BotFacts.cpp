@@ -60,6 +60,10 @@ namespace BECore::Mahjong {
     }
 
     BotCandidateFacts MakeBotCandidateFacts(const TableView& view, Tile tile, int shanten, int danger) {
+        return MakeBotCandidateFacts(view, tile, shanten, danger, ValueTilesOf(view));
+    }
+
+    BotCandidateFacts MakeBotCandidateFacts(const TableView& view, Tile tile, int shanten, int danger, const ValueTiles& values) {
         BotCandidateFacts facts;
         facts.suit = tile.Suit();
         facts.rank = tile.Rank();
@@ -69,14 +73,14 @@ namespace BECore::Mahjong {
         facts.dragon = tile.IsDragon();
         facts.terminal = tile.IsTerminal();
         facts.simple = tile.IsSimple();
-        facts.valueTile = IsValueTile(tile, view.seatWind, view.roundWind, view.rules);
+        facts.valueTile = values.Contains(tile);
         facts.held = view.own.CountConcealed(tile);
         facts.unseen = UnseenCopies(view, tile);
         for (const PublicSeat& seat : view.seats) {
             facts.discarded += seat.discardedKinds[tile.Id()];
         }
         facts.shanten = shanten;
-        facts.keep = KeepValue(tile, view.seatWind, view.roundWind, view.rules);
+        facts.keep = KeepValue(tile, values);
         facts.danger = danger;
         return facts;
     }

@@ -3,6 +3,7 @@
 #include <BECore/Reflection/ReflectionMarkers.h>
 #include <BECore/Values/Context.h>
 #include <Mahjong/Game/ComputerView.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -46,7 +47,7 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool dragon = false;
         BE_REFLECT_FIELD bool terminal = false;
         BE_REFLECT_FIELD bool simple = false;
-        /// `IsValueTile` for the seat.
+        /// A value tile of the seat (`ValueTilesOf`).
         BE_REFLECT_FIELD bool valueTile = false;
         /// The concealed copies the seat holds, the one to discard among them.
         BE_REFLECT_FIELD int32_t held = 0;
@@ -96,7 +97,9 @@ namespace BECore::Mahjong {
     [[nodiscard]] BotTableFacts MakeBotTableFacts(const TableView& view);
 
     /// The facts of the discard of `tile`, a kind the seat holds; `shanten` is that of the tiles left, `danger` the chooser's number.
+    /// With `values` (`ValueTilesOf(view)`) the rules are not asked again.
     [[nodiscard]] BotCandidateFacts MakeBotCandidateFacts(const TableView& view, Tile tile, int shanten, int danger);
+    [[nodiscard]] BotCandidateFacts MakeBotCandidateFacts(const TableView& view, Tile tile, int shanten, int danger, const ValueTiles& values);
 
     /// `tile` is a kind the seat holds.
     [[nodiscard]] BotAcceptanceFacts MakeBotAcceptanceFacts(const TableView& view, Tile tile);

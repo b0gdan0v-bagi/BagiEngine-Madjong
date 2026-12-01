@@ -1,11 +1,81 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The classic rules, every value listed: the template of a new preset. The format and what a change needs:
-  src/Mahjong/Rules/CLAUDE.md.
+  The classic rules, every value listed: the template of a new preset, and the one place the classic is written (the code holds no
+  value of it, so one that is not listed here is 0). The format and what a change needs: src/Mahjong/Rules/CLAUDE.md.
 -->
 <rules name="classic" rounding="10" severalKongsCount="2" obviousCopies="3" eastPaymentFactor="2" flowers="false">
   <points win="20" winTileFromWall="2" onlyWinningTile="2" openSimplePung="2" honourFactor="2" concealedFactor="2" kongFactor="4" pair="2" bonus="4" />
   <doubles dragonSet="1" ownWindSet="1" roundWindSet="1" oneSuitWithHonours="1" oneSuitNoHonours="3" ownBonus="1" roundBonus="1" onlyPungs="1" noPoints="1" looseTile="1" lastTile="1" robbedKong="1" littleFourWinds="2" littleThreeDragons="1" terminalsOrHonoursEverywhere="1" fullyConcealed="1" severalKongs="1" obviouslyLast="1" callingFirstHand="1" />
   <limitHands concealedPungsOneSuit="true" honoursOnly="true" terminalsOnly="true" allGreen="true" sevenPairsHonours="true" sevenPairsOneSuit="true" bigThreeDragons="true" bigFourWinds="true" fourKongs="true" thirteenOrphans="true" lastTileOneDot="true" looseTileFiveDots="true" />
   <play callingRequired="true" chowAllowed="true" robbingKongAllowed="true" minimumScore="0" />
+  <!--
+    The score table: which lines a hand has, what each is worth, which hands score a limit, what the lines come to, what the seats
+    then pay each other and when a seat may win and claim, as formulas over the facts of a hand. Row order is line order inside a
+    group and priority among the limits. The format, the facts a formula reads and how another preset changes rows:
+    src/Mahjong/Rules/CLAUDE.md.
+  -->
+  <table>
+    <winner>
+      <line kind="Win" points="rules.points.win" />
+      <line kind="WinTileFromWall" tile="winning" when="hand.source == SelfDraw" points="rules.points.winTileFromWall" />
+      <line kind="OnlyWinningTile" tile="winning" when="hand.onlyWinningTile" points="rules.points.onlyWinningTile" />
+    </winner>
+    <setPoints>
+      <line kind="Pung" tile="set" when="set.kind == Pung" points="rules.points.openSimplePung * select(set.first.simple, 1, rules.points.honourFactor) * select(set.concealed, rules.points.concealedFactor, 1)" />
+      <line kind="Kong" tile="set" when="set.kind == Kong" points="rules.points.openSimplePung * select(set.first.simple, 1, rules.points.honourFactor) * select(set.concealed, rules.points.concealedFactor, 1) * rules.points.kongFactor" />
+    </setPoints>
+    <pair>
+      <line kind="Pair" tile="tile" points="rules.points.pair * ((select(tile.dragon, 1, 0) + select(tile.notation == hand.seatWindTile, 1, 0)) + select(tile.notation == hand.roundWindTile, 1, 0))" />
+    </pair>
+    <bonusPoints>
+      <line kind="Bonus" tile="tile" points="rules.points.bonus" />
+    </bonusPoints>
+    <setDoubles>
+      <line kind="DragonSet" tile="set" when="set.kind != Chow &amp;&amp; set.first.dragon" doubles="rules.doubles.dragonSet" />
+      <line kind="OwnWindSet" tile="set" when="set.kind != Chow &amp;&amp; set.first.notation == hand.seatWindTile" doubles="rules.doubles.ownWindSet" />
+      <line kind="RoundWindSet" tile="set" when="set.kind != Chow &amp;&amp; set.first.notation == hand.roundWindTile" doubles="rules.doubles.roundWindSet" />
+    </setDoubles>
+    <suits>
+      <line kind="OneSuitWithHonours" when="hand.suits == 1 &amp;&amp; hand.honours" doubles="rules.doubles.oneSuitWithHonours" />
+      <line kind="OneSuitNoHonours" when="hand.suits == 1 &amp;&amp; !hand.honours" doubles="rules.doubles.oneSuitNoHonours" />
+    </suits>
+    <bonusDoubles>
+      <line kind="OwnBonus" tile="tile" when="tile.bonusNumber == hand.seatWindNumber" doubles="rules.doubles.ownBonus" />
+      <line kind="RoundBonus" tile="tile" when="tile.bonusNumber == hand.roundWindNumber" doubles="rules.doubles.roundBonus" />
+    </bonusDoubles>
+    <shape>
+      <line kind="OnlyPungs" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind != Chow) == 4" doubles="rules.doubles.onlyPungs" />
+      <line kind="NoPoints" when="reading.complete &amp;&amp; lines.points == rules.points.win" doubles="rules.doubles.noPoints" />
+      <line kind="LittleFourWinds" tile="pair" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind != Chow &amp;&amp; s.first.wind) == 3 &amp;&amp; reading.pair.wind" doubles="rules.doubles.littleFourWinds" />
+      <line kind="LittleThreeDragons" tile="pair" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind != Chow &amp;&amp; s.first.dragon) == 2 &amp;&amp; reading.pair.dragon" doubles="rules.doubles.littleThreeDragons" />
+      <line kind="TerminalsOrHonoursEverywhere" when="reading.complete &amp;&amp; all(reading.sets, s, select(s.kind == Chow, s.first.rank == 1 || s.first.rank == 7, s.first.terminal || s.first.honour)) &amp;&amp; (reading.pair.terminal || reading.pair.honour)" doubles="rules.doubles.terminalsOrHonoursEverywhere" />
+      <line kind="FullyConcealed" when="reading.complete &amp;&amp; all(reading.sets, s, s.concealed)" doubles="rules.doubles.fullyConcealed" />
+      <line kind="SeveralKongs" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind == Kong) &gt;= rules.severalKongsCount &amp;&amp; count(reading.sets, s, s.kind == Kong) &lt; 4" doubles="rules.doubles.severalKongs" />
+    </shape>
+    <circumstances>
+      <line kind="LooseTile" tile="winning" when="hand.loose" doubles="rules.doubles.looseTile" />
+      <line kind="LastTile" tile="winning" when="hand.lastLiveTile" doubles="rules.doubles.lastTile" />
+      <line kind="RobbedKong" tile="winning" when="hand.source == RobbedKong" doubles="rules.doubles.robbedKong" />
+      <line kind="ObviouslyLast" tile="winning" when="hand.visibleWinningCopies &gt;= rules.obviousCopies" doubles="rules.doubles.obviouslyLast" />
+      <line kind="CallingFirstHand" when="hand.callingDeclared &amp;&amp; hand.callingAtDiscardCount == 0" doubles="rules.doubles.callingFirstHand" />
+    </circumstances>
+    <limits>
+      <limit kind="SevenPairsHonours" when="rules.limitHands.sevenPairsHonours &amp;&amp; hand.sevenPairs &amp;&amp; all(hand.held, t, t.honour)" score="total.cap" />
+      <limit kind="SevenPairsOneSuit" when="rules.limitHands.sevenPairsOneSuit &amp;&amp; hand.sevenPairs &amp;&amp; !all(hand.held, t, t.honour)" score="total.cap" />
+      <limit kind="ConcealedPungsOneSuit" when="rules.limitHands.concealedPungsOneSuit &amp;&amp; hand.suits == 1 &amp;&amp; !hand.honours &amp;&amp; any(hand.readings, r, r.complete &amp;&amp; all(r.sets, s, s.kind != Chow &amp;&amp; s.concealed))" score="total.cap" />
+      <limit kind="HonoursOnly" when="rules.limitHands.honoursOnly &amp;&amp; all(hand.held, t, t.honour) &amp;&amp; any(hand.readings, r, r.complete)" score="total.cap" />
+      <limit kind="TerminalsOnly" when="rules.limitHands.terminalsOnly &amp;&amp; any(hand.readings, r, r.complete) &amp;&amp; all(hand.held, t, t.terminal)" score="total.cap" />
+      <limit kind="AllGreen" when="rules.limitHands.allGreen &amp;&amp; all(hand.held, t, t.green) &amp;&amp; any(hand.readings, r, r.complete &amp;&amp; all(r.sets, s, s.kind != Chow))" score="total.cap" />
+      <limit kind="BigThreeDragons" when="rules.limitHands.bigThreeDragons &amp;&amp; any(hand.readings, r, r.complete &amp;&amp; count(r.sets, s, s.kind != Chow &amp;&amp; s.first.dragon) == 3 &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Rd') &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Wd') &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Gd') &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.suited &amp;&amp; r.pair.suited &amp;&amp; s.first.suit == r.pair.suit))" score="total.cap" />
+      <limit kind="BigFourWinds" when="rules.limitHands.bigFourWinds &amp;&amp; any(hand.readings, r, r.complete &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Ew') &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Sw') &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Ww') &amp;&amp; any(r.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Nw'))" score="total.cap" />
+      <limit kind="FourKongs" when="rules.limitHands.fourKongs &amp;&amp; any(hand.readings, r, r.complete &amp;&amp; all(r.sets, s, s.kind == Kong))" score="total.cap" />
+      <limit kind="ThirteenOrphans" when="rules.limitHands.thirteenOrphans &amp;&amp; hand.thirteenOrphans" score="total.cap" />
+      <limit kind="LastTileOneDot" when="rules.limitHands.lastTileOneDot &amp;&amp; hand.lastLiveTile &amp;&amp; hand.winning.notation == '1p' &amp;&amp; any(hand.readings, r, r.complete)" score="total.cap" />
+      <limit kind="LooseTileFiveDots" when="rules.limitHands.looseTileFiveDots &amp;&amp; hand.loose &amp;&amp; hand.winning.notation == '5p' &amp;&amp; any(hand.readings, r, r.complete)" score="total.cap" />
+    </limits>
+    <totals raw="int(min(int64(total.points) * at(total.doubles, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912, 1073741824, 2147483648), 2147483647))" cap="select(total.limit &gt; 0, total.limit - (total.limit % rules.rounding), 0)" score="select(min(total.raw, total.cap) % rules.rounding == 0, min(total.raw, total.cap), (min(total.raw, total.cap) + rules.rounding) - (min(total.raw, total.cap) % rules.rounding))" />
+    <payment amount="select(pay.payerWins, 0, select(pay.payeeWins, pay.payeeScore, max(pay.payeeScore - pay.payerScore, 0))) * select(pay.payerEast || pay.payeeEast, rules.eastPaymentFactor, 1)" />
+    <win may="call.callingDeclared || !rules.play.callingRequired" minimumAsked="rules.play.minimumScore &gt; 0" minimumMet="scored.score &gt;= rules.play.minimumScore" />
+    <claim chow="claim.fromPrevious &amp;&amp; rules.play.chowAllowed" robKong="rules.play.robbingKongAllowed" />
+  </table>
 </rules>

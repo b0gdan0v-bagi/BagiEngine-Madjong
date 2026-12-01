@@ -66,11 +66,12 @@ namespace BECore::Mahjong {
         context.Set(facts.rules, view.rules);
 
         const ShantenHand hand(CountTiles(view.own.concealed), MeldCountOf(view));
+        const ValueTiles values = ValueTilesOf(view);
         Contenders left;
         for (const BotCandidate& candidate : candidates) {
             Contender& contender = left.push_back();
             contender.tile = candidate.tile;
-            contender.candidate = MakeBotCandidateFacts(view, candidate.tile, hand.ShantenWithout(candidate.tile.Id()), candidate.danger);
+            contender.candidate = MakeBotCandidateFacts(view, candidate.tile, hand.ShantenWithout(candidate.tile.Id()), candidate.danger, values);
             if (candidate.waitCopies.has_value()) {
                 contender.wait.emplace().copies = *candidate.waitCopies;
             }

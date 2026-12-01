@@ -32,7 +32,7 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const ScoreBreakdown& breakdown = settlement.breakdowns[seat];
             EXPECT_GE(breakdown.score, 0) << "seat " << seat;
-            EXPECT_LE(breakdown.score, LimitCap(settings.limit)) << "seat " << seat;
+            EXPECT_LE(breakdown.score, LimitCap(settings.limit, kScoreRounding)) << "seat " << seat;
             if (won && seat == settlement.winner) {
                 EXPECT_TRUE(breakdown.won) << "seat " << seat;
                 EXPECT_TRUE(breakdown.limitHand.has_value() || CountLines(breakdown, ScoreKind::Win) == 1) << "the winner has neither the Win line nor a limit hand";

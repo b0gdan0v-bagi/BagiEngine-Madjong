@@ -800,6 +800,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OnScreen("HandOver", "WinnerRow1"));
     }
 
+    TEST_F(MahjongOnlineTableSceneTest, TheScoreTableOfARoomNamesTheRoomsRulesAndNotThoseOfTheLocalGame) {
+        ASSERT_NO_FATAL_FAILURE(StartRoom(kShortMatchHands, 3, false, "no-calling"_intern));
+        ASSERT_TRUE(_game->GetSettings().rulesName.Empty()) << "the local game plays the classic";
+        ASSERT_TRUE(PlayToHandOver());
+        Frame();
+        EXPECT_EQ(Text("HandOver", "HandRules"), "Rules: no-calling");
+    }
+
     // ----- a room played through the scene -----
 
     TEST_F(MahjongOnlineTableSceneTest, AnEightHandRoomIsPlayedToItsEndByTheSceneAndAConnectionCutInTheMiddleIsResumed) {

@@ -63,9 +63,10 @@ namespace BECore::Mahjong::Arena {
     int MostValueCopies(const TableView& view) noexcept {
         const TileCounts concealed = CountTiles(view.own.concealed);
         const TileCounts melds = CountMeldTiles(view.own.melds);
+        const ValueTiles values = ValueTilesOf(view);
         int most = 0;
         for (uint8_t id = 0; id < kKindCount; ++id) {
-            if (IsValueTile(Tile{id}, view.seatWind, view.roundWind, view.rules)) {
+            if (values.Contains(Tile{id})) {
                 most = eastl::max(most, concealed[id] + melds[id]);
             }
         }

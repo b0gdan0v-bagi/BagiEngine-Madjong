@@ -1,0 +1,863 @@
+t0001 won=1 points=260000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Pung/Ew/256000/0 Pair/Rd/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31
+t0006 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pair/Ew/1000/0
+t0007 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pair/Ew/1000/0 ObviouslyLast/5p/0/31
+t0009 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5p/1000/0
+t0010 won=1 points=3000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pair/Ew/1000/0 RobbedKong/5p/0/31 ObviouslyLast/5p/0/31 CallingFirstHand/-/0/31
+t0011 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 Pung/5p/1000/0 Pair/Ew/1000/0
+t0012 won=1 points=260000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Pung/Ew/256000/0 Pair/Rd/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31 LastTile/Rd/0/31
+t0013 won=1 points=4100000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Kong/Ew/4096000/0 Pair/Rd/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31 SeveralKongs/-/0/31
+t0014 won=1 points=4100000 doubles=155 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Kong/Ew/4096000/0 Pair/Rd/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31 SeveralKongs/-/0/31 LooseTile/Rd/0/31
+t0016 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pair/Ew/1000/0 ObviouslyLast/5p/0/31
+t0018 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pair/Ew/1000/0 ObviouslyLast/5p/0/31
+t0019 won=1 points=276000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Pung/Ww/16000/0 Kong/5p/256000/0 Pair/Rd/1000/0 Bonus/F3/1000/0 SeveralKongs/-/0/31
+t0020 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31
+t0021 won=0 points=33000 doubles=186 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/Ew/16000/0 Bonus/F1/1000/0 DragonSet/Rd/0/31 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31
+t0022 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitWithHonours/-/0/31
+t0023 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitNoHonours/-/0/31
+t0024 won=1 points=4626000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 Kong/9m/4096000/0 Kong/3s/256000/0 Kong/7p/256000/0 Pung/2p/16000/0 OnlyPungs/-/0/31 FullyConcealed/-/0/31 SeveralKongs/-/0/31
+t0025 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+t0026 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 FullyConcealed/-/0/31 LooseTile/2p/0/31
+t0027 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 FullyConcealed/-/0/31 LastTile/2p/0/31
+t0028 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 RobbedKong/2p/0/31
+t0029 won=1 points=770000 doubles=186 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Ww/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 OneSuitWithHonours/-/0/31 LittleFourWinds/Nw/0/31 TerminalsOrHonoursEverywhere/-/0/31 FullyConcealed/-/0/31
+t0030 won=1 points=515000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+t0031 won=1 points=514000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/1m/256000/0 Pung/Ww/256000/0 TerminalsOrHonoursEverywhere/-/0/31 FullyConcealed/-/0/31
+t0032 won=1 points=4354000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 Kong/9m/4096000/0 Kong/3s/256000/0 FullyConcealed/-/0/31 SeveralKongs/-/0/31
+t0033 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 FullyConcealed/-/0/31 ObviouslyLast/2p/0/31
+t0034 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 FullyConcealed/-/0/31 CallingFirstHand/-/0/31
+t0035 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/2p/16000/0 OneSuitNoHonours/-/0/31
+t0036 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/2p/16000/0 OneSuitWithHonours/-/0/31
+t0037 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pair/Rd/1000/0 Bonus/F3/1000/0
+t0039 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 FullyConcealed/-/0/31
+t0040 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+t0041 won=1 points=2000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 FullyConcealed/-/0/31
+t0042 won=1 points=4354000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 Kong/9m/4096000/0 Kong/3s/256000/0 FullyConcealed/-/0/31 SeveralKongs/-/0/31 ObviouslyLast/2p/0/31
+t0044 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitWithHonours/-/0/31
+t0045 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Pair/Rd/1000/0 OneSuitWithHonours/-/0/31
+t0061 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/4p/1000/0 Pung/Ew/256000/0 RoundWindSet/Ew/0/31 CallingFirstHand/-/0/31
+t0063 won=1 points=12290000 doubles=186 raw=2147483647 score=1000000 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 Kong/Rd/4096000/0 Kong/Wd/4096000/0 Kong/Ew/4096000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31 SeveralKongs/-/0/31
+t0064 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5p/1000/0
+t0065 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9s/16000/0
+t0066 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/5p/16000/0
+t0067 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Kong/5p/16000/0
+t0068 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Rd/4096000/0 DragonSet/Rd/0/31
+t0069 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+t0070 won=1 points=275000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9p/1000/0 OnlyWinningTile/9p/1000/0 Pung/5s/16000/0 Pung/Rd/256000/0 DragonSet/Rd/0/31 FullyConcealed/-/0/31
+t0072 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Sw/1000/0
+t0073 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Sw/1000/0
+t0074 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/256000/0 DragonSet/Rd/0/31
+t0075 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/256000/0 OwnWindSet/Sw/0/31
+t0076 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/256000/0 RoundWindSet/Sw/0/31
+t0077 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitWithHonours/-/0/31
+t0078 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitNoHonours/-/0/31
+t0079 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/256000/0 DragonSet/Rd/0/31
+t0080 won=1 points=306000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4s/1000/0 Pung/2p/16000/0 Pung/5s/16000/0 Pung/7m/16000/0 Pung/9m/256000/0 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0081 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31 LooseTile/4p/0/31
+t0082 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31 LastTile/4p/0/31
+t0083 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 RobbedKong/4p/0/31
+t0084 won=1 points=515000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1m/1000/0 OnlyWinningTile/1m/1000/0 Pung/9s/256000/0 Pung/Ew/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 TerminalsOrHonoursEverywhere/-/0/31 FullyConcealed/-/0/31
+t0085 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31
+t0086 won=1 points=4115000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 Kong/2p/16000/0 Kong/9s/4096000/0 SeveralKongs/-/0/31
+t0087 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 ObviouslyLast/4p/0/31
+t0088 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31 CallingFirstHand/-/0/31
+t0089 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/256000/0 DragonSet/Wd/0/31
+t0090 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 DragonSet/Gd/0/31
+t0091 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Gd/256000/0 DragonSet/Gd/0/31
+t0092 won=0 points=288000 doubles=93 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/Wd/16000/0 Kong/Gd/256000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31
+t0093 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Sw/256000/0 OwnWindSet/Sw/0/31
+t0094 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/256000/0 RoundWindSet/Sw/0/31
+t0095 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Pung/Ew/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31
+t0096 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Pung/Sw/256000/0 OwnWindSet/Sw/0/31 RoundWindSet/Sw/0/31
+t0097 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/Ww/256000/0
+t0098 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/Ew/256000/0
+t0099 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Nw/16000/0
+t0100 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitWithHonours/-/0/31
+t0101 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitNoHonours/-/0/31
+t0102 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Pung/5p/1000/0 OneSuitNoHonours/-/0/31
+t0103 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5p/1000/0
+t0104 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/5p/1000/0 Pung/Ww/16000/0 OneSuitWithHonours/-/0/31
+t0105 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/9s/16000/0 OneSuitNoHonours/-/0/31
+t0107 won=0 points=513000 doubles=0 raw=513000 score=500 limit=- Pung/Ww/256000/0 Pung/Nw/256000/0 Pair/Gd/1000/0
+t0108 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F3/1000/0 OneSuitNoHonours/-/0/31
+t0109 won=0 points=0 doubles=31 raw=0 score=0 limit=- OneSuitWithHonours/-/0/31
+t0110 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F2/1000/0 OwnBonus/F2/0/31
+t0111 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T4/1000/0 OwnBonus/T4/0/31
+t0112 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T3/1000/0 RoundBonus/T3/0/31
+t0113 won=0 points=1000 doubles=62 raw=2147483647 score=500 limit=- Bonus/F2/1000/0 OwnBonus/F2/0/31 RoundBonus/F2/0/31
+t0114 won=0 points=2000 doubles=62 raw=2147483647 score=500 limit=- Bonus/F2/1000/0 Bonus/T2/1000/0 OwnBonus/F2/0/31 OwnBonus/T2/0/31
+t0115 won=0 points=2000 doubles=124 raw=2147483647 score=500 limit=- Bonus/F2/1000/0 Bonus/T2/1000/0 OwnBonus/F2/0/31 RoundBonus/F2/0/31 OwnBonus/T2/0/31 RoundBonus/T2/0/31
+t0116 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Bonus/F3/1000/0 Bonus/T4/1000/0
+t0117 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/5p/16000/0 Pair/Rd/1000/0
+t0118 won=0 points=16384000 doubles=155 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Kong/Wd/4096000/0 Kong/Gd/4096000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31
+t0119 won=0 points=16384000 doubles=155 raw=2147483647 score=0 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Kong/Wd/4096000/0 Kong/Gd/4096000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31
+t0120 won=0 points=16384000 doubles=155 raw=2147483647 score=0 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Kong/Wd/4096000/0 Kong/Gd/4096000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31
+t0121 won=0 points=16000 doubles=0 raw=16000 score=0 limit=- Pung/5p/16000/0
+t0122 won=0 points=16000 doubles=0 raw=16000 score=0 limit=- Pung/5p/16000/0
+t0123 won=0 points=16000 doubles=0 raw=16000 score=0 limit=- Pung/5p/16000/0
+t0124 won=0 points=40000 doubles=2480 raw=2147483647 score=2147483500 limit=- Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31
+t0125 won=0 points=40000 doubles=2480 raw=2147483647 score=500 limit=- Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 Bonus/F1/1000/0 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31
+t0126 won=1 points=4000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Pair/Rd/1000/0 FullyConcealed/-/0/31
+t0127 won=1 points=20000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Pung/2m/16000/0 Pair/Rd/1000/0 FullyConcealed/-/0/31
+t0128 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Pung/Rd/16000/0 DragonSet/Rd/0/31
+t0129 won=1 points=50000 doubles=0 raw=50000 score=500 limit=- Win/-/1000/0 Pung/1p/16000/0 Pung/2p/16000/0 Pung/3p/16000/0 Pair/Rd/1000/0
+t0130 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pair/Rd/1000/0 FullyConcealed/-/0/31
+t0131 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pair/Rd/1000/0 RobbedKong/1p/0/31
+t0132 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Rd/1000/0 Pair/Rd/1000/0 FullyConcealed/-/0/31
+t0133 won=1 points=3000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Rd/1000/0 Pair/Rd/1000/0 FullyConcealed/-/0/31 RobbedKong/Rd/0/31
+t0134 won=1 points=33000 doubles=0 raw=33000 score=500 limit=- Win/-/1000/0 Pung/4p/16000/0 Pung/7s/16000/0
+t0135 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pair/Ew/2000/0
+t0136 won=1 points=4000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pair/Ew/2000/0 OneSuitWithHonours/-/0/31
+t0138 won=1 points=275000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Pung/6s/16000/0 Pung/Rd/256000/0 Pair/Sw/1000/0 DragonSet/Rd/0/31 FullyConcealed/-/0/31 CallingFirstHand/-/0/31
+t0139 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/3s/16000/0
+t0141 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/Ww/256000/0
+t0143 won=1 points=3000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pair/Sw/1000/0 ObviouslyLast/5p/0/31 CallingFirstHand/-/0/31
+t0147 won=1 points=259000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 OnlyWinningTile/4p/1000/0 Pung/Rd/256000/0 DragonSet/Rd/0/31 ObviouslyLast/4p/0/31 CallingFirstHand/-/0/31
+t0151 won=0 points=273000 doubles=31 raw=2147483647 score=500 limit=- Pung/6s/16000/0 Pung/Rd/256000/0 Pair/Sw/1000/0 DragonSet/Rd/0/31
+t0155 won=1 points=50000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9p/1000/0 Pung/4p/16000/0 Pung/5p/16000/0 Pung/8p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+t0156 won=1 points=291000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9p/1000/0 Pung/5p/1000/0 Pung/1p/256000/0 Pung/3p/16000/0 Pung/8p/16000/0 OneSuitNoHonours/-/0/31 OnlyPungs/-/0/31
+t0157 won=1 points=308000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Pung/1p/256000/0 Pung/3p/16000/0 Pung/5p/16000/0 Pung/8p/16000/0 Pair/Rd/1000/0 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0158 won=1 points=290000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/1p/256000/0 Pung/3p/16000/0 Pung/5p/16000/0 Pung/8p/1000/0 OneSuitNoHonours/-/0/31 OnlyPungs/-/0/31
+t0162 won=1 points=1027000 doubles=217 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 OnlyWinningTile/5p/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0163 won=1 points=771000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 OnlyWinningTile/5p/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Rd/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31
+t0166 won=1 points=1026000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2s/1000/0 Pung/1p/256000/0 Pung/9p/256000/0 Pung/1s/256000/0 Pung/9m/256000/0 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0167 won=1 points=771000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9s/1000/0 OnlyWinningTile/9s/1000/0 Pung/1p/256000/0 Pung/9p/256000/0 Pung/1s/256000/0 TerminalsOrHonoursEverywhere/-/0/31
+t0168 won=1 points=771000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9s/1000/0 OnlyWinningTile/9s/1000/0 Pung/9p/256000/0 Pung/1s/256000/0 Pung/9m/256000/0 TerminalsOrHonoursEverywhere/-/0/31 FullyConcealed/-/0/31
+t0173 won=1 points=290000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4s/1000/0 Pung/6s/16000/0 Pung/8s/16000/0 Pung/Gd/256000/0 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+t0174 won=1 points=68000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Gd/1000/0 OnlyWinningTile/Gd/1000/0 Pung/2s/16000/0 Pung/4s/16000/0 Pung/5s/16000/0 Pung/8s/16000/0 Pair/Gd/1000/0 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0175 won=1 points=68000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Pung/2s/16000/0 Pung/4s/16000/0 Pung/6s/16000/0 Pung/8s/16000/0 Pair/Rd/1000/0 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0176 won=1 points=52000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Gd/1000/0 OnlyWinningTile/Gd/1000/0 Pung/4s/16000/0 Pung/6s/16000/0 Pung/8s/16000/0 Pair/Gd/1000/0 OneSuitWithHonours/-/0/31
+t0179 won=1 points=532000 doubles=155 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+t0180 won=1 points=787000 doubles=155 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8s/1000/0 OnlyWinningTile/8s/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pung/Gd/256000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0181 won=1 points=770000 doubles=155 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pung/Gd/256000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+t0184 won=1 points=1027000 doubles=186 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 OnlyWinningTile/5p/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Ww/256000/0 Pung/Rd/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+t0186 won=1 points=4372000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/7p/1000/0 OnlyWinningTile/7p/1000/0 Kong/2p/16000/0 Kong/9s/4096000/0 Kong/Ew/256000/0 Pung/5m/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 OnlyPungs/-/0/31 SeveralKongs/-/0/31
+t0189 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 WinTileFromWall/6s/1000/0
+t0190 won=1 points=4000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Rd/1000/0 OnlyWinningTile/Rd/1000/0 Pair/Rd/1000/0 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+t0204 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pair/Wd/1000/0
+t0205 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 WinTileFromWall/1s/1000/0
+t0206 won=1 points=259000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 OnlyWinningTile/2p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31 LastTile/2p/0/31
+t0207 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1s/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31 LastTile/1s/0/31
+t0208 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31
+t0209 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Ww/256000/0 LastTile/1p/0/31
+t0210 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 Pung/Ww/256000/0 LooseTile/5p/0/31
+t0211 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31 LooseTile/5s/0/31
+t0212 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31 LooseTile/3p/0/31
+t0213 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31
+t0214 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31 LastTile/5p/0/31
+t0215 won=1 points=0 doubles=0 raw=0 score=0 limit=BigFourWinds BigFourWinds/-/0/0
+t0216 won=1 points=0 doubles=0 raw=0 score=0 limit=BigFourWinds BigFourWinds/-/0/0
+t0217 won=0 points=1024000 doubles=93 raw=2147483647 score=500 limit=- Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Ww/256000/0 Pung/Rd/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31
+t0218 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pair/Ew/2000/0
+t0220 won=0 points=304000 doubles=31 raw=2147483647 score=500 limit=- Pung/1p/256000/0 Pung/3p/16000/0 Pung/5p/16000/0 Pung/8p/16000/0 OneSuitNoHonours/-/0/31
+t0223 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pair/Ew/2000/0
+t0224 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pair/Sw/2000/0
+t0229 won=0 points=3000 doubles=0 raw=3000 score=500 limit=- Bonus/F3/1000/0 Bonus/T3/1000/0 Bonus/T4/1000/0
+t0230 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/9s/256000/0
+t0231 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1m/16000/0
+t0232 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Ww/16000/0
+t0233 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31
+t0234 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/5p/256000/0
+t0235 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/9s/256000/0
+t0236 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/9s/4096000/0
+t0237 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/1m/256000/0
+t0238 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/1m/4096000/0
+t0239 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/Ww/256000/0
+t0240 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/Ww/4096000/0
+t0241 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Wd/256000/0 DragonSet/Wd/0/31
+t0242 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Wd/4096000/0 DragonSet/Wd/0/31
+t0243 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/5p/16000/0
+t0244 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/9s/256000/0
+t0245 won=0 points=275000 doubles=0 raw=275000 score=500 limit=- Kong/9s/256000/0 Pung/2s/1000/0 Pung/5p/16000/0 Pair/Rd/1000/0 Bonus/F3/1000/0
+t0246 won=1 points=5000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Bonus/F2/1000/0 Bonus/T1/1000/0 Bonus/F3/1000/0 OwnBonus/F2/0/31 RoundBonus/T1/0/31 FullyConcealed/-/0/31
+t0247 won=1 points=3000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Bonus/F1/1000/0 OwnBonus/F1/0/31 RoundBonus/F1/0/31 FullyConcealed/-/0/31
+t0248 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31
+t0249 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/3p/1000/0
+t0250 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/3p/1000/0
+t0251 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7p/1000/0
+t0252 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+t0253 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/1p/16000/0
+t0254 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/3p/1000/0 Pung/3p/1000/0
+t0255 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/1p/1000/0 Kong/4p/16000/0 SeveralKongs/-/0/31
+t0256 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+t0257 won=1 points=306000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4s/1000/0 Kong/9m/256000/0 Pung/2p/16000/0 Pung/5s/16000/0 Pung/7m/16000/0 OnlyPungs/-/0/31 SeveralKongs/-/0/31
+t0258 won=1 points=290000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4s/1000/0 Pung/2p/16000/0 Pung/5s/16000/0 Pung/9m/256000/0 FullyConcealed/-/0/31
+t0259 won=1 points=514000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31
+t0260 won=1 points=770000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Ww/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+t0261 won=1 points=514000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 FullyConcealed/-/0/31
+t0262 won=1 points=259000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Rd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 FullyConcealed/-/0/31
+t0263 won=1 points=515000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1m/1000/0 OnlyWinningTile/1m/1000/0 Pung/9s/256000/0 Pung/Ew/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31
+t0264 won=1 points=515000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5m/1000/0 OnlyWinningTile/5m/1000/0 Pung/9s/256000/0 Pung/Ew/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 FullyConcealed/-/0/31
+t0265 won=1 points=4099000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 Kong/Rd/4096000/0 DragonSet/Rd/0/31 FullyConcealed/-/0/31 SeveralKongs/-/0/31
+t0266 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0
+t0267 won=1 points=259000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 Kong/Rd/256000/0 DragonSet/Rd/0/31 SeveralKongs/-/0/31
+t0268 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 Pung/2p/1000/0
+t0269 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/2p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31
+t0270 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/2p/1000/0 RobbedKong/2p/0/31
+t0271 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 Pung/2p/16000/0 FullyConcealed/-/0/31
+t0272 won=1 points=8211000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8m/1000/0 OnlyWinningTile/8m/1000/0 Kong/2p/16000/0 Kong/9s/4096000/0 Kong/Ew/4096000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 SeveralKongs/-/0/31
+t0273 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 Kong/2p/16000/0 SeveralKongs/-/0/31
+t0274 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 ObviouslyLast/4p/0/31
+t0275 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31 ObviouslyLast/4p/0/31
+t0276 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31 ObviouslyLast/4p/0/31
+t0277 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31
+t0278 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 Bonus/F3/1000/0
+t0279 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 Pair/Rd/1000/0
+t0280 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Ww/1000/0 Pung/2p/16000/0 FullyConcealed/-/0/31
+t0281 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/9m/1000/0 Pung/5s/16000/0 FullyConcealed/-/0/31
+t0282 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+t0284 won=1 points=35000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Pung/Rd/16000/0 Pung/6s/16000/0 Pair/Sw/1000/0 DragonSet/Rd/0/31 CallingFirstHand/-/0/31
+p0001 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/6p/1000/0 ObviouslyLast/6p/0/31
+p0002 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 ObviouslyLast/3s/0/31
+p0003 won=1 points=258000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1m/1000/0 Kong/Ew/256000/0 RoundWindSet/Ew/0/31 SeveralKongs/-/0/31 ObviouslyLast/1m/0/31
+p0005 won=0 points=288000 doubles=0 raw=288000 score=500 limit=- Pung/1s/16000/0 Pung/1m/16000/0 Pung/Nw/256000/0
+p0006 won=1 points=35000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pung/9m/16000/0 Pung/6m/1000/0 Pung/Rd/16000/0 DragonSet/Rd/0/31 ObviouslyLast/5p/0/31
+p0007 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/8m/16000/0
+p0008 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/4s/16000/0 Pair/Ww/1000/0
+p0009 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/4m/1000/0
+p0010 won=1 points=33000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Rd/16000/0 Pung/Gd/16000/0 DragonSet/Rd/0/31 DragonSet/Gd/0/31
+p0011 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/8s/1000/0 Pung/2p/16000/0
+p0012 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Wd/1000/0
+p0013 won=1 points=34000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/6p/1000/0 Pung/Ww/16000/0 Pung/Gd/16000/0 DragonSet/Gd/0/31
+p0014 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/256000/0 DragonSet/Rd/0/31
+p0016 won=1 points=18000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3s/1000/0 Pung/Ww/16000/0 OwnWindSet/Ww/0/31 ObviouslyLast/3s/0/31
+p0017 won=1 points=17000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ww/16000/0 OwnWindSet/Ww/0/31 ObviouslyLast/6s/0/31
+p0018 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 Pung/8m/16000/0 ObviouslyLast/5s/0/31
+p0019 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 Pung/4s/16000/0 OwnWindSet/Ww/0/31
+p0020 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 Kong/4s/16000/0 OwnWindSet/Ww/0/31
+p0021 won=1 points=35000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 OnlyWinningTile/5s/1000/0 Pung/Ww/16000/0 Kong/4s/16000/0 OwnWindSet/Ww/0/31 SeveralKongs/-/0/31 ObviouslyLast/5s/0/31
+p0022 won=1 points=35000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6p/1000/0 OnlyWinningTile/6p/1000/0 Pung/Ww/16000/0 Pung/Gd/16000/0 DragonSet/Gd/0/31 ObviouslyLast/6p/0/31
+p0023 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9p/1000/0 Pung/8s/1000/0 Kong/8m/16000/0 SeveralKongs/-/0/31
+p0024 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 Pung/8s/1000/0 Pung/8m/16000/0
+p0025 won=1 points=33000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ww/16000/0 Pung/Gd/16000/0 DragonSet/Gd/0/31
+p0026 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+p0027 won=1 points=33000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ww/16000/0 Pung/Gd/16000/0 DragonSet/Gd/0/31 ObviouslyLast/5p/0/31
+p0028 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31
+p0029 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 ObviouslyLast/1p/0/31
+p0030 won=1 points=259000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/3s/1000/0 Pung/Rd/256000/0 Pair/Sw/1000/0 DragonSet/Rd/0/31 ObviouslyLast/3s/0/31
+h0001 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 LastTile/4p/0/31
+h0002 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 LooseTile/4p/0/31
+h0003 won=1 points=1000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 LooseTile/4p/0/31 LastTile/4p/0/31
+h0004 won=1 points=2000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 FullyConcealed/-/0/31 LooseTile/4p/0/31 LastTile/4p/0/31
+h0005 won=1 points=1000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 LastTile/4p/0/31 RobbedKong/4p/0/31
+h0006 won=1 points=1000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 LooseTile/4p/0/31 RobbedKong/4p/0/31
+h0007 won=1 points=1000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 LooseTile/4p/0/31 LastTile/4p/0/31 RobbedKong/4p/0/31
+h0008 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31
+h0009 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31 ObviouslyLast/Ww/0/31
+h0010 won=1 points=3000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31 ObviouslyLast/Ww/0/31
+h0011 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31 ObviouslyLast/Ww/0/31
+h0012 won=1 points=3000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31 ObviouslyLast/Ww/0/31
+h0013 won=1 points=2000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31 ObviouslyLast/Ww/0/31
+h0014 won=1 points=3000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 FullyConcealed/-/0/31 ObviouslyLast/Ww/0/31
+h0015 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 CallingFirstHand/-/0/31
+h0016 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0017 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0018 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0019 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 Pair/Ew/2000/0
+h0020 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0021 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 Bonus/F2/1000/0
+h0022 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0023 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0024 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0026 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0027 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0028 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0030 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0031 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0032 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0034 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0035 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0036 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0038 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0039 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0040 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0042 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0043 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0044 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0046 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0047 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0048 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0049 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0050 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0051 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0052 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0053 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0054 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0055 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0056 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0057 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0058 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0059 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0060 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0061 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0062 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0063 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0064 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0065 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0066 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0067 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0068 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0069 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0070 won=1 points=1000 doubles=31 raw=2147483647 score=0 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0071 won=1 points=532000 doubles=155 raw=2147483647 score=0 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0072 won=0 points=290000 doubles=248 raw=2147483647 score=0 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0073 won=1 points=0 doubles=0 raw=0 score=0 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0074 won=0 points=290000 doubles=248 raw=2147483647 score=500 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0075 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0076 won=1 points=532000 doubles=155 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0077 won=0 points=290000 doubles=248 raw=2147483647 score=500 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0079 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0080 won=1 points=532000 doubles=155 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0081 won=0 points=290000 doubles=248 raw=2147483647 score=500 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0083 won=1 points=1000 doubles=31 raw=2147483647 score=1000 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0084 won=1 points=532000 doubles=155 raw=2147483647 score=1000 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0085 won=0 points=290000 doubles=248 raw=2147483647 score=1000 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0087 won=1 points=1000 doubles=31 raw=2147483647 score=1000000 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0088 won=1 points=532000 doubles=155 raw=2147483647 score=1000000 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0089 won=0 points=290000 doubles=248 raw=2147483647 score=1000000 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0091 won=1 points=1000 doubles=31 raw=2147483647 score=2147483500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0092 won=1 points=532000 doubles=155 raw=2147483647 score=2147483500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0093 won=0 points=290000 doubles=248 raw=2147483647 score=2147483500 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0094 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0095 won=1 points=1000 doubles=31 raw=2147483647 score=2147483500 limit=- Win/-/1000/0 NoPoints/-/0/31
+h0096 won=1 points=532000 doubles=155 raw=2147483647 score=2147483500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 OnlyWinningTile/8p/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0097 won=0 points=290000 doubles=248 raw=2147483647 score=2147483500 limit=- Pung/Ew/16000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31
+h0098 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=ThirteenOrphans ThirteenOrphans/-/0/0
+h0100 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0101 won=0 points=8200000 doubles=248 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/T1/0/31 RoundBonus/T1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31
+h0103 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0104 won=0 points=8200000 doubles=217 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 OwnWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 RoundBonus/T4/0/31 OwnBonus/T1/0/31 RoundBonus/F4/0/31 OwnBonus/F1/0/31
+h0106 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0107 won=0 points=8200000 doubles=217 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/T2/0/31 RoundBonus/T1/0/31 OwnBonus/F2/0/31 RoundBonus/F1/0/31
+h0109 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0110 won=0 points=8200000 doubles=186 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 RoundBonus/T4/0/31 OwnBonus/T2/0/31 RoundBonus/F4/0/31 OwnBonus/F2/0/31
+h0112 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0113 won=0 points=8200000 doubles=217 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/T3/0/31 RoundBonus/T1/0/31 OwnBonus/F3/0/31 RoundBonus/F1/0/31
+h0115 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0116 won=0 points=8200000 doubles=186 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 RoundBonus/T4/0/31 OwnBonus/T3/0/31 RoundBonus/F4/0/31 OwnBonus/F3/0/31
+h0118 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0119 won=0 points=8200000 doubles=217 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 RoundWindSet/Ew/0/31 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/T4/0/31 RoundBonus/T1/0/31 OwnBonus/F4/0/31 RoundBonus/F1/0/31
+h0121 won=1 points=0 doubles=0 raw=2147483500 score=2147483500 limit=HonoursOnly HonoursOnly/-/0/0
+h0122 won=0 points=8200000 doubles=186 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 Kong/Rd/4096000/0 Bonus/T4/1000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/F2/1000/0 Bonus/F1/1000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 OwnBonus/T4/0/31 RoundBonus/T4/0/31 OwnBonus/F4/0/31 RoundBonus/F4/0/31
+h0123 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F1/1000/0 OwnBonus/F1/0/31
+h0124 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/F1/1000/0
+h0125 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F2/1000/0 RoundBonus/F2/0/31
+h0126 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/F2/1000/0
+h0127 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/F3/1000/0
+h0128 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F3/1000/0 OwnBonus/F3/0/31
+h0129 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/F4/1000/0
+h0130 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F4/1000/0 RoundBonus/F4/0/31
+h0131 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T1/1000/0 OwnBonus/T1/0/31
+h0132 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/T1/1000/0
+h0133 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T2/1000/0 RoundBonus/T2/0/31
+h0134 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/T2/1000/0
+h0135 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/T3/1000/0
+h0136 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T3/1000/0 OwnBonus/T3/0/31
+h0137 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/T4/1000/0
+h0138 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T4/1000/0 RoundBonus/T4/0/31
+h0139 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/2s/16000/0 SeveralKongs/-/0/31
+h0140 won=1 points=4113000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/2s/16000/0 Kong/9m/4096000/0 SeveralKongs/-/0/31
+h0141 won=1 points=4129000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/2s/16000/0 Kong/9m/4096000/0 Kong/5m/16000/0 SeveralKongs/-/0/31
+h0143 won=1 points=4609000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 SeveralKongs/-/0/31
+h0144 won=1 points=4609000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 SeveralKongs/-/0/31 ObviouslyLast/4p/0/31
+h0145 won=1 points=4609000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 SeveralKongs/-/0/31 ObviouslyLast/4p/0/31
+h0146 won=1 points=4609000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 SeveralKongs/-/0/31 ObviouslyLast/4p/0/31
+h0147 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Kong/2s/16000/0 SeveralKongs/-/0/31
+h0148 won=1 points=4114000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Kong/2s/16000/0 Kong/9m/4096000/0 SeveralKongs/-/0/31
+h0149 won=1 points=4130000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Kong/2s/16000/0 Kong/9m/4096000/0 Kong/5m/16000/0 SeveralKongs/-/0/31
+h0151 won=1 points=4610000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 FullyConcealed/-/0/31 SeveralKongs/-/0/31
+h0152 won=1 points=4610000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 FullyConcealed/-/0/31 SeveralKongs/-/0/31 ObviouslyLast/4p/0/31
+h0153 won=1 points=4610000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 FullyConcealed/-/0/31 SeveralKongs/-/0/31 ObviouslyLast/4p/0/31
+h0154 won=1 points=4610000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Kong/2s/256000/0 Kong/9m/4096000/0 Kong/5m/256000/0 FullyConcealed/-/0/31 SeveralKongs/-/0/31 ObviouslyLast/4p/0/31
+h0155 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Pair/Rd/1000/0 OneSuitWithHonours/-/0/31
+h0156 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Wd/1000/0
+h0157 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Pair/Sw/1000/0 OneSuitWithHonours/-/0/31
+h0158 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Pair/Sw/1000/0 OneSuitWithHonours/-/0/31
+h0159 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Pair/Ww/1000/0 OneSuitWithHonours/-/0/31
+h0160 won=0 points=2000 doubles=31 raw=2147483647 score=500 limit=- Pair/Sw/2000/0 OneSuitWithHonours/-/0/31
+h0161 won=0 points=2000 doubles=31 raw=2147483647 score=500 limit=- Pair/Ew/2000/0 OneSuitWithHonours/-/0/31
+h0162 won=0 points=3000 doubles=0 raw=3000 score=500 limit=- Pair/Nw/2000/0 Bonus/F1/1000/0
+h0163 won=0 points=18000 doubles=0 raw=18000 score=500 limit=- Pung/5p/16000/0 Pair/Ew/2000/0
+h0165 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/1p/256000/0 OneSuitNoHonours/-/0/31
+h0166 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1p/16000/0
+h0167 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/1p/16000/0 OneSuitNoHonours/-/0/31
+h0168 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/1p/256000/0
+h0169 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/1p/256000/0 OneSuitNoHonours/-/0/31
+h0170 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/1p/4096000/0
+h0171 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/1p/4096000/0 OneSuitNoHonours/-/0/31
+h0172 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/5s/16000/0
+h0173 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5s/1000/0
+h0174 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5s/1000/0
+h0175 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Kong/5s/16000/0
+h0176 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Kong/5s/16000/0
+h0177 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/5s/256000/0
+h0178 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/5s/256000/0
+h0179 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/9m/256000/0
+h0180 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9m/16000/0
+h0181 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9m/16000/0
+h0182 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/9m/256000/0
+h0183 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/9m/256000/0
+h0184 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/9m/4096000/0
+h0185 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/9m/4096000/0
+h0186 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ew/256000/0 OneSuitWithHonours/-/0/31
+h0187 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Ew/16000/0
+h0188 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ew/16000/0 OneSuitWithHonours/-/0/31
+h0189 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/Ew/256000/0
+h0190 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Ew/256000/0 OneSuitWithHonours/-/0/31
+h0191 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/Ew/4096000/0
+h0192 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Ew/4096000/0 OneSuitWithHonours/-/0/31
+h0193 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Pung/Sw/256000/0 OwnWindSet/Sw/0/31 OneSuitWithHonours/-/0/31
+h0194 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 OwnWindSet/Sw/0/31
+h0195 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 OneSuitWithHonours/-/0/31
+h0196 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Sw/256000/0 OwnWindSet/Sw/0/31
+h0197 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Sw/256000/0 OneSuitWithHonours/-/0/31
+h0198 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Sw/4096000/0 OwnWindSet/Sw/0/31
+h0199 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Sw/4096000/0 OneSuitWithHonours/-/0/31
+h0200 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Pung/Ww/256000/0 RoundWindSet/Ww/0/31 OneSuitWithHonours/-/0/31
+h0201 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 RoundWindSet/Ww/0/31
+h0202 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 OneSuitWithHonours/-/0/31
+h0203 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Ww/256000/0 RoundWindSet/Ww/0/31
+h0204 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Ww/256000/0 OneSuitWithHonours/-/0/31
+h0205 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Ww/4096000/0 RoundWindSet/Ww/0/31
+h0206 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Ww/4096000/0 OneSuitWithHonours/-/0/31
+h0207 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Nw/256000/0 OneSuitWithHonours/-/0/31
+h0208 won=0 points=16000 doubles=93 raw=2147483647 score=500 limit=- Pung/Nw/16000/0 OwnWindSet/Nw/0/31 RoundWindSet/Nw/0/31 OneSuitWithHonours/-/0/31
+h0209 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Kong/Nw/256000/0
+h0210 won=0 points=256000 doubles=93 raw=2147483647 score=500 limit=- Kong/Nw/256000/0 OwnWindSet/Nw/0/31 RoundWindSet/Nw/0/31 OneSuitWithHonours/-/0/31
+h0211 won=0 points=4096000 doubles=0 raw=4096000 score=500 limit=- Kong/Nw/4096000/0
+h0212 won=0 points=4096000 doubles=93 raw=2147483647 score=500 limit=- Kong/Nw/4096000/0 OwnWindSet/Nw/0/31 RoundWindSet/Nw/0/31 OneSuitWithHonours/-/0/31
+h0213 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Pung/Rd/256000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31
+h0214 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 DragonSet/Rd/0/31
+h0215 won=0 points=16000 doubles=62 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31
+h0216 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Rd/256000/0 DragonSet/Rd/0/31
+h0217 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Kong/Rd/256000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31
+h0218 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Rd/4096000/0 DragonSet/Rd/0/31
+h0219 won=0 points=4096000 doubles=62 raw=2147483647 score=500 limit=- Kong/Rd/4096000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31
+h0220 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Pung/Wd/256000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31
+h0221 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31
+h0222 won=0 points=16000 doubles=62 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31
+h0223 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Wd/256000/0 DragonSet/Wd/0/31
+h0224 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Kong/Wd/256000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31
+h0225 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Wd/4096000/0 DragonSet/Wd/0/31
+h0226 won=0 points=4096000 doubles=62 raw=2147483647 score=500 limit=- Kong/Wd/4096000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31
+h0227 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Pung/Gd/256000/0 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31
+h0228 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 DragonSet/Gd/0/31
+h0229 won=0 points=16000 doubles=62 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31
+h0230 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Gd/256000/0 DragonSet/Gd/0/31
+h0231 won=0 points=256000 doubles=62 raw=2147483647 score=500 limit=- Kong/Gd/256000/0 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31
+h0232 won=0 points=4096000 doubles=31 raw=2147483647 score=500 limit=- Kong/Gd/4096000/0 DragonSet/Gd/0/31
+h0233 won=0 points=4096000 doubles=62 raw=2147483647 score=500 limit=- Kong/Gd/4096000/0 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31
+h0290 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31 LooseTile/1p/0/31
+h0291 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31
+h0292 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3p/1000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31 LastTile/3p/0/31
+h0297 won=1 points=769000 doubles=155 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Ww/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 OneSuitWithHonours/-/0/31 LittleFourWinds/Nw/0/31 TerminalsOrHonoursEverywhere/-/0/31
+h0298 won=1 points=769000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 Pung/Ww/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 OneSuitWithHonours/-/0/31
+h0299 won=1 points=532000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8s/1000/0 OnlyWinningTile/8s/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 LittleThreeDragons/Gd/0/31 FullyConcealed/-/0/31
+h0300 won=1 points=531000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8s/1000/0 OnlyWinningTile/8s/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 FullyConcealed/-/0/31
+h0301 won=1 points=513000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ew/256000/0 Pung/Sw/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31
+h0302 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Rd/256000/0 Pair/Wd/1000/0 DragonSet/Rd/0/31
+h0306 won=1 points=789000 doubles=186 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ew/1000/0 OnlyWinningTile/Ew/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pung/Gd/256000/0 Pair/Ew/2000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31
+h0307 won=1 points=789000 doubles=217 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ew/1000/0 OnlyWinningTile/Ew/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pung/Gd/256000/0 Pair/Ew/2000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31 LastTile/Ew/0/31
+h0308 won=1 points=789000 doubles=217 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ew/1000/0 OnlyWinningTile/Ew/1000/0 Pung/5p/16000/0 Pung/Rd/256000/0 Pung/Wd/256000/0 Pung/Gd/256000/0 Pair/Ew/2000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31 OnlyPungs/-/0/31 FullyConcealed/-/0/31 LooseTile/Ew/0/31
+h0309 won=1 points=514000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/9p/1000/0 Pung/1m/256000/0 Pung/Ww/256000/0 TerminalsOrHonoursEverywhere/-/0/31 FullyConcealed/-/0/31
+h0310 won=1 points=514000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/9p/1000/0 Pung/1m/256000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31
+h0311 won=1 points=514000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/8p/1000/0 Pung/1m/256000/0 Pung/Ww/256000/0 FullyConcealed/-/0/31
+h0312 won=1 points=19000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 OnlyWinningTile/5p/1000/0 Pung/2p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+h0313 won=1 points=261000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ew/1000/0 OnlyWinningTile/Ew/1000/0 Pung/Rd/256000/0 Pair/Ew/2000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+h0314 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 OnlyWinningTile/5s/1000/0 Pung/2p/16000/0 FullyConcealed/-/0/31
+h0315 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/1m/256000/0 OneSuitNoHonours/-/0/31
+h0316 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/1m/256000/0 OneSuitWithHonours/-/0/31
+h0318 won=0 points=512000 doubles=62 raw=2147483647 score=500 limit=- Pung/Rd/256000/0 Pung/Wd/256000/0 DragonSet/Rd/0/31 DragonSet/Wd/0/31
+r0001 won=1 points=290000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4m/1000/0 Pung/6m/16000/0 Pung/7m/16000/0 Pung/Nw/256000/0 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0002 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 Pung/4p/16000/0 Pung/8p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0003 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3s/1000/0 Pung/5s/16000/0 Pung/8s/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0004 won=1 points=18000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 Pung/8p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0005 won=1 points=290000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Wd/1000/0 Pung/4p/16000/0 Pung/6p/16000/0 Pung/Wd/256000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0006 won=1 points=33000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/5p/16000/0 Pung/Sw/16000/0 OneSuitWithHonours/-/0/31
+r0007 won=1 points=274000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3p/1000/0 Pung/8p/16000/0 Pung/Rd/256000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0008 won=1 points=290000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 Pung/1p/256000/0 Pung/3p/16000/0 Pung/7p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0009 won=1 points=19000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 OnlyWinningTile/2p/1000/0 Pung/5p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0010 won=1 points=274000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 Pung/8s/16000/0 Pung/Ew/256000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0011 won=1 points=290000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/Wd/1000/0 Pung/4s/16000/0 Pung/8s/16000/0 Pung/Wd/256000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0012 won=1 points=274000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4s/1000/0 Pung/7s/16000/0 Pung/Gd/256000/0 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0013 won=1 points=274000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7s/1000/0 Pung/6s/16000/0 Pung/Rd/256000/0 DragonSet/Rd/0/31 OneSuitWithHonours/-/0/31
+r0014 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/2s/1000/0 Pung/6s/16000/0 OneSuitNoHonours/-/0/31
+r0015 won=1 points=19000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3m/1000/0 OnlyWinningTile/3m/1000/0 Pung/6m/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0016 won=1 points=18000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3s/1000/0 Pung/6s/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0017 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6s/1000/0 Pung/6s/16000/0 Pung/8s/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0018 won=1 points=274000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1m/1000/0 Pung/7m/16000/0 Pung/Wd/256000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0019 won=1 points=33000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/5p/16000/0 Pung/7p/16000/0 OneSuitNoHonours/-/0/31
+r0020 won=1 points=49000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/3s/16000/0 Pung/5s/16000/0 Pung/7s/16000/0 OneSuitNoHonours/-/0/31
+r0021 won=1 points=289000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/4m/16000/0 Pung/5m/16000/0 Pung/9m/256000/0 OneSuitNoHonours/-/0/31
+r0022 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2s/1000/0 Pung/5s/16000/0 Pung/6s/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0023 won=1 points=289000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/5m/16000/0 Pung/6m/16000/0 Pung/Sw/256000/0 OneSuitWithHonours/-/0/31
+r0024 won=1 points=290000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/7s/1000/0 Pung/5s/16000/0 Pung/7s/16000/0 Pung/Sw/256000/0 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0025 won=1 points=530000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8s/1000/0 Pung/8s/16000/0 Pung/Ww/256000/0 Pung/Wd/256000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0026 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/6s/16000/0 OneSuitNoHonours/-/0/31
+r0027 won=1 points=274000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4m/1000/0 Pung/5m/16000/0 Pung/Sw/256000/0 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0028 won=1 points=274000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8m/1000/0 Pung/7m/16000/0 Pung/9m/256000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0029 won=1 points=50000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3p/1000/0 Pung/3p/16000/0 Pung/5p/16000/0 Pung/6p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0030 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6p/1000/0 Pung/7p/16000/0 Pung/8p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0031 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6m/1000/0 Pung/6m/16000/0 Pung/7m/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0032 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2m/1000/0 Pung/2m/16000/0 Pung/8m/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0033 won=1 points=33000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/5m/16000/0 Pung/6m/16000/0 OneSuitNoHonours/-/0/31
+r0034 won=1 points=274000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4m/1000/0 Pung/1m/256000/0 Pung/8m/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0035 won=1 points=289000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/2s/16000/0 Pung/7s/16000/0 Pung/9s/256000/0 OneSuitNoHonours/-/0/31
+r0036 won=1 points=274000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6p/1000/0 Pung/8p/16000/0 Pung/Wd/256000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 FullyConcealed/-/0/31
+r0037 won=1 points=274000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1p/1000/0 Pung/1p/256000/0 Pung/5p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0038 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/7p/1000/0 Pung/6p/16000/0 Pung/7p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0039 won=1 points=274000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 Pung/1p/256000/0 Pung/5p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+r0040 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2p/1000/0 Pung/5p/16000/0 Pung/7p/16000/0 OneSuitNoHonours/-/0/31 FullyConcealed/-/0/31
+c0001 won=0 points=257000 doubles=0 raw=257000 score=500 limit=- Pung/7s/1000/0 Pung/9s/256000/0
+c0002 won=1 points=34000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 Pung/2p/16000/0 Pung/5s/16000/0 ObviouslyLast/5s/0/31
+c0003 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 Pung/8p/16000/0 DragonSet/Wd/0/31
+c0005 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Wd/1000/0
+c0006 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1m/1000/0 OnlyWinningTile/1m/1000/0 Pung/9m/16000/0 ObviouslyLast/1m/0/31
+c0007 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 Pung/1m/16000/0
+c0008 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Sw/1000/0
+c0009 won=0 points=257000 doubles=0 raw=257000 score=500 limit=- Kong/Ew/256000/0 Pung/3m/1000/0
+c0011 won=0 points=257000 doubles=0 raw=257000 score=500 limit=- Kong/Ww/256000/0 Pung/7m/1000/0
+c0012 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0014 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2s/1000/0 Pung/8m/16000/0 ObviouslyLast/2s/0/31
+c0015 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Gd/1000/0
+c0020 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9m/16000/0
+c0021 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7s/1000/0 Pung/6p/1000/0
+c0022 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9m/16000/0
+c0023 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9p/16000/0
+c0024 won=1 points=34000 doubles=0 raw=34000 score=500 limit=- Win/-/1000/0 Pung/7m/1000/0 Pung/1m/16000/0 Pung/5p/16000/0
+c0028 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Nw/1000/0
+c0029 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/7s/1000/0
+c0030 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Pung/Nw/256000/0 RoundWindSet/Nw/0/31
+c0031 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/8p/1000/0 Pung/Nw/256000/0 RoundWindSet/Nw/0/31
+c0032 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Nw/256000/0 RoundWindSet/Nw/0/31
+c0033 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 Kong/Nw/256000/0 RoundWindSet/Nw/0/31 SeveralKongs/-/0/31
+c0034 won=1 points=257000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/Nw/256000/0 RoundWindSet/Nw/0/31 SeveralKongs/-/0/31
+c0035 won=0 points=272000 doubles=0 raw=272000 score=500 limit=- Pung/9p/256000/0 Pung/2m/16000/0
+c0036 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 WinTileFromWall/5m/1000/0
+c0038 won=0 points=18000 doubles=31 raw=2147483647 score=500 limit=- Pung/8p/1000/0 Pung/Wd/16000/0 Pair/Gd/1000/0 DragonSet/Wd/0/31
+c0039 won=1 points=4000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5s/1000/0 Pung/5p/1000/0 Pair/Ew/1000/0 ObviouslyLast/5s/0/31
+c0040 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5m/1000/0
+c0041 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/2m/1000/0
+c0042 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 RoundWindSet/Sw/0/31
+c0045 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/2s/1000/0
+c0047 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/3m/16000/0 DragonSet/Rd/0/31
+c0048 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31
+c0049 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/5p/16000/0 ObviouslyLast/4m/0/31
+c0050 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1p/16000/0
+c0052 won=1 points=259000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5p/1000/0 OnlyWinningTile/5p/1000/0 Pung/1s/256000/0 ObviouslyLast/5p/0/31
+c0053 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 Pung/5p/1000/0 DragonSet/Wd/0/31
+c0054 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0055 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/4s/16000/0
+c0056 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9s/16000/0
+c0057 won=1 points=19000 doubles=0 raw=19000 score=500 limit=- Win/-/1000/0 WinTileFromWall/4s/1000/0 Pung/1p/16000/0 Pung/8s/1000/0
+c0062 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/7s/1000/0 Pung/Ww/16000/0 RoundWindSet/Ww/0/31
+c0063 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/6p/1000/0 Pung/1s/16000/0
+c0065 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7s/1000/0 Pair/Wd/1000/0
+c0066 won=0 points=33000 doubles=0 raw=33000 score=500 limit=- Pung/Sw/16000/0 Pung/3p/16000/0 Pair/Wd/1000/0
+c0068 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7p/1000/0 Pung/Rd/16000/0 Pair/Gd/1000/0 DragonSet/Rd/0/31
+c0070 won=1 points=5000 doubles=0 raw=5000 score=500 limit=- Win/-/1000/0 WinTileFromWall/Ww/1000/0 OnlyWinningTile/Ww/1000/0 Pung/8m/1000/0 Pair/Ww/1000/0
+c0071 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pair/Ew/2000/0
+c0073 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/6s/1000/0 Pung/9m/16000/0 ObviouslyLast/6s/0/31
+c0074 won=1 points=4000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/7p/1000/0 OnlyWinningTile/7p/1000/0 Pung/6s/1000/0 ObviouslyLast/7p/0/31
+c0075 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 Pung/4p/16000/0 RoundWindSet/Ww/0/31
+c0076 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/5p/16000/0
+c0077 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5s/1000/0 Pung/8p/16000/0 ObviouslyLast/5s/0/31
+c0078 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 Pung/3p/16000/0 DragonSet/Gd/0/31
+c0079 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/1m/16000/0
+c0081 won=0 points=272000 doubles=0 raw=272000 score=500 limit=- Pung/Sw/16000/0 Pung/1p/256000/0
+c0082 won=1 points=18000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7s/1000/0 Pung/Wd/16000/0 DragonSet/Wd/0/31 ObviouslyLast/7s/0/31
+c0088 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 OwnWindSet/Sw/0/31
+c0089 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Nw/16000/0
+c0090 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/7p/16000/0
+c0091 won=1 points=51000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6s/1000/0 Pung/Ew/16000/0 Pung/1p/16000/0 Pung/6p/16000/0 Pair/Sw/1000/0 ObviouslyLast/6s/0/31
+c0092 won=1 points=35000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6s/1000/0 OnlyWinningTile/6s/1000/0 Pung/9m/16000/0 Pung/8m/16000/0 ObviouslyLast/6s/0/31
+c0093 won=1 points=35000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6s/1000/0 OnlyWinningTile/6s/1000/0 Pung/9m/16000/0 Kong/8m/16000/0 SeveralKongs/-/0/31 ObviouslyLast/6s/0/31
+c0094 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/7p/16000/0
+c0097 won=1 points=274000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/1s/16000/0 Pung/2s/1000/0 Pung/Gd/256000/0 DragonSet/Gd/0/31 OneSuitWithHonours/-/0/31
+c0098 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9p/16000/0
+c0099 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 Pung/Nw/16000/0 Bonus/T3/1000/0 OwnWindSet/Nw/0/31
+c0100 won=0 points=36000 doubles=0 raw=36000 score=500 limit=- Pung/1m/16000/0 Pung/Sw/16000/0 Bonus/T2/1000/0 Bonus/F3/1000/0 Bonus/T4/1000/0 Bonus/F4/1000/0
+c0101 won=0 points=4000 doubles=124 raw=2147483647 score=500 limit=- Pung/3s/1000/0 Bonus/F2/1000/0 Bonus/T1/1000/0 Bonus/F1/1000/0 OwnBonus/T1/0/31 RoundBonus/T1/0/31 OwnBonus/F1/0/31 RoundBonus/F1/0/31
+c0102 won=1 points=34000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/1p/16000/0 Pung/Nw/16000/0 Bonus/T4/1000/0 ObviouslyLast/9p/0/31
+c0104 won=0 points=18000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/2s/1000/0 Bonus/T2/1000/0 DragonSet/Rd/0/31
+c0105 won=0 points=258000 doubles=0 raw=258000 score=500 limit=- Pung/1m/256000/0 Pair/Rd/1000/0 Bonus/T4/1000/0
+c0106 won=0 points=19000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 Bonus/T1/1000/0 Bonus/F4/1000/0 Bonus/T4/1000/0 DragonSet/Gd/0/31
+c0107 won=1 points=5000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3p/1000/0 Bonus/T3/1000/0 Bonus/F1/1000/0 Bonus/F2/1000/0 RoundBonus/T3/0/31 OwnBonus/F1/0/31 FullyConcealed/-/0/31 ObviouslyLast/3p/0/31
+c0108 won=0 points=33000 doubles=93 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 Pung/Ww/16000/0 Bonus/F3/1000/0 RoundWindSet/Ww/0/31 OneSuitWithHonours/-/0/31 RoundBonus/F3/0/31
+c0109 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/8p/16000/0
+c0110 won=0 points=258000 doubles=0 raw=258000 score=500 limit=- Pung/5p/1000/0 Pung/Sw/256000/0 Bonus/F3/1000/0
+c0111 won=0 points=4100000 doubles=31 raw=2147483647 score=500 limit=- Kong/1m/4096000/0 Pung/3s/1000/0 Bonus/F1/1000/0 Bonus/T1/1000/0 Bonus/F2/1000/0 OwnBonus/F2/0/31
+c0112 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/8s/1000/0 Pung/Sw/16000/0 ObviouslyLast/8s/0/31
+c0113 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4p/1000/0 Pung/4m/16000/0 Bonus/T3/1000/0 FullyConcealed/-/0/31
+c0116 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pair/Rd/1000/0 ObviouslyLast/3m/0/31
+c0118 won=0 points=258000 doubles=93 raw=2147483647 score=500 limit=- Kong/Sw/256000/0 Bonus/F2/1000/0 Bonus/T2/1000/0 RoundWindSet/Sw/0/31 RoundBonus/F2/0/31 RoundBonus/T2/0/31
+c0119 won=1 points=4000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9s/1000/0 Bonus/T1/1000/0 Bonus/F1/1000/0 OwnBonus/T1/0/31 OwnBonus/F1/0/31 FullyConcealed/-/0/31
+c0120 won=0 points=18000 doubles=0 raw=18000 score=500 limit=- Pung/7s/16000/0 Bonus/F1/1000/0 Bonus/F3/1000/0
+c0121 won=0 points=19000 doubles=93 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Bonus/F4/1000/0 Bonus/T3/1000/0 Bonus/T1/1000/0 DragonSet/Rd/0/31 OwnBonus/T3/0/31 RoundBonus/T3/0/31
+c0122 won=0 points=5000 doubles=62 raw=2147483647 score=500 limit=- Pung/3p/1000/0 Pung/3s/1000/0 Bonus/F3/1000/0 Bonus/F1/1000/0 Bonus/T4/1000/0 RoundBonus/F3/0/31 OwnBonus/T4/0/31
+c0123 won=0 points=257000 doubles=0 raw=257000 score=500 limit=- Kong/2s/256000/0 Pair/Wd/1000/0
+c0124 won=1 points=5000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7s/1000/0 Pung/6p/1000/0 Pung/4s/1000/0 Bonus/F2/1000/0 OwnBonus/F2/0/31 ObviouslyLast/7s/0/31
+c0125 won=0 points=18000 doubles=31 raw=2147483647 score=500 limit=- Pung/6m/16000/0 Bonus/F4/1000/0 Bonus/T1/1000/0 OwnBonus/T1/0/31
+c0126 won=0 points=19000 doubles=0 raw=19000 score=500 limit=- Pung/Ew/16000/0 Pair/Rd/1000/0 Bonus/T3/1000/0 Bonus/T1/1000/0
+c0127 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/F1/1000/0
+c0128 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F1/1000/0 RoundBonus/F1/0/31
+c0129 won=0 points=2000 doubles=31 raw=2147483647 score=500 limit=- Pung/7p/1000/0 Bonus/T1/1000/0 RoundBonus/T1/0/31
+c0130 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9m/16000/0
+c0131 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+c0132 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 Pung/4m/1000/0 Pung/8s/16000/0
+c0133 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31
+c0134 won=1 points=33000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Gd/16000/0 Pung/5p/16000/0 DragonSet/Gd/0/31
+c0135 won=0 points=273000 doubles=93 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 Pung/Rd/256000/0 Bonus/F1/1000/0 RoundWindSet/Sw/0/31 DragonSet/Rd/0/31 OwnBonus/F1/0/31
+c0136 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/F3/1000/0
+c0137 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Gd/1000/0
+c0138 won=1 points=257000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 Kong/Sw/256000/0 RoundWindSet/Sw/0/31 SeveralKongs/-/0/31 ObviouslyLast/5p/0/31
+c0139 won=0 points=275000 doubles=62 raw=2147483647 score=500 limit=- Kong/Nw/256000/0 Pung/1p/16000/0 Bonus/F3/1000/0 Bonus/T2/1000/0 Bonus/F4/1000/0 OwnBonus/F3/0/31 RoundBonus/F3/0/31
+c0140 won=0 points=4000 doubles=31 raw=2147483647 score=500 limit=- Pung/2p/1000/0 Bonus/T1/1000/0 Bonus/F2/1000/0 Bonus/T3/1000/0 RoundBonus/T3/0/31
+c0141 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/1m/16000/0 Bonus/F1/1000/0 OwnBonus/F1/0/31
+c0142 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 Pung/1s/16000/0 Bonus/F4/1000/0
+c0143 won=0 points=3000 doubles=62 raw=2147483647 score=500 limit=- Pung/2p/1000/0 Bonus/F2/1000/0 Bonus/T3/1000/0 OwnBonus/T3/0/31 RoundBonus/T3/0/31
+c0144 won=1 points=20000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/1m/16000/0 Bonus/T4/1000/0 Bonus/F2/1000/0 Bonus/T2/1000/0 RoundBonus/T4/0/31
+c0145 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pung/8p/1000/0 Pung/4s/1000/0
+c0146 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T4/1000/0 RoundBonus/T4/0/31
+c0147 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Bonus/F2/1000/0
+c0148 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Bonus/T3/1000/0 Bonus/T1/1000/0
+c0149 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 RoundWindSet/Sw/0/31
+c0150 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F3/1000/0 RoundBonus/F3/0/31
+c0151 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/4m/1000/0 Pung/Rd/16000/0 DragonSet/Rd/0/31
+c0152 won=1 points=4000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 Bonus/F3/1000/0 Bonus/T1/1000/0 Bonus/T4/1000/0 OwnBonus/F3/0/31 RoundBonus/F3/0/31 ObviouslyLast/2s/0/31
+c0154 won=0 points=1000 doubles=31 raw=2147483647 score=500 limit=- Bonus/F1/1000/0 OwnBonus/F1/0/31
+c0155 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Wd/1000/0
+c0156 won=1 points=19000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/8p/16000/0 Bonus/F2/1000/0 Bonus/T4/1000/0 OwnBonus/F2/0/31 RoundBonus/T4/0/31
+c0157 won=0 points=18000 doubles=62 raw=2147483647 score=500 limit=- Pung/4p/16000/0 Bonus/T2/1000/0 Bonus/F4/1000/0 OwnBonus/F4/0/31 RoundBonus/F4/0/31
+c0158 won=1 points=4000 doubles=0 raw=4000 score=500 limit=- Win/-/1000/0 WinTileFromWall/3s/1000/0 OnlyWinningTile/3s/1000/0 Pair/Ww/1000/0
+c0159 won=0 points=20000 doubles=62 raw=2147483647 score=500 limit=- Pung/1p/16000/0 Pung/7p/1000/0 Bonus/T4/1000/0 Bonus/T1/1000/0 Bonus/T3/1000/0 OwnBonus/T4/0/31 RoundBonus/T4/0/31
+c0160 won=0 points=3000 doubles=31 raw=2147483647 score=500 limit=- Bonus/T1/1000/0 Bonus/F3/1000/0 Bonus/F4/1000/0 RoundBonus/T1/0/31
+c0161 won=0 points=19000 doubles=31 raw=2147483647 score=500 limit=- Pung/1s/16000/0 Bonus/T3/1000/0 Bonus/F1/1000/0 Bonus/F2/1000/0 RoundBonus/F1/0/31
+c0162 won=0 points=17000 doubles=62 raw=2147483647 score=500 limit=- Pung/Ew/16000/0 Bonus/F3/1000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31
+c0164 won=1 points=3000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Bonus/T2/1000/0 Bonus/T1/1000/0 RoundBonus/T2/0/31 ObviouslyLast/9p/0/31
+c0165 won=1 points=52000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/6s/1000/0 Pung/Wd/16000/0 Pung/Rd/16000/0 Pung/1s/16000/0 Bonus/T1/1000/0 Bonus/T2/1000/0 DragonSet/Wd/0/31 DragonSet/Rd/0/31 RoundBonus/T2/0/31
+c0166 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/9s/16000/0
+c0167 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/3m/1000/0 Pung/9s/16000/0
+c0168 won=0 points=19000 doubles=93 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 Bonus/F3/1000/0 Bonus/T2/1000/0 Bonus/T4/1000/0 RoundWindSet/Ww/0/31 RoundBonus/F3/0/31 OwnBonus/T4/0/31
+c0169 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pair/Wd/1000/0 Bonus/F2/1000/0
+c0170 won=1 points=259000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9p/1000/0 Pung/Sw/256000/0 Bonus/F1/1000/0 OwnWindSet/Sw/0/31 ObviouslyLast/9p/0/31
+c0171 won=1 points=259000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/3p/1000/0 Kong/Sw/256000/0 Bonus/F1/1000/0 OwnWindSet/Sw/0/31 SeveralKongs/-/0/31 ObviouslyLast/3p/0/31
+c0172 won=1 points=259000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6p/1000/0 Kong/Sw/256000/0 Bonus/F1/1000/0 OwnWindSet/Sw/0/31 SeveralKongs/-/0/31
+c0173 won=1 points=259000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9p/1000/0 Kong/Sw/256000/0 Bonus/F1/1000/0 OwnWindSet/Sw/0/31 SeveralKongs/-/0/31 ObviouslyLast/9p/0/31
+c0174 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/6s/1000/0
+c0175 won=0 points=3000 doubles=62 raw=2147483647 score=500 limit=- Pung/3s/1000/0 Bonus/F3/1000/0 Bonus/T3/1000/0 OwnBonus/F3/0/31 OwnBonus/T3/0/31
+c0176 won=0 points=275000 doubles=62 raw=2147483647 score=500 limit=- Pung/1p/16000/0 Pung/2s/1000/0 Pung/9s/256000/0 Bonus/F3/1000/0 Bonus/T4/1000/0 OwnBonus/F3/0/31 RoundBonus/T4/0/31
+c0177 won=0 points=257000 doubles=62 raw=2147483647 score=500 limit=- Kong/Rd/256000/0 Bonus/F1/1000/0 DragonSet/Rd/0/31 RoundBonus/F1/0/31
+c0178 won=0 points=276000 doubles=93 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 Pung/1p/256000/0 Bonus/F2/1000/0 Bonus/F4/1000/0 Bonus/T1/1000/0 Bonus/T3/1000/0 DragonSet/Gd/0/31 OwnBonus/F4/0/31 RoundBonus/T1/0/31
+c0179 won=0 points=3000 doubles=0 raw=3000 score=500 limit=- Bonus/F4/1000/0 Bonus/F3/1000/0 Bonus/T1/1000/0
+c0180 won=0 points=19000 doubles=93 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 Bonus/T3/1000/0 Bonus/T2/1000/0 Bonus/T4/1000/0 DragonSet/Wd/0/31 RoundBonus/T2/0/31 OwnBonus/T4/0/31
+c0181 won=1 points=19000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/9p/16000/0 Pung/5s/1000/0 Bonus/T3/1000/0 OwnBonus/T3/0/31 ObviouslyLast/8s/0/31
+c0183 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/5m/16000/0 Bonus/T3/1000/0 RoundBonus/T3/0/31
+c0184 won=0 points=3000 doubles=0 raw=3000 score=500 limit=- Bonus/F2/1000/0 Bonus/T1/1000/0 Bonus/F4/1000/0
+c0185 won=0 points=257000 doubles=31 raw=2147483647 score=500 limit=- Kong/Nw/256000/0 Bonus/T1/1000/0 OwnWindSet/Nw/0/31
+c0186 won=1 points=17000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ew/16000/0 OwnWindSet/Ew/0/31 ObviouslyLast/4m/0/31
+c0187 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/7p/16000/0
+c0188 won=0 points=1000 doubles=62 raw=2147483647 score=500 limit=- Bonus/F4/1000/0 OwnBonus/F4/0/31 RoundBonus/F4/0/31
+c0189 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 Pair/Gd/1000/0 DragonSet/Wd/0/31
+c0190 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/4p/1000/0
+c0191 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 WinTileFromWall/5m/1000/0 Pung/8s/1000/0
+c0192 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pung/8p/1000/0 Pung/6s/1000/0
+c0194 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0195 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/8p/1000/0
+c0196 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Wd/1000/0
+c0198 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/8p/1000/0
+c0199 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/1s/16000/0 Pung/2m/1000/0
+c0200 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5m/1000/0
+c0201 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0202 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5p/1000/0
+c0204 won=1 points=19000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/4s/1000/0 Pung/Nw/16000/0 Pung/8s/1000/0 RoundWindSet/Nw/0/31
+c0205 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/8p/16000/0 DragonSet/Rd/0/31
+c0206 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/8p/16000/0
+c0207 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/3m/16000/0
+c0208 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pung/2p/1000/0 Pung/2s/1000/0
+c0209 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/Sw/256000/0
+c0211 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31
+c0212 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 Pung/5p/1000/0
+c0213 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6p/1000/0 Pung/2p/16000/0 ObviouslyLast/6p/0/31
+c0214 won=1 points=18000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6p/1000/0 Kong/2p/16000/0 SeveralKongs/-/0/31 ObviouslyLast/6p/0/31
+c0215 won=1 points=18000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9p/1000/0 Kong/2p/16000/0 SeveralKongs/-/0/31 ObviouslyLast/9p/0/31
+c0216 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 Pung/1p/16000/0 DragonSet/Gd/0/31
+c0217 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 Pair/Wd/1000/0 DragonSet/Gd/0/31
+c0219 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/1m/16000/0 ObviouslyLast/1m/0/31
+c0221 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pair/Wd/1000/0 DragonSet/Rd/0/31
+c0222 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/Ew/256000/0
+c0223 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5s/1000/0
+c0225 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Nw/16000/0 RoundWindSet/Nw/0/31
+c0227 won=1 points=257000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ew/256000/0 ObviouslyLast/8m/0/31
+c0228 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/5s/1000/0
+c0229 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/8s/1000/0
+c0231 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5m/1000/0 Pung/5m/1000/0 ObviouslyLast/5m/0/31
+c0232 won=0 points=32000 doubles=0 raw=32000 score=500 limit=- Pung/9p/16000/0 Pung/6s/16000/0
+c0233 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Wd/256000/0 DragonSet/Wd/0/31
+c0234 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/7s/1000/0
+c0235 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+c0236 won=1 points=33000 doubles=0 raw=33000 score=500 limit=- Win/-/1000/0 Pung/1p/16000/0 Pung/Ww/16000/0
+c0238 won=1 points=34000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/8p/1000/0 Pung/Wd/16000/0 Pung/5p/16000/0 DragonSet/Wd/0/31
+c0240 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Nw/16000/0 RoundWindSet/Nw/0/31
+c0241 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/Gd/1000/0 Pair/Gd/1000/0
+c0243 won=0 points=33000 doubles=0 raw=33000 score=500 limit=- Pung/1m/16000/0 Pung/9m/16000/0 Pair/Ew/1000/0
+c0245 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7m/1000/0 Pung/7s/1000/0
+c0247 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/3s/16000/0
+c0249 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+c0250 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+c0251 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/9m/16000/0
+c0253 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 ObviouslyLast/2p/0/31
+c0254 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/6m/1000/0 Pung/2m/16000/0
+c0255 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Nw/1000/0
+c0256 won=1 points=1000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31 ObviouslyLast/7p/0/31
+c0257 won=0 points=257000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ew/256000/0 Pair/Nw/1000/0 OwnWindSet/Ew/0/31
+c0258 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/Ww/256000/0
+c0259 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 Pung/7s/1000/0
+c0260 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1s/16000/0
+c0262 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 OwnWindSet/Ww/0/31
+c0263 won=0 points=272000 doubles=31 raw=2147483647 score=500 limit=- Pung/Nw/16000/0 Pung/Ww/256000/0 OwnWindSet/Nw/0/31
+c0265 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pung/2s/1000/0 Pair/Nw/1000/0
+c0266 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 DragonSet/Gd/0/31
+c0268 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 DragonSet/Gd/0/31
+c0269 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/1p/16000/0 Pung/2p/1000/0 ObviouslyLast/7s/0/31
+c0271 won=0 points=32000 doubles=0 raw=32000 score=500 limit=- Pung/9p/16000/0 Pung/1p/16000/0
+c0272 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1p/16000/0
+c0273 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7m/1000/0 Pung/6m/16000/0
+c0274 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Nw/256000/0 RoundWindSet/Nw/0/31
+c0275 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/8s/1000/0
+c0276 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0278 won=0 points=16000 doubles=62 raw=2147483647 score=500 limit=- Pung/Ew/16000/0 OwnWindSet/Ew/0/31 RoundWindSet/Ew/0/31
+c0279 won=0 points=257000 doubles=0 raw=257000 score=500 limit=- Kong/1s/256000/0 Pung/3m/1000/0
+c0280 won=0 points=272000 doubles=0 raw=272000 score=500 limit=- Kong/Nw/256000/0 Pung/4m/16000/0
+c0281 won=1 points=274000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7s/1000/0 Pung/Gd/16000/0 Kong/Rd/256000/0 DragonSet/Gd/0/31 DragonSet/Rd/0/31 SeveralKongs/-/0/31 ObviouslyLast/7s/0/31
+c0282 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Sw/1000/0
+c0283 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7p/1000/0 Pung/6m/1000/0
+c0284 won=0 points=32000 doubles=0 raw=32000 score=500 limit=- Pung/3s/16000/0 Pung/5m/16000/0
+c0285 won=0 points=272000 doubles=31 raw=2147483647 score=500 limit=- Pung/4s/16000/0 Pung/Sw/256000/0 OwnWindSet/Sw/0/31
+c0286 won=0 points=272000 doubles=31 raw=2147483647 score=500 limit=- Kong/Sw/256000/0 Pung/4s/16000/0 OwnWindSet/Sw/0/31
+c0287 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Rd/16000/0 DragonSet/Rd/0/31
+c0288 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/9s/16000/0 Pung/8s/1000/0
+c0289 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 Pung/2p/1000/0
+c0290 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1s/16000/0
+c0291 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+c0292 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1s/16000/0
+c0293 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Sw/16000/0 RoundWindSet/Sw/0/31
+c0294 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/6p/16000/0
+c0295 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/Nw/16000/0 Pung/4s/1000/0
+c0297 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31
+c0298 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/Ew/256000/0
+c0300 won=1 points=34000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9s/1000/0 Pung/Gd/16000/0 Pung/3p/16000/0 DragonSet/Gd/0/31
+c0302 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/7p/1000/0 Pung/2p/16000/0
+c0303 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/2m/1000/0
+c0304 won=1 points=33000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ew/16000/0 Pung/5s/16000/0 RoundWindSet/Ew/0/31 ObviouslyLast/6p/0/31
+c0305 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/7s/1000/0
+c0308 won=1 points=516000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/1s/1000/0 Pung/7s/1000/0 Pung/8m/1000/0 Pung/9p/256000/0 Pung/1s/256000/0 OnlyPungs/-/0/31 ObviouslyLast/1s/0/31
+c0309 won=1 points=276000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/2s/1000/0 Pung/7s/1000/0 Pung/8m/1000/0 Kong/9p/256000/0 Pung/2s/16000/0 OnlyPungs/-/0/31 SeveralKongs/-/0/31 ObviouslyLast/2s/0/31
+c0310 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/4p/1000/0
+c0311 won=1 points=275000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/7s/1000/0 Pung/8m/1000/0 Kong/9p/256000/0 Pung/1s/16000/0 OnlyPungs/-/0/31 SeveralKongs/-/0/31 ObviouslyLast/1s/0/31
+c0314 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/3m/1000/0
+c0315 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/6s/16000/0 ObviouslyLast/9s/0/31
+c0317 won=0 points=17000 doubles=0 raw=17000 score=500 limit=- Pung/3m/16000/0 Pair/Ww/1000/0
+c0318 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/6m/16000/0
+c0319 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/7p/1000/0
+c0321 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/8p/1000/0
+c0322 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Gd/1000/0
+c0324 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+c0325 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/8p/1000/0
+c0326 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/2s/16000/0
+c0327 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/7s/16000/0
+c0328 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Nw/16000/0
+c0330 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/8s/1000/0
+c0331 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Ew/16000/0
+c0333 won=1 points=18000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7m/1000/0 Pung/1p/16000/0 ObviouslyLast/7m/0/31
+c0335 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Wd/256000/0 DragonSet/Wd/0/31
+c0336 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/Ww/16000/0
+c0337 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Ew/1000/0
+c0338 won=1 points=2000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pair/Ww/1000/0 ObviouslyLast/9m/0/31
+c0339 won=0 points=272000 doubles=0 raw=272000 score=500 limit=- Pung/9p/256000/0 Pung/5m/16000/0
+c0340 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/3p/16000/0 DragonSet/Rd/0/31
+c0342 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pung/8m/1000/0 Pung/8s/1000/0
+c0343 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/Nw/16000/0 Pung/4p/1000/0 RoundWindSet/Nw/0/31
+c0344 won=0 points=257000 doubles=0 raw=257000 score=500 limit=- Kong/Ww/256000/0 Pung/6s/1000/0
+c0346 won=1 points=258000 doubles=0 raw=258000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7p/1000/0 Pung/Ww/256000/0
+c0347 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Wd/1000/0
+c0349 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0350 won=0 points=32000 doubles=62 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 Pung/4s/16000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31
+c0351 won=1 points=35000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/7s/1000/0 OnlyWinningTile/7s/1000/0 Pung/Wd/16000/0 Pung/4s/16000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 ObviouslyLast/7s/0/31
+c0352 won=1 points=35000 doubles=124 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/7s/1000/0 OnlyWinningTile/7s/1000/0 Pung/Wd/16000/0 Kong/4s/16000/0 DragonSet/Wd/0/31 OneSuitWithHonours/-/0/31 SeveralKongs/-/0/31 ObviouslyLast/7s/0/31
+c0353 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1m/16000/0
+c0354 won=1 points=259000 doubles=93 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/6s/1000/0 OnlyWinningTile/6s/1000/0 Kong/Rd/256000/0 DragonSet/Rd/0/31 SeveralKongs/-/0/31 LooseTile/6s/0/31
+c0355 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/1s/256000/0
+c0356 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 Pung/Ew/16000/0 Pung/7p/1000/0
+c0357 won=0 points=2000 doubles=0 raw=2000 score=500 limit=- Pung/3s/1000/0 Pair/Rd/1000/0
+c0358 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Nw/16000/0
+c0359 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0360 won=0 points=512000 doubles=31 raw=2147483647 score=500 limit=- Pung/1p/256000/0 Pung/Wd/256000/0 DragonSet/Wd/0/31
+c0361 won=1 points=258000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5p/1000/0 Pung/Rd/256000/0 DragonSet/Rd/0/31
+c0362 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1m/16000/0
+c0363 won=1 points=275000 doubles=0 raw=275000 score=500 limit=- Win/-/1000/0 WinTileFromWall/6p/1000/0 Pung/5p/1000/0 Pung/6p/16000/0 Pung/Sw/256000/0
+c0364 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Gd/1000/0
+c0366 won=0 points=32000 doubles=0 raw=32000 score=500 limit=- Pung/Nw/16000/0 Pung/7p/16000/0
+c0368 won=0 points=272000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/9m/256000/0 DragonSet/Rd/0/31
+c0369 won=1 points=18000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/5s/1000/0 Pung/Gd/16000/0 DragonSet/Gd/0/31 ObviouslyLast/5s/0/31
+c0370 won=0 points=272000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Kong/1m/256000/0 DragonSet/Rd/0/31
+c0372 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Gd/1000/0
+c0373 won=0 points=272000 doubles=62 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 Pung/Nw/256000/0 DragonSet/Gd/0/31 RoundWindSet/Nw/0/31
+c0374 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/7p/16000/0
+c0375 won=0 points=32000 doubles=0 raw=32000 score=500 limit=- Pung/Ww/16000/0 Pung/9s/16000/0
+c0376 won=1 points=17000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Wd/16000/0 DragonSet/Wd/0/31 ObviouslyLast/5s/0/31
+c0377 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/7p/1000/0
+c0378 won=0 points=256000 doubles=0 raw=256000 score=500 limit=- Pung/9p/256000/0
+c0379 won=0 points=32000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 Pung/6s/16000/0 DragonSet/Rd/0/31
+c0381 won=0 points=4097000 doubles=0 raw=4097000 score=500 limit=- Kong/Ww/4096000/0 Pair/Sw/1000/0
+c0382 won=1 points=17000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Rd/16000/0 DragonSet/Rd/0/31
+c0384 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/6s/16000/0
+c0386 won=1 points=34000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7p/1000/0 Pung/Ew/16000/0 Pung/Rd/16000/0 OwnWindSet/Ew/0/31 DragonSet/Rd/0/31
+c0387 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 DragonSet/Rd/0/31
+c0388 won=1 points=19000 doubles=0 raw=19000 score=500 limit=- Win/-/1000/0 WinTileFromWall/5s/1000/0 Pung/1m/16000/0 Pung/2s/1000/0
+c0389 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Rd/16000/0 DragonSet/Rd/0/31
+c0391 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/2m/1000/0
+c0392 won=0 points=258000 doubles=0 raw=258000 score=500 limit=- Pung/6m/1000/0 Pung/1p/256000/0 Pair/Ew/1000/0
+c0396 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Nw/1000/0
+c0398 won=1 points=1000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 NoPoints/-/0/31
+c0399 won=0 points=3000 doubles=0 raw=3000 score=500 limit=- Pung/8m/1000/0 Pung/8s/1000/0 Pair/Rd/1000/0
+c0400 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/6s/1000/0
+c0401 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Ew/1000/0
+c0402 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Ww/16000/0
+c0403 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Rd/1000/0
+c0404 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 RoundWindSet/Sw/0/31
+c0405 won=1 points=2000 doubles=0 raw=2000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/8s/1000/0
+c0406 won=0 points=256000 doubles=31 raw=2147483647 score=500 limit=- Kong/Nw/256000/0 OwnWindSet/Nw/0/31
+c0407 won=1 points=3000 doubles=31 raw=2147483647 score=500 limit=- Win/-/1000/0 WinTileFromWall/9m/1000/0 Pung/4p/1000/0 ObviouslyLast/9m/0/31
+c0408 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/Ww/16000/0 Pair/Sw/1000/0 OwnWindSet/Ww/0/31
+c0409 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/Sw/16000/0
+c0410 won=1 points=20000 doubles=0 raw=20000 score=500 limit=- Win/-/1000/0 WinTileFromWall/5m/1000/0 OnlyWinningTile/5m/1000/0 Pung/9p/16000/0 Pair/Gd/1000/0
+c0411 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9s/16000/0
+c0412 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1s/16000/0
+c0414 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9p/16000/0
+c0415 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 DragonSet/Gd/0/31
+c0418 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/3p/1000/0
+c0419 won=1 points=258000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 OnlyWinningTile/7s/1000/0 Kong/Rd/256000/0 DragonSet/Rd/0/31 SeveralKongs/-/0/31
+c0422 won=1 points=257000 doubles=0 raw=257000 score=500 limit=- Win/-/1000/0 Pung/1m/256000/0
+c0423 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pung/6s/1000/0
+c0424 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 WinTileFromWall/4m/1000/0 Pung/3p/16000/0
+c0425 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/5p/16000/0
+c0427 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 DragonSet/Wd/0/31
+c0428 won=1 points=18000 doubles=0 raw=18000 score=500 limit=- Win/-/1000/0 OnlyWinningTile/3s/1000/0 Pung/Ww/16000/0
+c0430 won=0 points=1000 doubles=0 raw=1000 score=500 limit=- Pair/Wd/1000/0
+c0431 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1p/16000/0
+c0432 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/3s/16000/0
+c0434 won=0 points=17000 doubles=31 raw=2147483647 score=500 limit=- Pung/Nw/16000/0 Pung/5p/1000/0 RoundWindSet/Nw/0/31
+c0435 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/4s/16000/0
+c0436 won=0 points=33000 doubles=0 raw=33000 score=500 limit=- Pung/Ww/16000/0 Pung/9p/16000/0 Pung/3m/1000/0
+c0437 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Sw/16000/0 OwnWindSet/Sw/0/31
+c0438 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/1p/16000/0
+c0439 won=1 points=19000 doubles=62 raw=2147483647 score=500 limit=- Win/-/1000/0 Pung/Ew/16000/0 Pung/3s/1000/0 Pair/Nw/1000/0 RoundWindSet/Ew/0/31 ObviouslyLast/7p/0/31
+c0440 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/9m/16000/0
+c0441 won=0 points=18000 doubles=31 raw=2147483647 score=500 limit=- Pung/Wd/16000/0 Pair/Sw/2000/0 DragonSet/Wd/0/31
+c0442 won=1 points=3000 doubles=0 raw=3000 score=500 limit=- Win/-/1000/0 Pung/8s/1000/0 Pung/6p/1000/0
+c0445 won=0 points=16000 doubles=31 raw=2147483647 score=500 limit=- Pung/Gd/16000/0 DragonSet/Gd/0/31
+c0446 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/Nw/16000/0
+c0447 won=0 points=16000 doubles=0 raw=16000 score=500 limit=- Pung/6m/16000/0
+c0448 won=1 points=17000 doubles=0 raw=17000 score=500 limit=- Win/-/1000/0 Pung/1m/16000/0
+c0449 won=0 points=32000 doubles=0 raw=32000 score=500 limit=- Pung/Ew/16000/0 Pung/Ww/16000/0
+c0450 won=0 points=273000 doubles=62 raw=2147483647 score=500 limit=- Pung/Nw/16000/0 Kong/Sw/256000/0 Pair/Wd/1000/0 RoundWindSet/Nw/0/31 OwnWindSet/Sw/0/31

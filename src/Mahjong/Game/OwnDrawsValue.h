@@ -1,17 +1,18 @@
 #pragma once
 
-#include <Mahjong/Game/Seats.h>
+#include <Mahjong/Game/Payments.h>
 
 namespace BECore::Mahjong {
 
     /**
      * The arithmetic under the value of a discard from the seat's own draws (`OwnDraws.h`): what a win pays, what a standing hand costs or
-     * earns when another seat wins, and the chance that nobody else has won after some draws. Pure: no `TableView`, no rng.
+     * earns when another seat wins, and the chance that nobody else has won after some draws. Pure: no `TableView`, no rng. Both
+     * payments are `Settle` of a made-up table under the rules asked, so there is no second copy of the payment rule.
      *
      * **Fixed point, so one input gives one choice on every platform.** A probability is an integer over `kOwnDrawsProbBase`, a value is
      * an `int64_t` in milli-points (`kMilliPerPoint` to a point). Every division goes through `RoundedDiv` (round half up) or, for a numerator that can be negative, `RoundedDivSigned` (the same on
-     * the magnitude). No `double` is used in a choice. A score is an `int` up to `LimitCap(INT_MAX)`, a milli-point value of it with the largest factor is far inside an `int64_t`, so a huge limit
-     * cannot overflow.
+     * the magnitude). No `double` is used in a choice. `Settle` holds every score and payment (`kMaxPayment`), so a milli-point value is
+     * far inside an `int64_t`.
      */
 
     /// A probability of 1.
@@ -57,25 +58,26 @@ namespace BECore::Mahjong {
     /// `numerator / denominator` rounded half away from zero (`RoundedDiv` of the magnitude); `denominator` is positive.
     [[nodiscard]] int64_t RoundedDivSigned(int64_t numerator, int64_t denominator) noexcept;
 
-    /// What a win of `score` points pays the seat, in milli-points: the winner receives `score` from each of the three others, and a
-    /// payment with East is `eastFactor` times larger (`RuleSet::eastPaymentFactor`). So East gets three such payments and any other
-    /// seat one (East's) and two plain ones. `Settle` agrees.
-    [[nodiscard]] int64_t WinPayoff(int score, bool seatIsEast, int eastFactor) noexcept;
+    /**
+     * @brief What a win of `score` points by `source` pays the seat, in milli-points.
+     *
+     * The seat wins at a table where it is East (`seatIsEast`) or one other fixed seat is, and the losers stand at the typical score
+     * (`kTypicalScores`). A win on another seat's tile (a discard, a robbed kong) is the average over the three seats that can have
+     * given it, rounded half away from zero.
+     */
+    [[nodiscard]] int64_t WinPayoff(int score, bool seatIsEast, WinSource source, const RuleSet& rules);
 
     /**
      * @brief What the seat's standing hand is worth when another seat wins, in milli-points, on average over which seat wins.
      *
-     * The seat pays the winner `typical.winner` and settles with each of the two other losers by the difference of the scores,
-     * `standingScore - typical.loser` (a negative difference is a payment). A payment that involves East is `eastFactor` times
-     * larger: an East seat has the factor on all three payments; another seat has it on the payment with East only, and East is the
-     * winner with chance 1/3 and one of the two losers with chance 2/3, so each payment carries the expected factor
-     * `(eastFactor + kSeatCount - 2) / (kSeatCount - 1)`, kept as a fraction of integers. The value is `factor x (losers x
-     * (standing - loser) - winner)` points, rounded half away from zero. A drawn hand pays nothing and is not this function's business.
+     * The seat stands at `standingScore`, East as for `WinPayoff`; each of the three others in turn wins by a self-draw with
+     * `typical.winner` while the other two stand at `typical.loser`. The average of the seat's changes is rounded half away from
+     * zero. A drawn hand pays nothing and is not this function's business.
      */
-    [[nodiscard]] int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor, const TypicalScores& typical) noexcept;
+    [[nodiscard]] int64_t NotWinningValue(int standingScore, bool seatIsEast, const TypicalScores& typical, const RuleSet& rules);
 
     /// `NotWinningValue` at the typical scores of the table (`kTypicalScores`).
-    [[nodiscard]] int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor) noexcept;
+    [[nodiscard]] int64_t NotWinningValue(int standingScore, bool seatIsEast, const RuleSet& rules);
 
     /**
      * @brief The chance, over `kOwnDrawsProbBase`, that at least one of the `kOpponentDiscardsPerRound` discards of a round is a kind

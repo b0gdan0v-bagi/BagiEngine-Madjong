@@ -1,0 +1,8 @@
+t0049 won=1 points=54 doubles=3 raw=432 score=440 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/1p/8/0 Pung/9p/8/0 Pung/1s/8/0 Pung/9m/8/0 OnlyPungs/-/0/1 TerminalsOrHonoursEverywhere/-/0/1 FullyConcealed/-/0/1
+t0164 won=1 points=56 doubles=3 raw=448 score=450 limit=- Win/-/20/0 WinTileFromWall/9s/2/0 OnlyWinningTile/9s/2/0 Pung/1p/8/0 Pung/9p/8/0 Pung/1s/8/0 Pung/9m/8/0 OnlyPungs/-/0/1 TerminalsOrHonoursEverywhere/-/0/1 FullyConcealed/-/0/1
+t0165 won=1 points=52 doubles=2 raw=208 score=210 limit=- Win/-/20/0 WinTileFromWall/9s/2/0 OnlyWinningTile/9s/2/0 Pung/9m/4/0 Pung/1p/8/0 Pung/9p/8/0 Pung/1s/8/0 OnlyPungs/-/0/1 TerminalsOrHonoursEverywhere/-/0/1
+h0243 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0244 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0245 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0288 won=1 points=0 doubles=0 raw=500 score=500 limit=LastTileOneDot LastTileOneDot/-/0/0
+h0289 won=1 points=54 doubles=4 raw=864 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/1p/8/0 Pung/9p/8/0 Pung/1s/8/0 Pung/9m/8/0 OnlyPungs/-/0/1 TerminalsOrHonoursEverywhere/-/0/1 FullyConcealed/-/0/1 LooseTile/1p/0/1

@@ -353,23 +353,23 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_TRUE(Contains(text, kDealtTiles)) << where;
                     break;
                 case kPointsPage:
-                    EXPECT_TRUE(Contains(text, kWinPoints)) << where;
-                    EXPECT_TRUE(Contains(text, kWinTileFromWallPoints)) << where;
-                    EXPECT_TRUE(Contains(text, kOnlyWinningTilePoints)) << where;
+                    EXPECT_TRUE(Contains(text, kWinning)) << where;
+                    EXPECT_TRUE(Contains(text, kWallTile)) << where;
+                    EXPECT_TRUE(Contains(text, kOnlyTile)) << where;
                     EXPECT_TRUE(Contains(text, kHonourPointsFactor)) << where;
                     EXPECT_TRUE(Contains(text, kKongPointsFactor)) << where;
                     break;
                 case kDoublesPage:
-                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit))) << where;
+                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit, kScoreRounding))) << where;
                     EXPECT_TRUE(Contains(text, kScoreRounding)) << where;
                     break;
                 case kWinnerPage:
-                    EXPECT_TRUE(Contains(text, kWinPoints)) << where;
+                    EXPECT_TRUE(Contains(text, kWinning)) << where;
                     EXPECT_TRUE(Contains(text, kObviouslyLastCopies)) << where;
                     EXPECT_TRUE(Contains(text, kSeveralKongsCount)) << where;
                     break;
                 case kLimitPage:
-                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit))) << where;
+                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit, kScoreRounding))) << where;
                     EXPECT_TRUE(Contains(text, kOrphanKinds)) << where;
                     break;
                 case kPaymentsPage:
@@ -451,12 +451,13 @@ namespace BECore::Mahjong::Tests {
 
         /// An example item as the page words it: the score line of `ScoreSeat` behind the prefix of its kind ("Open: Pung of 5 Dots: 2").
         String PointsItem(const UIStrings& strings, const char* prefixKey, const ScoreLine& line) {
-            return prefixKey == nullptr ? ScoreLineText(strings, line) : Tr(strings, prefixKey, {{"line", ScoreLineText(strings, line)}});
+            const String text = ScoreLineText(strings, line, false);
+            return prefixKey == nullptr ? text : Tr(strings, prefixKey, {{"line", text}});
         }
 
         /// A kind as the doubles pages print it: its name and the doubles of the score, no tile.
         String DoublesItem(const UIStrings& strings, const ScoreBreakdown& breakdown, ScoreKind kind) {
-            return ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, LineOfKind(breakdown, kind).doubles});
+            return ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, LineOfKind(breakdown, kind).doubles}, false);
         }
 
     }  // namespace
@@ -488,9 +489,9 @@ namespace BECore::Mahjong::Tests {
             }
 
             const ScoreBreakdown winner = ScoreSeat(MakeWinnerInput("1p 2p 3p 7m 8m 9m 5s 5s 5s Rd Rd Rd 9p 9p", "9p"));
-            EXPECT_EQ(LinePoints(winner, ScoreKind::Win), kWinPoints) << where;
-            EXPECT_EQ(LinePoints(winner, ScoreKind::WinTileFromWall), kWinTileFromWallPoints) << where;
-            EXPECT_EQ(LinePoints(winner, ScoreKind::OnlyWinningTile), kOnlyWinningTilePoints) << where;
+            EXPECT_EQ(LinePoints(winner, ScoreKind::Win), kWinning) << where;
+            EXPECT_EQ(LinePoints(winner, ScoreKind::WinTileFromWall), kWallTile) << where;
+            EXPECT_EQ(LinePoints(winner, ScoreKind::OnlyWinningTile), kOnlyTile) << where;
             const String text = AllText(page);
             EXPECT_TRUE(Contains(text, LinePoints(winner, ScoreKind::Win))) << where;
             EXPECT_TRUE(Contains(text, LinePoints(winner, ScoreKind::WinTileFromWall))) << where;
@@ -498,8 +499,8 @@ namespace BECore::Mahjong::Tests {
 
             // the chow is worth nothing and the pairs of the page are the ones that score
             EXPECT_EQ(ScoreSeat(MakeInput(kQuietChows, {OpenChow(T("4s"))})).points, 0) << where;
-            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::South)).points, kPairPoints) << where;
-            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::West, Wind::South)).points, kPairPoints) << where;
+            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::South)).points, kScoringPair) << where;
+            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::West, Wind::South)).points, kScoringPair) << where;
         });
     }
 
@@ -523,7 +524,7 @@ namespace BECore::Mahjong::Tests {
             // the order the page says: points times the multiplier, then the limit, then rounded up
             const ScoreBreakdown score = ScoreSeat(MakeInput(Format("{} Rd Rd Rd 5p 5p", quiet)));
             EXPECT_EQ(score.raw, score.points << score.doubles) << where;
-            EXPECT_EQ(score.score, RoundUpTo(std::min(score.raw, LimitCap(kDefaultLimit)))) << where;
+            EXPECT_EQ(score.score, RoundedUp(std::min(score.raw, LimitCap(kDefaultLimit, kScoreRounding)))) << where;
         });
     }
 
@@ -584,7 +585,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(page.items.size(), static_cast<size_t>(kLimitKinds)) << where;
             Set<String> names;
             for (int kind = kFirst; kind <= kLast; ++kind) {
-                const String expected = ScoreLineText(strings, ScoreLine{static_cast<ScoreKind>(kind), Tile{}, 0, 0});
+                const String expected = ScoreLineText(strings, ScoreLine{static_cast<ScoreKind>(kind), Tile{}, 0, 0}, true);
                 EXPECT_EQ(page.items[static_cast<size_t>(kind - kFirst)], expected) << where;
                 EXPECT_TRUE(HasItem(page, expected)) << where;
                 names.insert(expected);
@@ -639,10 +640,10 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(kongs.lines.size(), ClassicPage(strings, kKongsPage).lines.size() + 1) << Where(language, kKongsPage);
             EXPECT_TRUE(Contains(kongs.lines.back(), static_cast<int>(kBonusCount))) << Where(language, kKongsPage);
 
-            EXPECT_TRUE(HasItem(FormatRulesPage(strings, settings, kPointsPage), ScoreLineText(strings, ScoreLine{ScoreKind::Bonus, Tile{}, 47, 0}))) << Where(language, kPointsPage);
+            EXPECT_TRUE(HasItem(FormatRulesPage(strings, settings, kPointsPage), ScoreLineText(strings, ScoreLine{ScoreKind::Bonus, Tile{}, 47, 0}, false))) << Where(language, kPointsPage);
             const RulesPage doubles = FormatRulesPage(strings, settings, kDoublesPage);
-            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::OwnBonus, Tile{}, 0, 2}))) << Where(language, kDoublesPage);
-            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::RoundBonus, Tile{}, 0, 3}))) << Where(language, kDoublesPage);
+            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::OwnBonus, Tile{}, 0, 2}, false))) << Where(language, kDoublesPage);
+            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::RoundBonus, Tile{}, 0, 3}, false))) << Where(language, kDoublesPage);
         });
     }
 
@@ -658,18 +659,18 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulesTextTest, ThePaymentsPageSaysWhatSettleDoes) {
         constexpr int kWinnerScore = 100;
-        const SeatScores deltas = Settle({0, kWinnerScore, 0, 0}, kSeat1, kSeat0);
+        const SeatScores deltas = ClassicSettle({0, kWinnerScore, 0, 0}, kSeat1, kSeat0);
         EXPECT_EQ(deltas[kSeat0], -kWinnerScore * kEastPaymentFactor);
         EXPECT_EQ(deltas[kSeat2], -kWinnerScore);
         EXPECT_EQ(deltas[kSeat3], -kWinnerScore);
         EXPECT_EQ(Sum(deltas), 0);
         // East as the winner receives the factor from everyone; the losers settle among themselves once (seat 2 has 40 more than seats 1 and 3)
         constexpr int kLead = 40;
-        const SeatScores eastWins = Settle({kWinnerScore, 0, kLead, 0}, kSeat0, kSeat0);
+        const SeatScores eastWins = ClassicSettle({kWinnerScore, 0, kLead, 0}, kSeat0, kSeat0);
         EXPECT_EQ(eastWins[kSeat0], 3 * kWinnerScore * kEastPaymentFactor);
         EXPECT_EQ(eastWins[kSeat1], -kWinnerScore * kEastPaymentFactor - kLead);
         EXPECT_EQ(eastWins[kSeat2], -kWinnerScore * kEastPaymentFactor + 2 * kLead);
-        const SeatScores drawn = Settle({100, 50, 30, 0}, kNoSeat, kSeat0);
+        const SeatScores drawn = ClassicSettle({100, 50, 30, 0}, kNoSeat, kSeat0);
         for (const int delta : drawn) {
             EXPECT_EQ(delta, 0);
         }

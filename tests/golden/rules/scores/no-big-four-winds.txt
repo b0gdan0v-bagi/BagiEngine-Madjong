@@ -1,0 +1,13 @@
+t0054 won=1 points=54 doubles=5 raw=1728 score=500 limit=- Win/-/20/0 WinTileFromWall/Ew/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Nw/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0182 won=1 points=56 doubles=5 raw=1792 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Nw/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0183 won=1 points=64 doubles=4 raw=1024 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Kong/Nw/16/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1
+t0215 won=1 points=56 doubles=5 raw=1792 score=300 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Nw/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0216 won=1 points=56 doubles=5 raw=1792 score=300 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Nw/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+h0252 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0253 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0254 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0275 won=1 points=56 doubles=6 raw=3584 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OnlyWinningTile/1p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Nw/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 TerminalsOrHonoursEverywhere/-/0/1 FullyConcealed/-/0/1
+h0276 won=1 points=0 doubles=0 raw=500 score=500 limit=LastTileOneDot LastTileOneDot/-/0/0
+h0277 won=1 points=56 doubles=7 raw=7168 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OnlyWinningTile/1p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Nw/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 TerminalsOrHonoursEverywhere/-/0/1 FullyConcealed/-/0/1 LooseTile/1p/0/1
+h0278 won=1 points=56 doubles=6 raw=3584 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Nw/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1 LastTile/5p/0/1
+h0279 won=1 points=0 doubles=0 raw=500 score=500 limit=LooseTileFiveDots LooseTileFiveDots/-/0/0
