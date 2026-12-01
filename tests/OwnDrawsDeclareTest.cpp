@@ -33,6 +33,10 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kDeadWait = "1p 2p 3p 4s 5s 6s 7m 8m 9m 2p 4p 9s 9s Nw";
         constexpr const char* kDeadWaitPile = "3p 3p 3p";
 
+        // Discarding the 5p leaves a pair wait on 6p and Ew (2 + 2 unseen copies), discarding a 6p the open wait on 4p and 7p (4 + 4):
+        // Normal declares for the copies, the value for the pung of Ew with its two doubles.
+        constexpr const char* kDearPairOrWideWait = "1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 6p 6p Ew Ew";
+
         LevelProfile ByDeclaration(int depth = kDepth) {
             LevelProfile profile = kNormalProfile;
             profile.ownDrawsDeclareDepth = depth;
@@ -102,6 +106,28 @@ namespace BECore::Mahjong::Tests {
         // Normal declares here.
         MahjongRng rng(kRngSeed);
         EXPECT_EQ(DecideTurn(view, rng, kNormalProfile).step, TurnStep::Declare);
+    }
+
+    TEST(OwnDrawsDeclareTest, WhenNowWinsTheKnobDecidesNoWaitAndTheValuedOneIsDeclaredOnlyWithPickWait) {
+        const TableView view = MakeView(kDearPairOrWideWait);
+        const Vector<DiscardValue> now = ValueWaits(view);
+        const Vector<DiscardValue> later = ValueLater(view, kModel);
+        ASSERT_FALSE(now.empty());
+        ASSERT_FALSE(later.empty());
+        ASSERT_EQ(now.front().tile, T("5p"));
+        ASSERT_GE(now.front().expected, later.front().expected);
+
+        MahjongRng alone(kRngSeed);
+        const TurnDecision normalWait = DecideTurn(view, alone, ByDeclaration());
+        EXPECT_EQ(normalWait.step, TurnStep::Declare);
+        EXPECT_EQ(normalWait.action, HandAction::MakeDiscard(T("6p"), true));
+
+        LevelProfile picking = ByDeclaration();
+        picking.ownDrawsPickWait = true;
+        MahjongRng both(kRngSeed);
+        const TurnDecision valuedWait = DecideTurn(view, both, picking);
+        EXPECT_EQ(valuedWait.step, TurnStep::Declare);
+        EXPECT_EQ(valuedWait.action, HandAction::MakeDiscard(now.front().tile, true));
     }
 
     TEST(OwnDrawsDeclareTest, TheRollOfSkipDeclarationPercentComesFirstAndThenNothingChanges) {

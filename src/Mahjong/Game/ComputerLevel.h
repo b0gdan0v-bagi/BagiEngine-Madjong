@@ -8,8 +8,8 @@ namespace BECore::Mahjong {
 
     /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Two real players exist,
     /// `Easy` (1, `kEasyProfile`) and `Normal` (5, the default); 2..4 lie between them, and 6..10 are Normal placeholders because no
-    /// stronger player fits the time rule (`Game/CLAUDE.md`, "Computer player"). A number outside 1..10 is a defect; `LevelOf` is the
-    /// checked way in.
+    /// player has been shown stronger than Normal (`docs/bot-search.md`, "Levels"). A number outside 1..10 is a defect; `LevelOf` is
+    /// the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
@@ -104,10 +104,9 @@ namespace BECore::Mahjong {
     inline constexpr int kSearchMaxCandidates = 12;
     inline constexpr int kSearchMaxMargin = 100;
 
-    /// The budget of the search player that fits the time rule: the slowest decision (the first discard of 14 tiles with every candidate)
-    /// takes at most 0.3 s in a **Debug** build, so the answer is there within the pause `kComputerStepSeconds`. **No level uses it**
-    /// (`docs/bot-search.md`, "Levels"); the arena sets the same numbers from the command line, `normal:searchWorlds=2`. The margin is
-    /// not set by time but by the arena's rows of that document.
+    /// The budget the search player was measured at (`docs/bot-search.md`, "The budget"). **No level uses it** (the same page,
+    /// "Levels"); the arena sets such knobs from the command line, `normal:searchWorlds=2`. The margin is not set by time but by the
+    /// arena's rows of that document.
     inline constexpr int kSearchWorlds = 2;
     inline constexpr int kSearchCandidates = 4;
     inline constexpr int kSearchMargin = 30;
@@ -133,6 +132,16 @@ namespace BECore::Mahjong {
 
     /// The tiles left in the wall at which the wall slope of a claim (`wClaimWall`) is one whole weight: `wClaimWall * liveCount / kWallWeightUnit`.
     inline constexpr int kWallWeightUnit = 100;
+
+    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; **no level has a plan**). `kHandPlanSpeed` is no plan: the fastest
+    /// win, which is Normal's own aim.
+    inline constexpr int kHandPlanSpeed = 0;
+    inline constexpr int kHandPlanOneSuit = 1;
+    inline constexpr int kHandPlanPungs = 2;
+    inline constexpr int kHandPlanConcealed = 3;
+    inline constexpr int kHandPlanMax = kHandPlanConcealed;
+    /// The largest `LevelProfile::planFromDiscard`, which the arena accepts from the command line.
+    inline constexpr int kPlanFromDiscardMax = 24;
 
     /// The weights with which the weighted player is Normal exactly (`docs/bot-weights.md`, "Policy"). Normal ranks by shanten, then
     /// acceptance, then (with `readDanger`) danger, then keep value, so each weight exceeds the largest spread of everything below it:
@@ -164,6 +173,8 @@ namespace BECore::Mahjong {
     static_assert(kNormalWeightClaimValue - kNormalWeightAcceptance * kAcceptanceMax > kNormalWeightClaimMargin, "a value claim at an equal shanten passes the gate");
     static_assert(kNormalWeightClaimMargin >= kNormalWeightAcceptance * kAcceptanceMax + kNormalWeightClaimRank * kClaimRankMax, "a gain of acceptance and rank alone never passes the gate");
     static_assert(kNormalWeightShanten <= kWeightMax && kNormalWeightClaimMargin <= kWeightMax, "the defaults are in the range of the knobs");
+
+    struct BotRating;
 
     /**
      * @brief The numbers a level plays by: what the choosers of `ComputerTurn.h` and `ComputerClaim.h` do differently from Normal.
@@ -210,8 +221,11 @@ namespace BECore::Mahjong {
         int ownDrawsClaimDepth = 0;
         /// Step 2 of the own turn: the number of draws the seat's choice between declaring now and playing on is rated over
         /// (`ValueWaits` against `ValueLater`, `OwnDraws.h`, at most `kOwnDrawsMaxDepth`); it declares when that is worth no less, else
-        /// it plays the best discard that does not declare. 0 = Normal's step 2, nothing of the new code runs. Draws nothing from the
-        /// rng (`skipDeclarationPercent` is rolled first, as always). Off in every level.
+        /// it plays the best discard that does not declare. It decides now or later only: the wait declared now is step 2's own
+        /// (Normal's, the most unseen winning copies, or with `ownDrawsPickWait` the best of `ValueWaits`), so without that knob the
+        /// comparison values the best wait while another one may be played, and each knob is measured alone. 0 = Normal's step 2,
+        /// nothing of the new code runs. Draws nothing from the rng (`skipDeclarationPercent` is rolled first, as always). Off in every
+        /// level.
         int ownDrawsDeclareDepth = 0;
         /// Steps 2, 4 and 5 of the own turn: among discards equal in what each step ranks by (unseen winning copies; shanten and
         /// acceptance), the one with the lowest `Danger` against the declared opponents (`DiscardDanger.h`) is chosen, then the lowest
@@ -252,6 +266,21 @@ namespace BECore::Mahjong {
         /// The draws both value terms look ahead (`OwnDrawsModel::depth`, at most `kOwnDrawsMaxDepth`); 0 = no value term. Read only when a
         /// value weight is above 0.
         int weightedValueDepth = kWeightedValueDepth;
+        /// The whole-hand plan the seat aims at (`kHandPlan...`, `ComputerPlans.h`). While a plan is active (`ActiveHandPlan`) it
+        /// replaces step 5 of the own turn and steps 3 and 4 of a claim window, narrows the kongs of step 3 and of step 2 of a window,
+        /// and no search runs; the skip, own-draws, `weighted` and search knobs are not looked at in the replaced steps. Winning,
+        /// declaring a waiting hand and keeping its wait stay as without a plan. With `kHandPlanSpeed`, and whenever the plan is not
+        /// active, every decision is the one of the profile without it, rng stream included. Off in every level.
+        int handPlan = kHandPlanSpeed;
+        /// The seat plays without its plan until it has made this many discards in the hand (0..`kPlanFromDiscardMax`). Unused while
+        /// `handPlan` is `kHandPlanSpeed`.
+        int planFromDiscard = 0;
+        /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
+        /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
+        /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.
+        /// Claims, kongs and the search's candidates never read it, and the advice is never given one. Whoever sets it keeps the rating
+        /// alive as long as a player holds the profile. Null in every level.
+        const BotRating* rating = nullptr;
 
         constexpr bool operator==(const LevelProfile&) const = default;
     };

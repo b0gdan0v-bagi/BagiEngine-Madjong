@@ -1,6 +1,8 @@
 #include "ComputerTurn.h"
 
 #include <EASTL/sort.h>
+#include <Mahjong/Game/BotRating.h>
+#include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerWeights.h>
 #include <Mahjong/Game/DiscardDanger.h>
 #include <Mahjong/Game/OwnDraws.h>
@@ -9,8 +11,6 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// What a discard that does not leave a waiting hand scores in `UnseenWinningCopies`.
-        constexpr int kNotWaiting = -1;
         /// Below every acceptance (an acceptance is a count of tiles), so the first discard examined is always better.
         constexpr int kNoAcceptance = -1;
         /// Above every shanten a hand can have (the worst is `2 * kSetsInHand`, with no melds and no two tiles that belong together).
@@ -66,27 +66,27 @@ namespace BECore::Mahjong {
             return PickOne(ties, rng);
         }
 
-        /// The unseen copies of the tiles that complete `counts` (13 - 3 * `meldCount` concealed tiles); `kNotWaiting` when none does.
-        int UnseenWinningCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-            const Vector<Tile> winning = WinningTiles(counts, meldCount, meldTiles);
-            if (winning.empty()) {
-                return kNotWaiting;
-            }
-            int copies = 0;
-            for (const Tile tile : winning) {
-                copies += UnseenCopies(view, tile);
-            }
-            return copies;
+        /// The order of the profile's rating that replaces a C++ one; null where the C++ order decides.
+        const BotOrder* DataOrderOf(const LevelProfile& profile, BotOrder BotRating::* order) noexcept {
+            return profile.rating != nullptr && !(profile.rating->*order).empty() ? &(profile.rating->*order) : nullptr;
         }
 
         /// Step 2 and 4: the discard that declares the calling hand (`declaring`), or keeps the declared hand waiting.
-        Optional<HandAction> ChooseWaitingDiscard(const TableView& view, MahjongRng& rng, bool declaring, bool readDanger) {
-            Vector<Candidate> candidates;
-            for (const WaitingDiscard& discard : WaitingDiscards(view, declaring, readDanger)) {
-                candidates.push_back({discard.tile, discard.copies, discard.keep, discard.danger});
-            }
-            if (candidates.empty()) {
+        Optional<HandAction> ChooseWaitingDiscard(const TableView& view, MahjongRng& rng, bool declaring, const LevelProfile& profile) {
+            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, declaring, profile.readDanger);
+            if (waiting.empty()) {
                 return std::nullopt;
+            }
+            if (const BotOrder* order = DataOrderOf(profile, &BotRating::wait)) {
+                BotCandidates candidates;
+                for (const WaitingDiscard& discard : waiting) {
+                    candidates.push_back({discard.tile, discard.danger, discard.copies});
+                }
+                return HandAction::MakeDiscard(PickByOrder(*order, view, candidates, rng), declaring);
+            }
+            Vector<Candidate> candidates;
+            for (const WaitingDiscard& discard : waiting) {
+                candidates.push_back({discard.tile, discard.copies, discard.keep, discard.danger});
             }
             return HandAction::MakeDiscard(PickBest(candidates, rng), declaring);
         }
@@ -110,7 +110,7 @@ namespace BECore::Mahjong {
         /// `ownDrawsPickWait` holds for it too.
         Optional<HandAction> ChooseKeptWait(const TableView& view, MahjongRng& rng, const LevelProfile& profile) {
             if (view.own.callingDeclared || !profile.ownDrawsPickWait) {
-                return ChooseWaitingDiscard(view, rng, false, profile.readDanger);
+                return ChooseWaitingDiscard(view, rng, false, profile);
             }
             const Optional<HandAction> valued = ChooseValuedDeclaration(view, profile);
             return valued.has_value() ? Optional<HandAction>(HandAction::MakeDiscard(valued->tile)) : std::nullopt;
@@ -118,6 +118,8 @@ namespace BECore::Mahjong {
 
         /// Step 2 with `ownDrawsDeclareDepth`, after the declaration is chosen: the best discard that does not declare, when it is worth
         /// strictly more than the best declaration (`ValueLater` against `ValueWaits`); nullopt declares. No rng.
+        /// It decides now or later only: the wait declared now stays step 2's own, so without `ownDrawsPickWait` the comparison values
+        /// the best wait while another one may be played. That way each knob is measured alone.
         Optional<HandAction> ChooseLaterDiscard(const TableView& view, const LevelProfile& profile) {
             if (view.own.callingDeclared) {
                 return std::nullopt;
@@ -130,12 +132,12 @@ namespace BECore::Mahjong {
             return HandAction::MakeDiscard(later.front().tile);
         }
 
-        /// Step 3: the first listed kong that does not hurt the hand.
-        Optional<HandAction> ChooseKong(const TableView& view) {
+        /// Step 3: the first listed kong that the active `plan` allows and that does not hurt the hand.
+        Optional<HandAction> ChooseKong(const TableView& view, int plan) {
             const TileCounts counts = CountTiles(view.own.concealed);
             Optional<DiscardRating> current;
             for (const HandAction& action : view.legal) {
-                if (action.kind != ActionKind::ConcealedKong && action.kind != ActionKind::UpgradeKong) {
+                if ((action.kind != ActionKind::ConcealedKong && action.kind != ActionKind::UpgradeKong) || !PlanAllowsKong(view, plan, action.tile)) {
                     continue;
                 }
                 if (!current.has_value()) {
@@ -146,14 +148,6 @@ namespace BECore::Mahjong {
                 }
             }
             return std::nullopt;
-        }
-
-        /// The shanten of `counts` after the discard of kind `id` (`counts` is left as it was).
-        int ShantenAfterDiscard(TileCounts& counts, int meldCount, uint8_t id) {
-            --counts[id];
-            const int shanten = Shanten(counts, meldCount);
-            ++counts[id];
-            return shanten;
         }
 
         /// The rating of the discard of kind `id`, whose shanten after it is `shanten`: the one place that rates a discard
@@ -175,12 +169,12 @@ namespace BECore::Mahjong {
         LowestShanten FindLowestShanten(const TileCounts& counts, int meldCount) {
             LowestShanten lowest;
             lowest.shanten = kAboveWorstShanten;
-            TileCounts rest = counts;
+            const ShantenHand hand(counts, meldCount);
             for (uint8_t id = 0; id < kKindCount; ++id) {
                 if (counts[id] == 0) {
                     continue;
                 }
-                const int shanten = ShantenAfterDiscard(rest, meldCount, id);
+                const int shanten = hand.ShantenWithout(id);
                 if (shanten < lowest.shanten) {
                     lowest.shanten = shanten;
                     lowest.kinds.clear();
@@ -240,6 +234,18 @@ namespace BECore::Mahjong {
             return candidates.empty() ? Tile{} : PickBest(candidates, rng);
         }
 
+        /// Step 5 by a data order: every kind held, in the order of the tile ids, which is the order the C++ ties reach the rng in.
+        Tile ChooseDiscardByOrder(const BotOrder& order, const TableView& view, const TileCounts& counts, MahjongRng& rng, bool readDanger) {
+            const DangerRanks dangers = DangerRanksOf(view, readDanger);
+            BotCandidates candidates;
+            for (uint8_t id = 0; id < kKindCount; ++id) {
+                if (counts[id] != 0) {
+                    candidates.push_back({Tile{id}, dangers[id], std::nullopt});
+                }
+            }
+            return PickByOrder(order, view, candidates, rng);
+        }
+
         /// Step 5: the discard of the best rating that is not a declaration.
         HandAction ChooseDiscard(const TableView& view, MahjongRng& rng, const LevelProfile& profile) {
             const TileCounts counts = CountTiles(view.own.concealed);
@@ -254,6 +260,9 @@ namespace BECore::Mahjong {
             }
             if (profile.weighted) {
                 return HandAction::MakeDiscard(ChooseWeightedDiscard(view, rng, profile));
+            }
+            if (const BotOrder* order = DataOrderOf(profile, &BotRating::discard)) {
+                return HandAction::MakeDiscard(ChooseDiscardByOrder(*order, view, counts, rng, profile.readDanger));
             }
             const DiscardRating best = BestDiscard(counts, MeldCountOf(view), view, rng, profile.readDanger);
             return HandAction::MakeDiscard(best.tile);
@@ -335,6 +344,18 @@ namespace BECore::Mahjong {
         return copies;
     }
 
+    Optional<int> UnseenWinningCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
+        const Vector<Tile> winning = WinningTiles(counts, meldCount, meldTiles);
+        if (winning.empty()) {
+            return std::nullopt;
+        }
+        int copies = 0;
+        for (const Tile tile : winning) {
+            copies += UnseenCopies(view, tile);
+        }
+        return copies;
+    }
+
     Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger) {
         const DangerRanks dangers = DangerRanksOf(view, readDanger);
         TileCounts counts = CountTiles(view.own.concealed);
@@ -347,13 +368,13 @@ namespace BECore::Mahjong {
                 continue;
             }
             --counts[action.tile.Id()];
-            const int copies = UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
+            const Optional<int> copies = UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
             ++counts[action.tile.Id()];
-            if (copies != kNotWaiting) {
+            if (copies.has_value()) {
                 if (!values.has_value()) {
                     values = ValueTilesOf(view);
                 }
-                discards.push_back({action.tile, copies, KeepValue(action.tile, *values), dangers[action.tile.Id()]});
+                discards.push_back({action.tile, *copies, KeepValue(action.tile, *values), dangers[action.tile.Id()]});
             }
         }
         return discards;
@@ -366,10 +387,11 @@ namespace BECore::Mahjong {
     Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger) {
         const DangerRanks dangers = DangerRanksOf(view, readDanger);
         Vector<DiscardOption> options;
+        const ShantenHand hand(counts, meldCount);
         TileCounts rest = counts;
         for (uint8_t id = 0; id < kKindCount; ++id) {
             if (counts[id] != 0) {
-                options.push_back(RateDiscard(rest, meldCount, view, values, id, ShantenAfterDiscard(rest, meldCount, id), dangers[id]));
+                options.push_back(RateDiscard(rest, meldCount, view, values, id, hand.ShantenWithout(id), dangers[id]));
             }
         }
         // The chooser's order, then the lowest tile id: the first entry is what `BestDiscardRating` reports.
@@ -426,7 +448,8 @@ namespace BECore::Mahjong {
         if (const HandAction* win = FindAction(view, ActionKind::DeclareWin)) {
             return {*win, TurnStep::DeclareWin};
         }
-        if (profile.searchWorlds > 0) {
+        const int plan = ActiveHandPlan(view, profile);
+        if (profile.searchWorlds > 0 && plan == kHandPlanSpeed) {
             if (handoff != nullptr) {
                 if ((handoff->run = BeginTurnSearch(view, rng, profile))) {
                     return {HandAction::MakePass(), TurnStep::Discard};
@@ -436,7 +459,7 @@ namespace BECore::Mahjong {
             }
         }
         if (DeclarationPays(view.rules, view.seatWind, view.roundWind, view.own.discardCount)) {
-            const Optional<HandAction> declaration = profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile) : ChooseWaitingDiscard(view, rng, true, profile.readDanger);
+            const Optional<HandAction> declaration = profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile) : ChooseWaitingDiscard(view, rng, true, profile);
             if (declaration.has_value() && !Roll(rng, profile.skipDeclarationPercent)) {
                 if (profile.ownDrawsDeclareDepth > 0) {
                     if (const Optional<HandAction> later = ChooseLaterDiscard(view, profile)) {
@@ -446,13 +469,16 @@ namespace BECore::Mahjong {
                 return {*declaration, TurnStep::Declare};
             }
         }
-        if (const Optional<HandAction> kong = ChooseKong(view)) {
+        if (const Optional<HandAction> kong = ChooseKong(view, plan)) {
             return {*kong, TurnStep::Kong};
         }
         if (KeepsItsWait(view)) {
             if (const Optional<HandAction> keeping = ChooseKeptWait(view, rng, profile)) {
                 return {*keeping, TurnStep::KeepWaiting};
             }
+        }
+        if (plan != kHandPlanSpeed) {
+            return {HandAction::MakeDiscard(ChoosePlanDiscard(view, rng, profile, plan)), TurnStep::Discard};
         }
         return {ChooseDiscard(view, rng, profile), TurnStep::Discard};
     }

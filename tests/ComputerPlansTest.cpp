@@ -1,0 +1,370 @@
+#include <Mahjong/Game/ComputerClaim.h>
+#include <Mahjong/Game/ComputerPlans.h>
+#include <Mahjong/Game/ComputerPlayer.h>
+#include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/Match.h>
+#include <gtest/gtest.h>
+#include <tests/ComputerTestSupport.h>
+#include <tests/HandTestSupport.h>
+#include <tests/MatchTestSupport.h>
+#include <tests/OwnDrawsTestSupport.h>
+
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        constexpr uint32_t kRngSeed = 1;
+        constexpr int kLiveForValues = 60;
+        constexpr Array<int, 3> kPlans = {kHandPlanOneSuit, kHandPlanPungs, kHandPlanConcealed};
+        constexpr int kLaterDiscard = 3;
+
+        LevelProfile PlanProfile(int plan, int fromDiscard = 0) {
+            LevelProfile profile = kNormalProfile;
+            profile.handPlan = plan;
+            profile.planFromDiscard = fromDiscard;
+            return profile;
+        }
+
+        TurnDecision TurnOf(const TableView& view, const LevelProfile& profile) {
+            MahjongRng rng(kRngSeed);
+            return DecideTurn(view, rng, profile);
+        }
+
+        ClaimDecision ClaimOf(const TableView& view, const LevelProfile& profile) {
+            MahjongRng rng(kRngSeed);
+            return DecideClaim(view, rng, profile);
+        }
+
+        /// `profile` and Normal decide `view` the same way: the action, the step and the place of the rng afterwards.
+        ::testing::AssertionResult PlaysAsNormal(const TableView& view, const LevelProfile& profile) {
+            MahjongRng planned(kRngSeed);
+            MahjongRng normal(kRngSeed);
+            bool same = false;
+            if (view.phase == Phase::Discard) {
+                const TurnDecision a = DecideTurn(view, planned, profile);
+                const TurnDecision b = DecideTurn(view, normal, kNormalProfile);
+                same = a.action == b.action && a.step == b.step;
+            } else {
+                const ClaimDecision a = DecideClaim(view, planned, profile);
+                const ClaimDecision b = DecideClaim(view, normal, kNormalProfile);
+                same = a.action == b.action && a.step == b.step;
+            }
+            if (!same) {
+                return ::testing::AssertionFailure() << "plan " << profile.handPlan << " chooses otherwise than Normal";
+            }
+            if (RngState(planned) != RngState(normal)) {
+                return ::testing::AssertionFailure() << "plan " << profile.handPlan << " leaves the rng elsewhere";
+            }
+            return ::testing::AssertionSuccess();
+        }
+
+        /// East's first turn: `east` and the drawn `drawn`.
+        TableView FirstTurn(const char* east, const char* drawn) {
+            return MakeTableView(MakeModel(SpecOf(east, drawn)), kSeat0);
+        }
+
+        /// Takes `tiles` out of the hand of `view` and lays `meld` instead: a view made by hand, whose other numbers stay.
+        void LayMeld(TableView& view, const char* tiles, const Meld& meld) {
+            const Vector<Tile> taken = BECore::Tests::Require(ParseTiles(tiles));
+            for (const Tile tile : taken) {
+                EXPECT_TRUE(view.own.RemoveConcealed(tile)) << ToStd(ToString(tile));
+            }
+            view.own.melds.push_back(meld);
+        }
+
+        Meld ClaimedChowOfText(const char* first) {
+            Meld meld = ClaimedPungOfText(first, kSeat0);
+            meld.kind = MeldKind::Chow;
+            return meld;
+        }
+
+        // Seat 1 may chow East's 5p with 4p 6p and pung its 7s, and Normal does both.
+        constexpr const char* kChowOrPungHand = "4p 6p 1s 2s 3s 7s 7s 1m 1m 3m Ew Ew Rd";
+
+        TableView ChowWindow() {
+            return MakeTableView(SouthWindowModel(kChowOrPungHand, "5p"), kSeat1);
+        }
+
+        TableView PungWindow() {
+            return MakeTableView(SouthWindowModel(kChowOrPungHand, "7s"), kSeat1);
+        }
+
+        // Dots are the longest suit; Normal throws one of the two lone winds, neither of which East scores for.
+        constexpr const char* kLoneHonourHand = "1p 2p 3p 5p 6p 2s 3s 4s 6m 7m Sw 9s 1m";
+
+        const HandAction kPass = HandAction::MakePass();
+        const HandAction kPung = HandAction::MakeClaim(ClaimKind::Pung);
+        const HandAction kKong = HandAction::MakeClaim(ClaimKind::Kong);
+
+        /// Calls `visit(view)` for the view of every seat that has to decide, in random hands played by the seek-win chooser, so
+        /// declared hands, chows, pungs and kongs are all among them.
+        template <typename Visit>
+        void ForEachDecision(Visit&& visit) {
+            constexpr int kHands = 30;
+            constexpr uint32_t kFirstSeed = 900;
+            for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kHands; ++seed) {
+                MahjongRng rng(seed);
+                HandModel hand;
+                ASSERT_TRUE(BeginSeededHand(hand, seed, rng));
+                for (int step = 0; hand.GetPhase() != Phase::Finished; ++step) {
+                    ASSERT_LT(step, kHandStepLimit);
+                    const Seat actor = NextActor(hand, rng);
+                    ASSERT_NE(actor, kNoSeat);
+                    visit(MakeTableView(hand, actor));
+                    ASSERT_TRUE(hand.Apply(actor, Choose(hand.LegalActions(actor), Mode::SeekWin, rng)).has_value());
+                }
+            }
+        }
+
+        /// Every action of a few hands of a match at a table whose four seats play `profile`; a refused action fails the case.
+        Vector<HandAction> PlayPlanTable(const LevelProfile& profile, uint32_t seed) {
+            constexpr int kHands = 4;
+            Vector<HandAction> actions;
+            ComputerTable table(seed, profile);
+            Match match;
+            EXPECT_TRUE(match.Start(SettingsOf(0), seed).has_value());
+            for (int hand = 0; hand < kHands && match.GetPhase() == MatchPhase::InHand; ++hand) {
+                for (int step = 0; match.Hand().GetPhase() != Phase::Finished; ++step) {
+                    const StepResult result = table.Step(match.Hand());
+                    if (!result.has_value() || step >= kHandStepLimit) {
+                        ADD_FAILURE() << "seed " << seed << " hand " << hand << " step " << step << ": a refused action, or a hand that does not end";
+                        return actions;
+                    }
+                    actions.push_back(*result);
+                }
+                EXPECT_TRUE(match.EndHand().has_value());
+            }
+            return actions;
+        }
+
+    }  // namespace
+
+    TEST(ComputerPlansTest, PungShantenCountsTripletsAndPairsOnly) {
+        EXPECT_EQ(PungShanten(Counts("1p 1p 1p 2s 2s 2s 3m 3m 3m Ew Ew Ew Rd Rd"), 0), kShantenComplete);
+        EXPECT_EQ(PungShanten(Counts("1p 1p 1p 2s 2s 2s 3m 3m 3m Ew Ew Ew Rd"), 0), 0) << "four triplets and a single";
+        EXPECT_EQ(PungShanten(Counts("1p 1p 1p 2s 2s 2s 3m 3m 3m Ew Ew Rd Rd"), 0), 0) << "three triplets and two pairs";
+        EXPECT_EQ(PungShanten(Counts("1p 1p 3p 3p 5s 5s 7s 7s 2m 2m Ew Ew Rd"), 0), 3) << "six pairs";
+        EXPECT_EQ(PungShanten(Counts("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Sw Ww Rd"), 0), 8) << "runs count for nothing";
+        EXPECT_EQ(PungShanten(Counts("1p 1p 1p 2s 4s 6s 8s 2m 4m 6m 8m Ew Rd"), 0), 6);
+        EXPECT_EQ(PungShanten(Counts("1p 1p 1p 1p 2s 4s 6s 8s 2m 4m 6m 8m Ew"), 0), 6) << "a four of a kind is one set";
+        EXPECT_EQ(PungShanten(Counts("1p 1p 1p 2s 2s 5m 9m"), 2), 1);
+        EXPECT_EQ(PungShanten(Counts("Rd"), 4), 0);
+        EXPECT_EQ(PungShanten(Counts("Rd Rd"), 4), kShantenComplete);
+    }
+
+    TEST(ComputerPlansTest, TheTargetSuitIsTheMeldsElseTheLongestThenTheNearestThenTheLowest) {
+        TableView view = MakeView("1p 2s 3s 5s 7s 1m 4m Ew Ew Rd Rd Wd Gd");
+        EXPECT_EQ(PlanTargetSuit(view), TileSuit::Bamboo);
+        view.own.melds.push_back(ClaimedPungOfText("9m", kSeat2));
+        EXPECT_EQ(PlanTargetSuit(view), TileSuit::Characters) << "a suit meld decides, whatever the hand holds";
+        EXPECT_EQ(PlanTargetSuit(MakeView("1p 4p 7p 1s 4s 7s 2m 3m 4m Ew Sw Rd Wd")), TileSuit::Characters) << "three tiles each, the run is nearest";
+        EXPECT_EQ(PlanTargetSuit(MakeView("1p 4p 7p 1s 4s 7s 1m 4m 7m Ew Sw Rd Wd")), TileSuit::Dots);
+    }
+
+    TEST(ComputerPlansTest, TheOneSuitPlanThrowsAnOffSuitTileAndKeepsTheLoneHonour) {
+        const TableView view = FirstTurn(kLoneHonourHand, "Nw");
+        const TurnDecision normal = TurnOf(view, kNormalProfile);
+        ASSERT_TRUE(normal.action.tile.IsHonour()) << ToStd(ToString(normal.action.tile));
+
+        const TurnDecision planned = TurnOf(view, PlanProfile(kHandPlanOneSuit));
+
+        EXPECT_EQ(planned.step, TurnStep::Discard);
+        const TileSuit thrown = planned.action.tile.Suit();
+        EXPECT_TRUE(thrown == TileSuit::Bamboo || thrown == TileSuit::Characters) << ToStd(ToString(planned.action.tile));
+    }
+
+    TEST(ComputerPlansTest, ThePungsPlanKeepsAPairThatNormalBreaks) {
+        const TableView view = FirstTurn("1p 1p 2p 3p 4p 4p 6s 7s 4s 4s 2m 3m 6m", "7m");
+        const TurnDecision normal = TurnOf(view, kNormalProfile);
+        const TurnDecision planned = TurnOf(view, PlanProfile(kHandPlanPungs));
+
+        ASSERT_EQ(normal.step, TurnStep::Discard);
+        ASSERT_EQ(view.own.CountConcealed(normal.action.tile), 2) << ToStd(ToString(normal.action.tile));
+        EXPECT_EQ(planned.step, TurnStep::Discard);
+        EXPECT_EQ(view.own.CountConcealed(planned.action.tile), 1) << ToStd(ToString(planned.action.tile));
+    }
+
+    TEST(ComputerPlansTest, TheOneSuitPlanTakesAClaimOfItsSuit) {
+        const TableView view = MakeTableView(SouthWindowModel("1p 2p 5p 5p 7p 8p 9p Ew Ew 2s 6s 3m 9m", "5p"), kSeat1);
+
+        const ClaimDecision decision = ClaimOf(view, PlanProfile(kHandPlanOneSuit));
+
+        EXPECT_EQ(decision.action, kPung);
+        EXPECT_EQ(decision.step, ClaimStep::Claim);
+    }
+
+    TEST(ComputerPlansTest, TheOneSuitPlanPassesAnOffSuitClaimThatNormalTakes) {
+        const TableView view = MakeTableView(SouthWindowModel("1p 2p 4p 5p 7p 8p 3p 3p 5s 5s Ew Nw Rd", "5s"), kSeat1);
+        ASSERT_EQ(ClaimOf(view, kNormalProfile).action, kPung);
+
+        const ClaimDecision decision = ClaimOf(view, PlanProfile(kHandPlanOneSuit));
+
+        EXPECT_EQ(decision.action, kPass);
+        EXPECT_EQ(decision.step, ClaimStep::NoGain);
+    }
+
+    TEST(ComputerPlansTest, TheOneSuitPlanDeclaresNoKongOffItsSuit) {
+        const TableView offSuit = FirstTurn("4s 4s 4s 1p 2p 3p 4p 5p 6p 8p 9p Ew Nw", "4s");
+        ASSERT_EQ(TurnOf(offSuit, kNormalProfile).action, HandAction::MakeConcealedKong(T("4s")));
+        const TurnDecision planned = TurnOf(offSuit, PlanProfile(kHandPlanOneSuit));
+        EXPECT_EQ(planned.step, TurnStep::Discard);
+        EXPECT_EQ(planned.action, HandAction::MakeDiscard(T("4s")));
+
+        const TableView honour = MakeTableView(MakeModel(ConcealedKongSpec()), kSeat0);
+        ASSERT_EQ(TurnOf(honour, kNormalProfile).action, HandAction::MakeConcealedKong(T("Ew")));
+        EXPECT_EQ(TurnOf(honour, PlanProfile(kHandPlanOneSuit)).action, HandAction::MakeConcealedKong(T("Ew")));
+    }
+
+    TEST(ComputerPlansTest, ThePungsPlanPassesAChowAndTakesAPung) {
+        const TableView chow = ChowWindow();
+        ASSERT_EQ(ClaimOf(chow, kNormalProfile).action.claim, ClaimKind::Chow);
+        EXPECT_EQ(ClaimOf(chow, PlanProfile(kHandPlanPungs)).action, kPass);
+        EXPECT_EQ(ClaimOf(chow, PlanProfile(kHandPlanPungs)).step, ClaimStep::NoGain);
+
+        EXPECT_EQ(ClaimOf(PungWindow(), PlanProfile(kHandPlanPungs)).action, kPung);
+        EXPECT_EQ(ClaimOf(PungWindow(), PlanProfile(kHandPlanPungs)).step, ClaimStep::Claim);
+    }
+
+    TEST(ComputerPlansTest, TheConcealedPlanPassesAPungAndTakesAWin) {
+        ASSERT_EQ(ClaimOf(PungWindow(), kNormalProfile).action, kPung);
+        EXPECT_EQ(ClaimOf(PungWindow(), PlanProfile(kHandPlanConcealed)).action, kPass);
+        EXPECT_EQ(ClaimOf(PungWindow(), PlanProfile(kHandPlanConcealed)).step, ClaimStep::NoGain);
+
+        const TableView win = MakeTableView(ContestedWindow(), kSeat2);
+        for (const int plan : kPlans) {
+            EXPECT_EQ(ClaimOf(win, PlanProfile(plan)).action, HandAction::MakeClaim(ClaimKind::Mahjong)) << "plan " << plan;
+        }
+    }
+
+    TEST(ComputerPlansTest, AWaitingHandTakesAKongOnlyWhenThePlanAllowsTheClaim) {
+        // An open chow of bamboo, a waiting hand, and East throws the fourth 2p.
+        const char* seat2 = "1m 5p 8p 2s 5s 8s 3m 6m 9m Gd Wd 9p 8m";
+        TableView offSuit = MakeTableView(SouthWindowModel("2p 2p 2p 1s 2s 3s 4s 5s 6s 7m 8m 9m 9p", "2p", Wind::East, seat2), kSeat1);
+        offSuit.liveCount = kLiveForValues;
+        LayMeld(offSuit, "1s 2s 3s", ClaimedChowOfText("1s"));
+        ASSERT_EQ(ClaimOf(offSuit, kNormalProfile).action, kKong);
+        EXPECT_EQ(ClaimOf(offSuit, PlanProfile(kHandPlanOneSuit)).action, kPass);
+        EXPECT_EQ(ClaimOf(offSuit, PlanProfile(kHandPlanOneSuit)).step, ClaimStep::WaitingHand);
+
+        // The same with a kong of an honour.
+        TableView honour = MakeTableView(SouthWindowModel("Rd Rd Rd 1s 2s 3s 4s 5s 6s 7m 8m 9m 4p", "Rd"), kSeat1);
+        honour.liveCount = kLiveForValues;
+        TableView concealed = honour;
+        LayMeld(honour, "1s 2s 3s", ClaimedChowOfText("1s"));
+        EXPECT_EQ(ClaimOf(honour, PlanProfile(kHandPlanOneSuit)).action, kKong);
+        EXPECT_EQ(ClaimOf(honour, PlanProfile(kHandPlanOneSuit)).step, ClaimStep::WaitingKong);
+
+        // With no double for a concealed hand Normal opens it for the kong.
+        concealed.rules.doubles.fullyConcealed = 0;
+        ASSERT_EQ(ClaimOf(concealed, kNormalProfile).action, kKong);
+        EXPECT_EQ(ClaimOf(concealed, PlanProfile(kHandPlanConcealed)).action, kPass);
+        EXPECT_EQ(ClaimOf(concealed, PlanProfile(kHandPlanConcealed)).step, ClaimStep::WaitingHand);
+        EXPECT_EQ(ClaimOf(concealed, PlanProfile(kHandPlanPungs)).action, kKong);
+    }
+
+    TEST(ComputerPlansTest, AOneSuitPlanWithMeldsOfTwoSuitsPlaysAsNormal) {
+        TableView view = PungWindow();
+        LayMeld(view, "1m 1m 3m", ClaimedPungOfText("9m", kSeat0));
+        const LevelProfile oneSuit = PlanProfile(kHandPlanOneSuit);
+        ASSERT_EQ(ActiveHandPlan(view, oneSuit), kHandPlanOneSuit);
+        ASSERT_EQ(ClaimOf(view, oneSuit).action, kPass) << "the 7s is off the suit of the meld";
+
+        LayMeld(view, "1s 2s 3s", ClaimedChowOfText("1s"));
+
+        EXPECT_EQ(ActiveHandPlan(view, oneSuit), kHandPlanSpeed);
+        EXPECT_EQ(ClaimOf(view, oneSuit).action, kPung);
+        EXPECT_TRUE(PlaysAsNormal(view, oneSuit));
+    }
+
+    TEST(ComputerPlansTest, APungsPlanWithAChowPlaysAsNormal) {
+        TableView view = ChowWindow();
+        const LevelProfile pungs = PlanProfile(kHandPlanPungs);
+        ASSERT_EQ(ClaimOf(view, pungs).action, kPass);
+
+        LayMeld(view, "1s 2s 3s", ClaimedChowOfText("1s"));
+
+        EXPECT_EQ(ActiveHandPlan(view, pungs), kHandPlanSpeed);
+        EXPECT_EQ(ClaimOf(view, pungs).action.claim, ClaimKind::Chow);
+        EXPECT_TRUE(PlaysAsNormal(view, pungs));
+    }
+
+    TEST(ComputerPlansTest, AConcealedPlanWithAnOpenMeldPlaysAsNormalAndAConcealedKongKeepsIt) {
+        const LevelProfile concealed = PlanProfile(kHandPlanConcealed);
+        TableView kong = PungWindow();
+        LayMeld(kong, "1s 2s 3s", ConcealedKongOfText("9m"));
+        EXPECT_EQ(ActiveHandPlan(kong, concealed), kHandPlanConcealed);
+
+        TableView view = PungWindow();
+        LayMeld(view, "1s 2s 3s", ClaimedChowOfText("1s"));
+
+        EXPECT_EQ(ActiveHandPlan(view, concealed), kHandPlanSpeed);
+        EXPECT_EQ(ClaimOf(view, concealed).action, kPung);
+        EXPECT_TRUE(PlaysAsNormal(view, concealed));
+    }
+
+    TEST(ComputerPlansTest, BeforeItsDiscardAndOnceUnreachableAPlanPlaysAsNormalToTheRng) {
+        int early = 0;
+        int unreachable = 0;
+        int active = 0;
+        ForEachDecision([&](const TableView& view) {
+            for (const int plan : kPlans) {
+                for (const int fromDiscard : {0, kLaterDiscard}) {
+                    const LevelProfile profile = PlanProfile(plan, fromDiscard);
+                    if (ActiveHandPlan(view, profile) != kHandPlanSpeed) {
+                        EXPECT_GE(view.own.discardCount, fromDiscard);
+                        ++active;
+                        continue;
+                    }
+                    ++(view.own.discardCount < fromDiscard ? early : unreachable);
+                    EXPECT_TRUE(PlaysAsNormal(view, profile));
+                }
+            }
+        });
+        EXPECT_GT(early, 0);
+        EXPECT_GT(unreachable, 0);
+        EXPECT_GT(active, 0);
+    }
+
+    TEST(ComputerPlansTest, AnActivePlanRunsNoSearchAndRollsNoSkipKnob) {
+        LevelProfile busy = PlanProfile(kHandPlanOneSuit);
+        busy.searchWorlds = kSearchWorlds;
+        busy.skipAcceptancePercent = kPercentBase;
+        busy.skipClaimPercent = kPercentBase;
+        busy.weighted = true;
+        busy.wShanten = 0;
+
+        const TableView turn = FirstTurn(kLoneHonourHand, "Nw");
+        MahjongRng busyRng(kRngSeed);
+        MahjongRng plainRng(kRngSeed);
+        SearchHandoff handoff;
+        EXPECT_EQ(DecideTurn(turn, busyRng, busy, &handoff).action, DecideTurn(turn, plainRng, PlanProfile(kHandPlanOneSuit)).action);
+        EXPECT_FALSE(handoff.run);
+        EXPECT_EQ(RngState(busyRng), RngState(plainRng));
+
+        const TableView window = MakeTableView(SouthWindowModel("1p 2p 5p 5p 7p 8p 9p Ew Ew 2s 6s 3m 9m", "5p"), kSeat1);
+        MahjongRng claimRng(kRngSeed);
+        EXPECT_EQ(DecideClaim(window, claimRng, busy, &handoff).action, kPung);
+        EXPECT_FALSE(handoff.run);
+        EXPECT_TRUE(IsUntouched(claimRng, kRngSeed));
+    }
+
+    TEST(ComputerPlansTest, NoLevelHasAPlan) {
+        for (const LevelProfile* profile : kLevelProfiles) {
+            EXPECT_EQ(profile->handPlan, kHandPlanSpeed);
+        }
+    }
+
+    TEST(ComputerPlansTest, SeatsOfEveryPlanPlayWholeHandsAndOneSeedIsOneGame) {
+        constexpr uint32_t kSeed = 700;
+        const Vector<HandAction> normal = PlayPlanTable(kNormalProfile, kSeed);
+        for (const int plan : kPlans) {
+            for (const int fromDiscard : {0, kLaterDiscard}) {
+                const LevelProfile profile = PlanProfile(plan, fromDiscard);
+                const Vector<HandAction> played = PlayPlanTable(profile, kSeed);
+                EXPECT_EQ(PlayPlanTable(profile, kSeed), played) << "plan " << plan << " from " << fromDiscard;
+                EXPECT_NE(played, normal) << "plan " << plan << " from " << fromDiscard;
+            }
+        }
+    }
+
+}  // namespace BECore::Mahjong::Tests

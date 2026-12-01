@@ -558,10 +558,10 @@ bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaRules
   generator does not change either), payments, readers, conditions, match logs. A change of one of them is a change of the rules.
 - **Follow the computer player:** the arena reports. Before this branch merges they are written from a `main` that scores in C++
   (this branch's golden tests on a checkout of that commit); after the deletion, from data, for a deliberate change of a player.
-- **The order with `mahjong-shanten-table`:** the records did not wait for it, since it reaches `main` only with its umbrella
-  branch. Every record but the arena's is independent of the computer player (stored inputs and logs, a generator and a chooser of
-  the tests' own; the players only made the files), and that entry promises the same choices, so the arena's are expected to hold.
-  A merge of `main` that moves them writes them again as above.
+- **Work on the computer player:** the records did not wait for it. Every record but the arena's is independent of the player
+  (stored inputs and logs, a generator and a chooser of the tests' own; the players only made the files). The merge of `main` on
+  2026-12-01, with the shanten table, the discard orders as data and the whole-hand plans, kept the arena's too. A merge that moves
+  them writes them again as above.
 
 ### The comparison before the deletion
 
@@ -589,10 +589,8 @@ The payment, the conditions and the readers were switched after it with no tempo
   during play (see "Cost").
 - **The scorer keeps the allocation contract of the C++ one** (no more per score): `Context` objects on the stack, the lists of the
   facts with inline room, the shape checks untouched.
-- **Open work that meets these files:** `mahjong-shanten-table` (`Shanten`, `HandShape`, `ComputerTurn`, `OwnDraws`: no rule in
-  it) reaches `main` only through `feature/mahjong-bots-feature`, and `mahjong-review-low-code` (`HandModel.cpp`, `HandShape.h`,
-  `ComputerTurn.h`, `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4) only through
-  `feature/mahjong-table-feature`, so nothing waits on these two entries. `mahjong-bot-rating-in-data` (`ComputerTurn`,
-  `ComputerLevel`, `Arena/`: the second user of facts and formulas; keep its context apart from the rules' facts) and
-  `mahjong-arena-plan-study` (`ComputerTurn`, `Arena/`: new players under the classic, no conflict of meaning) meet these files
-  too.
+- **Open work that meets these files:** `mahjong-review-low-code` (`HandModel.cpp`, `HandShape.h`, `ComputerTurn.h`,
+  `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4) reaches `main` only through
+  `feature/mahjong-table-feature`, so nothing waits on it. The discard orders of the computer player written as data
+  (`Game/BotFacts.h`) are the second user of facts and formulas: their context is apart from the rules' facts, and what the rules
+  value reaches it through `Game/RuleQuestions.h`.

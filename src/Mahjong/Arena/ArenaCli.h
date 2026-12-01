@@ -3,6 +3,7 @@
 #include <Mahjong/Arena/ArenaLogs.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <Mahjong/Arena/ArenaMatrix.h>
+#include <Mahjong/Arena/ArenaPlanStudy.h>
 #include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/Arena/ArenaReportJson.h>
 #include <Mahjong/Arena/ArenaRuleEffects.h>
@@ -36,6 +37,10 @@ namespace BECore::Mahjong::Arena {
         /// Plays four Normal seats over `config.first` / `count` / `jobs` under `config.settings`; `config` holds the defaults of its
         /// other fields.
         bool tableStats = false;
+        /// The study of the whole-hand plans (`ArenaPlanStudy.h`) over the players and seeds of `config`.
+        bool planStudy = false;
+        /// The classification point of `planStudy` (`PlanStudyConfig::classesAt`).
+        int classesAt = 0;
         /// The rules B of `--compare-rules`, which asks what they change against `config.settings`: the one player of `config.focus`
         /// sits on all four seats, and `config` holds the defaults of the fields that mode does not read.
         Optional<MahjongSettings> compareSettings;
@@ -62,6 +67,8 @@ namespace BECore::Mahjong::Arena {
      * takes one player in `--focus` and refuses `--others`, `--time`, `--logs`, `--check`, `--differences` and `--table-stats`;
      * `--matrix` (a list of values of `--rules`) takes at least two players in `--focus` and refuses `--rules`, `--compare-rules`,
      * `--time`, `--logs`, `--check`, `--differences` and `--table-stats`;
+     * `--plan-study` refuses `--time`, `--json`, `--logs`, `--check`, `--differences`, `--table-stats`, `--compare-rules` and
+     * `--matrix`, and takes the players `ValidatePlanStudyConfig` allows; `--classes-at` (0..`kPlanFromDiscardMax`) needs it;
      * `--json` (the report of the played seeds as a document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and
      * `--time`; the log mode (`--logs`) refuses the options
      * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches.

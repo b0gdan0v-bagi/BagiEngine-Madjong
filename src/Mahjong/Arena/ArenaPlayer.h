@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Mahjong/Arena/ArenaProfileFile.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
@@ -18,8 +19,8 @@ namespace BECore::Mahjong::Arena {
         int maxValue = kPercentBase;
     };
 
-    /// One row of `kProfileKnobs` per field of `LevelProfile`.
-    inline constexpr size_t kProfileFieldCount = 26;
+    /// One row of `kProfileKnobs` per knob: every field of `LevelProfile` but `rating`.
+    inline constexpr size_t kProfileFieldCount = 28;
 
     inline constexpr Array<ProfileKnob, kProfileFieldCount> kProfileKnobs{{
         {"skipAcceptancePercent", &LevelProfile::skipAcceptancePercent, nullptr, kPercentBase},
@@ -48,7 +49,19 @@ namespace BECore::Mahjong::Arena {
         {"wValueDiscard", &LevelProfile::wValueDiscard, nullptr, kWeightMax},
         {"wValueClaim", &LevelProfile::wValueClaim, nullptr, kWeightMax},
         {"weightedValueDepth", &LevelProfile::weightedValueDepth, nullptr, kOwnDrawsMaxDepth},
+        {"handPlan", &LevelProfile::handPlan, nullptr, kHandPlanMax},
+        {"planFromDiscard", &LevelProfile::planFromDiscard, nullptr, kPlanFromDiscardMax},
     }};
+
+    /// The knobs already set, by their index in `kProfileKnobs`.
+    using KnobsSet = Array<bool, kProfileFieldCount>;
+
+    /// Sets the knob `name` of `profile` to the number `value`, for a spec and for a profile file alike. An unknown name, a knob
+    /// already in `set` and a value that is no whole number in the knob's range are an error text, and nothing changes.
+    [[nodiscard]] Optional<String> SetProfileKnob(StringView name, StringView value, LevelProfile& profile, KnobsSet& set);
+
+    /// What stands between the level and the path of a player of a profile file, `<level>@<path>.xml`.
+    inline constexpr char kProfileFileMarker = '@';
 
     /// What an arena-only player knows beyond a computer player's view (`ArenaOracle.h`). `None` is every ordinary player.
     CORE_ENUM(OracleKind, uint8_t, None, Acceptance, Hands, WholeHand, Defence)
@@ -60,6 +73,8 @@ namespace BECore::Mahjong::Arena {
         OracleKind oracle = OracleKind::None;
         LevelProfile profile = kNormalProfile;
         String name = "normal";
+        /// The rating of a player of a profile file, which `profile.rating` points into: held here, so every copy keeps it alive.
+        IntrusivePtr<const ArenaRating> rating;
     };
 
     /// The grammar is `ArenaUsage()` and `docs/bot-arena.md`. A bad spec is an error text that names the part that is wrong; nothing
