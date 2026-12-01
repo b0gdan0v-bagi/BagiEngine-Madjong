@@ -443,7 +443,8 @@ three Normal seats (`--others=5`); the **knobs are tuned only on the exploration
 range is `--first=100000` and the confirmation range `--first=130000` (1000 seeds each, played once as they stand); a level is
 "stronger than the level below" only when, on **both** the decision and the confirmation range, the paired difference of points a
 hand and of wins % is significant and positive and the pooled (mean of the two) difference is positive; anything else is reported as
-"not significantly above". All runs below are Release, `--jobs=14`, `A=build/macos-release/bin/BagiMahjongArena`, on a machine shared with
+"not significantly above" (this was the rule until 2026-12-01; since then the owner's criterion is the points a hand alone, the
+wins reported as the price: "Whole-hand plans: the study", "The large run: the verdict"). All runs below are Release, `--jobs=14`, `A=build/macos-release/bin/BagiMahjongArena`, on a machine shared with
 other sessions (the wall times are indicative).
 
 The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule on these two ranges and are **not stronger than Normal**: more points a hand, no more wins ("The judged run (stage 4)" there).
@@ -1157,4 +1158,92 @@ $A --plan-study --classes-at=0 --focus=$P0 --others=normal --first=2000000 --see
 $A --plan-study --classes-at=3 --focus=$P3 --others=normal --first=2000000 --seeds=250000 --jobs=0     # confirmation
 ```
 
-The long run starts on the owner's word: entry `mahjong-arena-plan-study-run`.
+The long run was started on the owner's word (entry `mahjong-arena-plan-study-run`, 2026-12-01), on the classic rules; the same
+study on the other presets is the entry `mahjong-arena-plan-study-rule-sets`.
+
+### The large run: the verdict
+
+The four commands above, played once each, on the Mac above (shared with other sessions): 154 to 169 s a run, 142 MB at most, in
+line with the estimate. The full reports are the working files of the entry, not committed.
+
+**The criterion (owner decision, 2026-12-01, after this run):** the payments of a hand sum to zero, so the points a hand are the
+score of the match, and the wins are only a way to them. A plan (and, from now on, any player) is stronger than Normal on what it
+gains in **points a hand**, significant and positive on both ranges; the wins % is reported beside it as the price. The rule written
+before the run (points **and** wins) is kept below as the reading it gives: by it no plan beats Normal anywhere, since in every row
+of both tables every plan's paired difference of wins % is negative, and significant in all but one (`suit x honours` `7+ x 5+` at
+K = 3, one suit: -0.16 +- 1.65 and -1.61 +- 2.09, a class of 0.06 % of the hands). The "points only" list of that rule was fixed
+before the run and every class in it holds on two independent ranges, so reading it as the result is not a fit to the numbers.
+
+**Verdict by points: on the dealt hand, a hand rich in honours or in one suit should leave speed for the one-suit plan.** No plan
+gains on all the hands, and pungs and the concealed hand gain nowhere as plans of their own (pungs alone: `pairs` `4+`, +3.7). The
+classes below gain significantly on both ranges.
+
+All the hands (paired difference against Normal, decision / confirmation; every one significant):
+
+| K | Plan | Points a hand | Wins % |
+|---|------|---------------|--------|
+| 0 | one suit | -9.74 +- 0.35 / -9.98 +- 0.35 | -18.38 / -18.43 (+- 0.05) |
+| 0 | pungs | -21.05 +- 0.25 / -20.93 +- 0.25 | -13.39 / -13.37 (+- 0.06) |
+| 0 | concealed | -43.86 +- 0.23 / -44.10 +- 0.23 | -13.57 / -13.61 (+- 0.06) |
+| 3 | one suit | -18.44 +- 0.26 / -18.22 +- 0.26 | -12.97 / -12.97 (+- 0.06) |
+| 3 | pungs | -18.34 +- 0.23 / -18.30 +- 0.23 | -10.63 / -10.59 (+- 0.06) |
+| 3 | concealed | -23.71 +- 0.20 / -24.00 +- 0.20 | -7.70 / -7.78 (+- 0.05) |
+
+At K = 3, 996 242 of the 1 000 000 hands of a range reached the third discard.
+
+**The classes where a plan gains** (significant and positive in points on both ranges; the wins are lower in all but the last row):
+the one-suit plan on hands rich in honours or in one suit, where the line's points pay for fewer wins, and the pungs plan once.
+Decision / confirmation, the hands of the decision range:
+
+| K | Table | Class | Plan | Hands | Points a hand | Wins % |
+|---|-------|-------|------|-------|---------------|--------|
+| 0 | `suit` | `8+` | one suit | 16 581 | +26.66 / +29.42 (+- 4.5) | -17.18 / -16.42 |
+| 0 | `suit+honours` | `9` | one suit | 162 754 | +17.37 / +17.75 (+- 1.3) | -16.13 / -16.17 |
+| 0 | `suit+honours` | `10+` | one suit | 68 146 | +52.80 / +49.19 (+- 2.5) | -12.72 / -12.99 |
+| 0 | `honours` | `4` | one suit | 165 427 | +8.58 / +7.95 (+- 1.2) | -15.85 / -16.03 |
+| 0 | `honours` | `5+` | one suit | 98 864 | +44.61 / +44.51 (+- 2.1) | -13.71 / -13.64 |
+| 0 | `pairs` | `4+` | one suit | 21 724 | +5.66 / +4.27 (+- 4.3) | -19.84 / -20.21 |
+| 0 | `pairs` | `4+` | pungs | 21 724 | +3.90 / +3.59 (+- 3.2) | -7.73 / -7.65 |
+| 0 | `value pair` | `yes` | one suit | 202 753 | +21.69 / +21.44 (+- 1.3) | -16.99 / -17.00 |
+| 0 | `shanten` | `5+` | one suit | 224 815 | +5.53 / +4.68 (+- 0.8) | -12.85 / -12.91 |
+| 0 | `suit x honours` | `0-4 x 5+` | one suit | 79 015 | +41.55 / +42.71 (+- 2.3) | -14.17 / -14.03 |
+| 0 | `suit x honours` | `5 x 5+` | one suit | 16 036 | +54.95 / +50.03 (+- 5.2) | -12.83 / -12.64 |
+| 0 | `suit x honours` | `6 x 3-4` | one suit | 55 532 | +11.03 / +11.95 (+- 2.0) | -16.22 / -16.11 |
+| 0 | `suit x honours` | `6 x 5+` | one suit | 3 420 | +68.17 / +59.80 (+- 12) | -7.49 / -10.27 |
+| 0 | `suit x honours` | `7+ x 3-4` | one suit | 14 712 | +35.32 / +28.63 (+- 4.4) | -12.73 / -13.86 |
+| 0 | `suit x honours` | `7+ x 5+` | one suit | 393 | +34.68 / +45.56 (+- 30) | -12.21 / -5.08 |
+| 0 | `pairs x shanten` | `3+ x 4+` | one suit | 68 563 | +4.73 / +4.45 (+- 2.0) | -17.77 / -17.78 |
+| 3 | `suit+honours` | `10+` | one suit | 58 070 | +31.25 / +31.96 (+- 2.3) | -9.18 / -9.14 |
+| 3 | `honours` | `5+` | one suit | 47 635 | +24.76 / +27.43 (+- 2.8) | -10.66 / -10.55 |
+| 3 | `suit x honours` | `0-4 x 5+` | one suit | 33 328 | +16.85 / +19.02 (+- 3.2) | -11.51 / -11.57 |
+| 3 | `suit x honours` | `5 x 5+` | one suit | 10 257 | +38.37 / +44.86 (+- 6.2) | -9.69 / -9.14 |
+| 3 | `suit x honours` | `6 x 5+` | one suit | 3 409 | +61.11 / +55.59 (+- 11) | -7.27 / -6.59 |
+| 3 | `suit x honours` | `7+ x 3-4` | one suit | 16 255 | +18.50 / +17.77 (+- 3.4) | -9.05 / -9.50 |
+| 3 | `suit x honours` | `7+ x 5+` | one suit | 641 | +25.05 / +27.05 (+- 14) | -0.16 / -1.61 (not significant) |
+
+No class is "points only" for the concealed plan, and none for pungs but `pairs` `4+` at K = 0.
+
+**The oracle ceiling.** Within one table, a chooser that plays in each class the plan of the most points (Normal when none is
+positive) gains over all the hands, in points a hand (with the wins % it costs):
+
+| Table | K = 0, hindsight on both ranges | K = 0, chosen on decision, measured on confirmation | K = 3, hindsight | K = 3, decision to confirmation |
+|-------|------|------|------|------|
+| `suit` | +0.47 | +0.50 | 0.00 | 0.00 |
+| `suit+honours` | +6.34 | +6.26 (wins -3.51) | +1.85 | +1.88 (wins -0.54) |
+| `honours` | +5.77 | +5.71 (wins -4.00) | +1.25 | +1.32 (wins -0.51) |
+| `pairs` | +0.11 | +0.09 | 0.00 | 0.00 |
+| `value pair` | +4.37 | +4.34 (wins -3.44) | 0.00 | 0.00 |
+| `shanten` | +1.15 | +1.05 | +0.02 | +0.03 |
+| `suit x honours` | +5.51 | +5.49 (wins -2.44) | +1.55 | +1.61 (wins -0.66) |
+| `pairs x shanten` | +0.36 | +0.18 | 0.00 | 0.00 |
+
+The chosen plan is the one-suit plan in every gaining class. The hindsight and the honest choice agree to 0.1, so the gain is the
+plans' and not the noise's: a chooser by one table of the dealt hand gains about **+5.5 to +6.3 points a hand** over all the hands,
+for 2.4 to 4 points of wins %; after the third discard under +2. It is a floor for a chooser, not a ceiling: the plans are crude (the
+one-suit discard reads no danger; winning, declaring and the wait are Normal's) and a class is read from one table at a time. By the
+rule written before the run (points and wins) the ceiling would be zero, since no class has a plan with more wins.
+
+**What follows (owner decision, 2026-12-01):** the strong levels choose a plan by the hand. First a fixed chooser from the classes
+above, judged on a fresh range and given to level 6 if it holds (`mahjong-bot-hand-plan-rule`); then the plan search by rollouts
+(`mahjong-hand-plan-search`), judged against that chooser, for the levels above it. The verdict of the self-play weights
+(`docs/bot-weights.md`, "more points a hand, no more wins") is judged again by the points criterion (`mahjong-bot-weights-points`).
