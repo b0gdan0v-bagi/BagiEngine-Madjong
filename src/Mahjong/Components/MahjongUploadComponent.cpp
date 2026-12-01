@@ -56,7 +56,7 @@ namespace BECore::Mahjong {
         if (_running) {
             // The scene goes after `Stop()` gave the running match up: post what is queued now. The game may outlive the component, so it
             // must not keep a pointer to the sink
-            _sink.Flush(_now);
+            _sink.Flush();
             if (MahjongGame* game = MahjongGame::GetActive(); game != nullptr) {
                 game->GetUpload().SetSink(nullptr);
             }

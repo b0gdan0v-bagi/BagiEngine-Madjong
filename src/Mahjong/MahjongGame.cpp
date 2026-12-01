@@ -15,6 +15,9 @@ namespace BECore::Mahjong {
 
         constexpr int kMatchIdWords = 4;  // 4 x 32 bits
 
+        /// `MoveContext::personCount` of a room: this machine judges the moves of its own viewer only.
+        constexpr int kPeopleJudgedInARoom = 1;
+
         /// A random id of 128 bits as 32 hex digits, from `std::random_device` alone: nothing of the seed, the time or the machine.
         String RandomMatchId() {
             std::random_device device;
@@ -82,7 +85,12 @@ namespace BECore::Mahjong {
         if (!_onlineTable) {
             return _session.Context();
         }
-        return MoveContext{_roomTables, _displayMatch.HandsPlayed(), static_cast<size_t>(_displaySession.StartCount()), 1};
+        return MoveContext{
+            .startCount = _roomTables,                                         // the ledger's match: which room table is shown
+            .handsPlayed = _displayMatch.HandsPlayed(),                        // as the server tells it
+            .historySize = static_cast<size_t>(_displaySession.StartCount()),  // no history here: moves with every hand, a replayed one too
+            .personCount = kPeopleJudgedInARoom,
+        };
     }
 
     TableView MahjongGame::ViewerTableView(Seat viewer) const {
@@ -456,6 +464,7 @@ namespace BECore::Mahjong {
 
     MatchStatus MahjongGame::StartFixedMatch(uint32_t seed, const FixedStart& state) {
         ApplyLanguage();
+        ApplyTheme();
         _recorder.SetRecording(true);
         _upload.SetRecording(false);
         const MatchStatus started = _session.StartMatch(_settings, seed, _seats, _levels, state);
@@ -471,17 +480,14 @@ namespace BECore::Mahjong {
         if (events.empty()) {
             return std::unexpected(ReplayError{0, ReplayProblem::NoStart});
         }
-        ApplyLanguage();
-        const bool wasRecorded = _recorder.IsRecording();
-        const bool wasUploaded = _upload.IsRecording();
         _recorder.SetRecording(true);
         _upload.SetRecording(false);
         const MatchLogEvent& start = events.front();
         if (std::expected<void, ReplayError> resumed = _session.ResumeMatch(events, start.seats, start.levels); !resumed) {
-            _recorder.SetRecording(wasRecorded);
-            _upload.SetRecording(wasUploaded);
             return resumed;
         }
+        ApplyLanguage();
+        ApplyTheme();
         _seats = start.seats;
         _levels = start.levels;
         CloseSetup();

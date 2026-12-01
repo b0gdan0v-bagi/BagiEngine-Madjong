@@ -199,14 +199,14 @@ namespace BECore::Mahjong {
         MatchStatus StartRandomMatch();
 
         /// `StartMatch` from a position (`Match::Start(settings, seed, state)`): the first hand is the fixed deal of `state`. The match is
-        /// saved like any a person begins, and **never uploaded**: a built position is nobody's game. Nothing changes on a refusal
-        /// (`BadSettings`, `BadDeal`). The control API's `set_state`.
+        /// saved like any a person begins, and **never uploaded**: a built position is nobody's game. A refusal (`BadSettings`, `BadDeal`)
+        /// records nothing and changes neither the match nor the choices. The control API's `set_state`.
         MatchStatus StartFixedMatch(uint32_t seed, const FixedStart& state);
 
         /// Puts the table where `events` (a match log from its `Start`) leave it (`TableSession::ResumeMatch`): the seats and levels of
         /// the first `Start` become the next match's, the setup and the rules close. Saved like any match a person begins, **never
-        /// uploaded**, and the log echoes into the match log file and the save. The caller checks the log replays first; a refusal
-        /// (the `ReplayError` of the session) changes nothing. The control API's `set_state`.
+        /// uploaded**, and the log echoes into the match log file and the save. A log that does not replay is refused with the session's
+        /// `ReplayError`, records nothing and changes neither the match nor the choices. The control API's `set_state`.
         std::expected<void, ReplayError> StartFromLog(const Vector<MatchLogEvent>& events);
 
         /// Whether the panel `Setup` is open. Every new match and every control action close it. While it is open the table is not played.
