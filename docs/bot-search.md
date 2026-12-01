@@ -1303,7 +1303,18 @@ three Normal seats loses 2.3 points a hand to it. One-suit lines are in 9.3 % of
 | `suit+honours` | `9` | 161 625 | +18.11 +- 1.15 | -11.05 |
 | `suit+honours` | `10+` | 67 945 | +55.32 +- 2.50 | -12.52 |
 
-About 10 % of the dealt hands hold 5+ honours and 7 % hold 10+ of a suit and honours; the hands one short of the rule on the deal
+**How often the plan is on.** About 10 % of the dealt hands hold 5+ honours and 7 % hold 10+ of a suit and honours, but the rule is
+read at every decision, so the plan can switch on later. Measured over 30 000 seeds from `--first=3000000` (120 000 hands of the
+focus seat, Release, `normal:handPlan=1,planByHand=1` against three Normal seats, paired with Normal on the same walls; the disabled
+case `ArenaHandPlanShareTest` of `MahjongToolsTests`, `build/macos-release/bin/MahjongToolsTests --gtest_also_run_disabled_tests
+--gtest_filter='ArenaHandPlanShareTest.*'`): the plan was not speed at some decision in **32.9 %** of the hands (39 432), and those
+hands gain **+21.94 +- 2.53** points a hand against Normal's on the same walls; in the other 67.1 % the seat plays Normal's
+hand to the last action (+0.00). Over all hands that is 0.329 x 21.94 = +7.2, the +6.97 of the table within its interval (that one is 250 000 seeds). A "decision" is any turn or claim
+window of the seat after its `planFromDiscard` discards. A turn view holds 14 tiles (the draw included), a claim window 13, so "10+
+of a suit and honours" can be met by 9 of 13 plus a matching draw, while the study's K = 3 classes were read on 13-tile hands after a
+discard.
+
+The hands one short of the rule on the deal
 (`honours` `4`, `suit+honours` `9`) gain too, since many grow into it after a draw or two. The hands far from it lose a fraction of a
 point (`suit+honours` `0-7`): the plan turned on late in a hand that grew into the classes. Speed: 8 us a decision in Release
 (`--jobs=1 --time`, Normal 14 us on the same walls), no search.
