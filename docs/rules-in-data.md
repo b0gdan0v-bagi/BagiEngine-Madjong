@@ -486,10 +486,10 @@ off the classic (which shows a formula that holds a number of its own); every nu
 |--------|-------|---------|----------|
 | score breakdowns | `score_inputs.txt`, `scores/` | 1 122 score inputs (284 hand-built by the scoring tests, 30 of their played hands, 318 added, 40 readings of equal `raw`, 450 of computer matches); per rule set the lines, totals and limit hand of each, a set other than the classic as the lines that differ from it | line by line |
 | corpus | `corpus.txt` | 8 000 inputs made from seeds by the test's own generator, in 16 batches | a hash of the inputs per batch, a hash of the breakdowns per rule set and batch |
-| payments | `payments.txt` | 16 score lists, the drawn hand and every winner, every East, per East factor of the rule sets | the four changes |
+| payments | `payments.txt` | the East factor of each rule set; per such factor 16 score lists, the drawn hand and every winner, every East | the factor of each rule set and the four changes |
 | readers | `readers.txt` | per rule set and pair of winds the tiles `IsValueTile` names and what `WindMarkOf` answers | line by line |
 | conditions | `conditions/` | per rule set 48 seeded hands (one in eight under a limit of 20) played by the test's own chooser, with a seat that never declares: the phase, the seats asked and the legal actions of all four seats at every state, and the settlement; 17 positions laid out by hand where a condition decides (54 position and rule set records) | a hash per hand, the whole text of 6 hands and of the positions |
-| match logs | `logs/` | 23 stored logs with their breakdowns: two matches of four hands per shipped preset, the last hand of a match for each of the 12 limit hands and for a robbed kong | each replays to its end and echoes the stored bytes after the first line |
+| match logs | `logs/` | 23 stored logs with their breakdowns: two matches of eight hands per shipped preset, the last hand of a match for each of the 12 limit hands and for a robbed kong | each replays to its end and echoes the stored bytes after the first line |
 | arena reports | `arena/`, and `golden/arena_classic_rules.txt` for the classic | per rule set of `classic-flowers`, `no-calling`, `no-east-factor`, `no-one-suit` and `min-60` easy, normal and the own-draws knobs on 4 seeds and a search player on 1; a matrix over the shipped presets and `min-60`; a paired (`no-calling`) and an unpaired (`classic-flowers`) rules comparison with the classic | byte for byte, at one job and at several |
 
 - **What the records do not reach:** a robbing window opens in no seeded hand (the positions and a log hold it); a minimum of 300 is
@@ -539,4 +539,5 @@ bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaRules
   `ComputerTurn.h`, `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4) only through
   `feature/mahjong-table-feature`, so nothing waits on these two entries. `mahjong-bot-rating-in-data` (`ComputerTurn`,
   `ComputerLevel`, `Arena/`: the second user of facts and formulas; keep its context apart from the rules' facts) and
-  `mahjong-arena-plan-study` (`ComputerTurn`, `Arena/`: new players under the classic, no conflict of meaning).
+  `mahjong-arena-plan-study` (`ComputerTurn`, `Arena/`: new players under the classic, no conflict of meaning) meet these files
+  too.

@@ -11,33 +11,9 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kRecord = "score breakdowns";
 
-        struct LimitSet {
-            const char* set;
-            ScoreKind off;
-        };
-
-        constexpr Array<LimitSet, 12> kOneLimitOff = {{
-            {"no-concealed-pungs-one-suit", ScoreKind::ConcealedPungsOneSuit},
-            {"no-honours-only", ScoreKind::HonoursOnly},
-            {"no-terminals-only", ScoreKind::TerminalsOnly},
-            {"no-all-green", ScoreKind::AllGreen},
-            {"no-seven-pairs-honours", ScoreKind::SevenPairsHonours},
-            {"no-seven-pairs-one-suit", ScoreKind::SevenPairsOneSuit},
-            {"no-big-three-dragons", ScoreKind::BigThreeDragons},
-            {"no-big-four-winds", ScoreKind::BigFourWinds},
-            {"no-four-kongs", ScoreKind::FourKongs},
-            {"no-thirteen-orphans", ScoreKind::ThirteenOrphans},
-            {"no-last-tile-one-dot", ScoreKind::LastTileOneDot},
-            {"no-loose-tile-five-dots", ScoreKind::LooseTileFiveDots},
-        }};
-
         /// The rule sets that change the tile set, the procedure of a hand or the payments only: no hand scores otherwise under them.
         constexpr Array<const char*, 12> kScoreAsTheClassic = {"classic", "classic-flowers",   "no-calling", "no-east-factor",    "no-chow", "no-robbing",
                                                                "min-30",  "min-30-no-calling", "min-60",     "min-60-no-calling", "min-300", "min-300-no-calling"};
-
-        [[nodiscard]] bool IsLimitKind(ScoreKind kind) {
-            return eastl::any_of(kOneLimitOff.begin(), kOneLimitOff.end(), [kind](const LimitSet& limit) { return limit.off == kind; });
-        }
 
         [[nodiscard]] Vector<GoldenInput> ReadScoreInputs() {
             Vector<GoldenInput> inputs;
@@ -169,7 +145,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulesGoldenScoreTest, ALimitHandThatIsOffNeverScoresAndEveryOtherKindDoes) {
         const Vector<GoldenInput> inputs = ReadScoreInputs();
-        for (const LimitSet& limit : kOneLimitOff) {
+        for (const GoldenLimitSet& limit : kGoldenOneLimitOff) {
             const KindSet seen = KindsOf(inputs, limit.set);
             for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
                 EXPECT_EQ(seen[static_cast<size_t>(kind)], kind != limit.off) << limit.set << ": " << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
@@ -180,14 +156,14 @@ namespace BECore::Mahjong::Tests {
     TEST(RulesGoldenScoreTest, WithEveryLimitHandOffNoneScores) {
         const KindSet seen = KindsOf(ReadScoreInputs(), "no-limits");
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
-            EXPECT_EQ(seen[static_cast<size_t>(kind)], !IsLimitKind(kind)) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
+            EXPECT_EQ(seen[static_cast<size_t>(kind)], !IsGoldenLimitKind(kind)) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
         }
     }
 
     TEST(RulesGoldenScoreTest, WhereNothingIsWorthAnythingOnlyLimitHandsAreWritten) {
         const KindSet seen = KindsOf(ReadScoreInputs(), "zeroed");
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
-            EXPECT_EQ(seen[static_cast<size_t>(kind)], IsLimitKind(kind)) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
+            EXPECT_EQ(seen[static_cast<size_t>(kind)], IsGoldenLimitKind(kind)) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
         }
     }
 

@@ -1,3 +1,35 @@
+set/classic x2
+set/classic-flowers x2
+set/no-calling x2
+set/no-east-factor x1
+set/no-one-suit x2
+set/no-concealed-pungs-one-suit x2
+set/no-honours-only x2
+set/no-terminals-only x2
+set/no-all-green x2
+set/no-seven-pairs-honours x2
+set/no-seven-pairs-one-suit x2
+set/no-big-three-dragons x2
+set/no-big-four-winds x2
+set/no-four-kongs x2
+set/no-thirteen-orphans x2
+set/no-last-tile-one-dot x2
+set/no-loose-tile-five-dots x2
+set/no-limits x2
+set/no-chow x2
+set/no-robbing x2
+set/min-30 x2
+set/min-30-no-calling x2
+set/min-60 x2
+set/min-60-no-calling x2
+set/min-300 x2
+set/min-300-no-calling x2
+set/no-dragon-double x2
+set/no-own-wind-double x2
+set/no-round-wind-double x2
+set/moved x3
+set/zeroed x2
+set/huge x8
 x2/s00/w-/e0 scores=0,0,0,0 change=0,0,0,0
 x2/s00/w-/e1 scores=0,0,0,0 change=0,0,0,0
 x2/s00/w-/e2 scores=0,0,0,0 change=0,0,0,0

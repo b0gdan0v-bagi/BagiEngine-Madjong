@@ -75,20 +75,18 @@ namespace BECore::Mahjong::Tests {
             return text;
         }
 
-        /// The lines of a stored file whose case begins with `prefix`.
-        [[nodiscard]] String StoredBlock(const String& file, const String& prefix) {
-            String block;
-            for (const StringView line : GoldenLinesOf(file)) {
-                if (line.starts_with(StringView(prefix))) {
-                    block += String(line) + "\n";
-                }
-            }
-            return block;
+        /// The line that holds which multiple East pays under a rule set, and so which block is its own.
+        [[nodiscard]] String MultipleLine(const char* set) {
+            return Format("set/{} x{}\n", set, GoldenEastMultiple(GoldenPreset(set)));
         }
 
+        /// A line per rule set with its multiple, then a block per multiple.
         [[nodiscard]] String PaymentsText() {
             Vector<int> written;
             String text;
+            for (const char* const set : kGoldenRuleSets) {
+                text += MultipleLine(set);
+            }
             for (const char* const set : kGoldenRuleSets) {
                 const RulePreset& rules = GoldenPreset(set);
                 if (eastl::find(written.begin(), written.end(), GoldenEastMultiple(rules)) == written.end()) {
@@ -105,9 +103,10 @@ namespace BECore::Mahjong::Tests {
         const String file = ReadGoldenRules(kPaymentsFile);
         for (const char* const set : kGoldenRuleSets) {
             const RulePreset& rules = GoldenPreset(set);
-            ASSERT_TRUE(SameGoldenText("payments", set, StoredBlock(file, Format("x{}/", GoldenEastMultiple(rules))), PaymentLines(rules)));
+            ASSERT_TRUE(SameGoldenText("payments", set, GoldenLinesBeginning(file, Format("set/{} ", set)), MultipleLine(set)));
+            ASSERT_TRUE(SameGoldenText("payments", set, GoldenLinesBeginning(file, Format("x{}/", GoldenEastMultiple(rules))), PaymentLines(rules)));
         }
-        EXPECT_TRUE(SameGoldenText("payments", "all", file, PaymentsText())) << "the file holds those blocks and no other line";
+        EXPECT_TRUE(SameGoldenText("payments", "all", file, PaymentsText())) << "the file holds those lines and blocks and no other line";
     }
 
     TEST(RulesGoldenPaymentTest, TheReadersAnswerAsStored) {
@@ -115,7 +114,7 @@ namespace BECore::Mahjong::Tests {
         String whole;
         for (const char* const set : kGoldenRuleSets) {
             const String actual = ReaderLines(set);
-            ASSERT_TRUE(SameGoldenText("readers", set, StoredBlock(file, Format("{}/", set)), actual));
+            ASSERT_TRUE(SameGoldenText("readers", set, GoldenLinesBeginning(file, Format("{}/", set)), actual));
             whole += actual;
         }
         EXPECT_TRUE(SameGoldenText("readers", "all", file, whole)) << "the file holds the rule sets and no other line";

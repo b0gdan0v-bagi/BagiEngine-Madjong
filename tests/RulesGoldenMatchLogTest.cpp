@@ -276,10 +276,8 @@ namespace BECore::Mahjong::Tests {
                 finished.push_back(replayed.set);
             }
         }
-        for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
-            if (kind >= ScoreKind::ConcealedPungsOneSuit) {
-                EXPECT_GT(seen[static_cast<size_t>(kind)], 0) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
-            }
+        for (const GoldenLimitSet& limit : kGoldenOneLimitOff) {
+            EXPECT_GT(seen[static_cast<size_t>(limit.off)], 0) << Format("{}", EnumUtils<ScoreKind>::ToString(limit.off)).c_str();
         }
         for (size_t index = 0; index < kShippedGoldenRuleSets; ++index) {
             EXPECT_NE(eastl::find(finished.begin(), finished.end(), StringView(kGoldenRuleSets[index])), finished.end()) << kGoldenRuleSets[index];

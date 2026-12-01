@@ -92,10 +92,6 @@ namespace BECore::Mahjong::Tests {
         /// This seat never declares its calling hand, so that under rules which ask for it a winning shape is refused again and again.
         constexpr Seat kNeverDeclares = 3;
 
-        [[nodiscard]] bool Chance(MahjongRng& rng, int percent) {
-            return rng.Below(100) < static_cast<uint32_t>(percent);
-        }
-
         /// How much a tile of a hand is worth keeping: its copies first, then the neighbours of its suit.
         [[nodiscard]] int Ties(const TileCounts& counts, Tile tile) {
             int ties = 10 * (counts[tile.Id()] - 1);
@@ -138,16 +134,16 @@ namespace BECore::Mahjong::Tests {
             Vector<HandAction> chows;
             for (const HandAction& action : actions) {
                 const bool wins = action.kind == ActionKind::DeclareWin || (action.kind == ActionKind::Claim && action.claim == ClaimKind::Mahjong);
-                if (wins && Chance(rng, 60)) {
+                if (wins && GoldenChance(rng, 60)) {
                     return action;
                 }
-                if ((action.kind == ActionKind::UpgradeKong) || (action.kind == ActionKind::ConcealedKong && Chance(rng, 90))) {
+                if ((action.kind == ActionKind::UpgradeKong) || (action.kind == ActionKind::ConcealedKong && GoldenChance(rng, 90))) {
                     return action;
                 }
                 if (action.kind == ActionKind::Claim && !wins) {
                     if (action.claim == ClaimKind::Chow) {
                         chows.push_back(action);
-                    } else if (Chance(rng, hand.callingDeclared ? 20 : 80)) {
+                    } else if (GoldenChance(rng, hand.callingDeclared ? 20 : 80)) {
                         return action;
                     }
                 }
@@ -156,18 +152,18 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             if (discards.empty()) {
-                if (!chows.empty() && Chance(rng, hand.callingDeclared ? 10 : 70)) {
+                if (!chows.empty() && GoldenChance(rng, hand.callingDeclared ? 10 : 70)) {
                     return At(chows, rng.Below(static_cast<uint32_t>(chows.size())));
                 }
                 return HandAction::MakePass();
             }
             if (!waiting.empty()) {
                 HandAction chosen = LeastTied(hand, waiting, rng);
-                chosen.declareCalling = seat != kNeverDeclares && Chance(rng, 80);
+                chosen.declareCalling = seat != kNeverDeclares && GoldenChance(rng, 80);
                 return chosen;
             }
             const Tile drawn = model.DrawnTile(seat);
-            if (hand.callingDeclared && drawn.IsValid() && Chance(rng, 90)) {
+            if (hand.callingDeclared && drawn.IsValid() && GoldenChance(rng, 90)) {
                 return HandAction::MakeDiscard(drawn);
             }
             return LeastTied(hand, discards, rng);
@@ -209,7 +205,7 @@ namespace BECore::Mahjong::Tests {
 
         /// A seat holds a winning shape: either it is offered the win, or the declaration or the minimum score is why it is not.
         void CountWinningShape(const HandModel& model, Seat seat, bool offered, Counters& counters) {
-            const PlayRules& play = model.GetSettings().rules.play;
+            const GoldenPlayRules play = GoldenPlay(model.GetSettings());
             if (offered) {
                 ++counters.offered;
             } else if (play.callingRequired && !model.GetHand(seat).callingDeclared) {
@@ -233,7 +229,7 @@ namespace BECore::Mahjong::Tests {
         void ApplyAndCount(HandModel& model, Seat seat, const HandAction& action, Counters& counters) {
             const bool discards = action.kind == ActionKind::Discard;
             const bool upgrades = action.kind == ActionKind::UpgradeKong;
-            const PlayRules play = model.GetSettings().rules.play;
+            const GoldenPlayRules play = GoldenPlay(model.GetSettings());
             const Seat next = NextSeat(seat);
             Array<bool, kSeatCount> shapes{};
             bool chowHeld = false;
@@ -344,17 +340,6 @@ namespace BECore::Mahjong::Tests {
                 AppendFormat(named, "{}/{}\n", set, line);
             }
             return named;
-        }
-
-        /// The lines of `file` that begin with `prefix`, each with its newline.
-        [[nodiscard]] String LinesBeginning(StringView file, StringView prefix) {
-            String found;
-            for (const StringView line : GoldenLinesOf(file)) {
-                if (line.starts_with(prefix)) {
-                    AppendFormat(found, "{}\n", line);
-                }
-            }
-            return found;
         }
 
         // ----- the positions -----
@@ -545,14 +530,14 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(::testing::Test::HasFatalFailure());
             if (IsWholeHand(set, hand)) {
                 const String prefix = Format("{}/{}.", set, HandName(hand));
-                ASSERT_TRUE(SameGoldenText(kRecord, set, LinesBeginning(whole, prefix), WithRuleSet(set, text)));
+                ASSERT_TRUE(SameGoldenText(kRecord, set, GoldenLinesBeginning(whole, prefix), WithRuleSet(set, text)));
             }
             const String actual = HashLine(set, hand, text);
             ASSERT_TRUE(SameGoldenLine(kRecord, set, Format("hand {}", hand), GoldenLineOfCase(hashes, actual), actual));
         }
 
         // What the hands met, so that the record holds each condition of these rules.
-        const PlayRules& play = rules.rules.play;
+        const GoldenPlayRules play = GoldenPlay(GoldenSettings(rules));
         if (play.minimumScore > 0) {
             EXPECT_GT(counters.refusedByMinimum, 0);
         } else {
@@ -587,9 +572,9 @@ namespace BECore::Mahjong::Tests {
         Counters closed;
         for (const Position& position : Positions()) {
             for (const Under& under : position.under) {
-                const bool robs = GoldenPreset(under.set).rules.play.robbingKongAllowed;
+                const bool robs = GoldenPlay(GoldenSettings(GoldenPreset(under.set))).robbingKongAllowed;
                 const String text = PlayPosition(position, under, robs ? robbing : closed);
-                ASSERT_TRUE(SameGoldenText(kRecord, under.set, LinesBeginning(file, Format("{}/{}.", position.name, under.set)), text));
+                ASSERT_TRUE(SameGoldenText(kRecord, under.set, GoldenLinesBeginning(file, Format("{}/{}.", position.name, under.set)), text));
                 actual += text;
             }
         }

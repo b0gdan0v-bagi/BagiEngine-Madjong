@@ -43,10 +43,6 @@ namespace BECore::Mahjong::Tests {
             "Ew Sw Ww Nw Ew Sw Ww Nw Ew Sw Ww Nw 1p 5p Rd 7s",
         };
 
-        [[nodiscard]] bool Chance(MahjongRng& rng, int percent) {
-            return rng.Below(100) < static_cast<uint32_t>(percent);
-        }
-
         template <typename T, size_t N>
         [[nodiscard]] T Pick(MahjongRng& rng, const Array<T, N>& values) {
             return values[rng.Below(static_cast<uint32_t>(N))];
@@ -119,10 +115,10 @@ namespace BECore::Mahjong::Tests {
             const int chows = Pick(rng, kChowPercents);
             int sets = 0;
             for (int draw = 0; sets < kSetsInHand && draw < kMaxSetDraws; ++draw) {
-                const bool kong = Chance(rng, kongs);
-                const bool chow = Chance(rng, chows);
-                const bool meld = Chance(rng, melded);
-                const bool concealedKong = Chance(rng, 50);
+                const bool kong = GoldenChance(rng, kongs);
+                const bool chow = GoldenChance(rng, chows);
+                const bool meld = GoldenChance(rng, melded);
+                const bool concealedKong = GoldenChance(rng, 50);
                 const MeldKind kind = kong ? MeldKind::Kong : (chow ? MeldKind::Chow : MeldKind::Pung);
                 sets += AddSet(hand, used, pool, kind, meld, concealedKong, rng) ? 1 : 0;
             }
@@ -167,7 +163,7 @@ namespace BECore::Mahjong::Tests {
             int sets = 0;
             for (int draw = 0; sets < melds && draw < kMaxSetDraws; ++draw) {
                 const MeldKind kind = static_cast<MeldKind>(rng.Below(static_cast<uint32_t>(EnumUtils<MeldKind>::Count())));
-                const bool concealedKong = Chance(rng, 50);
+                const bool concealedKong = GoldenChance(rng, 50);
                 sets += AddSet(hand, used, pool, kind, true, concealedKong, rng) ? 1 : 0;
             }
             int wanted = kWinningHandTiles - 1 - kTilesPerSet * sets;
@@ -188,7 +184,7 @@ namespace BECore::Mahjong::Tests {
             // The two tiles that make a limit hand of the circumstances, whenever the hand has one
             for (const char* named : {"1p", "5p"}) {
                 const Tile tile = TryParse(named).value_or(Tile{});
-                const bool prefer = Chance(rng, 30);
+                const bool prefer = GoldenChance(rng, 30);
                 if (prefer && input.hand.CountConcealed(tile) > 0) {
                     winning = tile;
                 }
@@ -209,7 +205,7 @@ namespace BECore::Mahjong::Tests {
             ScoreInput input;
             TileCounts used{};
             const Vector<Tile> pool = ParseTiles(Pick(rng, kThemes)).value_or(Vector<Tile>{});
-            const bool wins = Chance(rng, 70);
+            const bool wins = GoldenChance(rng, 70);
             if (wins) {
                 const uint32_t shape = rng.Below(20);
                 if (shape == 0) {
@@ -220,7 +216,7 @@ namespace BECore::Mahjong::Tests {
                     AddSetsAndPair(input.hand, used, pool, rng);
                 }
                 // Now and then a tile is another one, so that the winner's tiles make no shape.
-                if (Chance(rng, 4) && !input.hand.concealed.empty()) {
+                if (GoldenChance(rng, 4) && !input.hand.concealed.empty()) {
                     const Tile gone = Pick(rng, input.hand.concealed);
                     const Vector<Tile> free = Free(pool, used, 1);
                     if (!free.empty()) {
@@ -233,7 +229,7 @@ namespace BECore::Mahjong::Tests {
             } else {
                 AddStandingTiles(input.hand, used, pool, rng);
             }
-            if (Chance(rng, 30)) {
+            if (GoldenChance(rng, 30)) {
                 Vector<Tile> bonus;
                 for (uint8_t id = kFirstFlowerId; id < kTileIdCount; ++id) {
                     bonus.push_back(Tile{id});
@@ -244,7 +240,7 @@ namespace BECore::Mahjong::Tests {
             }
             input.seatWind = static_cast<Wind>(rng.Below(kWindCount));
             input.roundWind = static_cast<Wind>(rng.Below(kWindCount));
-            input.hand.callingDeclared = Chance(rng, 30);
+            input.hand.callingDeclared = GoldenChance(rng, 30);
             input.hand.callingAtDiscardCount = static_cast<int>(rng.Below(3));
             input.limit = Pick(rng, kLimits);
             if (wins && !input.hand.concealed.empty()) {

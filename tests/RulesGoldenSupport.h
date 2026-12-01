@@ -5,6 +5,7 @@
 #include <Common/TestFiles.h>
 #include <EASTL/algorithm.h>
 #include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Rules/RulePresets.h>
@@ -15,8 +16,9 @@
 
 /**
  * What the records of `golden/rules/` share: the files, the rule sets, the line formats of a score input and of a breakdown, the
- * scripts of hands laid out by hand, and the adapters. The records outlive the C++ that scores, so every call a change of the rules'
- * interface may reshape goes through an adapter here: such a change edits this header and **no golden file**. Header only.
+ * scripts of hands laid out by hand, the draws of the tests' own, and the adapters. The records outlive the C++ that scores, so every
+ * call a change of the rules' interface may reshape goes through an adapter here: such a change edits this header and
+ * **no golden file**. Header only.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -79,6 +81,17 @@ namespace BECore::Mahjong::Tests {
         return SameGoldenLine(record, ruleSet, "the bytes between the lines", stored, actual);
     }
 
+    /// The lines of `file` that begin with `prefix`, each with its newline.
+    [[nodiscard]] inline String GoldenLinesBeginning(StringView file, StringView prefix) {
+        String found;
+        for (const StringView line : GoldenLinesOf(file)) {
+            if (line.starts_with(prefix)) {
+                AppendFormat(found, "{}\n", line);
+            }
+        }
+        return found;
+    }
+
     /// The stored line of the case `actual` begins with; empty when the file has none.
     [[nodiscard]] inline String GoldenLineOfCase(StringView file, StringView actual) {
         for (const StringView line : GoldenLinesOf(file)) {
@@ -116,6 +129,32 @@ namespace BECore::Mahjong::Tests {
         "moved", "zeroed", "huge"};
 
     inline constexpr size_t kShippedGoldenRuleSets = 5;
+
+    struct GoldenLimitSet {
+        const char* set;
+        ScoreKind off;
+    };
+
+    /// The limit hands, each with the rule set that switches it alone off. A kind is a limit hand when it is listed here, wherever it
+    /// stands among the kinds.
+    inline constexpr Array<GoldenLimitSet, 12> kGoldenOneLimitOff = {{
+        {"no-concealed-pungs-one-suit", ScoreKind::ConcealedPungsOneSuit},
+        {"no-honours-only", ScoreKind::HonoursOnly},
+        {"no-terminals-only", ScoreKind::TerminalsOnly},
+        {"no-all-green", ScoreKind::AllGreen},
+        {"no-seven-pairs-honours", ScoreKind::SevenPairsHonours},
+        {"no-seven-pairs-one-suit", ScoreKind::SevenPairsOneSuit},
+        {"no-big-three-dragons", ScoreKind::BigThreeDragons},
+        {"no-big-four-winds", ScoreKind::BigFourWinds},
+        {"no-four-kongs", ScoreKind::FourKongs},
+        {"no-thirteen-orphans", ScoreKind::ThirteenOrphans},
+        {"no-last-tile-one-dot", ScoreKind::LastTileOneDot},
+        {"no-loose-tile-five-dots", ScoreKind::LooseTileFiveDots},
+    }};
+
+    [[nodiscard]] inline bool IsGoldenLimitKind(ScoreKind kind) {
+        return eastl::any_of(kGoldenOneLimitOff.begin(), kGoldenOneLimitOff.end(), [kind](const GoldenLimitSet& limit) { return limit.off == kind; });
+    }
 
     /// The preset of a name of `kGoldenRuleSets`; a variant file that does not read fails the test and gives the classic.
     [[nodiscard]] inline const RulePreset& GoldenPreset(StringView name) {
@@ -183,6 +222,26 @@ namespace BECore::Mahjong::Tests {
 
     [[nodiscard]] inline WindMark GoldenWindMark(Tile tile, Wind seatWind, Wind roundWind, const RulePreset& set) {
         return WindMarkOf(tile, seatWind, roundWind, set.rules);
+    }
+
+    /// What the rules of a match ask of a win and which claims they allow.
+    struct GoldenPlayRules {
+        bool callingRequired = false;
+        int minimumScore = 0;
+        bool chowAllowed = false;
+        bool robbingKongAllowed = false;
+    };
+
+    [[nodiscard]] inline GoldenPlayRules GoldenPlay(const MahjongSettings& settings) {
+        const PlayRules& play = settings.rules.play;
+        return {play.callingRequired, play.minimumScore, play.chowAllowed, play.robbingKongAllowed};
+    }
+
+    // ----- the draws of the tests' own -----
+
+    /// True `percent` times of a hundred. The records made from seeds follow what it draws.
+    [[nodiscard]] inline bool GoldenChance(MahjongRng& rng, int percent) {
+        return rng.Below(100) < static_cast<uint32_t>(percent);
     }
 
     // ----- a scripted hand -----
