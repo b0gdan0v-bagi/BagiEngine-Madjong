@@ -268,6 +268,8 @@ namespace BECore::Mahjong {
         // A synced save deletes the live copy, so one that is there is the newer
         const std::expected<MahjongPrefsSave, SaveProblem> live = _store.LoadLivePrefs();
         Optional<PrefsValues> values = UsablePrefs(live, "the latest settings");
+        const bool liveIsThere = live || live.error().kind == SaveProblemKind::Broken;
+        _liveSlotUnusable = liveIsThere && !values;
         if (values) {
             _savedPrefs = *live;
         } else {
@@ -543,10 +545,17 @@ namespace BECore::Mahjong {
         if (!atRest) {
             if (!(prefs == _savedPrefs)) {
                 _savedPrefs = prefs;
+                _liveSlotUnusable = !_store.SaveLivePrefs(prefs) && _liveSlotUnusable;  // a written copy replaces the unusable one
+            }
+        } else if (_liveSlotUnusable || !(prefs == _syncedPrefs && prefs == _savedPrefs)) {  // the second: changed back with no frame between
+            if (!(prefs == _savedPrefs)) {
+                // A kill between the two writes keeps the live copy, which `ApplySavedPrefs` prefers: it must not be an older choice
                 _store.SaveLivePrefs(prefs);
             }
-        } else if (!(prefs == _syncedPrefs && prefs == _savedPrefs) && _store.SavePrefs(prefs)) {  // the second: changed back with no frame between
-            _savedPrefs = _syncedPrefs = prefs;
+            if (_store.SavePrefs(prefs)) {  // deletes the live copy, an unusable one too
+                _savedPrefs = _syncedPrefs = prefs;
+                _liveSlotUnusable = false;
+            }
         }
         if (_onlineDirty) {
             _onlineDirty = false;  // a failed write is one warning and is not retried until something changes

@@ -1083,6 +1083,41 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow);
     }
 
+    TEST_F(MahjongSaveGameTest, TheLiveCopyHoldsTheCurrentChoicesWhenTheSyncedWriteAtRestDoesNotComplete) {
+        IntrusivePtr<MahjongGame> game = StartedGame();
+        game->SetAnimationSpeed(AnimationSpeed::Fast);
+        game->FlushSave();
+        game->SetAnimationSpeed(AnimationSpeed::Slow);  // no frame before the stop
+        MakeDirectory(Slot(kPrefsFile));                // the synced write fails, as a kill between the two writes would leave it
+        game->Stop();
+        RemoveDirectory(Slot(kPrefsFile));
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow) << "the older live copy must not win";
+    }
+
+    TEST_F(MahjongSaveGameTest, AnUnusableLiveCopyOfTheChoicesIsDeletedByTheSaveAtRest) {
+        WriteFile(Slot(kLivePrefsFile), "this is not a save");
+        IntrusivePtr<MahjongGame> game = StartedGame();
+        EXPECT_EQ(FilesInFolder(), 1) << "the start writes nothing";
+        game->Stop();
+        EXPECT_FALSE(PathExists(Slot(kLivePrefsFile)));
+
+        MatchSaveStore store(CoreManager::GetFileSystem());
+        ASSERT_TRUE(store.Open(folder));
+        const std::expected<MahjongPrefsSave, SaveProblem> live = store.LoadLivePrefs();
+        ASSERT_FALSE(live.has_value());
+        EXPECT_EQ(live.error().kind, SaveProblemKind::Missing) << "the next start has nothing to warn about";
+    }
+
+    TEST_F(MahjongSaveGameTest, ALiveCopyThatTheReaderRefusesIsDeletedByTheSaveAtRest) {
+        MatchSaveStore store(CoreManager::GetFileSystem());
+        ASSERT_TRUE(store.Open(folder));
+        MahjongPrefsSave refused = MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel, AnimationSpeed::Fast);
+        refused.seats = "PC";
+        ASSERT_TRUE(store.SaveLivePrefs(refused));
+        StartedGame()->Stop();
+        EXPECT_FALSE(PathExists(Slot(kLivePrefsFile)));
+    }
+
     TEST_F(MahjongSaveGameTest, EnteringTheBackgroundWritesNothingBeforeStartOrAfterStop) {
         IntrusivePtr<MahjongGame> game = NewGame();
         game->SetAnimationSpeed(AnimationSpeed::Slow);
