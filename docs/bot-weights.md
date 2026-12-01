@@ -527,6 +527,6 @@ random seats not significantly below level 7), `C = 6:weighted=1,<the last mean>
 
 **Fails:** against Normal seats the gain is significant but half a point (a twentieth of the step from Normal to level 7), and against
 random seats it is significantly below level 7. **No level 8**; the levels stay (7 is level 6 with the weights of stage 4, 8..10 play
-it). What it says: around level 7 the weights sit on a plateau that self-play at this budget does not leave; the weights trade a few
-tenths of a point for half a point of wins. Level 7 on the same walls against Normal: +8.80 and +9.10 +- 0.32, a fifth and sixth range
+it). What it says: around level 7 the weights sit on a plateau that self-play at this budget does not leave; the new weights win half a
+point of hands more often for little more in points, and against random seats those extra wins cost points. Level 7 on the same walls against Normal: +8.80 and +9.10 +- 0.32, a fifth and sixth range
 in line with its judgment.
