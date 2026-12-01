@@ -8,8 +8,8 @@ namespace BECore::Mahjong {
 
     /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Two real players exist,
     /// `Easy` (1, `kEasyProfile`) and `Normal` (5, the default); 2..4 lie between them, and 6..10 are Normal placeholders because no
-    /// stronger player fits the time rule (`Game/CLAUDE.md`, "Computer player"). A number outside 1..10 is a defect; `LevelOf` is the
-    /// checked way in.
+    /// player has been shown stronger than Normal (`docs/bot-search.md`, "Levels"). A number outside 1..10 is a defect; `LevelOf` is
+    /// the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
@@ -104,10 +104,9 @@ namespace BECore::Mahjong {
     inline constexpr int kSearchMaxCandidates = 12;
     inline constexpr int kSearchMaxMargin = 100;
 
-    /// The budget of the search player that fits the time rule: the slowest decision (the first discard of 14 tiles with every candidate)
-    /// takes at most 0.3 s in a **Debug** build, so the answer is there within the pause `kComputerStepSeconds`. **No level uses it**
-    /// (`docs/bot-search.md`, "Levels"); the arena sets the same numbers from the command line, `normal:searchWorlds=2`. The margin is
-    /// not set by time but by the arena's rows of that document.
+    /// The budget the search player was measured at (`docs/bot-search.md`, "The budget"). **No level uses it** (the same page,
+    /// "Levels"); the arena sets such knobs from the command line, `normal:searchWorlds=2`. The margin is not set by time but by the
+    /// arena's rows of that document.
     inline constexpr int kSearchWorlds = 2;
     inline constexpr int kSearchCandidates = 4;
     inline constexpr int kSearchMargin = 30;

@@ -9,7 +9,7 @@ search is a set of knobs of `LevelProfile` (`searchWorlds`, `searchCandidates`, 
 
 **VERDICT: no switch**
 
-The search player does not beat Normal. At the budget the time rule allows it is slightly worse (-3 points a hand, -1.5 points of
+The search player does not beat Normal. At the budget the time rule allowed it is slightly worse (-3 points a hand, -1.5 points of
 wins, wins significantly below Normal's on both ranges); with 4 times and 16 times the worlds it is level with Normal, within
 intervals that are wide. Section "The rule applied" has the arithmetic, section "What the numbers do and do not show" the limits.
 
@@ -53,6 +53,23 @@ uses the paired difference to the baseline. Normal's choice is replaced only whe
 it by a fixed mixing, so one seed is one match. A player with the search off draws nothing (Normal and Easy stay byte-identical, the
 golden of `ComputerLevelTest`).
 
+## Speed
+
+**The rule (owner, 2026-12-01).** The computer players have no time limit in a Debug build: there they may simply be slower.
+Their speed is checked in Release by tests.
+
+**What holds it today: nothing.** No gtest or smoke test bounds the time of a decision in any build. Two things measure it:
+
+- `/perf` (`.claude/rules/perf-project.md`: `arena-decision`, `arena-easy` and `arena-search`, preset `macos-release`) takes the
+  mean time of a decision, not the slowest one, and compares it with the stored baseline of the machine. It runs on the owner's
+  word, the comparison is relative with no ceiling, and without a baseline it compares nothing.
+- The disabled `ComputerSearchCostTest` times a fixed amount of search work and asserts nothing about the time.
+
+The bound is the owner's: none is set.
+
+**The record.** "The time rule" on this page and in `docs/own-draws-ev.md` is the Debug limit (the slowest decision at most
+0.3 s) those measurements were judged by. It holds no longer; the verdicts stay as judged.
+
 ## The budget
 
 A decision costs at most `searchWorlds` x `searchCandidates` rollouts (a rollout is a whole hand by four Normal players; only the
@@ -68,11 +85,12 @@ kSearchMargin     = 30      (tenths of a standard error)
 The arena commands of this document are written for the current program; a build that does not take `--name=value` takes
 `--name value`.
 
-**Worlds and candidates: the time rule.** The rule fixed before the measurement: the slowest decision (the first discard of 14
-tiles with the full candidate count) takes at most 0.3 s in a Debug build: the table thinks in the background and waits for the
-answer (the pause is a floor, never a ceiling), so this is the reference for a pause that is not stretched, and `kComputerStepSeconds` is 1.0 s. A budget is a count of rollouts, never a clock, so a seed stays one match. Measured with a
-Debug `BagiMahjongArena` at `--jobs=1` (summed thread time over-counts, see `docs/bot-arena.md`), `--others=normal`, seeds 4000 ..
-4015 (margin 0: the cost of a decision is the same at any margin; 727 search decisions for 2 x 4, 724, 710, 706 and 723 for the
+**Worlds and candidates: the time rule.** The rule of this measurement, fixed before it (it holds no longer, "Speed"): the
+slowest decision (the first discard of 14 tiles with the full candidate count) took at most 0.3 s in a Debug build. The table
+thinks in the background and waits for the answer (the pause is a floor, never a ceiling), and this was the reference for a pause
+that is not stretched; `kComputerStepSeconds` is 1.0 s. A budget is a count of rollouts, never a clock, so a seed stays one match.
+Measured with a Debug `BagiMahjongArena` at `--jobs=1` (summed thread time over-counts, see `docs/bot-arena.md`),
+`--others=normal`, seeds 4000 .. 4015 (margin 0: the cost of a decision is the same at any margin; 727 search decisions for 2 x 4, 724, 710, 706 and 723 for the
 other shapes of the table, so the means are of slightly different samples), each decision timed with a temporary stderr print (not committed) in two runs, and the table gives the
 smaller of the two times of each decision (the machine was shared with other sessions, so a single run has contention spikes):
 
@@ -88,7 +106,7 @@ On 4 seeds (one run each) 4 x 4, 6 x 4 and 8 x 4 had worst decisions of 469, 653
 The 14-tile turns are the slowest: 2 x 4 has a mean of 108 ms there (275 decisions). The raw single-run worst of 2 x 4 was 686 ms in
 the first run (machine loaded) and 298 ms in the second.
 
-So the rule allows 8 rollouts a decision. **248 ms is the worst observed on this sample, not a bound:** a rollout that runs to the
+So the rule allowed 8 rollouts a decision. **248 ms is the worst observed on this sample, not a bound:** a rollout that runs to the
 end of the wall costs about 110 ms in Debug, and eight of them in one decision would be about 0.9 s; the sample of 727 decisions
 had none such. The cost of sampling a declared opponent (about 3 ms a world in Debug at 400 tries) is not what dominates, the
 rollouts are, so `kWorldDeclaredTries` was not changed.
@@ -170,7 +188,7 @@ No range was replayed with other knobs, and no range or budget was chosen after 
 
 ## What the numbers do and do not show
 
-- At the budget the time rule allows, search is **a little worse than Normal**, and the wins are significantly so on both ranges.
+- At the budget the time rule allowed, search is **a little worse than Normal**, and the wins are significantly so on both ranges.
   This is not noise: the exploration range shows the same sign for every margin and every shape tried.
 - **More compute does not show a gain at the intervals reached.** At 4 times the worlds the pooled paired difference is about
   0.0 +- 2.1 points and -0.1 +- 0.6 wins; the +5 points of the rule is far outside it. At 16 times, on 250 seeds a range, the
@@ -184,8 +202,8 @@ No range was replayed with other knobs, and no range or budget was chosen after 
   play is already near a local optimum for speed in these rules (the win base is 20 and most wins score 20 to 39, the earlier
   Hard-lever measurements found the same), the rollout policy is Normal itself, so a rollout can only prefer what Normal would
   have done later, and the sample of the opponents is wrong where it matters (the hands of declared opponents, the pile order).
-- The cost is real: 9.87 ms against 74 us a decision in Release, and 248 ms worst in Debug at 8 rollouts, which is the whole time
-  budget of a step. A stronger search at a budget a frame can afford is not in sight on this evidence.
+- The cost is real: 9.87 ms against 74 us a decision in Release, and 248 ms worst in Debug at 8 rollouts, which was the whole time
+  budget of a step then. A stronger search at a budget a frame can afford is not in sight on this evidence.
 
 **What would make search win** (for the owner, not built): a rollout policy or an evaluation that differs from the policy being
 improved (the search over Normal plays Normal against itself); a sample of the opponents' hands that knows the waits of declared
@@ -404,7 +422,7 @@ $A --first=30000 --seeds=250  --jobs=14 --others=random --focus=normal,normal:se
 ```
 
 `searchWorlds=8` and `searchWorlds=32` are 4 times and 16 times (the 32-world runs used `--seeds=250` on both ranges).
-The Debug time rule needs the Debug arena (`build/macos-debug/bin/BagiMahjongArena`) at `--jobs=1`.
+The Debug times of this page need the Debug arena (`build/macos-debug/bin/BagiMahjongArena`) at `--jobs=1`.
 
 ## What was decided
 
@@ -412,7 +430,7 @@ Outcome B of the plan (the first entry): **no `Hard` level**, the match log and 
 refused). The scale has since become 1..10 (`mahjong-search-levels`, "Levels" below), and still no level searches. The search stays
 in the tree as the three knobs of `LevelProfile` (`searchWorlds`, `searchCandidates`, `searchMargin`), off in every level, which the arena can set from the command line
 (`normal:searchWorlds=8`) for the next experiment. `kSearchWorlds`, `kSearchCandidates` and `kSearchMargin` (`ComputerLevel.h`) are
-the budget that fitted the time rule and are used by no level. The Hint advice stays Normal. A search seat plays a whole 4-hand match
+the budget that fitted the Debug rule of then and are used by no level. The Hint advice stays Normal. A search seat plays a whole 4-hand match
 legally in `ComputerMatchTest`, so the code is kept working. The ideas that might make it win are listed under "What would make
 search win" above; none is built.
 
@@ -512,8 +530,8 @@ Reading, for the ladder (not yet a decision):
   weakness is in the discard and claim choices, which are not visible as a missing declaration: these two margins differ in kind
   from the skip knobs, and are the candidates for a level 4 (margin 10) and an extra step between 4 and 5 (margin 30, whose
   paired points interval includes 0 so its order against Normal is not established by this range).
-- **The time rule decides the shape.** Only 2 x 4 (8 rollouts a decision) fits the 0.3 s Debug rule of "The budget" (248 ms); 4 x 4
-  and 8 x 4 are 469 and 757 ms there. 4 and 8 worlds are for the record only, and the 2 x 4 rows are the only candidates for a
+- **The time rule decided the shape.** Only 2 x 4 (8 rollouts a decision) fitted the 0.3 s Debug rule of "The budget" (248 ms);
+  4 x 4 and 8 x 4 were 469 and 757 ms there. 4 and 8 worlds were for the record only, and the 2 x 4 rows were the only candidates for a
   level: M=10 for a level 4 (about its strength), M=30 for a step between 4 and 5, M=0 as a level 2 whose weakness is not a coin
   but is as visible as level 2's in declarations. Whether any of them is a better ladder than the skip levels (smoother, each
   step significant) is not known from this range: WP 3 decides, and every step it uses is measured by WP 4 on the decision and
@@ -598,10 +616,9 @@ Decided by the rule written before the numbers (plan, WP 3), from the two sectio
   Normal, and those lie within the noise of Normal. (c) The cost: a search seat spends about 65 ms a decision in Debug (a decision of
   8 rollouts), the skip levels nothing, and the browser build is not measured. So no profile is re-cut and no number of 2..4 was
   retuned.
-- **No level searches**, so there is no search level whose Debug decision time the rule would bound; the time rule stays what bounds
-  a future profile (`searchWorlds x searchCandidates` of at most 12 rollouts, the slowest decision at most 0.3 s: 237 to 261 ms for
-  the three shapes of "Above Normal"). `ComputerSearchTest` pins that no level searches, and `ComputerLevelTest` that the skip
-  profiles get weaker strictly along 1..4 and levels 5..10 are Normal's.
+- **No level searches.** The speed of a future search profile is checked in Release by tests ("Speed"); in Debug the three shapes
+  of "Above Normal" measured 237 to 261 ms for the slowest decision. `ComputerSearchTest` pins that no level searches, and
+  `ComputerLevelTest` that the skip profiles get weaker strictly along 1..4 and levels 5..10 are Normal's.
 
 ### The whole scale measured (step 5: the shipped table 1..10)
 
@@ -657,7 +674,7 @@ confirmation). The declared share runs 17 / 32 /
 level.
 
 **Time.** There is no search level, so there is no Release decision time of a search level to record (the arena's `--time` is read at
-`--jobs=1` for a search profile; the time rule and the Debug figures of the shapes that would fit it are in "Above Normal"). A run
+`--jobs=1` for a search profile; the Debug rule of then and the Debug figures of the shapes that fitted it are in "Above Normal"). A run
 of the whole table plays 5 distinct players; the wall time of one range at `--jobs=14` is above.
 
 ## The oracle ladder: ceilings above Normal
