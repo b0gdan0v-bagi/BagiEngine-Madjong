@@ -249,7 +249,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(ComputerLevelTest, TheProfilesGoFromEasyToNormalAndNormalAboveIt) {
+    TEST(ComputerLevelTest, TheProfilesGoFromEasyToNormalAndTheChooserAboveIt) {
         EXPECT_EQ(kNormalProfile.skipAcceptancePercent, 0);
         EXPECT_EQ(kNormalProfile.skipDeclarationPercent, 0);
         EXPECT_EQ(kNormalProfile.skipClaimPercent, 0);
@@ -274,8 +274,10 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(profile.ownDrawsClaimDepth, 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.ownDrawsDeclareDepth, 0) << ToStd(LevelText(level));
             EXPECT_FALSE(profile.readDanger) << ToStd(LevelText(level)) << ": the danger tie-break is off in every level (until the arena says otherwise)";
-            if (LevelNumber(level) >= LevelNumber(ComputerLevel::Normal)) {
-                EXPECT_EQ(&profile, &kNormalProfile) << ToStd(LevelText(level)) << ": levels 5..10 are Normal's (docs/bot-search.md, \"Levels\")";
+            if (LevelNumber(level) == LevelNumber(ComputerLevel::Normal)) {
+                EXPECT_EQ(&profile, &kNormalProfile);
+            } else if (LevelNumber(level) > LevelNumber(ComputerLevel::Normal)) {
+                EXPECT_EQ(&profile, &kLevel6Profile) << ToStd(LevelText(level)) << ": levels 6..10 are the chooser by the hand (docs/bot-search.md, \"Levels\")";
             } else if (weaker != nullptr) {
                 // Every knob of a level below Normal gives way no more than the level under it
                 EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));

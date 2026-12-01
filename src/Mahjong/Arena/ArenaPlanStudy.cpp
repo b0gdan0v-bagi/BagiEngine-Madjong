@@ -150,6 +150,7 @@ namespace BECore::Mahjong::Arena {
         LevelProfile WithoutPlan(LevelProfile profile) noexcept {
             profile.handPlan = kHandPlanSpeed;
             profile.planFromDiscard = 0;
+            profile.planByHand = false;
             return profile;
         }
 

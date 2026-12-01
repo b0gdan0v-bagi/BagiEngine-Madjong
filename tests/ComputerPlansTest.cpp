@@ -348,9 +348,62 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(IsUntouched(claimRng, kRngSeed));
     }
 
-    TEST(ComputerPlansTest, NoLevelHasAPlan) {
-        for (const LevelProfile* profile : kLevelProfiles) {
-            EXPECT_EQ(profile->handPlan, kHandPlanSpeed);
+    TEST(ComputerPlansTest, AHandSuitsTheOneSuitPlanFromFiveHonoursOrTenTilesOfASuitAndHonours) {
+        EXPECT_TRUE(HandSuitsThePlan(FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m Ew Ew Sw Rd Gd", "9p"))) << "five honours";
+        EXPECT_TRUE(HandSuitsThePlan(FirstTurn("1p 2p 3p 4p 5p 6p 7p 8p 2s 3s 4s Ew Ew", "9m"))) << "eight dots and two honours";
+        EXPECT_FALSE(HandSuitsThePlan(FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m 5m Ew Ew Sw Rd", "9p"))) << "four honours";
+        EXPECT_FALSE(HandSuitsThePlan(FirstTurn("1p 2p 3p 4p 5p 6p 7p 2s 3s 4s 6m Ew Ew", "9m"))) << "seven dots and two honours";
+        EXPECT_FALSE(HandSuitsThePlan(FirstTurn(kLoneHonourHand, "9m"))) << "a scattered hand";
+
+        // The melds count: four honours in the hand and a pung of green dragons are seven.
+        TableView melded = FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m 5m Ew Ew Sw Rd", "9p");
+        LayMeld(melded, "1p 2p 3p", ClaimedPungOfText("Gd", kSeat1));
+        EXPECT_TRUE(HandSuitsThePlan(melded));
+    }
+
+    TEST(ComputerPlansTest, LevelSixPlaysTheOneSuitPlanOnAHandThatSuitsItAndNormalOnAnyOther) {
+        const LevelProfile& six = ProfileOf(ComputerLevel{6});
+        const TableView honours = FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m Ew Ew Sw Rd Gd", "9p");
+        EXPECT_EQ(ActiveHandPlan(honours, six), kHandPlanOneSuit);
+        EXPECT_EQ(TurnOf(honours, six).action, TurnOf(honours, PlanProfile(kHandPlanOneSuit)).action);
+
+        const TableView scattered = FirstTurn(kLoneHonourHand, "9m");
+        EXPECT_EQ(ActiveHandPlan(scattered, six), kHandPlanSpeed);
+        EXPECT_TRUE(PlaysAsNormal(scattered, six));
+    }
+
+    TEST(ComputerPlansTest, AChooserByTheHandPlaysAsNormalToTheRngWheneverTheHandDoesNotSuitThePlan) {
+        LevelProfile byHand = PlanProfile(kHandPlanOneSuit);
+        byHand.planByHand = true;
+        int suits = 0;
+        int other = 0;
+        ForEachDecision([&](const TableView& view) {
+            if (ActiveHandPlan(view, byHand) != kHandPlanSpeed) {
+                EXPECT_TRUE(HandSuitsThePlan(view));
+                ++suits;
+                return;
+            }
+            ++other;
+            EXPECT_TRUE(PlaysAsNormal(view, byHand));
+        });
+        EXPECT_GT(suits, 0);
+        EXPECT_GT(other, 0);
+
+        LevelProfile noPlan = kNormalProfile;
+        noPlan.planByHand = true;
+        ForEachDecision([&](const TableView& view) { EXPECT_TRUE(PlaysAsNormal(view, noPlan)); });
+    }
+
+    TEST(ComputerPlansTest, OnlyLevelsAboveNormalHaveAPlanAndTheirsIsChosenByTheHand) {
+        for (const ComputerLevel level : kAllLevels) {
+            const LevelProfile& profile = ProfileOf(level);
+            if (LevelNumber(level) <= LevelNumber(ComputerLevel::Normal)) {
+                EXPECT_EQ(profile.handPlan, kHandPlanSpeed) << ToStd(LevelText(level));
+                continue;
+            }
+            EXPECT_EQ(profile.handPlan, kHandPlanOneSuit) << ToStd(LevelText(level));
+            EXPECT_TRUE(profile.planByHand) << ToStd(LevelText(level));
+            EXPECT_EQ(profile.planFromDiscard, 0) << ToStd(LevelText(level));
         }
     }
 
@@ -365,6 +418,9 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_NE(played, normal) << "plan " << plan << " from " << fromDiscard;
             }
         }
+        const Vector<HandAction> six = PlayPlanTable(ProfileOf(ComputerLevel{6}), kSeed);
+        EXPECT_EQ(PlayPlanTable(ProfileOf(ComputerLevel{6}), kSeed), six);
+        EXPECT_NE(six, normal) << "no seat of level 6 had a hand that suits the plan";
     }
 
 }  // namespace BECore::Mahjong::Tests

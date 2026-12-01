@@ -20,7 +20,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// One row of `kProfileKnobs` per knob: every field of `LevelProfile` but `rating`.
-    inline constexpr size_t kProfileFieldCount = 28;
+    inline constexpr size_t kProfileFieldCount = 29;
 
     inline constexpr Array<ProfileKnob, kProfileFieldCount> kProfileKnobs{{
         {"skipAcceptancePercent", &LevelProfile::skipAcceptancePercent, nullptr, kPercentBase},
@@ -51,6 +51,7 @@ namespace BECore::Mahjong::Arena {
         {"weightedValueDepth", &LevelProfile::weightedValueDepth, nullptr, kOwnDrawsMaxDepth},
         {"handPlan", &LevelProfile::handPlan, nullptr, kHandPlanMax},
         {"planFromDiscard", &LevelProfile::planFromDiscard, nullptr, kPlanFromDiscardMax},
+        {"planByHand", nullptr, &LevelProfile::planByHand, 1},
     }};
 
     /// The knobs already set, by their index in `kProfileKnobs`.

@@ -181,7 +181,31 @@ namespace BECore::Mahjong {
         if (profile.handPlan == kHandPlanSpeed || view.own.discardCount < profile.planFromDiscard) {
             return kHandPlanSpeed;
         }
-        return IsReachable(view.own.melds, profile.handPlan) ? profile.handPlan : kHandPlanSpeed;
+        if (!IsReachable(view.own.melds, profile.handPlan) || (profile.planByHand && !HandSuitsThePlan(view))) {
+            return kHandPlanSpeed;
+        }
+        return profile.handPlan;
+    }
+
+    bool HandSuitsThePlan(const TableView& view) noexcept {
+        Array<int, kSuitCount> suits{};
+        int honours = 0;
+        const auto count = [&suits, &honours](Tile tile, int copies) {
+            if (tile.IsSuit()) {
+                suits[static_cast<size_t>(tile.Suit()) - 1] += copies;
+            } else if (!tile.IsBonus()) {
+                honours += copies;
+            }
+        };
+        for (const Tile tile : view.own.concealed) {
+            count(tile, 1);
+        }
+        const TileCounts melded = CountMeldTiles(view.own.melds);
+        for (uint8_t id = 0; id < kKindCount; ++id) {
+            count(Tile{id}, melded[id]);
+        }
+        const int longest = *eastl::max_element(suits.begin(), suits.end());
+        return honours >= kPlanHandHonours || longest + honours >= kPlanHandSuitAndHonours;
     }
 
     TileSuit PlanTargetSuit(const TableView& view) {

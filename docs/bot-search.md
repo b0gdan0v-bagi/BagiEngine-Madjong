@@ -18,6 +18,10 @@ stronger than Normal, and none is a better ladder for levels 2..4 than the skip 
 significantly above the one below on both ranges), 5 is Normal, and 6..10 are Normal placeholders: the scale of strength ends at 5.
 Section "Levels" has the measurements; the top of the scale is the owner's decision.
 
+**Since `mahjong-bot-hand-plan-rule` (2026-12-01): level 6 is the chooser of the one-suit plan by the hand**, above Normal by about
++7 points a hand on two fresh ranges, for 4.4 points of wins % (the owner's criterion is the points: "Whole-hand plans: the study",
+"The chooser by the hand"); 7..10 are placeholders that play level 6.
+
 ## The design
 
 **What is searched.** A decision is "which of a few candidate actions". The candidates are made by the Normal choosers
@@ -448,6 +452,9 @@ wins reported as the price: "Whole-hand plans: the study", "The large run: the v
 other sessions (the wall times are indicative).
 
 The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule on these two ranges and are **not stronger than Normal**: more points a hand, no more wins ("The judged run (stage 4)" there).
+
+**Level 6 since 2026-12-01** is the chooser of the one-suit plan by the hand, judged by points a hand on two fresh ranges
+("Whole-hand plans: the study", "The chooser by the hand"); 7..10 play it. The tables of this section are the scale as it was then.
 
 ### Levels 1..5 against three Normal seats (step 1: the scale today)
 
@@ -904,7 +911,8 @@ names).
 ### The plans
 
 A plan is a pair of knobs of `LevelProfile`: `handPlan` (0 speed, which is Normal; 1 one suit; 2 pungs; 3 a concealed hand) and
-`planFromDiscard` (the seat plays Normal until it has made this many discards). No level has a plan. A plan is active when
+`planFromDiscard` (the seat plays Normal until it has made this many discards). No level had a plan when the study ran (levels
+6..10 have one since: "The chooser by the hand"). A plan is active when
 `handPlan` is not 0, the discards are made and the seat's own melds still leave it reachable; else every decision is Normal's, rng
 stream included. The player keeps no memory: reachability, and the suit of the one-suit plan, are read again at each decision.
 
@@ -1247,3 +1255,58 @@ rule written before the run (points and wins) the ceiling would be zero, since n
 above, judged on a fresh range and given to level 6 if it holds (`mahjong-bot-hand-plan-rule`); then the plan search by rollouts
 (`mahjong-hand-plan-search`), judged against that chooser, for the levels above it. The verdict of the self-play weights
 (`docs/bot-weights.md`, "more points a hand, no more wins") is judged again by the points criterion (`mahjong-bot-weights-points`).
+
+### The chooser by the hand (`mahjong-bot-hand-plan-rule`: level 6)
+
+**The rule, fixed from the tables above before any number of its own:** the one-suit plan plays while the seat's own tiles (concealed
+and melded, no bonus tiles) hold **5 or more honours, or 10 or more tiles of the longest suit and honours together**
+(`HandSuitsThePlan`, `ComputerPlans.h`); else the play is Normal's, rng stream included. These are the classes that gain on both
+ranges at K = 0 **and** at K = 3 (`honours` `5+`, `suit+honours` `10+`; `suit x honours` `7+ x 3-4` and `6 x 5+` lie inside them).
+The classes that gain only on the dealt hand (`value pair`, `suit` `8+`, `suit+honours` `9`, `honours` `4`) are left out, because the
+player keeps no memory: the rule is read from the view at each decision, so it must hold wherever in the hand it is read, and those
+classes say nothing after the deal. A hand that grows into the classes later turns the plan on then; one that leaves them (or melds
+two suits) plays Normal again. The knob is `planByHand` (with `handPlan=1`); the decision and confirmation ranges of the study were
+not looked at again.
+
+**The judgment:** three Normal seats, paired with Normal, 250 000 seeds (1 000 000 hands) on each of two ranges no run had seen,
+Release, `--jobs=0`, `A=build/macos-release/bin/BagiMahjongArena`, `F=normal,normal:handPlan=1,planByHand=1`:
+
+```bash
+for R in 3000000 4000000; do $A --focus=$F --others=normal --first=$R --seeds=250000 --jobs=0; done
+$A --focus=$F --others=random --first=3000000 --seeds=50000 --jobs=0
+$A --plan-study --classes-at=0 --focus=$F --others=normal --first=3000000 --seeds=250000 --jobs=0
+```
+
+| Opponents | Range | Points a hand (paired) | Wins % (paired) | Its wins % | Avg win score |
+|-----------|-------|------------------------|-----------------|------------|---------------|
+| 3 Normal | `--first=4000` (exploration, 20 000 seeds) | +6.33 +- 1.01 | -4.54 +- 0.17 | 20.41 | 52.68 |
+| 3 Normal | `--first=3000000` | **+6.97 +- 0.29** | -4.42 +- 0.05 | 20.53 | 53.31 |
+| 3 Normal | `--first=4000000` | **+6.91 +- 0.29** | -4.42 +- 0.05 | 20.53 | 53.27 |
+| 3 random | `--first=3000000` (50 000 seeds) | +50.97 +- 1.32 | -8.76 +- 0.16 | 74.01 | 63.65 |
+
+Every row is significant. **It holds:** significantly positive points a hand on both fresh ranges, at the oracle's floor of a
+chooser by one table (+6.3) and slightly above it, not worse against random seats. The price is 4.4 points of wins %; each of the
+three Normal seats loses 2.3 points a hand to it. One-suit lines are in 9.3 % of its wins (Normal: 0.4 %).
+
+**Where the points come from** (dealt-hand classes of the study, `--first=3000000`, paired with Normal):
+
+| Table | Class | Hands | Points a hand | Wins % |
+|-------|-------|-------|---------------|--------|
+| `honours` | `0-1` | 204 067 | +0.85 +- 0.31 | -1.25 |
+| `honours` | `2` | 269 213 | +0.95 +- 0.33 | -2.12 |
+| `honours` | `3` | 263 239 | +1.84 +- 0.45 | -3.65 |
+| `honours` | `4` | 165 191 | +9.47 +- 0.92 | -7.80 |
+| `honours` | `5+` | 98 290 | +45.65 +- 2.06 | -13.69 |
+| `suit+honours` | `0-6` | 171 578 | -0.24 +- 0.11 | -0.24 |
+| `suit+honours` | `7` | 303 836 | -0.55 +- 0.23 | -1.31 |
+| `suit+honours` | `8` | 295 016 | +1.65 +- 0.48 | -4.55 |
+| `suit+honours` | `9` | 161 625 | +18.11 +- 1.15 | -11.05 |
+| `suit+honours` | `10+` | 67 945 | +55.32 +- 2.50 | -12.52 |
+
+About 10 % of the dealt hands hold 5+ honours and 7 % hold 10+ of a suit and honours; the hands one short of the rule on the deal
+(`honours` `4`, `suit+honours` `9`) gain too, since many grow into it after a draw or two. The hands far from it lose a fraction of a
+point (`suit+honours` `0-7`): the plan turned on late in a hand that grew into the classes. Speed: 8 us a decision in Release
+(`--jobs=1 --time`, Normal 14 us on the same walls), no search.
+
+**So level 6 is this profile** (`kLevel6Profile`), and 7..10 play it as placeholders until the plan search by rollouts
+(`mahjong-hand-plan-search`) beats it.

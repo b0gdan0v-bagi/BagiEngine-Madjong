@@ -6,10 +6,10 @@
 
 namespace BECore::Mahjong {
 
-    /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Two real players exist,
-    /// `Easy` (1, `kEasyProfile`) and `Normal` (5, the default); 2..4 lie between them, and 6..10 are Normal placeholders because no
-    /// player that sees only its `TableView` has been shown stronger than Normal (`docs/bot-search.md`, "Levels"). A number outside
-    /// 1..10 is a defect; `LevelOf` is the checked way in.
+    /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Three real players exist,
+    /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default) and the chooser of the one-suit plan by the hand (6, `kLevel6Profile`); 2..4
+    /// lie between Easy and Normal, and 7..10 are placeholders that play level 6, the strongest player shown (`docs/bot-search.md`,
+    /// "Levels"). A number outside 1..10 is a defect; `LevelOf` is the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
@@ -133,8 +133,8 @@ namespace BECore::Mahjong {
     /// The tiles left in the wall at which the wall slope of a claim (`wClaimWall`) is one whole weight: `wClaimWall * liveCount / kWallWeightUnit`.
     inline constexpr int kWallWeightUnit = 100;
 
-    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; **no level has a plan**). `kHandPlanSpeed` is no plan: the fastest
-    /// win, which is Normal's own aim.
+    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; levels 6..10 play the one-suit plan by the hand). `kHandPlanSpeed` is
+    /// no plan: the fastest win, which is Normal's own aim.
     inline constexpr int kHandPlanSpeed = 0;
     inline constexpr int kHandPlanOneSuit = 1;
     inline constexpr int kHandPlanPungs = 2;
@@ -270,11 +270,17 @@ namespace BECore::Mahjong {
         /// replaces step 5 of the own turn and steps 3 and 4 of a claim window, narrows the kongs of step 3 and of step 2 of a window,
         /// and no search runs; the skip, own-draws, `weighted` and search knobs are not looked at in the replaced steps. Winning,
         /// declaring a waiting hand and keeping its wait stay as without a plan. With `kHandPlanSpeed`, and whenever the plan is not
-        /// active, every decision is the one of the profile without it, rng stream included. Off in every level.
+        /// active, every decision is the one of the profile without it, rng stream included. Levels 6..10 play the one-suit plan by
+        /// the hand.
         int handPlan = kHandPlanSpeed;
         /// The seat plays without its plan until it has made this many discards in the hand (0..`kPlanFromDiscardMax`). Unused while
         /// `handPlan` is `kHandPlanSpeed`.
         int planFromDiscard = 0;
+        /// The plan is chosen by the hand: `handPlan` is active only while the seat's own tiles are of the classes where the plan study
+        /// found the one-suit plan pays in points on the dealt hand and after the third discard alike (`HandSuitsThePlan`,
+        /// `ComputerPlans.h`), else the play is the one without a plan, rng stream included. Read from the view at each decision, as the
+        /// rest of the plan. Unused while `handPlan` is `kHandPlanSpeed`; false = the plan whatever the hand.
+        bool planByHand = false;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
         /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.
@@ -307,9 +313,13 @@ namespace BECore::Mahjong {
     inline constexpr LevelProfile kLevel3Profile{.skipAcceptancePercent = 30, .skipDeclarationPercent = 43, .skipClaimPercent = 18};
     inline constexpr LevelProfile kLevel4Profile{.skipAcceptancePercent = 15, .skipDeclarationPercent = 21, .skipClaimPercent = 9};
 
-    /// The profile of each level 1..10, the order of strength; 5..10 are Normal's (6..10 are placeholders: nothing stronger exists).
+    /// Level 6: Normal that plays the one-suit plan from its first discard on a hand that suits it (`HandSuitsThePlan`). Above Normal
+    /// by points a hand on two fresh ranges, for fewer wins (`docs/bot-search.md`, "The chooser by the hand").
+    inline constexpr LevelProfile kLevel6Profile{.handPlan = kHandPlanOneSuit, .planByHand = true};
+
+    /// The profile of each level 1..10, the order of strength; 7..10 are placeholders that play level 6 (nothing stronger is shown).
     inline constexpr const LevelProfile* kLevelProfiles[kLevelCount] = {
-        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kNormalProfile, &kNormalProfile, &kNormalProfile, &kNormalProfile, &kNormalProfile,
+        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel6Profile, &kLevel6Profile, &kLevel6Profile, &kLevel6Profile,
     };
 
     /// The profile of `level`. A value outside 1..10 gives Normal's.
