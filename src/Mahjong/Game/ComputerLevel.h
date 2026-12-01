@@ -8,8 +8,8 @@ namespace BECore::Mahjong {
 
     /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Two real players exist,
     /// `Easy` (1, `kEasyProfile`) and `Normal` (5, the default); 2..4 lie between them, and 6..10 are Normal placeholders because no
-    /// player has been shown stronger than Normal (`docs/bot-search.md`, "Levels"). A number outside 1..10 is a defect; `LevelOf` is
-    /// the checked way in.
+    /// player that sees only its `TableView` has been shown stronger than Normal (`docs/bot-search.md`, "Levels"). A number outside
+    /// 1..10 is a defect; `LevelOf` is the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 

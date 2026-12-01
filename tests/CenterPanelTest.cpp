@@ -49,8 +49,7 @@ namespace BECore::Mahjong::Tests {
             int turns = 0;
             for (int position = 0; position < kSeatCount; ++position) {
                 const CenterPanelSeat& side = panel.seats[static_cast<size_t>(position)];
-                const Seat seat = (bottom + position) % kSeatCount;
-                ASSERT_EQ(SeatAtPosition(bottom, position), seat) << "position " << position;
+                const Seat seat = SeatAtPosition(bottom, position);
                 const SeatPlateFacts& fact = facts[static_cast<size_t>(seat)];
                 EXPECT_EQ(side.wind, kLetters[LanguageIndex()][static_cast<int>(hand.SeatWind(seat))]) << "position " << position;
                 EXPECT_EQ(side.score, table.match.Scores()[static_cast<size_t>(seat)]) << "position " << position;

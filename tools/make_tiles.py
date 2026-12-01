@@ -21,8 +21,8 @@ Atlas: COLUMNS x ROWS cells of CELL_W x CELL_H pixels, RGBA, transparent outside
 (0..8 dots, 9..17 bamboo, 18..26 characters, 27..30 winds, 31..33 dragons, 34..37 flowers, 38..41 seasons), cell 42 = the back,
 cell 43 = a wall stack seen from above (a STACK_SIZE square in the corner of its cell, the rest transparent). Every theme of the game
 has a back and a stack of its own colours (BACK_SETS): classic is cells 42 / 43, navy 44 / 45, cells 46 / 47 stay for a next theme.
-The free strip below the classic stack's square holds the white pad (WHITE_PAD_*), a solid opaque white square: the game draws its flat
-colours by tinting the inner part of it (the sprite Atlas_White), so they share the texture of the tiles.
+The free strip below the classic stack's square holds the white pad (WHITE_PAD_*), a solid opaque white square: the table draws its tile
+shadows by tinting the inner part of it (the sprite Atlas_White), so they share the texture of the tiles.
 """
 
 import argparse
