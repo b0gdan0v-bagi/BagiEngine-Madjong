@@ -1,10 +1,11 @@
 # The rules as data: the record
 
-The research and the proof of the entry `mahjong-scoring-in-data`, before the switch: the game still scores in C++. This page says
-what of the rules is C++ and who reads it, what becomes data and what stays the C++ skeleton of a hand, the candidate formulas and
-their proof against that C++, what the engine's computed values give, the proposed file, the interpreter's cost, what is recorded
-to prove the switch and the slices that follow. It describes the game commit `fb4bbc8` (engine `f358a4955`); paths are under
-`src/Mahjong/` unless they say otherwise.
+The record of the entry `mahjong-scoring-in-data`. **The scoring is read from data** (the score table of a rule preset); the
+payments and the conditions of a win and of claims are still C++. This page says what of the rules was C++ and who read it, what
+becomes data and what stays the C++ skeleton of a hand, the candidate formulas and their proof against that C++, what the engine's
+computed values give, the data format, the interpreter's cost, what is recorded to prove each switch and the slices that follow.
+The research (the inventory, the proof of the formulas, the cost) describes the game commit `fb4bbc8` (engine `f358a4955`), before
+any switch; paths are under `src/Mahjong/` unless they say otherwise.
 
 The owner's decisions it starts from: a C++ skeleton of a hand (phases, the claim window, draws) with conditions of legality and
 values as programs over a reflected context of the hand's facts, new procedure as C++ modules switched by a preset (2026-11-14);
@@ -12,6 +13,10 @@ the current rules of every shipped preset move to data and the C++ that encodes 
 the proof, and the interpreter's speed is accepted, so no gate depends on generated code (2026-12-01).
 
 ## Inventory
+
+Kept as the record of that commit. **Its scoring places are gone** (`ScoreWinner.cpp`, `ScoreLimit.cpp` and the scoring functions
+of `Score.cpp` and `ScoreReading.cpp`): those rules are rows of the classic table, and what stays C++ is in `Game/CLAUDE.md`,
+"Scoring". The payments, the conditions and the readers are as listed.
 
 ### The items
 
@@ -343,6 +348,9 @@ Drafted engine entries (they wait for nothing here and nothing waits for them):
 
 ## The data format
 
+The scoring part is built; its format, override rules and load errors are written once, in `src/Mahjong/Rules/CLAUDE.md`, "The score
+table". Payments and conditions are proposed.
+
 ### The file
 
 The table lives in the classic preset file, `config/rules/MahjongRulesClassic.xml`, in one element beside the values; it is compiled
@@ -361,6 +369,7 @@ into the programs like the rest of the file. `&&` and `<` are XML-escaped in an 
       <limit kind="ThirteenOrphans" when="rules.limitHands.thirteenOrphans &amp;&amp; hand.thirteenOrphans" score="total.cap" />
     </limits>
     <totals raw="..." cap="..." score="..." />
+    <!-- proposed, an unknown element until stage 4: -->
     <payment amount="..." />
     <win may="..." minimumAsked="..." minimumMet="..." />
     <claim chow="..." robKong="..." />
@@ -368,48 +377,47 @@ into the programs like the rest of the file. `&&` and `<` are XML-escaped in an 
 </rules>
 ```
 
-- **Groups** are the families of lines, a fixed set in a fixed order; the group's name decides the scope (the levels a formula may
-  read) and whether only a winner has it. A row: `kind`, `when` (absent: always), `points`, `doubles` (absent: 0), `tile`
-  (`set`, `tile`, `pair`, `winning`; absent: none). **Row order is line order inside a group and priority among the limits.**
-- **Override:** a preset with a `base` lists only the rows it changes, by group and kind; an attribute it names replaces the
-  base's, `off="true"` removes the row, a new row goes to the end of its group or before `before="Kind"`; a single formula
-  (`totals`, `payment`, `win`, `claim`) is replaced per attribute. The shipped variants need none of this: they change values.
-- **`--rules=<file>`** keeps working: the same reader over the shipped bases, compiled when the file is read.
-- **Load errors**, naming preset, row and column: an unknown group, attribute or kind; a kind twice in a group; a limit kind in a
-  line group or the reverse (until `ScoreText` stops reading it from the kind); a formula the compiler refuses; a missing single
-  formula or a base chain with no table; a table that could write more lines than `kViewMaxScoreLines` (the bound of the room's
-  view stays where it is; the loader holds the data to it).
+Where the built scoring differs from what was proposed:
+
+- Any score kind may stand in any group and among the limits, once in each: the words say "limit" because the breakdown scored one,
+  not because of the kind.
+- The most lines of a score is held by the scorer, not by a load error: the loader cannot see that rows exclude each other, and the
+  classic's rows, counted once per element of their scope, could write more than the room's view takes. It holds for a hand of the
+  tile set; an input with more bonus tiles than the set has keeps every line (a record holds one).
+- The pair rows have no `lines` level, because they also choose a standing hand's pair before any line exists.
 
 ### How `Game/` receives it
 
-`Game/` gets a plain `ScoreTable` (kinds and `Value<bool>` / `Value<int32_t>`), the facts types and their declarations; `Rules/`
-reads the XML and compiles the texts. `MahjongSettings::rules` stays a `RuleSet`, the values as today, plus a member that is not
-reflected, `const ScoreTable*`: tables are immutable, shared when their text is the same and live as long as the process (as
-programs do), so rules stay cheap to copy and the table travels with them into views, sampled worlds and the log's settings.
-`IsPlayable` refuses rules without a table. The skeleton clamps what formulas answer: a line's points and doubles to bounds the
-sum proves, `score` to `0..LimitCap`, a net payment between two seats to `kMaxLimit * kMaxEastPaymentFactor`, which keeps the
-`static_assert` of `Match.cpp`.
+`Game/` has a plain `ScoreRuleTable` (kinds and `Value<bool>` / `Value<int32_t>`), the facts types and their declarations; `Rules/`
+reads the XML and compiles the texts. `MahjongSettings::rules` stays a `RuleSet`, the values as before, plus a member that is not
+reflected, a pointer to the table, null meaning the classic's: tables are immutable, shared when their text is the same and live as
+long as the process (as programs do), so rules stay cheap to copy and the table travels with them into views, sampled worlds and the
+log's settings. `IsPlayable` refuses rules with no table. The skeleton clamps what formulas answer: a line's points and doubles to
+the bounds of the rules, `raw` to not below 0, `cap` and `score` to `0..LimitCap` and down to the rounding; the sums of the lines
+saturate. Stage 4 holds a net payment between two seats to `kMaxLimit * kMaxEastPaymentFactor`, which keeps the `static_assert` of
+`Match.cpp`.
 
-**Default-constructed settings** once the C++ defaults are deleted. Today 207 lines in 69 test files (and the game's settings, the
-log reader, the practice, the room's mirror, two arena calls) default-construct `MahjongSettings`, and 65 lines in 11 test files a
-`RuleSet`, all meaning the classic. Recommended: they still do, through one `ClassicRules()` declared in `Game/` and defined in
-`Rules/` (read from the compiled-in text at the first call, no `CoreManager`); **the reader itself starts from an explicitly empty
-rule set**, never from a default one, or reading the classic would ask for the classic. If the shipped file does not read, the
-default has no table and no match starts. The other choice, a default that is empty and unplayable, changes some 270 test lines for
-no gain in behaviour. The defaults in arguments (`PlayRules{}` in `ActionButtons.h`, the East factor in `Payments.h`, the rounding
-in `Score.h`) go away.
+**Default-constructed settings** once the C++ defaults are deleted (stage 5). At the research commit 207 lines in 69 test files (and
+the game's settings, the log reader, the practice, the room's mirror, two arena calls) default-construct `MahjongSettings`, and 65
+lines in 11 test files a `RuleSet`, all meaning the classic. Recommended: they still do, through one `ClassicRules()` declared in
+`Game/` and defined in `Rules/` (read from the compiled-in text at the first call, no `CoreManager`); **the reader itself starts
+from an explicitly empty rule set**, never from a default one, or reading the classic would ask for the classic. If the shipped file
+does not read, the default has no table and no match starts. The other choice, a default that is empty and unplayable, changes some
+270 test lines for no gain in behaviour. The defaults in arguments (`PlayRules{}` in `ActionButtons.h`, the East factor in
+`Payments.h`, the rounding in `Score.h`) go away.
 
 **The rules page** keeps reading the values (`rules.points.win`, the switches). Its sentences describe the classic structure: a
 preset that overrides a formula needs words of its own, which a test per shipped preset should hold it to.
 
 ### The hash
 
-`RulesHash` stays the walk over the names and values of `RuleSet`, then, **only when the table is not the one the shipped hashes
-were made with** (its canonical text against a digest pinned in C++), mixes in that text: group, kind, tile and the printed form of
-each formula in row order, then the single formulas. So the five shipped hashes above stay, a comment or a changed layout moves
-nothing, a changed formula or row order is another identity, and an edit of the classic table moves every hash, which the pinning
-test refuses, as a changed value does today. The digest is an identity, not a rule. **No change of the log, save or wire format**: they
-carry the name and the hash; a log older than the preset member reads as the classic. No owner question comes out of this.
+`RulesHash` is the walk over the names and values of `RuleSet`, then, **only when the table is not the one the shipped hashes were
+made with** (the digest of its canonical text against one pinned in C++), mixes in that text: group, kind, tile and the printed form
+of each formula in row order, the limit rows, the totals (stage 4 adds its single formulas, which moves the pinned digest). So the
+five shipped hashes above stay, a comment or a changed layout moves nothing, a changed formula or row order is another identity, and
+an edit of the classic table moves every hash, which the pinning test refuses, as a changed value does. The digest is an identity,
+not a rule. **No change of the log, save or wire format**: they carry the name and the hash; a log older than the preset member
+reads as the classic. No owner question comes out of this.
 
 ## Cost
 
@@ -493,7 +501,9 @@ off the classic (which shows a formula that holds a number of its own); every nu
 | arena reports | `arena/`, and `golden/arena_classic_rules.txt` for the classic | per rule set of `classic-flowers`, `no-calling`, `no-east-factor`, `no-one-suit` and `min-60` easy, normal and the own-draws knobs on 4 seeds and a search player on 1; a matrix over the shipped presets and `min-60`; a paired (`no-calling`) and an unpaired (`classic-flowers`) rules comparison with the classic | byte for byte, at one job and at several |
 
 - **What the records do not reach:** a robbing window opens in no seeded hand (the positions and a log hold it); a minimum of 300 is
-  reached by a played hand about never, so its wins are the positions'; the logs are of shipped presets only (a log names a preset).
+  reached by a played hand about never, so its wins are the positions'; the logs are of shipped presets only (a log names a preset);
+  the arena's games hold no limit hand, so a changed limit row fails the scores and the corpus, and an arena report only where it
+  prints the rules' hash.
 - **Size and time:** about 2 MB. In `macos-debug` on an Apple M4 Pro, shared with other builds, every case of `MahjongTests` takes
   under 1 s and all of them some 15 to 25 s; the arena's cases are in `MahjongToolsTests`, a few seconds each.
 - **Checkable once the C++ is gone:** the tests call only what stays (`ScoreSeat`, `SettleHand`, `HandModel` and its shapes,
@@ -512,8 +522,8 @@ bin/MahjongTests --gtest_also_run_disabled_tests --gtest_filter='RulesGolden*DIS
 bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaRulesGolden*DISABLED_Write*'
 ```
 
-- **Never written again after the deletion:** scores, corpus hashes (their generator changes on purpose only before it, while the
-  C++ can still write them), payments, readers, conditions, match logs. A change of one of them is a change of the rules.
+- **Never written again once the C++ they record is deleted** (the scoring's is): scores, corpus hashes (so their generator does not
+  change either), payments, readers, conditions, match logs. A change of one of them is a change of the rules.
 - **Follow the computer player:** the arena reports. Before this branch merges they are written from a `main` that scores in C++
   (this branch's golden tests on a checkout of that commit); after the deletion, from data, for a deliberate change of a player.
 - **The order with `mahjong-shanten-table`:** the records did not wait for it, since it reaches `main` only with its umbrella
@@ -521,19 +531,29 @@ bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaRules
   the tests' own; the players only made the files), and that entry promises the same choices, so the arena's are expected to hold.
   A merge of `main` that moves them writes them again as above.
 
+### The comparison before the deletion
+
+The scoring was switched on 2026-12-01. Before the C++ scorer was deleted, a temporary test (not committed) ran it, as of commit
+`efe9d4c`, beside the scorer of the table in `macos-debug`:
+
+| Comparison | Over | Mismatches |
+|------------|------|------------|
+| the whole breakdown: won, points, doubles, raw, score, limit hand, each line's kind, tile, points and doubles | 200 000 inputs of the corpus generator (400 batches of 500, seeds 20261201 to 20261600; the first 16 are the stored batches) under each of the 32 rule sets: 6 400 000 scores, 4 486 848 of a winner, 1 468 086 limit hands, 42 105 996 lines | 0 |
+| `TotalsOf`: raw and score | 200 000 cases from seed 20261701: points and doubles up to `INT_MAX`, 13 limits from `INT_MIN` to `INT_MAX`, six roundings | 0 |
+
 ## The slices that follow
 
 | Stage | Work and files | Order | Waits for |
 |-------|----------------|-------|-----------|
-| 3, the scoring | `Game/ScoreFacts.h` and `Game/ScoreTable.{h,cpp}` (new), `Game/Score*.{h,cpp}`, `RuleSet.{h,cpp}` (table, hash), `MahjongSettings.h`, `Rules/` (the reader), `config/rules/MahjongRulesClassic.xml`, `Table/ScoreText.cpp` (a limit hand from the breakdown, not the kind), tests of the reader, `Game/` and `Rules/` `CLAUDE.md`, `CI/types_baseline.txt` | facts and declarations; the reader with its load errors and the hash; the scorer from the table against the records; every preset read from data; `ClassicRules()` | nothing: the records are there; no engine entry |
+| 3, the scoring: **done** | the facts, the table and the scorer in `Game/`, the reader in `Rules/`, the classic table, a limit hand read from the breakdown; the C++ scorer is deleted and `TotalsOf` evaluates the table (planned for stages 5 and 4); `ClassicRules()` moved to stage 5 | | |
 | 4, payments, conditions, readers | `Payments.*`, `ScoreHand.cpp`, `HandModel.cpp`, `ComputerTurn.cpp`, `ComputerClaim.cpp`, `ComputerView.cpp`, `ComputerWorld.cpp`, `OwnDraws*.{h,cpp}`, `Table/WindMarks.*`, `ActionButtons.*`, `RulesText.cpp`, `ScoreText.*`, the end screen and the score reading (`MahjongHud` component, `MahjongHandOver` and `MahjongMatchOver` nodes, `UIStrings.xml`, both languages), `Online/OnlineTable.*`, `Arena/`, `Analyzer/`; tests per preset | payments with their clamps; the conditions; the readers as questions to the rows; the preset's name; the arena equal and its time recorded | stage 3; no engine entry |
-| 5, the deletion | the C++ families, `ScoreLimit.cpp`, `ScoreWinner.cpp`, `PairPoints`, `SetPoints`, the constants and defaults of `RuleSet.h`, the second copy in `OwnDrawsValue.cpp`, the defaults in arguments; tests that name deleted code; `CI/types_baseline.txt`, `CLAUDE.md` files, `docs/bot-arena.md`, `docs/rule-effects.md`, this page | delete, build, run the records, docs | stage 4 |
+| 5, the deletion | the constants and defaults of `RuleSet.h` behind `ClassicRules()`, the second copy in `OwnDrawsValue.cpp`, the defaults in arguments; tests that name deleted code; `CI/types_baseline.txt`, `CLAUDE.md` files, `docs/bot-arena.md`, `docs/rule-effects.md`, this page | delete, build, run the records, docs | stage 4 |
 
 - **Hot paths of stage 4:** `IsValueTile` / `KeepValue` run for every rated discard; all 34 kinds under one pair of winds
   are about a hundred evaluations, so ask the rows once per decision or per hand (per seat wind and round wind), never per
   rating. The minimum and own-draws callers score during play (see "Cost").
-- **Stage 3's scorer keeps the zero-allocation contract:** `Context` objects on the stack, lists in the facts as `FixedVector`, the
-  shape checks untouched.
+- **The scorer keeps the allocation contract of the C++ one** (no more per score): `Context` objects on the stack, the lists of the
+  facts with inline room, the shape checks untouched.
 - **Open work that meets these files:** `mahjong-shanten-table` (`Shanten`, `HandShape`, `ComputerTurn`, `OwnDraws`: no rule in
   it) reaches `main` only through `feature/mahjong-bots-feature`, and `mahjong-review-low-code` (`HandModel.cpp`, `HandShape.h`,
   `ComputerTurn.h`, `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4) only through

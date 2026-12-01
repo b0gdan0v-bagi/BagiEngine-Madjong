@@ -2,6 +2,7 @@
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
@@ -1371,15 +1372,25 @@ namespace BECore::Mahjong::Tests {
                 }
             }
 
-            // The longest line the rules can print, of every kind and in both forms (points and doubles), in all sixteen places at once
+            // The longest line the rules can print, of every kind and in every form (points, doubles, and the limit for a limit hand), in
+            // all sixteen places at once
+            const ScoreRuleTable& table = Require(ClassicScoreTable());
             for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
-                for (const int doubles : {0, 3}) {
+                const bool limitKind = eastl::any_of(table.limits.begin(), table.limits.end(), [kind](const ScoreLimitRow& row) { return row.kind == kind; });
+                struct Form {
+                    int doubles;
+                    bool isLimit;
+                };
+                for (const Form form : {Form{0, false}, Form{3, false}, Form{0, true}}) {
+                    if (form.isLimit && !limitKind) {
+                        continue;
+                    }
                     ScoreLine line;
                     line.kind = kind;
                     line.tile = LongestTile(strings, [&](Tile tile) { return CanNameTile(kind, tile); });  // the longest tile this kind can name
                     line.points = kWorstLinePoints;
-                    line.doubles = doubles;
-                    const String text = ScoreLineText(strings, line);
+                    line.doubles = form.doubles;
+                    const String text = ScoreLineText(strings, line, form.isLimit);
                     for (int i = 0; i < kMaxScoreLines; ++i) {
                         vars.Set(PoolString::Intern(Format("scoreLine{}", i)), StringView(text));
                     }

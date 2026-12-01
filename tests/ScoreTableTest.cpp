@@ -1,11 +1,14 @@
 #include <BECore/Values/Programs/ProgramCompiler.h>
 #include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/Online/OnlineTable.h>
+#include <Mahjong/Table/ScoreText.h>
 #include <gtest/gtest.h>
 #include <tests/ScoreTableTestSupport.h>
 #include <tests/ScoreTestSupport.h>
+#include <tests/StringsTestSupport.h>
 
-/// The facts a score table reads, the scopes its formulas are compiled in, and what the scorer makes of their answers.
+/// The facts a score table reads, the scopes its formulas are compiled in, what the scorer makes of their answers, and house rules
+/// written as a preset file.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -81,6 +84,42 @@ namespace BECore::Mahjong::Tests {
             RuleSet rules;
             rules.table = TableOf(changes, ShippedClassicTable());
             return rules;
+        }
+
+        /// The rules of a preset file over the classic: `rows` of its table, `values` further attributes of its root.
+        RuleSet HouseRules(StringView rows, StringView values = "") {
+            const auto preset = ParseRulePreset(Format(R"(<rules name="house" base="classic" {}><table>{}</table></rules>)", values, rows), ShippedRulePresets());
+            if (!preset) {
+                ADD_FAILURE() << preset.error().c_str();
+                return {};
+            }
+            return preset->rules;
+        }
+
+        ScoreBreakdown ScoreUnder(const RuleSet& rules, ScoreInput input) {
+            input.rules = rules;
+            return ScoreSeat(input);
+        }
+
+        ScoreInput ThirteenOrphansWin() {
+            return MakeWinnerInput("1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd Gd", "Gd");
+        }
+
+        /// A self-drawn win by four pungs.
+        ScoreInput OnlyPungsWin() {
+            return MakeWinnerInput("2p 2p 2p 5s 5s 5s 7m 7m 7m 4s 4s", "4s", WinSource::SelfDraw, {OpenPung(T("9m"))});
+        }
+
+        /// The lines the end screen shows for a hand won by seat 0 with this breakdown.
+        Vector<String> ShownLines(const ScoreBreakdown& breakdown) {
+            HandSettlement settlement;
+            settlement.kind = ResultKind::Win;
+            settlement.winner = 0;
+            settlement.breakdowns[0] = breakdown;
+            HandResult result;
+            result.kind = ResultKind::Win;
+            result.winner = 0;
+            return FormatScoreTable(ShippedWords(), settlement, result, SeatScores{}, kDefaultSeatSetup).lines;
         }
 
         /// A self-drawn win of two chows, two pungs and a pair under the changed table, with a limit that is no multiple of the rounding.
@@ -263,6 +302,63 @@ namespace BECore::Mahjong::Tests {
             }
             EXPECT_EQ(breakdown.lines.empty(), testCase.pair == nullptr);
         }
+    }
+
+    TEST(ScoreTableTest, AHouseLimitHandScoresItsOwnNumberUnderTheLimit) {
+        const RuleSet rules = HouseRules(R"x(<limits><limit kind="ThirteenOrphans" score="min(300, total.cap)" /></limits>)x");
+        for (const auto& [limit, score] : {Pair<int, int>{kLimit, 300}, Pair<int, int>{200, 200}}) {
+            ScoreInput input = ThirteenOrphansWin();
+            input.limit = limit;
+            const ScoreBreakdown breakdown = ScoreUnder(rules, input);
+            EXPECT_EQ(breakdown.limitHand, ScoreKind::ThirteenOrphans) << limit;
+            EXPECT_EQ(breakdown.score, score) << limit;
+            EXPECT_EQ(ShownLines(breakdown), Vector<String>{String("Limit: Thirteen orphans")}) << limit;
+        }
+    }
+
+    TEST(ScoreTableTest, AHouseRuleCountsASpecialHandAsDoublesAndItsLineReadsSo) {
+        const RuleSet rules = HouseRules(R"(<limits><limit kind="ThirteenOrphans" off="true" /></limits>
+            <circumstances><line kind="ThirteenOrphans" when="hand.thirteenOrphans" doubles="3" /></circumstances>)");
+        const ScoreBreakdown breakdown = ScoreUnder(rules, ThirteenOrphansWin());
+        EXPECT_FALSE(breakdown.limitHand.has_value());
+        EXPECT_EQ(LineDoubles(breakdown, ScoreKind::ThirteenOrphans), 3);
+        EXPECT_EQ(breakdown.score, RoundUpTo(breakdown.points << breakdown.doubles));
+        const Vector<String> lines = ShownLines(breakdown);
+        EXPECT_EQ(eastl::count(lines.begin(), lines.end(), String("Thirteen orphans: x8")), 1);
+    }
+
+    TEST(ScoreTableTest, AHouseRuleRemovesAPattern) {
+        const ScoreBreakdown classic = ScoreSeat(OnlyPungsWin());
+        const ScoreBreakdown house = ScoreUnder(HouseRules(R"(<shape><line kind="OnlyPungs" off="true" /></shape>)"), OnlyPungsWin());
+        ASSERT_EQ(CountLines(classic, ScoreKind::OnlyPungs), 1);
+        EXPECT_EQ(CountLines(house, ScoreKind::OnlyPungs), 0);
+        EXPECT_EQ(house.lines.size(), classic.lines.size() - 1);
+        EXPECT_EQ(house.doubles, classic.doubles - LineDoubles(classic, ScoreKind::OnlyPungs));
+    }
+
+    TEST(ScoreTableTest, AHouseRowStandsBeforeTheRowItNames) {
+        const ScoreBreakdown breakdown = ScoreUnder(HouseRules(R"(<winner><line kind="AllGreen" points="6" before="WinTileFromWall" /></winner>)"), OnlyPungsWin());
+        ASSERT_GE(breakdown.lines.size(), 3u);
+        EXPECT_EQ(breakdown.lines[0].kind, ScoreKind::Win);
+        EXPECT_EQ(breakdown.lines[1].kind, ScoreKind::AllGreen);
+        EXPECT_EQ(breakdown.lines[1].points, 6);
+        EXPECT_EQ(breakdown.lines[2].kind, ScoreKind::WinTileFromWall);
+    }
+
+    TEST(ScoreTableTest, AHouseRuleChangesTheFinalFormula) {
+        // Every double adds a number of points instead of doubling them.
+        const RuleSet rules = HouseRules(R"x(<totals raw="total.points + total.doubles * 7" score="min(total.raw, total.cap)" />)x");
+        const ScoreBreakdown breakdown = ScoreUnder(rules, OnlyPungsWin());
+        ASSERT_GT(breakdown.doubles, 0);
+        EXPECT_EQ(breakdown.raw, breakdown.points + breakdown.doubles * 7);
+        EXPECT_EQ(breakdown.score, RoundDownTo(std::min(breakdown.raw, kLimit))) << "a score is held to the rounding whatever the formula answers";
+    }
+
+    TEST(ScoreTableTest, ARowOfAHouseRuleReadsAValueOfItsPreset) {
+        constexpr const char* kRow = R"(<winner><line kind="AllGreen" when="rules.obviousCopies == 2" points="rules.points.bonus" /></winner>)";
+        const ScoreBreakdown asked = ScoreUnder(HouseRules(kRow, R"(obviousCopies="2")"), OnlyPungsWin());
+        EXPECT_EQ(LinePoints(asked, ScoreKind::AllGreen), kBonusTile);
+        EXPECT_EQ(CountLines(ScoreUnder(HouseRules(kRow), OnlyPungsWin()), ScoreKind::AllGreen), 0);
     }
 
     TEST(ScoreTableTest, NoTileHasNoNotationAndNoFlag) {

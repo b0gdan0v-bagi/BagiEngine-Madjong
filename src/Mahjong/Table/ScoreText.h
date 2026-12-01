@@ -72,8 +72,9 @@ namespace BECore::Mahjong {
     /// A readable name for every kind of line, the key `score.kind.<ScoreKind>`; never empty.
     [[nodiscard]] String ScoreKindName(const UIStrings& strings, ScoreKind kind);
 
-    /// One line of a score: "Pung of 5 Dots: 8", "One suit, no honours: x8", "Limit: Thirteen orphans".
-    [[nodiscard]] String ScoreLineText(const UIStrings& strings, const ScoreLine& line);
+    /// One line of a score: "Pung of 5 Dots: 8", "One suit, no honours: x8", and "Limit: Thirteen orphans" for a line that scored the
+    /// limit (`isLimit`: the rules say it, not the kind, so a hand a preset counts as doubles reads as doubles).
+    [[nodiscard]] String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit);
 
     /**
      * @brief The rows of the screen that follows a finished hand.

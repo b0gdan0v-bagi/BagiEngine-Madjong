@@ -130,7 +130,11 @@ namespace BECore::Mahjong::Tests {
         }
 
         bool Lists(const RulesPage& page, const UIStrings& strings, ScoreKind kind, int doubles = 0) {
-            return eastl::find(page.items.begin(), page.items.end(), ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, doubles})) != page.items.end();
+            return eastl::find(page.items.begin(), page.items.end(), ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, doubles}, false)) != page.items.end();
+        }
+
+        bool ListsLimit(const RulesPage& page, const UIStrings& strings, ScoreKind kind) {
+            return eastl::find(page.items.begin(), page.items.end(), ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, 0}, true)) != page.items.end();
         }
 
     }  // namespace
@@ -293,7 +297,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(winner.items.size(), FormatRulesPage(strings, MahjongSettings{}, kWinnerPage).items.size() - 2) << "only pungs and the robbed kong";
 
         const RulesPage limits = FormatRulesPage(strings, settings, kLimitPage);
-        EXPECT_FALSE(Lists(limits, strings, ScoreKind::AllGreen));
+        EXPECT_FALSE(ListsLimit(limits, strings, ScoreKind::AllGreen));
+        EXPECT_TRUE(ListsLimit(limits, strings, ScoreKind::HonoursOnly));
         EXPECT_EQ(limits.items.size(), FormatRulesPage(strings, MahjongSettings{}, kLimitPage).items.size() - 1);
 
         EXPECT_EQ(FormatRulesPage(strings, settings, kPointsPage).items.size(), FormatRulesPage(strings, MahjongSettings{}, kPointsPage).items.size() - 1);

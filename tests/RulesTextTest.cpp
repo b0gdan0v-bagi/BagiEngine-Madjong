@@ -451,12 +451,13 @@ namespace BECore::Mahjong::Tests {
 
         /// An example item as the page words it: the score line of `ScoreSeat` behind the prefix of its kind ("Open: Pung of 5 Dots: 2").
         String PointsItem(const UIStrings& strings, const char* prefixKey, const ScoreLine& line) {
-            return prefixKey == nullptr ? ScoreLineText(strings, line) : Tr(strings, prefixKey, {{"line", ScoreLineText(strings, line)}});
+            const String text = ScoreLineText(strings, line, false);
+            return prefixKey == nullptr ? text : Tr(strings, prefixKey, {{"line", text}});
         }
 
         /// A kind as the doubles pages print it: its name and the doubles of the score, no tile.
         String DoublesItem(const UIStrings& strings, const ScoreBreakdown& breakdown, ScoreKind kind) {
-            return ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, LineOfKind(breakdown, kind).doubles});
+            return ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, LineOfKind(breakdown, kind).doubles}, false);
         }
 
     }  // namespace
@@ -584,7 +585,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(page.items.size(), static_cast<size_t>(kLimitKinds)) << where;
             Set<String> names;
             for (int kind = kFirst; kind <= kLast; ++kind) {
-                const String expected = ScoreLineText(strings, ScoreLine{static_cast<ScoreKind>(kind), Tile{}, 0, 0});
+                const String expected = ScoreLineText(strings, ScoreLine{static_cast<ScoreKind>(kind), Tile{}, 0, 0}, true);
                 EXPECT_EQ(page.items[static_cast<size_t>(kind - kFirst)], expected) << where;
                 EXPECT_TRUE(HasItem(page, expected)) << where;
                 names.insert(expected);
@@ -639,10 +640,10 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(kongs.lines.size(), ClassicPage(strings, kKongsPage).lines.size() + 1) << Where(language, kKongsPage);
             EXPECT_TRUE(Contains(kongs.lines.back(), static_cast<int>(kBonusCount))) << Where(language, kKongsPage);
 
-            EXPECT_TRUE(HasItem(FormatRulesPage(strings, settings, kPointsPage), ScoreLineText(strings, ScoreLine{ScoreKind::Bonus, Tile{}, 47, 0}))) << Where(language, kPointsPage);
+            EXPECT_TRUE(HasItem(FormatRulesPage(strings, settings, kPointsPage), ScoreLineText(strings, ScoreLine{ScoreKind::Bonus, Tile{}, 47, 0}, false))) << Where(language, kPointsPage);
             const RulesPage doubles = FormatRulesPage(strings, settings, kDoublesPage);
-            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::OwnBonus, Tile{}, 0, 2}))) << Where(language, kDoublesPage);
-            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::RoundBonus, Tile{}, 0, 3}))) << Where(language, kDoublesPage);
+            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::OwnBonus, Tile{}, 0, 2}, false))) << Where(language, kDoublesPage);
+            EXPECT_TRUE(HasItem(doubles, ScoreLineText(strings, ScoreLine{ScoreKind::RoundBonus, Tile{}, 0, 3}, false))) << Where(language, kDoublesPage);
         });
     }
 

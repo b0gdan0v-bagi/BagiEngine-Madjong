@@ -116,14 +116,14 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ScoreTextTest, ALineReadsAsItsNameItsTileAndItsValue) {
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Win, "", 20, 0)).c_str(), "Win: 20");
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Pung, "5p", 8, 0)).c_str(), "Pung of 5 Dots: 8");
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Pair, "Rd", 2, 0)).c_str(), "Pair of Red Dragon: 2");
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Bonus, "F1", 4, 0)).c_str(), "Bonus tile (Flower 1): 4");
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::DragonSet, "Gd", 0, 1)).c_str(), "Dragon set (Green Dragon): x2");
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::OneSuitNoHonours, "", 0, 3)).c_str(), "One suit, no honours: x8");
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::LittleFourWinds, "", 0, 2)).c_str(), "Little four winds: x4");
-        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::ThirteenOrphans, "", 0, 0)).c_str(), "Limit: Thirteen orphans");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Win, "", 20, 0), false).c_str(), "Win: 20");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Pung, "5p", 8, 0), false).c_str(), "Pung of 5 Dots: 8");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Pair, "Rd", 2, 0), false).c_str(), "Pair of Red Dragon: 2");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Bonus, "F1", 4, 0), false).c_str(), "Bonus tile (Flower 1): 4");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::DragonSet, "Gd", 0, 1), false).c_str(), "Dragon set (Green Dragon): x2");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::OneSuitNoHonours, "", 0, 3), false).c_str(), "One suit, no honours: x8");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::LittleFourWinds, "", 0, 2), false).c_str(), "Little four winds: x4");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::ThirteenOrphans, "", 0, 0), true).c_str(), "Limit: Thirteen orphans");
     }
 
     TEST(ScoreTextTest, TheSeatsAreNamedInEveryLanguage) {
@@ -189,12 +189,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_STREQ(TileName(Ru(), T("T4")).c_str(), "Сезон 4");
         EXPECT_STREQ(TileName(Ru(), Tile{}).c_str(), "Нет кости");
 
-        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Win, "", 20, 0)).c_str(), "Победа: 20");
-        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Pung, "5p", 8, 0)).c_str(), "Пун (Круги 5): 8");
-        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Bonus, "F1", 4, 0)).c_str(), "Бонусная кость (Цветок 1): 4");
-        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::DragonSet, "Gd", 0, 1)).c_str(), "Драконы (Зелёный дракон): x2");
-        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::LittleFourWinds, "", 0, 2)).c_str(), "Малые четыре ветра: x4");
-        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::ThirteenOrphans, "", 0, 0)).c_str(), "Лимит: Тринадцать сирот");
+        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Win, "", 20, 0), false).c_str(), "Победа: 20");
+        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Pung, "5p", 8, 0), false).c_str(), "Пун (Круги 5): 8");
+        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Bonus, "F1", 4, 0), false).c_str(), "Бонусная кость (Цветок 1): 4");
+        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::DragonSet, "Gd", 0, 1), false).c_str(), "Драконы (Зелёный дракон): x2");
+        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::LittleFourWinds, "", 0, 2), false).c_str(), "Малые четыре ветра: x4");
+        EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::ThirteenOrphans, "", 0, 0), true).c_str(), "Лимит: Тринадцать сирот");
     }
 
     // ----- the end of a hand -----
@@ -352,16 +352,16 @@ namespace BECore::Mahjong::Tests {
         const auto only = [](int doubles) { return MakeLine(ScoreKind::OnlyPungs, "", 0, doubles); };
 
         // kMostDoubles is 40: 2^40 = int64_t{1} << 40 = 1099511627776, 2^39 = 549755813888
-        EXPECT_STREQ(ScoreLineText(En(), only(100)).c_str(), "Only pungs: x1099511627776") << "100 doubles are cut to 40";
-        EXPECT_STREQ(ScoreLineText(En(), only(41)).c_str(), "Only pungs: x1099511627776") << "one past the clamp";
-        EXPECT_STREQ(ScoreLineText(En(), only(40)).c_str(), "Only pungs: x1099511627776") << "the clamp is reached, not passed";
-        EXPECT_STREQ(ScoreLineText(En(), only(39)).c_str(), "Only pungs: x549755813888") << "one below the clamp: half of it";
-        EXPECT_STREQ(ScoreLineText(Ru(), only(100)).c_str(), "Только пуны: x1099511627776");
-        EXPECT_STREQ(ScoreLineText(Ru(), only(39)).c_str(), "Только пуны: x549755813888");
+        EXPECT_STREQ(ScoreLineText(En(), only(100), false).c_str(), "Only pungs: x1099511627776") << "100 doubles are cut to 40";
+        EXPECT_STREQ(ScoreLineText(En(), only(41), false).c_str(), "Only pungs: x1099511627776") << "one past the clamp";
+        EXPECT_STREQ(ScoreLineText(En(), only(40), false).c_str(), "Only pungs: x1099511627776") << "the clamp is reached, not passed";
+        EXPECT_STREQ(ScoreLineText(En(), only(39), false).c_str(), "Only pungs: x549755813888") << "one below the clamp: half of it";
+        EXPECT_STREQ(ScoreLineText(Ru(), only(100), false).c_str(), "Только пуны: x1099511627776");
+        EXPECT_STREQ(ScoreLineText(Ru(), only(39), false).c_str(), "Только пуны: x549755813888");
 
         // A line with no doubles shows its points, with a negative count too (never a shift by a negative number)
-        EXPECT_STREQ(ScoreLineText(En(), only(0)).c_str(), "Only pungs: 0");
-        EXPECT_STREQ(ScoreLineText(En(), only(-3)).c_str(), "Only pungs: 0");
+        EXPECT_STREQ(ScoreLineText(En(), only(0), false).c_str(), "Only pungs: 0");
+        EXPECT_STREQ(ScoreLineText(En(), only(-3), false).c_str(), "Only pungs: 0");
     }
 
     TEST(ScoreTextTest, TheWorkedSelfDrawFormatsToTheExpectedRowsInRussian) {

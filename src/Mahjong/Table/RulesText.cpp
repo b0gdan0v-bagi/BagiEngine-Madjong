@@ -161,18 +161,23 @@ namespace BECore::Mahjong {
 
         /// A line of the score as the score table prints it, with the numbers given by the caller.
         String ScoreItem(const UIStrings& strings, ScoreKind kind, Tile tile, int points, int doubles) {
-            return ScoreLineText(strings, ScoreLine{kind, tile, points, doubles});
+            return ScoreLineText(strings, ScoreLine{kind, tile, points, doubles}, false);
         }
 
-        /// The kinds of `first` to `last` that `isListed` keeps, walked in enum order so a kind added between the two shows up by itself
-        /// (the callers' switches assert in their `default`). `doublesOf` is what the line says besides the name.
-        template <typename IsListed, typename DoublesOf>
-        Items KindItems(const UIStrings& strings, ScoreKind first, ScoreKind last, IsListed isListed, DoublesOf doublesOf) {
+        /// A limit hand by name, as the score table prints the line that scored it.
+        String LimitItem(const UIStrings& strings, ScoreKind kind) {
+            return ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, 0}, true);
+        }
+
+        /// The kinds of `first` to `last` that `isListed` keeps, each as `itemOf` words it, walked in enum order so a kind added between
+        /// the two shows up by itself (the callers' switches assert in their `default`).
+        template <typename IsListed, typename ItemOf>
+        Items KindItems(ScoreKind first, ScoreKind last, IsListed isListed, ItemOf itemOf) {
             Items items;
             for (size_t kind = static_cast<size_t>(first); kind <= static_cast<size_t>(last); ++kind) {
                 const auto scoreKind = static_cast<ScoreKind>(kind);
                 if (isListed(scoreKind)) {
-                    items.push_back(ScoreItem(strings, scoreKind, Tile{}, 0, doublesOf(scoreKind)));
+                    items.push_back(itemOf(scoreKind));
                 }
             }
             return items;
@@ -181,7 +186,7 @@ namespace BECore::Mahjong {
         /// The kinds of `first` to `last` that are worth a double, with its value.
         template <typename DoublesOf>
         Items DoublesItems(const UIStrings& strings, ScoreKind first, ScoreKind last, DoublesOf doublesOf) {
-            return KindItems(strings, first, last, [&](ScoreKind kind) { return doublesOf(kind) > 0; }, doublesOf);
+            return KindItems(first, last, [&](ScoreKind kind) { return doublesOf(kind) > 0; }, [&](ScoreKind kind) { return ScoreItem(strings, kind, Tile{}, 0, doublesOf(kind)); });
         }
 
         /// Page 8: worked examples of the points of a set, each the product of the factors that the scoring multiplies; a set worth nothing
@@ -310,7 +315,7 @@ namespace BECore::Mahjong {
         /// Page 11: the limit hands that are on, by name.
         Items ItemsOfLimitHands(const UIStrings& strings, const MahjongSettings& settings) {
             const LimitHandRules& on = settings.rules.limitHands;
-            return KindItems(strings, ScoreKind::ConcealedPungsOneSuit, ScoreKind::LooseTileFiveDots, [&](ScoreKind kind) { return IsOn(on, kind); }, [](ScoreKind) { return 0; });
+            return KindItems(ScoreKind::ConcealedPungsOneSuit, ScoreKind::LooseTileFiveDots, [&](ScoreKind kind) { return IsOn(on, kind); }, [&](ScoreKind kind) { return LimitItem(strings, kind); });
         }
 
         bool HasNoLimitHand(const MahjongSettings& settings) {
