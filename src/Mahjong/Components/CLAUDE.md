@@ -24,7 +24,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 **Draw order:** the rack under the viewer's hand is public, never gold; the turn backdrop of `CurrentSeat()` (in a claim window the discarder, never `Actor()`); flying tiles go in a second pass after every slot. A turned slot is drawn from `UprightRect(slot.rect)`; shadows and marks are on its **screen** rectangle. Shadows are the atlas's white square tinted (`WhiteRect()`; without an atlas plain rects), so that a tile does not end the batch: an untextured draw between two tiles ends it. `GetLayout()` is the layout of the last draw, built for the **active view** (`Table/CLAUDE.md`) with the profile `TableProfileFor` gives the window.
 
-**Table layout spec:** from the config `TableLayout`, offered at attach and on its `ConfigChangedEvent`; a spec that fails `CheckTableLayoutSpec`, or a file that does not parse, keeps the last good one. When an edit shows: `engine/src/Modules/BECore/Config/CLAUDE.md`, "Hot reload".
+**Table layout spec:** the component owns it, from the config `TableLayout`, offered at attach and on its `ConfigChangedEvent`; a spec that fails `CheckTableLayoutSpec`, or a file that does not parse, keeps the last good one. With none the table has no tiles and logs one `LOG_ERROR`; a test hands it one (`UseLayoutSpec`). When an edit shows: `engine/src/Modules/BECore/Config/CLAUDE.md`, "Hot reload".
 
 **No peeking:** while playing only the viewer's concealed tiles are face up; none under the hot-seat cover; all four once the hand is over **and while no seat is a person**. The marks follow the viewer (`Faces::seat`), not the hands face up, so a spectator has none. Bottom seat = `BottomSeat(session)`.
 

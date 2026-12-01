@@ -16,6 +16,7 @@
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/RectTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**

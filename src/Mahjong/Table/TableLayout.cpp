@@ -502,49 +502,6 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        const TableLayoutSpec* gActiveTableLayoutSpec = nullptr;
-
-    }  // namespace
-
-    void SetActiveTableLayoutSpec(const TableLayoutSpec* spec) noexcept {
-        gActiveTableLayoutSpec = spec;
-    }
-
-    const TableLayoutSpec* ActiveTableLayoutSpec() noexcept {
-        return gActiveTableLayoutSpec;
-    }
-
-    TableLayout MakeTableLayout(const TableInput& input, float viewWidth, float viewHeight) {
-        TableLayout layout;
-        RebuildTableLayout(layout, input, viewWidth, viewHeight);
-        return layout;
-    }
-
-    void RebuildTableLayout(TableLayout& layout, const TableInput& input, float viewWidth, float viewHeight) {
-        if (gActiveTableLayoutSpec != nullptr) {
-            RebuildTableLayout(layout, input, *gActiveTableLayoutSpec, viewWidth, viewHeight);
-            return;
-        }
-        static bool logged = false;
-        if (!logged) {
-            logged = true;
-            LOG_ERROR("TableLayout: no layout spec is set, the table has no tiles (SetActiveTableLayoutSpec)");
-        }
-        Vector<TileSlot> slots = eastl::move(layout.slots);
-        Vector<FreeZone> freeRegions = eastl::move(layout.zones.freeRegions);
-        slots.clear();
-        freeRegions.clear();
-        layout = TableLayout{};
-        layout.slots = eastl::move(slots);
-        layout.zones.freeRegions = eastl::move(freeRegions);
-        layout.viewer = IsSeat(input.viewer) ? input.viewer : 0;
-        layout.shape = ShapeOfView(viewWidth, viewHeight);
-        layout.viewWidth = viewWidth;
-        layout.viewHeight = viewHeight;
-    }
-
-    namespace {
-
         /// The float noise of a scaled layout, in design units: an overlap or a short gap below it does not count.
         constexpr float kCheckTolerance = 0.01f;
         /// The pile the worst table holds: longer than any real one, so the squeeze is exercised.

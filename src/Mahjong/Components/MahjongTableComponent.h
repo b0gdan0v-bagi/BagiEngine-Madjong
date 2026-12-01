@@ -11,6 +11,7 @@
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/DangerMarks.h>
 #include <Mahjong/Table/TableLayout.h>
+#include <Mahjong/Table/TableLayoutSpec.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/TileAtlas.h>
@@ -64,9 +65,10 @@ namespace BECore::Mahjong {
      * tiles are coloured rectangles, so the layout stays visible. The felt is one soft picture stretched over whichever view is active; its
      * vignette hides that the wide and the narrow view are not its design aspect.
      *
-     * **The zones come from data.** The config `TableLayout` is offered to `OfferTableLayoutSpec` at attach and on each
-     * `ConfigChangedEvent` of that name, taken with a plain `Subscribe` so that a change made while the scene is not active is not lost.
-     * Only a spec that passes `CheckTableLayoutSpec` replaces the active one; a refusal is logged once per distinct text.
+     * **The zones come from data.** The table owns the layout spec. The config `TableLayout` is offered to `OfferTableLayoutSpec` at
+     * attach and on each `ConfigChangedEvent` of that name, taken with a plain `Subscribe` so that a change made while the scene is not
+     * active is not lost. Only a spec that passes `CheckTableLayoutSpec` replaces the one in use; a refusal is logged once per distinct
+     * text. With no spec the layout has no slots, and the first draw of a match like that logs it.
      *
      * **The regions** of the layout just built (`MakeTableRegions`) go to the canvases of `kRegionNodes`. The `Table` node is first in the
      * scene, so they are set before those canvases lay out in the same frame; a node the scene lacks is looked for again at the next draw.
@@ -134,6 +136,12 @@ namespace BECore::Mahjong {
         /// own); null goes back to `CoreManager`'s. Reads nothing by itself.
         void UseConfigManager(ConfigManager* configs) noexcept {
             _configManager = configs;
+        }
+
+        /// Lays out with `spec` from the next draw on (none: no slots), until the config `TableLayout` offers another; the spec is not
+        /// checked (a test over a spec of its own).
+        void UseLayoutSpec(Optional<TableLayoutSpec> spec) noexcept {
+            _layoutSpec = eastl::move(spec);
         }
 
         /// Draws with `texture` (made from pixels, `IRenderer::CreateTexture()`) instead of the atlas from the file; a test hands one.
@@ -222,8 +230,8 @@ namespace BECore::Mahjong {
         void ReleaseFelt();
 
         [[nodiscard]] ConfigManager& Configs() const;
-        /// Offers the config `TableLayout`, if there is one, to `OfferTableLayoutSpec` (the node is never kept: a reload invalidates it); a
-        /// refusal is logged once per distinct text.
+        /// Offers the config `TableLayout`, if there is one, to `OfferTableLayoutSpec` against `_layoutSpec` and takes what it hands out
+        /// (the node is never kept: a reload invalidates it); a refusal is logged once per distinct text.
         void OfferTableLayoutConfig();
 
         /// The game when a person has to act and can (Playing, a person to act, no cover), else null.
@@ -433,6 +441,8 @@ namespace BECore::Mahjong {
 
         ConfigManager* _configManager = nullptr;  // null: `CoreManager`'s
         String _layoutRefused;                    // the text of the refusal logged last, empty when the last offer was not refused
+        Optional<TableLayoutSpec> _layoutSpec;    // the zones of the table: the last spec the config gave, none before the first
+        bool _noLayoutSpecLogged = false;
         static MahjongTableComponent* s_active;
     };
 

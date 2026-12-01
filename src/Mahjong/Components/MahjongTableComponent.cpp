@@ -516,10 +516,11 @@ namespace BECore::Mahjong {
         if (!configs.HasConfig(name)) {
             return;
         }
-        const TableLayoutOfferResult offer = OfferTableLayoutSpec(configs.GetConfig(name).GetPugiNode());
+        TableLayoutOfferResult offer = OfferTableLayoutSpec(configs.GetConfig(name).GetPugiNode(), _layoutSpec ? &*_layoutSpec : nullptr);
         if (offer.outcome != TableLayoutOffer::Rejected) {
             _layoutRefused.clear();
             if (offer.outcome == TableLayoutOffer::Applied) {
+                _layoutSpec = eastl::move(offer.spec);
                 LOG_INFO("MahjongTableComponent: the table layout of 'TableLayout' is in use");
             }
             return;
@@ -1346,7 +1347,13 @@ namespace BECore::Mahjong {
         FillInput(_input, hand, bottom);
         TableInput& input = _input;
         input.profile = profile;
-        RebuildTableLayout(_shown.layout, input, viewWidth, viewHeight);
+        if (!_layoutSpec && !_noLayoutSpecLogged) {
+            // A wiring mistake the player would otherwise see only as an empty table
+            _noLayoutSpecLogged = true;
+            LOG_ERROR("MahjongTableComponent: no table layout spec (the config 'TableLayout'), the table has no tiles");
+        }
+        static const TableLayoutSpec kNoLayoutSpec;  // describes no shape, so it gives no slots
+        RebuildTableLayout(_shown.layout, input, _layoutSpec ? *_layoutSpec : kNoLayoutSpec, viewWidth, viewHeight);
         PublishRegions(_shown.layout);
         FillSnapshot(_shown, hand, faces, bottom);
         PlanBatch(before, news, hand);
