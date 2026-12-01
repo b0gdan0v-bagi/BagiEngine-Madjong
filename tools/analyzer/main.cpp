@@ -20,7 +20,7 @@ namespace {
         }
         std::expected<BECore::String, BECore::String> text = BECore::ReadTextFile(path);
         if (!text) {
-            return std::unexpected(BECore::String("cannot read the file \"") + BECore::String(path.data(), path.size()) + "\"");
+            return std::unexpected(BECore::Format("cannot read the file \"{}\"", path));
         }
         return text;
     }

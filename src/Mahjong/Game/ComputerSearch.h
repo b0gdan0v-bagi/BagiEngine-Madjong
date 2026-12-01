@@ -19,6 +19,10 @@ namespace BECore::Mahjong {
     /// What `profile.searchMargin` counts in: tenths of a standard error.
     inline constexpr double kSearchMarginUnit = 0.1;
 
+    /// Seed `index` of a decision with the base seed `base`, a function of the two alone. World `w` seeds its own rng with seed `2 w`
+    /// and its rollout table with the seed after it.
+    [[nodiscard]] uint32_t DerivedSeed(uint32_t base, uint32_t index);
+
     /**
      * @brief The candidates of a search on the own turn (`Phase::Discard`): `baseline` (the Normal choice) first, then at most
      *        `maxCount - 1` others, all elements of `view.legal`, no two equal.
