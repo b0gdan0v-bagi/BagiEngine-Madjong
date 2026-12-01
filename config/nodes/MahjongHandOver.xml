@@ -6,7 +6,9 @@
   change, total; the five captions in ScoreHeader are static words), scoreLine0..15 (ScoreLineN is visible when there is a line N),
   handOverSummary, handOverCoach and handOverButton; MahjongNextHand settles the hand and deals on.
   The plate is a stack of four things 8 apart: Headline, ScoreTable (the caption row ScoreHeader and the four rows SeatRow<n>, 4 apart),
-  ButtonGap and Details (the winning tiles, Lines, HandCoachRow and Summary, 4 apart). SeatRow<n> is the raised row of seat n; WinnerRow<n>
+  ButtonGap and Details (the winning tiles, Lines, HandCoachRow and SummaryBand, 4 apart). SummaryBand is Summary and, beside it,
+  HandRules (handOverRules, the rules the match is played by); in the portrait view the band is a column, HandRules under Summary.
+  SeatRow<n> is the raised row of seat n; WinnerRow<n>
   inside it is the highlight (the winnerRow role inside an accent border), shown exactly for the winner's row; the cells are in
   SeatCells<n>. WinTiles is the winning hand as tile pictures (WinTile0..17 of 24 x 32, side by side: eighteen of them are 432 wide,
   the inside of the narrowest plate is 440; the sprite is set by name when the page is published; WinTileMark<N> is the frame of the last
@@ -17,7 +19,7 @@
   the gap in every window of the matrix).
   The heights are the budget of the plate, which is exactly full (508 high, with the tally row shown): the ground the hands leave free is
   98 to 606, and the gap must stay at the middle of the view, so what lies above it (52 + 8 + 152 = 212) and below it (the details,
-  184) cannot grow; a row is 28 (32 in the portrait view), a line of the winner 20, the summary 24. Nothing is cut: the words shrink
+  184) cannot grow; a row is 28 (32 in the portrait view), a line of the winner 20, the summary band 24. Nothing is cut: the words shrink
   (AutoFit).
   All four hands are face up under the table and must stay readable, so nothing lies over them: there is no Dim and the plate keeps to
   the ground the hands, melds and bonus tiles leave free. It covers the discard blocks, the wall ring and the seat plates on purpose
@@ -25,9 +27,9 @@
   button.
   The plate is sized in percents of the view, with ignoreSafeArea on it like the table, a fixed design: the landscape view is the base,
   the wide view (wider than the table) keeps the table's width and is centred, the narrow and the portrait views have a variant
-  with their own width, height and offset (the portrait one also has two columns of lines, taller rows, bands and ButtonGap, and a
-  Details of 352, for the words of the narrow plate and for the button, which follows the window's scale). HandCoachRow is hidden unless the HUD has text
-  for it and then takes no room, so the plate keeps its size.
+  with their own width, height and offset (the narrow one gives HandRules more of its band; the portrait one also has two columns of
+  lines, taller rows, bands and ButtonGap, and a Details of 352, for the words of the narrow plate and for the button, which follows the
+  window's scale). HandCoachRow is hidden unless the HUD has text for it and then takes no room, so the plate keeps its size.
   The skin is that of config/CLAUDE.md: the plate a card, the headline band in the display font, the seat rows and the summary raised rows of radius 8 (the cells in PT Sans bold,
   the totals in the display font: it is too wide for a seat's name in the smallest window; a cell shrinks with AutoFit).
   Motion (UiPalette.h kMotion*): fade only, 0.18 s in and 0.12 s out, no scale: the cover test judges the plate's rect against the hands and the rect is not scaled for layout or input anyway. _transitionInput stays off with HandOverAction's (the plate has no input).
@@ -454,10 +456,19 @@
                     <component type="UITextComponent" text="{handOverCoach}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
                   </components>
                 </element>
-                <element type="UIElement" name="Summary" height="24" fontSize="18" color="@surfaceRaised" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
-                  <components>
-                    <component type="UITextComponent" text="{handOverSummary}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
-                  </components>
+                <element type="UIStack" name="SummaryBand" height="24" direction="Horizontal" spacing="4" crossAlign="Stretch">
+                  <children>
+                    <element type="UIElement" name="Summary" flex="1" fontSize="18" color="@surfaceRaised" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
+                      <components>
+                        <component type="UITextComponent" text="{handOverSummary}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="HandRules" width="38%" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{handOverRules}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                  </children>
                 </element>
               </children>
             </element>
@@ -476,7 +487,8 @@
             <set element="SeatRow3" height="32" />
             <set element="ButtonGap" height="112" />
             <set element="Details" height="352" />
-            <set element="Summary" height="72" />
+            <set element="SummaryBand" height="72" direction="Vertical" />
+            <set element="HandRules" width="100%" height="20" />
             <set element="Lines" height="188" />
             <set element="HandCoachRow" height="48" />
             <set element="ScoreLine0" width="48%" />
@@ -505,6 +517,7 @@
         <variant when="orientation:landscape;maxAspect:1.55">
           <overrides>
             <set element="Plate" y="-1.041667%" width="77.777778%" height="66.145833%" />
+            <set element="HandRules" width="46%" />
           </overrides>
         </variant>
       </variants>

@@ -90,6 +90,9 @@ namespace BECore::Mahjong {
     /// The standings of a match: equal points share a place and keep the seat order. The seats carry no wind (the match is over).
     [[nodiscard]] StandingsTable FormatStandings(const UIStrings& strings, const Match& match, const SeatWho& who);
 
+    /// The line of both end screens that names the rules of `settings`, the classic's too ("Rules: classic"; the key `endscreen.rules`).
+    [[nodiscard]] String FormatRulesInForce(const UIStrings& strings, const MahjongSettings& settings);
+
     /// The line of the coach's tally under a score table ("Moves like the computer's: 3 of 5 this hand, 9 of 12 in the match"):
     /// `CoachTallyText` with the keys `coach.tally.*`. The standings pass an empty `hand`.
     [[nodiscard]] String FormatCoachTally(const UIStrings& strings, const CoachTally& hand, const CoachTally& match);

@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <!--
   The end of the match: the seats by points and the New game button (MahjongNewGame, which opens Setup; its word is the variable newGameWord, "Leave room" in an online room), shown while the match is Finished.
+  The headline band is a column of Headline and MatchRules (matchOverRules, the rules the match was played by): beside each other the
+  longest preset name and a tie's headline do not both fit the plate.
   A 480 px window at the user scale 1.5 is 320 units high (296 with a notch), so the plate is 296: 32 padding + 40 headline band +
   4 x 24 rows + 28 MatchCoachRow (the coach's tally, matchOverCoach; hidden and out of the stack unless it has text) + 64 button + 8 NewGameGap +
   7 x 4 spacing (8 children: the rows lie 4 apart and the button 4 + 8 + 4 = 16 below the last of them). The row has to be paid for inside the
@@ -14,10 +16,19 @@
         <element type="UIElement" name="Dim" anchor="Stretch" ignoreSafeArea="true" color="@scrim" blocksInput="true" />
         <element type="UIStack" name="Plate" anchor="Center" width="94%" maxWidth="560" height="296" direction="Vertical" spacing="4" padding="16" crossAlign="Stretch" color="@surface" blocksInput="true" cornerRadius="16" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
           <children>
-            <element type="UIElement" name="Headline" height="40" fontSize="22" color="@header" cornerRadius="12" gradientDirection="Vertical" gradientColor="@headerDeep" highlight="@highlight">
-              <components>
-                <component type="UITextComponent" fontFamily="Russo One" textOutline="2,@outline" text="{matchOverHeadline}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
-              </components>
+            <element type="UIStack" name="HeadlineBand" height="40" direction="Vertical" spacing="0" crossAlign="Stretch" color="@header" cornerRadius="12" gradientDirection="Vertical" gradientColor="@headerDeep" highlight="@highlight">
+              <children>
+                <element type="UIElement" name="Headline" height="24" fontSize="22">
+                  <components>
+                    <component type="UITextComponent" fontFamily="Russo One" textOutline="2,@outline" text="{matchOverHeadline}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="MatchRules" height="16" fontSize="18">
+                  <components>
+                    <component type="UITextComponent" text="{matchOverRules}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                  </components>
+                </element>
+              </children>
             </element>
             <element type="UIElement" name="Standing0" height="24" color="@surfaceRaised" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
               <children>

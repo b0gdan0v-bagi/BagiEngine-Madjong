@@ -228,6 +228,10 @@ namespace BECore::Mahjong {
         return table;
     }
 
+    String FormatRulesInForce(const UIStrings& strings, const MahjongSettings& settings) {
+        return Tr(strings, "endscreen.rules", {{"preset", RulesNameOf(settings)}});
+    }
+
     String FormatCoachTally(const UIStrings& strings, const CoachTally& hand, const CoachTally& match) {
         return CoachTallyText(strings, hand, match, "coach.tally.hand", "coach.tally.match");
     }
