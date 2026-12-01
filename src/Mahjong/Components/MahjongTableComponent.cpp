@@ -1425,11 +1425,21 @@ namespace BECore::Mahjong {
                 fill(Rect{upright.x + insetX, upright.y + insetY, upright.w - 2.0f * insetX, upright.h - 2.0f * insetY}, PlainMarkColor(*face));
             }
         };
+        // A shadow layer is the atlas's white tinted, not a plain fill, which would end the batch of the faces at every tile
+        constexpr Rect white = WhiteRect();
+        const auto drawShadowLayer = [&](const Rect& part, const Color& color) {
+            if (_atlas) {
+                renderer.DrawTexture(*_atlas, &white, part.x, part.y, part.w, part.h, color);
+            } else {
+                renderer.DrawFilledRect(part.x, part.y, part.w, part.h, color);
+            }
+        };
         // Two layers, drawn under the marks so the gold frame of a pending discard lies even over both
         const auto drawShadow = [&](const Rect& rect) {
             const float margin = kTileShadowSoftMargin * unit;
-            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit - margin, rect.y + kTileShadowOffset * unit - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin, kTileShadowSoft);
-            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit, rect.y + kTileShadowOffset * unit, rect.w, rect.h, kTileShadow);
+            const float offset = kTileShadowOffset * unit;
+            drawShadowLayer(Rect(rect.x + offset - margin, rect.y + offset - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin), kTileShadowSoft);
+            drawShadowLayer(Rect(rect.x + offset, rect.y + offset, rect.w, rect.h), kTileShadow);
         };
         const auto drawTile = [&](const Rect& rect, const TilePlacement& place, Optional<Tile> face) {
             drawShadow(rect);

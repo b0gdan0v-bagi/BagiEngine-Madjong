@@ -370,14 +370,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(static_cast<int>(tight.size()), NotWallStacks(layout));
         ASSERT_EQ(soft.size(), tight.size()) << "one pair per tile";
         // Every tight layer comes right after its soft one
-        size_t pairs = 0;
-        for (size_t i = 0; i + 1 < _renderer->calls.size(); ++i) {
-            if (_renderer->calls[i].kind == DrawKind::Rect && SameColor(_renderer->calls[i].color, kTileShadowSoft)) {
-                EXPECT_TRUE(SameColor(_renderer->calls[i + 1].color, kTileShadow)) << "call " << i;
-                ++pairs;
-            }
+        const Vector<size_t> tightCalls = CallsOf(kTileShadow);
+        const Vector<size_t> softCalls = CallsOf(kTileShadowSoft);
+        for (size_t i = 0; i < softCalls.size(); ++i) {
+            EXPECT_EQ(tightCalls[i], softCalls[i] + 1) << "pair " << i;
         }
-        EXPECT_EQ(pairs, tight.size());
         size_t next = 0;
         for (const TileSlot& slot : layout.slots) {
             if (slot.role == SlotRole::WallStack) {
@@ -394,6 +391,53 @@ namespace BECore::Mahjong::Tests {
             EXPECT_GT(soft[next].y + soft[next].h, tight[next].y + tight[next].h);
             EXPECT_LT(kTileShadowSoft.a, kTileShadow.a) << "the wider layer is the fainter";
             ++next;
+        }
+    }
+
+    TEST_F(MahjongTableUiTest, EveryShadowIsTheWhiteSquareOfTheAtlasDrawnUpright) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+
+        for (const Color& color : {kTileShadowSoft, kTileShadow}) {
+            const Vector<size_t> shadows = CallsOf(color);
+            ASSERT_EQ(static_cast<int>(shadows.size()), NotWallStacks(_table->GetLayout()));
+            for (const size_t i : shadows) {
+                const DrawCall& call = _renderer->calls[i];
+                EXPECT_EQ(call.kind, DrawKind::Texture) << "call " << i;
+                EXPECT_EQ(call.texture, _atlasTexture) << "call " << i;
+                EXPECT_TRUE(SameSource(call, WhiteRect())) << "call " << i;
+                EXPECT_EQ(_renderer->TurnOf(i), nullptr) << "call " << i << ": a shadow lies on the screen rectangle, also under a turned tile";
+            }
+        }
+    }
+
+    TEST_F(MahjongTableUiTest, WithNoMarkOverATileNothingComesBetweenTheTilesAndTheirShadowsToEndTheBatch) {
+        // A fresh deal watched by computers: no seat has a mark on its tiles
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        Draw();
+
+        const auto fromAtlas = [this](const DrawCall& call) { return call.kind == DrawKind::Texture && call.texture == _atlasTexture; };
+        const Vector<DrawCall>& calls = _renderer->calls;
+        const auto first = std::find_if(calls.begin(), calls.end(), fromAtlas);
+        ASSERT_NE(first, calls.end());
+        const auto end = std::find_if(calls.rbegin(), calls.rend(), fromAtlas).base();
+        EXPECT_TRUE(std::all_of(first, end, fromAtlas));
+        const TableLayout& layout = _table->GetLayout();
+        EXPECT_EQ(end - first, static_cast<ptrdiff_t>(layout.slots.size()) + 2 * NotWallStacks(layout));
+    }
+
+    TEST_F(MahjongTableUiTest, WithoutAnAtlasEveryShadowIsAPlainRectangle) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        RemoveAtlasTexture();
+        Draw();
+
+        for (const Color& color : {kTileShadowSoft, kTileShadow}) {
+            const Vector<size_t> shadows = CallsOf(color);
+            ASSERT_EQ(static_cast<int>(shadows.size()), NotWallStacks(_table->GetLayout()));
+            for (const size_t i : shadows) {
+                EXPECT_EQ(_renderer->calls[i].kind, DrawKind::Rect) << "call " << i;
+            }
         }
     }
 

@@ -28,6 +28,7 @@ Our own art (owner decision: no third-party tile set, no font file). The script 
 
 - `python3 tools/make_tiles.py` writes `assets/tiles/tiles.png` and `config/TextureLibrary.xml`. **Run `--check` after every change.** `--preview OUT.png` (outside the repository) writes a contact sheet at four sizes for judging readability.
 - Cell = tile id; after the faces, a back and a stack per theme (`BACK_SETS`; `TileBackSet` in `TileAtlas.h`), the ivory sides the same in every set. `CELL_W`, `CELL_H`, `COLUMNS` are the one place of the geometry and must match `src/Mahjong/Table/TileAtlas.h`.
+- The white pad (`WHITE_PAD_*`) lies below the classic stack's square: solid opaque white that the table tints for its tile shadows, so a shadow and a face share one texture. The game samples only its inner part (`WhiteRect()` in `TileAtlas.h`, the sprite `Atlas_White`); `--check` holds the pad solid and the rest of that strip empty.
 - The patterns are laid out in `ART_FACE` and mapped into the smaller `BODY_FACE` by `art_view`, so a change of the side width moves `ART_SCALE`, not the layouts.
 - Every face but the back has a corner index so a tile reads at discard size. Never loosen `index_problems`: shrink the art. The White dragon's index is a hollow frame (a `W` would read as West).
 
