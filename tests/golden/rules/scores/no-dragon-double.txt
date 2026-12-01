@@ -1,0 +1,183 @@
+t0021 won=0 points=12 doubles=5 raw=384 score=390 limit=- Pung/Rd/4/0 Pung/Ew/4/0 Bonus/F1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1
+t0030 won=1 points=40 doubles=2 raw=160 score=160 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+t0063 won=1 points=118 doubles=4 raw=1888 score=1890 limit=- Win/-/20/0 WinTileFromWall/2p/2/0 Kong/Rd/32/0 Kong/Wd/32/0 Kong/Ew/32/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 FullyConcealed/-/0/1 SeveralKongs/-/0/1
+t0068 won=0 points=32 doubles=0 raw=32 score=40 limit=- Kong/Rd/32/0
+t0070 won=1 points=36 doubles=1 raw=72 score=80 limit=- Win/-/20/0 WinTileFromWall/9p/2/0 OnlyWinningTile/9p/2/0 Pung/5s/4/0 Pung/Rd/8/0 FullyConcealed/-/0/1
+t0074 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Rd/8/0
+t0079 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Rd/8/0
+t0089 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Wd/8/0
+t0090 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Gd/4/0
+t0091 won=0 points=16 doubles=0 raw=16 score=20 limit=- Kong/Gd/16/0
+t0092 won=0 points=24 doubles=0 raw=24 score=30 limit=- Pung/Rd/4/0 Pung/Wd/4/0 Kong/Gd/16/0
+t0118 won=0 points=128 doubles=2 raw=512 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Kong/Wd/32/0 Kong/Gd/32/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1
+t0119 won=0 points=128 doubles=2 raw=512 score=300 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Kong/Wd/32/0 Kong/Gd/32/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1
+t0120 won=0 points=128 doubles=2 raw=512 score=490 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Kong/Wd/32/0 Kong/Gd/32/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1
+t0128 won=1 points=26 doubles=0 raw=26 score=30 limit=- Win/-/20/0 WinTileFromWall/4p/2/0 Pung/Rd/4/0
+t0138 won=1 points=36 doubles=2 raw=144 score=150 limit=- Win/-/20/0 WinTileFromWall/4p/2/0 Pung/6s/4/0 Pung/Rd/8/0 Pair/Sw/2/0 FullyConcealed/-/0/1 CallingFirstHand/-/0/1
+t0147 won=1 points=32 doubles=1 raw=64 score=70 limit=- Win/-/20/0 WinTileFromWall/4p/2/0 OnlyWinningTile/4p/2/0 Pung/Rd/8/0 CallingFirstHand/-/0/1
+t0151 won=0 points=14 doubles=0 raw=14 score=20 limit=- Pung/6s/4/0 Pung/Rd/8/0 Pair/Sw/2/0
+t0162 won=1 points=56 doubles=5 raw=1792 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Rd/8/0 Pung/Wd/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0163 won=1 points=48 doubles=3 raw=384 score=390 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Rd/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1
+t0173 won=1 points=38 doubles=2 raw=152 score=160 limit=- Win/-/20/0 WinTileFromWall/4s/2/0 Pung/6s/4/0 Pung/8s/4/0 Pung/Gd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+t0179 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+t0180 won=1 points=52 doubles=2 raw=208 score=210 limit=- Win/-/20/0 WinTileFromWall/8s/2/0 OnlyWinningTile/8s/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0181 won=1 points=46 doubles=2 raw=184 score=190 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+t0184 won=1 points=56 doubles=5 raw=1792 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Rd/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0217 won=0 points=32 doubles=2 raw=128 score=130 limit=- Pung/Ew/8/0 Pung/Sw/8/0 Pung/Ww/8/0 Pung/Rd/8/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1
+t0233 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Wd/4/0
+t0241 won=0 points=16 doubles=0 raw=16 score=20 limit=- Kong/Wd/16/0
+t0242 won=0 points=32 doubles=0 raw=32 score=40 limit=- Kong/Wd/32/0
+t0261 won=1 points=38 doubles=1 raw=76 score=80 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/Rd/8/0 Pung/Wd/8/0 FullyConcealed/-/0/1
+t0262 won=1 points=32 doubles=1 raw=64 score=70 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/Rd/8/0 Pair/Gd/2/0 FullyConcealed/-/0/1
+t0265 won=1 points=56 doubles=1 raw=112 score=120 limit=- Win/-/20/0 WinTileFromWall/Ww/2/0 OnlyWinningTile/Ww/2/0 Kong/Rd/32/0 FullyConcealed/-/0/1
+t0267 won=1 points=40 doubles=0 raw=40 score=40 limit=- Win/-/20/0 WinTileFromWall/Ww/2/0 OnlyWinningTile/Ww/2/0 Kong/Rd/16/0
+t0284 won=1 points=32 doubles=1 raw=64 score=70 limit=- Win/-/20/0 WinTileFromWall/4p/2/0 Pung/Rd/4/0 Pung/6s/4/0 Pair/Sw/2/0 CallingFirstHand/-/0/1
+p0006 won=1 points=32 doubles=0 raw=32 score=40 limit=- Win/-/20/0 OnlyWinningTile/5p/2/0 Pung/9m/4/0 Pung/6m/2/0 Pung/Rd/4/0
+p0010 won=1 points=28 doubles=0 raw=28 score=30 limit=- Win/-/20/0 Pung/Rd/4/0 Pung/Gd/4/0
+p0013 won=1 points=30 doubles=0 raw=30 score=30 limit=- Win/-/20/0 OnlyWinningTile/6p/2/0 Pung/Ww/4/0 Pung/Gd/4/0
+p0014 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Rd/8/0
+p0022 won=1 points=32 doubles=0 raw=32 score=40 limit=- Win/-/20/0 WinTileFromWall/6p/2/0 OnlyWinningTile/6p/2/0 Pung/Ww/4/0 Pung/Gd/4/0
+p0025 won=1 points=28 doubles=0 raw=28 score=30 limit=- Win/-/20/0 Pung/Ww/4/0 Pung/Gd/4/0
+p0027 won=1 points=28 doubles=0 raw=28 score=30 limit=- Win/-/20/0 Pung/Ww/4/0 Pung/Gd/4/0
+p0030 won=1 points=32 doubles=0 raw=32 score=40 limit=- Win/-/20/0 OnlyWinningTile/3s/2/0 Pung/Rd/8/0 Pair/Sw/2/0
+h0023 won=1 points=46 doubles=3 raw=368 score=0 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0024 won=0 points=24 doubles=7 raw=3072 score=0 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0027 won=1 points=46 doubles=3 raw=368 score=0 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0028 won=0 points=24 doubles=7 raw=3072 score=0 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0031 won=1 points=46 doubles=3 raw=368 score=0 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0032 won=0 points=24 doubles=7 raw=3072 score=0 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0035 won=1 points=46 doubles=3 raw=368 score=0 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0036 won=0 points=24 doubles=7 raw=3072 score=0 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0039 won=1 points=46 doubles=3 raw=368 score=0 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0040 won=0 points=24 doubles=7 raw=3072 score=0 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0043 won=1 points=46 doubles=3 raw=368 score=0 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0044 won=0 points=24 doubles=7 raw=3072 score=0 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0047 won=1 points=46 doubles=3 raw=368 score=10 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0048 won=0 points=24 doubles=7 raw=3072 score=10 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0051 won=1 points=46 doubles=3 raw=368 score=10 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0052 won=0 points=24 doubles=7 raw=3072 score=10 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0055 won=1 points=46 doubles=3 raw=368 score=20 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0056 won=0 points=24 doubles=7 raw=3072 score=20 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0059 won=1 points=46 doubles=3 raw=368 score=30 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0060 won=0 points=24 doubles=7 raw=3072 score=30 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0063 won=1 points=46 doubles=3 raw=368 score=300 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0064 won=0 points=24 doubles=7 raw=3072 score=300 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0067 won=1 points=46 doubles=3 raw=368 score=300 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0068 won=0 points=24 doubles=7 raw=3072 score=300 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0071 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0072 won=0 points=24 doubles=7 raw=3072 score=490 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0074 won=0 points=24 doubles=7 raw=3072 score=500 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0076 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0077 won=0 points=24 doubles=7 raw=3072 score=500 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0080 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0081 won=0 points=24 doubles=7 raw=3072 score=500 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0084 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0085 won=0 points=24 doubles=7 raw=3072 score=1000 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0088 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0089 won=0 points=24 doubles=7 raw=3072 score=3080 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0092 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0093 won=0 points=24 doubles=7 raw=3072 score=3080 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0096 won=1 points=46 doubles=3 raw=368 score=370 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0097 won=0 points=24 doubles=7 raw=3072 score=3080 limit=- Pung/Ew/4/0 Pung/5p/4/0 Pung/Rd/8/0 Bonus/F1/4/0 Bonus/T1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1
+h0101 won=0 points=96 doubles=7 raw=12288 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 OwnWindSet/Ew/0/1 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/T1/0/1 RoundBonus/T1/0/1 OwnBonus/F1/0/1 RoundBonus/F1/0/1
+h0104 won=0 points=96 doubles=6 raw=6144 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 OwnWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 RoundBonus/T4/0/1 OwnBonus/T1/0/1 RoundBonus/F4/0/1 OwnBonus/F1/0/1
+h0107 won=0 points=96 doubles=6 raw=6144 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/T2/0/1 RoundBonus/T1/0/1 OwnBonus/F2/0/1 RoundBonus/F1/0/1
+h0110 won=0 points=96 doubles=5 raw=3072 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 OneSuitWithHonours/-/0/1 RoundBonus/T4/0/1 OwnBonus/T2/0/1 RoundBonus/F4/0/1 OwnBonus/F2/0/1
+h0113 won=0 points=96 doubles=6 raw=6144 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/T3/0/1 RoundBonus/T1/0/1 OwnBonus/F3/0/1 RoundBonus/F1/0/1
+h0116 won=0 points=96 doubles=5 raw=3072 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 OneSuitWithHonours/-/0/1 RoundBonus/T4/0/1 OwnBonus/T3/0/1 RoundBonus/F4/0/1 OwnBonus/F3/0/1
+h0119 won=0 points=96 doubles=6 raw=6144 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 RoundWindSet/Ew/0/1 OneSuitWithHonours/-/0/1 OwnBonus/T4/0/1 RoundBonus/T1/0/1 OwnBonus/F4/0/1 RoundBonus/F1/0/1
+h0122 won=0 points=96 doubles=5 raw=3072 score=500 limit=- Kong/Ew/32/0 Kong/Rd/32/0 Bonus/T4/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/F3/4/0 Bonus/F2/4/0 Bonus/F1/4/0 OneSuitWithHonours/-/0/1 OwnBonus/T4/0/1 RoundBonus/T4/0/1 OwnBonus/F4/0/1 RoundBonus/F4/0/1
+h0213 won=0 points=8 doubles=1 raw=16 score=20 limit=- Pung/Rd/8/0 OneSuitWithHonours/-/0/1
+h0214 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Rd/4/0
+h0215 won=0 points=4 doubles=1 raw=8 score=10 limit=- Pung/Rd/4/0 OneSuitWithHonours/-/0/1
+h0216 won=0 points=16 doubles=0 raw=16 score=20 limit=- Kong/Rd/16/0
+h0217 won=0 points=16 doubles=1 raw=32 score=40 limit=- Kong/Rd/16/0 OneSuitWithHonours/-/0/1
+h0218 won=0 points=32 doubles=0 raw=32 score=40 limit=- Kong/Rd/32/0
+h0219 won=0 points=32 doubles=1 raw=64 score=70 limit=- Kong/Rd/32/0 OneSuitWithHonours/-/0/1
+h0220 won=0 points=8 doubles=1 raw=16 score=20 limit=- Pung/Wd/8/0 OneSuitWithHonours/-/0/1
+h0221 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Wd/4/0
+h0222 won=0 points=4 doubles=1 raw=8 score=10 limit=- Pung/Wd/4/0 OneSuitWithHonours/-/0/1
+h0223 won=0 points=16 doubles=0 raw=16 score=20 limit=- Kong/Wd/16/0
+h0224 won=0 points=16 doubles=1 raw=32 score=40 limit=- Kong/Wd/16/0 OneSuitWithHonours/-/0/1
+h0225 won=0 points=32 doubles=0 raw=32 score=40 limit=- Kong/Wd/32/0
+h0226 won=0 points=32 doubles=1 raw=64 score=70 limit=- Kong/Wd/32/0 OneSuitWithHonours/-/0/1
+h0227 won=0 points=8 doubles=1 raw=16 score=20 limit=- Pung/Gd/8/0 OneSuitWithHonours/-/0/1
+h0228 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Gd/4/0
+h0229 won=0 points=4 doubles=1 raw=8 score=10 limit=- Pung/Gd/4/0 OneSuitWithHonours/-/0/1
+h0230 won=0 points=16 doubles=0 raw=16 score=20 limit=- Kong/Gd/16/0
+h0231 won=0 points=16 doubles=1 raw=32 score=40 limit=- Kong/Gd/16/0 OneSuitWithHonours/-/0/1
+h0232 won=0 points=32 doubles=0 raw=32 score=40 limit=- Kong/Gd/32/0
+h0233 won=0 points=32 doubles=1 raw=64 score=70 limit=- Kong/Gd/32/0 OneSuitWithHonours/-/0/1
+h0299 won=1 points=46 doubles=2 raw=184 score=190 limit=- Win/-/20/0 WinTileFromWall/8s/2/0 OnlyWinningTile/8s/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pair/Gd/2/0 LittleThreeDragons/Gd/0/1 FullyConcealed/-/0/1
+h0300 won=1 points=44 doubles=1 raw=88 score=90 limit=- Win/-/20/0 WinTileFromWall/8s/2/0 OnlyWinningTile/8s/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 FullyConcealed/-/0/1
+h0302 won=1 points=30 doubles=0 raw=30 score=30 limit=- Win/-/20/0 Pung/Rd/8/0 Pair/Wd/2/0
+h0306 won=1 points=56 doubles=3 raw=448 score=450 limit=- Win/-/20/0 WinTileFromWall/Ew/2/0 OnlyWinningTile/Ew/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 Pair/Ew/4/0 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+h0307 won=1 points=56 doubles=4 raw=896 score=500 limit=- Win/-/20/0 WinTileFromWall/Ew/2/0 OnlyWinningTile/Ew/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 Pair/Ew/4/0 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1 LastTile/Ew/0/1
+h0308 won=1 points=56 doubles=4 raw=896 score=500 limit=- Win/-/20/0 WinTileFromWall/Ew/2/0 OnlyWinningTile/Ew/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 Pair/Ew/4/0 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1 LooseTile/Ew/0/1
+h0313 won=1 points=36 doubles=2 raw=144 score=150 limit=- Win/-/20/0 WinTileFromWall/Ew/2/0 OnlyWinningTile/Ew/2/0 Pung/Rd/8/0 Pair/Ew/4/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+h0318 won=0 points=16 doubles=0 raw=16 score=20 limit=- Pung/Rd/8/0 Pung/Wd/8/0
+r0005 won=1 points=38 doubles=2 raw=152 score=160 limit=- Win/-/20/0 WinTileFromWall/Wd/2/0 Pung/4p/4/0 Pung/6p/4/0 Pung/Wd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+r0007 won=1 points=34 doubles=2 raw=136 score=140 limit=- Win/-/20/0 WinTileFromWall/3p/2/0 Pung/8p/4/0 Pung/Rd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+r0011 won=1 points=38 doubles=2 raw=152 score=160 limit=- Win/-/20/0 WinTileFromWall/Wd/2/0 Pung/4s/4/0 Pung/8s/4/0 Pung/Wd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+r0012 won=1 points=34 doubles=2 raw=136 score=140 limit=- Win/-/20/0 WinTileFromWall/4s/2/0 Pung/7s/4/0 Pung/Gd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+r0013 won=1 points=34 doubles=1 raw=68 score=70 limit=- Win/-/20/0 OnlyWinningTile/7s/2/0 Pung/6s/4/0 Pung/Rd/8/0 OneSuitWithHonours/-/0/1
+r0018 won=1 points=34 doubles=2 raw=136 score=140 limit=- Win/-/20/0 WinTileFromWall/1m/2/0 Pung/7m/4/0 Pung/Wd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+r0025 won=1 points=42 doubles=2 raw=168 score=170 limit=- Win/-/20/0 WinTileFromWall/8s/2/0 Pung/8s/4/0 Pung/Ww/8/0 Pung/Wd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+r0036 won=1 points=34 doubles=2 raw=136 score=140 limit=- Win/-/20/0 WinTileFromWall/6p/2/0 Pung/8p/4/0 Pung/Wd/8/0 OneSuitWithHonours/-/0/1 FullyConcealed/-/0/1
+c0003 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Wd/4/0 Pung/8p/4/0
+c0038 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/8p/2/0 Pung/Wd/4/0 Pair/Gd/2/0
+c0047 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Rd/4/0 Pung/3m/4/0
+c0048 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Wd/4/0
+c0053 won=0 points=6 doubles=0 raw=6 score=10 limit=- Pung/Wd/4/0 Pung/5p/2/0
+c0068 won=1 points=28 doubles=0 raw=28 score=30 limit=- Win/-/20/0 OnlyWinningTile/7p/2/0 Pung/Rd/4/0 Pair/Gd/2/0
+c0078 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Gd/4/0 Pung/3p/4/0
+c0082 won=1 points=26 doubles=0 raw=26 score=30 limit=- Win/-/20/0 OnlyWinningTile/7s/2/0 Pung/Wd/4/0
+c0097 won=1 points=34 doubles=1 raw=68 score=70 limit=- Win/-/20/0 Pung/1s/4/0 Pung/2s/2/0 Pung/Gd/8/0 OneSuitWithHonours/-/0/1
+c0104 won=0 points=10 doubles=0 raw=10 score=10 limit=- Pung/Rd/4/0 Pung/2s/2/0 Bonus/T2/4/0
+c0106 won=0 points=16 doubles=0 raw=16 score=20 limit=- Pung/Gd/4/0 Bonus/T1/4/0 Bonus/F4/4/0 Bonus/T4/4/0
+c0121 won=0 points=16 doubles=2 raw=64 score=70 limit=- Pung/Rd/4/0 Bonus/F4/4/0 Bonus/T3/4/0 Bonus/T1/4/0 OwnBonus/T3/0/1 RoundBonus/T3/0/1
+c0133 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Wd/4/0
+c0134 won=1 points=28 doubles=0 raw=28 score=30 limit=- Win/-/20/0 Pung/Gd/4/0 Pung/5p/4/0
+c0135 won=0 points=16 doubles=2 raw=64 score=70 limit=- Pung/Sw/4/0 Pung/Rd/8/0 Bonus/F1/4/0 RoundWindSet/Sw/0/1 OwnBonus/F1/0/1
+c0151 won=1 points=26 doubles=0 raw=26 score=30 limit=- Win/-/20/0 WinTileFromWall/4m/2/0 Pung/Rd/4/0
+c0165 won=1 points=42 doubles=1 raw=84 score=90 limit=- Win/-/20/0 OnlyWinningTile/6s/2/0 Pung/Wd/4/0 Pung/Rd/4/0 Pung/1s/4/0 Bonus/T1/4/0 Bonus/T2/4/0 RoundBonus/T2/0/1
+c0177 won=0 points=20 doubles=1 raw=40 score=40 limit=- Kong/Rd/16/0 Bonus/F1/4/0 RoundBonus/F1/0/1
+c0178 won=0 points=28 doubles=2 raw=112 score=120 limit=- Pung/Gd/4/0 Pung/1p/8/0 Bonus/F2/4/0 Bonus/F4/4/0 Bonus/T1/4/0 Bonus/T3/4/0 OwnBonus/F4/0/1 RoundBonus/T1/0/1
+c0180 won=0 points=16 doubles=2 raw=64 score=70 limit=- Pung/Wd/4/0 Bonus/T3/4/0 Bonus/T2/4/0 Bonus/T4/4/0 RoundBonus/T2/0/1 OwnBonus/T4/0/1
+c0189 won=0 points=6 doubles=0 raw=6 score=10 limit=- Pung/Wd/4/0 Pair/Gd/2/0
+c0205 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Rd/4/0 Pung/8p/4/0
+c0211 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Wd/4/0
+c0216 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Gd/4/0 Pung/1p/4/0
+c0217 won=0 points=6 doubles=0 raw=6 score=10 limit=- Pung/Gd/4/0 Pair/Wd/2/0
+c0221 won=0 points=6 doubles=0 raw=6 score=10 limit=- Pung/Rd/4/0 Pair/Wd/2/0
+c0233 won=0 points=16 doubles=0 raw=16 score=20 limit=- Kong/Wd/16/0
+c0238 won=1 points=30 doubles=0 raw=30 score=30 limit=- Win/-/20/0 OnlyWinningTile/8p/2/0 Pung/Wd/4/0 Pung/5p/4/0
+c0266 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Gd/4/0
+c0268 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Gd/4/0
+c0281 won=1 points=42 doubles=1 raw=84 score=90 limit=- Win/-/20/0 OnlyWinningTile/7s/2/0 Pung/Gd/4/0 Kong/Rd/16/0 ObviouslyLast/7s/0/1
+c0287 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 Pung/Rd/4/0
+c0297 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Wd/4/0
+c0300 won=1 points=30 doubles=0 raw=30 score=30 limit=- Win/-/20/0 WinTileFromWall/9s/2/0 Pung/Gd/4/0 Pung/3p/4/0
+c0335 won=0 points=16 doubles=0 raw=16 score=20 limit=- Kong/Wd/16/0
+c0340 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Rd/4/0 Pung/3p/4/0
+c0350 won=0 points=8 doubles=1 raw=16 score=20 limit=- Pung/Wd/4/0 Pung/4s/4/0 OneSuitWithHonours/-/0/1
+c0351 won=1 points=32 doubles=1 raw=64 score=70 limit=- Win/-/20/0 WinTileFromWall/7s/2/0 OnlyWinningTile/7s/2/0 Pung/Wd/4/0 Pung/4s/4/0 OneSuitWithHonours/-/0/1
+c0352 won=1 points=36 doubles=1 raw=72 score=80 limit=- Win/-/20/0 WinTileFromWall/7s/2/0 OnlyWinningTile/7s/2/0 Pung/Wd/4/0 Kong/4s/8/0 OneSuitWithHonours/-/0/1
+c0354 won=1 points=40 doubles=1 raw=80 score=80 limit=- Win/-/20/0 WinTileFromWall/6s/2/0 OnlyWinningTile/6s/2/0 Kong/Rd/16/0 LooseTile/6s/0/1
+c0360 won=0 points=16 doubles=0 raw=16 score=20 limit=- Pung/1p/8/0 Pung/Wd/8/0
+c0361 won=1 points=30 doubles=0 raw=30 score=30 limit=- Win/-/20/0 OnlyWinningTile/5p/2/0 Pung/Rd/8/0
+c0368 won=0 points=12 doubles=0 raw=12 score=20 limit=- Pung/Rd/4/0 Pung/9m/8/0
+c0369 won=1 points=26 doubles=0 raw=26 score=30 limit=- Win/-/20/0 OnlyWinningTile/5s/2/0 Pung/Gd/4/0
+c0370 won=0 points=20 doubles=0 raw=20 score=20 limit=- Pung/Rd/4/0 Kong/1m/16/0
+c0373 won=0 points=12 doubles=1 raw=24 score=30 limit=- Pung/Gd/4/0 Pung/Nw/8/0 RoundWindSet/Nw/0/1
+c0376 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 Pung/Wd/4/0
+c0379 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Rd/4/0 Pung/6s/4/0
+c0382 won=1 points=24 doubles=0 raw=24 score=30 limit=- Win/-/20/0 Pung/Rd/4/0
+c0386 won=1 points=30 doubles=1 raw=60 score=60 limit=- Win/-/20/0 OnlyWinningTile/7p/2/0 Pung/Ew/4/0 Pung/Rd/4/0 OwnWindSet/Ew/0/1
+c0387 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Rd/4/0
+c0389 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Rd/4/0
+c0415 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Gd/4/0
+c0419 won=1 points=38 doubles=0 raw=38 score=40 limit=- Win/-/20/0 OnlyWinningTile/7s/2/0 Kong/Rd/16/0
+c0427 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Wd/4/0
+c0441 won=0 points=8 doubles=0 raw=8 score=10 limit=- Pung/Wd/4/0 Pair/Sw/4/0
+c0445 won=0 points=4 doubles=0 raw=4 score=10 limit=- Pung/Gd/4/0

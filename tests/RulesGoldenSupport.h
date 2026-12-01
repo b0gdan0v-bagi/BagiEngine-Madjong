@@ -3,8 +3,12 @@
 #include <Common/Printers.h>
 #include <Common/Require.h>
 #include <Common/TestFiles.h>
+#include <EASTL/algorithm.h>
+#include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Rules/RulePresets.h>
+#include <Mahjong/Table/WindMarks.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
 #include <gtest/gtest.h>
 
@@ -87,7 +91,7 @@ namespace BECore::Mahjong::Tests {
 
     /// Every rule set the records hold: the shipped presets, then the variants of `golden/rules/presets/` (values over the classic).
     /// The classic is first: other records store what differs from it.
-    inline constexpr Array<const char*, 29> kGoldenRuleSets = {
+    inline constexpr Array<const char*, 32> kGoldenRuleSets = {
         // shipped
         "classic", "classic-flowers", "no-calling", "no-east-factor", "no-one-suit",
         // one limit hand off, then all of them
@@ -95,6 +99,8 @@ namespace BECore::Mahjong::Tests {
         "no-four-kongs", "no-thirteen-orphans", "no-last-tile-one-dot", "no-loose-tile-five-dots", "no-limits",
         // the procedure of a hand
         "no-chow", "no-robbing", "min-30", "min-30-no-calling", "min-60", "min-60-no-calling", "min-300", "min-300-no-calling",
+        // one double of a set off alone, so that no reader takes one of the three for another
+        "no-dragon-double", "no-own-wind-double", "no-round-wind-double",
         // every number moved off the classic, nothing worth anything, everything at its bound
         "moved", "zeroed", "huge"};
 
@@ -128,12 +134,37 @@ namespace BECore::Mahjong::Tests {
         return presets.front();
     }
 
+    /// The name of a case that is made per rule set: gtest takes no '-'.
+    [[nodiscard]] inline auto GoldenSetTestName(const ::testing::TestParamInfo<const char*>& info) {
+        std::string name(info.param);  //-NoStd: a gtest test name
+        eastl::replace(name.begin(), name.end(), '-', '_');
+        return name;
+    }
+
     // ----- the adapters -----
 
     /// The breakdown of an input (its own rules are not read) under a rule set.
     [[nodiscard]] inline ScoreBreakdown GoldenScore(ScoreInput input, const RulePreset& set) {
         input.rules = set.rules;
         return ScoreSeat(input);
+    }
+
+    /// What East pays and receives is this many times larger under the rule set: the one payment number of its rules.
+    [[nodiscard]] inline int GoldenEastMultiple(const RulePreset& set) {
+        return set.rules.eastPaymentFactor;
+    }
+
+    /// The change of every seat's points after a hand of these scores under a rule set; `winner` is `kNoSeat` for a drawn hand.
+    [[nodiscard]] inline SeatScores GoldenSettle(const SeatScores& scores, Seat winner, Seat east, const RulePreset& set) {
+        return Settle(scores, winner, east, set.rules.eastPaymentFactor);
+    }
+
+    [[nodiscard]] inline bool GoldenIsValueTile(Tile tile, Wind seatWind, Wind roundWind, const RulePreset& set) {
+        return IsValueTile(tile, seatWind, roundWind, set.rules);
+    }
+
+    [[nodiscard]] inline WindMark GoldenWindMark(Tile tile, Wind seatWind, Wind roundWind, const RulePreset& set) {
+        return WindMarkOf(tile, seatWind, roundWind, set.rules);
     }
 
     // ----- a score input as a line -----

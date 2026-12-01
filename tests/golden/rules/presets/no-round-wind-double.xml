@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rules name="no-round-wind-double" base="classic">
+  <doubles roundWindSet="0" />
+</rules>

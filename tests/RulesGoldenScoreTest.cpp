@@ -158,11 +158,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    INSTANTIATE_TEST_SUITE_P(RulesGoldenScoreSets, RulesGoldenScoreRecord, ::testing::ValuesIn(kGoldenRuleSets), [](const ::testing::TestParamInfo<const char*>& info) {
-        std::string name(info.param);  //-NoStd: a gtest test name
-        eastl::replace(name.begin(), name.end(), '-', '_');
-        return name;
-    });
+    INSTANTIATE_TEST_SUITE_P(RulesGoldenScoreSets, RulesGoldenScoreRecord, ::testing::ValuesIn(kGoldenRuleSets), GoldenSetTestName);
 
     TEST(RulesGoldenScoreTest, EveryKindOccursUnderTheClassic) {
         const KindSet seen = KindsOf(ReadScoreInputs(), "classic");
