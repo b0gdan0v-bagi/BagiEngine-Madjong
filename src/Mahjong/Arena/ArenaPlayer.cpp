@@ -8,10 +8,11 @@ namespace BECore::Mahjong::Arena {
     namespace {
 
         // The binding below names every field, so it stops compiling when a field of `LevelProfile` has no row in `kProfileKnobs`.
+        // `rating` is the one field with no row: it is no knob (no number a text could set).
         constexpr bool ProfileHasKnownFields() {
             [[maybe_unused]] const auto& [skipAcceptance, skipDeclaration, skipClaim, takeValue, searchWorlds, searchCandidates, searchMargin, ownDrawsDepth, ownDrawsPickWait, ownDrawsDiscardWins,
                                           ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger, waitingKongByPoints, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank, wClaimValue,
-                                          wClaimMargin, wClaimWall, wValueDiscard, wValueClaim, weightedValueDepth] = kNormalProfile;
+                                          wClaimMargin, wClaimWall, wValueDiscard, wValueClaim, weightedValueDepth, handPlan, planFromDiscard, rating] = kNormalProfile;
             return true;
         }
         static_assert(ProfileHasKnownFields());
@@ -68,42 +69,76 @@ namespace BECore::Mahjong::Arena {
             return nullptr;
         }
 
-        Optional<String> ApplyKnob(StringView part, LevelProfile& profile, Array<bool, kProfileFieldCount>& seen) {
+        /// One `name=value` of a spec.
+        Optional<String> ApplyKnob(StringView part, LevelProfile& profile, KnobsSet& set) {
             const size_t equals = part.find('=');
             if (equals == StringView::npos) {
                 return Format("\"{}\" is no knob=value (a knob is set as name=number)", part);
             }
-            const StringView name = part.substr(0, equals);
-            const StringView valueText = part.substr(equals + 1);
-            const ProfileKnob* const knob = FindKnob(name);
-            if (knob == nullptr) {
-                return Format("unknown knob \"{}\" (the knobs are {})", name, KnobNamesText());
+            return SetProfileKnob(part.substr(0, equals), part.substr(equals + 1), profile, set);
+        }
+
+        Optional<ComputerLevel> LevelOfHead(StringView head) {
+            const Optional<ComputerLevel> level = TryParseLevel(head);
+            return level.has_value() ? level : TryParseLevelName(head);
+        }
+
+        /// The player of `<level>@<path>.xml`; `marker` is the place of the first `@` of `spec`, so the path may hold more of them.
+        std::expected<ArenaPlayer, String> ParseFilePlayer(StringView spec, size_t marker) {
+            const Optional<ComputerLevel> level = LevelOfHead(spec.substr(0, marker));
+            if (!level.has_value()) {
+                return std::unexpected(Format("\"{}\": a profile file goes over a level {}..{}, easy or normal, as <level>@<path>{} with the knobs written in the file; \"{}\" is none", spec,
+                                              kMinLevel, kMaxLevel, kProfileFileExtension, spec.substr(0, marker)));
             }
-            const size_t index = static_cast<size_t>(knob - kProfileKnobs.data());
-            if (seen[index]) {
-                return Format("knob \"{}\" is set twice", name);
+            const StringView path = spec.substr(marker + 1);
+            if (!path.ends_with(kProfileFileExtension)) {
+                return std::unexpected(
+                    Format("\"{}\": the path after the '{}' runs to the end of the spec and ends in {} (knobs are written in the file)", spec, kProfileFileMarker, kProfileFileExtension));
             }
-            const Optional<int> value = Tools::ParseWhole<int>(valueText);
-            if (!value.has_value()) {
-                return Format("the value \"{}\" of \"{}\" is no whole number", valueText, name);
+            std::expected<ArenaProfile, String> file = ReadArenaProfile(path, ProfileOf(*level));
+            if (!file.has_value()) {
+                return std::unexpected(file.error());
             }
-            if (*value < 0 || *value > knob->maxValue) {
-                return Format("the value {} of \"{}\" is outside 0..{}", valueText, name, knob->maxValue);
-            }
-            seen[index] = true;
-            if (knob->percent != nullptr) {
-                profile.*(knob->percent) = *value;
-            } else {
-                profile.*(knob->flag) = *value != 0;
-            }
-            return std::nullopt;
+            ArenaPlayer player;
+            player.name = Format("{}", spec);
+            player.profile = file->profile;
+            player.rating = eastl::move(file->rating);
+            return player;
         }
 
     }  // namespace
 
+    Optional<String> SetProfileKnob(StringView name, StringView value, LevelProfile& profile, KnobsSet& set) {
+        const ProfileKnob* const knob = FindKnob(name);
+        if (knob == nullptr) {
+            return Format("unknown knob \"{}\" (the knobs are {})", name, KnobNamesText());
+        }
+        const size_t index = static_cast<size_t>(knob - kProfileKnobs.data());
+        if (set[index]) {
+            return Format("knob \"{}\" is set twice", name);
+        }
+        const Optional<int> number = Tools::ParseWhole<int>(value);
+        if (!number.has_value()) {
+            return Format("the value \"{}\" of \"{}\" is no whole number", value, name);
+        }
+        if (*number < 0 || *number > knob->maxValue) {
+            return Format("the value {} of \"{}\" is outside 0..{}", value, name, knob->maxValue);
+        }
+        set[index] = true;
+        if (knob->percent != nullptr) {
+            profile.*(knob->percent) = *number;
+        } else {
+            profile.*(knob->flag) = *number != 0;
+        }
+        return std::nullopt;
+    }
+
     std::expected<ArenaPlayer, String> ParseArenaPlayer(StringView spec) {
         if (spec.empty()) {
             return std::unexpected(Format("empty player spec (use {}, or a level with knobs: easy:skipClaimPercent=20)", LevelAndRandomNamesText()));
+        }
+        if (const size_t marker = spec.find(kProfileFileMarker); marker != StringView::npos) {
+            return ParseFilePlayer(spec, marker);
         }
         const size_t colon = spec.find(':');
         const StringView head = spec.substr(0, colon);
@@ -130,10 +165,7 @@ namespace BECore::Mahjong::Arena {
                 player.profile.searchMargin = kSearchMargin;
             }
         } else {
-            Optional<ComputerLevel> level = TryParseLevel(head);
-            if (!level.has_value()) {
-                level = TryParseLevelName(head);
-            }
+            const Optional<ComputerLevel> level = LevelOfHead(head);
             if (!level.has_value()) {
                 return std::unexpected(Format("unknown player \"{}\" in \"{}\" (use {}, all lowercase, or an oracle: {})", head, spec, LevelAndRandomNamesText(), kOracleNamesText));
             }
@@ -146,7 +178,7 @@ namespace BECore::Mahjong::Arena {
         if (knobs.empty()) {
             return std::unexpected(Format("no knobs after the colon in \"{}\"", spec));
         }
-        Array<bool, kProfileFieldCount> seen{};
+        KnobsSet seen{};
         size_t begin = 0;
         while (begin <= knobs.size()) {
             const size_t comma = knobs.find(',', begin);

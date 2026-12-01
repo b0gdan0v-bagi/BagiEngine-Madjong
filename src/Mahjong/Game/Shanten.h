@@ -2,6 +2,7 @@
 
 #include <BECore/Types/Types.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/ShantenTable.h>
 #include <Mahjong/Game/Tile.h>
 
 namespace BECore::Mahjong {
@@ -24,10 +25,62 @@ namespace BECore::Mahjong {
      * high number. A copy limit is not applied: "waiting" can mean waiting on a fifth copy that does not exist (`WinningTiles` knows
      * the copies).
      *
-     * A depth-first search with no heap allocation: a reading is dropped as soon as the tiles that are left cannot take it below the
-     * best so far.
+     * Looked up in `ShantenTables`, with no heap allocation; the first call of a process builds them. A hand with a count above four
+     * gets its number too, at a much higher cost.
      */
     [[nodiscard]] int Shanten(const TileCounts& counts, int meldCount);
+
+    /**
+     * @brief A hand whose number is asked with one tile more or less.
+     *
+     * It keeps what each group of the hand offers `ShantenTables`, so a probe looks up only the group of the tile that changes. A
+     * value for the stack, with its own copy of the counts and no heap allocation. Every number is the one `Shanten` answers for
+     * the changed counts, with the same meld count.
+     */
+    class ShantenHand {
+    public:
+        ShantenHand(const TileCounts& counts, int meldCount);
+
+        [[nodiscard]] int Shanten() const {
+            return _overFull ? _tables.NumberOfOverFull(_counts, _needed) : _tables.Number(_tables.Combine(_others[0], _groups[0]), _needed);
+        }
+
+        /// With one more tile of kind `id` (below `kKindCount`), a fifth copy included.
+        [[nodiscard]] int ShantenWith(uint8_t id) const {
+            if (_overFull || _counts[id] >= kCopiesPerTile) {
+                return NumberOfChanged(id, 1);
+            }
+            return NumberWithIndex(GroupOfKind(id), _indices[GroupOfKind(id)] + kShantenIndexWeights[PlaceInGroup(id)]);
+        }
+
+        /// With one tile of kind `id` less; the hand has to hold the kind.
+        [[nodiscard]] int ShantenWithout(uint8_t id) const {
+            ASSERT(_counts[id] > 0);
+            if (_overFull) {
+                return NumberOfChanged(id, -1);
+            }
+            return NumberWithIndex(GroupOfKind(id), _indices[GroupOfKind(id)] - kShantenIndexWeights[PlaceInGroup(id)]);
+        }
+
+    private:
+        /// The number with `index` for the group `group` and the other groups as they are.
+        [[nodiscard]] int NumberWithIndex(int group, uint32_t index) const {
+            return _tables.Number(_tables.Combine(_others[group], _tables.IdOf(group, index)), _needed);
+        }
+
+        /// The number for counts that have no index: the hand with `delta` tiles of kind `id` added.
+        [[nodiscard]] int NumberOfChanged(uint8_t id, int delta) const;
+
+        const ShantenTables& _tables;
+        TileCounts _counts;
+        int _needed = 0;
+        /// A kind is held more than `kCopiesPerTile` times: the groups below are not filled.
+        bool _overFull = false;
+        Array<uint32_t, kShantenGroupCount> _indices{};
+        Array<ShantenTables::ProfileId, kShantenGroupCount> _groups{};
+        /// Per group, the combination of the other three.
+        Array<ShantenTables::ProfileId, kShantenGroupCount> _others{};
+    };
 
     /**
      * @brief The kinds whose addition lowers `Shanten(counts, meldCount)` by one, in the order of the tile ids.
@@ -38,7 +91,8 @@ namespace BECore::Mahjong {
      */
     [[nodiscard]] Vector<Tile> ImprovingTiles(const TileCounts& counts, int meldCount);
 
-    /// `ImprovingTiles` in a list that allocates nothing, for a caller on a hot path.
+    /// The one rule of the improving kinds, in a list that allocates nothing (`ImprovingTiles` is this one in a `Vector`): only a
+    /// kind with a held tile nearby (`HasTileNearby`) is asked about.
     [[nodiscard]] FixedVector<Tile, kKindCount> FixedImprovingTiles(const TileCounts& counts, int meldCount);
 
 }  // namespace BECore::Mahjong

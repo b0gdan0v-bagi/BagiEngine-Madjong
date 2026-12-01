@@ -33,9 +33,9 @@ worth the most from the next draw). Two discards are compared on every measured 
   (`otherStep`): the choice between speed and points exists only in step 5. So the shanten of a charted hand after Normal's discard is 1,
   2 or 3 or more (a step-5 discard that left a waiting hand would be `otherStep` too; none is expected).
 - **Valued** is the tile of the first row of `ValueDiscards(view, 1)` (`Game/OwnDraws.h`; a plain discard, as are Normal's step-5
-  discards). Depth 1 is the one depth inside the time rule (`docs/own-draws-ev.md`). It rates up to six discards within one shanten of
-  the best by their expected points from the next draw and the standing hand's score, so it may leave the shanten one higher: that is
-  what the chart prices.
+  discards). Depth 1 was the one depth inside the Debug time rule of then (`docs/own-draws-ev.md`); the chart still uses depth 1,
+  which rates up to six discards within one shanten of the best by their expected points from the next draw and the standing hand's
+  score, so it may leave the shanten one higher: that is what the chart prices.
 - **A turn is measured** only when the valued tile is **not** among Normal's own ties (the entries of `RateDiscards` equal to the first in
   shanten, acceptance, danger and keep value; Normal picks one of them by its rng, so a valued tile among them is not a disagreement).
   Otherwise the turn is counted as `sameAsNormal` and has no row. A turn on which `ValueDiscards` is empty is counted `noValue`. Every

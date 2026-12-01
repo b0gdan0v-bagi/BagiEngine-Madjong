@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The Normal computer player written as data, every knob at Normal's value: the template of a new bot profile. Only the arena reads
+  it, as normal@config/bots/MahjongBotNormal.xml; the game plays no profile from a file. The format and what a formula may read:
+  docs/bot-arena.md, "A bot profile in data".
+-->
+<botProfile>
+  <knobs
+      skipAcceptancePercent="0"
+      skipDeclarationPercent="0"
+      skipClaimPercent="0"
+      takeValueClaimsAtEqualShanten="1"
+      searchWorlds="0"
+      searchCandidates="4"
+      searchMargin="0"
+      ownDrawsDepth="0"
+      ownDrawsPickWait="0"
+      ownDrawsDiscardWins="0"
+      ownDrawsClaimDepth="0"
+      ownDrawsDeclareDepth="0"
+      readDanger="0"
+      waitingKongByPoints="1"
+      weighted="0"
+      wShanten="4400"
+      wAcceptance="16"
+      wKeep="1"
+      wSafe="0"
+      wClaimRank="1"
+      wClaimValue="4400"
+      wClaimMargin="2178"
+      wClaimWall="0"
+      wValueDiscard="0"
+      wValueClaim="0"
+      weightedValueDepth="1"
+      handPlan="0"
+      planFromDiscard="0" />
+  <!-- Step 5 of the own turn. Higher is better; a later key only decides among discards equal in the ones before it. -->
+  <discard>
+    <key expr="-candidate.shanten" />
+    <key expr="accept.acceptance" />
+    <key expr="-candidate.danger" />
+    <key expr="-candidate.keep" />
+  </discard>
+  <!-- Steps 2 and 4 of the own turn: the discards that leave a waiting hand. -->
+  <wait>
+    <key expr="wait.copies" />
+    <key expr="-candidate.danger" />
+    <key expr="-candidate.keep" />
+  </wait>
+</botProfile>

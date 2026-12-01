@@ -1,10 +1,10 @@
 #include <Common/Printers.h>
 #include <Mahjong/Game/HandShape.h>
-#include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/Shanten.h>
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ShantenReference.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -17,8 +17,6 @@ namespace BECore::Mahjong::Tests {
         /// The property that adds every kind and discards every kind held (about 400 searches a hand) runs on fewer hands.
         constexpr int kHandsPerExchangeProperty = 1000;
         constexpr int kShantenOfNothing = 2 * kSetsInHand;
-        /// One tile in this many of a crowded hand is of any kind.
-        constexpr uint32_t kStrangerOneIn = 6;
 
         int ShantenOf(const String& hand, int meldCount = 0) {
             return Shanten(Counts(hand), meldCount);
@@ -51,110 +49,6 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             return false;
-        }
-
-        /// How `FillRandom` picks the kinds.
-        CORE_ENUM(Spread, uint8_t, AnyKind, MostlyOneSuit, OneSuit)
-
-        /// The four kinds of hand `HandMaker::Make` draws: the three spreads, and sets with a pair and a few swaps.
-        CORE_ENUM(HandStyle, uint8_t, Random, MostlyOneSuit, OneSuit, NearComplete)
-
-        /// Seeded hands of `3n + 1` or `3n + 2` concealed tiles for `meldCount` melds: random, near-complete, mostly one suit or one
-        /// suit (the hands where the search has the most readings to walk).
-        class HandMaker {
-        public:
-            explicit HandMaker(uint32_t seed) : _rng(seed) {}
-
-            /// A hand of `size` concealed tiles; never more than four of a kind.
-            TileCounts Make(int size) {
-                TileCounts counts{};
-                const auto style = static_cast<HandStyle>(_rng.Below(static_cast<uint32_t>(EnumUtils<HandStyle>::Values().size())));
-                if (style == HandStyle::Random) {
-                    FillRandom(counts, size, Spread::AnyKind);
-                } else if (style == HandStyle::MostlyOneSuit) {
-                    FillRandom(counts, size, Spread::MostlyOneSuit);
-                } else if (style == HandStyle::OneSuit) {
-                    FillRandom(counts, size, Spread::OneSuit);
-                } else {
-                    FillNearComplete(counts, size);
-                }
-                return counts;
-            }
-
-        private:
-            /// Tiles of any kind, or mostly of one suit with a few strangers, or of one suit alone: chows and partial sets are likely.
-            void FillRandom(TileCounts& counts, int size, Spread spread) {
-                const uint8_t suitBase = static_cast<uint8_t>(_rng.Below(kSuitCount) * kRanksPerSuit);
-                int placed = 0;
-                while (placed < size) {
-                    const bool stranger = spread == Spread::AnyKind || (spread == Spread::MostlyOneSuit && _rng.Below(kStrangerOneIn) == 0);
-                    const uint8_t id = stranger ? RandomKind() : static_cast<uint8_t>(suitBase + _rng.Below(kRanksPerSuit));
-                    placed += Add(counts, id, 1) ? 1 : 0;
-                }
-            }
-
-            /// Sets and a pair of random kinds, then a few tiles swapped for random ones: many of them are complete or waiting.
-            void FillNearComplete(TileCounts& counts, int size) {
-                const int sets = (size - kTilesInPair) / kTilesPerSet + 1;
-                int placed = 0;
-                for (int i = 0; i < sets && placed + kTilesPerSet <= size; ++i) {
-                    placed += AddSet(counts);
-                }
-                if (placed + kTilesInPair <= size && Add(counts, RandomKind(), kTilesInPair)) {
-                    placed += kTilesInPair;
-                }
-                while (placed < size) {
-                    placed += Add(counts, RandomKind(), 1) ? 1 : 0;
-                }
-                const int swaps = static_cast<int>(_rng.Below(3));
-                for (int i = 0; i < swaps; ++i) {
-                    Swap(counts);
-                }
-            }
-
-            int AddSet(TileCounts& counts) {
-                const uint8_t id = RandomKind();
-                const Tile tile{id};
-                if (_rng.Below(3) == 0 || !tile.IsSuit() || tile.Rank() > kLastChowStartRank) {
-                    return Add(counts, id, kTilesPerSet) ? kTilesPerSet : 0;
-                }
-                if (counts[id] < kCopiesPerTile && counts[id + 1] < kCopiesPerTile && counts[id + 2] < kCopiesPerTile) {
-                    ++counts[id];
-                    ++counts[id + 1];
-                    ++counts[id + 2];
-                    return kTilesPerSet;
-                }
-                return 0;
-            }
-
-            bool Add(TileCounts& counts, uint8_t id, int copies) {
-                if (counts[id] + copies > kCopiesPerTile) {
-                    return false;
-                }
-                counts[id] = static_cast<uint8_t>(counts[id] + copies);
-                return true;
-            }
-
-            /// Replaces one held tile by a random other kind (nothing happens when the new kind is full).
-            void Swap(TileCounts& counts) {
-                const uint8_t out = RandomKind();
-                const uint8_t in = RandomKind();
-                if (counts[out] > 0 && counts[in] < kCopiesPerTile) {
-                    --counts[out];
-                    ++counts[in];
-                }
-            }
-
-            uint8_t RandomKind() {
-                return static_cast<uint8_t>(_rng.Below(kKindCount));
-            }
-
-            MahjongRng _rng;
-        };
-
-        /// The concealed tiles of a hand with `meldCount` melds: `3n + 1` (waiting at best) or `3n + 2` (can be complete).
-        int HandSize(int meldCount, bool extraTile) {
-            return kWinningHandTiles - 1 - meldCount * kTilesPerSet + (extraTile ? 1 : 0);
         }
 
         template <class Check>

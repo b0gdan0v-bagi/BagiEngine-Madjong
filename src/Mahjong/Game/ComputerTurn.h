@@ -33,8 +33,8 @@ namespace BECore::Mahjong {
     [[nodiscard]] const HandAction* FindMahjong(const TableView& view) noexcept;
 
     /// One of non-empty `ties` by `rng` (the first when there is only one: no number is drawn).
-    template <typename T>
-    const T& PickOne(const Vector<T>& ties, MahjongRng& rng) {
+    template <typename TList>
+    const typename TList::value_type& PickOne(const TList& ties, MahjongRng& rng) {
         return ties.size() == 1 ? ties.front() : ties[rng.Below(static_cast<uint32_t>(ties.size()))];
     }
 
@@ -50,6 +50,10 @@ namespace BECore::Mahjong {
     /// The unseen copies of the kinds that lower `Shanten(counts, meldCount)` (`ImprovingTiles`) for a hand of `3n + 1` tiles. At
     /// shanten 0 these are the unseen copies of the winning tiles of the four-sets-and-a-pair shape.
     [[nodiscard]] int AcceptanceOf(const TableView& view, const TileCounts& counts, int meldCount);
+
+    /// The unseen copies of the tiles that complete a hand of `3n + 1` tiles (`WinningTiles`, so seven pairs and thirteen orphans
+    /// count too); nullopt when no tile does. `meldTiles`: `CountMeldTiles` of the seat's melds.
+    [[nodiscard]] Optional<int> UnseenWinningCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles);
 
     /// A discard that leaves the hand waiting: the tile, the unseen copies of the tiles it waits on, its `KeepValue` and its danger
     /// (the number of the `Danger` grade; 0 unless the reading is asked for and an opponent has declared).
@@ -133,11 +137,16 @@ namespace BECore::Mahjong {
      *
      * The first rule that applies wins (`TurnStep`; the rules in order: `Game/CLAUDE.md`, "Computer player"). With
      * `profile.searchWorlds` above 0 the search (`ComputerSearch.h`) runs after step 1 and may replace the choice of steps 2 to 5.
-     * With `profile.weighted` step 5 is the weighted chooser (`ComputerWeights.h`). Where `view.rules` do not ask for the declaration
-     * to win, step 2 is taken only if declaring adds a double (else skipped, with no `skipDeclarationPercent` roll), and step 4 keeps
-     * the wait of an undeclared hand too, so a kong of step 3 comes before it. Always an element of `view.legal`. Seven pairs and
+     * With `profile.weighted` step 5 is the weighted chooser (`ComputerWeights.h`). With `profile.rating` the discard of steps 2,
+     * 4 and 5 is chosen by its orders (`BotRating.h`) wherever the step would have ranked by the order of `BestDiscard` or of the
+     * unseen winning copies. Where `view.rules` do not ask for the declaration to win, step 2 is taken only if declaring adds a
+     * double (else skipped, with no `skipDeclarationPercent` roll), and step 4 keeps the wait of an undeclared hand too, so a kong
+     * of step 3 comes before it. Always an element of `view.legal`. Seven pairs and
      * thirteen orphans are not aimed at (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the model lists
      * them.
+     *
+     * While a whole-hand plan is active (`ActiveHandPlan`, `ComputerPlans.h`) no search runs, step 3 takes only a kong the plan
+     * allows and step 5 is `ChoosePlanDiscard` (no skip, own-draws or weighted choice). The steps reported stay these.
      *
      * With a `handoff`, a decision that is a search is not played: the run (begun, so the one draw is made) goes into `handoff->run`
      * and `Pass` comes back as a placeholder. Any other decision is answered as without a handoff and leaves `handoff->run` empty.
