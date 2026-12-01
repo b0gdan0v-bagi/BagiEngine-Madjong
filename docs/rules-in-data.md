@@ -589,8 +589,5 @@ The payment, the conditions and the readers were switched after it with no tempo
   during play (see "Cost").
 - **The scorer keeps the allocation contract of the C++ one** (no more per score): `Context` objects on the stack, the lists of the
   facts with inline room, the shape checks untouched.
-- **Open work that meets these files:** `mahjong-review-low-code` (`HandModel.cpp`, `HandShape.h`, `ComputerTurn.h`,
-  `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4) reaches `main` only through
-  `feature/mahjong-table-feature`, so nothing waits on it. The discard orders of the computer player written as data
-  (`Game/BotFacts.h`) are the second user of facts and formulas: their context is apart from the rules' facts, and what the rules
-  value reaches it through `Game/RuleQuestions.h`.
+- **The second user of facts and formulas:** the discard orders of the computer player written as data (`Game/BotFacts.h`).
+  Their context is apart from the rules' facts, and what the rules value reaches it through `Game/RuleQuestions.h`.
