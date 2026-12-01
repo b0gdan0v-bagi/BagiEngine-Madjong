@@ -19,7 +19,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// One row of `kProfileKnobs` per field of `LevelProfile`.
-    inline constexpr size_t kProfileFieldCount = 26;
+    inline constexpr size_t kProfileFieldCount = 28;
 
     inline constexpr Array<ProfileKnob, kProfileFieldCount> kProfileKnobs{{
         {"skipAcceptancePercent", &LevelProfile::skipAcceptancePercent, nullptr, kPercentBase},
@@ -48,6 +48,8 @@ namespace BECore::Mahjong::Arena {
         {"wValueDiscard", &LevelProfile::wValueDiscard, nullptr, kWeightMax},
         {"wValueClaim", &LevelProfile::wValueClaim, nullptr, kWeightMax},
         {"weightedValueDepth", &LevelProfile::weightedValueDepth, nullptr, kOwnDrawsMaxDepth},
+        {"handPlan", &LevelProfile::handPlan, nullptr, kHandPlanMax},
+        {"planFromDiscard", &LevelProfile::planFromDiscard, nullptr, kPlanFromDiscardMax},
     }};
 
     /// What an arena-only player knows beyond a computer player's view (`ArenaOracle.h`). `None` is every ordinary player.

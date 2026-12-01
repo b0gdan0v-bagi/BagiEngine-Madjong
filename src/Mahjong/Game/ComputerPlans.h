@@ -1,0 +1,67 @@
+#pragma once
+
+#include <Mahjong/Game/ComputerClaim.h>
+#include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerTurn.h>
+
+namespace BECore::Mahjong {
+
+    /**
+     * @file
+     * The whole-hand plans (`LevelProfile::handPlan`, `docs/bot-search.md`): a seat aims at one suit with honours, at pungs or at a
+     * concealed hand instead of the fastest win. **No level has a plan** and the hints and the coach (`ExplainAdvice`) are never
+     * given such a profile. Everything here is a pure function of the view and the profile: the player keeps no memory, so the plan
+     * is chosen again at each decision, and `rng` only breaks ties (`PickOne`).
+     *
+     * A plan changes the kongs, the discard and the claims. Winning, declaring a waiting hand and keeping its wait are those of a
+     * seat without a plan, so a plan never throws a ready hand away. The concealed plan claims nothing but a win and otherwise
+     * plays as Normal.
+     */
+
+    /// The plan that decides for the seat: `profile.handPlan` once the seat has made `profile.planFromDiscard` discards and while its
+    /// own melds leave the plan reachable (one suit: no suit melds of two suits; pungs: no chow; concealed: no open meld), else
+    /// `kHandPlanSpeed`, also for a number that is no plan.
+    [[nodiscard]] int ActiveHandPlan(const TableView& view, const LevelProfile& profile) noexcept;
+
+    /// The suit the one-suit plan goes for: that of a suit meld of the seat, else the suit with the most tiles in the concealed hand;
+    /// among equal ones the lower `Shanten` of its plan hand (that suit and the honours), then the lower suit.
+    [[nodiscard]] TileSuit PlanTargetSuit(const TableView& view);
+
+    /**
+     * @brief The shanten of the pungs plan: how many tiles `counts` with `meldCount` melds (0..4, clamped; each a set) is away from
+     *        four pungs and a pair.
+     *
+     * A kind held three or four times is one set, one held twice is a pair; sets beyond those still needed count as pairs. -1 is a
+     * complete hand. Like `Shanten` it applies no copy limit.
+     */
+    [[nodiscard]] int PungShanten(const TileCounts& counts, int meldCount) noexcept;
+
+    /// Whether the active `plan` lets the seat declare a kong of `tile` on its own turn: the one-suit plan only of an honour or of its
+    /// target suit.
+    [[nodiscard]] bool PlanAllowsKong(const TableView& view, int plan, Tile tile);
+
+    /// Whether the active `plan` lets the seat claim `view.pendingTile` for a set at all: the concealed plan never, the one-suit plan
+    /// only an honour or its target suit. Step 2 of a window asks it before a waiting hand takes a kong.
+    [[nodiscard]] bool PlanAllowsClaim(const TableView& view, int plan);
+
+    /**
+     * @brief Step 5 of the own turn with an active `plan` (not `kHandPlanSpeed`).
+     *
+     * The concealed plan: `BestDiscard`, with `profile.readDanger`. The others rank every kind held: a tile off the one-suit plan
+     * before any on it, then the lower plan shanten after the discard, the higher plan acceptance (the unseen copies of the kinds
+     * that lower it), then Normal's shanten, acceptance and `KeepValue` of the whole hand; the rest of the ties go to `rng`. They do
+     * not read the danger of a tile. An empty hand gives an invalid tile.
+     */
+    [[nodiscard]] Tile ChoosePlanDiscard(const TableView& view, MahjongRng& rng, const LevelProfile& profile, int plan);
+
+    /**
+     * @brief Steps 3 and 4 of a claim window with an active `plan` (not `kHandPlanSpeed`) for a hand that does not wait.
+     *
+     * A claim the plan allows (the pungs plan: no chow) is acceptable when it lowers the plan shanten, or keeps it for a pung or kong
+     * of a value tile while `profile.takeValueClaimsAtEqualShanten`. A chow or pung is rated by the hand after the best plan discard,
+     * a kong as the hand stands; the lower plan shanten wins, then the higher plan acceptance, then `ClaimRank`, then `rng`. With
+     * nothing acceptable the answer is the pass (`ClaimStep::NoGain`).
+     */
+    [[nodiscard]] ClaimDecision DecidePlanClaim(const TableView& view, MahjongRng& rng, const LevelProfile& profile, int plan);
+
+}  // namespace BECore::Mahjong
