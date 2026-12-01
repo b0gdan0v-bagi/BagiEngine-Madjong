@@ -1,0 +1,10 @@
+t0052 won=1 points=22 doubles=4 raw=352 score=360 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OneSuitNoHonours/-/0/3 FullyConcealed/-/0/1
+t0188 won=1 points=22 doubles=4 raw=352 score=360 limit=- Win/-/20/0 WinTileFromWall/7p/2/0 OneSuitNoHonours/-/0/3 FullyConcealed/-/0/1
+h0280 won=1 points=0 doubles=0 raw=500 score=500 limit=LastTileOneDot LastTileOneDot/-/0/0
+h0281 won=1 points=22 doubles=5 raw=704 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 OneSuitNoHonours/-/0/3 FullyConcealed/-/0/1 LooseTile/1p/0/1
+h0282 won=1 points=22 doubles=4 raw=352 score=360 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OneSuitNoHonours/-/0/3 FullyConcealed/-/0/1
+h0283 won=1 points=22 doubles=5 raw=704 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OneSuitNoHonours/-/0/3 FullyConcealed/-/0/1 LastTile/5p/0/1
+h0284 won=1 points=0 doubles=0 raw=500 score=500 limit=LooseTileFiveDots LooseTileFiveDots/-/0/0
+h0285 won=1 points=24 doubles=3 raw=192 score=200 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 OneSuitNoHonours/-/0/3
+h0286 won=1 points=24 doubles=4 raw=384 score=390 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 OneSuitNoHonours/-/0/3 LastTile/5p/0/1
+h0287 won=1 points=24 doubles=4 raw=384 score=390 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 OnlyWinningTile/5p/2/0 OneSuitNoHonours/-/0/3 LooseTile/5p/0/1

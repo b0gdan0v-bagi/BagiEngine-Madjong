@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numbers at their bounds (the rounding at the default limit, the most a preset may have), so totals saturate and cap. -->
+<rules name="huge" base="classic" rounding="500" severalKongsCount="1" obviousCopies="1" eastPaymentFactor="8">
+  <points win="1000" winTileFromWall="1000" onlyWinningTile="1000" openSimplePung="1000" honourFactor="16" concealedFactor="16" kongFactor="16" pair="1000" bonus="1000" />
+  <doubles dragonSet="31" ownWindSet="31" roundWindSet="31" oneSuitWithHonours="31" oneSuitNoHonours="31" ownBonus="31" roundBonus="31" onlyPungs="31" noPoints="31" looseTile="31" lastTile="31" robbedKong="31" littleFourWinds="31" littleThreeDragons="31" terminalsOrHonoursEverywhere="31" fullyConcealed="31" severalKongs="31" obviouslyLast="31" callingFirstHand="31" />
+  <play minimumScore="500" />
+</rules>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every number off the classic and off its neighbours, so a rule that holds a number of its own, or reads another one, shows. -->
+<rules name="moved" base="classic" rounding="7" severalKongsCount="3" obviousCopies="2" eastPaymentFactor="3">
+  <points win="23" winTileFromWall="3" onlyWinningTile="5" openSimplePung="7" honourFactor="3" concealedFactor="5" kongFactor="6" pair="11" bonus="13" />
+  <doubles dragonSet="2" ownWindSet="3" roundWindSet="4" oneSuitWithHonours="5" oneSuitNoHonours="6" ownBonus="3" roundBonus="2" onlyPungs="4" noPoints="5" looseTile="2" lastTile="3" robbedKong="4" littleFourWinds="5" littleThreeDragons="6" terminalsOrHonoursEverywhere="2" fullyConcealed="3" severalKongs="4" obviouslyLast="5" callingFirstHand="6" />
+  <play minimumScore="49" />
+</rules>

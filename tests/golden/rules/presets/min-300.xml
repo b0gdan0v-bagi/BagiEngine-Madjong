@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rules name="min-300" base="classic">
+  <play minimumScore="300" />
+</rules>

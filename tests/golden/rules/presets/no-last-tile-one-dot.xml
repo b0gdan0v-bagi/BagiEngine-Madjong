@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rules name="no-last-tile-one-dot" base="classic">
+  <limitHands lastTileOneDot="false" />
+</rules>

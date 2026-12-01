@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rules name="no-honours-only" base="classic">
+  <limitHands honoursOnly="false" />
+</rules>

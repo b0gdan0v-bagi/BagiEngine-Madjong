@@ -1,0 +1,7 @@
+t0050 won=1 points=40 doubles=3 raw=320 score=320 limit=- Win/-/20/0 WinTileFromWall/2s/2/0 Pung/2s/4/0 Pung/4s/4/0 Pung/6s/4/0 Pung/8s/4/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0169 won=1 points=42 doubles=3 raw=336 score=340 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 OnlyWinningTile/Gd/2/0 Pung/2s/4/0 Pung/4s/4/0 Pung/6s/4/0 Pung/8s/4/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0171 won=1 points=42 doubles=3 raw=336 score=340 limit=- Win/-/20/0 WinTileFromWall/Gd/2/0 OnlyWinningTile/Gd/2/0 Pung/2s/4/0 Pung/3s/4/0 Pung/4s/4/0 Pung/8s/4/0 Pair/Gd/2/0 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0172 won=1 points=66 doubles=3 raw=528 score=500 limit=- Win/-/20/0 WinTileFromWall/8s/2/0 OnlyWinningTile/8s/2/0 Pung/6s/2/0 Kong/Gd/32/0 Pung/2s/4/0 Pung/4s/4/0 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1
+h0255 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0256 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0257 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0

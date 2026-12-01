@@ -1,0 +1,12 @@
+t0053 won=1 points=50 doubles=6 raw=3200 score=500 limit=- Win/-/20/0 WinTileFromWall/Rd/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 DragonSet/Rd/0/1 DragonSet/Wd/0/1 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0177 won=1 points=52 doubles=6 raw=3328 score=500 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Pung/5p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 DragonSet/Rd/0/1 DragonSet/Wd/0/1 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+t0178 won=1 points=60 doubles=5 raw=1920 score=500 limit=- Win/-/20/0 WinTileFromWall/8p/2/0 OnlyWinningTile/8p/2/0 Kong/Rd/16/0 Pung/5p/4/0 Pung/Wd/8/0 Pung/Gd/8/0 DragonSet/Rd/0/1 DragonSet/Wd/0/1 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1
+h0266 won=1 points=54 doubles=6 raw=3456 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/1p/8/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 DragonSet/Rd/0/1 DragonSet/Wd/0/1 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+h0267 won=1 points=0 doubles=0 raw=500 score=500 limit=LastTileOneDot LastTileOneDot/-/0/0
+h0268 won=1 points=54 doubles=7 raw=6912 score=500 limit=- Win/-/20/0 WinTileFromWall/1p/2/0 Pung/1p/8/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 DragonSet/Rd/0/1 DragonSet/Wd/0/1 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1 LooseTile/1p/0/1
+h0269 won=1 points=50 doubles=6 raw=3200 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 Pung/3p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 DragonSet/Rd/0/1 DragonSet/Wd/0/1 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1
+h0270 won=1 points=50 doubles=7 raw=6400 score=500 limit=- Win/-/20/0 WinTileFromWall/5p/2/0 Pung/3p/4/0 Pung/Rd/8/0 Pung/Wd/8/0 Pung/Gd/8/0 DragonSet/Rd/0/1 DragonSet/Wd/0/1 DragonSet/Gd/0/1 OneSuitWithHonours/-/0/1 OnlyPungs/-/0/1 FullyConcealed/-/0/1 LastTile/5p/0/1
+h0271 won=1 points=0 doubles=0 raw=500 score=500 limit=LooseTileFiveDots LooseTileFiveDots/-/0/0
+h0272 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0273 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
+h0274 won=1 points=0 doubles=0 raw=500 score=500 limit=FourKongs FourKongs/-/0/0
