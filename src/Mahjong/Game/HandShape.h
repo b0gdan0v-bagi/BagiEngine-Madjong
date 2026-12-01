@@ -95,13 +95,9 @@ namespace BECore::Mahjong {
      * the returned kind makes `IsWinningShape`. In the order of the tile ids. Empty when the hand is not waiting or the tile count is
      * wrong.
      *
-     * A kind the hand already holds four times in `counts` is not offered. The copies in the seat's own melds are not seen here, so a
-     * seat with melds uses the overloads below.
+     * A kind whose four copies are all in `counts` and `meldTiles` (the tiles of the seat's melds, `CountMeldTiles`) is not offered:
+     * the seat cannot win on a fifth copy.
      */
-    [[nodiscard]] Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount);
-
-    /// As above, and a kind whose four copies are all in `counts` and `meldTiles` (the tiles of the seat's melds, `CountMeldTiles`)
-    /// is not offered either: the seat cannot win on a fifth copy.
     [[nodiscard]] Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles);
 
     /// Whether `WinningTiles(counts, meldCount, meldTiles)` is not empty, cheaper: it stops at the first winning kind.

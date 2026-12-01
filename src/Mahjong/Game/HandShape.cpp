@@ -247,10 +247,6 @@ namespace BECore::Mahjong {
         return VisitDecompositions<NoSetStack>(counts, kSetsInHand - meldCount, [](Tile, const NoSetStack&) { return true; });
     }
 
-    Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount) {
-        return WinningTiles(counts, meldCount, TileCounts{});
-    }
-
     Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
         Vector<Tile> tiles;
         VisitWinningKinds(counts, meldCount, meldTiles, [&](Tile tile) {
