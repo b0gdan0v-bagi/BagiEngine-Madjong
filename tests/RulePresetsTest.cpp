@@ -1,12 +1,14 @@
 #include <BECore/Reflection/XmlSerializer.h>
 #include <Common/TempPath.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
+#include <tests/ScoreTableTestSupport.h>
 #include <tests/ShippedScene.h>
 
-/// The rule presets: the shipped files, their hashes and what the reader refuses.
+/// The rule presets: the shipped files, their hashes and score tables and what the reader refuses.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -21,6 +23,16 @@ namespace BECore::Mahjong::Tests {
 
         void ExpectContains(const String& text, const char* part) {
             EXPECT_NE(text.find(part), String::npos) << "'" << part << "' in: " << text.c_str();
+        }
+
+        /// The preset `name` over the preset `base` of @p known, with `rows` as the content of its `table`.
+        RulePreset PresetWithTable(const char* name, const char* base, StringView rows, Span<const RulePreset> known) {
+            const auto parsed = ParseRulePreset(Format(R"(<rules name="{}" base="{}"><table>{}</table></rules>)", name, base, rows), known);
+            if (!parsed) {
+                ADD_FAILURE() << parsed.error().c_str();
+                return {};
+            }
+            return *parsed;
         }
 
         /// The attributes of every element of a document as `element.attribute`.
@@ -188,6 +200,70 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(RulesHash(pair), RulesHash(bonus));
     }
 
+    TEST(RulePresetsTest, TheClassicScoreTableIsTheOneTheShippedHashesMean) {
+        const ScoreRuleTable* table = ClassicScoreTable();
+        ASSERT_NE(table, nullptr);
+        EXPECT_EQ(table, ShippedClassicTable());
+        EXPECT_EQ(table->digest, kClassicScoreTableDigest) << "the table of the classic file changed, which changes the identity of every rule set: old logs and saves no longer read. "
+                                                              "Move the digest only when the play is the same (`ScoreTable.h`)";
+    }
+
+    TEST(RulePresetsTest, TheShippedPresetsAndDefaultRulesHaveTheClassicTable) {
+        EXPECT_EQ(ScoreTableOf(RuleSet{}), ClassicScoreTable());
+        for (const char* name : kShippedNames) {
+            const RulePreset* preset = Shipped(name);
+            ASSERT_NE(preset, nullptr);
+            EXPECT_EQ(preset->rules.table, nullptr) << name;
+            EXPECT_EQ(ScoreTableOf(preset->rules), ClassicScoreTable()) << name;
+        }
+    }
+
+    TEST(RulePresetsTest, ATableOfItsOwnIsAnotherRuleSetWithAnotherHash) {
+        const uint64_t classic = RulesHash(RuleSet{});
+        const RulePreset changed = PresetWithTable("changed", "classic", R"(<winner><line kind="Win" points="rules.points.win + 1"/></winner>)", ShippedRulePresets());
+        const RulePreset removed = PresetWithTable("removed", "classic", R"(<winner><line kind="OnlyWinningTile" off="true"/></winner>)", ShippedRulePresets());
+        // A row moves by being removed in one preset and added again in the next
+        const RulePreset moved = PresetWithTable(
+            "moved", "removed", R"(<winner><line kind="OnlyWinningTile" tile="winning" when="hand.onlyWinningTile" points="rules.points.onlyWinningTile" before="Win"/></winner>)", {&removed, 1});
+        ASSERT_NE(moved.rules.table, nullptr);
+        EXPECT_EQ(moved.rules.table->Rows(ScoreGroup::Winner).front().kind, ScoreKind::OnlyWinningTile);
+
+        Vector<RuleSet> seen{RuleSet{}};
+        Vector<uint64_t> hashes{classic};
+        for (const RulePreset* preset : {&changed, &removed, &moved}) {
+            EXPECT_NE(preset->rules.table, nullptr);
+            EXPECT_EQ(ScoreTableOf(preset->rules), preset->rules.table);
+            EXPECT_EQ(preset->hash, RulesHash(preset->rules));
+            EXPECT_EQ(eastl::find(seen.begin(), seen.end(), preset->rules), seen.end()) << preset->name.ToStringView().data();
+            EXPECT_EQ(eastl::find(hashes.begin(), hashes.end(), preset->hash), hashes.end()) << preset->name.ToStringView().data();
+            seen.push_back(preset->rules);
+            hashes.push_back(preset->hash);
+        }
+        MahjongSettings settings;
+        settings.rules = changed.rules;
+        EXPECT_TRUE(IsPlayable(settings));
+
+        const RulePreset again = PresetWithTable("changed", "classic", R"xml(<winner><line points="(rules.points.win+1)" kind="Win"/></winner>)xml", ShippedRulePresets());
+        EXPECT_EQ(again.rules.table, changed.rules.table) << "equal tables are one object";
+        EXPECT_EQ(again.hash, changed.hash);
+        const auto inherited = ParseRulePreset(R"(<rules name="inherited" base="changed"><points bonus="8"/></rules>)", {&changed, 1});
+        ASSERT_TRUE(inherited.has_value()) << inherited.error().c_str();
+        EXPECT_EQ(inherited->rules.table, changed.rules.table) << "a preset keeps the table of its base";
+    }
+
+    TEST(RulePresetsTest, ATableThatComesBackToTheClassicTextIsTheClassic) {
+        const RulePreset same = PresetWithTable("same", "classic", R"xml(<winner><line kind="Win" points="(rules.points.win)"/></winner>)xml", ShippedRulePresets());
+        EXPECT_EQ(same.rules.table, nullptr);
+        EXPECT_TRUE(same.rules == RuleSet{});
+        EXPECT_EQ(same.hash, RulesHash(RuleSet{}));
+
+        const RulePreset changed = PresetWithTable("changed", "classic", R"(<totals cap="total.limit"/>)", ShippedRulePresets());
+        ASSERT_NE(changed.rules.table, nullptr);
+        const RulePreset back = PresetWithTable("back", "changed", Format(R"(<totals cap="{}"/>)", ClassicScoreTable()->totals.cap.text), {&changed, 1});
+        EXPECT_EQ(back.rules.table, nullptr);
+        EXPECT_EQ(back.hash, RulesHash(RuleSet{}));
+    }
+
     TEST(RulePresetsTest, ABaseMayComeInAnyOrderAndAnAbsentValueKeepsItsOwn) {
         const RulePresetFile files[] = {
             {"c.xml", R"(<rules name="c" base="b"><points pair="6"/></rules>)"},
@@ -229,6 +305,8 @@ namespace BECore::Mahjong::Tests {
             {R"(<rules name="x"><doubles oneSuit="0"/></rules>)", "'x': doubles.oneSuit", "Unknown attribute"},
             {R"(<rules name="x"><bonus/></rules>)", "'x': bonus", "Unknown element"},
             {R"(<rules name="x" table="classic"/>)", "'x': table", "not an attribute"},
+            {R"(<rules name="x"><table/><table/></rules>)", "'x': table", "written twice"},
+            {R"(<rules name="x"><table><winner><line kind="Wins"/></winner></table></rules>)", "'x': table.winner.line.kind", "unknown kind"},
             {R"(<rules name="x" rounding="ten"/>)", "'x': rounding", "ten"},
             {R"(<rules name="x"><play callingRequired="no"/></rules>)", "'x': play.callingRequired", "no"},
             {R"(<rules name="x"><points win="2.5"/></rules>)", "'x': points.win", "2.5"},
@@ -267,6 +345,10 @@ namespace BECore::Mahjong::Tests {
         const auto other = ParseRulePreset(R"(<rules name="no-calling" base="classic"/>)", ShippedRulePresets());
         ASSERT_FALSE(other.has_value());
         ExpectContains(other.error(), "'no-calling': name");
+        // The table is part of what a name means, in a file with no base too (it reads over the classic)
+        const auto otherTable = ParseRulePreset(R"(<rules name="classic"><table><winner><line kind="Win" points="1"/></winner></table></rules>)", ShippedRulePresets());
+        ASSERT_FALSE(otherTable.has_value());
+        ExpectContains(otherTable.error(), "'classic': name");
     }
 
     TEST(RulePresetsTest, ASetOfFilesRefusesANameTwiceAnUnknownBaseAndACycle) {

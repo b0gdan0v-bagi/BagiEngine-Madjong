@@ -2,6 +2,7 @@
 
 #include <Generated/RuleSet.gen.hpp>
 #include <Mahjong/Game/MahjongSettings.h>
+#include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/Game/Tile.h>
 
 namespace BECore::Mahjong {
@@ -69,13 +70,19 @@ namespace BECore::Mahjong {
     }  // namespace
 
     bool IsPlayable(const RuleSet& rules) noexcept {
-        return ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) && IsWithin(rules.rounding, 1, kMaxScoreRounding) &&
-               IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) && IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor);
+        return ScoreTableOf(rules) != nullptr && ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) &&
+               IsWithin(rules.rounding, 1, kMaxScoreRounding) && IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) &&
+               IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor);
     }
 
     uint64_t RulesHash(const RuleSet& rules) noexcept {
         uint64_t hash = StringUtils::hashOffset;
         HashFields(hash, rules);
+        if (const ScoreRuleTable* table = ScoreTableOf(rules); table != nullptr && table->digest != kClassicScoreTableDigest) {
+            HashText(hash, "table{");
+            HashText(hash, table->canonicalText);
+            HashText(hash, "}");
+        }
         return hash;
     }
 

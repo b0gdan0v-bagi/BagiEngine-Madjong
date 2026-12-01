@@ -8,8 +8,11 @@ namespace BECore::Mahjong {
      * The rules of play that are data: `RuleSet`, a member of `MahjongSettings`. The classic rules are its defaults, the constants
      * below. What a pattern is and which shapes win is not data: a rule that needs another one is code.
      *
-     * Plain numbers and switches only (no string, no list): the rules are copied with the settings of every hand.
+     * Plain numbers, switches and one pointer to the shared score table (no string, no list): the rules are copied with the settings of
+     * every hand.
      */
+
+    struct ScoreRuleTable;
 
     // ----- the classic points -----
 
@@ -171,20 +174,23 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int eastPaymentFactor = kEastPaymentFactor;
         /// The preset plays with the flower and season tiles. A hand reads `MahjongSettings::flowers`, which has to be on with this one.
         BE_REFLECT_FIELD bool flowers = false;
+        /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
+        /// so rules with equal tables are equal. A table is shared and lives as long as the process.
+        const ScoreRuleTable* table = nullptr;
 
         bool operator==(const RuleSet&) const = default;
     };
 
-    /// Every number of `rules` is inside its bound, so that no score of a hand leaves an `int`. A match starts with playable rules only
-    /// (`IsPlayable(MahjongSettings)`).
+    /// Every number of `rules` is inside its bound, so that no score of a hand leaves an `int`, and the rules have a score table. A
+    /// match starts with playable rules only (`IsPlayable(MahjongSettings)`).
     [[nodiscard]] bool IsPlayable(const RuleSet& rules) noexcept;
 
     /**
-     * @brief A hash of the values of `rules`, the same on every platform: how a log tells that a preset still means what it meant.
+     * @brief A hash of `rules`, the same on every platform: how a log tells that a preset still means what it meant.
      *
-     * FNV-1a over the name and the value of each field in declaration order, so renaming or reordering a field moves every hash.
-     * **A field added later is left out of the hash while it holds the value that keeps the old play**, so that the hashes in older
-     * logs stay valid.
+     * FNV-1a over the name and the value of each reflected field in declaration order, so renaming or reordering a field moves every
+     * hash. **A field added later is left out of the hash while it holds the value that keeps the old play**, so that the hashes in
+     * older logs stay valid. The canonical text of the score table follows, except for a table with `kClassicScoreTableDigest`.
      */
     [[nodiscard]] uint64_t RulesHash(const RuleSet& rules) noexcept;
 

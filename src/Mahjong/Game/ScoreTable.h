@@ -85,6 +85,19 @@ namespace BECore::Mahjong {
         }
     };
 
+    /// The digest of the score table that the rule hashes logs carry were made with: `RulesHash` leaves a table that has it out. It
+    /// is changed only when the text of the classic table changes and what it scores does not; a classic table that scores otherwise
+    /// has to move the hashes.
+    inline constexpr uint64_t kClassicScoreTableDigest = 0xd3de19fa3ae783f1;
+
+    /// The table of the classic rules, read from the compiled-in classic preset file at the first call (safe from several threads; not
+    /// for static initializers). Null, with an error in the log, if it does not read. Defined in `Rules/`.
+    [[nodiscard]] const ScoreRuleTable* ClassicScoreTable() noexcept;
+
+    /// The table `rules` score by: their own, else the classic's. Null only when the classic's does not read, and such rules are not
+    /// playable. Defined in `Rules/`.
+    [[nodiscard]] const ScoreRuleTable* ScoreTableOf(const RuleSet& rules) noexcept;
+
     /// The scope the formulas of the rows of `group` are compiled against.
     [[nodiscard]] ScoreScope ScoreScopeOf(ScoreGroup group) noexcept;
 

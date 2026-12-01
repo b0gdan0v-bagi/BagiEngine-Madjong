@@ -101,6 +101,9 @@ namespace BECore::Mahjong {
         /// The key to blame for rules that are not playable. Each part is put into the classic rules alone, since its bounds are its own;
         /// only the minimum score is held to another value (the limit as the rounding cuts it), so it is what is left.
         [[nodiscard]] StringView UnplayableKey(const RuleSet& rules) noexcept {
+            if (ScoreTableOf(rules) == nullptr) {
+                return kScoreTableElement;
+            }
             const auto playableAlone = [&rules](auto member) {
                 MahjongSettings settings;
                 settings.rules.*member = rules.*member;
@@ -127,7 +130,36 @@ namespace BECore::Mahjong {
             return "play.minimumScore";
         }
 
+        /// The `table` element of the classic file read as a whole table. It reads nothing else of the file and makes no `RuleSet`,
+        /// because every rule set, the classic preset's too, is made over this table.
+        [[nodiscard]] const ScoreRuleTable* ReadClassicTable() {
+            for (const RulePresetFile& file : kRulePresetFiles) {
+                pugi::xml_document document;
+                const std::expected<PresetHead, String> head = ReadHead(file.text, document);
+                if (!head || head->name != kClassicRulesName) {
+                    continue;
+                }
+                const std::expected<const ScoreRuleTable*, String> table = ReadScoreTable(document.document_element().child(kScoreTableElement.data()), head->name, nullptr);
+                if (!table) {
+                    LOG_ERROR("RulePresets: {}", table.error());
+                    return nullptr;
+                }
+                return *table;
+            }
+            LOG_ERROR("RulePresets: no file of the preset '{}' that reads", kClassicRulesName);
+            return nullptr;
+        }
+
     }  // namespace
+
+    const ScoreRuleTable* ClassicScoreTable() noexcept {
+        static const ScoreRuleTable* const table = ReadClassicTable();
+        return table;
+    }
+
+    const ScoreRuleTable* ScoreTableOf(const RuleSet& rules) noexcept {
+        return rules.table != nullptr ? rules.table : ClassicScoreTable();
+    }
 
     Span<const RulePresetFile> ShippedRulePresetFiles() noexcept {
         return kRulePresetFiles;
@@ -168,6 +200,14 @@ namespace BECore::Mahjong {
         if (reader.HasErrors()) {
             const DeserializeError& error = reader.GetErrors().front();
             return std::unexpected(Format("rules preset '{}': {}: {}", head->name, error.path, error.errorMessage));
+        }
+
+        if (const pugi::xml_node element = document.document_element().child(kScoreTableElement.data())) {
+            const std::expected<const ScoreRuleTable*, String> table = ReadScoreTable(element, head->name, ScoreTableOf(rules));
+            if (!table) {
+                return std::unexpected(table.error());
+            }
+            rules.table = *table == ClassicScoreTable() ? nullptr : *table;
         }
 
         if (rules.rounding > kDefaultLimit) {
