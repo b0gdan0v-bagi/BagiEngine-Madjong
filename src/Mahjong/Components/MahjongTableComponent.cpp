@@ -21,6 +21,7 @@
 #include <Events/RenderEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableComponent.gen.hpp>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/Game/HandShape.h>
@@ -97,17 +98,6 @@ namespace BECore::Mahjong {
         /// The node of the hints' button: shown with `Actions`; `ActionsCompact` holds a `HintButton` of its own.
         PoolString HintsButtonNode() {
             return Ids::HintsButton;
-        }
-
-        /// The canvas on the node `nodeName`; null when the scene has none. `Actions` and `ActionsCompact` hold the same elements by name and
-        /// exactly one is shown (`NeedsCompactActions`), so a frame looks both canvases up once.
-        IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {
-            for (const auto& child : scene.GetRootNode().GetChildren()) {
-                if (child->GetName() == nodeName) {
-                    return child->GetComponent<UICanvasComponent>();
-                }
-            }
-            return {};
         }
 
         /// Whether the two lists name the same regions at the same rectangles, in the same order.

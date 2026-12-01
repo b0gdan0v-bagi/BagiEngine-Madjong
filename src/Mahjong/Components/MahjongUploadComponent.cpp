@@ -10,6 +10,7 @@
 #include <Generated/MahjongUploadComponent.gen.hpp>
 #include <Mahjong/BuildInfo.h>
 #include <Mahjong/Components/ColorTokens.h>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Platform.h>
@@ -41,15 +42,6 @@ namespace BECore::Mahjong {
         constexpr StringView kNicknameField = "NicknameField";
         constexpr StringView kOptionsRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
         constexpr StringView kNicknameNoneKey = "options.nicknameNone";
-
-        IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {
-            for (const auto& child : scene.GetRootNode().GetChildren()) {
-                if (child->GetName() == nodeName) {
-                    return child->GetComponent<UICanvasComponent>();
-                }
-            }
-            return {};
-        }
 
     }  // namespace
 

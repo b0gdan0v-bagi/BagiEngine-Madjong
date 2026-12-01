@@ -9,6 +9,7 @@
 #include <Events/InputEvents.h>
 #include <Generated/MahjongHintsComponent.gen.hpp>
 #include <Mahjong/Components/CardPublish.h>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/MahjongGame.h>
@@ -44,10 +45,6 @@ namespace BECore::Mahjong {
         constexpr float kMarkGap = 1.0f;         ///< between the tile and its bar
         constexpr float kMarkThickness = 4.0f;   ///< the bar
         constexpr float kFrameThickness = 3.0f;  ///< drawn inside the edge of the tile
-
-        PoolString IndexedName(StringView prefix, int index) {
-            return PoolString::Intern(Format("{}{}", prefix, index));
-        }
 
         PoolString NameOf(StringView name) {
             return PoolString::Intern(name);

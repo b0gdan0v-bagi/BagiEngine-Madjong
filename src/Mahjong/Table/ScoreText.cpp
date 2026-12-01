@@ -1,5 +1,6 @@
 #include "ScoreText.h"
 
+#include <EASTL/algorithm.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Table/SeatName.h>
 
@@ -85,7 +86,7 @@ namespace BECore::Mahjong {
         /// 2^doubles, kept inside a 64-bit number; the clamp only matters for made-up input (a real score saturates at INT_MAX first).
         int64_t Multiplier(int doubles) noexcept {
             constexpr int kMostDoubles = 40;
-            return int64_t{1} << std::clamp(doubles, 0, kMostDoubles);
+            return int64_t{1} << eastl::clamp(doubles, 0, kMostDoubles);
         }
 
         String WinHeadline(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatWho& who) {
