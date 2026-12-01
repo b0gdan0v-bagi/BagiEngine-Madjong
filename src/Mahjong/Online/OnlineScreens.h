@@ -14,18 +14,15 @@ namespace BECore::Mahjong {
     )
 
     /// The field the `Entry` page edits.
-    enum class OnlineField : uint8_t { Name, Code };
+    CORE_ENUM(OnlineField, uint8_t, Name, Code)
 
     /// `Copied` and `Failed` last until the player's next move or another room.
-    enum class OnlineCopyState : uint8_t { None, Copied, Failed };
+    CORE_ENUM(OnlineCopyState, uint8_t, None, Copied, Failed)
 
     /// The note under the code pad: why a paste gave no code.
-    enum class OnlinePasteNote : uint8_t {
-        None,
-        NotACode,
-        Empty,
-        Refused  // the platform or the user did not let the game read the clipboard
-    };
+    CORE_ENUM(OnlinePasteNote, uint8_t, None, NotACode, Empty,
+              Refused  // the platform or the user did not let the game read the clipboard
+    )
 
     /**
      * @brief The pure logic of the online panel (the page, the two fields, the host's options, the pad): no ImGui, no scene, the

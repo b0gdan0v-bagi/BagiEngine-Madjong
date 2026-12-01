@@ -10,6 +10,7 @@
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/RectTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 
 /**
  * The windows of the engine's matrix as the game sees them and the loops over them for the touch size (`MahjongTouchSizeTest`, and the screen tests that run a canvas over the size matrix).

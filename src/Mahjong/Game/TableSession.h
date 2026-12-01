@@ -299,11 +299,8 @@ namespace BECore::Mahjong {
         /// `action` for the actor, a person. `WrongPhase` unless `Playing`, `NotYourTurn` when the actor is a computer, otherwise the
         /// error of `HandModel::Apply`. An accepted action makes the actor the viewer (it has seen its hand).
         HandStatus PerformPerson(const HandAction& action);
-        /// `Match::EndHand`, with its errors.
+        /// `Match::EndHand`, with its errors. The settlement of a hand that is `HandOver`, not yet applied, is `SettleHand(Hand())`.
         std::expected<HandSettlement, MatchError> NextHand();
-        /// The settlement `NextHand` applied last (the last element of `Match::History()`), nullopt before any. The settlement of a
-        /// hand that is `HandOver` is `SettleHand(Hand())`.
-        [[nodiscard]] Optional<HandSettlement> LastSettlement() const;
 
         /// The person whose concealed tiles the screen shows, `kNoSeat` for nobody (everything covered). See the class comment.
         [[nodiscard]] Seat Viewer() const noexcept {

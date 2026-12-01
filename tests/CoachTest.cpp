@@ -526,7 +526,7 @@ namespace BECore::Mahjong::Tests {
 
         const HintCard card = CardOf(note);
 
-        EXPECT_EQ(card.title, Format("Computer: {}", AdviceText(ShippedWords(), PairedView(), note.advised)));
+        EXPECT_EQ(card.title, Format("Computer: {}", AdviceText(ShippedWords(), PairedView().pendingTile, note.advised)));
         EXPECT_EQ(card.now, "Steps to ready now: 1");
         ASSERT_EQ(card.rows.size(), 2u);
         EXPECT_EQ(TextOf(card)[2], "Best|Nw ||1|8");

@@ -1,6 +1,7 @@
 #include "TileFlights.h"
 
 #include <BECore/Animation/Lerp.h>
+#include <Mahjong/Game/HandShape.h>
 #include <cmath>
 
 namespace BECore::Mahjong {
@@ -201,13 +202,6 @@ namespace BECore::Mahjong {
         };
 
     }  // namespace
-
-    Tile MeldTileAt(const Meld& meld, int part) noexcept {
-        if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
-            return Tile::Suited(meld.first.Suit(), meld.first.Rank() + part);
-        }
-        return meld.first;
-    }
 
     Vector<TileFlight> PlanFlights(const TableSnapshot& before, const TableSnapshot& after, Span<const HandMove> newMoves) {
         if (before.layout.slots.empty() || before.layout.viewer != after.layout.viewer || before.layout.viewWidth != after.layout.viewWidth || before.layout.viewHeight != after.layout.viewHeight) {

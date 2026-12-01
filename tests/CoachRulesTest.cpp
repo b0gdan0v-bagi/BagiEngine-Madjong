@@ -29,13 +29,13 @@ namespace BECore::Mahjong::Tests {
     TEST(CoachRulesTest, TheAdviceOfAnUndeclaredWaitKeepsItAndItsCardCountsTheWait) {
         const TableView view = UndeclaredWaitingTurn();
 
-        const Optional<Explanation> explained = ExplainAdviceFor(view);
+        const Optional<Explanation> explained = ExplainAdvice(view);
 
         ASSERT_TRUE(explained.has_value() && explained->turn.has_value());
         EXPECT_EQ(explained->turn->step, TurnStep::KeepWaiting);
         EXPECT_EQ(explained->Action(), HandAction::MakeDiscard(T("Gd")));
         const HintCard card = MakeAdviceCard(ShippedWords(), view, *explained, {});
-        EXPECT_EQ(card.title, AdviceText(ShippedWords(), view, HandAction::MakeDiscard(T("Gd"))));
+        EXPECT_EQ(card.title, AdviceText(ShippedWords(), view.pendingTile, HandAction::MakeDiscard(T("Gd"))));
         ASSERT_FALSE(card.rows.empty());
         EXPECT_TRUE(card.rows[0].move.empty()) << "not a declaration: " << card.rows[0].move.c_str();
         EXPECT_EQ(card.rows[0].steps, "ready");

@@ -195,7 +195,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(fixture.sink.IsPosting());
             fixture.sink.Send(Piece("three", 0));
             fixture.sink.Pump(kStart + 1000);
-            fixture.sink.Flush(kStart + 1000);
+            fixture.sink.Flush();
             EXPECT_EQ(fixture.sink.QueuedPieces(), 0U) << "a later Send queues nothing";
             EXPECT_EQ(fixture.poster.posts.size(), 1U) << "nothing more is posted";
         }
@@ -299,7 +299,7 @@ namespace BECore::Mahjong::Tests {
         fixture.sink.Pump(kStart + 2);
         EXPECT_EQ(fixture.poster.posts.size(), 1U) << "the back-off holds";
 
-        fixture.sink.Flush(kStart + 2);
+        fixture.sink.Flush();
         ASSERT_EQ(fixture.poster.posts.size(), 4U);
         EXPECT_EQ(fixture.poster.posts[1].path, "/matches/abc/0");
         EXPECT_EQ(fixture.poster.posts[2].path, "/matches/abc/1");
@@ -312,7 +312,7 @@ namespace BECore::Mahjong::Tests {
         busy.sink.Send(Piece("abc", 0));
         busy.sink.Send(Piece("abc", 1));
         busy.sink.Pump(kStart);
-        busy.sink.Flush(kStart);
+        busy.sink.Flush();
         ASSERT_EQ(busy.poster.posts.size(), 2U);
         EXPECT_EQ(busy.poster.posts[1].path, "/matches/abc/1");
     }
@@ -322,7 +322,7 @@ namespace BECore::Mahjong::Tests {
         fixture.sink.Send(Piece("abc", 0));
         fixture.sink.Send(Piece("abc", 1));
         fixture.poster.refuseStart = true;
-        fixture.sink.Flush(kStart);
+        fixture.sink.Flush();
         EXPECT_EQ(fixture.sink.QueuedPieces(), 0U);
         EXPECT_EQ(fixture.sink.Counters().flushed, 0U);
         EXPECT_EQ(fixture.sink.Counters().droppedPieces, 2U);
@@ -334,7 +334,7 @@ namespace BECore::Mahjong::Tests {
         fixture.sink.Send(Piece("abc", 0));
         EXPECT_EQ(fixture.sink.QueuedPieces(), 0U);
         fixture.sink.Pump(kStart);
-        fixture.sink.Flush(kStart);
+        fixture.sink.Flush();
         EXPECT_TRUE(fixture.poster.posts.empty());
 
         WebUploadSink noPoster;

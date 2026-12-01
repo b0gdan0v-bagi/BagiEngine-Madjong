@@ -41,22 +41,14 @@ namespace BECore::Mahjong::Tests {
         return spec;
     }
 
-    /// Makes the shipped spec the active one of the whole binary (`MakeTableLayout` without a spec reads it), reading it before the first
-    /// test, so a broken file fails at once and the same way for every test.
-    class ShippedTableLayoutEnvironment final : public ::testing::Environment {
-    public:
-        void SetUp() override {
-            SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
-        }
+    /// `MakeTableLayout` and `RebuildTableLayout` over the shipped spec, for the tests that do not choose the zones.
+    [[nodiscard]] inline TableLayout MakeTableLayout(const TableInput& input, float viewWidth = kViewWidth, float viewHeight = kViewHeight) {
+        return Mahjong::MakeTableLayout(input, ShippedTableLayoutSpec(), viewWidth, viewHeight);
+    }
 
-        void TearDown() override {
-            SetActiveTableLayoutSpec(nullptr);
-        }
-    };
-
-    /// Registered by the header, so a file that leans on the active spec has it whatever other files the binary links; `inline` makes it one
-    /// registration for all of them.
-    inline ::testing::Environment* const kShippedTableLayoutEnvironment = ::testing::AddGlobalTestEnvironment(new ShippedTableLayoutEnvironment);
+    inline void RebuildTableLayout(TableLayout& layout, const TableInput& input, float viewWidth = kViewWidth, float viewHeight = kViewHeight) {
+        Mahjong::RebuildTableLayout(layout, input, ShippedTableLayoutSpec(), viewWidth, viewHeight);
+    }
 
     /// The shipped spec with two more free regions in each shape, `test.first` and `test.second`, on ground no tile of the worst-case table
     /// reaches (a spec that passes `CheckTableLayoutSpec`): the pure tests of how regions are fitted and published do not depend on which

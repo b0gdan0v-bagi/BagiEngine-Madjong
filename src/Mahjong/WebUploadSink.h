@@ -75,7 +75,7 @@ namespace BECore::Mahjong {
         /// Once a frame.
         void Pump(double nowSeconds);
 
-        void Flush(double nowSeconds);
+        void Flush();
 
         [[nodiscard]] WebUploadState State() const noexcept {
             return _state;

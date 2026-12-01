@@ -83,7 +83,7 @@ namespace BECore::Mahjong {
     /**
      * @brief Whether an accepted action of a person agrees with the computer's choice on the same view; the note when it does not.
      *
-     * The advice is `AdviceFor(before)` with the numbers of `ExplainAdviceFor`. A move agrees when it is the advice or has the same
+     * The advice is `AdviceFor(before)` with the numbers of `ExplainAdvice`. A move agrees when it is the advice or has the same
      * numbers, rated by the chooser's own pieces (no second rule): a discard with the shanten and the acceptance of the advised kind;
      * for a declaring or keeping-waiting turn the waiting copies, and a declaring advice with the same tile not declared differs; a
      * claim with the shanten and acceptance after the advised claim; a pass when the advice is a pass; a kong when the advice is a kong

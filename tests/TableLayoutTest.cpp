@@ -224,16 +224,15 @@ namespace BECore::Mahjong::Tests {
             return TileSize{};
         }
 
-        /// The size of the tiles of `role` at screen `position` of the landscape table of the active spec (`position` 0 is the viewer's).
+        /// The size of the tiles of `role` at screen `position` of the landscape table of the shipped spec (`position` 0 is the viewer's).
         TileSize TileSizeAt(SlotRole role, int position) {
             const TableLayout layout = MakeTableLayout(WorstInput(0, kSeatCount, kNoSeat));
             return TileSizeOf(layout, role, SeatAtPosition(0, position));
         }
 
-        /// The smallest tile width the active spec lets the zone of `role` of `seat` solve to (the discards and the wall have none).
+        /// The smallest tile width the shipped spec lets the zone of `role` of `seat` solve to (the discards and the wall have none).
         int MinTileWOf(const TableLayout& layout, SlotRole role, Seat seat) {
-            const TableLayoutSpec* spec = ActiveTableLayoutSpec();
-            const ShapeSpec* zones = spec != nullptr ? ZonesOf(*spec, layout.shape) : nullptr;
+            const ShapeSpec* zones = ZonesOf(ShippedTableLayoutSpec(), layout.shape);
             if (zones == nullptr) {
                 return 0;
             }

@@ -13,10 +13,6 @@ namespace BECore::Mahjong {
         /// The deepest path a view has: `result.seats[i].melds[k].tiles[n]`, or `result.seats[w].breakdown.lines[i]`.
         constexpr int kMaxPathDepth = 8;
 
-        StringView ViewOf(const String& text) {
-            return text;
-        }
-
         /// One reading of one view into one table. The path of the member being read is kept in a fixed list, so a failure names it
         /// (`seats[2].melds[0].kind`) and a success builds no text and allocates nothing (a name with an escape is the exception: it is decoded
         /// into a string, and no name of the format has one).
@@ -112,7 +108,7 @@ namespace BECore::Mahjong {
                     return Fail(key, "has to be an integer");
                 }
                 if (*number < low || *number > high) {
-                    return Fail(key, Format("is {}, out of the range {}..{}", *number, low, high).c_str());
+                    return Fail(key, Format("is {}, out of the range {}..{}", *number, low, high));
                 }
                 out = *number;
                 return true;
@@ -178,7 +174,7 @@ namespace BECore::Mahjong {
                     return *text;
                 }
                 item.ReadText(_word);
-                return ViewOf(_word);
+                return _word;
             }
 
             bool GetString(JsonView object, StringView key, StringView& out) {
@@ -203,7 +199,7 @@ namespace BECore::Mahjong {
                     out = *value;
                     return true;
                 }
-                return Fail(key, Format("'{}' is not a known name", text).c_str());
+                return Fail(key, Format("'{}' is not a known name", text));
             }
 
             /// A value of a `CORE_ENUM` by its name.
@@ -219,7 +215,7 @@ namespace BECore::Mahjong {
                         return true;
                     }
                 }
-                return Fail(key, Format("'{}' is not a known name", text).c_str());
+                return Fail(key, Format("'{}' is not a known name", text));
             }
 
             /// A tile of the notation in a JSON string.
@@ -230,7 +226,7 @@ namespace BECore::Mahjong {
                 const StringView text = TextOf(item);
                 const Optional<Tile> tile = TryParse(text);
                 if (!tile) {
-                    return Fail(key, Format("'{}' is not a tile", text).c_str());
+                    return Fail(key, Format("'{}' is not a tile", text));
                 }
                 out = *tile;
                 return true;
@@ -267,7 +263,7 @@ namespace BECore::Mahjong {
                     return false;
                 }
                 if (list->Size() > most) {
-                    return Fail(key, Format("has {} items, at most {}", list->Size(), most).c_str());
+                    return Fail(key, Format("has {} items, at most {}", list->Size(), most));
                 }
                 int index = 0;
                 for (const JsonView item : list->Items()) {
@@ -338,7 +334,7 @@ namespace BECore::Mahjong {
                     return Fail("format", "has to be an integer", OnlineViewErrorKind::Format);
                 }
                 if (*number != kOnlineViewFormat) {
-                    return Fail("format", Format("is {}, this client reads {}", *number, kOnlineViewFormat).c_str(), OnlineViewErrorKind::Format);
+                    return Fail("format", Format("is {}, this client reads {}", *number, kOnlineViewFormat), OnlineViewErrorKind::Format);
                 }
                 _t.format = kOnlineViewFormat;
                 return true;
@@ -357,7 +353,7 @@ namespace BECore::Mahjong {
                 }
                 const size_t expected = static_cast<size_t>(MeldTileCount(meld.kind));
                 if (tiles->Size() != expected) {
-                    return Fail("tiles", Format("has {} tiles, a {} has {}", tiles->Size(), EnumUtils<MeldKind>::ToString(meld.kind), expected).c_str());
+                    return Fail("tiles", Format("has {} tiles, a {} has {}", tiles->Size(), EnumUtils<MeldKind>::ToString(meld.kind), expected));
                 }
                 {
                     int index = 0;
@@ -467,7 +463,7 @@ namespace BECore::Mahjong {
                     const std::expected<ControlAction, ControlError> action = ActionFromJson(item);
                     if (!action) {
                         Scope scope(*this, "actions", index);
-                        return Fail("", action.error().message.c_str());
+                        return Fail("", action.error().message);
                     }
                     _t.actions.push_back(*action);
                     ++index;
@@ -604,10 +600,10 @@ namespace BECore::Mahjong {
                     return false;
                 }
                 if (_t.handsTotal != kShortMatchHands && _t.handsTotal != kFullMatchHands) {
-                    return Fail("handsTotal", Format("is {}, a match has {} or {} hands", _t.handsTotal, kShortMatchHands, kFullMatchHands).c_str());
+                    return Fail("handsTotal", Format("is {}, a match has {} or {} hands", _t.handsTotal, kShortMatchHands, kFullMatchHands));
                 }
                 if (_t.handsPlayed > _t.handsTotal) {
-                    return Fail("handsPlayed", Format("is {}, more than the {} hands of the match", _t.handsPlayed, _t.handsTotal).c_str());
+                    return Fail("handsPlayed", Format("is {}, more than the {} hands of the match", _t.handsPlayed, _t.handsTotal));
                 }
                 return true;
             }
@@ -620,7 +616,7 @@ namespace BECore::Mahjong {
                     }
                     // The name is judged before the hash is read, so a view of an unknown preset is reported by its name.
                     if (FindRulePreset(name) == nullptr) {
-                        return Fail("name", Format("'{}' is no rule preset of this game", name).c_str(), OnlineViewErrorKind::Rules);
+                        return Fail("name", Format("'{}' is no rule preset of this game", name), OnlineViewErrorKind::Rules);
                     }
                     StringView hash;
                     if (!GetString(rules, "hash", hash)) {
@@ -628,7 +624,7 @@ namespace BECore::Mahjong {
                     }
                     const std::expected<const RulePreset*, PresetIdentityError> preset = ResolvePresetIdentity(name, hash);
                     if (!preset) {
-                        return Fail("hash", Format("is '{}', the preset has {} here", hash, RulesHashText(preset.error().preset->hash)).c_str(), OnlineViewErrorKind::Rules);
+                        return Fail("hash", Format("is '{}', the preset has {} here", hash, RulesHashText(preset.error().preset->hash)), OnlineViewErrorKind::Rules);
                     }
                     _t.rules = *preset;
                     return true;

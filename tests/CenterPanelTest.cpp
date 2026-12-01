@@ -32,11 +32,16 @@ namespace BECore::Mahjong::Tests {
             return Format("{} {}", String(kRoundWords[LanguageIndex()][roundIndex]), number);
         }
 
+        String WallText(size_t liveTiles) {
+            const String count = Format("{}", liveTiles);
+            return Tr(OwnWords(), "panel.wall", {{"wall", count}});
+        }
+
         void ExpectPanel(const SessionTable& table, Seat bottom) {
             const CenterPanelText panel = MakeCenterPanel(OwnWords(), table.session, table.match);
             const HandModel& hand = table.match.Hand();
-            EXPECT_EQ(panel.wall, static_cast<int>(hand.GetWall().LiveCount()));
-            EXPECT_NE(panel.wallText.find(BECore::ToString(panel.wall).c_str()), String::npos) << panel.wallText;
+            const auto facts = MakeSeatPlateFacts(table.session, hand);
+            EXPECT_EQ(panel.wallText, WallText(hand.GetWall().LiveCount()));
             EXPECT_EQ(panel.wallText.find('{'), String::npos);
             EXPECT_EQ(panel.round.find('{'), String::npos);
             const Seat turn = table.session.GetPhase() == SessionPhase::Playing ? hand.CurrentSeat() : kNoSeat;
@@ -45,13 +50,14 @@ namespace BECore::Mahjong::Tests {
             for (int position = 0; position < kSeatCount; ++position) {
                 const CenterPanelSeat& side = panel.seats[static_cast<size_t>(position)];
                 const Seat seat = (bottom + position) % kSeatCount;
-                ASSERT_EQ(side.seat, seat) << "position " << position;
+                ASSERT_EQ(SeatAtPosition(bottom, position), seat) << "position " << position;
+                const SeatPlateFacts& fact = facts[static_cast<size_t>(seat)];
                 EXPECT_EQ(side.wind, kLetters[LanguageIndex()][static_cast<int>(hand.SeatWind(seat))]) << "position " << position;
                 EXPECT_EQ(side.score, table.match.Scores()[static_cast<size_t>(seat)]) << "position " << position;
-                EXPECT_EQ(side.dealer, hand.SeatWind(seat) == Wind::East) << "position " << position;
-                EXPECT_EQ(side.turn, seat == turn) << "position " << position;
-                dealers += side.dealer ? 1 : 0;
-                turns += side.turn ? 1 : 0;
+                EXPECT_EQ(fact.dealer, hand.SeatWind(seat) == Wind::East) << "position " << position;
+                EXPECT_EQ(fact.turn, seat == turn) << "position " << position;
+                dealers += fact.dealer ? 1 : 0;
+                turns += fact.turn ? 1 : 0;
             }
             EXPECT_EQ(dealers, 1);
             EXPECT_EQ(turns, turn == kNoSeat ? 0 : 1);
@@ -142,8 +148,8 @@ namespace BECore::Mahjong::Tests {
             }
             ASSERT_EQ(table.session.GetPhase(), SessionPhase::HandOver);
             ASSERT_NO_FATAL_FAILURE(ExpectPanel(table, 0));
-            for (const CenterPanelSeat& side : MakeCenterPanel(OwnWords(), table.session, table.match).seats) {
-                EXPECT_FALSE(side.turn);
+            for (const SeatPlateFacts& facts : MakeSeatPlateFacts(table.session, table.match.Hand())) {
+                EXPECT_FALSE(facts.turn);
             }
         }
         EXPECT_GT(claimWindows, 0);
@@ -152,16 +158,17 @@ namespace BECore::Mahjong::Tests {
     TEST(CenterPanelTest, TheWallCountIsTheLiveWallAndFallsWithTheDraws) {
         SessionTable table;
         ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
-        int last = MakeCenterPanel(OwnWords(), table.session, table.match).wall;
-        EXPECT_EQ(last, static_cast<int>(table.match.Hand().GetWall().LiveCount()));
+        size_t last = table.match.Hand().GetWall().LiveCount();
+        EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).wallText, WallText(last));
         for (int actions = 0; actions < kSessionActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
             ASSERT_TRUE(table.session.StepComputer().has_value());
-            const int now = MakeCenterPanel(OwnWords(), table.session, table.match).wall;
+            const size_t now = table.match.Hand().GetWall().LiveCount();
+            EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).wallText, WallText(now));
             EXPECT_LE(now, last);
             last = now;
         }
         // A hand without flowers: its wall holds fewer tiles than the whole set.
-        EXPECT_LT(last, static_cast<int>(kTileSetSize));
+        EXPECT_LT(last, static_cast<size_t>(kTileSetSize));
     }
 
     TEST(CenterPanelTest, HiddenTilesDoNotChangeThePanel) {
@@ -176,18 +183,21 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_TRUE(found);
         ASSERT_NE(Snapshot(first.match.Hand()), Snapshot(other.match.Hand()));
+        const auto firstFacts = MakeSeatPlateFacts(first.session, first.match.Hand());
+        const auto otherFacts = MakeSeatPlateFacts(other.session, other.match.Hand());
+        for (size_t seat = 0; seat < kSeatCount; ++seat) {
+            EXPECT_EQ(firstFacts[seat].dealer, otherFacts[seat].dealer);
+            EXPECT_EQ(firstFacts[seat].turn, otherFacts[seat].turn);
+        }
+        EXPECT_EQ(BottomSeat(first.session), BottomSeat(other.session));
         InEachLanguage([&](PoolString) {
             const CenterPanelText a = MakeCenterPanel(OwnWords(), first.session, first.match);
             const CenterPanelText b = MakeCenterPanel(OwnWords(), other.session, other.match);
             EXPECT_EQ(a.round, b.round);
             EXPECT_EQ(a.wallText, b.wallText);
-            EXPECT_EQ(a.wall, b.wall);
             for (size_t position = 0; position < kSeatCount; ++position) {
-                EXPECT_EQ(a.seats[position].seat, b.seats[position].seat);
                 EXPECT_EQ(a.seats[position].wind, b.seats[position].wind);
                 EXPECT_EQ(a.seats[position].score, b.seats[position].score);
-                EXPECT_EQ(a.seats[position].dealer, b.seats[position].dealer);
-                EXPECT_EQ(a.seats[position].turn, b.seats[position].turn);
             }
         });
     }

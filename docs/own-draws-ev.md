@@ -49,7 +49,7 @@ A round is the stretch between an own turn of a seat and its next one; a turn co
 | Constant | Value | From |
 |---|---|---|
 | `kOpponentWinPerRoundPermille` | 7, 188, 336, 475 (d = 0..3) | the `h` column, rounded |
-| `kTypicalScoresEast`, `kTypicalScoresOther` | winner 45, standing 9 | pooled means; East and the others do not differ significantly (the intervals overlap), so one pair |
+| `kTypicalScores` | winner 45, standing 9 | pooled means; East and the others do not differ significantly (the intervals overlap), so one pair |
 
 **What the table shows beyond the constants.** The survival after two or more rounds is below `(1 - h)^i`: the number of declared opponents grows during the horizon (d = 0 survives 80 % of four rounds, not 97 %), so the model's `Alive` discounts the later draws too little. The structure was fixed before the numbers and was not changed. All 1000 hands were won (Normal does not draw), and 76 % of them on a discard: the own-draws value sees at most the 24 % won on a self-draw.
 

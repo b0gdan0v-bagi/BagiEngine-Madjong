@@ -53,9 +53,9 @@ namespace BECore::Mahjong {
     [[nodiscard]] std::expected<SetStateRequest, ControlError> ParseSetState(JsonView state, const SetStateDefaults& defaults);
 
     /**
-     * @brief Starts the match of `request` on `game`: the position or the log is tried on a scratch `Match` first, and only then the
-     *        game's seats, levels (and settings, for a deal) are set (kept for the next match, as after `reset`), the match begins
-     *        (`MahjongGame::StartFixedMatch`, `StartFromLog`) and the computers run to the first person. A refusal changes nothing.
+     * @brief Starts the match of `request` on `game` (`MahjongGame::StartFixedMatch`, `StartFromLog`) and runs the computers to the
+     *        first person; the seats and levels (and settings, for a deal) are kept for the next match, as after `reset`. A position is
+     *        tried on a scratch `Match` and a log by the session's own replay before anything is set: a refusal changes nothing.
      */
     std::expected<void, ControlError> StartSetState(MahjongGame& game, const SetStateRequest& request);
 

@@ -10,6 +10,7 @@
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongOnlineComponent.gen.hpp>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
@@ -145,10 +146,6 @@ namespace BECore::Mahjong {
         constexpr StringView kOnlineCanvas = "Online";
         constexpr StringView kEntryCanvas = "OnlineEntry";
         constexpr StringView kSetupOnlineButton = "SetupOnline";
-
-        PoolString IndexedName(const char* base, size_t index) {
-            return PoolString::Intern(Format("{}{}", base, index));
-        }
 
         Optional<size_t> ParseIndex(StringView text) {
             size_t number = 0;
@@ -756,14 +753,7 @@ namespace BECore::Mahjong {
         _nicknamePublished = true;
         _nicknameStrings = strings.GetVersion();
         _nicknamePad = _nicknameEntry.Pad(strings);
-        for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
-            const bool has = key < _nicknamePad.size();
-            vars.Set(_padVars[key], has ? StringView(_nicknamePad[key]) : StringView());
-            SetPadKey(key, has);
-        }
-        for (size_t row = 0; row < TextEntry::kPadRowCount; ++row) {
-            SetPadRow(row, row * TextEntry::kPadKeysPerRow < _nicknamePad.size());
-        }
+        PublishPadKeys(_nicknamePad);
     }
 
     void MahjongOnlineComponent::PublishPad(const UIStrings& strings) {
@@ -779,7 +769,10 @@ namespace BECore::Mahjong {
         _padPublished = true;
         _padField = field;
         _padStrings = strings.GetVersion();
-        const Vector<String>& pad = _screens.Pad();
+        PublishPadKeys(_screens.Pad());
+    }
+
+    void MahjongOnlineComponent::PublishPadKeys(const Vector<String>& pad) {
         UIVars& vars = CoreManager::GetUIVars();
         for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
             const bool has = key < pad.size();

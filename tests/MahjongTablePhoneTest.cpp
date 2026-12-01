@@ -2,6 +2,7 @@
 #include <Mahjong/Table/TapSelect.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 
 /** The fixture's renderer stands for the window (`SetWindow`); the windows are those of `MahjongTouchTestSupport.h`. */
 namespace BECore::Mahjong::Tests {

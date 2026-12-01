@@ -618,7 +618,7 @@ namespace BECore::Mahjong::Tests {
             TileCounts hand = left;
             ++hand[T(drawn).Id()];
             --hand[T(discarded).Id()];
-            return WinningTiles(hand, 0);
+            return WinningTiles(hand, 0, TileCounts{});
         };
         const Vector<Tile> afterEwDiscardingWd = waitsAfter("Ew", "Wd");
         ASSERT_EQ(afterEwDiscardingWd.size(), 1u);

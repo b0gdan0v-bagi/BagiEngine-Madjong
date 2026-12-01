@@ -59,10 +59,7 @@ namespace BECore::Mahjong {
             if (action.kind == ActionKind::Claim && action.claim == ClaimKind::Chow) {
                 return Tr(strings, "hints.card.title.chow");
             }
-            // `AdviceText` names the pending tile of a window from a view: only that member is read of this one
-            TableView named;
-            named.pendingTile = pending;
-            return AdviceText(strings, named, action);
+            return AdviceText(strings, pending, action);
         }
 
         /// The word of the kind of `action`; a plain discard needs none (its picture says it), a declaring one says so.
@@ -235,15 +232,6 @@ namespace BECore::Mahjong {
             footer.Add(TieLine(strings, turn));
         }
 
-        /// The unseen copies of the tiles a waiting hand of a window waits on.
-        int WaitCopies(const ClaimExplanation& claim) {
-            int copies = 0;
-            for (const TileCopies& wait : claim.waits) {
-                copies += wait.unseen;
-            }
-            return copies;
-        }
-
         void ClaimCard(const UIStrings& strings, const TableView& view, const ClaimExplanation& claim, HintCard& card, Footer& footer) {
             const int now = claim.shantenBefore;
             switch (claim.step) {
@@ -364,13 +352,7 @@ namespace BECore::Mahjong {
     }
 
     String CardTallyText(const UIStrings& strings, const CoachTally& hand, const CoachTally& match) {
-        if (match.moves <= 0) {
-            return {};
-        }
-        if (hand.moves <= 0) {
-            return Tr(strings, "coach.card.tally.match", {{"agreed", Num(match.agreed)}, {"moves", Num(match.moves)}});
-        }
-        return Tr(strings, "coach.card.tally.hand", {{"agreed", Num(hand.agreed)}, {"moves", Num(hand.moves)}, {"matchAgreed", Num(match.agreed)}, {"matchMoves", Num(match.moves)}});
+        return CoachTallyText(strings, hand, match, "coach.card.tally.hand", "coach.card.tally.match");
     }
 
 }  // namespace BECore::Mahjong

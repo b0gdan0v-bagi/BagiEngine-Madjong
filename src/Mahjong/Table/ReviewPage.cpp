@@ -1,5 +1,6 @@
 #include "ReviewPage.h"
 
+#include <EASTL/algorithm.h>
 #include <Mahjong/Game/HandShape.h>
 
 namespace BECore::Mahjong {
@@ -13,7 +14,7 @@ namespace BECore::Mahjong {
                 }
                 return;
             }
-            const int count = meld.kind == MeldKind::Kong ? kCopiesPerTile : kTilesPerSet;
+            const int count = MeldTileCount(meld.kind);
             for (int copy = 0; copy < count; ++copy) {
                 tiles.push_back(meld.first);
             }
@@ -38,7 +39,7 @@ namespace BECore::Mahjong {
         if (count == 0) {
             return page;
         }
-        index = std::clamp(index, 0, count - 1);
+        index = eastl::clamp(index, 0, count - 1);
         const ReviewedDecision& decision = review.decisions[static_cast<size_t>(index)];
         const TableView& view = decision.before;
 

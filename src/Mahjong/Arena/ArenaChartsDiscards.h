@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Analyzer/AnalyzerRun.h>
 #include <Mahjong/Arena/ArenaChartsClasses.h>
 #include <Mahjong/Arena/ArenaChartsWindows.h>
@@ -35,16 +36,15 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// What `SelectDiscardPair` made of a turn.
-    enum class DiscardOutcome {
-        /// The pair is measured.
-        Measured,
-        /// Not a step-5 turn of Normal (a win, a declaration, a kong, a kept wait), or not an own discard turn: nothing to chart.
-        OtherStep,
-        /// `ValueDiscards` rates no discard.
-        NoValue,
-        /// The valued tile is one of Normal's own ties.
-        SameAsNormal,
-    };
+    CORE_ENUM(DiscardOutcome, uint8_t,
+              /// The pair is measured.
+              Measured,
+              /// Not a step-5 turn of Normal (a win, a declaration, a kong, a kept wait), or not an own discard turn: nothing to chart.
+              OtherStep,
+              /// `ValueDiscards` rates no discard.
+              NoValue,
+              /// The valued tile is one of Normal's own ties.
+              SameAsNormal)
 
     struct DiscardSelection {
         DiscardOutcome outcome = DiscardOutcome::OtherStep;

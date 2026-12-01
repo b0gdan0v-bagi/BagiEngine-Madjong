@@ -23,6 +23,11 @@ namespace BECore::Mahjong {
     inline constexpr int kStackCell = kBackCell + 1;
     inline constexpr int kStackSize = 96;
     static_assert(kStackSize <= kCellWidth && kStackSize <= kCellHeight);
+    /// The sampled square of the white pad, in the cell of the classic stack, below the stack's square.
+    inline constexpr int kWhiteX = 44;
+    inline constexpr int kWhiteY = 108;
+    inline constexpr int kWhiteSize = 8;
+    static_assert(kWhiteY >= kStackSize && kWhiteX + kWhiteSize <= kCellWidth && kWhiteY + kWhiteSize <= kCellHeight);
     /// The back and the stack of a theme: the cells of its pair in the atlas.
     struct TileBackSet {
         const char* theme;
@@ -80,6 +85,15 @@ namespace BECore::Mahjong {
     /// The wall stack, classic.
     [[nodiscard]] constexpr Rect StackRect() noexcept {
         return StackRect(kTileBackSets[0]);
+    }
+
+    /**
+     * Solid opaque white: a flat colour drawn as this rectangle with a tint stays in the batch of the tiles drawn from the atlas. The
+     * atlas is white past it on every side, so linear filtering reads nothing else.
+     */
+    [[nodiscard]] constexpr Rect WhiteRect() noexcept {
+        const Rect cell = CellRect(kStackCell);
+        return Rect(cell.x + static_cast<float>(kWhiteX), cell.y + static_cast<float>(kWhiteY), static_cast<float>(kWhiteSize), static_cast<float>(kWhiteSize));
     }
 
     /// The sprite names of a set in TextureLibrary.xml: `Tile_Back` / `Tile_Stack` for the first, `Tile_Back_<theme>` / `Tile_Stack_<theme>` for the others.
