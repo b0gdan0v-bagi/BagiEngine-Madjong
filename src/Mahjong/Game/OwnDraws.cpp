@@ -498,9 +498,9 @@ namespace BECore::Mahjong {
             return values;
         }
 
-        /// The candidates of `ValueDiscards` rated. With `undeclaredRoot` a discard that leaves a waiting hand does not declare it
-        /// (`Evaluator::StartUndeclared`).
-        Vector<DiscardValue> RateListedDiscards(const TableView& view, const OwnDrawsModel& model, bool undeclaredRoot) {
+        /// The candidates of `ValueDiscards` rated; `values` are `ValueTilesOf(view)`. With `undeclaredRoot` a discard that leaves a
+        /// waiting hand does not declare it (`Evaluator::StartUndeclared`).
+        Vector<DiscardValue> RateListedDiscards(const TableView& view, const OwnDrawsModel& model, const ValueTiles& values, bool undeclaredRoot) {
             if (model.depth < 1 || !IsOwnDiscardTurn(view)) {
                 return {};
             }
@@ -513,7 +513,7 @@ namespace BECore::Mahjong {
             TileCounts counts = CountTiles(view.own.concealed);
             // The chooser's order; the best shanten and the slack are those of the listed discards.
             Vector<DiscardOption> options;
-            for (const DiscardOption& option : RateDiscards(counts, MeldCountOf(view), view)) {
+            for (const DiscardOption& option : RateDiscards(counts, MeldCountOf(view), view, values)) {
                 if (listed[option.tile.Id()]) {
                     options.push_back(option);
                 }
@@ -542,7 +542,7 @@ namespace BECore::Mahjong {
     }
 
     Vector<DiscardValue> ValueDiscards(const TableView& view, const OwnDrawsModel& model) {
-        return RateListedDiscards(view, model, false);
+        return RateListedDiscards(view, model, ValueTilesOf(view), false);
     }
 
     Vector<DiscardValue> ValueLater(const TableView& view, const OwnDrawsModel& model) {
@@ -550,13 +550,13 @@ namespace BECore::Mahjong {
         if (!declares) {
             return {};
         }
-        if (view.rules.play.callingRequired) {
-            return RateListedDiscards(view, model, true);
+        if (!MayWinUndeclared(view.rules)) {
+            return RateListedDiscards(view, model, ValueTilesOf(view), true);
         }
         // Not declaring now loses no round here, only the double of a declaration with the first discard.
         TableView undeclared = view;
         undeclared.rules.doubles.callingFirstHand = 0;
-        return RateListedDiscards(undeclared, model, false);
+        return RateListedDiscards(undeclared, model, ValueTilesOf(undeclared), false);
     }
 
     Vector<DiscardValue> ValueWaits(const TableView& view, const OwnDrawsModel& model) {
@@ -603,6 +603,8 @@ namespace BECore::Mahjong {
             int order = 0;
         };
         Vector<Ranked> ranked;
+        // A claim changes neither the winds nor the rules, so every hand after one is rated by these.
+        const ValueTiles valueTiles = ValueTilesOf(view);
         // The pass first: it holds a tie, so a claim in front of it is worth strictly more.
         const OwnDrawsModel held{.depth = eastl::min(model.depth, kOwnDrawsMaxDepth), .discardWins = model.discardWins};
         {
@@ -620,7 +622,7 @@ namespace BECore::Mahjong {
                 ranked.push_back({{action, MakeDiscardValue(Tile{}, evaluator.Start(CountTiles(after.own.concealed)))}, static_cast<int>(ranked.size())});
                 continue;
             }
-            const Vector<DiscardValue> discards = ValueDiscards(after, held);
+            const Vector<DiscardValue> discards = RateListedDiscards(after, held, valueTiles, false);
             if (!discards.empty()) {
                 ranked.push_back({{action, discards.front()}, static_cast<int>(ranked.size())});
             }

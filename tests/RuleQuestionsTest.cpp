@@ -1,3 +1,4 @@
+#include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/RuleQuestions.h>
@@ -8,8 +9,8 @@
 #include <tests/ScoreTableTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
-/// The conditions of a win and of claims are formulas of the score table: what the shipped presets answer, and what the model, the
-/// own-draws value and the sampled worlds make of a preset that answers otherwise.
+/// The questions a rule set's score table answers: what the shipped presets answer, and what the model, the computer player and the
+/// sampled worlds make of a preset whose formulas or rows answer otherwise.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -22,6 +23,9 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kChowFromAnySeat = R"(<claim chow="true" />)";
         constexpr const char* kRobNothing = R"(<claim robKong="false" />)";
         constexpr const char* kRobFromPrevious = R"(<claim robKong="claim.fromPrevious" />)";
+        /// The winds have no rows of their own; East and `second` double as dragons do.
+        constexpr const char* kEastAndAnotherDouble =
+            R"x(<setDoubles><line kind="OwnWindSet" off="true" /><line kind="RoundWindSet" off="true" /><line kind="DragonSet" when="set.kind != Chow &amp;&amp; (set.first.notation == 'Ew' || set.first.notation == '{}')" /></setDoubles>)x";
 
         /// Anyone may win, and a win has to come to `doubles` doubles.
         RuleSet MinimumDoubles(int doubles) {
@@ -91,7 +95,103 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(HasKongRobbing(rules), rules.play.robbingKongAllowed);
         }
 
+        /// Every answer of the rows of `rules` is the one its values give.
+        void ExpectTheRowAnswersOfTheValues(const RuleSet& rules) {
+            const ScoreDoubles& doubles = rules.doubles;
+            for (const Wind seatWind : EnumUtils<Wind>::Values()) {
+                for (const Wind roundWind : EnumUtils<Wind>::Values()) {
+                    const ValueTiles values = ValueTilesOf(rules, seatWind, roundWind);
+                    const WindDoubles winds = WindDoublesOf(rules, seatWind, roundWind);
+                    for (uint8_t id = 0; id < kTileIdCount; ++id) {
+                        const Tile tile{id};
+                        SCOPED_TRACE(::testing::Message() << "tile " << static_cast<int>(id) << " seat " << static_cast<int>(seatWind) << " round " << static_cast<int>(roundWind));
+                        const bool own = tile == Tile::FromWind(static_cast<int>(seatWind)) && doubles.ownWindSet > 0;
+                        const bool ofRound = tile == Tile::FromWind(static_cast<int>(roundWind)) && doubles.roundWindSet > 0;
+                        const bool value = (tile.IsDragon() && doubles.dragonSet > 0) || own || ofRound;
+                        EXPECT_EQ(values.Contains(tile), value);
+                        EXPECT_EQ(IsValueTile(tile, seatWind, roundWind, rules), value);
+                        EXPECT_EQ(winds.seat.Contains(tile), own);
+                        EXPECT_EQ(winds.round.Contains(tile), ofRound);
+                    }
+                    for (const int discards : {0, 1, 7}) {
+                        EXPECT_EQ(DeclarationPays(rules, seatWind, roundWind, discards), rules.play.callingRequired || (discards == 0 && doubles.callingFirstHand > 0)) << discards;
+                    }
+                }
+            }
+            EXPECT_EQ(IsCallingOptional(rules), !rules.play.callingRequired);
+            EXPECT_EQ(MayWinUndeclared(rules), !rules.play.callingRequired);
+        }
+
     }  // namespace
+
+    TEST(RuleQuestionsTest, EveryShippedPresetsRowsAnswerWhatItsValuesSay) {
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
+            ExpectTheRowAnswersOfTheValues(preset.rules);
+        }
+    }
+
+    TEST(RuleQuestionsTest, TheClassicRowsFollowEveryValueTheyRead) {
+        for (int combination = 0; combination < 32; ++combination) {
+            SCOPED_TRACE(combination);
+            RuleSet rules;
+            rules.doubles.dragonSet = (combination & 1) == 0 ? 1 : 0;
+            rules.doubles.ownWindSet = (combination & 2) == 0 ? 1 : 0;
+            rules.doubles.roundWindSet = (combination & 4) == 0 ? 1 : 0;
+            rules.doubles.callingFirstHand = (combination & 8) == 0 ? 1 : 0;
+            rules.play.callingRequired = (combination & 16) == 0;
+            ExpectTheRowAnswersOfTheValues(rules);
+        }
+    }
+
+    TEST(RuleQuestionsTest, ASetDoublesRowOfAPresetMakesItsTileAValueTile) {
+        const RuleSet suited = ClassicWithTable(
+            R"x(<setDoubles><line kind="DragonSet" off="true" /><line kind="SeveralKongs" tile="set" when="set.kind != Chow &amp;&amp; set.first.notation == '5p'" doubles="1" /></setDoubles>)x");
+        const ValueTiles values = ValueTilesOf(suited, Wind::South, Wind::East);
+
+        EXPECT_TRUE(values.Contains(T("5p")));
+        EXPECT_TRUE(IsValueTile(T("5p"), Wind::South, Wind::East, suited));
+        EXPECT_FALSE(values.Contains(T("Rd")));
+        EXPECT_FALSE(values.Contains(T("4p")));
+        EXPECT_TRUE(values.Contains(T("Sw")));
+        EXPECT_EQ(KeepValue(T("5p"), values), kKeepValueTile);
+        EXPECT_EQ(KeepValue(T("Rd"), values), kKeepWorthless);
+        EXPECT_FALSE(IsValueTile(T("5p"), Wind::South, Wind::East, RuleSet{}));
+
+        const RuleSet worthNothing = ClassicWithTable(R"(<setDoubles><line kind="DragonSet" doubles="0" /></setDoubles>)");
+        EXPECT_FALSE(IsValueTile(T("Rd"), Wind::South, Wind::East, worthNothing));
+    }
+
+    TEST(RuleQuestionsTest, TheComputerKeepsTheTilesAPresetsRowsDouble) {
+        for (const auto& [second, thrown] : {MakePair("Ww", "Nw"), MakePair("Nw", "Ww")}) {
+            SCOPED_TRACE(second);
+            TableView view = MakeView("1p 2p 3p 4p 5p 6p 7s 8s 9s 2m 3m Ew Ww Nw");
+            view.rules = ClassicWithTable(Format(kEastAndAnotherDouble, second));
+            const TileCounts counts = CountTiles(view.own.concealed);
+
+            EXPECT_EQ(RateDiscards(counts, 0, view).front().tile, T(thrown));
+            // No tie is left, so the seed decides nothing.
+            MahjongRng rng(0);
+            EXPECT_EQ(BestDiscard(counts, 0, view, rng).tile, T(thrown));
+        }
+    }
+
+    TEST(RuleQuestionsTest, ADeclarationMayPayOnALaterDiscardOrBeNeededByOneSourceAlone) {
+        const RuleSet later =
+            ClassicWithTable(R"x(<win may="true" /><circumstances><line kind="CallingFirstHand" when="hand.callingDeclared &amp;&amp; hand.callingAtDiscardCount &lt; 3" /></circumstances>)x");
+        EXPECT_TRUE(IsCallingOptional(later));
+        EXPECT_TRUE(DeclarationPays(later, Wind::East, Wind::East, 2));
+        EXPECT_FALSE(DeclarationPays(later, Wind::East, Wind::East, 3));
+
+        const RuleSet noRow = ClassicWithTable(R"(<win may="true" /><circumstances><line kind="CallingFirstHand" off="true" /></circumstances>)");
+        EXPECT_FALSE(DeclarationPays(noRow, Wind::East, Wind::East, 0));
+        EXPECT_TRUE(MayWinUndeclared(noRow));
+
+        const RuleSet selfDrawUndeclared = ClassicWithTable(R"x(<win may="call.callingDeclared || call.source == SelfDraw" />)x");
+        EXPECT_FALSE(IsCallingOptional(selfDrawUndeclared));
+        EXPECT_TRUE(MayWinUndeclared(selfDrawUndeclared));
+        EXPECT_TRUE(DeclarationPays(selfDrawUndeclared, Wind::East, Wind::East, 5));
+    }
 
     TEST(RuleQuestionsTest, EveryShippedPresetAnswersWhatItsValuesSay) {
         for (const RulePreset& preset : ShippedRulePresets()) {

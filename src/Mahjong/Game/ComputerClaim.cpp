@@ -7,11 +7,15 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        bool IsAcceptable(const TableView& view, const HandAction& action, const DiscardRating& after, int shantenBefore, const LevelProfile& profile) noexcept {
+        bool IsPungOrKong(ClaimKind kind) noexcept {
+            return kind == ClaimKind::Pung || kind == ClaimKind::Kong;
+        }
+
+        bool IsAcceptable(const TableView& view, const HandAction& action, const DiscardRating& after, int shantenBefore, const LevelProfile& profile, const ValueTiles& values) noexcept {
             if (after.shanten != shantenBefore) {
                 return after.shanten < shantenBefore;
             }
-            return profile.takeValueClaimsAtEqualShanten && IsValueClaim(view, action.claim);
+            return profile.takeValueClaimsAtEqualShanten && IsValueClaim(view, action.claim, values);
         }
 
         /// The acceptable claims no other acceptable claim beats (several when they are equal in every respect).
@@ -39,7 +43,11 @@ namespace BECore::Mahjong {
     }  // namespace
 
     bool IsValueClaim(const TableView& view, ClaimKind kind) noexcept {
-        return (kind == ClaimKind::Pung || kind == ClaimKind::Kong) && IsValueTile(view.pendingTile, view.seatWind, view.roundWind, view.rules);
+        return IsPungOrKong(kind) && IsValueTile(view.pendingTile, view.seatWind, view.roundWind, view.rules);
+    }
+
+    bool IsValueClaim(const TableView& view, ClaimKind kind, const ValueTiles& values) noexcept {
+        return IsPungOrKong(kind) && values.Contains(view.pendingTile);
     }
 
     int ClaimRank(ClaimKind kind) noexcept {
@@ -103,12 +111,16 @@ namespace BECore::Mahjong {
     }
 
     DiscardRating RateClaim(const TableView& view, const HandAction& claim) {
+        return RateClaim(view, claim, ValueTilesOf(view));
+    }
+
+    DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values) {
         const TileCounts counts = ConcealedAfterClaim(view, claim);
         const int melds = MeldCountOf(view) + 1;
         if (claim.claim == ClaimKind::Kong) {
             return {Tile{}, Shanten(counts, melds), AcceptanceOf(view, counts, melds)};
         }
-        return BestDiscardRating(counts, melds, view);
+        return BestDiscardRating(counts, melds, view, values);
     }
 
     bool IsBetterClaim(const RatedClaim& a, const RatedClaim& b) noexcept {
@@ -122,13 +134,14 @@ namespace BECore::Mahjong {
     }
 
     Vector<RatedClaim> RateClaims(const TableView& view, int shantenBefore, const LevelProfile& profile) {
+        const ValueTiles values = ValueTilesOf(view);
         Vector<RatedClaim> options;
         for (const HandAction& action : view.legal) {
             if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong) {
                 continue;
             }
-            const DiscardRating after = RateClaim(view, action);
-            options.push_back({action, after, ClaimRank(action.claim), IsAcceptable(view, action, after, shantenBefore, profile)});
+            const DiscardRating after = RateClaim(view, action, values);
+            options.push_back({action, after, ClaimRank(action.claim), IsAcceptable(view, action, after, shantenBefore, profile, values)});
         }
         return options;
     }

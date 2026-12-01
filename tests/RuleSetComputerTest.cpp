@@ -171,7 +171,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RuleSetComputerTest, AValueTileIsOneWhosePungDoublesUnderTheRules) {
-        const auto keep = [](const char* tile, const RuleSet& rules) { return KeepValue(T(tile), Wind::South, Wind::East, rules); };
+        const auto keep = [](const char* tile, const RuleSet& rules) { return KeepValue(T(tile), ValueTilesOf(rules, Wind::South, Wind::East)); };
 
         RuleSet noDragons;
         noDragons.doubles.dragonSet = 0;

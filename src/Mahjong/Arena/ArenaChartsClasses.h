@@ -2,6 +2,7 @@
 
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/Deal.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Wall.h>
 
 namespace BECore::Mahjong::Arena {
@@ -49,7 +50,8 @@ namespace BECore::Mahjong::Arena {
     [[nodiscard]] bool IsChartedClaim(const HandAction& action) noexcept;
 
     [[nodiscard]] ClaimChartKind KindOfClaim(ClaimKind kind) noexcept;
-    [[nodiscard]] TileGroup TileGroupOf(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept;
+    /// `values`: the value tiles of the view the tile is seen in (`ValueTilesOf`).
+    [[nodiscard]] TileGroup TileGroupOf(Tile tile, const ValueTiles& values) noexcept;
     /// `shanten` at or below 0 is `Zero` (a hand to claim into is never below it).
     [[nodiscard]] ShantenBefore ShantenBin(int shanten) noexcept;
     [[nodiscard]] ShantenChange ShantenChangeOf(int before, int after) noexcept;

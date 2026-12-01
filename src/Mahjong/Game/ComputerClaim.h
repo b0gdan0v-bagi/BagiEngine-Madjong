@@ -20,8 +20,9 @@ namespace BECore::Mahjong {
     [[nodiscard]] int ClaimRank(ClaimKind kind) noexcept;
 
     /// Whether `kind` of `view.pendingTile` is a pung or kong of a value tile (`IsValueTile`): the claim Normal still takes at an equal
-    /// shanten, for the double.
+    /// shanten, for the double. With `values` (`ValueTilesOf(view)`) the rules are not asked again.
     [[nodiscard]] bool IsValueClaim(const TableView& view, ClaimKind kind) noexcept;
+    [[nodiscard]] bool IsValueClaim(const TableView& view, ClaimKind kind, const ValueTiles& values) noexcept;
 
     /// The concealed tiles of the seat after it claims `view.pendingTile` as `claim` (a `HandAction` of kind `Claim`, not mahjong):
     /// the tiles of the new set that the seat holds are out (chow: the other two of the sequence, pung: two, kong: three). The pending
@@ -50,6 +51,7 @@ namespace BECore::Mahjong {
      * tiles, `tile` invalid). So the shanten of the result is comparable with the shanten of the hand before the claim.
      */
     [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim);
+    [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values);
 
     /// A listed pung, kong or chow as `ChooseClaimAction` sees it: the action, the rating of the hand after it, its tie-break rank
     /// (`ClaimRank`) and whether it is acceptable (`s1 < s0`, or equal for a value pung/kong when the profile takes those).

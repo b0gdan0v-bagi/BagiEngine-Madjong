@@ -204,4 +204,7 @@ namespace BECore::Mahjong {
     /// call neither allocates nor interns.
     [[nodiscard]] const ScoreTileFacts& ScoreTileFactsOf(Tile tile);
 
+    /// Writes the two winds of a seat's hand, as the numbers and the notations a formula compares them by.
+    void SetScoreHandWinds(ScoreHandFacts& hand, Wind seatWind, Wind roundWind);
+
 }  // namespace BECore::Mahjong

@@ -185,4 +185,11 @@ namespace BECore::Mahjong {
         return table[tile.IsValid() ? tile.Id() : kTileIdCount];
     }
 
+    void SetScoreHandWinds(ScoreHandFacts& hand, Wind seatWind, Wind roundWind) {
+        hand.seatWindNumber = static_cast<int32_t>(seatWind);
+        hand.roundWindNumber = static_cast<int32_t>(roundWind);
+        hand.seatWindTile = ScoreTileFactsOf(Tile::FromWind(hand.seatWindNumber)).notation;
+        hand.roundWindTile = ScoreTileFactsOf(Tile::FromWind(hand.roundWindNumber)).notation;
+    }
+
 }  // namespace BECore::Mahjong

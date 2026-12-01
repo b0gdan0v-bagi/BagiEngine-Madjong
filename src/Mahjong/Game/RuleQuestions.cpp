@@ -16,7 +16,98 @@ namespace BECore::Mahjong {
             return (table->claim.*formula).value.Evaluate(MakeScoreClaimContext(rules, claim));
         }
 
+        /// Calls `report(tile, kind)` for each row of `setDoubles` that doubles an open pung of a tile of the ids `firstId` to
+        /// `endId` (excluded).
+        template <typename TReport>
+        void AskOpenPungs(const RuleSet& rules, Wind seatWind, Wind roundWind, uint8_t firstId, uint8_t endId, const TReport& report) noexcept {
+            const ScoreRuleTable* table = ScoreTableOf(rules);
+            if (table == nullptr) {
+                return;
+            }
+            ScoreHandFacts hand;
+            SetScoreHandWinds(hand, seatWind, roundWind);
+            const ScoreLinesFacts lines;
+            // The default set is an open pung; its tile is changed under the context.
+            ScoreSetFacts pung;
+            const Context context = MakeScoreSetContext(rules, hand, lines, pung);
+            for (uint8_t id = firstId; id < endId; ++id) {
+                pung.first = ScoreTileFactsOf(Tile{id});
+                for (const ScoreLineRow& row : table->Rows(ScoreGroup::SetDoubles)) {
+                    if (row.when.value.Evaluate(context) && row.doubles.value.Evaluate(context) > 0) {
+                        report(Tile{id}, row.kind);
+                    }
+                }
+            }
+        }
+
+        /// Whether the row of `CallingFirstHand` doubles a win whose calling hand was declared after `discardCount` discards.
+        bool DoublesDeclaration(const RuleSet& rules, const ScoreRuleTable& table, Wind seatWind, Wind roundWind, int discardCount) noexcept {
+            ScoreHandFacts hand;
+            SetScoreHandWinds(hand, seatWind, roundWind);
+            // The group is asked about a winner only.
+            hand.won = true;
+            hand.callingDeclared = true;
+            hand.callingAtDiscardCount = discardCount;
+            const ScoreLinesFacts lines;
+            const Context context = MakeScoreHandContext(rules, hand, lines);
+            for (const ScoreLineRow& row : table.Rows(ScoreGroup::Circumstances)) {
+                if (row.kind == ScoreKind::CallingFirstHand && row.when.value.Evaluate(context) && row.doubles.value.Evaluate(context) > 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
     }  // namespace
+
+    ValueTiles ValueTilesOf(const RuleSet& rules, Wind seatWind, Wind roundWind) noexcept {
+        ValueTiles values;
+        AskOpenPungs(rules, seatWind, roundWind, 0, kKindCount, [&values](Tile tile, ScoreKind) { values.Add(tile); });
+        return values;
+    }
+
+    bool IsValueTile(Tile tile, Wind seatWind, Wind roundWind, const RuleSet& rules) noexcept {
+        bool doubled = false;
+        if (tile.IsPlayable()) {
+            AskOpenPungs(rules, seatWind, roundWind, tile.Id(), static_cast<uint8_t>(tile.Id() + 1), [&doubled](Tile, ScoreKind) { doubled = true; });
+        }
+        return doubled;
+    }
+
+    WindDoubles WindDoublesOf(const RuleSet& rules, Wind seatWind, Wind roundWind) noexcept {
+        WindDoubles winds;
+        AskOpenPungs(rules, seatWind, roundWind, kFirstWindId, kFirstDragonId, [&winds](Tile tile, ScoreKind kind) {
+            if (kind == ScoreKind::OwnWindSet) {
+                winds.seat.Add(tile);
+            } else if (kind == ScoreKind::RoundWindSet) {
+                winds.round.Add(tile);
+            }
+        });
+        return winds;
+    }
+
+    bool IsCallingOptional(const RuleSet& rules) noexcept {
+        for (const WinSource source : EnumUtils<WinSource>::Values()) {
+            if (!MaySeatWin(rules, false, source)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool MayWinUndeclared(const RuleSet& rules) noexcept {
+        for (const WinSource source : EnumUtils<WinSource>::Values()) {
+            if (MaySeatWin(rules, false, source)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool DeclarationPays(const RuleSet& rules, Wind seatWind, Wind roundWind, int discardCount) noexcept {
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        return table != nullptr && (!IsCallingOptional(rules) || DoublesDeclaration(rules, *table, seatWind, roundWind, discardCount));
+    }
 
     bool MaySeatWin(const RuleSet& rules, bool callingDeclared, WinSource source) noexcept {
         const ScoreRuleTable* table = ScoreTableOf(rules);

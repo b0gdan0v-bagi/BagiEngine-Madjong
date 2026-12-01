@@ -8,6 +8,7 @@
 #include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Components/CanvasTouchFloor.h>
 #include <Mahjong/ComputerThinking.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/DangerMarks.h>
@@ -372,6 +373,8 @@ namespace BECore::Mahjong {
         Vector<HandAction> _legal;               // `LegalFor`, a member so that it keeps its capacity
         Optional<ButtonsKey> _keepsKey;          // the key `_keeps` was made for; none while the keeps-waiting bars are not asked for
         Array<bool, kTileIdCount> _keeps{};      // `KeepsWaitingDiscards` of the viewer's own turn
+        Optional<ButtonsKey> _windKey;           // the key `_windDoubles` was made for, the viewer in place of the actor
+        WindDoubles _windDoubles;                // what the rules make of the viewer's wind tiles
         Optional<ButtonKind> _hoveredButton;     // the shown button of `Actions` under the pointer at the last publication
         ChowTakes _chowTakes;
         StringView _hintKey;               // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program

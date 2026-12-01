@@ -1390,8 +1390,13 @@ namespace BECore::Mahjong {
 
         // The wind marks follow the viewer: under the cover and for a spectator nothing marks them, and the winds are read only then
         const bool windMarks = IsSeat(bottom) && session.GetPhase() == SessionPhase::Playing && faces.seat == bottom;
-        const Wind seatWind = windMarks ? hand.SeatWind(bottom) : Wind::East;
-        const Wind roundWind = windMarks ? hand.RoundWind() : Wind::East;
+        if (windMarks) {
+            const ButtonsKey key{game, &session, session.Version(), session.StartCount(), bottom};
+            if (_windKey != key) {
+                _windDoubles = WindDoublesOf(hand.GetSettings().rules, hand.SeatWind(bottom), hand.RoundWind());
+                _windKey = key;
+            }
+        }
 
         // A face or the back (nullopt) placed as `place` says, from the atlas else a plain rectangle; `stack` draws the wall stack seen from
         // above instead. A turned tile gets the unturned rectangle and the turn about the pivot; else `place.upright` is the screen rectangle.
@@ -1557,7 +1562,7 @@ namespace BECore::Mahjong {
                         renderer.DrawFilledRect(rect.x, rect.y + rect.h - bar, rect.w, bar, kKeepsWaitingMark);
                     }
                     if (windMarks && slot.seat == bottom) {
-                        drawWindMark(rect, WindMarkOf(held.concealed[slot.index], seatWind, roundWind, hand.GetSettings().rules));
+                        drawWindMark(rect, WindMarkOf(held.concealed[slot.index], _windDoubles));
                     }
                     if (advised.IsValid() && slot.seat == bottom && held.concealed[slot.index] == advised) {
                         DrawFrame(renderer, rect, kPendingMargin * unit, kAdvisedFrame);

@@ -28,7 +28,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 **No peeking:** while playing only the viewer's concealed tiles are face up; none under the hot-seat cover; all four once the hand is over **and while no seat is a person**. The marks follow the viewer (`Faces::seat`), not the hands face up, so a spectator has none. Bottom seat = `BottomSeat(session)`.
 
-**Marks** are public data, gold unless said otherwise. Not gold: the wind bars (blue own wind, violet round wind, `WindMarkOf`), the dealer mark (red), `kClaimLostFrame` on a beaten claimer's plate. The keeps-waiting bars of the viewer's declared hand are **not tied to the Hints switch**. The chow frame shows the tiles of the hovered chow button, else of the only chow.
+**Marks** are public data, gold unless said otherwise. Not gold: the wind bars (blue own wind, violet round wind, `WindMarkOf` of the viewer's `WindDoubles`, asked of the rules only when the session or the viewer moves), the dealer mark (red), `kClaimLostFrame` on a beaten claimer's plate. The keeps-waiting bars of the viewer's declared hand are **not tied to the Hints switch**. The chow frame shows the tiles of the hovered chow button, else of the only chow.
 
 **Flights:** each draw keeps a `TableSnapshot`; all moves since the previous draw are one batch (`PlanFlights`). A flight carries no face: the same `drawSlot` draws it at `FlightRect`, so a back flies as a back and the marks travel with it. A win is no move, so the snapshot carries it: a mahjong on a discard flies into the winner's hand. A new batch lands the running flights; a new hand, match, viewer, shape or view size starts with none.
 

@@ -176,10 +176,7 @@ namespace BECore::Mahjong {
             hand.onlyWinningTile = WaitsOnlyForTheWinningTile(input);
             hand.visibleWinningCopies = input.visibleWinningTileCopies;
         }
-        hand.seatWindNumber = static_cast<int32_t>(input.seatWind);
-        hand.roundWindNumber = static_cast<int32_t>(input.roundWind);
-        hand.seatWindTile = ScoreTileFactsOf(Tile::FromWind(hand.seatWindNumber)).notation;
-        hand.roundWindTile = ScoreTileFactsOf(Tile::FromWind(hand.roundWindNumber)).notation;
+        SetScoreHandWinds(hand, input.seatWind, input.roundWind);
         hand.callingDeclared = input.hand.callingDeclared;
         hand.callingAtDiscardCount = input.hand.callingAtDiscardCount;
         AddSuits(input.hand, hand);
