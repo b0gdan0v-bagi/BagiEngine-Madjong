@@ -1,6 +1,8 @@
 #include <Common/Printers.h>
 #include <Common/Require.h>
+#include <Mahjong/Arena/ArenaCli.h>
 #include <Mahjong/Arena/ArenaPlanStudy.h>
+#include <Mahjong/Arena/ArenaPlanStudyReport.h>
 #include <Mahjong/Arena/ArenaStats.h>
 #include <cmath>
 #include <gtest/gtest.h>
@@ -66,6 +68,40 @@ namespace BECore::Mahjong::Arena {
                 ExpectSameInterval(left.differences[index].points, right.differences[index].points);
                 ExpectSameInterval(left.differences[index].wins, right.differences[index].wins);
             }
+        }
+
+        using Args = Vector<StringView>;
+
+        std::expected<ArenaArgs, String> Parse(const Args& args) {
+            return ParseArenaArgs(Span<const StringView>(args.data(), args.size()));
+        }
+
+        int RunProgram(const Args& args, ArenaCliOutput& output) {
+            return RunArenaCli(Span<const StringView>(args.data(), args.size()), output);
+        }
+
+        /// The program's study of a few seeds, then `more`.
+        Args StudyArgs(std::initializer_list<StringView> more = {}) {
+            Args args{"--plan-study", "--focus=normal,normal:handPlan=1", "--others=normal", "--seeds=3"};
+            for (const StringView argument : more) {
+                args.push_back(argument);
+            }
+            return args;
+        }
+
+        /// The first line of `text` that starts with `start`; empty when there is none.
+        String LineOf(const String& text, StringView start) {
+            size_t begin = 0;
+            while (begin < text.size()) {
+                size_t end = text.find('\n', begin);
+                end = end == String::npos ? text.size() : end;
+                const String line = text.substr(begin, end - begin);
+                if (StringView(line).substr(0, start.size()) == start) {
+                    return line;
+                }
+                begin = end + 1;
+            }
+            return {};
         }
 
     }  // namespace
@@ -200,6 +236,73 @@ namespace BECore::Mahjong::Arena {
         // The dealt hands are the same whoever plays them.
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "easy", "normal:handPlan=1"})).empty());
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", kPlanFromThird}, 3)).empty());
+    }
+
+    TEST(ArenaPlanStudyTest, TheCommandLineIsRead) {
+        const std::expected<ArenaArgs, String> dealt = Parse(StudyArgs());
+        ASSERT_TRUE(dealt.has_value()) << dealt.error().c_str();
+        EXPECT_TRUE(dealt->planStudy);
+        EXPECT_EQ(dealt->classesAt, 0);
+        const std::expected<ArenaArgs, String> third =
+            Parse({"--plan-study", "--classes-at=3", "--focus=normal,normal:handPlan=1,planFromDiscard=3", "--others=normal", "--first=17", "--seeds=2", "--jobs=2", "--rules=classic"});
+        ASSERT_TRUE(third.has_value()) << third.error().c_str();
+        EXPECT_EQ(third->classesAt, 3);
+        EXPECT_EQ(third->config.first, 17u);
+        ASSERT_EQ(third->config.focus.size(), size_t{2});
+        EXPECT_EQ(third->config.focus[1].profile.handPlan, kHandPlanOneSuit);
+        EXPECT_EQ(third->config.focus[1].profile.planFromDiscard, 3);
+        const std::expected<ArenaArgs, String> plain = Parse({"--seeds=3"});
+        ASSERT_TRUE(plain.has_value());
+        EXPECT_FALSE(plain->planStudy);
+    }
+
+    TEST(ArenaPlanStudyTest, TheProgramRefusesWhatTheStudyCannotDo) {
+        const auto refused = [](const Args& args, StringView word) {
+            ArenaCliOutput output;
+            EXPECT_EQ(RunProgram(args, output), kExitBadArguments) << ToStd(word);
+            EXPECT_TRUE(output.out.empty()) << ToStd(word);
+            EXPECT_TRUE(Contains(output.err.substr(0, output.err.find('\n')), word)) << output.err.c_str();
+        };
+        for (const StringView other : {"--time", "--json", "--logs=some", "--check", "--differences=1", "--table-stats", "--compare-rules=classic", "--matrix=classic"}) {
+            refused(StudyArgs({other}), other.substr(0, other.find('=')));
+        }
+        refused({"--classes-at=3", "--seeds=3"}, "--plan-study");
+        refused(StudyArgs({"--classes-at=25"}), "classes-at");
+        refused(StudyArgs({"--classes-at=-1"}), "classes-at");
+        refused({"--plan-study", "--seeds=3"}, "at least 2");
+        refused({"--plan-study", "--focus=normal,random", "--seeds=3"}, "random");
+        refused({"--plan-study", "--focus=normal,normal:handPlan=1", "--classes-at=3", "--seeds=3"}, "handPlan=1");
+    }
+
+    TEST(ArenaPlanStudyTest, TheProgramPrintsTheSameReportAtAnyJobs) {
+        ArenaCliOutput one;
+        ASSERT_EQ(RunProgram(StudyArgs({"--jobs=1"}), one), kExitOk) << one.err.c_str();
+        ArenaCliOutput three;
+        ASSERT_EQ(RunProgram(StudyArgs({"--jobs=3"}), three), kExitOk) << three.err.c_str();
+        EXPECT_EQ(one.out, three.out);
+        EXPECT_TRUE(Contains(one.out, "[2] normal:handPlan=1 against [1]")) << one.out.c_str();
+    }
+
+    TEST(ArenaPlanStudyTest, TheReportMarksFewHandsAndLeavesAnEmptyClassBlank) {
+        PlanStudyResult result = Study(ConfigOf({"normal", "normal:handPlan=3"}, 0, 3));
+        // A class made empty by hand: which classes the seeds leave empty is chance.
+        ASSERT_FALSE(result.tables.empty());
+        ASSERT_FALSE(result.tables.front().empty());
+        result.tables.front().back() = PlanStudyRow{};
+        const String report = FormatPlanStudyReport(result);
+        EXPECT_FALSE(Contains(report, "nan")) << report.c_str();
+        // The last class of the first table: its two names and nothing after them.
+        EXPECT_EQ(LineOf(report, "suit                    8+"), "suit                    8+") << report.c_str();
+        // Three seeds are too few for any row, whatever its interval.
+        const String all = LineOf(report, "all ");
+        EXPECT_TRUE(Contains(all, "few")) << report.c_str();
+        EXPECT_FALSE(Contains(all, "significant")) << report.c_str();
+    }
+
+    TEST(ArenaPlanStudyTest, TheUsageNamesTheStudy) {
+        const String usage = ArenaUsage();
+        EXPECT_TRUE(Contains(usage, "--plan-study"));
+        EXPECT_TRUE(Contains(usage, "--classes-at=K"));
     }
 
 }  // namespace BECore::Mahjong::Arena

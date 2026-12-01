@@ -891,3 +891,95 @@ done
 
 (The wall times are of this machine, indicative.) Only the pooled rows and the classes are computed here, from the rows; every other
 number is a line of the reports.
+
+## Whole-hand plans: the study
+
+The entry `mahjong-arena-plan-study` asks which fixed whole-hand plans beat Normal, and on which hands, before any search over plans
+is built (`mahjong-hand-plan-search`). The plans, the classes, the statistics, the ranges and the rule below were fixed in the plan
+of the work before the study had run. No plan or class changes after the exploration run (a defect fix apart, which the record
+names).
+
+### The plans
+
+A plan is a pair of knobs of `LevelProfile`: `handPlan` (0 speed, which is Normal; 1 one suit; 2 pungs; 3 a concealed hand) and
+`planFromDiscard` (the seat plays Normal until it has made this many discards). No level has a plan. A plan is active when
+`handPlan` is not 0, the discards are made and the seat's own melds still leave it reachable; else every decision is Normal's, rng
+stream included. The player keeps no memory: reachability, and the suit of the one-suit plan, are read again at each decision.
+
+| Plan | Unreachable when (then speed) |
+|------|-------------------------------|
+| one suit | the melds hold two different suits |
+| pungs | a chow meld exists |
+| concealed | an open meld exists |
+
+Common to all three: declaring a win, a mahjong claim, the declaration of a waiting hand and keeping its wait are Normal's, so a
+plan never throws a ready hand away. While a plan is active it replaces the discard of a turn and the choice of a claim, and no
+search, own-draws, `weighted` or skip knob is looked at there.
+
+- **One suit** (honours allowed). The suit of a suited meld, else the suit with the most tiles in the concealed hand (tie: the lower
+  plan shanten, then the lower suit). A suit tile of another suit is off the plan. The plan shanten and acceptance are those of the
+  hand without the off-plan tiles. A discard: an off-plan tile before any other, then the lower plan shanten after it, the higher
+  plan acceptance, then Normal's shanten, acceptance and keep value of the whole hand, then the rng. An own kong only of an
+  on-plan tile, by Normal's test. Claims only of an on-plan tile, taken when the plan shanten falls, or stays for a value pung or
+  kong; ordered by plan shanten, plan acceptance, the rank of the claim, the rng. A waiting hand takes a kong as Normal does for an
+  on-plan tile and passes an off-plan one.
+- **Pungs.** The plan shanten counts four sets of equal tiles and a pair (`PungShanten`), the acceptance the unseen copies of the
+  kinds that lower it. A discard: the lower plan shanten, the higher plan acceptance, then Normal's three, then the rng. Kongs are
+  Normal's. Never a chow; a pung or kong when the plan shanten falls, or stays for a value claim, ordered as above. A waiting hand
+  is Normal's.
+- **Concealed.** Every claim but mahjong is passed, the waiting kong too. Everything else is Normal's.
+
+The one-suit and pungs discards read no danger of a tile; the concealed plan's is Normal's.
+
+### The hand classes
+
+Features of the focus seat's hand: the tile counts of the concealed tiles and the melds together, bonus tiles ignored. L is the tiles
+of the longest suit, H the honour tiles, B the concealed kinds held twice or more plus the pung and kong melds, T the concealed
+kinds held three times or more plus the pung and kong melds.
+
+| Table | Feature | Classes |
+|-------|---------|---------|
+| `suit` | L | `0-4`, `5`, `6`, `7`, `8+` |
+| `suit+honours` | L + H | `0-6`, `7`, `8`, `9`, `10+` |
+| `honours` | H | `0-1`, `2`, `3`, `4`, `5+` |
+| `pairs` | B | `0`, `1`, `2`, `3`, `4+` |
+| `triplets` | T | `0`, `1+` |
+| `value pair` | some kind counted in B is a value tile (`IsValueTile`) | `no`, `yes` |
+| `shanten` | `Shanten` of the concealed tiles with the melds | `0-2`, `3`, `4`, `5+` |
+| `suit x honours` | L (`0-4`, `5`, `6`, `7+`) by H (`0-2`, `3-4`, `5+`) | 12 cells |
+| `pairs x shanten` | B (`0-1`, `2`, `3+`) by shanten (`0-3`, `4+`) | 6 cells |
+
+Plus the row `all`.
+
+**Two classification points** (`--classes-at=K`), each a study of its own:
+
+- `K = 0`, the dealt hand: the tiles of the deal for the seed's wall (East's first draw not included); the plans run with
+  `planFromDiscard=0`.
+- `K = 3`, the hand after the first draws: the seat's concealed tiles and melds right after its third discard. Every player plays
+  Normal up to there and the plans run with `planFromDiscard=3`, so the class is read before a plan chooses anything and is the same
+  for every player. A hand that ends before that discard is in no class, `all` included, and is counted apart.
+
+### The statistics
+
+One hand is a seed and a focus seat; the other three seats are Normal. Per class: the hands, the seeds with a hand in it, the
+baseline's (Normal's) wins % and points, and per plan the paired difference, plan minus baseline, of points a hand and of wins %.
+
+- **The mean is per hand and the interval clustered by seed** (the rotations of a seed share a wall). With `k_s` hands of the seed
+  in the class and `d_s` the sum of their differences, over the seeds with `k_s > 0`: `R = sum(d_s) / sum(k_s)`, and the interval is
+  the arena's 95 percent interval over `R + (d_s - R * k_s) / mean(k)`, whose mean is `R`. So the rows of a table add up to `all` by
+  hands, and with every seat in the class it is the paired row of the arena.
+- A class with fewer than `kFewRows` hands or `kFewSeeds` seeds is `few`: never `significant`.
+
+### The ranges and the rule
+
+| Range | Seeds | For |
+|-------|-------|-----|
+| exploration `--first=4000` | 1000 | the small run: nothing is decided from it, and no plan or class changes after it |
+| decision `--first=1000000` | N | the large run, played once |
+| confirmation `--first=2000000` | N | the large run, played once |
+
+N is fixed by the cost estimate below before the large run, at most 250 000 (with four players, the bound `kMaxSeeds`).
+
+A plan **beats Normal on a class** when on both the decision and the confirmation range the paired difference of points a hand
+**and** of wins % is significant and positive (the rule of "Levels"). A class significant and positive in points only on both ranges
+is listed apart as "points only" and does not pass. Each K is judged on its own.
