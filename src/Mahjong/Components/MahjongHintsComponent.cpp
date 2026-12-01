@@ -203,7 +203,7 @@ namespace BECore::Mahjong {
     void MahjongHintsComponent::Advise(const MahjongGame& game, const Key& key) {
         BE_PROFILE_SCOPE("MahjongHints::Advise");
         TableView view = game.ViewerTableView(key.viewer);
-        _explained = ExplainAdviceFor(view);
+        _explained = ExplainAdvice(view);
         _advice = _explained ? Optional<HandAction>(_explained->Action()) : AdviceFor(view);
         _advised = true;
         _adviceKey = key;
@@ -237,7 +237,7 @@ namespace BECore::Mahjong {
         if (show && (!_adviceShown || _adviceDirty || strings.GetVersion() != _adviceStringsVersion)) {
             _adviceDirty = false;
             _adviceStringsVersion = strings.GetVersion();
-            vars.Set(NameOf(kAdviceVar), StringView(AdviceText(strings, _adviceView, *_advice)));
+            vars.Set(NameOf(kAdviceVar), StringView(AdviceText(strings, _adviceView.pendingTile, *_advice)));
         }
         if (show != _adviceShown) {
             _adviceShown = show;

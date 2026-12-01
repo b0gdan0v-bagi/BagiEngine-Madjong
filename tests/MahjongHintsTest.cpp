@@ -135,7 +135,7 @@ namespace BECore::Mahjong::Tests {
         String SentenceFor(Seat seat) const {
             const TableView view = ViewOf(seat);
             const Optional<HandAction> advice = AdviceFor(view);
-            const String text = advice ? AdviceText(CoreManager::GetUIStrings(), view, *advice) : String();
+            const String text = advice ? AdviceText(CoreManager::GetUIStrings(), view.pendingTile, *advice) : String();
             return String(text.data(), text.size());
         }
 
@@ -158,7 +158,7 @@ namespace BECore::Mahjong::Tests {
         /// The variables of the card: what `MakeAdviceCard` says for `seat`'s view now, in the current language, with the tally of the game.
         Vector<String> ExpectedWhy(Seat seat) const {
             const TableView view = ViewOf(seat);
-            const Optional<Explanation> explained = ExplainAdviceFor(view);
+            const Optional<Explanation> explained = ExplainAdvice(view);
             if (!explained.has_value()) {
                 return CardTexts(HintCard{});
             }
@@ -1332,7 +1332,7 @@ namespace BECore::Mahjong::Tests {
             Vector<String> sentences;
             TableView view;
             view.pendingTile = T("5p");
-            const auto add = [&](const HandAction& action) { sentences.push_back(AdviceText(strings, view, action)); };
+            const auto add = [&](const HandAction& action) { sentences.push_back(AdviceText(strings, view.pendingTile, action)); };
             for (int id = 0; id < kTileIdCount; ++id) {
                 const Tile tile = Tile(static_cast<uint8_t>(id));
                 add(HandAction::MakeDiscard(tile, true));
@@ -1415,7 +1415,7 @@ namespace BECore::Mahjong::Tests {
             const auto say = [&](const Explanation& explained) { cards.push_back(MakeAdviceCard(strings, view, explained, tally)); };
             const auto title = [&](const HandAction& action) {
                 HintCard card;
-                card.title = AdviceText(strings, view, action);
+                card.title = AdviceText(strings, view.pendingTile, action);
                 cards.push_back(card);
             };
             for (int id = 0; id < kTileIdCount; ++id) {

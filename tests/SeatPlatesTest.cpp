@@ -31,14 +31,11 @@ namespace BECore::Mahjong::Tests {
 
         constexpr SeatSetup kTwoPeople{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};
 
-        /// The name a plate shows: "Seat 2", and the word `seat.you` after it for the person at a table with one person.
+        /// The name a plate shows: "Seat 2", in the sentence `seat.markedYou` for the person at a table with one person.
         String ExpectedName(const UIStrings& strings, Seat seat, bool you) {
             const String number = Format("{}", seat + 1);
             String name = Tr(strings, "seat.short", {{"n", number}});
-            if (you) {
-                name += Tr(strings, "seat.you");
-            }
-            return name;
+            return you ? Tr(strings, "seat.markedYou", {{"name", name}}) : name;
         }
 
         /// Checks the four plates against the match and the session, with `bottom` the seat the table shows at the bottom.
@@ -125,8 +122,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers));
         EXPECT_EQ(BottomSeat(table.session), 0);
         ASSERT_NO_FATAL_FAILURE(ExpectPlates(ShippedWords(), table, 0));
+        const String mark = Tr(ShippedWords(), "seat.markedYou", {{"name", ""}});
         for (const SeatPlateText& plate : MakeSeatPlates(ShippedWords(), table.session, table.match)) {
-            EXPECT_EQ(plate.name.find(Tr(ShippedWords(), "seat.you").c_str()), String::npos) << plate.name;
+            EXPECT_EQ(plate.name.find(mark), String::npos) << plate.name;
         }
     }
 

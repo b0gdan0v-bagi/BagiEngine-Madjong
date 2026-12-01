@@ -26,7 +26,7 @@
         <string key="tile.none" text="No tile"/>
         <string key="seat.name" text="Seat {n} ({wind})"/>
         <string key="seat.short" text="Seat {n}"/>
-        <string key="seat.you" text=" You"/>
+        <string key="seat.markedYou" text="{name} You"/>
         <string key="seat.playerWind" text="{name} ({wind})"/>
         <string key="score.of" text="{name} of {tile}"/>
         <string key="score.bracket" text="{name} ({tile})"/>
@@ -91,7 +91,9 @@
         <string key="handover.finish" text="Finish match"/>
         <string key="handover.review" text="Review"/>
         <string key="matchover.wins" text="{winner} wins the match"/>
-        <string key="matchover.tied" text="Tied for first: {seats}"/>
+        <string key="matchover.tied2" text="Tied for first: {first}, {second}"/>
+        <string key="matchover.tied3" text="Tied for first: {first}, {second}, {third}"/>
+        <string key="matchover.tied4" text="Tied for first: {first}, {second}, {third}, {fourth}"/>
         <string key="button.Win" text="Mahjong!"/>
         <string key="button.ClaimMahjong" text="Mahjong!"/>
         <string key="button.ClaimPung" text="Pung"/>
@@ -450,7 +452,7 @@
         <string key="tile.none" text="Нет кости"/>
         <string key="seat.name" text="Место {n} ({wind})"/>
         <string key="seat.short" text="Место {n}"/>
-        <string key="seat.you" text=" Вы"/>
+        <string key="seat.markedYou" text="{name} Вы"/>
         <string key="seat.playerWind" text="{name} ({wind})"/>
         <string key="score.of" text="{name} ({tile})"/>
         <string key="score.bracket" text="{name} ({tile})"/>
@@ -515,7 +517,9 @@
         <string key="handover.finish" text="Закончить матч"/>
         <string key="handover.review" text="Разбор"/>
         <string key="matchover.wins" text="{winner} выигрывает матч"/>
-        <string key="matchover.tied" text="Делят первое место: {seats}"/>
+        <string key="matchover.tied2" text="Делят первое место: {first}, {second}"/>
+        <string key="matchover.tied3" text="Делят первое место: {first}, {second}, {third}"/>
+        <string key="matchover.tied4" text="Делят первое место: {first}, {second}, {third}, {fourth}"/>
         <string key="button.Win" text="Маджонг!"/>
         <string key="button.ClaimMahjong" text="Маджонг!"/>
         <string key="button.ClaimPung" text="Пун"/>

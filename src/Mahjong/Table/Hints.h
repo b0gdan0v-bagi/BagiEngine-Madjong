@@ -37,12 +37,12 @@ namespace BECore::Mahjong {
     /// element of `view.legal`; empty when that is empty.
     [[nodiscard]] Optional<HandAction> AdviceFor(const TableView& view);
 
-    /// One sentence that says `advice` ("Discard 5 Dots."): one key `hints.advice.*` per kind with placeholders. `view` names the pending
-    /// discard of a claim. Never empty.
-    [[nodiscard]] String AdviceText(const UIStrings& strings, const TableView& view, const HandAction& advice);
+    /// One sentence that says `advice` ("Discard 5 Dots."): one key `hints.advice.*` per kind with placeholders. `pending` is the tile a
+    /// pung or kong claim names (`TableView::pendingTile`); no other advice reads it. Never empty.
+    [[nodiscard]] String AdviceText(const UIStrings& strings, Tile pending, const HandAction& advice);
 
-    /// `AdviceFor(view)` with the numbers it was chosen by (`ExplainAdvice`); empty when there is nothing to do.
-    [[nodiscard]] Optional<Explanation> ExplainAdviceFor(const TableView& view);
+    /// The unseen copies of all the tiles a waiting hand of a window waits on (`claim.waits`).
+    [[nodiscard]] int WaitCopies(const ClaimExplanation& claim) noexcept;
 
     /**
      * @brief Whether the hints are on screen now: `hintsOn` (`MahjongGame::HintsActive()`: the player's mode, unless a room forbids

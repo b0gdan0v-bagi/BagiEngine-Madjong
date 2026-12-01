@@ -33,7 +33,7 @@ namespace BECore::Mahjong {
      *
      * **The marks** are drawn over the layout of the last draw of `MahjongTableComponent`, which draws first. `HintButton` is shown by name in
      * both the nodes `HintsButton` and `ActionsCompact` (the table component swaps the canvases) and is a **switch** (`MahjongHintAdvice`,
-     * ignored when the button is not offered; its state is the component's and is not saved); `ExplainAdviceFor` names the same action as
+     * ignored when the button is not offered; its state is the component's and is not saved); `ExplainAdvice` names the same action as
      * `AdviceFor(view)`.
      *
      * **The card of the coach.** The ledger of the game (`MahjongGame::GetCoach()`) holds the note of the person's last differing move; while it

@@ -150,9 +150,9 @@ namespace BECore::Mahjong::Tests {
             return view;
         }
 
-        /// The card of the advice of `view` (`ExplainAdviceFor`) with `tally` under it.
+        /// The card of the advice of `view` (`ExplainAdvice`) with `tally` under it.
         HintCard CardOf(const UIStrings& strings, const TableView& view, StringView tally = {}) {
-            const Optional<Explanation> explained = ExplainAdviceFor(view);
+            const Optional<Explanation> explained = ExplainAdvice(view);
             EXPECT_TRUE(explained.has_value());
             return explained.has_value() ? MakeAdviceCard(strings, view, *explained, tally) : HintCard{};
         }
@@ -421,7 +421,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(MarkedTiles(viewA), MarkedTiles(viewB));
         EXPECT_FALSE(MarkedTiles(viewA).empty());
         EXPECT_EQ(AdviceFor(viewA), AdviceFor(viewB));
-        EXPECT_EQ(AdviceText(ShippedWords(), viewA, Require(AdviceFor(viewA))), AdviceText(ShippedWords(), viewB, Require(AdviceFor(viewB))));
+        EXPECT_EQ(AdviceText(ShippedWords(), viewA.pendingTile, Require(AdviceFor(viewA))), AdviceText(ShippedWords(), viewB.pendingTile, Require(AdviceFor(viewB))));
     }
 
     TEST(HintsTest, TheWaitingRowOfAClaimWindowDoesNotSeeTheOtherHands) {
@@ -472,7 +472,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(strings, [&](PoolString language) {
             Set<String> seen;
             for (const Case& one : cases) {
-                const String text = AdviceText(strings, view, one.advice);
+                const String text = AdviceText(strings, view.pendingTile, one.advice);
                 EXPECT_FALSE(text.empty()) << language.ToStringView().data();
                 EXPECT_EQ(text.find('{'), String::npos) << text;
                 EXPECT_EQ(text.find('}'), String::npos) << text;
@@ -493,10 +493,10 @@ namespace BECore::Mahjong::Tests {
         const HandAction advice = HandAction::MakeDiscard(T("5p"));
 
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
-        EXPECT_EQ(AdviceText(strings, view, advice), "Discard 5 Dots.");
+        EXPECT_EQ(AdviceText(strings, view.pendingTile, advice), "Discard 5 Dots.");
         ASSERT_TRUE(strings.SetLanguage("ru"_intern));
-        EXPECT_NE(AdviceText(strings, view, advice), "Discard 5 Dots.");
-        EXPECT_NE(AdviceText(strings, view, advice).find("Круги 5"), String::npos);
+        EXPECT_NE(AdviceText(strings, view.pendingTile, advice), "Discard 5 Dots.");
+        EXPECT_NE(AdviceText(strings, view.pendingTile, advice).find("Круги 5"), String::npos);
     }
 
     TEST(HintsTest, TheKeysOfThePanelAreInBothLanguages) {
@@ -528,7 +528,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HintsTest, TheExplainedAdviceIsTheAdviceOfEveryKind) {
         for (const ReasonCase& one : ReasonCases()) {
-            const Optional<Explanation> explained = ExplainAdviceFor(one.view);
+            const Optional<Explanation> explained = ExplainAdvice(one.view);
             ASSERT_TRUE(explained.has_value()) << one.name;
             EXPECT_EQ(explained->Action(), Require(AdviceFor(one.view))) << one.name;
             ASSERT_EQ(explained->turn.has_value(), one.turnStep.has_value()) << one.name;
@@ -539,8 +539,8 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(explained->claim->step, *one.claimStep) << one.name;
             }
         }
-        EXPECT_FALSE(ExplainAdviceFor(TableView{}).has_value());
-        EXPECT_FALSE(ExplainAdviceFor(ViewOfSeat1(kTwoSidedWait)).has_value());  // East acts
+        EXPECT_FALSE(ExplainAdvice(TableView{}).has_value());
+        EXPECT_FALSE(ExplainAdvice(ViewOfSeat1(kTwoSidedWait)).has_value());  // East acts
     }
 
     TEST(HintsTest, EveryKindOfAdviceHasACardInEveryLanguage) {
@@ -554,7 +554,7 @@ namespace BECore::Mahjong::Tests {
                 const String where = Format("{} {}", one.name, language.ToStringView().data());
                 const HandAction advice = Require(AdviceFor(one.view));
                 const bool chow = advice.kind == ActionKind::Claim && advice.claim == ClaimKind::Chow;
-                EXPECT_EQ(card.title, chow ? Tr(strings, "hints.card.title.chow") : AdviceText(strings, one.view, advice)) << where << ": a chow by its kind, its tiles are pictures";
+                EXPECT_EQ(card.title, chow ? Tr(strings, "hints.card.title.chow") : AdviceText(strings, one.view.pendingTile, advice)) << where << ": a chow by its kind, its tiles are pictures";
                 EXPECT_LE(card.rows.size(), kMaxCardRows) << where;
                 const bool claims = one.claimStep.has_value() && *one.claimStep == ClaimStep::Claim;
                 EXPECT_TRUE(claims || !card.footer.empty()) << where << ": every kind but a claim that gains a step says why in words";
@@ -595,7 +595,7 @@ namespace BECore::Mahjong::Tests {
 
         // A discard: the steps now over the rows, the advised tile with its steps and the unseen tiles that help, then the two best others.
         const TableView& discard = of("discard");
-        const TurnExplanation turn = Require(Require(ExplainAdviceFor(discard)).turn);
+        const TurnExplanation turn = Require(Require(ExplainAdvice(discard)).turn);
         const HintCard card = CardOf(strings, discard);
         EXPECT_EQ(card.now, Format("Steps to ready now: {}", StepsWord(turn.shantenBefore)));
         ASSERT_EQ(card.rows.size(), 3u);
@@ -619,13 +619,13 @@ namespace BECore::Mahjong::Tests {
         // A declaration: the hand is ready after it, with the unseen copies of 4p and 7p, 4 + 4; the other declaring discard is worse.
         const HintCard declare = CardOf(strings, of("declare"));
         ASSERT_GE(declare.rows.size(), 2u);
-        const TurnExplanation declaring = Require(Require(ExplainAdviceFor(of("declare"))).turn);
+        const TurnExplanation declaring = Require(Require(ExplainAdvice(of("declare"))).turn);
         EXPECT_EQ(RowText(declare.rows[0]), Format("Best|{} |declare|ready|8", ToString(declaring.chosen.tile)));
         EXPECT_EQ(RowText(declare.rows[1]), "|5p ||ready|4");
         EXPECT_EQ(FooterOf(declare), (Vector<String>{"No other tile rates as well."}));
 
         // A kong: the hand with it against the hand without it.
-        const TurnExplanation kong = Require(Require(ExplainAdviceFor(of("concealedKong"))).turn);
+        const TurnExplanation kong = Require(Require(ExplainAdvice(of("concealedKong"))).turn);
         const HintCard kongCard = CardOf(strings, of("concealedKong"));
         ASSERT_EQ(kongCard.rows.size(), 2u);
         EXPECT_EQ(RowText(kongCard.rows[0]), Format("Best|Ew |Kong|{}|{}", StepsWord(kong.kongShantenAfter), kong.kongAcceptanceAfter));
@@ -633,7 +633,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(FooterOf(kongCard), (Vector<String>{"The kong does not make the hand worse."}));
 
         // A claim: the pung of the pending tile with the numbers after it.
-        const ClaimExplanation pung = Require(Require(ExplainAdviceFor(of("claimPung"))).claim);
+        const ClaimExplanation pung = Require(Require(ExplainAdvice(of("claimPung"))).claim);
         const HintCard pungCard = CardOf(strings, of("claimPung"));
         EXPECT_EQ(pungCard.now, Format("Steps to ready now: {}", StepsWord(pung.shantenBefore)));
         ASSERT_TRUE(pung.chosen.has_value());
@@ -648,7 +648,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(waiting.rows.empty());
         EXPECT_EQ(RowText(waiting.rows[0]), "Best||Pass|ready|3");
         EXPECT_EQ(FooterOf(waiting), (Vector<String>{"Your hand waits: a claim would break it."}));
-        const ClaimExplanation noGain = Require(Require(ExplainAdviceFor(of("passNoGain"))).claim);
+        const ClaimExplanation noGain = Require(Require(ExplainAdvice(of("passNoGain"))).claim);
         const HintCard noGainCard = CardOf(strings, of("passNoGain"));
         ASSERT_EQ(noGain.alternatives.size(), 1u);
         ASSERT_EQ(noGainCard.rows.size(), 2u);
@@ -658,7 +658,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(FooterOf(noGainCard), (Vector<String>{"No claim brings the hand closer to ready."}));
 
         // The listed claims after the advised one are rows of their own.
-        const ClaimExplanation withAlternatives = Require(Require(ExplainAdviceFor(of("claimWithAlternatives"))).claim);
+        const ClaimExplanation withAlternatives = Require(Require(ExplainAdvice(of("claimWithAlternatives"))).claim);
         const HintCard alternativeCard = CardOf(strings, of("claimWithAlternatives"));
         ASSERT_FALSE(withAlternatives.alternatives.empty());
         ASSERT_EQ(alternativeCard.rows.size(), 1 + withAlternatives.alternatives.size());
@@ -680,14 +680,14 @@ namespace BECore::Mahjong::Tests {
         // Ww and Nw are equally worthless with the round wind South: the others are equal and the choice is chance.
         const HandModel alike = MakeModel(SpecOf("1s 2s 3s 4s 5s 6s 7m 8m 9m 5p 5p Ww Nw", "Ew"), kSeat0, Wind::South);
         const TableView alikeView = MakeTableView(alike, kSeat0);
-        const TurnExplanation alikeTurn = Require(Require(ExplainAdviceFor(alikeView)).turn);
+        const TurnExplanation alikeTurn = Require(Require(ExplainAdvice(alikeView)).turn);
         ASSERT_GT(alikeTurn.equalChoices, 0);
         const Vector<String> alikeLines = Lines(strings, alikeView);
         EXPECT_NE(std::find(alikeLines.begin(), alikeLines.end(), Format("Rated the same: {} more; any of them will do.", alikeTurn.equalChoices)), alikeLines.end());
 
         // The worthless north wind goes before the value tiles that rate the same: the keep class settles the tie.
         const TableView discard = ReasonCases().front().view;
-        const TurnExplanation turn = Require(Require(ExplainAdviceFor(discard)).turn);
+        const TurnExplanation turn = Require(Require(ExplainAdvice(discard)).turn);
         ASSERT_GT(turn.equalChoices, 0);
         ASSERT_FALSE(turn.alternatives.empty());
         ASSERT_GT(turn.alternatives.front().keep, turn.chosen.keep);
@@ -747,7 +747,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
         const TableView view = WithDeclaredOpponent(ReasonCases().front().view);
-        const TurnExplanation turn = Require(Require(ExplainAdviceFor(view)).turn);
+        const TurnExplanation turn = Require(Require(ExplainAdvice(view)).turn);
         ASSERT_EQ(turn.step, TurnStep::Discard);
         ASSERT_EQ(turn.declaredOpponents, 1);
 
@@ -780,14 +780,14 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
         TableView view = WithDeclaredOpponent(ReasonCases().front().view);
-        const Optional<Explanation> first = ExplainAdviceFor(view);
+        const Optional<Explanation> first = ExplainAdvice(view);
         ASSERT_TRUE(first.has_value());
         const Tile advised = first->Action().tile;
         Set<String> said;
 
         for (const uint8_t copies : {static_cast<uint8_t>(0), kCopiesPerTile}) {
             view.visible[advised.Id()] = std::max(view.visible[advised.Id()], copies);
-            const TurnExplanation turn = Require(Require(ExplainAdviceFor(view)).turn);
+            const TurnExplanation turn = Require(Require(ExplainAdvice(view)).turn);
             ASSERT_EQ(turn.chosen.tile, advised);
             const Vector<String> lines = Lines(strings, view);
             ASSERT_FALSE(lines.empty());
