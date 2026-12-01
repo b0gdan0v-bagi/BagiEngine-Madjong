@@ -13,7 +13,7 @@ namespace BECore::Mahjong {
                 }
                 return;
             }
-            const int count = meld.kind == MeldKind::Kong ? kCopiesPerTile : kTilesPerSet;
+            const int count = MeldTileCount(meld.kind);
             for (int copy = 0; copy < count; ++copy) {
                 tiles.push_back(meld.first);
             }

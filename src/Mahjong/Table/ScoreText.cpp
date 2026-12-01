@@ -1,7 +1,7 @@
 #include "ScoreText.h"
 
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Table/SeatName.h>
-#include <Mahjong/Table/TileFlights.h>
 
 namespace BECore::Mahjong {
 

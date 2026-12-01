@@ -51,6 +51,10 @@ namespace BECore::Mahjong {
         return kind == MeldKind::Kong ? kTilesPerKong : kTilesPerSet;
     }
 
+    /// The tile at `part` (`0 .. MeldTileCount(meld.kind) - 1`) of a meld as laid: a chow runs up from `meld.first`, every tile of a
+    /// pung or a kong is `meld.first` (invalid for a kong the viewer may not see).
+    [[nodiscard]] Tile MeldTileAt(const Meld& meld, int part) noexcept;
+
     /// Counts the playable tiles of `tiles` (a bonus or an invalid tile is skipped).
     [[nodiscard]] TileCounts CountTiles(const Vector<Tile>& tiles) noexcept;
 

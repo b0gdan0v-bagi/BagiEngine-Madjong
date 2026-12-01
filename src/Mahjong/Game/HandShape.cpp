@@ -161,6 +161,13 @@ namespace BECore::Mahjong {
         return counts;
     }
 
+    Tile MeldTileAt(const Meld& meld, int part) noexcept {
+        if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
+            return Tile::Suited(meld.first.Suit(), meld.first.Rank() + part);
+        }
+        return meld.first;
+    }
+
     TileCounts CountMeldTiles(const Vector<Meld>& melds) noexcept {
         TileCounts counts{};
         for (const Meld& meld : melds) {

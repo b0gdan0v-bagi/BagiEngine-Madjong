@@ -22,6 +22,7 @@
 #include <Generated/MahjongTableComponent.gen.hpp>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Platform.h>
 #include <Mahjong/Table/CallingMarks.h>

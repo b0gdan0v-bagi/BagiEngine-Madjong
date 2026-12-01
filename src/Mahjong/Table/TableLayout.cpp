@@ -3,7 +3,6 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Table/TableLayoutSpec.h>
 #include <Mahjong/Table/TableSolver.h>
-#include <Mahjong/Table/TapSelect.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <cmath>
 
@@ -272,44 +271,39 @@ namespace BECore::Mahjong {
         return stacks < kWallRingCells ? stacks : kWallRingCells;
     }
 
-    Rect BoundsOf(const TableLayout& layout, SlotRole role, Seat seat) {
-        bool any = false;
-        float left = 0.0f;
-        float top = 0.0f;
-        float right = 0.0f;
-        float bottom = 0.0f;
-        for (const TileSlot& slot : layout.slots) {
-            if (slot.role != role || (role != SlotRole::WallStack && slot.seat != seat)) {
-                continue;
+    namespace {
+
+        /// The smallest rectangle round the slots `matches` accepts; empty when it accepts none.
+        template <class Matches>
+        Rect BoundsWhere(const TableLayout& layout, const Matches& matches) {
+            bool any = false;
+            float left = 0.0f;
+            float top = 0.0f;
+            float right = 0.0f;
+            float bottom = 0.0f;
+            for (const TileSlot& slot : layout.slots) {
+                if (!matches(slot)) {
+                    continue;
+                }
+                const float slotRight = slot.rect.x + slot.rect.w;
+                const float slotBottom = slot.rect.y + slot.rect.h;
+                left = any ? eastl::min(left, slot.rect.x) : slot.rect.x;
+                top = any ? eastl::min(top, slot.rect.y) : slot.rect.y;
+                right = any ? eastl::max(right, slotRight) : slotRight;
+                bottom = any ? eastl::max(bottom, slotBottom) : slotBottom;
+                any = true;
             }
-            const float slotRight = slot.rect.x + slot.rect.w;
-            const float slotBottom = slot.rect.y + slot.rect.h;
-            left = any ? eastl::min(left, slot.rect.x) : slot.rect.x;
-            top = any ? eastl::min(top, slot.rect.y) : slot.rect.y;
-            right = any ? eastl::max(right, slotRight) : slotRight;
-            bottom = any ? eastl::max(bottom, slotBottom) : slotBottom;
-            any = true;
+            return any ? Rect(left, top, right - left, bottom - top) : Rect();
         }
-        return any ? Rect(left, top, right - left, bottom - top) : Rect();
+
+    }  // namespace
+
+    Rect BoundsOf(const TableLayout& layout, SlotRole role, Seat seat) {
+        return BoundsWhere(layout, [role, seat](const TileSlot& slot) { return slot.role == role && (role == SlotRole::WallStack || slot.seat == seat); });
     }
 
     Rect BoundsOfMeld(const TableLayout& layout, Seat seat, int meldIndex) {
-        bool any = false;
-        float left = 0.0f;
-        float top = 0.0f;
-        float right = 0.0f;
-        float bottom = 0.0f;
-        for (const TileSlot& slot : layout.slots) {
-            if (slot.role != SlotRole::MeldTile || slot.seat != seat || slot.index != meldIndex) {
-                continue;
-            }
-            left = any ? eastl::min(left, slot.rect.x) : slot.rect.x;
-            top = any ? eastl::min(top, slot.rect.y) : slot.rect.y;
-            right = any ? eastl::max(right, slot.rect.x + slot.rect.w) : slot.rect.x + slot.rect.w;
-            bottom = any ? eastl::max(bottom, slot.rect.y + slot.rect.h) : slot.rect.y + slot.rect.h;
-            any = true;
-        }
-        return any ? Rect(left, top, right - left, bottom - top) : Rect();
+        return BoundsWhere(layout, [seat, meldIndex](const TileSlot& slot) { return slot.role == SlotRole::MeldTile && slot.seat == seat && slot.index == meldIndex; });
     }
 
     Optional<int> HitHandTile(const TableLayout& layout, float x, float y) {
@@ -621,6 +615,8 @@ namespace BECore::Mahjong {
         struct NamedRect {
             String name;
             Rect rect;
+            /// A row of a seat's tiles: a plate may come nearer to it than to a block or the ring.
+            bool isRow = false;
         };
 
         /// Messages name a seat by its screen position, which is what a spec edit sees.
@@ -629,6 +625,7 @@ namespace BECore::Mahjong {
         }
 
         constexpr const char* kRoleNames[] = {"hand", "meld", "bonus", "discard", "wall stack"};
+        static_assert(std::size(kRoleNames) == EnumUtils<SlotRole>::Count(), "a name per slot role");
 
         void CheckSlotsInView(const TableLayout& layout, const String& tag, CheckReport& report) {
             const Rect view(0.0f, 0.0f, layout.viewWidth, layout.viewHeight);
@@ -651,7 +648,7 @@ namespace BECore::Mahjong {
                 const Seat seat = SeatAtPosition(layout.viewer, position);
                 const SlotRole rows[] = {SlotRole::HandTile, SlotRole::MeldTile, SlotRole::BonusTile};
                 for (const SlotRole role : rows) {
-                    solids.push_back({Format("the {} row of position {}", kRoleNames[static_cast<size_t>(+role)], position), BoundsOf(layout, role, seat)});
+                    solids.push_back({Format("the {} row of position {}", kRoleNames[static_cast<size_t>(+role)], position), BoundsOf(layout, role, seat), true});
                 }
                 solids.push_back({Format("the discard block of position {}", position), layout.zones.discards[seat]});
             }
@@ -676,7 +673,7 @@ namespace BECore::Mahjong {
                 for (const NamedRect& solid : solids) {
                     if (IsSolid(solid.rect) && Overlaps(plate, solid.rect)) {
                         report.Add(Format("{}: the plate of position {} overlaps {}", tag, position, solid.name));
-                    } else if (IsSolid(solid.rect) && solid.name.find("row") == String::npos && Overlaps(Grown(plate, kPlatePadding - kCheckTolerance), solid.rect)) {
+                    } else if (IsSolid(solid.rect) && !solid.isRow && Overlaps(Grown(plate, kPlatePadding - kCheckTolerance), solid.rect)) {
                         report.Add(Format("{}: the plate of position {} is nearer than {} units to {}", tag, position, kPlatePadding, solid.name));
                     }
                 }
