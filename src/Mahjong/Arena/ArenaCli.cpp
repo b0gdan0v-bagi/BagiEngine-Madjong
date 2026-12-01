@@ -53,10 +53,12 @@ namespace BECore::Mahjong::Arena {
         }
 
         /// A part that sets a knob (`name=value`, no colon) continues the spec before it, so `easy:a=1,b=2,normal` is two players.
+        /// A part with the marker of a profile file is a player of its own whatever its path holds.
         std::expected<Vector<ArenaPlayer>, String> ParseFocusList(StringView list) {
             Vector<String> specs;
             for (const StringView part : SplitList(list)) {
-                const bool continuesKnobs = !specs.empty() && part.find(kKnobMarker) != StringView::npos && part.find(kLevelMarker) == StringView::npos;
+                const bool continuesKnobs =
+                    !specs.empty() && part.find(kKnobMarker) != StringView::npos && part.find(kLevelMarker) == StringView::npos && part.find(kProfileFileMarker) == StringView::npos;
                 if (continuesKnobs) {
                     specs.back().push_back(kListSeparator);
                     specs.back().append(part.data(), part.size());
@@ -320,7 +322,9 @@ namespace BECore::Mahjong::Arena {
                       "options ({flagForm}):\n"
                       "  {focus}=LIST    the focus players, separated by commas: random, a level ({levels}), or a level with knobs\n"
                       "                  (easy:skipClaimPercent=20,skipDeclarationPercent=10), or an oracle that cheats and exists only here (oracle-acceptance,\n"
-                      "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8); default {focusDefault}\n"
+                      "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8), or a level with a bot\n"
+                      "                  profile file over it (normal@config/bots/MahjongBotNormal.xml: knobs and discard orders written as data,\n"
+                      "                  docs/bot-arena.md; the path ends the player, knobs go into the file); default {focusDefault}\n"
                       "  {others}=SPEC   the player on the three other seats; default {othersDefault}\n"
                       "  {rules}=NAME    the rules every hand is played under: a shipped preset ({presets}) or the path of a preset\n"
                       "                  file ending in {extension}; the report names rules other than the classic; default {rulesDefault}; not with {logs} or\n"
