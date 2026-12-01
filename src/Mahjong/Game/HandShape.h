@@ -70,8 +70,8 @@ namespace BECore::Mahjong {
     [[nodiscard]] Vector<Decomposition> Decompose(const TileCounts& counts, int setsNeeded);
 
     /// Whether `counts` holds a tile that kind `id` could sit next to in a set or a pair (the same kind, or a suit tile within two
-    /// ranks). A kind that fails this cannot complete the hand, except for thirteen orphans. Shared by `IsWaiting` and the shanten
-    /// search.
+    /// ranks). A kind that fails this cannot complete the hand, except for thirteen orphans. Shared by `IsWaiting` and the improving
+    /// tiles of the shanten.
     [[nodiscard]] bool HasTileNearby(const TileCounts& counts, uint8_t id) noexcept;
 
     /// Thirteen orphans: every terminal and every honour at least once, 14 tiles, nothing else (so one of them twice).

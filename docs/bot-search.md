@@ -314,6 +314,83 @@ about 60 % of the allocator's time, so about 2 % of a rollout.
 **Not in `p`:** the copying, filling and growing of the containers outside the allocator's own frames, the effect of scattered blocks
 on the caches, and the call stubs in front of the allocator (under 0.4 % of the samples). Where the time goes instead: the shanten
 search (`Searcher::Walk` in `Shanten.cpp`) is the top of the stack in 79 % of the counted samples on one thread and 77 % on 14.
+A table lookup has replaced that search since ("The shanten table").
+
+## The shanten table
+
+The entry `mahjong-shanten-table` replaced the search above by lookups (2026-12-01). `Shanten` combines what each suit and the honours
+offer a hand, read from `ShantenTables` (`Game/ShantenTable.h`), and a caller that rates one tile more or less looks up the changed
+group only (`ShantenHand`).
+
+**The setup.** Apple M4 Pro (14 logical cores), macOS 26.2, Apple clang 17.0.0, mains power; "before" is the commit `8c89ac8`,
+"after" `f1bffb4`, engine `f358a4955`; the preset `macos-release`, every arena run on one thread. Other sessions were building and
+testing on the machine (one-minute load average 16 to 53 during the series below), so a number compares only with its neighbour: the
+two builds ran in turn, five runs each.
+
+```bash
+cmake --preset macos-release && cmake --build --preset macos-release --target BagiMahjongArena MahjongTests
+cd build/macos-release
+bin/BagiMahjongArena --focus=normal --others=normal --seeds=60 --time
+bin/BagiMahjongArena --focus=easy --others=easy --seeds=60 --time
+bin/BagiMahjongArena --focus=normal:searchWorlds=2,searchCandidates=3 --others=normal --seeds=6 --time
+bin/MahjongTests --gtest_also_run_disabled_tests --gtest_filter=ComputerSearchCostTest.DISABLED_OneThread
+```
+
+| median of 5 (min .. max) | before | after | faster |
+|---|---|---|---|
+| Normal focus, `us per decision` | 88.59 (65.76 .. 106.00) | 41.51 (38.30 .. 59.31) | 2.1 |
+| the same table, the three other Normal seats | 86.02 (65.39 .. 94.83) | 7.01 (6.74 .. 8.70) | 12 |
+| Easy focus | 31.90 (28.79 .. 74.01) | 27.22 (26.07 .. 29.38) | 1.2 |
+| the same table, the three other Easy seats | 30.63 (28.73 .. 77.41) | 6.60 (6.58 .. 7.09) | 4.6 |
+| search focus, `us per decision` | 11 379 (7 971 .. 23 609) | 1 844 (1 608 .. 2 159) | 6.2 |
+| cost case, rollouts per second | 470 (219 .. 539) | 2446 (1540 .. 3520) | 5.2 |
+
+An earlier series at a load of 59 to 100 gave the same picture (Normal focus 85.79 to 41.30, its other seats 87.72 to 7.63, search
+9 786 to 1 758, rollouts 415 to 2822).
+
+**The first decision pays for the tables.** `--time` charges the one build of a process to the first decision of the first player,
+which shows as its `slowest us` (80 to 100 ms in most runs). Over a short run that is most of the focus player's mean. Without the
+slowest decision (`(mean * decisions - slowest) / (decisions - 1)`, median of the five): Normal 83.17 to 6.95 us, Easy 30.65 to
+6.62, search 11 125 to 1 341.
+
+**Same choices.** Without `--time` the reports of `--focus=normal,easy --others=normal --seeds=200`, of
+`--focus=normal:searchWorlds=2,searchCandidates=3 --others=normal --seeds=24` and of
+`--focus=normal:ownDrawsDepth=1,normal:weighted=1 --others=normal --seeds=24` are byte for byte those of "before", and the cost case
+keeps its checksum `046377762b300e77`.
+
+**The same numbers.** `ShantenTableTest.DISABLED_EveryGroupOfAHandHasTheNumberOfTheSearch` (Release, 5 to 11 s on the loaded machine)
+compared the tables with the old search, which the tests keep (`tests/ShantenReference.h`), for every group of at most 14 tiles in
+each of the four places, each also with a fifth copy where a kind is held four times (2 200 167 hands), and for 1 000 000 seeded
+mixed hands of 0 to 15 tiles, each with 0 to 4 melds: no difference.
+
+**Memory and build time.** An object is 2 100 128 bytes of zero-initialised static storage (the arena's `__bss` grew by as much, its
+`__data` not at all), 142 profile ids, built once on first use with no heap allocation
+(`ShantenTableTest.DISABLED_BuildTimeAndSize`): 83 to 91 ms in Release (147 to 216 ms at a load of 50 to 64), 413 to 626 ms in Debug
+(675 to 1348 ms at that load). The web build links with it (`web-release-stats`); the build time in a browser and on a phone is not
+measured.
+
+**Where the time goes now.** One `/usr/bin/sample` (every millisecond for 20 s, about 15 500 samples) of the arena with
+`--seeds=100000` on the Normal focus and one with `--seeds=2000` on the search focus. For comparison, in the entry's profile of the
+search focus (`--seeds=24`, the commit `fb4bbc8`, Time Profiler) the old search was the top of the stack in 80.8 % of the samples.
+
+| percent of the samples | Normal focus | search focus |
+|---|---|---|
+| frames of `Shanten.cpp` and `ShantenTable.cpp`, inclusive | 8.1 | 6.8 |
+| the same, top of the stack | 4.5 | 3.6 |
+| with all of `FindLowestShanten`, where the lookups are inlined | 9.7 | 8.4 |
+| `IsWinningShape` (with `VisitSplits`) and `IsWaiting`, top of the stack | 66 | 68 |
+
+**A memo of one decision: not built.** The rule, fixed before the numbers: a memo of the hands already asked within one `DecideTurn`
+or `DecideClaim` can save at most `S * R` of the time, `S` the share of the samples inside the lookups and `R` the share of the calls
+that repeat a hand and meld count of the same decision, summed over `FixedImprovingTiles` and the other lookups; it is worth building
+when that ceiling reaches 5 % on the Normal or the search focus. `R` came from a counter that was not committed (200 seeds of the
+Normal focus, 12 of the search focus).
+
+| | Normal focus | search focus |
+|---|---|---|
+| `FixedImprovingTiles`: calls, `R`, `S` | 150 592, 0.32 %, 7.9 % | 348 247, 0.30 %, 6.6 % |
+| other lookups: calls, `R`, `S` | 304 172, 0.34 %, 1.8 % | 678 579, 0.32 %, 1.8 % |
+| ceiling, the sum of `S * R` | **0.03 %** | **0.03 %** |
 
 ## Reproducing
 
