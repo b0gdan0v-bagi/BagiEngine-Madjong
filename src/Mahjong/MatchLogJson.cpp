@@ -97,17 +97,13 @@ namespace BECore::Mahjong {
             return std::unexpected(Format("{}: {}", member, what));
         }
 
-        StringView EaView(const String& text) {
-            return StringView(text.c_str(), text.size());
-        }
-
         /// The decoded text of a string value: a view into the document when it holds no escape, else @p scratch.
         StringView TextOf(JsonView value, String& scratch) {
             if (const Optional<StringView> text = value.Text()) {
                 return *text;
             }
             value.ReadText(scratch);
-            return StringView(scratch.data(), scratch.size());
+            return scratch;
         }
 
         std::expected<int64_t, String> ReadInt(JsonView object, StringView key, int64_t low, int64_t high) {
@@ -116,7 +112,7 @@ namespace BECore::Mahjong {
                 return Fail(key, "has to be an integer");
             }
             if (*value < low || *value > high) {
-                return Fail(key, Format("is out of range ({}..{})", low, high).c_str());
+                return Fail(key, Format("is out of range ({}..{})", low, high));
             }
             return *value;
         }
@@ -164,7 +160,7 @@ namespace BECore::Mahjong {
         std::expected<Wind, String> ReadWindText(StringView text, StringView member) {
             const Optional<Wind> wind = EnumUtils<Wind>::Cast(text);
             if (!wind) {
-                return Fail(member, Format("is not a wind: \"{}\"", text).c_str());
+                return Fail(member, Format("is not a wind: \"{}\"", text));
             }
             return *wind;
         }
@@ -183,7 +179,7 @@ namespace BECore::Mahjong {
                 return Fail(key, "has to be an array");
             }
             if (member->Size() != size) {
-                return Fail(key, Format("has to have {} entries", size).c_str());
+                return Fail(key, Format("has to have {} entries", size));
             }
             return *member;
         }
@@ -196,7 +192,7 @@ namespace BECore::Mahjong {
             const StringView text = TextOf(item, scratch);
             const Optional<Tile> tile = TryParse(text);
             if (!tile) {
-                return Fail(member, Format("is not a tile: \"{}\"", text).c_str());
+                return Fail(member, Format("is not a tile: \"{}\"", text));
             }
             return *tile;
         }
@@ -245,7 +241,7 @@ namespace BECore::Mahjong {
                 const Optional<int64_t> number = item.AsInt64();
                 const Optional<ComputerLevel> level = number ? LevelOf(*number) : std::nullopt;
                 if (!level) {
-                    return Fail(key, Format("has to hold integers {}..{}", kMinLevel, kMaxLevel).c_str());
+                    return Fail(key, Format("has to hold integers {}..{}", kMinLevel, kMaxLevel));
                 }
                 levels[index++] = *level;
             }
@@ -264,7 +260,7 @@ namespace BECore::Mahjong {
                 const StringView text = TextOf(value, scratch);
                 Optional<Vector<Tile>> tiles = ParseTiles(text);
                 if (!tiles) {
-                    return Fail(member, Format("is not a text of tiles: \"{}\"", text).c_str());
+                    return Fail(member, Format("is not a text of tiles: \"{}\"", text));
                 }
                 return std::move(*tiles);
             }
@@ -299,11 +295,11 @@ namespace BECore::Mahjong {
             const String dealPath = Under(kStateKey, "deal");
             const Optional<JsonView> deal = FindParam(json, "deal");
             if (!deal) {
-                return Fail(dealPath.c_str(), "has to be an object");
+                return Fail(dealPath, "has to be an object");
             }
             auto read = FixedDealFromJson(*deal);
             if (!read) {
-                return std::unexpected(Under(dealPath.c_str(), read.error()));
+                return std::unexpected(Under(dealPath, read.error()));
             }
             state.deal = std::move(*read);
             const auto handsPlayed = ReadIntMember(json, "handsPlayed");
@@ -329,7 +325,7 @@ namespace BECore::Mahjong {
                 return nickname;
             }
             if (nickname->size() > kMaxMatchLogNicknameBytes) {
-                return Fail(kNicknameKey, Format("has to be at most {} bytes", kMaxMatchLogNicknameBytes).c_str());
+                return Fail(kNicknameKey, Format("has to be at most {} bytes", kMaxMatchLogNicknameBytes));
             }
             for (const char character : *nickname) {
                 const auto byte = static_cast<unsigned char>(character);
@@ -346,12 +342,12 @@ namespace BECore::Mahjong {
                 return std::unexpected(platform.error());
             }
             MatchLogOrigin origin;
-            if (EaView(*platform) == kPlatformDesktop) {
+            if (*platform == kPlatformDesktop) {
                 origin.platform = MatchPlatform::Desktop;
-            } else if (EaView(*platform) == kPlatformWeb) {
+            } else if (*platform == kPlatformWeb) {
                 origin.platform = MatchPlatform::Web;
-            } else if (EaView(*platform) != kPlatformUnknown) {
-                return Fail("platform", Format("has to be desktop, web or unknown: \"{}\"", *platform).c_str());
+            } else if (*platform != kPlatformUnknown) {
+                return Fail("platform", Format("has to be desktop, web or unknown: \"{}\"", *platform));
             }
             const auto build = ReadString(object, "build");
             if (!build) {
@@ -379,7 +375,7 @@ namespace BECore::Mahjong {
             if (!hash) {
                 return std::unexpected(Under(kRulesKey, hash.error()));
             }
-            const std::expected<const RulePreset*, PresetIdentityError> preset = ResolvePresetIdentity(EaView(*name), EaView(*hash));
+            const std::expected<const RulePreset*, PresetIdentityError> preset = ResolvePresetIdentity(*name, *hash);
             if (!preset) {
                 if (preset.error().kind == PresetIdentityError::Kind::UnknownName) {
                     return std::unexpected(Under(kRulesKey, Format("name: is no rule preset of this game: \"{}\"", *name)));
@@ -403,19 +399,19 @@ namespace BECore::Mahjong {
             const auto limit = ReadIntMember(*member, "limit");
             const auto starting = ReadIntMember(*member, "startingScore");
             if (!hands) {
-                return Fail("settings", hands.error().c_str());
+                return Fail("settings", hands.error());
             }
             if (!flowers) {
-                return Fail("settings", flowers.error().c_str());
+                return Fail("settings", flowers.error());
             }
             if (!replay) {
-                return Fail("settings", replay.error().c_str());
+                return Fail("settings", replay.error());
             }
             if (!limit) {
-                return Fail("settings", limit.error().c_str());
+                return Fail("settings", limit.error());
             }
             if (!starting) {
-                return Fail("settings", starting.error().c_str());
+                return Fail("settings", starting.error());
             }
             settings.handsPerMatch = *hands;
             settings.replayDrawnHand = *replay;
@@ -424,14 +420,14 @@ namespace BECore::Mahjong {
             if (version >= kMatchLogRulesVersion) {
                 if (const Optional<JsonView> rules = FindParam(*member, kRulesKey)) {
                     if (const std::expected<void, String> read = ReadRules(*rules, settings); !read) {
-                        return Fail("settings", read.error().c_str());
+                        return Fail("settings", read.error());
                     }
                 }
             }
             // After the rules, which set the switch to their own tile set: the log's value is what its match was played with
             if (settings.rules.flowers && !*flowers) {
                 const StringView name = RulesNameOf(settings);
-                return Fail("settings", Format("flowers: has to be true under the rules preset \"{}\"", name).c_str());
+                return Fail("settings", Format("flowers: has to be true under the rules preset \"{}\"", name));
             }
             settings.flowers = *flowers;
             return settings;
@@ -445,7 +441,7 @@ namespace BECore::Mahjong {
                 return std::unexpected(version.error());
             }
             if (*version < kMatchLogOldestVersion || *version > kMatchLogFormatVersion) {
-                return Fail("version", Format("is not a version this reader knows: {}", *version).c_str());
+                return Fail("version", Format("is not a version this reader knows: {}", *version));
             }
             const auto seed = ReadInt(json, "seed", 0, std::numeric_limits<uint32_t>::max());
             if (!seed) {
@@ -463,7 +459,7 @@ namespace BECore::Mahjong {
             }
             const Optional<SeatSetup> seats = ReadSeats(*letters);
             if (!seats) {
-                return Fail("seats", Format("has to be four letters, P for a person and C for a computer: \"{}\"", *letters).c_str());
+                return Fail("seats", Format("has to be four letters, P for a person and C for a computer: \"{}\"", *letters));
             }
             event.seats = *seats;
             if (*version >= kMatchLogOriginVersion) {
@@ -506,14 +502,14 @@ namespace BECore::Mahjong {
                 if (!name) {
                     return std::unexpected(name.error());
                 }
-                const StringView levelName(name->c_str(), name->size());
+                const StringView levelName = *name;
                 if (levelName == kMatchLogRetiredLevelName) {
                     event.levels = UniformLevels(ComputerLevel::Normal);
                     return event;
                 }
                 const Optional<ComputerLevel> level = TryParseLevelName(levelName);
                 if (!level) {
-                    return Fail("level", Format("has to be easy or normal in version {}: \"{}\"", kMatchLogLevelVersion, *name).c_str());
+                    return Fail("level", Format("has to be easy or normal in version {}: \"{}\"", kMatchLogLevelVersion, *name));
                 }
                 event.levels = UniformLevels(*level);
             }
@@ -564,11 +560,11 @@ namespace BECore::Mahjong {
             for (const JsonView entry : deal->Items()) {
                 const auto concealed = ReadTiles(entry, "concealed");
                 if (!concealed) {
-                    return Fail(Format("deal[{}]", index).c_str(), concealed.error().c_str());
+                    return Fail(Format("deal[{}]", index), concealed.error());
                 }
                 const auto bonus = ReadTiles(entry, "bonus");
                 if (!bonus) {
-                    return Fail(Format("deal[{}]", index).c_str(), bonus.error().c_str());
+                    return Fail(Format("deal[{}]", index), bonus.error());
                 }
                 event.concealed[index] = *concealed;
                 event.bonus[index] = *bonus;
@@ -589,9 +585,9 @@ namespace BECore::Mahjong {
             if (!by) {
                 return std::unexpected(by.error());
             }
-            if (EaView(*by) == kByPerson) {
+            if (*by == kByPerson) {
                 event.by = SeatKind::Person;
-            } else if (EaView(*by) == kByComputer) {
+            } else if (*by == kByComputer) {
                 event.by = SeatKind::Computer;
             } else {
                 return Fail("by", "has to be \"person\" or \"computer\"");
@@ -602,7 +598,7 @@ namespace BECore::Mahjong {
             }
             const std::expected<ControlAction, ControlError> parsed = ActionFromJson(*action);
             if (!parsed) {
-                return Fail("action", parsed.error().message.c_str());
+                return Fail("action", parsed.error().message);
             }
             if (parsed->nextHand) {
                 return Fail("action", "next_hand is no action of a seat");
@@ -619,7 +615,7 @@ namespace BECore::Mahjong {
             if (!kind) {
                 return std::unexpected(kind.error());
             }
-            const Optional<ResultKind> resultKind = ValueOf(kResultKindNames, EaView(*kind));
+            const Optional<ResultKind> resultKind = ValueOf(kResultKindNames, *kind);
             if (!resultKind) {
                 return Fail("kind", "has to be \"win\" or \"drawn\"");
             }
@@ -727,12 +723,12 @@ namespace BECore::Mahjong {
         size_t seat = 0;
         for (const JsonView item : hands->Items()) {
             const String member = Format("hands[{}]", seat);
-            auto tiles = ReadTileList(item, member.c_str());
+            auto tiles = ReadTileList(item, member);
             if (!tiles) {
                 return std::unexpected(tiles.error());
             }
             if (tiles->size() != static_cast<size_t>(kDealtTiles)) {
-                return Fail(member.c_str(), Format("needs {} tiles, has {}", kDealtTiles, tiles->size()).c_str());
+                return Fail(member, Format("needs {} tiles, has {}", kDealtTiles, tiles->size()));
             }
             deal.hands[seat++] = std::move(*tiles);
         }
@@ -873,7 +869,7 @@ namespace BECore::Mahjong {
         if (!name) {
             return std::unexpected(name.error());
         }
-        const StringView kind = EaView(*name);
+        const StringView kind = *name;
         if (kind == kEventStart) {
             return StartFromJson(json);
         }
@@ -889,7 +885,7 @@ namespace BECore::Mahjong {
         if (kind == kEventEnd) {
             return EndFromJson(json);
         }
-        return Fail("event", Format("is not a known event: \"{}\"", *name).c_str());
+        return Fail("event", Format("is not a known event: \"{}\"", *name));
     }
 
     std::expected<Vector<MatchLogEvent>, String> ParseMatchLog(StringView lines) {
