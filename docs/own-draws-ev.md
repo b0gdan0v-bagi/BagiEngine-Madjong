@@ -134,7 +134,7 @@ own draw (check)             4627       273.39        238        870.6
 
 ### The evaluator made fast (WP 3)
 
-The search of one call keeps, per concealed hand, the `Shanten`, the improving kinds, the winning kinds, the standing value and the discards that leave the lowest shanten (`HandFacts`), a hash table for the memo, and the number of copies drawn on the line; the sampled profile before it said `Shanten` was two thirds of a decision. A golden table of 11 positions (`OwnDrawsTest`: depth 1 and 2, `ValueWaits`, the held hand with and without a loose tile) was written against the old code and does not move. Debug, `--jobs=1 --time`, seeds 4000 .. 4003, focus `5:ownDrawsDepth=2`, others `5`, the machine shared (two runs each):
+The search of one call keeps, per concealed hand, the improving kinds, the winning kinds, the standing value and the discards that leave the lowest shanten (`HandFacts`; the `Shanten` too when the numbers below were measured, no longer since a table lookup costs less than that memo), a hash table for the memo, and the number of copies drawn on the line; the sampled profile before it said `Shanten` was two thirds of a decision. A golden table of 11 positions (`OwnDrawsTest`: depth 1 and 2, `ValueWaits`, the held hand with and without a loose tile) was written against the old code and does not move. Debug, `--jobs=1 --time`, seeds 4000 .. 4003, focus `5:ownDrawsDepth=2`, others `5`, the machine shared (two runs each):
 
 | | mean decision | slowest decision |
 |---|---|---|

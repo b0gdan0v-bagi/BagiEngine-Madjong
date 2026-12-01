@@ -156,14 +156,6 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        /// The shanten of `counts` after the discard of kind `id` (`counts` is left as it was).
-        int ShantenAfterDiscard(TileCounts& counts, int meldCount, uint8_t id) {
-            --counts[id];
-            const int shanten = Shanten(counts, meldCount);
-            ++counts[id];
-            return shanten;
-        }
-
         /// The rating of the discard of kind `id`, whose shanten after it is `shanten`: the one place that rates a discard
         /// (`FindBestDiscards` and `RateDiscards` both call it). `counts` is left as it was.
         DiscardOption RateDiscard(TileCounts& counts, int meldCount, const TableView& view, uint8_t id, int shanten, int danger) {
@@ -183,12 +175,12 @@ namespace BECore::Mahjong {
         LowestShanten FindLowestShanten(const TileCounts& counts, int meldCount) {
             LowestShanten lowest;
             lowest.shanten = kAboveWorstShanten;
-            TileCounts rest = counts;
+            const ShantenHand hand(counts, meldCount);
             for (uint8_t id = 0; id < kKindCount; ++id) {
                 if (counts[id] == 0) {
                     continue;
                 }
-                const int shanten = ShantenAfterDiscard(rest, meldCount, id);
+                const int shanten = hand.ShantenWithout(id);
                 if (shanten < lowest.shanten) {
                     lowest.shanten = shanten;
                     lowest.kinds.clear();
@@ -366,10 +358,11 @@ namespace BECore::Mahjong {
     Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger) {
         const DangerRanks dangers = DangerRanksOf(view, readDanger);
         Vector<DiscardOption> options;
+        const ShantenHand hand(counts, meldCount);
         TileCounts rest = counts;
         for (uint8_t id = 0; id < kKindCount; ++id) {
             if (counts[id] != 0) {
-                options.push_back(RateDiscard(rest, meldCount, view, id, ShantenAfterDiscard(rest, meldCount, id), dangers[id]));
+                options.push_back(RateDiscard(rest, meldCount, view, id, hand.ShantenWithout(id), dangers[id]));
             }
         }
         // The chooser's order, then the lowest tile id: the first entry is what `BestDiscardRating` reports.

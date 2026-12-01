@@ -79,7 +79,8 @@ namespace BECore::Mahjong {
             return _numbers[id][needed];
         }
 
-        /// The number for a hand with a kind held more than `kCopiesPerTile` times, which no index holds: much slower than a lookup.
+        /// The number for any counts, also with a kind held more than `kCopiesPerTile` times, which no index holds: much slower than a
+        /// lookup.
         [[nodiscard]] int NumberOfOverFull(const TileCounts& counts, int needed) const;
 
         /// The ids in use.

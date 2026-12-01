@@ -64,14 +64,15 @@ namespace BECore::Mahjong {
         Vector<RankedDiscard> NearBestDiscards(const TableView& view) {
             TileCounts counts = CountTiles(view.own.concealed);
             const int melds = MeldCountOf(view);
+            const ShantenHand hand(counts, melds);
             Vector<RankedDiscard> ranked;
             int best = std::numeric_limits<int>::max();
             for (const HandAction& action : view.legal) {
                 if (action.kind != ActionKind::Discard || action.declareCalling) {
                     continue;
                 }
+                const int shanten = hand.ShantenWithout(action.tile.Id());
                 --counts[action.tile.Id()];
-                const int shanten = Shanten(counts, melds);
                 ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds), KeepValue(action.tile, view.seatWind, view.roundWind, view.rules)});
                 ++counts[action.tile.Id()];
                 best = eastl::min(best, shanten);

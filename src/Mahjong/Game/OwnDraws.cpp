@@ -30,12 +30,11 @@ namespace BECore::Mahjong {
         /// What the search asks about one concealed hand again and again, made on first use. A hand meets itself on lines that differ
         /// only in what was drawn, so each part is a pure function of the counts and the evaluator's melds.
         ///
-        /// The shanten, the winning tiles and the standing score of one hand come back on many lines, so they are kept; the score of a
-        /// win (`WinScore`) depends on the line, so it is not. `WinningTiles` is not skipped for a hand whose shanten is above 0,
-        /// because seven pairs and thirteen orphans wait with a high shanten.
+        /// The winning tiles and the standing score of one hand come back on many lines, so they are kept; the score of a win
+        /// (`WinScore`) depends on the line, so it is not. The shanten is not kept: its lookup costs less than finding the hand here.
+        /// `WinningTiles` is not skipped for a hand whose shanten is above 0, because seven pairs and thirteen orphans wait with a
+        /// high shanten.
         struct HandFacts {
-            /// `Shanten` of the hand.
-            Optional<int> shanten;
             /// `NotWinningValue` of the hand as it stands.
             Optional<int64_t> notWinning;
             /// `WinningTiles` of the hand (3n + 1 tiles).
@@ -144,14 +143,6 @@ namespace BECore::Mahjong {
                 return _unseenTotal - line.drawnTotal;
             }
 
-            [[nodiscard]] int ShantenOf(const TileCounts& counts) {
-                Optional<int>& slot = _facts[counts].shanten;
-                if (!slot.has_value()) {
-                    slot = Shanten(counts, _meldCount);
-                }
-                return *slot;
-            }
-
             [[nodiscard]] int64_t NotWinningOf(const TileCounts& counts) {
                 Optional<int64_t>& slot = _facts[counts].notWinning;
                 if (!slot.has_value()) {
@@ -168,35 +159,29 @@ namespace BECore::Mahjong {
                 return *slot;
             }
 
-            /// The answer of `ImprovingTiles`, with the shanten of each probe taken from the same table as the discards' (a probe is often
-            /// the hand a line reaches by a draw).
             [[nodiscard]] const Vector<Tile>& ImprovingOf(const TileCounts& counts) {
                 Optional<Vector<Tile>>& slot = _facts[counts].improving;
-                if (slot.has_value()) {
-                    return *slot;
+                if (!slot.has_value()) {
+                    const FixedVector<Tile, kKindCount> improving = FixedImprovingTiles(counts, _meldCount);
+                    slot.emplace(improving.begin(), improving.end());
                 }
-                // A node table: the slot stays where it is while `ShantenOf` adds hands.
-                const FixedVector<Tile, kKindCount> improving = ImprovingTilesBy(counts, [this](const TileCounts& hand) { return ShantenOf(hand); });
-                slot.emplace(improving.begin(), improving.end());
                 return *slot;
             }
 
             /// The kinds whose discard from `hand` (3n + 2 tiles) leaves the lowest shanten.
-            [[nodiscard]] const Vector<uint8_t>& LowestDiscardsOf(TileCounts& hand) {
+            [[nodiscard]] const Vector<uint8_t>& LowestDiscardsOf(const TileCounts& hand) {
                 Optional<Vector<uint8_t>>& slot = _facts[hand].lowestDiscards;
                 if (slot.has_value()) {
                     return *slot;
                 }
-                // A node table: the slot stays where it is while `ShantenOf` adds hands below.
+                const ShantenHand held(hand, _meldCount);
                 Vector<uint8_t> lowest;
                 int lowestShanten = 0;
                 for (uint8_t discard = 0; discard < kKindCount; ++discard) {
                     if (hand[discard] == 0) {
                         continue;
                     }
-                    --hand[discard];
-                    const int shanten = ShantenOf(hand);
-                    ++hand[discard];
+                    const int shanten = held.ShantenWithout(discard);
                     if (lowest.empty() || shanten < lowestShanten) {
                         lowestShanten = shanten;
                         lowest.clear();
@@ -448,6 +433,7 @@ namespace BECore::Mahjong {
             int _unseenTotal = 0;
             Array<int, kKindCount> _openCopies{};
             HashMap<StateKey, Value, BytesHash> _memo;
+            /// A node table: the lists of a hand stay where they are while the search below adds hands.
             HashMap<TileCounts, HandFacts, BytesHash> _facts;
         };
 

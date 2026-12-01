@@ -20,6 +20,7 @@ namespace BECore::Mahjong::Tests {
         constexpr int kMixedHands = 20000;
         constexpr int kExhaustiveMixedHands = 1000000;
         constexpr int kOverFullHands = 500;
+        constexpr int kProbedHands = 3000;
 
         String HandText(const TileCounts& counts) {
             String text;
@@ -54,6 +55,22 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             return hands;
+        }
+
+        /// Seeded hands of any size, some of them with a kind held four times, a few with one held five times.
+        template <class Check>
+        void ForEachProbedHand(uint32_t seed, Check check) {
+            HandMaker maker(seed);
+            MahjongRng rng(seed);
+            for (int i = 0; i < kProbedHands && !testing::Test::HasFailure(); ++i) {
+                TileCounts counts = maker.Make(i % (kMostHandTiles + 1));
+                if (i % 3 == 0) {
+                    counts[rng.Below(kKindCount)] = static_cast<uint8_t>(i % 21 == 0 ? kCopiesPerTile + 1 : kCopiesPerTile);
+                }
+                const int meldCount = i % (kSetsInHand + 1);
+                SCOPED_TRACE(testing::Message() << "hand " << i << ", " << meldCount << " melds: " << ToStd(HandText(counts)));
+                check(counts, meldCount);
+            }
         }
 
         /// Calls `visit(counts)` for every way to hold at most `tilesLeft` tiles at the places of `group` from `place` on.
@@ -118,6 +135,40 @@ namespace BECore::Mahjong::Tests {
             counts[second] = static_cast<uint8_t>(kCopiesPerTile + 1 + i % 2);
             ExpectTheReferenceNumbers(counts);
         }
+    }
+
+    TEST(ShantenTableTest, OneTileMoreOrLessHasTheNumberOfTheSearch) {
+        ForEachProbedHand(25, [](const TileCounts& counts, int meldCount) {
+            const ShantenHand hand(counts, meldCount);
+            EXPECT_EQ(hand.Shanten(), ShantenReference::Shanten(counts, meldCount));
+            TileCounts changed = counts;
+            for (uint8_t id = 0; id < kKindCount; ++id) {
+                ++changed[id];
+                EXPECT_EQ(hand.ShantenWith(id), ShantenReference::Shanten(changed, meldCount)) << "with " << ToStd(ToString(Tile{id}));
+                --changed[id];
+                if (counts[id] > 0) {
+                    --changed[id];
+                    EXPECT_EQ(hand.ShantenWithout(id), ShantenReference::Shanten(changed, meldCount)) << "without " << ToStd(ToString(Tile{id}));
+                    ++changed[id];
+                }
+            }
+        });
+    }
+
+    TEST(ShantenTableTest, TheImprovingTilesAreThoseTheSearchLowersTheNumberWith) {
+        ForEachProbedHand(26, [](const TileCounts& counts, int meldCount) {
+            const int current = ShantenReference::Shanten(counts, meldCount);
+            Vector<Tile> expected;
+            TileCounts probe = counts;
+            for (uint8_t id = 0; id < kKindCount; ++id) {
+                ++probe[id];
+                if (current > kShantenComplete && HasTileNearby(counts, id) && ShantenReference::Shanten(probe, meldCount) < current) {
+                    expected.push_back(Tile{id});
+                }
+                --probe[id];
+            }
+            EXPECT_EQ(ImprovingTiles(counts, meldCount), expected);
+        });
     }
 
     /// Millions of hands: for a Release build.
