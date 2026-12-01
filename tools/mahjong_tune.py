@@ -25,6 +25,11 @@ stops before a generation that would end after that many seconds since the comma
 turned and C against random, each on both ranges), and prints the verdict of the rule. A call is stored in a ledger outside git the moment it
 returns and is never played again for the same weights and rules: the verdict is a function of the ledger, so a second command prints the same bytes.
 
+`train --base B --start name=value,...` puts every player on the base B (a level, or a spec that holds knobs: `B:weighted=1,...` or
+`B,weighted=1,...`) and starts the mean at the given weights; the monitoring call pairs the mean with the start player on B, so its first row
+is exactly 0 as at Normal. The defaults (`normal`, Normal's weights) write the bytes a run wrote before; a log of another base names it in
+its header, and `judge` refuses it.
+
 `--rules` (default `classic`) plays every arena call of either command under that rule preset. Rules other than the classic are told apart
 by the name and hash the arena reports for them (one probe call at the start, `probe_rules`): they go into the log's header and the
 ledger's keys, a log of other rules is neither resumed nor judged from, and a call that reports other rules stops the command. A classic
@@ -87,10 +92,15 @@ def start_weights() -> Weights:
     return tuple(weight.start for weight in WEIGHTS)
 
 
-def weights_spec(weights: Sequence[int]) -> str:
-    """The arena player of `weights`: `--focus` splits on a comma only when the part has no `=` or has a `:`, so this is one player."""
+DEFAULT_BASE = "normal"
+
+
+def weights_spec(weights: Sequence[int], base: str = DEFAULT_BASE) -> str:
+    """The arena player of `weights` on `base` (a level, or a spec that holds knobs already): `--focus` splits on a comma only when the
+    part has no `=` or has a `:`, so this is one player."""
     knobs = ",".join(f"{weight.name}={value}" for weight, value in zip(WEIGHTS, weights))
-    return f"normal:weighted=1,{knobs}"
+    joint = "," if ":" in base else ":"
+    return f"{base}{joint}weighted=1,{knobs}"
 
 
 def weights_dict(weights: Sequence[int]) -> dict:
@@ -120,8 +130,11 @@ class State:
     sigma: tuple
 
 
-def initial_state() -> State:
-    mu = tuple(round(math.log1p(weight.start), STATE_DIGITS) for weight in WEIGHTS)
+def initial_state(start: Optional[Sequence[int]] = None) -> State:
+    """The state of generation 0: the mean at `start` (default Normal's weights), the spread by Normal's start of each weight, so a run
+    that starts elsewhere explores as far as one that starts at Normal."""
+    start = start_weights() if start is None else start
+    mu = tuple(round(math.log1p(value), STATE_DIGITS) for value in start)
     sigma = tuple(SIGMA_START if weight.start > 0 else SIGMA_START_ZERO for weight in WEIGHTS)
     return State(mu, sigma)
 
@@ -426,6 +439,17 @@ class TrainOptions:
     max_seconds: Optional[float]
     resume: bool
     rules: Optional[Rules] = None
+    base: str = DEFAULT_BASE
+    start: Optional[Weights] = None  # None: Normal's weights
+
+    def start_point(self) -> Weights:
+        return start_weights() if self.start is None else self.start
+
+    def reference(self) -> str:
+        """The player the monitoring call pairs the mean with: Normal by default, else the start weights on the base."""
+        if self.base == DEFAULT_BASE and self.start is None:
+            return NORMAL_SPEC
+        return weights_spec(self.start_point(), self.base)
 
 
 def header_of(options: TrainOptions) -> dict:
@@ -436,26 +460,30 @@ def header_of(options: TrainOptions) -> dict:
         "monitorSeeds": options.monitor_seeds,
         "seed": options.seed,
         "seeds": options.seeds,
-        "startWeights": weights_dict(start_weights()),
+        "startWeights": weights_dict(options.start_point()),
         "trainFirst": options.train_first,
         "weightNames": [weight.name for weight in WEIGHTS],
     }
     if options.rules is not None:
         header["rules"] = options.rules.identity
+    if options.base != DEFAULT_BASE:
+        header["base"] = options.base
     return header
 
 
 def monitor_call(options: TrainOptions, weights: Weights) -> dict:
-    return run_arena(options.arena, [NORMAL_SPEC, weights_spec(weights)], NORMAL_SPEC, options.explore_first, options.monitor_seeds, options.jobs,
-                     options.rules)
+    return run_arena(options.arena, [options.reference(), weights_spec(weights, options.base)], NORMAL_SPEC, options.explore_first, options.monitor_seeds,
+                     options.jobs, options.rules)
 
 
 def start_header(options: TrainOptions) -> dict:
-    """The header with the monitoring row of the start weights, which must be Normal's: exactly 0 on points and on wins."""
-    document = monitor_call(options, start_weights())
+    """The header with the monitoring row of the start weights, which must be the reference player itself (Normal by default): exactly 0 on
+    points and on wins."""
+    document = monitor_call(options, options.start_point())
     row = monitor_record(document)
     if row["pairedPoints"]["mean"] != 0 or row["pairedWins"]["mean"] != 0:
-        raise TuneError(f"the start weights are not Normal's: against Normal they score {row['pairedPoints']['mean']} points a hand and "
+        reference = "Normal's" if options.reference() == NORMAL_SPEC else f"those of the reference {options.reference()}"
+        raise TuneError(f"the start weights are not {reference}: against it they score {row['pairedPoints']['mean']} points a hand and "
                         f"{row['pairedWins']['mean']} wins %, not exactly 0 (ComputerLevel.h and WEIGHTS differ?)")
     header = header_of(options)
     header["startMonitor"] = row
@@ -468,8 +496,8 @@ def play_generation(options: TrainOptions, state: State, generation: int, clock:
     mean = mean_weights(state)
     candidates = sample_candidates(state, options.candidates, options.seed, generation)
     first, _ = training_range(options.train_first, options.seeds, generation)
-    players = [weights_spec(mean)] + [weights_spec(weights) for weights in candidates]
-    document = run_arena(options.arena, players, weights_spec(mean), first, options.seeds, options.jobs, options.rules)
+    players = [weights_spec(mean, options.base)] + [weights_spec(weights, options.base) for weights in candidates]
+    document = run_arena(options.arena, players, weights_spec(mean, options.base), first, options.seeds, options.jobs, options.rules)
     focus = document["focus"]
     cells = [entry["paired"]["pointsPerHand"] for entry in focus[1:]]
     elite = elite_indices([cell["mean"] for cell in cells])
@@ -525,15 +553,16 @@ def train(options: TrainOptions, clock: Callable[[], float] = time.monotonic, ou
     if options.resume:
         header, generations = read_log(log)
         check_header(header, expected)
-        state = state_of_record(generations[-1]) if generations else initial_state()
+        state = state_of_record(generations[-1]) if generations else initial_state(options.start_point())
         previous_seconds = generations[-1]["wallSeconds"] if generations else 0.0
         print(f"resuming {log}: {len(generations)} generations done, target {options.generations}", file=out)
     else:
         header = start_header(options)
         log.parent.mkdir(parents=True, exist_ok=True)
         append_line(log, header)
-        state, generations, previous_seconds = initial_state(), [], 0.0
-        print(f"start weights against Normal on [{options.explore_first}, {options.explore_first + options.monitor_seeds}): exactly 0, as it must be", file=out)
+        state, generations, previous_seconds = initial_state(options.start_point()), [], 0.0
+        print(f"start weights against {options.reference()} on [{options.explore_first}, {options.explore_first + options.monitor_seeds}): exactly 0, "
+              "as it must be", file=out)
     if options.rules is not None:
         print(f"rules: {rules_text(options.rules.identity)}", file=out)
     done = len(generations)
@@ -547,7 +576,8 @@ def train(options: TrainOptions, clock: Callable[[], float] = time.monotonic, ou
         previous_seconds = record["wallSeconds"]
         monitor = record["monitor"]
         notes = (" (significant)" if monitor["pairedPoints"]["significant"] else "") + (", tie generation" if record["tie"] else "")
-        print(f"generation {generation}: the mean against Normal {signed(monitor['pairedPoints'])} points a hand, {signed(monitor['pairedWins'])} wins %"
+        against = "Normal" if options.reference() == NORMAL_SPEC else "the start"
+        print(f"generation {generation}: the mean against {against} {signed(monitor['pairedPoints'])} points a hand, {signed(monitor['pairedWins'])} wins %"
               f"{notes}, {record['wallSeconds']:.1f} s", file=out)
     print(f"{options.generations} generations in {log}", file=out)
     return EXIT_DONE
@@ -574,6 +604,8 @@ def weights_of_finished_log(path: Path, generations: int = TRAINING_GENERATIONS,
         raise TuneError(f"cannot read the log {path}: {error}") from error
     if header.get("weightNames") != [weight.name for weight in WEIGHTS] or "trainFirst" not in header:
         raise TuneRefused(f"{path} is not the header of a train log of these weights")
+    if header.get("base", DEFAULT_BASE) != DEFAULT_BASE:
+        raise TuneRefused(f"{path} was trained on the base {header['base']!r}: judge pairs weights on Normal, so it judges only a log trained on it")
     if header.get("rules") != identity_of(rules):
         raise TuneRefused(f"{path} was trained under the rules {rules_text(header.get('rules'))}, this command judges under "
                           f"{rules_text(identity_of(rules))} (--weights judges weights under any rules)")
@@ -586,25 +618,25 @@ def weights_of_finished_log(path: Path, generations: int = TRAINING_GENERATIONS,
         raise TuneError(f"{path}: the last generation has no readable newMean ({error!r})") from error
 
 
-def weights_from_option(text: str) -> Weights:
+def weights_from_option(text: str, option: str = "--weights") -> Weights:
     """`name=value,...`: every name of `WEIGHTS` once, each a whole number in `0 .. maximum`; anything else is refused, never filled in."""
     named = {}
     for part in text.split(","):
         name, separator, value = part.partition("=")
         if not separator or name not in {weight.name for weight in WEIGHTS}:
-            raise TuneRefused(f"--weights: {part!r} is not name=value of a weight ({', '.join(weight.name for weight in WEIGHTS)})")
+            raise TuneRefused(f"{option}: {part!r} is not name=value of a weight ({', '.join(weight.name for weight in WEIGHTS)})")
         if name in named:
-            raise TuneRefused(f"--weights: {name} is given twice")
+            raise TuneRefused(f"{option}: {name} is given twice")
         try:
             named[name] = int(value)
         except ValueError:
-            raise TuneRefused(f"--weights: {part!r} is not a whole number") from None
+            raise TuneRefused(f"{option}: {part!r} is not a whole number") from None
     missing = [weight.name for weight in WEIGHTS if weight.name not in named]
     if missing:
-        raise TuneRefused(f"--weights lacks {', '.join(missing)}")
+        raise TuneRefused(f"{option} lacks {', '.join(missing)}")
     for weight in WEIGHTS:
         if not 0 <= named[weight.name] <= weight.maximum:
-            raise TuneRefused(f"--weights: {weight.name}={named[weight.name]} is outside 0 .. {weight.maximum}")
+            raise TuneRefused(f"{option}: {weight.name}={named[weight.name]} is outside 0 .. {weight.maximum}")
     return weights_from_dict(named)
 
 
@@ -841,6 +873,9 @@ def build_parser() -> argparse.ArgumentParser:
     train_parser.add_argument("--rules", default=None, help=RULES_HELP)
     train_parser.add_argument("--jobs", type=int, default=0, help="the arena's --jobs (default 0: one per core)")
     train_parser.add_argument("--train-first", type=int, default=TRAIN_FIRST_MIN, help=f"the first training seed (default and least {TRAIN_FIRST_MIN})")
+    train_parser.add_argument("--base", default=DEFAULT_BASE,
+                              help=f"the player the weights are put on: a level or a spec with knobs (default {DEFAULT_BASE})")
+    train_parser.add_argument("--start", default=None, help="the start mean, all ten weights name=value,... (default Normal's)")
     train_parser.add_argument("--explore-first", type=int, default=DEFAULT_EXPLORE_FIRST,
                               help=f"the first seed of the monitoring call (default {DEFAULT_EXPLORE_FIRST}, inside [{EXPLORE_RANGE[0]}, {EXPLORE_RANGE[1]}))")
     judge_parser = commands.add_parser("judge", help="the three judgements of the verdict rule on the judged ranges, once per weights")
@@ -881,7 +916,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             arena=arguments.arena, log=arguments.log, seed=arguments.seed, candidates=arguments.candidates, seeds=arguments.seeds,
             generations=arguments.generations, monitor_seeds=arguments.monitor_seeds, train_first=arguments.train_first,
             explore_first=arguments.explore_first, jobs=arguments.jobs, max_seconds=arguments.max_seconds, resume=arguments.resume,
-            rules=probe_rules(arguments.arena, arguments.rules, arguments.jobs))
+            rules=probe_rules(arguments.arena, arguments.rules, arguments.jobs), base=arguments.base,
+            start=None if arguments.start is None else weights_from_option(arguments.start, "--start"))
         return train(options)
     except TuneError as error:
         print(f"error: {error}", file=sys.stderr)
