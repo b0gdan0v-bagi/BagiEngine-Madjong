@@ -1,0 +1,104 @@
+Bot arena: seeds 4000 .. 4003 (4 seeds, 16 hands per focus player)
+focus: easy, normal, normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1; others: random
+rules: classic-flowers (hash a976d7f89641ae6c)
++- is 1.96 standard errors over the seeds (a 95 percent interval); the 4 rotations of a seed play one wall, so a seed is one sample
+
+player                                                                                                         hands            wins %           points/hand     drawn %  declared %   avg win score
+easy                                                                                                              16    56.25 +- 30.83      299.38 +- 295.98       37.50       68.75          117.78
+  others (per seat)                                                                                               16              2.08                -99.79       37.50       12.50           60.00
+normal                                                                                                            16    81.25 +- 12.25      210.62 +- 154.36       12.50       87.50           66.15
+  others (per seat)                                                                                               16              2.08                -70.21       12.50        6.25          360.00
+normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1       16    75.00 +- 20.00      328.12 +- 363.51       18.75       81.25          106.67
+  others (per seat)                                                                                               16              2.08               -109.38       18.75        4.17          140.00
+
+how the hands end
+player                                                                                                             gave win %  self-draw % of wins      standing score  points/lost hand
+easy                                                                                                             0.00 +- 0.00                 0.00              130.00            310.00
+  others (per seat)                                                                                                     20.83                 0.00               32.76           -173.45
+normal                                                                                                           0.00 +- 0.00                23.08               20.00           -390.00
+  others (per seat)                                                                                                     20.83               100.00               40.24           -117.32
+normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1      0.00 +- 0.00                 8.33               10.00           -130.00
+  others (per seat)                                                                                                     25.00                 0.00               50.26           -152.89
+gave win %: the hands another seat won on the seat's discard (or by robbing its kong), of all its hands
+lost hand: a hand another seat won; standing score: the seat's mean score over its lost hands; points/lost hand: its mean change of points over them
+
+paired difference against easy (the same seeds)
+player                                                                                                                points/hand                         wins %
+normal                                                                                                           -88.75 +- 396.84                +25.00 +- 34.65
+normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1      +28.75 +- 511.16                +18.75 +- 36.75
+
+paired difference against easy (the same seeds), how the hands end
+player                                                                                                             gave win %                   standing score
+normal                                                                                                          +0.00 +- 0.00                            +0.00
+normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1     +0.00 +- 0.00                            +0.00
+
+score lines in the won hands, % of the won hands (easy: 9 wins, others: 1 wins)
+line                            easy      others
+Win                           100.00      100.00
+OnlyWinningTile                11.11        0.00
+Pung                           66.67        0.00
+Pair                           44.44        0.00
+Bonus                         100.00      100.00
+DragonSet                      11.11        0.00
+RoundWindSet                   22.22        0.00
+OwnBonus                       33.33        0.00
+RoundBonus                     33.33      100.00
+ObviouslyLast                  11.11        0.00
+
+score lines in the won hands, % of the won hands (normal: 13 wins, others: 1 wins)
+line                          normal      others
+Win                           100.00      100.00
+WinTileFromWall                23.08      100.00
+OnlyWinningTile                38.46      100.00
+Pung                           69.23      100.00
+Pair                           15.38        0.00
+Bonus                          76.92      100.00
+DragonSet                       7.69      100.00
+OwnWindSet                     15.38      100.00
+OwnBonus                       15.38      100.00
+RoundBonus                     23.08        0.00
+
+score lines in the won hands, % of the won hands (normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1: 12 wins, others: 1 wins)
+line                      normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1      others
+Win                                                                                                                            100.00      100.00
+WinTileFromWall                                                                                                                  8.33        0.00
+OnlyWinningTile                                                                                                                 33.33      100.00
+Pung                                                                                                                            75.00      100.00
+Kong                                                                                                                            16.67        0.00
+Pair                                                                                                                             8.33        0.00
+Bonus                                                                                                                           66.67      100.00
+DragonSet                                                                                                                       33.33        0.00
+OwnWindSet                                                                                                                       8.33        0.00
+RoundWindSet                                                                                                                     8.33        0.00
+OwnBonus                                                                                                                        16.67      100.00
+RoundBonus                                                                                                                      25.00        0.00
+OnlyPungs                                                                                                                        8.33        0.00
+
+Bot arena: seeds 4000 .. 4000 (1 seeds, 4 hands per focus player)
+focus: normal:searchWorlds=2,searchCandidates=2,searchMargin=0; others: random
+rules: classic-flowers (hash a976d7f89641ae6c)
+1 seed: no interval (it needs at least 2 seeds)
+
+player                                                     hands            wins %           points/hand     drawn %  declared %   avg win score
+normal:searchWorlds=2,searchCandidates=2,searchMargin=0        4            100.00                570.00        0.00      100.00          135.00
+  others (per seat)                                            4              0.00               -190.00        0.00        8.33            0.00
+
+how the hands end
+player                                                         gave win %  self-draw % of wins      standing score  points/lost hand
+normal:searchWorlds=2,searchCandidates=2,searchMargin=0              0.00                 0.00                0.00              0.00
+  others (per seat)                                                 33.33                 0.00               44.17           -190.00
+gave win %: the hands another seat won on the seat's discard (or by robbing its kong), of all its hands
+lost hand: a hand another seat won; standing score: the seat's mean score over its lost hands; points/lost hand: its mean change of points over them
+
+score lines in the won hands, % of the won hands (normal:searchWorlds=2,searchCandidates=2,searchMargin=0: 4 wins, others: 0 wins)
+line                      normal:searchWorlds=2,searchCandidates=2,searchMargin=0      others
+Win                                                                        100.00        0.00
+OnlyWinningTile                                                             50.00        0.00
+Pung                                                                        50.00        0.00
+Kong                                                                        25.00        0.00
+Pair                                                                        25.00        0.00
+Bonus                                                                      100.00        0.00
+OwnWindSet                                                                  25.00        0.00
+OwnBonus                                                                    25.00        0.00
+RoundBonus                                                                  50.00        0.00
+ObviouslyLast                                                               25.00        0.00

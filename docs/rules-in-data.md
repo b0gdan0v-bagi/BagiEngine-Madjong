@@ -1,10 +1,10 @@
 # The rules as data: the record
 
-The first slice of the entry `mahjong-scoring-in-data`: research, no switch. The game still scores in C++. This page says what of
-the rules is C++ and who reads it, what becomes data and what stays the C++ skeleton of a hand, the candidate formulas and their
-proof against that C++, what the engine's computed values give, the proposed file, the interpreter's cost, the proof to record
-before the deletion and the slices that follow. It describes the game commit `fb4bbc8`
-(engine `f358a4955`); paths are under `src/Mahjong/` unless they say otherwise.
+The research and the proof of the entry `mahjong-scoring-in-data`, before the switch: the game still scores in C++. This page says
+what of the rules is C++ and who reads it, what becomes data and what stays the C++ skeleton of a hand, the candidate formulas and
+their proof against that C++, what the engine's computed values give, the proposed file, the interpreter's cost, what is recorded
+to prove the switch and the slices that follow. It describes the game commit `fb4bbc8` (engine `f358a4955`); paths are under
+`src/Mahjong/` unless they say otherwise.
 
 The owner's decisions it starts from: a C++ skeleton of a hand (phases, the claim window, draws) with conditions of legality and
 values as programs over a reflected context of the hand's facts, new procedure as C++ modules switched by a preset (2026-11-14);
@@ -436,7 +436,7 @@ whole run, the same program with the hook off and with the probe's scorer in pla
 | `ScoreSeat` calls | 16 732 | 22 126 | 879 488 | 35 680 |
 | calls a hand | 4.2 | 230 | 2 199 | 8.9 |
 | C++ scoring inside the run, clock included | 10.7 ms | 14.0 ms | 172 ms | 31 ms |
-| share of the run's time | 0.1 % | 0.1 % | 3.3 % | 0.2 % |
+| share of the run's time | 0.1 % | 0.1 % | 3.9 % | 0.2 % |
 | C++ a call (sample) | 440 ns | 480 ns | 228 ns | 701 ns |
 | interpreted a call (sample) | 1 216 ns | 1 205 ns | 651 ns | 1 910 ns |
 | of it readings and facts, no formula | 421 ns | 445 ns | 212 ns | 670 ns |
@@ -457,7 +457,7 @@ whole run, the same program with the hook off and with the probe's scorer in pla
 
 ## The proof before the deletion
 
-### What guards the scores today
+### The guards before the records
 
 | Guard | Rules | What it holds |
 |-------|-------|---------------|
@@ -469,40 +469,63 @@ whole run, the same program with the hook off and with the probe's scorer in pla
 | `MatchLogGoldenTest` | classic | 10 real old logs read; 4 of them replay as far as they go, with 3 settlements in all |
 | `ComputerLevelTest`, `ArenaClassicRulesTest`, `ArenaReportJsonTest`, `ArenaChartsRunTest`, `AnalyzerReportTest` | classic | the computer's scores and report bytes |
 
-So the recorded bytes are the classic's; the four other presets have none, and whole played hands are no source of limit hands (the
+Their recorded bytes are the classic's; the four other presets had none, and whole played hands are no source of limit hands (the
 800 hands of the probe's computer matches had none).
 
-### What stage 2 records
+### What is recorded
 
-**The rule sets:** the five shipped presets, and variant preset files kept with the golden data (they only change values, so they
-read before and after the switch): each limit switch off; no chow, no robbing; minimum 30, 60 and 300, with and without the
-declaration; every number moved off the classic (which shows a formula that holds a number of its own).
+The records are in `tests/golden/rules/`, written from the C++ rules (`SOURCE.txt` there names the product commit, the engine
+commit and the writer of each file) and read by `tests/RulesGolden*Test.cpp` and `tests/ArenaRulesGoldenTest.cpp`.
 
-| Record | Content | Compared |
-|--------|---------|----------|
-| score breakdowns | a fixed file of score inputs in notation (hand, melds, bonus, winds, result, calling, visible copies, limit): the inputs of every scoring test (captured through the helpers of `tests/ScoreTestSupport.h`), a minimal set that has every row's condition true and false and every limit hand under every rule set, and a seeded sample; per input and rule set the lines, points, doubles, raw, score, limit hand | byte for byte |
-| a wider corpus | inputs made from seeds (computer hands and random hands), one hash of the breakdowns per rule set and batch | hash per batch, so a failure names the batch |
-| payments | score vectors with every winner and East per East factor | the four changes |
-| conditions | seeded hands, a seat that never declares and one that takes kongs among the players: the legal actions of every seat at every state | whole text for a few hands, a hash per hand for the rest |
-| match logs | per preset a few whole matches with breakdowns kept, played from seeds and **stored**, so that replaying them needs no computer player; limit hands set up by `set_state`-style deals; the real classic logs stay | each log replays to its end and the echoed lines are the stored bytes |
-| arena reports | per preset a small `RunArena` (easy, normal, the own-draws knobs on 4 seeds; a search player on 1) and one `--compare-rules` and `--matrix` run | byte for byte |
+**The rule sets**, 32 (`kGoldenRuleSets` of `tests/RulesGoldenSupport.h`): the five shipped presets and 27 variant files of values
+over the classic (`presets/`), so they read before and after the switch: each limit switch off and all of them off; no chow; no
+robbing; minimum 30, 60 and 300, each with and without the declaration; each of the three set doubles off alone; every number moved
+off the classic (which shows a formula that holds a number of its own); every number 0; every number at its bound.
 
-- **Where:** `tests/golden/rules/` (inputs, expected outputs, variant presets), read by `tests/RulesGolden*Test.cpp`; a header line
-  names the commit that wrote each file. **Size** (estimated): a few thousand inputs at some 250 bytes a breakdown and rule set, and a stored
-  match of a hundred or two kilobytes: a few megabytes in all (the folder is 128 KB today); the plan of stage 2 sets the numbers
-  and keeps a case under the 2 s of `MahjongTests`, or puts it in `MahjongToolsTests`.
-- **Checkable once the C++ is gone:** the tests call only what stays (`ScoreSeat`, `SettleHand`, `LegalActions`, `Match`,
-  `ReplayMatchLog`, `RunArena`), the inputs are data and the match logs are stored, so nothing is derived from deleted code. Writing
-  the files is a separate, explicit step that a normal test run never takes. The score, payment, condition and log records are never
-  written again after the deletion (a change of them is a change of the rules); the arena records and the hashes of generated
-  corpora also follow the computer player, so a deliberate change of a player writes those again, from data.
+| Record | Files | Content | Compared |
+|--------|-------|---------|----------|
+| score breakdowns | `score_inputs.txt`, `scores/` | 1 122 score inputs (284 hand-built by the scoring tests, 30 of their played hands, 318 added, 40 readings of equal `raw`, 450 of computer matches); per rule set the lines, totals and limit hand of each, a set other than the classic as the lines that differ from it | line by line |
+| corpus | `corpus.txt` | 8 000 inputs made from seeds by the test's own generator, in 16 batches | a hash of the inputs per batch, a hash of the breakdowns per rule set and batch |
+| payments | `payments.txt` | 16 score lists, the drawn hand and every winner, every East, per East factor of the rule sets | the four changes |
+| readers | `readers.txt` | per rule set and pair of winds the tiles `IsValueTile` names and what `WindMarkOf` answers | line by line |
+| conditions | `conditions/` | per rule set 48 seeded hands (one in eight under a limit of 20) played by the test's own chooser, with a seat that never declares: the phase, the seats asked and the legal actions of all four seats at every state, and the settlement; 17 positions laid out by hand where a condition decides (54 position and rule set records) | a hash per hand, the whole text of 6 hands and of the positions |
+| match logs | `logs/` | 23 stored logs with their breakdowns: two matches of four hands per shipped preset, the last hand of a match for each of the 12 limit hands and for a robbed kong | each replays to its end and echoes the stored bytes after the first line |
+| arena reports | `arena/`, and `golden/arena_classic_rules.txt` for the classic | per rule set of `classic-flowers`, `no-calling`, `no-east-factor`, `no-one-suit` and `min-60` easy, normal and the own-draws knobs on 4 seeds and a search player on 1; a matrix over the shipped presets and `min-60`; a paired (`no-calling`) and an unpaired (`classic-flowers`) rules comparison with the classic | byte for byte, at one job and at several |
+
+- **What the records do not reach:** a robbing window opens in no seeded hand (the positions and a log hold it); a minimum of 300 is
+  reached by a played hand about never, so its wins are the positions'; the logs are of shipped presets only (a log names a preset).
+- **Size and time:** about 2 MB. In `macos-debug` on an Apple M4 Pro, shared with other builds, every case of `MahjongTests` takes
+  under 1 s and all of them some 15 to 25 s; the arena's cases are in `MahjongToolsTests`, a few seconds each.
+- **Checkable once the C++ is gone:** the tests call only what stays (`ScoreSeat`, `SettleHand`, `HandModel` and its shapes,
+  `Match`, `TableSession`, `ReplayMatchLog`, the arena's runs, the preset reader), the inputs are data and the logs are stored. A
+  call that a later stage reshapes goes through an adapter of `tests/RulesGoldenSupport.h`, so a switch edits that header and no
+  golden file.
+
+### Writing the records
+
+A normal run writes nothing; each record has a `DISABLED_Write...` case beside its check, and writing twice changes nothing.
+`score_inputs.txt`, `presets/` and the classic's arena report have no writer.
+
+```bash
+cd build/macos-debug
+bin/MahjongTests --gtest_also_run_disabled_tests --gtest_filter='RulesGolden*DISABLED_Write*'
+bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaRulesGolden*DISABLED_Write*'
+```
+
+- **Never written again after the deletion:** scores, corpus hashes (their generator changes on purpose only before it, while the
+  C++ can still write them), payments, readers, conditions, match logs. A change of one of them is a change of the rules.
+- **Follow the computer player:** the arena reports. Before this branch merges they are written from a `main` that scores in C++
+  (this branch's golden tests on a checkout of that commit); after the deletion, from data, for a deliberate change of a player.
+- **The order with `mahjong-shanten-table`:** the records did not wait for it, since it reaches `main` only with its umbrella
+  branch. Every record but the arena's is independent of the computer player (stored inputs and logs, a generator and a chooser of
+  the tests' own; the players only made the files), and that entry promises the same choices, so the arena's are expected to hold.
+  A merge of `main` that moves them writes them again as above.
 
 ## The slices that follow
 
 | Stage | Work and files | Order | Waits for |
 |-------|----------------|-------|-----------|
-| 2, the proof | `tests/RulesGolden*Test.cpp`, a support header, `tests/golden/rules/`, the capture in `tests/ScoreTestSupport.h`, `tests/CLAUDE.md`, a `MahjongToolsTests` row in the regex of `CMakeLists.txt` for the arena part. No product code | input format and writer; scores and payments; conditions and logs; arena reports | nothing; the computer-dependent records after `mahjong-shanten-table` is merged (or written again) |
-| 3, the scoring | `Game/ScoreFacts.h` and `Game/ScoreTable.{h,cpp}` (new), `Game/Score*.{h,cpp}`, `RuleSet.{h,cpp}` (table, hash), `MahjongSettings.h`, `Rules/` (the reader), `config/rules/MahjongRulesClassic.xml`, `Table/ScoreText.cpp` (a limit hand from the breakdown, not the kind), tests of the reader, `Game/` and `Rules/` `CLAUDE.md`, `CI/types_baseline.txt` | facts and declarations; the reader with its load errors and the hash; the scorer from the table against stage 2's records; every preset read from data; `ClassicRules()` | stage 2; no engine entry |
+| 3, the scoring | `Game/ScoreFacts.h` and `Game/ScoreTable.{h,cpp}` (new), `Game/Score*.{h,cpp}`, `RuleSet.{h,cpp}` (table, hash), `MahjongSettings.h`, `Rules/` (the reader), `config/rules/MahjongRulesClassic.xml`, `Table/ScoreText.cpp` (a limit hand from the breakdown, not the kind), tests of the reader, `Game/` and `Rules/` `CLAUDE.md`, `CI/types_baseline.txt` | facts and declarations; the reader with its load errors and the hash; the scorer from the table against the records; every preset read from data; `ClassicRules()` | nothing: the records are there; no engine entry |
 | 4, payments, conditions, readers | `Payments.*`, `ScoreHand.cpp`, `HandModel.cpp`, `ComputerTurn.cpp`, `ComputerClaim.cpp`, `ComputerView.cpp`, `ComputerWorld.cpp`, `OwnDraws*.{h,cpp}`, `Table/WindMarks.*`, `ActionButtons.*`, `RulesText.cpp`, `ScoreText.*`, the end screen and the score reading (`MahjongHud` component, `MahjongHandOver` and `MahjongMatchOver` nodes, `UIStrings.xml`, both languages), `Online/OnlineTable.*`, `Arena/`, `Analyzer/`; tests per preset | payments with their clamps; the conditions; the readers as questions to the rows; the preset's name; the arena equal and its time recorded | stage 3; no engine entry |
 | 5, the deletion | the C++ families, `ScoreLimit.cpp`, `ScoreWinner.cpp`, `PairPoints`, `SetPoints`, the constants and defaults of `RuleSet.h`, the second copy in `OwnDrawsValue.cpp`, the defaults in arguments; tests that name deleted code; `CI/types_baseline.txt`, `CLAUDE.md` files, `docs/bot-arena.md`, `docs/rule-effects.md`, this page | delete, build, run the records, docs | stage 4 |
 
@@ -512,9 +535,8 @@ declaration; every number moved off the classic (which shows a formula that hold
 - **Stage 3's scorer keeps the zero-allocation contract:** `Context` objects on the stack, lists in the facts as `FixedVector`, the
   shape checks untouched.
 - **Open work that meets these files:** `mahjong-shanten-table` (`Shanten`, `HandShape`, `ComputerTurn`, `OwnDraws`: no rule in
-  it; merge it before stage 2's computer records), `mahjong-bot-rating-in-data` (`ComputerTurn`, `ComputerLevel`, `Arena/`: the
-  second user of facts and formulas; keep its context apart from the rules' facts), `mahjong-arena-plan-study` (`ComputerTurn`,
-  `Arena/`: new players under the classic, no conflict of meaning), `mahjong-review-low-code` (`HandModel.cpp`, `HandShape.h`,
-  `ComputerTurn.h`, `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4, so merge it first).
-  `mahjong-own-draws-loose-ends` is closed.
-
+  it) reaches `main` only through `feature/mahjong-bots-feature`, and `mahjong-review-low-code` (`HandModel.cpp`, `HandShape.h`,
+  `ComputerTurn.h`, `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4) only through
+  `feature/mahjong-table-feature`, so nothing waits on these two entries. `mahjong-bot-rating-in-data` (`ComputerTurn`,
+  `ComputerLevel`, `Arena/`: the second user of facts and formulas; keep its context apart from the rules' facts) and
+  `mahjong-arena-plan-study` (`ComputerTurn`, `Arena/`: new players under the classic, no conflict of meaning).

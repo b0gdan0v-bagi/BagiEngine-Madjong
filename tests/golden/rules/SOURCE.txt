@@ -1,0 +1,18 @@
+The records of the rules as C++ scores them: docs/rules-in-data.md, "The proof before the deletion".
+
+product commit  fb4bbc8 (the code in src/, config/ and CMakeLists.txt is as that commit has it)
+engine commit   f358a4955
+preset          macos-debug
+
+files                     writer (a DISABLED_ case of the test of that name)
+presets/*.xml             none: written by hand
+score_inputs.txt          none: written once, from the scoring tests' inputs (a temporary hook), by hand and from seeds
+scores/*.txt              RulesGoldenScoreTest.DISABLED_WriteScoreBreakdowns
+corpus.txt                RulesGoldenCorpusTest.DISABLED_WriteCorpusHashes
+payments.txt              RulesGoldenPaymentTest.DISABLED_WritePayments
+readers.txt               RulesGoldenPaymentTest.DISABLED_WriteReaders
+conditions/hands.txt      RulesGoldenConditionTest.DISABLED_WriteSeededHands
+conditions/whole.txt      RulesGoldenConditionTest.DISABLED_WriteSeededHands
+conditions/positions.txt  RulesGoldenConditionTest.DISABLED_WritePositions
+logs/*.jsonl              RulesGoldenMatchLogTest.DISABLED_WriteMatchLogs
+arena/*.txt               ArenaRulesGoldenTest.DISABLED_WriteArenaReports (MahjongToolsTests)
