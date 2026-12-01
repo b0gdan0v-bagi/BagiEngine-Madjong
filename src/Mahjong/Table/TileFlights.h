@@ -19,9 +19,6 @@ namespace BECore::Mahjong {
     inline constexpr float kTileFlightSeconds = 0.3f;
     inline constexpr EaseType kTileFlightEase = EaseType::CubicOut;
 
-    /// The tile at `part` of a meld as laid. The one definition: the component draws it and the planner names the tile that flies by it.
-    [[nodiscard]] Tile MeldTileAt(const Meld& meld, int part) noexcept;
-
     /// What a slot of a layout is, without its rectangle: the same key in two layouts names the same thing on the table.
     struct SlotKey {
         SlotRole role = SlotRole::HandTile;

@@ -259,21 +259,12 @@ namespace BECore::Mahjong {
     struct TableLayoutSpec;
 
     /// Lays out the table in the shape of a view of this size (`ShapeOfView`), designed at that shape's size and fitted into the view
-    /// (`LayoutScale`). Deterministic. The zones come from the active spec; with none set the layout has its shape and no slots (and the
-    /// first such call logs it).
-    [[nodiscard]] TableLayout MakeTableLayout(const TableInput& input, float viewWidth = kViewWidth, float viewHeight = kViewHeight);
-
-    /// The same from a spec: the zones are `spec`'s, the tile in each the largest that the zone holds for what the rules allow
-    /// (`TableSolver.h`). A shape the spec does not describe gives no slots. Pure: no active spec, no log.
+    /// (`LayoutScale`): the zones are `spec`'s, the tile in each the largest that the zone holds for what the rules allow
+    /// (`TableSolver.h`). A shape the spec does not describe gives no slots. Deterministic and pure.
     [[nodiscard]] TableLayout MakeTableLayout(const TableInput& input, const TableLayoutSpec& spec, float viewWidth = kViewWidth, float viewHeight = kViewHeight);
 
     /// `MakeTableLayout` into `layout`, which keeps the capacity of its slots, so the table lays itself out every frame without the heap.
-    void RebuildTableLayout(TableLayout& layout, const TableInput& input, float viewWidth = kViewWidth, float viewHeight = kViewHeight);
     void RebuildTableLayout(TableLayout& layout, const TableInput& input, const TableLayoutSpec& spec, float viewWidth = kViewWidth, float viewHeight = kViewHeight);
-
-    /// The spec the overload without one reads; the caller keeps it alive until it sets another or null. Main thread only.
-    void SetActiveTableLayoutSpec(const TableLayoutSpec* spec) noexcept;
-    [[nodiscard]] const TableLayoutSpec* ActiveTableLayoutSpec() noexcept;
 
     /// What is wrong with a spec as a table: the worst table (every zone at what the rules allow) is built for every shape and viewer
     /// (and the phone profile at its least, a middle and its greatest width) and checked against the contract of `TableZones`, `minTileW`,

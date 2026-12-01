@@ -1,8 +1,12 @@
 #pragma once
 
 #include <BECore/UI/UIStrings.h>
+#include <BECore/Utils/EnumUtils.h>
 
 namespace BECore::Mahjong {
+
+    /// What the field of a `TextEntry` holds: a room code or a player's name.
+    CORE_ENUM(TextEntryKind, uint8_t, Code, Name)
 
     /**
      * @brief The text of one form field of the online screens: a room code or a player's name. Plain C++, no SDL, ImGui or scene.
@@ -16,7 +20,7 @@ namespace BECore::Mahjong {
      */
     class TextEntry {
     public:
-        enum class Kind : uint8_t { Code, Name };
+        using Kind = TextEntryKind;
 
         /// The pad's node file has this many key elements, in rows of `kPadKeysPerRow`.
         static constexpr size_t kPadMaxKeys = 48;

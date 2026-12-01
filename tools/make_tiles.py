@@ -21,6 +21,8 @@ Atlas: COLUMNS x ROWS cells of CELL_W x CELL_H pixels, RGBA, transparent outside
 (0..8 dots, 9..17 bamboo, 18..26 characters, 27..30 winds, 31..33 dragons, 34..37 flowers, 38..41 seasons), cell 42 = the back,
 cell 43 = a wall stack seen from above (a STACK_SIZE square in the corner of its cell, the rest transparent). Every theme of the game
 has a back and a stack of its own colours (BACK_SETS): classic is cells 42 / 43, navy 44 / 45, cells 46 / 47 stay for a next theme.
+The free strip below the classic stack's square holds the white pad (WHITE_PAD_*), a solid opaque white square: the game draws its flat
+colours by tinting the inner part of it (the sprite Atlas_White), so they share the texture of the tiles.
 """
 
 import argparse
@@ -40,6 +42,13 @@ TILE_ID_COUNT = 42
 BACK_INDEX = TILE_ID_COUNT
 STACK_INDEX = BACK_INDEX + 1
 STACK_SIZE = 96  # the stack is a square of this many pixels at the top left corner of its cell
+# The white pad, in pixels of the classic stack's cell, and the margin of it that is never sampled, so that linear filtering of the
+# sampled square reads white only. WhiteRect() of src/Mahjong/Table/TileAtlas.h is the sampled square.
+WHITE_PAD_X = 40
+WHITE_PAD_Y = 104
+WHITE_PAD_SIZE = 16
+WHITE_MARGIN = 4
+WHITE_SAMPLE_SIZE = WHITE_PAD_SIZE - 2 * WHITE_MARGIN
 SUPERSAMPLE = 2
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +58,7 @@ TEXTURE_PATH = "assets/tiles/tiles.png"
 SPRITE_PREFIX = "Tile_"
 BACK_SPRITE = "Tile_Back"
 STACK_SPRITE = "Tile_Stack"
+WHITE_SPRITE = "Atlas_White"
 
 Color = tuple[int, int, int]
 
@@ -539,6 +549,19 @@ def draw_stack(canvas: Canvas, colors: BackColors = CLASSIC_BACK) -> None:
         canvas.line(x0 + 9.0, top[1] + 1.8, x1 - 9.0, top[1] + 1.8, 1.6, colors.light)
 
 
+# ----- the white pad -----
+
+def in_white_pad(x: int, y: int) -> bool:
+    return WHITE_PAD_X <= x < WHITE_PAD_X + WHITE_PAD_SIZE and WHITE_PAD_Y <= y < WHITE_PAD_Y + WHITE_PAD_SIZE
+
+
+def paint_white_pad(cell: bytearray) -> None:
+    """Writes the pad straight into a downsampled cell: drawn on the canvas it would get a blended edge."""
+    for y in range(WHITE_PAD_Y, WHITE_PAD_Y + WHITE_PAD_SIZE):
+        start = (y * CELL_W + WHITE_PAD_X) * 4
+        cell[start : start + WHITE_PAD_SIZE * 4] = b"\xff" * (WHITE_PAD_SIZE * 4)
+
+
 # ----- the atlas -----
 
 def draw_pattern(canvas: Canvas, tile_id: int) -> None:
@@ -652,6 +675,7 @@ def render_cells() -> list[bytearray]:
         stack = Canvas()
         draw_stack(stack, colors)
         cells.append(stack.downsample())
+    paint_white_pad(cells[STACK_INDEX])
     return cells
 
 
@@ -738,6 +762,8 @@ def library_xml() -> str:
         x, y = cell_origin(index)
         width, height = (STACK_SIZE, STACK_SIZE) if index in stack_cells() else (CELL_W, CELL_H)
         entries.append((name, TEXTURE_PATH, x, y, width, height))
+    x, y = cell_origin(STACK_INDEX)
+    entries.append((WHITE_SPRITE, TEXTURE_PATH, x + WHITE_PAD_X + WHITE_MARGIN, y + WHITE_PAD_Y + WHITE_MARGIN, WHITE_SAMPLE_SIZE, WHITE_SAMPLE_SIZE))
     for name, texture_path, x, y, width, height in entries + make_icons.sprite_entries():
         lines.append(f'    <sprite name="{name}" texturePath="{texture_path}">')
         lines.append(f'      <srcRect x="{x}" y="{y}" w="{width}" h="{height}" />')
@@ -760,7 +786,7 @@ def alpha_at(rows: list[bytes], x: int, y: int) -> int:
 
 def problems_of(rows: list[bytes]) -> list[str]:
     """What is wrong with an atlas: equal cells, a face that is not opaque in the middle, a tile or the stack that touches a corner of its
-    cell, a stack that is not opaque inside its square or paints outside it, stray pixels."""
+    cell, a stack that is not opaque inside its square or paints outside it (the white pad apart), a white pad that is not solid, stray pixels."""
     problems = []
     cells = [cell_bytes(rows, index) for index in range(CELL_COUNT)]
     names = sprite_names()
@@ -781,8 +807,13 @@ def problems_of(rows: list[bytes]) -> list[str]:
         for dx, dy in ((inset, inset), (STACK_SIZE - 1 - inset, inset), (inset, STACK_SIZE - 1 - inset), (STACK_SIZE - 1 - inset, STACK_SIZE - 1 - inset)):
             if alpha_at(rows, x0 + dx, y0 + dy) != 255:
                 problems.append(f"{names[stack_cell]} is not opaque inside its square at ({dx}, {dy})")
-        if any(alpha_at(rows, x0 + x, y0 + y) for y in range(CELL_H) for x in range(CELL_W) if x >= STACK_SIZE or y >= STACK_SIZE):
+        pad = stack_cell == STACK_INDEX
+        if any(alpha_at(rows, x0 + x, y0 + y) for y in range(CELL_H) for x in range(CELL_W)
+               if (x >= STACK_SIZE or y >= STACK_SIZE) and not (pad and in_white_pad(x, y))):
             problems.append(f"{names[stack_cell]} paints outside its {STACK_SIZE} x {STACK_SIZE} square")
+    x0, y0 = cell_origin(STACK_INDEX)
+    if any(rows[y0 + y][(x0 + x) * 4 : (x0 + x + 1) * 4] != b"\xff" * 4 for y in range(CELL_H) for x in range(CELL_W) if in_white_pad(x, y)):
+        problems.append("the white pad is not solid opaque white")
     for index in range(CELL_COUNT, COLUMNS * ROWS):
         if any(cell_bytes(rows, index)[3::4]):
             problems.append(f"the unused cell {index} is not transparent")

@@ -627,6 +627,25 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Standing(one.rows[3]), "4|Место 1 Вы|1700");
     }
 
+    TEST(ScoreTextTest, TheHeadlineOfATieNamesTwoThreeAndFourSeatsInEveryLanguage) {
+        Match match;
+        ASSERT_TRUE(match.Start(MahjongSettings{}, 1).has_value());
+        EXPECT_STREQ(FormatStandings(En(), match, kAllComputers).headline.c_str(), "Tied for first: Seat 1, Seat 2, Seat 3, Seat 4");
+        EXPECT_STREQ(FormatStandings(Ru(), match, kAllComputers).headline.c_str(), "Делят первое место: Место 1, Место 2, Место 3, Место 4");
+
+        HandSettlement settlement;
+        settlement.kind = ResultKind::Drawn;
+        settlement.deltas = {100, 100, 100, -300};
+        ASSERT_TRUE(match.ApplySettlement(settlement).has_value());
+        EXPECT_STREQ(FormatStandings(En(), match, kDefaultSeatSetup).headline.c_str(), "Tied for first: Seat 1 You, Seat 2, Seat 3");
+        EXPECT_STREQ(FormatStandings(Ru(), match, kDefaultSeatSetup).headline.c_str(), "Делят первое место: Место 1 Вы, Место 2, Место 3");
+
+        settlement.deltas = {0, 0, -100, 100};
+        ASSERT_TRUE(match.ApplySettlement(settlement).has_value());
+        EXPECT_STREQ(FormatStandings(En(), match, kAllComputers).headline.c_str(), "Tied for first: Seat 1, Seat 2");
+        EXPECT_STREQ(FormatStandings(Ru(), match, kAllComputers).headline.c_str(), "Делят первое место: Место 1, Место 2");
+    }
+
     TEST(ScoreTextTest, AllFourSeatsTiedShareTheFirstPlaceAndALoneLastSeatIsFourth) {
         Match match;
         ASSERT_TRUE(match.Start(MahjongSettings{}, 1).has_value());

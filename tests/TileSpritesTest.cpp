@@ -124,6 +124,17 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(expected.h, static_cast<float>(kStackSize));
     }
 
+    TEST_F(TileSpritesTest, TheWhiteSquareIsWhereTheHeaderSaysAndApartFromEveryTileSprite) {
+        const Vector<LibrarySprite> white = ReadLibrarySprites("Atlas_White");
+        ASSERT_EQ(white.size(), 1u);
+        EXPECT_EQ(white[0].texturePath, String(kAtlasPath));
+        EXPECT_TRUE(SameRect(white[0].rect, WhiteRect()));
+        EXPECT_TRUE(InView(WhiteRect(), static_cast<float>(kAtlasWidth), static_cast<float>(kAtlasHeight), 0.0f));
+        for (const LibrarySprite& sprite : _sprites) {
+            EXPECT_TRUE(Apart(WhiteRect(), sprite.rect)) << sprite.name.c_str();
+        }
+    }
+
     TEST_F(TileSpritesTest, SpriteNamesAreDistinctAndFollowTheNotation) {
         EXPECT_EQ(SpriteName(*TryParse("5p")), String("Tile_5p"));
         EXPECT_EQ(SpriteName(*TryParse("Ew")), String("Tile_Ew"));

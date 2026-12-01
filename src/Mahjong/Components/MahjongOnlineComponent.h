@@ -106,6 +106,8 @@ namespace BECore::Mahjong {
         void PublishVariables(const OnlineClient& client, const UIStrings& strings);
         void PublishPages(const OnlineClient& client);
         void PublishPad(const UIStrings& strings);
+        /// Puts @p pad on the keys of the entry page and shows the keys and rows it fills.
+        void PublishPadKeys(const Vector<String>& pad);
         void PublishRooms(const OnlineClient& client, const UIStrings& strings);
         void SetItem(size_t item, bool visible);
         void SetPadKey(size_t key, bool visible);

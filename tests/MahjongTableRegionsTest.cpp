@@ -11,11 +11,6 @@ namespace BECore::Mahjong::Tests {
 
         class MahjongTableRegionsTest : public MahjongTableTestBase {
         protected:
-            void TearDown() override {
-                SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
-                MahjongTableTestBase::TearDown();
-            }
-
             /// The windows the table is drawn in: the design of each shape and every window of the touch checks (the phone profile among them).
             static Vector<MatrixWindow> Windows() {
                 Vector<MatrixWindow> windows;
@@ -49,8 +44,6 @@ namespace BECore::Mahjong::Tests {
                     ExpectHoldsTheRegionsOfTheLayout(node, where);
                 }
             }
-
-            TableLayoutSpec _changed;
         };
 
         TEST_F(MahjongTableRegionsTest, EveryTableCanvasHoldsTheRegionsOfTheLayoutInEveryShapeAndProfile) {
@@ -86,19 +79,19 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("shipped"));
             const Rect before = Require(Require(Canvas("Hud")).GetRegions().Find(PoolString::Intern(kMoveLineRegionName)));
 
-            _changed = ShippedTableLayoutSpec();
-            ShapeSpec& shape = _changed.Shape(TableShape::Landscape);
+            TableLayoutSpec changed = ShippedTableLayoutSpec();
+            ShapeSpec& shape = changed.Shape(TableShape::Landscape);
             auto it = std::find_if(shape.freeRegions.begin(), shape.freeRegions.end(), [](const FreeRegion& region) { return region.name == kMoveLineRegionName; });
             ASSERT_NE(it, shape.freeRegions.end());
             it->rect.x += 0.01f;
-            SetActiveTableLayoutSpec(&_changed);
+            _table->UseLayoutSpec(changed);
             Draw();
 
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("moved"));
             const Rect after = Require(Require(Canvas("Hud")).GetRegions().Find(PoolString::Intern(kMoveLineRegionName)));
             EXPECT_GT(after.x, before.x);
 
-            SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
+            _table->UseLayoutSpec(ShippedTableLayoutSpec());
             Draw();
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("back"));
             EXPECT_FLOAT_EQ(Require(Require(Canvas("Hud")).GetRegions().Find(PoolString::Intern(kMoveLineRegionName))).x, before.x);
@@ -109,11 +102,11 @@ namespace BECore::Mahjong::Tests {
             Draw();
             ASSERT_NE(Require(Canvas("Actions")).GetRegions().Find(PoolString::Intern(kHintRegionName)), nullptr);
 
-            _changed = ShippedTableLayoutSpec();
-            ShapeSpec& shape = _changed.Shape(TableShape::Landscape);
+            TableLayoutSpec changed = ShippedTableLayoutSpec();
+            ShapeSpec& shape = changed.Shape(TableShape::Landscape);
             shape.freeRegions.erase(std::remove_if(shape.freeRegions.begin(), shape.freeRegions.end(), [](const FreeRegion& region) { return region.name == kHintRegionName; }),
                                     shape.freeRegions.end());
-            SetActiveTableLayoutSpec(&_changed);
+            _table->UseLayoutSpec(changed);
             Draw();
 
             ASSERT_NO_FATAL_FAILURE(ExpectEveryCanvasHoldsTheRegions("without table.hint"));

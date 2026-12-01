@@ -1,7 +1,8 @@
 #include "ScoreText.h"
 
+#include <EASTL/algorithm.h>
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Table/SeatName.h>
-#include <Mahjong/Table/TileFlights.h>
 
 namespace BECore::Mahjong {
 
@@ -30,6 +31,9 @@ namespace BECore::Mahjong {
         }
 
         constexpr StringView kNoCell = "-";
+
+        /// The headline of a tie, by the number of the seats that share the first place, from two on: a whole sentence each.
+        constexpr Array<StringView, kSeatCount - 1> kTiedKeys{"matchover.tied2", "matchover.tied3", "matchover.tied4"};
 
         constexpr Array<StringView, 5> kColumnKeys{"handover.col.seat", "handover.col.wind", "handover.col.hand", "handover.col.change", "handover.col.total"};
 
@@ -73,7 +77,7 @@ namespace BECore::Mahjong {
         /// 2^doubles, kept inside a 64-bit number; the clamp only matters for made-up input (a real score saturates at INT_MAX first).
         int64_t Multiplier(int doubles) noexcept {
             constexpr int kMostDoubles = 40;
-            return int64_t{1} << std::clamp(doubles, 0, kMostDoubles);
+            return int64_t{1} << eastl::clamp(doubles, 0, kMostDoubles);
         }
 
         String WinHeadline(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatWho& who) {
@@ -217,23 +221,25 @@ namespace BECore::Mahjong {
         if (tied == 1) {
             table.headline = Tr(strings, "matchover.wins", {{"winner", SeatLabel(strings, order[0], who)}});
         } else {
-            String names;
-            for (int i = 0; i < tied; ++i) {
-                names += Format("{}{}", i > 0 ? ", " : "", SeatLabel(strings, order[i], who));
-            }
-            table.headline = Tr(strings, "matchover.tied", {{"seats", names}});
+            static_assert(kSeatCount == 4, "a placeholder per seat");
+            const WordArg names[] = {{"first", table.rows[0].name}, {"second", table.rows[1].name}, {"third", table.rows[2].name}, {"fourth", table.rows[3].name}};
+            table.headline = Tr(strings, kTiedKeys[tied - 2], Span<const WordArg>(names, static_cast<size_t>(tied)));
         }
         return table;
     }
 
     String FormatCoachTally(const UIStrings& strings, const CoachTally& hand, const CoachTally& match) {
+        return CoachTallyText(strings, hand, match, "coach.tally.hand", "coach.tally.match");
+    }
+
+    String CoachTallyText(const UIStrings& strings, const CoachTally& hand, const CoachTally& match, StringView handKey, StringView matchKey) {
         if (match.moves <= 0) {
             return {};
         }
         if (hand.moves <= 0) {
-            return Tr(strings, "coach.tally.match", {{"agreed", Format("{}", match.agreed)}, {"moves", Format("{}", match.moves)}});
+            return Tr(strings, matchKey, {{"agreed", Format("{}", match.agreed)}, {"moves", Format("{}", match.moves)}});
         }
-        return Tr(strings, "coach.tally.hand",
+        return Tr(strings, handKey,
                   {{"agreed", Format("{}", hand.agreed)}, {"moves", Format("{}", hand.moves)}, {"matchAgreed", Format("{}", match.agreed)}, {"matchMoves", Format("{}", match.moves)}});
     }
 

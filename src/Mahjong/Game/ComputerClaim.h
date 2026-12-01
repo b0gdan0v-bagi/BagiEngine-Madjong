@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Game/ComputerTurn.h>
 
 namespace BECore::Mahjong {
@@ -85,14 +86,14 @@ namespace BECore::Mahjong {
     [[nodiscard]] Optional<WaitingKong> RateWaitingKong(const TableView& view);
 
     /// The rule of the window that decided (the numbers of the list in `ChooseClaimAction`).
-    enum class ClaimStep {
-        Mahjong,      // 1
-        WaitingHand,  // 2: the hand waits and the claim would break the wait (or nothing kept the wait)
-        WaitingKong,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth more than the pass
-        WaitingPass,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth no more than the pass
-        Claim,        // 3: an acceptable claim was chosen (also when a roll of `skipClaimPercent` passed it, and a handoff placeholder)
-        NoGain,       // 4: nothing acceptable
-    };
+    CORE_ENUM(ClaimStep, uint8_t,
+              Mahjong,      // 1
+              WaitingHand,  // 2: the hand waits and the claim would break the wait (or nothing kept the wait)
+              WaitingKong,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth more than the pass
+              WaitingPass,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth no more than the pass
+              Claim,        // 3: an acceptable claim was chosen (also when a roll of `skipClaimPercent` passed it, and a handoff placeholder)
+              NoGain        // 4: nothing acceptable
+    )
 
     /// The chosen action and the rule that chose it.
     struct ClaimDecision {

@@ -305,11 +305,6 @@ namespace BECore::Mahjong {
         return settled;
     }
 
-    Optional<HandSettlement> TableSession::LastSettlement() const {
-        const Vector<HandSettlement>& history = _match.History();
-        return history.empty() ? std::nullopt : Optional<HandSettlement>(history.back());
-    }
-
     bool TableSession::HandoffPending() const {
         return !_remote && PersonCount() >= 2 && ActorIsPerson() && Actor() != _viewer;
     }

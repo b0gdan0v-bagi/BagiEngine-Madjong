@@ -9,6 +9,7 @@
 #include <BECore/Scene/Scene.h>
 #include <BECore/UI/UIBoxMesh.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <BECore/UI/UIColor.h>
 #include <BECore/UI/UIEnvironment.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UITextComponent.h>
@@ -20,8 +21,10 @@
 #include <Events/RenderEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableComponent.gen.hpp>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Platform.h>
 #include <Mahjong/Table/CallingMarks.h>
@@ -64,9 +67,6 @@ namespace BECore::Mahjong {
         };
 
         constexpr StringView kRevealAction = "MahjongReveal";
-        [[nodiscard]] constexpr bool SameColor(const Color& a, const Color& b) noexcept {
-            return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
-        }
         /// The tint of a turned tile: white leaves the atlas as it is (the plain `DrawTexture` has the same default).
         constexpr Color kUntinted{255, 255, 255, 255};
         constexpr Color kPlainFace{238, 230, 205, 255};
@@ -98,17 +98,6 @@ namespace BECore::Mahjong {
         /// The node of the hints' button: shown with `Actions`; `ActionsCompact` holds a `HintButton` of its own.
         PoolString HintsButtonNode() {
             return Ids::HintsButton;
-        }
-
-        /// The canvas on the node `nodeName`; null when the scene has none. `Actions` and `ActionsCompact` hold the same elements by name and
-        /// exactly one is shown (`NeedsCompactActions`), so a frame looks both canvases up once.
-        IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {
-            for (const auto& child : scene.GetRootNode().GetChildren()) {
-                if (child->GetName() == nodeName) {
-                    return child->GetComponent<UICanvasComponent>();
-                }
-            }
-            return {};
         }
 
         /// Whether the two lists name the same regions at the same rectangles, in the same order.
@@ -398,22 +387,22 @@ namespace BECore::Mahjong {
 
         /// The emblem of a seat in its ring box, then the turn ring and the calling ring over it (both can show together). Without the atlas
         /// the calling ring falls back to a frame on the box; the turn is the plate's own frame then.
-        void DrawEmblem(IRenderer& renderer, ITexture* atlas, const Rect& box, SeatKind kind, ComputerLevel level, bool turn, bool calling, float unit) {
+        void DrawEmblem(IRenderer& renderer, ITexture* atlas, const Rect& box, const SeatPlateFacts& facts, float unit) {
             const auto drawCell = [&](int cell, const Color& tint) {
                 const Rect source = EmblemRect(cell);
                 renderer.DrawTexture(*atlas, &source, box.x, box.y, box.w, box.h, tint);
             };
             if (atlas == nullptr) {
-                if (calling) {
+                if (facts.calling) {
                     DrawFrame(renderer, box, kCallingFrameWidth * unit, kCallingFrame);
                 }
                 return;
             }
-            drawCell(kind == SeatKind::Computer ? ComputerCell(level) : PersonCell(), kUntinted);
-            if (turn) {
+            drawCell(facts.kind == SeatKind::Computer ? ComputerCell(facts.level) : PersonCell(), kUntinted);
+            if (facts.turn) {
                 drawCell(kTurnRingCell, kSeatTurnFrame);
             }
-            if (calling) {
+            if (facts.calling) {
                 drawCell(kCallingRingCell, kCallingFrame);
             }
         }
@@ -466,7 +455,7 @@ namespace BECore::Mahjong {
 
     ITexture* MahjongTableComponent::FeltTexture(IRenderer& renderer) {
         BE_PROFILE_SCOPE("MahjongTable::FeltTexture");
-        if (_feltRenderer != 0 && !SameColor(_feltColor, _palette.felt)) {
+        if (_feltRenderer != 0 && !ColorsEqual(_feltColor, _palette.felt)) {
             ReleaseFelt();  // the frame before may still read the old texture
         }
         if (renderer.GetId() != _feltRenderer) {
@@ -515,18 +504,18 @@ namespace BECore::Mahjong {
         if (!configs.HasConfig(name)) {
             return;
         }
-        const TableLayoutOfferResult offer = OfferTableLayoutSpec(configs.GetConfig(name).GetPugiNode());
+        TableLayoutOfferResult offer = OfferTableLayoutSpec(configs.GetConfig(name).GetPugiNode(), _layoutSpec ? &*_layoutSpec : nullptr);
         if (offer.outcome != TableLayoutOffer::Rejected) {
             _layoutRefused.clear();
             if (offer.outcome == TableLayoutOffer::Applied) {
+                _layoutSpec = eastl::move(offer.spec);
                 LOG_INFO("MahjongTableComponent: the table layout of 'TableLayout' is in use");
             }
             return;
         }
         String text;
         for (const String& error : offer.errors) {
-            text += error;
-            text += '\n';
+            AppendFormat(text, "{}\n", error);
         }
         if (text != _layoutRefused) {
             _layoutRefused = text;
@@ -889,7 +878,6 @@ namespace BECore::Mahjong {
 
     MahjongTableComponent::NewMoves MahjongTableComponent::FollowMoves(const MahjongGame& game) {
         BE_PROFILE_SCOPE("MahjongTable::FollowMoves");
-        BE_PROFILE_SCOPE("MahjongTable::FollowMoves");
         const Match& match = game.GetMatch();
         const Vector<HandMove>& moves = match.Hand().Moves();
         const SeenHand now = SeenHandOf(game);
@@ -934,7 +922,6 @@ namespace BECore::Mahjong {
     }
 
     void MahjongTableComponent::PlanBatch(const TableSnapshot& before, const NewMoves& news, const HandModel& hand) {
-        BE_PROFILE_SCOPE("MahjongTable::PlanBatch");
         BE_PROFILE_SCOPE("MahjongTable::PlanBatch");
         const TableLayout& was = before.layout;
         const TableLayout& now = _shown.layout;
@@ -1027,6 +1014,9 @@ namespace BECore::Mahjong {
             _computerClock = 0.0f;
             return;
         }
+        if (_refused && _refused->version == session.Version() && _refused->starts == session.StartCount()) {
+            return;  // the same table would refuse again, once every frame
+        }
         if (_step && (_step->version != session.Version() || _step->starts != session.StartCount())) {
             // A control action, a new match or a person got in between: the answer is for a table that is gone. The pause already spent stays
             _thinking.Drop();
@@ -1058,6 +1048,7 @@ namespace BECore::Mahjong {
             }
             if (!stepped->has_value()) {
                 LOG_ERROR("MahjongTableComponent: a computer seat's action was refused");
+                _refused = StepInProgress{job->Version(), job->StartCount()};
                 DropComputerStep();
                 return;
             }
@@ -1345,7 +1336,13 @@ namespace BECore::Mahjong {
         FillInput(_input, hand, bottom);
         TableInput& input = _input;
         input.profile = profile;
-        RebuildTableLayout(_shown.layout, input, viewWidth, viewHeight);
+        if (!_layoutSpec && !_noLayoutSpecLogged) {
+            // A wiring mistake the player would otherwise see only as an empty table
+            _noLayoutSpecLogged = true;
+            LOG_ERROR("MahjongTableComponent: no table layout spec (the config 'TableLayout'), the table has no tiles");
+        }
+        static const TableLayoutSpec kNoLayoutSpec;  // describes no shape, so it gives no slots
+        RebuildTableLayout(_shown.layout, input, _layoutSpec ? *_layoutSpec : kNoLayoutSpec, viewWidth, viewHeight);
         PublishRegions(_shown.layout);
         FillSnapshot(_shown, hand, faces, bottom);
         PlanBatch(before, news, hand);
@@ -1425,29 +1422,41 @@ namespace BECore::Mahjong {
                 fill(Rect{upright.x + insetX, upright.y + insetY, upright.w - 2.0f * insetX, upright.h - 2.0f * insetY}, PlainMarkColor(*face));
             }
         };
+        // A shadow layer is the atlas's white tinted, not a plain fill, which would end the batch of the faces at every tile
+        constexpr Rect white = WhiteRect();
+        const auto drawShadowLayer = [&](const Rect& part, const Color& color) {
+            if (_atlas) {
+                renderer.DrawTexture(*_atlas, &white, part.x, part.y, part.w, part.h, color);
+            } else {
+                renderer.DrawFilledRect(part.x, part.y, part.w, part.h, color);
+            }
+        };
         // Two layers, drawn under the marks so the gold frame of a pending discard lies even over both
         const auto drawShadow = [&](const Rect& rect) {
             const float margin = kTileShadowSoftMargin * unit;
-            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit - margin, rect.y + kTileShadowOffset * unit - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin, kTileShadowSoft);
-            renderer.DrawFilledRect(rect.x + kTileShadowOffset * unit, rect.y + kTileShadowOffset * unit, rect.w, rect.h, kTileShadow);
+            const float offset = kTileShadowOffset * unit;
+            drawShadowLayer(Rect(rect.x + offset - margin, rect.y + offset - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin), kTileShadowSoft);
+            drawShadowLayer(Rect(rect.x + offset, rect.y + offset, rect.w, rect.h), kTileShadow);
         };
         const auto drawTile = [&](const Rect& rect, const TilePlacement& place, Optional<Tile> face) {
             drawShadow(rect);
             drawFace(place, face);
         };
 
-        // The centre panel and the seat plates read public data only, so they show under the cover and for a spectator; the dealer is East
-        // of the hand shown
+        // The centre panel and the seat plates show public facts only, so they show under the cover and for a spectator
+        const Array<SeatPlateFacts, kSeatCount> facts = MakeSeatPlateFacts(session, hand);
         const Seat turnSeat = TurnSeat(session, hand);
         const Rect& panel = layout.zones.centerPanel;
         DrawPanel(renderer, panel, unit, false);
         const float corner = kSeatPlateCorner * unit;
-        if (IsSeat(turnSeat)) {
-            const Rect light = InsetAlong(PanelTurnLight(panel, SeatPosition(bottom, turnSeat), kPanelTurnLightWidth * unit), corner);
-            renderer.DrawFilledRect(light.x, light.y, light.w, light.h, kPanelTurnLight);
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if (facts[seat].turn) {
+                const Rect light = InsetAlong(PanelTurnLight(panel, SeatPosition(bottom, seat), kPanelTurnLightWidth * unit), corner);
+                renderer.DrawFilledRect(light.x, light.y, light.w, light.h, kPanelTurnLight);
+            }
         }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (hand.SeatWind(seat) == Wind::East) {
+            if (facts[seat].dealer) {
                 const Rect mark = PanelDealerMark(panel, SeatPosition(bottom, seat), kDealerMarkHeight * unit);
                 renderer.DrawFilledRect(mark.x, mark.y, mark.w, mark.h, kPanelDealerMark);
             }
@@ -1456,13 +1465,12 @@ namespace BECore::Mahjong {
         // The blink and frame of the last claim window go over the plate, its dealer bar and its emblem
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const Rect& box = layout.zones.seatPlates[seat];
-            DrawPanel(renderer, box, unit, seat == turnSeat);
-            if (hand.SeatWind(seat) == Wind::East) {
+            DrawPanel(renderer, box, unit, facts[seat].turn);
+            if (facts[seat].dealer) {
                 const Rect bar = InsetAlong(Rect(box.x, box.y, box.w, kDealerMarkHeight * unit), corner);
                 renderer.DrawFilledRect(bar.x, bar.y, bar.w, bar.h, kDealerMark);
             }
-            // The same public reads as `MakeSeatPlates`, without its words: no string is made per frame
-            DrawEmblem(renderer, _emblems.Get(), EmblemBox(box, unit), session.KindOf(seat), session.LevelOf(seat), seat == turnSeat, hand.GetHand(seat).callingDeclared, unit);
+            DrawEmblem(renderer, _emblems.Get(), EmblemBox(box, unit), facts[seat], unit);
             if (_lostLeft > 0.0f) {
                 if (seat == _lostWinner && BlinkIsOn(Seconds(kClaimLostSeconds) - _lostLeft, Seconds(kClaimBlinkSeconds))) {
                     DrawPanelTint(renderer, box, unit, kClaimHighlight);

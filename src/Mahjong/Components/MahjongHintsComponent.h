@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BECore/Scene/Components/PointerTargetComponent.h>
+#include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Table/DangerMarks.h>
 #include <Mahjong/Table/HintCard.h>
 
@@ -15,6 +16,12 @@ namespace BECore {
 namespace BECore::Mahjong {
 
     class MahjongGame;
+
+    /// What the coach's card says: nothing, the advice of the table or the note of the ledger.
+    CORE_ENUM(HintCardSource, uint8_t, None, Advice, Note)
+
+    /// What the room's line about hints says; `None` hides it.
+    CORE_ENUM(RoomHintsState, uint8_t, None, Allowed, AllowedOff, NotAllowed)
 
     /**
      * @brief The hints of the table (`Table/Hints.h`): the node `Hints` (`config/nodes/MahjongHints.xml`) carries this component and the canvas it
@@ -33,7 +40,7 @@ namespace BECore::Mahjong {
      *
      * **The marks** are drawn over the layout of the last draw of `MahjongTableComponent`, which draws first. `HintButton` is shown by name in
      * both the nodes `HintsButton` and `ActionsCompact` (the table component swaps the canvases) and is a **switch** (`MahjongHintAdvice`,
-     * ignored when the button is not offered; its state is the component's and is not saved); `ExplainAdviceFor` names the same action as
+     * ignored when the button is not offered; its state is the component's and is not saved); `ExplainAdvice` names the same action as
      * `AdviceFor(view)`.
      *
      * **The card of the coach.** The ledger of the game (`MahjongGame::GetCoach()`) holds the note of the person's last differing move; while it
@@ -125,8 +132,7 @@ namespace BECore::Mahjong {
         CoachHandKey _coachHand;                ///< the hand that note was first seen in
         uint64_t _coachPublished = 0;           ///< the version of the note that is up
 
-        /// What the card says: nothing, the advice of the table or the note of the ledger.
-        enum class CardSource : uint8_t { None, Advice, Note };
+        using CardSource = HintCardSource;
         /// What the card depends on: when it is equal to the last published one, nothing is made again.
         struct CardKey {
             CardSource source = CardSource::None;
@@ -138,8 +144,7 @@ namespace BECore::Mahjong {
         };
         CardKey _cardKey;
 
-        /// What the line of the room says; `None` hides it.
-        enum class RoomHintsWord : uint8_t { None, Allowed, AllowedOff, NotAllowed };
+        using RoomHintsWord = RoomHintsState;
         RoomHintsWord _roomWord = RoomHintsWord::None;  ///< the word on the canvas
         uint64_t _roomStringsVersion = 0;               ///< `UIStrings::GetVersion()` it was worded with
 

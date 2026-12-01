@@ -71,11 +71,15 @@ namespace BECore::Mahjong {
         return player.Choose(view);
     }
 
-    Optional<Explanation> ExplainAdviceFor(const TableView& view) {
-        return ExplainAdvice(view);
+    int WaitCopies(const ClaimExplanation& claim) noexcept {
+        int copies = 0;
+        for (const TileCopies& wait : claim.waits) {
+            copies += wait.unseen;
+        }
+        return copies;
     }
 
-    String AdviceText(const UIStrings& strings, const TableView& view, const HandAction& advice) {
+    String AdviceText(const UIStrings& strings, Tile pending, const HandAction& advice) {
         const char* key = AdviceKey(advice);
         switch (advice.kind) {
             case ActionKind::Discard:
@@ -89,7 +93,7 @@ namespace BECore::Mahjong {
                     return Tr(strings, key, {{"first", TileName(strings, tiles[0])}, {"second", TileName(strings, tiles[1])}, {"third", TileName(strings, tiles[2])}});
                 }
                 if (advice.claim == ClaimKind::Pung || advice.claim == ClaimKind::Kong) {
-                    return Tr(strings, key, {{"tile", TileName(strings, view.pendingTile)}});
+                    return Tr(strings, key, {{"tile", TileName(strings, pending)}});
                 }
                 return Tr(strings, key);
             case ActionKind::DeclareWin:

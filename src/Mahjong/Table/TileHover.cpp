@@ -1,7 +1,7 @@
 #include "TileHover.h"
 
 #include <BECore/UI/UITooltip.h>
-#include <Mahjong/Table/TileFlights.h>
+#include <Mahjong/Game/HandShape.h>
 
 namespace BECore::Mahjong {
 

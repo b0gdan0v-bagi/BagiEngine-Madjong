@@ -223,7 +223,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(hand.size(), static_cast<size_t>(kDealtTiles));
         const TileCounts counts = CountTiles(hand);
         EXPECT_TRUE(IsWaiting(counts, 0, TileCounts{}));
-        const Vector<Tile> waits = WinningTiles(counts, 0);
+        const Vector<Tile> waits = WinningTiles(counts, 0, TileCounts{});
         EXPECT_EQ(waits.size(), 2u);  // "this hand waits for two kinds"
         for (const Tile wait : waits) {
             TileCounts completed = counts;

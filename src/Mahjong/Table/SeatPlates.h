@@ -1,7 +1,7 @@
 #pragma once
 
 #include <EASTL/array.h>
-#include <Mahjong/Game/Match.h>
+#include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Table/Words.h>
 
@@ -15,15 +15,9 @@ namespace BECore::Mahjong {
     /// could claim.
     [[nodiscard]] Seat TurnSeat(const TableSession& session, const HandModel& hand);
 
-    /// What the plate of one seat says. The wind, the points and the dealer are the centre panel's (`MakeCenterPanel`); the table paints
-    /// the dealer bar of the plate from the winds of the hand. Public data only, so it is the same under the hot-seat cover, for a
-    /// spectator and at the end of a hand.
-    struct SeatPlateText {
-        /// The seat at this screen position.
-        Seat seat = 0;
-        /// `SeatLabel` without the wind: the number and "You" for the one person of a local table; in a room the player's name (a computer
-        /// keeps its number) and "You" on the viewer's seat.
-        String name;
+    /// What the table marks a seat with, on its plate and on the centre panel. Public data only, so it is the same under the hot-seat
+    /// cover, for a spectator and at the end of a hand.
+    struct SeatPlateFacts {
         /// A person or a computer (`session.KindOf`): the emblem of the plate.
         SeatKind kind = SeatKind::Person;
         /// The level of the seat (`session.LevelOf`); a person has one too, which the emblem ignores.
@@ -33,6 +27,18 @@ namespace BECore::Mahjong {
         /// The seat has declared its calling hand (`callingDeclared`, public). The flag stays until the next deal, so at a hand's end it
         /// still tells who had declared.
         bool calling = false;
+        /// The seat holds East in the hand shown (read from the winds of `hand`: after the last hand `Match::East()` is the next one's).
+        bool dealer = false;
+    };
+
+    /// The facts of the four seats, indexed by seat. Makes no string and allocates nothing: the table asks in every frame.
+    [[nodiscard]] Array<SeatPlateFacts, kSeatCount> MakeSeatPlateFacts(const TableSession& session, const HandModel& hand);
+
+    /// The words of the plate of one seat; the wind and the points are the centre panel's (`MakeCenterPanel`).
+    struct SeatPlateText {
+        /// `SeatLabel` without the wind: the number and "You" for the one person of a local table; in a room the player's name (a computer
+        /// keeps its number) and "You" on the viewer's seat.
+        String name;
     };
 
     /// Design units inside the plate (`kSeatPlateW` x `kSeatPlateH`): the emblem's ring box is centred at the top below the dealer bar,
@@ -52,6 +58,6 @@ namespace BECore::Mahjong {
 
     /// The four plates by screen position (0 bottom, 1 right, 2 top, 3 left; `SeatAtPosition(BottomSeat(session), position)` is the seat
     /// at each).
-    [[nodiscard]] Array<SeatPlateText, kSeatCount> MakeSeatPlates(const UIStrings& strings, const TableSession& session, const Match& match);
+    [[nodiscard]] Array<SeatPlateText, kSeatCount> MakeSeatPlates(const UIStrings& strings, const TableSession& session);
 
 }  // namespace BECore::Mahjong

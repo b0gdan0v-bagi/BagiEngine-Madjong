@@ -1,5 +1,6 @@
 #include "RulesText.h"
 
+#include <EASTL/algorithm.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/Score.h>
@@ -475,7 +476,7 @@ namespace BECore::Mahjong {
     }
 
     String RulesPagerText(const UIStrings& strings, int page) {
-        const int shown = std::clamp(page, 0, std::max(RulesPageCount() - 1, 0)) + 1;
+        const int shown = eastl::clamp(page, 0, eastl::max(RulesPageCount() - 1, 0)) + 1;
         return Tr(strings, "rules.pager", {{"n", Format("{}", shown)}, {"total", Format("{}", RulesPageCount())}});
     }
 

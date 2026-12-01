@@ -51,6 +51,10 @@ namespace BECore::Mahjong {
         return kind == MeldKind::Kong ? kTilesPerKong : kTilesPerSet;
     }
 
+    /// The tile at `part` (`0 .. MeldTileCount(meld.kind) - 1`) of a meld as laid: a chow runs up from `meld.first`, every tile of a
+    /// pung or a kong is `meld.first` (invalid for a kong the viewer may not see).
+    [[nodiscard]] Tile MeldTileAt(const Meld& meld, int part) noexcept;
+
     /// Counts the playable tiles of `tiles` (a bonus or an invalid tile is skipped).
     [[nodiscard]] TileCounts CountTiles(const Vector<Tile>& tiles) noexcept;
 
@@ -96,13 +100,9 @@ namespace BECore::Mahjong {
      * the returned kind makes `IsWinningShape`. In the order of the tile ids. Empty when the hand is not waiting or the tile count is
      * wrong.
      *
-     * A kind the hand already holds four times in `counts` is not offered. The copies in the seat's own melds are not seen here, so a
-     * seat with melds uses the overloads below.
+     * A kind whose four copies are all in `counts` and `meldTiles` (the tiles of the seat's melds, `CountMeldTiles`) is not offered:
+     * the seat cannot win on a fifth copy.
      */
-    [[nodiscard]] Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount);
-
-    /// As above, and a kind whose four copies are all in `counts` and `meldTiles` (the tiles of the seat's melds, `CountMeldTiles`)
-    /// is not offered either: the seat cannot win on a fifth copy.
     [[nodiscard]] Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles);
 
     /// Whether `WinningTiles(counts, meldCount, meldTiles)` is not empty, cheaper: it stops at the first winning kind.

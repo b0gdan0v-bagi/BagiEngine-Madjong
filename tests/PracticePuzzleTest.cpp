@@ -35,7 +35,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The advice on `view` is a plain discard that stands clearly apart, so only a filter of its own can refuse the position.
         bool AsksAClearDiscard(const TableView& view) {
-            const Optional<Explanation> explained = ExplainAdviceFor(view);
+            const Optional<Explanation> explained = ExplainAdvice(view);
             return explained.has_value() && explained->turn.has_value() && explained->turn->step == TurnStep::Discard && IsClearBest(Rated(view));
         }
 
@@ -206,7 +206,7 @@ namespace BECore::Mahjong::Tests {
             const Match match = MatchOn(SpecOf(kTwoSidedWait, "Ww"));
             const TableView view = MakeTableView(match.Hand(), kSeat0);
             ASSERT_TRUE(IsClearBest(Rated(view)));
-            ASSERT_EQ(Require(ExplainAdviceFor(view)).turn->step, TurnStep::Declare);
+            ASSERT_EQ(Require(ExplainAdvice(view)).turn->step, TurnStep::Declare);
             EXPECT_FALSE(MakePracticePuzzle(match, kSeat0).has_value());
         }
 

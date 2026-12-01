@@ -37,11 +37,6 @@ namespace BECore::Mahjong::Tests {
                 MahjongHudComponent::GetActive()->UseConfigManager(&_configs);
             }
 
-            void TearDown() override {
-                SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
-                MahjongTableTestBase::TearDown();
-            }
-
             Path LayoutFile() const {
                 return Path(_folder.PathOf("config/TableLayout.xml"));
             }
@@ -80,7 +75,6 @@ namespace BECore::Mahjong::Tests {
             BECore::Tests::TestTempFolder _folder{"mahjong_config_reload"};
             FileSystem _fileSystem;
             ConfigManager _configs{_fileSystem};
-            TableLayoutSpec _moved;
         };
 
         TEST_F(MahjongConfigReloadTest, ASpecSetWhileTheTableIsDrawnShowsAtTheNextDrawAndBackAgain) {
@@ -89,15 +83,15 @@ namespace BECore::Mahjong::Tests {
             const Rect shipped = TopHand();
             ASSERT_GT(shipped.w, 0.0f);
 
-            _moved = ShippedTableLayoutSpec();
-            _moved.Shape(TableShape::Landscape).seats[2].hand.rect.x = kMovedHandX;
-            SetActiveTableLayoutSpec(&_moved);
+            TableLayoutSpec changed = ShippedTableLayoutSpec();
+            changed.Shape(TableShape::Landscape).seats[2].hand.rect.x = kMovedHandX;
+            _table->UseLayoutSpec(changed);
             Draw();
             const Rect moved = TopHand();
             EXPECT_GT(moved.x, shipped.x + 1.0f);
             EXPECT_FLOAT_EQ(moved.w, shipped.w);
 
-            SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
+            _table->UseLayoutSpec(ShippedTableLayoutSpec());
             Draw();
             EXPECT_FLOAT_EQ(TopHand().x, shipped.x);
         }
@@ -148,6 +142,31 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(_configs.ReloadConfig(kTableLayout));
             Draw();
             EXPECT_FLOAT_EQ(TopHand().x, shipped.x);
+        }
+
+        TEST_F(MahjongConfigReloadTest, ATableWithNoSpecHasNoSlotsUntilAGoodFileAndKeepsItAfterARefusedOne) {
+            _table->UseLayoutSpec(std::nullopt);
+            BECore::Tests::LogRecorder recorder;
+            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+            ASSERT_NO_FATAL_FAILURE(WriteLayoutWith("minTileW", kImpossibleTileW));
+            ASSERT_TRUE(_configs.ReloadConfig(kTableLayout));
+            Draw();
+            Draw();
+            LogEvent::Flush();
+            EXPECT_TRUE(_table->GetLayout().slots.empty());
+            EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongTableComponent", "no table layout spec"}), 1u);
+
+            BECore::Tests::WriteFile(LayoutFile(), BECore::Tests::ReadFile(ShippedTableLayoutFile()));
+            ASSERT_TRUE(_configs.ReloadConfig(kTableLayout));
+            Draw();
+            const Rect good = TopHand();
+            ASSERT_GT(good.w, 0.0f);
+
+            ASSERT_NO_FATAL_FAILURE(WriteLayoutWith("minTileW", kImpossibleTileW));
+            ASSERT_TRUE(_configs.ReloadConfig(kTableLayout));
+            Draw();
+            EXPECT_FLOAT_EQ(TopHand().x, good.x);
+            EXPECT_FLOAT_EQ(TopHand().w, good.w);
         }
 
         TEST_F(MahjongConfigReloadTest, AFileThatDoesNotParseChangesNothing) {

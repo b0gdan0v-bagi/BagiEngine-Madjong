@@ -11,6 +11,7 @@ namespace BECore::Mahjong {
 
     namespace {
 
+        /// For the tests only (`ComputerThinking::TasksAlive`): nothing of the game reads it.
         std::atomic<int> g_tasksAlive{0};
         /// `ComputerThinking::SetHeld`: read once per round of a task, relaxed because it orders nothing.
         std::atomic<bool> g_held{false};
@@ -67,7 +68,7 @@ namespace BECore::Mahjong {
             if (state->token.IsCancelled()) {
                 co_return;
             }
-            state->result = std::move(job);
+            state->result = eastl::move(job);
             state->done.store(true, std::memory_order_release);
         }
 
@@ -87,11 +88,11 @@ namespace BECore::Mahjong {
         const bool ready = job.Done();
         _state = New<ComputerThinkingState>(!ready);
         if (ready) {
-            _state->result = std::move(job);
+            _state->result = eastl::move(job);
             _state->done.store(true, std::memory_order_release);
             return false;
         }
-        CoreManager::GetTaskManager().Run(Think(_state, std::move(job)));
+        CoreManager::GetTaskManager().Run(Think(_state, eastl::move(job)));
         return true;
     }
 
@@ -103,7 +104,7 @@ namespace BECore::Mahjong {
         if (!_state || !_state->done.load(std::memory_order_acquire)) {
             return std::nullopt;
         }
-        Optional<ComputerStepJob> finished = std::move(_state->result);
+        Optional<ComputerStepJob> finished = eastl::move(_state->result);
         _state.Reset();
         return finished;
     }

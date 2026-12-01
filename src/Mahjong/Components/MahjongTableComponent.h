@@ -5,12 +5,14 @@
 #include <BECore/Resource/ResourceHandle.h>
 #include <BECore/Scene/Components/PointerTargetComponent.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Components/CanvasTouchFloor.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/DangerMarks.h>
 #include <Mahjong/Table/TableLayout.h>
+#include <Mahjong/Table/TableLayoutSpec.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/TileAtlas.h>
@@ -45,6 +47,9 @@ namespace BECore::Mahjong {
     class MahjongGame;
     class TableSession;
 
+    /// What of a pause that began in a claim window is still to be played with no further pause.
+    CORE_ENUM(ComputerBurst, uint8_t, None, Window, Discard)
+
     /// The pause before a computer seat plays at `Normal` speed; `MahjongGame::GetAnimationSpeed()` scales it, and the flights and the
     /// claim marks with it (`Table/AnimationSpeed.h`).
     inline constexpr float kComputerStepSeconds = 1.0f;
@@ -64,9 +69,10 @@ namespace BECore::Mahjong {
      * tiles are coloured rectangles, so the layout stays visible. The felt is one soft picture stretched over whichever view is active; its
      * vignette hides that the wide and the narrow view are not its design aspect.
      *
-     * **The zones come from data.** The config `TableLayout` is offered to `OfferTableLayoutSpec` at attach and on each
-     * `ConfigChangedEvent` of that name, taken with a plain `Subscribe` so that a change made while the scene is not active is not lost.
-     * Only a spec that passes `CheckTableLayoutSpec` replaces the active one; a refusal is logged once per distinct text.
+     * **The zones come from data.** The table owns the layout spec. The config `TableLayout` is offered to `OfferTableLayoutSpec` at
+     * attach and on each `ConfigChangedEvent` of that name, taken with a plain `Subscribe` so that a change made while the scene is not
+     * active is not lost. Only a spec that passes `CheckTableLayoutSpec` replaces the one in use; a refusal is logged once per distinct
+     * text. With no spec the layout has no slots, and the first draw of a match like that logs it.
      *
      * **The regions** of the layout just built (`MakeTableRegions`) go to the canvases of `kRegionNodes`. The `Table` node is first in the
      * scene, so they are set before those canvases lay out in the same frame; a node the scene lacks is looked for again at the next draw.
@@ -134,6 +140,12 @@ namespace BECore::Mahjong {
         /// own); null goes back to `CoreManager`'s. Reads nothing by itself.
         void UseConfigManager(ConfigManager* configs) noexcept {
             _configManager = configs;
+        }
+
+        /// Lays out with `spec` from the next draw on (none: no slots), until the config `TableLayout` offers another; the spec is not
+        /// checked (a test over a spec of its own).
+        void UseLayoutSpec(Optional<TableLayoutSpec> spec) noexcept {
+            _layoutSpec = eastl::move(spec);
         }
 
         /// Draws with `texture` (made from pixels, `IRenderer::CreateTexture()`) instead of the atlas from the file; a test hands one.
@@ -222,8 +234,8 @@ namespace BECore::Mahjong {
         void ReleaseFelt();
 
         [[nodiscard]] ConfigManager& Configs() const;
-        /// Offers the config `TableLayout`, if there is one, to `OfferTableLayoutSpec` (the node is never kept: a reload invalidates it); a
-        /// refusal is logged once per distinct text.
+        /// Offers the config `TableLayout`, if there is one, to `OfferTableLayoutSpec` against `_layoutSpec` and takes what it hands out
+        /// (the node is never kept: a reload invalidates it); a refusal is logged once per distinct text.
         void OfferTableLayoutConfig();
 
         /// The game when a person has to act and can (Playing, a person to act, no cover), else null.
@@ -276,7 +288,7 @@ namespace BECore::Mahjong {
         void HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore);
         /// The pace of the computers, once a frame: begins a step at the start of its pause and applies it at the pause end (when a running
         /// search is slower, when it arrives, never earlier); the rest of a claim window and the discard after it follow with no pause.
-        /// Drops the step in progress when it can no longer be applied.
+        /// Drops the step in progress when it can no longer be applied. After a refused action nothing is begun until the table moves.
         void PlayComputers(MahjongGame& game, float deltaTime);
         /// Forgets the step in progress: the task is cancelled and nothing is applied. The pause already spent stays when `Version()` or
         /// `StartCount()` moved, so the next frame begins the step again without waiting twice.
@@ -397,16 +409,17 @@ namespace BECore::Mahjong {
         DangerMark _hoverDanger = DangerMark::None;  // the danger mark `tileHoverDanger` words now
         DeclareTurn _declareTurn;                    // the turn `_declareNext` was set on
         float _computerClock = 0.0f;                 // seconds a computer has been waiting to play
-        /// The step of a computer begun and not applied yet: the session `Version()` and `StartCount()` it was begun at.
+        /// A step of a computer: the session `Version()` and `StartCount()` it was begun at.
         struct StepInProgress {
             uint64_t version = 0;
             uint64_t starts = 0;
         };
-        Optional<StepInProgress> _step;
-        ComputerThinking _thinking;  // runs the search of `_step`; ends with the component
+        Optional<StepInProgress> _step;     // begun and not applied yet
+        Optional<StepInProgress> _refused;  // the last step the session refused: while the table is still at it, none is begun
+        ComputerThinking _thinking;         // runs the search of `_step`; ends with the component
         /// After the first step of a pause that was in a claim window: the other computers of the window and the discard after it go
         /// without another pause. `_burstSerial` is the window serial before the first step (for `HoldScoreTableIfBeaten`).
-        enum class Burst : uint8_t { None, Window, Discard };
+        using Burst = ComputerBurst;
         Burst _burst = Burst::None;
         bool _firstInWindow = false;  // the step in progress is the first of its pause and began in a claim window
         int _burstSerial = 0;
@@ -433,6 +446,8 @@ namespace BECore::Mahjong {
 
         ConfigManager* _configManager = nullptr;  // null: `CoreManager`'s
         String _layoutRefused;                    // the text of the refusal logged last, empty when the last offer was not refused
+        Optional<TableLayoutSpec> _layoutSpec;    // the zones of the table: the last spec the config gave, none before the first
+        bool _noLayoutSpecLogged = false;
         static MahjongTableComponent* s_active;
     };
 

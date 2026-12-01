@@ -382,8 +382,7 @@ namespace BECore::Mahjong {
         return parse;
     }
 
-    TableLayoutOfferResult OfferTableLayoutSpec(const pugi::xml_node& root) {
-        static TableLayoutSpec offered;
+    TableLayoutOfferResult OfferTableLayoutSpec(const pugi::xml_node& root, const TableLayoutSpec* inUse) {
         TableLayoutOfferResult result;
         TableLayoutSpecParse parse = ParseTableLayoutSpec(root);
         if (!parse.Ok()) {
@@ -391,8 +390,7 @@ namespace BECore::Mahjong {
             result.errors = eastl::move(parse.errors);
             return result;
         }
-        const TableLayoutSpec* active = ActiveTableLayoutSpec();
-        if (active != nullptr && *active == parse.spec) {
+        if (inUse != nullptr && *inUse == parse.spec) {
             return result;
         }
         result.errors = CheckTableLayoutSpec(parse.spec);
@@ -400,8 +398,7 @@ namespace BECore::Mahjong {
             result.outcome = TableLayoutOffer::Rejected;
             return result;
         }
-        offered = eastl::move(parse.spec);
-        SetActiveTableLayoutSpec(&offered);
+        result.spec = eastl::move(parse.spec);
         result.outcome = TableLayoutOffer::Applied;
         return result;
     }

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <Mahjong/Game/TableSession.h>
-#include <string_view>
 
 namespace BECore::Mahjong {
 
