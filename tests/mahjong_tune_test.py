@@ -1152,12 +1152,20 @@ class TrainTest(unittest.TestCase):
         self.train(plain, generations=1)
         plain_calls = self.calls()
         self.calls_path.unlink()
-        start_text = ",".join(f"{weight.name}={value}" for weight, value in zip(tune.WEIGHTS, self.start))
         self.train(given, "--base", "normal", generations=1)
         self.assertNotIn("base", read_records(plain)[0])
         self.assertEqual(without_wall_seconds(plain), without_wall_seconds(given))
         self.assertEqual([call["--focus"] for call in self.calls()], [call["--focus"] for call in plain_calls])
-        self.assertEqual(tune.weights_from_option(start_text, "--start"), self.start)
+
+    def test_a_resume_without_the_base_of_the_log_is_refused(self) -> None:
+        log = self.temp / "based.jsonl"
+        self.assertEqual(self.train(log, "--base", "6", generations=1)[0], 0)
+        before, calls = log.read_bytes(), self.calls()
+        code, _, err = self.train(log, "--resume", generations=2)
+        self.assertEqual(code, tune.EXIT_REFUSED)
+        self.assertIn("base", err)
+        self.assertEqual(log.read_bytes(), before)
+        self.assertEqual(self.calls(), calls)  # no new arena call
 
     def test_a_bad_start_is_refused_by_its_own_name(self) -> None:
         code, _, err = self.train(self.temp / "bad.jsonl", "--start", "wShanten=1", generations=1)

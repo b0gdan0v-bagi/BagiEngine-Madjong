@@ -416,6 +416,10 @@ def check_header(found: dict, expected: dict) -> None:
     if found.get("rules") != expected.get("rules"):
         raise TuneRefused(f"the log was made under the rules {rules_text(found.get('rules'))}, this command says "
                           f"{rules_text(expected.get('rules'))}; --resume continues the same run")
+    # The same both ways for the base: it is written only when it is not the default.
+    if found.get("base", DEFAULT_BASE) != expected.get("base", DEFAULT_BASE):
+        raise TuneRefused(f"the log was made with base {found.get('base', DEFAULT_BASE)!r}, this command says {expected.get('base', DEFAULT_BASE)!r}; "
+                          f"--resume continues the same run")
     for key in sorted(expected):
         if found.get(key) != expected[key]:
             raise TuneRefused(f"the log was made with {key} {found.get(key)!r}, this command says {expected[key]!r}; --resume continues the same run")
@@ -546,6 +550,7 @@ def train(options: TrainOptions, clock: Callable[[], float] = time.monotonic, ou
     check_ranges(options.train_first, options.seeds, options.generations, options.explore_first, options.monitor_seeds)
     check_log_path(log)
     expected = header_of(options)
+    reference = "Normal" if options.reference() == NORMAL_SPEC else "the start"
     if log.exists() and not options.resume:
         raise TuneRefused(f"{log} exists; --resume continues it, and a log is never overwritten")
     if options.resume and not log.exists():
@@ -561,7 +566,7 @@ def train(options: TrainOptions, clock: Callable[[], float] = time.monotonic, ou
         log.parent.mkdir(parents=True, exist_ok=True)
         append_line(log, header)
         state, generations, previous_seconds = initial_state(options.start_point()), [], 0.0
-        print(f"start weights against {options.reference()} on [{options.explore_first}, {options.explore_first + options.monitor_seeds}): exactly 0, "
+        print(f"start weights against {reference} on [{options.explore_first}, {options.explore_first + options.monitor_seeds}): exactly 0, "
               "as it must be", file=out)
     if options.rules is not None:
         print(f"rules: {rules_text(options.rules.identity)}", file=out)
@@ -576,8 +581,7 @@ def train(options: TrainOptions, clock: Callable[[], float] = time.monotonic, ou
         previous_seconds = record["wallSeconds"]
         monitor = record["monitor"]
         notes = (" (significant)" if monitor["pairedPoints"]["significant"] else "") + (", tie generation" if record["tie"] else "")
-        against = "Normal" if options.reference() == NORMAL_SPEC else "the start"
-        print(f"generation {generation}: the mean against {against} {signed(monitor['pairedPoints'])} points a hand, {signed(monitor['pairedWins'])} wins %"
+        print(f"generation {generation}: the mean against {reference} {signed(monitor['pairedPoints'])} points a hand, {signed(monitor['pairedWins'])} wins %"
               f"{notes}, {record['wallSeconds']:.1f} s", file=out)
     print(f"{options.generations} generations in {log}", file=out)
     return EXIT_DONE

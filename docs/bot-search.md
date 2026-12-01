@@ -1359,4 +1359,3 @@ measured. One-suit lines are 10.4 % of its wins (level 6: 9.4 %).
 
 The weights re-tuned over level 6 (`mahjong-bot-weights-retune-plan`) did not make a level 8: +0.50 and +0.39 +- 0.11 points a hand
 above level 7 on two fresh ranges, but significantly below it against random seats (`docs/bot-weights.md`, "Re-tuned over level 6").
-
