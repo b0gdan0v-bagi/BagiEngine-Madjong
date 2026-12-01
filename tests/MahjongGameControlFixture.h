@@ -161,17 +161,17 @@ namespace BECore::Mahjong::Tests {
             for (const uint8_t id : KindsOnlyOthersHold(hand, viewer)) {
                 const String quoted = Format("\"{}\"", ToString(Tile{id}));
                 // The piles and the open sets are public, so a kind that only others hold can be there only when it lies open.
-                bool lies_open = false;
+                bool liesOpen = false;
                 for (const DiscardEntry& entry : hand.Discards()) {
-                    lies_open = lies_open || entry.tile.Id() == id;
+                    liesOpen = liesOpen || entry.tile.Id() == id;
                 }
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
                     for (const Meld& meld : hand.GetHand(seat).melds) {
                         const bool inSet = meld.kind == MeldKind::Chow ? meld.first.Id() <= id && id <= meld.first.Id() + 2 : meld.first.Id() == id;
-                        lies_open = lies_open || (!meld.concealed && inSet);
+                        liesOpen = liesOpen || (!meld.concealed && inSet);
                     }
                 }
-                if (!lies_open) {
+                if (!liesOpen) {
                     EXPECT_EQ(text.find(quoted), String::npos) << "seed " << seed << ", after " << moves << " moves: " << quoted << " is held only by another seat";
                 }
             }

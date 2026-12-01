@@ -1,4 +1,5 @@
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 
 /**
  * The three buttons of `HudMenu` in small narrow windows, under the sizes of `NarrowWindows()`: the canvas has the floor on its scale
@@ -40,10 +41,7 @@ namespace BECore::Mahjong::Tests {
                 for (const Rect& plate : layout.zones.seatPlates) {
                     EXPECT_FALSE(Intersects(onTable, plate)) << "a seat plate at (" << plate.x << ", " << plate.y << ")";
                 }
-                EXPECT_GE(rect.x, safe.x - 0.01f);
-                EXPECT_GE(rect.y, safe.y - 0.01f);
-                EXPECT_LE(rect.x + rect.w, safe.x + safe.w + 0.01f);
-                EXPECT_LE(rect.y + rect.h, safe.y + safe.h + 0.01f);
+                EXPECT_TRUE(Holds(safe, rect, 0.01f));
                 EXPECT_GE(std::min(rect.w, rect.h) * resolved.scale / window.pixelDensity, EngineTouchMinimum() - 0.01f);
                 for (const char* other : kButtons) {
                     if (StringView(other) != StringView(name)) {

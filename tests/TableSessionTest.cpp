@@ -867,7 +867,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableSessionTest, AJobIsStaleAfterAnyChangeAndNothingIsAppliedOrLogged) {
         for (const Change change : {Change::StartMatch, Change::ResumeMatch, Change::NextHand, Change::PerformPerson, Change::StepComputer, Change::RunComputers}) {
-            SCOPED_TRACE(static_cast<int>(change));
+            SCOPED_TRACE(Name(change));
             SearchTable stale;
             ASSERT_NO_FATAL_FAILURE(stale.Start(PersonAfterEast(kSeed)));
             ASSERT_GT(stale.table.session.RunComputers(), 0);

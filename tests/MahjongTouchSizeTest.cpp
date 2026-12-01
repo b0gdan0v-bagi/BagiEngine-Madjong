@@ -352,7 +352,7 @@ namespace BECore::Mahjong::Tests {
                 return;  // with insets the buttons lie nearer the table, as the HUD does
             }
             LayOutInWindow(*menu, window, CanvasScaleMode::ScaleWithScreen, 1.0f);
-            for (const char* name : {"Rules", "Options"}) {
+            for (const char* name : {"Rules", "Options", "NewGame"}) {
                 ExpectClearOfTable(ToView(Require(Element("HudMenu", name)).rect, *menu, window), layout, window.label.c_str());
             }
         });

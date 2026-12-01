@@ -296,11 +296,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(level, nullptr);
         ASSERT_NE(level->Cast<UIDropdown>(), nullptr);
         EXPECT_EQ(level->Cast<UIDropdown>()->action, "MahjongOnlineLevel"_intern);
-        for (const ComputerLevel level : kAllLevels) {
-            const int number = LevelNumber(level);
+        for (const ComputerLevel computerLevel : kAllLevels) {
+            const int number = LevelNumber(computerLevel);
             const UIElement* option = Element(kOnline, Format("OnlineLevel{}", number).c_str());
             ASSERT_NE(option, nullptr) << number;
-            EXPECT_EQ(ButtonValue(option), PoolString::Intern(LevelText(level))) << number;
+            EXPECT_EQ(ButtonValue(option), PoolString::Intern(LevelText(computerLevel))) << number;
         }
     }
 

@@ -1023,7 +1023,7 @@ namespace BECore::Mahjong::Tests {
             while (added == 0 && session.GetPhase() == SessionPhase::Playing) {
                 ASSERT_TRUE(session.StepComputer().has_value());
                 old.clear();
-                added = session.GetPhase() == SessionPhase::Playing ? WithOldWindowDecisions(recorder.Events(), old) : 0;
+                added = session.GetPhase() == SessionPhase::Playing ? WithSettledWindowPasses(recorder.Events(), old) : 0;
             }
         }
         ASSERT_GT(added, 0);

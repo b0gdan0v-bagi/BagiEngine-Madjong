@@ -15,7 +15,7 @@ namespace BECore::Mahjong::Tests {
             Vector<std::atomic<int>> played;
             std::atomic<int> workers;  // the workers made
             Vector<int> failing;
-            /// A failing index at or below this one waits before it reports, so a higher index fails first.
+            /// The failing index that waits before it reports, so a higher index fails first.
             int slowFailure = -1;
 
             String Play(int index) {

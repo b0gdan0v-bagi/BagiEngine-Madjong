@@ -43,9 +43,15 @@ namespace BECore::Mahjong::Tests {
         float AuthoredPlateHeight() {
             pugi::xml_document document;
             if (!LoadShippedSceneDocument(document)) {
+                ADD_FAILURE() << "the shipped scene did not load";
                 return 0.0f;
             }
-            return document.select_node("//node[@name='Options']//element[@name='Plate']").node().attribute("maxHeight").as_float();
+            const pugi::xml_attribute maxHeight = document.select_node("//node[@name='Options']//element[@name='Plate']").node().attribute("maxHeight");
+            if (!maxHeight) {
+                ADD_FAILURE() << "the Plate of Options has no maxHeight in the shipped scene";
+                return 0.0f;
+            }
+            return maxHeight.as_float();
         }
 
     }  // namespace
@@ -392,6 +398,20 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Answer(kDecline));
         EXPECT_TRUE(lifecycle.HandleBack());
         EXPECT_TRUE(_game->IsSetupOpen()) << "with the question gone the press is the button's";
+    }
+
+    TEST_F(MahjongUploadSceneTest, WithTheQuestionUpOverTheFirstSetupBackIsNobodysAndTheAppQuitsWithTheQuestionUnanswered) {
+        ASSERT_NO_FATAL_FAILURE(ShowQuestion());
+        _game->Start();
+        Frames();
+        ASSERT_TRUE(ConsentShown());
+        ASSERT_TRUE(_game->IsSetupOpen());
+        const QuitCounter counter;
+
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        EXPECT_EQ(counter.quits, 1);
+        EXPECT_TRUE(_game->IsSetupOpen());
+        EXPECT_EQ(_game->GetUpload().Consent(), UploadConsent::Unasked);
     }
 
     TEST_F(MahjongUploadSceneTest, TheQuestionSaysTheWordsOfTheOwnerInBothLanguagesAndPassesTheSizeMatrixAtTheTouchSize) {

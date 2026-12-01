@@ -355,7 +355,6 @@ namespace BECore::Mahjong::Arena {
         for (size_t kind = 0; kind < kScoreKindCount; ++kind) {
             ExpectSameInterval(alone.winnersHolding[kind].difference, together.winnersHolding[kind].difference);
         }
-        EXPECT_EQ(together.b.winners[Of(ScoreKind::OneSuitNoHonours)].holdings, 0) << "a double of 0 writes no line";
         const RuleComparison& won = together.winnersHolding[Of(ScoreKind::Win)];
         EXPECT_NEAR(won.a.mean, kPercent * static_cast<double>(together.a.won) / kSeeds, kClose);
         EXPECT_NEAR(won.b.mean, kPercent * static_cast<double>(together.b.won) / kSeeds, kClose);

@@ -385,7 +385,7 @@ namespace BECore::Mahjong::Tests {
             Played played;
             ASSERT_NO_FATAL_FAILURE(Play(spec, played));
             Vector<MatchLogEvent> old;
-            if (WithOldWindowDecisions(played.events, old, SeatKind::Person) == 0) {
+            if (WithSettledWindowPasses(played.events, old, SeatKind::Person) == 0) {
                 continue;
             }
             ASSERT_GT(old.size(), played.events.size());

@@ -134,19 +134,11 @@ namespace BECore::Mahjong::Tests {
             return count;
         }
 
-        int RectCount(const Color& color) const {
-            int count = 0;
-            for (const DrawCall& call : _renderer->calls) {
-                count += call.kind == DrawKind::Rect && SameColor(call.color, color) ? 1 : 0;
-            }
-            return count;
-        }
-
         /// The marks of the viewer in the last frame: the tints, bars and frames that follow it.
-        int ViewerMarkCount() const {
-            int count = RectCount(kPendingFrame);
+        size_t ViewerMarkCount() const {
+            size_t count = RectsOf(kPendingFrame).size();
             for (const Color& color : kViewerMarks) {
-                count += RectCount(color);
+                count += RectsOf(color).size();
             }
             return count;
         }
@@ -219,19 +211,19 @@ namespace BECore::Mahjong::Tests {
         Session().Reveal();
         Draw();
         for (const Color& color : kViewerMarks) {
-            EXPECT_GT(RectCount(color), 0) << "the person's table has the mark";
+            EXPECT_GT(RectsOf(color).size(), 0U) << "the person's table has the mark";
         }
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, WindowModel()));
         Session().Reveal();
         Draw();
-        EXPECT_GT(RectCount(kPendingFrame), 0) << "the person is asked to claim: the discard is framed";
+        EXPECT_GT(RectsOf(kPendingFrame).size(), 0U) << "the person is asked to claim: the discard is framed";
 
         ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, DeclaredModel()));
-        EXPECT_EQ(ViewerMarkCount(), 0);
+        EXPECT_EQ(ViewerMarkCount(), 0U);
         ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, WindowModel()));
         const Vector<Seat> asked = Hand().PendingClaimSeats();
         ASSERT_NE(eastl::find(asked.begin(), asked.end(), kSeat0), asked.end()) << "seat 0 has a claim, and nobody is asked";
-        EXPECT_EQ(ViewerMarkCount(), 0);
+        EXPECT_EQ(ViewerMarkCount(), 0U);
     }
 
     TEST_F(MahjongTableSpectateTest, APersonSeesOnlyItsOwnHandAndTwoPeopleSeeNoneUnderTheCover) {
@@ -249,7 +241,7 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(BacksOf(seat), HandTilesOf(seat)) << "seat " << seat;
         }
-        EXPECT_EQ(ViewerMarkCount(), 0);
+        EXPECT_EQ(ViewerMarkCount(), 0U);
     }
 
     TEST_F(MahjongTableSpectateTest, AtTheEndOfTheHandAllFourHandsAreFaceUpAndThereIsNoDim) {
@@ -259,7 +251,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ExpectEveryHiddenTileFaceUp();
         EXPECT_EQ(Element("HandOver", "Dim"), nullptr);
-        EXPECT_EQ(ViewerMarkCount(), 0);
+        EXPECT_EQ(ViewerMarkCount(), 0U);
     }
 
     TEST_F(MahjongTableSpectateTest, DrawingAWatchedTableAgainChangesNeitherTheSessionNorTheVariablesOfTheUi) {
