@@ -275,7 +275,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(profile.ownDrawsDeclareDepth, 0) << ToStd(LevelText(level));
             EXPECT_FALSE(profile.readDanger) << ToStd(LevelText(level)) << ": the danger tie-break is off in every level (until the arena says otherwise)";
             if (LevelNumber(level) >= LevelNumber(ComputerLevel::Normal)) {
-                EXPECT_EQ(&profile, &kNormalProfile) << ToStd(LevelText(level)) << ": no player above Normal exists inside the time rule (docs/bot-search.md)";
+                EXPECT_EQ(&profile, &kNormalProfile) << ToStd(LevelText(level)) << ": levels 5..10 are Normal's (docs/bot-search.md, \"Levels\")";
             } else if (weaker != nullptr) {
                 // Every knob of a level below Normal gives way no more than the level under it
                 EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));

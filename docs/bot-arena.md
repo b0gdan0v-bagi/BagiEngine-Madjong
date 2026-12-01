@@ -64,8 +64,8 @@ decision: with the worlds level it is lower than the work in it, and the table s
 failed, whatever N is. The default stays 1. A search player (`searchWorlds`) plays hundreds of Normal decisions for each of its own, so use
 `--jobs` for those runs; for the players without a search (`normal` and `easy`), on 14 cores in Debug, `--seeds=150` of two focus
 players against `--others=normal` takes 2.8 s instead of 21 s (against `--others=random`: 2.5 s instead of 9.7 s). Time a decision at `--jobs=1`: the `--time` table sums the microseconds of all the threads, which
-over-counts when the threads contend (shared cores, efficiency cores), so the Debug rule of 0.3 s for the slowest search decision
-(`docs/bot-search.md`) is not read from a `--jobs=14` run.
+over-counts when the threads contend (shared cores, efficiency cores), so the time of a decision is not read from a `--jobs=14`
+run (`docs/bot-search.md`, "Speed").
 
 A player is `random`, a level `1` .. `10` (`easy` and `normal` are the names of 1 and 5), or a level with knobs of `LevelProfile`, `<level>:<knob>=<value>,...` (the knobs are
 `skipAcceptancePercent`, `skipDeclarationPercent`, `skipClaimPercent` (0..100), `takeValueClaimsAtEqualShanten` (0 or 1, on in Normal: a pung or kong of a value tile is taken at an equal shanten), `waitingKongByPoints` (0 or 1, on in Normal: a waiting hand weighs a kong that keeps its wait by points, `ComputerClaim.h`) and `readDanger` (0 or 1: the danger tie-break against declared opponents, `DiscardDanger.h`; the own-draws knobs, `ownDrawsDepth`, `ownDrawsPickWait`, `ownDrawsDiscardWins`, `ownDrawsClaimDepth` and `ownDrawsDeclareDepth`, are rated in `docs/own-draws-ev.md`), the twelve of the weighted player (`weighted` 0 or 1, the ten weights `wShanten`, `wAcceptance`, `wKeep`, `wSafe`, `wClaimRank`, `wClaimValue`, `wClaimMargin`, `wClaimWall`, `wValueDiscard` and `wValueClaim`, each 0..65535, and `weightedValueDepth`, 0..`kOwnDrawsMaxDepth`: the horizon of the two value weights, read only when one is above 0; their defaults play as Normal: `docs/bot-weights.md`) and the three knobs of

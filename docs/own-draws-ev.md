@@ -2,9 +2,9 @@
 
 The entry `mahjong-own-draws-ev`: a computer seat rates each discard (and claim, and the declaration) in expected points from its own next draws, and the arena says whether that beats Normal. Two slices, one page: slice 1 (the first sections down to "For slice 2") is kept as history, slice 2 ("Slice 2: ...") is the final record. **Final verdict: no switch.** The knobs `ownDrawsDepth`, `ownDrawsPickWait`, `ownDrawsDiscardWins`, `ownDrawsClaimDepth` and `ownDrawsDeclareDepth` stay in the tree, off in every level; no level was changed. The entry closes (the owner closes it).
 
-**What to believe.** Nothing inside the time rule beats Normal. The one real effect is the depth: depth 2 and 3 turn play toward dearer wins (+5 points a hand on the exploration range) and pay in speed (wins -0.4 to -2.6 %); on a fresh range depth 3 fell to +2.04 +- 3.95 with wins -1.40 sig., so the +5 is probably the best-of-seven pick. The choice of the wait, the win on a discard, the claims and the declaration are empty or harmful. Whether a deeper or better-leafed value would beat Normal is not known.
+**What to believe.** Nothing inside the time rule of then beats Normal. The one real effect is the depth: depth 2 and 3 turn play toward dearer wins (+5 points a hand on the exploration range) and pay in speed (wins -0.4 to -2.6 %); on a fresh range depth 3 fell to +2.04 +- 3.95 with wins -1.40 sig., so the +5 is probably the best-of-seven pick. The choice of the wait, the win on a discard, the claims and the declaration are empty or harmful. Whether a deeper or better-leafed value would beat Normal is not known.
 
-**The time rule.** Slice 1 used the rule of `docs/bot-search.md` as written: the slowest Debug decision at most 0.3 s. For slice 2 the plan relaxed it for a resumable stepped run (1.0 s in Debug, 30 ms a step; the browser factor behind it a guess), after slice 1's times showed depth 2 at 1.3 s. No variant reached the point where that mattered: none passed the strength conditions, so the stepped run was not built, and the rows below are judged by the 0.3 s rule as well.
+**The time rule.** Slice 1 used the rule of `docs/bot-search.md` as it was written then: the slowest Debug decision at most 0.3 s. For slice 2 the plan relaxed it for a resumable stepped run (1.0 s in Debug, 30 ms a step; the browser factor behind it was a guess), after slice 1's times showed depth 2 at 1.3 s. No variant reached the point where that mattered: none passed the strength conditions, so the stepped run was not built, and the rows below were judged by the 0.3 s rule as well. Both limits were rules of that judging, neither is a rule now (`docs/bot-search.md`, "Speed"). The verdict does not rest on time alone: no variant passed the strength conditions (slice 2, "The verdict").
 
 ## What is valued
 
@@ -57,7 +57,7 @@ A round is the stretch between an own turn of a seat and its next one; a turn co
 
 ## Debug time
 
-The rule of `docs/bot-search.md` ("The budget"): the slowest decision at most 0.3 s in Debug. Debug arena at `--jobs=1 --time --others=5`, seeds 4000 .. 4015 (the focus seat plays all four rotations), each decision timed with a temporary stderr print (not committed), two runs, the smaller time of each decision; the machine was shared with other sessions.
+These rows were judged by the rule of `docs/bot-search.md` ("The budget"): the slowest decision at most 0.3 s in Debug. Debug arena at `--jobs=1 --time --others=5`, seeds 4000 .. 4015 (the focus seat plays all four rotations), each decision timed with a temporary stderr print (not committed), two runs, the smaller time of each decision; the machine was shared with other sessions.
 
 ```bash
 $D --first=4000 --seeds=16 --jobs=1 --time --others=5 --focus=5:ownDrawsDepth=<D>,ownDrawsPickWait=1      # twice
@@ -149,7 +149,7 @@ Played by the rule written before any number (`todo-loop-mahjong-own-draws-ev-2`
 
 ### Debug time
 
-The time rule (a): the slowest decision at most 0.3 s in Debug, `--jobs=1 --time`, seeds 4000 .. 4015, two runs, the smaller of the two slowest decisions (the `slowest us` column of the arena, so no temporary print this time). Depth 3 on seeds 4000 .. 4003 only. The four runs were played side by side on one machine (one thread each, the machine shared), so the times are a little high; none is near the limit.
+The time rule (a), which these rows were judged by: the slowest decision had to take at most 0.3 s in Debug. Measured with `--jobs=1 --time`, seeds 4000 .. 4015, two runs, the smaller of the two slowest decisions (the `slowest us` column of the arena, so no temporary print this time). Depth 3 on seeds 4000 .. 4003 only. The four runs were played side by side on one machine (one thread each, the machine shared), so the times are a little high; none is near the limit.
 
 ```bash
 $D --first=4000 --seeds=<16 | 4> --jobs=1 --time --others=5 --focus=5:<knobs>        # twice
