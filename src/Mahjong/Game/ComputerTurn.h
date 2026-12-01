@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
@@ -113,13 +114,13 @@ namespace BECore::Mahjong {
     [[nodiscard]] bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current);
 
     /// The rule of the turn that decided (the numbers of the list in `ChooseTurnAction`).
-    enum class TurnStep {
-        DeclareWin,   // 1
-        Declare,      // 2: the calling hand is declared with the discard
-        Kong,         // 3
-        KeepWaiting,  // 4: a hand that is declared, or wins without it, keeps its wait
-        Discard,      // 5: `BestDiscard` (also what a handoff placeholder says)
-    };
+    CORE_ENUM(TurnStep, uint8_t,
+              DeclareWin,   // 1
+              Declare,      // 2: the calling hand is declared with the discard
+              Kong,         // 3
+              KeepWaiting,  // 4: a hand that is declared, or wins without it, keeps its wait
+              Discard       // 5: `BestDiscard` (also what a handoff placeholder says)
+    )
 
     /// The chosen action and the rule that chose it.
     struct TurnDecision {

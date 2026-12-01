@@ -9,6 +9,7 @@
 #include <Events/InputEvents.h>
 #include <Generated/MahjongHintsComponent.gen.hpp>
 #include <Mahjong/Components/CardPublish.h>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/MahjongGame.h>
@@ -44,10 +45,6 @@ namespace BECore::Mahjong {
         constexpr float kMarkGap = 1.0f;         ///< between the tile and its bar
         constexpr float kMarkThickness = 4.0f;   ///< the bar
         constexpr float kFrameThickness = 3.0f;  ///< drawn inside the edge of the tile
-
-        PoolString IndexedName(StringView prefix, int index) {
-            return PoolString::Intern(Format("{}{}", prefix, index));
-        }
 
         PoolString NameOf(StringView name) {
             return PoolString::Intern(name);
@@ -203,7 +200,7 @@ namespace BECore::Mahjong {
     void MahjongHintsComponent::Advise(const MahjongGame& game, const Key& key) {
         BE_PROFILE_SCOPE("MahjongHints::Advise");
         TableView view = game.ViewerTableView(key.viewer);
-        _explained = ExplainAdviceFor(view);
+        _explained = ExplainAdvice(view);
         _advice = _explained ? Optional<HandAction>(_explained->Action()) : AdviceFor(view);
         _advised = true;
         _adviceKey = key;
@@ -237,7 +234,7 @@ namespace BECore::Mahjong {
         if (show && (!_adviceShown || _adviceDirty || strings.GetVersion() != _adviceStringsVersion)) {
             _adviceDirty = false;
             _adviceStringsVersion = strings.GetVersion();
-            vars.Set(NameOf(kAdviceVar), StringView(AdviceText(strings, _adviceView, *_advice)));
+            vars.Set(NameOf(kAdviceVar), StringView(AdviceText(strings, _adviceView.pendingTile, *_advice)));
         }
         if (show != _adviceShown) {
             _adviceShown = show;

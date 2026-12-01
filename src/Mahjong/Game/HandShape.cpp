@@ -161,6 +161,13 @@ namespace BECore::Mahjong {
         return counts;
     }
 
+    Tile MeldTileAt(const Meld& meld, int part) noexcept {
+        if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
+            return Tile::Suited(meld.first.Suit(), meld.first.Rank() + part);
+        }
+        return meld.first;
+    }
+
     TileCounts CountMeldTiles(const Vector<Meld>& melds) noexcept {
         TileCounts counts{};
         for (const Meld& meld : melds) {
@@ -245,10 +252,6 @@ namespace BECore::Mahjong {
             return true;
         }
         return VisitDecompositions<NoSetStack>(counts, kSetsInHand - meldCount, [](Tile, const NoSetStack&) { return true; });
-    }
-
-    Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount) {
-        return WinningTiles(counts, meldCount, TileCounts{});
     }
 
     Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {

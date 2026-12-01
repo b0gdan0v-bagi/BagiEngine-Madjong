@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/RectTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 
 namespace BECore::Mahjong::Tests {
 

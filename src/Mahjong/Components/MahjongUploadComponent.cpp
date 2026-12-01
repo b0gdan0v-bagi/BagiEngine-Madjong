@@ -10,6 +10,7 @@
 #include <Generated/MahjongUploadComponent.gen.hpp>
 #include <Mahjong/BuildInfo.h>
 #include <Mahjong/Components/ColorTokens.h>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Platform.h>
@@ -42,15 +43,6 @@ namespace BECore::Mahjong {
         constexpr StringView kOptionsRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
         constexpr StringView kNicknameNoneKey = "options.nicknameNone";
 
-        IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {
-            for (const auto& child : scene.GetRootNode().GetChildren()) {
-                if (child->GetName() == nodeName) {
-                    return child->GetComponent<UICanvasComponent>();
-                }
-            }
-            return {};
-        }
-
     }  // namespace
 
     MahjongUploadComponent* MahjongUploadComponent::s_active = nullptr;
@@ -64,7 +56,7 @@ namespace BECore::Mahjong {
         if (_running) {
             // The scene goes after `Stop()` gave the running match up: post what is queued now. The game may outlive the component, so it
             // must not keep a pointer to the sink
-            _sink.Flush(_now);
+            _sink.Flush();
             if (MahjongGame* game = MahjongGame::GetActive(); game != nullptr) {
                 game->GetUpload().SetSink(nullptr);
             }

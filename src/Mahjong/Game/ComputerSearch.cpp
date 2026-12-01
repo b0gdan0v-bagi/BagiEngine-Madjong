@@ -9,6 +9,11 @@
 
 namespace BECore::Mahjong {
 
+    uint32_t DerivedSeed(uint32_t base, uint32_t index) {
+        MahjongRng mixer(base * kSearchSeedMixer + index);
+        return mixer.Below(std::numeric_limits<uint32_t>::max());
+    }
+
     namespace {
 
         /// A discard that could be a candidate: how good the rest is (lower shanten, higher acceptance or waiting copies, lower keep value).
@@ -84,12 +89,6 @@ namespace BECore::Mahjong {
         /// Each world uses two derived seeds: the index of the world's own `MahjongRng` and, one after it, the seed of the rollout table.
         constexpr uint32_t kSeedsPerWorld = 2;
         constexpr uint32_t kRolloutSeedOffset = 1;
-
-        /// A seed of the search: a fixed mixing of the decision's base seed and an index (never the machine's randomness).
-        uint32_t DerivedSeed(uint32_t base, uint32_t index) {
-            MahjongRng mixer(base * kSearchSeedMixer + index);
-            return mixer.Below(std::numeric_limits<uint32_t>::max());
-        }
 
         /// World `worldIndex` of a decision: the sampled hand and the seed of its rollout table. Both `Step()` and `PlayWorld()` take
         /// it from here, so the two ways cannot draw differently. nullopt when the view does not fit a sample (or the source answers

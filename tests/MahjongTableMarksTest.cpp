@@ -73,7 +73,7 @@ namespace BECore::Mahjong::Tests {
             size_t tileCall = _renderer->calls.size();
             for (size_t i = 0; i < _renderer->calls.size(); ++i) {
                 const DrawCall& call = _renderer->calls[i];
-                if (call.kind == DrawKind::Texture && call.texture == _atlasTexture && call.rect.x == rect.x && call.rect.y == rect.y) {
+                if (IsTileDraw(call) && call.rect.x == rect.x && call.rect.y == rect.y) {
                     tileCall = i;
                 }
             }
@@ -148,7 +148,7 @@ namespace BECore::Mahjong::Tests {
                         size_t tileCall = _renderer->calls.size();
                         for (size_t k = 0; k < _renderer->calls.size(); ++k) {
                             const DrawCall& call = _renderer->calls[k];
-                            if (call.kind == DrawKind::Texture && call.texture == _atlasTexture && call.rect.x == slot->rect.x && call.rect.y == slot->rect.y) {
+                            if (IsTileDraw(call) && call.rect.x == slot->rect.x && call.rect.y == slot->rect.y) {
                                 tileCall = k;
                             }
                         }
@@ -867,7 +867,7 @@ namespace BECore::Mahjong::Tests {
                 size_t call = _renderer->calls.size();
                 for (size_t i = 0; i < _renderer->calls.size(); ++i) {
                     const DrawCall& drawn = _renderer->calls[i];
-                    if (drawn.kind == DrawKind::Texture && drawn.texture == _atlasTexture && drawn.rect.x == slot->rect.x && drawn.rect.y == slot->rect.y) {
+                    if (IsTileDraw(drawn) && drawn.rect.x == slot->rect.x && drawn.rect.y == slot->rect.y) {
                         call = i;
                     }
                 }

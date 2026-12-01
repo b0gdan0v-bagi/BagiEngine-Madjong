@@ -89,12 +89,16 @@ namespace BECore::Mahjong {
     /// The standings of a match: equal points share a place and keep the seat order. The seats carry no wind (the match is over).
     [[nodiscard]] StandingsTable FormatStandings(const UIStrings& strings, const Match& match, const SeatWho& who);
 
-    /**
-     * @brief The line of the coach's tally under a score table ("Moves like the computer's: 3 of 5 this hand, 9 of 12 in the match").
-     *
-     * Empty when the match tally has no move. A hand with no move of its own says the match only (`coach.tally.match`); the standings
-     * pass an empty `hand`.
-     */
+    /// The line of the coach's tally under a score table ("Moves like the computer's: 3 of 5 this hand, 9 of 12 in the match"):
+    /// `CoachTallyText` with the keys `coach.tally.*`. The standings pass an empty `hand`.
     [[nodiscard]] String FormatCoachTally(const UIStrings& strings, const CoachTally& hand, const CoachTally& match);
+
+    /**
+     * @brief A tally of the coach in the sentence of `handKey` (`{agreed}` and `{moves}` of the hand, `{matchAgreed}` and `{matchMoves}`) or,
+     *        for a hand with no move of its own, of `matchKey` (`{agreed}` and `{moves}` of the match).
+     *
+     * Empty when the match tally has no move.
+     */
+    [[nodiscard]] String CoachTallyText(const UIStrings& strings, const CoachTally& hand, const CoachTally& match, StringView handKey, StringView matchKey);
 
 }  // namespace BECore::Mahjong

@@ -315,7 +315,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HandWaitingTest, ADeadWaitIsNotOffered) {
         // Waits on 3p (1p 2p 3p, 1p 1p 1p, 2p 2p) and on 1p, but all four 1p are held: only 3p is offered.
         const TileCounts counts = Counts("1p 1p 1p 1p 2p 2p 2p 5s 6s 7s Rd Rd Rd");
-        EXPECT_EQ(WinningTiles(counts, 0), WaitsOn("3p"));
+        EXPECT_EQ(WinningTiles(counts, 0, TileCounts{}), WaitsOn("3p"));
         EXPECT_TRUE(IsWaiting(counts, 0, TileCounts{}));
     }
 
@@ -333,7 +333,7 @@ namespace BECore::Mahjong::Tests {
         // Twelve different orphans and a pair: the missing 9m is not next to any held tile but completes the hand.
         const TileCounts counts = Counts("1p 1p 9p 1s 9s 1m Ew Sw Ww Nw Rd Wd Gd");
         EXPECT_TRUE(IsWaiting(counts, 0, TileCounts{}));
-        EXPECT_EQ(WinningTiles(counts, 0), WaitsOn("9m"));
+        EXPECT_EQ(WinningTiles(counts, 0, TileCounts{}), WaitsOn("9m"));
     }
 
     TEST(HandWaitingTest, AWrongTileCountOrMeldCountIsNeverWaiting) {

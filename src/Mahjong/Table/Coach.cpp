@@ -128,10 +128,7 @@ namespace BECore::Mahjong {
             const bool waits = claim.step == ClaimStep::WaitingHand || claim.step == ClaimStep::WaitingPass || claim.step == ClaimStep::WaitingKong;
             note.handWaits = claim.step == ClaimStep::WaitingHand || claim.step == ClaimStep::WaitingPass;
             note.byPoints = claim.step == ClaimStep::WaitingPass || claim.step == ClaimStep::WaitingKong;
-            int copies = 0;
-            for (const TileCopies& wait : claim.waits) {
-                copies += wait.unseen;
-            }
+            const int copies = WaitCopies(claim);
             if ((claim.step == ClaimStep::Claim || claim.step == ClaimStep::WaitingKong) && claim.chosen.has_value()) {
                 note.advisedSide = RatedSide(claim.chosen->after);
             } else if (note.handWaits) {
@@ -168,7 +165,7 @@ namespace BECore::Mahjong {
         if (!CanJudge(before, taken)) {
             return std::nullopt;
         }
-        const Optional<Explanation> explained = ExplainAdviceFor(before);
+        const Optional<Explanation> explained = ExplainAdvice(before);
         if (!explained.has_value() || explained->Action() == taken) {
             return std::nullopt;
         }

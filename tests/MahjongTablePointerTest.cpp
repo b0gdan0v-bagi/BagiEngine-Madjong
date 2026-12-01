@@ -6,6 +6,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 
 /**
  * How the table and the hints take the pointer through the engine's one hit test (`UIInput`, `Input/CLAUDE.md`): their place in the draw
@@ -103,6 +104,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(_game, nullptr);
             _table = MahjongTableComponent::GetActive();
             ASSERT_NE(_table, nullptr);
+            _table->UseLayoutSpec(ShippedTableLayoutSpec());
         }
 
         /// The middle of a rectangle of the view in output pixels, as the last draw fitted the view to the window.

@@ -15,23 +15,17 @@ namespace BECore::Mahjong {
     CenterPanelText MakeCenterPanel(const UIStrings& strings, const TableSession& session, const Match& match) {
         CenterPanelText panel;
         const HandModel& hand = match.Hand();
-        panel.handInRound = HandNumberInRound(match);
-        const String number = Format("{}", panel.handInRound);
+        const String number = Format("{}", HandNumberInRound(match));
         const String roundWind = WindName(strings, match.RoundWind());
         panel.round = Tr(strings, "panel.round", {{"wind", roundWind}, {"n", number}});
-        panel.wall = static_cast<int>(hand.GetWall().LiveCount());
-        const String wall = Format("{}", panel.wall);
+        const String wall = Format("{}", hand.GetWall().LiveCount());
         panel.wallText = Tr(strings, "panel.wall", {{"wall", wall}});
         const Seat bottom = BottomSeat(session);
-        const Seat turn = TurnSeat(session, hand);
         for (int position = 0; position < kSeatCount; ++position) {
             const Seat seat = SeatAtPosition(bottom, position);
             CenterPanelSeat& side = panel.seats[position];
-            side.seat = seat;
             side.wind = WindLetter(strings, hand.SeatWind(seat));
             side.score = match.Scores()[seat];
-            side.dealer = hand.SeatWind(seat) == Wind::East;
-            side.turn = turn == seat;
         }
         return panel;
     }

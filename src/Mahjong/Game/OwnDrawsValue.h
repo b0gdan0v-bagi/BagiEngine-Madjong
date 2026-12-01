@@ -49,8 +49,7 @@ namespace BECore::Mahjong {
 
     /// The winner's score and the standing score of a seat that did not win. East and the other seats do not differ significantly, so
     /// one pair serves both. Source: `docs/own-draws-ev.md`, "The constants and the command that reproduces them".
-    inline constexpr TypicalScores kTypicalScoresEast{45, 9};
-    inline constexpr TypicalScores kTypicalScoresOther{45, 9};
+    inline constexpr TypicalScores kTypicalScores{45, 9};
 
     /// `numerator / denominator` rounded half up; both are not negative and `denominator` is positive.
     [[nodiscard]] int64_t RoundedDiv(int64_t numerator, int64_t denominator) noexcept;
@@ -62,11 +61,6 @@ namespace BECore::Mahjong {
     /// payment with East is `eastFactor` times larger (`RuleSet::eastPaymentFactor`). So East gets three such payments and any other
     /// seat one (East's) and two plain ones. `Settle` agrees.
     [[nodiscard]] int64_t WinPayoff(int score, bool seatIsEast, int eastFactor) noexcept;
-
-    /// The typical scores of a seat that is East or not.
-    [[nodiscard]] constexpr TypicalScores TypicalScoresOf(bool seatIsEast) noexcept {
-        return seatIsEast ? kTypicalScoresEast : kTypicalScoresOther;
-    }
 
     /**
      * @brief What the seat's standing hand is worth when another seat wins, in milli-points, on average over which seat wins.
@@ -80,7 +74,7 @@ namespace BECore::Mahjong {
      */
     [[nodiscard]] int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor, const TypicalScores& typical) noexcept;
 
-    /// `NotWinningValue` at the typical scores of the table (`TypicalScoresOf`).
+    /// `NotWinningValue` at the typical scores of the table (`kTypicalScores`).
     [[nodiscard]] int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor) noexcept;
 
     /**

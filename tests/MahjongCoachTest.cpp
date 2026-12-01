@@ -11,6 +11,7 @@
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/RectTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -80,7 +81,7 @@ namespace BECore::Mahjong::Tests {
             const TableView view = MakeTableView(Hand(), kSeat0);
             const Optional<HandAction> advice = AdviceFor(view);
             EXPECT_TRUE(advice.has_value());
-            return advice ? AdviceText(CoreManager::GetUIStrings(), view, *advice) : String();
+            return advice ? AdviceText(CoreManager::GetUIStrings(), view.pendingTile, *advice) : String();
         }
 
         /// A discard of the person at seat 0 that `JudgeMove` says differs, or nothing.

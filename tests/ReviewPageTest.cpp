@@ -30,7 +30,7 @@ namespace BECore::Mahjong::Tests {
             decision.seat = view.seat;
             decision.before = view;
             decision.taken = taken;
-            decision.explained = ExplainAdviceFor(view);
+            decision.explained = ExplainAdvice(view);
             decision.note = JudgeMove(view, taken);
             return decision;
         }
@@ -177,8 +177,9 @@ namespace BECore::Mahjong::Tests {
 
         // With two people at the table nobody is "you": the seat is named by its number.
         const SeatWho two(kTwoPeople);
-        EXPECT_NE(FormatReviewPage(strings, review, 0, one).title.find(Tr(strings, "seat.you").c_str()), String::npos);
-        EXPECT_EQ(FormatReviewPage(strings, review, 0, two).title.find(Tr(strings, "seat.you").c_str()), String::npos);
+        const String mark = Tr(strings, "seat.markedYou", {{"name", ""}});
+        EXPECT_NE(FormatReviewPage(strings, review, 0, one).title.find(mark), String::npos);
+        EXPECT_EQ(FormatReviewPage(strings, review, 0, two).title.find(mark), String::npos);
     }
 
     TEST(ReviewPageTest, AnIndexOutOfRangeIsClampedAndAReviewWithNoDecisionGivesAnEmptyPage) {

@@ -38,7 +38,7 @@ namespace BECore::Mahjong {
     }
 
     int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor) noexcept {
-        return NotWinningValue(standingScore, seatIsEast, eastFactor, TypicalScoresOf(seatIsEast));
+        return NotWinningValue(standingScore, seatIsEast, eastFactor, kTypicalScores);
     }
 
     int64_t DiscardRoundChance(int64_t share) noexcept {

@@ -1,0 +1,27 @@
+#pragma once
+
+#include <BECore/Format/Format.h>
+#include <BECore/PoolString/PoolString.h>
+#include <BECore/Scene/Scene.h>
+#include <BECore/UI/UICanvasComponent.h>
+
+namespace BECore::Mahjong {
+
+    /// The canvas on the node @p nodeName, a child of the root of @p scene; null when the scene has no such node or the node no canvas.
+    [[nodiscard]] inline IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {
+        for (const auto& child : scene.GetRootNode().GetChildren()) {
+            if (child->GetName() == nodeName) {
+                return child->GetComponent<UICanvasComponent>();
+            }
+        }
+        return {};
+    }
+
+    /// The name of the element or variable @p base of number @p index ("RulesLine3"). Formats and interns on every call, so a caller asks
+    /// only when what it publishes moved, or keeps the answer.
+    template <typename Index>
+    [[nodiscard]] PoolString IndexedName(StringView base, Index index) {
+        return PoolString::Intern(Format("{}{}", base, index));
+    }
+
+}  // namespace BECore::Mahjong

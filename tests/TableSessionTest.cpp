@@ -67,6 +67,12 @@ namespace BECore::Mahjong::Tests {
             }
         };
 
+        /// The settlement the session's match applied last, nullptr before any.
+        const HandSettlement* LastSettlement(const Table& table) {
+            const Vector<HandSettlement>& history = table.match.History();
+            return history.empty() ? nullptr : &history.back();
+        }
+
         /// What a refused call must leave as it was: the hand, the scores, the count, the version, the viewer and the phase.
         String State(const Table& table) {
             String text = Format("{} | scores", Snapshot(table.match.Hand()));
@@ -160,7 +166,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(next.has_value());
         EXPECT_EQ(next.error(), MatchError::NotInHand);
         EXPECT_EQ(table.session.RunComputers(), 0);
-        EXPECT_FALSE(table.session.LastSettlement().has_value());
+        EXPECT_EQ(LastSettlement(table), nullptr);
         EXPECT_EQ(table.session.Version(), 0u);
     }
 
@@ -586,8 +592,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.session.Version(), version + 1);
         EXPECT_EQ(table.session.GetPhase(), SessionPhase::Playing);
         EXPECT_EQ(Sum(table.match.Scores()), kSeatCount * kExpectedStartingScore);
-        ASSERT_TRUE(table.session.LastSettlement().has_value());
-        EXPECT_EQ(table.session.LastSettlement()->deltas, expected.deltas);
+        ASSERT_NE(LastSettlement(table), nullptr);
+        EXPECT_EQ(LastSettlement(table)->deltas, expected.deltas);
         EXPECT_EQ(table.match.History().size(), 1u);
     }
 

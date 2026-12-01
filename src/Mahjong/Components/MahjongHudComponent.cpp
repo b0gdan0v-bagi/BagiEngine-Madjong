@@ -9,12 +9,14 @@
 #include <BECore/UI/UIInputClicker.h>
 #include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
+#include <EASTL/algorithm.h>
 #include <Events/ConfigEvents.h>
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongHudComponent.gen.hpp>
 #include <Mahjong/Components/CardPublish.h>
 #include <Mahjong/Components/ColorTokens.h>
+#include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
@@ -110,40 +112,13 @@ namespace BECore::Mahjong {
         constexpr StringView kReviewCloseAction = "MahjongReviewClose";
         constexpr LevelIndex kViewLevel = 0;
 
-        /// "RulesLine3": the element or variable `base` of number `index`.
-        PoolString NumberedName(const char* base, int index) {
-            return PoolString::Intern(Format("{}{}", base, index));
-        }
-
-        /// The canvas of the node `nodeName`; null when there is none.
-        IntrusivePtr<UICanvasComponent> CanvasOf(Scene& scene, PoolString nodeName) {
-            for (const auto& child : scene.GetRootNode().GetChildren()) {
-                if (child->GetName() == nodeName) {
-                    return child->GetComponent<UICanvasComponent>();
-                }
-            }
-            return {};
-        }
-
-        /// "seatKind2": the variable of a seat, "plateName2": that of the plate at a screen position.
-        PoolString SeatVar(const char* base, int index) {
-            return PoolString::Intern(Format("{}{}", base, index));
-        }
-
         StringView KindId(SeatKind kind) {
             return kind == SeatKind::Person ? kPersonId : kComputerId;
         }
 
-        Optional<Seat> SeatOfAction(StringView action) {
-            if (action.size() != kSetSeatPrefix.size() + 1 || action.substr(0, kSetSeatPrefix.size()) != kSetSeatPrefix) {
-                return std::nullopt;
-            }
-            const int seat = action.back() - '0';
-            return IsSeat(seat) ? Optional<Seat>(seat) : std::nullopt;
-        }
-
-        Optional<Seat> SeatOfLevelAction(StringView action) {
-            if (action.size() != kSetSeatLevelPrefix.size() + 1 || action.substr(0, kSetSeatLevelPrefix.size()) != kSetSeatLevelPrefix) {
+        /// The seat of an action named @p prefix and one digit; none for any other action.
+        Optional<Seat> SeatOfAction(StringView action, StringView prefix) {
+            if (action.size() != prefix.size() + 1 || action.substr(0, prefix.size()) != prefix) {
                 return std::nullopt;
             }
             const int seat = action.back() - '0';
@@ -369,15 +344,15 @@ namespace BECore::Mahjong {
         vars.Set(Ids::lastMove, StringView(lastMove));
         SetFacts(MakeHudFacts(match, session, roomLineUp));
 
-        const auto plates = MakeSeatPlates(strings, session, match);
+        const auto plates = MakeSeatPlates(strings, session);
         const CenterPanelText panel = MakeCenterPanel(strings, session, match);
         vars.Set(Ids::panelRound, StringView(panel.round));
         vars.Set(Ids::panelWall, StringView(panel.wallText));
         for (int position = 0; position < kSeatCount; ++position) {
             const CenterPanelSeat& side = panel.seats[position];
-            vars.Set(SeatVar("plateName", position), StringView(plates[position].name));
-            vars.Set(SeatVar("panelWind", position), StringView(side.wind));
-            vars.Set(SeatVar("panelScore", position), side.score);
+            vars.Set(IndexedName("plateName", position), StringView(plates[position].name));
+            vars.Set(IndexedName("panelWind", position), StringView(side.wind));
+            vars.Set(IndexedName("panelScore", position), side.score);
         }
     }
 
@@ -417,7 +392,7 @@ namespace BECore::Mahjong {
     void MahjongHudComponent::PublishSeatKinds() {
         UIVars& vars = CoreManager::GetUIVars();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            vars.Set(SeatVar("seatKind", seat), KindId(_pending[seat]));
+            vars.Set(IndexedName("seatKind", seat), KindId(_pending[seat]));
         }
         PublishSeatLevels();
     }
@@ -427,8 +402,8 @@ namespace BECore::Mahjong {
         UIVars& vars = CoreManager::GetUIVars();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const StringView text = LevelText(_pendingLevels[seat]);
-            vars.Set(SeatVar("seatLevel", seat), text);
-            UICanvasComponent::SetElementVisibleByName(GetScene(), SeatVar("SeatLevel", seat), _pending[seat] == SeatKind::Computer);
+            vars.Set(IndexedName("seatLevel", seat), text);
+            UICanvasComponent::SetElementVisibleByName(GetScene(), IndexedName("SeatLevel", seat), _pending[seat] == SeatKind::Computer);
         }
     }
 
@@ -493,7 +468,7 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::ShowScoreLines(int count) {
         Scene& scene = GetScene();
-        for (int i = std::min(count, _shownLines); i < std::max(count, _shownLines); ++i) {
+        for (int i = eastl::min(count, _shownLines); i < eastl::max(count, _shownLines); ++i) {
             UICanvasComponent::SetElementVisibleByName(scene, PoolString::Intern(Format("ScoreLine{}", i)), i < count);
         }
         _shownLines = count;
@@ -501,21 +476,21 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::PublishWinningTiles(const Vector<Tile>& tiles) {
         Scene& scene = GetScene();
-        const IntrusivePtr<UICanvasComponent> canvas = CanvasOf(scene, Ids::HandOver);
+        const IntrusivePtr<UICanvasComponent> canvas = FindCanvasOf(scene, Ids::HandOver);
         ASSERT(canvas != nullptr, "PublishWinningTiles: the node HandOver has no canvas");
         const int count = static_cast<int>(tiles.size());
         for (int i = 0; i < kMaxWinningTiles; ++i) {
             const bool has = i < count;
             if (has) {
-                UIElement* element = canvas ? canvas->GetRoot().FindByName(NumberedName("WinTile", i)) : nullptr;
+                UIElement* element = canvas ? canvas->GetRoot().FindByName(IndexedName("WinTile", i)) : nullptr;
                 UIImageComponent* image = element != nullptr ? element->GetComponent<UIImageComponent>() : nullptr;
                 ASSERT(image != nullptr, "PublishWinningTiles: the scene file has no UIImageComponent on WinTile<N> for a tile of the winning hand");
                 if (image != nullptr) {
                     image->sprite = PoolString::Intern(SpriteName(tiles[static_cast<size_t>(i)]));
                 }
             }
-            UICanvasComponent::SetElementVisibleByName(scene, NumberedName("WinTile", i), has);
-            UICanvasComponent::SetElementVisibleByName(scene, NumberedName("WinTileMark", i), has && i + 1 == count);
+            UICanvasComponent::SetElementVisibleByName(scene, IndexedName("WinTile", i), has);
+            UICanvasComponent::SetElementVisibleByName(scene, IndexedName("WinTileMark", i), has && i + 1 == count);
         }
         UICanvasComponent::SetElementVisibleByName(scene, Ids::WinTiles, count > 0);
     }
@@ -544,7 +519,7 @@ namespace BECore::Mahjong {
             for (int column = 0; column < static_cast<int>(std::size(cells)); ++column) {
                 vars.Set(PoolString::Intern(Format("handOverCell{}_{}", seat, column)), cells[column]);
             }
-            UICanvasComponent::SetElementVisibleByName(GetScene(), SeatVar("WinnerRow", seat), seat == table.winner);
+            UICanvasComponent::SetElementVisibleByName(GetScene(), IndexedName("WinnerRow", seat), seat == table.winner);
         }
         PublishWinningTiles(table.winningTiles);
         for (int i = 0; i < kMaxScoreLines; ++i) {
@@ -591,7 +566,7 @@ namespace BECore::Mahjong {
     }
 
     void MahjongHudComponent::SetNextHandDisabled(bool disabled) {
-        const IntrusivePtr<UICanvasComponent> canvas = CanvasOf(GetScene(), Ids::HandOverAction);
+        const IntrusivePtr<UICanvasComponent> canvas = FindCanvasOf(GetScene(), Ids::HandOverAction);
         UIElement* button = canvas ? canvas->GetRoot().FindByName(Ids::NextHand) : nullptr;
         if (UIInputClicker* clicker = button != nullptr ? button->GetComponent<UIInputClicker>() : nullptr) {
             clicker->disabled = disabled;
@@ -633,25 +608,25 @@ namespace BECore::Mahjong {
         vars.Set(Ids::rulesPager, StringView(RulesPagerText(strings, _rulesPage)));
         for (int i = 0; i < kRulesMaxLines; ++i) {
             const bool has = i < static_cast<int>(page.lines.size());
-            vars.Set(NumberedName("rulesLine", i), has ? StringView(page.lines[static_cast<size_t>(i)]) : StringView());
-            UICanvasComponent::SetElementVisibleByName(scene, NumberedName("RulesLine", i), has);
+            vars.Set(IndexedName("rulesLine", i), has ? StringView(page.lines[static_cast<size_t>(i)]) : StringView());
+            UICanvasComponent::SetElementVisibleByName(scene, IndexedName("RulesLine", i), has);
         }
         for (int i = 0; i < kRulesMaxItems; ++i) {
             const bool has = i < static_cast<int>(page.items.size());
-            vars.Set(NumberedName("rulesItem", i), has ? StringView(page.items[static_cast<size_t>(i)]) : StringView());
-            UICanvasComponent::SetElementVisibleByName(scene, NumberedName("RulesItem", i), has);
+            vars.Set(IndexedName("rulesItem", i), has ? StringView(page.items[static_cast<size_t>(i)]) : StringView());
+            UICanvasComponent::SetElementVisibleByName(scene, IndexedName("RulesItem", i), has);
         }
         for (int row = 0; row < kRulesMaxItems / kRulesItemColumns; ++row) {
-            UICanvasComponent::SetElementVisibleByName(scene, NumberedName("RulesItemRow", row), row * kRulesItemColumns < static_cast<int>(page.items.size()));
+            UICanvasComponent::SetElementVisibleByName(scene, IndexedName("RulesItemRow", row), row * kRulesItemColumns < static_cast<int>(page.items.size()));
         }
-        const IntrusivePtr<UICanvasComponent> rulesCanvas = CanvasOf(scene, Ids::Rules);
+        const IntrusivePtr<UICanvasComponent> rulesCanvas = FindCanvasOf(scene, Ids::Rules);
         ASSERT(rulesCanvas != nullptr, "PublishRulesPage: the node Rules has no canvas");
         for (int row = 0; row < kRulesMaxTileRows; ++row) {
             const bool hasRow = row < static_cast<int>(page.tileRows.size());
             const int count = hasRow ? static_cast<int>(page.tileRows[static_cast<size_t>(row)].size()) : 0;
-            UICanvasComponent::SetElementVisibleByName(scene, NumberedName("RulesTileRow", row), hasRow);
+            UICanvasComponent::SetElementVisibleByName(scene, IndexedName("RulesTileRow", row), hasRow);
             for (int column = 0; column < kRulesMaxRowTiles; ++column) {
-                const PoolString name = NumberedName("RulesTile", row * kRulesMaxRowTiles + column);
+                const PoolString name = IndexedName("RulesTile", row * kRulesMaxRowTiles + column);
                 const bool has = column < count;
                 if (has) {
                     UIElement* element = rulesCanvas ? rulesCanvas->GetRoot().FindByName(name) : nullptr;
@@ -696,7 +671,7 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::PublishReviewPage(const MahjongGame& game, const HandReview& review) {
         Scene& scene = GetScene();
-        const IntrusivePtr<UICanvasComponent> canvas = CanvasOf(scene, Ids::Review);
+        const IntrusivePtr<UICanvasComponent> canvas = FindCanvasOf(scene, Ids::Review);
         ASSERT(canvas != nullptr, "PublishReviewPage: the node Review has no canvas");
         if (canvas == nullptr) {
             return;
@@ -714,7 +689,7 @@ namespace BECore::Mahjong {
             const int count = static_cast<int>(tiles.size());
             ASSERT(count <= capacity, "PublishReviewPage: more tiles than the scene file has pictures for");
             for (int i = 0; i < capacity; ++i) {
-                const PoolString name = NumberedName(tileName, i);
+                const PoolString name = IndexedName(tileName, i);
                 const bool has = i < count;
                 if (has) {
                     UIElement* element = root.FindByName(name);
@@ -740,7 +715,7 @@ namespace BECore::Mahjong {
         const HandReview* review = game != nullptr ? game->GetReview() : nullptr;
         const bool open = review != nullptr;
         if (open) {
-            _reviewPage = std::clamp(_reviewPage, 0, std::max(ReviewPageCount(*review) - 1, 0));
+            _reviewPage = eastl::clamp(_reviewPage, 0, eastl::max(ReviewPageCount(*review) - 1, 0));
             const uint64_t stringsVersion = CoreManager::GetUIStrings().GetVersion();
             if (!_reviewShown || _reviewPublishedPage != _reviewPage || _reviewStrings != stringsVersion || _reviewBuilt != game->ReviewsBuilt()) {
                 _reviewPublishedPage = _reviewPage;
@@ -767,10 +742,10 @@ namespace BECore::Mahjong {
         vars.Set(Ids::matchOverHeadline, StringView(table.headline));
         for (Seat row = 0; row < kSeatCount; ++row) {
             const StandingRow& standing = table.rows[row];
-            vars.Set(SeatVar("standingPlace", row), StringView(Format("{}", standing.place)));
-            vars.Set(SeatVar("standingName", row), StringView(standing.name));
-            vars.Set(SeatVar("standingScore", row), StringView(standing.score));
-            UICanvasComponent::SetElementVisibleByName(GetScene(), SeatVar("StandingFirst", row), standing.first);
+            vars.Set(IndexedName("standingPlace", row), StringView(Format("{}", standing.place)));
+            vars.Set(IndexedName("standingName", row), StringView(standing.name));
+            vars.Set(IndexedName("standingScore", row), StringView(standing.score));
+            UICanvasComponent::SetElementVisibleByName(GetScene(), IndexedName("StandingFirst", row), standing.first);
         }
         const String tally = game.CoachActive() ? FormatCoachTally(strings, CoachTally{}, game.GetCoach().MatchTallyOf(game.CoachContext().startCount)) : String();
         vars.Set(Ids::matchOverCoach, StringView(tally));
@@ -981,7 +956,7 @@ namespace BECore::Mahjong {
             if (action == kRulesCloseAction) {
                 game->CloseRules();
             } else {
-                _rulesPage = std::clamp(_rulesPage + (action == kRulesNextAction ? 1 : -1), 0, RulesPageCount() - 1);
+                _rulesPage = eastl::clamp(_rulesPage + (action == kRulesNextAction ? 1 : -1), 0, RulesPageCount() - 1);
             }
             return;
         }
@@ -1005,7 +980,7 @@ namespace BECore::Mahjong {
             if (action == kReviewCloseAction) {
                 game->CloseReview();
             } else {
-                _reviewPage = std::clamp(_reviewPage + (action == kReviewNextAction ? 1 : -1), 0, ReviewPageCount(*game->GetReview()) - 1);
+                _reviewPage = eastl::clamp(_reviewPage + (action == kReviewNextAction ? 1 : -1), 0, ReviewPageCount(*game->GetReview()) - 1);
             }
             return;
         }
@@ -1052,7 +1027,7 @@ namespace BECore::Mahjong {
             }
             return;
         }
-        if (const Optional<Seat> levelSeat = SeatOfLevelAction(action)) {
+        if (const Optional<Seat> levelSeat = SeatOfAction(action, kSetSeatLevelPrefix)) {
             const StringView text = event.value.ToStringView();
             if (const Optional<ComputerLevel> level = TryParseLevel(text)) {
                 _pendingLevels[*levelSeat] = *level;
@@ -1060,7 +1035,7 @@ namespace BECore::Mahjong {
             }
             return;
         }
-        const Optional<Seat> seat = SeatOfAction(action);
+        const Optional<Seat> seat = SeatOfAction(action, kSetSeatPrefix);
         const Optional<SeatKind> kind = KindOfValue(event.value.ToStringView());
         if (seat && kind) {
             _pending[*seat] = *kind;
