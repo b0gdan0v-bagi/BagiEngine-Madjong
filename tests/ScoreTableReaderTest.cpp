@@ -9,7 +9,7 @@ namespace BECore::Mahjong::Tests {
         /// A whole table with `winner` as the rows of that group and no other row.
         String WholeTable(StringView winner) {
             return Format(R"(<table><winner>{}</winner><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/>)"
-                          R"(<totals raw="total.points" cap="total.limit" score="total.raw"/></table>)",
+                          R"(<totals raw="total.points" cap="total.limit" score="total.raw"/><payment amount="0"/></table>)",
                           winner);
         }
 
@@ -115,7 +115,6 @@ namespace BECore::Mahjong::Tests {
         const Case cases[] = {
             {R"(<table size="1"/>)", true, "table.size", "unknown attribute"},
             {R"(<table><bonus/></table>)", true, "table.bonus", "unknown element"},
-            {R"(<table><payment amount="0"/></table>)", true, "table.payment", "unknown element"},
             {R"(<table><win may="true"/></table>)", true, "table.win", "unknown element"},
             {R"(<table><claim chow="true"/></table>)", true, "table.claim", "unknown element"},
             {R"(<table><suits/><suits/></table>)", true, "table.suits", "written twice"},
@@ -151,14 +150,27 @@ namespace BECore::Mahjong::Tests {
             {R"(<table><totals points="1"/></table>)", true, "table.totals.points", "unknown attribute"},
             {R"(<table><totals><raw/></totals></table>)", true, "table.totals.raw", "unknown element"},
             {R"(<table><totals raw="total.limit + hand.suits"/></table>)", true, "table.totals.raw", "unknown level 'hand'"},
+            {R"(<table><payment/><payment/></table>)", true, "table.payment", "written twice"},
+            {R"(<table><payment score="1"/></table>)", true, "table.payment.score", "unknown attribute"},
+            {R"(<table><payment amount="1" amount="2"/></table>)", true, "table.payment.amount", "written twice"},
+            {R"(<table><payment><amount/></payment></table>)", true, "table.payment.amount", "unknown element"},
+            {R"(<table><payment amount="1 +"/></table>)", true, "table.payment.amount", "column 4"},
+            {R"(<table><payment amount="pay.selfDraw"/></table>)", true, "table.payment.amount", "column"},
+            {R"(<table><payment amount="hand.suits"/></table>)", true, "table.payment.amount", "unknown level 'hand'"},
+            {R"(<table><winner><line kind="Win" points="pay.payeeScore"/></winner></table>)", true, "table.winner.Win.points", "unknown level 'pay'"},
             {R"(<table/>)", false, "table.winner", "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/></table>)", false, "table.suits",
+            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment amount="0"/></table>)", false,
+             "table.suits", "missing"},
+            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><totals raw="1" cap="1" score="1"/><payment amount="0"/></table>)", false,
+             "table.limits", "missing"},
+            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><payment amount="0"/></table>)", false, "table.totals",
              "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><totals raw="1" cap="1" score="1"/></table>)", false, "table.limits",
-             "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/></table>)", false, "table.totals", "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" score="1"/></table>)", false, "table.totals.cap",
-             "missing"},
+            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" score="1"/><payment amount="0"/></table>)", false,
+             "table.totals.cap", "missing"},
+            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/></table>)", false,
+             "table.payment", "missing"},
+            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment/></table>)", false,
+             "table.payment.amount", "missing"},
             {WholeTable(R"(<line kind="Win" off="true"/>)"), false, "table.winner.Win.off", "no such row"},
         };
         const ScoreRuleTable* classic = ShippedClassicTable();
@@ -172,10 +184,23 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(ScoreTableReaderTest, ThePaymentIsReplacedOverABaseAndIsPartOfATable) {
+        const ScoreRuleTable* classic = ShippedClassicTable();
+        ASSERT_NE(classic, nullptr);
+        EXPECT_EQ(TableOf(R"(<table><payment/></table>)", classic), classic) << "a file that names no attribute changes nothing";
+        const ScoreRuleTable* paid = TableOf(R"(<table><payment amount="pay.payeeScore"/></table>)", classic);
+        ASSERT_NE(paid, nullptr);
+        EXPECT_NE(paid, classic);
+        EXPECT_NE(paid->digest, classic->digest);
+        EXPECT_EQ(paid->payment.text, String("pay.payeeScore"));
+        EXPECT_EQ(paid->totals.score.text, classic->totals.score.text);
+    }
+
     TEST(ScoreTableReaderTest, TheLayoutOfAFileIsNoPartOfATable) {
         const ScoreRuleTable* plain = TableOf(WholeTable(R"(<line kind="Win" tile="winning" when="hand.won &amp;&amp; hand.loose" points="rules.points.win + 1"/>)"));
         const ScoreRuleTable* laidOut = TableOf(R"xml(<table>
             <!-- the same table -->
+            <payment amount=" ( 0 ) " />
             <totals score="total.raw"   cap="(total.limit)" raw="total.points" />
             <limits></limits>
             <circumstances/><shape/><bonusDoubles/><suits/><setDoubles/><bonusPoints/><pair/><setPoints/>

@@ -28,6 +28,7 @@ namespace BECore::Mahjong::Tests {
             {"tile", "select(tile.dragon && tile.notation == 'Rd', 1, 0)", 1},
             {"reading", "count(reading.sets, s, s.first.rank == 9) + reading.pair.rank", 2},
             {"total", "total.raw", 160},
+            {"pay", "pay.payeeScore - pay.payerScore + select(pay.payerGaveWin, 1000, 0)", 1040},
         };
 
         /// Hand-made facts of every level.
@@ -39,6 +40,7 @@ namespace BECore::Mahjong::Tests {
             ScoreTileFacts tile;
             ScoreReadingFacts reading;
             ScoreTotalFacts total;
+            ScorePayFacts pay;
 
             ScopeFacts() {
                 hand.winning = ScoreTileFactsOf(T("5p"));
@@ -51,6 +53,9 @@ namespace BECore::Mahjong::Tests {
                 reading.sets.push_back(set);
                 reading.pair = ScoreTileFactsOf(T("1s"));
                 total.raw = 160;
+                pay.payerScore = 30;
+                pay.payeeScore = 70;
+                pay.payerGaveWin = true;
             }
 
             [[nodiscard]] Context ContextOf(ScoreScope scope) const {
@@ -69,6 +74,8 @@ namespace BECore::Mahjong::Tests {
                         return MakeScoreLimitContext(rules, hand, total);
                     case ScoreScope::Totals:
                         break;
+                    case ScoreScope::Payment:
+                        return MakeScorePaymentContext(rules, pay);
                 }
                 return MakeScoreTotalsContext(rules, total);
             }
@@ -141,6 +148,7 @@ namespace BECore::Mahjong::Tests {
             {ScoreScope::Shape, {"rules", "hand", "lines", "reading"}},
             {ScoreScope::Limit, {"rules", "hand", "total"}},
             {ScoreScope::Totals, {"rules", "total"}},
+            {ScoreScope::Payment, {"rules", "pay"}},
         };
         ASSERT_EQ(std::size(scopes), EnumUtils<ScoreScope>::Count());
         const ScopeFacts facts;

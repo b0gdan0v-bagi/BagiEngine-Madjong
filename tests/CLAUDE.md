@@ -15,8 +15,8 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`) |
 | `OwnDrawsTestSupport.h` | views made by hand (no model) and rated discards |
 | `HintsTestSupport.h` | hints, coach, calling marks without a scene; `SwappedOthersModel` proves no peeking |
-| `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers |
-| `ScoreTableTestSupport.h` | score tables from the text of a `<table>` element, over a base or whole; the shipped classic table |
+| `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers, the classic payments |
+| `ScoreTableTestSupport.h` | score tables from the text of a `<table>` element, over a base or whole; rules with such a table over the classic; the shipped classic table |
 | `RulesGoldenSupport.h` | the records of `golden/rules/`: their rule sets, line formats, first-difference messages, scripted hands, and the adapters (the one place a change of the rules' interface is met) |
 | `MahjongJsonTestSupport.h` | canonical JSON and `golden/` files; a defect in a line is made with the engine's `JsonWith` / `JsonWithout` |
 | `MahjongControlTestSupport.h`, `MahjongGameControlFixture.h` | the control adapter's answers as owned replies (a failure fails the test); the fixture of a game and its adapter, no scene |

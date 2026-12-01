@@ -1,6 +1,6 @@
 # Game/ — the rules as plain C++
 
-Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults. What a hand scores is data too, the score table a rule set carries ("Scoring").
+Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults. What a hand scores and what the seats then pay is data too, the score table a rule set carries ("Scoring").
 
 ## Files
 
@@ -37,7 +37,7 @@ A model never begun is a finished drawn hand: a result exists exactly when the p
 
 ## Scoring
 
-`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. **No line, amount, limit hand or final formula is C++:** all come from `ScoreTableOf(input.rules)`, written in the classic preset file (the format: `../Rules/CLAUDE.md`), whose formulas read `input.rules` and the facts of the hand. C++ here is the skeleton: what the facts are, how a hand reads as sets and a pair, the order of the groups and the loop over sets and bonus tiles.
+`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. **No line, amount, limit hand, final formula or payment is C++:** all come from `ScoreTableOf(rules)`, written in the classic preset file (the format: `../Rules/CLAUDE.md`), whose formulas read the rules and the facts of the hand. C++ here is the skeleton: what the facts are, how a hand reads as sets and a pair, the order of the groups, the loop over sets and bonus tiles and the walk over the pairs of seats.
 
 - **Facts** (`ScoreFacts.h`) come from the `ScoreInput` alone, so nothing a seat cannot see reaches a formula; a new one is a reflected field there, filled in `ScoreReading.cpp`. **A scope** (`ScoreScope`, one per kind of row) declares only its levels, so a formula that reads another is refused when compiled. A field renamed in the facts or in `RuleSet` breaks the data that reads it.
 - **Readings:** the reading with the largest `raw` wins, the first on a tie, and all lines come from it. A seat that does not win scores its melds, concealed pungs and the pair the pair rows give the most points, no chows looked for.
@@ -45,7 +45,7 @@ A model never begun is a finished drawn hand: a result exists exactly when the p
 - **Limit hands** (winner only): the first limit row that holds gives one line and its number, and no reading is scored. **Row order is the priority**, not the order of `ScoreKind`. Each classic row asks its switch in `rules.limitHands`; the winning shapes stay, so seven pairs or thirteen orphans that are off score by their lines.
 - **Totals** are the table's `raw`, `cap`, `score` in this order (classic: points x 2^doubles saturating, the limit, round up, the last two by `rules.rounding`); `TotalsOf` is the one evaluation.
 - **Clamps** (`Score.h`): a formula's answer is not bounded by its file, so a line's points and doubles, `raw`, `cap` and `score` are held to what a score may be, the sums saturate, and the lines of a hand of the tile set stop at `kMaxHandScoreLines` (the bound of the room's view). Rules with no table score nothing.
-- **Payments** (`Settle`) are zero-sum, East's share by `rules.eastPaymentFactor`; a drawn hand pays nothing. `SettleHand(model)` scores all four seats, also in a drawn hand, for the score table.
+- **Payments** (`Settle`) ask the table's `payment` for every ordered pair of seats and move the answer from payer to payee, so they are zero-sum whatever it says; a drawn hand pays nothing without asking. The formula reads scores held to `0..kMaxLimit` and an answer is held to `0..kMaxPayment`: the bound proof of `Match.cpp` rests on that, not on a formula. The computer player's payoffs (`OwnDrawsValue.h`) are `Settle` of a made-up table, so there is no second copy of the rule. `SettleHand(model)` scores all four seats, also in a drawn hand, for the score table.
 
 ### Scoring readings decided by the owner (2026-11-08)
 

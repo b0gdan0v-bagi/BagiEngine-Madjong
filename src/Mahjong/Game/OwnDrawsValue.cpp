@@ -6,8 +6,10 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The other losers a standing hand settles with when one seat wins.
-        constexpr int64_t kOtherLosers = kSeatCount - 2;
+        /// Where the seat whose value is asked sits at the made-up table, and East when that is another seat.
+        constexpr Seat kOwnSeat = 0;
+        constexpr Seat kOtherEast = 1;
+        constexpr int64_t kOtherSeats = kSeatCount - 1;
         /// The survival of one round in `kOwnDrawsProbBase` per thousandth of the win chance.
         constexpr int64_t kProbPerPermille = kOwnDrawsProbBase / kPermilleBase;
 
@@ -21,24 +23,42 @@ namespace BECore::Mahjong {
         return numerator < 0 ? -RoundedDiv(-numerator, denominator) : RoundedDiv(numerator, denominator);
     }
 
-    int64_t WinPayoff(int score, bool seatIsEast, int eastFactor) noexcept {
-        // East: all kSeatCount - 1 payments carry the factor. Another seat: East's payment does, the other kSeatCount - 2 do not.
-        const int64_t payments = seatIsEast ? (kSeatCount - 1) * eastFactor : eastFactor + kOtherLosers;
-        return payments * score * kMilliPerPoint;
+    int64_t WinPayoff(int score, bool seatIsEast, WinSource source, const RuleSet& rules) {
+        SeatScores scores;
+        scores.fill(kTypicalScores.loser);
+        scores[kOwnSeat] = score;
+        HandEnding ending{.winner = kOwnSeat, .east = seatIsEast ? kOwnSeat : kOtherEast, .from = kOwnSeat, .source = source};
+        if (source == WinSource::SelfDraw) {
+            return Settle(scores, ending, rules)[kOwnSeat] * kMilliPerPoint;
+        }
+        int64_t sum = 0;
+        for (Seat giver = 0; giver < kSeatCount; ++giver) {
+            if (giver != kOwnSeat) {
+                ending.from = giver;
+                sum += Settle(scores, ending, rules)[kOwnSeat];
+            }
+        }
+        return RoundedDivSigned(sum * kMilliPerPoint, kOtherSeats);
     }
 
-    int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor, const TypicalScores& typical) noexcept {
-        const int64_t points = kOtherLosers * (static_cast<int64_t>(standingScore) - typical.loser) - typical.winner;
-        // The factor of every payment as numerator / denominator: East has `eastFactor` on all of them. Another seat has it on the
-        // payment with East only, which is the winner with chance 1/(kSeatCount - 1) and one of the losers otherwise, so each of its
-        // payments has the expected factor (eastFactor + kSeatCount - 2) / (kSeatCount - 1).
-        const int64_t numerator = seatIsEast ? eastFactor : eastFactor + kOtherLosers;
-        const int64_t denominator = seatIsEast ? 1 : kSeatCount - 1;
-        return RoundedDivSigned(numerator * points * kMilliPerPoint, denominator);
+    int64_t NotWinningValue(int standingScore, bool seatIsEast, const TypicalScores& typical, const RuleSet& rules) {
+        const Seat east = seatIsEast ? kOwnSeat : kOtherEast;
+        int64_t sum = 0;
+        for (Seat winner = 0; winner < kSeatCount; ++winner) {
+            if (winner == kOwnSeat) {
+                continue;
+            }
+            SeatScores scores;
+            scores.fill(typical.loser);
+            scores[kOwnSeat] = standingScore;
+            scores[winner] = typical.winner;
+            sum += Settle(scores, {.winner = winner, .east = east, .from = winner, .source = WinSource::SelfDraw}, rules)[kOwnSeat];
+        }
+        return RoundedDivSigned(sum * kMilliPerPoint, kOtherSeats);
     }
 
-    int64_t NotWinningValue(int standingScore, bool seatIsEast, int eastFactor) noexcept {
-        return NotWinningValue(standingScore, seatIsEast, eastFactor, kTypicalScores);
+    int64_t NotWinningValue(int standingScore, bool seatIsEast, const RuleSet& rules) {
+        return NotWinningValue(standingScore, seatIsEast, kTypicalScores, rules);
     }
 
     int64_t DiscardRoundChance(int64_t share) noexcept {

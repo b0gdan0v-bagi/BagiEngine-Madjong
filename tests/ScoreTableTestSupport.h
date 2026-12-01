@@ -25,6 +25,17 @@ namespace BECore::Mahjong::Tests {
         return *table;
     }
 
+    /// The rules of a preset over the classic whose `table` element holds `elements`; the classic's with a failed expectation when
+    /// it does not read.
+    inline RuleSet ClassicWithTable(StringView elements) {
+        const auto preset = ParseRulePreset(Format(R"(<rules name="test" base="classic"><table>{}</table></rules>)", elements), ShippedRulePresets());
+        if (!preset) {
+            ADD_FAILURE() << preset.error().c_str();
+            return {};
+        }
+        return preset->rules;
+    }
+
     /// The table of the compiled-in classic preset file.
     inline const ScoreRuleTable* ShippedClassicTable() {
         for (const RulePresetFile& file : ShippedRulePresetFiles()) {

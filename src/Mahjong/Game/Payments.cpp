@@ -1,38 +1,33 @@
 #include "Payments.h"
 
+#include <Mahjong/Game/ScoreTable.h>
+
 namespace BECore::Mahjong {
 
-    namespace {
-
-        /// `payer` gives `payee` `amount` points, `eastFactor` times that when one of them is East.
-        void Transfer(SeatScores& change, Seat payer, Seat payee, int amount, Seat east, int eastFactor) noexcept {
-            const int due = (payer == east || payee == east) ? amount * eastFactor : amount;
-            change[payer] -= due;
-            change[payee] += due;
-        }
-
-    }  // namespace
-
-    SeatScores Settle(const SeatScores& rounded, Seat winner, Seat east, int eastFactor) {
+    SeatScores Settle(const SeatScores& rounded, const HandEnding& end, const RuleSet& rules) {
         SeatScores change{};
-        if (!IsSeat(winner)) {
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (!IsSeat(end.winner) || table == nullptr) {
             return change;
         }
-        for (Seat loser = 0; loser < kSeatCount; ++loser) {
-            if (loser != winner) {
-                Transfer(change, loser, winner, rounded[winner], east, eastFactor);
-            }
-        }
-        for (Seat first = 0; first < kSeatCount; ++first) {
-            for (Seat second = first + 1; second < kSeatCount; ++second) {
-                if (first == winner || second == winner) {
+        ScorePayFacts pay;
+        pay.selfDraw = end.source == WinSource::SelfDraw;
+        const Context context = MakeScorePaymentContext(rules, pay);
+        for (Seat payer = 0; payer < kSeatCount; ++payer) {
+            for (Seat payee = 0; payee < kSeatCount; ++payee) {
+                if (payer == payee) {
                     continue;
                 }
-                if (rounded[first] < rounded[second]) {
-                    Transfer(change, first, second, rounded[second] - rounded[first], east, eastFactor);
-                } else if (rounded[second] < rounded[first]) {
-                    Transfer(change, second, first, rounded[first] - rounded[second], east, eastFactor);
-                }
+                pay.payerScore = eastl::clamp(rounded[payer], 0, kMaxLimit);
+                pay.payeeScore = eastl::clamp(rounded[payee], 0, kMaxLimit);
+                pay.payerEast = payer == end.east;
+                pay.payeeEast = payee == end.east;
+                pay.payerWins = payer == end.winner;
+                pay.payeeWins = payee == end.winner;
+                pay.payerGaveWin = !pay.selfDraw && payer == end.from;
+                const int due = eastl::clamp(table->payment.value.Evaluate(context), 0, kMaxPayment);
+                change[payer] -= due;
+                change[payee] += due;
             }
         }
         return change;

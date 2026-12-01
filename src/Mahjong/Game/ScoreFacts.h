@@ -14,7 +14,8 @@ namespace BECore::Mahjong {
      * The facts of a finished hand: what a formula of the score table (`ScoreTable.h`) reads. Each is an object at a level of a context
      * and the formulas name its fields (`hand.winning.rank`), so a field renamed here breaks the data that reads it. Every scope
      * (`ScoreScope`) declares only its own levels: a formula that reads another one is refused when it is compiled.
-     * **No peeking:** every fact of a hand comes from one seat's `ScoreInput`; no level holds a model.
+     * **No peeking:** every fact of a hand comes from one seat's `ScoreInput`, a payment's from the seats' scores and the public end
+     * of the hand; no level holds a model.
      */
 
     /// One tile as a formula reads it. "No tile" is the default: not valid, an empty notation, no flag set.
@@ -122,15 +123,32 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int32_t cap = 0;
     };
 
+    /// One payment of a won hand: what `payer` is asked to give `payee`.
+    struct ScorePayFacts {
+        BE_CLASS(ScorePayFacts)
+
+        /// The scores of the two seats
+        BE_REFLECT_FIELD int32_t payerScore = 0;
+        BE_REFLECT_FIELD int32_t payeeScore = 0;
+        BE_REFLECT_FIELD bool payerEast = false;
+        BE_REFLECT_FIELD bool payeeEast = false;
+        BE_REFLECT_FIELD bool payerWins = false;
+        BE_REFLECT_FIELD bool payeeWins = false;
+        /// The hand was won on this payer's discard or on the tile robbed from its kong
+        BE_REFLECT_FIELD bool payerGaveWin = false;
+        BE_REFLECT_FIELD bool selfDraw = false;
+    };
+
     /// Where a formula of the table stands, which decides the levels it may read.
     CORE_ENUM(ScoreScope, uint8_t,
-              Hand,    // rules, hand, lines
-              Set,     // rules, hand, lines, set
-              Pair,    // rules, hand, tile; no lines: these rows also choose a standing hand's pair, before there is any line
-              Bonus,   // rules, hand, lines, tile
-              Shape,   // rules, hand, lines, reading
-              Limit,   // rules, hand, total
-              Totals)  // rules, total
+              Hand,     // rules, hand, lines
+              Set,      // rules, hand, lines, set
+              Pair,     // rules, hand, tile; no lines: these rows also choose a standing hand's pair, before there is any line
+              Bonus,    // rules, hand, lines, tile
+              Shape,    // rules, hand, lines, reading
+              Limit,    // rules, hand, total
+              Totals,   // rules, total
+              Payment)  // rules, pay
 
     /// The levels of `scope`, what its formulas are compiled against. Lives as long as the process; not for static initializers (the
     /// types of the facts register in theirs).
@@ -146,6 +164,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] Context MakeScoreShapeContext(const RuleSet& rules, const ScoreHandFacts& hand, const ScoreLinesFacts& lines, const ScoreReadingFacts& reading);
     [[nodiscard]] Context MakeScoreLimitContext(const RuleSet& rules, const ScoreHandFacts& hand, const ScoreTotalFacts& total);
     [[nodiscard]] Context MakeScoreTotalsContext(const RuleSet& rules, const ScoreTotalFacts& total);
+    [[nodiscard]] Context MakeScorePaymentContext(const RuleSet& rules, const ScorePayFacts& pay);
 
     /// The facts of a tile, "no tile" for an invalid one. All are made at the first call and live as long as the process, so a later
     /// call neither allocates nor interns.

@@ -213,7 +213,8 @@ namespace BECore::Mahjong::Tests {
 
     /// The change of every seat's points after a hand of these scores under a rule set; `winner` is `kNoSeat` for a drawn hand.
     [[nodiscard]] inline SeatScores GoldenSettle(const SeatScores& scores, Seat winner, Seat east, const RulePreset& set) {
-        return Settle(scores, winner, east, set.rules.eastPaymentFactor);
+        // The record holds one change per winner and East: the hand is asked as a self-draw.
+        return Settle(scores, {.winner = winner, .east = east, .from = winner, .source = WinSource::SelfDraw}, set.rules);
     }
 
     [[nodiscard]] inline bool GoldenIsValueTile(Tile tile, Wind seatWind, Wind roundWind, const RulePreset& set) {

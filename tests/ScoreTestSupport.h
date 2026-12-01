@@ -112,6 +112,14 @@ namespace BECore::Mahjong::Tests {
 
     // ----- what every settled hand is -----
 
+    /// `Settle` under the classic with East paying `eastFactor` times, of a hand won by a self-draw (the classic asks neither how it
+    /// was won nor who gave the tile); `winner` is `kNoSeat` for a drawn hand.
+    inline SeatScores ClassicSettle(const SeatScores& scores, Seat winner, Seat east, int eastFactor = kEastPaymentFactor) {
+        RuleSet rules;
+        rules.eastPaymentFactor = eastFactor;
+        return Settle(scores, {.winner = winner, .east = east, .from = winner, .source = WinSource::SelfDraw}, rules);
+    }
+
     /// A line that only a winner has.
     inline bool IsWinnerLine(const ScoreLine& line) {
         return line.kind == ScoreKind::Win || line.kind == ScoreKind::WinTileFromWall || line.kind == ScoreKind::OnlyWinningTile ||
@@ -126,14 +134,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(breakdown.limitHand.has_value()) << "seat " << seat;
     }
 
-    /// What every settlement is: the scores are those of the breakdowns, the deltas are what `Settle` makes of the scores, the
+    /// What every settlement is: the scores are those of the breakdowns, the deltas are what `ClassicSettle` makes of the scores, the
     /// change sums to zero.
     inline void ExpectConsistent(const HandSettlement& settlement) {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(settlement.scores[seat], settlement.breakdowns[seat].score) << "seat " << seat;
             EXPECT_EQ(settlement.scores[seat] % kScoreRounding, 0) << "seat " << seat;
         }
-        const SeatScores expected = Settle(settlement.scores, settlement.winner, settlement.east);
+        const SeatScores expected = ClassicSettle(settlement.scores, settlement.winner, settlement.east);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(settlement.deltas[seat], expected[seat]) << "seat " << seat;
         }

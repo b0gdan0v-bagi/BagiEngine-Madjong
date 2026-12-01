@@ -155,7 +155,7 @@ namespace BECore::Mahjong {
             [[nodiscard]] int64_t NotWinningOf(const TileCounts& counts) {
                 Optional<int64_t>& slot = _facts[counts].notWinning;
                 if (!slot.has_value()) {
-                    slot = NotWinningValue(StandingScore(counts), _east, _view.rules.eastPaymentFactor);
+                    slot = NotWinningValue(StandingScore(counts), _east, _view.rules);
                 }
                 return *slot;
             }
@@ -298,7 +298,7 @@ namespace BECore::Mahjong {
                         }
                         kinds.copies += unseen;
                         scoreSum += unseen * static_cast<int64_t>(score);
-                        paySum += unseen * WinPayoff(score, _east, _view.rules.eastPaymentFactor);
+                        paySum += unseen * WinPayoff(score, _east, source, _view.rules);
                     }
                 }
                 kinds.meanScore = kinds.copies > 0 ? RoundedDiv(scoreSum, kinds.copies) : 0;

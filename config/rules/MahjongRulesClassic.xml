@@ -9,9 +9,9 @@
   <limitHands concealedPungsOneSuit="true" honoursOnly="true" terminalsOnly="true" allGreen="true" sevenPairsHonours="true" sevenPairsOneSuit="true" bigThreeDragons="true" bigFourWinds="true" fourKongs="true" thirteenOrphans="true" lastTileOneDot="true" looseTileFiveDots="true" />
   <play callingRequired="true" chowAllowed="true" robbingKongAllowed="true" minimumScore="0" />
   <!--
-    The score table: which lines a hand has, what each is worth, which hands score a limit and what the lines come to, as formulas
-    over the facts of a finished hand. Row order is line order inside a group and priority among the limits. The format, the facts a
-    formula reads and how another preset changes rows: src/Mahjong/Rules/CLAUDE.md.
+    The score table: which lines a hand has, what each is worth, which hands score a limit, what the lines come to and what the
+    seats then pay each other, as formulas over the facts of a finished hand. Row order is line order inside a group and priority
+    among the limits. The format, the facts a formula reads and how another preset changes rows: src/Mahjong/Rules/CLAUDE.md.
   -->
   <table>
     <winner>
@@ -73,5 +73,6 @@
       <limit kind="LooseTileFiveDots" when="rules.limitHands.looseTileFiveDots &amp;&amp; hand.loose &amp;&amp; hand.winning.notation == '5p' &amp;&amp; any(hand.readings, r, r.complete)" score="total.cap" />
     </limits>
     <totals raw="int(min(int64(total.points) * at(total.doubles, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912, 1073741824, 2147483648), 2147483647))" cap="select(total.limit &gt; 0, total.limit - (total.limit % rules.rounding), 0)" score="select(min(total.raw, total.cap) % rules.rounding == 0, min(total.raw, total.cap), (min(total.raw, total.cap) + rules.rounding) - (min(total.raw, total.cap) % rules.rounding))" />
+    <payment amount="select(pay.payerWins, 0, select(pay.payeeWins, pay.payeeScore, max(pay.payeeScore - pay.payerScore, 0))) * select(pay.payerEast || pay.payeeEast, rules.eastPaymentFactor, 1)" />
   </table>
 </rules>

@@ -62,11 +62,12 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief The score table of a rule set: which lines a hand has, what each is worth and what they come to.
+     * @brief The score table of a rule set: which lines a hand has, what each is worth, what they come to and what the seats then pay
+     *        each other.
      *
      * Data compiled against the facts of `ScoreFacts.h` (`Rules/` reads and compiles it; `Game/` knows no file). A table is never
      * changed once it is made and is shared by pointer. Its formulas are asked for any input and what they answer is not bounded:
-     * the scorer clamps it.
+     * whoever asks clamps it.
      */
     struct ScoreRuleTable {
         /// The rows of each group, in line order
@@ -74,7 +75,9 @@ namespace BECore::Mahjong {
         /// In priority order: a winner scores the first row that holds
         Vector<ScoreLimitRow> limits;
         ScoreTotalFormulas totals;
-        /// Every row, limit row and total in one text, which does not depend on how the data was laid out: tables with other rows give
+        /// What one seat gives another after a won hand, asked of every ordered pair of seats (`Settle`)
+        ScoreFormula<int32_t> payment;
+        /// Every row, limit row and formula of its own in one text, which does not depend on how the data was laid out: tables with other rows give
         /// other texts
         String canonicalText;
         /// `StringUtils::GetHash` of `canonicalText`
@@ -86,9 +89,9 @@ namespace BECore::Mahjong {
     };
 
     /// The digest of the score table that the rule hashes logs carry were made with: `RulesHash` leaves a table that has it out. It
-    /// is changed only when the text of the classic table changes and what it scores does not; a classic table that scores otherwise
-    /// has to move the hashes.
-    inline constexpr uint64_t kClassicScoreTableDigest = 0xd3de19fa3ae783f1;
+    /// is changed only when the text of the classic table changes and what it decides does not; a classic table that scores or pays
+    /// otherwise has to move the hashes.
+    inline constexpr uint64_t kClassicScoreTableDigest = 0xf2df2311a7b3f899;
 
     /// The table of the classic rules, read from the compiled-in classic preset file at the first call (safe from several threads; not
     /// for static initializers). Null, with an error in the log, if it does not read. Defined in `Rules/`.

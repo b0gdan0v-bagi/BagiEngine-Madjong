@@ -14,6 +14,7 @@ namespace BECore::Mahjong {
         constexpr StringView kTileLevel = "tile";
         constexpr StringView kReadingLevel = "reading";
         constexpr StringView kTotalLevel = "total";
+        constexpr StringView kPayLevel = "pay";
 
         template <typename TFacts>
         void AddLevel(ContextDecl& declaration, StringView name) {
@@ -21,32 +22,44 @@ namespace BECore::Mahjong {
             ASSERT(added.has_value(), "a level of the score facts is refused");
         }
 
+        void AddHandAndLines(ContextDecl& declaration) {
+            AddLevel<ScoreHandFacts>(declaration, kHandLevel);
+            AddLevel<ScoreLinesFacts>(declaration, kLinesLevel);
+        }
+
         /// The order of the levels is the order of the objects of the scope's `MakeScore...Context`.
         ContextDecl MakeScopeDecl(ScoreScope scope) {
             ContextDecl declaration;
             AddLevel<RuleSet>(declaration, kRulesLevel);
-            if (scope != ScoreScope::Totals) {
-                AddLevel<ScoreHandFacts>(declaration, kHandLevel);
-            }
-            if (scope == ScoreScope::Hand || scope == ScoreScope::Set || scope == ScoreScope::Bonus || scope == ScoreScope::Shape) {
-                AddLevel<ScoreLinesFacts>(declaration, kLinesLevel);
-            }
             switch (scope) {
                 case ScoreScope::Hand:
+                    AddHandAndLines(declaration);
                     break;
                 case ScoreScope::Set:
+                    AddHandAndLines(declaration);
                     AddLevel<ScoreSetFacts>(declaration, kSetLevel);
                     break;
                 case ScoreScope::Pair:
+                    AddLevel<ScoreHandFacts>(declaration, kHandLevel);
+                    AddLevel<ScoreTileFacts>(declaration, kTileLevel);
+                    break;
                 case ScoreScope::Bonus:
+                    AddHandAndLines(declaration);
                     AddLevel<ScoreTileFacts>(declaration, kTileLevel);
                     break;
                 case ScoreScope::Shape:
+                    AddHandAndLines(declaration);
                     AddLevel<ScoreReadingFacts>(declaration, kReadingLevel);
                     break;
                 case ScoreScope::Limit:
+                    AddLevel<ScoreHandFacts>(declaration, kHandLevel);
+                    AddLevel<ScoreTotalFacts>(declaration, kTotalLevel);
+                    break;
                 case ScoreScope::Totals:
                     AddLevel<ScoreTotalFacts>(declaration, kTotalLevel);
+                    break;
+                case ScoreScope::Payment:
+                    AddLevel<ScorePayFacts>(declaration, kPayLevel);
                     break;
             }
             return declaration;
@@ -131,6 +144,10 @@ namespace BECore::Mahjong {
 
     Context MakeScoreTotalsContext(const RuleSet& rules, const ScoreTotalFacts& total) {
         return MakeContext(ScoreScope::Totals, rules, total);
+    }
+
+    Context MakeScorePaymentContext(const RuleSet& rules, const ScorePayFacts& pay) {
+        return MakeContext(ScoreScope::Payment, rules, pay);
     }
 
     const ScoreTileFacts& ScoreTileFactsOf(Tile tile) {

@@ -659,18 +659,18 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulesTextTest, ThePaymentsPageSaysWhatSettleDoes) {
         constexpr int kWinnerScore = 100;
-        const SeatScores deltas = Settle({0, kWinnerScore, 0, 0}, kSeat1, kSeat0);
+        const SeatScores deltas = ClassicSettle({0, kWinnerScore, 0, 0}, kSeat1, kSeat0);
         EXPECT_EQ(deltas[kSeat0], -kWinnerScore * kEastPaymentFactor);
         EXPECT_EQ(deltas[kSeat2], -kWinnerScore);
         EXPECT_EQ(deltas[kSeat3], -kWinnerScore);
         EXPECT_EQ(Sum(deltas), 0);
         // East as the winner receives the factor from everyone; the losers settle among themselves once (seat 2 has 40 more than seats 1 and 3)
         constexpr int kLead = 40;
-        const SeatScores eastWins = Settle({kWinnerScore, 0, kLead, 0}, kSeat0, kSeat0);
+        const SeatScores eastWins = ClassicSettle({kWinnerScore, 0, kLead, 0}, kSeat0, kSeat0);
         EXPECT_EQ(eastWins[kSeat0], 3 * kWinnerScore * kEastPaymentFactor);
         EXPECT_EQ(eastWins[kSeat1], -kWinnerScore * kEastPaymentFactor - kLead);
         EXPECT_EQ(eastWins[kSeat2], -kWinnerScore * kEastPaymentFactor + 2 * kLead);
-        const SeatScores drawn = Settle({100, 50, 30, 0}, kNoSeat, kSeat0);
+        const SeatScores drawn = ClassicSettle({100, 50, 30, 0}, kNoSeat, kSeat0);
         for (const int delta : drawn) {
             EXPECT_EQ(delta, 0);
         }

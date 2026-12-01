@@ -16,6 +16,7 @@ namespace BECore::Mahjong {
         constexpr StringView kLimitsElement = "limits";
         constexpr StringView kLimitElement = "limit";
         constexpr StringView kTotalsElement = "totals";
+        constexpr StringView kPaymentElement = "payment";
 
         constexpr const char* kKindAttribute = "kind";
         constexpr const char* kTileAttribute = "tile";
@@ -27,13 +28,18 @@ namespace BECore::Mahjong {
         constexpr const char* kBeforeAttribute = "before";
         constexpr const char* kRawAttribute = "raw";
         constexpr const char* kCapAttribute = "cap";
+        constexpr const char* kAmountAttribute = "amount";
 
         constexpr StringView kLineAttributes[] = {kKindAttribute, kTileAttribute, kWhenAttribute, kPointsAttribute, kDoublesAttribute, kOffAttribute, kBeforeAttribute};
         constexpr StringView kLimitAttributes[] = {kKindAttribute, kWhenAttribute, kScoreAttribute, kOffAttribute, kBeforeAttribute};
         constexpr StringView kTotalsAttributes[] = {kRawAttribute, kCapAttribute, kScoreAttribute};
+        constexpr StringView kPaymentAttributes[] = {kAmountAttribute};
 
         /// The element of each group, in the order of `ScoreGroup`.
         constexpr Array<StringView, kScoreGroupCount> kGroupElements = {"winner", "setPoints", "pair", "bonusPoints", "setDoubles", "suits", "bonusDoubles", "shape", "circumstances"};
+
+        /// The elements of a table that are no group.
+        constexpr StringView kOtherElements[] = {kLimitsElement, kTotalsElement, kPaymentElement};
 
         struct TileSourceName {
             StringView name;
@@ -236,19 +242,35 @@ namespace BECore::Mahjong {
             return ReadFormula(element, path, kScoreAttribute, ScoreScope::Limit, row.score);
         }
 
-        [[nodiscard]] TableStatus ReadTotals(const pugi::xml_node& element, bool isRoot, ScoreTotalFormulas& totals) {
-            if (const TableStatus checked = CheckAttributes(element, kTotalsElement, kTotalsAttributes); !checked) {
+        /// An element whose attributes are formulas of their own: a table with no base names every one, a file over a base those it
+        /// changes.
+        [[nodiscard]] TableStatus CheckFormulaElement(const pugi::xml_node& element, StringView path, bool isRoot, Span<const StringView> attributes) {
+            if (const TableStatus checked = CheckAttributes(element, path, attributes); !checked) {
                 return checked;
             }
-            if (const TableStatus checked = CheckNoElements(element, kTotalsElement); !checked) {
+            if (const TableStatus checked = CheckNoElements(element, path); !checked) {
                 return checked;
             }
             if (isRoot) {
-                for (const StringView name : kTotalsAttributes) {
+                for (const StringView name : attributes) {
                     if (!element.attribute(name.data())) {
-                        return Refuse(Below(kTotalsElement, name), String("missing from a table with no base"));
+                        return Refuse(Below(path, name), String("missing from a table with no base"));
                     }
                 }
+            }
+            return {};
+        }
+
+        [[nodiscard]] TableStatus ReadPayment(const pugi::xml_node& element, bool isRoot, ScoreFormula<int32_t>& payment) {
+            if (const TableStatus checked = CheckFormulaElement(element, kPaymentElement, isRoot, kPaymentAttributes); !checked) {
+                return checked;
+            }
+            return ReadFormula(element, kPaymentElement, kAmountAttribute, ScoreScope::Payment, payment);
+        }
+
+        [[nodiscard]] TableStatus ReadTotals(const pugi::xml_node& element, bool isRoot, ScoreTotalFormulas& totals) {
+            if (const TableStatus checked = CheckFormulaElement(element, kTotalsElement, isRoot, kTotalsAttributes); !checked) {
+                return checked;
             }
             if (const TableStatus status = ReadFormula(element, kTotalsElement, kRawAttribute, ScoreScope::Totals, totals.raw); !status) {
                 return status;
@@ -270,7 +292,7 @@ namespace BECore::Mahjong {
                 }
                 const StringView name = child.name();
                 const auto* const group = eastl::find(kGroupElements.begin(), kGroupElements.end(), name);
-                if (group == kGroupElements.end() && name != kLimitsElement && name != kTotalsElement) {
+                if (group == kGroupElements.end() && eastl::find(eastl::begin(kOtherElements), eastl::end(kOtherElements), name) == eastl::end(kOtherElements)) {
                     return Refuse(name, String("unknown element"));
                 }
                 if (eastl::find(seen.begin(), seen.end(), name) != seen.end()) {
@@ -281,6 +303,8 @@ namespace BECore::Mahjong {
                 TableStatus status;
                 if (name == kTotalsElement) {
                     status = ReadTotals(child, isRoot, table.totals);
+                } else if (name == kPaymentElement) {
+                    status = ReadPayment(child, isRoot, table.payment);
                 } else if (name == kLimitsElement) {
                     status = ReadRows(child, name, kLimitElement, kLimitAttributes, table.limits,
                                       [](const pugi::xml_node& row, StringView path, ScoreLimitRow& limit, bool isNew) { return ReadLimit(row, path, limit, isNew); });
@@ -303,7 +327,7 @@ namespace BECore::Mahjong {
                     return Refuse(name, String("missing from a table with no base"));
                 }
             }
-            for (const StringView name : {kLimitsElement, kTotalsElement}) {
+            for (const StringView name : kOtherElements) {
                 if (missing(name)) {
                     return Refuse(name, String("missing from a table with no base"));
                 }
@@ -347,6 +371,8 @@ namespace BECore::Mahjong {
             AppendFormula(text, kRawAttribute, table.totals.raw.text);
             AppendFormula(text, kCapAttribute, table.totals.cap.text);
             AppendFormula(text, kScoreAttribute, table.totals.score.text);
+            AppendFormat(text, "{}\n", kPaymentElement);
+            AppendFormula(text, kAmountAttribute, table.payment.text);
             return text;
         }
 
