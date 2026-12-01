@@ -24,8 +24,8 @@ namespace BECore::Mahjong {
      * high number. A copy limit is not applied: "waiting" can mean waiting on a fifth copy that does not exist (`WinningTiles` knows
      * the copies).
      *
-     * A depth-first search with no heap allocation: a reading is dropped as soon as the tiles that are left cannot take it below the
-     * best so far.
+     * Looked up in `ShantenTables`, with no heap allocation; the first call of a process builds them. A hand with a count above four
+     * gets its number too, at a much higher cost.
      */
     [[nodiscard]] int Shanten(const TileCounts& counts, int meldCount);
 

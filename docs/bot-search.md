@@ -314,6 +314,7 @@ about 60 % of the allocator's time, so about 2 % of a rollout.
 **Not in `p`:** the copying, filling and growing of the containers outside the allocator's own frames, the effect of scattered blocks
 on the caches, and the call stubs in front of the allocator (under 0.4 % of the samples). Where the time goes instead: the shanten
 search (`Searcher::Walk` in `Shanten.cpp`) is the top of the stack in 79 % of the counted samples on one thread and 77 % on 14.
+A table lookup has replaced that search since (`Game/ShantenTable.h`).
 
 ## Reproducing
 
