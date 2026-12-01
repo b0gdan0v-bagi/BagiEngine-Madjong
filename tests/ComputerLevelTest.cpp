@@ -276,8 +276,10 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(profile.readDanger) << ToStd(LevelText(level)) << ": the danger tie-break is off in every level (until the arena says otherwise)";
             if (LevelNumber(level) == LevelNumber(ComputerLevel::Normal)) {
                 EXPECT_EQ(&profile, &kNormalProfile);
-            } else if (LevelNumber(level) > LevelNumber(ComputerLevel::Normal)) {
-                EXPECT_EQ(&profile, &kLevel6Profile) << ToStd(LevelText(level)) << ": levels 6..10 are the chooser by the hand (docs/bot-search.md, \"Levels\")";
+            } else if (LevelNumber(level) == 6) {
+                EXPECT_EQ(&profile, &kLevel6Profile) << "level 6 is the chooser by the hand (docs/bot-search.md, \"Levels\")";
+            } else if (LevelNumber(level) > 6) {
+                EXPECT_EQ(&profile, &kLevel7Profile) << ToStd(LevelText(level)) << ": levels 7..10 are the chooser with the self-play weights";
             } else if (weaker != nullptr) {
                 // Every knob of a level below Normal gives way no more than the level under it
                 EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));

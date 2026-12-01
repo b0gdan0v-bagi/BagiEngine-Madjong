@@ -6,10 +6,11 @@
 
 namespace BECore::Mahjong {
 
-    /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Three real players exist,
-    /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default) and the chooser of the one-suit plan by the hand (6, `kLevel6Profile`); 2..4
-    /// lie between Easy and Normal, and 7..10 are placeholders that play level 6, the strongest player shown (`docs/bot-search.md`,
-    /// "Levels"). A number outside 1..10 is a defect; `LevelOf` is the checked way in.
+    /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Four real players exist,
+    /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default), the chooser of the one-suit plan by the hand (6, `kLevel6Profile`) and
+    /// that chooser with the self-play weights (7, `kLevel7Profile`); 2..4 lie between Easy and Normal, and 8..10 are placeholders
+    /// that play level 7, the strongest player shown (`docs/bot-search.md`, "Levels"). A number outside 1..10 is a defect; `LevelOf`
+    /// is the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
@@ -238,7 +239,7 @@ namespace BECore::Mahjong {
         /// Draws nothing from the rng. On in every level.
         bool waitingKongByPoints = true;
         /// The weighted player (`ComputerWeights.h`): step 5 of the own turn and steps 3 and 4 of a claim window choose by the weights
-        /// below instead of `BestDiscard` and `BestClaims`. Off in every level; **with the default weights the play is Normal's, rng
+        /// below instead of `BestDiscard` and `BestClaims`. On in levels 7..10 (`kLevel7Profile`); **with the default weights the play is Normal's, rng
         /// stream included**, and off the code path is the unweighted one. Steps 1 to 4 of the turn and 1 and 2 of a window ignore it.
         bool weighted = false;
         /// Weighted discard rating: per step of the shanten of the 13 tiles left below `kShantenCeiling`.
@@ -317,9 +318,28 @@ namespace BECore::Mahjong {
     /// by points a hand on two fresh ranges, for fewer wins (`docs/bot-search.md`, "The chooser by the hand").
     inline constexpr LevelProfile kLevel6Profile{.handPlan = kHandPlanOneSuit, .planByHand = true};
 
-    /// The profile of each level 1..10, the order of strength; 7..10 are placeholders that play level 6 (nothing stronger is shown).
+    /// Level 7: level 6 that also discards and claims by the weights tuned by self-play (`weighted`, `docs/bot-weights.md`, "The
+    /// judged run (stage 4)"; the weights that a plan's steps replace are not read while the plan is active). Above level 6 by points
+    /// a hand on two fresh ranges (`docs/bot-search.md`, "Level 7: level 6 with the self-play weights").
+    inline constexpr LevelProfile kLevel7Profile{
+        .weighted = true,
+        .wShanten = 7698,
+        .wAcceptance = 8,
+        .wKeep = 1,
+        .wSafe = 1,
+        .wClaimRank = 0,
+        .wClaimValue = 6229,
+        .wClaimMargin = 1358,
+        .wClaimWall = 0,
+        .wValueDiscard = 4,
+        .wValueClaim = 2,
+        .handPlan = kHandPlanOneSuit,
+        .planByHand = true,
+    };
+
+    /// The profile of each level 1..10, the order of strength; 8..10 are placeholders that play level 7 (nothing stronger is shown).
     inline constexpr const LevelProfile* kLevelProfiles[kLevelCount] = {
-        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel6Profile, &kLevel6Profile, &kLevel6Profile, &kLevel6Profile,
+        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel7Profile, &kLevel7Profile, &kLevel7Profile, &kLevel7Profile,
     };
 
     /// The profile of `level`. A value outside 1..10 gives Normal's.

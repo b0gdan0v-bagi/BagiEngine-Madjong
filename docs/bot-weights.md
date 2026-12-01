@@ -6,11 +6,12 @@ keep value) was set by hand. It is built in four stages, one slice each; this pa
 the policy and the method **before any run**, the numbers after. Stage 1 (this section's code) delivers the family and its cost and
 no run of a tuner. Stage 2 adds the report (`--json`), the tuner and a pilot run of it ("The pilot"); stage 3 the two value features and
 the training; stage 4 the judged run, and **its verdict is "not stronger than Normal"** ("The judged run (stage 4)", which starts with
-the whole entry in one table).
+the whole entry in one table). **Read again by points a hand (the owner's criterion since 2026-12-01) the same run passes**, and the
+weights are in level 7 since `mahjong-bot-weights-points` ("By points a hand").
 
 The code is `src/Mahjong/Game/ComputerWeights.{h,cpp}`, called from `ChooseDiscard` (`ComputerTurn.cpp`) and `DecideClaim`
-(`ComputerClaim.cpp`) only when `LevelProfile::weighted` is on; the weights and their defaults are in `ComputerLevel.h`. **No level
-turns `weighted` on, and nothing here changes a level.**
+(`ComputerClaim.cpp`) only when `LevelProfile::weighted` is on; the weights and their defaults are in `ComputerLevel.h`. Levels 7..10
+turn `weighted` on with the judged weights (`kLevel7Profile`); 1..6 do not.
 
 ## The policy
 
@@ -487,3 +488,18 @@ Left for the owner: **which levels, if any, take the weights**, and whether they
 so no constant and no arena player was added, and levels 6..10 stay `kNormalProfile`); the cost of a level that takes them (a decision
 with the value terms is about six times Normal's at depth 1: "Cost"); the hints and the coach explain Normal's order, and a weighted
 profile is not supported there; and **any more tuning, which is a new entry** on ranges of its own.
+
+## By points a hand (`mahjong-bot-weights-points`, 2026-12-01)
+
+Since 2026-12-01 the owner's criterion of strength is **points a hand** alone, the wins % reported as the price (the payments of a hand
+sum to zero, so the points are the score of the match: `docs/bot-search.md`, "The large run: the verdict"). Read by it, judgement A of
+the stage-4 run passes as it stood: +7.13 +- 3.69 and +7.23 +- 3.73 points a hand against three Normal seats, significant on both
+ranges, for no change of the wins (+0.20 and +0.00, not significant); C, against random seats, is +13.75 and +10.00, significant, for
+about one point of wins. Nothing was re-tuned and the spent ranges were not played again.
+
+The weights do not touch the plan of the hand, so they were judged next on top of level 6 (the chooser of the one-suit plan by the
+hand) on fresh ranges: **+2.21 and +2.15 +- 0.19 points a hand above level 6**, +9.14 and +8.85 above Normal, +5.62 above level 6
+against random seats, for 0.8 to 0.9 points of wins %; the rule and the table are `docs/bot-search.md`, "Level 7: level 6 with the
+self-play weights". So level 7 (`kLevel7Profile`) is level 6 with these weights, and 8..10 play it. A decision costs about 270 us in
+Release (the value terms), against 14 us for level 6. The hints and the coach still explain Normal's order and are never given it.
+

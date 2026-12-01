@@ -20,7 +20,8 @@ Section "Levels" has the measurements; the top of the scale is the owner's decis
 
 **Since `mahjong-bot-hand-plan-rule` (2026-12-01): level 6 is the chooser of the one-suit plan by the hand**, above Normal by about
 +7 points a hand on two fresh ranges, for 4.4 points of wins % (the owner's criterion is the points: "Whole-hand plans: the study",
-"The chooser by the hand"); 7..10 are placeholders that play level 6.
+"The chooser by the hand"); level 7 is that chooser with the self-play weights, +2.2 points a hand above it ("Level 7: level 6
+with the self-play weights"); 8..10 are placeholders that play level 7.
 
 ## The design
 
@@ -454,7 +455,8 @@ other sessions (the wall times are indicative).
 The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule on these two ranges and are **not stronger than Normal**: more points a hand, no more wins ("The judged run (stage 4)" there).
 
 **Level 6 since 2026-12-01** is the chooser of the one-suit plan by the hand, judged by points a hand on two fresh ranges
-("Whole-hand plans: the study", "The chooser by the hand"); 7..10 play it. The tables of this section are the scale as it was then.
+("Whole-hand plans: the study", "The chooser by the hand"); level 7 is it with the self-play weights ("Level 7: level 6 with the
+self-play weights"); 8..10 play level 7. The tables of this section are the scale as it was then.
 
 ### Levels 1..5 against three Normal seats (step 1: the scale today)
 
@@ -1319,5 +1321,38 @@ The hands one short of the rule on the deal
 point (`suit+honours` `0-7`): the plan turned on late in a hand that grew into the classes. Speed: 8 us a decision in Release
 (`--jobs=1 --time`, Normal 14 us on the same walls), no search.
 
-**So level 6 is this profile** (`kLevel6Profile`), and 7..10 play it as placeholders until the plan search by rollouts
-(`mahjong-hand-plan-search`) beats it.
+**So level 6 is this profile** (`kLevel6Profile`); 7..10 played it as placeholders until level 7 took the self-play weights on top
+of it (next section).
+
+### Level 7: level 6 with the self-play weights (`mahjong-bot-weights-points`)
+
+The weights tuned by self-play (`docs/bot-weights.md`, "The judged run (stage 4)") change the discard order and the claims, not the
+plan of the hand, so they act on the two thirds of the hands where level 6's plan never turns on; while the plan is active its steps
+replace the weighted ones. An exploration probe (`--first=4000`, 20 000 seeds) gave +2.53 +- 0.67 points a hand over level 6, so the
+judgment was fixed in the plan of the entry before any number of its own: the player
+`6:weighted=1,wShanten=7698,wAcceptance=8,wKeep=1,wSafe=1,wClaimRank=0,wClaimValue=6229,wClaimMargin=1358,wClaimWall=0,wValueDiscard=4,wValueClaim=2`
+(the weights unchanged, `weightedValueDepth` 1), two ranges no run had seen, 250 000 seeds each, three Normal seats, paired with
+level 6 (it passes when significant and positive in points a hand on both) and with Normal; against three random seats not
+significantly below level 6. Release, `--jobs=0`, `P` the player above:
+
+```bash
+for R in 5000000 6000000; do
+  $A --focus=6,$P --others=normal --first=$R --seeds=250000 --jobs=0
+  $A --focus=normal,$P --others=normal --first=$R --seeds=250000 --jobs=0
+done
+$A --focus=6,$P --others=random --first=5000000 --seeds=50000 --jobs=0
+$A --focus=6,$P --others=normal --seeds=300 --jobs=1 --time
+```
+
+| Opponents | Range | Paired with | Points a hand | Wins % | Its wins % | Avg win score |
+|-----------|-------|-------------|---------------|--------|------------|---------------|
+| 3 Normal | `--first=5000000` | level 6 | **+2.21 +- 0.19** | -0.81 +- 0.06 | 19.70 | 55.11 |
+| 3 Normal | `--first=6000000` | level 6 | **+2.15 +- 0.19** | -0.92 +- 0.06 | 19.59 | 55.09 |
+| 3 Normal | `--first=5000000` | Normal | +9.14 +- 0.32 | -5.24 +- 0.07 | | |
+| 3 Normal | `--first=6000000` | Normal | +8.85 +- 0.32 | -5.36 +- 0.07 | | |
+| 3 random | `--first=5000000` (50 000 seeds) | level 6 | +5.62 +- 0.67 | -2.34 +- 0.16 | 71.59 | 67.56 |
+
+Every row is significant. **It holds**, so it is **level 7** (`kLevel7Profile`); 8..10 play it as placeholders. Level 6 on the same
+walls against Normal: +6.93 and +6.70 +- 0.29, a third and fourth range in line with its own judgment. Speed: 270 us a decision in
+Release (the slowest 3.2 ms; level 6 14 us), the cost of the own-draws value of the two value weights; the browser build is not
+measured. One-suit lines are 10.4 % of its wins (level 6: 9.4 %).
