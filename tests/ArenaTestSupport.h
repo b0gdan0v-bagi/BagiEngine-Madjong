@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/ShippedScene.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -26,6 +27,11 @@ namespace BECore::Mahjong::Tests {
         const std::expected<Arena::ArenaPlayer, String> player = Arena::ParseArenaPlayer(spec);
         EXPECT_TRUE(player.has_value()) << ToStd(spec) << ": " << (player.has_value() ? "" : player.error().c_str());
         return player.value_or(Arena::ArenaPlayer{});
+    }
+
+    /// The shipped bot profile of Normal (`config/bots/MahjongBotNormal.xml`).
+    inline String ShippedProfilePath() {
+        return String((ShippedConfigDirectory() / "bots" / "MahjongBotNormal.xml").View());
     }
 
     inline Arena::ArenaPlayer NormalArenaPlayer() {

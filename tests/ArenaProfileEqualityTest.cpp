@@ -9,7 +9,6 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
-#include <tests/ShippedScene.h>
 
 /// The Normal player written as data (`config/bots/MahjongBotNormal.xml`) is the Normal player of the code, decision by decision. The
 /// disabled case is the same proof over the arena's thousand seeds, run in Release (`docs/bot-arena.md`, "A bot profile in data").
@@ -23,10 +22,6 @@ namespace BECore::Mahjong::Arena {
         constexpr int kSeeds = 10;
         constexpr int kAllSeeds = 1000;
         constexpr const char* kReadingDanger = "normal:readDanger=1";
-
-        String ShippedProfilePath() {
-            return String((ShippedConfigDirectory() / "bots" / "MahjongBotNormal.xml").View());
-        }
 
         /// The shipped file with `from` replaced by `to` at its first place, as a file of `folder`.
         ArenaPlayer PlayerOfChangedFile(const BECore::Tests::TestTempFolder& folder, const char* name, StringView from, StringView to) {

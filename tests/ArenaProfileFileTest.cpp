@@ -7,7 +7,6 @@
 #include <gtest/gtest.h>
 #include <initializer_list>
 #include <tests/ArenaTestSupport.h>
-#include <tests/ShippedScene.h>
 
 /// The bot profile files of the arena: the shipped template, what the reader refuses and the player `<level>@<file>`.
 namespace BECore::Mahjong::Arena {
@@ -18,10 +17,6 @@ namespace BECore::Mahjong::Arena {
 
         constexpr const char* kNineKeys =
             R"(<botProfile><discard><key expr="1"/><key expr="2"/><key expr="3"/><key expr="4"/><key expr="5"/><key expr="6"/><key expr="7"/><key expr="8"/><key expr="9"/></discard></botProfile>)";
-
-        String ShippedProfilePath() {
-            return String((ShippedConfigDirectory() / "bots" / "MahjongBotNormal.xml").View());
-        }
 
         bool Contains(const String& text, StringView part) {
             return StringView(text).find(part) != StringView::npos;
