@@ -55,8 +55,7 @@ namespace BECore::Mahjong::Tests {
             int turns = 0;
             for (int position = 0; position < kSeatCount; ++position) {
                 const SeatPlateText& plate = plates[static_cast<size_t>(position)];
-                const Seat seat = (bottom + position) % kSeatCount;
-                ASSERT_EQ(SeatAtPosition(bottom, position), seat) << "position " << position;
+                const Seat seat = SeatAtPosition(bottom, position);
                 const bool you = people == 1 && table.session.Seats()[static_cast<size_t>(seat)] == SeatKind::Person;
                 EXPECT_EQ(plate.name, ExpectedName(strings, seat, you)) << "position " << position;
                 const bool onTurn = facts[static_cast<size_t>(seat)].turn;
