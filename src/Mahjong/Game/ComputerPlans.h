@@ -9,19 +9,40 @@ namespace BECore::Mahjong {
     /**
      * @file
      * The whole-hand plans (`LevelProfile::handPlan`, `docs/bot-search.md`): a seat aims at one suit with honours, at pungs or at a
-     * concealed hand instead of the fastest win. **No level has a plan** and the hints and the coach (`ExplainAdvice`) are never
-     * given such a profile. Everything here is a pure function of the view and the profile: the player keeps no memory, so the plan
-     * is chosen again at each decision, and `rng` only breaks ties (`PickOne`).
+     * concealed hand instead of the fastest win. Levels 6..10 play the one-suit plan on a hand that suits it (`planByHand`); the
+     * hints and the coach (`ExplainAdvice`) are never given a plan profile. Everything here is a pure function of the view and the
+     * profile: the player keeps no memory, so the plan (and with `planByHand` whether to play it) is chosen again at each decision,
+     * and `rng` only breaks ties (`PickOne`).
      *
      * A plan changes the kongs, the discard and the claims. Winning, declaring a waiting hand and keeping its wait are those of a
      * seat without a plan, so a plan never throws a ready hand away. The concealed plan claims nothing but a win and otherwise
      * plays as Normal.
      */
 
-    /// The plan that decides for the seat: `profile.handPlan` once the seat has made `profile.planFromDiscard` discards and while its
-    /// own melds leave the plan reachable (one suit: no suit melds of two suits; pungs: no chow; concealed: no open meld), else
-    /// `kHandPlanSpeed`, also for a number that is no plan.
+    /// The plan that decides for the seat: `profile.handPlan` once the seat has made `profile.planFromDiscard` discards, while its
+    /// own melds leave the plan reachable (one suit: no suit melds of two suits; pungs: no chow; concealed: no open meld) and, with
+    /// `profile.planByHand`, while `HandSuitsThePlan`; else `kHandPlanSpeed`, also for a number that is no plan.
     [[nodiscard]] int ActiveHandPlan(const TableView& view, const LevelProfile& profile) noexcept;
+
+    /// The honour tiles from which a hand suits the one-suit plan, and the longest suit plus the honours from which it does (fixed
+    /// from the plan study's tables before the judgment: `docs/bot-search.md`, "The chooser by the hand").
+    inline constexpr int kPlanHandHonours = 5;
+    inline constexpr int kPlanHandSuitAndHonours = 10;
+
+    /// The tiles of the suit a hand holds most of and its honour tiles, the concealed tiles and the melds together (a kong counts
+    /// its four tiles). The one counting of `HandSuitsThePlan` and of the plan study's classes (`Arena::ClassifyPlanHand`).
+    struct SuitHonourCount {
+        int longestSuit = 0;
+        int honours = 0;
+    };
+
+    /// `concealed` holds no bonus tiles (a hand never keeps one).
+    [[nodiscard]] SuitHonourCount CountSuitsAndHonours(const Vector<Tile>& concealed, const Vector<Meld>& melds) noexcept;
+
+    /// Whether the seat's own tiles (concealed and melded) suit the one-suit plan: at least `kPlanHandHonours` honours, or at
+    /// least `kPlanHandSuitAndHonours` tiles of the longest suit and honours together (`CountSuitsAndHonours`). The classes the
+    /// plan study found the one-suit plan to gain points in, on the dealt hand and after the third discard alike.
+    [[nodiscard]] bool HandSuitsThePlan(const TableView& view) noexcept;
 
     /// The suit the one-suit plan goes for: that of a suit meld of the seat, else the suit with the most tiles in the concealed hand;
     /// among equal ones the lower `Shanten` of its plan hand (that suit and the honours), then the lower suit.
