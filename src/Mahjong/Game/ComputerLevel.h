@@ -174,6 +174,8 @@ namespace BECore::Mahjong {
     static_assert(kNormalWeightClaimMargin >= kNormalWeightAcceptance * kAcceptanceMax + kNormalWeightClaimRank * kClaimRankMax, "a gain of acceptance and rank alone never passes the gate");
     static_assert(kNormalWeightShanten <= kWeightMax && kNormalWeightClaimMargin <= kWeightMax, "the defaults are in the range of the knobs");
 
+    struct BotRating;
+
     /**
      * @brief The numbers a level plays by: what the choosers of `ComputerTurn.h` and `ComputerClaim.h` do differently from Normal.
      * `kNormalProfile` is the defaults, and **a knob that is off draws nothing from the rng**, so Normal's stream does not depend on
@@ -273,6 +275,12 @@ namespace BECore::Mahjong {
         /// The seat plays without its plan until it has made this many discards in the hand (0..`kPlanFromDiscardMax`). Unused while
         /// `handPlan` is `kHandPlanSpeed`.
         int planFromDiscard = 0;
+        /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
+        /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
+        /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.
+        /// Claims, kongs and the search's candidates never read it, and the advice is never given one. Whoever sets it keeps the rating
+        /// alive as long as a player holds the profile. Null in every level.
+        const BotRating* rating = nullptr;
 
         constexpr bool operator==(const LevelProfile&) const = default;
     };

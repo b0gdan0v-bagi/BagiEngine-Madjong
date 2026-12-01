@@ -18,7 +18,7 @@ namespace BECore::Mahjong::Arena {
         int maxValue = kPercentBase;
     };
 
-    /// One row of `kProfileKnobs` per field of `LevelProfile`.
+    /// One row of `kProfileKnobs` per knob: every field of `LevelProfile` but `rating`.
     inline constexpr size_t kProfileFieldCount = 28;
 
     inline constexpr Array<ProfileKnob, kProfileFieldCount> kProfileKnobs{{
