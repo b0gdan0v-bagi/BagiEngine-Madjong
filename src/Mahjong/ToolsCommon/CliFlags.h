@@ -4,6 +4,9 @@
 
 namespace BECore::Mahjong::Tools {
 
+    /// What every tool's usage text says about the flags `ReadFlags` reads; a clause that fits "options (...):" and "Options: ...".
+    inline constexpr StringView kFlagFormNote = "a value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored, and a misspelt one is an error";
+
     /**
      * @brief Fills the reflected struct `flags` from the `--name` and `--name=value` arguments of a tool (`CommandLineDeserializer`).
      *

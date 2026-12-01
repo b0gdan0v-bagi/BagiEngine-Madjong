@@ -50,6 +50,19 @@ namespace BECore::Mahjong {
     /// The shipped preset of that name, or null. Allocates nothing after the first call.
     [[nodiscard]] const RulePreset* FindRulePreset(StringView name);
 
+    /// Why a name and a hash text name no shipped preset.
+    struct PresetIdentityError {
+        enum class Kind : uint8_t { UnknownName, WrongHash };
+        Kind kind = Kind::UnknownName;
+        /// The preset of the name for `WrongHash` (so the caller can say what its hash is), null for `UnknownName`.
+        const RulePreset* preset = nullptr;
+    };
+
+    /// The shipped preset a log, a save or a room's view names by `name` and the 16 lower-case hex digits of its hash (`RulesHashText`),
+    /// so a preset whose values changed since is refused. Allocates nothing after the first call, nor on a refusal; the words of the
+    /// refusal are the caller's.
+    [[nodiscard]] std::expected<const RulePreset*, PresetIdentityError> ResolvePresetIdentity(StringView name, StringView hashText);
+
     /// The names of the shipped presets as an error lists them, separated by commas.
     [[nodiscard]] String ShippedRulePresetNames();
 

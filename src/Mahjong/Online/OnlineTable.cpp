@@ -618,18 +618,18 @@ namespace BECore::Mahjong {
                     if (!GetString(rules, "name", name)) {
                         return false;
                     }
-                    const RulePreset* preset = FindRulePreset(name);
-                    if (preset == nullptr) {
-                        return Fail("name", Format("'{}' is no rule preset of this game", name).c_str(), OnlineViewErrorKind::Rules);
-                    }
                     StringView hash;
                     if (!GetString(rules, "hash", hash)) {
                         return false;
                     }
-                    if (const String own = RulesHashText(preset->hash); hash != ViewOf(own)) {
-                        return Fail("hash", Format("is '{}', the preset has {} here", hash, own).c_str(), OnlineViewErrorKind::Rules);
+                    const std::expected<const RulePreset*, PresetIdentityError> preset = ResolvePresetIdentity(name, hash);
+                    if (!preset) {
+                        if (preset.error().kind == PresetIdentityError::Kind::UnknownName) {
+                            return Fail("name", Format("'{}' is no rule preset of this game", name).c_str(), OnlineViewErrorKind::Rules);
+                        }
+                        return Fail("hash", Format("is '{}', the preset has {} here", hash, RulesHashText(preset.error().preset->hash)).c_str(), OnlineViewErrorKind::Rules);
                     }
-                    _t.rules = preset;
+                    _t.rules = *preset;
                     return true;
                 });
             }

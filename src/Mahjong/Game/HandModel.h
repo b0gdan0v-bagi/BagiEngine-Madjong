@@ -1,6 +1,7 @@
 #pragma once
 
 #include <EASTL/array.h>
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/PlayerHand.h>
 #include <Mahjong/Game/Seats.h>
@@ -44,6 +45,12 @@ namespace BECore::Mahjong {
 
         bool operator==(const ClaimOption&) const = default;
     };
+
+    /// A tile can be the lowest, the middle or the highest of a chow.
+    inline constexpr int kMostChowStarts = kTilesPerSet;
+    /// Mahjong, pung, kong and every chow.
+    inline constexpr int kMostClaimOptions = 3 + kMostChowStarts;
+    using ClaimOptionList = FixedVector<ClaimOption, kMostClaimOptions>;
 
     /// The kinds of action a seat can take (`HandAction`).
     CORE_ENUM(ActionKind, uint8_t, Discard, DeclareWin, ConcealedKong, UpgradeKong, Claim, Pass)
@@ -377,6 +384,8 @@ namespace BECore::Mahjong {
 
     private:
         [[nodiscard]] HandStatus CheckOwnTurn(Seat seat) const;
+        /// The claims `seat` could make on the pending tile in the phase the model is in, without looking at who has decided.
+        [[nodiscard]] ClaimOptionList PendingClaimOptions(Seat seat) const;
         /// Gives `seat` its tile: `first` (the draw that was due, nullopt when there was none), then replacements from the loose
         /// reserve while the tile is a bonus tile. `loose` says that `first` came from the reserve. Ends the hand as drawn when no
         /// tile is left; otherwise `seat` holds the tile and the phase is `Discard`.

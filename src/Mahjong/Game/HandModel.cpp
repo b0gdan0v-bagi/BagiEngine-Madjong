@@ -89,12 +89,7 @@ namespace BECore::Mahjong {
             return drawn.IsValid() && IsWinningHand(model.GetHand(seat)) && ReachesMinimum(model, MakeWin(model, seat, drawn, WinSource::SelfDraw, seat, loose));
         }
 
-        /// A tile can be the lowest, the middle or the highest of a chow.
-        constexpr int kMostChowStarts = kTilesPerSet;
-        /// Mahjong, pung, kong and every chow.
-        constexpr int kMostClaimOptions = 3 + kMostChowStarts;
         using ChowStartList = FixedVector<Tile, kMostChowStarts>;
-        using ClaimOptionList = FixedVector<ClaimOption, kMostClaimOptions>;
 
         /// What a discard turn can list at most: for each tile of the hand the discard, the declaring discard and a kong, and the win.
         constexpr int kMostTurnActions = 3 * (kDealtTiles + 1) + 1;
@@ -407,7 +402,7 @@ namespace BECore::Mahjong {
                     continue;
                 }
                 // Who is in the window is fixed by the hands when it opens, and no hand changes meanwhile: the seats that could claim.
-                const ClaimOptionList options = ClaimOptionsFor(model, seat, model._current, model._pendingTile, model._phase);
+                const ClaimOptionList options = model.PendingClaimOptions(seat);
                 if (status == ClaimStatus::NotInWindow) {
                     if (!options.empty()) {
                         return std::unexpected(Format("seat {} could claim the pending tile but is not in the window", seat));
@@ -563,7 +558,7 @@ namespace BECore::Mahjong {
             return std::unexpected(HandError::AlreadyDecided);
         }
         const ClaimOption claim{kind, kind == ClaimKind::Chow ? chowFirst : Tile{}};
-        const ClaimOptionList options = ClaimOptionsFor(*this, seat, _current, _pendingTile, _phase);
+        const ClaimOptionList options = PendingClaimOptions(seat);
         if (eastl::find(options.begin(), options.end(), claim) == options.end()) {
             if (kind != ClaimKind::Mahjong) {
                 return std::unexpected(HandError::IllegalClaim);
@@ -607,11 +602,15 @@ namespace BECore::Mahjong {
         return (_phase == Phase::Claim || _phase == Phase::RobKong) && IsSeat(seat) && _claimStatus[seat] == ClaimStatus::Waiting;
     }
 
+    ClaimOptionList HandModel::PendingClaimOptions(Seat seat) const {
+        return ClaimOptionsFor(*this, seat, _current, _pendingTile, _phase);
+    }
+
     Vector<ClaimOption> HandModel::LegalClaims(Seat seat) const {
         if (_displayOnly || !AwaitsClaim(seat)) {
             return {};
         }
-        const ClaimOptionList options = ClaimOptionsFor(*this, seat, _current, _pendingTile, _phase);
+        const ClaimOptionList options = PendingClaimOptions(seat);
         return Vector<ClaimOption>(options.begin(), options.end());
     }
 
@@ -653,7 +652,7 @@ namespace BECore::Mahjong {
             }
         } else if (AwaitsClaim(seat)) {
             actions.reserve(kMostWindowActions);
-            for (const ClaimOption& option : ClaimOptionsFor(*this, seat, _current, _pendingTile, _phase)) {
+            for (const ClaimOption& option : PendingClaimOptions(seat)) {
                 actions.push_back(HandAction::MakeClaim(option.kind, option.chowFirst));
             }
             actions.push_back(HandAction::MakePass());
@@ -757,7 +756,7 @@ namespace BECore::Mahjong {
             // The waiting seat would win with its strongest option: a higher priority, or the same one from farther away.
             const int bestPriority = ClaimPriority(_claims[best].kind);
             const bool farther = Offset(_current, seat) > Offset(_current, best);
-            for (const ClaimOption& option : ClaimOptionsFor(*this, seat, _current, _pendingTile, _phase)) {
+            for (const ClaimOption& option : PendingClaimOptions(seat)) {
                 const int priority = ClaimPriority(option.kind);
                 if (priority > bestPriority || (priority == bestPriority && farther)) {
                     return false;

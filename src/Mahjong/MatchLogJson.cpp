@@ -379,14 +379,15 @@ namespace BECore::Mahjong {
             if (!hash) {
                 return std::unexpected(Under(kRulesKey, hash.error()));
             }
-            const RulePreset* preset = FindRulePreset(EaView(*name));
-            if (preset == nullptr) {
-                return std::unexpected(Under(kRulesKey, Format("name: is no rule preset of this game: \"{}\"", *name)));
+            const std::expected<const RulePreset*, PresetIdentityError> preset = ResolvePresetIdentity(EaView(*name), EaView(*hash));
+            if (!preset) {
+                if (preset.error().kind == PresetIdentityError::Kind::UnknownName) {
+                    return std::unexpected(Under(kRulesKey, Format("name: is no rule preset of this game: \"{}\"", *name)));
+                }
+                return std::unexpected(
+                    Under(kRulesKey, Format("hash: the rules of the preset \"{}\" have the hash {} here, the log says \"{}\"", *name, RulesHashText(preset.error().preset->hash), *hash)));
             }
-            if (const String own = RulesHashText(preset->hash); *hash != own) {
-                return std::unexpected(Under(kRulesKey, Format("hash: the rules of the preset \"{}\" have the hash {} here, the log says \"{}\"", *name, own, *hash)));
-            }
-            ApplyPreset(settings, *preset);
+            ApplyPreset(settings, **preset);
             return {};
         }
 
