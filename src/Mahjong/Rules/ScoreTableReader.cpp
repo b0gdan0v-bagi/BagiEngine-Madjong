@@ -17,6 +17,8 @@ namespace BECore::Mahjong {
         constexpr StringView kLimitElement = "limit";
         constexpr StringView kTotalsElement = "totals";
         constexpr StringView kPaymentElement = "payment";
+        constexpr StringView kWinElement = "win";
+        constexpr StringView kClaimElement = "claim";
 
         constexpr const char* kKindAttribute = "kind";
         constexpr const char* kTileAttribute = "tile";
@@ -29,17 +31,24 @@ namespace BECore::Mahjong {
         constexpr const char* kRawAttribute = "raw";
         constexpr const char* kCapAttribute = "cap";
         constexpr const char* kAmountAttribute = "amount";
+        constexpr const char* kMayAttribute = "may";
+        constexpr const char* kMinimumAskedAttribute = "minimumAsked";
+        constexpr const char* kMinimumMetAttribute = "minimumMet";
+        constexpr const char* kChowAttribute = "chow";
+        constexpr const char* kRobKongAttribute = "robKong";
 
         constexpr StringView kLineAttributes[] = {kKindAttribute, kTileAttribute, kWhenAttribute, kPointsAttribute, kDoublesAttribute, kOffAttribute, kBeforeAttribute};
         constexpr StringView kLimitAttributes[] = {kKindAttribute, kWhenAttribute, kScoreAttribute, kOffAttribute, kBeforeAttribute};
         constexpr StringView kTotalsAttributes[] = {kRawAttribute, kCapAttribute, kScoreAttribute};
         constexpr StringView kPaymentAttributes[] = {kAmountAttribute};
+        constexpr StringView kWinAttributes[] = {kMayAttribute, kMinimumAskedAttribute, kMinimumMetAttribute};
+        constexpr StringView kClaimAttributes[] = {kChowAttribute, kRobKongAttribute};
 
         /// The element of each group, in the order of `ScoreGroup`.
         constexpr Array<StringView, kScoreGroupCount> kGroupElements = {"winner", "setPoints", "pair", "bonusPoints", "setDoubles", "suits", "bonusDoubles", "shape", "circumstances"};
 
         /// The elements of a table that are no group.
-        constexpr StringView kOtherElements[] = {kLimitsElement, kTotalsElement, kPaymentElement};
+        constexpr StringView kOtherElements[] = {kLimitsElement, kTotalsElement, kPaymentElement, kWinElement, kClaimElement};
 
         struct TileSourceName {
             StringView name;
@@ -268,6 +277,29 @@ namespace BECore::Mahjong {
             return ReadFormula(element, kPaymentElement, kAmountAttribute, ScoreScope::Payment, payment);
         }
 
+        [[nodiscard]] TableStatus ReadWin(const pugi::xml_node& element, bool isRoot, ScoreWinFormulas& win) {
+            if (const TableStatus checked = CheckFormulaElement(element, kWinElement, isRoot, kWinAttributes); !checked) {
+                return checked;
+            }
+            if (const TableStatus status = ReadFormula(element, kWinElement, kMayAttribute, ScoreScope::MayWin, win.may); !status) {
+                return status;
+            }
+            if (const TableStatus status = ReadFormula(element, kWinElement, kMinimumAskedAttribute, ScoreScope::MinimumAsked, win.minimumAsked); !status) {
+                return status;
+            }
+            return ReadFormula(element, kWinElement, kMinimumMetAttribute, ScoreScope::MinimumMet, win.minimumMet);
+        }
+
+        [[nodiscard]] TableStatus ReadClaim(const pugi::xml_node& element, bool isRoot, ScoreClaimFormulas& claim) {
+            if (const TableStatus checked = CheckFormulaElement(element, kClaimElement, isRoot, kClaimAttributes); !checked) {
+                return checked;
+            }
+            if (const TableStatus status = ReadFormula(element, kClaimElement, kChowAttribute, ScoreScope::Claim, claim.chow); !status) {
+                return status;
+            }
+            return ReadFormula(element, kClaimElement, kRobKongAttribute, ScoreScope::Claim, claim.robKong);
+        }
+
         [[nodiscard]] TableStatus ReadTotals(const pugi::xml_node& element, bool isRoot, ScoreTotalFormulas& totals) {
             if (const TableStatus checked = CheckFormulaElement(element, kTotalsElement, isRoot, kTotalsAttributes); !checked) {
                 return checked;
@@ -305,6 +337,10 @@ namespace BECore::Mahjong {
                     status = ReadTotals(child, isRoot, table.totals);
                 } else if (name == kPaymentElement) {
                     status = ReadPayment(child, isRoot, table.payment);
+                } else if (name == kWinElement) {
+                    status = ReadWin(child, isRoot, table.win);
+                } else if (name == kClaimElement) {
+                    status = ReadClaim(child, isRoot, table.claim);
                 } else if (name == kLimitsElement) {
                     status = ReadRows(child, name, kLimitElement, kLimitAttributes, table.limits,
                                       [](const pugi::xml_node& row, StringView path, ScoreLimitRow& limit, bool isNew) { return ReadLimit(row, path, limit, isNew); });
@@ -373,6 +409,13 @@ namespace BECore::Mahjong {
             AppendFormula(text, kScoreAttribute, table.totals.score.text);
             AppendFormat(text, "{}\n", kPaymentElement);
             AppendFormula(text, kAmountAttribute, table.payment.text);
+            AppendFormat(text, "{}\n", kWinElement);
+            AppendFormula(text, kMayAttribute, table.win.may.text);
+            AppendFormula(text, kMinimumAskedAttribute, table.win.minimumAsked.text);
+            AppendFormula(text, kMinimumMetAttribute, table.win.minimumMet.text);
+            AppendFormat(text, "{}\n", kClaimElement);
+            AppendFormula(text, kChowAttribute, table.claim.chow.text);
+            AppendFormula(text, kRobKongAttribute, table.claim.robKong.text);
             return text;
         }
 

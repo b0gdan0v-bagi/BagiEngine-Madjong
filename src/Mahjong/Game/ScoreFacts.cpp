@@ -15,6 +15,9 @@ namespace BECore::Mahjong {
         constexpr StringView kReadingLevel = "reading";
         constexpr StringView kTotalLevel = "total";
         constexpr StringView kPayLevel = "pay";
+        constexpr StringView kCallLevel = "call";
+        constexpr StringView kScoredLevel = "scored";
+        constexpr StringView kClaimLevel = "claim";
 
         template <typename TFacts>
         void AddLevel(ContextDecl& declaration, StringView name) {
@@ -60,6 +63,17 @@ namespace BECore::Mahjong {
                     break;
                 case ScoreScope::Payment:
                     AddLevel<ScorePayFacts>(declaration, kPayLevel);
+                    break;
+                case ScoreScope::MayWin:
+                    AddLevel<ScoreCallFacts>(declaration, kCallLevel);
+                    break;
+                case ScoreScope::MinimumAsked:
+                    break;
+                case ScoreScope::MinimumMet:
+                    AddLevel<ScoreScoredFacts>(declaration, kScoredLevel);
+                    break;
+                case ScoreScope::Claim:
+                    AddLevel<ScoreClaimFacts>(declaration, kClaimLevel);
                     break;
             }
             return declaration;
@@ -148,6 +162,22 @@ namespace BECore::Mahjong {
 
     Context MakeScorePaymentContext(const RuleSet& rules, const ScorePayFacts& pay) {
         return MakeContext(ScoreScope::Payment, rules, pay);
+    }
+
+    Context MakeScoreMayWinContext(const RuleSet& rules, const ScoreCallFacts& call) {
+        return MakeContext(ScoreScope::MayWin, rules, call);
+    }
+
+    Context MakeScoreMinimumAskedContext(const RuleSet& rules) {
+        return MakeContext(ScoreScope::MinimumAsked, rules);
+    }
+
+    Context MakeScoreMinimumMetContext(const RuleSet& rules, const ScoreScoredFacts& scored) {
+        return MakeContext(ScoreScope::MinimumMet, rules, scored);
+    }
+
+    Context MakeScoreClaimContext(const RuleSet& rules, const ScoreClaimFacts& claim) {
+        return MakeContext(ScoreScope::Claim, rules, claim);
     }
 
     const ScoreTileFacts& ScoreTileFactsOf(Tile tile) {

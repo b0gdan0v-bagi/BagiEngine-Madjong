@@ -2,7 +2,7 @@
 
 `RulePresets.h`: a `RuleSet` (`../Game/RuleSet.h`) under a name, with the hash of its values. Reading is here because `Game/` knows no XML. Nothing here needs a `CoreManager`: the tools have none.
 
-The scoring and the payments are read from the rules data ("The score table"); the conditions of a win and of claims are still C++ in `../Game/`; before moving any of that into the rules data read `docs/rules-in-data.md` (what becomes data, the proposed file, the hash, the proof).
+The scoring, the payments and the conditions of a win and of claims are read from the rules data ("The score table"); before moving more of the rules there read `docs/rules-in-data.md` (what becomes data, the file, the hash, the proof).
 
 ## The files
 
@@ -16,7 +16,7 @@ The scoring and the payments are read from the rules data ("The score table"); t
 
 ## The score table
 
-`ScoreTableReader.h` reads the element `table` of a preset file into a `ScoreRuleTable` (`../Game/ScoreTable.h`); the classic file holds the table of the classic. `Game/` scores and pays by it and holds what the formulas answer to bounds (`../Game/CLAUDE.md`, "Scoring").
+`ScoreTableReader.h` reads the element `table` of a preset file into a `ScoreRuleTable` (`../Game/ScoreTable.h`); the classic file holds the table of the classic. `Game/` scores, pays and allows a win or a claim by it, and holds the numbers the formulas answer to bounds (`../Game/CLAUDE.md`, "Scoring").
 
 - **It travels with the rules:** `RuleSet::table`, not reflected; **null means the classic's**, and a table whose text is the classic's is stored as null, so default rules equal the classic preset's and equality of settings sees a table. Ask `ScoreTableOf(rules)`. `ParseRulePreset` reads a file's `table` over its base's; **a file with no base reads over the classic's**, table and values alike.
 - **`ClassicScoreTable()`** reads the classic file's `table` element alone at its first call: it makes no `RuleSet` and does not ask `ShippedRulePresets()`, which are made over it. If it does not read, no rules are playable.
@@ -25,11 +25,13 @@ The scoring and the payments are read from the rules data ("The score table"); t
 - **Limits:** `<limits><limit kind when score>`; **row order is priority**.
 - **Totals:** `<totals raw cap score>`, evaluated in this order, each result stored for the next (`total.raw`, `total.cap`).
 - **Payment:** `<payment amount>` is what one seat gives another after a won hand, asked for every ordered pair of seats; levels `rules` and `pay` (`../Game/ScoreFacts.h`). It reads the scores held to `0..kMaxLimit`; an answer is held to `0..kMaxPayment` (`../Game/Payments.h`), a negative one is 0, so a payment goes one way only. A drawn hand pays nothing and asks nothing. The computer players value their hands by the same formula.
+- **Win:** `<win may minimumAsked minimumMet>`. `may`: whether a seat may win this way at all (levels `rules`, `call`); `minimumAsked` (`rules`): whether a win has to be scored to be allowed; `minimumMet` (`rules`, `scored`): whether that score is enough. `scored` is the win's breakdown, so **a limit hand has no `points` and no `doubles` there**, only its `score`: a minimum counted in doubles refuses every limit hand unless the formula says otherwise.
+- **Claims:** `<claim chow robKong>`, asked for each claimant (`rules`, `claim`; `claim.fromPrevious`: it is the next seat after the one the tile comes from), so a preset may allow a chow from any seat: the priority of the claim window settles two.
 - **Formulas** are computed values (`engine/src/Modules/BECore/Values/`) over the facts of `../Game/ScoreFacts.h`; the group or element decides the levels (`ScoreScope`), and the `pair` group has no `lines`. A parameter is read from `rules` (`rules.points.win`), so a preset changes it as a value. `&&` and `<` are XML-escaped; a long formula may break across lines.
-- **Over a base** a file lists only what changes: a row is found by group and kind and replaced attribute by attribute (an attribute cannot be taken away, only set); `off="true"` removes it; a new row goes to the end of its group, or `before="Kind"`, a row the group has at that point; a new limit row needs `score`. `totals` and `payment` are replaced per attribute. A moved row is `off` in one preset and added again in one based on it.
-- **A table with no base** has every group (an empty element for none), `limits`, the three `totals` and the `payment`.
-- **Load errors** name the preset, the group, the row, the attribute and for a formula its column: an unknown element, attribute, kind or tile source, one the group has not, a name written twice, a kind twice in a group, `off` of a row the base lacks or with another attribute, `before` on a row the base has or naming none, a formula the compiler refuses. There is no `win` or `claim` element: those are C++.
-- **Identity:** the canonical text of a table is its rows in order, then the totals and the payment, with every formula as `PrintExpression` writes it, so comments, spaces, attribute order and spare parentheses move nothing. Equal texts give one object, which lives as long as the process: tables compare by pointer.
+- **Over a base** a file lists only what changes: a row is found by group and kind and replaced attribute by attribute (an attribute cannot be taken away, only set); `off="true"` removes it; a new row goes to the end of its group, or `before="Kind"`, a row the group has at that point; a new limit row needs `score`. `totals`, `payment`, `win` and `claim` are replaced per attribute. A moved row is `off` in one preset and added again in one based on it.
+- **A table with no base** has every group (an empty element for none), `limits`, and every attribute of `totals`, `payment`, `win` and `claim`.
+- **Load errors** name the preset, the group, the row, the attribute and for a formula its column: an unknown element, attribute, kind or tile source, one the group has not, a name written twice, a kind twice in a group, `off` of a row the base lacks or with another attribute, `before` on a row the base has or naming none, a formula the compiler refuses.
+- **Identity:** the canonical text of a table is its rows in order, then the formulas of the other elements, every formula as `PrintExpression` writes it, so comments, spaces, attribute order and spare parentheses move nothing. Equal texts give one object, which lives as long as the process: tables compare by pointer.
 
 ## The tile set
 

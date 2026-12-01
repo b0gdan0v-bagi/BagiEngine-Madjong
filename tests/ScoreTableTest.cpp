@@ -29,6 +29,9 @@ namespace BECore::Mahjong::Tests {
             {"reading", "count(reading.sets, s, s.first.rank == 9) + reading.pair.rank", 2},
             {"total", "total.raw", 160},
             {"pay", "pay.payeeScore - pay.payerScore + select(pay.payerGaveWin, 1000, 0)", 1040},
+            {"call", "select(call.callingDeclared && call.source == RobbedKong, 7, 0)", 7},
+            {"scored", "scored.points * 100 + scored.doubles * 10 + scored.score", 590},
+            {"claim", "select(claim.fromPrevious, 3, 0)", 3},
         };
 
         /// Hand-made facts of every level.
@@ -41,6 +44,9 @@ namespace BECore::Mahjong::Tests {
             ScoreReadingFacts reading;
             ScoreTotalFacts total;
             ScorePayFacts pay;
+            ScoreCallFacts call;
+            ScoreScoredFacts scored;
+            ScoreClaimFacts claim;
 
             ScopeFacts() {
                 hand.winning = ScoreTileFactsOf(T("5p"));
@@ -56,6 +62,12 @@ namespace BECore::Mahjong::Tests {
                 pay.payerScore = 30;
                 pay.payeeScore = 70;
                 pay.payerGaveWin = true;
+                call.callingDeclared = true;
+                call.source = WinSource::RobbedKong;
+                scored.points = 4;
+                scored.doubles = 3;
+                scored.score = 160;
+                claim.fromPrevious = true;
             }
 
             [[nodiscard]] Context ContextOf(ScoreScope scope) const {
@@ -76,6 +88,14 @@ namespace BECore::Mahjong::Tests {
                         break;
                     case ScoreScope::Payment:
                         return MakeScorePaymentContext(rules, pay);
+                    case ScoreScope::MayWin:
+                        return MakeScoreMayWinContext(rules, call);
+                    case ScoreScope::MinimumAsked:
+                        return MakeScoreMinimumAskedContext(rules);
+                    case ScoreScope::MinimumMet:
+                        return MakeScoreMinimumMetContext(rules, scored);
+                    case ScoreScope::Claim:
+                        return MakeScoreClaimContext(rules, claim);
                 }
                 return MakeScoreTotalsContext(rules, total);
             }
@@ -149,6 +169,10 @@ namespace BECore::Mahjong::Tests {
             {ScoreScope::Limit, {"rules", "hand", "total"}},
             {ScoreScope::Totals, {"rules", "total"}},
             {ScoreScope::Payment, {"rules", "pay"}},
+            {ScoreScope::MayWin, {"rules", "call"}},
+            {ScoreScope::MinimumAsked, {"rules"}},
+            {ScoreScope::MinimumMet, {"rules", "scored"}},
+            {ScoreScope::Claim, {"rules", "claim"}},
         };
         ASSERT_EQ(std::size(scopes), EnumUtils<ScoreScope>::Count());
         const ScopeFacts facts;

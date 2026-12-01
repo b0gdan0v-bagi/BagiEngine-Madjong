@@ -5,6 +5,7 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -349,7 +350,7 @@ namespace BECore::Mahjong {
             // The view does not say which tile was drawn; what the legal actions need of it is all that is set.
             const HandAction* upgrade = FindAction(view, ActionKind::UpgradeKong);
             const bool wins = FindAction(view, ActionKind::DeclareWin) != nullptr;
-            if (view.rules.play.minimumScore > 0 && (upgrade != nullptr || wins)) {
+            if (AsksMinimum(view.rules) && (upgrade != nullptr || wins)) {
                 SetDrawThatListsTheSame(state, view, upgrade != nullptr ? Vector<Tile>{upgrade->tile} : WinningDraws(view), rng);
             } else if (upgrade != nullptr) {
                 state.drawnTile = upgrade->tile;

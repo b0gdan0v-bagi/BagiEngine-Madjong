@@ -8,9 +8,15 @@ namespace BECore::Mahjong::Tests {
 
         /// A whole table with `winner` as the rows of that group and no other row.
         String WholeTable(StringView winner) {
-            return Format(R"(<table><winner>{}</winner><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/>)"
-                          R"(<totals raw="total.points" cap="total.limit" score="total.raw"/><payment amount="0"/></table>)",
-                          winner);
+            return Format(
+                R"(<table><winner>{}</winner><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/>)"
+                R"(<totals raw="total.points" cap="total.limit" score="total.raw"/><payment amount="0"/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true" robKong="true"/></table>)",
+                winner);
+        }
+
+        /// A table with no base that holds `elements` alone.
+        String MissingFrom(StringView elements) {
+            return Format("<table>{}</table>", elements);
         }
 
         Vector<ScoreKind> KindsOf(const Vector<ScoreLineRow>& rows) {
@@ -115,8 +121,6 @@ namespace BECore::Mahjong::Tests {
         const Case cases[] = {
             {R"(<table size="1"/>)", true, "table.size", "unknown attribute"},
             {R"(<table><bonus/></table>)", true, "table.bonus", "unknown element"},
-            {R"(<table><win may="true"/></table>)", true, "table.win", "unknown element"},
-            {R"(<table><claim chow="true"/></table>)", true, "table.claim", "unknown element"},
             {R"(<table><suits/><suits/></table>)", true, "table.suits", "written twice"},
             {R"(<table><totals/><totals/></table>)", true, "table.totals", "written twice"},
             {R"(<table><winner points="1"/></table>)", true, "table.winner.points", "unknown attribute"},
@@ -158,19 +162,50 @@ namespace BECore::Mahjong::Tests {
             {R"(<table><payment amount="pay.selfDraw"/></table>)", true, "table.payment.amount", "column"},
             {R"(<table><payment amount="hand.suits"/></table>)", true, "table.payment.amount", "unknown level 'hand'"},
             {R"(<table><winner><line kind="Win" points="pay.payeeScore"/></winner></table>)", true, "table.winner.Win.points", "unknown level 'pay'"},
+            {R"(<table><win/><win/></table>)", true, "table.win", "written twice"},
+            {R"(<table><win minimum="1"/></table>)", true, "table.win.minimum", "unknown attribute"},
+            {R"(<table><win may="true" may="true"/></table>)", true, "table.win.may", "written twice"},
+            {R"(<table><win><may/></win></table>)", true, "table.win.may", "unknown element"},
+            {R"(<table><win may="1"/></table>)", true, "table.win.may", "column"},
+            {R"(<table><win may="hand.won"/></table>)", true, "table.win.may", "unknown level 'hand'"},
+            {R"(<table><win may="claim.fromPrevious"/></table>)", true, "table.win.may", "unknown level 'claim'"},
+            {R"(<table><win minimumAsked="scored.score > 0"/></table>)", true, "table.win.minimumAsked", "unknown level 'scored'"},
+            {R"(<table><win minimumMet="call.callingDeclared"/></table>)", true, "table.win.minimumMet", "unknown level 'call'"},
+            {R"(<table><claim/><claim/></table>)", true, "table.claim", "written twice"},
+            {R"(<table><claim pung="true"/></table>)", true, "table.claim.pung", "unknown attribute"},
+            {R"(<table><claim chow="true &amp;&amp;"/></table>)", true, "table.claim.chow", "column"},
+            {R"(<table><claim robKong="call.callingDeclared"/></table>)", true, "table.claim.robKong", "unknown level 'call'"},
             {R"(<table/>)", false, "table.winner", "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment amount="0"/></table>)", false,
-             "table.suits", "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><totals raw="1" cap="1" score="1"/><payment amount="0"/></table>)", false,
-             "table.limits", "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><payment amount="0"/></table>)", false, "table.totals",
-             "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" score="1"/><payment amount="0"/></table>)", false,
-             "table.totals.cap", "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/></table>)", false,
-             "table.payment", "missing"},
-            {R"(<table><winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment/></table>)", false,
-             "table.payment.amount", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment amount="0"/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true" robKong="true"/>)"),
+             false, "table.suits", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><totals raw="1" cap="1" score="1"/><payment amount="0"/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true" robKong="true"/>)"),
+             false, "table.limits", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><payment amount="0"/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true" robKong="true"/>)"),
+             false, "table.totals", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" score="1"/><payment amount="0"/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true" robKong="true"/>)"),
+             false, "table.totals.cap", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true" robKong="true"/>)"),
+             false, "table.payment", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true" robKong="true"/>)"),
+             false, "table.payment.amount", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment amount="0"/><claim chow="true" robKong="true"/>)"),
+             false, "table.win", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment amount="0"/><win may="true" minimumMet="true"/><claim chow="true" robKong="true"/>)"),
+             false, "table.win.minimumAsked", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment amount="0"/><win may="true" minimumAsked="false" minimumMet="true"/>)"),
+             false, "table.claim", "missing"},
+            {MissingFrom(
+                 R"(<winner/><setPoints/><pair/><bonusPoints/><setDoubles/><suits/><bonusDoubles/><shape/><circumstances/><limits/><totals raw="1" cap="1" score="1"/><payment amount="0"/><win may="true" minimumAsked="false" minimumMet="true"/><claim chow="true"/>)"),
+             false, "table.claim.robKong", "missing"},
             {WholeTable(R"(<line kind="Win" off="true"/>)"), false, "table.winner.Win.off", "no such row"},
         };
         const ScoreRuleTable* classic = ShippedClassicTable();
@@ -196,11 +231,29 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(paid->totals.score.text, classic->totals.score.text);
     }
 
+    TEST(ScoreTableReaderTest, AConditionIsReplacedAloneOverABaseAndIsPartOfATable) {
+        const ScoreRuleTable* classic = ShippedClassicTable();
+        ASSERT_NE(classic, nullptr);
+        EXPECT_EQ(TableOf(R"(<table><win/><claim/></table>)", classic), classic) << "a file that names no attribute changes nothing";
+        const ScoreRuleTable* won = TableOf(R"(<table><win may="true"/></table>)", classic);
+        const ScoreRuleTable* claimed = TableOf(R"(<table><claim chow="true"/></table>)", classic);
+        ASSERT_TRUE(won != nullptr && claimed != nullptr);
+        EXPECT_NE(won, classic);
+        EXPECT_NE(claimed, classic);
+        EXPECT_NE(won, claimed);
+        EXPECT_EQ(won->win.may.text, String("true"));
+        EXPECT_EQ(won->win.minimumMet.text, classic->win.minimumMet.text);
+        EXPECT_EQ(claimed->claim.chow.text, String("true"));
+        EXPECT_EQ(claimed->claim.robKong.text, classic->claim.robKong.text);
+    }
+
     TEST(ScoreTableReaderTest, TheLayoutOfAFileIsNoPartOfATable) {
         const ScoreRuleTable* plain = TableOf(WholeTable(R"(<line kind="Win" tile="winning" when="hand.won &amp;&amp; hand.loose" points="rules.points.win + 1"/>)"));
         const ScoreRuleTable* laidOut = TableOf(R"xml(<table>
             <!-- the same table -->
             <payment amount=" ( 0 ) " />
+            <claim robKong="(true)" chow="true" />
+            <win minimumMet="true" may=" true " minimumAsked="false" />
             <totals score="total.raw"   cap="(total.limit)" raw="total.points" />
             <limits></limits>
             <circumstances/><shape/><bonusDoubles/><suits/><setDoubles/><bonusPoints/><pair/><setPoints/>

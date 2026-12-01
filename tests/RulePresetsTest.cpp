@@ -229,10 +229,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(moved.rules.table->Rows(ScoreGroup::Winner).front().kind, ScoreKind::OnlyWinningTile);
 
         const RulePreset paid = PresetWithTable("paid", "classic", R"(<payment amount="pay.payeeScore"/>)", ShippedRulePresets());
+        const RulePreset undeclared = PresetWithTable("undeclared", "classic", R"(<win may="true"/>)", ShippedRulePresets());
+        const RulePreset claiming = PresetWithTable("claiming", "classic", R"(<claim chow="true"/>)", ShippedRulePresets());
 
         Vector<RuleSet> seen{RuleSet{}};
         Vector<uint64_t> hashes{classic};
-        for (const RulePreset* preset : {&changed, &removed, &moved, &paid}) {
+        for (const RulePreset* preset : {&changed, &removed, &moved, &paid, &undeclared, &claiming}) {
             EXPECT_NE(preset->rules.table, nullptr);
             EXPECT_EQ(ScoreTableOf(preset->rules), preset->rules.table);
             EXPECT_EQ(preset->hash, RulesHash(preset->rules));

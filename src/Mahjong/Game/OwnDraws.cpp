@@ -4,6 +4,7 @@
 #include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Score.h>
 
 namespace BECore::Mahjong {
@@ -252,9 +253,9 @@ namespace BECore::Mahjong {
                 return ScoreSeat(InputOf(HandOf(counts))).score;
             }
 
-            /// The score of the hand `counts` that wins with `tile` (a self-draw, or the discard of another seat), declared with the
+            /// The breakdown of the hand `counts` that wins with `tile` (a self-draw, or the discard of another seat), declared with the
             /// discard number `used` of the line.
-            [[nodiscard]] int WinScore(const TileCounts& counts, const TileCounts& drawn, int used, Tile tile, WinSource source) const {
+            [[nodiscard]] ScoreBreakdown WinScore(const TileCounts& counts, const TileCounts& drawn, int used, Tile tile, WinSource source) const {
                 const uint8_t id = tile.Id();
                 PlayerHand hand = HandOf(counts);
                 hand.AddConcealed(tile);
@@ -273,12 +274,12 @@ namespace BECore::Mahjong {
                 // The copies lying open: the pile and the open melds as the view shows them, and what the line has discarded (the root
                 // hand and the draws of the line, less the hand now).
                 input.visibleWinningTileCopies = _openCopies[id] + _root[id] + drawn[id] - counts[id];
-                return ScoreSeat(input).score;
+                return ScoreSeat(input);
             }
 
             /// The unseen winning copies of a hand that waits and the mean score and payoff of a win with one of them, by what the win is
-            /// (a self-draw or a discard of another seat), weighted by the copies. A kind whose win is below the minimum score of the
-            /// rules is no winning one.
+            /// (a self-draw or a discard of another seat), weighted by the copies. A kind whose win does not reach the minimum of the
+            /// rules is no winning one, and none is where the declared hand may not win that way.
             struct WinKinds {
                 int64_t copies = 0;
                 int64_t meanScore = 0;
@@ -289,16 +290,19 @@ namespace BECore::Mahjong {
                 int64_t scoreSum = 0;
                 int64_t paySum = 0;
                 WinKinds kinds;
+                if (!MaySeatWin(_view.rules, true, source)) {
+                    return kinds;
+                }
                 for (const Tile tile : winning) {
                     const int unseen = Unseen(line, tile.Id());
                     if (unseen > 0) {
-                        const int score = WinScore(counts, line.drawn, used, tile, source);
-                        if (score < _view.rules.play.minimumScore) {
+                        const ScoreBreakdown win = WinScore(counts, line.drawn, used, tile, source);
+                        if (!ReachesMinimum(_view.rules, win)) {
                             continue;
                         }
                         kinds.copies += unseen;
-                        scoreSum += unseen * static_cast<int64_t>(score);
-                        paySum += unseen * WinPayoff(score, _east, source, _view.rules);
+                        scoreSum += unseen * static_cast<int64_t>(win.score);
+                        paySum += unseen * WinPayoff(win.score, _east, source, _view.rules);
                     }
                 }
                 kinds.meanScore = kinds.copies > 0 ? RoundedDiv(scoreSum, kinds.copies) : 0;
@@ -319,7 +323,7 @@ namespace BECore::Mahjong {
                 WinKinds discardKinds;
                 int64_t discardChance = 0;
                 if (_discardWins) {
-                    // A minimum score may leave other kinds to a discard than to a draw.
+                    // The rules may leave other kinds to a discard than to a draw.
                     discardKinds = MeanWin(counts, line, used, winning, WinSource::Discard);
                     discardChance = DiscardRoundChance(shareOf(discardKinds.copies));
                 }

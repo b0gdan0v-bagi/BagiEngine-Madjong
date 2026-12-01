@@ -93,6 +93,10 @@ namespace BECore::Mahjong {
                     case ScoreScope::Limit:
                     case ScoreScope::Totals:
                     case ScoreScope::Payment:
+                    case ScoreScope::MayWin:
+                    case ScoreScope::MinimumAsked:
+                    case ScoreScope::MinimumMet:
+                    case ScoreScope::Claim:
                         break;
                 }
             }

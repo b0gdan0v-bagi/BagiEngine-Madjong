@@ -11,11 +11,11 @@
 namespace BECore::Mahjong {
 
     /*
-     * The facts of a finished hand: what a formula of the score table (`ScoreTable.h`) reads. Each is an object at a level of a context
+     * The facts of a hand: what a formula of the score table (`ScoreTable.h`) reads. Each is an object at a level of a context
      * and the formulas name its fields (`hand.winning.rank`), so a field renamed here breaks the data that reads it. Every scope
      * (`ScoreScope`) declares only its own levels: a formula that reads another one is refused when it is compiled.
      * **No peeking:** every fact of a hand comes from one seat's `ScoreInput`, a payment's from the seats' scores and the public end
-     * of the hand; no level holds a model.
+     * of the hand, a condition's from what the asking seat knows; no level holds a model.
      */
 
     /// One tile as a formula reads it. "No tile" is the default: not valid, an empty notation, no flag set.
@@ -139,16 +139,46 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool selfDraw = false;
     };
 
+    /// A seat that is about to win, as far as whether it may is asked.
+    struct ScoreCallFacts {
+        BE_CLASS(ScoreCallFacts)
+
+        /// The seat has declared its calling hand
+        BE_REFLECT_FIELD bool callingDeclared = false;
+        BE_REFLECT_FIELD WinSource source = WinSource::SelfDraw;
+    };
+
+    /// What the win a minimum is asked of comes to; a limit hand has no points and no doubles.
+    struct ScoreScoredFacts {
+        BE_CLASS(ScoreScoredFacts)
+
+        BE_REFLECT_FIELD int32_t points = 0;
+        BE_REFLECT_FIELD int32_t doubles = 0;
+        BE_REFLECT_FIELD int32_t score = 0;
+    };
+
+    /// A seat that wants another seat's tile: a discard, or the tile added to a kong.
+    struct ScoreClaimFacts {
+        BE_CLASS(ScoreClaimFacts)
+
+        /// The claimant is the next seat after the one the tile comes from
+        BE_REFLECT_FIELD bool fromPrevious = false;
+    };
+
     /// Where a formula of the table stands, which decides the levels it may read.
     CORE_ENUM(ScoreScope, uint8_t,
-              Hand,     // rules, hand, lines
-              Set,      // rules, hand, lines, set
-              Pair,     // rules, hand, tile; no lines: these rows also choose a standing hand's pair, before there is any line
-              Bonus,    // rules, hand, lines, tile
-              Shape,    // rules, hand, lines, reading
-              Limit,    // rules, hand, total
-              Totals,   // rules, total
-              Payment)  // rules, pay
+              Hand,          // rules, hand, lines
+              Set,           // rules, hand, lines, set
+              Pair,          // rules, hand, tile; no lines: these rows also choose a standing hand's pair, before there is any line
+              Bonus,         // rules, hand, lines, tile
+              Shape,         // rules, hand, lines, reading
+              Limit,         // rules, hand, total
+              Totals,        // rules, total
+              Payment,       // rules, pay
+              MayWin,        // rules, call
+              MinimumAsked,  // rules
+              MinimumMet,    // rules, scored
+              Claim)         // rules, claim
 
     /// The levels of `scope`, what its formulas are compiled against. Lives as long as the process; not for static initializers (the
     /// types of the facts register in theirs).
@@ -165,6 +195,10 @@ namespace BECore::Mahjong {
     [[nodiscard]] Context MakeScoreLimitContext(const RuleSet& rules, const ScoreHandFacts& hand, const ScoreTotalFacts& total);
     [[nodiscard]] Context MakeScoreTotalsContext(const RuleSet& rules, const ScoreTotalFacts& total);
     [[nodiscard]] Context MakeScorePaymentContext(const RuleSet& rules, const ScorePayFacts& pay);
+    [[nodiscard]] Context MakeScoreMayWinContext(const RuleSet& rules, const ScoreCallFacts& call);
+    [[nodiscard]] Context MakeScoreMinimumAskedContext(const RuleSet& rules);
+    [[nodiscard]] Context MakeScoreMinimumMetContext(const RuleSet& rules, const ScoreScoredFacts& scored);
+    [[nodiscard]] Context MakeScoreClaimContext(const RuleSet& rules, const ScoreClaimFacts& claim);
 
     /// The facts of a tile, "no tile" for an invalid one. All are made at the first call and live as long as the process, so a later
     /// call neither allocates nor interns.

@@ -38,7 +38,8 @@ namespace BECore::Mahjong {
      * @brief Each candidate discard of a seat on its turn, rated in points from the seat's own draws, best expected value first.
      *
      * A pure function of the `TableView` (so no peeking) and of `OwnDrawsValue.h`; no rng, no static state, so the answer does not
-     * depend on call order. The scores and payments are those of `view.rules`, and a win below their minimum score counts as none.
+     * depend on call order. The scores and payments are those of `view.rules`, and a win they do not allow (the declared hand may not
+     * win that way, or it does not reach their minimum) counts as none.
      * Empty for `depth` below 1, for a view that is not `Phase::Discard` with the seat to act, and when no plain discard is listed.
      * `depth` is clamped to `kOwnDrawsMaxDepth`.
      *

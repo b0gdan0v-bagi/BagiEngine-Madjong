@@ -1,6 +1,6 @@
 # Game/ — the rules as plain C++
 
-Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults. What a hand scores and what the seats then pay is data too, the score table a rule set carries ("Scoring").
+Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults. What a hand scores, what the seats then pay and when a seat may win or claim is data too, the score table a rule set carries ("Scoring").
 
 ## Files
 
@@ -13,6 +13,7 @@ Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test 
 | `RuleSet`, `MahjongSettings.h` | the settings of a game; `rulesName`: the preset `rules` come from (`../Rules/`), **empty for the classic**, read by `RulesNameOf`; whoever changes `rules` keeps the name true, or the match's log does not read back. `rules`: points, doubles, rounding, thresholds, East's factor, limit hands, the procedure of a hand. `IsPlayable(RuleSet)` bounds every number. A new rule that is a number or a switch goes there; a scoring pattern is a row of the score table (a new name: a `ScoreKind` with its words); one that needs a new fact, winning shape or step is code |
 | `HandModel`, `Payments`, `ScoreHand`, `Match` | one hand, the scores of its seats, a match (below) |
 | `ScoreFacts`, `ScoreTable`, `ScoreReading`, `Score` | what a formula of the table reads; the table's type; the facts and readings of a `ScoreInput`; the scorer (below) |
+| `RuleQuestions` | the one place that evaluates the conditions of a win and of claims ("HandModel") |
 | `Computer*`, `DiscardDanger`, `OwnDraws*`, `ComputerWeights` | the computer player and its knobs (below); `ComputerWeights` (`docs/bot-weights.md`) is in no level and the hints never use it |
 | `TableSession`, `MatchLog` | who acts next; the log of a match (below) |
 
@@ -26,14 +27,14 @@ A model never begun is a finished drawn hand: a result exists exactly when the p
 
 - **Phases:** draws are automatic, so a seat only sees a phase it can act in. In `Claim`, `CurrentSeat()` is the discarder.
 - **Actions** return `std::expected<void, HandError>`; **a refused action changes nothing.** Nothing is compulsory. `LegalActions(seat)` lists exactly what `Apply(seat, action)` accepts: the computer player and the control API act through it.
-- **Switches** of `rules.play`: `callingRequired` (off: a win needs no declaration, which stays open and keeps its double), `chowAllowed`, `robbingKongAllowed` (off: an upgrade completes at once). `Restore` follows the same three.
+- **Conditions** are the score table's formulas, asked through `RuleQuestions.h` only: may a seat win from this source (`NotCalling` is the refusal when it may not), is a minimum asked and met, may a claimant chow or rob a kong. A robbing window opens exactly when some seat has such a claim; `Restore` refuses a chow meld or a robbing window only when no seat could have it. Under the classic they read the switches of `rules.play` (with `callingRequired` off a win needs no declaration, which stays open and keeps its double). `OwnDraws` counts and the sampled worlds list a win by the same questions; `AssumedLimit` and the bounds of `Match::Start` read the value `play.minimumScore`.
 - **Claims:** a window opens only if some seat has a legal claim; each seat decides once, till no undecided seat can beat the best. Priority mahjong > pung/kong > chow; of two mahjong claims the larger `Offset` from the discarder wins.
 - **Kongs:** an upgrade only with the tile drawn this turn, not a kept copy, not right after a claim; it can be robbed.
-- **Minimum score** (`rules.play.minimumScore`): a win is listed and accepted only if the score it would settle at reaches it, both scored from `MakeWinInput`; with 0 nothing is scored during play.
+- **Minimum score:** where one is asked, a win is listed and accepted only if the breakdown it would settle at reaches it, both scored from `MakeWinInput`; otherwise nothing is scored during play (the classic asks one when `play.minimumScore` is above 0).
 - `PendingTile()` is valid only while a window is open; `DrawnTile(seat)` only for the current seat that really drew.
 - `LastClaimWindow()` and `Moves()` are public data, so the table may show them to anyone.
 - **Capture / Restore** are for the search player and the tests; the rules never call them. `Restore` refuses a state no play could reach. **A new member of `HandModel` goes into `HandState`, `Capture`, `Restore` and the `Describe` of `HandModelRestoreTest` together.**
-- The shape and claim checks (`IsWaiting`, `AcceptanceOf`, `NextActor`) allocate nothing, `LegalActions` only its list; scoring for a minimum allocates.
+- The shape and claim checks (`IsWaiting`, `AcceptanceOf`, `NextActor`, the questions of `RuleQuestions`) allocate nothing, `LegalActions` only its list; scoring for a minimum allocates.
 
 ## Scoring
 
@@ -63,8 +64,8 @@ A computer never gets the `HandModel`: it gets `MakeTableView(model, seat)` (wit
 - **Claims** (`ClaimStep`): (1) mahjong whenever listed; (2) a waiting hand passes all but a kong that keeps the wait and pays more; (3) a claim that lowers the shanten, or keeps it for a value pung/kong (a pung with a double under the rules), best by shanten, acceptance, rank, rng; (4) else `Pass`. No defence.
 - The choosers `DecideTurn` / `DecideClaim` return the action with the rule that decided (`TurnStep`, `ClaimStep`), and the pieces of the rating are public. **`ComputerExplain` (the hints' advice) builds on those only: a new chooser rule goes into `TurnStep` / `ClaimStep` and there**, and `RateDiscards` and the advice follow the chooser's one order (`IsBetter`).
 - **Levels** (`ComputerLevel.h`): 1..10, Easy 1, Normal 5 (default). 2..4 are skip-knob profiles between them; **6..10 are Normal placeholders**, because no player inside the time rule beats Normal (`docs/bot-search.md`, "Levels"). The search, own-draws, `weighted` and `readDanger` knobs are off in every level. **A knob that is off draws nothing from the rng**; Normal is pinned by golden scores in `ComputerLevelTest`. `SeatLevels` keeps all four entries, also of person seats, so a seat that turns computer again keeps its level. A player change is judged by the arena's paired row (`../Arena/CLAUDE.md`).
-- **Search** (`ComputerSearch.h`, `docs/bot-search.md`): when on, Normal's choice is the baseline and a candidate replaces it only beyond `searchMargin`, every candidate played in the same worlds with the same seed. A world is a hand of the view's `rules` at `AssumedLimit` (the view holds no limit); under a minimum score it lists what the view lists. A decision is a resumable `SearchRun`: begun = the one draw from the player's rng, after which it holds copies only and touches no rng or model. The worlds are independent: **`Game/` starts no thread and the answer is the stepped run's whatever the order.**
-- **Own-draws value** (`OwnDraws.h`, `docs/own-draws-ev.md`): a pure function of a `TableView`, **fixed point only**, no rng, no static state, so one view gives one answer on every platform. A win under the minimum score counts as none; the typical scores stay as measured under the classic.
+- **Search** (`ComputerSearch.h`, `docs/bot-search.md`): when on, Normal's choice is the baseline and a candidate replaces it only beyond `searchMargin`, every candidate played in the same worlds with the same seed. A world is a hand of the view's `rules` at `AssumedLimit` (the view holds no limit); where a minimum is asked it lists what the view lists. A decision is a resumable `SearchRun`: begun = the one draw from the player's rng, after which it holds copies only and touches no rng or model. The worlds are independent: **`Game/` starts no thread and the answer is the stepped run's whatever the order.**
+- **Own-draws value** (`OwnDraws.h`, `docs/own-draws-ev.md`): a pure function of a `TableView`, **fixed point only**, no rng, no static state, so one view gives one answer on every platform. A win the rules do not allow counts as none; the typical scores stay as measured under the classic.
 - **Discard danger** (`DiscardDanger.h`) reads public data only. **A suit kind with all four copies seen is not safe by itself**, only an honour is.
 - `ComputerTable`: four players seeded by `SeatSeed(tableSeed, i)`; a refusal of a computer's action is a defect, returned as the error. It knows no seat setup; that is `TableSession`.
 
