@@ -6,7 +6,8 @@ namespace BECore::Mahjong {
 
     /*
      * The rules of play that are data: `RuleSet`, a member of `MahjongSettings`. The classic rules are its defaults, the constants
-     * below. What a pattern is and which shapes win is not data: a rule that needs another one is code.
+     * below. What a scoring pattern is lives in the score table (`ScoreTable.h`, a row of the preset's `<table>`); what a set is and
+     * which shapes win stay code.
      *
      * Plain numbers, switches and one pointer to the shared score table (no string, no list): the rules are copied with the settings of
      * every hand.
