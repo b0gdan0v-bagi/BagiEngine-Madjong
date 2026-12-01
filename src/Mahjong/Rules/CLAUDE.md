@@ -2,7 +2,7 @@
 
 `RulePresets.h`: a `RuleSet` (`../Game/RuleSet.h`) under a name, with the hash of its values. Reading is here because `Game/` knows no XML. Nothing here needs a `CoreManager`: the tools have none.
 
-The scoring, the payments and the conditions of a win are still C++ in `../Game/`; before moving any of it into the rules data read `docs/rules-in-data.md` (what becomes data, the proposed file, the hash, the proof).
+The scoring is read from the rules data ("The score table"); the payments and the conditions of a win and of claims are still C++ in `../Game/`; before moving any of that into the rules data read `docs/rules-in-data.md` (what becomes data, the proposed file, the hash, the proof).
 
 ## The files
 
@@ -16,7 +16,7 @@ The scoring, the payments and the conditions of a win are still C++ in `../Game/
 
 ## The score table
 
-`ScoreTableReader.h` reads the element `table` of a preset file into a `ScoreRuleTable` (`../Game/ScoreTable.h`); the classic file holds the table of the classic. The game still scores in C++.
+`ScoreTableReader.h` reads the element `table` of a preset file into a `ScoreRuleTable` (`../Game/ScoreTable.h`); the classic file holds the table of the classic. `Game/` scores by it and holds what the formulas answer to bounds (`../Game/CLAUDE.md`, "Scoring").
 
 - **It travels with the rules:** `RuleSet::table`, not reflected; **null means the classic's**, and a table whose text is the classic's is stored as null, so default rules equal the classic preset's and equality of settings sees a table. Ask `ScoreTableOf(rules)`. `ParseRulePreset` reads a file's `table` over its base's; **a file with no base reads over the classic's**, table and values alike.
 - **`ClassicScoreTable()`** reads the classic file's `table` element alone at its first call: it makes no `RuleSet` and does not ask `ShippedRulePresets()`, which are made over it. If it does not read, no rules are playable.

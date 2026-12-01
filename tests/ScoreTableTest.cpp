@@ -1,9 +1,11 @@
 #include <BECore/Values/Programs/ProgramCompiler.h>
 #include <Mahjong/Game/ScoreTable.h>
+#include <Mahjong/Online/OnlineTable.h>
 #include <gtest/gtest.h>
-#include <tests/HandTestSupport.h>
+#include <tests/ScoreTableTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
-/// The facts a score table reads and the scopes its formulas are compiled in.
+/// The facts a score table reads, the scopes its formulas are compiled in, and what the scorer makes of their answers.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -74,6 +76,21 @@ namespace BECore::Mahjong::Tests {
             std::initializer_list<StringView> levels;
         };
 
+        /// The classic rules with the rows of `changes`, a `<table>` element, over their table.
+        RuleSet ChangedRules(StringView changes) {
+            RuleSet rules;
+            rules.table = TableOf(changes, ShippedClassicTable());
+            return rules;
+        }
+
+        /// A self-drawn win of two chows, two pungs and a pair under the changed table, with a limit that is no multiple of the rounding.
+        ScoreInput ChangedWin(StringView changes) {
+            ScoreInput input = MakeWinnerInput("1p 2p 3p 7m 8m 9m Ew Ew", "1p", WinSource::SelfDraw, {OpenPung(T("Rd")), OpenPung(T("5s"))});
+            input.limit = kLowerLimit + kScoreRounding / 2;
+            input.rules = ChangedRules(changes);
+            return input;
+        }
+
     }  // namespace
 
     TEST(ScoreTableTest, EveryScopeReadsItsOwnLevelsAndRefusesTheOthers) {
@@ -131,6 +148,120 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(facts.honour, wind || dragon);
             EXPECT_EQ(facts.green, isOneOf(tile, "2s 3s 4s 6s 8s Gd"));
             EXPECT_EQ(facts.bonusNumber, bonus ? notation.back() - '1' : -1);
+        }
+    }
+
+    TEST(ScoreTableTest, ThePointsAndDoublesOfALineAreHeldToTheirBounds) {
+        const ScoreBreakdown breakdown = ScoreSeat(ChangedWin(R"(<table><winner>
+            <line kind="Win" points="2147483647" doubles="-2147483647" />
+            <line kind="WinTileFromWall" points="-5" doubles="2147483647" />
+            <line kind="OnlyWinningTile" when="true" points="-1" doubles="-1" />
+        </winner></table>)"));
+        EXPECT_EQ(LinePoints(breakdown, ScoreKind::Win), kMaxLinePoints);
+        EXPECT_EQ(LineDoubles(breakdown, ScoreKind::Win), 0);
+        EXPECT_EQ(LinePoints(breakdown, ScoreKind::WinTileFromWall), 0);
+        EXPECT_EQ(LineDoubles(breakdown, ScoreKind::WinTileFromWall), kMaxRuleDoubles);
+        EXPECT_EQ(CountLines(breakdown, ScoreKind::OnlyWinningTile), 0) << "worth nothing once held to the bounds";
+        EXPECT_EQ(breakdown.raw, std::numeric_limits<int>::max());
+        EXPECT_EQ(breakdown.score, kLowerLimit);
+    }
+
+    TEST(ScoreTableTest, TheTotalsAreHeldToWhatAScoreMayBe) {
+        struct TotalsCase {
+            const char* totals;
+            int score;
+        };
+        constexpr TotalsCase kCases[] = {
+            {R"x(raw="-5" score="select(total.raw == 0, 20, 40)")x", 20},
+            {R"(cap="2147483647" score="total.cap - 100")", kLowerLimit - 100},
+            {R"(cap="57" score="total.cap")", 50},
+            {R"x(cap="-7" score="select(total.cap == 0, 20, 40)")x", 20},
+            {R"(score="2147483647")", kLowerLimit},
+            {R"(score="37")", 30},
+            {R"(score="-100")", 0},
+        };
+        for (const TotalsCase& testCase : kCases) {
+            SCOPED_TRACE(testCase.totals);
+            const ScoreInput input = ChangedWin(Format("<table><totals {} /></table>", testCase.totals));
+            const ScoreBreakdown breakdown = ScoreSeat(input);
+            EXPECT_GE(breakdown.raw, 0);
+            EXPECT_EQ(breakdown.score, testCase.score);
+            EXPECT_EQ(TotalsOf(breakdown.points, breakdown.doubles, input.limit, input.rules).score, testCase.score);
+        }
+    }
+
+    TEST(ScoreTableTest, TheNumberOfALimitRowIsHeldToWhatAScoreMayBe) {
+        struct LimitCase {
+            const char* score;
+            const char* cap;
+            int expected;
+        };
+        constexpr LimitCase kCases[] = {
+            {"2147483647", "total.limit", kLowerLimit}, {"47", "total.limit", 40}, {"-1", "total.limit", 0}, {"total.cap", "87", 80}, {"total.cap", "2147483647", kLowerLimit},
+        };
+        for (const LimitCase& testCase : kCases) {
+            SCOPED_TRACE(Format("score {}, cap {}", testCase.score, testCase.cap).c_str());
+            const ScoreBreakdown breakdown = ScoreSeat(
+                ChangedWin(Format(R"(<table><limits><limit kind="Win" when="true" score="{}" before="SevenPairsHonours" /></limits><totals cap="{}" /></table>)", testCase.score, testCase.cap)));
+            ASSERT_EQ(breakdown.lines.size(), 1u) << "a limit hand's line is written whatever it scores";
+            EXPECT_EQ(breakdown.limitHand, ScoreKind::Win);
+            EXPECT_EQ(breakdown.raw, testCase.expected);
+            EXPECT_EQ(breakdown.score, testCase.expected);
+        }
+    }
+
+    TEST(ScoreTableTest, AScoreHoldsNoMoreLinesThanTheRoomsViewTakes) {
+        String rows;
+        for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+            AppendFormat(rows, R"(<line kind="{}" when="true" doubles="1" />)", EnumUtils<ScoreKind>::ToString(kind));
+        }
+        const ScoreBreakdown breakdown = ScoreSeat(ChangedWin(Format("<table><setDoubles>{}</setDoubles></table>", rows)));
+        ASSERT_EQ(breakdown.lines.size(), static_cast<size_t>(kViewMaxScoreLines));
+        int points = 0;
+        int doubles = 0;
+        for (const ScoreLine& line : breakdown.lines) {
+            points += line.points;
+            doubles += line.doubles;
+        }
+        EXPECT_EQ(breakdown.points, points) << "a line that is not written is not counted";
+        EXPECT_EQ(breakdown.doubles, doubles);
+    }
+
+    TEST(ScoreTableTest, ARowReadsThePointsOfTheLinesBeforeIt) {
+        const ScoreBreakdown breakdown = ScoreSeat(ChangedWin(R"(<table><suits>
+            <line kind="FourKongs" points="lines.points" />
+            <line kind="AllGreen" points="lines.points" />
+        </suits></table>)"));
+        const int before = LinePoints(breakdown, ScoreKind::FourKongs);
+        EXPECT_GT(before, 0);
+        EXPECT_EQ(LinePoints(breakdown, ScoreKind::AllGreen), 2 * before);
+        EXPECT_EQ(breakdown.points, 4 * before);
+    }
+
+    TEST(ScoreTableTest, ThePairOfAStandingHandIsTheOneThePairRowsGiveTheMost) {
+        struct PairCase {
+            const char* rows;
+            const char* pair;
+            int points;
+        };
+        constexpr PairCase kCases[] = {
+            {R"(<line kind="Pair" points="tile.rank" />)", "9s", 9},
+            {R"(<line kind="Pair" points="1" />)", "1p", 1},
+            {R"(<line kind="Pair" points="0" doubles="3" />)", nullptr, 0},
+            {R"(<line kind="Pair" when="tile.suit == Bamboo" points="1" />)", "9s", 1},
+            // 5 against 4 and 2: the rows are added up
+            {R"x(<line kind="Pair" points="select(tile.notation == '1p', 5, 4)" /><line kind="AllGreen" tile="tile" when="tile.green || tile.notation == '9s'" points="2" />)x", "9s", 6},
+        };
+        for (const PairCase& testCase : kCases) {
+            SCOPED_TRACE(testCase.rows);
+            ScoreInput input = MakeInput("1p 1p 9s 9s 1m 2m 3m");
+            input.rules = ChangedRules(Format("<table><pair>{}</pair></table>", testCase.rows));
+            const ScoreBreakdown breakdown = ScoreSeat(input);
+            EXPECT_EQ(breakdown.points, testCase.points);
+            for (const ScoreLine& line : breakdown.lines) {
+                EXPECT_EQ(line.tile, testCase.pair != nullptr ? T(testCase.pair) : Tile{});
+            }
+            EXPECT_EQ(breakdown.lines.empty(), testCase.pair == nullptr);
         }
     }
 

@@ -64,6 +64,7 @@ namespace BECore::Mahjong {
             static_assert(kFlowerCount == kSeasonCount && kFlowerCount == kWindCount, "a bonus tile is numbered like a wind");
             ScoreTileFacts facts;
             facts.valid = true;
+            facts.tile = tile;
             facts.notation = PoolString::Intern(ToString(tile));
             facts.suit = tile.Suit();
             facts.rank = tile.Rank();

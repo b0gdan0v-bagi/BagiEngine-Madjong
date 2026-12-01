@@ -1,169 +1,167 @@
 #include "Score.h"
 
-#include <Mahjong/Game/HandShape.h>
-#include <Mahjong/Game/ScoreLimit.h>
 #include <Mahjong/Game/ScoreReading.h>
-#include <Mahjong/Game/ScoreWinner.h>
 
 namespace BECore::Mahjong {
 
     namespace {
 
-        /// 0..3, the number of the wind that a bonus tile matches.
-        int BonusNumber(Tile bonus) noexcept {
-            static_assert(kFlowerCount == kSeasonCount && kFlowerCount == kWindCount, "a bonus tile is numbered like a wind");
-            return bonus.Id() < kFirstSeasonId ? bonus.Id() - kFirstFlowerId : bonus.Id() - kFirstSeasonId;
+        /// A `cap` or a `score` a formula answered, held to what a score may be: a multiple of the rounding in `0..LimitCap`.
+        int ClampToLimit(int value, int limit, int rounding) noexcept {
+            return RoundDownTo(eastl::clamp(value, 0, LimitCap(limit, rounding)), rounding);
         }
 
-        // ----- points -----
-
-        int SetPoints(const ReadingSet& set, const ScorePoints& rules) noexcept {
-            int points = rules.openSimplePung;
-            points *= set.first.IsSimple() ? 1 : rules.honourFactor;
-            points *= set.concealed ? rules.concealedFactor : 1;
-            points *= set.kind == MeldKind::Kong ? rules.kongFactor : 1;
-            return points;
+        /// Both are not negative.
+        int AddSaturating(int sum, int more) noexcept {
+            return more > std::numeric_limits<int>::max() - sum ? std::numeric_limits<int>::max() : sum + more;
         }
 
-        void AddSetPoints(const Reading& reading, const ScoreInput& input, ScoreBreakdown& breakdown) {
-            for (const ReadingSet& set : reading.sets) {
-                if (set.kind != MeldKind::Chow) {
-                    AddLine(breakdown, set.kind == MeldKind::Kong ? ScoreKind::Kong : ScoreKind::Pung, set.first, SetPoints(set, input.rules.points), 0);
+        /// The lines of the reading being scored as they are written.
+        struct ReadingLines {
+            ScoreBreakdown& breakdown;
+            /// What `lines.points` of a formula reads
+            ScoreLinesFacts facts;
+            size_t most = 0;
+            Tile winning;
+        };
+
+        /// Writes the lines `rows` give over `context`. `subject` is the tile of what the context is about (the set's first tile, the
+        /// pair, the bonus tile; invalid for the whole hand).
+        void AddLines(const Vector<ScoreLineRow>& rows, const Context& context, Tile subject, ReadingLines& lines) {
+            ScoreBreakdown& breakdown = lines.breakdown;
+            for (const ScoreLineRow& row : rows) {
+                if (breakdown.lines.size() >= lines.most) {
+                    return;
                 }
-            }
-        }
-
-        void AddPairPoints(const Reading& reading, const ScoreInput& input, ScoreBreakdown& breakdown) {
-            AddLine(breakdown, ScoreKind::Pair, reading.pair, PairPoints(reading.pair, input.seatWind, input.roundWind, input.rules.points.pair), 0);
-        }
-
-        void AddBonusPoints(const ScoreInput& input, ScoreBreakdown& breakdown) {
-            for (const Tile bonus : input.hand.bonus) {
-                AddLine(breakdown, ScoreKind::Bonus, bonus, input.rules.points.bonus, 0);
-            }
-        }
-
-        // ----- doubles for everyone -----
-
-        /// A line per set and per reason (a set of the East wind of an East seat in the East round has two).
-        void AddSetDoubles(const Reading& reading, const ScoreInput& input, ScoreBreakdown& breakdown) {
-            for (const ReadingSet& set : reading.sets) {
-                if (set.kind == MeldKind::Chow) {
+                if (!row.when.value.Evaluate(context)) {
                     continue;
                 }
-                if (set.first.IsDragon()) {
-                    AddLine(breakdown, ScoreKind::DragonSet, set.first, 0, input.rules.doubles.dragonSet);
+                const int points = eastl::clamp(row.points.value.Evaluate(context), 0, kMaxLinePoints);
+                const int doubles = eastl::clamp(row.doubles.value.Evaluate(context), 0, kMaxRuleDoubles);
+                // So a points value or a double that the rules set to 0 does not show in the score.
+                if (points == 0 && doubles == 0) {
+                    continue;
                 }
-                if (set.first == WindTile(input.seatWind)) {
-                    AddLine(breakdown, ScoreKind::OwnWindSet, set.first, 0, input.rules.doubles.ownWindSet);
+                Tile tile;
+                if (row.tile == ScoreTileSource::Winning) {
+                    tile = lines.winning;
+                } else if (row.tile != ScoreTileSource::None) {
+                    tile = subject;
                 }
-                if (set.first == WindTile(input.roundWind)) {
-                    AddLine(breakdown, ScoreKind::RoundWindSet, set.first, 0, input.rules.doubles.roundWindSet);
-                }
+                breakdown.lines.push_back({row.kind, tile, points, doubles});
+                breakdown.points = AddSaturating(breakdown.points, points);
+                breakdown.doubles = AddSaturating(breakdown.doubles, doubles);
+                lines.facts.points = breakdown.points;
             }
         }
 
-        /// Read on every tile the seat holds, the melds' too.
-        void AddOneSuitDoubles(const ScoreInput& input, ScoreBreakdown& breakdown) {
-            const SuitSummary suits = SummariseSuits(input.hand);
-            if (!suits.IsOneSuit()) {
-                return;
-            }
-            if (suits.honours) {
-                AddLine(breakdown, ScoreKind::OneSuitWithHonours, Tile{}, 0, input.rules.doubles.oneSuitWithHonours);
-            } else {
-                AddLine(breakdown, ScoreKind::OneSuitNoHonours, Tile{}, 0, input.rules.doubles.oneSuitNoHonours);
-            }
-        }
-
-        /// A line per tile and per reason.
-        void AddBonusDoubles(const ScoreInput& input, ScoreBreakdown& breakdown) {
-            for (const Tile bonus : input.hand.bonus) {
-                if (BonusNumber(bonus) == static_cast<int>(input.seatWind)) {
-                    AddLine(breakdown, ScoreKind::OwnBonus, bonus, 0, input.rules.doubles.ownBonus);
+        /// Every line of one reading, group by group, and what they come to.
+        void ScoreOneReading(const ScoreInput& input, const ScoreRuleTable& table, const ScoreHandFacts& hand, const ScoreReadingFacts& reading, ScoreBreakdown& breakdown) {
+            breakdown.ClearKeepingCapacity();
+            breakdown.won = input.won;
+            const bool ofTheSet = input.hand.bonus.size() <= static_cast<size_t>(kBonusCount);
+            ReadingLines lines{breakdown, {}, ofTheSet ? static_cast<size_t>(kMaxHandScoreLines) : std::numeric_limits<size_t>::max(), hand.winning.tile};
+            const Context whole = MakeScoreHandContext(input.rules, hand, lines.facts);
+            for (const ScoreGroup group : EnumUtils<ScoreGroup>::Values()) {
+                if (IsWinnerGroup(group) && !input.won) {
+                    continue;
                 }
-                if (BonusNumber(bonus) == static_cast<int>(input.roundWind)) {
-                    AddLine(breakdown, ScoreKind::RoundBonus, bonus, 0, input.rules.doubles.roundBonus);
+                const Vector<ScoreLineRow>& rows = table.Rows(group);
+                switch (ScoreScopeOf(group)) {
+                    case ScoreScope::Hand:
+                        AddLines(rows, whole, Tile{}, lines);
+                        break;
+                    case ScoreScope::Set:
+                        for (const ScoreSetFacts& set : reading.sets) {
+                            AddLines(rows, MakeScoreSetContext(input.rules, hand, lines.facts, set), set.first.tile, lines);
+                        }
+                        break;
+                    case ScoreScope::Pair:
+                        if (reading.pair.valid) {
+                            AddLines(rows, MakeScorePairContext(input.rules, hand, reading.pair), reading.pair.tile, lines);
+                        }
+                        break;
+                    case ScoreScope::Bonus:
+                        for (const Tile bonus : input.hand.bonus) {
+                            const ScoreTileFacts& tile = ScoreTileFactsOf(bonus);
+                            AddLines(rows, MakeScoreBonusContext(input.rules, hand, lines.facts, tile), tile.tile, lines);
+                        }
+                        break;
+                    case ScoreScope::Shape:
+                        AddLines(rows, MakeScoreShapeContext(input.rules, hand, lines.facts, reading), reading.pair.tile, lines);
+                        break;
+                    case ScoreScope::Limit:
+                    case ScoreScope::Totals:
+                        break;
                 }
             }
-        }
-
-        // ----- totals -----
-
-        /// 64-bit inside, cut off at the largest `int`.
-        int ShiftSaturating(int points, int doubles) noexcept {
-            constexpr int64_t kMax = std::numeric_limits<int>::max();
-            int64_t value = points;
-            for (int step = 0; step < doubles && value < kMax; ++step) {
-                value *= 2;
-            }
-            return static_cast<int>(value < kMax ? value : kMax);
-        }
-
-        void Total(const ScoreInput& input, ScoreBreakdown& breakdown) {
-            for (const ScoreLine& line : breakdown.lines) {
-                breakdown.points += line.points;
-                breakdown.doubles += line.doubles;
-            }
-            const ScoreTotals totals = TotalsOf(breakdown.points, breakdown.doubles, input.limit, input.rules.rounding);
+            const ScoreTotals totals = TotalsOf(breakdown.points, breakdown.doubles, input.limit, input.rules);
             breakdown.raw = totals.raw;
             breakdown.score = totals.score;
         }
 
-        /// `onlyWinningTile` is read from the hand, not from the reading, so `ScoreSeat` finds it once.
-        ScoreBreakdown ScoreReading(const ScoreInput& input, const Reading& reading, bool onlyWinningTile) {
-            ScoreBreakdown breakdown;
-            breakdown.won = input.won;
-            if (input.won) {
-                AddWinnerPoints(input, onlyWinningTile, breakdown);
+        /// The score of the first limit row that holds: its one line and its number, no reading is scored.
+        Optional<ScoreBreakdown> ScoreLimitHand(const ScoreInput& input, const ScoreRuleTable& table, const ScoreHandFacts& hand) {
+            ScoreTotalFacts total;
+            total.limit = input.limit;
+            const Context totals = MakeScoreTotalsContext(input.rules, total);
+            total.cap = ClampToLimit(table.totals.cap.value.Evaluate(totals), input.limit, input.rules.rounding);
+            const Context context = MakeScoreLimitContext(input.rules, hand, total);
+            for (const ScoreLimitRow& row : table.limits) {
+                if (!row.when.value.Evaluate(context)) {
+                    continue;
+                }
+                ScoreBreakdown breakdown;
+                breakdown.won = true;
+                // Written although it carries neither points nor doubles.
+                breakdown.lines.push_back({row.kind, Tile{}, 0, 0});
+                breakdown.limitHand = row.kind;
+                breakdown.raw = ClampToLimit(row.score.value.Evaluate(context), input.limit, input.rules.rounding);
+                breakdown.score = breakdown.raw;
+                return breakdown;
             }
-            AddSetPoints(reading, input, breakdown);
-            AddPairPoints(reading, input, breakdown);
-            AddBonusPoints(input, breakdown);
-            AddSetDoubles(reading, input, breakdown);
-            AddOneSuitDoubles(input, breakdown);
-            AddBonusDoubles(input, breakdown);
-            if (input.won) {
-                AddWinnerDoubles(reading, input, breakdown);
-            }
-            Total(input, breakdown);
-            return breakdown;
-        }
-
-        /// The score of a limit hand: its one line and the limit, nothing else is read from the hand.
-        ScoreBreakdown LimitHandBreakdown(const ScoreInput& input, ScoreKind limitHand) {
-            ScoreBreakdown breakdown;
-            breakdown.won = true;
-            // Not through `AddLine`: this line carries neither points nor doubles.
-            breakdown.lines.push_back({limitHand, Tile{}, 0, 0});
-            breakdown.limitHand = limitHand;
-            breakdown.raw = LimitCap(input.limit, input.rules.rounding);
-            breakdown.score = breakdown.raw;
-            return breakdown;
+            return std::nullopt;
         }
 
     }  // namespace
 
-    ScoreTotals TotalsOf(int points, int doubles, int limit, int rounding) noexcept {
-        ScoreTotals totals;
-        totals.raw = ShiftSaturating(points, doubles);
-        const int cap = LimitCap(limit, rounding);
-        totals.score = RoundUpTo(totals.raw < cap ? totals.raw : cap, rounding);
-        return totals;
+    ScoreTotals TotalsOf(int points, int doubles, int limit, const RuleSet& rules) noexcept {
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return {};
+        }
+        ScoreTotalFacts total;
+        total.points = points;
+        total.doubles = doubles;
+        total.limit = limit;
+        const Context context = MakeScoreTotalsContext(rules, total);
+        // Each result is stored in `total` for the next formula.
+        total.raw = eastl::max(table->totals.raw.value.Evaluate(context), 0);
+        total.cap = ClampToLimit(table->totals.cap.value.Evaluate(context), limit, rules.rounding);
+        return {total.raw, ClampToLimit(table->totals.score.value.Evaluate(context), limit, rules.rounding)};
     }
 
     ScoreBreakdown ScoreSeat(const ScoreInput& input) {
-        const Vector<Reading> readings = BuildReadings(input);
-        if (const Optional<ScoreKind> limitHand = FindLimitHand(readings, input)) {
-            return LimitHandBreakdown(input, *limitHand);
-        }
         ScoreBreakdown best;
+        best.won = input.won;
+        const ScoreRuleTable* table = ScoreTableOf(input.rules);
+        if (table == nullptr) {
+            return best;
+        }
+        ScoreHandFacts hand;
+        FillScoreHandFacts(input, *table, hand);
+        if (input.won) {
+            if (Optional<ScoreBreakdown> limitHand = ScoreLimitHand(input, *table, hand)) {
+                return eastl::move(*limitHand);
+            }
+        }
+        // The two breakdowns trade places, so the lines of a reading that lost are written over.
+        ScoreBreakdown candidate;
         bool first = true;
-        const bool onlyWinningTile = input.won && WaitsOnlyForTheWinningTile(input);
-        for (const Reading& reading : readings) {
-            ScoreBreakdown breakdown = ScoreReading(input, reading, onlyWinningTile);
-            if (first || breakdown.raw > best.raw) {
-                best = eastl::move(breakdown);
+        for (const ScoreReadingFacts& reading : hand.readings) {
+            ScoreOneReading(input, *table, hand, reading, candidate);
+            if (first || candidate.raw > best.raw) {
+                eastl::swap(best, candidate);
                 first = false;
             }
         }

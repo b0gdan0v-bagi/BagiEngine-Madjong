@@ -9,12 +9,9 @@
 
 namespace BECore::Mahjong {
 
-    /// Sets (besides the pair) that make the little four winds and the little three dragons.
-    inline constexpr int kLittleFourWindsSets = 3;
-    inline constexpr int kLittleThreeDragonsSets = 2;
-
-    /// What a line of a score is about. Order matters: the kinds only a winner has are `Win`, `WinTileFromWall`, `OnlyWinningTile` and
-    /// everything from `OnlyPungs` on; a test tells a winner's line from the others by it, and `FindLimitHand` takes the first match.
+    /// What a line of a score is about: a name only, what the line is worth and where it stands is the score table's (its row order, not
+    /// the order here, is the priority of the limit hands). A test tells a winner's line by the order: `Win`, `WinTileFromWall`,
+    /// `OnlyWinningTile` and everything from `OnlyPungs` on.
     CORE_ENUM(ScoreKind, uint8_t,
               // points
               Win,              // the winner
@@ -67,17 +64,18 @@ namespace BECore::Mahjong {
     /// The score of one seat: the lines of the best reading and what they add up to.
     struct ScoreBreakdown {
         bool won = false;
-        /// The lines of the best reading, in the order `ScoreReading` (`Score.cpp`) adds them, family by family: the winner's points; the
-        /// points of the pungs and kongs in the reading's set order, then of the pair, then of the bonus tiles; the doubles of the sets,
-        /// of one suit, of the bonus tiles; the winner's doubles. The score table prints them as they are.
+        /// The lines of the best reading: the groups of the score table in the order of `ScoreGroup`, inside a group the sets in the
+        /// reading's order or the bonus tiles in the hand's, and for each the rows in the table's order. The end screen prints them as
+        /// they are.
         Vector<ScoreLine> lines;
         int points = 0;
         int doubles = 0;
-        /// `points` x 2^`doubles`, saturating at the largest `int`.
+        /// What the table's totals make of the points and doubles, under the classic `points` x 2^`doubles` saturating at the largest
+        /// `int`; never negative. A limit hand: its `score`.
         int raw = 0;
         /// The limit hand the winner holds, if any (its single line is in `lines`).
         Optional<ScoreKind> limitHand;
-        /// `min(raw, LimitCap(limit))` rounded up, by the rounding of the rules; a limit hand scores the `LimitCap`.
+        /// What the seat is paid by: a multiple of the rounding of the rules in `0..LimitCap`.
         int score = 0;
 
         /// Back to a seat that did not win, keeping the capacity of `lines` (a steady frame allocates nothing).
@@ -108,24 +106,34 @@ namespace BECore::Mahjong {
         return rest == 0 ? value : value + step - rest;
     }
 
+    // What a formula of a score table answers is not bounded by its data, so the scorer holds it to these. The sums of the lines
+    // saturate at the largest `int`.
+
+    /// The most points one line is worth: those of a concealed kong of honours at the bounds of the rules (`IsPlayable`).
+    inline constexpr int kMaxLinePoints = kMaxRulePoints * kMaxRuleFactor * kMaxRuleFactor * kMaxRuleFactor;
+    /// The most lines the score of a hand of the tile set holds, whatever its table would write: further ones are neither written nor
+    /// counted. No hand of the classic table reaches it, and the room's view takes no more. An input with more bonus tiles than the set
+    /// has is no hand of a play and keeps every line.
+    inline constexpr int kMaxHandScoreLines = 53;
+
     /// What the points and doubles of the lines of a reading come to: `ScoreBreakdown::raw` and `score`.
     struct ScoreTotals {
         int raw = 0;
         int score = 0;
     };
 
-    /// `raw` is `points` x 2^`doubles`, saturating at the largest `int`; `score` is `min(raw, LimitCap(limit, rounding))` rounded up to a
-    /// multiple of `rounding` (positive). A limit hand is not scored this way.
-    [[nodiscard]] ScoreTotals TotalsOf(int points, int doubles, int limit, int rounding) noexcept;
+    /// The totals of `rules`' score table for these points and doubles under the setting `limit`, clamped as `ScoreBreakdown` says;
+    /// zeros for rules with no table. `rules.rounding` has to be positive. A limit hand is not scored this way.
+    [[nodiscard]] ScoreTotals TotalsOf(int points, int doubles, int limit, const RuleSet& rules) noexcept;
 
     /**
-     * @brief The score of one seat: every reading of its hand is scored and the best one (the largest `raw`; a tie keeps the first) is
-     *        returned with all its lines.
+     * @brief The score of one seat by the score table of `input.rules` (`ScoreTableOf`).
      *
-     * Every number comes from `input.rules`; a line worth no points and no doubles under them is not written.
-     * A seat that does not win has no winning lines and no winner doubles. A winner who holds a limit hand (`ScoreLimit.h`) scores
-     * the `LimitCap` with the one line of the hand and no reading is scored.
-     * Readings and the lines of a reading: `ScoreReading.h`, `Game/CLAUDE.md` ("Scoring" and "Scoring readings decided by the owner").
+     * A winner for whom a limit row of the table holds (the first one does) scores that row's number with its one line, and no reading
+     * is scored. Otherwise every reading of the hand (`ScoreReading.h`) is scored and the best one (the largest `raw`; a tie keeps the
+     * first) is returned with all its lines. A seat that does not win has no lines of the winner's groups; a line worth no points and
+     * no doubles is not written. Rules with no table give no line and a score of 0.
+     * See `Game/CLAUDE.md` ("Scoring" and "Scoring readings decided by the owner").
      */
     [[nodiscard]] ScoreBreakdown ScoreSeat(const ScoreInput& input);
 

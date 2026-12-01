@@ -23,12 +23,8 @@ namespace BECore::Mahjong {
     inline constexpr int kViewMaxBonus = kBonusCount;
     inline constexpr int kViewMaxPile = kKindCount * kCopiesPerTile;
 
-    /// The most lines `ScoreSeat` writes for one hand (`Game/Score.cpp`, `ScoreWinner.cpp`): the winner's points (`Win` .. `OnlyWinningTile`), a
-    /// pung or kong per set, one pair, a bonus tile each; the doubles of a set (a wind set is both the own and the round wind: two), one
-    /// suit, a bonus tile (own and round wind number: two) and the winner's own doubles (`OnlyPungs` .. `CallingFirstHand`). A limit hand is one
-    /// line, which the bound holds with room to spare.
-    inline constexpr int kViewMaxScoreLines = (static_cast<int>(ScoreKind::OnlyWinningTile) - static_cast<int>(ScoreKind::Win) + 1) + kSetsInHand + 1 + kViewMaxBonus + 2 * kSetsInHand + 1 +
-                                              2 * kViewMaxBonus + (static_cast<int>(ScoreKind::CallingFirstHand) - static_cast<int>(ScoreKind::OnlyPungs) + 1);
+    /// The most lines `ScoreSeat` writes for one hand, whatever the score table of the rules.
+    inline constexpr int kViewMaxScoreLines = kMaxHandScoreLines;
 
     /// One entry of `seats`. The own seat lists its concealed kongs among `melds` (`concealed`), the others only count them.
     struct OnlineSeat {

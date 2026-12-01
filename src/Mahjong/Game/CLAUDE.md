@@ -1,6 +1,6 @@
 # Game/ — the rules as plain C++
 
-Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults.
+Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test drives everything here. The numbers and switches of the play are data, `RuleSet`; the classic ones are its defaults. What a hand scores is data too, the score table a rule set carries ("Scoring").
 
 ## Files
 
@@ -10,8 +10,9 @@ Classic Chinese mahjong for four seats. No scene, renderer or JSON: a test drive
 | `MahjongRng.h` | seeded mt19937 with a hand-written Fisher-Yates. **Never `std::shuffle` or `std::*_distribution`**: one seed must give one game on every platform |
 | `Wall`, `Deal`, `PlayerHand.h`, `FixedWall` | the wall, the deal, melds; `FixedWall`: a wall laid out tile by tile (a position to start from) |
 | `HandShape`, `Shanten` | pure functions on tile counts (`Shanten` knows four sets and a pair only) |
-| `RuleSet`, `MahjongSettings.h` | the settings of a game; `rulesName`: the preset `rules` come from (`../Rules/`), **empty for the classic**, read by `RulesNameOf`; whoever changes `rules` keeps the name true, or the match's log does not read back. `rules`: points, doubles, rounding, thresholds, East's factor, limit hands, the procedure of a hand. `IsPlayable(RuleSet)` bounds every number. A new rule that is a number or a switch goes there; one that needs a new pattern or step is code |
-| `HandModel`, `Score*`, `Payments`, `ScoreHand`, `Match` | one hand, scoring, a match (below) |
+| `RuleSet`, `MahjongSettings.h` | the settings of a game; `rulesName`: the preset `rules` come from (`../Rules/`), **empty for the classic**, read by `RulesNameOf`; whoever changes `rules` keeps the name true, or the match's log does not read back. `rules`: points, doubles, rounding, thresholds, East's factor, limit hands, the procedure of a hand. `IsPlayable(RuleSet)` bounds every number. A new rule that is a number or a switch goes there; a scoring pattern is a row of the score table (a new name: a `ScoreKind` with its words); one that needs a new fact, winning shape or step is code |
+| `HandModel`, `Payments`, `ScoreHand`, `Match` | one hand, the scores of its seats, a match (below) |
+| `ScoreFacts`, `ScoreTable`, `ScoreReading`, `Score` | what a formula of the table reads; the table's type; the facts and readings of a `ScoreInput`; the scorer (below) |
 | `Computer*`, `DiscardDanger`, `OwnDraws*`, `ComputerWeights` | the computer player and its knobs (below); `ComputerWeights` (`docs/bot-weights.md`) is in no level and the hints never use it |
 | `TableSession`, `MatchLog` | who acts next; the log of a match (below) |
 
@@ -36,15 +37,19 @@ A model never begun is a finished drawn hand: a result exists exactly when the p
 
 ## Scoring
 
-`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. Order: points x 2^doubles (saturating), then the limit, then round up (limit and score by `rules.rounding`). Every number but the limit comes from `ScoreInput::rules`; a line worth no points and no doubles is not written (a limit hand's line always is).
+`ScoreSeat(const ScoreInput&)` is pure, so a test builds a hand from notation. **No line, amount, limit hand or final formula is C++:** all come from `ScoreTableOf(input.rules)`, written in the classic preset file (the format: `../Rules/CLAUDE.md`), whose formulas read `input.rules` and the facts of the hand. C++ here is the skeleton: what the facts are, how a hand reads as sets and a pair, the order of the groups and the loop over sets and bonus tiles.
 
-- **Readings:** the hand is read as sets and a pair; the reading with the largest `raw` wins and all lines come from one reading. A seat that does not win scores its melds, concealed pungs and best pair, no chows looked for.
-- **Limit hands** (winner only) score the limit as a single line, no other line read; the first match in the enum order wins. One switched off in `rules.limitHands` is skipped; the winning shapes stay, so seven pairs or thirteen orphans that are off score by their lines.
+- **Facts** (`ScoreFacts.h`) come from the `ScoreInput` alone, so nothing a seat cannot see reaches a formula; a new one is a reflected field there, filled in `ScoreReading.cpp`. **A scope** (`ScoreScope`, one per kind of row) declares only its levels, so a formula that reads another is refused when compiled. A field renamed in the facts or in `RuleSet` breaks the data that reads it.
+- **Readings:** the reading with the largest `raw` wins, the first on a tie, and all lines come from it. A seat that does not win scores its melds, concealed pungs and the pair the pair rows give the most points, no chows looked for.
+- **A row** writes its line where `when` holds and it is worth something; `lines.points` is the sum of the lines written before it. Winner groups are asked for a winner only.
+- **Limit hands** (winner only): the first limit row that holds gives one line and its number, and no reading is scored. **Row order is the priority**, not the order of `ScoreKind`. Each classic row asks its switch in `rules.limitHands`; the winning shapes stay, so seven pairs or thirteen orphans that are off score by their lines.
+- **Totals** are the table's `raw`, `cap`, `score` in this order (classic: points x 2^doubles saturating, the limit, round up, the last two by `rules.rounding`); `TotalsOf` is the one evaluation.
+- **Clamps** (`Score.h`): a formula's answer is not bounded by its file, so a line's points and doubles, `raw`, `cap` and `score` are held to what a score may be, the sums saturate, and the lines of a hand of the tile set stop at `kMaxHandScoreLines` (the bound of the room's view). Rules with no table score nothing.
 - **Payments** (`Settle`) are zero-sum, East's share by `rules.eastPaymentFactor`; a drawn hand pays nothing. `SettleHand(model)` scores all four seats, also in a drawn hand, for the score table.
 
 ### Scoring readings decided by the owner (2026-11-08)
 
-Each is one place to change: no points = nothing but the 20 (`AddNoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `rules.obviousCopies`); calling in the first hand = with the first discard; terminals everywhere counts the pair and chows with 1/9; a winning discard opens its set, a self-draw does not (`AddDecompositionReadings`); a flower both own and round doubles twice; order is points x 2^doubles, then the limit, then round up; only winning tile = the 13 wait on that one kind; limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set is a pung or kong of the pair's suit, four kongs open or concealed; a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. The flowers are off by default: the preset `classic-flowers` and the control's `flowers` option turn them on (`../Rules/CLAUDE.md`, "The tile set"), `Setup` offers neither.
+Each is one place to change, a row of the classic table by its kind unless named otherwise: no points = nothing but the 20 (`NoPoints`); obviously last = three other copies open (`CountVisibleCopies`, `rules.obviousCopies`); calling in the first hand = with the first discard (`CallingFirstHand`); terminals everywhere counts the pair and chows with 1/9 (`TerminalsOrHonoursEverywhere`); a winning discard opens its set, a self-draw does not (`ScoreReading.cpp`); a flower both own and round doubles twice (`OwnBonus`, `RoundBonus`); order is points x 2^doubles, then the limit, then round up (the totals); only winning tile = the 13 wait on that one kind (the fact `hand.onlyWinningTile`); limit hands: one suit means no honours, all green is pungs and a pair, big dragons' fourth set is a pung or kong of the pair's suit, four kongs open or concealed (the limit rows); a non-winner scores standing sets and best pair; every hand counts toward the 16/8 (`kEastRepeatCountsAsHand`); starting score and limit are settings. The flowers are off by default: the preset `classic-flowers` and the control's `flowers` option turn them on (`../Rules/CLAUDE.md`, "The tile set"), `Setup` offers neither.
 
 ## Match
 

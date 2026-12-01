@@ -36,9 +36,11 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool green = false;
         /// The number of the wind a flower or a season matches (0 East .. 3 North), -1 for any other tile
         BE_REFLECT_FIELD int32_t bonusNumber = -1;
+        /// The tile itself, for the line about it: not reflected, a formula names a tile by `notation`
+        Tile tile;
     };
 
-    /// One set of a reading, as `ReadingSet` holds it.
+    /// One set of a reading: a chow, a pung or a kong. `concealed` says whether it was made without a claim.
     struct ScoreSetFacts {
         BE_CLASS(ScoreSetFacts)
 

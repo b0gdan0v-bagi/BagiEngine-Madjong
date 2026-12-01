@@ -10,7 +10,7 @@ namespace BECore::Mahjong::Arena {
         ScoreKind kind = ScoreKind::Win;
         int points = 0;
         int doubles = 0;
-        /// The seat's score minus what the same reading comes to without the lines of this kind, under the same limit and rounding, so 0
+        /// The seat's score minus what the same reading comes to without the lines of this kind, under the same limit and rules, so 0
         /// where the limit swallows them. Another reading of the hand is not looked for. 0 for a limit hand, which nothing adds to.
         int addedScore = 0;
         /// The line is the seat's limit hand; `limitScore` is then its score.
@@ -18,8 +18,8 @@ namespace BECore::Mahjong::Arena {
         int limitScore = 0;
     };
 
-    /// The holdings of a score, each kind once, in the order of the breakdown. `limit` and `rounding` are those it was scored with.
-    [[nodiscard]] Vector<HeldLine> HeldLines(const ScoreBreakdown& breakdown, int limit, int rounding);
+    /// The holdings of a score, each kind once, in the order of the breakdown. `limit` and `rules` are those it was scored with.
+    [[nodiscard]] Vector<HeldLine> HeldLines(const ScoreBreakdown& breakdown, int limit, const RuleSet& rules);
 
     /// The sums of one kind over the seat-hands that held it.
     struct LineCounts {
