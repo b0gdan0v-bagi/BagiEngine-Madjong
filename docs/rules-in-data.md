@@ -2,7 +2,8 @@
 
 The first slice of the entry `mahjong-scoring-in-data`: research, no switch. The game still scores in C++. This page says what of
 the rules is C++ and who reads it, what becomes data and what stays the C++ skeleton of a hand, the candidate formulas and their
-proof against that C++, what the engine's computed values give, and the proposed file. It describes the game commit `fb4bbc8`
+proof against that C++, what the engine's computed values give, the proposed file, the interpreter's cost, the proof to record
+before the deletion and the slices that follow. It describes the game commit `fb4bbc8`
 (engine `f358a4955`); paths are under `src/Mahjong/` unless they say otherwise.
 
 The owner's decisions it starts from: a C++ skeleton of a hand (phases, the claim window, draws) with conditions of legality and
@@ -308,7 +309,7 @@ What each item needs from the computed values (`engine/src/Modules/BECore/Values
 |------|--------------|
 | numbers, switches, enum comparisons, a parameter inside a nested struct | yes (`rules.points.win`, `hand.source == RobbedKong`) |
 | loops over sets, tiles and readings, nested, reading the outer variable | yes (`count`, `all`, `any`); the longest formula is 414 bytes of 4 096, the longest program 85 instructions, the most registers 12 of 32 |
-| naming a tile | yes: a `PoolString` fact against a literal (`== 'Rd'`) |
+| naming a tile | yes: a `PoolString` fact against a literal (`== 'Rd'`). Generated C++ never binds a program with a text constant (`Values/Programs/Native/`), so the four limit rows that name a tile stay interpreted even there; an index fact (or `suit` and `rank`) avoids it |
 | 2 to the doubles, saturating | no power, shift or saturating operation; **an `at(...)` table of 32 `int64` entries with `min` gives the same results** (proved at the boundaries) |
 | a line per set or tile; points and doubles of one row | one value per formula: the skeleton loops the scope and a row holds a formula each for `when`, `points`, `doubles` |
 | a named value used twice | not there: `score` writes `min(total.raw, total.cap)` four times and `Kong` repeats `Pung`'s product. Workaround: stages that write into a level (`raw`, `cap`, `score`) or repeated text |
@@ -322,7 +323,7 @@ What each item needs from the computed values (`engine/src/Modules/BECore/Values
 
 A reflected facts type (`BE_CLASS`) has a virtual table pointer, so the facts are not plain aggregates: build them in place.
 
-Drafted engine entries (both wait for nothing here and nothing waits for them):
+Drafted engine entries (they wait for nothing here and nothing waits for them):
 
 1. `data-values-named-values`: "Computed values: a formula cannot name a value, so data repeats subexpressions". Where:
    `engine/src/Modules/BECore/Values/Programs/` (`ExprParser`, `ExprChecker`, `ProgramCompiler`), `ValueLinkScope`. What is
@@ -334,6 +335,11 @@ Drafted engine entries (both wait for nothing here and nothing waits for them):
    (`BE_PROGRAM_ROWS`), `Kernels.h`, `ExprFunctions.h`. What is missing: `shl` or `pow` for integers and saturating `+ *`;
    `points x 2^doubles` is a 32-entry `at` table over `int64`. How to check: `ProgramInterpreterTest` rows against C++ at the
    limits of the types, in the interpreter and the generated code. Stage 3 or 4 waits: no.
+3. `data-values-native-text-constants`: "Computed values: generated code never binds a program with a text constant". Where:
+   `Values/Programs/Native/` (the generator, the program's hash and the registry). What is missing: a `PoolString` constant is the
+   address of its entry, another one in the next process, so a program that holds one finds no generated function; the generator and
+   the match would take the constant by its text. How to check: `NativeProgramEqualityTest` with a program that compares a field with
+   a literal is bound and gives the interpreter's bits. Stage 3 or 4 waits: no.
 
 ## The data format
 
@@ -404,3 +410,111 @@ each formula in row order, then the single formulas. So the five shipped hashes 
 nothing, a changed formula or row order is another identity, and an edit of the classic table moves every hash, which the pinning
 test refuses, as a changed value does today. The digest is an identity, not a rule. **No change of the log, save or wire format**: they
 carry the name and the hash; a log older than the preset member reads as the classic. No owner question comes out of this.
+
+## Cost
+
+**Information, not a gate** (owner, 2026-12-01), and **an estimate**: the interpreted scorer is the temporary probe (it builds the
+facts, evaluates every row of a family and asks the pair rows for a standing hand), not the final scorer.
+
+Machine: Apple M4 Pro (14 cores, 48 GB), macOS 26.2, `macos-release`, one thread, game commit `fb4bbc8` (the probe added),
+engine `f358a4955`, 2026-12-01, while other loops built on the same Mac (load average 10 to 50). `BagiMahjongArena` with
+`--jobs=1 --others=normal --first=4000` and:
+
+| Run | Options | Hands |
+|-----|---------|-------|
+| normal | `--focus=normal --seeds=1000` | 4 000 |
+| search | `--focus=normal:searchWorlds=2,searchCandidates=3 --seeds=24` | 96 |
+| own draws | `--focus=normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1 --seeds=100` | 400 |
+| minimum | `--focus=normal --seeds=1000 --rules=<file>`: `<rules name="minimum-40" base="classic"><play minimumScore="40" /></rules>` | 4 000 |
+
+A temporary hook in `ScoreSeat` counted the calls and timed the C++ inside the run, kept an even sample of the inputs (every call,
+every 16th in the own-draws run) and then timed both scorers over that sample (lowest of 7 passes). The two last rows are the
+whole run, the same program with the hook off and with the probe's scorer in place.
+
+| | normal | search | own draws | minimum |
+|---|---|---|---|---|
+| `ScoreSeat` calls | 16 732 | 22 126 | 879 488 | 35 680 |
+| calls a hand | 4.2 | 230 | 2 199 | 8.9 |
+| C++ scoring inside the run, clock included | 10.7 ms | 14.0 ms | 172 ms | 31 ms |
+| share of the run's time | 0.1 % | 0.1 % | 3.3 % | 0.2 % |
+| C++ a call (sample) | 440 ns | 480 ns | 228 ns | 701 ns |
+| interpreted a call (sample) | 1 216 ns | 1 205 ns | 651 ns | 1 910 ns |
+| of it readings and facts, no formula | 421 ns | 445 ns | 212 ns | 670 ns |
+| run today, lowest of 5 | 10.59 s | 9.09 s | 4.36 s | 11.43 s |
+| estimate with the table: calls x the difference a call | +13 ms (+0.1 %) | +16 ms (+0.2 %) | +372 ms (+8.5 %) | +43 ms (+0.4 %) |
+| run with the probe's scorer in place, lowest of 5 | 10.76 s | 9.14 s | 4.77 s | 11.44 s |
+
+- The report on stdout was **the same bytes** with the probe's scorer in place of `ScoreSeat` in all four runs, and the two scorers
+  agreed on every sampled input. This replaced the score only: payments and the conditions of a win stayed C++.
+- A payment of a hand costs about 7 ns in C++ and 230 ns as 12 evaluations of the payment formula: about 1 ms in the normal run.
+- The two rows of runs were taken in turns. Their lowest times agree with the estimate (own draws +9 %, the others under 2 %,
+  while single runs of one command differed by up to twice under this load): the table costs nothing visible where hands are mostly
+  settled, and **some percent for a caller that scores during play** (the own-draws knobs, which are off in every level). The
+  shanten search is what takes the arena's time.
+- Generated code (`data-values-codegen`, not required): at the engine's measured ratios (about 4 to 7 times faster than the
+  interpreter on scalar formulas, about 5 times on list loops: `Values/CLAUDE.md`, "Benchmark") it would cut most of the formula
+  part, two thirds of an interpreted call, and nothing of the readings and facts.
+
+## The proof before the deletion
+
+### What guards the scores today
+
+| Guard | Rules | What it holds |
+|-------|-------|---------------|
+| `Score*Test`, `PaymentsTest` | classic | lines, limits and payments of hand-built hands against numbers written in the tests |
+| `RuleSetScoreTest`, `RuleSetHandModelTest`, `RuleSetMinimumScoreTest`, `RuleSetComputerTest` | values and switches changed one or a few at a time | behaviour, not the whole answer over a corpus |
+| `RulePresetsTest` | every preset | values and hashes |
+| `RulePresetMatchTest` | every preset | a match replays from its own lines: written and replayed by the same code, so no memory of today |
+| `RuleSetClassicGoldenTest` | classic, and the classic with the flowers option | a hash of every log line, breakdowns included, of 3 matches |
+| `MatchLogGoldenTest` | classic | 10 real old logs read; 4 of them replay as far as they go, with 3 settlements in all |
+| `ComputerLevelTest`, `ArenaClassicRulesTest`, `ArenaReportJsonTest`, `ArenaChartsRunTest`, `AnalyzerReportTest` | classic | the computer's scores and report bytes |
+
+So the recorded bytes are the classic's; the four other presets have none, and whole played hands are no source of limit hands (the
+800 hands of the probe's computer matches had none).
+
+### What stage 2 records
+
+**The rule sets:** the five shipped presets, and variant preset files kept with the golden data (they only change values, so they
+read before and after the switch): each limit switch off; no chow, no robbing; minimum 30, 60 and 300, with and without the
+declaration; every number moved off the classic (which shows a formula that holds a number of its own).
+
+| Record | Content | Compared |
+|--------|---------|----------|
+| score breakdowns | a fixed file of score inputs in notation (hand, melds, bonus, winds, result, calling, visible copies, limit): the inputs of every scoring test (captured through the helpers of `tests/ScoreTestSupport.h`), a minimal set that has every row's condition true and false and every limit hand under every rule set, and a seeded sample; per input and rule set the lines, points, doubles, raw, score, limit hand | byte for byte |
+| a wider corpus | inputs made from seeds (computer hands and random hands), one hash of the breakdowns per rule set and batch | hash per batch, so a failure names the batch |
+| payments | score vectors with every winner and East per East factor | the four changes |
+| conditions | seeded hands, a seat that never declares and one that takes kongs among the players: the legal actions of every seat at every state | whole text for a few hands, a hash per hand for the rest |
+| match logs | per preset a few whole matches with breakdowns kept, played from seeds and **stored**, so that replaying them needs no computer player; limit hands set up by `set_state`-style deals; the real classic logs stay | each log replays to its end and the echoed lines are the stored bytes |
+| arena reports | per preset a small `RunArena` (easy, normal, the own-draws knobs on 4 seeds; a search player on 1) and one `--compare-rules` and `--matrix` run | byte for byte |
+
+- **Where:** `tests/golden/rules/` (inputs, expected outputs, variant presets), read by `tests/RulesGolden*Test.cpp`; a header line
+  names the commit that wrote each file. **Size** (estimated): a few thousand inputs at some 250 bytes a breakdown and rule set, and a stored
+  match of a hundred or two kilobytes: a few megabytes in all (the folder is 128 KB today); the plan of stage 2 sets the numbers
+  and keeps a case under the 2 s of `MahjongTests`, or puts it in `MahjongToolsTests`.
+- **Checkable once the C++ is gone:** the tests call only what stays (`ScoreSeat`, `SettleHand`, `LegalActions`, `Match`,
+  `ReplayMatchLog`, `RunArena`), the inputs are data and the match logs are stored, so nothing is derived from deleted code. Writing
+  the files is a separate, explicit step that a normal test run never takes. The score, payment, condition and log records are never
+  written again after the deletion (a change of them is a change of the rules); the arena records and the hashes of generated
+  corpora also follow the computer player, so a deliberate change of a player writes those again, from data.
+
+## The slices that follow
+
+| Stage | Work and files | Order | Waits for |
+|-------|----------------|-------|-----------|
+| 2, the proof | `tests/RulesGolden*Test.cpp`, a support header, `tests/golden/rules/`, the capture in `tests/ScoreTestSupport.h`, `tests/CLAUDE.md`, a `MahjongToolsTests` row in the regex of `CMakeLists.txt` for the arena part. No product code | input format and writer; scores and payments; conditions and logs; arena reports | nothing; the computer-dependent records after `mahjong-shanten-table` is merged (or written again) |
+| 3, the scoring | `Game/ScoreFacts.h` and `Game/ScoreTable.{h,cpp}` (new), `Game/Score*.{h,cpp}`, `RuleSet.{h,cpp}` (table, hash), `MahjongSettings.h`, `Rules/` (the reader), `config/rules/MahjongRulesClassic.xml`, `Table/ScoreText.cpp` (a limit hand from the breakdown, not the kind), tests of the reader, `Game/` and `Rules/` `CLAUDE.md`, `CI/types_baseline.txt` | facts and declarations; the reader with its load errors and the hash; the scorer from the table against stage 2's records; every preset read from data; `ClassicRules()` | stage 2; no engine entry |
+| 4, payments, conditions, readers | `Payments.*`, `ScoreHand.cpp`, `HandModel.cpp`, `ComputerTurn.cpp`, `ComputerClaim.cpp`, `ComputerView.cpp`, `ComputerWorld.cpp`, `OwnDraws*.{h,cpp}`, `Table/WindMarks.*`, `ActionButtons.*`, `RulesText.cpp`, `ScoreText.*`, the end screen and the score reading (`MahjongHud` component, `MahjongHandOver` and `MahjongMatchOver` nodes, `UIStrings.xml`, both languages), `Online/OnlineTable.*`, `Arena/`, `Analyzer/`; tests per preset | payments with their clamps; the conditions; the readers as questions to the rows; the preset's name; the arena equal and its time recorded | stage 3; no engine entry |
+| 5, the deletion | the C++ families, `ScoreLimit.cpp`, `ScoreWinner.cpp`, `PairPoints`, `SetPoints`, the constants and defaults of `RuleSet.h`, the second copy in `OwnDrawsValue.cpp`, the defaults in arguments; tests that name deleted code; `CI/types_baseline.txt`, `CLAUDE.md` files, `docs/bot-arena.md`, `docs/rule-effects.md`, this page | delete, build, run the records, docs | stage 4 |
+
+- **Hot paths of stage 4:** `IsValueTile` / `KeepValue` run for every rated discard; all 34 kinds under one pair of winds
+  are about a hundred evaluations, so ask the rows once per decision or per hand (per seat wind and round wind), never per
+  rating. The minimum and own-draws callers score during play (see "Cost").
+- **Stage 3's scorer keeps the zero-allocation contract:** `Context` objects on the stack, lists in the facts as `FixedVector`, the
+  shape checks untouched.
+- **Open work that meets these files:** `mahjong-shanten-table` (`Shanten`, `HandShape`, `ComputerTurn`, `OwnDraws`: no rule in
+  it; merge it before stage 2's computer records), `mahjong-bot-rating-in-data` (`ComputerTurn`, `ComputerLevel`, `Arena/`: the
+  second user of facts and formulas; keep its context apart from the rules' facts), `mahjong-arena-plan-study` (`ComputerTurn`,
+  `Arena/`: new players under the classic, no conflict of meaning), `mahjong-review-low-code` (`HandModel.cpp`, `HandShape.h`,
+  `ComputerTurn.h`, `OwnDrawsValue.h`, `ScoreText.cpp`: small fixes in the files of stages 3 and 4, so merge it first).
+  `mahjong-own-draws-loose-ends` is closed.
+

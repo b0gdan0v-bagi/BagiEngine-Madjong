@@ -2,6 +2,8 @@
 
 `RulePresets.h`: a `RuleSet` (`../Game/RuleSet.h`) under a name, with the hash of its values. Reading is here because `Game/` knows no XML. Nothing here needs a `CoreManager`: the tools have none.
 
+The scoring, the payments and the conditions of a win are still C++ in `../Game/`; before moving any of it into the rules data read `docs/rules-in-data.md` (what becomes data, the proposed file, the hash, the proof).
+
 ## The files
 
 `config/rules/MahjongRules<Name>.xml`, one preset each (the stem has to be unique under `config/`, which the engine scans as a whole): `classic`, the house variants `no-one-suit`, `no-east-factor`, `no-calling`, and `classic-flowers` (the classic with the flower and season tiles).
