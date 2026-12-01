@@ -92,7 +92,9 @@ namespace BECore::Mahjong {
      *        closed form of a waiting hand (taken as declared) over the draws the wall leaves plus `extraDraws` (a kong's loose tile).
      *
      * Without `model.depth` no search (a hand that does not wait wins nothing and is worth its standing value when another seat
-     * wins); with it the draws are searched as `ValueDiscards` does (the value of a pass, `ValueClaims`). For the kong of a waiting hand (`RateWaitingKong`, `ComputerClaim.h`): the same arithmetic as
+     * wins); with it the draws are searched as `ValueDiscards` does (the value of a pass, `ValueClaims`), and the extra draws are the
+     * first of the `depth` searched ones, not added to them: after a kong a hand that does not wait is searched over `depth - 1`
+     * draws from the wall. For the kong of a waiting hand (`RateWaitingKong`, `ComputerClaim.h`): the same arithmetic as
      * `ValueWaits`, so the two choices agree. 0 for a view of no seat.
      */
     [[nodiscard]] int64_t ValueOfHeldHand(const TableView& view, int extraDraws = 0, const OwnDrawsModel& model = {});
@@ -113,9 +115,12 @@ namespace BECore::Mahjong {
      * A pure function of the `TableView`, no rng. **The pass** is the hand as it is held over `depth` draws (`ValueOfHeldHand`'s
      * evaluator). **A pung or a chow** is the view after it (`ViewAfterClaim`) valued as a discard turn (`ValueDiscards`: the best of
      * its discards). **A kong** is the view after it valued with its loose tile as an extra draw (`kKongLooseDraws`, the convention of
-     * `RateWaitingKong`, so the two agree) and the best discard after it. A claim takes the seat's turn out of the order, but its next
-     * draw still comes after three other discards, as it does after a pass, so every answer is valued against the same `Alive`.
-     * Ties keep the order pass, then `view.legal`'s; so a claim in front of the pass is worth strictly more than it.
+     * `RateWaitingKong`, so the two agree) and the best discard after it. The loose tile is the **first of the `depth` searched
+     * draws**, not one added to them: a hand that does not wait after the kong is searched over `depth - 1` draws from the wall (none
+     * at depth 1), one fewer than the pass, a pung or a chow. In the closed form of a waiting hand the loose tile comes on top of the
+     * wall's draws and costs none of them. A claim takes the seat's turn out of the order, but its next draw still comes after three
+     * other discards, as it does after a pass, so every answer is valued against the same `Alive`. Ties keep the order pass, then
+     * `view.legal`'s; so a claim in front of the pass is worth strictly more than it.
      */
     [[nodiscard]] Vector<ClaimValue> ValueClaims(const TableView& view, const OwnDrawsModel& model);
 

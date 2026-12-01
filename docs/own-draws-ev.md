@@ -235,7 +235,7 @@ By "The rule of the verdict": (1) both ranges with the paired points significant
 ### Loose ends of the arena code
 
 - `--table-stats` counted a concealed kong as two own turns of the seat (the kong and the replacement draw each opened an own turn); fixed in "The tool after the review" below.
-- `Arena/ArenaTable.cpp` and `Arena/ArenaRun.cpp` each run the seed-slot thread loop (an atomic next seed, lowest failed seed, a world pool a thread); one helper would remove the copy; it was not made, because the entry ends with no switch and the arena code stays as it is.
+- When slice 2 ended, `Arena/ArenaTable.cpp` and `Arena/ArenaRun.cpp` each ran a seed-slot thread loop of its own (an atomic next seed, lowest failed seed, a world pool a thread); no helper was made then, because the entry ends with no switch. They have been one loop since: both call `Tools::PlaySeeds` (`ToolsCommon/PlaySeeds.h`).
 
 ## The tool after the review (`mahjong-tools-measurement`)
 

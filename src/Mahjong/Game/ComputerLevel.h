@@ -210,8 +210,11 @@ namespace BECore::Mahjong {
         int ownDrawsClaimDepth = 0;
         /// Step 2 of the own turn: the number of draws the seat's choice between declaring now and playing on is rated over
         /// (`ValueWaits` against `ValueLater`, `OwnDraws.h`, at most `kOwnDrawsMaxDepth`); it declares when that is worth no less, else
-        /// it plays the best discard that does not declare. 0 = Normal's step 2, nothing of the new code runs. Draws nothing from the
-        /// rng (`skipDeclarationPercent` is rolled first, as always). Off in every level.
+        /// it plays the best discard that does not declare. It decides now or later only: the wait declared now is step 2's own
+        /// (Normal's, the most unseen winning copies, or with `ownDrawsPickWait` the best of `ValueWaits`), so without that knob the
+        /// comparison values the best wait while another one may be played, and each knob is measured alone. 0 = Normal's step 2,
+        /// nothing of the new code runs. Draws nothing from the rng (`skipDeclarationPercent` is rolled first, as always). Off in every
+        /// level.
         int ownDrawsDeclareDepth = 0;
         /// Steps 2, 4 and 5 of the own turn: among discards equal in what each step ranks by (unseen winning copies; shanten and
         /// acceptance), the one with the lowest `Danger` against the declared opponents (`DiscardDanger.h`) is chosen, then the lowest

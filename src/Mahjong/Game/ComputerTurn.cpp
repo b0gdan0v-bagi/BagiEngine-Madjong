@@ -124,6 +124,8 @@ namespace BECore::Mahjong {
 
         /// Step 2 with `ownDrawsDeclareDepth`, after the declaration is chosen: the best discard that does not declare, when it is worth
         /// strictly more than the best declaration (`ValueLater` against `ValueWaits`); nullopt declares. No rng.
+        /// It decides now or later only: the wait declared now stays step 2's own, so without `ownDrawsPickWait` the comparison values
+        /// the best wait while another one may be played. That way each knob is measured alone.
         Optional<HandAction> ChooseLaterDiscard(const TableView& view, const LevelProfile& profile) {
             if (view.own.callingDeclared) {
                 return std::nullopt;
