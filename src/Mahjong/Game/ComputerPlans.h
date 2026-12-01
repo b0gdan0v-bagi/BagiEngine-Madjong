@@ -29,10 +29,19 @@ namespace BECore::Mahjong {
     inline constexpr int kPlanHandHonours = 5;
     inline constexpr int kPlanHandSuitAndHonours = 10;
 
-    /// Whether the seat's own tiles (concealed and melded, no bonus tiles) suit the one-suit plan: at least `kPlanHandHonours`
-    /// honours, or at least `kPlanHandSuitAndHonours` tiles of the longest suit and honours together. The classes the plan study
-    /// found the one-suit plan to gain points in, on the dealt hand and after the third discard alike; the counts are those of
-    /// `Arena::ClassifyPlanHand`.
+    /// The tiles of the suit a hand holds most of and its honour tiles, the concealed tiles and the melds together (a kong counts
+    /// its four tiles). The one counting of `HandSuitsThePlan` and of the plan study's classes (`Arena::ClassifyPlanHand`).
+    struct SuitHonourCount {
+        int longestSuit = 0;
+        int honours = 0;
+    };
+
+    /// `concealed` holds no bonus tiles (a hand never keeps one).
+    [[nodiscard]] SuitHonourCount CountSuitsAndHonours(const Vector<Tile>& concealed, const Vector<Meld>& melds) noexcept;
+
+    /// Whether the seat's own tiles (concealed and melded) suit the one-suit plan: at least `kPlanHandHonours` honours, or at
+    /// least `kPlanHandSuitAndHonours` tiles of the longest suit and honours together (`CountSuitsAndHonours`). The classes the
+    /// plan study found the one-suit plan to gain points in, on the dealt hand and after the third discard alike.
     [[nodiscard]] bool HandSuitsThePlan(const TableView& view) noexcept;
 
     /// The suit the one-suit plan goes for: that of a suit meld of the seat, else the suit with the most tiles in the concealed hand;

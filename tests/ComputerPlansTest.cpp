@@ -361,6 +361,19 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(HandSuitsThePlan(melded));
     }
 
+    TEST(ComputerPlansTest, TheSuitAndHonourCountTakesTheMeldTilesWithTheirFourthTileOfAKong) {
+        TableView view = FirstTurn("1p 2p 3p 4p 5p 6p 7p 9s 3m Ew Ew Sw Rd", "9p");
+        LayMeld(view, "1p 2p 3p", ClaimedChowOfText("1p"));
+        const SuitHonourCount chow = CountSuitsAndHonours(view.own.concealed, view.own.melds);
+        EXPECT_EQ(chow.longestSuit, 8) << "the chow's three dots and the draw count with the hand's dots";
+        EXPECT_EQ(chow.honours, 4);
+
+        view.own.melds.push_back(ConcealedKongOfText("Gd"));
+        const SuitHonourCount kong = CountSuitsAndHonours(view.own.concealed, view.own.melds);
+        EXPECT_EQ(kong.longestSuit, 8);
+        EXPECT_EQ(kong.honours, 8) << "a kong is four tiles";
+    }
+
     TEST(ComputerPlansTest, LevelSixPlaysTheOneSuitPlanOnAHandThatSuitsItAndNormalOnAnyOther) {
         const LevelProfile& six = ProfileOf(ComputerLevel{6});
         const TableView honours = FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m Ew Ew Sw Rd Gd", "9p");

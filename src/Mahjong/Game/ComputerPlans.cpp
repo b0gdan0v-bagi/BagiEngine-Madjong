@@ -187,25 +187,27 @@ namespace BECore::Mahjong {
         return profile.handPlan;
     }
 
-    bool HandSuitsThePlan(const TableView& view) noexcept {
+    SuitHonourCount CountSuitsAndHonours(const Vector<Tile>& concealed, const Vector<Meld>& melds) noexcept {
+        const TileCounts counts = CountTiles(concealed);
+        const TileCounts melded = CountMeldTiles(melds);
         Array<int, kSuitCount> suits{};
-        int honours = 0;
-        const auto count = [&suits, &honours](Tile tile, int copies) {
-            if (tile.IsSuit()) {
-                suits[static_cast<size_t>(tile.Suit()) - 1] += copies;
-            } else if (!tile.IsBonus()) {
-                honours += copies;
-            }
-        };
-        for (const Tile tile : view.own.concealed) {
-            count(tile, 1);
-        }
-        const TileCounts melded = CountMeldTiles(view.own.melds);
+        SuitHonourCount result;
         for (uint8_t id = 0; id < kKindCount; ++id) {
-            count(Tile{id}, melded[id]);
+            const Tile tile{id};
+            const int held = counts[id] + melded[id];
+            if (tile.IsSuit()) {
+                suits[static_cast<size_t>(tile.Suit()) - 1] += held;
+            } else {
+                result.honours += held;
+            }
         }
-        const int longest = *eastl::max_element(suits.begin(), suits.end());
-        return honours >= kPlanHandHonours || longest + honours >= kPlanHandSuitAndHonours;
+        result.longestSuit = *eastl::max_element(suits.begin(), suits.end());
+        return result;
+    }
+
+    bool HandSuitsThePlan(const TableView& view) noexcept {
+        const SuitHonourCount count = CountSuitsAndHonours(view.own.concealed, view.own.melds);
+        return count.honours >= kPlanHandHonours || count.longestSuit + count.honours >= kPlanHandSuitAndHonours;
     }
 
     TileSuit PlanTargetSuit(const TableView& view) {

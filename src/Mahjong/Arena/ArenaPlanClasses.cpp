@@ -1,6 +1,7 @@
 #include "ArenaPlanClasses.h"
 
 #include <EASTL/algorithm.h>
+#include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/Shanten.h>
 
@@ -83,24 +84,17 @@ namespace BECore::Mahjong::Arena {
 
     PlanHandFeatures ClassifyPlanHand(const PlayerHand& hand, Wind seatWind, Wind roundWind, const RuleSet& rules) {
         const TileCounts concealed = CountTiles(hand.concealed);
-        const TileCounts melded = CountMeldTiles(hand.melds);
         PlanHandFeatures features;
-        Array<int, kSuitCount> suits{};
+        const SuitHonourCount suitsAndHonours = CountSuitsAndHonours(hand.concealed, hand.melds);
+        features.longestSuit = suitsAndHonours.longestSuit;
+        features.honours = suitsAndHonours.honours;
         for (uint8_t id = 0; id < kKindCount; ++id) {
-            const Tile tile{id};
-            const int held = concealed[id] + melded[id];
-            if (tile.IsSuit()) {
-                suits[static_cast<size_t>(tile.Suit()) - 1] += held;
-            } else {
-                features.honours += held;
-            }
             if (concealed[id] >= kTilesInPair) {
                 ++features.pairs;
-                features.valuePair = features.valuePair || IsValueTile(tile, seatWind, roundWind, rules);
+                features.valuePair = features.valuePair || IsValueTile(Tile{id}, seatWind, roundWind, rules);
             }
             features.triplets += concealed[id] >= kTilesPerSet ? 1 : 0;
         }
-        features.longestSuit = *eastl::max_element(suits.begin(), suits.end());
         for (const Meld& meld : hand.melds) {
             if (meld.kind != MeldKind::Chow) {
                 ++features.pairs;
