@@ -86,13 +86,14 @@ The arena commands of this document are written for the current program; a build
 `--name value`.
 
 **Worlds and candidates: the time rule.** The rule of this measurement, fixed before it (it holds no longer, "Speed"): the
-slowest decision (the first discard of 14 tiles with the full candidate count) took at most 0.3 s in a Debug build. The table
-thinks in the background and waits for the answer (the pause is a floor, never a ceiling), and this was the reference for a pause
-that is not stretched; `kComputerStepSeconds` is 1.0 s. A budget is a count of rollouts, never a clock, so a seed stays one match.
-Measured with a Debug `BagiMahjongArena` at `--jobs=1` (summed thread time over-counts, see `docs/bot-arena.md`),
-`--others=normal`, seeds 4000 .. 4015 (margin 0: the cost of a decision is the same at any margin; 727 search decisions for 2 x 4, 724, 710, 706 and 723 for the
-other shapes of the table, so the means are of slightly different samples), each decision timed with a temporary stderr print (not committed) in two runs, and the table gives the
-smaller of the two times of each decision (the machine was shared with other sessions, so a single run has contention spikes):
+slowest decision (the first discard of 14 tiles with the full candidate count) had to take at most 0.3 s in a Debug build. The
+table thinks in the background and waits for the answer (the pause is a floor, never a ceiling), and the 0.3 s was the reference
+for a pause that is not stretched; `kComputerStepSeconds` is 1.0 s. A budget is a count of rollouts, never a clock, so a seed
+stays one match. Measured with a Debug `BagiMahjongArena` at `--jobs=1` (summed thread time over-counts, see
+`docs/bot-arena.md`), `--others=normal`, seeds 4000 .. 4015 (margin 0: the cost of a decision is the same at any margin; 727
+search decisions for 2 x 4, 724, 710, 706 and 723 for the other shapes of the table, so the means are of slightly different
+samples), each decision timed with a temporary stderr print (not committed) in two runs, and the table gives the smaller of the
+two times of each decision (the machine was shared with other sessions, so a single run has contention spikes):
 
 | worlds x candidates | worst decision | mean decision |
 |---|---|---|
