@@ -129,8 +129,14 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("normal:weighted=2"), "weighted"));
     }
 
-    TEST(ArenaPlayerTest, EveryLevelHasTheNormalWeightsAndIsNotWeighted) {
-        for (const LevelProfile* profile : kLevelProfiles) {
+    TEST(ArenaPlayerTest, LevelsUpToSixHaveTheNormalWeightsAndAreNotWeightedAndSevenUpPlayTheTunedWeights) {
+        for (const ComputerLevel level : kAllLevels) {
+            const LevelProfile* profile = &ProfileOf(level);
+            if (LevelNumber(level) >= 7) {
+                EXPECT_EQ(profile, &kLevel7Profile) << ToStd(LevelText(level));
+                EXPECT_TRUE(profile->weighted) << ToStd(LevelText(level));
+                continue;
+            }
             EXPECT_FALSE(profile->weighted);
             EXPECT_EQ(profile->wShanten, kNormalWeightShanten);
             EXPECT_EQ(profile->wAcceptance, kNormalWeightAcceptance);

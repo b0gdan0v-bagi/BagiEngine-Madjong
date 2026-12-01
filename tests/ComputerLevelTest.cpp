@@ -276,8 +276,10 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(profile.readDanger) << ToStd(LevelText(level)) << ": the danger tie-break is off in every level (until the arena says otherwise)";
             if (LevelNumber(level) == LevelNumber(ComputerLevel::Normal)) {
                 EXPECT_EQ(&profile, &kNormalProfile);
-            } else if (LevelNumber(level) > LevelNumber(ComputerLevel::Normal)) {
-                EXPECT_EQ(&profile, &kLevel6Profile) << ToStd(LevelText(level)) << ": levels 6..10 are the chooser by the hand (docs/bot-search.md, \"Levels\")";
+            } else if (LevelNumber(level) == 6) {
+                EXPECT_EQ(&profile, &kLevel6Profile) << "level 6 is the chooser by the hand (docs/bot-search.md, \"Levels\")";
+            } else if (LevelNumber(level) > 6) {
+                EXPECT_EQ(&profile, &kLevel7Profile) << ToStd(LevelText(level)) << ": levels 7..10 are the chooser with the self-play weights";
             } else if (weaker != nullptr) {
                 // Every knob of a level below Normal gives way no more than the level under it
                 EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));
@@ -289,6 +291,22 @@ namespace BECore::Mahjong::Tests {
             }
             weaker = &profile;
         }
+    }
+
+    TEST(ComputerLevelTest, Level7IsLevel6WithTheWeightsOnly) {
+        LevelProfile unweighted = kLevel7Profile;
+        unweighted.weighted = false;
+        unweighted.wShanten = kNormalWeightShanten;
+        unweighted.wAcceptance = kNormalWeightAcceptance;
+        unweighted.wKeep = kNormalWeightKeep;
+        unweighted.wSafe = kNormalWeightSafe;
+        unweighted.wClaimRank = kNormalWeightClaimRank;
+        unweighted.wClaimValue = kNormalWeightClaimValue;
+        unweighted.wClaimMargin = kNormalWeightClaimMargin;
+        unweighted.wClaimWall = kNormalWeightClaimWall;
+        unweighted.wValueDiscard = kNormalWeightValueDiscard;
+        unweighted.wValueClaim = kNormalWeightValueClaim;
+        EXPECT_EQ(unweighted, kLevel6Profile);
     }
 
     TEST(ComputerLevelTest, ExplicitNormalPlaysLikeTheDefaultOnSixWholeHands) {
