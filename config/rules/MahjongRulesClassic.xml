@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The classic rules, every value listed: the template of a new preset. The format and what a change needs:
-  src/Mahjong/Rules/CLAUDE.md.
+  The classic rules, every value listed: the template of a new preset, and the one place the classic is written (the code holds no
+  value of it, so one that is not listed here is 0). The format and what a change needs: src/Mahjong/Rules/CLAUDE.md.
 -->
 <rules name="classic" rounding="10" severalKongsCount="2" obviousCopies="3" eastPaymentFactor="2" flowers="false">
   <points win="20" winTileFromWall="2" onlyWinningTile="2" openSimplePung="2" honourFactor="2" concealedFactor="2" kongFactor="4" pair="2" bonus="4" />

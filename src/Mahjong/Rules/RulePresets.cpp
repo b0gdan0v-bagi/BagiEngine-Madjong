@@ -98,6 +98,32 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
+        /// Reads the values that `root`, the root element of a preset file, writes over `rules` (an absent one stays), or says what is
+        /// wrong, naming the preset and the key. The score table is passed over.
+        [[nodiscard]] std::expected<void, String> ReadValues(const pugi::xml_node& root, StringView presetName, RuleSet& rules) {
+            if (const Optional<String> repeated = RepeatedKey(root)) {
+                return std::unexpected(Format("rules preset '{}': {}: written twice", presetName, *repeated));
+            }
+            XmlDeserializer reader;
+            reader.LoadFromXmlNode(XmlNode(root));
+            reader.SetStrictValues(true);
+            reader.SetDiagnostics(DiagnosticsMode::Error);
+            reader.NoteKnownKey(kNameAttribute);
+            reader.NoteKnownKey(kBaseAttribute);
+            // The score table is an element beside the values, which their reader passes over
+            if (root.attribute(kScoreTableElement.data())) {
+                return std::unexpected(Format("rules preset '{}': {}: is an element, not an attribute", presetName, kScoreTableElement));
+            }
+            reader.NoteKnownKey(kScoreTableElement);
+            rules.Deserialize(reader);
+            reader.FinishLoad();
+            if (reader.HasErrors()) {
+                const DeserializeError& error = reader.GetErrors().front();
+                return std::unexpected(Format("rules preset '{}': {}: {}", presetName, error.path, error.errorMessage));
+            }
+            return {};
+        }
+
         /// The key to blame for rules that are not playable. Each part is put into the classic rules alone, since its bounds are its own;
         /// only the minimum score is held to another value (the limit as the rounding cuts it), so it is what is left.
         [[nodiscard]] StringView UnplayableKey(const RuleSet& rules) noexcept {
@@ -130,24 +156,33 @@ namespace BECore::Mahjong {
             return "play.minimumScore";
         }
 
-        /// The `table` element of the classic file read as a whole table. It reads nothing else of the file and makes no `RuleSet`,
-        /// because every rule set, the classic preset's too, is made over this table.
-        [[nodiscard]] const ScoreRuleTable* ReadClassicTable() {
-            for (const RulePresetFile& file : kRulePresetFiles) {
-                pugi::xml_document document;
+        /// The head of the first file of `files` that is named `classic`, with `document` holding that file; none, with an error in the
+        /// log, when no file reads under that name.
+        [[nodiscard]] Optional<PresetHead> LoadClassicFile(Span<const RulePresetFile> files, pugi::xml_document& document) {
+            for (const RulePresetFile& file : files) {
                 const std::expected<PresetHead, String> head = ReadHead(file.text, document);
-                if (!head || head->name != kClassicRulesName) {
-                    continue;
+                if (head && head->name == kClassicRulesName) {
+                    return *head;
                 }
-                const std::expected<const ScoreRuleTable*, String> table = ReadScoreTable(document.document_element().child(kScoreTableElement.data()), head->name, nullptr);
-                if (!table) {
-                    LOG_ERROR("RulePresets: {}", table.error());
-                    return nullptr;
-                }
-                return *table;
             }
             LOG_ERROR("RulePresets: no file of the preset '{}' that reads", kClassicRulesName);
-            return nullptr;
+            return std::nullopt;
+        }
+
+        /// The `table` element of the classic file read as a whole table. It reads nothing else of the file and makes no `RuleSet`,
+        /// because every rule set, the classic preset's too, is played over this table.
+        [[nodiscard]] const ScoreRuleTable* ReadClassicTable() {
+            pugi::xml_document document;
+            const Optional<PresetHead> head = LoadClassicFile(kRulePresetFiles, document);
+            if (!head) {
+                return nullptr;
+            }
+            const std::expected<const ScoreRuleTable*, String> table = ReadScoreTable(document.document_element().child(kScoreTableElement.data()), head->name, nullptr);
+            if (!table) {
+                LOG_ERROR("RulePresets: {}", table.error());
+                return nullptr;
+            }
+            return *table;
         }
 
     }  // namespace
@@ -165,6 +200,33 @@ namespace BECore::Mahjong {
         return kRulePresetFiles;
     }
 
+    RuleSet ReadClassicRules(Span<const RulePresetFile> files) {
+        pugi::xml_document document;
+        const Optional<PresetHead> head = LoadClassicFile(files, document);
+        if (!head) {
+            return RuleSet(kEmptyRules);
+        }
+        if (head->base) {
+            LOG_ERROR("RulePresets: rules preset '{}': base: the classic is read over no other preset", head->name);
+            return RuleSet(kEmptyRules);
+        }
+        RuleSet rules(kEmptyRules);
+        if (const std::expected<void, String> read = ReadValues(document.document_element(), head->name, rules); !read) {
+            LOG_ERROR("RulePresets: {}", read.error());
+            return RuleSet(kEmptyRules);
+        }
+        if (!IsPlayable(rules)) {
+            LOG_ERROR("RulePresets: rules preset '{}': outside the bounds of a playable rule set", head->name);
+            return RuleSet(kEmptyRules);
+        }
+        return rules;
+    }
+
+    const RuleSet& ClassicRules() noexcept {
+        static const RuleSet rules = ReadClassicRules(ShippedRulePresetFiles());
+        return rules;
+    }
+
     std::expected<RulePreset, String> ParseRulePreset(StringView text, Span<const RulePreset> known) {
         pugi::xml_document document;
         const std::expected<PresetHead, String> head = ReadHead(text, document);
@@ -180,26 +242,8 @@ namespace BECore::Mahjong {
             rules = base->rules;
         }
 
-        if (const Optional<String> repeated = RepeatedKey(document.document_element())) {
-            return std::unexpected(Format("rules preset '{}': {}: written twice", head->name, *repeated));
-        }
-
-        XmlDeserializer reader;
-        reader.LoadFromXmlNode(XmlNode(document.document_element()));
-        reader.SetStrictValues(true);
-        reader.SetDiagnostics(DiagnosticsMode::Error);
-        reader.NoteKnownKey(kNameAttribute);
-        reader.NoteKnownKey(kBaseAttribute);
-        // The score table is an element beside the values, which their reader passes over
-        if (document.document_element().attribute(kScoreTableElement.data())) {
-            return std::unexpected(Format("rules preset '{}': {}: is an element, not an attribute", head->name, kScoreTableElement));
-        }
-        reader.NoteKnownKey(kScoreTableElement);
-        rules.Deserialize(reader);
-        reader.FinishLoad();
-        if (reader.HasErrors()) {
-            const DeserializeError& error = reader.GetErrors().front();
-            return std::unexpected(Format("rules preset '{}': {}: {}", head->name, error.path, error.errorMessage));
+        if (const std::expected<void, String> read = ReadValues(document.document_element(), head->name, rules); !read) {
+            return std::unexpected(read.error());
         }
 
         if (const pugi::xml_node element = document.document_element().child(kScoreTableElement.data())) {

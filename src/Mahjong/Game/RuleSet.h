@@ -5,70 +5,17 @@
 namespace BECore::Mahjong {
 
     /*
-     * The rules of play that are data: `RuleSet`, a member of `MahjongSettings`. The classic rules are its defaults, the constants
-     * below. What a scoring pattern is lives in the score table (`ScoreTable.h`, a row of the preset's `<table>`); what a set is and
-     * which shapes win stay code.
+     * The rules of play that are data: `RuleSet`, a member of `MahjongSettings`. What a scoring pattern is lives in the score table
+     * (`ScoreTable.h`, a row of the preset's `<table>`); what a set is and which shapes win stay code.
+     *
+     * No value of a rule set is written here: the classic ones are those of its preset file (`ClassicRules`), a default `RuleSet` is
+     * a copy of them, and each of its four structs made on its own holds nothing (0, off).
      *
      * Plain numbers, switches and one pointer to the shared score table (no string, no list): the rules are copied with the settings of
      * every hand.
      */
 
     struct ScoreRuleTable;
-
-    // ----- the classic points -----
-
-    /// For winning, and for the winning tile drawn from the wall (a loose tile too), and for the only possible winning tile.
-    inline constexpr int kWinPoints = 20;
-    inline constexpr int kWinTileFromWallPoints = 2;
-    inline constexpr int kOnlyWinningTilePoints = 2;
-    /// A pung of simples (2..8) laid open; every other pung is this times a factor below.
-    inline constexpr int kOpenSimplePungPoints = 2;
-    /// A pung of terminals, winds or dragons is worth this times more than a pung of simples.
-    inline constexpr int kHonourPointsFactor = 2;
-    /// A concealed pung or kong is worth this times more than an open one.
-    inline constexpr int kConcealedPointsFactor = 2;
-    /// A kong is worth this times more than the pung of the same tile.
-    inline constexpr int kKongPointsFactor = 4;
-    /// A pair of dragons, of the own wind and of the round wind is worth this each (the sum when one pair is several).
-    inline constexpr int kPairPoints = 2;
-    inline constexpr int kBonusPoints = 4;
-
-    // ----- the classic doubles of every seat (each is x2) -----
-
-    inline constexpr int kDragonSetDoubles = 1;
-    inline constexpr int kOwnWindSetDoubles = 1;
-    inline constexpr int kRoundWindSetDoubles = 1;
-    inline constexpr int kOneSuitWithHonoursDoubles = 1;
-    inline constexpr int kOneSuitNoHonoursDoubles = 3;
-    /// A bonus tile of the own wind's number, and one of the round wind's (a tile that is both doubles twice).
-    inline constexpr int kOwnBonusDoubles = 1;
-    inline constexpr int kRoundBonusDoubles = 1;
-
-    // ----- the classic doubles of the winner (a line each) -----
-
-    inline constexpr int kOnlyPungsDoubles = 1;
-    inline constexpr int kNoPointsDoubles = 1;
-    inline constexpr int kLooseTileDoubles = 1;
-    inline constexpr int kLastTileDoubles = 1;
-    inline constexpr int kRobbedKongDoubles = 1;
-    inline constexpr int kLittleFourWindsDoubles = 2;
-    inline constexpr int kLittleThreeDragonsDoubles = 1;
-    inline constexpr int kTerminalsOrHonoursEverywhereDoubles = 1;
-    inline constexpr int kFullyConcealedDoubles = 1;
-    inline constexpr int kSeveralKongsDoubles = 1;
-    inline constexpr int kObviouslyLastDoubles = 1;
-    inline constexpr int kCallingFirstHandDoubles = 1;
-
-    // ----- the rest of the classic -----
-
-    /// A score is a multiple of this.
-    inline constexpr int kScoreRounding = 10;
-    /// A hand with at least this many kongs doubles (all four is a limit hand).
-    inline constexpr int kSeveralKongsCount = 2;
-    /// The winning tile is obviously the last of its four when at least this many other copies lie open.
-    inline constexpr int kObviouslyLastCopies = 3;
-    /// Every payment between two seats of which one is East is this times larger: East pays and receives double.
-    inline constexpr int kEastPaymentFactor = 2;
 
     // ----- the bounds of a playable rule set (`IsPlayable`) -----
 
@@ -85,42 +32,50 @@ namespace BECore::Mahjong {
     struct ScorePoints {
         BE_CLASS(ScorePoints)
 
-        BE_REFLECT_FIELD int win = kWinPoints;
-        BE_REFLECT_FIELD int winTileFromWall = kWinTileFromWallPoints;
-        BE_REFLECT_FIELD int onlyWinningTile = kOnlyWinningTilePoints;
-        BE_REFLECT_FIELD int openSimplePung = kOpenSimplePungPoints;
-        BE_REFLECT_FIELD int honourFactor = kHonourPointsFactor;
-        BE_REFLECT_FIELD int concealedFactor = kConcealedPointsFactor;
-        BE_REFLECT_FIELD int kongFactor = kKongPointsFactor;
-        BE_REFLECT_FIELD int pair = kPairPoints;
-        BE_REFLECT_FIELD int bonus = kBonusPoints;
+        BE_REFLECT_FIELD int win = 0;
+        /// The winning tile drawn from the wall, a loose tile too
+        BE_REFLECT_FIELD int winTileFromWall = 0;
+        BE_REFLECT_FIELD int onlyWinningTile = 0;
+        /// A pung of simples (2..8) laid open; every other pung is this times a factor below
+        BE_REFLECT_FIELD int openSimplePung = 0;
+        /// A pung of terminals, winds or dragons is worth this times more than a pung of simples
+        BE_REFLECT_FIELD int honourFactor = 0;
+        /// A concealed pung or kong is worth this times more than an open one
+        BE_REFLECT_FIELD int concealedFactor = 0;
+        /// A kong is worth this times more than the pung of the same tile
+        BE_REFLECT_FIELD int kongFactor = 0;
+        /// A pair of dragons, of the own wind and of the round wind is worth this each (the sum when one pair is several)
+        BE_REFLECT_FIELD int pair = 0;
+        /// Per flower or season
+        BE_REFLECT_FIELD int bonus = 0;
 
         bool operator==(const ScorePoints&) const = default;
     };
 
-    /// The doubles of each score line, named after its `ScoreKind`; 0 switches the double off.
+    /// The doubles of each score line (each is x2), named after its `ScoreKind`; 0 switches the double off.
     struct ScoreDoubles {
         BE_CLASS(ScoreDoubles)
 
-        BE_REFLECT_FIELD int dragonSet = kDragonSetDoubles;
-        BE_REFLECT_FIELD int ownWindSet = kOwnWindSetDoubles;
-        BE_REFLECT_FIELD int roundWindSet = kRoundWindSetDoubles;
-        BE_REFLECT_FIELD int oneSuitWithHonours = kOneSuitWithHonoursDoubles;
-        BE_REFLECT_FIELD int oneSuitNoHonours = kOneSuitNoHonoursDoubles;
-        BE_REFLECT_FIELD int ownBonus = kOwnBonusDoubles;
-        BE_REFLECT_FIELD int roundBonus = kRoundBonusDoubles;
-        BE_REFLECT_FIELD int onlyPungs = kOnlyPungsDoubles;
-        BE_REFLECT_FIELD int noPoints = kNoPointsDoubles;
-        BE_REFLECT_FIELD int looseTile = kLooseTileDoubles;
-        BE_REFLECT_FIELD int lastTile = kLastTileDoubles;
-        BE_REFLECT_FIELD int robbedKong = kRobbedKongDoubles;
-        BE_REFLECT_FIELD int littleFourWinds = kLittleFourWindsDoubles;
-        BE_REFLECT_FIELD int littleThreeDragons = kLittleThreeDragonsDoubles;
-        BE_REFLECT_FIELD int terminalsOrHonoursEverywhere = kTerminalsOrHonoursEverywhereDoubles;
-        BE_REFLECT_FIELD int fullyConcealed = kFullyConcealedDoubles;
-        BE_REFLECT_FIELD int severalKongs = kSeveralKongsDoubles;
-        BE_REFLECT_FIELD int obviouslyLast = kObviouslyLastDoubles;
-        BE_REFLECT_FIELD int callingFirstHand = kCallingFirstHandDoubles;
+        BE_REFLECT_FIELD int dragonSet = 0;
+        BE_REFLECT_FIELD int ownWindSet = 0;
+        BE_REFLECT_FIELD int roundWindSet = 0;
+        BE_REFLECT_FIELD int oneSuitWithHonours = 0;
+        BE_REFLECT_FIELD int oneSuitNoHonours = 0;
+        /// A bonus tile of the own wind's number, and one of the round wind's (a tile that is both doubles twice)
+        BE_REFLECT_FIELD int ownBonus = 0;
+        BE_REFLECT_FIELD int roundBonus = 0;
+        BE_REFLECT_FIELD int onlyPungs = 0;
+        BE_REFLECT_FIELD int noPoints = 0;
+        BE_REFLECT_FIELD int looseTile = 0;
+        BE_REFLECT_FIELD int lastTile = 0;
+        BE_REFLECT_FIELD int robbedKong = 0;
+        BE_REFLECT_FIELD int littleFourWinds = 0;
+        BE_REFLECT_FIELD int littleThreeDragons = 0;
+        BE_REFLECT_FIELD int terminalsOrHonoursEverywhere = 0;
+        BE_REFLECT_FIELD int fullyConcealed = 0;
+        BE_REFLECT_FIELD int severalKongs = 0;
+        BE_REFLECT_FIELD int obviouslyLast = 0;
+        BE_REFLECT_FIELD int callingFirstHand = 0;
 
         bool operator==(const ScoreDoubles&) const = default;
     };
@@ -129,18 +84,18 @@ namespace BECore::Mahjong {
     struct LimitHandRules {
         BE_CLASS(LimitHandRules)
 
-        BE_REFLECT_FIELD bool concealedPungsOneSuit = true;
-        BE_REFLECT_FIELD bool honoursOnly = true;
-        BE_REFLECT_FIELD bool terminalsOnly = true;
-        BE_REFLECT_FIELD bool allGreen = true;
-        BE_REFLECT_FIELD bool sevenPairsHonours = true;
-        BE_REFLECT_FIELD bool sevenPairsOneSuit = true;
-        BE_REFLECT_FIELD bool bigThreeDragons = true;
-        BE_REFLECT_FIELD bool bigFourWinds = true;
-        BE_REFLECT_FIELD bool fourKongs = true;
-        BE_REFLECT_FIELD bool thirteenOrphans = true;
-        BE_REFLECT_FIELD bool lastTileOneDot = true;
-        BE_REFLECT_FIELD bool looseTileFiveDots = true;
+        BE_REFLECT_FIELD bool concealedPungsOneSuit = false;
+        BE_REFLECT_FIELD bool honoursOnly = false;
+        BE_REFLECT_FIELD bool terminalsOnly = false;
+        BE_REFLECT_FIELD bool allGreen = false;
+        BE_REFLECT_FIELD bool sevenPairsHonours = false;
+        BE_REFLECT_FIELD bool sevenPairsOneSuit = false;
+        BE_REFLECT_FIELD bool bigThreeDragons = false;
+        BE_REFLECT_FIELD bool bigFourWinds = false;
+        BE_REFLECT_FIELD bool fourKongs = false;
+        BE_REFLECT_FIELD bool thirteenOrphans = false;
+        BE_REFLECT_FIELD bool lastTileOneDot = false;
+        BE_REFLECT_FIELD bool looseTileFiveDots = false;
 
         bool operator==(const LimitHandRules&) const = default;
     };
@@ -150,29 +105,43 @@ namespace BECore::Mahjong {
         BE_CLASS(PlayRules)
 
         /// A self-draw and a claim of mahjong need the calling hand declared.
-        BE_REFLECT_FIELD bool callingRequired = true;
+        BE_REFLECT_FIELD bool callingRequired = false;
         /// The next seat may claim a discard for a chow.
-        BE_REFLECT_FIELD bool chowAllowed = true;
+        BE_REFLECT_FIELD bool chowAllowed = false;
         /// A pung upgraded to a kong may be taken for a mahjong.
-        BE_REFLECT_FIELD bool robbingKongAllowed = true;
+        BE_REFLECT_FIELD bool robbingKongAllowed = false;
         /// The least score a win must come to; 0: any. A match takes no more than a hand can score (`IsPlayable(MahjongSettings)`).
         BE_REFLECT_FIELD int minimumScore = 0;
 
         bool operator==(const PlayRules&) const = default;
     };
 
+    /// Chooses the constructor of the empty rule set (`kEmptyRules`).
+    struct EmptyRulesTag {
+        explicit EmptyRulesTag() = default;
+    };
+    inline constexpr EmptyRulesTag kEmptyRules{};
+
     struct RuleSet {
         BE_CLASS(RuleSet)
+
+        /// The classic rules, a copy of `ClassicRules()`.
+        RuleSet() noexcept;
+        /// Every value 0 or off and `table` null: what the classic preset file is read into. No match starts with it.
+        explicit RuleSet(EmptyRulesTag) noexcept {}
 
         BE_REFLECT_FIELD ScorePoints points;
         BE_REFLECT_FIELD ScoreDoubles doubles;
         BE_REFLECT_FIELD LimitHandRules limitHands;
         BE_REFLECT_FIELD PlayRules play;
         /// A score is rounded up to a multiple of this, the limit down to one.
-        BE_REFLECT_FIELD int rounding = kScoreRounding;
-        BE_REFLECT_FIELD int severalKongsCount = kSeveralKongsCount;
-        BE_REFLECT_FIELD int obviousCopies = kObviouslyLastCopies;
-        BE_REFLECT_FIELD int eastPaymentFactor = kEastPaymentFactor;
+        BE_REFLECT_FIELD int rounding = 0;
+        /// A hand with at least this many kongs doubles (all four is a limit hand)
+        BE_REFLECT_FIELD int severalKongsCount = 0;
+        /// The winning tile is obviously the last of its four when at least this many other copies lie open
+        BE_REFLECT_FIELD int obviousCopies = 0;
+        /// Every payment between two seats of which one is East is this times larger
+        BE_REFLECT_FIELD int eastPaymentFactor = 0;
         /// The preset plays with the flower and season tiles. A hand reads `MahjongSettings::flowers`, which has to be on with this one.
         BE_REFLECT_FIELD bool flowers = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
@@ -181,6 +150,11 @@ namespace BECore::Mahjong {
 
         bool operator==(const RuleSet&) const = default;
     };
+
+    /// The classic rules, read from the compiled-in classic preset file at the first call (safe from several threads; not for static
+    /// initializers, so no object of namespace scope holds a default `RuleSet`). Empty (`kEmptyRules`), with an error in the log, if
+    /// the file does not read. Defined in `Rules/`.
+    [[nodiscard]] const RuleSet& ClassicRules() noexcept;
 
     /// Every number of `rules` is inside its bound, so that no score of a hand leaves an `int`, and the rules have a score table. A
     /// match starts with playable rules only (`IsPlayable(MahjongSettings)`).

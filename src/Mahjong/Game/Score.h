@@ -87,23 +87,17 @@ namespace BECore::Mahjong {
         }
     };
 
-    // The rounding of a score: `step` is `RuleSet::rounding`, positive.
+    // The rounding of a score: `step` is `RuleSet::rounding`. A step that is not positive (empty rules) gives 0.
 
-    [[nodiscard]] constexpr int RoundDownTo(int value, int step = kScoreRounding) noexcept {
-        return value - value % step;
+    [[nodiscard]] constexpr int RoundDownTo(int value, int step) noexcept {
+        return step > 0 ? value - value % step : 0;
     }
 
     /// The most a score can be for the setting `limit`: the limit rounded down to a multiple of `step`, 0 for a negative one.
     /// Every score is at most this and a multiple of `step`, whatever the limit is (also `INT_MAX`); what the sums of scores do is
     /// bounded by `kMaxLimit` (`IsPlayable`), not here.
-    [[nodiscard]] constexpr int LimitCap(int limit, int step = kScoreRounding) noexcept {
+    [[nodiscard]] constexpr int LimitCap(int limit, int step) noexcept {
         return limit > 0 ? RoundDownTo(limit, step) : 0;
-    }
-
-    /// `value` rounded up to a multiple of `step`; the result has to fit an `int` (a value below a `LimitCap` of the same step does).
-    [[nodiscard]] constexpr int RoundUpTo(int value, int step = kScoreRounding) noexcept {
-        const int rest = value % step;
-        return rest == 0 ? value : value + step - rest;
     }
 
     // What a formula of a score table answers is not bounded by its data, so the scorer holds it to these. The sums of the lines
@@ -123,7 +117,7 @@ namespace BECore::Mahjong {
     };
 
     /// The totals of `rules`' score table for these points and doubles under the setting `limit`, clamped as `ScoreBreakdown` says;
-    /// zeros for rules with no table. `rules.rounding` has to be positive. A limit hand is not scored this way.
+    /// zeros for rules with no table, `cap` and `score` 0 under a rounding that is not positive. A limit hand is not scored this way.
     [[nodiscard]] ScoreTotals TotalsOf(int points, int doubles, int limit, const RuleSet& rules) noexcept;
 
     /**

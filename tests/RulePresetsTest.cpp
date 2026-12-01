@@ -1,6 +1,7 @@
 #include <BECore/Reflection/XmlSerializer.h>
 #include <Common/TempPath.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Rules/RulePresets.h>
@@ -33,6 +34,29 @@ namespace BECore::Mahjong::Tests {
                 return {};
             }
             return *parsed;
+        }
+
+        /// The shipped classic file with the first `from` of its text replaced by `to`.
+        String ClassicTextWith(StringView from, StringView to) {
+            for (const RulePresetFile& file : ShippedRulePresetFiles()) {
+                if (file.fileName != "MahjongRulesClassic.xml") {
+                    continue;
+                }
+                String text(file.text);
+                const size_t found = text.find(from.data(), 0, from.size());
+                if (found == String::npos) {
+                    break;
+                }
+                text.replace(found, from.size(), to.data(), to.size());
+                return text;
+            }
+            ADD_FAILURE() << "no '" << String(from).c_str() << "' in the classic file";
+            return {};
+        }
+
+        RuleSet ReadClassicFrom(StringView text) {
+            const RulePresetFile file{"classic.xml", text};
+            return ReadClassicRules({&file, 1});
         }
 
         /// The attributes of every element of a document as `element.attribute`.
@@ -102,6 +126,46 @@ namespace BECore::Mahjong::Tests {
         const RulePreset* classic = Shipped("classic");
         ASSERT_NE(classic, nullptr);
         EXPECT_TRUE(classic->rules == RuleSet{});
+        EXPECT_TRUE(ClassicRules() == classic->rules);
+    }
+
+    TEST(RulePresetsTest, TheClassicRulesFollowTheirFile) {
+        const RuleSet read = ReadClassicFrom(ClassicTextWith(R"(win="20")", R"(win="31")"));
+        RuleSet expected;
+        expected.points.win = 31;
+        EXPECT_TRUE(read == expected);
+    }
+
+    TEST(RulePresetsTest, AClassicFileThatDoesNotReadGivesTheEmptyRules) {
+        const RuleSet empty(kEmptyRules);
+        EXPECT_TRUE(ReadClassicRules({}) == empty) << "no file";
+        EXPECT_TRUE(ReadClassicFrom(R"(<rules name="other"/>)") == empty) << "no file of the classic";
+        const struct {
+            const char* what;
+            const char* from;
+            const char* to;
+        } cases[] = {
+            {"a bad value", R"(win="20")", R"(win="many")"},
+            {"an unknown key", R"(rounding="10")", R"(rounding="10" size="1")"},
+            {"a name twice", R"(rounding="10")", R"(rounding="10" rounding="10")"},
+            {"no rounding", R"(rounding="10")", ""},
+            {"a base", R"(name="classic")", R"(name="classic" base="classic")"},
+        };
+        for (const auto& wrong : cases) {
+            EXPECT_TRUE(ReadClassicFrom(ClassicTextWith(wrong.from, wrong.to)) == empty) << wrong.what;
+        }
+    }
+
+    TEST(RulePresetsTest, NoMatchStartsWithTheEmptyRules) {
+        constexpr int kPoints = 100;
+        MahjongSettings settings;
+        settings.rules = RuleSet(kEmptyRules);
+        EXPECT_FALSE(IsPlayable(settings.rules));
+        EXPECT_EQ(TotalsOf(kPoints, 0, settings.limit, settings.rules).score, 0);
+        Match match;
+        const MatchStatus started = match.Start(settings, 1);
+        ASSERT_FALSE(started.has_value());
+        EXPECT_EQ(started.error(), MatchError::BadSettings);
     }
 
     TEST(RulePresetsTest, TheClassicFileListsEveryValueAsTheTemplateOfAPreset) {

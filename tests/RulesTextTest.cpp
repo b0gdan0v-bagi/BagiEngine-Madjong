@@ -353,23 +353,23 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_TRUE(Contains(text, kDealtTiles)) << where;
                     break;
                 case kPointsPage:
-                    EXPECT_TRUE(Contains(text, kWinPoints)) << where;
-                    EXPECT_TRUE(Contains(text, kWinTileFromWallPoints)) << where;
-                    EXPECT_TRUE(Contains(text, kOnlyWinningTilePoints)) << where;
+                    EXPECT_TRUE(Contains(text, kWinning)) << where;
+                    EXPECT_TRUE(Contains(text, kWallTile)) << where;
+                    EXPECT_TRUE(Contains(text, kOnlyTile)) << where;
                     EXPECT_TRUE(Contains(text, kHonourPointsFactor)) << where;
                     EXPECT_TRUE(Contains(text, kKongPointsFactor)) << where;
                     break;
                 case kDoublesPage:
-                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit))) << where;
+                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit, kScoreRounding))) << where;
                     EXPECT_TRUE(Contains(text, kScoreRounding)) << where;
                     break;
                 case kWinnerPage:
-                    EXPECT_TRUE(Contains(text, kWinPoints)) << where;
+                    EXPECT_TRUE(Contains(text, kWinning)) << where;
                     EXPECT_TRUE(Contains(text, kObviouslyLastCopies)) << where;
                     EXPECT_TRUE(Contains(text, kSeveralKongsCount)) << where;
                     break;
                 case kLimitPage:
-                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit))) << where;
+                    EXPECT_TRUE(Contains(text, LimitCap(kDefaultLimit, kScoreRounding))) << where;
                     EXPECT_TRUE(Contains(text, kOrphanKinds)) << where;
                     break;
                 case kPaymentsPage:
@@ -489,9 +489,9 @@ namespace BECore::Mahjong::Tests {
             }
 
             const ScoreBreakdown winner = ScoreSeat(MakeWinnerInput("1p 2p 3p 7m 8m 9m 5s 5s 5s Rd Rd Rd 9p 9p", "9p"));
-            EXPECT_EQ(LinePoints(winner, ScoreKind::Win), kWinPoints) << where;
-            EXPECT_EQ(LinePoints(winner, ScoreKind::WinTileFromWall), kWinTileFromWallPoints) << where;
-            EXPECT_EQ(LinePoints(winner, ScoreKind::OnlyWinningTile), kOnlyWinningTilePoints) << where;
+            EXPECT_EQ(LinePoints(winner, ScoreKind::Win), kWinning) << where;
+            EXPECT_EQ(LinePoints(winner, ScoreKind::WinTileFromWall), kWallTile) << where;
+            EXPECT_EQ(LinePoints(winner, ScoreKind::OnlyWinningTile), kOnlyTile) << where;
             const String text = AllText(page);
             EXPECT_TRUE(Contains(text, LinePoints(winner, ScoreKind::Win))) << where;
             EXPECT_TRUE(Contains(text, LinePoints(winner, ScoreKind::WinTileFromWall))) << where;
@@ -499,8 +499,8 @@ namespace BECore::Mahjong::Tests {
 
             // the chow is worth nothing and the pairs of the page are the ones that score
             EXPECT_EQ(ScoreSeat(MakeInput(kQuietChows, {OpenChow(T("4s"))})).points, 0) << where;
-            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::South)).points, kPairPoints) << where;
-            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::West, Wind::South)).points, kPairPoints) << where;
+            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::South)).points, kScoringPair) << where;
+            EXPECT_EQ(ScoreSeat(MakeInput(Format("{} Sw Sw", quiet), {}, "", Wind::West, Wind::South)).points, kScoringPair) << where;
         });
     }
 
@@ -524,7 +524,7 @@ namespace BECore::Mahjong::Tests {
             // the order the page says: points times the multiplier, then the limit, then rounded up
             const ScoreBreakdown score = ScoreSeat(MakeInput(Format("{} Rd Rd Rd 5p 5p", quiet)));
             EXPECT_EQ(score.raw, score.points << score.doubles) << where;
-            EXPECT_EQ(score.score, RoundUpTo(std::min(score.raw, LimitCap(kDefaultLimit)))) << where;
+            EXPECT_EQ(score.score, RoundedUp(std::min(score.raw, LimitCap(kDefaultLimit, kScoreRounding)))) << where;
         });
     }
 

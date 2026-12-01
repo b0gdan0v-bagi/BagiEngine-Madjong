@@ -16,19 +16,19 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         PlayRules CallingNotRequired() {
-            PlayRules play;
+            PlayRules play = ClassicRules().play;
             play.callingRequired = false;
             return play;
         }
 
         PlayRules NoChow() {
-            PlayRules play;
+            PlayRules play = ClassicRules().play;
             play.chowAllowed = false;
             return play;
         }
 
         PlayRules NoRobbing() {
-            PlayRules play;
+            PlayRules play = ClassicRules().play;
             play.robbingKongAllowed = false;
             return play;
         }
@@ -104,7 +104,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(RuleSetHandModelTest, ASelfDrawWinsWithoutTheDeclarationWhereNoneIsRequired) {
-        HandModel classic = MakeModelUnder(FirstDrawWinSpec(), PlayRules{});
+        HandModel classic = MakeModelUnder(FirstDrawWinSpec(), ClassicRules().play);
         EXPECT_FALSE(Has(classic.LegalActions(kSeat0), HandAction::MakeDeclareWin()));
         EXPECT_EQ(Error(classic.DeclareWin(kSeat0)), HandError::NotCalling);
 
@@ -124,7 +124,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RuleSetHandModelTest, ADiscardIsClaimedForMahjongWithoutTheDeclarationWhereNoneIsRequired) {
-        HandModel classic = MakeModelUnder(DiscardWinSpec(), PlayRules{});
+        HandModel classic = MakeModelUnder(DiscardWinSpec(), ClassicRules().play);
         ASSERT_TRUE(classic.Discard(kSeat0, T("5p")).has_value());
         EXPECT_FALSE(classic.AwaitsClaim(kSeat2));
 
@@ -146,7 +146,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = QuietSpec();
         spec.hands[kSeat1] = kSeat1Hand;
         spec.live = "5p";
-        HandModel classic = MakeModelUnder(spec, PlayRules{});
+        HandModel classic = MakeModelUnder(spec, ClassicRules().play);
         ASSERT_TRUE(classic.Discard(kSeat0, T("5p")).has_value());
         EXPECT_EQ(Error(classic.Claim(kSeat1, ClaimKind::Mahjong)), HandError::NotCalling);
 
@@ -171,7 +171,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RuleSetHandModelTest, NoChowIsListedOrTakenWhereTheRulesHaveNone) {
-        HandModel classic = MakeModelUnder(ChowSpec(), PlayRules{});
+        HandModel classic = MakeModelUnder(ChowSpec(), ClassicRules().play);
         ASSERT_TRUE(classic.Discard(kSeat0, T("5p")).has_value());
         ASSERT_TRUE(classic.AwaitsClaim(kSeat1));
 
@@ -198,7 +198,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RuleSetHandModelTest, AnUpgradeIsCompletedAtOnceWhereNoKongCanBeRobbed) {
-        HandModel classic = UpgradeModelUnder(PlayRules{}, {kSeat2});
+        HandModel classic = UpgradeModelUnder(ClassicRules().play, {kSeat2});
         ASSERT_TRUE(classic.UpgradeKong(kSeat1, T("5p")).has_value());
         ASSERT_EQ(classic.GetPhase(), Phase::RobKong);
 
@@ -216,14 +216,14 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RuleSetHandModelTest, RestoreRefusesWhatTheRulesDoNotAllow) {
-        HandModel chowed = MakeModelUnder(ChowSpec(), PlayRules{});
+        HandModel chowed = MakeModelUnder(ChowSpec(), ClassicRules().play);
         ASSERT_TRUE(chowed.Discard(kSeat0, T("5p")).has_value());
         ASSERT_TRUE(chowed.Claim(kSeat1, ClaimKind::Chow, T("4p")).has_value());
         HandState state = chowed.Capture();
         state.settings.rules.play = NoChow();
         EXPECT_FALSE(HandModel::Restore(state).has_value());
 
-        HandModel robbing = UpgradeModelUnder(PlayRules{}, {kSeat2});
+        HandModel robbing = UpgradeModelUnder(ClassicRules().play, {kSeat2});
         ASSERT_TRUE(robbing.UpgradeKong(kSeat1, T("5p")).has_value());
         state = robbing.Capture();
         state.settings.rules.play = NoRobbing();
@@ -236,7 +236,7 @@ namespace BECore::Mahjong::Tests {
         /// Every so many steps every action the actor could try is tried (it is the slow check).
         constexpr int kBruteForceEvery = 8;
         for (int combination = 0; combination < kCombinations; ++combination) {
-            PlayRules play;
+            PlayRules play = ClassicRules().play;
             play.callingRequired = (combination & 1) == 0;
             play.chowAllowed = (combination & 2) == 0;
             play.robbingKongAllowed = (combination & 4) == 0;

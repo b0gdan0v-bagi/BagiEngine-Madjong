@@ -11,6 +11,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 /// A win below the minimum score of the rules is neither listed nor taken, and the score it is held to is the one it is settled with.
 namespace BECore::Mahjong::Tests {
@@ -27,7 +28,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         PlayRules Minimum(int minimum, bool callingRequired = false) {
-            PlayRules play;
+            PlayRules play = ClassicRules().play;
             play.callingRequired = callingRequired;
             play.minimumScore = minimum;
             return play;

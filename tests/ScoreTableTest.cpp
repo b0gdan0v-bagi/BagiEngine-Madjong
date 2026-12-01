@@ -354,7 +354,7 @@ namespace BECore::Mahjong::Tests {
         const ScoreBreakdown breakdown = ScoreUnder(rules, ThirteenOrphansWin());
         EXPECT_FALSE(breakdown.limitHand.has_value());
         EXPECT_EQ(LineDoubles(breakdown, ScoreKind::ThirteenOrphans), 3);
-        EXPECT_EQ(breakdown.score, RoundUpTo(breakdown.points << breakdown.doubles));
+        EXPECT_EQ(breakdown.score, RoundedUp(breakdown.points << breakdown.doubles));
         const Vector<String> lines = ShownLines(breakdown);
         EXPECT_EQ(eastl::count(lines.begin(), lines.end(), String("Thirteen orphans: x8")), 1);
     }
@@ -383,7 +383,7 @@ namespace BECore::Mahjong::Tests {
         const ScoreBreakdown breakdown = ScoreUnder(rules, OnlyPungsWin());
         ASSERT_GT(breakdown.doubles, 0);
         EXPECT_EQ(breakdown.raw, breakdown.points + breakdown.doubles * 7);
-        EXPECT_EQ(breakdown.score, RoundDownTo(std::min(breakdown.raw, kLimit))) << "a score is held to the rounding whatever the formula answers";
+        EXPECT_EQ(breakdown.score, RoundDownTo(std::min(breakdown.raw, kLimit), kScoreRounding)) << "a score is held to the rounding whatever the formula answers";
     }
 
     TEST(ScoreTableTest, ARowOfAHouseRuleReadsAValueOfItsPreset) {

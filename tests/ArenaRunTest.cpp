@@ -6,6 +6,7 @@
 #include <chrono>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 #include <thread>
 
 /// Few seeds, and the 60 seeds of `ComputerStrengthTest` for Normal and Easy together; the search case is the slowest (a seed is four hands of a search seat, about 1.2 s).
@@ -276,8 +277,8 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(result.focus.points + result.others.points, 0);
         // A winner always has a winning score and a drawn hand pays nothing.
         EXPECT_GT(result.focus.wins, 0);
-        EXPECT_GE(result.focus.winScore, result.focus.wins * kWinPoints);
-        EXPECT_GE(result.others.winScore, result.others.wins * kWinPoints);
+        EXPECT_GE(result.focus.winScore, result.focus.wins * Tests::kWinning);
+        EXPECT_GE(result.others.winScore, result.others.wins * Tests::kWinning);
         EXPECT_GT(result.focus.decisions, 0);
         EXPECT_GT(result.others.decisions, 0);
     }

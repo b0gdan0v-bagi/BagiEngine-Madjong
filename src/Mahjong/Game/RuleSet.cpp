@@ -69,6 +69,8 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
+    RuleSet::RuleSet() noexcept : RuleSet(ClassicRules()) {}
+
     bool IsPlayable(const RuleSet& rules) noexcept {
         return ScoreTableOf(rules) != nullptr && ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) &&
                IsWithin(rules.rounding, 1, kMaxScoreRounding) && IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) &&

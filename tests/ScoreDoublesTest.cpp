@@ -187,7 +187,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(breakdown.points, kHonourPungConcealed);
         EXPECT_EQ(breakdown.doubles, kTwoDoubles);
         EXPECT_EQ(breakdown.raw, kHonourPungConcealed << kTwoDoubles);
-        EXPECT_EQ(breakdown.score, RoundUpTo(breakdown.raw));
+        EXPECT_EQ(breakdown.score, RoundedUp(breakdown.raw));
     }
 
     TEST(ScoreDoublesTest, ScoreIsRoundedUpToTen) {
@@ -219,7 +219,7 @@ namespace BECore::Mahjong::Tests {
         input.limit = kOddLimit;
 
         EXPECT_EQ(ScoreSeat(input).score, kOddLimitCap);
-        static_assert(LimitCap(kOddLimit) == kOddLimitCap);
+        static_assert(LimitCap(kOddLimit, kScoreRounding) == kOddLimitCap);
     }
 
     TEST(ScoreDoublesTest, ALimitBelowTenOrBelowZeroScoresNothing) {
@@ -257,14 +257,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(breakdown.score, kLimit);
     }
 
-    TEST(ScoreDoublesTest, RoundUpTo) {
-        EXPECT_EQ(RoundUpTo(0), 0);
-        EXPECT_EQ(RoundUpTo(1), 10);
-        EXPECT_EQ(RoundUpTo(10), 10);
-        EXPECT_EQ(RoundUpTo(11), 20);
-        EXPECT_EQ(RoundUpTo(495), 500);
-        EXPECT_EQ(RoundUpTo(500), 500);
-        static_assert(RoundUpTo(31) == 40);
+    TEST(ScoreDoublesTest, ARoundingThatIsNotPositiveCapsEveryScoreAtZero) {
+        for (const int step : {0, -kScoreRounding}) {
+            EXPECT_EQ(RoundDownTo(kOddLimit, step), 0) << step;
+            EXPECT_EQ(LimitCap(kOddLimit, step), 0) << step;
+        }
     }
 
     // ----- the readings -----

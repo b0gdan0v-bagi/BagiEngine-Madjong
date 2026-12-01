@@ -4,13 +4,20 @@
 
 The scoring, the payments and the conditions of a win and of claims are read from the rules data ("The score table"); before moving more of the rules there read `docs/rules-in-data.md` (what becomes data, the file, the hash, the proof).
 
+## The classic
+
+- **Its preset file is the one place its values are written.** `ClassicRules()` (declared in `../Game/RuleSet.h`) reads them at the first call (`ReadClassicRules`), as strictly as any preset's, and a default `RuleSet`, so default settings, score inputs and views, is a copy of it.
+- **The read never asks for the classic:** it starts from the empty rules (`kEmptyRules`) and nothing on its way makes a default `RuleSet` or `MahjongSettings`, so it calls neither `ParseRulePreset` nor `ShippedRulePresets()`.
+- **A file that does not read** (`classic` is not found, has a `base`, a value is wrong, the rules are not playable) logs an error and gives the empty rules: every value 0 and the table pointer null, and no match starts.
+- **Not before `main`:** no object of namespace scope holds a default rule set.
+
 ## The files
 
 `config/rules/MahjongRules<Name>.xml`, one preset each (the stem has to be unique under `config/`, which the engine scans as a whole): `classic`, the house variants `no-one-suit`, `no-east-factor`, `no-calling`, and `classic-flowers` (the classic with the flower and season tiles).
 
 - **Compiled in:** the root `CMakeLists.txt` writes their text into `Generated/MahjongRulePresetFiles.h`, because the tools have no content roots and the room server's image holds the executable only. The game reads none through `ConfigManager`; an edit needs a build (which configures again by itself).
-- **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers and the switch `flowers` as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic, `RuleSet{}`). The element `table` changes the base's score table (below).
-- `classic` lists every value, as the template of a new preset, so a new field of `RuleSet` goes there.
+- **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers and the switch `flowers` as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic). The element `table` changes the base's score table (below).
+- `classic` lists every value, as the template of a new preset; a new field of `RuleSet` goes there, or it is 0 in every preset.
 - **Strict:** an unknown key, a bad value, a name used twice in one element (the XML reader would drop the second without a word), rules no match starts with at the default settings and a rounding above the default limit are errors.
 - A file of one's own, outside the build, is given to a tool as `--rules=<file>` (`ToolsCommon/RulesOption`); the game and the server know the shipped names only.
 

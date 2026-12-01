@@ -247,7 +247,7 @@ namespace BECore::Mahjong::Tests {
 
             EXPECT_FALSE(off.limitHand.has_value()) << Name(testCase.kind);
             EXPECT_EQ(CountLines(off, ScoreKind::Win), 1) << Name(testCase.kind);
-            EXPECT_EQ(off.score, RoundUpTo(eastl::min(off.raw, kLimit))) << Name(testCase.kind);
+            EXPECT_EQ(off.score, RoundedUp(eastl::min(off.raw, kLimit))) << Name(testCase.kind);
         }
     }
 
