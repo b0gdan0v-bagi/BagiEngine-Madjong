@@ -452,7 +452,7 @@ hand and of wins % is significant and positive and the pooled (mean of the two) 
 wins reported as the price: "Whole-hand plans: the study", "The large run: the verdict"). All runs below are Release, `--jobs=14`, `A=build/macos-release/bin/BagiMahjongArena`, on a machine shared with
 other sessions (the wall times are indicative).
 
-The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule on these two ranges and are **not stronger than Normal**: more points a hand, no more wins ("The judged run (stage 4)" there).
+The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule on these two ranges and are **not stronger than Normal**: more points a hand, no more wins ("The judged run (stage 4)" there). That is the verdict of the old rule; read by points a hand (the owner's criterion since 2026-12-01) they pass, and they are in level 7 (`docs/bot-weights.md`, "By points a hand"; this page, "Level 7: level 6 with the self-play weights").
 
 **Level 6 since 2026-12-01** is the chooser of the one-suit plan by the hand, judged by points a hand on two fresh ranges
 ("Whole-hand plans: the study", "The chooser by the hand"); level 7 is it with the self-play weights ("Level 7: level 6 with the

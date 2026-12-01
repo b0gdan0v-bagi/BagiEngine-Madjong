@@ -321,21 +321,21 @@ namespace BECore::Mahjong {
     /// Level 7: level 6 that also discards and claims by the weights tuned by self-play (`weighted`, `docs/bot-weights.md`, "The
     /// judged run (stage 4)"; the weights that a plan's steps replace are not read while the plan is active). Above level 6 by points
     /// a hand on two fresh ranges (`docs/bot-search.md`, "Level 7: level 6 with the self-play weights").
-    inline constexpr LevelProfile kLevel7Profile{
-        .weighted = true,
-        .wShanten = 7698,
-        .wAcceptance = 8,
-        .wKeep = 1,
-        .wSafe = 1,
-        .wClaimRank = 0,
-        .wClaimValue = 6229,
-        .wClaimMargin = 1358,
-        .wClaimWall = 0,
-        .wValueDiscard = 4,
-        .wValueClaim = 2,
-        .handPlan = kHandPlanOneSuit,
-        .planByHand = true,
-    };
+    inline constexpr LevelProfile kLevel7Profile = [] {
+        LevelProfile profile = kLevel6Profile;
+        profile.weighted = true;
+        profile.wShanten = 7698;
+        profile.wAcceptance = 8;
+        profile.wKeep = 1;
+        profile.wSafe = 1;
+        profile.wClaimRank = 0;
+        profile.wClaimValue = 6229;
+        profile.wClaimMargin = 1358;
+        profile.wClaimWall = 0;
+        profile.wValueDiscard = 4;
+        profile.wValueClaim = 2;
+        return profile;
+    }();
 
     /// The profile of each level 1..10, the order of strength; 8..10 are placeholders that play level 7 (nothing stronger is shown).
     inline constexpr const LevelProfile* kLevelProfiles[kLevelCount] = {

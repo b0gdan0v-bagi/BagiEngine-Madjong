@@ -484,10 +484,11 @@ How the classic's weights stand under the shipped presets: `docs/rule-effects.md
 
 ## Not done by this stage
 
-Left for the owner: **which levels, if any, take the weights**, and whether they become a named level (the verdict is "not stronger",
-so no constant and no arena player was added, and levels 6..10 stay `kNormalProfile`); the cost of a level that takes them (a decision
-with the value terms is about six times Normal's at depth 1: "Cost"); the hints and the coach explain Normal's order, and a weighted
-profile is not supported there; and **any more tuning, which is a new entry** on ranges of its own.
+As this stage left it: **which levels, if any, take the weights**, and whether they become a named level, were the owner's (the verdict
+then was "not stronger", so no constant and no arena player was added, and levels 6..10 stayed `kNormalProfile`). The owner's
+decision came later: level 7 takes them, and 8..10 play it ("By points a hand" below; its cost there is about 270 us a decision, about
+19 times level 6). Still open from this stage: the hints and the coach explain Normal's order, and a weighted profile is not supported
+there; and **any more tuning, which is a new entry** on ranges of its own.
 
 ## By points a hand (`mahjong-bot-weights-points`, 2026-12-01)
 
@@ -502,4 +503,3 @@ hand) on fresh ranges: **+2.21 and +2.15 +- 0.19 points a hand above level 6**, 
 against random seats, for 0.8 to 0.9 points of wins %; the rule and the table are `docs/bot-search.md`, "Level 7: level 6 with the
 self-play weights". So level 7 (`kLevel7Profile`) is level 6 with these weights, and 8..10 play it. A decision costs about 270 us in
 Release (the value terms), against 14 us for level 6. The hints and the coach still explain Normal's order and are never given it.
-

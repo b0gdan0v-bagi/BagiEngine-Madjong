@@ -293,6 +293,22 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(ComputerLevelTest, Level7IsLevel6WithTheWeightsOnly) {
+        LevelProfile unweighted = kLevel7Profile;
+        unweighted.weighted = false;
+        unweighted.wShanten = kNormalWeightShanten;
+        unweighted.wAcceptance = kNormalWeightAcceptance;
+        unweighted.wKeep = kNormalWeightKeep;
+        unweighted.wSafe = kNormalWeightSafe;
+        unweighted.wClaimRank = kNormalWeightClaimRank;
+        unweighted.wClaimValue = kNormalWeightClaimValue;
+        unweighted.wClaimMargin = kNormalWeightClaimMargin;
+        unweighted.wClaimWall = kNormalWeightClaimWall;
+        unweighted.wValueDiscard = kNormalWeightValueDiscard;
+        unweighted.wValueClaim = kNormalWeightValueClaim;
+        EXPECT_EQ(unweighted, kLevel6Profile);
+    }
+
     TEST(ComputerLevelTest, ExplicitNormalPlaysLikeTheDefaultOnSixWholeHands) {
         for (uint32_t seed = 900; seed < 903; ++seed) {
             ComputerTable byDefault(seed);
