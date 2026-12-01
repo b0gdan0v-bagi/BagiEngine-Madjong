@@ -6,6 +6,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/ShippedTableLayout.h>
 #include <tests/UiStyleTestSupport.h>
 
 /** The table as drawn (`Components/MahjongTableComponent.h`): the draw calls are read back through the fixture of `MahjongTableTestSupport.h`. Needs the engine services. */

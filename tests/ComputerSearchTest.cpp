@@ -629,10 +629,9 @@ namespace BECore::Mahjong::Tests {
             return [](const TableView&, MahjongRng&) { return Optional<HandModel>(HandModel()); };
         }
 
-        /// The first number world `index` of a run with `base` draws from its own rng (`DerivedSeed(base, 2 * index)` is the seed).
+        /// The first number world `index` of a run with `base` draws from its own rng.
         uint32_t FirstDrawOfWorld(uint32_t base, uint32_t index) {
-            MahjongRng mixer(base * kSearchSeedMixer + index * 2);
-            MahjongRng worldRng(mixer.Below(std::numeric_limits<uint32_t>::max()));
+            MahjongRng worldRng(DerivedSeed(base, index * 2));
             return worldRng.Below(kRngRange);
         }
 

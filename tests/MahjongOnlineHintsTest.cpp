@@ -215,7 +215,7 @@ namespace BECore::Mahjong::Tests {
         const uint64_t version = _game->GetSession().Version();
         PressHint();
         ASSERT_TRUE(AdviceShown());
-        const String expected = AdviceText(CoreManager::GetUIStrings(), server, *advice);
+        const String expected = AdviceText(CoreManager::GetUIStrings(), server.pendingTile, *advice);
         EXPECT_EQ(Var("hintAdvice"), String(expected.c_str(), expected.size()));
         EXPECT_EQ(_game->GetSession().Version(), version) << "a hint never moves the table";
         EXPECT_TRUE(Lists(ActionKind::Discard)) << "and sends nothing";
@@ -241,7 +241,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(advice->declareCalling);
         PressHint();
         ASSERT_TRUE(AdviceShown());
-        const String expected = AdviceText(CoreManager::GetUIStrings(), server, *advice);
+        const String expected = AdviceText(CoreManager::GetUIStrings(), server.pendingTile, *advice);
         EXPECT_EQ(Var("hintAdvice"), String(expected.c_str(), expected.size()));
     }
 

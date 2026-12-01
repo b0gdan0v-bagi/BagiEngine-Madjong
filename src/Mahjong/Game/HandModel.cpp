@@ -820,19 +820,23 @@ namespace BECore::Mahjong {
             return;
         }
         // The tile is taken from the kong: the owner keeps its pung and loses the fourth tile.
-        _hands[owner].RemoveConcealed(tile);
+        [[maybe_unused]] const bool removed = _hands[owner].RemoveConcealed(tile);
+        ASSERT(removed, "ResolveRobbery: the robbed tile is not in the owner's hand");
         _hands[robber].AddConcealed(tile);
         FinishWin(robber, tile, WinSource::RobbedKong, owner, false);
     }
 
     void HandModel::CompleteKong(Seat seat, Tile tile) {
         PlayerHand& hand = _hands[seat];
-        // The pung is there, and so is the fourth tile: a valid `_drawnTile` lies in the hand. So a pung that
-        // is missing is skipped silently and the result of `RemoveConcealed` is not looked at.
-        if (Meld* pung = FindPung(hand, tile)) {
+        // The caller guarantees an open pung of `tile` and the fourth tile in the hand: `UpgradeKong` takes only the drawn tile of a
+        // pung, and `Restore` refuses a robbed window without both.
+        Meld* pung = FindPung(hand, tile);
+        ASSERT(pung != nullptr, "CompleteKong: the seat has no open pung of the tile");
+        if (pung != nullptr) {
             pung->kind = MeldKind::Kong;
         }
-        hand.RemoveConcealed(tile);
+        [[maybe_unused]] const bool removed = hand.RemoveConcealed(tile);
+        ASSERT(removed, "CompleteKong: the fourth tile is not in the hand");
         Receive(seat, _wall.DrawLoose(), true);
     }
 
@@ -848,7 +852,8 @@ namespace BECore::Mahjong {
             meld.first = claim.chowFirst;
             for (const Tile member : ChowTiles(claim.chowFirst)) {
                 if (member != tile) {
-                    hand.RemoveConcealed(member);
+                    [[maybe_unused]] const bool removed = hand.RemoveConcealed(member);
+                    ASSERT(removed, "ExposeClaim: a tile of the chow is not in the hand");
                 }
             }
         } else {
@@ -856,7 +861,8 @@ namespace BECore::Mahjong {
             meld.first = tile;
             const int fromHand = claim.kind == ClaimKind::Kong ? kKongTilesFromHand : kPungTilesFromHand;
             for (int copy = 0; copy < fromHand; ++copy) {
-                hand.RemoveConcealed(tile);
+                [[maybe_unused]] const bool removed = hand.RemoveConcealed(tile);
+                ASSERT(removed, "ExposeClaim: a copy of the claimed tile is not in the hand");
             }
         }
         hand.melds.push_back(meld);

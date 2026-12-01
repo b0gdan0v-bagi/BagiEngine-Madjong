@@ -86,7 +86,7 @@ namespace BECore::Mahjong {
 
     /// Whether the `seats` member of a settlement (the breakdowns of the four hands, for the human reader) is written. The save leaves it
     /// out: a replay needs none and the saved text stays small.
-    enum class EventBreakdowns : uint8_t { Keep, Omit };
+    CORE_ENUM(EventBreakdowns, uint8_t, Keep, Omit)
 
     /// One event as the object of its line.
     void WriteEvent(JsonWriter& writer, const MatchLogEvent& event, EventBreakdowns breakdowns = EventBreakdowns::Keep);

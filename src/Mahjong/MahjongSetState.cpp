@@ -212,12 +212,8 @@ namespace BECore::Mahjong {
         }
 
         std::expected<void, ControlError> StartLog(MahjongGame& game, const SetStateLog& request) {
-            Match scratch;
-            if (const ReplayStatus replayed = ReplayMatchLog(request.events, scratch); !replayed) {
-                return InvalidParams(Format("the log does not replay: event {} ({})", replayed.error().index, EnumUtils<ReplayProblem>::ToString(replayed.error().problem)));
-            }
             if (const auto started = game.StartFromLog(request.events); !started) {
-                return InvalidParams(Format("the match did not start: event {} ({})", started.error().index, EnumUtils<ReplayProblem>::ToString(started.error().problem)));
+                return InvalidParams(Format("the log does not replay: event {} ({})", started.error().index, EnumUtils<ReplayProblem>::ToString(started.error().problem)));
             }
             return {};
         }

@@ -76,7 +76,7 @@ namespace BECore::Mahjong {
         }
     }
 
-    void WebUploadSink::Flush([[maybe_unused]] double nowSeconds) {
+    void WebUploadSink::Flush() {
         if (_state != WebUploadState::Active || _poster == nullptr) {
             return;
         }

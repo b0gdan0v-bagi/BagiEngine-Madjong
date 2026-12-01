@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BECore/UI/UIStrings.h>
+#include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Table/TableLayout.h>
 
 namespace BECore::Mahjong {
@@ -20,15 +21,13 @@ namespace BECore::Mahjong {
                                        float viewHeight = kViewHeight) noexcept;
 
     /// What a click on the hand does to the table.
-    enum class TapAction : uint8_t {
-        Nothing,
-        /// Select hand tile `TapOutcome::index`.
-        Select,
-        /// Discard hand tile `TapOutcome::index`.
-        Discard,
-        /// Drop the selection.
-        Clear,
-    };
+    CORE_ENUM(TapAction, uint8_t, Nothing,
+              /// Select hand tile `TapOutcome::index`.
+              Select,
+              /// Discard hand tile `TapOutcome::index`.
+              Discard,
+              /// Drop the selection.
+              Clear)
 
     struct TapOutcome {
         TapAction action = TapAction::Nothing;

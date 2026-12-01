@@ -418,12 +418,6 @@ namespace BECore::Mahjong::Tests {
         ExpectError(Replaced(FileXml(), "inset=\"0.125\"/>", Format("inset=\"0.125\">{}</Shape>", kFreeXml)), {"shape 'Wide'", "no zones of its own"});
     }
 
-    TEST(TableLayoutSpecTest, TheLayoutWithoutASpecReadsTheActiveOne) {
-        ASSERT_EQ(ActiveTableLayoutSpec(), &ShippedTableLayoutSpec());
-        const TableInput input = MixedTable(1, TableProfile{});
-        ExpectSameLayouts(MakeTableLayout(input), MakeTableLayout(input, ShippedTableLayoutSpec()), "active spec");
-    }
-
     TEST(TableLayoutSpecTest, ASpecThatDoesNotDescribeTheShapeGivesNoSlots) {
         const TableLayoutSpec empty;
         const TableLayout layout = MakeTableLayout(WorstTable(2, TableProfile{}, false), empty);
@@ -576,15 +570,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(problems.empty());
     }
 
-    /// `OfferTableLayoutSpec` sets a process-wide spec: each test puts the shipped one back.
     class TableLayoutOfferTest : public ::testing::Test {
     protected:
         void SetUp() override {
             ASSERT_TRUE(LoadShippedTableLayoutDocument(_document));
-        }
-
-        void TearDown() override {
-            SetActiveTableLayoutSpec(&ShippedTableLayoutSpec());
         }
 
         /// The `attribute` of the `zone` of seat `position` in the shape `shape` of the document.
@@ -594,53 +583,61 @@ namespace BECore::Mahjong::Tests {
             return seat.child(zone).attribute(attribute);
         }
 
+        /// The document judged against `inUse`, by default the shipped spec.
+        TableLayoutOfferResult Offer(const TableLayoutSpec* inUse = &ShippedTableLayoutSpec()) const {
+            return OfferTableLayoutSpec(_document.document_element(), inUse);
+        }
+
         pugi::xml_document _document;
     };
 
-    TEST_F(TableLayoutOfferTest, ASoundFileThatIsTheActiveSpecIsUnchanged) {
-        const TableLayoutOfferResult offer = OfferTableLayoutSpec(_document.document_element());
+    TEST_F(TableLayoutOfferTest, ASoundFileThatIsTheSpecInUseIsUnchanged) {
+        const TableLayoutOfferResult offer = Offer();
         EXPECT_EQ(offer.outcome, TableLayoutOffer::Unchanged);
         EXPECT_TRUE(offer.errors.empty());
-        EXPECT_EQ(ActiveTableLayoutSpec(), &ShippedTableLayoutSpec());
+        EXPECT_FALSE(offer.spec.has_value());
     }
 
-    TEST_F(TableLayoutOfferTest, ASoundFileThatDiffersBecomesTheActiveSpecOnce) {
+    TEST_F(TableLayoutOfferTest, ASoundFileThatDiffersIsAppliedOnce) {
         pugi::xml_attribute x = Attribute("Landscape", 2, "Hand", "x");
         const String shipped = x.value();
         const float moved = x.as_float() + 1.0f / kViewWidth;  // one design unit: another table, still a sound one
         ASSERT_TRUE(x.set_value(moved));
-        const TableLayoutOfferResult offer = OfferTableLayoutSpec(_document.document_element());
+        const TableLayoutOfferResult offer = Offer();
         ASSERT_EQ(offer.outcome, TableLayoutOffer::Applied) << (offer.errors.empty() ? "" : offer.errors.front().c_str());
-        ASSERT_NE(ActiveTableLayoutSpec(), nullptr);
-        EXPECT_NE(ActiveTableLayoutSpec(), &ShippedTableLayoutSpec());
-        EXPECT_FLOAT_EQ(ActiveTableLayoutSpec()->Shape(TableShape::Landscape).seats[2].hand.rect.x, moved);
-        EXPECT_EQ(OfferTableLayoutSpec(_document.document_element()).outcome, TableLayoutOffer::Unchanged);
+        ASSERT_TRUE(offer.spec.has_value());
+        EXPECT_FLOAT_EQ(offer.spec->Shape(TableShape::Landscape).seats[2].hand.rect.x, moved);
+        const TableLayoutOfferResult again = Offer(&*offer.spec);
+        EXPECT_EQ(again.outcome, TableLayoutOffer::Unchanged);
+        EXPECT_FALSE(again.spec.has_value());
         // and back to what the file said
         ASSERT_TRUE(x.set_value(shipped.c_str()));
-        EXPECT_EQ(OfferTableLayoutSpec(_document.document_element()).outcome, TableLayoutOffer::Applied);
-        EXPECT_EQ(*ActiveTableLayoutSpec(), ShippedTableLayoutSpec());
+        const TableLayoutOfferResult back = Offer(&*offer.spec);
+        ASSERT_EQ(back.outcome, TableLayoutOffer::Applied);
+        ASSERT_TRUE(back.spec.has_value());
+        EXPECT_EQ(*back.spec, ShippedTableLayoutSpec());
     }
 
-    TEST_F(TableLayoutOfferTest, AFileThatDoesNotReadIsRefusedAndTheLastGoodSpecStays) {
+    TEST_F(TableLayoutOfferTest, AFileThatDoesNotReadIsRefusedAndGivesNoSpec) {
         ASSERT_TRUE(Attribute("Portrait", 1, "Bonus", "w").set_value("wide"));
-        const TableLayoutOfferResult offer = OfferTableLayoutSpec(_document.document_element());
+        const TableLayoutOfferResult offer = Offer();
         EXPECT_EQ(offer.outcome, TableLayoutOffer::Rejected);
         ExpectProblem(offer.errors, {"shape 'Portrait'", "seat 1", "Bonus", "attribute 'w'", "'wide' is not a number"});
-        EXPECT_EQ(ActiveTableLayoutSpec(), &ShippedTableLayoutSpec());
+        EXPECT_FALSE(offer.spec.has_value());
     }
 
-    TEST_F(TableLayoutOfferTest, AFileThatReadsButIsNotASoundTableIsRefusedAndTheLastGoodSpecStays) {
+    TEST_F(TableLayoutOfferTest, AFileThatReadsButIsNotASoundTableIsRefusedAndGivesNoSpec) {
         // the discards of the viewer on the discards of the top seat
         for (const char* attribute : {"x", "y", "w", "h"}) {
             ASSERT_TRUE(Attribute("Landscape", 0, "Discards", attribute).set_value(Attribute("Landscape", 2, "Discards", attribute).value()));
         }
-        const TableLayoutOfferResult offer = OfferTableLayoutSpec(_document.document_element());
+        const TableLayoutOfferResult offer = Offer();
         EXPECT_EQ(offer.outcome, TableLayoutOffer::Rejected);
         ExpectProblem(offer.errors, {"shape 'Landscape'", "the discard block of position 0", "overlaps", "the discard block of position 2"});
-        EXPECT_EQ(ActiveTableLayoutSpec(), &ShippedTableLayoutSpec());
+        EXPECT_FALSE(offer.spec.has_value());
     }
 
-    TEST_F(TableLayoutOfferTest, AFreeRegionOnATileIsRefusedAndTheLastGoodSpecStaysAFreeOneIsApplied) {
+    TEST_F(TableLayoutOfferTest, AFreeRegionOnATileIsRefusedAFreeOneIsApplied) {
         pugi::xml_node landscape = _document.document_element().find_child_by_attribute("Shape", "name", "Landscape");
         pugi::xml_node region = landscape.append_child("Free");
         region.append_attribute("name") = "table.test";
@@ -648,33 +645,33 @@ namespace BECore::Mahjong::Tests {
         region.append_attribute("y") = "0.9";
         region.append_attribute("w") = "0.1";
         region.append_attribute("h") = "0.08";
-        const TableLayoutOfferResult refused = OfferTableLayoutSpec(_document.document_element());
+        const TableLayoutOfferResult refused = Offer();
         EXPECT_EQ(refused.outcome, TableLayoutOffer::Rejected);
         ExpectProblem(refused.errors, {"shape 'Landscape'", "free region 'table.test'", "hand tile of position 0"});
-        EXPECT_EQ(ActiveTableLayoutSpec(), &ShippedTableLayoutSpec());
+        EXPECT_FALSE(refused.spec.has_value());
 
         region.attribute("x").set_value("0.01");
         region.attribute("y").set_value("0.01");
         region.attribute("w").set_value("0.2");
         region.attribute("h").set_value("0.1");
-        const TableLayoutOfferResult applied = OfferTableLayoutSpec(_document.document_element());
+        const TableLayoutOfferResult applied = Offer();
         ASSERT_EQ(applied.outcome, TableLayoutOffer::Applied) << (applied.errors.empty() ? "" : applied.errors.front().c_str());
-        ASSERT_NE(ActiveTableLayoutSpec(), nullptr);
-        ASSERT_EQ(ActiveTableLayoutSpec()->Shape(TableShape::Landscape).freeRegions.size(), ShippedTableLayoutSpec().Shape(TableShape::Landscape).freeRegions.size() + 1);
-        EXPECT_STREQ(ActiveTableLayoutSpec()->Shape(TableShape::Landscape).freeRegions.back().name.c_str(), "table.test");
-        EXPECT_EQ(OfferTableLayoutSpec(_document.document_element()).outcome, TableLayoutOffer::Unchanged);
+        ASSERT_TRUE(applied.spec.has_value());
+        const Vector<FreeRegion>& free = applied.spec->Shape(TableShape::Landscape).freeRegions;
+        ASSERT_EQ(free.size(), ShippedTableLayoutSpec().Shape(TableShape::Landscape).freeRegions.size() + 1);
+        EXPECT_STREQ(free.back().name.c_str(), "table.test");
+        EXPECT_EQ(Offer(&*applied.spec).outcome, TableLayoutOffer::Unchanged);
     }
 
-    TEST_F(TableLayoutOfferTest, AnOfferWithNoActiveSpecAppliesAndARefusalAfterAnApplyKeepsTheApplied) {
-        SetActiveTableLayoutSpec(nullptr);
-        ASSERT_EQ(OfferTableLayoutSpec(_document.document_element()).outcome, TableLayoutOffer::Applied);
-        const TableLayoutSpec* applied = ActiveTableLayoutSpec();
-        ASSERT_NE(applied, nullptr);
-        EXPECT_EQ(*applied, ShippedTableLayoutSpec());
+    TEST_F(TableLayoutOfferTest, AnOfferWithNoSpecInUseAppliesAndARefusalGivesNoSpec) {
+        const TableLayoutOfferResult first = Offer(nullptr);
+        ASSERT_EQ(first.outcome, TableLayoutOffer::Applied);
+        ASSERT_TRUE(first.spec.has_value());
+        EXPECT_EQ(*first.spec, ShippedTableLayoutSpec());
         ASSERT_TRUE(Attribute("Narrow", 3, "Hand", "x").set_value("2"));
-        EXPECT_EQ(OfferTableLayoutSpec(_document.document_element()).outcome, TableLayoutOffer::Rejected);
-        EXPECT_EQ(ActiveTableLayoutSpec(), applied);
-        EXPECT_EQ(*applied, ShippedTableLayoutSpec());
+        const TableLayoutOfferResult refused = Offer(&*first.spec);
+        EXPECT_EQ(refused.outcome, TableLayoutOffer::Rejected);
+        EXPECT_FALSE(refused.spec.has_value());
     }
 
 }  // namespace BECore::Mahjong::Tests

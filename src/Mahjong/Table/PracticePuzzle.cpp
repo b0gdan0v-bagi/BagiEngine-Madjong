@@ -1,7 +1,6 @@
 #include "PracticePuzzle.h"
 
 #include <Mahjong/Game/ComputerPlayer.h>
-#include <Mahjong/Table/Hints.h>
 
 namespace BECore::Mahjong {
 
@@ -125,7 +124,7 @@ namespace BECore::Mahjong {
         if (view.own.callingDeclared || HasDeclaredOpponent(view) || IsNearSevenPairs(view)) {
             return std::nullopt;
         }
-        Optional<Explanation> explained = ExplainAdviceFor(view);
+        Optional<Explanation> explained = ExplainAdvice(view);
         if (!explained.has_value() || !explained->turn.has_value() || explained->turn->step != TurnStep::Discard) {
             return std::nullopt;
         }

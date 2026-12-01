@@ -63,9 +63,12 @@ namespace BECore::Mahjong {
     /// The shipped preset of that name, or null. Allocates nothing after the first call.
     [[nodiscard]] const RulePreset* FindRulePreset(StringView name);
 
+    /// Which half of a preset's name and hash is wrong.
+    CORE_ENUM(PresetIdentityErrorKind, uint8_t, UnknownName, WrongHash)
+
     /// Why a name and a hash text name no shipped preset.
     struct PresetIdentityError {
-        enum class Kind : uint8_t { UnknownName, WrongHash };
+        using Kind = PresetIdentityErrorKind;
         Kind kind = Kind::UnknownName;
         /// The preset of the name for `WrongHash` (so the caller can say what its hash is), null for `UnknownName`.
         const RulePreset* preset = nullptr;

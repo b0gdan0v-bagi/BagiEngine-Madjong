@@ -53,15 +53,15 @@ namespace BECore::Mahjong {
         const TableSession* _room = nullptr;
     };
 
-    /// `name`, and the word `seat.you` after it when `seat` is "you".
+    /// `name`, put into the sentence `seat.markedYou` when `seat` is "you".
     [[nodiscard]] inline String MarkYou(const UIStrings& strings, String name, Seat seat, const SeatWho& who) {
         if (who.IsYou(seat)) {
-            name += Tr(strings, "seat.you");
+            return Tr(strings, "seat.markedYou", {{"name", name}});
         }
         return name;
     }
 
-    /// `SeatName`, and the word `seat.you` after it for "you"; a person with a name in a room has it instead of the number ("Ann (South)").
+    /// `SeatName`, marked for "you" (`MarkYou`); a person with a name in a room has it instead of the number ("Ann (South)").
     [[nodiscard]] inline String SeatLabel(const UIStrings& strings, Seat seat, Wind wind, const SeatWho& who) {
         if (const String* player = who.PlayerName(seat)) {
             return MarkYou(strings, Tr(strings, "seat.playerWind", {{"name", *player}, {"wind", WindName(strings, wind)}}), seat, who);
@@ -69,7 +69,7 @@ namespace BECore::Mahjong {
         return MarkYou(strings, SeatName(strings, seat, wind), seat, who);
     }
 
-    /// "Seat 2" without the wind (where the wind would name the wrong deal), or the name of the player in a room, and the word `seat.you` for "you".
+    /// "Seat 2" without the wind (where the wind would name the wrong deal), or the name of the player in a room, marked for "you" (`MarkYou`).
     [[nodiscard]] inline String SeatLabel(const UIStrings& strings, Seat seat, const SeatWho& who) {
         if (const String* player = who.PlayerName(seat)) {
             return MarkYou(strings, *player, seat, who);

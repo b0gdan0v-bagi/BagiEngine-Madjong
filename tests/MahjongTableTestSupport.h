@@ -35,6 +35,7 @@
 #include <tests/SessionTestSupport.h>
 #include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
+#include <tests/ShippedTableLayout.h>
 #include <tests/StringsTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -520,6 +521,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(_game, nullptr);
             _table = MahjongTableComponent::GetActive();
             ASSERT_NE(_table, nullptr);
+            _table->UseLayoutSpec(ShippedTableLayoutSpec());  // `config/` is not mounted, so the table gets no spec of its own
             // The game's `config/` is not mounted, so the HUD's data is offered from the source tree: `MoveLine` and `MatchOver` show as in the game
             MahjongHudComponent* hud = MahjongHudComponent::GetActive();
             ASSERT_NE(hud, nullptr);

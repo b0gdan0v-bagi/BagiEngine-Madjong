@@ -77,6 +77,20 @@ namespace BECore::Mahjong::Tests {
                 }
             }
 
+            /// Plays the local match, its people too (the first listed action), to the end of a hand.
+            void PlayToHandOver() {
+                TableSession& session = game->GetLocalSession();
+                for (int step = 0; step < kActionLimitPerMatch && session.GetPhase() != SessionPhase::HandOver; ++step) {
+                    session.RunComputers();
+                    if (session.GetPhase() == SessionPhase::Playing) {
+                        const Vector<HandAction> legal = game->GetLocalMatch().Hand().LegalActions(session.Actor());
+                        ASSERT_FALSE(legal.empty());
+                        ASSERT_TRUE(session.PerformPerson(legal.front()).has_value());
+                    }
+                }
+                ASSERT_EQ(session.GetPhase(), SessionPhase::HandOver);
+            }
+
             /// The hand a seat holds as the match has it, for a comparison of two games.
             Vector<Tile> HandOf(const MahjongGame& other, Seat seat) const {
                 return other.GetLocalMatch().Hand().GetHand(seat).concealed;
@@ -193,16 +207,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameSetStateTest, AnAcceptedSetStateClosesTheReviewOfTheHandBefore) {
         ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 3, "seats": "PCCC"})"));
-        TableSession& session = game->GetLocalSession();
-        for (int step = 0; step < kActionLimitPerMatch && session.GetPhase() != SessionPhase::HandOver; ++step) {
-            session.RunComputers();
-            if (session.GetPhase() == SessionPhase::Playing) {
-                const Vector<HandAction> legal = game->GetLocalMatch().Hand().LegalActions(session.Actor());
-                ASSERT_FALSE(legal.empty());
-                ASSERT_TRUE(session.PerformPerson(legal.front()).has_value());
-            }
-        }
-        ASSERT_EQ(session.GetPhase(), SessionPhase::HandOver);
+        ASSERT_NO_FATAL_FAILURE(PlayToHandOver());
         game->OpenReview();
         ASSERT_TRUE(game->IsReviewOpen());
 
@@ -318,6 +323,20 @@ namespace BECore::Mahjong::Tests {
             const ReplayStatus replayed = ReplayMatchLog(prefix, match);
             EXPECT_TRUE(replayed.has_value());
             return match;
+        }
+
+        /// Gives the first action of `events` to the next seat, so that the log stops replaying there; the index of that event.
+        size_t MoveTheFirstActionToTheNextSeat(Vector<MatchLogEvent>& events) {
+            size_t at = 0;
+            while (at < events.size() && events[at].kind != MatchLogKind::Action) {
+                ++at;
+            }
+            if (at == events.size()) {
+                ADD_FAILURE() << "the log has no action";
+                return at;
+            }
+            events[at].seat = (events[at].seat + 1) % kSeatCount;
+            return at;
         }
 
         /// The request of `options` (an object) with the `log`.
@@ -468,12 +487,7 @@ namespace BECore::Mahjong::Tests {
         const String garbled = Format("{}not json\n", text);
 
         Vector<MatchLogEvent> altered = events;
-        size_t actionAt = 0;
-        while (actionAt < altered.size() && altered[actionAt].kind != MatchLogKind::Action) {
-            ++actionAt;
-        }
-        ASSERT_LT(actionAt, altered.size());
-        altered[actionAt].seat = (altered[actionAt].seat + 1) % kSeatCount;  // not that seat's turn
+        const size_t actionAt = MoveTheFirstActionToTheNextSeat(altered);
         const String alteredText = TextOf(altered, altered.size());
 
         const Vector<String> requests = {
@@ -494,8 +508,52 @@ namespace BECore::Mahjong::Tests {
         }
         const auto refused = SetStateText(*control, LogRequest(alteredText, "{}"));
         ASSERT_FALSE(refused.has_value());
-        EXPECT_NE(String(refused.error().message.c_str()).find(Format("event {}", actionAt).c_str()), String::npos) << refused.error().message.c_str();
+        EXPECT_EQ(String(refused.error().message.c_str()), Format("the log does not replay: event {} (ActionRefused)", actionAt));
         EXPECT_EQ(game->GetSeats(), *ReadSeats("PCCC")) << "a refused log keeps the seats";
+    }
+
+    TEST_F(MahjongGameSetStateLogTest, ARefusedLogLeavesTheMatchItsRecordingAndTheChoices) {
+        FakeUploadSink sink;
+        game->GetUpload().SetSink(&sink);
+        game->GetUpload().SetConsent(UploadConsent::Granted, false);
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 3, "seats": "PCCC", "hands": 8, "level": 2})"));
+        ASSERT_NO_FATAL_FAILURE(PlayToHandOver());
+        ASSERT_TRUE(game->SetTheme("navy"_intern));
+        UIThemes& themes = CoreManager::GetUIThemes();
+        ASSERT_TRUE(themes.SetTheme("classic"_intern));
+        game->OpenSetup();
+        const String before = String(State().Text());
+        const uint64_t starts = game->GetLocalSession().StartCount();
+        const SeatLevels levels = game->GetLevels();
+        const Path logFile = game->GetMatchLog().FilePath();
+        const String logged = BECore::Tests::ReadFile(logFile);
+
+        Vector<MatchLogEvent> altered = events;
+        MoveTheFirstActionToTheNextSeat(altered);
+        ASSERT_FALSE(SetStateText(*control, LogRequest(TextOf(altered, altered.size()), R"({"seats": "CCCC", "levels": [9, 9, 9, 9]})")).has_value());
+
+        EXPECT_EQ(String(State().Text()), before);
+        EXPECT_EQ(game->GetLocalSession().StartCount(), starts);
+        EXPECT_TRUE(game->CanReview()) << "the match is still recorded";
+        EXPECT_TRUE(game->GetUpload().IsRecording());
+        EXPECT_EQ(game->GetMatchLog().FilePath(), logFile);
+        EXPECT_EQ(BECore::Tests::ReadFile(logFile), logged);
+        EXPECT_EQ(game->GetSeats(), *ReadSeats("PCCC"));
+        EXPECT_EQ(game->GetLevels(), levels);
+        EXPECT_EQ(game->GetSettings().handsPerMatch, kShortMatchHands);
+        EXPECT_TRUE(game->IsSetupOpen());
+        EXPECT_EQ(themes.GetTheme(), "classic"_intern) << "nothing was started, so nothing was applied";
+        game->GetUpload().SetSink(nullptr);
+    }
+
+    TEST_F(MahjongGameSetStateLogTest, AStartFromAPositionOrFromALogShowsTheThemeOfTheGame) {
+        ASSERT_TRUE(game->SetTheme("navy"_intern));
+        UIThemes& themes = CoreManager::GetUIThemes();
+        for (const String& request : {DealRequest(MakeSamplePosition().deal), LogRequest(TextOf(events, AfterHand(1)))}) {
+            ASSERT_TRUE(themes.SetTheme("classic"_intern));
+            ASSERT_NO_FATAL_FAILURE(Set(request));
+            EXPECT_EQ(themes.GetTheme(), "navy"_intern) << request.c_str();
+        }
     }
 
     TEST_F(MahjongGameSetStateLogTest, TheLogTheGameWritesIsThePrefixAndWhatIsPlayedNext) {

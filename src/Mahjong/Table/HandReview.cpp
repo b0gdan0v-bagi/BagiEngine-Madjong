@@ -40,7 +40,7 @@ namespace BECore::Mahjong {
                 decision.eventIndex = index;
                 decision.before = MakeTableView(match.Hand(), event.seat);
                 decision.taken = event.action;
-                decision.explained = ExplainAdviceFor(decision.before);
+                decision.explained = ExplainAdvice(decision.before);
                 decision.note = JudgeMove(decision.before, decision.taken);
                 if (CanJudge(decision.before, decision.taken)) {
                     ++_review.tally.moves;

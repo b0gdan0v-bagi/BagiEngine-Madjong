@@ -40,7 +40,7 @@ namespace BECore::Mahjong::Tests {
         /// The winning tiles as the notation separated by spaces.
         String Waits(const String& hand, int meldCount = kNoMelds) {
             String text;
-            for (const Tile tile : WinningTiles(Counts(hand), meldCount)) {
+            for (const Tile tile : WinningTiles(Counts(hand), meldCount, TileCounts{})) {
                 text += text.empty() ? "" : " ";
                 AppendFormat(text, "{}", ToString(tile));
             }
@@ -313,7 +313,7 @@ namespace BECore::Mahjong::Tests {
         }
         const TileCounts counts = CountTiles(hand.concealed);
 
-        EXPECT_EQ(WinningTiles(counts, kOneMeld).size(), 1u);  // without the meld tiles the fifth copy would be offered
+        EXPECT_EQ(WinningTiles(counts, kOneMeld, TileCounts{}).size(), 1u);  // without the meld tiles the fifth copy would be offered
         EXPECT_TRUE(WinningTiles(counts, kOneMeld, CountMeldTiles(hand.melds)).empty());
         EXPECT_TRUE(WinningTiles(hand).empty());
     }

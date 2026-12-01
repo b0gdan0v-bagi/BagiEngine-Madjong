@@ -47,7 +47,7 @@ namespace BECore::Mahjong {
         Vector<String> footer;
     };
 
-    /// The card of the advice `explained` (`ExplainAdviceFor(view)`) on `view`; `tally` (`CardTallyText`, maybe empty) is the last line.
+    /// The card of the advice `explained` (`ExplainAdvice(view)`) on `view`; `tally` (`CardTallyText`, maybe empty) is the last line.
     [[nodiscard]] HintCard MakeAdviceCard(const UIStrings& strings, const TableView& view, const Explanation& explained, StringView tally);
 
     /// The card of a coach's note: the computer's choice and the person's move with the numbers of `JudgeMove`, `tally` as the last line.
