@@ -106,6 +106,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(serialized);
         pugi::xml_document classic;
         ASSERT_TRUE(classic.load_file((ShippedConfigDirectory() / "rules" / "MahjongRulesClassic.xml").CStr()));
+        // The score table is no field of `RuleSet` (`ScoreTableReaderTest`)
+        ASSERT_TRUE(classic.document_element().remove_child("table"));
 
         Vector<String> fields;
         CollectAttributes(serialized, String(), fields);
@@ -226,6 +228,7 @@ namespace BECore::Mahjong::Tests {
             {R"(<rules name="x" rouding="5"/>)", "'x': rouding", "Unknown attribute"},
             {R"(<rules name="x"><doubles oneSuit="0"/></rules>)", "'x': doubles.oneSuit", "Unknown attribute"},
             {R"(<rules name="x"><bonus/></rules>)", "'x': bonus", "Unknown element"},
+            {R"(<rules name="x" table="classic"/>)", "'x': table", "not an attribute"},
             {R"(<rules name="x" rounding="ten"/>)", "'x': rounding", "ten"},
             {R"(<rules name="x"><play callingRequired="no"/></rules>)", "'x': play.callingRequired", "no"},
             {R"(<rules name="x"><points win="2.5"/></rules>)", "'x': points.win", "2.5"},

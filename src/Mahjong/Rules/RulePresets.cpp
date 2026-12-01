@@ -4,6 +4,7 @@
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <Generated/MahjongRulePresetFiles.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Rules/ScoreTableReader.h>
 
 namespace BECore::Mahjong {
 
@@ -157,6 +158,11 @@ namespace BECore::Mahjong {
         reader.SetDiagnostics(DiagnosticsMode::Error);
         reader.NoteKnownKey(kNameAttribute);
         reader.NoteKnownKey(kBaseAttribute);
+        // The score table is an element beside the values, which their reader passes over
+        if (document.document_element().attribute(kScoreTableElement.data())) {
+            return std::unexpected(Format("rules preset '{}': {}: is an element, not an attribute", head->name, kScoreTableElement));
+        }
+        reader.NoteKnownKey(kScoreTableElement);
         rules.Deserialize(reader);
         reader.FinishLoad();
         if (reader.HasErrors()) {

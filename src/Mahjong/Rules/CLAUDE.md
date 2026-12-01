@@ -14,6 +14,20 @@ The scoring, the payments and the conditions of a win are still C++ in `../Game/
 - **Strict:** an unknown key, a bad value, a name used twice in one element (the XML reader would drop the second without a word), rules no match starts with at the default settings and a rounding above the default limit are errors.
 - A file of one's own, outside the build, is given to a tool as `--rules=<file>` (`ToolsCommon/RulesOption`); the game and the server know the shipped names only.
 
+## The score table
+
+`ScoreTableReader.h` reads the element `table` of a preset file into a `ScoreRuleTable` (`../Game/ScoreTable.h`); the classic file holds the table of the classic. The game still scores in C++.
+
+- **Groups** are child elements, one per family of lines: `winner`, `setPoints`, `pair`, `bonusPoints`, `setDoubles`, `suits`, `bonusDoubles`, `shape`, `circumstances`. The order of the groups is fixed (the order in a file says nothing); `winner`, `shape` and `circumstances` are of a winner only.
+- **A row** is `<line kind tile when points doubles>`: `kind` a `ScoreKind`; `when` a condition (absent: always); `points`, `doubles` numbers (absent: 0); `tile` what the line is about: `winning` (any group), `set` (`setPoints`, `setDoubles`), `tile` (`pair`, `bonusPoints`, `bonusDoubles`), `pair` (`shape`); absent: no tile. **Row order is line order inside a group.** A kind may stand in any group and among the limits, once in each.
+- **Limits:** `<limits><limit kind when score>`; **row order is priority**.
+- **Totals:** `<totals raw cap score>`, evaluated in this order, each result stored for the next (`total.raw`, `total.cap`).
+- **Formulas** are computed values (`engine/src/Modules/BECore/Values/`) over the facts of `../Game/ScoreFacts.h`; the group decides the levels (`ScoreScope`), and the `pair` group has no `lines`. A parameter is read from `rules` (`rules.points.win`), so a preset changes it as a value. `&&` and `<` are XML-escaped; a long formula may break across lines.
+- **Over a base** a file lists only what changes: a row is found by group and kind and replaced attribute by attribute (an attribute cannot be taken away, only set); `off="true"` removes it; a new row goes to the end of its group, or `before="Kind"`, a row the group has at that point; a new limit row needs `score`. `totals` is replaced per attribute. A moved row is `off` in one preset and added again in one based on it.
+- **A table with no base** has every group (an empty element for none), `limits` and the three `totals`.
+- **Load errors** name the preset, the group, the row, the attribute and for a formula its column: an unknown element, attribute, kind or tile source, one the group has not, a name written twice, a kind twice in a group, `off` of a row the base lacks or with another attribute, `before` on a row the base has or naming none, a formula the compiler refuses. There is no `payment`, `win` or `claim` element: those are C++.
+- **Identity:** the canonical text of a table is its rows in order with every formula as `PrintExpression` writes it, so comments, spaces, attribute order and spare parentheses move nothing. Equal texts give one object, which lives as long as the process: tables compare by pointer.
+
 ## The tile set
 
 `flowers` of a preset says its match is played with the 144-tile set. A hand reads `MahjongSettings::flowers` alone, which `ApplyPreset` sets: on under such a preset; under any other it stays on only when something else turned it on (the `flowers` option beside rules without them), so the tiles a preset brought go with it. Settings with flowers in the rules and the switch off are not playable (`IsPlayable`), so no start, log or request makes a preset name mean another tile set.

@@ -68,7 +68,7 @@ namespace BECore::Mahjong {
      * changed once it is made and is shared by pointer. Its formulas are asked for any input and what they answer is not bounded:
      * the scorer clamps it.
      */
-    struct ScoreTable {
+    struct ScoreRuleTable {
         /// The rows of each group, in line order
         Array<Vector<ScoreLineRow>, kScoreGroupCount> groups;
         /// In priority order: a winner scores the first row that holds
