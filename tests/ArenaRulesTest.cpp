@@ -19,6 +19,11 @@ namespace BECore::Mahjong::Arena {
         /// A preset of its own: winning is worth more than in the classic.
         constexpr StringView kRichWinFile = R"(<rules name="rich-win" base="classic"><points win="60"/></rules>)";
 
+        /// A preset with formulas of its own: a win needs no declaration, and only the seat that gave the winning tile, or every seat
+        /// after a self-draw, pays the winner.
+        constexpr StringView kGiverPaysFile =
+            R"x(<rules name="giver-pays" base="classic"><table><payment amount="select(pay.payeeWins &amp;&amp; (pay.selfDraw || pay.payerGaveWin), pay.payeeScore, 0)"/><win may="true"/></table></rules>)x";
+
         /// A folder with preset files written into it.
         struct PresetFolder {
             const BECore::Tests::TestTempFolder folder{"MahjongArenaRules"};
@@ -178,6 +183,27 @@ namespace BECore::Mahjong::Arena {
             pointsDiffer = pointsDiffer || one.pointsOfFocus != other.pointsOfFocus;
         }
         EXPECT_TRUE(pointsDiffer);
+    }
+
+    TEST(ArenaRulesTest, APresetsFormulasMoveThePointsAndNotTheBytesOfTheThreadCount) {
+        const PresetFolder files;
+        const String path = files.Write("giver.xml", kGiverPaysFile);
+        const ArenaResult classic = PlayUnder(MahjongSettings{});
+        const ArenaResult variant = PlayUnder(SettingsOf(path));
+        ASSERT_EQ(classic.focus.size(), size_t{1});
+        ASSERT_EQ(variant.focus.size(), size_t{1});
+        ASSERT_EQ(classic.focus[0].rows.size(), variant.focus[0].rows.size());
+        bool pointsDiffer = false;
+        for (size_t index = 0; index < classic.focus[0].rows.size(); ++index) {
+            pointsDiffer = pointsDiffer || classic.focus[0].rows[index].pointsOfFocus != variant.focus[0].rows[index].pointsOfFocus;
+        }
+        EXPECT_TRUE(pointsDiffer);
+
+        const String rules = Format("--rules={}", path);
+        const String seeds = Format("--seeds={}", kSeeds);
+        const String one = Output({rules, seeds, "--json", "--jobs=1"});
+        EXPECT_EQ(Output({rules, seeds, "--json", "--jobs=3"}), one);
+        ExpectContains(one, "giver-pays");
     }
 
     TEST(ArenaRulesTest, TheTableStatisticsPlayUnderTheRules) {

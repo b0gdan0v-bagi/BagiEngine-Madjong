@@ -1,5 +1,7 @@
 #include "ActionButtons.h"
 
+#include <Mahjong/Game/RuleQuestions.h>
+
 namespace BECore::Mahjong {
 
     namespace {
@@ -26,11 +28,11 @@ namespace BECore::Mahjong {
         static_assert(kChowButtons + static_cast<int>(ButtonKind::ClaimChow0) == static_cast<int>(ButtonKind::Pass));
         static_assert(kConcealedKongButtons + static_cast<int>(ButtonKind::ConcealedKong0) == static_cast<int>(ButtonKind::UpgradeKong));
 
-        ButtonState& Show(ActionButtons& buttons, ButtonKind kind, const HandAction& action, const PlayRules& play) {
+        ButtonState& Show(ActionButtons& buttons, ButtonKind kind, const HandAction& action, const RuleSet& rules) {
             ButtonState& button = buttons[kind];
             button.shown = true;
             button.action = action;
-            button.hintKey = HintKey(kind, play);
+            button.hintKey = HintKey(kind, rules);
             return button;
         }
 
@@ -64,8 +66,8 @@ namespace BECore::Mahjong {
         return std::nullopt;
     }
 
-    StringView HintKey(ButtonKind kind, const PlayRules& play) noexcept {
-        if (kind == ButtonKind::Declare && !play.callingRequired) {
+    StringView HintKey(ButtonKind kind, const RuleSet& rules) noexcept {
+        if (kind == ButtonKind::Declare && IsCallingOptional(rules)) {
             return "hint.Declare.optional";
         }
         return SpecOf(kind).hintKey;
@@ -75,11 +77,11 @@ namespace BECore::Mahjong {
         return Tr(strings, SpecOf(kind).wordKey);
     }
 
-    String HintOf(const UIStrings& strings, ButtonKind kind, const PlayRules& play) {
-        return Tr(strings, HintKey(kind, play));
+    String HintOf(const UIStrings& strings, ButtonKind kind, const RuleSet& rules) {
+        return Tr(strings, HintKey(kind, rules));
     }
 
-    ActionButtons MakeActionButtons(const Vector<HandAction>& legal, Optional<Tile> pendingTile, const PlayRules& play) {
+    ActionButtons MakeActionButtons(const Vector<HandAction>& legal, Optional<Tile> pendingTile, const RuleSet& rules) {
         const Tile pending = pendingTile.value_or(Tile{});
         ActionButtons buttons;
         int chows = 0;
@@ -90,43 +92,43 @@ namespace BECore::Mahjong {
                     if (action.declareCalling) {
                         // The flag is set by the toggle: no action of its own, only the hint
                         buttons[ButtonKind::Declare].shown = true;
-                        buttons[ButtonKind::Declare].hintKey = HintKey(ButtonKind::Declare, play);
+                        buttons[ButtonKind::Declare].hintKey = HintKey(ButtonKind::Declare, rules);
                     }
                     break;
                 case ActionKind::DeclareWin:
-                    Show(buttons, ButtonKind::Win, action, play);
+                    Show(buttons, ButtonKind::Win, action, rules);
                     break;
                 case ActionKind::ConcealedKong:
                     if (concealedKongs < kConcealedKongButtons) {
                         const ButtonKind kind = Offset(ButtonKind::ConcealedKong0, concealedKongs++);
-                        AddTile(Show(buttons, kind, action, play), kind, action.tile);
+                        AddTile(Show(buttons, kind, action, rules), kind, action.tile);
                     }
                     break;
                 case ActionKind::UpgradeKong:
-                    AddTile(Show(buttons, ButtonKind::UpgradeKong, action, play), ButtonKind::UpgradeKong, action.tile);
+                    AddTile(Show(buttons, ButtonKind::UpgradeKong, action, rules), ButtonKind::UpgradeKong, action.tile);
                     break;
                 case ActionKind::Pass:
-                    Show(buttons, ButtonKind::Pass, action, play);
+                    Show(buttons, ButtonKind::Pass, action, rules);
                     break;
                 case ActionKind::Claim:
                     switch (action.claim) {
                         case ClaimKind::Chow:
                             if (chows < kChowButtons) {
                                 const ButtonKind kind = Offset(ButtonKind::ClaimChow0, chows++);
-                                ButtonState& button = Show(buttons, kind, action, play);
+                                ButtonState& button = Show(buttons, kind, action, rules);
                                 for (int k = 0; k < kMaxButtonTiles; ++k) {
                                     AddTile(button, kind, Tile::Suited(action.chowFirst.Suit(), action.chowFirst.Rank() + k));
                                 }
                             }
                             break;
                         case ClaimKind::Pung:
-                            AddTile(Show(buttons, ButtonKind::ClaimPung, action, play), ButtonKind::ClaimPung, pending);
+                            AddTile(Show(buttons, ButtonKind::ClaimPung, action, rules), ButtonKind::ClaimPung, pending);
                             break;
                         case ClaimKind::Kong:
-                            AddTile(Show(buttons, ButtonKind::ClaimKong, action, play), ButtonKind::ClaimKong, pending);
+                            AddTile(Show(buttons, ButtonKind::ClaimKong, action, rules), ButtonKind::ClaimKong, pending);
                             break;
                         case ClaimKind::Mahjong:
-                            AddTile(Show(buttons, ButtonKind::ClaimMahjong, action, play), ButtonKind::ClaimMahjong, pending);
+                            AddTile(Show(buttons, ButtonKind::ClaimMahjong, action, rules), ButtonKind::ClaimMahjong, pending);
                             break;
                     }
                     break;

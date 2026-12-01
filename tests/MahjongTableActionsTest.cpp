@@ -155,7 +155,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The sentence of a button in the current language of the table.
         static String Sentence(ButtonKind kind) {
-            const String sentence = HintOf(CoreManager::GetUIStrings(), kind);
+            const String sentence = HintOf(CoreManager::GetUIStrings(), kind, RuleSet{});
             return String(sentence.data(), sentence.size());
         }
 
@@ -496,7 +496,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(HoverOver("Declare"));
         Draw();
 
-        EXPECT_EQ(HintOnScreen(), String(HintOf(CoreManager::GetUIStrings(), ButtonKind::Declare, settings.rules.play)));
+        EXPECT_EQ(HintOnScreen(), String(HintOf(CoreManager::GetUIStrings(), ButtonKind::Declare, settings.rules)));
         EXPECT_NE(HintOnScreen(), Sentence(ButtonKind::Declare));
     }
 

@@ -599,7 +599,7 @@ namespace BECore::Mahjong {
                 const HandModel& hand = game.GetMatch().Hand();
                 // The tile of the window: the discard that waits for a claim, the tile of a kong that waits to be robbed (invalid in a turn)
                 const Vector<HandAction>& legal = LegalFor(game, key.actor);
-                _offered = MakeActionButtons(legal, hand.PendingTile(), hand.GetSettings().rules.play);
+                _offered = MakeActionButtons(legal, hand.PendingTile(), hand.GetSettings().rules);
                 _declaring.fill(false);
                 for (const HandAction& action : legal) {
                     if (action.kind == ActionKind::Discard && action.declareCalling) {

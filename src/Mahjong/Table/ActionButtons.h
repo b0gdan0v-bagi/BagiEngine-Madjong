@@ -52,14 +52,14 @@ namespace BECore::Mahjong {
     /// The button that emits `action` with `value`, nullopt for an action that no button emits.
     [[nodiscard]] Optional<ButtonKind> ButtonOf(StringView action, StringView value) noexcept;
 
-    /// The key of the sentence of the button under the rules `play`, never empty, a literal: `SpecOf(kind).hintKey`, but `Declare`
-    /// has another one where a win needs no declaration.
-    [[nodiscard]] StringView HintKey(ButtonKind kind, const PlayRules& play = {}) noexcept;
+    /// The key of the sentence of the button under `rules`, never empty, a literal: `SpecOf(kind).hintKey`, but `Declare` has
+    /// another one where no win needs the declaration (`IsCallingOptional`).
+    [[nodiscard]] StringView HintKey(ButtonKind kind, const RuleSet& rules) noexcept;
 
     [[nodiscard]] String WordOf(const UIStrings& strings, ButtonKind kind);
 
-    /// The sentence that tells the player what the button does under the rules `play` (never empty).
-    [[nodiscard]] String HintOf(const UIStrings& strings, ButtonKind kind, const PlayRules& play = {});
+    /// The sentence that tells the player what the button does under `rules` (never empty).
+    [[nodiscard]] String HintOf(const UIStrings& strings, ButtonKind kind, const RuleSet& rules);
 
     /// One button. `Declare` performs no action: it only sets the flag of the next discard. `tiles` has fewer than `maxTiles` when a
     /// tile is not known; `hintKey` is empty while the button is not shown. The state holds no language, so it stays equal by value when
@@ -92,9 +92,9 @@ namespace BECore::Mahjong {
      * `Declare` is shown when some listed discard declares the calling hand. One `Chow` button per listed sequence and one concealed
      * kong button per listed tile, in the order listed. Pictured tiles: the three of a chow, the `pendingTile` (the discard or the
      * robbed kong's tile; none when unknown) for a claim of mahjong, pung or kong, the tile of a concealed or upgraded kong. The
-     * hint keys are those of the table's rules `play`.
+     * hint keys are those of the table's `rules`.
      */
-    [[nodiscard]] ActionButtons MakeActionButtons(const Vector<HandAction>& legal, Optional<Tile> pendingTile = std::nullopt, const PlayRules& play = {});
+    [[nodiscard]] ActionButtons MakeActionButtons(const Vector<HandAction>& legal, Optional<Tile> pendingTile, const RuleSet& rules);
 
     /// The tiles of the hand a chow takes: the two of its sequence besides the pending discard.
     struct ChowTakes {

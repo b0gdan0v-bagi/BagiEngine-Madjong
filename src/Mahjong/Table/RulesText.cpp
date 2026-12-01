@@ -3,6 +3,7 @@
 #include <EASTL/algorithm.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/TileSet.h>
 #include <Mahjong/Game/Wall.h>
@@ -247,7 +248,7 @@ namespace BECore::Mahjong {
         /// Page 10: the doubles only the winner can have.
         Items ItemsOfWinnerDoubles(const UIStrings& strings, const MahjongSettings& settings) {
             const ScoreDoubles& doubles = settings.rules.doubles;
-            const bool robbing = settings.rules.play.robbingKongAllowed;
+            const bool robbing = HasKongRobbing(settings.rules);
             return DoublesItems(strings, ScoreKind::OnlyPungs, ScoreKind::CallingFirstHand, [&](ScoreKind kind) {
                 switch (kind) {
                     case ScoreKind::OnlyPungs:
@@ -329,13 +330,13 @@ namespace BECore::Mahjong {
         }
 
         bool NeedsNoCalling(const MahjongSettings& settings) {
-            return !settings.rules.play.callingRequired;
+            return IsCallingOptional(settings.rules);
         }
         bool HasNoChow(const MahjongSettings& settings) {
-            return !settings.rules.play.chowAllowed;
+            return !HasChows(settings.rules);
         }
         bool HasNoRobbing(const MahjongSettings& settings) {
-            return !settings.rules.play.robbingKongAllowed;
+            return !HasKongRobbing(settings.rules);
         }
         bool CountsDrawnHand(const MahjongSettings& settings) {
             return !settings.replayDrawnHand;
@@ -376,7 +377,7 @@ namespace BECore::Mahjong {
             {"rules.end.line2", &NeedsNoCalling, "rules.end.line2.noCalling"},
             {"rules.end.line2", &HasNoRobbing, "rules.end.line2.noRobbing"},
             {"rules.end.line3", &CountsDrawnHand, "rules.end.line3.counted"},
-            {"rules.end.minimum", [](const MahjongSettings& s) { return s.rules.play.minimumScore <= 0; }, nullptr},
+            {"rules.end.minimum", [](const MahjongSettings& s) { return !AsksMinimum(s.rules); }, nullptr},
             {"rules.points.line4", &HasNoRobbing, "rules.points.line4.noRobbing"},
             {"rules.doubles.line3", [](const MahjongSettings& s) { return s.rules.doubles.oneSuitWithHonours == 0 && s.rules.doubles.oneSuitNoHonours == 0; }, "rules.doubles.line3.noOneSuit"},
             {"rules.winner.line2", [](const MahjongSettings& s) { return HasFlowers(s) && s.rules.points.bonus > 0; }, "rules.winner.line2.flowers"},

@@ -170,7 +170,7 @@ namespace BECore::Mahjong::Tests {
             }
             for (const ButtonKind kind : EnumUtils<ButtonKind>::Values()) {
                 keys.insert(Format("button.{}", EnumUtils<ButtonKind>::ToString(kind)));
-                keys.insert(String(HintKey(kind).data(), HintKey(kind).size()));
+                keys.insert(String(HintKey(kind, RuleSet{}).data(), HintKey(kind, RuleSet{}).size()));
             }
             return keys;
         }
