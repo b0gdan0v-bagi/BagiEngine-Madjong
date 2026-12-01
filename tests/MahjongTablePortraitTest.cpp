@@ -168,11 +168,11 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTablePortraitTest, TheTilesOfAPortraitTableFlyInsideTheView) {
-        FlyThreeSteps(DesignWindowOf(TableShape::Portrait));
+        FlyComputerSteps(DesignWindowOf(TableShape::Portrait));
     }
 
     TEST_F(MahjongTablePortraitTest, TheTilesOfAPortraitTableFlyInsideAFittedWindowToo) {
-        FlyThreeSteps(MakePhoneWindow(390.0f, 844.0f, 3.0f));
+        FlyComputerSteps(MakePhoneWindow(390.0f, 844.0f, 3.0f));
     }
 
 }  // namespace BECore::Mahjong::Tests

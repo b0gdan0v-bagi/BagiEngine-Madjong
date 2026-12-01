@@ -5,6 +5,7 @@
 #include <BECore/PoolString/PoolStringMap.h>
 #include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIStrings.h>
+#include <Mahjong/Online/OnlineWords.h>
 #include <gtest/gtest.h>
 
 // The shipped string table is read from the source tree: a game's content is not mounted in the test environment.
@@ -128,6 +129,18 @@ namespace BECore::Mahjong::Tests {
             }
         }
         return longest;
+    }
+
+    /// The text of every notice a client can show in the current language: each known code, an unknown one with a code of its own
+    /// and the view that could not be read.
+    inline Vector<String> OnlineNoticeTexts(const UIStrings& strings) {
+        Vector<String> notices;
+        for (const OnlineCodeWord& word : kKnownOnlineCodes) {
+            notices.push_back(OnlineNoticeText(strings, word.key));
+        }
+        notices.push_back(OnlineNoticeText(strings, kOnlineUnknownKey, "too_many_failed_joins"));
+        notices.push_back(OnlineNoticeText(strings, kOnlineBadViewKey));
+        return notices;
     }
 
     /// Every line with a newline after it: a list of problems as one failure message.

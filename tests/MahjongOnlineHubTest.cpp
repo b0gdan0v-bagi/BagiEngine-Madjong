@@ -17,7 +17,6 @@ namespace BECore::Mahjong::Tests {
         using std::chrono::seconds;
         using Players = Vector<HubPlayer*>;
 
-        constexpr StringView kUrl = "ws://hub.test";
         constexpr int kStepLimit = 60000;
         constexpr int kWarmUpVersion = 20;
         constexpr int kSettleSteps = 20;

@@ -11,7 +11,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr StringView kUrl = "ws://hub.test";
         constexpr int kStepLimit = 20000;
         constexpr int kSettleSteps = 10;
         constexpr int kSeats = 4;

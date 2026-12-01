@@ -221,23 +221,23 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableShapesTest, TheTilesOfTheNarrowTableFlyInsideTheView) {
-        FlyThreeSteps(DesignWindowOf(TableShape::Narrow));
+        FlyComputerSteps(DesignWindowOf(TableShape::Narrow));
     }
 
     TEST_F(MahjongTableShapesTest, TheTilesOfTheNarrowTableFlyInsideAFittedWindowToo) {
-        FlyThreeSteps(MakePhoneWindow(1024.0f, 768.0f, 1.0f));
+        FlyComputerSteps(MakePhoneWindow(1024.0f, 768.0f, 1.0f));
     }
 
     TEST_F(MahjongTableShapesTest, TheTilesOfTheWideTableFlyInsideTheView) {
-        FlyThreeSteps(DesignWindowOf(TableShape::Wide));
+        FlyComputerSteps(DesignWindowOf(TableShape::Wide));
     }
 
     TEST_F(MahjongTableShapesTest, TheTilesOfTheWideTableFlyInsideAFittedWindowToo) {
-        FlyThreeSteps(MakePhoneWindow(2560.0f, 1080.0f, 1.0f));
+        FlyComputerSteps(MakePhoneWindow(2560.0f, 1080.0f, 1.0f));
     }
 
     TEST_F(MahjongTableShapesTest, TheTilesOfTheWideTableFlyInsideALandscapePhone) {
-        FlyThreeSteps(MakePhoneWindow(915.0f, 330.0f, 2.6f));
+        FlyComputerSteps(MakePhoneWindow(915.0f, 330.0f, 2.6f));
     }
 
 }  // namespace BECore::Mahjong::Tests

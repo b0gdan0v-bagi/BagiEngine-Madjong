@@ -99,7 +99,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         void SetCanvasShown(const char* node, bool shown) {
-            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            Scene* scene = TableScene();
             ASSERT_NE(scene, nullptr);
             ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), shown));
         }
@@ -109,13 +109,7 @@ namespace BECore::Mahjong::Tests {
         static void SetWorstVars() {
             const UIStrings& strings = CoreManager::GetUIStrings();
             UIVars& vars = CoreManager::GetUIVars();
-            Vector<String> notices;
-            for (const OnlineCodeWord& word : kKnownOnlineCodes) {
-                notices.push_back(OnlineNoticeText(strings, word.key));
-            }
-            notices.push_back(OnlineNoticeText(strings, kOnlineUnknownKey, "too_many_failed_joins"));
-            notices.push_back(OnlineNoticeText(strings, kOnlineBadViewKey));
-            vars.Set("onlineNotice"_intern, StringView(LongestText(notices)));
+            vars.Set("onlineNotice"_intern, StringView(LongestText(OnlineNoticeTexts(strings))));
             vars.Set("onlineStatus"_intern,
                      StringView(LongestText({Tr(strings, kOnlineConnectingKey), Tr(strings, kOnlineReconnectingKey), Tr(strings, kOnlineBrowsingKey), Tr(strings, kOnlineNoRoomsKey)})));
             // A room row: the widest name that is kept whole elsewhere and every fact the listing can carry

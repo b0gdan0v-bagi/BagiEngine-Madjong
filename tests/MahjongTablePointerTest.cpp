@@ -64,9 +64,8 @@ namespace BECore::Mahjong::Tests {
         /// A node of the scene above the table whose rect takes every press and motion over it: a canvas drawn over a hand tile, which the
         /// shipped canvases never are.
         IntrusivePtr<SceneNode> AddShieldOver(const Rect& rect) {
-            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            Scene* scene = TableScene();
             if (scene == nullptr) {
-                ADD_FAILURE() << "no scene MahjongScene";
                 return {};
             }
             IntrusivePtr<SceneNode> node = scene->GetRootNode().AddChild("PointerShield"_intern);
@@ -108,7 +107,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The middle of a rectangle of the view in output pixels, as the last draw fitted the view to the window.
         Point OutputCenterOf(const Rect& viewRect) const {
-            const Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            const Scene* scene = TableScene();
             return CenterOf(scene->GetViewTransform().ToOutput(viewRect.x, viewRect.y, viewRect.w, viewRect.h));
         }
     };
@@ -255,7 +254,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith());
         SetOutputSize(*_renderer, kWideOutputWidth, kWideOutputHeight);
         Draw();
-        const Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        const Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         ASSERT_LT(scene->ScreenToSceneX(kBarProbe), 0.0f) << "the probe is in the bar, outside the view";
         const TileSlot* slot = HandSlot(0);

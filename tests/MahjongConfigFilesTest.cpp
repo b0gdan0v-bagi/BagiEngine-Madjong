@@ -27,7 +27,7 @@ namespace BECore::Mahjong::Tests {
             {"TextureLibrary", [](IDeserializer& d) { TextureLibrary{}.Load(d); }},
             {"MahjongHudValues",
              [](IDeserializer& d) {
-                 const ValueLinkScope scope(kShippedHudValuesName);
+                 const ValueLinkScope scope(kHudValuesName);
                  HudValues{}.Deserialize(d);
              }},
             {"MahjongOnlineConfig", [](IDeserializer& d) { OnlineServerConfig{}.Deserialize(d); }},

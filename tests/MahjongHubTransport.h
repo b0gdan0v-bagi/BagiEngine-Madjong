@@ -18,6 +18,9 @@
  */
 namespace BECore::Mahjong::Tests {
 
+    /// The address the transports of a hub world accept: any text with a scheme.
+    inline constexpr StringView kUrl = "ws://hub.test";
+
     /// The room settings of the game's tests: the engine's limits, computers that move at once, and the rate limit out of the way (a game of
     /// many small messages is not what it is for).
     [[nodiscard]] inline RoomHubSettings MakeMahjongRoomSettings() {

@@ -11,7 +11,6 @@ namespace BECore::Mahjong::Tests {
 
         using std::chrono::seconds;
 
-        constexpr StringView kUrl = "ws://hub.test";
         constexpr int kStepLimit = 2000;
         constexpr int kHostLevel = 3;
         constexpr int kFirstSeats = 4;

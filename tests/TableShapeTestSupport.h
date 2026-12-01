@@ -16,7 +16,6 @@ namespace BECore::Mahjong::Tests {
 
     /// A tolerance for a mark carried through the fit of the window (single floats).
     inline constexpr float kPixel = 0.05f;
-    inline constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
 
     inline bool NearRect(const Rect& a, const Rect& b) {
         return SameRect(a, b, kPixel);
@@ -256,7 +255,7 @@ namespace BECore::Mahjong::Tests {
         /// `kFlightSteps` steps of the computers in `window`, every tile in the air inside the output: seat 1, on the right, draws and
         /// discards in the second. One window to a test: a new match keeps the pause the computers have spent on the clock of the table, so
         /// in a second run in the same fixture the component would step on its own.
-        void FlyThreeSteps(const MatrixWindow& window) {
+        void FlyComputerSteps(const MatrixWindow& window) {
             UseFlights();
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
             SetWindow(*_renderer, window);

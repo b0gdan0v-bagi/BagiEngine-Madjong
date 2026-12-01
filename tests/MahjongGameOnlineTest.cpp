@@ -6,8 +6,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr StringView kUrl = "ws://hub.test";
-
         class MahjongGameOnlineTest : public MahjongGameOnlineFixture {
         protected:
             /// The game's client gives up on a lost room only when the clock of the game says so: @p setClockFirst sets it before the first
