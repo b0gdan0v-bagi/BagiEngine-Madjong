@@ -1,4 +1,4 @@
-The records of the rules as C++ scores them: docs/rules-in-data.md, "The proof before the deletion".
+The records of the rules as C++ scored them: docs/rules-in-data.md, "The proof before the deletion".
 
 product commit  fb4bbc8 (the code in src/, config/ and CMakeLists.txt is as that commit has it)
 engine commit   f358a4955

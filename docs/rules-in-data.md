@@ -1,10 +1,10 @@
 # The rules as data: the record
 
-The record of the entry `mahjong-scoring-in-data`. **The scoring, the payments and the conditions of a win and of claims are read
-from data** (the score table of a rule preset); the value constants and defaults of `Game/RuleSet.h` are still C++ beside the
-classic preset file. This page says what of the rules was C++ and who read it, what
-becomes data and what stays the C++ skeleton of a hand, the candidate formulas and their proof against that C++, what the engine's
-computed values give, the data format, the interpreter's cost, what is recorded to prove each switch and the slices that follow.
+The record of the entry `mahjong-scoring-in-data`. **Every value, line, formula and condition of the shipped presets is read
+from `config/rules/`**: the values and the score table of the classic preset file, of which the other presets change a few values.
+The record is complete. This page says what of the rules was C++ and who read it, what became data and what stays the C++ skeleton
+of a hand, the candidate formulas and their proof against that C++, what the engine's computed values give, the data format, the
+interpreter's cost, what is recorded to prove each switch and what was done.
 The research (the inventory, the proof of the formulas, the cost) describes the game commit `fb4bbc8` (engine `f358a4955`), before
 any switch; paths are under `src/Mahjong/` unless they say otherwise.
 
@@ -15,14 +15,15 @@ the proof, and the interpreter's speed is accepted, so no gate depends on genera
 
 ## Inventory
 
-Kept as the record of that commit. **Its scoring places are gone** (`ScoreWinner.cpp`, `ScoreLimit.cpp` and the scoring functions
-of `Score.cpp` and `ScoreReading.cpp`): those rules are rows of the classic table. **So are its payments, conditions and readers**:
-the payment and the conditions are formulas of the table, the readers ask it (`Game/RuleQuestions.h`), and both end screens name
-the preset. What stays C++ is in `Game/CLAUDE.md`.
+Kept as the record of that commit: its "C++ place" and "Data today" columns speak of it. **Its scoring places are gone**
+(`ScoreWinner.cpp`, `ScoreLimit.cpp` and the scoring functions of `Score.cpp` and `ScoreReading.cpp`): those rules are rows of the
+classic table. **So are its payments, conditions and readers**: the payment and the conditions are formulas of the table, the
+readers ask it (`Game/RuleQuestions.h`), and both end screens name the preset. **So are the values written in `Game/RuleSet.h`**
+and the defaults in arguments. What stays C++: "What stays C++".
 
 ### The items
 
-"Value" = already a field of `RuleSet` read from `config/rules/` (with a C++ default in `Game/RuleSet.h`); "C++" = no data today.
+"Value" = already a field of `RuleSet` then, which `config/rules/` set over a value written in C++; "C++" = no data then.
 
 | Item | C++ place | Data today | Readers |
 |------|-----------|------------|---------|
@@ -98,7 +99,7 @@ finds, then the readers it misses. "Name" rows touch the preset's name, not a ru
 | `Game/ComputerSearch.cpp` | `KeepValue`; rollouts score by `SettleHand` |
 | `Game/ComputerWorld.cpp`, `Game/ComputerWorld.h` | `flowers`, `rules` into the sampled world, `AssumedLimit`, minimum |
 | `Game/OwnDraws.cpp`, `Game/OwnDraws.h` | scores by `ScoreSeat` under the view's rules, minimum, `eastPaymentFactor`, `callingRequired`; `ValueLater` scores with `callingFirstHand` set to 0 (a counterfactual) |
-| `Game/CLAUDE.md`, `CLAUDE.md`, `Online/CLAUDE.md` | docs that state the behaviour (follow in stage 5) |
+| `Game/CLAUDE.md`, `CLAUDE.md`, `Online/CLAUDE.md` | docs that state the behaviour |
 | `Rules/RulePresets.cpp` | reads, bounds and applies presets; `flowers` |
 | `Table/RulesText.cpp` | puts point, factor, threshold, minimum, rounding and East values into texts; lists doubles above 0 and limit hands that are on; picks text variants by switches |
 | `Table/WindMarks.cpp` | `ownWindSet`, `roundWindSet` above 0 |
@@ -126,7 +127,7 @@ reading names it.
 
 ## The line
 
-**Skeleton** = C++ in `Game/` that data cannot change. **Value** = a named number or switch of `RuleSet`, as today. **Formula** =
+**Skeleton** = C++ in `Game/` that data cannot change. **Value** = a named number or switch of `RuleSet`. **Formula** =
 a program in the rules data over the facts of a hand.
 
 | Item | Becomes | Reason |
@@ -156,8 +157,8 @@ The house rules the entry names:
 
 | House rule | How data reaches it |
 |------------|---------------------|
-| A minimum score to win | the value `play.minimumScore` as today; the formula `minimumMet` may count doubles instead (tested) |
-| The limit | the setting `limit` as today; the `cap` formula and a limit row's `score` |
+| A minimum score to win | the value `play.minimumScore`; the formula `minimumMet` may count doubles instead (tested) |
+| The limit | the setting `limit`; the `cap` formula and a limit row's `score` |
 | Which special hands count and for how much | the switches `limitHands.*`; a limit row's `score` (`min(300, total.cap)`, tested); a hand counted as doubles instead is an added row in a family of doubles (tested; `Table/ScoreText.cpp` then needs to stop reading "limit" from the kind) |
 | How payments go | the payment formula: losers do not settle among themselves, or the seat that gave the winning tile pays for all (both tested) |
 
@@ -192,8 +193,8 @@ A tile is `valid`, `notation` (a text, `'Rd'`), `suit`, `rank`, `suited`, `simpl
 `green`, `bonusNumber` (-1 for no bonus tile).
 
 **No peeking:** every fact of a hand comes from a `ScoreInput`, which holds one seat's own hand, the public result and a count of
-copies lying open; a computer player builds it from its `TableView` as `OwnDraws` does today. No level holds a model. `pay` takes
-the four scores, which exist at a settlement; the computer player feeds it typical scores, as today.
+copies lying open; a computer player builds it from its `TableView` as `OwnDraws` does. No level holds a model. `pay` takes
+the four scores, which exist at a settlement; the computer player feeds it typical scores.
 
 ### Rows, in line order
 
@@ -324,9 +325,10 @@ condition is asked and the walk over seats stayed C++ and are not proved by this
 
 ## The engine
 
-What each item needs from the computed values (`engine/src/Modules/BECore/Values/`). **No gap blocks stage 3 or 4.**
+What each item needed from the computed values (`engine/src/Modules/BECore/Values/`) **at the research** (engine `f358a4955`):
+this section's table speaks of that engine. No gap blocked a switch.
 
-| Need | Expressible? |
+| Need | Expressible then? |
 |------|--------------|
 | numbers, switches, enum comparisons, a parameter inside a nested struct | yes (`rules.points.win`, `hand.source == RobbedKong`) |
 | loops over sets, tiles and readings, nested, reading the outer variable | yes (`count`, `all`, `any`); the longest formula is 414 bytes of 4 096, the longest program 85 instructions, the most registers 12 of 32 |
@@ -344,23 +346,15 @@ What each item needs from the computed values (`engine/src/Modules/BECore/Values
 
 A reflected facts type (`BE_CLASS`) has a virtual table pointer, so the facts are not plain aggregates: build them in place.
 
-Drafted engine entries (they wait for nothing here and nothing waits for them):
+Three engine entries were drafted from the gaps, and all three are in the engine since:
 
-1. `data-values-named-values`: "Computed values: a formula cannot name a value, so data repeats subexpressions". Where:
-   `engine/src/Modules/BECore/Values/Programs/` (`ExprParser`, `ExprChecker`, `ProgramCompiler`), `ValueLinkScope`. What is
-   missing: a named formula of a document (or a `let` in a formula) that others read, computed once per evaluation and type checked
-   against the same declaration; a rules table repeats `min(total.raw, total.cap)` and the pung's product. How to check: a document
-   with a value used twice computes the same bits as the repeated text, a cycle and an unknown name are load errors. Stage 3 or 4
-   waits: no.
-2. `data-values-power-saturate`: "Computed values: no power, shift or saturating integer arithmetic". Where: `Opcode.h`
-   (`BE_PROGRAM_ROWS`), `Kernels.h`, `ExprFunctions.h`. What is missing: `shl` or `pow` for integers and saturating `+ *`;
-   `points x 2^doubles` is a 32-entry `at` table over `int64`. How to check: `ProgramInterpreterTest` rows against C++ at the
-   limits of the types, in the interpreter and the generated code. Stage 3 or 4 waits: no.
-3. `data-values-native-text-constants`: "Computed values: generated code never binds a program with a text constant". Where:
-   `Values/Programs/Native/` (the generator, the program's hash and the registry). What is missing: a `PoolString` constant is the
-   address of its entry, another one in the next process, so a program that holds one finds no generated function; the generator and
-   the match would take the constant by its text. How to check: `NativeProgramEqualityTest` with a program that compares a field with
-   a literal is bound and gives the interpreter's bits. Stage 3 or 4 waits: no.
+| Entry | What the engine has now | Since |
+|-------|-------------------------|-------|
+| `data-values-native-text-constants` | generated code binds a program with a text constant | 0.32.2 |
+| `data-values-power-saturate` | saturating add, multiply and shift left (`add_sat`, `mul_sat`, `shl_sat`) | 0.32.3 |
+| `data-values-named-values` | named formulas of a document (`<formulas>`), computed once per run | 0.32.4 |
+
+The classic table uses none of them: a change of its text moves its digest and with it every hash ("The hash").
 
 ## The data format
 
@@ -410,18 +404,18 @@ log's settings. `IsPlayable` refuses rules with no table. The skeleton clamps wh
 the bounds of the rules, `raw` to not below 0, `cap` and `score` to `0..LimitCap` and down to the rounding; the sums of the lines
 saturate; a payment as above ("The facts and the formulas").
 
-**Default-constructed settings** once the C++ defaults are deleted (stage 5). At the research commit 207 lines in 69 test files (and
-the game's settings, the log reader, the practice, the room's mirror, two arena calls) default-construct `MahjongSettings`, and 65
-lines in 11 test files a `RuleSet`, all meaning the classic. Recommended: they still do, through one `ClassicRules()` declared in
-`Game/` and defined in `Rules/` (read from the compiled-in text at the first call, no `CoreManager`); **the reader itself starts
-from an explicitly empty rule set**, never from a default one, or reading the classic would ask for the classic. If the shipped file
-does not read, the default has no table and no match starts. The other choice, a default that is empty and unplayable, changes some
-270 test lines for no gain in behaviour. The payment and the button functions take the rules with no default; the default in
-an argument that is left (the rounding in `Score.h`) goes away too.
+**Default-constructed settings** are the classic, and no value of it is written in C++. `RuleSet()` is a copy of
+`ClassicRules()`, declared in `Game/` and defined in `Rules/` (read from the compiled-in classic preset file at the first call, no
+`CoreManager`), so default `MahjongSettings`, a `ScoreInput` and a `TableView` hold the classic. **The reader starts from an
+explicitly empty rule set** (`kEmptyRules`), never from a default one, or reading the classic would ask for the classic. If the
+file does not read, the default is the empty rules and no match starts. The other choice, a default that is empty and unplayable,
+would have changed some 270 test lines for no gain in behaviour. The payment and the button functions take the rules, and the
+rounding functions of `Score.h` their step, with no default.
 
-**The rules page** keeps reading the values (`rules.points.win`, the switches) for its numbers and lists; what it says of the
-declaration, chows, robbing and the minimum it asks `Game/RuleQuestions.h`. Its sentences describe the classic structure: a preset
-that overrides a formula needs words of its own, which a test per shipped preset holds it to.
+**The rules page** reads the values (`rules.points.win`, the switches) for its numbers and lists, except the points of its example
+sets, which it asks the rows (`SetPointsOf`); what it says of the declaration, chows, robbing and the minimum it asks
+`Game/RuleQuestions.h` too. Its sentences describe the classic structure: a preset that overrides a formula needs words of its
+own, which a test per shipped preset holds it to.
 
 ### The hash
 
@@ -463,7 +457,7 @@ whole run, the same program with the hook off and with the probe's scorer in pla
 | C++ a call (sample) | 440 ns | 480 ns | 228 ns | 701 ns |
 | interpreted a call (sample) | 1 216 ns | 1 205 ns | 651 ns | 1 910 ns |
 | of it readings and facts, no formula | 421 ns | 445 ns | 212 ns | 670 ns |
-| run today, lowest of 5 | 10.59 s | 9.09 s | 4.36 s | 11.43 s |
+| run with the C++ rules, lowest of 5 | 10.59 s | 9.09 s | 4.36 s | 11.43 s |
 | estimate with the table: calls x the difference a call | +13 ms (+0.1 %) | +16 ms (+0.2 %) | +372 ms (+8.5 %) | +43 ms (+0.4 %) |
 | run with the probe's scorer in place, lowest of 5 | 10.76 s | 9.14 s | 4.77 s | 11.44 s |
 
@@ -480,20 +474,24 @@ whole run, the same program with the hook off and with the probe's scorer in pla
 
 ### Measured after the switch
 
-**Information, not a gate.** The arena of the switched rules (scoring, payments, conditions and readers; game commit `fa323f5`)
-against the arena of the C++ rules (`main`, commit `878b8ce`), the same engine (`1e5424eb3`), both `macos-release`, on the machine
-above, 2026-12-01, load average 3 to 5 over the runs. The four runs of the table above, the two programs in turns, 5 times each:
+**Information, not a gate.** The arena of the rules from data (game commit `9fd4596`) against the arena of the C++ rules (`main`,
+commit `ed95603`), the same engine (`ffb78b81c`), both `macos-release`, on the machine above, 2026-12-01, load average 7 to 15
+over the runs. **It is after the merge of `main`'s shanten table**, which both programs have and which took most of a run's time
+away, so compare the two columns with each other, not with the table above. The four runs of that table, the two programs in turns,
+5 times each:
 
-| Run | C++ rules, lowest of 5 | rules from data, lowest of 5 | difference | estimate above |
-|-----|------------------------|------------------------------|------------|----------------|
-| normal | 10.39 s | 10.55 s | +1.5 % | +0.1 % |
-| search | 7.96 s | 8.13 s | +2.1 % | +0.2 % |
-| own draws | 3.90 s | 5.03 s | +28.8 % | +8.5 % |
-| minimum | 10.99 s | 11.27 s | +2.5 % | +0.4 % |
+| Run | C++ rules, lowest of 5 | rules from data, lowest of 5 | difference |
+|-----|------------------------|------------------------------|------------|
+| normal | 1.29 s | 1.53 s | +0.24 s, +19 % |
+| search | 1.41 s | 1.65 s | +0.24 s, +17 % |
+| own draws | 1.44 s | 2.53 s | +1.09 s, +75 % |
+| minimum | 1.48 s | 1.80 s | +0.32 s, +22 % |
 
 - The report on stdout was **the same bytes** from both programs in all four runs, every time.
-- The estimate covered the scorer alone. The own-draws run, which scores during play, came out well above it; how the rest splits
-  between payments, conditions and the readers' questions was not measured.
+- Before the shanten table the same runs took 4 to 11 s and the rules from data added 0.16, 0.17, 1.13 and 0.28 s to them (load 3
+  to 5): about the same time, now a larger share of a shorter run.
+- The estimate above covered the scorer alone. The own-draws run, which scores during play, costs far more than it said; how the
+  difference splits between scoring, payments, conditions and the readers' questions was not measured.
 
 ## The proof before the deletion
 
@@ -515,7 +513,7 @@ Their recorded bytes are the classic's; the four other presets had none, and who
 ### What is recorded
 
 The records are in `tests/golden/rules/`, written from the C++ rules (`SOURCE.txt` there names the product commit, the engine
-commit and the writer of each file) and read by `tests/RulesGolden*Test.cpp` and `tests/ArenaRulesGoldenTest.cpp`.
+commit and what wrote each file) and read by `tests/RulesGolden*Test.cpp` and `tests/ArenaRulesGoldenTest.cpp`.
 
 **The rule sets**, 32 (`kGoldenRuleSets` of `tests/RulesGoldenSupport.h`): the five shipped presets and 27 variant files of values
 over the classic (`presets/`), so they read before and after the switch: each limit switch off and all of them off; no chow; no
@@ -538,30 +536,28 @@ off the classic (which shows a formula that holds a number of its own); every nu
   prints the rules' hash.
 - **Size and time:** about 2 MB. In `macos-debug` on an Apple M4 Pro, shared with other builds, every case of `MahjongTests` takes
   under 1 s and all of them some 15 to 25 s; the arena's cases are in `MahjongToolsTests`, a few seconds each.
-- **Checkable once the C++ is gone:** the tests call only what stays (`ScoreSeat`, `SettleHand`, `HandModel` and its shapes,
+- **Checkable with the C++ gone:** the tests call only what stayed (`ScoreSeat`, `SettleHand`, `HandModel` and its shapes,
   `Match`, `TableSession`, `ReplayMatchLog`, the arena's runs, the preset reader), the inputs are data and the logs are stored. A
-  call that a later stage reshapes goes through an adapter of `tests/RulesGoldenSupport.h`, so a switch edits that header and no
+  call that changes its shape goes through an adapter of `tests/RulesGoldenSupport.h`, so such a change edits that header and no
   golden file.
 
 ### Writing the records
 
-A normal run writes nothing; each record has a `DISABLED_Write...` case beside its check, and writing twice changes nothing.
-`score_inputs.txt`, `presets/` and the classic's arena report have no writer.
+A normal run writes nothing. **Only the arena reports have a writer**, a `DISABLED_Write...` case beside their check, and writing
+twice changes nothing. `score_inputs.txt`, `presets/` and the classic's arena report have none.
 
 ```bash
 cd build/macos-debug
-bin/MahjongTests --gtest_also_run_disabled_tests --gtest_filter='RulesGolden*DISABLED_Write*'
 bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaRulesGolden*DISABLED_Write*'
 ```
 
-- **Never written again once the C++ they record is deleted** (stages 3 and 4 deleted it): scores, corpus hashes (so their
-  generator does not change either), payments, readers, conditions, match logs. A change of one of them is a change of the rules.
-- **Follow the computer player:** the arena reports. Before this branch merges they are written from a `main` that scores in C++
-  (this branch's golden tests on a checkout of that commit); after the deletion, from data, for a deliberate change of a player.
+- **Never written again:** scores, corpus hashes, payments, readers, conditions and match logs. The C++ rules they record are
+  deleted, and so are their writers (commit `700b66f` is the last that holds them). The corpus generator, the chooser and the
+  positions the checks play do not change either. A change of what these records hold is a change of the rules.
+- **Follow the computer player:** the arena reports, written again for a deliberate change of a player.
 - **Work on the computer player:** the records did not wait for it. Every record but the arena's is independent of the player
-  (stored inputs and logs, a generator and a chooser of the tests' own; the players only made the files). The merge of `main` on
-  2026-12-01, with the shanten table, the discard orders as data and the whole-hand plans, kept the arena's too. A merge that moves
-  them writes them again as above.
+  (stored inputs and logs, a generator and a chooser of the tests' own). The merge of `main` on 2026-12-01, with the shanten table,
+  the discard orders as data and the whole-hand plans, kept the arena's too.
 
 ### The comparison before the deletion
 
@@ -576,13 +572,13 @@ The scoring was switched on 2026-12-01. Before the C++ scorer was deleted, a tem
 The payment, the conditions and the readers were switched after it with no temporary comparison: their proof is the records of
 `tests/golden/rules/`, equal byte for byte, and the arena's reports against the C++ rules ("Cost").
 
-## The slices that follow
+## What was done
 
-| Stage | Work and files | Order | Waits for |
-|-------|----------------|-------|-----------|
-| 3, the scoring: **done** | the facts, the table and the scorer in `Game/`, the reader in `Rules/`, the classic table, a limit hand read from the breakdown; the C++ scorer is deleted and `TotalsOf` evaluates the table (planned for stages 5 and 4); `ClassicRules()` moved to stage 5 | | |
-| 4, payments, conditions, readers: **done** | the payment and the conditions as formulas of the table with their clamps, `Game/RuleQuestions.*` for the model, the computer player, the marks, the buttons, the rules page and the arena's charts, the preset's name on both end screens, tests per preset; the second copy of the payment in `OwnDrawsValue.cpp` and the argument defaults of `Payments.h` and `ActionButtons.h` went here | | |
-| 5, the deletion | the constants and defaults of `RuleSet.h` behind `ClassicRules()`, the defaults in arguments that are left (the rounding of `Score.h`); tests that name deleted code; `CI/types_baseline.txt`, `CLAUDE.md` files, `docs/bot-arena.md`, `docs/rule-effects.md`, this page | delete, build, run the records, docs | stage 4 |
+| Stage | Work |
+|-------|------|
+| 3, the scoring: **done** | the facts, the table and the scorer in `Game/`, the reader in `Rules/`, the classic table, a limit hand read from the breakdown; the C++ scorer is deleted and `TotalsOf` evaluates the table |
+| 4, payments, conditions, readers: **done** | the payment and the conditions as formulas of the table with their clamps, `Game/RuleQuestions.*` for the model, the computer player, the marks, the buttons, the rules page and the arena's charts, the preset's name on both end screens, tests per preset; the second copy of the payment in `OwnDrawsValue.cpp` and the argument defaults of `Payments.h` and `ActionButtons.h` are gone |
+| 5, the deletion: **done** | the classic values written in `RuleSet.h` are gone and `ClassicRules()` stands for them, as are the argument defaults of the rounding in `Score.h`; the rules page asks the rows for its example sets; the writers of the permanent records are gone; the arena compared with the C++ one again ("Cost") |
 
 - **Hot paths:** `KeepValue` runs for every rated discard, and all 34 kinds under one pair of winds are about a hundred
   evaluations, so the value tiles are asked once per decision or hand, never per rating. The minimum and own-draws callers score
@@ -591,3 +587,17 @@ The payment, the conditions and the readers were switched after it with no tempo
   facts with inline room, the shape checks untouched.
 - **The second user of facts and formulas:** the discard orders of the computer player written as data (`Game/BotFacts.h`).
   Their context is apart from the rules' facts, and what the rules value reaches it through `Game/RuleQuestions.h`.
+
+## What stays C++
+
+The skeleton ("The line"); moving one of these into data is new work.
+
+- **Shapes and readings:** what a set is, how a hand splits into sets and a pair, which shapes win, which reading counts.
+- **The procedure of a hand:** phases, draws, the claim window and its priority, kongs, replacement tiles; the families of lines and
+  their order, what is written as a line, the walk over the pairs of seats.
+- **The match:** its procedure and settings (`kDefaultLimit`, `kStartingScore`, the hand counts, `kEastRepeatCountsAsHand`).
+- **Bounds and clamps** of every number of the rules and every answer of a formula.
+- **Names and words:** `ScoreKind`; the rules page's sentences, its lists made from the values, and the end screen's summary
+  (points times 2 to the doubles, `Table/ScoreText.cpp`) describe the classic table, so a preset with another structure needs
+  words of its own.
+- **The computer player:** its heuristics and measured constants, which are no rules.
