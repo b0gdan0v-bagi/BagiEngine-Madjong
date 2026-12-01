@@ -9,6 +9,7 @@
 #include <BECore/Scene/Scene.h>
 #include <BECore/UI/UIBoxMesh.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <BECore/UI/UIColor.h>
 #include <BECore/UI/UIEnvironment.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UITextComponent.h>
@@ -65,9 +66,6 @@ namespace BECore::Mahjong {
         };
 
         constexpr StringView kRevealAction = "MahjongReveal";
-        [[nodiscard]] constexpr bool SameColor(const Color& a, const Color& b) noexcept {
-            return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
-        }
         /// The tint of a turned tile: white leaves the atlas as it is (the plain `DrawTexture` has the same default).
         constexpr Color kUntinted{255, 255, 255, 255};
         constexpr Color kPlainFace{238, 230, 205, 255};
@@ -467,7 +465,7 @@ namespace BECore::Mahjong {
 
     ITexture* MahjongTableComponent::FeltTexture(IRenderer& renderer) {
         BE_PROFILE_SCOPE("MahjongTable::FeltTexture");
-        if (_feltRenderer != 0 && !SameColor(_feltColor, _palette.felt)) {
+        if (_feltRenderer != 0 && !ColorsEqual(_feltColor, _palette.felt)) {
             ReleaseFelt();  // the frame before may still read the old texture
         }
         if (renderer.GetId() != _feltRenderer) {
@@ -527,8 +525,7 @@ namespace BECore::Mahjong {
         }
         String text;
         for (const String& error : offer.errors) {
-            text += error;
-            text += '\n';
+            AppendFormat(text, "{}\n", error);
         }
         if (text != _layoutRefused) {
             _layoutRefused = text;
@@ -891,7 +888,6 @@ namespace BECore::Mahjong {
 
     MahjongTableComponent::NewMoves MahjongTableComponent::FollowMoves(const MahjongGame& game) {
         BE_PROFILE_SCOPE("MahjongTable::FollowMoves");
-        BE_PROFILE_SCOPE("MahjongTable::FollowMoves");
         const Match& match = game.GetMatch();
         const Vector<HandMove>& moves = match.Hand().Moves();
         const SeenHand now = SeenHandOf(game);
@@ -936,7 +932,6 @@ namespace BECore::Mahjong {
     }
 
     void MahjongTableComponent::PlanBatch(const TableSnapshot& before, const NewMoves& news, const HandModel& hand) {
-        BE_PROFILE_SCOPE("MahjongTable::PlanBatch");
         BE_PROFILE_SCOPE("MahjongTable::PlanBatch");
         const TableLayout& was = before.layout;
         const TableLayout& now = _shown.layout;
@@ -1029,6 +1024,9 @@ namespace BECore::Mahjong {
             _computerClock = 0.0f;
             return;
         }
+        if (_refused && _refused->version == session.Version() && _refused->starts == session.StartCount()) {
+            return;  // the same table would refuse again, once every frame
+        }
         if (_step && (_step->version != session.Version() || _step->starts != session.StartCount())) {
             // A control action, a new match or a person got in between: the answer is for a table that is gone. The pause already spent stays
             _thinking.Drop();
@@ -1060,6 +1058,7 @@ namespace BECore::Mahjong {
             }
             if (!stepped->has_value()) {
                 LOG_ERROR("MahjongTableComponent: a computer seat's action was refused");
+                _refused = StepInProgress{job->Version(), job->StartCount()};
                 DropComputerStep();
                 return;
             }

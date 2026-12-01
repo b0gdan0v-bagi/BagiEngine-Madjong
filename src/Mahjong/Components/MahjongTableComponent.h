@@ -5,6 +5,7 @@
 #include <BECore/Resource/ResourceHandle.h>
 #include <BECore/Scene/Components/PointerTargetComponent.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Components/CanvasTouchFloor.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Table/ActionButtons.h>
@@ -45,6 +46,9 @@ namespace BECore::Mahjong {
 
     class MahjongGame;
     class TableSession;
+
+    /// What of a pause that began in a claim window is still to be played with no further pause.
+    CORE_ENUM(ComputerBurst, uint8_t, None, Window, Discard)
 
     /// The pause before a computer seat plays at `Normal` speed; `MahjongGame::GetAnimationSpeed()` scales it, and the flights and the
     /// claim marks with it (`Table/AnimationSpeed.h`).
@@ -284,7 +288,7 @@ namespace BECore::Mahjong {
         void HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore);
         /// The pace of the computers, once a frame: begins a step at the start of its pause and applies it at the pause end (when a running
         /// search is slower, when it arrives, never earlier); the rest of a claim window and the discard after it follow with no pause.
-        /// Drops the step in progress when it can no longer be applied.
+        /// Drops the step in progress when it can no longer be applied. After a refused action nothing is begun until the table moves.
         void PlayComputers(MahjongGame& game, float deltaTime);
         /// Forgets the step in progress: the task is cancelled and nothing is applied. The pause already spent stays when `Version()` or
         /// `StartCount()` moved, so the next frame begins the step again without waiting twice.
@@ -405,16 +409,17 @@ namespace BECore::Mahjong {
         DangerMark _hoverDanger = DangerMark::None;  // the danger mark `tileHoverDanger` words now
         DeclareTurn _declareTurn;                    // the turn `_declareNext` was set on
         float _computerClock = 0.0f;                 // seconds a computer has been waiting to play
-        /// The step of a computer begun and not applied yet: the session `Version()` and `StartCount()` it was begun at.
+        /// A step of a computer: the session `Version()` and `StartCount()` it was begun at.
         struct StepInProgress {
             uint64_t version = 0;
             uint64_t starts = 0;
         };
-        Optional<StepInProgress> _step;
-        ComputerThinking _thinking;  // runs the search of `_step`; ends with the component
+        Optional<StepInProgress> _step;     // begun and not applied yet
+        Optional<StepInProgress> _refused;  // the last step the session refused: while the table is still at it, none is begun
+        ComputerThinking _thinking;         // runs the search of `_step`; ends with the component
         /// After the first step of a pause that was in a claim window: the other computers of the window and the discard after it go
         /// without another pause. `_burstSerial` is the window serial before the first step (for `HoldScoreTableIfBeaten`).
-        enum class Burst : uint8_t { None, Window, Discard };
+        using Burst = ComputerBurst;
         Burst _burst = Burst::None;
         bool _firstInWindow = false;  // the step in progress is the first of its pause and began in a claim window
         int _burstSerial = 0;
