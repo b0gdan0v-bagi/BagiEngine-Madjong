@@ -451,12 +451,13 @@ namespace BECore::Mahjong::Tests {
         Rect rect;
     };
 
-    /// Every draw of `color` in `calls`, in the order drawn: the rects of that colour and the geometry calls with a vertex of that colour. A panel of the table is one geometry call (its base,
-    /// its tint and its frame), so the plate's marks are found among them by their colours.
+    /// Every draw of `color` in `calls`, in the order drawn: the rects of that colour, the draws of the atlas's white square tinted with it (a tile's shadow) and the geometry calls with a
+    /// vertex of that colour. A panel of the table is one geometry call (its base, its tint and its frame), so the plate's marks are found among them by their colours.
     inline Vector<MarkDraw> MarksOf(const Vector<DrawCall>& calls, const Color& color) {
         Vector<MarkDraw> found;
         for (size_t i = 0; i < calls.size(); ++i) {
-            if (calls[i].kind == DrawKind::Rect && SameColor(calls[i].color, color)) {
+            const bool flat = calls[i].kind == DrawKind::Rect || (calls[i].kind == DrawKind::Texture && SameSource(calls[i], WhiteRect()));
+            if (flat && SameColor(calls[i].color, color)) {
                 found.push_back(MarkDraw{i, calls[i].rect});
             } else if (const Optional<Rect> box = BoxOfColor(calls[i], color)) {
                 found.push_back(MarkDraw{i, *box});
@@ -616,18 +617,23 @@ namespace BECore::Mahjong::Tests {
             _atlasTexture = nullptr;
         }
 
+        /// Whether the call draws a tile: from the atlas, and not its white square, which is a flat colour (a tile's shadow).
+        bool IsTileDraw(const DrawCall& call) const {
+            return call.kind == DrawKind::Texture && call.texture == _atlasTexture && !SameSource(call, WhiteRect());
+        }
+
         /// The draw calls of tiles, in the order of the layout's slots.
         Vector<DrawCall> TileCalls() const {
             Vector<DrawCall> calls;
             for (const DrawCall& call : _renderer->calls) {
-                if (call.kind == DrawKind::Texture && call.texture == _atlasTexture) {
+                if (IsTileDraw(call)) {
                     calls.push_back(call);
                 }
             }
             return calls;
         }
 
-        /// The index in the recorded calls of each draw of `color` in the last frame, in the order drawn (`MarksOf`: a rect or a geometry call).
+        /// The index in the recorded calls of each draw of `color` in the last frame, in the order drawn (`MarksOf`).
         Vector<size_t> CallsOf(const Color& color) const {
             Vector<size_t> found;
             for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
@@ -917,7 +923,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(calls[i].rect.w, slot.rect.w) << "slot " << i;
                 EXPECT_EQ(calls[i].rect.h, slot.rect.h) << "slot " << i;
                 // The turn of the call: found by the position of the call in the recording
-                while (callIndex < _renderer->calls.size() && !(_renderer->calls[callIndex].kind == DrawKind::Texture && _renderer->calls[callIndex].texture == _atlasTexture)) {
+                while (callIndex < _renderer->calls.size() && !IsTileDraw(_renderer->calls[callIndex])) {
                     ++callIndex;
                 }
                 ASSERT_LT(callIndex, _renderer->calls.size()) << "slot " << i;

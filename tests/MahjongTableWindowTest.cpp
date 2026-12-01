@@ -105,10 +105,7 @@ namespace BECore::Mahjong::Tests {
         int frameAt = -1;
         for (size_t i = 0; i < _renderer->calls.size(); ++i) {
             const DrawCall& call = _renderer->calls[i];
-            if (call.kind != DrawKind::Rect) {
-                continue;
-            }
-            if (SameColor(call.color, kPendingFrame)) {
+            if (call.kind == DrawKind::Rect && SameColor(call.color, kPendingFrame)) {
                 frameAt = static_cast<int>(i);
             } else if (SameColor(call.color, kTileShadow) && call.rect.x == slot->rect.x + kTileShadowOffset && call.rect.y == slot->rect.y + kTileShadowOffset) {
                 shadowAt = static_cast<int>(i);
