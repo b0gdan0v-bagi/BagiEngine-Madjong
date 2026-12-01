@@ -44,11 +44,6 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// Null when there is no scene.
-        const Scene* MahjongScene() const {
-            return _manager->GetSceneByName("MahjongScene"_intern);
-        }
-
         /// A rect of the view in output pixels as the window shows it.
         static Rect Out(const MatrixWindow& window, const Rect& rect) {
             return TableFit(window).ToOutput(rect.x, rect.y, rect.w, rect.h);

@@ -21,6 +21,19 @@ namespace BECore::Mahjong {
         uint64_t hash = 0;
     };
 
+    /// A rules hash as the log, the table state and a room's view write it: 16 lower-case hex digits (a JSON number does not carry 64
+    /// bits). The one formatter, with no allocation, so `ResolvePresetIdentity` compares the text without making a string.
+    struct RulesHashDigits {
+        static constexpr size_t kCount = 16;
+        char text[kCount];
+
+        [[nodiscard]] StringView View() const noexcept {
+            return StringView(text, kCount);
+        }
+    };
+
+    [[nodiscard]] RulesHashDigits FormatRulesHash(uint64_t hash) noexcept;
+
     struct RulePresetFile {
         /// Names the file in an error
         StringView fileName;
@@ -58,7 +71,7 @@ namespace BECore::Mahjong {
         const RulePreset* preset = nullptr;
     };
 
-    /// The shipped preset a log, a save or a room's view names by `name` and the 16 lower-case hex digits of its hash (`RulesHashText`),
+    /// The shipped preset a log, a save or a room's view names by `name` and the 16 lower-case hex digits of its hash (`FormatRulesHash`),
     /// so a preset whose values changed since is refused. Allocates nothing after the first call, nor on a refusal; the words of the
     /// refusal are the caller's.
     [[nodiscard]] std::expected<const RulePreset*, PresetIdentityError> ResolvePresetIdentity(StringView name, StringView hashText);

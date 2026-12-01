@@ -239,17 +239,20 @@ namespace BECore::Mahjong {
         return FindIn(ShippedRulePresets(), name);
     }
 
+    RulesHashDigits FormatRulesHash(uint64_t hash) noexcept {
+        RulesHashDigits digits;
+        for (size_t i = 0; i < RulesHashDigits::kCount; ++i) {
+            digits.text[RulesHashDigits::kCount - 1 - i] = "0123456789abcdef"[(hash >> (4 * i)) & 0xF];
+        }
+        return digits;
+    }
+
     std::expected<const RulePreset*, PresetIdentityError> ResolvePresetIdentity(StringView name, StringView hashText) {
         const RulePreset* preset = FindRulePreset(name);
         if (preset == nullptr) {
             return std::unexpected(PresetIdentityError{PresetIdentityError::Kind::UnknownName, nullptr});
         }
-        constexpr size_t kHashDigits = 16;
-        char digits[kHashDigits];
-        for (size_t i = 0; i < kHashDigits; ++i) {
-            digits[kHashDigits - 1 - i] = "0123456789abcdef"[(preset->hash >> (4 * i)) & 0xF];
-        }
-        if (hashText != StringView(digits, kHashDigits)) {
+        if (hashText != FormatRulesHash(preset->hash).View()) {
             return std::unexpected(PresetIdentityError{PresetIdentityError::Kind::WrongHash, preset});
         }
         return preset;

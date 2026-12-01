@@ -3,6 +3,7 @@
 #include <BECore/Lifecycle/LifecycleEvents.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonEdit.h>
+#include <Common/LogRecorder.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/Game/ComputerPlayer.h>
@@ -1096,16 +1097,20 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSaveGameTest, AnUnusableLiveCopyOfTheChoicesIsDeletedByTheSaveAtRest) {
         WriteFile(Slot(kLivePrefsFile), "this is not a save");
-        IntrusivePtr<MahjongGame> game = StartedGame();
-        EXPECT_EQ(FilesInFolder(), 1) << "the start writes nothing";
-        game->Stop();
+        {
+            BECore::Tests::LogRecorder recorder;
+            IntrusivePtr<MahjongGame> game = StartedGame();
+            LogEvent::Flush();
+            EXPECT_GT(recorder.Count(LogLevel::Warning, {"MahjongGame", "are not used"}), 0u) << "the start says why the copy is not used";
+            EXPECT_EQ(FilesInFolder(), 1) << "the start writes nothing";
+            game->Stop();
+        }
         EXPECT_FALSE(PathExists(Slot(kLivePrefsFile)));
 
-        MatchSaveStore store(CoreManager::GetFileSystem());
-        ASSERT_TRUE(store.Open(folder));
-        const std::expected<MahjongPrefsSave, SaveProblem> live = store.LoadLivePrefs();
-        ASSERT_FALSE(live.has_value());
-        EXPECT_EQ(live.error().kind, SaveProblemKind::Missing) << "the next start has nothing to warn about";
+        BECore::Tests::LogRecorder next;
+        StartedGame();
+        LogEvent::Flush();
+        EXPECT_EQ(next.Count(LogLevel::Warning, {"MahjongGame"}), 0u) << "the next start has nothing to warn about";
     }
 
     TEST_F(MahjongSaveGameTest, ALiveCopyThatTheReaderRefusesIsDeletedByTheSaveAtRest) {

@@ -40,14 +40,14 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableShapesTest, TheViewOfAnOutputIsTheDesignOfItsShapeAndTheLayoutHasTheShape) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        ASSERT_NE(MahjongScene(), nullptr);
+        ASSERT_NE(TableScene(), nullptr);
         for (const TableShape shape : kNarrowAndWide) {
             for (const MatrixWindow& window : WindowsOf(shape)) {
                 SetWindow(*_renderer, window);
                 Draw();
                 EXPECT_EQ(ShapeOf(window), shape) << NameOf(shape) << " " << window.label.c_str();
-                EXPECT_EQ(MahjongScene()->GetViewWidth(), DesignWidthOf(shape)) << window.label.c_str();
-                EXPECT_EQ(MahjongScene()->GetViewHeight(), DesignHeightOf(shape)) << window.label.c_str();
+                EXPECT_EQ(TableScene()->GetViewWidth(), DesignWidthOf(shape)) << window.label.c_str();
+                EXPECT_EQ(TableScene()->GetViewHeight(), DesignHeightOf(shape)) << window.label.c_str();
                 EXPECT_EQ(_table->GetLayout().shape, shape) << window.label.c_str();
                 EXPECT_EQ(_table->GetLayout().viewWidth, DesignWidthOf(shape)) << window.label.c_str();
                 EXPECT_EQ(_table->GetLayout().viewHeight, DesignHeightOf(shape)) << window.label.c_str();
@@ -58,7 +58,7 @@ namespace BECore::Mahjong::Tests {
             SetWindow(*_renderer, window);
             Draw();
             EXPECT_EQ(_table->GetLayout().shape, TableShape::Landscape) << window.label.c_str();
-            EXPECT_EQ(MahjongScene()->GetViewWidth(), kViewWidth) << window.label.c_str();
+            EXPECT_EQ(TableScene()->GetViewWidth(), kViewWidth) << window.label.c_str();
         }
     }
 

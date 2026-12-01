@@ -1,6 +1,7 @@
 #include "MahjongWireJson.h"
 
 #include <BECore/Control/ControlParams.h>
+#include <Mahjong/Rules/RulePresets.h>
 
 namespace BECore::Mahjong {
 
@@ -101,7 +102,7 @@ namespace BECore::Mahjong {
     }
 
     String RulesHashText(uint64_t hash) {
-        return Format("{:016x}", hash);
+        return String(FormatRulesHash(hash).View());
     }
 
     void WriteRules(JsonWriter& writer, const MahjongSettings& settings) {

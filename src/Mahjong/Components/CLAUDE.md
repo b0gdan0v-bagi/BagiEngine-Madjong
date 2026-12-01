@@ -10,7 +10,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 ## Rules for every component
 
-- Subscribe with `SubscribeInScene`, so nothing reacts while another scene is active; the exception is `ConfigChangedEvent` with plain `Subscribe`, so a change made while another scene is active is not lost. The mouse is not subscribed to: the table and the hints are `PointerTargetComponent`s. Check `MahjongGame::GetActive()` and that a match is started.
+- Subscribe with `SubscribeInScene`, so nothing reacts while another scene is active; the exceptions are the application-wide events with plain `Subscribe`, so none is lost while another scene is active: `ConfigChangedEvent` (the HUD and the table) and the table's `ApplicationCleanUpEvent` and `DeviceResetEvent`. The mouse is not subscribed to: the table and the hints are `PointerTargetComponent`s. Check `MahjongGame::GetActive()` and that a match is started.
 - Change the game only through `TableSession`; a new match goes through `MahjongGame`; in a room an action goes by `OnlineClient::Act`. **The table draws only from the model; hints never act** (no `PerformPerson`, no `Reveal`, no version change).
 - A button handler asks again what is on offer *now* and ignores an event that is not offered.
 - Publish `UIVars` only when something changed: the key is `TableSession::Version()` plus the `UIStrings` version (a language switch rewords everything at the next draw). An unchanged frame must not move the `UIVars` version.
