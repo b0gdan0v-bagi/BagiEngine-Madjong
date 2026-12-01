@@ -10,7 +10,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 ## Rules for every component
 
-- Subscribe with `SubscribeInScene`, so nothing reacts while another scene is active. The mouse is not subscribed to: the table and the hints are `PointerTargetComponent`s. Check `MahjongGame::GetActive()` and that a match is started.
+- Subscribe with `SubscribeInScene`, so nothing reacts while another scene is active; the exceptions are the application-wide events with plain `Subscribe`, so none is lost while another scene is active: `ConfigChangedEvent` (the HUD and the table) and the table's `ApplicationCleanUpEvent` and `DeviceResetEvent`. The mouse is not subscribed to: the table and the hints are `PointerTargetComponent`s. Check `MahjongGame::GetActive()` and that a match is started.
 - Change the game only through `TableSession`; a new match goes through `MahjongGame`; in a room an action goes by `OnlineClient::Act`. **The table draws only from the model; hints never act** (no `PerformPerson`, no `Reveal`, no version change).
 - A button handler asks again what is on offer *now* and ignores an event that is not offered.
 - Publish `UIVars` only when something changed: the key is `TableSession::Version()` plus the `UIStrings` version (a language switch rewords everything at the next draw). An unchanged frame must not move the `UIVars` version.
@@ -47,11 +47,11 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 ## The HUD (`MahjongHudComponent`)
 
 - **Words:** no turn word: the turn is the gold of a seat plate and the light of the centre panel. Seat plates and the centre panel are painted by the table; the HUD's labels carry words only, in the regions of the table. Plates are public: shown under the cover too.
-- **Data fields:** `MoveLine` and `MatchOver` are shown by `config/MahjongHudValues.xml` over `HudFacts` (public), read at attach and on its `ConfigChangedEvent`. A faulty file keeps the values in use; a missing one at the start leaves both hidden. No visibility in C++.
+- **Data fields:** `MoveLine` and `MatchOver` are shown by `config/MahjongHudValues.xml` over `HudFacts` (public), read at attach and on its `ConfigChangedEvent`. A faulty file keeps the values in use; a missing one at the start leaves both hidden. No computed visibility in C++.
 - **In a room** (`IsOnlineTable()`): plates and sentences name the players (`SeatWho`); `newGameWord` reads `Leave room` and calls `OnlineClient::Leave()` once; the end of the table, not the click, opens `Setup`. `HandOverAction` sends the server's listed `next_hand`, disabled while none is listed; the score table is the server's settlement (a display hand cannot be scored). `MoveLine` says the lost connection while `Reconnecting`.
 - **`HudMenu`** names no table region, so in the landscape and wide tables `table.moveLine` ends left of the row also where a phone's insets move it (`MahjongHudMenuTest`).
 - **Save:** the HUD calls `FlushSave()` each frame (`../Save/CLAUDE.md`).
-- **`Setup`:** the component keeps the pending choices (taken from the game when the panel opens; a person's seat keeps its level) and applies them only on `Start`; `SetupClose` applies nothing.
+- **`Setup`:** the component keeps the pending choices (taken from the game when the panel opens; a person's seat keeps its level) and applies them only on `Start`; `SetupClose` applies nothing. `flowers`, `limit` and `startingScore` are never changed here.
 - **`Options`:** its actions apply at once and only while it is open; an unknown theme id changes nothing. `Practice` hides in a room.
 - **Review screen:** shown exactly while `ReviewOffered()`; while open `HandOver`, `HandOverAction` and `HudMenu` hide, and `MahjongNextHand` closes it first. Its actions are ignored while it is closed.
 - **End screens:** `HandOver` has **no dim**: all hands stay face up and the plate covers no hand tile (except the viewer's melds and bonus tiles in the landscape phone profile). Scores move only on `NextHand`. **One hold:** when a person's claim lost to a mahjong in a window the table settled itself, `HandOver` waits while `HandOverHeld()` (the plate must not cover the flying tile). Coach tally rows fit inside the fixed plate heights; in a room `HandCoachRow` is the ready check.

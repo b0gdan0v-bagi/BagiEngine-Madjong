@@ -61,7 +61,9 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(verdict.ok);
         EXPECT_FALSE(verdict.complete);
 
-        Vector<MatchLogEvent> cut(events.begin(), events.begin() + static_cast<ptrdiff_t>(FirstOf(events, MatchLogKind::Settlement)) - 1);
+        const size_t firstSettlement = FirstOf(events, MatchLogKind::Settlement);
+        ASSERT_GT(firstSettlement, 0u);
+        Vector<MatchLogEvent> cut(events.begin(), events.begin() + static_cast<ptrdiff_t>(firstSettlement) - 1);
         const LogVerdict inHand = CheckMatchLog(View(LogText(cut)));
         EXPECT_TRUE(inHand.ok);
         EXPECT_FALSE(inHand.complete);

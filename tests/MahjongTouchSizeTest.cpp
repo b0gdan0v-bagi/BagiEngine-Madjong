@@ -185,7 +185,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
         // Shown by hand, and no draw after it (a draw would hide it again): the cover is a Screen canvas with a floor on its scale
         CoreManager::GetUIVars().Set("handoffSeat"_intern, StringView("Seat 2 (South)"));
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
         auto cover = Canvas("Handoff");
@@ -352,7 +352,7 @@ namespace BECore::Mahjong::Tests {
                 return;  // with insets the buttons lie nearer the table, as the HUD does
             }
             LayOutInWindow(*menu, window, CanvasScaleMode::ScaleWithScreen, 1.0f);
-            for (const char* name : {"Rules", "Options"}) {
+            for (const char* name : {"Rules", "Options", "NewGame"}) {
                 ExpectClearOfTable(ToView(Require(Element("HudMenu", name)).rect, *menu, window), layout, window.label.c_str());
             }
         });
@@ -427,7 +427,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenSetup();
         Draw();
         // The button beside Start, as it is when a saved match is on offer (the HUD test shows it by a real save)
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         UICanvasComponent::SetElementVisibleByName(*scene, "Continue"_intern, true);
         auto setup = Canvas("Setup");
@@ -832,7 +832,7 @@ namespace BECore::Mahjong::Tests {
         auto compact = Canvas("ActionsCompact");
         ASSERT_TRUE(compact);
         // Hidden in the file; shown by hand, and no draw after it (a draw would hide it again at the design size)
-        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "ActionsCompact"_intern, true));
+        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*TableScene(), "ActionsCompact"_intern, true));
 
         size_t checked = 0;
         size_t sideInsets = 0;
@@ -900,7 +900,7 @@ namespace BECore::Mahjong::Tests {
         auto compact = Canvas("ActionsCompact");
         auto actions = Canvas("Actions");
         ASSERT_TRUE(compact && actions);
-        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "ActionsCompact"_intern, true));
+        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*TableScene(), "ActionsCompact"_intern, true));
         // Windows on both sides of the boundaries of the rule. The narrow view (640 x 428 and the 4:3 and 3:2 windows) has buttons big enough from
         // 640 x 480 up, and a bar under the table that holds the row only in a window that is nearly square: 600 x 580 has such a bar, 600 x 570
         // does not, and 620 x 600 has buttons big enough. 480 x 360 and 500 x 400 are narrow and small but their bar is too low: `Actions` stays
@@ -1052,7 +1052,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         size_t canvases = 0;
         size_t controls = 0;
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         for (const auto& child : scene->GetRootNode().GetChildren()) {
             const auto canvas = child->GetComponent<UICanvasComponent>();
@@ -1102,7 +1102,7 @@ namespace BECore::Mahjong::Tests {
         const auto compact = Canvas("ActionsCompact");
         ASSERT_TRUE(actions && compact);
         // All three, which a practice with logs shows once answered; shown by hand, and no draw after it
-        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "ActionsCompact"_intern, true));
+        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*TableScene(), "ActionsCompact"_intern, true));
         for (const char* name : kButtons) {
             ASSERT_TRUE(actions->SetElementVisible(PoolString::Intern(name), true)) << name;
             ASSERT_TRUE(compact->SetElementVisible(PoolString::Intern(name), true)) << name;

@@ -105,7 +105,7 @@ namespace BECore::Mahjong::Tests {
             }
             auto canvas = Canvas(node);
             ASSERT_TRUE(canvas) << node;
-            ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), PoolString::Intern(node), true));
+            ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*TableScene(), PoolString::Intern(node), true));
             canvas->UpdateLayout(kViewWidth, kViewHeight);
 
             for (int i = 0; i < kButtonCount; ++i) {
@@ -570,7 +570,7 @@ namespace BECore::Mahjong::Tests {
         auto canvas = Canvas("ActionsCompact");
         ASSERT_TRUE(canvas);
         // Hidden in the file; shown by hand and not drawn after it (a draw would hide it again: the window is big)
-        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*_manager->GetSceneByName("MahjongScene"_intern), "ActionsCompact"_intern, true));
+        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*TableScene(), "ActionsCompact"_intern, true));
 
         const float minTouch = EngineTouchMinimum();
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
@@ -666,7 +666,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableScreenTest, TheCoverPassesTheSizeMatrixInEveryLanguageWithTheLongestSeatName) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
 
@@ -690,7 +690,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableScreenTest, TheCoverFollowsTheModalAnatomy) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         UICanvasComponent::SetVisibleByName(*scene, "Handoff"_intern, true);
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {

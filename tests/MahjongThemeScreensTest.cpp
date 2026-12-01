@@ -136,9 +136,8 @@ namespace BECore::Mahjong::Tests {
         /// The node names of every canvas of the scene, in the order of the file.
         Vector<String> CanvasNodes() const {
             Vector<String> nodes;
-            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            Scene* scene = TableScene();
             if (scene == nullptr) {
-                ADD_FAILURE() << "no scene MahjongScene";
                 return nodes;
             }
             for (const auto& child : scene->GetRootNode().GetChildren()) {
@@ -158,7 +157,7 @@ namespace BECore::Mahjong::Tests {
 
         /// Every canvas of the scene and every element of it shown, so that every token and every text is asked for.
         void ShowEveryScreen() {
-            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            Scene* scene = TableScene();
             ASSERT_NE(scene, nullptr);
             for (const String& node : CanvasNodes()) {
                 UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), true);

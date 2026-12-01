@@ -173,7 +173,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(StartWith(plain, kSeed, R"({"hands": 8})").has_value());
         MahjongSeatedGame extra;
         ASSERT_TRUE(StartWith(extra, kSeed, R"({"hands": 8, "flowers": true, "mood": [1, 2]})").has_value());
-        EXPECT_EQ(Everything(plain), Everything(extra)) << "flowers are not offered, so the member does nothing";
+        EXPECT_EQ(Everything(plain), Everything(extra)) << "the option flowers is ignored: the tile set follows the preset";
     }
 
     TEST(MahjongSeatedGameStartTest, AFailedStartLeavesThePreviousMatchAlone) {

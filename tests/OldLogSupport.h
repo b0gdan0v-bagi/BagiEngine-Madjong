@@ -5,13 +5,14 @@
 
 namespace BECore::Mahjong::Tests {
 
-    /// `events` as a game from before a window settled early logged them: after the decision that settles a claim window, a pass of
-    /// every seat that was still asked (`by` is the kind they are logged with). `old` gets the result; returns how many passes were put in.
-    inline int WithOldWindowDecisions(const Vector<MatchLogEvent>& events, Vector<MatchLogEvent>& old, SeatKind by = SeatKind::Computer) {
+    /// `events` with the decisions of the window's other seats put in: after the decision that settles a claim window early, a pass of
+    /// every seat that was still asked (`by` is the kind they are logged with). `withPasses` gets the result; returns how many passes were
+    /// put in.
+    inline int WithSettledWindowPasses(const Vector<MatchLogEvent>& events, Vector<MatchLogEvent>& withPasses, SeatKind by = SeatKind::Computer) {
         Match scratch;
         int added = 0;
         for (const MatchLogEvent& event : events) {
-            old.push_back(event);
+            withPasses.push_back(event);
             if (event.kind == MatchLogKind::Start) {
                 EXPECT_TRUE(scratch.Start(event.settings, event.seed).has_value());
             } else if (event.kind == MatchLogKind::Settlement) {
@@ -28,7 +29,7 @@ namespace BECore::Mahjong::Tests {
                         pass.seat = seat;
                         pass.by = by;
                         pass.action = HandAction::MakePass();
-                        old.push_back(pass);
+                        withPasses.push_back(pass);
                         ++added;
                     }
                 }

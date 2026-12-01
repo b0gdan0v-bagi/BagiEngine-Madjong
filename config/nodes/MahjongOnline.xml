@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  The online panel: a modal Screen canvas like Setup (ScaleWithScreen, minScale 0.6: a 56 unit control is 33.6 px, so every control is a touch target in any
+  The online panel: a modal Screen canvas like Setup (ScaleWithScreen, minScale 0.6: a 56 unit control is 33.6 window units, so every control is a touch target in any
   window), hidden here, layer 32 (Setup is 30, Options 31, the pad of OnlineEntry 33). One plate holds all five pages, and a page is the set of elements shown by
   name (UICanvasComponent::SetElementVisible); a hidden element takes no room, so the rows of a page share the plate. As shipped the Menu page is on:
     Menu   OnlineTitleMenu, OnlineMenuHost, OnlineMenuJoin, OnlineMenuRooms, OnlineMenuReturn (only while a session is kept)

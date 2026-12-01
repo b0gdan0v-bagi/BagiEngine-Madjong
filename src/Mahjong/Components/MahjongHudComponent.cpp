@@ -228,8 +228,12 @@ namespace BECore::Mahjong {
         if (!configs.HasConfig(kHudValuesName)) {
             LOG_ERROR("MahjongHudComponent: no config '{}', MoveLine and MatchOver stay hidden", kHudValuesName);
         } else if (configs.IsBinaryConfig(kHudValuesName)) {
-            const auto reader = configs.CreateDeserializer(kHudValuesName);
-            TakeHudValues(ParseHudValues(*reader, kHudValuesName));
+            // CreateDeserializer returns null when a binary config cannot be opened
+            if (const auto reader = configs.CreateDeserializer(kHudValuesName)) {
+                TakeHudValues(ParseHudValues(*reader, kHudValuesName));
+            } else {
+                LOG_ERROR("MahjongHudComponent: config '{}' cannot be read, MoveLine and MatchOver stay hidden", kHudValuesName);
+            }
         } else {
             // Not through a reader: a second `<context>` shows in the XML document only
             OfferHudValues(configs.GetConfig(kHudValuesName).GetPugiNode());

@@ -86,7 +86,7 @@ namespace BECore::Mahjong::Tests {
                 ++used[tile.Id()];
                 return true;
             };
-            const auto randomSuit = [&] { return static_cast<int>(rng.Below(3)); };
+            const auto randomSuit = [&] { return static_cast<int>(rng.Below(kSuitCount)) + 1; };  // TileSuit 0 is None
             const auto set = [&](bool meld) {
                 for (;;) {
                     const int suit = randomSuit();

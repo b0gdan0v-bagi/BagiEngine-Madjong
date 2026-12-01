@@ -21,7 +21,6 @@ namespace BECore::Mahjong::Tests {
         constexpr SeatSetup kOnePersonAtSeat0AndOneAtSeat3{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Person};
         /// A quarter of a second: exact in floats, so sums of it are exact; half a blink period (0.5 s) is a quarter.
         constexpr float kQuarter = 0.25f;
-        constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
         /// Seat 0 waits on the 5p with a pair of winds (the others wait as `kSeat2Waits`, `kSeat3Waits`) and declares with its first discard.
         constexpr const char* kWaitingHand0 = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Sw Sw";
 
@@ -1188,7 +1187,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_table->FlightCount(), 0u);
     }
 
-    TEST_F(MahjongTableFlightTest, ThreeStepsAtThePaceFlyAndLandBeforeTheNextStep) {
+    TEST_F(MahjongTableFlightTest, StepsAtThePaceFlyAndLandBeforeTheNextStep) {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         Draw();
         for (int step = 0; step < kFlightSteps; ++step) {

@@ -49,6 +49,8 @@ namespace BECore::Mahjong {
     inline constexpr NamedValue<MeldKind> kMeldKindNames[] = {{"chow", MeldKind::Chow}, {"pung", MeldKind::Pung}, {"kong", MeldKind::Kong}};
     inline constexpr NamedValue<ResultKind> kResultKindNames[] = {{"win", ResultKind::Win}, {"drawn", ResultKind::Drawn}};
     inline constexpr NamedValue<WinSource> kWinSourceNames[] = {{"discard", WinSource::Discard}, {"self_draw", WinSource::SelfDraw}, {"robbed_kong", WinSource::RobbedKong}};
+    /// Who plays a seat, as the state of the control API writes it and the editor's cheats read it.
+    inline constexpr NamedValue<SeatKind> kSeatKindNames[] = {{"person", SeatKind::Person}, {"computer", SeatKind::Computer}};
     inline constexpr NamedValue<SessionPhase> kSessionPhaseNames[] = {{"playing", SessionPhase::Playing}, {"hand_over", SessionPhase::HandOver}, {"match_over", SessionPhase::MatchOver}};
 
     /// The name of `value` in `table`; `fallback` for a value the table lacks (a corrupted enum).

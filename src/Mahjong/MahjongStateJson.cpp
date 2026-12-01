@@ -142,7 +142,7 @@ namespace BECore::Mahjong {
         writer.Member("concealedKongs", open.concealedKongs);
         writer.Member("discardCount", open.discardCount);
         if (context.kinds != nullptr) {
-            writer.Member("kind", (*context.kinds)[static_cast<size_t>(seat)] == SeatKind::Person ? "person" : "computer");
+            writer.Member("kind", NameOf(kSeatKindNames, (*context.kinds)[static_cast<size_t>(seat)], "computer"));
         }
         writer.Key("melds");
         WriteMelds(writer, seat == context.viewSeat ? view.own.melds : open.openMelds);

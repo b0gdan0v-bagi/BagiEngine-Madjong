@@ -44,7 +44,7 @@ namespace BECore::Mahjong {
     /// The breakdown of one seat in `result` of the state; `limitHand` is `null` when the hand is no limit hand.
     void WriteBreakdown(JsonWriter& writer, const ScoreBreakdown& breakdown);
 
-    /// A rule set's hash as the log and the table state write it: 16 lower-case hex digits (a JSON number does not carry 64 bits).
+    /// A rule set's hash as the log and the table state write it: 16 lower-case hex digits (a JSON number does not carry 64 bits); the digits are `FormatRulesHash`.
     [[nodiscard]] String RulesHashText(uint64_t hash);
 
     /// The `rules` of a log's settings and of the table state: the preset's name (`RulesNameOf`) and the hash of the rules the settings

@@ -7,8 +7,6 @@
 // The game's `config/` is not mounted in the test environment, so the file is read from the source tree, as `ShippedTableLayout.h` does.
 namespace BECore::Mahjong::Tests {
 
-    inline constexpr StringView kShippedHudValuesName = "MahjongHudValues";
-
     inline Path ShippedHudValuesFile() {
         return Path(__FILE__).Parent().Parent() / "config" / "MahjongHudValues.xml";
     }
@@ -27,7 +25,7 @@ namespace BECore::Mahjong::Tests {
         pugi::xml_document document;
         HudValuesParse parse;
         if (LoadShippedHudValuesDocument(document)) {
-            parse = ParseHudValues(document.document_element(), kShippedHudValuesName);
+            parse = ParseHudValues(document.document_element(), kHudValuesName);
         }
         return parse;
     }

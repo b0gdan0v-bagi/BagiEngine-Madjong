@@ -1,6 +1,6 @@
 # Arena/ — measuring the computer players
 
-Namespace `BECore::Mahjong::Arena`, plain C++, no engine services but one (the owner's decision): the profiler's zones and `ScopedTrace`, static and without a `CoreManager`, so a test still drives `Arena/` with no scene. A zone of a decision opens before the arena's clock is read and closes after it (or lies inside the player), so `--time` of a build without the profiler measures what it did. The program is `BagiMahjongArena` (`tools/arena/main.cpp` forwards `argv` and supplies the reader of log files); usage and examples: `docs/bot-arena.md`.
+Namespace `BECore::Mahjong::Arena`, plain C++, no engine services but one (the owner's decision): the profiler's zones and `ScopedTrace`, static and without a `CoreManager`, so a test still drives `Arena/` with no scene. A zone of a decision opens before the arena's clock is read and closes after it (or lies inside the player), so the decision zone's own cost never enters `--time`; the zones inside the player do, and they compile out in the Release build the benchmarks time. The program is `BagiMahjongArena` (`tools/arena/main.cpp` forwards `argv` and supplies the reader of log files); usage and examples: `docs/bot-arena.md`.
 
 **Tools only:** `Arena/`, `Analyzer/` and `ToolsCommon/` are the CMake library `MahjongToolsModule`, which only the three programs and the two test executables link: `BagiMahjong` and `BagiMahjongServer` carry none of it, so the oracles cannot reach the game (the build holds it). A file outside the three folders never includes them.
 

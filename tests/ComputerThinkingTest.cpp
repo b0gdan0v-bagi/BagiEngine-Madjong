@@ -20,6 +20,8 @@ namespace BECore::Mahjong::Tests {
 
         constexpr uint32_t kSeed = 31;
         constexpr int kStepLimit = 600;
+        /// How often the held-task watch looks: the task must stay parked and unfinished through the whole watch, and a coarse poll could miss a finish.
+        constexpr auto kWatchPause = std::chrono::milliseconds(1);
         /// The first step of a table of computers that is a search (the ready ones are applied on the way), begun and handed over: the
         /// session and the match that made it are destroyed on return. With `ready` the first step that needs no search instead. Empty
         /// after an `ADD_FAILURE`: a default `ComputerStepJob` is never `Done`, so no caller may be handed one.
@@ -214,7 +216,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(thinking.Start(*job));
         const auto end = std::chrono::steady_clock::now() + watch;
         while (std::chrono::steady_clock::now() < end) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            std::this_thread::sleep_for(kWatchPause);
             EXPECT_FALSE(thinking.TakeFinished().has_value());
         }
         EXPECT_TRUE(thinking.Running());

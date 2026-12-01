@@ -467,6 +467,7 @@ namespace BECore::Mahjong {
         uint64_t _checkpointStart = 0;                                // `StartCount()` of the match that slot holds, 0: none
         MahjongPrefsSave _savedPrefs;                                 // what the newest prefs slot holds (the defaults while there is none)
         MahjongPrefsSave _syncedPrefs;                                // what `settings`, the synced one, holds (the same)
+        bool _liveSlotUnusable = false;                               // `settings-live` is there and broken or refused: the save at rest replaces `settings`, which deletes it
         bool _canContinue = false;
         bool _dealtUnseen = false;  // the table is the one `Start()` dealt, and `Setup` has not been closed over it
         RoomClientSettings _onlineSettings;

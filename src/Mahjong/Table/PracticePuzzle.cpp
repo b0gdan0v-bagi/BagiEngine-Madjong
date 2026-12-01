@@ -25,14 +25,6 @@ namespace BECore::Mahjong {
             eastl::fill(tiles.begin(), tiles.end(), Tile{});
         }
 
-        /// A concealed kong lies face down: the others see only that it is one.
-        Meld HiddenKong() {
-            Meld meld;
-            meld.kind = MeldKind::Kong;
-            meld.concealed = true;
-            return meld;
-        }
-
         /// Takes out of `state` everything `seat` cannot see. A meld stays in its place, so the indices of `moves` still hold.
         void HideFrom(Seat seat, HandState& state) {
             for (Seat other = 0; other < kSeatCount; ++other) {
@@ -43,7 +35,7 @@ namespace BECore::Mahjong {
                 Hide(hand.concealed);
                 for (Meld& meld : hand.melds) {
                     if (meld.concealed) {
-                        meld = HiddenKong();
+                        meld = MakeHiddenKong();
                     }
                 }
             }

@@ -6,7 +6,7 @@
   them; MahjongTableScreenTest compares them)
   and the HintButton, which MahjongHintsComponent shows by name where this canvas is shown (the node HintsButton is hidden then). It
   is a Screen canvas because a SceneView canvas is scaled by the table's fit and cannot be made bigger than the table: minScale
-  makes a 56 unit button 33.6 px. The row lies at the bottom, on the bar, and keeps to the safe area, so a home bar lifts it.
+  makes a 56 unit button 33.6 window units. The row lies at the bottom, on the bar, and keeps to the safe area, so a home bar lifts it.
   The numbers come from constants of Table/TouchRegime.h (CompactScale, kCompact*, CompactRowHeight) and MahjongTableScreenTest
   compares them with this node; MahjongTouchSizeTest holds the row clear of the table and the touch size. The row is as wide as the
   safe area, which a canvas variant cannot see, so the variants take the narrowest safe area (82 % of the canvas) and give the height

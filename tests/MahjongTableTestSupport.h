@@ -29,6 +29,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/GameFileEnvironments.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/SessionTestSupport.h>
@@ -63,6 +64,8 @@ namespace BECore::Mahjong::Tests {
     /// computers' pause on the clock of the table, so the component does not step on its own.
     inline constexpr int kFlightSteps = 3;
     static_assert(kFlightSteps * kTileFlightSeconds < kComputerStepSeconds);
+    /// Half of a tile's flight, for a case that looks at the middle of it.
+    inline constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
     /// East's 13 tiles of a hand that is far from waiting.
     inline constexpr const char* kPlainHand = "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
     /// A discarded 5p gives this hand a pung and the chows 4-6p and 5-7p.
@@ -742,11 +745,19 @@ namespace BECore::Mahjong::Tests {
             return -1;
         }
 
-        /// The canvas on the node `node` of the scene; null when there is none.
-        IntrusivePtr<UICanvasComponent> Canvas(const char* node) const {
+        /// The scene of the table; null, and a failure of the test, when there is none.
+        Scene* TableScene() const {
             Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
             if (scene == nullptr) {
                 ADD_FAILURE() << "no scene MahjongScene";
+            }
+            return scene;
+        }
+
+        /// The canvas on the node `node` of the scene; null when there is none.
+        IntrusivePtr<UICanvasComponent> Canvas(const char* node) const {
+            Scene* scene = TableScene();
+            if (scene == nullptr) {
                 return {};
             }
             for (const auto& child : scene->GetRootNode().GetChildren()) {

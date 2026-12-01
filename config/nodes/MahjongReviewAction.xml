@@ -2,7 +2,7 @@
 <!--
   The buttons of the review screen (MahjongReviewBack, MahjongReviewNext, MahjongReviewClose): the bar of RulesAction again, for the node
   Review (layer 37) under it: an action bar at the bottom of the window, a Screen canvas with a floor on its scale (minScale 0.6: the 64 unit
-  buttons are 38.4 px), so they are touch targets in any window, set to match 1 (with 0.5 the bar is only 91-113 view units high in a 21:9 or
+  buttons are 38.4 window units), so they are touch targets in any window, set to match 1 (with 0.5 the bar is only 91-113 view units high in a 21:9 or
   32:9 window and touches the plate) and not modal (Review is, and takes every click that the bar does not). The buttons are in a bar and not
   in the plate because 64 units on the view are 24 px in the smallest window and the plate cannot be a Screen canvas. Shown and hidden by
   MahjongHudComponent together with Review, which also hides Back on the first page and Next on the last (the others widen: a hidden

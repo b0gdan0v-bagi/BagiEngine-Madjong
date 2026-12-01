@@ -83,9 +83,8 @@ namespace BECore::Mahjong::Tests {
     class MahjongCanvasDensityTest : public MahjongTableTestBase {
     protected:
         Vector<ScreenCanvas> ScreenCanvases() const {
-            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            Scene* scene = TableScene();
             if (scene == nullptr) {
-                ADD_FAILURE() << "no scene MahjongScene";
                 return {};
             }
             return ScreenCanvasesOf(*scene);

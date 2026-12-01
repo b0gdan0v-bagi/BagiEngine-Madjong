@@ -12,7 +12,6 @@ namespace BECore::Mahjong::Tests {
 
     inline constexpr int kPumpLimit = 2000;
     inline constexpr float kFrameSeconds = 1.0f / 60.0f;
-    inline constexpr StringView kUrl = "ws://hub.test";
     inline constexpr const char* kHostName = "Ann";
 
     /// A fixture of the scene (@p TFixture: a `MahjongTableTestBase`) beside a hub world: the game's client on the transports of the world,

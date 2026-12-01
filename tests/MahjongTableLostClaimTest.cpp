@@ -28,7 +28,6 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kSeatWaitsAlone = "4p 1s 2s 3s 4s 5s 6s 7m 8m 9m Ew Ew Ew";
         constexpr const char* kDiscarder = "2p 5p 8p 2s 5s 8s 2m 5m 8m Rd Wd Nw 9s";
 
-        constexpr float kHalfFlight = kTileFlightSeconds * 0.5f;
         constexpr int kPileEntryOfTheDiscard = 3;
 
         FixedWallSpec WindowSpec(const char* seat0, const char* seat1, const char* seat2) {

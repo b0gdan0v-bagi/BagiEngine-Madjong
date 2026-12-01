@@ -9,7 +9,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// The shipped table with the given language current; one per language, loaded once (the tests only read it).
+        /// `ShippedWords` in English and in Russian.
         const UIStrings& En() {
             return ShippedWords();
         }

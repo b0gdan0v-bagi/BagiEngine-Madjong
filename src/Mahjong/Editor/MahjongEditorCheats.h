@@ -17,9 +17,6 @@ namespace BECore::Mahjong {
 
     class MahjongGame;
 
-    /// How a cheat names who plays a seat, as the state of the control API does.
-    inline constexpr NamedValue<SeatKind> kSeatKindNames[] = {{"person", SeatKind::Person}, {"computer", SeatKind::Computer}};
-
     /// The tiles of the text of a cheat's parameter `name`, or the `invalid_params` that names it.
     [[nodiscard]] std::expected<Vector<Tile>, ControlError> ParseCheatTiles(StringView name, StringView text);
 

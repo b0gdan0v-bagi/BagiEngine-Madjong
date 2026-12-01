@@ -1,6 +1,7 @@
 #include <BECore/Reflection/XmlSerializer.h>
 #include <Common/TempPath.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/ShippedScene.h>
@@ -62,6 +63,27 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_EQ(FindRulePreset("classics"), nullptr);
         EXPECT_EQ(FindRulePreset(""), nullptr);
+    }
+
+    TEST(RulePresetsTest, APresetIsResolvedByItsNameAndHashText) {
+        const RulePreset* classic = Shipped("classic");
+        ASSERT_NE(classic, nullptr);
+        const String hash = RulesHashText(classic->hash);
+
+        const auto found = ResolvePresetIdentity("classic", StringView(hash.data(), hash.size()));
+        ASSERT_TRUE(found.has_value());
+        EXPECT_EQ(*found, classic);
+
+        const auto wrongHash = ResolvePresetIdentity("classic", "0000000000000000");
+        ASSERT_FALSE(wrongHash.has_value());
+        EXPECT_EQ(wrongHash.error().kind, PresetIdentityError::Kind::WrongHash);
+        EXPECT_EQ(wrongHash.error().preset, classic);
+        EXPECT_FALSE(ResolvePresetIdentity("classic", "").has_value()) << "a hash is all 16 digits";
+
+        const auto unknown = ResolvePresetIdentity("classics", StringView(hash.data(), hash.size()));
+        ASSERT_FALSE(unknown.has_value());
+        EXPECT_EQ(unknown.error().kind, PresetIdentityError::Kind::UnknownName);
+        EXPECT_EQ(unknown.error().preset, nullptr);
     }
 
     TEST(RulePresetsTest, ClassicIsTheDefaultRules) {

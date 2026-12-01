@@ -44,8 +44,7 @@ namespace BECore::Mahjong::Arena {
                       "  discards  every own turn where Normal's rule picks a discard and the value reading picks another: the value reading's\n"
                       "            discard against Normal's (docs/charts-discards.md)\n"
                       "\n"
-                      "options (a value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored,\n"
-                      "and a misspelt one is an error):\n"
+                      "options ({flagForm}):\n"
                       "  {kind}=KIND     claims or discards; default {kindDefault}\n"
                       "  {rules}=NAME    the rules every hand is played under: a shipped preset ({presets}) or the path of a preset\n"
                       "                  file ending in {extension}; the report names rules other than the classic; default {rulesDefault}\n"
@@ -64,7 +63,7 @@ namespace BECore::Mahjong::Arena {
                       FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultChartSeeds), FormatArg("worldsDefault", kDefaultChartWorlds), FormatArg("maxJobs", kMaxJobs),
                       FormatArg("maxSeeds", kMaxSeeds), FormatArg("maxWorlds", kMaxChartWorlds), FormatArg("jobsDefault", kDefaultJobs), FormatArg("ok", kExitOk),
                       FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments), FormatArg("rules", kRulesOption), FormatArg("presets", ShippedRulePresetNames().c_str()),
-                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName));
+                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName), FormatArg("flagForm", Tools::kFlagFormNote));
     }
 
     std::expected<ChartsArgs, String> ParseChartsArgs(Span<const StringView> args) {

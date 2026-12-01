@@ -300,7 +300,7 @@ namespace BECore::Mahjong::Tests {
     class MahjongSceneLoadTest : public MahjongTableTestBase {};
 
     TEST_F(MahjongSceneLoadTest, TheLoadedSceneHasTheNodesInOrder) {
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         EXPECT_EQ(scene->GetViewWidth(), kViewWidth);
         EXPECT_EQ(scene->GetViewHeight(), kViewHeight);
@@ -381,7 +381,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSceneLoadTest, TheLoadedViewVariantsArePortraitNarrowAndWideInThatOrder) {
-        const Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        const Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         const auto& variants = scene->GetViewVariants();
         ASSERT_EQ(variants.size(), 3u);
@@ -407,7 +407,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSceneLoadTest, TheViewTheFilePicksIsTheDesignOfTheShapeTheRuleGives) {
-        const Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        const Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         const auto& variants = scene->GetViewVariants();
         struct Output {

@@ -305,7 +305,7 @@ namespace BECore::Mahjong::Tests {
         for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
             const PlayedMatch played = Play(seed);
             Vector<MatchLogEvent> withPasses;
-            const int added = WithOldWindowDecisions(played.events, withPasses);
+            const int added = WithSettledWindowPasses(played.events, withPasses);
             if (added == 0) {
                 continue;  // every window of this match waited for all its seats
             }
@@ -363,7 +363,7 @@ namespace BECore::Mahjong::Tests {
         for (uint32_t seed = kSeed; seed < kSeed + kSeedsToTry; ++seed) {
             const PlayedMatch played = Play(seed);
             Vector<MatchLogEvent> withPasses;
-            if (WithOldWindowDecisions(played.events, withPasses) == 0) {
+            if (WithSettledWindowPasses(played.events, withPasses) == 0) {
                 continue;
             }
             RecordingWatcher watcher;

@@ -20,13 +20,6 @@ namespace BECore::Mahjong {
             return meld;
         }
 
-        Meld HiddenKong() {
-            Meld meld;
-            meld.kind = MeldKind::Kong;
-            meld.concealed = true;
-            return meld;
-        }
-
         bool Finished(const OnlineTable& table) {
             return table.phase != SessionPhase::Playing && table.result.has_value();
         }
@@ -47,7 +40,7 @@ namespace BECore::Mahjong {
             }
             if (seat != table.seat) {
                 for (int kong = 0; kong < Bounded(shown.concealedKongs, kViewMaxMelds); ++kong) {
-                    out.push_back(HiddenKong());
+                    out.push_back(MakeHiddenKong());
                 }
             }
         }

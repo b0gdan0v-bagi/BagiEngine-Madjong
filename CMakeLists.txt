@@ -202,7 +202,7 @@ if(ENGINE_BUILD_TESTS)
         endif()
     endif()
 
-    # A release reads cooked content: a config that the cook cannot read, or reads differently from the XML, has to fail here and not
+    # A release can ship cooked content: a config that the cook cannot read, or reads differently from the XML, has to fail here and not
     # on the release machine (ctest entry BagiMahjongCookVerify)
     be_add_game_cook_test(BagiMahjong)
 

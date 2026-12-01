@@ -193,8 +193,7 @@ namespace BECore::Mahjong::Analyzer {
                       "The opponents and the seat's own later plays are Normal players; the hidden tiles are sampled uniformly. The numbers are against\n"
                       "Normal bots, not an equilibrium. docs/ev-analyzer.md explains how to read them.\n"
                       "\n"
-                      "A value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored, and a\n"
-                      "misspelt one is an error.\n"
+                      "Options: {flagForm}.\n"
                       "\n"
                       "positions:\n"
                       "  {log}=FILE        a match log (logs/matches/*.jsonl); with {hand} and {action} or {seat}\n"
@@ -219,7 +218,7 @@ namespace BECore::Mahjong::Analyzer {
                       FormatArg("worldsDefault", kDefaultWorlds), FormatArg("seed", kSeedOption), FormatArg("seedDefault", kDefaultSeed), FormatArg("jobs", kJobsOption),
                       FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs), FormatArg("json", kJsonOption), FormatArg("help", kHelpOption), FormatArg("ok", kExitOk),
                       FormatArg("failed", kExitAnalysisFailed), FormatArg("bad", kExitBadArguments), FormatArg("rules", kRulesOption), FormatArg("presets", ShippedRulePresetNames().c_str()),
-                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName));
+                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName), FormatArg("flagForm", Tools::kFlagFormNote));
     }
 
     std::expected<AnalyzerArgs, String> ParseAnalyzerArgs(Span<const StringView> args) {

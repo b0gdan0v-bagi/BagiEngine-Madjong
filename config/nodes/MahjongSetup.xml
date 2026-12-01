@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  The seat choice of a new game: a modal Screen canvas (ScaleWithScreen, minScale 0.6: a 56 unit control is 33.6 px, so every
+  The seat choice of a new game: a modal Screen canvas (ScaleWithScreen, minScale 0.6: a 56 unit control is 33.6 window units, so every
   segment and Start are touch targets in any window), hidden here; MahjongHudComponent shows it exactly while
   MahjongGame::IsSetupOpen() (at the start, and after the New game button). Its Dim covers the whole window, bars and the New game
   button of HudMenu included. Each seat group carries action MahjongSetSeatN and the value person or computer; the row HandsRow

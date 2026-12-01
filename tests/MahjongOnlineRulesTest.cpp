@@ -69,6 +69,17 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(MahjongOnlineRulesTest, AnUnknownPresetIsReportedByItsNameEvenWithoutAHash) {
+        const MahjongSeatedGame game = RoomOf("classic");
+        const String good = ViewTextOf(game, 0);
+        const String view = JsonWithout(JsonWith(Viewed(good), "/rules/name", R"("my-house")"), "/rules/hash");
+        OnlineTable table;
+        const std::expected<void, OnlineViewError> read = ReadTexts(view, ActionsTextOf(game, 0), table);
+        ASSERT_FALSE(read.has_value());
+        EXPECT_EQ(read.error().kind, OnlineViewErrorKind::Rules);
+        EXPECT_EQ(read.error().text.find("rules.name:"), 0u) << read.error().text.c_str();
+    }
+
     TEST(MahjongOnlineRulesTest, AViewWithoutItsRulesIsABrokenOne) {
         const MahjongSeatedGame game = RoomOf("classic");
         const String good = ViewTextOf(game, 0);

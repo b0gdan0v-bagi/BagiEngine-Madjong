@@ -9,30 +9,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr uint32_t kSeed = 31;
-        constexpr int kActionLimit = 4000;
-
-        struct Table {
-            Match match;
-            TableSession session{match};
-
-            void Start(const SeatSetup& seats, uint32_t seed = kSeed, int hands = kShortMatchHands) {
-                MahjongSettings settings;
-                settings.handsPerMatch = hands;
-                ASSERT_TRUE(session.StartMatch(settings, seed, seats).has_value());
-            }
-
-            void Settle(Seat winner) {
-                HandSettlement settlement;
-                settlement.kind = ResultKind::Win;
-                settlement.winner = winner;
-                settlement.east = match.East();
-                settlement.roundWind = match.RoundWind();
-                ASSERT_TRUE(match.ApplySettlement(settlement).has_value());
-            }
-        };
-
-        HudFacts FactsOf(const Table& table, bool roomLineUp = false) {
+        HudFacts FactsOf(const SessionTable& table, bool roomLineUp = false) {
             return MakeHudFacts(table.match, table.session, roomLineUp);
         }
 
@@ -49,20 +26,20 @@ namespace BECore::Mahjong::Tests {
         TableSession session(match);
         EXPECT_FALSE(MakeHudFacts(match, session, true).hasLastMove);
 
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers));
         ASSERT_TRUE(table.match.Hand().Moves().empty());
         EXPECT_FALSE(FactsOf(table).hasLastMove);
         EXPECT_TRUE(FactsOf(table, true).hasLastMove);
     }
 
     TEST(HudFactsTest, TheMoveLineAppearsWithTheFirstMoveOfAHandAndGoesWhenTheHandIsOver) {
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers));
         bool sawEmpty = false;
         bool sawMove = false;
         bool sawClaimWindow = false;
-        for (int actions = 0; actions < kActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
+        for (int actions = 0; actions < kSessionActionLimit && table.session.GetPhase() == SessionPhase::Playing; ++actions) {
             const HudFacts facts = FactsOf(table);
             EXPECT_EQ(facts.hasLastMove, !table.match.Hand().Moves().empty());
             EXPECT_FALSE(facts.matchOver);
@@ -80,8 +57,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HudFactsTest, ANewHandStartsWithoutAMoveLine) {
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers));
         while (table.session.GetPhase() == SessionPhase::Playing) {
             ASSERT_TRUE(table.session.StepComputer().has_value());
         }
@@ -91,11 +68,11 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(HudFactsTest, TheMatchIsOverExactlyWhenTheMatchIsFinished) {
-        Table table;
-        ASSERT_NO_FATAL_FAILURE(table.Start(kAllComputers));
+        SessionTable table;
+        ASSERT_NO_FATAL_FAILURE(table.StartShort(kAllComputers));
         for (int played = 0; played < kShortMatchHands; ++played) {
             EXPECT_FALSE(FactsOf(table).matchOver);
-            ASSERT_NO_FATAL_FAILURE(table.Settle(NextSeat(table.match.East())));
+            ASSERT_NO_FATAL_FAILURE(table.Settle(ResultKind::Win, NextSeat(table.match.East())));
         }
         ASSERT_EQ(table.match.GetPhase(), MatchPhase::Finished);
         const HudFacts facts = FactsOf(table);
@@ -105,10 +82,10 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HudFactsTest, HiddenTilesAndTheWallDoNotChangeTheFacts) {
         // Two matches that differ in every wall and hand, and in nothing the table shows, give the same facts at the same point of play
-        Table first;
-        ASSERT_NO_FATAL_FAILURE(first.Start(kAllComputers, kSeed));
-        Table other;
-        ASSERT_NO_FATAL_FAILURE(other.Start(kAllComputers, kSeed + 1));
+        SessionTable first;
+        ASSERT_NO_FATAL_FAILURE(first.StartShort(kAllComputers, kSessionSeed));
+        SessionTable other;
+        ASSERT_NO_FATAL_FAILURE(other.StartShort(kAllComputers, kSessionSeed + 1));
         ASSERT_NE(Snapshot(first.match.Hand()), Snapshot(other.match.Hand()));
         for (int step = 0; step < 6; ++step) {
             EXPECT_EQ(FactsOf(first), FactsOf(other)) << "after " << step << " moves";
@@ -121,8 +98,8 @@ namespace BECore::Mahjong::Tests {
         for (Seat person = 0; person < kSeatCount; ++person) {
             SeatSetup seats = kAllComputers;
             seats[static_cast<size_t>(person)] = SeatKind::Person;
-            Table table;
-            ASSERT_NO_FATAL_FAILURE(table.Start(seats));
+            SessionTable table;
+            ASSERT_NO_FATAL_FAILURE(table.StartShort(seats));
             table.session.RunComputers();
             const HudFacts facts = FactsOf(table);
             EXPECT_EQ(facts.hasLastMove, !table.match.Hand().Moves().empty()) << "person " << person;

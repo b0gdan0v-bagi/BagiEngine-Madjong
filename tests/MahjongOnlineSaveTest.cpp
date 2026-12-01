@@ -13,7 +13,6 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kFolderPrefix = "BagiMahjongOnlineSaveTest";
         constexpr const char* kOnlineFile = "online.save";
-        constexpr StringView kUrl = "ws://hub.test";
 
         class MahjongOnlineSaveTest : public MahjongGameOnlineFixture {
         protected:

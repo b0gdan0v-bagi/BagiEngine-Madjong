@@ -102,7 +102,7 @@ namespace BECore::Mahjong::Tests {
     };
 
     TEST_F(MahjongTableUiTest, TheSceneViewIsTheDesignSizeOfTheLayout) {
-        const Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        const Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         EXPECT_FLOAT_EQ(scene->GetViewWidth(), kViewWidth);
         EXPECT_FLOAT_EQ(scene->GetViewHeight(), kViewHeight);

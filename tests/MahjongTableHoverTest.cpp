@@ -205,7 +205,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(PlateText(), "");
 
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         UICanvasComponent::SetVisibleByName(*scene, "HandOver"_intern, false);
         UICanvasComponent::SetVisibleByName(*scene, "HandOverAction"_intern, false);
@@ -335,7 +335,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableHoverTest, TheLongestNameOfEachLanguageFitsThePlate) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf(kPlainHand, "9p"))));
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());

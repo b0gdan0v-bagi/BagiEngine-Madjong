@@ -18,7 +18,7 @@
 
 ## The release cook
 
-The game's executable cooks `config/` and reads the result back against the XML (`../engine/src/Modules/BECore/Cook/CLAUDE.md`); the ctest `BagiMahjongCookVerify` does both. It does not catch a `SceneConfig.xml` or node file that does not parse (the cook only copies it): `MahjongTests` does.
+The game's executable cooks `config/` and reads the result back against the XML (`../engine/src/Modules/BECore/Cook/CLAUDE.md`); the ctest `BagiMahjongCookVerify` does both. A file that stays XML, and a `SceneConfig.xml` or node file that does not parse, is only copied by the cook: `MahjongTests` catches it.
 
 - **Stay XML:** `TableLayout` (its own reader, and a live change is a `ReloadConfig`, which refuses a `.bin`); `UIStrings` and `UIThemes` (the engine reads them through `GetConfig`, which gives nothing for a binary config). The rest is cooked.
 - A new reflected config gets a `CookableConfig<T>` registrar beside its type once the verify passes with it.

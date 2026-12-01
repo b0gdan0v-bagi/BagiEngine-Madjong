@@ -262,8 +262,7 @@ namespace BECore::Mahjong::Arena {
                       "Plays the computer players with no window. For each focus player and each seat in turn the focus player plays the hand of a\n"
                       "seed against three others; the same seeds are played for every focus player. Prints a table with 95 percent intervals.\n"
                       "\n"
-                      "options (a value is written --name=value; the first of a repeated option wins; an argument that is no option is ignored,\n"
-                      "and a misspelt one is an error):\n"
+                      "options ({flagForm}):\n"
                       "  {focus}=LIST    the focus players, separated by commas: random, a level ({levels}), or a level with knobs\n"
                       "                  (easy:skipClaimPercent=20,skipDeclarationPercent=10), or an oracle that cheats and exists only here (oracle-acceptance,\n"
                       "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8); default {focusDefault}\n"
@@ -309,14 +308,14 @@ namespace BECore::Mahjong::Arena {
                       "interval: the four rotations of a seed share one wall, so the seed is the sample; a number is the mean over the seeds and\n"
                       "+- is 1.96 standard errors (normal approximation, fine from about 100 seeds). Read the paired rows for a difference.\n",
                       FormatArg("levels", Format("1..{}, easy = 1, normal = {}", kMaxLevel, LevelNumber(ComputerLevel::Normal)).c_str()), FormatArg("focus", kFocusOption),
-                      FormatArg("others", kOthersOption), FormatArg("rules", kRulesOption), FormatArg("compareRules", kCompareRulesOption), FormatArg("matrix", kMatrixOption),
-                      FormatArg("presets", ShippedRulePresetNames().c_str()), FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName),
-                      FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs),
-                      FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption), FormatArg("differences", kDifferencesOption),
-                      FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption), FormatArg("trace", kTraceOption),
-                      FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec), FormatArg("firstDefault", kDefaultFirstSeed),
-                      FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction),
-                      FormatArg("bad", kExitBadArguments));
+                      FormatArg("flagForm", Tools::kFlagFormNote), FormatArg("others", kOthersOption), FormatArg("rules", kRulesOption), FormatArg("compareRules", kCompareRulesOption),
+                      FormatArg("matrix", kMatrixOption), FormatArg("presets", ShippedRulePresetNames().c_str()), FormatArg("extension", Tools::kRulesFileExtension),
+                      FormatArg("rulesDefault", kClassicRulesName), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs),
+                      FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption),
+                      FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption),
+                      FormatArg("trace", kTraceOption), FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec),
+                      FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk),
+                      FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args) {

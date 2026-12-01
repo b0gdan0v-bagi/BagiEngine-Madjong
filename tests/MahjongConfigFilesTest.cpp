@@ -4,6 +4,7 @@
 #include <BECore/Values/ValueLinkScope.h>
 #include <Common/ConfigFilesCheck.h>
 #include <Common/EngineEnvironment.h>
+#include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Table/HudValues.h>
 #include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
@@ -26,15 +27,15 @@ namespace BECore::Mahjong::Tests {
             {"TextureLibrary", [](IDeserializer& d) { TextureLibrary{}.Load(d); }},
             {"MahjongHudValues",
              [](IDeserializer& d) {
-                 const ValueLinkScope scope(kShippedHudValuesName);
+                 const ValueLinkScope scope(kHudValuesName);
                  HudValues{}.Deserialize(d);
              }},
+            {"MahjongOnlineConfig", [](IDeserializer& d) { OnlineServerConfig{}.Deserialize(d); }},
         };
         const Vector<BECore::Tests::HandReadConfig> byHand{
             {"TableLayout", "ParseTableLayoutSpec, strict itself; TableLayoutSpecTest.TheShippedFileParsesWithNoError"},
-            {"UIStrings", "the string table, its keys are the data; StringsTest.TheShippedFileLoadsWithNoProblems"},
+            {"UIStrings", "UIStrings::LoadFromXml, the string table, its keys are the data; StringsTest.TheShippedFileLoadsWithNoProblems"},
             {"UIThemes", "UIThemes::LoadFromXml; MahjongThemesTest.TheShippedFileLoadsWithNoProblem"},
-            {"MahjongOnlineConfig", "ReadOnlineServerConfig; MahjongOnlineServerUrlTest.TheShippedConfigNamesASecureServer"},
         };
         BECore::Tests::ExpectConfigFilesClean(ShippedConfigDirectory(), readers, byHand);
     }

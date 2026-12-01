@@ -25,6 +25,14 @@ namespace BECore::Mahjong {
         bool operator==(const Meld&) const = default;
     };
 
+    /// A concealed kong as the others see it: it lies face down, so only that it is a kong is known.
+    [[nodiscard]] inline Meld MakeHiddenKong() {
+        Meld meld;
+        meld.kind = MeldKind::Kong;
+        meld.concealed = true;
+        return meld;
+    }
+
     /**
      * @brief What one seat holds in a hand.
      *

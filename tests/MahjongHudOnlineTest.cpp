@@ -99,7 +99,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         void SetCanvasShown(const char* node, bool shown) {
-            Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+            Scene* scene = TableScene();
             ASSERT_NE(scene, nullptr);
             ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, PoolString::Intern(node), shown));
         }
@@ -109,13 +109,7 @@ namespace BECore::Mahjong::Tests {
         static void SetWorstVars() {
             const UIStrings& strings = CoreManager::GetUIStrings();
             UIVars& vars = CoreManager::GetUIVars();
-            Vector<String> notices;
-            for (const OnlineCodeWord& word : kKnownOnlineCodes) {
-                notices.push_back(OnlineNoticeText(strings, word.key));
-            }
-            notices.push_back(OnlineNoticeText(strings, kOnlineUnknownKey, "too_many_failed_joins"));
-            notices.push_back(OnlineNoticeText(strings, kOnlineBadViewKey));
-            vars.Set("onlineNotice"_intern, StringView(LongestText(notices)));
+            vars.Set("onlineNotice"_intern, StringView(LongestText(OnlineNoticeTexts(strings))));
             vars.Set("onlineStatus"_intern,
                      StringView(LongestText({Tr(strings, kOnlineConnectingKey), Tr(strings, kOnlineReconnectingKey), Tr(strings, kOnlineBrowsingKey), Tr(strings, kOnlineNoRoomsKey)})));
             // A room row: the widest name that is kept whole elsewhere and every fact the listing can carry
@@ -296,11 +290,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(level, nullptr);
         ASSERT_NE(level->Cast<UIDropdown>(), nullptr);
         EXPECT_EQ(level->Cast<UIDropdown>()->action, "MahjongOnlineLevel"_intern);
-        for (const ComputerLevel level : kAllLevels) {
-            const int number = LevelNumber(level);
+        for (const ComputerLevel computerLevel : kAllLevels) {
+            const int number = LevelNumber(computerLevel);
             const UIElement* option = Element(kOnline, Format("OnlineLevel{}", number).c_str());
             ASSERT_NE(option, nullptr) << number;
-            EXPECT_EQ(ButtonValue(option), PoolString::Intern(LevelText(level))) << number;
+            EXPECT_EQ(ButtonValue(option), PoolString::Intern(LevelText(computerLevel))) << number;
         }
     }
 

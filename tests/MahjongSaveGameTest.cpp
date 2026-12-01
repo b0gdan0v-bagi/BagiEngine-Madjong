@@ -3,6 +3,7 @@
 #include <BECore/Lifecycle/LifecycleEvents.h>
 #include <Common/EngineEnvironment.h>
 #include <Common/JsonEdit.h>
+#include <Common/LogRecorder.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/Game/ComputerPlayer.h>
@@ -1023,7 +1024,7 @@ namespace BECore::Mahjong::Tests {
             while (added == 0 && session.GetPhase() == SessionPhase::Playing) {
                 ASSERT_TRUE(session.StepComputer().has_value());
                 old.clear();
-                added = session.GetPhase() == SessionPhase::Playing ? WithOldWindowDecisions(recorder.Events(), old) : 0;
+                added = session.GetPhase() == SessionPhase::Playing ? WithSettledWindowPasses(recorder.Events(), old) : 0;
             }
         }
         ASSERT_GT(added, 0);
@@ -1081,6 +1082,45 @@ namespace BECore::Mahjong::Tests {
 
         WriteFile(Slot(kLivePrefsFile), "this is not a save");
         EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow);
+    }
+
+    TEST_F(MahjongSaveGameTest, TheLiveCopyHoldsTheCurrentChoicesWhenTheSyncedWriteAtRestDoesNotComplete) {
+        IntrusivePtr<MahjongGame> game = StartedGame();
+        game->SetAnimationSpeed(AnimationSpeed::Fast);
+        game->FlushSave();
+        game->SetAnimationSpeed(AnimationSpeed::Slow);  // no frame before the stop
+        MakeDirectory(Slot(kPrefsFile));                // the synced write fails, as a kill between the two writes would leave it
+        game->Stop();
+        RemoveDirectory(Slot(kPrefsFile));
+        EXPECT_EQ(StartedGame()->GetAnimationSpeed(), AnimationSpeed::Slow) << "the older live copy must not win";
+    }
+
+    TEST_F(MahjongSaveGameTest, AnUnusableLiveCopyOfTheChoicesIsDeletedByTheSaveAtRest) {
+        WriteFile(Slot(kLivePrefsFile), "this is not a save");
+        {
+            BECore::Tests::LogRecorder recorder;
+            IntrusivePtr<MahjongGame> game = StartedGame();
+            LogEvent::Flush();
+            EXPECT_GT(recorder.Count(LogLevel::Warning, {"MahjongGame", "are not used"}), 0u) << "the start says why the copy is not used";
+            EXPECT_EQ(FilesInFolder(), 1) << "the start writes nothing";
+            game->Stop();
+        }
+        EXPECT_FALSE(PathExists(Slot(kLivePrefsFile)));
+
+        BECore::Tests::LogRecorder next;
+        StartedGame();
+        LogEvent::Flush();
+        EXPECT_EQ(next.Count(LogLevel::Warning, {"MahjongGame"}), 0u) << "the next start has nothing to warn about";
+    }
+
+    TEST_F(MahjongSaveGameTest, ALiveCopyThatTheReaderRefusesIsDeletedByTheSaveAtRest) {
+        MatchSaveStore store(CoreManager::GetFileSystem());
+        ASSERT_TRUE(store.Open(folder));
+        MahjongPrefsSave refused = MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel, AnimationSpeed::Fast);
+        refused.seats = "PC";
+        ASSERT_TRUE(store.SaveLivePrefs(refused));
+        StartedGame()->Stop();
+        EXPECT_FALSE(PathExists(Slot(kLivePrefsFile)));
     }
 
     TEST_F(MahjongSaveGameTest, EnteringTheBackgroundWritesNothingBeforeStartOrAfterStop) {

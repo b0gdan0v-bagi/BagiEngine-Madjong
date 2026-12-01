@@ -210,12 +210,7 @@ namespace BECore::Mahjong::Tests {
         /// The longest word the move line says in a room, in the current language: the lost connection or a notice of the client.
         static String LongestRoomNoticeText() {
             const UIStrings& strings = CoreManager::GetUIStrings();
-            Vector<String> candidates;
-            for (const OnlineCodeWord& word : kKnownOnlineCodes) {
-                candidates.push_back(OnlineNoticeText(strings, word.key));
-            }
-            candidates.push_back(OnlineNoticeText(strings, kOnlineUnknownKey, "too_many_failed_joins"));
-            candidates.push_back(OnlineNoticeText(strings, kOnlineBadViewKey));
+            Vector<String> candidates = OnlineNoticeTexts(strings);
             candidates.push_back(OnlineNoticeText(strings, kOnlineReconnectingKey));
             return LongestText(candidates);
         }
@@ -561,7 +556,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudTest, NoKeyIsMissingWhenEveryCanvasOfTheSceneIsShownInEveryLanguage) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
-        Scene* scene = _manager->GetSceneByName("MahjongScene"_intern);
+        Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         for (const char* node :
              {"Actions", "ActionsCompact", "Hud", "SeatPlates", "CenterPanel", "HudMenu", "Handoff", "HandOver", "HandOverAction", "MatchOver", "Setup", "Consent", "Rules", "RulesAction"}) {
@@ -1075,7 +1070,7 @@ namespace BECore::Mahjong::Tests {
 
         pugi::xml_document bad;
         ASSERT_TRUE(bad.load_string(R"(<MahjongHudValues><context view="HudFacts"/><moveLineShown from="view.hasLastMov"/><matchOverShown from="seat.matchOver"/></MahjongHudValues>)"));
-        const HudValuesParse expected = ParseHudValues(bad.document_element(), kShippedHudValuesName);
+        const HudValuesParse expected = ParseHudValues(bad.document_element(), kHudValuesName);
         ASSERT_EQ(expected.errors.size(), 2u);
         LogEvent::Flush();  // a line another test logged is not this recorder's
         BECore::Tests::LogRecorder recorder;
@@ -1129,7 +1124,7 @@ namespace BECore::Mahjong::Tests {
     };
 
     TEST_F(MahjongHudNoValuesTest, AHudAttachedWithoutTheValuesConfigLogsOneErrorAndNoneInLaterFrames) {
-        ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig(kShippedHudValuesName));
+        ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig(kHudValuesName));
         const auto errors = [this] {
             LogEvent::Flush();
             return _recorder.Count(LogLevel::Error, {"MahjongHudComponent", "MahjongHudValues", "MoveLine", "MatchOver"});
