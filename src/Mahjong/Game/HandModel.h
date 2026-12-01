@@ -22,7 +22,7 @@ namespace BECore::Mahjong {
               NotWaiting,      // a calling hand is declared with a discard that leaves a hand that is not waiting
               AlreadyCalling,  // the seat has declared its calling hand already
               NotCalling,      // the rules do not let the seat win this way (the classic: the calling-hand declaration is not made)
-              CannotWin,       // the seat may win but there is no win: shape, minimum score, a kong it may not rob, or a tile not drawn
+              CannotWin,       // the seat may win but there is no win: shape, minimum score, or a tile not drawn
               IllegalClaim,    // the claim is not possible for the seat (claim window)
               AlreadyDecided,  // the seat has claimed or passed already (claim window)
               IllegalKong,     // no four equal concealed tiles to declare, or no open pung of that kind with the fourth tile in hand

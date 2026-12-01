@@ -191,15 +191,13 @@ namespace BECore::Mahjong {
             return KindItems(first, last, [&](ScoreKind kind) { return doublesOf(kind) > 0; }, [&](ScoreKind kind) { return ScoreItem(strings, kind, Tile{}, 0, doublesOf(kind)); });
         }
 
-        /// Page 8: worked examples of the points of a set, each the product of the factors that the scoring multiplies; a set worth nothing
-        /// is not listed, as no score writes it. The tiles are examples, not rules: any simple, terminal and dragon would do.
+        /// Page 8: worked examples of the points of a set, as the rows of the score table give them; a set worth nothing is not listed,
+        /// as no score writes it. The tiles are examples, not rules: any simple, terminal and dragon would do.
         Items ItemsOfPoints(const UIStrings& strings, const MahjongSettings& settings) {
             const Tile simple = Tile::Suited(TileSuit::Dots, 5);
             const Tile terminal = Tile::Suited(TileSuit::Bamboo, kRanksPerSuit);
             const Tile dragon = Tile::FromDragon(0);
-            const ScorePoints& points = settings.rules.points;
-            const int simplePung = points.openSimplePung;
-            const int honourPung = simplePung * points.honourFactor;
+            const RuleSet& rules = settings.rules;
             Items items;
             const auto add = [&](const char* prefixKey, ScoreKind kind, Tile tile, int value) {
                 if (value > 0) {
@@ -207,14 +205,18 @@ namespace BECore::Mahjong {
                     items.push_back(prefixKey != nullptr ? Tr(strings, prefixKey, {{"line", line}}) : eastl::move(line));
                 }
             };
-            add("rules.points.open", ScoreKind::Pung, simple, simplePung);
-            add("rules.points.open", ScoreKind::Pung, terminal, honourPung);
-            add("rules.points.concealed", ScoreKind::Pung, simple, simplePung * points.concealedFactor);
-            add("rules.points.open", ScoreKind::Kong, simple, simplePung * points.kongFactor);
-            add("rules.points.concealed", ScoreKind::Kong, dragon, honourPung * points.concealedFactor * points.kongFactor);
-            add(nullptr, ScoreKind::Pair, dragon, points.pair);
+            const auto addSet = [&](MeldKind kind, bool concealed, Tile tile) {
+                const char* const prefixKey = concealed ? "rules.points.concealed" : "rules.points.open";
+                add(prefixKey, kind == MeldKind::Kong ? ScoreKind::Kong : ScoreKind::Pung, tile, SetPointsOf(rules, kind, concealed, tile));
+            };
+            addSet(MeldKind::Pung, false, simple);
+            addSet(MeldKind::Pung, false, terminal);
+            addSet(MeldKind::Pung, true, simple);
+            addSet(MeldKind::Kong, false, simple);
+            addSet(MeldKind::Kong, true, dragon);
+            add(nullptr, ScoreKind::Pair, dragon, rules.points.pair);
             if (settings.flowers) {
-                add(nullptr, ScoreKind::Bonus, Tile{}, points.bonus);
+                add(nullptr, ScoreKind::Bonus, Tile{}, rules.points.bonus);
             }
             return items;
         }

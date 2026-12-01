@@ -8,8 +8,9 @@
 // The record of what is legal: at every state of a hand the phase, who acts, who is still asked and `LegalActions` of all four seats,
 // and the settlement of a finished hand. `golden/rules/conditions/hands.txt` holds one hash per rule set and seeded hand, `whole.txt`
 // the text of a few of them, `positions.txt` the text of the hands laid out here at the places the conditions of a win and of a claim
-// decide. The seeded hands are played by the chooser below, which draws from `MahjongRng` and reads no player: a change of the chooser
-// changes every hash, so it is written again only while the C++ that scored it still stands.
+// decide. The seeded hands are played by the chooser below, which draws from `MahjongRng` and reads no player. The records are of the
+// former C++ rules and are not written again, so **the chooser and the positions do not change**: a change of the chooser changes every
+// hash.
 namespace BECore::Mahjong::Tests {
 
     using BECore::Tests::At;
@@ -605,34 +606,6 @@ namespace BECore::Mahjong::Tests {
         for (const Pair& pair : kPairs) {
             EXPECT_TRUE(RecordsDiffer(pair.set, pair.other)) << pair.set << " reads as " << pair.other;
         }
-    }
-
-    TEST(RulesGoldenConditionTest, DISABLED_WriteSeededHands) {
-        String hashes;
-        String whole;
-        for (const char* const set : kGoldenRuleSets) {
-            Counters counters;
-            for (int hand = 0; hand < kHandsPerSet; ++hand) {
-                const String text = PlaySeededHand(GoldenPreset(set), hand, counters);
-                hashes += HashLine(set, hand, text) + "\n";
-                if (IsWholeHand(set, hand)) {
-                    whole += WithRuleSet(set, text);
-                }
-            }
-        }
-        WriteGoldenRules(kHandsFile, hashes);
-        WriteGoldenRules(kWholeFile, whole);
-    }
-
-    TEST(RulesGoldenConditionTest, DISABLED_WritePositions) {
-        String text;
-        Counters counters;
-        for (const Position& position : Positions()) {
-            for (const Under& under : position.under) {
-                text += PlayPosition(position, under, counters);
-            }
-        }
-        WriteGoldenRules(kPositionsFile, text);
     }
 
 }  // namespace BECore::Mahjong::Tests

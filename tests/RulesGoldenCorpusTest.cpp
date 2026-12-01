@@ -5,8 +5,8 @@
 
 // The record of a wider corpus: hands made from seeds by the generator below, and in `golden/rules/corpus.txt` one hash per batch of the
 // inputs it made and of their breakdowns under every rule set. The generator draws from `MahjongRng` only and reads no player, so one
-// seed is one corpus on every platform. **A change of the generator changes every hash**: it is written again only while the C++ that
-// scored it still stands.
+// seed is one corpus on every platform. The record is of the former C++ rules and is not written again, so **the generator does not
+// change**: a change of it changes every hash.
 //
 // The order in which a call evaluates its arguments is the compiler's choice: every draw stands in a statement of its own.
 namespace BECore::Mahjong::Tests {
@@ -318,21 +318,6 @@ namespace BECore::Mahjong::Tests {
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
             EXPECT_GT(seen[static_cast<size_t>(kind)], 0) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
         }
-    }
-
-    TEST(RulesGoldenCorpusTest, DISABLED_WriteCorpusHashes) {
-        Vector<Vector<ScoreInput>> batches;
-        String text;
-        for (int batch = 0; batch < kBatches; ++batch) {
-            batches.push_back(MakeBatch(batch));
-            text += InputsLine(batch, At(batches, batch)) + "\n";
-        }
-        for (const char* const set : kGoldenRuleSets) {
-            for (int batch = 0; batch < kBatches; ++batch) {
-                text += ScoresLine(set, batch, At(batches, batch)) + "\n";
-            }
-        }
-        WriteGoldenRules(kFile, text);
     }
 
 }  // namespace BECore::Mahjong::Tests

@@ -176,6 +176,38 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(RuleQuestionsTest, TheSetPointsAreTheLinesAScoredHandWrites) {
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            for (const MeldKind kind : EnumUtils<MeldKind>::Values()) {
+                for (const bool concealed : {false, true}) {
+                    for (const char* const notation : {"5p", "Rd"}) {
+                        const Tile tile = T(notation);
+                        if (kind == MeldKind::Chow && !tile.IsSuit()) {
+                            continue;
+                        }
+                        SCOPED_TRACE(::testing::Message() << String(preset.name.ToStringView()).c_str() << " kind " << static_cast<int>(kind) << " concealed " << concealed << " " << notation);
+                        ScoreInput input = MakeInput("", {MakeMeld(kind, concealed, tile)});
+                        input.rules = preset.rules;
+                        const ScoreBreakdown scored = ScoreSeat(input);
+                        const int points = SetPointsOf(preset.rules, kind, concealed, tile);
+                        EXPECT_EQ(points, LinePoints(scored, ScoreKind::Pung) + LinePoints(scored, ScoreKind::Kong));
+                        EXPECT_EQ(points > 0, kind != MeldKind::Chow);
+                    }
+                }
+            }
+        }
+    }
+
+    TEST(RuleQuestionsTest, TheSetPointsAreThoseOfAPresetsRowsEachClampedAndAddedUp) {
+        const RuleSet rules =
+            ClassicWithTable(R"x(<setPoints><line kind="Pung" points="select(set.concealed, 70, -5)" /><line kind="SeveralKongs" tile="set" when="set.first.dragon" points="3" /></setPoints>)x");
+
+        EXPECT_EQ(SetPointsOf(rules, MeldKind::Pung, true, T("5p")), 70);
+        EXPECT_EQ(SetPointsOf(rules, MeldKind::Pung, false, T("5p")), 0);
+        EXPECT_EQ(SetPointsOf(rules, MeldKind::Pung, true, T("Rd")), 73);
+        EXPECT_EQ(SetPointsOf(rules, MeldKind::Pung, false, T("Rd")), 3);
+    }
+
     TEST(RuleQuestionsTest, ADeclarationMayPayOnALaterDiscardOrBeNeededByOneSourceAlone) {
         const RuleSet later =
             ClassicWithTable(R"x(<win may="true" /><circumstances><line kind="CallingFirstHand" when="hand.callingDeclared &amp;&amp; hand.callingAtDiscardCount &lt; 3" /></circumstances>)x");

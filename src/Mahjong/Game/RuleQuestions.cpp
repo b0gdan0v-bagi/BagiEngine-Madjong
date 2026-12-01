@@ -86,6 +86,27 @@ namespace BECore::Mahjong {
         return winds;
     }
 
+    int SetPointsOf(const RuleSet& rules, MeldKind kind, bool concealed, Tile tile) noexcept {
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return 0;
+        }
+        const ScoreHandFacts hand;
+        const ScoreLinesFacts lines;
+        ScoreSetFacts set;
+        set.kind = kind;
+        set.concealed = concealed;
+        set.first = ScoreTileFactsOf(tile);
+        const Context context = MakeScoreSetContext(rules, hand, lines, set);
+        int points = 0;
+        for (const ScoreLineRow& row : table->Rows(ScoreGroup::SetPoints)) {
+            if (row.when.value.Evaluate(context)) {
+                points = AddSaturating(points, ClampLinePoints(row.points.value.Evaluate(context)));
+            }
+        }
+        return points;
+    }
+
     bool IsCallingOptional(const RuleSet& rules) noexcept {
         for (const WinSource source : EnumUtils<WinSource>::Values()) {
             if (!MaySeatWin(rules, false, source)) {

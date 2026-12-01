@@ -2,10 +2,9 @@
 #include <tests/RulesGoldenSupport.h>
 
 // The record of the score breakdowns: `golden/rules/score_inputs.txt`, a fixed list of hands, and `golden/rules/scores/`, what each of
-// them scores: the whole text under the classic, under every other rule set the lines that differ from the classic's.
+// them scores: the whole text under the classic, under every other rule set the lines that differ from the classic's. The record is of
+// the former C++ rules and is not written again.
 namespace BECore::Mahjong::Tests {
-
-    using BECore::Tests::At;
 
     namespace {
 
@@ -194,27 +193,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_GT(saturated, 0) << set;
             EXPECT_GT(capped, 0) << set;
             EXPECT_GT(below, 0) << set;
-        }
-    }
-
-    TEST(RulesGoldenScoreTest, DISABLED_WriteScoreBreakdowns) {
-        const Vector<GoldenInput> inputs = ReadScoreInputs();
-        Vector<String> classic;
-        for (const char* const set : kGoldenRuleSets) {
-            const RulePreset& rules = GoldenPreset(set);
-            const bool whole = classic.empty();
-            String text;
-            for (size_t index = 0; index < inputs.size(); ++index) {
-                const String line = GoldenBreakdownText(inputs[index].id, GoldenScore(inputs[index].input, rules));
-                if (whole || line != At(classic, index)) {
-                    text += line;
-                    text += '\n';
-                }
-                if (whole) {
-                    classic.push_back(line);
-                }
-            }
-            WriteGoldenRules(ScoresFile(set), text);
         }
     }
 

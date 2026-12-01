@@ -11,11 +11,6 @@ namespace BECore::Mahjong {
             return RoundDownTo(eastl::clamp(value, 0, LimitCap(limit, rounding)), rounding);
         }
 
-        /// Both are not negative.
-        int AddSaturating(int sum, int more) noexcept {
-            return more > std::numeric_limits<int>::max() - sum ? std::numeric_limits<int>::max() : sum + more;
-        }
-
         /// The lines of the reading being scored as they are written.
         struct ReadingLines {
             ScoreBreakdown& breakdown;
@@ -36,7 +31,7 @@ namespace BECore::Mahjong {
                 if (!row.when.value.Evaluate(context)) {
                     continue;
                 }
-                const int points = eastl::clamp(row.points.value.Evaluate(context), 0, kMaxLinePoints);
+                const int points = ClampLinePoints(row.points.value.Evaluate(context));
                 const int doubles = eastl::clamp(row.doubles.value.Evaluate(context), 0, kMaxRuleDoubles);
                 // So a points value or a double that the rules set to 0 does not show in the score.
                 if (points == 0 && doubles == 0) {

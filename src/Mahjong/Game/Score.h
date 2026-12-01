@@ -100,11 +100,22 @@ namespace BECore::Mahjong {
         return limit > 0 ? RoundDownTo(limit, step) : 0;
     }
 
-    // What a formula of a score table answers is not bounded by its data, so the scorer holds it to these. The sums of the lines
-    // saturate at the largest `int`.
+    // What a formula of a score table answers is not bounded by its data, so whoever sums its answers holds it to these. The sums of
+    // the lines saturate at the largest `int`.
 
     /// The most points one line is worth: those of a concealed kong of honours at the bounds of the rules (`IsPlayable`).
     inline constexpr int kMaxLinePoints = kMaxRulePoints * kMaxRuleFactor * kMaxRuleFactor * kMaxRuleFactor;
+
+    /// The points a line is worth for what its formula answered.
+    [[nodiscard]] constexpr int ClampLinePoints(int points) noexcept {
+        return eastl::clamp(points, 0, kMaxLinePoints);
+    }
+
+    /// Both are not negative.
+    [[nodiscard]] constexpr int AddSaturating(int sum, int more) noexcept {
+        return more > std::numeric_limits<int>::max() - sum ? std::numeric_limits<int>::max() : sum + more;
+    }
+
     /// The most lines the score of a hand of the tile set holds, whatever its table would write: further ones are neither written nor
     /// counted. No hand of the classic table reaches it, and the room's view takes no more. An input with more bonus tiles than the set
     /// has is no hand of a play and keeps every line.

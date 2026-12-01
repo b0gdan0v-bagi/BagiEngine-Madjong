@@ -16,9 +16,9 @@
 
 /**
  * What the records of `golden/rules/` share: the files, the rule sets, the line formats of a score input and of a breakdown, the
- * scripts of hands laid out by hand, the draws of the tests' own, and the adapters. The records outlive the C++ that scores, so every
- * call a change of the rules' interface may reshape goes through an adapter here: such a change edits this header and
- * **no golden file**. Header only.
+ * scripts of hands laid out by hand, the draws of the tests' own, and the adapters. The records are of the former C++ rules and are
+ * not written again (the arena reports, which follow the computer player, apart), so every call a change of the rules' interface may
+ * reshape goes through an adapter here: such a change edits this header and **no golden file**. Header only.
  */
 namespace BECore::Mahjong::Tests {
 

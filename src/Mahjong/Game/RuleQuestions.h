@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Game/HandModel.h>
+#include <Mahjong/Game/PlayerHand.h>
 #include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/Seats.h>
@@ -11,8 +12,8 @@ namespace BECore::Mahjong {
     /*
      * The questions about a rule set that its score table answers. This is the one place that evaluates the conditions of a win and
      * of claims, so the model and whoever foresees it agree, and the one place that asks the rows what they value, for the computer
-     * player and the marks. A question knows the winds, the set or the declaration it is about; every other fact of its formulas is
-     * the default one. Rules with no table answer no. Nothing allocates.
+     * player, the marks and the rules page. A question knows the winds, the set or the declaration it is about; every other fact of
+     * its formulas is the default one. Rules with no table answer no, or 0. Nothing allocates.
      */
 
     /// A set of playable tile kinds as one small value: the answer about every kind, asked once and read per tile.
@@ -48,6 +49,10 @@ namespace BECore::Mahjong {
     };
 
     [[nodiscard]] WindDoubles WindDoublesOf(const RuleSet& rules, Wind seatWind, Wind roundWind) noexcept;
+
+    /// The points the rows of `setPoints` give one such set, as the lines of a score add up: `tile` is the lowest tile of a chow, the
+    /// tile of a pung or kong.
+    [[nodiscard]] int SetPointsOf(const RuleSet& rules, MeldKind kind, bool concealed, Tile tile) noexcept;
 
     /// Whether a seat that has not declared its calling hand may win by every source, so no win asks for the declaration.
     [[nodiscard]] bool IsCallingOptional(const RuleSet& rules) noexcept;

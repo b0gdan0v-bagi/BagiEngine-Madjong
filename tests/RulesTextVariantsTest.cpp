@@ -5,6 +5,7 @@
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
+#include <tests/HandTestSupport.h>
 #include <tests/ScoreTableTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
@@ -334,6 +335,24 @@ namespace BECore::Mahjong::Tests {
             }
         }
         EXPECT_TRUE(Lists(FormatRulesPage(strings, settings, kDoublesPage), strings, ScoreKind::DragonSet, 9));
+    }
+
+    TEST(RulesTextVariantsTest, TheExampleSetsAreWorthWhatThePresetsRowsSay) {
+        const UIStrings& strings = ShippedWords();
+        const MahjongSettings settings = With([](MahjongSettings& s) {
+            s.rules = ClassicWithTable(R"x(<setPoints><line kind="Pung" points="select(set.concealed, 70, 30)" /><line kind="Kong" off="true" /></setPoints>)x");
+            s.rulesName = "test"_intern;
+        });
+        const RulesPage page = FormatRulesPage(strings, settings, kPointsPage);
+        const auto lists = [&](StringView key, const char* tile, int points) {
+            const String line = ScoreLineText(strings, ScoreLine{ScoreKind::Pung, T(tile), points, 0}, false);
+            return eastl::find(page.items.begin(), page.items.end(), Tr(strings, key, {{"line", line}})) != page.items.end();
+        };
+
+        EXPECT_TRUE(lists("rules.points.open", "5p", 30));
+        EXPECT_TRUE(lists("rules.points.open", "9s", 30));
+        EXPECT_TRUE(lists("rules.points.concealed", "5p", 70));
+        EXPECT_EQ(page.items.size(), FormatRulesPage(strings, MahjongSettings{}, kPointsPage).items.size() - 2) << "no kong scores";
     }
 
     TEST(RulesTextVariantsTest, WhatCannotScoreIsNotListed) {

@@ -2,7 +2,8 @@
 #include <tests/RulesGoldenSupport.h>
 
 // The record of the payments (`golden/rules/payments.txt`) and of what the readers of the rules answer about a tile
-// (`golden/rules/readers.txt`): whether its pung is worth a double to a seat, and how the table marks it.
+// (`golden/rules/readers.txt`): whether its pung is worth a double to a seat, and how the table marks it. The records are of the former
+// C++ rules and are not written again.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -118,18 +119,6 @@ namespace BECore::Mahjong::Tests {
             whole += actual;
         }
         EXPECT_TRUE(SameGoldenText("readers", "all", file, whole)) << "the file holds the rule sets and no other line";
-    }
-
-    TEST(RulesGoldenPaymentTest, DISABLED_WritePayments) {
-        WriteGoldenRules(kPaymentsFile, PaymentsText());
-    }
-
-    TEST(RulesGoldenPaymentTest, DISABLED_WriteReaders) {
-        String text;
-        for (const char* const set : kGoldenRuleSets) {
-            text += ReaderLines(set);
-        }
-        WriteGoldenRules(kReadersFile, text);
     }
 
 }  // namespace BECore::Mahjong::Tests
