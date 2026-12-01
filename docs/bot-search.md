@@ -891,3 +891,269 @@ done
 
 (The wall times are of this machine, indicative.) Only the pooled rows and the classes are computed here, from the rows; every other
 number is a line of the reports.
+
+## Whole-hand plans: the study
+
+The entry `mahjong-arena-plan-study` asks which fixed whole-hand plans beat Normal, and on which hands, before any search over plans
+is built (`mahjong-hand-plan-search`). The plans, the classes, the statistics, the ranges and the rule below were fixed in the plan
+of the work before the study had run. No plan or class changes after the exploration run (a defect fix apart, which the record
+names).
+
+### The plans
+
+A plan is a pair of knobs of `LevelProfile`: `handPlan` (0 speed, which is Normal; 1 one suit; 2 pungs; 3 a concealed hand) and
+`planFromDiscard` (the seat plays Normal until it has made this many discards). No level has a plan. A plan is active when
+`handPlan` is not 0, the discards are made and the seat's own melds still leave it reachable; else every decision is Normal's, rng
+stream included. The player keeps no memory: reachability, and the suit of the one-suit plan, are read again at each decision.
+
+| Plan | Unreachable when (then speed) |
+|------|-------------------------------|
+| one suit | the melds hold two different suits |
+| pungs | a chow meld exists |
+| concealed | an open meld exists |
+
+Common to all three: declaring a win, a mahjong claim, the declaration of a waiting hand and keeping its wait are Normal's, so a
+plan never throws a ready hand away. While a plan is active it replaces the discard of a turn and the choice of a claim, and no
+search, own-draws, `weighted` or skip knob is looked at there.
+
+- **One suit** (honours allowed). The suit of a suited meld, else the suit with the most tiles in the concealed hand (tie: the lower
+  plan shanten, then the lower suit). A suit tile of another suit is off the plan. The plan shanten and acceptance are those of the
+  hand without the off-plan tiles. A discard: an off-plan tile before any other, then the lower plan shanten after it, the higher
+  plan acceptance, then Normal's shanten, acceptance and keep value of the whole hand, then the rng. An own kong only of an
+  on-plan tile, by Normal's test. Claims only of an on-plan tile, taken when the plan shanten falls, or stays for a value pung or
+  kong; ordered by plan shanten, plan acceptance, the rank of the claim, the rng. A waiting hand takes a kong as Normal does for an
+  on-plan tile and passes an off-plan one.
+- **Pungs.** The plan shanten counts four sets of equal tiles and a pair (`PungShanten`), the acceptance the unseen copies of the
+  kinds that lower it. A discard: the lower plan shanten, the higher plan acceptance, then Normal's three, then the rng. Kongs are
+  Normal's. Never a chow; a pung or kong when the plan shanten falls, or stays for a value claim, ordered as above. A waiting hand
+  is Normal's.
+- **Concealed.** Every claim but mahjong is passed, the waiting kong too. Everything else is Normal's.
+
+The one-suit and pungs discards read no danger of a tile; the concealed plan's is Normal's.
+
+### The hand classes
+
+Features of the focus seat's hand: the tile counts of the concealed tiles and the melds together, bonus tiles ignored. L is the tiles
+of the longest suit, H the honour tiles, B the concealed kinds held twice or more plus the pung and kong melds, T the concealed
+kinds held three times or more plus the pung and kong melds.
+
+| Table | Feature | Classes |
+|-------|---------|---------|
+| `suit` | L | `0-4`, `5`, `6`, `7`, `8+` |
+| `suit+honours` | L + H | `0-6`, `7`, `8`, `9`, `10+` |
+| `honours` | H | `0-1`, `2`, `3`, `4`, `5+` |
+| `pairs` | B | `0`, `1`, `2`, `3`, `4+` |
+| `triplets` | T | `0`, `1+` |
+| `value pair` | some kind counted in B is a value tile (`IsValueTile`) | `no`, `yes` |
+| `shanten` | `Shanten` of the concealed tiles with the melds | `0-2`, `3`, `4`, `5+` |
+| `suit x honours` | L (`0-4`, `5`, `6`, `7+`) by H (`0-2`, `3-4`, `5+`) | 12 cells |
+| `pairs x shanten` | B (`0-1`, `2`, `3+`) by shanten (`0-3`, `4+`) | 6 cells |
+
+Plus the row `all`.
+
+**Two classification points** (`--classes-at=K`), each a study of its own:
+
+- `K = 0`, the dealt hand: the tiles of the deal for the seed's wall (East's first draw not included); the plans run with
+  `planFromDiscard=0`.
+- `K = 3`, the hand after the first draws: the seat's concealed tiles and melds right after its third discard. Every player plays
+  Normal up to there and the plans run with `planFromDiscard=3`, so the class is read before a plan chooses anything and is the same
+  for every player. A hand that ends before that discard is in no class, `all` included, and is counted apart.
+
+### The statistics
+
+One hand is a seed and a focus seat; the other three seats are Normal. Per class: the hands, the seeds with a hand in it, the
+baseline's (Normal's) wins % and points, and per plan the paired difference, plan minus baseline, of points a hand and of wins %.
+
+- **The mean is per hand and the interval clustered by seed** (the rotations of a seed share a wall). With `k_s` hands of the seed
+  in the class and `d_s` the sum of their differences, over the seeds with `k_s > 0`: `R = sum(d_s) / sum(k_s)`, and the interval is
+  the arena's 95 percent interval over `R + (d_s - R * k_s) / mean(k)`, whose mean is `R`. So the rows of a table add up to `all` by
+  hands, and with every seat in the class it is the paired row of the arena.
+- A class with fewer than `kFewRows` hands or `kFewSeeds` seeds is `few`: never `significant`.
+
+### The ranges and the rule
+
+| Range | Seeds | For |
+|-------|-------|-----|
+| exploration `--first=4000` | 1000 | the small run: nothing is decided from it, and no plan or class changes after it |
+| decision `--first=1000000` | N | the large run, played once |
+| confirmation `--first=2000000` | N | the large run, played once |
+
+N is fixed by the cost estimate below before the large run, at most 250 000 (with four players, the bound `kMaxSeeds`).
+
+A plan **beats Normal on a class** when on both the decision and the confirmation range the paired difference of points a hand
+**and** of wins % is significant and positive (the rule of "Levels"). A class significant and positive in points only on both ranges
+is listed apart as "points only" and does not pass. Each K is judged on its own.
+
+### The small run: exploration, decides nothing
+
+Release, Apple M4 Pro (14 cores, 48 GB), macOS 26.2, on a machine shared with other sessions (the wall times are indicative). No
+plan and no class changed after it, and no defect was found.
+
+```bash
+cmake --preset macos-release && cmake --build --preset macos-release --target BagiMahjongArena
+A=build/macos-release/bin/BagiMahjongArena
+P0=normal,normal:handPlan=1,normal:handPlan=2,normal:handPlan=3
+P3=normal,normal:handPlan=1,planFromDiscard=3,normal:handPlan=2,planFromDiscard=3,normal:handPlan=3,planFromDiscard=3
+$A --focus=$P0 --others=normal --first=4000 --seeds=1000 --jobs=0     # the usual table: wins, points, declared (1.1 s)
+$A --focus=$P3 --others=normal --first=4000 --seeds=1000 --jobs=0     # (0.7 s)
+$A --plan-study --classes-at=0 --focus=$P0 --others=normal --first=4000 --seeds=1000 --jobs=0     # (0.64 to 0.69 s, four runs)
+$A --plan-study --classes-at=3 --focus=$P3 --others=normal --first=4000 --seeds=1000 --jobs=0     # (0.60 to 0.63 s, four runs)
+$A --plan-study --classes-at=0 --focus=$P0 --others=normal --first=4000 --seeds=1000 --jobs=1     # the same bytes (5.5 s)
+```
+
+All the hands, from the usual table (4000 hands a player; the differences are its paired rows against Normal):
+
+| K | Player | Wins % | Points a hand | Declared % | Points against Normal | Wins % against Normal |
+|---|--------|--------|---------------|------------|-----------------------|-----------------------|
+| both | Normal | 25.00 | 0.00 | 55.77 | | |
+| 0 | one suit | 5.70 | -16.33 | 15.53 | -16.33 ± 4.66 | -19.30 ± 0.69 |
+| 0 | pungs | 11.93 | -20.38 | 27.32 | -20.38 ± 4.07 | -13.07 ± 0.91 |
+| 0 | concealed | 11.50 | -43.37 | 26.57 | -43.37 ± 3.52 | -13.50 ± 0.92 |
+| 3 | one suit | 12.18 | -16.56 | 25.02 | -16.56 ± 4.37 | -12.82 ± 0.88 |
+| 3 | pungs | 14.93 | -15.80 | 33.02 | -15.80 ± 3.87 | -10.07 ± 0.92 |
+| 3 | concealed | 17.32 | -22.66 | 38.27 | -22.66 ± 2.98 | -7.67 ± 0.85 |
+
+A won hand of a plan need not have the plan's shape, since winning, declaring and keeping a wait are Normal's. Of the won hands, a
+one-suit line (`OneSuitWithHonours` or `OneSuitNoHonours`) is scored by 42.5 % of the one-suit plan's at K = 0 and 8.8 % at K = 3,
+`OnlyPungs` by 4.4 % and 1.7 % of the pungs plan's, and `FullyConcealed` by 26.5 % and 13.6 % of the concealed plan's (Normal: 0.4,
+0.1 and 4.7 % of its own).
+
+The tables below are the two study reports in compact form: a difference is the plan minus Normal, `*` marks `significant`, `few`
+beside the hands marks the row (never significant). The last column is the cost estimate's: the seeds (thousands) for a half-width
+of 3 points a hand and of 1 point of wins %, the widest plan, for the classes with at least 1 % of the hands.
+
+**K = 0, the dealt hand** (4000 hands):
+
+| Table | Class | Hands | Normal wins %, points | One suit: points | wins % | Pungs: points | wins % | Concealed: points | wins % | Seeds needed, thousands |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `all` |  | 4000 | 25.00, 0.00 | -16.33 ± 4.66 * | -19.30 ± 0.69 * | -20.38 ± 4.07 * | -13.07 ± 0.91 * | -43.37 ± 3.52 * | -13.50 ± 0.92 * | 3 / 1 |
+| `suit` | `0-4` | 1450 | 21.59, 5.30 | -14.24 ± 9.16 * | -17.66 ± 1.96 * | -11.31 ± 9.47 * | -11.38 ± 1.96 * | -55.13 ± 8.10 * | -13.93 ± 1.93 * | 10 / 4 |
+| `suit` | `5` | 1495 | 24.75, -7.69 | -15.20 ± 9.44 * | -19.00 ± 2.03 * | -27.00 ± 6.54 * | -13.98 ± 2.02 * | -34.94 ± 6.81 * | -11.84 ± 2.02 * | 10 / 5 |
+| `suit` | `6` | 752 | 27.66, -1.99 | -24.68 ± 11.13 * | -21.14 ± 3.24 * | -20.69 ± 10.27 * | -12.37 ± 3.34 * | -35.88 ± 9.61 * | -13.70 ± 3.22 * | 14 / 12 |
+| `suit` | `7` | 230 | 33.91, 13.39 | -14.74 ± 20.47 | -23.04 ± 6.42 * | -30.87 ± 16.39 * | -17.83 ± 5.94 * | -43.39 ± 18.17 * | -17.83 ± 6.22 * | 47 / 42 |
+| `suit` | `8+` | 73 | 42.47, 30.55 | -0.14 ± 56.61 | -27.40 ± 12.01 * | -28.77 ± 34.56 | -20.55 ± 11.37 * | -59.18 ± 35.43 * | -23.29 ± 10.56 * | 357 / 145 |
+| `suit+honours` | `0-6` | 707 | 27.02, -19.46 | -29.07 ± 12.45 * | -20.51 ± 3.42 * | -24.81 ± 9.55 * | -15.42 ± 3.35 * | -35.77 ± 9.24 * | -13.72 ± 3.18 * | 18 / 12 |
+| `suit+honours` | `7` | 1192 | 22.99, -15.10 | -22.75 ± 8.64 * | -18.29 ± 2.27 * | -22.80 ± 7.31 * | -12.75 ± 2.29 * | -32.57 ± 7.40 * | -11.49 ± 2.23 * | 9 / 6 |
+| `suit+honours` | `8` | 1192 | 25.42, 5.02 | -16.99 ± 9.70 * | -19.97 ± 2.29 * | -16.05 ± 10.19 * | -12.84 ± 2.41 * | -47.72 ± 8.12 * | -14.18 ± 2.34 * | 12 / 6 |
+| `suit+honours` | `9` | 640 | 25.78, 25.64 | -2.73 ± 17.82 | -19.22 ± 3.42 * | -17.25 ± 13.95 * | -11.88 ± 3.31 * | -56.50 ± 14.42 * | -14.06 ± 3.30 * | 36 / 12 |
+| `suit+honours` | `10+` | 269 | 24.91, 34.83 | +16.13 ± 32.16 | -17.84 ± 5.35 * | -24.65 ± 19.48 * | -12.27 ± 5.25 * | -60.63 ± 21.70 * | -17.47 ± 5.11 * | 115 / 29 |
+| `honours` | `0-1` | 826 | 30.63, -11.08 | -27.72 ± 10.82 * | -21.79 ± 3.29 * | -26.05 ± 9.13 * | -15.62 ± 3.25 * | -30.33 ± 8.59 * | -12.83 ± 3.09 * | 14 / 11 |
+| `honours` | `2` | 1051 | 25.31, -11.86 | -28.53 ± 9.36 * | -20.27 ± 2.47 * | -26.26 ± 7.61 * | -14.56 ± 2.56 * | -41.34 ± 7.49 * | -14.84 ± 2.41 * | 10 / 7 |
+| `honours` | `3` | 1074 | 23.18, -4.08 | -11.62 ± 11.03 * | -18.53 ± 2.35 * | -19.89 ± 8.53 * | -11.92 ± 2.46 * | -36.91 ± 8.96 * | -12.10 ± 2.53 * | 14 / 7 |
+| `honours` | `4` | 637 | 21.66, 2.70 | -7.08 ± 13.70 | -17.43 ± 3.18 * | -11.68 ± 15.01 | -11.46 ± 3.34 * | -48.54 ± 11.54 * | -12.87 ± 3.07 * | 26 / 12 |
+| `honours` | `5+` | 412 | 22.82, 58.91 | +11.04 ± 28.54 | -16.75 ± 4.35 * | -8.74 ± 25.63 | -9.71 ± 4.10 * | -83.50 ± 22.97 * | -16.02 ± 4.00 * | 91 / 19 |
+| `pairs` | `0` | 513 | 20.47, -28.99 | -20.53 ± 12.78 * | -17.93 ± 3.55 * | -23.24 ± 12.27 * | -14.42 ± 3.60 * | -28.21 ± 10.40 * | -10.14 ± 3.42 * | 19 / 13 |
+| `pairs` | `1` | 1481 | 24.04, -13.68 | -19.59 ± 8.14 * | -19.51 ± 1.95 * | -22.45 ± 6.71 * | -14.79 ± 2.03 * | -34.53 ± 6.42 * | -12.15 ± 2.00 * | 8 / 5 |
+| `pairs` | `2` | 1396 | 26.50, 11.59 | -15.79 ± 9.99 * | -19.70 ± 2.16 * | -22.83 ± 8.86 * | -12.46 ± 2.10 * | -48.65 ± 8.15 * | -13.90 ± 2.08 * | 12 / 5 |
+| `pairs` | `3` | 514 | 26.26, 26.52 | -3.17 ± 18.87 | -18.29 ± 3.94 * | -6.67 ± 14.77 | -8.95 ± 3.87 * | -61.63 ± 13.36 * | -17.70 ± 3.58 * | 40 / 16 |
+| `pairs` | `4+` | 96 | 35.42, 55.42 | -21.98 ± 40.77 | -22.92 ± 10.18 * | -10.94 ± 35.60 | -10.42 ± 10.26 * | -85.94 ± 39.48 * | -23.96 ± 9.87 * | 185 / 106 |
+| `triplets` | `0` | 3635 | 24.65, -3.70 | -17.87 ± 5.06 * | -19.39 ± 0.80 * | -20.50 ± 4.38 * | -13.34 ± 1.01 * | -44.06 ± 3.78 * | -13.54 ± 1.00 * | 3 / 2 |
+| `triplets` | `1+` | 365 | 28.49, 36.88 | -1.04 ± 21.13 | -18.36 ± 4.91 * | -19.18 ± 19.32 | -10.41 ± 4.64 * | -36.49 ± 19.23 * | -13.15 ± 4.57 * | 50 / 25 |
+| `value pair` | `no` | 3188 | 24.47, -17.22 | -21.81 ± 4.90 * | -19.57 ± 0.97 * | -19.64 ± 4.76 * | -13.36 ± 1.16 * | -33.08 ± 4.00 * | -12.39 ± 1.17 * | 3 / 2 |
+| `value pair` | `yes` | 812 | 27.09, 67.60 | +5.18 ± 19.05 | -18.23 ± 3.03 * | -23.29 ± 13.53 * | -11.95 ± 2.95 * | -83.76 ± 14.25 * | -17.86 ± 2.97 * | 41 / 10 |
+| `shanten` | `0-2` | 372 | 40.59, 32.82 | -3.12 ± 23.75 | -20.43 ± 5.49 * | -28.92 ± 15.37 * | -16.67 ± 4.99 * | -32.47 ± 14.54 * | -11.02 ± 4.70 * | 63 / 31 |
+| `shanten` | `3` | 1183 | 28.91, 12.11 | -22.38 ± 10.38 * | -21.98 ± 2.37 * | -21.59 ± 8.47 * | -14.54 ± 2.47 * | -46.52 ± 7.76 * | -16.06 ± 2.36 * | 12 / 7 |
+| `shanten` | `4` | 1562 | 23.69, -3.69 | -18.78 ± 8.28 * | -20.36 ± 1.84 * | -21.50 ± 7.76 * | -12.93 ± 2.00 * | -46.46 ± 7.29 * | -14.15 ± 1.98 * | 8 / 4 |
+| `shanten` | `5+` | 883 | 15.52, -23.53 | -9.46 ± 11.19 | -13.36 ± 2.38 * | -13.17 ± 10.56 * | -9.85 ± 2.49 * | -38.26 ± 9.31 * | -9.97 ± 2.34 * | 14 / 7 |
+| `suit x honours` | `0-4 x 0-2` | 288 | 23.26, -22.12 | -23.99 ± 19.55 * | -17.71 ± 5.19 * | -17.60 ± 14.71 * | -13.54 ± 4.94 * | -45.24 ± 13.39 * | -15.63 ± 4.60 * | 43 / 27 |
+| `suit x honours` | `0-4 x 3-4` | 824 | 20.39, -7.68 | -15.70 ± 10.54 * | -17.48 ± 2.65 * | -12.33 ± 12.41 | -11.53 ± 2.75 * | -43.46 ± 10.27 * | -12.26 ± 2.68 * | 18 / 8 |
+| `suit x honours` | `0-4 x 5+` | 338 | 23.08, 60.30 | -2.37 ± 30.39 | -18.05 ± 4.94 * | -3.46 ± 29.83 | -9.17 ± 4.51 * | -92.01 ± 26.50 * | -16.57 ± 4.49 * | 103 / 25 |
+| `suit x honours` | `5 x 0-2` | 832 | 25.48, -19.27 | -30.37 ± 10.93 * | -20.67 ± 2.99 * | -28.35 ± 8.75 * | -15.38 ± 3.00 * | -29.44 ± 8.80 * | -11.30 ± 2.81 * | 14 / 9 |
+| `suit x honours` | `5 x 3-4` | 605 | 24.30, 3.82 | -2.43 ± 16.56 | -17.52 ± 3.48 * | -24.76 ± 11.22 * | -12.40 ± 3.41 * | -41.65 ± 11.89 * | -12.73 ± 3.54 * | 31 / 13 |
+| `suit x honours` | `5 x 5+` | 58 | 18.97, 38.45 | +69.31 ± 87.64 | -10.34 ± 10.44 | -30.86 ± 49.68 | -10.34 ± 11.50 | -43.97 ± 40.07 * | -10.34 ± 9.26 * | 854 / 133 |
+| `suit x honours` | `6 x 0-2` | 516 | 29.07, -5.43 | -33.45 ± 12.05 * | -21.71 ± 4.13 * | -25.93 ± 12.28 * | -13.57 ± 4.29 * | -39.13 ± 11.05 * | -15.12 ± 3.99 * | 17 / 19 |
+| `suit x honours` | `6 x 3-4` | 221 | 23.98, -1.90 | -12.40 ± 24.09 | -20.36 ± 5.74 * | -6.83 ± 20.73 | -9.05 ± 5.89 * | -27.19 ± 19.30 * | -9.50 ± 5.79 * | 65 / 35 |
+| `suit x honours` | `6 x 5+` | 15 few | 33.33, 114.67 | +96.00 ± 157.72 | -13.33 ± 17.81 | -44.67 ± 90.24 | -20.00 ± 20.95 | -52.00 ± 113.33 | -26.67 ± 23.16 | - |
+| `suit x honours` | `7+ x 0-2` | 241 | 37.34, 14.90 | -14.32 ± 22.85 | -24.07 ± 6.56 * | -29.38 ± 16.48 * | -18.67 ± 5.99 * | -44.77 ± 16.14 * | -18.67 ± 5.83 * | 59 / 44 |
+| `suit x honours` | `7+ x 3-4` | 61 | 31.15, 29.18 | +2.62 ± 49.78 | -24.59 ± 11.82 * | -35.25 ± 37.08 | -18.03 ± 12.55 * | -58.03 ± 48.64 * | -21.31 ± 13.05 * | 276 / 171 |
+| `suit x honours` | `7+ x 5+` | 1 few | 0.00, -60.00 | -110.00 | +0.00 | +30.00 | +0.00 | +30.00 | +0.00 | - |
+| `pairs x shanten` | `0-1 x 0-3` | 657 | 31.51, 1.48 | -29.76 ± 11.85 * | -22.98 ± 3.53 * | -28.43 ± 11.54 * | -17.66 ± 3.53 * | -32.42 ± 10.18 * | -13.09 ± 3.41 * | 16 / 13 |
+| `pairs x shanten` | `0-1 x 4+` | 1337 | 19.00, -27.00 | -14.96 ± 8.29 * | -17.20 ± 1.88 * | -19.81 ± 6.88 * | -13.24 ± 2.02 * | -33.14 ± 6.47 * | -10.92 ± 2.02 * | 8 / 5 |
+| `pairs x shanten` | `2 x 0-3` | 546 | 32.42, 19.96 | -10.68 ± 18.25 | -21.06 ± 4.05 * | -28.94 ± 10.91 * | -14.47 ± 3.82 * | -40.29 ± 11.97 * | -13.55 ± 3.74 * | 38 / 17 |
+| `pairs x shanten` | `2 x 4+` | 850 | 22.71, 6.21 | -19.07 ± 12.48 * | -18.82 ± 2.76 * | -18.91 ± 13.48 * | -11.18 ± 2.83 * | -54.02 ± 11.70 * | -14.12 ± 2.77 * | 21 / 9 |
+| `pairs x shanten` | `3+ x 0-3` | 352 | 30.97, 41.68 | -6.42 ± 25.28 | -19.89 ± 5.11 * | -5.17 ± 19.34 | -11.08 ± 4.85 * | -67.64 ± 16.83 * | -20.17 ± 4.55 * | 72 / 27 |
+| `pairs x shanten` | `3+ x 4+` | 258 | 23.26, 16.59 | -5.74 ± 22.69 | -17.83 ± 5.35 * | -10.31 ± 19.17 | -6.59 ± 5.64 * | -62.48 ± 19.97 * | -16.67 ± 5.17 * | 58 / 32 |
+
+**K = 3, the hand after the third discard** (3985 hands; 15 ended before it):
+
+| Table | Class | Hands | Normal wins %, points | One suit: points | wins % | Pungs: points | wins % | Concealed: points | wins % | Seeds needed, thousands |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `all` |  | 3985 | 25.02, -0.07 | -16.62 ± 4.38 * | -12.87 ± 0.89 * | -15.86 ± 3.88 * | -10.11 ± 0.92 * | -22.75 ± 2.99 * | -7.70 ± 0.86 * | 3 / 1 |
+| `suit` | `0-4` | 657 | 21.77, 26.35 | -7.37 ± 18.66 | -12.18 ± 3.14 * | -12.62 ± 16.19 | -9.44 ± 3.12 * | -29.15 ± 9.47 * | -6.54 ± 2.28 * | 39 / 10 |
+| `suit` | `5` | 1478 | 23.07, -6.18 | -21.81 ± 6.80 * | -12.86 ± 1.81 * | -13.00 ± 7.70 * | -9.40 ± 1.85 * | -22.65 ± 5.14 * | -7.85 ± 1.54 * | 7 / 4 |
+| `suit` | `6` | 1095 | 25.94, -9.50 | -15.98 ± 7.79 * | -12.51 ± 2.24 * | -17.11 ± 7.00 * | -10.23 ± 2.27 * | -18.84 ± 6.19 * | -7.49 ± 1.94 * | 7 / 6 |
+| `suit` | `7` | 513 | 26.71, -7.54 | -21.46 ± 11.42 * | -14.42 ± 3.67 * | -22.30 ± 9.84 * | -12.48 ± 3.43 * | -19.96 ± 8.42 * | -7.99 ± 2.82 * | 15 / 14 |
+| `suit` | `8+` | 242 | 38.02, 24.01 | -2.77 ± 21.81 | -13.22 ± 5.84 * | -22.81 ± 14.31 * | -10.74 ± 5.32 * | -29.63 ± 12.89 * | -10.33 ± 4.34 * | 53 / 35 |
+| `suit+honours` | `0-6` | 1315 | 24.41, -26.81 | -24.50 ± 6.35 * | -12.40 ± 2.08 * | -15.91 ± 6.75 * | -10.34 ± 2.01 * | -20.82 ± 5.11 * | -8.29 ± 1.70 * | 6 / 5 |
+| `suit+honours` | `7` | 1046 | 22.85, -13.18 | -25.69 ± 10.69 * | -15.20 ± 2.44 * | -16.90 ± 8.81 * | -11.09 ± 2.29 * | -24.61 ± 6.33 * | -7.93 ± 1.93 * | 13 / 6 |
+| `suit+honours` | `8` | 929 | 26.16, 12.13 | -5.46 ± 10.79 | -10.44 ± 2.52 * | -13.98 ± 7.66 * | -8.72 ± 2.43 * | -27.04 ± 7.39 * | -8.07 ± 2.07 * | 13 / 7 |
+| `suit+honours` | `9` | 471 | 25.05, 32.46 | -3.18 ± 18.22 | -13.59 ± 3.67 * | -12.70 ± 18.02 | -9.55 ± 3.60 * | -13.21 ± 8.88 * | -4.88 ± 2.47 * | 37 / 14 |
+| `suit+honours` | `10+` | 224 | 33.93, 99.06 | -2.63 ± 26.45 | -13.39 ± 5.84 * | -25.13 ± 32.49 | -11.16 ± 5.40 * | -27.68 ± 14.53 * | -7.59 ± 4.29 * | 118 / 35 |
+| `honours` | `0-1` | 2042 | 26.30, -21.02 | -24.60 ± 5.11 * | -13.96 ± 1.61 * | -17.88 ± 4.73 * | -10.92 ± 1.59 * | -21.44 ± 4.10 * | -8.52 ± 1.36 * | 3 / 3 |
+| `honours` | `2` | 830 | 20.72, -13.86 | -10.63 ± 9.60 * | -10.00 ± 2.55 * | -6.73 ± 11.22 | -7.71 ± 2.46 * | -22.10 ± 7.58 * | -6.87 ± 2.22 * | 14 / 7 |
+| `honours` | `3` | 646 | 26.63, 26.58 | -14.52 ± 16.18 | -13.31 ± 3.15 * | -23.10 ± 10.73 * | -11.76 ± 3.04 * | -21.25 ± 8.67 * | -7.89 ± 2.45 * | 30 / 10 |
+| `honours` | `4` | 269 | 24.54, 57.36 | +0.59 ± 31.69 | -13.75 ± 4.72 * | -24.46 ± 26.23 | -10.41 ± 5.11 * | -42.79 ± 18.74 * | -7.06 ± 3.68 * | 112 / 27 |
+| `honours` | `5+` | 198 | 25.25, 108.74 | +10.25 ± 32.57 | -11.11 ± 6.08 * | +2.02 ± 41.64 | -6.06 ± 6.06 | -16.67 ± 10.15 * | -3.03 ± 2.40 * | 193 / 37 |
+| `pairs` | `0` | 234 | 15.81, -43.97 | -18.63 ± 12.99 * | -10.26 ± 4.38 * | -12.31 ± 10.66 * | -5.56 ± 3.82 * | -10.38 ± 8.35 * | -2.99 ± 3.24 | 19 / 20 |
+| `pairs` | `1` | 1014 | 23.77, -25.56 | -21.00 ± 8.52 * | -13.71 ± 2.38 * | -16.20 ± 7.31 * | -10.36 ± 2.24 * | -18.07 ± 5.75 * | -7.00 ± 1.85 * | 9 / 6 |
+| `pairs` | `2` | 1509 | 26.31, 4.16 | -15.38 ± 9.05 * | -13.45 ± 1.99 * | -20.75 ± 7.99 * | -12.26 ± 1.94 * | -21.95 ± 5.75 * | -8.02 ± 1.70 * | 10 / 4 |
+| `pairs` | `3` | 949 | 26.03, 20.91 | -18.57 ± 10.27 * | -12.75 ± 2.52 * | -14.71 ± 9.58 * | -8.85 ± 2.53 * | -27.48 ± 6.53 * | -8.43 ± 2.07 * | 12 / 7 |
+| `pairs` | `4+` | 279 | 26.88, 35.13 | +0.82 ± 24.05 | -9.32 ± 4.94 * | +4.95 ± 24.72 | -5.73 ± 5.19 * | -38.39 ± 16.42 * | -10.04 ± 4.00 * | 68 / 27 |
+| `triplets` | `0` | 2746 | 23.42, -16.93 | -18.86 ± 5.16 * | -13.29 ± 1.22 * | -14.35 ± 4.52 * | -10.09 ± 1.22 * | -28.13 ± 3.99 * | -9.25 ± 1.15 * | 3 / 2 |
+| `triplets` | `1+` | 1239 | 28.57, 37.30 | -11.68 ± 10.22 * | -11.95 ± 2.22 * | -19.20 ± 10.41 * | -10.17 ± 2.34 * | -10.82 ± 4.19 * | -4.28 ± 1.34 * | 13 / 6 |
+| `value pair` | `no` | 2909 | 24.10, -23.42 | -17.40 ± 4.95 * | -12.75 ± 1.18 * | -14.90 ± 4.00 * | -10.14 ± 1.20 * | -19.92 ± 3.29 * | -7.98 ± 1.04 * | 3 / 2 |
+| `value pair` | `yes` | 1076 | 27.51, 63.06 | -14.52 ± 12.09 * | -13.20 ± 2.42 * | -18.46 ± 12.49 * | -10.04 ± 2.39 * | -30.41 ± 7.83 * | -6.97 ± 1.92 * | 18 / 6 |
+| `shanten` | `0-2` | 2278 | 31.96, 21.22 | -20.05 ± 6.00 * | -14.05 ± 1.50 * | -20.03 ± 5.76 * | -11.28 ± 1.49 * | -20.13 ± 4.08 * | -7.11 ± 1.22 * | 4 / 3 |
+| `shanten` | `3` | 1338 | 17.71, -22.72 | -15.61 ± 8.63 * | -12.78 ± 1.87 * | -13.27 ± 7.62 * | -9.87 ± 1.89 * | -27.74 ± 5.83 * | -9.34 ± 1.78 * | 9 / 4 |
+| `shanten` | `4` | 320 | 9.06, -49.56 | -4.44 ± 14.14 | -6.25 ± 3.12 * | -2.66 ± 12.77 | -4.38 ± 3.52 * | -22.72 ± 12.88 * | -5.94 ± 2.97 * | 23 / 13 |
+| `shanten` | `5+` | 49 | 6.12, -48.16 | +35.31 ± 84.80 | -4.08 ± 8.02 | +20.82 ± 49.32 | +0.00 ± 9.91 | -8.37 ± 26.47 | -2.04 ± 9.03 | 800 / 99 |
+| `suit x honours` | `0-4 x 0-2` | 190 | 16.84, -38.16 | -18.89 ± 14.96 * | -10.53 ± 4.61 * | +2.42 ± 28.31 | -6.84 ± 5.08 * | -16.47 ± 14.94 * | -5.26 ± 4.56 * | 90 / 26 |
+| `suit x honours` | `0-4 x 3-4` | 325 | 24.31, 31.26 | -5.29 ± 32.86 | -14.15 ± 4.92 * | -30.00 ± 17.55 * | -13.54 ± 4.74 * | -44.00 ± 16.36 * | -9.23 ± 3.57 * | 120 / 25 |
+| `suit x honours` | `0-4 x 5+` | 142 | 22.54, 101.41 | +3.31 ± 40.65 | -9.86 ± 7.15 * | +7.04 ± 51.66 | -3.52 ± 7.18 | -12.11 ± 8.11 * | -2.11 ± 2.37 | 297 / 52 |
+| `suit x honours` | `5 x 0-2` | 1048 | 21.85, -25.62 | -25.80 ± 7.40 * | -12.88 ± 2.33 * | -13.61 ± 8.54 * | -9.54 ± 2.22 * | -24.31 ± 6.15 * | -8.40 ± 1.95 * | 9 / 6 |
+| `suit x honours` | `5 x 3-4` | 389 | 25.45, 31.77 | -14.14 ± 17.94 | -12.08 ± 3.77 * | -12.90 ± 18.58 | -8.74 ± 4.11 * | -18.15 ± 10.91 * | -6.68 ± 3.02 * | 39 / 17 |
+| `suit x honours` | `5 x 5+` | 41 | 31.71, 130.49 | +7.56 ± 54.58 | -19.51 ± 12.28 * | +1.71 ± 89.65 | -12.20 ± 14.02 | -22.68 ± 32.39 | -4.88 ± 6.68 | 894 / 197 |
+| `suit x honours` | `6 x 0-2` | 954 | 26.10, -16.83 | -20.15 ± 7.94 * | -13.00 ± 2.45 * | -15.38 ± 7.42 * | -10.38 ± 2.51 * | -21.53 ± 6.44 * | -8.39 ± 2.15 * | 8 / 7 |
+| `suit x honours` | `6 x 3-4` | 127 | 24.41, 34.33 | +3.70 ± 30.22 | -10.24 ± 6.80 * | -26.77 ± 22.97 * | -8.66 ± 5.73 * | +0.47 ± 21.82 | -1.57 ± 4.89 | 102 / 47 |
+| `suit x honours` | `6 x 5+` | 14 few | 28.57, 92.86 | +89.29 ± 126.45 | +0.00 ± 29.06 | -47.86 ± 69.23 | -14.29 ± 19.02 | -10.71 ± 16.75 | +0.00 ± 0.00 | - |
+| `suit x honours` | `7+ x 0-2` | 680 | 29.26, -6.26 | -13.54 ± 10.65 * | -13.09 ± 3.25 * | -20.04 ± 7.94 * | -11.03 ± 3.05 * | -19.07 ± 7.04 * | -7.79 ± 2.45 * | 13 / 11 |
+| `suit x honours` | `7+ x 3-4` | 74 | 39.19, 77.30 | -33.38 ± 39.92 | -22.97 ± 9.65 * | -45.00 ± 38.10 * | -20.27 ± 9.22 * | -53.24 ± 28.34 * | -16.22 ± 8.46 * | 178 / 94 |
+| `suit x honours` | `7+ x 5+` | 1 few | 100.00, 480.00 | +0.00 | +0.00 | +0.00 | +0.00 | -500.00 | -100.00 | - |
+| `pairs x shanten` | `0-1 x 0-3` | 1092 | 24.45, -24.56 | -22.38 ± 7.85 * | -14.01 ± 2.31 * | -18.03 ± 6.46 * | -10.26 ± 2.10 * | -16.36 ± 5.18 * | -6.50 ± 1.75 * | 7 / 6 |
+| `pairs x shanten` | `0-1 x 4+` | 156 | 7.05, -60.19 | -7.76 ± 17.19 | -6.41 ± 3.82 * | +2.44 ± 17.69 | -3.85 ± 4.66 | -18.53 ± 14.47 * | -4.49 ± 3.68 * | 35 / 22 |
+| `pairs x shanten` | `2 x 0-3` | 1368 | 28.00, 9.38 | -18.91 ± 9.16 * | -14.25 ± 2.10 * | -22.35 ± 8.70 * | -12.87 ± 2.08 * | -22.05 ± 5.98 * | -8.04 ± 1.80 * | 10 / 5 |
+| `pairs x shanten` | `2 x 4+` | 141 | 9.93, -46.45 | +18.87 ± 38.66 | -5.67 ± 5.53 * | -5.25 ± 18.06 | -6.38 ± 5.31 * | -20.92 ± 20.86 * | -7.80 ± 5.24 * | 167 / 31 |
+| `pairs x shanten` | `3+ x 0-3` | 1156 | 27.25, 27.61 | -14.06 ± 9.96 * | -12.37 ± 2.26 * | -11.34 ± 9.44 * | -8.74 ± 2.28 * | -30.23 ± 6.32 * | -9.17 ± 1.87 * | 12 / 6 |
+| `pairs x shanten` | `3+ x 4+` | 72 | 9.72, -31.67 | -15.83 ± 31.73 | -5.56 ± 7.60 | +7.36 ± 40.85 | +1.39 ± 9.09 | -25.56 ± 31.51 | -2.78 ± 6.69 | 186 / 83 |
+
+### The cost of the large run
+
+The seeds a class needs are `1000 * (h / target)^2`, `h` the widest half-width of the three plans in the small run, with the targets
+3 points a hand and 1 point of wins %. The largest need of a class with at least 1 % of the hands is 894 thousand seeds
+(`suit x honours` `5 x 5+` at K = 3), past the bound, so **N = 250 000** seeds on each range and at each point. At that N every such
+class has the target of wins % and all but these the target of points (expected half-width of points a hand):
+
+| K | Class | Expected half-width |
+|---|-------|---------------------|
+| 0 | `suit x honours` `5 x 5+` | 5.5 |
+| 0 | `suit` `8+` | 3.6 |
+| 0 | `suit x honours` `7+ x 3-4` | 3.1 |
+| 3 | `suit x honours` `5 x 5+` | 5.7 |
+| 3 | `shanten` `5+` | 5.4 |
+| 3 | `suit x honours` `0-4 x 5+` | 3.3 |
+
+The classes under 1 % of the hands (`suit x honours` `6 x 5+` and `7+ x 5+` at both points) are not held to the targets. A half-width
+read from a class of a few dozen hands is itself rough.
+
+**Wall time and memory** on the Mac above, scaled linearly from the 1000-seed runs (not measured at this size): at `--jobs=0` about
+2.7 minutes a run at K = 0 and 2.6 at K = 3, **about 11 minutes for the four runs**; on one thread about 23 minutes a run. A run held
+17 MB at 1000 seeds; at N it keeps 240 bytes of results a seed (60 MB) and the samples of one row at a time, so expect under 200 MB.
+
+```bash
+$A --plan-study --classes-at=0 --focus=$P0 --others=normal --first=1000000 --seeds=250000 --jobs=0     # decision
+$A --plan-study --classes-at=3 --focus=$P3 --others=normal --first=1000000 --seeds=250000 --jobs=0     # decision
+$A --plan-study --classes-at=0 --focus=$P0 --others=normal --first=2000000 --seeds=250000 --jobs=0     # confirmation
+$A --plan-study --classes-at=3 --focus=$P3 --others=normal --first=2000000 --seeds=250000 --jobs=0     # confirmation
+```
+
+The long run starts on the owner's word: entry `mahjong-arena-plan-study-run`.

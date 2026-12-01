@@ -2,7 +2,6 @@
 
 #include <Mahjong/Arena/ArenaOracle.h>
 #include <Mahjong/Game/ScoreHand.h>
-#include <Mahjong/Game/Wall.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Arena {
@@ -67,12 +66,17 @@ namespace BECore::Mahjong::Arena {
         return run.Result();
     }
 
-    std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
-        BE_PROFILE_SCOPE("Arena::Hand");
+    ArenaDeal MakeArenaDeal(uint32_t seed, const MahjongSettings& settings) {
         MahjongRng wallRng(seed);
         const Seat east = static_cast<Seat>(seed % kSeatCount);
+        return {MakeWall(wallRng, settings, east), east};
+    }
+
+    std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
+        BE_PROFILE_SCOPE("Arena::Hand");
+        ArenaDeal deal = MakeArenaDeal(seed, settings);
         HandModel hand;
-        if (!hand.Begin(settings, MakeWall(wallRng, settings, east), MakeSeatWinds(east), Wind::East).has_value()) {
+        if (!hand.Begin(settings, eastl::move(deal.wall), MakeSeatWinds(deal.east), kArenaRoundWind).has_value()) {
             return std::unexpected(Format("seed {}: the hand did not begin", seed));
         }
 

@@ -138,6 +138,9 @@ namespace BECore::Mahjong {
      * thirteen orphans are not aimed at (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the model lists
      * them.
      *
+     * While a whole-hand plan is active (`ActiveHandPlan`, `ComputerPlans.h`) no search runs, step 3 takes only a kong the plan
+     * allows and step 5 is `ChoosePlanDiscard` (no skip, own-draws or weighted choice). The steps reported stay these.
+     *
      * With a `handoff`, a decision that is a search is not played: the run (begun, so the one draw is made) goes into `handoff->run`
      * and `Pass` comes back as a placeholder. Any other decision is answered as without a handoff and leaves `handoff->run` empty.
      */

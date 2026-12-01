@@ -133,6 +133,16 @@ namespace BECore::Mahjong {
     /// The tiles left in the wall at which the wall slope of a claim (`wClaimWall`) is one whole weight: `wClaimWall * liveCount / kWallWeightUnit`.
     inline constexpr int kWallWeightUnit = 100;
 
+    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; **no level has a plan**). `kHandPlanSpeed` is no plan: the fastest
+    /// win, which is Normal's own aim.
+    inline constexpr int kHandPlanSpeed = 0;
+    inline constexpr int kHandPlanOneSuit = 1;
+    inline constexpr int kHandPlanPungs = 2;
+    inline constexpr int kHandPlanConcealed = 3;
+    inline constexpr int kHandPlanMax = kHandPlanConcealed;
+    /// The largest `LevelProfile::planFromDiscard`, which the arena accepts from the command line.
+    inline constexpr int kPlanFromDiscardMax = 24;
+
     /// The weights with which the weighted player is Normal exactly (`docs/bot-weights.md`, "Policy"). Normal ranks by shanten, then
     /// acceptance, then (with `readDanger`) danger, then keep value, so each weight exceeds the largest spread of everything below it:
     /// `kNormalWeightSafeStep` is the weight `wSafe` that stands for `readDanger`, and is itself above the span of keep.
@@ -254,6 +264,15 @@ namespace BECore::Mahjong {
         /// The draws both value terms look ahead (`OwnDrawsModel::depth`, at most `kOwnDrawsMaxDepth`); 0 = no value term. Read only when a
         /// value weight is above 0.
         int weightedValueDepth = kWeightedValueDepth;
+        /// The whole-hand plan the seat aims at (`kHandPlan...`, `ComputerPlans.h`). While a plan is active (`ActiveHandPlan`) it
+        /// replaces step 5 of the own turn and steps 3 and 4 of a claim window, narrows the kongs of step 3 and of step 2 of a window,
+        /// and no search runs; the skip, own-draws, `weighted` and search knobs are not looked at in the replaced steps. Winning,
+        /// declaring a waiting hand and keeping its wait stay as without a plan. With `kHandPlanSpeed`, and whenever the plan is not
+        /// active, every decision is the one of the profile without it, rng stream included. Off in every level.
+        int handPlan = kHandPlanSpeed;
+        /// The seat plays without its plan until it has made this many discards in the hand (0..`kPlanFromDiscardMax`). Unused while
+        /// `handPlan` is `kHandPlanSpeed`.
+        int planFromDiscard = 0;
 
         constexpr bool operator==(const LevelProfile&) const = default;
     };

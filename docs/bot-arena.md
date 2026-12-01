@@ -31,7 +31,7 @@ build/macos-release/bin/BagiMahjongArena --help
 
 Each preset builds into its own `build/<preset>/bin/`, so the Release arena and the Debug `MahjongTests` live side by side. Run the arena in Release: a Debug
 build is much slower. The program is not part of `ctest`; the library it is made of (`src/Mahjong/Arena/`) is tested by
-`ArenaPlayerTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, `ArenaMatrixTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
+`ArenaPlayerTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, `ArenaMatrixTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files, `ArenaPlanClassesTest`, `ArenaPlanStudyTest` and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
 
 The weights of the weighted player are tuned by self-play with `python3 tools/mahjong_tune.py train`, which drives this program through `--json` (the method, its budget and the pilot: `docs/bot-weights.md`), and `judge` plays the three judged calls of the final weights once (the verdict, "not stronger than Normal", is in "The judged run (stage 4)" there).
 
@@ -49,9 +49,10 @@ A --table-stats --first=4000 --seeds=1000 --jobs=14                # the table c
 A --focus=normal --others=normal --seeds=1000 --rules=no-calling   # the same walls under a house variant ("Rules")
 A --compare-rules=no-calling --seeds=20000 --jobs=0                # what a rule changes ("What a rule changes")
 A --matrix=classic,no-calling --focus=normal,easy --others=normal  # rules x player ("The matrix: rules x players")
+A --plan-study --focus=normal,normal:handPlan=1 --others=normal    # per hand class ("The study of the whole-hand plans")
 ```
 
-Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--rules=NAME|FILE` (default `classic`: "Rules"), `--compare-rules=NAME|FILE` ("What a rule changes"), `--matrix=LIST` ("The matrix: rules x players"), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
+Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--rules=NAME|FILE` (default `classic`: "Rules"), `--compare-rules=NAME|FILE` ("What a rule changes"), `--matrix=LIST` ("The matrix: rules x players"), `--plan-study` and `--classes-at=K` ("The study of the whole-hand plans"), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
 hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--trace=FILE` (every mode; "A trace of a run"), `--logs=PATH`, `--check`, `--differences=N` (these three: "Logs of real games"), `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`, with `--compare-rules` in `ArenaRuleEffectsReport.h`, with `--matrix` in `ArenaMatrixReport.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
 printed), a path of `--logs` that cannot be read or a file of `--trace` that cannot be written (the report is still printed), 2 is a bad argument (printed with the usage).
 
@@ -68,7 +69,7 @@ over-counts when the threads contend (shared cores, efficiency cores), so the ti
 run (`docs/bot-search.md`, "Speed").
 
 A player is `random`, a level `1` .. `10` (`easy` and `normal` are the names of 1 and 5), or a level with knobs of `LevelProfile`, `<level>:<knob>=<value>,...` (the knobs are
-`skipAcceptancePercent`, `skipDeclarationPercent`, `skipClaimPercent` (0..100), `takeValueClaimsAtEqualShanten` (0 or 1, on in Normal: a pung or kong of a value tile is taken at an equal shanten), `waitingKongByPoints` (0 or 1, on in Normal: a waiting hand weighs a kong that keeps its wait by points, `ComputerClaim.h`) and `readDanger` (0 or 1: the danger tie-break against declared opponents, `DiscardDanger.h`; the own-draws knobs, `ownDrawsDepth`, `ownDrawsPickWait`, `ownDrawsDiscardWins`, `ownDrawsClaimDepth` and `ownDrawsDeclareDepth`, are rated in `docs/own-draws-ev.md`), the twelve of the weighted player (`weighted` 0 or 1, the ten weights `wShanten`, `wAcceptance`, `wKeep`, `wSafe`, `wClaimRank`, `wClaimValue`, `wClaimMargin`, `wClaimWall`, `wValueDiscard` and `wValueClaim`, each 0..65535, and `weightedValueDepth`, 0..`kOwnDrawsMaxDepth`: the horizon of the two value weights, read only when one is above 0; their defaults play as Normal: `docs/bot-weights.md`) and the three knobs of
+`skipAcceptancePercent`, `skipDeclarationPercent`, `skipClaimPercent` (0..100), `takeValueClaimsAtEqualShanten` (0 or 1, on in Normal: a pung or kong of a value tile is taken at an equal shanten), `waitingKongByPoints` (0 or 1, on in Normal: a waiting hand weighs a kong that keeps its wait by points, `ComputerClaim.h`) and `readDanger` (0 or 1: the danger tie-break against declared opponents, `DiscardDanger.h`; the own-draws knobs, `ownDrawsDepth`, `ownDrawsPickWait`, `ownDrawsDiscardWins`, `ownDrawsClaimDepth` and `ownDrawsDeclareDepth`, are rated in `docs/own-draws-ev.md`), the twelve of the weighted player (`weighted` 0 or 1, the ten weights `wShanten`, `wAcceptance`, `wKeep`, `wSafe`, `wClaimRank`, `wClaimValue`, `wClaimMargin`, `wClaimWall`, `wValueDiscard` and `wValueClaim`, each 0..65535, and `weightedValueDepth`, 0..`kOwnDrawsMaxDepth`: the horizon of the two value weights, read only when one is above 0; their defaults play as Normal: `docs/bot-weights.md`), `handPlan` (0..3: a whole-hand plan, 0 the fastest win, 1 one suit, 2 pungs, 3 a concealed hand) and `planFromDiscard` (0..24: the seat plays without the plan until it has made this many discards; both: `docs/bot-search.md`, "Whole-hand plans: the study") and the three knobs of
 the search player, `searchWorlds` (0..4096, 0 = no search), `searchCandidates` (0..12, default 4) and `searchMargin` (0..100 tenths of a standard
 error), see `CLAUDE.md`, "Computer player"; the level's profile is the start and the knobs are set on it). A search seat is slow: one decision
 plays `searchWorlds` x candidates whole hands, so `normal:searchWorlds=2,searchCandidates=3` takes about 49 s on 20 seeds in Debug (one thread). In `--focus` a part with an `=` and no `:` goes on the knobs of the player before it,
@@ -169,6 +170,36 @@ construction and a difference against it is the other player's own result.
 
 `--json` prints `bagi-arena-matrix`: a row per rules, each holding the whole `bagi-arena-report` document of that run (the text
 shows two of its numbers; the rest, such as the paired `gaveWinPercent`, is in the document).
+
+## The study of the whole-hand plans
+
+`--plan-study` asks on which hands a player of `--focus` does better than the first one. The focus players play the same seeds on
+every seat against `--others`, and their paired differences are read per class of the focus seat's hand; the plans, the classes, the
+statistics and the rule that judges them are in `docs/bot-search.md`, "Whole-hand plans: the study". `--classes-at=K` (0..24,
+default 0) is the hand the classes read: 0 the dealt hand, else the seat's hand right after its discard K. Above 0 every focus player
+has to be the first one apart from `handPlan` and `planFromDiscard`, and a player with a plan starts it at K or later, so a hand is
+in the same class for every player; a hand that ends before that discard is in no class and is counted in the header. The mode takes
+at least two focus players, no `random` and no oracle. It goes with `--focus`, `--others`, `--rules`, `--first`, `--seeds`,
+`--jobs` (threads of whole seeds) and `--trace` and refuses `--time`, `--json`, `--logs`, `--check`, `--differences`,
+`--table-stats`, `--compare-rules` and `--matrix`.
+
+```bash
+A --plan-study --focus=normal,normal:handPlan=1,normal:handPlan=2 --others=normal --seeds=1000 --jobs=0
+A --plan-study --classes-at=3 --focus=normal,normal:handPlan=1,planFromDiscard=3 --others=normal --seeds=1000 --jobs=0
+```
+
+The text numbers the players and gives each one after `[1]` a block: the row `all`, then a row per class of every table.
+
+| Column | Meaning |
+|--------|---------|
+| `table`, `class` | how the hands are cut and which part the row is |
+| `hands`, `seeds` | the hands of the class (a hand is a seed and a seat of the focus player) and the seeds they come from |
+| `[1] wins %`, `[1] points` | what the first player did on them, wins in percent and points a hand |
+| `points/hand`, `wins %` | this player minus `[1]` on the same hands, with the interval clustered by seed |
+| the mark beside each | `significant` (the interval excludes 0) or `few` (too few hands or seeds: never significant) |
+
+A class without a hand is blank. The study prints a row per class, so read it with "How to read the interval": among that many rows
+some are `significant` by chance, and only the rule of the page judges a plan.
 
 ## A trace of a run
 

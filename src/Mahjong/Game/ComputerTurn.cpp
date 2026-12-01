@@ -1,6 +1,7 @@
 #include "ComputerTurn.h"
 
 #include <EASTL/sort.h>
+#include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerWeights.h>
 #include <Mahjong/Game/DiscardDanger.h>
 #include <Mahjong/Game/OwnDraws.h>
@@ -138,12 +139,12 @@ namespace BECore::Mahjong {
             return HandAction::MakeDiscard(later.front().tile);
         }
 
-        /// Step 3: the first listed kong that does not hurt the hand.
-        Optional<HandAction> ChooseKong(const TableView& view) {
+        /// Step 3: the first listed kong that the active `plan` allows and that does not hurt the hand.
+        Optional<HandAction> ChooseKong(const TableView& view, int plan) {
             const TileCounts counts = CountTiles(view.own.concealed);
             Optional<DiscardRating> current;
             for (const HandAction& action : view.legal) {
-                if (action.kind != ActionKind::ConcealedKong && action.kind != ActionKind::UpgradeKong) {
+                if ((action.kind != ActionKind::ConcealedKong && action.kind != ActionKind::UpgradeKong) || !PlanAllowsKong(view, plan, action.tile)) {
                     continue;
                 }
                 if (!current.has_value()) {
@@ -415,7 +416,8 @@ namespace BECore::Mahjong {
         if (const HandAction* win = FindAction(view, ActionKind::DeclareWin)) {
             return {*win, TurnStep::DeclareWin};
         }
-        if (profile.searchWorlds > 0) {
+        const int plan = ActiveHandPlan(view, profile);
+        if (profile.searchWorlds > 0 && plan == kHandPlanSpeed) {
             if (handoff != nullptr) {
                 if ((handoff->run = BeginTurnSearch(view, rng, profile))) {
                     return {HandAction::MakePass(), TurnStep::Discard};
@@ -435,13 +437,16 @@ namespace BECore::Mahjong {
                 return {*declaration, TurnStep::Declare};
             }
         }
-        if (const Optional<HandAction> kong = ChooseKong(view)) {
+        if (const Optional<HandAction> kong = ChooseKong(view, plan)) {
             return {*kong, TurnStep::Kong};
         }
         if (KeepsItsWait(view)) {
             if (const Optional<HandAction> keeping = ChooseKeptWait(view, rng, profile)) {
                 return {*keeping, TurnStep::KeepWaiting};
             }
+        }
+        if (plan != kHandPlanSpeed) {
+            return {HandAction::MakeDiscard(ChoosePlanDiscard(view, rng, profile, plan)), TurnStep::Discard};
         }
         return {ChooseDiscard(view, rng, profile), TurnStep::Discard};
     }

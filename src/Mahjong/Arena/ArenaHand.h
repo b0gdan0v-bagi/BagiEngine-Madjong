@@ -7,6 +7,7 @@
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
+#include <Mahjong/Game/Wall.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -14,6 +15,9 @@ namespace BECore::Mahjong::Arena {
     /// the reference numbers.
     inline constexpr uint32_t kRandomSeatSeedFactor = 13;
     inline constexpr uint32_t kRandomSeatSeedOffset = 5;
+
+    /// The round wind of every hand of the arena.
+    inline constexpr Wind kArenaRoundWind = Wind::East;
 
     /// The four players of a hand, by seat.
     using ArenaPlayers = Array<ArenaPlayer, kSeatCount>;
@@ -46,6 +50,15 @@ namespace BECore::Mahjong::Arena {
         Array<int64_t, kSeatCount> slowestNanoseconds{};
     };
 
+    /// What the hand of a seed starts from: its wall, before the deal, and its East.
+    struct ArenaDeal {
+        Wall wall;
+        Seat east = 0;
+    };
+
+    /// The wall `PlayArenaHand` begins the hand of `seed` with, so whoever deals from it (`DealHands`) sees the hands of that play.
+    [[nodiscard]] ArenaDeal MakeArenaDeal(uint32_t seed, const MahjongSettings& settings);
+
     /// Called before each action with the model as it stands, and once more with the hand finished (`actor` is `kNoSeat`); it reads
     /// only, so the hand and its record are the same with or without one.
     using HandObserver = MoveOnlyFunction<void(const HandModel& hand, Seat actor)>;
@@ -53,7 +66,7 @@ namespace BECore::Mahjong::Arena {
     /**
      * @brief Plays the hand of `seed` under `settings` with `players` on the four seats and says what happened.
      *
-     * Follows the conventions of `ComputerStrengthTest` (the wall, `east = seed % 4`, East round wind, `ComputerTable::NextActor`, the
+     * Follows the conventions of `ComputerStrengthTest` (the wall, `east = seed % 4`, `kArenaRoundWind`, `ComputerTable::NextActor`, the
      * seat seeds, one shared rng and `ChooseSeekWin` for the random seats), so the old numbers come out: do not "tidy" any of them.
      * The wall is made by `settings` and the hand plays by its rules; the players read them from their views.
      * Deterministic: the same arguments give the same record (the nanoseconds apart, which are measured only with `timing`).

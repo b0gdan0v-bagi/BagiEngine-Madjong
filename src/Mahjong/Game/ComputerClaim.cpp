@@ -1,5 +1,6 @@
 #include "ComputerClaim.h"
 
+#include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerWeights.h>
 #include <Mahjong/Game/OwnDraws.h>
 
@@ -155,14 +156,18 @@ namespace BECore::Mahjong {
         if (const HandAction* mahjong = FindMahjong(view)) {
             return {*mahjong, ClaimStep::Mahjong};
         }
+        const int plan = ActiveHandPlan(view, profile);
         const int shantenBefore = Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
         if (shantenBefore <= kWaitingShanten) {
-            if (profile.waitingKongByPoints) {
+            if (profile.waitingKongByPoints && PlanAllowsClaim(view, plan)) {
                 if (const Optional<WaitingKong> kong = RateWaitingKong(view)) {
                     return kong->KongIsBetter() ? ClaimDecision{kong->kong, ClaimStep::WaitingKong} : ClaimDecision{HandAction::MakePass(), ClaimStep::WaitingPass};
                 }
             }
             return {HandAction::MakePass(), ClaimStep::WaitingHand};
+        }
+        if (plan != kHandPlanSpeed) {
+            return DecidePlanClaim(view, rng, profile, plan);
         }
         if (profile.ownDrawsClaimDepth > 0) {
             const Vector<ClaimValue> values = ValueClaims(view, OwnDrawsModel{.depth = profile.ownDrawsClaimDepth, .discardWins = profile.ownDrawsDiscardWins});
