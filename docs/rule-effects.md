@@ -2,9 +2,10 @@
 
 The three house variants of `config/rules/` and the classic with flowers, each against the classic, measured by the bot arena
 (`docs/bot-arena.md`: "What a rule changes" and "The matrix: rules x players" explain every column). **Every number is of the
-Normal computer player,** except the section "Levels 1, 6 and 7 under each preset", which plays those levels and gives each as its
-difference against Normal. Normal reads the rules from its view but is tuned for none of the presets, and its measured constants are the
-classic's, so a page of numbers says what a rule does to a table that Normal plays, not how people who adapt to it would play.
+Normal computer player,** except the sections "Levels 1, 6 and 7 under each preset" and "Levels 6 and 7 read the rules"
+(all four parts), which play those levels and give each as its difference against Normal. Normal reads the rules from its
+view but is tuned for none of the presets, and its measured constants are the classic's, so a page of numbers says what a rule
+does to a table that Normal plays, not how people who adapt to it would play.
 The sixth preset, `hong-kong` (fan, a table of its own, a minimum), changes the scoring itself, so it is measured on its own page,
 `docs/rules-hong-kong.md` ("The computer players under the preset"); here it is only in part four of "Levels 6 and 7 read the rules".
 
