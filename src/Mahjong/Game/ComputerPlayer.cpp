@@ -6,7 +6,21 @@
 namespace BECore::Mahjong {
 
     const LevelProfile& ComputerPlayer::ProfileFor(const TableView& view) noexcept {
-        if (!_profile.planMemory || !_profile.planByHand || !_memory.Observe(view)) {
+        if (!_profile.planMemory) {
+            if (_profile.planDecideGap == 0 && _profile.planDecideFrom == 0) {
+                return _profile;
+            }
+            const bool wasRefused = _decision.GetState() == PlanDecision::State::Refused;
+            if (!_decision.Observe(view, _profile)) {
+                return _profile;
+            }
+            if (!wasRefused) {
+                _refused = _profile;
+                _refused.handPlan = kHandPlanSpeed;
+            }
+            return _refused;
+        }
+        if (!_profile.planByHand || !_memory.Observe(view)) {
             return _profile;
         }
         _remembered = _profile;

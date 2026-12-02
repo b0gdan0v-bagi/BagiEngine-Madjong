@@ -264,6 +264,19 @@ namespace BECore::Mahjong {
         return PlanShanten(CountTiles(view.own.concealed), MeldCountOf(view), AimOf(view, kHandPlanOneSuit));
     }
 
+    int PlanLagOfView(const TableView& view) noexcept {
+        return PlanShantenOfView(view) - Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
+    }
+
+    bool PlanDecision::Observe(const TableView& view, const LevelProfile& profile) noexcept {
+        if (_state == State::Unread && ActiveHandPlan(view, profile) != kHandPlanSpeed) {
+            const bool tooFar = profile.planDecideGap > 0 && PlanLagOfView(view) >= profile.planDecideGap;
+            const bool tooLate = profile.planDecideFrom > 0 && view.own.discardCount >= profile.planDecideFrom;
+            _state = tooFar || tooLate ? State::Refused : State::Plays;
+        }
+        return _state == State::Refused;
+    }
+
     int PungShanten(const TileCounts& counts, int meldCount) noexcept {
         const int needed = kSetsInHand - eastl::clamp(meldCount, 0, kSetsInHand);
         int triplets = 0;

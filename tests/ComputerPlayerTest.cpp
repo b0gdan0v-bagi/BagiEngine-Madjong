@@ -591,6 +591,34 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.PlanMemoryOf(kNoSeat), HandPlanMemory::State::Unread);
     }
 
+    TEST(ComputerPlayerTest, TheTableTellsEachSeatsAnswerOfItsPlanAndStartHandForgetsIt) {
+        // The plan only on a hand that suits it, so a seat may never have an active view; a gap of 1 refuses most of the others.
+        LevelProfile profile = kNormalProfile;
+        profile.handPlan = kHandPlanOneSuit;
+        profile.planByHand = true;
+        profile.planDecideGap = 1;
+        constexpr uint32_t kFirstTableSeed = 1;
+        constexpr uint32_t kTableSeeds = 12;
+        Array<int, 3> seen{};
+        for (uint32_t seed = kFirstTableSeed; seed < kFirstTableSeed + kTableSeeds; ++seed) {
+            Match match;
+            ASSERT_TRUE(match.Start(MahjongSettings{}, seed).has_value());
+            ComputerTable table(seed, profile);
+            ASSERT_TRUE(table.PlayHand(match.Hand()).has_value());
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                ++seen[static_cast<size_t>(table.PlanDecisionOf(seat))];
+            }
+            table.StartHand();
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                EXPECT_EQ(table.PlanDecisionOf(seat), PlanDecision::State::Unread);
+            }
+            EXPECT_EQ(table.PlanDecisionOf(kNoSeat), PlanDecision::State::Unread);
+        }
+        EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Unread)], 0);
+        EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Plays)], 0);
+        EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Refused)], 0);
+    }
+
     TEST(ComputerPlayerTest, PlayMatchForgetsTheDealAtEachHandAndOneSeedIsOneMatchTwice) {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;

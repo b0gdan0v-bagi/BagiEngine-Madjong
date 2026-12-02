@@ -92,6 +92,38 @@ namespace BECore::Mahjong {
         State _state = State::Unread;
     };
 
+    /// How many steps the one-suit plan is behind the whole hand: `PlanShantenOfView(view)` minus the `Shanten` of all the concealed tiles
+    /// with the view's meld count. The one reading `PlanDecision` and the arena's trace share; on the own turn (3n + 2 tiles) and in a
+    /// window (3n + 1) alike.
+    [[nodiscard]] int PlanLagOfView(const TableView& view) noexcept;
+
+    /**
+     * @brief The answer of a seat's one decision per hand whether to play its plan (`LevelProfile::planDecideGap`, `planDecideFrom`).
+     *
+     * The first view at which `ActiveHandPlan(view, profile)` is not the speed plan is read: `Refused` when `planDecideGap` is met by
+     * `PlanLagOfView` or `planDecideFrom` by `discardCount`, else `Plays`; the answer stays until `StartHand` (the hand boundary is a
+     * call, as for `HandPlanMemory`). Before that view it stays `Unread`. A seat made mid-hand reads the first view it is asked with
+     * at which the plan is active, so it carries no answer from one call to the next. Draws nothing from the rng.
+     */
+    class PlanDecision {
+    public:
+        enum class State : uint8_t { Unread, Plays, Refused };
+
+        void StartHand() noexcept {
+            _state = State::Unread;
+        }
+
+        /// Reads `view` when nothing is decided in this hand and the plan is active at it. Returns whether the plan is refused.
+        bool Observe(const TableView& view, const LevelProfile& profile) noexcept;
+
+        [[nodiscard]] State GetState() const noexcept {
+            return _state;
+        }
+
+    private:
+        State _state = State::Unread;
+    };
+
     /// The suit the one-suit plan goes for: that of a suit meld of the seat, else the suit with the most tiles in the concealed hand;
     /// among equal ones the lower `Shanten` of its plan hand (that suit and the honours), then the lower suit.
     [[nodiscard]] TileSuit PlanTargetSuit(const TableView& view) noexcept;

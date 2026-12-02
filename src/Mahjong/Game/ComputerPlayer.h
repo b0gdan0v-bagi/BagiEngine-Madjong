@@ -25,8 +25,9 @@ namespace BECore::Mahjong {
      * `Game/CLAUDE.md`, "Computer player"); the constructor that takes a `LevelProfile` plays by those numbers (tests and the arena
      * play profiles that are no level, e.g. a search seat) and reports `Level()` Normal.
      *
-     * The one thing the player keeps across decisions is the memory of the dealt hand (`LevelProfile::planMemory`,
-     * `HandPlanMemory`): read at the first decision of a hand and forgotten by `StartHand`. With the knob off it is never touched.
+     * The player keeps two things across decisions, both forgotten by `StartHand` and never touched with their knobs off: the memory
+     * of the dealt hand (`LevelProfile::planMemory`, `HandPlanMemory`), read at the first decision of a hand, and the one answer per
+     * hand to whether to play the plan (`LevelProfile::planDecideGap` / `planDecideFrom`, `PlanDecision`).
      */
     class ComputerPlayer {
     public:
@@ -51,6 +52,7 @@ namespace BECore::Mahjong {
         /// hand from the next); a player made again mid-hand never gets it and plays the stateless rule for that hand.
         void StartHand() noexcept {
             _memory.StartHand();
+            _decision.StartHand();
         }
 
         /// What the player remembers of the deal of this hand (`Unread` for a player whose `planMemory` is off, which never reads).
@@ -58,19 +60,29 @@ namespace BECore::Mahjong {
             return _memory.GetState();
         }
 
+        /// What the player decided of its plan this hand (`LevelProfile::planDecideGap`, `planDecideFrom`; `Unread` for a player with
+        /// both off or with `planMemory`, which never reads).
+        [[nodiscard]] PlanDecision::State PlanDecisionState() const noexcept {
+            return _decision.GetState();
+        }
+
         /// `Choose` on `MakeTableView(model, seat)`; nullopt when `model.LegalActions(seat)` is empty (nothing to do, or not a seat).
         [[nodiscard]] Optional<HandAction> Decide(const HandModel& model, Seat seat);
 
     private:
-        /// The profile the decision at `view` is made by: the player's own, or while the memory of the deal says the plan is on, a copy
-        /// of it with `planByHand` off (the plan whenever it is reachable). Reads the view into the memory when `planMemory` asks.
+        /// The profile the decision at `view` is made by: the player's own; while the memory of the deal says the plan is on, a copy
+        /// of it with `planByHand` off (the plan whenever it is reachable); once the seat refused its plan (`PlanDecision`, only
+        /// without `planMemory`), a copy with `handPlan = kHandPlanSpeed`. Reads the view into the memory or the decision when the
+        /// knobs ask.
         [[nodiscard]] const LevelProfile& ProfileFor(const TableView& view) noexcept;
 
         MahjongRng _rng;
         ComputerLevel _level = kDefaultLevel;
         LevelProfile _profile;
         LevelProfile _remembered;
+        LevelProfile _refused;
         HandPlanMemory _memory;
+        PlanDecision _decision;
     };
 
     /// The rng seed of seat `seat` at a table seeded `tableSeed`: a fixed mixing (never a draw from the machine), so the four seats
@@ -106,6 +118,11 @@ namespace BECore::Mahjong {
         /// `PlanMemoryState` of the player of `seat`; `Unread` for a number that is no seat.
         [[nodiscard]] HandPlanMemory::State PlanMemoryOf(Seat seat) const noexcept {
             return IsSeat(seat) ? _players[static_cast<size_t>(seat)].PlanMemoryState() : HandPlanMemory::State::Unread;
+        }
+
+        /// `PlanDecisionState` of the player of `seat`; `Unread` for a number that is no seat.
+        [[nodiscard]] PlanDecision::State PlanDecisionOf(Seat seat) const noexcept {
+            return IsSeat(seat) ? _players[static_cast<size_t>(seat)].PlanDecisionState() : PlanDecision::State::Unread;
         }
 
         /// The seat to ask next: `CurrentSeat()` in `Phase::Discard`, the first of `PendingClaimSeats()` in a window, `kNoSeat` when
