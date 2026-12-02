@@ -542,6 +542,41 @@ If the cells are not equal under `hong-kong`, find why and fix the **form of the
 own unit, the minimum included): no check of a preset's name, no threshold per preset, and the classic does not move. A fixed form
 is judged on other fresh ranges.
 
+### The tables
+
+Played once each with the commands above, Release arena of the commit `e9f8aa1` (the one that holds the rule above), Apple M4 Pro,
+14 cores, about 3 minutes a range, 80 000 hands a player under each rules. The rule hashes as the runs printed them: `classic`
+`c54865f1b66b5faf`, `hong-kong` `18c75ac933e7d05e`. Normal is `[1]` and reads 0.00 points under both rules; it wins 24.95 % of its
+hands under the classic on both ranges, 15.72 and 15.85 % under `hong-kong`. The ranges spent are `42 000 000 .. 42 019 999` and
+`43 000 000 .. 43 019 999`.
+
+Points a hand, the paired difference against Normal, every cell marked `significant`:
+
+| range | rules | level 6 | level 6, gate off | level 7 | level 7, gate off |
+|-------|-------|---------|-------------------|---------|-------------------|
+| 3 | `classic` | +6.18 +- 1.02 | +6.18 +- 1.02 | +9.03 +- 1.12 | +9.03 +- 1.12 |
+| 3 | `hong-kong` | +5.40 +- 0.19 | +5.40 +- 0.19 | +5.59 +- 0.19 | +5.59 +- 0.19 |
+| 4 | `classic` | +6.83 +- 1.01 | +6.83 +- 1.01 | +8.87 +- 1.10 | +8.87 +- 1.10 |
+| 4 | `hong-kong` | +5.43 +- 0.19 | +5.43 +- 0.19 | +5.67 +- 0.20 | +5.67 +- 0.20 |
+
+Wins %, the same differences, every cell marked `significant`:
+
+| range | rules | level 6 | level 6, gate off | level 7 | level 7, gate off |
+|-------|-------|---------|-------------------|---------|-------------------|
+| 3 | `classic` | -4.46 +- 0.17 | -4.46 +- 0.17 | -5.20 +- 0.23 | -5.20 +- 0.23 |
+| 3 | `hong-kong` | +5.48 +- 0.23 | +5.48 +- 0.23 | +6.14 +- 0.25 | +6.14 +- 0.25 |
+| 4 | `classic` | -4.38 +- 0.17 | -4.38 +- 0.17 | -5.34 +- 0.23 | -5.34 +- 0.23 |
+| 4 | `hong-kong` | +5.35 +- 0.23 | +5.35 +- 0.23 | +6.14 +- 0.25 | +6.14 +- 0.25 |
+
+### The verdict
+
+1. **Equal cell by cell: holds**, under both rules, on both ranges, points and wins.
+2. **Above Normal under `hong-kong`: holds.** Level 6 is +5.40 and +5.43 points a hand and level 7 +5.59 and +5.67, intervals above
+   0, in step with the +5.31 and +5.55 of before the gate. A level 6 without its plan is Normal, so its lead there is the plan's own;
+   level 7 without its plan was not measured under `hong-kong`.
+
+The gate does not make levels 6 and 7 weaker under `hong-kong`: it leaves their plan on, and the form of the question stays.
+
 ## Not measured
 
 No weights were trained under a preset, so whether a bot of its own beats Normal there is open (`docs/bot-weights.md`, "Under a
@@ -549,8 +584,9 @@ rule preset", has the commands). The tuner ran one small generation under `no-ca
 works, which is not a result. A preset added later adds its rows here.
 
 The plan of levels 6 and 7 now reads the preset (the section "Levels 6 and 7 read the rules"): where the typical one-suit hand pays
-less than 1.15 times its twin, level 6 is Normal and level 7 its weights alone. That was measured on the five shipped presets and on
-one made table (the fixture of the entry); a preset whose ratio lies elsewhere is a case of the same rule, not a measurement. The
+less than 1.15 times its twin and the line is not what lifts it to a minimum, level 6 is Normal and level 7 its weights alone. That
+was measured on the six shipped presets (`hong-kong` in part four) and on one made table (the fixture of the entry); a preset whose
+ratio lies elsewhere is a case of the same rule, not a measurement. The
 plan study per class of hand, which says on which hands a plan gains, was played on the classic only (`docs/bot-search.md`,
 "Whole-hand plans: the study"; under the other presets it is the entry `mahjong-arena-plan-study-rule-sets`), and the weights of
 level 7 were tuned on the classic (under `no-one-suit` they hold above Normal without the plan, as part three says). Hong Kong is shipped (`docs/rules-hong-kong.md`), riichi is not; a
