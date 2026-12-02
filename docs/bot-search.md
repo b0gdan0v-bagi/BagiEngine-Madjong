@@ -1754,3 +1754,18 @@ what the plan run did, and the comparator is not chosen), and the later play of 
 
 **The cell chosen by the rule:** (8, 1), the largest paired `points/hand` (+0.06), and the upper end of its interval is **+0.23**, below
 +1.00. **The rule (item 1) says stop: the exploration excludes the threshold, no judged range is spent.**
+
+**The verdict of the leave probe.** **No level 8 on leaving a far plan.** The rule's item 1 stopped the probe at the exploration: the best of
+the four cells, (8, 1), is +0.06 +- 0.17 points a hand over all hands against level 7, its upper end +0.23 is far below the threshold
++1.00, and the other three are at or below zero. No judged range was played, no random-seat run was made, and no entry for a level 8 is
+written. By item 3 this is not yet the verdict of the entry: "no level 8 on the plan" and `mahjong-hand-plan-search` as the next step are
+written after the second probe (decide once, when the plan would turn on) and the pair of the two are measured in stage 3.
+
+**Ranges spent by this part:** only `--first=4000` (exploration, still reusable for exploration); 11 000 000 .. 11 249 999 and
+12 000 000 .. 12 249 999 are **not** spent and stay free for stage 3. Not run: `macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+**For stage 3.** A stricter hand after discard N as a stand-in of "do not turn on late" is **not favoured** by these numbers: the leave
+probe, whose sets contain the hands that turn on late and are far, kept none of its ceilings (the late-on ceiling 1.13 at level 7 overlaps
+them), and a rule that also gives the plan up for a hand shape wins more hands for fewer points a hand. What the leave grid says to the
+second probe: a seat that stops the plan late wins more and smaller (+0.3 .. +1.0 points of wins %, win score down 0.3 .. 1.2), so a
+"decide once" that says no changes the same trade; it is judged by points a hand, not by wins.
