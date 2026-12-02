@@ -2,7 +2,8 @@
 
 The three house variants of `config/rules/` and the classic with flowers, each against the classic, measured by the bot arena
 (`docs/bot-arena.md`: "What a rule changes" and "The matrix: rules x players" explain every column). **Every number is of the
-Normal computer player.** It reads the rules from its view but is tuned for none of the presets, and its measured constants are the
+Normal computer player,** except the section "Levels 1, 6 and 7 under each preset", which plays those levels and gives each as its
+difference against Normal. Normal reads the rules from its view but is tuned for none of the presets, and its measured constants are the
 classic's, so a page of numbers says what a rule does to a table that Normal plays, not how people who adapt to it would play.
 
 | Preset | What differs from the classic | Hash measured |
@@ -159,8 +160,142 @@ The rows are not compared with each other (they are other games: `no-east-factor
 range of 1000 seeds and no verdict**: the verdict rule and its judged ranges are those of `docs/bot-weights.md`, and they were
 not played here.
 
+## Levels 1, 6 and 7 under each preset
+
+Level 6 (the one-suit plan chosen by the hand) and level 7 (level 6 plus the self-play weights) were judged on the classic only
+(`docs/bot-search.md`). Here the levels 1, 6 and 7 each play one seat against three Normal seats (level 5) under every preset, on the
+same walls as Normal in that seat, so every cell is the level's own paired difference against Normal. Level 1, the easy level, is a
+control: it should be below Normal under every preset.
+
+### Fixed before the first number
+
+- **Players:** `--focus=normal,1,6,7`, with `--others=normal`. Normal comes first and is the baseline `[1]`, which reads 0 points a hand
+  by construction.
+- **Rules:** `--matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers`.
+- **Seeds:** two ranges no run had used, `--first=20000000` and `--first=21000000`, each `--seeds=20000`, `--jobs=0`. The seed count
+  was chosen by one rule, decided by the probe's time and by no result: a probe of 100 seeds on the spent range 4000 took 2.35 s,
+  so 20 000 seeds predicted about 8 minutes a range, under the 45 that would have halved the count. The probe's numbers were not read.
+- **Criterion:** points a hand, the paired difference against Normal with its 95 % interval (`docs/bot-arena.md`, "How to read the
+  interval"). Wins % is shown as the price and is no criterion.
+- **Verdict per cell** (a level under a preset): *below Normal* when the paired difference is negative with an interval that excludes 0
+  on **both** ranges; *above Normal* the mirror; otherwise *not resolved*, with the intervals stated. One `significant` of fifteen cells
+  is expected by chance, which is why a cell must hold on both ranges. For levels 6 and 7 a cell below Normal gets a followup entry.
+
+### The runs
+
+Release arena (`macos-release`) built from commit `e4d418a9ecc66f15f0ec25043a7237190a1721be` of the game (no source changed since),
+2026-12-02, Apple M4 Pro, 14 logical cores; a range took 4 to 5 minutes with other builds running on the machine. `A` is
+`build/macos-release/bin/BagiMahjongArena`:
+
+```bash
+M="--matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers --focus=normal,1,6,7 --others=normal"
+A $M --first=20000000 --seeds=20000 --jobs=0     # range 1
+A $M --first=21000000 --seeds=20000 --jobs=0     # range 2
+```
+
+The same commands with `--jobs=7` (range 2 was rerun so) and with `--json` print the same numbers: the text of `--jobs=7` is
+byte for byte the text of `--jobs=0` (`cmp`), and the numbers of the `--json` documents equal the tables below cell by cell. The
+report does not depend on the thread count (`docs/bot-arena.md`, "Threads"). The rule hash of each preset as the run printed it is
+the one of the table at the top of this page, so no preset has changed since: `classic` `c54865f1b66b5faf`, `no-one-suit`
+`697c832cdc19083b`, `no-east-factor` `c544ddf1b66842c0`, `no-calling` `43d44c2b963a62c8`, `classic-flowers` `a976d7f89641ae6c`.
+One hand of a seed is played at each of the four seats with the players rotated, so a seed is one sample and the hands of a range
+are 80 000 per player and preset. The walls of a preset are shared by all four players, which is why `classic-flowers` is paired
+here, unlike in its comparison with the classic above.
+
+Normal as the baseline, under each rules: 0.00 +- 0.00 points a hand by construction and 24.96 +- 0.01 % of the hands won on both
+ranges, except 24.95 +- 0.02 under `classic-flowers` on range 2.
+
+### Points a hand, against Normal
+
+Range 1 (seeds 20 000 000 .. 20 019 999):
+
+| rules | level 1 | level 6 | level 7 |
+|-------|---------|---------|---------|
+| `classic` | -49.32 +- 0.70, significant | +6.93 +- 1.00, significant | +8.79 +- 1.12, significant |
+| `no-one-suit` | -49.06 +- 0.67, significant | -7.99 +- 0.70, significant | -7.04 +- 0.83, significant |
+| `no-east-factor` | -32.49 +- 0.43, significant | +4.64 +- 0.64, significant | +5.81 +- 0.71, significant |
+| `no-calling` | -22.69 +- 0.85, significant | +6.96 +- 1.00, significant | +8.74 +- 1.12, significant |
+| `classic-flowers` | -100.23 +- 1.79, significant | +15.96 +- 1.85, significant | +20.14 +- 2.18, significant |
+
+Range 2 (seeds 21 000 000 .. 21 019 999):
+
+| rules | level 1 | level 6 | level 7 |
+|-------|---------|---------|---------|
+| `classic` | -49.08 +- 0.68, significant | +6.84 +- 1.02, significant | +9.11 +- 1.12, significant |
+| `no-one-suit` | -48.70 +- 0.67, significant | -7.68 +- 0.72, significant | -6.35 +- 0.84, significant |
+| `no-east-factor` | -32.26 +- 0.42, significant | +4.45 +- 0.64, significant | +6.10 +- 0.70, significant |
+| `no-calling` | -22.17 +- 0.84, significant | +6.92 +- 1.02, significant | +9.26 +- 1.12, significant |
+| `classic-flowers` | -97.93 +- 1.80, significant | +14.89 +- 1.83, significant | +19.15 +- 2.13, significant |
+
+### Wins %, the price, against Normal
+
+Range 1:
+
+| rules | level 1 | level 6 | level 7 |
+|-------|---------|---------|---------|
+| `classic` | -17.94 +- 0.17, significant | -4.37 +- 0.17, significant | -5.31 +- 0.23, significant |
+| `no-one-suit` | -17.94 +- 0.17, significant | -4.37 +- 0.17, significant | -5.31 +- 0.23, significant |
+| `no-east-factor` | -17.94 +- 0.17, significant | -4.37 +- 0.17, significant | -5.25 +- 0.23, significant |
+| `no-calling` | -8.29 +- 0.24, significant | -4.36 +- 0.17, significant | -5.33 +- 0.23, significant |
+| `classic-flowers` | -18.00 +- 0.17, significant | -4.33 +- 0.17, significant | -4.68 +- 0.23, significant |
+
+Range 2:
+
+| rules | level 1 | level 6 | level 7 |
+|-------|---------|---------|---------|
+| `classic` | -17.93 +- 0.17, significant | -4.41 +- 0.17, significant | -5.06 +- 0.23, significant |
+| `no-one-suit` | -17.93 +- 0.17, significant | -4.41 +- 0.17, significant | -5.06 +- 0.23, significant |
+| `no-east-factor` | -17.93 +- 0.17, significant | -4.41 +- 0.17, significant | -4.95 +- 0.23, significant |
+| `no-calling` | -8.16 +- 0.24, significant | -4.41 +- 0.17, significant | -5.03 +- 0.23, significant |
+| `classic-flowers` | -17.79 +- 0.17, significant | -4.56 +- 0.17, significant | -4.98 +- 0.22, significant |
+
+### The verdict per cell, and what it means for each preset
+
+Each cell holds on both ranges (every cell of the four tables is marked `significant`), so no cell is not resolved:
+
+| rules | level 1 | level 6 | level 7 |
+|-------|---------|---------|---------|
+| `classic` | below Normal | above Normal | above Normal |
+| `no-one-suit` | below Normal | **below Normal** | **below Normal** |
+| `no-east-factor` | below Normal | above Normal | above Normal |
+| `no-calling` | below Normal | above Normal | above Normal |
+| `classic-flowers` | below Normal | above Normal | above Normal |
+
+The yardstick of each sentence is the classic row of the same run, which agrees with the judged numbers of `docs/bot-search.md` (250 000
+seeds a range, interval about +-0.3): level 6 +6.93 and +6.84 here against +6.93 and +6.70 there, level 7 +8.79 and +9.11 against
++9.14 and +8.85, every gap inside the +-1.0 to +-1.1 of a range of 20 000 seeds. Level 1 is the control and holds: it is below Normal
+under every preset.
+
+- **`classic`:** both levels are above Normal on both ranges, as judged, and the price in wins (-4.37 and -4.41 for level 6, -5.31 and
+  -5.06 for level 7) is the one the judgment found.
+- **`no-one-suit`:** level 6 is **below Normal** (-7.99 and -7.68) and level 7 is **below Normal** (-7.04 and -6.35) on both ranges, a
+  swing of about 15 points a hand from the classic, with the price in wins unchanged (-4.37, -4.41): the preset moves no choice of
+  Normal, so the plan still gives up wins for the one-suit lines and the line that paid for them is gone; the weights of level 7 do not
+  mend it.
+- **`no-east-factor`:** both levels are above Normal on both ranges, with leads of +4.64 and +4.45 (level 6) and +5.81 and +6.10 (level 7),
+  about two thirds of the classic's, not as on the classic, which is the ratio of the points a hand moves (140.79 against 214.53, in the
+  comparison above): the factor scales every payment, so it scales the lead.
+- **`no-calling`:** both levels are above Normal on both ranges, and as on the classic: +6.96 and +6.92 (level 6) and +8.74 and +9.26
+  (level 7) against +6.93 and +6.84, +8.79 and +9.11, every difference far inside the intervals; the lead does not depend on the declaration rule.
+- **`classic-flowers`:** both levels are above Normal on both ranges, with leads more than twice the classic's (+15.96 and +14.89 for
+  level 6, +20.14 and +19.15 for level 7, about 2.3 times), in step with the points a hand moves (493.72 against 214.53); the price in
+  wins is the classic's, so the larger scores pay the same plan more.
+- **Level 1 under the presets:** the gap moves the same way (-32 and -32 under `no-east-factor`, -100 and -98 under
+  `classic-flowers`, -49 under the classic); under `no-calling` it is smaller (-22.69 and -22.17) and the price in wins is half of the
+  classic's (-8.29 and -8.16 against -17.94 and -17.93), which was not looked into.
+
+The cells compare each level with Normal, not with each other, and the sentences read the sign and the size of the cells: the numbers
+say that the lead scales with the points a hand moves under every preset but `no-one-suit`, not why.
+
 ## Not measured
 
 No weights were trained under a preset, so whether a bot of its own beats Normal there is open (`docs/bot-weights.md`, "Under a
 rule preset", has the commands). The tuner ran one small generation under `no-calling` against this arena to show that the path
 works, which is not a result. A preset added later adds its rows here.
+
+The plan of levels 6 and 7 was not measured as a player that adapts to a preset: under `no-one-suit` it still plans one suit, and
+whether a plan that knows the preset (one that leaves the one-suit plan when its double is gone) would hold the speed player's points
+is open; that is the followup the verdict above asks for. The plan study per class of hand, which says on which hands a plan
+gains, was played on the classic only (`docs/bot-search.md`, "Whole-hand plans: the study"; under the other presets it is the entry
+`mahjong-arena-plan-study-rule-sets`), and the weights of level 7 are the classic's. Hong Kong and riichi presets do not exist yet; a
+preset added later adds its rows to the tables of the section above by the same commands with its name in `--matrix`.
