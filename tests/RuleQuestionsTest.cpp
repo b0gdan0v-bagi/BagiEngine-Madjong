@@ -191,7 +191,8 @@ namespace BECore::Mahjong::Tests {
                         const ScoreBreakdown scored = ScoreSeat(input);
                         const int points = SetPointsOf(preset.rules, kind, concealed, tile);
                         EXPECT_EQ(points, LinePoints(scored, ScoreKind::Pung) + LinePoints(scored, ScoreKind::Kong));
-                        EXPECT_EQ(points > 0, kind != MeldKind::Chow);
+                        // A preset of fan has no line worth points (`hong-kong`): its sets are worth nothing here.
+                        EXPECT_EQ(points > 0, kind != MeldKind::Chow && preset.rules.points.openSimplePung > 0);
                     }
                 }
             }

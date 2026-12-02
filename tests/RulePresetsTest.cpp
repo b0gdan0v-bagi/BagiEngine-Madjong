@@ -14,7 +14,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kShippedNames[] = {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers"};
+        constexpr const char* kShippedNames[] = {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers", "hong-kong"};
 
         const RulePreset* Shipped(const char* name) {
             const RulePreset* preset = FindRulePreset(name);
@@ -228,9 +228,35 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(preset->rules == expected);
     }
 
+    TEST(RulePresetsTest, HongKongHasAFanTableOfItsOwnAndTheTileSetOfTheFlowers) {
+        const RulePreset* preset = Shipped("hong-kong");
+        ASSERT_NE(preset, nullptr);
+        EXPECT_TRUE(preset->rules.flowers);
+        EXPECT_EQ(preset->rules.rounding, 1);
+        EXPECT_FALSE(preset->rules.play.callingRequired);
+        EXPECT_EQ(preset->rules.play.minimumScore, 8);
+        EXPECT_NE(ScoreTableOf(preset->rules), ClassicScoreTable());
+        EXPECT_NE(preset->hash, Shipped("classic-flowers")->hash);
+
+        MahjongSettings settings;
+        ApplyPreset(settings, *preset);
+        EXPECT_TRUE(settings.flowers);
+        EXPECT_TRUE(IsPlayable(settings));
+        EXPECT_EQ(RulesNameOf(settings), StringView("hong-kong"));
+    }
+
+    TEST(RulePresetsTest, APresetBasedOnHongKongReadsOverItsTableAndKeepsItsTileSet) {
+        const auto loaded = ParseRulePreset(R"(<rules name="hk-minimum-4" base="hong-kong"><play minimumScore="16"/></rules>)", ShippedRulePresets());
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().c_str();
+        EXPECT_TRUE(loaded->rules.flowers);
+        EXPECT_EQ(loaded->rules.play.minimumScore, 16);
+        EXPECT_EQ(ScoreTableOf(loaded->rules), ScoreTableOf(Shipped("hong-kong")->rules));
+        EXPECT_NE(loaded->hash, Shipped("hong-kong")->hash);
+    }
+
     /// Logs and rooms keep these numbers: one that moves here means that logs written before no longer read.
     TEST(RulePresetsTest, TheHashesOfTheShippedPresetsDoNotMove) {
-        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8, 0xa976d7f89641ae6c};
+        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8, 0xa976d7f89641ae6c, 0xc842c654fc34f918};
         static_assert(std::size(expected) == std::size(kShippedNames));
         for (size_t index = 0; index < std::size(kShippedNames); ++index) {
             const RulePreset* preset = Shipped(kShippedNames[index]);
@@ -275,6 +301,9 @@ namespace BECore::Mahjong::Tests {
     TEST(RulePresetsTest, TheShippedPresetsAndDefaultRulesHaveTheClassicTable) {
         EXPECT_EQ(ScoreTableOf(RuleSet{}), ClassicScoreTable());
         for (const char* name : kShippedNames) {
+            if (StringView(name) == "hong-kong") {
+                continue;  // the one preset with a table of its own
+            }
             const RulePreset* preset = Shipped(name);
             ASSERT_NE(preset, nullptr);
             EXPECT_EQ(preset->rules.table, nullptr) << name;

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hong Kong Old Style as the common online clients play it, over the classic: a hand scores fan, not points and doublings. A fan is
+  the `doubles` of a line (no line has points), the table `totals.raw` turns the sum of fan into the points of one payer's share,
+  and a win needs 3 fan: the minimum is the points of 3 fan (8). The patterns, the numbers, what is left out and where the list
+  comes from: docs/rules-hong-kong.md.
+-->
+<rules name="hong-kong" base="classic" rounding="1" eastPaymentFactor="1" flowers="true">
+  <!-- No line is worth points; the factors only have to stay 1..16 and are read by no row that is worth anything. -->
+  <points win="0" winTileFromWall="0" onlyWinningTile="0" openSimplePung="0" pair="0" bonus="0" />
+  <doubles dragonSet="1" ownWindSet="1" roundWindSet="1" oneSuitWithHonours="3" oneSuitNoHonours="7" ownBonus="1" roundBonus="0" onlyPungs="3" noPoints="0" looseTile="1" lastTile="1" robbedKong="1" littleFourWinds="6" littleThreeDragons="3" terminalsOrHonoursEverywhere="0" fullyConcealed="1" severalKongs="0" obviouslyLast="0" callingFirstHand="0" />
+  <limitHands concealedPungsOneSuit="false" honoursOnly="false" terminalsOnly="false" allGreen="false" sevenPairsHonours="true" sevenPairsOneSuit="true" bigThreeDragons="false" bigFourWinds="false" fourKongs="false" thirteenOrphans="true" lastTileOneDot="false" looseTileFiveDots="false" />
+  <play callingRequired="false" minimumScore="8" />
+  <table>
+    <winner>
+      <line kind="WinTileFromWall" points="0" doubles="1" />
+    </winner>
+    <shape>
+      <!-- A concealed hand: no meld made by a claim. A set a winning discard completes still counts as concealed. -->
+      <line kind="FullyConcealed" when="reading.complete &amp;&amp; hand.openMelds == 0" doubles="select(hand.source == SelfDraw, 2, 1)" />
+      <!-- Patterns that imply others are net: the sets' own lines stay, so the usual total is the usual value of the table. -->
+      <line kind="CommonHand" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind == Chow) == 4 &amp;&amp; !reading.pair.dragon &amp;&amp; reading.pair.notation != hand.seatWindTile &amp;&amp; reading.pair.notation != hand.roundWindTile" doubles="1" />
+      <line kind="BigThreeDragons" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind != Chow &amp;&amp; s.first.dragon) == 3" doubles="5" />
+      <line kind="BigFourWinds" when="reading.complete &amp;&amp; any(reading.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Ew') &amp;&amp; any(reading.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Sw') &amp;&amp; any(reading.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Ww') &amp;&amp; any(reading.sets, s, s.kind != Chow &amp;&amp; s.first.notation == 'Nw')" doubles="13" />
+      <line kind="MixedOrphans" when="reading.complete &amp;&amp; all(reading.sets, s, s.kind != Chow &amp;&amp; (s.first.terminal || s.first.honour)) &amp;&amp; (reading.pair.terminal || reading.pair.honour) &amp;&amp; !all(hand.held, t, t.honour) &amp;&amp; !all(hand.held, t, t.terminal)" doubles="4" />
+      <line kind="HonoursOnly" when="reading.complete &amp;&amp; all(hand.held, t, t.honour)" doubles="7" />
+      <line kind="TerminalsOnly" when="reading.complete &amp;&amp; all(hand.held, t, t.terminal)" doubles="7" />
+      <!-- A pung finished by a discard is open: not four concealed pungs. -->
+      <line kind="FourConcealedPungs" when="reading.complete &amp;&amp; all(reading.sets, s, s.kind != Chow &amp;&amp; s.concealed)" doubles="13" />
+      <line kind="FourKongs" when="reading.complete &amp;&amp; all(reading.sets, s, s.kind == Kong)" doubles="13" />
+      <!-- 1112345678999 and any tile of the suit, no claimed meld. -->
+      <line kind="NineGates" when="reading.complete &amp;&amp; hand.openMelds == 0 &amp;&amp; hand.suits == 1 &amp;&amp; !hand.honours &amp;&amp; count(hand.held, t, t.valid) == 14 &amp;&amp; count(hand.held, t, t.rank == 1) &gt;= 3 &amp;&amp; count(hand.held, t, t.rank == 9) &gt;= 3 &amp;&amp; count(hand.held, t, t.rank == 2) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 3) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 4) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 5) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 6) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 7) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 8) &gt;= 1" doubles="13" />
+    </shape>
+    <circumstances>
+      <line kind="FlowerSet" when="hand.flowers == 4 || hand.seasons == 4" doubles="(select(hand.flowers == 4, 1, 0) + select(hand.seasons == 4, 1, 0)) * 2" />
+      <line kind="NoBonus" when="hand.flowers + hand.seasons == 0" doubles="1" />
+    </circumstances>
+    <limits>
+      <!-- The literals repeat the last entries of the table below (13 fan, and 7 pure + 4 = 11 fan); a test holds them equal. -->
+      <limit kind="SevenPairsHonours" score="min(total.cap, 384)" />
+      <limit kind="SevenPairsOneSuit" score="min(total.cap, 192)" />
+      <limit kind="ThirteenOrphans" score="min(total.cap, 384)" />
+    </limits>
+    <!--
+      Fan 0..13 to the points of one payer's share. The last entry is the limit: `at` holds an index past the end to it, so 13 fan and
+      more all pay 384 (the minimum asks 3 fan = 8 points: the table has to keep increasing from there, a test holds it).
+    -->
+    <totals raw="at(total.doubles, 0, 1, 2, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384)" />
+    <!-- A self-draw: each of the other three pays the winner's score. A discard or a robbed kong: the discarder alone pays twice that. -->
+    <payment amount="select(pay.payeeWins, select(pay.selfDraw, pay.payeeScore, select(pay.payerGaveWin, 2 * pay.payeeScore, 0)), 0)" />
+  </table>
+</rules>

@@ -13,7 +13,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kPresets[] = {"no-one-suit", "no-east-factor", "no-calling", "classic-flowers", "classic"};
+        constexpr const char* kPresets[] = {"no-one-suit", "no-east-factor", "no-calling", "classic-flowers", "hong-kong", "classic"};
         constexpr const char* kNotAName[] = {R"("my-house")", R"("")", "1", "null", "true", R"(["classic"])", R"({"name":"classic"})"};
 
         StringView Viewed(const String& text) {
