@@ -270,6 +270,12 @@ namespace BECore::Mahjong {
     }
 
     bool PlanDecision::Observe(const TableView& view, const LevelProfile& profile) noexcept {
+        if (!_asked) {
+            _asked = true;
+            if (view.own.discardCount > 0 || !view.own.melds.empty()) {
+                _state = State::Late;
+            }
+        }
         if (_state == State::Unread && ActiveHandPlan(view, profile) != kHandPlanSpeed) {
             const bool tooFar = profile.planDecideGap > 0 && PlanLagOfView(view) >= profile.planDecideGap;
             const bool tooLate = profile.planDecideFrom > 0 && view.own.discardCount >= profile.planDecideFrom;

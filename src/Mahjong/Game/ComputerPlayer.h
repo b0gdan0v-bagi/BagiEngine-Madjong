@@ -27,8 +27,10 @@ namespace BECore::Mahjong {
      *
      * The player keeps two things across decisions, both forgotten by `StartHand` and never touched with their knobs off: the memory
      * of the dealt hand (`LevelProfile::planMemory`, `HandPlanMemory`), read at the first decision of a hand, and the one answer per
-     * hand to whether to play the plan (`LevelProfile::planDecideGap` / `planDecideFrom`, `PlanDecision`). It also keeps whether the rules
-     * pay for the plan (`LevelProfile::planWorthMin`, `PlanWorthGate`): about the rules, not the hand, so `StartHand` leaves it.
+     * hand to whether to play the plan (`LevelProfile::planDecideGap` / `planDecideFrom`, `PlanDecision`; a player first asked
+     * mid-hand has none to give and refuses nothing). So a caller keeps the player for as long as its seat plays and tells it of each
+     * hand. It also keeps whether the rules pay for the plan (`LevelProfile::planWorthMin`, `PlanWorthGate`): about the rules, not the
+     * hand, so `StartHand` leaves it.
      */
     class ComputerPlayer {
     public:
@@ -49,8 +51,9 @@ namespace BECore::Mahjong {
         /// preconditions of `Choose` hold.
         [[nodiscard]] PlayerDecision Begin(const TableView& view);
 
-        /// A new hand begins: the next view is read afresh by the memory of the deal. The caller makes the call (a view cannot tell one
-        /// hand from the next); a player made again mid-hand never gets it and plays the stateless rule for that hand.
+        /// A new hand begins: the next view is read afresh by the memory of the deal and by the decision about the plan. The caller makes
+        /// the call (a view cannot tell one hand from the next). A player made mid-hand sees that from its first view: for that hand it
+        /// plays the stateless rule in place of the memory, and refuses no plan.
         void StartHand() noexcept {
             _memory.StartHand();
             _decision.StartHand();
@@ -61,8 +64,8 @@ namespace BECore::Mahjong {
             return _memory.GetState();
         }
 
-        /// What the player decided of its plan this hand (`LevelProfile::planDecideGap`, `planDecideFrom`; `Unread` for a player with
-        /// both off or with `planMemory`, which never reads).
+        /// What the player decided of its plan this hand (`LevelProfile::planDecideGap`, `planDecideFrom`; `Late` when first asked
+        /// mid-hand; `Unread` for a player with both off or with `planMemory`, which never reads).
         [[nodiscard]] PlanDecision::State PlanDecisionState() const noexcept {
             return _decision.GetState();
         }

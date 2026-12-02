@@ -39,6 +39,7 @@ namespace BECore::Mahjong::Tests {
                     actions.push_back(*step);
                 }
                 EXPECT_TRUE(match.EndHand().has_value());
+                table.StartHand();
             }
             return actions;
         }
@@ -59,6 +60,7 @@ namespace BECore::Mahjong::Tests {
                     acted.emplace_back(actor, *step);
                 }
                 EXPECT_TRUE(match.EndHand().has_value());
+                table.StartHand();
             }
             return acted;
         }
@@ -84,6 +86,9 @@ namespace BECore::Mahjong::Tests {
                     actions.push_back(*action);
                 }
                 EXPECT_TRUE(match.EndHand().has_value());
+                for (ComputerPlayer& player : players) {
+                    player.StartHand();
+                }
             }
             return actions;
         }
@@ -280,8 +285,10 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(&profile, &kNormalProfile);
             } else if (LevelNumber(level) == 6) {
                 EXPECT_EQ(&profile, &kLevel6Profile) << "level 6 is the chooser by the hand (docs/bot-search.md, \"Levels\")";
-            } else if (LevelNumber(level) > 6) {
-                EXPECT_EQ(&profile, &kLevel7Profile) << ToStd(LevelText(level)) << ": levels 7..10 are the chooser with the self-play weights";
+            } else if (LevelNumber(level) == 7) {
+                EXPECT_EQ(&profile, &kLevel7Profile) << "level 7 is the chooser with the self-play weights";
+            } else if (LevelNumber(level) > 7) {
+                EXPECT_EQ(&profile, &kLevel8Profile) << ToStd(LevelText(level)) << ": levels 8..10 are level 7 that decides once";
             } else if (weaker != nullptr) {
                 // Every knob of a level below Normal gives way no more than the level under it
                 EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));
@@ -309,6 +316,21 @@ namespace BECore::Mahjong::Tests {
         unweighted.wValueDiscard = kNormalWeightValueDiscard;
         unweighted.wValueClaim = kNormalWeightValueClaim;
         EXPECT_EQ(unweighted, kLevel6Profile);
+    }
+
+    TEST(ComputerLevelTest, Level8IsLevel7WithTheTwoDecideKnobsOnly) {
+        LevelProfile undecided = kLevel8Profile;
+        undecided.planDecideGap = 0;
+        undecided.planDecideFrom = 0;
+        EXPECT_EQ(undecided, kLevel7Profile);
+        EXPECT_GT(kLevel8Profile.planDecideGap, 0);
+        EXPECT_GT(kLevel8Profile.planDecideFrom, 0);
+        for (const ComputerLevel level : kAllLevels) {
+            if (LevelNumber(level) < 8) {
+                EXPECT_EQ(ProfileOf(level).planDecideGap, 0) << ToStd(LevelText(level));
+                EXPECT_EQ(ProfileOf(level).planDecideFrom, 0) << ToStd(LevelText(level));
+            }
+        }
     }
 
     TEST(ComputerLevelTest, ExplicitNormalPlaysLikeTheDefaultOnSixWholeHands) {

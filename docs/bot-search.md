@@ -21,7 +21,8 @@ Section "Levels" has the measurements; the top of the scale is the owner's decis
 **Since `mahjong-bot-hand-plan-rule` (2026-12-01): level 6 is the chooser of the one-suit plan by the hand**, above Normal by about
 +7 points a hand on two fresh ranges, for 4.4 points of wins % (the owner's criterion is the points: "Whole-hand plans: the study",
 "The chooser by the hand"); level 7 is that chooser with the self-play weights, +2.2 points a hand above it ("Level 7: level 6
-with the self-play weights"); 8..10 are placeholders that play level 7.
+with the self-play weights"). **Since `mahjong-bot-level-8`** level 8 is level 7 that decides once per hand whether to play its
+plan ("Level 8: level 7 that decides once"); 9 and 10 are placeholders that play level 8.
 
 ## The design
 
@@ -456,7 +457,8 @@ The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule 
 
 **Level 6 since 2026-12-01** is the chooser of the one-suit plan by the hand, judged by points a hand on two fresh ranges
 ("Whole-hand plans: the study", "The chooser by the hand"); level 7 is it with the self-play weights ("Level 7: level 6 with the
-self-play weights"); 8..10 play level 7. The tables of this section are the scale as it was then.
+self-play weights"); level 8 is level 7 that decides once ("Level 8: level 7 that decides once"), and 9 and 10 play it. The
+tables of this section are the scale as it was then.
 
 ### Levels 1..5 against three Normal seats (step 1: the scale today)
 
@@ -1360,7 +1362,7 @@ $A --focus=6,$P --others=normal --seeds=300 --jobs=1 --time
 | 3 Normal | `--first=6000000` | Normal | +8.85 +- 0.32 | -5.36 +- 0.07 | | |
 | 3 random | `--first=5000000` (50 000 seeds) | level 6 | +5.62 +- 0.67 | -2.34 +- 0.16 | 71.59 | 67.56 |
 
-Every row is significant. **It holds**, so it is **level 7** (`kLevel7Profile`); 8..10 play it as placeholders. Level 6 on the same
+Every row is significant. **It holds**, so it is **level 7** (`kLevel7Profile`); 8..10 played it as placeholders until level 8. Level 6 on the same
 walls against Normal: +6.93 and +6.70 +- 0.29, a third and fourth range in line with its own judgment. Speed: 270 us a decision in
 Release (the slowest 3.2 ms; level 6 14 us), the cost of the own-draws value of the two value weights; the browser build is not
 measured. One-suit lines are 10.4 % of its wins (level 6: 9.4 %).
@@ -1853,7 +1855,8 @@ not the sum). **The first active decision** is the first call to the seat, own t
 `ActiveHandPlan(view, profile)` is not the speed plan, with the leave knobs included, so under L a far plan that the leave hides is decided at
 the next view where it is on. The answer is kept until `ComputerPlayer::StartHand()`. A player made mid-hand (a resume, an online room's
 computer, made for every call) has no history: it decides at the first view it is asked with at which the plan is active and carries nothing from
-one call to the next; no level plays the knobs, so nothing online changes. The knobs are unused with `planMemory` (judged and not holding). The two
+one call to the next; no level plays the knobs, so nothing online changes. **This contract for a player made mid-hand changed with level
+8**, which plays the knobs ("Level 8: level 7 that decides once"). The knobs are unused with `planMemory` (judged and not holding). The two
 decide knobs and the two leave knobs read the **one-suit** plan's shanten: they are meant for `handPlan = kHandPlanOneSuit`. A focus profile with a
 decide knob is refused by `--plan-failures` (a refused hand would be counted as a plan hand with no difference). No exception knob exists: none
 of the cuts of the table above qualified, so there are no cells X1 and X2.
@@ -2041,3 +2044,53 @@ plan and the claims (stage 1: the bounds 0.25 and 0.61 points a hand over all ha
 most; the criterion of this slice gave no knob), an exception on the late set (the discards x honours table of stage 3 says a plan first active at discard 3 or
 later is behind whatever the honours; a finding, not a knob), N = 1 and N = 4 and G = 3 as other thresholds (chosen on the exploration range; D3 is the
 cell the fresh ranges judged, a neighbour was not).
+
+### Level 8: level 7 that decides once (`mahjong-bot-level-8`)
+
+**The profile.** `kLevel8Profile` is `kLevel7Profile`, its gate `planWorthMin` included, with `planDecideGap = 2` and `planDecideFrom = 3`: the
+cell D3 of "Decide once (stage 3)". Levels 8, 9 and 10 play it (9 and 10 are placeholders); levels 1..7 did not move. An arena player is new for
+every hand and is first asked before its first discard, so what the arena judged as `7:planDecideGap=2,planDecideFrom=3` is the shipped level 8.
+
+**A player made mid-hand** (a resumed match, `set_state` with a log, a seat of a room that turns computer). The first view it is asked with in the
+hand shows a discard or a meld of its own, which only its own earlier decisions can have made. `PlanDecision` then reads `Late` and refuses nothing
+until `StartHand()`: the seat plays level 7 for the rest of the hand. A player asked before its first discard and meld decides as one asked from the
+start. **Why:** by the rule as it stood, deciding at the first view at which the plan is active, such a player would drop with `planDecideFrom`
+every plan met from the third discard on, one it had begun included, which no run measured. Level 7 is a judged level, the effect lasts one hand,
+and the plan is worth several times what the refusals add ("The chooser by the hand", "Decide once (stage 3)"), so keeping a begun plan is the
+smaller error.
+
+**The confirmation** (written **before any number of it** was seen; the numbers go after it, and the rule is not changed after them). Release,
+`A=build/macos-release/bin/BagiMahjongArena`, the outputs in files outside the repository, one run at a time:
+
+```bash
+# 1. determinism: the two outputs are equal under cmp
+$A --focus=7,8 --others=normal --first=4000 --seeds=200 --jobs=1
+$A --focus=7,8 --others=normal --first=4000 --seeds=200 --jobs=0
+# 2. level 8 is the judged cell: the paired row of "8" against the spec is exactly 0 in points and wins
+$A --focus=7:planDecideGap=2,planDecideFrom=3,8 --others=normal --first=4000 --seeds=1000 --jobs=0
+# 3. the confirmation, a fresh range, played once
+$A --focus=7,8 --others=normal --first=50000000 --seeds=250000 --jobs=0
+# 4. against random seats, reported
+$A --focus=7,8 --others=random --first=50000000 --seeds=50000 --jobs=0
+# 5. every shipped preset, two fresh ranges, each played once
+M="--matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers,hong-kong --focus=7,8 --others=normal"
+$A $M --first=51000000 --seeds=20000 --jobs=0
+$A $M --first=52000000 --seeds=20000 --jobs=0
+# 6. speed in Release, one thread
+$A --focus=7,8 --others=normal --first=4000 --seeds=300 --jobs=1 --time
+```
+
+The ranges of this entry are `50 000 000 .. 50 249 999`, `51 000 000 .. 51 019 999` and `52 000 000 .. 52 019 999`; `--first=4000` is an
+exploration range, used only for what decides nothing about strength.
+
+**The rule:**
+
+1. Runs 1 and 2: equal files, and exactly `+0.00 +- 0.00`. Otherwise a defect, found before any further run.
+2. Run 3: level 8 is **confirmed** when the paired points a hand against level 7 are above 0 with an interval that excludes 0. The size is
+   reported beside the judged +1.36 and +1.41. Not confirmed: the level is the owner's question; nothing is retuned and no range is replayed.
+3. Run 5, per preset: level 8 is *above* / *below* level 7 when the paired difference is significant with that sign on **both** ranges, else *not
+   resolved*. The matrix baseline is level 7, whose own points against three Normal seats are its difference to Normal (Normal reads 0 by
+   construction), so the record gives level 8 against both. Under `no-one-suit` every cell has to be exactly `+0.00 +- 0.00` (the gate leaves no
+   plan, so the knobs are not read); otherwise a defect.
+4. A preset where level 8 is below level 7 changes nothing in this entry: the record says it, with the text of a follow-up entry.
+5. Wins %, the random seats and the speed are reported, not gates (the criterion is points a hand, owner 2026-12-01).
