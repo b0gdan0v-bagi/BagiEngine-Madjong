@@ -4,6 +4,7 @@
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Online/TextEntry.h>
+#include <Mahjong/Save/MatchSaveStore.h>
 #include <Mahjong/UploadPrefs.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
@@ -280,6 +281,51 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(first.find("\"nickname\":\"Anna\""), String::npos) << first;
     }
 
+    TEST_F(MahjongUploadSceneTest, ASavedMatchKeepsItsIdWhenTheSaveIsWrittenBeforeTheFirstFrameAndIsTakenOnAtTheFirstFrame) {
+        constexpr StringView kSavedId = "0123456789abcdef0123456789abcdef";
+        UploadPrefs kept;
+        kept.consent = UploadConsent::Granted;
+        ASSERT_TRUE(StoreUploadPrefs(_prefsFolder, kept));
+
+        // The match an earlier visit left in the save, under an id (no frame has drawn: the component has not armed the uploader)
+        MahjongSettings settings = _game->GetSettings();
+        settings.handsPerMatch = kShortMatchHands;
+        _game->SetSettings(settings);
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->GetSession().RunComputers();
+        ASSERT_TRUE(_game->GetSession().NextHand().has_value());
+        _game->FlushSave();
+        {
+            MatchSaveStore store(CoreManager::GetFileSystem());
+            ASSERT_TRUE(store.Open(_folder));
+            const auto saved = store.LoadMatch();
+            ASSERT_TRUE(saved.has_value());
+            ASSERT_TRUE(store.SaveMatch(*saved, kSavedId));
+        }
+
+        // The page loads again; a save lands between `Start()` and the first frame, unchanged and after a move
+        _game->Start();
+        ASSERT_TRUE(_game->CanContinue());
+        EXPECT_FALSE(_game->GetUpload().IsRecording());
+        const auto holds = [&](const char* file) { return BECore::Tests::ReadFile(_folder / file).find(kSavedId.data()) != String::npos; };
+        _game->FlushSave();
+        EXPECT_TRUE(holds("match.save"));
+        ASSERT_TRUE(_game->ContinueMatch());
+        ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
+        _game->FlushSave();
+        EXPECT_TRUE(holds("match.save"));
+        EXPECT_TRUE(holds("match-live.save"));
+
+        Frames();
+        ASSERT_TRUE(Component().IsRunning());
+        ASSERT_TRUE(_game->GetUpload().IsRecording());
+        EXPECT_EQ(_game->GetUpload().MatchId(), String(kSavedId.data(), kSavedId.size()));
+        ASSERT_TRUE(PlayOutMatch(_game->GetSession()));
+        ASSERT_NO_FATAL_FAILURE(Drain());
+        ASSERT_NO_FATAL_FAILURE(ExpectPostedMatchReplays());
+        EXPECT_EQ(_poster.posts.front().path, "/matches/" + String(kSavedId.data(), kSavedId.size()) + "/0");
+    }
+
     TEST_F(MahjongUploadSceneTest, ADeclinedChoiceInTheFileIsReadAndNothingIsAsked) {
         UploadPrefs kept;
         kept.consent = UploadConsent::Declined;
@@ -356,6 +402,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongUploadSceneTest, AMatchGivenUpWhenTheSceneGoesIsPostedAtOnceAsItsLastPiece) {
         ASSERT_NO_FATAL_FAILURE(ShowQuestion());
         ASSERT_NO_FATAL_FAILURE(Answer(kAccept));
+        SetMatchSaveDirectory(Path());  // a match that no save holds: one the save holds is left open for `Continue`
         MahjongSettings settings = _game->GetSettings();
         settings.handsPerMatch = kShortMatchHands;
         _game->SetSettings(settings);
@@ -372,6 +419,27 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_poster.posts.front().path.substr(_poster.posts.front().path.rfind('/')), "/0");
         const String& body = _poster.posts.front().body;
         EXPECT_NE(body.find("\"start\""), String::npos) << body.substr(0, 120);
+    }
+
+    TEST_F(MahjongUploadSceneTest, AMatchTheSaveHoldsIsLeftOpenWhenTheSceneGoesAndThePiecesAlreadyCutAreAtTheStore) {
+        ASSERT_NO_FATAL_FAILURE(ShowQuestion());
+        ASSERT_NO_FATAL_FAILURE(Answer(kAccept));
+        MahjongSettings settings = _game->GetSettings();
+        settings.handsPerMatch = kShortMatchHands;
+        _game->SetSettings(settings);
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->GetSession().RunComputers();
+        ASSERT_TRUE(_game->GetSession().NextHand().has_value());
+        const String id = _game->GetUpload().MatchId();
+        ASSERT_FALSE(id.empty());
+        Frames();
+
+        GameManager::GetInstance().Shutdown();
+        EngineEnvironment::UseSceneManager({});
+        _manager.Reset();
+        ASSERT_EQ(_poster.posts.size(), 1U) << "the settled hand only: no Abandoned piece after it";
+        EXPECT_EQ(_poster.posts.front().path, "/matches/" + id + "/0");
+        EXPECT_NE(BECore::Tests::ReadFile(_folder / "match.save").find(id.c_str()), String::npos);
     }
 
     TEST_F(MahjongUploadSceneTest, WithTheQuestionUpOverAnEndScreenEscapeAndBackAreTakenAndPressNoButtonOfIt) {

@@ -99,6 +99,10 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool IsRecording() const noexcept {
             return _recording;
         }
+        /// Whether a sink is set: the game's take-over of a saved match waits for one.
+        [[nodiscard]] bool HasSink() const noexcept {
+            return _sink != nullptr;
+        }
         /// The id of the match being recorded; empty when none.
         [[nodiscard]] const String& MatchId() const noexcept {
             return _matchId;

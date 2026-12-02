@@ -176,6 +176,9 @@ namespace BECore::Mahjong {
         OpenSetup();
         _canContinue = resumed;
         _dealtUnseen = !resumed;  // after the deal, whose start closes the panel and so clears it
+        if (resumed && _upload.HasSink()) {
+            ResumeUpload();  // an uploader armed before the start; the scene's component arms it a frame later and tries then
+        }
         // Only now, with the slots read: an earlier flush would write the defaults over them
         UnsubscribeAll();
         Subscribe<LifecycleEvents::EnterBackgroundEvent, &MahjongGame::SaveAtRest>(this);
@@ -185,7 +188,11 @@ namespace BECore::Mahjong {
         UnsubscribeAll();
         CloseOnline();
         SaveAtRest();
-        _upload.Abandon();  // a match given up by the game closing tells the store so
+        // A match given up by the game closing tells the store so, but one the save holds goes on after `Continue` under the same id,
+        // and an `Abandoned` piece would close it
+        if (_upload.MatchId() != _keptUploadId) {
+            _upload.Abandon();
+        }
     }
 
     void MahjongGame::Reset() {
@@ -409,7 +416,9 @@ namespace BECore::Mahjong {
     }
 
     bool MahjongGame::ResumeSavedMatch() {
-        const std::expected<Vector<MatchLogEvent>, SaveProblem> checkpoint = _store.LoadMatch();
+        _pendingUploadId.clear();
+        String checkpointId;
+        const std::expected<Vector<MatchLogEvent>, SaveProblem> checkpoint = _store.LoadMatch(&checkpointId);
         if (!checkpoint) {
             if (checkpoint.error().kind == SaveProblemKind::Broken) {
                 LOG_WARNING("MahjongGame: the saved match is not used: {}", checkpoint.error().detail);
@@ -423,7 +432,8 @@ namespace BECore::Mahjong {
         const Vector<MatchLogEvent>* chosen = &*checkpoint;
         MatchPhase phase = scratch.GetPhase();
         // The live copy has the latest moves, but it was not synced: it is taken only when it goes on from the synced one and replays
-        const std::expected<Vector<MatchLogEvent>, SaveProblem> live = _store.LoadLiveMatch();
+        String liveId;
+        const std::expected<Vector<MatchLogEvent>, SaveProblem> live = _store.LoadLiveMatch(&liveId);
         if (!live) {
             if (live.error().kind == SaveProblemKind::Broken) {
                 LOG_WARNING("MahjongGame: the live copy of the saved match is not used: {}", live.error().detail);
@@ -431,6 +441,7 @@ namespace BECore::Mahjong {
         } else if (Match latest; ContinuesSavedMatch(*checkpoint, *live) && ReplaysSaved(*live, "the live copy of the saved match", latest)) {
             chosen = &*live;
             phase = latest.GetPhase();
+            checkpointId = std::move(liveId);  // the id of the slot taken
         }
         if (phase == MatchPhase::Finished) {
             return false;
@@ -439,8 +450,8 @@ namespace BECore::Mahjong {
         ApplyLanguage();
         ApplyTheme();
         _recorder.SetRecording(true);  // the match goes on being saved
-        // Not uploaded: the replay below goes through the whole chain and would record the match again under a new id, and the part
-        // played before cannot be rejoined (the match id is not in the save). The next `BeginMatch` records again.
+        // The replay below goes through the whole chain and would record the match again under a new id, so the uploader is off for it;
+        // `ResumeUpload` takes the match on under the saved id once the consent is known. The next `BeginMatch` records again.
         _upload.SetRecording(false);
         const MatchLogEvent& start = events.front();
         if (const ReplayStatus resumed = _session.ResumeMatch(events, start.seats, start.levels); !resumed) {
@@ -448,6 +459,13 @@ namespace BECore::Mahjong {
             return false;
         }
         _savedCounter = _recorder.Counter();  // the slots already hold this, so only a change is written
+        _resumedStart = _session.StartCount();
+        if (IsValidMatchId(checkpointId)) {  // the file is the browser's storage: an id that is not one is none
+            _pendingUploadId = checkpointId;
+            _keptUploadId = checkpointId;  // what the slots hold until a write says otherwise
+        } else {
+            _keptUploadId.clear();
+        }
         // The replay skips the passes an older log has after a settled window. No live copy could go on from such a checkpoint, so it does not
         // count as this match, and the first change writes it anew
         const bool held = ContinuesSavedMatch(*checkpoint, _recorder.Events());
@@ -496,6 +514,33 @@ namespace BECore::Mahjong {
         return {};
     }
 
+    const String& MahjongGame::PendingUploadId() {
+        if (_resumedStart != _session.StartCount()) {
+            _pendingUploadId.clear();  // another match has begun: the id is of the one before
+        }
+        return _pendingUploadId;
+    }
+
+    bool MahjongGame::ResumeUpload() {
+        if (PendingUploadId().empty()) {
+            return false;
+        }
+        const String id = std::move(_pendingUploadId);
+        _pendingUploadId.clear();
+        const bool resumedTable = !_onlineTable && _recorder.IsRecording() && !_recorder.Finished();
+        if (resumedTable && _upload.ResumeMatch(id, _recorder.Events())) {
+            return true;
+        }
+        if (resumedTable && _upload.Consent() == UploadConsent::Granted) {
+            LOG_WARNING("MahjongGame: the saved match is not uploaded: the upload did not take it on");
+        }
+        // The match is not sent, so the slots must not keep an id that a later visit with a yes would take for the match's own: the next
+        // flush writes the synced slot anew, without it
+        _savedCounter = _checkpointCounter = 0;
+        _checkpointStart = 0;
+        return false;
+    }
+
     void MahjongGame::FlushSave() {
         WriteSaves(false);
     }
@@ -523,14 +568,21 @@ namespace BECore::Mahjong {
         }
         if (_recorder.Finished()) {
             _store.ClearMatch();
+            _keptUploadId.clear();
             _checkpointStart = 0;
             _savedCounter = _checkpointCounter = counter;
             return;
         }
         const bool held = _checkpointStart == _session.StartCount();
+        // The id of the match in the upload; a saved match not yet taken on (the component arms the uploader a frame after `Start()`)
+        // keeps the one it was read with
+        const String& uploadId = _upload.IsRecording() ? _upload.MatchId() : PendingUploadId();
         if (!atRest && held && _session.GetPhase() != SessionPhase::HandOver) {
-            _store.SaveLiveMatch(_recorder.Events());
-        } else if (_store.SaveMatch(_recorder.Events())) {
+            if (_store.SaveLiveMatch(_recorder.Events(), uploadId)) {
+                _keptUploadId = uploadId;
+            }
+        } else if (_store.SaveMatch(_recorder.Events(), uploadId)) {
+            _keptUploadId = uploadId;
             if (!held) {
                 _store.ClearLiveMatch();  // an older live copy, of the same seed for one, must not go on from the new match
             }
