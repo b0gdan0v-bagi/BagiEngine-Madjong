@@ -1,5 +1,8 @@
 #include "CallingMarks.h"
 
+#include <Mahjong/Game/RuleQuestions.h>
+#include <Mahjong/Game/WaitReach.h>
+
 namespace BECore::Mahjong {
 
     Array<bool, kTileIdCount> KeepsWaitingDiscards(const TableView& view) {
@@ -15,7 +18,8 @@ namespace BECore::Mahjong {
                 continue;
             }
             --counts[id];
-            keeps[id] = IsWaiting(counts, meldCount, meldTiles);
+            // Where no minimum is asked the cheap shape test says it all; under one a tile whose win scores too little is no wait.
+            keeps[id] = AsksMinimum(view.rules) ? !WinningTilesReaching(view, counts, meldCount, meldTiles).empty() : IsWaiting(counts, meldCount, meldTiles);
             ++counts[id];
         }
         return keeps;

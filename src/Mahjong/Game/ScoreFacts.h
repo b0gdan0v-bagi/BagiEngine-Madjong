@@ -98,6 +98,11 @@ namespace BECore::Mahjong {
         /// The concealed tiles of a hand with no meld make the shape
         BE_REFLECT_FIELD bool sevenPairs = false;
         BE_REFLECT_FIELD bool thirteenOrphans = false;
+        /// The melds the seat made by a claim: a concealed kong is none, and a set the winning discard completes is no meld
+        BE_REFLECT_FIELD int32_t openMelds = 0;
+        /// The flower and the season tiles of the seat, 0..4 each for a hand of the tile set (the input's own count otherwise)
+        BE_REFLECT_FIELD int32_t flowers = 0;
+        BE_REFLECT_FIELD int32_t seasons = 0;
         /// Every tile of the seat's hand and melds, no bonus tile
         BE_REFLECT_FIELD SmallVector<ScoreTileFacts, kScoreHeldTiles> held;
         BE_REFLECT_FIELD SmallVector<ScoreReadingFacts, kScoreInlineReadings> readings;

@@ -3,6 +3,7 @@
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/WaitReach.h>
 #include <Mahjong/Table/ScoreText.h>
 
 namespace BECore::Mahjong {
@@ -47,7 +48,7 @@ namespace BECore::Mahjong {
         if (view.own.concealed.size() % kTilesPerSet != kWaitingRemainder) {
             return entries;
         }
-        for (const Tile tile : WinningTiles(view.own)) {
+        for (const Tile tile : WinningTilesReaching(view, view.own)) {
             entries.push_back({tile, UnseenCopies(view, tile)});
         }
         return entries;

@@ -148,7 +148,7 @@ if(ENGINE_BUILD_TESTS)
     # Two executables, so that the <p>-apk presets (CMakePresets.json) can leave out what does not test the shipped game, by the ctest
     # label tools (set below on the Python tests and the control smoke too): MahjongToolsTests holds the tests of the tools, the control
     # API's whole matches and the computer player's measurements of seconds; MahjongTests all the rest
-    set(MAHJONG_TOOLS_TESTS_REGEX "/tests/((Arena|Analyzer)[^/]*|CliNumbers|PlaySeeds|ReportText|ComputerWeights|ComputerSearchHeavy|MahjongGameControl)Test\\.cpp$")
+    set(MAHJONG_TOOLS_TESTS_REGEX "/tests/((Arena|Analyzer)[^/]*|CliNumbers|PlaySeeds|ReportText|ComputerWeights|ComputerSearchHeavy|HongKongComputer|MahjongGameControl)Test\\.cpp$")
     set(MAHJONG_TOOLS_TEST_SOURCES ${MAHJONG_TEST_SOURCES})
     list(FILTER MAHJONG_TOOLS_TEST_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_TESTS_REGEX}")
     list(FILTER MAHJONG_TEST_SOURCES EXCLUDE REGEX "${MAHJONG_TOOLS_TESTS_REGEX}")

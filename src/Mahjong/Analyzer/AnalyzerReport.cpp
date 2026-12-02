@@ -183,12 +183,23 @@ namespace BECore::Mahjong::Analyzer {
             text.append("vs best has a small bias: the best row was picked by the same worlds.\n");
         }
 
+        /// What the points of a table in fan are and what a win needs; empty where the table counts points or asks no minimum. The
+        /// JSON has no such member: its `points` stays "this hand".
+        String FanTableLine(const RuleSet& rules) {
+            if (ScoreUnitOf(rules) != ScoreUnit::Fan) {
+                return String();
+            }
+            const int minimumFan = MinimumFanOf(rules);
+            return minimumFan > 0 ? Format("fan table: a win needs at least {} fan; the points are those of the table\n", minimumFan) : String();
+        }
+
         void AddPosition(String& text, const TableView& view, const PositionLabel& label) {
             text.push_back('\n');
             text.append(LabelLine(label));
             if (const MahjongSettings rules = ReportedRules(view, label.rulesName); Tools::ReportsRules(rules)) {
                 text.append(Format("{}\n", Tools::RulesReportLine(rules)));
             }
+            text.append(FanTableLine(view.rules));
             text.append(Format("seat {} ({} wind), round {}, phase {}, live tiles {}\n", static_cast<int>(view.seat), Text(EnumUtils<Wind>::ToString(view.seatWind)),
                                Text(EnumUtils<Wind>::ToString(view.roundWind)), Text(EnumUtils<Phase>::ToString(view.phase)), view.liveCount));
             text.append(Format("hand: {}\n", TilesText(view.own.concealed)));
