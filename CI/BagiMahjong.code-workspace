@@ -8,7 +8,7 @@
 	"settings": {
 		// C/C++ (IntelliSense mode and compile commands come from CMake Tools for the selected preset)
 		"C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
-		"C_Cpp.default.cppStandard": "c++20",
+		"C_Cpp.default.cppStandard": "c++23",
 		"C_Cpp.errorSquiggles": "enabled",
 		"C_Cpp.intelliSenseEngine": "default",
 		"C_Cpp.enhancedColorization": "enabled",
@@ -17,13 +17,6 @@
 		"cmake.useCMakePresets": "always",
 		"cmake.configureOnOpen": false,
 		"cmake.sourceDirectory": "${workspaceFolder}",
-		// Meta Generator needs libclang
-		"cmake.configureEnvironment": {
-			"LIBCLANG_PATH": "/opt/homebrew/opt/llvm/lib"
-		},
-		"cmake.environment": {
-			"LIBCLANG_PATH": "/opt/homebrew/opt/llvm/lib"
-		},
 
 		"files.exclude": {
 			"**/.git": true,
@@ -79,7 +72,7 @@
 		"version": "0.2.0",
 		"configurations": [
 			{
-				"name": "Debug BagiMahjong (CodeLLDB)",
+				"name": "Debug BagiMahjong (macOS, CodeLLDB)",
 				"type": "lldb",
 				"request": "launch",
 				"program": "${command:cmake.launchTargetPath}",
@@ -88,7 +81,7 @@
 				"preLaunchTask": "CMake: build"
 			},
 			{
-				"name": "Debug BagiMahjong (CodeLLDB) - No Build",
+				"name": "Debug BagiMahjong (macOS, CodeLLDB) - No Build",
 				"type": "lldb",
 				"request": "launch",
 				"program": "${command:cmake.launchTargetPath}",
@@ -96,7 +89,7 @@
 				"cwd": "${workspaceFolder}"
 			},
 			{
-				"name": "Debug BagiMahjong (Windows MSVC)",
+				"name": "Debug BagiMahjong (Windows)",
 				"type": "cppvsdbg",
 				"request": "launch",
 				"program": "${command:cmake.launchTargetPath}",

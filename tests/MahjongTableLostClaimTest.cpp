@@ -505,7 +505,7 @@ namespace BECore::Mahjong::Tests {
             const QuitCounter counter;
 
             EXPECT_TRUE(lifecycle.HandleBack()) << "the plate is not up yet, and a Back nobody takes would quit";
-            SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+            SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
             EXPECT_EQ(_game->GetMatch().History().size(), settled);
             EXPECT_EQ(Session().GetPhase(), SessionPhase::HandOver);
 
@@ -515,7 +515,7 @@ namespace BECore::Mahjong::Tests {
             if (back) {
                 EXPECT_TRUE(lifecycle.HandleBack());
             } else {
-                SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+                SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
             }
             EXPECT_EQ(_game->GetMatch().History().size(), settled + 1);
             EXPECT_EQ(Session().GetPhase(), SessionPhase::Playing);

@@ -71,7 +71,7 @@ cmake --build --preset macos-asan --target BagiMahjong MahjongTests MahjongTools
 ctest --preset macos-asan-fast                                           # macos-asan adds the smoke tests
 ```
 
-Windows: `windows-clang-asan` through `python engine/CI/scripts/vs_env.py cmake ...`. By hand: the runtime options of the engine's `.claude/rules/build-project.md`, "Tests", paragraph "Sanitizers".
+Windows: `windows-clang-asan`. By hand: the runtime options of the engine's `.claude/rules/build-project.md`, "Tests", paragraph "Sanitizers".
 
 **Thread sanitizer** (same engine section). `macos-tsan`. A report does not stop the process, so a test can fail with every case passed: grep `WARNING: ThreadSanitizer` in `build/macos-tsan/Testing/Temporary/LastTest.log`. By explicit name or for a QA request only:
 

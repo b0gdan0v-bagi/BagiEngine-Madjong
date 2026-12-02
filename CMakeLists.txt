@@ -183,7 +183,12 @@ if(ENGINE_BUILD_TESTS)
         # Debug: about 60 s alone, about 90 to 95 s in the parallel ctest --preset macos-debug. More room than the engine's TIMEOUT:
         # several worker folders building and testing at once slow every frame
         if(Python3_FOUND)
-            set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 150)
+            # A sanitizer makes each frame several times slower
+            if(ENGINE_SANITIZE)
+                set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 600)
+            else()
+                set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 150)
+            endif()
             set_property(TEST BagiMahjongControlSmoke APPEND PROPERTY LABELS tools)
         endif()
         if(MAHJONG_QA_TESTS AND Python3_FOUND)

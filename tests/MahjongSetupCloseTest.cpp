@@ -15,7 +15,7 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         void PressKey(SDL_Keycode key, bool repeat = false) {
-            SDLEvents::KeyDownEvent::Emit(key, SDL_KMOD_NONE, repeat);
+            SDLEvents::KeyDownEvent::Emit(key, SDL_Keymod{SDL_KMOD_NONE}, repeat);
         }
 
         bool PressBack() {

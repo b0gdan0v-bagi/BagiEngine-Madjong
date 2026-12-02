@@ -363,7 +363,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
         SetWorstVars();
-        constexpr float kPanelPadding = 8.0f;
+        static constexpr float kPanelPadding = 8.0f;  // static: cl takes no local variable as the default of the parameter below
 
         // The label of a seat plate is the plate's name box: it lies on the plate's lower part, so it keeps no padding at the bottom (the
         // bottom plate of the phone profile, lifted, ends where its label does)

@@ -12,8 +12,6 @@
         { "name": "macos-debug-apk", "inherits": ["test-apk", "macos-debug"] },
         { "name": "macos-rmlui-debug-apk", "inherits": ["test-apk", "macos-rmlui-debug"] },
         { "name": "windows-clang-debug-apk", "inherits": ["test-apk", "windows-clang-debug"] },
-        { "name": "windows-msvc-debug-apk", "inherits": ["test-apk", "windows-msvc-debug"] },
-        { "name": "windows-vs2022-debug-apk", "inherits": ["test-apk", "windows-vs2022-debug"] },
-        { "name": "windows-vs2022-clangcl-debug-apk", "inherits": ["test-apk", "windows-vs2022-clangcl-debug"] }
+        { "name": "windows-msvc-debug-apk", "inherits": ["test-apk", "windows-msvc-debug"] }
     ]
 }

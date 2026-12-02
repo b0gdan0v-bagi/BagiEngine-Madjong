@@ -397,6 +397,61 @@ the old harness. The reading is the one of the entry: the lever earns about 8 mo
 wins, and against equal seats it wins fewer hands (the points are not significantly below Normal's here, the wins are), so it is no
 stronger than Normal head to head.
 
+## Running on another machine
+
+One seed is one match on every platform, so a report made on one machine is compared with one made on another by the digits, not by
+the intervals. On Windows (the toolchain needs no developer prompt: `engine/cmake/CLAUDE.md`, "The Windows toolchain"), in Git Bash:
+
+```bash
+export PATH="$PWD/engine/.venv/Scripts:$PATH"
+cmake --preset windows-clang-release
+cmake --build --preset windows-clang-release --target BagiMahjongArena MahjongTests MahjongToolsTests
+build/windows-clang-release/bin/BagiMahjongArena.exe --focus=normal --others=random --first=4000 --seeds=1000 --jobs=0
+ctest --preset windows-clang-release -R 'MahjongTests|MahjongToolsTests'
+```
+
+**The check.** A table is compared only with a run of the same players and rules: the tables older than 2026-11-12 are another Normal.
+Run on an Intel i7-13700K (8 P + 8 E cores, 24 threads), Windows 11, commit `c08e9da`, against the numbers recorded on the Mac; every
+number compared is equal in all the digits written:
+
+| Run | Recorded in |
+|-----|-------------|
+| Normal against random, 1000 seeds (82.33 %, 157.50 points, 10.55 % drawn) and 60 seeds (190 wins, +35270) | "The first check" |
+| Normal against Normal, 1000 seeds (25.00 %, 0 points, average win score 45.93) | `own-draws-ev.md` |
+| level 6's profile, `--first=3000000`, 250 000 seeds; level 7's against random, `--first=5000000`, 50 000 seeds | `bot-search.md`, "Whole-hand plans: the study" |
+| the oracle ladder, decision range: the searches of 2 and 8 worlds and the oracles | `bot-search.md`, "The record: the ceilings measured" |
+| `--compare-rules=no-one-suit`, 20 000 seeds | `rule-effects.md` |
+| the thousand seeds of `ArenaProfileEqualityTest` (turns and windows counted) | "Normal as data is Normal" |
+
+The older tables come out as well once the two changes of 2026-11-12 are undone (`waitingKongByPoints=0` for every seat, and a claim
+window that waits for every seat): "The first check" (1), (2) and the Easy rows of (3), and the exploration column of levels 1..5 in
+`bot-search.md`. The levels 1..5 of today on `--first=4000 --seeds=1000 --others=5`, the reference for the next machine:
+
+| Level | Wins % | Points a hand |
+|-------|--------|---------------|
+| 1 | 7.20 +- 0.77 | -48.48 +- 2.93 |
+| 2 | 13.55 +- 0.96 | -31.70 +- 3.44 |
+| 3 | 17.43 +- 1.02 | -20.20 +- 3.52 |
+| 4 | 21.85 +- 1.03 | -8.22 +- 3.54 |
+| 5 (Normal) | 25.00 +- 0.00 | 0.00 +- 0.00 |
+
+`--jobs=1` and `--jobs=0` (24 threads) give the same bytes for the players without a search, for a search player over many seeds and
+for one over fewer seeds than threads (the worlds level), and so does a repeated run.
+
+**The times** on that PC, wall time, the best of five runs (of two for the search), other programs taking 30 to 55 % of the processor:
+
+| Run | `--jobs=1` | `--jobs=0` |
+|-----|------------|------------|
+| 1000 seeds, one focus player, `--others=random` | 2.1 s | 0.31 s |
+| 1000 seeds, three focus players (`normal`, `easy`, `normal:readDanger=1`), `--others=random` | 8.2 s | 0.71 s |
+| 250 seeds, Normal and the search of 32 worlds (16x), `--others=normal`, `--first=30000` | | 45 s |
+
+The Mac's are 3.9 s and 12 s at `--jobs=1` ("The first check") and 175 to 196 s for the 16x run on 14 shared cores (`bot-search.md`,
+"The head-to-head numbers"), both measured with an older build.
+
+**The GPU of that PC:** an RTX 3070 (8 GB), seen by PyTorch 2.14.1+cu130 in the Python 3.13 of the portable ComfyUI
+(`D:/ComfyUI/python_embeded`). Nothing here uses it.
+
 ## How a player wins and loses
 
 Under the main table the report prints a second one, "how the hands end", with the same rows (the focus player, and `others (per seat)`
@@ -650,4 +705,4 @@ The same bytes at any `--jobs`; the measured numbers are in `docs/own-draws-ev.m
 ## What is not built
 
 A line-up of four different players (round robin) or two against two: one against three covers the measurements so far, and a shell
-loop over `--others` covers the rest. A Windows build of the arena is untried (the target is plain C++).
+loop over `--others` covers the rest.

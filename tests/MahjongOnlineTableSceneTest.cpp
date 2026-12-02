@@ -668,7 +668,7 @@ namespace BECore::Mahjong::Tests {
 
         const uint64_t version = _world.Game()->GetStateVersion();
         EXPECT_TRUE(lifecycle.HandleBack()) << "taken with nothing to send";
-        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
         Frame();
         Frame();
         EXPECT_EQ(_world.Game()->GetStateVersion(), version);
