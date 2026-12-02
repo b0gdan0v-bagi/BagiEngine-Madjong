@@ -75,6 +75,8 @@ namespace BECore::Mahjong::Arena {
         comparator.profile.planFromDiscard = 0;
         comparator.profile.planByHand = false;
         comparator.profile.planMemory = false;
+        comparator.profile.planLeaveFrom = 0;
+        comparator.profile.planLeaveAbove = 0;
         comparator.name = Format("{} without its plan", focus.name.c_str());
         return comparator;
     }

@@ -1463,10 +1463,8 @@ The K = 0 rows the rule was built from are gains over Normal, and the stateless 
 every hand, so nothing leaks between hands): the memory had nothing to add, and turning the plan on from the deal is worse than waiting
 until the hand grows into the rule. The four intervals overlap, so the table does not say by how much; the judged run above does.
 On `suit+honours` 10+ (and on `honours` 5+) level 6 equals a plan that is never left: in practice the plan stays on once it is on there.
-**Leaving a far plan is therefore the untried direction** (`mahjong-bot-plan-failures`, next section). **A follow-up for it:**
-`--plan-study --classes-at=K` with K > 0 refuses `7,7:planMemory=1` (`ArenaPlanStudy.cpp` `WithoutPlan` does not clear `planMemory`, so
-the two profiles differ by more than the plan); the run above used K = 0. A task for the entry that adds knobs to the plan (stage 2
-of `mahjong-bot-plan-failures` clears the new knobs there and `planMemory` with them).
+**Leaving a far plan is therefore the untried direction** (`mahjong-bot-plan-failures`, next section). `--plan-study --classes-at=K` with K > 0 refused
+`7,7:planMemory=1` when the run above was made (`WithoutPlan` did not clear `planMemory`); it clears it now, with the two leave knobs, and the run above used K = 0.
 
 ### Where the plan hands end (`mahjong-bot-plan-failures`)
 

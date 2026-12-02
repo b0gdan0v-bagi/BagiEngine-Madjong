@@ -88,6 +88,17 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(comparator.profile.wShanten, focus.profile.wShanten);
     }
 
+    TEST(ArenaPlanFailuresTest, TheComparatorOfAPlayerThatLeavesItsPlanLeavesNothing) {
+        const ArenaPlayer focus = PlayerOfSpec("7:planLeaveFrom=6,planLeaveAbove=2");
+        ASSERT_EQ(focus.profile.planLeaveFrom, 6);
+        const ArenaPlayer comparator = ComparatorOf(focus);
+        EXPECT_EQ(comparator.profile.planLeaveFrom, 0);
+        EXPECT_EQ(comparator.profile.planLeaveAbove, 0);
+        EXPECT_EQ(comparator.profile.handPlan, kHandPlanSpeed);
+        EXPECT_TRUE(comparator.profile.weighted);
+        EXPECT_TRUE(ValidatePlanFailuresConfig(ConfigOf("7:planLeaveFrom=6,planLeaveAbove=2")).empty());
+    }
+
     TEST(ArenaPlanFailuresTest, TheTracesAreTheSameAtOneAndAtThreeThreads) {
         const PlanFailuresResult one = Failures(ConfigOf(kLevelSeven, kSeeds, 1));
         const PlanFailuresResult three = Failures(ConfigOf(kLevelSeven, kSeeds, 3));
