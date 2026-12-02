@@ -1654,3 +1654,75 @@ of the hand), so they are the ceilings to read; the report's final line (`larges
 
 **Ranges spent by this run:** `--first=4000 --seeds=60000` for level 7 and level 6 (exploration; still reusable for exploration).
 No judged range is spent. Not run: `macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+#### The leave probe (stage 2)
+
+Slice 2 of 3. Everything in this part down to "What is recorded" is written **before any number of the probe was seen**; the numbers go
+after it, under their own headings, and the rule is not changed after them.
+
+**The question.** The stage 1 ceilings say the plan loses against its comparator in the hands whose plan is far after the first discards
+(1.89 points a hand over all hands at most, in nine cells above +1). Does **leaving** such a plan keep a part of that, and is the part
+**+1 point a hand over all hands against level 7**, the threshold of the entry? The likeliest answer is no: a ceiling is an upper estimate
+(the sets are chosen by what the plan run did and the comparator is not chosen; the later play of a real probe is not in it), so the probe
+is expected to keep only a part of it; the grid is there to measure how large.
+
+**The knobs** (`LevelProfile`, `ComputerLevel.h`; off by default and **in no level**, so levels 6, 7 and Normal play byte for byte as
+before): `planLeaveFrom` = N (0 = off, else 1..`kPlanFromDiscardMax`) and `planLeaveAbove` = K (0..`kPlanLeaveAboveMax` = 6). The plan is
+off at a decision when the seat has made at least N discards in the hand and `PlanShantenOfView(view)` is **above** K; a plan that is
+off plays the profile's own steps (level 7's weights included), as the comparator of stage 1 does. Read from the view alone: no memory,
+no rng is drawn, and a knob that is off draws nothing. The reading is the same at an own turn (3n + 2 tiles) and in a claim window
+(3n + 1), because the shanten of 3n + 2 tiles is that of its best discard, which is what the window reads after the seat's discard.
+`--focus=7,7:planLeaveFrom=6,planLeaveAbove=2` sets them (`docs/bot-arena.md`); the plan study's `WithoutPlan` and the plan-failures
+comparator clear them.
+
+**The four cells** (N, K), chosen from the stage 1 record and from nothing else: `7:planLeaveFrom=6,planLeaveAbove=2` (ceiling 1.89, the
+largest, an early cut of a far plan), `7:planLeaveFrom=8,planLeaveAbove=1` (1.36, a different shape: a late cut of any plan that is not
+ready), `7:planLeaveFrom=5,planLeaveAbove=2` (1.46) and `7:planLeaveFrom=4,planLeaveAbove=3` (0.84), the order of the record's "the cells
+to try first". The cell (7, 2), 1.85, is next to (6, 2) and is not added; the cells with K = 3, 4 and with N >= 9 are below +1 or near it
+and are not tried.
+
+**The commands** (Release, `A=build/macos-release/bin/BagiMahjongArena`, `--jobs=0`; `C` is the spec of the cell the rule picks):
+
+```bash
+G='7,7:planLeaveFrom=6,planLeaveAbove=2,7:planLeaveFrom=8,planLeaveAbove=1,7:planLeaveFrom=5,planLeaveAbove=2,7:planLeaveFrom=4,planLeaveAbove=3'
+$A --focus=$G --others=normal --first=4000 --seeds=60000 --jobs=0                      # the exploration: five players on 240 000 hands each
+$A --focus=7,$C --others=normal --first=11000000 --seeds=250000 --jobs=0              # judged, range 1
+$A --focus=7,$C --others=normal --first=12000000 --seeds=250000 --jobs=0              # judged, range 2
+$A --focus=7,$C --others=random --first=11000000 --seeds=50000 --jobs=0               # reported, not a gate
+# determinism before the long runs: --seeds=200 at --jobs=1 and --jobs=0, cmp is empty
+```
+
+Every cell is paired with level 7 on the same walls. A cell changes only the hands in which its plan is on at some decision from discard N
+on, and the rest of its hands play identically to level 7's, so the report's `points/hand` of a cell is the points a hand **over all
+hands**, and `wins %` is the price.
+
+**The ranges.** Exploration: `--first=4000` (60 000 seeds), reusable for exploration, never for judging. Judged: `--first=11000000` and
+`--first=12000000`, 250 000 seeds each, played once as they stand (a range is never replayed with another cell). The ranges spent by the
+older records stay spent: 3 000 000 .. 4 249 999, 5 000 000 .. 5 249 999, 6 000 000 .. 6 249 999, 7 000 000 .., 8 000 000 ..,
+9 000 000 .. 10 249 999, 20 000 000 .., 21 000 000 .., 1 000 000 .. 2 249 999 and the ranges of the tuning ledger; after this part also
+11 000 000 .. 11 249 999 and 12 000 000 .. 12 249 999, **if** the judgment is run.
+
+**The rule of the verdict** (fixed now):
+
+1. *Exploration* decides nothing by itself except to stop. The cell for judgment is the one with the **largest paired `points/hand`**
+   against level 7. **If the upper end of its interval is below +1.00, the exploration excludes the threshold: no judged range is spent**
+   (the best of four cells on 60 000 seeds is an optimistic reading, so a best cell that does not reach +1 leaves no cell that would).
+2. *Judgment*, only otherwise: the best cell against level 7 and three Normal seats, 250 000 seeds on each of the two ranges. It
+   **holds** when on **each** range the paired `points/hand` is at least **+1.00** and its interval excludes 0; otherwise it does not
+   hold. The wins % (the price), the win score and, against three random seats (`--first=11000000 --seeds=50000`), the points are
+   reported, not gates (the criterion is points a hand, owner 2026-12-01).
+3. **What a stop or a fail means here.** Only "no level 8 on leaving a far plan". Since the owner's decision of 2026-12-02 (after slice 1)
+   the entry has a second probe, **decide once, when the plan would turn on**, which is stage 3 and is done whatever this probe gives; the
+   verdict "no level 8 on the plan" (and `mahjong-hand-plan-search` as the next step) is written **only at the end of the entry, after both
+   probes, alone and together, are measured**. The two items of "Which probes are worth stage 2 and 3" above that make stage 3 depend on
+   this probe (3 and 4) are superseded by that decision. The ranges for the second probe and for the pair are not named or spent here;
+   stage 3 takes them outside the spent list above.
+4. If the cell holds, this record keeps the text of an entry for a level 8 on it (the conductor files it; the developer writes nothing to
+   the store), as the candidate that the second probe and the pair may beat: if the probes hold, the better of the three is the one a
+   level 8 is built on, and `mahjong-bot-weights-deep-run` waits for it as the entry says. If it does not hold, no level 8 is built on
+   leaving a far plan.
+
+**What is recorded either way:** the four rows of the exploration (paired `points/hand` and `wins %` against level 7 with the intervals),
+each cell's mean over its stage 1 ceiling (the part of the ceiling the probe kept), the share of the hands a cell touches if the report
+gives it, the determinism line and the time; then the cell chosen by the rule and what the rule says (stop, or judge); in the judged
+case the table of both ranges and the random-seat row, the verdict by item 2, and the ranges spent.
