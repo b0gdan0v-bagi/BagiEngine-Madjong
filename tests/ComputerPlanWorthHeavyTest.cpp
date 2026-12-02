@@ -1,0 +1,121 @@
+#include <Mahjong/Game/ComputerPlans.h>
+#include <Mahjong/Game/ComputerPlayer.h>
+#include <Mahjong/Game/Match.h>
+#include <Mahjong/Rules/RulePresets.h>
+#include <gtest/gtest.h>
+#include <tests/ComputerTestSupport.h>
+#include <tests/HandTestSupport.h>
+#include <tests/MatchTestSupport.h>
+
+/// Whole tables of levels 6 and 7 where the rules pay for the one-suit plan and where they do not (`LevelProfile::planWorthMin`).
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        constexpr int kSeeds = 5;
+        constexpr int kHandsPerSeed = 4;
+        constexpr Array<const char*, 4> kPayingPresets = {"classic", "no-east-factor", "no-calling", "classic-flowers"};
+
+        const RulePreset& PresetNamed(StringView name) {
+            const RulePreset* preset = FindRulePreset(name);
+            EXPECT_NE(preset, nullptr) << String(name).c_str();
+            static const RulePreset kFallback;
+            return preset != nullptr ? *preset : kFallback;
+        }
+
+        LevelProfile WithoutWorth(LevelProfile profile) {
+            profile.planWorthMin = 0;
+            return profile;
+        }
+
+        LevelProfile WithoutPlan(LevelProfile profile) {
+            profile.handPlan = kHandPlanSpeed;
+            return profile;
+        }
+
+        struct Played {
+            Vector<HandAction> actions;
+            Vector<SeatScores> scores;
+            bool anyPlanState = false;
+
+            bool operator==(const Played& other) const {
+                return actions == other.actions && scores == other.scores;
+            }
+        };
+
+        /// A few hands of a table whose four seats play `profile` under `preset`, as `PlayMatch` plays them but step by step.
+        Played PlayTable(const LevelProfile& profile, const RulePreset& preset, uint32_t seed) {
+            Played played;
+            ComputerTable table(seed, profile);
+            MahjongSettings settings = SettingsOf(0);
+            ApplyPreset(settings, preset);
+            Match match;
+            EXPECT_TRUE(match.Start(settings, seed).has_value());
+            for (int hand = 0; hand < kHandsPerSeed && match.GetPhase() == MatchPhase::InHand; ++hand) {
+                for (int step = 0; match.Hand().GetPhase() != Phase::Finished; ++step) {
+                    const StepResult result = table.Step(match.Hand());
+                    if (!result.has_value() || step >= kHandStepLimit) {
+                        ADD_FAILURE() << "seed " << seed << " hand " << hand << " step " << step << ": a refused action, or a hand that does not end";
+                        return played;
+                    }
+                    played.actions.push_back(*result);
+                }
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    played.anyPlanState = played.anyPlanState || table.PlanMemoryOf(seat) != HandPlanMemory::State::Unread || table.PlanDecisionOf(seat) != PlanDecision::State::Unread;
+                }
+                EXPECT_TRUE(match.EndHand().has_value());
+                played.scores.push_back(match.Scores());
+                table.StartHand();
+            }
+            return played;
+        }
+
+        /// Whether `profile` plays every table of the seeds as `reference` does.
+        ::testing::AssertionResult PlaysAsReference(const LevelProfile& profile, const LevelProfile& reference, const RulePreset& preset) {
+            for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+                const Played played = PlayTable(profile, preset, seed);
+                if (!(played == PlayTable(reference, preset, seed))) {
+                    return ::testing::AssertionFailure() << "seed " << seed << " plays otherwise";
+                }
+            }
+            return ::testing::AssertionSuccess();
+        }
+
+        /// Whether some table of the seeds is played otherwise by `profile` and `other`: what a comparison of two profiles that agree
+        /// is worth, since the plan is then in what they agree about.
+        bool PlaysOtherwise(const LevelProfile& profile, const LevelProfile& other, const RulePreset& preset) {
+            for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+                if (!(PlayTable(profile, preset, seed) == PlayTable(other, preset, seed))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+    }  // namespace
+
+    TEST(ComputerPlanWorthHeavyTest, WhereTheRulesPayTheLevelsPlayAsTheyDidWithoutTheKnob) {
+        for (const char* name : kPayingPresets) {
+            SCOPED_TRACE(name);
+            const RulePreset& preset = PresetNamed(name);
+            for (const LevelProfile& level : {kLevel6Profile, kLevel7Profile}) {
+                EXPECT_TRUE(PlaysAsReference(level, WithoutWorth(level), preset));
+            }
+            // The plan is in what is compared: it changes the play.
+            EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel6Profile), WithoutPlan(kLevel6Profile), preset));
+        }
+    }
+
+    TEST(ComputerPlanWorthHeavyTest, WhereTheOneSuitLineIsWorthNothingLevelSixPlaysAsNormalAndLevelSevenWithoutItsPlan) {
+        const RulePreset& preset = PresetNamed("no-one-suit");
+        EXPECT_TRUE(PlaysAsReference(kLevel6Profile, kNormalProfile, preset));
+        EXPECT_TRUE(PlaysAsReference(kLevel7Profile, WithoutPlan(kLevel7Profile), preset));
+        for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+            EXPECT_FALSE(PlayTable(kLevel7Profile, preset, seed).anyPlanState);
+        }
+        // What the knob turns off is a plan that would have been played.
+        EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel6Profile), kNormalProfile, preset));
+        EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel7Profile), WithoutPlan(kLevel7Profile), preset));
+    }
+
+}  // namespace BECore::Mahjong::Tests

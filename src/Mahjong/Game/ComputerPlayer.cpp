@@ -6,6 +6,14 @@
 namespace BECore::Mahjong {
 
     const LevelProfile& ComputerPlayer::ProfileFor(const TableView& view) noexcept {
+        // First: where the rules do not pay for the plan it is off, and neither the memory nor decide once is read.
+        if (_profile.planWorthMin > 0 && _profile.handPlan != kHandPlanSpeed && !_worth.Pays(view.rules, _profile.planWorthMin)) {
+            if (!_unpaid.has_value()) {
+                _unpaid = _profile;
+                _unpaid->handPlan = kHandPlanSpeed;
+            }
+            return *_unpaid;
+        }
         if (!_profile.planMemory) {
             if (_profile.planDecideGap == 0 && _profile.planDecideFrom == 0) {
                 return _profile;

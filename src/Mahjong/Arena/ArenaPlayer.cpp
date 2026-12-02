@@ -13,7 +13,7 @@ namespace BECore::Mahjong::Arena {
             [[maybe_unused]] const auto& [skipAcceptance, skipDeclaration, skipClaim, takeValue, searchWorlds, searchCandidates, searchMargin, ownDrawsDepth, ownDrawsPickWait, ownDrawsDiscardWins,
                                           ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger, waitingKongByPoints, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank, wClaimValue,
                                           wClaimMargin, wClaimWall, wValueDiscard, wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom, planLeaveAbove,
-                                          planDecideGap, planDecideFrom, rating] = kNormalProfile;
+                                          planDecideGap, planDecideFrom, planWorthMin, rating] = kNormalProfile;
             return true;
         }
         static_assert(ProfileHasKnownFields());

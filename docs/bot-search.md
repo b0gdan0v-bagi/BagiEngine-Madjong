@@ -1324,6 +1324,12 @@ point (`suit+honours` `0-7`): the plan turned on late in a hand that grew into t
 **So level 6 is this profile** (`kLevel6Profile`); 7..10 played it as placeholders until level 7 took the self-play weights on top
 of it (next section).
 
+**The plan asks the rules** (`mahjong-levels-preset-plan`). The tables above are the classic's: under a preset where the one-suit
+line pays nothing (`no-one-suit`) the plan costs points. So levels 6 to 10 carry `planWorthMin` (`kPlanWorthMinPermille`): the
+plan is played only where a typical one-suit hand (`OneSuitPaysAtLeast`, `RuleQuestions.h`) pays at least that many thousandths of
+what the same hand pays without its one-suit line; elsewhere level 6 is Normal and level 7 its weights alone, rng stream included.
+The classic, and every preset that keeps the line, play as before. The numbers: `docs/rule-effects.md`.
+
 ### Level 7: level 6 with the self-play weights (`mahjong-bot-weights-points`)
 
 The weights tuned by self-play (`docs/bot-weights.md`, "The judged run (stage 4)") change the discard order and the claims, not the
