@@ -104,6 +104,14 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("normal:searchCandidates=13"), "13"));
     }
 
+    TEST(ArenaPlayerTest, TheMemoryKnobOfLevelSevenChangesNothingElse) {
+        const ArenaPlayer remembering = PlayerOfSpec("7:planMemory=1");
+        LevelProfile expected = kLevel7Profile;
+        expected.planMemory = true;
+        EXPECT_EQ(remembering.profile, expected);
+        EXPECT_EQ(PlayerOfSpec("7:planMemory=0").profile, kLevel7Profile);
+    }
+
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
         const ArenaPlayer weighted = PlayerOfSpec("normal:weighted=1,wShanten=3000");
         EXPECT_TRUE(weighted.profile.weighted);
@@ -153,7 +161,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 29, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 30, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -271,7 +279,8 @@ namespace BECore::Mahjong::Arena {
                                                       set.weightedValueDepth != kNormalProfile.weightedValueDepth,
                                                       set.handPlan != kNormalProfile.handPlan,
                                                       set.planFromDiscard != kNormalProfile.planFromDiscard,
-                                                      set.planByHand != kNormalProfile.planByHand};
+                                                      set.planByHand != kNormalProfile.planByHand,
+                                                      set.planMemory != kNormalProfile.planMemory};
             EXPECT_EQ(std::count(changed, changed + kProfileFieldCount, true), 1) << name;
             for (size_t index = 0; index < kProfileFieldCount; ++index) {
                 moved[index] = moved[index] || changed[index];

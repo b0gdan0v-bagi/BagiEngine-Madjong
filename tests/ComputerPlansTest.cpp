@@ -361,6 +361,113 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(HandSuitsThePlan(melded));
     }
 
+    namespace {
+
+        /// A view of East's first turn for `thirteen` and `drawn`, and the same view without the draw (the claim window's 13 tiles).
+        struct DealtViews {
+            TableView fourteen;
+            TableView thirteen;
+        };
+
+        DealtViews DealtOf(const char* thirteen, const char* drawn) {
+            DealtViews views{FirstTurn(thirteen, drawn), FirstTurn(thirteen, drawn)};
+            const Vector<Tile> taken = BECore::Tests::Require(ParseTiles(drawn));
+            EXPECT_TRUE(views.thirteen.own.RemoveConcealed(taken.front()));
+            return views;
+        }
+
+        void ExpectDealtClass(const DealtViews& views, bool expected, const char* label) {
+            EXPECT_EQ(DealtHandSuitsThePlan(views.thirteen), expected) << label << ", 13 tiles";
+            EXPECT_EQ(DealtHandSuitsThePlan(views.fourteen), expected) << label << ", 14 tiles";
+        }
+
+    }  // namespace
+
+    TEST(ComputerPlansTest, TheDealtHandClassesHoldAtTheirThresholdAndNotOneBelow) {
+        ExpectDealtClass(DealtOf("1p 2p 3p 5s 6s 7s 3m 4m 5m Sw Nw Rd Gd", "9m"), true, "four honours");
+        ExpectDealtClass(DealtOf("1p 2p 3p 5s 6s 7s 3m 4m 5m 8m Sw Nw Rd", "9s"), false, "three honours");
+
+        ExpectDealtClass(DealtOf("1p 2p 3p 4p 5p 6p 7p 8p 2s 4s 6s 3m 5m", "9m"), true, "eight tiles of a suit");
+        ExpectDealtClass(DealtOf("1p 2p 3p 4p 5p 6p 7p 2s 4s 6s 8s 3m 5m", "9m"), false, "seven tiles of a suit");
+
+        ExpectDealtClass(DealtOf("1p 2p 3p 4p 5p 6p 7p Sw Nw 2s 4s 6s 3m", "9m"), true, "seven tiles of a suit and two honours");
+        ExpectDealtClass(DealtOf("1p 2p 3p 4p 5p 6p 7p Sw 2s 4s 6s 3m 5m", "9m"), false, "seven tiles of a suit and one honour");
+    }
+
+    TEST(ComputerPlansTest, ADealtPairOfAValueTileSuitsThePlanAndAPairOfAnyOtherHonourDoesNot) {
+        auto hand = [](const char* tile) { return Format("1p 2p 3p 5s 6s 7s 3m 4m 5m 8m {} {} 9s", tile, tile); };
+
+        ExpectDealtClass(DealtOf(hand("Rd").c_str(), "9p"), true, "a pair of a dragon");
+        ExpectDealtClass(DealtOf(hand("Ew").c_str(), "9p"), true, "a pair of the seat wind (and of the round wind)");
+        ExpectDealtClass(DealtOf(hand("Sw").c_str(), "9p"), false, "a pair of a wind that is no value tile of East");
+
+        DealtViews seatWind = DealtOf(hand("Sw").c_str(), "9p");
+        seatWind.thirteen.seatWind = Wind::South;
+        seatWind.fourteen.seatWind = Wind::South;
+        ExpectDealtClass(seatWind, true, "a pair of the seat wind, which is South");
+
+        DealtViews roundWind = DealtOf(hand("Sw").c_str(), "9p");
+        roundWind.thirteen.roundWind = Wind::South;
+        roundWind.fourteen.roundWind = Wind::South;
+        ExpectDealtClass(roundWind, true, "a pair of the round wind, which is South");
+
+        DealtViews other = DealtOf(hand("Ew").c_str(), "9p");
+        other.thirteen.seatWind = other.fourteen.seatWind = Wind::West;
+        other.thirteen.roundWind = other.fourteen.roundWind = Wind::South;
+        ExpectDealtClass(other, false, "a pair of East's wind at a West seat in a South round");
+    }
+
+    TEST(ComputerPlansTest, TheDealtHandClassesHoldEveryHandTheStatelessRuleSuits) {
+        for (const char* east : {"1p 2p 3p 5s 6s 7s 3m 4m Ew Ew Sw Rd Gd", "1p 2p 3p 4p 5p 6p 7p 8p 2s 3s 4s Ew Ew"}) {
+            const TableView view = FirstTurn(east, "9p");
+            EXPECT_TRUE(HandSuitsThePlan(view));
+            EXPECT_TRUE(DealtHandSuitsThePlan(view)) << east;
+        }
+        ForEachDecision([](const TableView& view) {
+            if (view.own.discardCount == 0 && view.own.melds.empty() && HandSuitsThePlan(view)) {
+                EXPECT_TRUE(DealtHandSuitsThePlan(view));
+            }
+        });
+    }
+
+    TEST(ComputerPlansTest, TheMemoryReadsTheFirstViewOnceAndKeepsItWhateverTheHandBecomes) {
+        const TableView suited = FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m 5m Sw Nw Rd Gd", "9m");
+        const TableView scattered = FirstTurn(kLoneHonourHand, "9m");
+
+        HandPlanMemory remembered;
+        EXPECT_EQ(remembered.GetState(), HandPlanMemory::State::Unread);
+        EXPECT_TRUE(remembered.Observe(suited));
+        EXPECT_EQ(remembered.GetState(), HandPlanMemory::State::RememberedYes);
+        EXPECT_TRUE(remembered.Observe(scattered)) << "a later view of another class does not change the answer";
+
+        HandPlanMemory forgotten;
+        EXPECT_FALSE(forgotten.Observe(scattered));
+        EXPECT_EQ(forgotten.GetState(), HandPlanMemory::State::RememberedNo);
+        EXPECT_FALSE(forgotten.Observe(suited)) << "nor a no, by a view that suits the plan now";
+
+        remembered.StartHand();
+        EXPECT_EQ(remembered.GetState(), HandPlanMemory::State::Unread);
+        EXPECT_FALSE(remembered.Observe(scattered)) << "the next hand is read again";
+    }
+
+    TEST(ComputerPlansTest, AFirstViewWithADiscardOrAMeldIsLateAndSaysNoHoweverTheHandSuits) {
+        TableView discarded = FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m 5m Sw Nw Rd Gd", "9m");
+        discarded.own.discardCount = 1;
+        HandPlanMemory late;
+        EXPECT_FALSE(late.Observe(discarded));
+        EXPECT_EQ(late.GetState(), HandPlanMemory::State::Late);
+        EXPECT_FALSE(late.Observe(FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m 5m Sw Nw Rd Gd", "9m"))) << "Late stays until the next hand";
+
+        TableView melded = FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m 5m Sw Nw Rd Gd", "9m");
+        LayMeld(melded, "1p 2p 3p", ClaimedChowOfText("1p"));
+        HandPlanMemory withMeld;
+        EXPECT_FALSE(withMeld.Observe(melded));
+        EXPECT_EQ(withMeld.GetState(), HandPlanMemory::State::Late);
+
+        late.StartHand();
+        EXPECT_TRUE(late.Observe(FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m 5m Sw Nw Rd Gd", "9m"))) << "StartHand re-arms a late memory";
+    }
+
     TEST(ComputerPlansTest, TheSuitAndHonourCountTakesTheMeldTilesWithTheirFourthTileOfAKong) {
         TableView view = FirstTurn("1p 2p 3p 4p 5p 6p 7p 9s 3m Ew Ew Sw Rd", "9p");
         LayMeld(view, "1p 2p 3p", ClaimedChowOfText("1p"));

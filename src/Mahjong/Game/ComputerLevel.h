@@ -282,6 +282,14 @@ namespace BECore::Mahjong {
         /// `ComputerPlans.h`), else the play is the one without a plan, rng stream included. Read from the view at each decision, as the
         /// rest of the plan. Unused while `handPlan` is `kHandPlanSpeed`; false = the plan whatever the hand.
         bool planByHand = false;
+        /// The dealt hand is read once, on the seat's first view of the hand, and the one-suit plan stays on for the whole hand when it
+        /// is of a class the plan study found to pay at K = 0 (`DealtHandSuitsThePlan`: 4+ honours, 8+ of a suit, 9+ of a suit and
+        /// honours, a pair of a value tile), whatever the tiles become; the stateless rule `HandSuitsThePlan` stays in force beside it.
+        /// A 14-tile first view (the seat's own first turn, which has the draw in it) is read as the deal: an approximation of the
+        /// study's 13 tiles. `ComputerPlayer::StartHand` forgets the reading; a player first asked mid-hand plays the stateless rule.
+        /// Draws nothing from the rng. Unused without `planByHand`; false = the stateless rule only. Off in every level
+        /// (`docs/bot-search.md`, "The chooser with the memory of the deal").
+        bool planMemory = false;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
         /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.
