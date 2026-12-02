@@ -78,6 +78,9 @@ namespace BECore::Mahjong {
         [[nodiscard]] std::expected<OnlineValues, SaveProblem> LoadOnline() const;
         void ClearOnline();
 
+        bool SaveTutorial(const MahjongTutorialSave& save);
+        [[nodiscard]] std::expected<MahjongTutorialSave, SaveProblem> LoadTutorial() const;
+
     private:
         template <typename State>
         bool Write(StringView slot, const State& state, WriteDurability durability);

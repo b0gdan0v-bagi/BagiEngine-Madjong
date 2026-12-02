@@ -1,7 +1,10 @@
 #pragma once
 
 #include <BECore/Reflection/XmlDeserializer.h>
+#include <BECore/Tutorial/TutorialHost.h>
 #include <BECore/Tutorial/TutorialLibrary.h>
+#include <BECore/Tutorial/TutorialProgress.h>
+#include <BECore/Tutorial/TutorialRunner.h>
 #include <Common/TempPath.h>
 #include <Mahjong/Table/TutorialFacts.h>
 #include <Mahjong/Table/TutorialScript.h>
@@ -9,7 +12,7 @@
 #include <gtest/gtest.h>
 #include <tests/ShippedScene.h>
 
-/// The shipped hand of the tutorial and its steps, and a way to play the hand without a scene.
+/// The shipped hand of the tutorial and its steps, a way to play the hand without a scene and a runner that writes a progress.
 namespace BECore::Mahjong::Tests {
 
     inline String ShippedTutorialHandText() {
@@ -76,5 +79,33 @@ namespace BECore::Mahjong::Tests {
         table.SetHeld(false);
         return true;
     }
+
+    /// A runner of the shipped steps over a progress, with a host that agrees to every situation and shows nothing: what writes the
+    /// records a test of the progress needs.
+    class TutorialRecorderRun {
+    public:
+        explicit TutorialRecorderRun(TutorialProgress& progress) : runner(_library, _host, progress, _strings) {}
+
+    private:
+        class AgreeingHost final : public ITutorialHost {
+        public:
+            const Context* GetTutorialContext() override {
+                return nullptr;
+            }
+            bool HasTutorialSituation(PoolString /*name*/) const override {
+                return true;
+            }
+            bool PrepareTutorialSituation(PoolString /*name*/, StringView /*argument*/) override {
+                return true;
+            }
+        };
+
+        UIStrings _strings;
+        const TutorialLibrary _library = ShippedTutorialSteps();
+        AgreeingHost _host;
+
+    public:
+        TutorialRunner runner;  // last: it borrows the others
+    };
 
 }  // namespace BECore::Mahjong::Tests

@@ -32,7 +32,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `CoachCardTestSupport.h` | the coach card's variables and its longest texts |
 | `RectTestSupport.h`, `UiStyleTestSupport.h` | rects without a scene (`kMinTouch`, tolerances); colours of the palette, contrast checks (`kKnownLowContrastPairs`: pairs of `classic` only, never held to the ratio) |
 | `AtlasTestSupport.h` | an atlas from the source tree |
-| `TutorialTestSupport.h` | the shipped hand and steps of the tutorial, the hand's reader over a text, one action of a `TutorialTable` |
+| `TutorialTestSupport.h` | the shipped hand and steps of the tutorial, the hand's reader over a text, one action of a `TutorialTable`, a runner that writes a progress |
 | `MahjongRoomsJudge.h` | judges every text a room sends. `rooms_smoke.py` holds the same rule in Python: **change both together** |
 | `MahjongHubTransport.h`, `MahjongOnlineTestSupport.h`, `MahjongGameOnlineTestSupport.h`, `MahjongOnlineTableTestSupport.h` | the engine's `HubWorld` for the game (`HubPlayer` plays the first listed action, so a match needs computers to win a hand); `MahjongSeatedGame` and its texts; a `MahjongGame`'s client over the hub; the scene beside the hub |
 

@@ -166,6 +166,8 @@ namespace BECore::Mahjong {
         _store.Open(SaveDirectory());
         ApplySavedPrefs();
         ApplySavedOnline();
+        _tutorial.Close();  // before its progress is replaced
+        ApplySavedTutorial();
         CloseOnline();
         // The saved match is the table behind the panel; else a match is dealt at once so that the table is never empty, and it is not
         // recorded: only the match that the person begins may take the place of the saved one
@@ -175,7 +177,8 @@ namespace BECore::Mahjong {
         }
         OpenSetup();
         _canContinue = resumed;
-        _dealtUnseen = !resumed;  // after the deal, whose start closes the panel and so clears it
+        _dealtUnseen = !resumed;                   // after the deal, whose start closes the panel and so clears it
+        _tutorialOfferDue = SavesAreRemembered();  // likewise
         if (resumed && _upload.HasSink()) {
             ResumeUpload();  // an uploader armed before the start; the scene's component arms it a frame later and tries then
         }
@@ -187,6 +190,7 @@ namespace BECore::Mahjong {
     void MahjongGame::Stop() {
         UnsubscribeAll();
         CloseOnline();
+        _tutorial.Close();
         SaveAtRest();
         // A match given up by the game closing tells the store so, but one the save holds goes on after `Continue` under the same id,
         // and an `Abandoned` piece would close it
@@ -210,7 +214,7 @@ namespace BECore::Mahjong {
     }
 
     bool MahjongGame::CanReview() const {
-        return !_onlineTable && _recorder.IsRecording() && _session.GetPhase() == SessionPhase::HandOver;
+        return !_onlineTable && !_tutorial.IsOpen() && _recorder.IsRecording() && _session.GetPhase() == SessionPhase::HandOver;
     }
 
     bool MahjongGame::ReviewOffered() const {
@@ -595,6 +599,7 @@ namespace BECore::Mahjong {
             return;
         }
         WriteMatchSave(atRest);
+        WriteTutorialSave();
         const int hands = _settings.handsPerMatch;
         const bool handsAreAChoice = hands == kFullMatchHands || hands == kShortMatchHands;
         const MahjongPrefsSave prefs = MakePrefs(_language.ToStringView(), HintsOn(), _seats, handsAreAChoice ? hands : _savedPrefs.hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView());

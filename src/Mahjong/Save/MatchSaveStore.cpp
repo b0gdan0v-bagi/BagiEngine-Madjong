@@ -208,4 +208,19 @@ namespace BECore::Mahjong {
         }
     }
 
+    bool MatchSaveStore::SaveTutorial(const MahjongTutorialSave& save) {
+        return IsOn() && Write(kTutorialSlot, save, WriteDurability::Synced);
+    }
+
+    std::expected<MahjongTutorialSave, SaveProblem> MatchSaveStore::LoadTutorial() const {
+        if (!IsOn()) {
+            return std::unexpected(SavingIsOff());
+        }
+        MahjongTutorialSave state;  // a failed load may fill it partly, so it is only handed out after a success
+        if (const auto loaded = _service.Load(kTutorialSlot, kMahjongSaveSchema, state); !loaded) {
+            return std::unexpected(ProblemOf(loaded.error()));
+        }
+        return state;
+    }
+
 }  // namespace BECore::Mahjong
