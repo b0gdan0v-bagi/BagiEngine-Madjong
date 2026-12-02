@@ -1,4 +1,5 @@
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
 #include <tests/ScoreTestSupport.h>
@@ -66,6 +67,17 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// A settlement that East wins by a self-draw with the given lines; the payments are made up and add up to zero.
+        /// The settings of the shipped preset `hong-kong`, whose table counts fan.
+        MahjongSettings HongKongSettings() {
+            const RulePreset* preset = FindRulePreset("hong-kong");
+            EXPECT_NE(preset, nullptr);
+            MahjongSettings settings;
+            if (preset != nullptr) {
+                ApplyPreset(settings, *preset);
+            }
+            return settings;
+        }
+
         HandSettlement MadeUpWin(const Vector<ScoreLine>& lines) {
             HandSettlement settlement;
             settlement.kind = ResultKind::Win;
@@ -77,6 +89,16 @@ namespace BECore::Mahjong::Tests {
             settlement.breakdowns[kSeat2].lines = lines;
             settlement.breakdowns[kSeat2].score = 100;
             return settlement;
+        }
+
+        /// The table of a win of seat 3 under `hong-kong` whose breakdown holds `doubles` fan, `score` points and the limit hand `limit`.
+        ScoreTable FanTable(const UIStrings& strings, int doubles, int score, Optional<ScoreKind> limit = {}) {
+            HandSettlement settlement = MadeUpWin({MakeLine(ScoreKind::OneSuitNoHonours, "", 0, doubles)});
+            settlement.scores = {0, 0, score, 0};
+            settlement.breakdowns[kSeat2].doubles = doubles;
+            settlement.breakdowns[kSeat2].score = score;
+            settlement.breakdowns[kSeat2].limitHand = limit;
+            return FormatScoreTable(strings, settlement, HandResult{ResultKind::Win, kSeat2, T("5p")}, TotalsAfter(settlement), kAllComputers, nullptr, HongKongSettings());
         }
 
     }  // namespace
@@ -324,6 +346,56 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(table.lines.size(), 1u);
         EXPECT_STREQ(table.lines[0].c_str(), "Limit: Thirteen orphans");
         EXPECT_STREQ(table.summary.c_str(), "Winning tile Red Dragon: score 500");
+    }
+
+    // ----- a table in fan -----
+
+    TEST(ScoreTextTest, ALineOfAFanTableCountsFanAndALimitLineStaysALimit) {
+        const ScoreLine mixed = MakeLine(ScoreKind::OneSuitNoHonours, "", 0, 7);
+        EXPECT_STREQ(ScoreLineText(En(), mixed, false, ScoreUnit::Fan).c_str(), "One suit, no honours: 7 fan");
+        EXPECT_STREQ(ScoreLineText(Ru(), mixed, false, ScoreUnit::Fan).c_str(), "Одна масть без почётных: 7 фан");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::Pung, "Rd", 0, 1), false, ScoreUnit::Fan).c_str(), "Pung of Red Dragon: 1 fan");
+        EXPECT_STREQ(ScoreLineText(En(), MakeLine(ScoreKind::ThirteenOrphans, "", 0, 0), true, ScoreUnit::Fan).c_str(), "Limit: Thirteen orphans");
+        EXPECT_STREQ(ScoreLineText(En(), mixed, false).c_str(), "One suit, no honours: x128") << "the unit of the classic is points";
+    }
+
+    TEST(ScoreTextTest, TheSummaryOfAFanHandSaysFanAndThePointsTheTableGives) {
+        EXPECT_STREQ(FanTable(En(), 5, 24).summary.c_str(), "Winning tile 5 Dots: 5 fan = 24 points");
+        EXPECT_STREQ(FanTable(Ru(), 5, 24).summary.c_str(), "Выигрышная кость Круги 5: 5 фан = 24 очк.");
+        EXPECT_STREQ(FanTable(En(), 13, 384).summary.c_str(), "Winning tile 5 Dots: 13 fan = 384 points") << "the cap itself is no cut";
+    }
+
+    TEST(ScoreTextTest, AFanHandBeyondTheTablesCapSaysWhatItIsCountedAs) {
+        EXPECT_STREQ(FanTable(En(), 17, 384).summary.c_str(), "Winning tile 5 Dots: 17 fan, counted as 13 (the limit) = 384 points");
+        EXPECT_STREQ(FanTable(Ru(), 17, 384).summary.c_str(), "Выигрышная кость Круги 5: 17 фан, считается как 13 (лимит) = 384 очк.");
+    }
+
+    TEST(ScoreTextTest, ALimitHandOfAFanTableSaysTheFanItsScoreIsWorth) {
+        EXPECT_STREQ(FanTable(En(), 0, 128, ScoreKind::ThirteenOrphans).summary.c_str(), "Winning tile 5 Dots: limit hand, 10 fan = 128 points");
+        EXPECT_STREQ(FanTable(Ru(), 0, 128, ScoreKind::ThirteenOrphans).summary.c_str(), "Выигрышная кость Круги 5: лимитная рука, 10 фан = 128 очк.");
+        // 129 lies between 10 fan (128) and 11 (192): the least fan that reaches it
+        EXPECT_STREQ(FanTable(En(), 0, 129, ScoreKind::ThirteenOrphans).summary.c_str(), "Winning tile 5 Dots: limit hand, 11 fan = 129 points");
+    }
+
+    TEST(ScoreTextTest, TheHandColumnOfAFanTableHoldsTheWinnersPointsOnly) {
+        const ScoreTable table = FanTable(En(), 5, 24);
+        EXPECT_EQ(table.rows[kSeat2].hand, "24");
+        for (const Seat seat : {kSeat0, kSeat1, kSeat3}) {
+            EXPECT_EQ(table.rows[seat].hand, "-") << seat;
+        }
+        ASSERT_EQ(table.lines.size(), 1u);
+        EXPECT_STREQ(table.lines[0].c_str(), "One suit, no honours: 5 fan");
+    }
+
+    TEST(ScoreTextTest, TheClassicsEndScreenIsTheSameWhenTheSettingsAreGiven) {
+        const HandSettlement settlement = MadeUpWin({MakeLine(ScoreKind::Win, "", 20, 0), MakeLine(ScoreKind::OneSuitNoHonours, "", 0, 3)});
+        const HandResult result{ResultKind::Win, kSeat2, T("5p")};
+        const ScoreTable plain = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers);
+        const ScoreTable given = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers, nullptr, MahjongSettings{});
+        EXPECT_EQ(plain.summary, given.summary);
+        EXPECT_EQ(plain.lines, given.lines);
+        EXPECT_EQ(Cells(plain.rows[kSeat0]), Cells(given.rows[kSeat0]));
+        EXPECT_EQ(plain.rows[kSeat0].hand, "0") << "a loser's number is shown where the points of a hand are the classic's";
     }
 
     TEST(ScoreTextTest, AWinnerWithMoreLinesThanThePlateHoldsGetsASummaryInTheLastOne) {

@@ -54,6 +54,17 @@ namespace BECore::Mahjong {
     /// tile of a pung or kong.
     [[nodiscard]] int SetPointsOf(const RuleSet& rules, MeldKind kind, bool concealed, Tile tile) noexcept;
 
+    /// The most fan `CapFanOf` and `FanOfScore` look at: past it a table of fan holds no more than its last entry.
+    inline constexpr int kMostFan = 40;
+
+    /// For a table in fan: the least fan whose points (`TotalsOf` with no points of its own) reach `score` under the setting `limit`;
+    /// `CapFanOf` when none does. A limit hand's fan on the end screen is its score read back through the table.
+    [[nodiscard]] int FanOfScore(const RuleSet& rules, int limit, int score) noexcept;
+
+    /// For a table in fan: the least fan from which the table gives no more under the setting `limit` (a hand of more fan counts as this
+    /// many).
+    [[nodiscard]] int CapFanOf(const RuleSet& rules, int limit = kDefaultLimit) noexcept;
+
     /// Whether a seat that has not declared its calling hand may win by every source, so no win asks for the declaration.
     [[nodiscard]] bool IsCallingOptional(const RuleSet& rules) noexcept;
 

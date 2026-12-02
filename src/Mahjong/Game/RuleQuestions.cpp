@@ -107,6 +107,25 @@ namespace BECore::Mahjong {
         return points;
     }
 
+    int CapFanOf(const RuleSet& rules, int limit) noexcept {
+        const int most = TotalsOf(0, kMostFan, limit, rules).score;
+        for (int fan = 0; fan < kMostFan; ++fan) {
+            if (TotalsOf(0, fan, limit, rules).score == most) {
+                return fan;
+            }
+        }
+        return kMostFan;
+    }
+
+    int FanOfScore(const RuleSet& rules, int limit, int score) noexcept {
+        for (int fan = 0; fan < kMostFan; ++fan) {
+            if (TotalsOf(0, fan, limit, rules).score >= score) {
+                return fan;
+            }
+        }
+        return CapFanOf(rules, limit);
+    }
+
     bool IsCallingOptional(const RuleSet& rules) noexcept {
         for (const WinSource source : EnumUtils<WinSource>::Values()) {
             if (!MaySeatWin(rules, false, source)) {

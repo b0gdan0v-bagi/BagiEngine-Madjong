@@ -33,6 +33,7 @@
         <string key="score.points" text="{name}: {points}"/>
         <string key="score.doubles" text="{name}: x{multiplier}"/>
         <string key="score.limit" text="Limit: {name}"/>
+        <string key="score.fan" text="{name}: {fan} fan"/>
         <string key="score.kind.Win" text="Win"/>
         <string key="score.kind.WinTileFromWall" text="Tile from the wall"/>
         <string key="score.kind.OnlyWinningTile" text="Only winning tile"/>
@@ -87,6 +88,9 @@
         <string key="handover.summary.limit" text="Winning tile {tile}: score {score}"/>
         <string key="handover.summary.doubles" text="Winning tile {tile}: {points} points x {multiplier} = {raw}, score {score}"/>
         <string key="handover.summary.plain" text="Winning tile {tile}: {points} points, score {score}"/>
+        <string key="handover.summary.fan" text="Winning tile {tile}: {fan} fan = {score} points"/>
+        <string key="handover.summary.fanCap" text="Winning tile {tile}: {fan} fan, counted as {cap} (the limit) = {score} points"/>
+        <string key="handover.summary.fanLimit" text="Winning tile {tile}: limit hand, {fan} fan = {score} points"/>
         <string key="handover.col.seat" text="Seat"/>
         <string key="handover.col.wind" text="Wind"/>
         <string key="handover.col.hand" text="Hand"/>
@@ -466,6 +470,7 @@
         <string key="score.points" text="{name}: {points}"/>
         <string key="score.doubles" text="{name}: x{multiplier}"/>
         <string key="score.limit" text="Лимит: {name}"/>
+        <string key="score.fan" text="{name}: {fan} фан"/>
         <string key="score.kind.Win" text="Победа"/>
         <string key="score.kind.WinTileFromWall" text="Кость из стены"/>
         <string key="score.kind.OnlyWinningTile" text="Ожидание на одну кость"/>
@@ -520,6 +525,9 @@
         <string key="handover.summary.limit" text="Выигрышная кость {tile}: счёт {score}"/>
         <string key="handover.summary.doubles" text="Выигрышная кость {tile}: {points} очк. x {multiplier} = {raw}, счёт {score}"/>
         <string key="handover.summary.plain" text="Выигрышная кость {tile}: {points} очк., счёт {score}"/>
+        <string key="handover.summary.fan" text="Выигрышная кость {tile}: {fan} фан = {score} очк."/>
+        <string key="handover.summary.fanCap" text="Выигрышная кость {tile}: {fan} фан, считается как {cap} (лимит) = {score} очк."/>
+        <string key="handover.summary.fanLimit" text="Выигрышная кость {tile}: лимитная рука, {fan} фан = {score} очк."/>
         <string key="handover.col.seat" text="Место"/>
         <string key="handover.col.wind" text="Ветер"/>
         <string key="handover.col.hand" text="Рука"/>

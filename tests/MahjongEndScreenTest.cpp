@@ -317,7 +317,7 @@ namespace BECore::Mahjong::Tests {
                 totals[seat] += settlement.deltas[seat];
             }
             const PlayerHand* winnerHand = IsSeat(settlement.winner) ? &Hand().GetHand(settlement.winner) : nullptr;
-            return FormatScoreTable(CoreManager::GetUIStrings(), settlement, *Hand().Result(), totals, _game->GetSession().Seats(), winnerHand);
+            return FormatScoreTable(CoreManager::GetUIStrings(), settlement, *Hand().Result(), totals, _game->GetSession().Seats(), winnerHand, _game->GetMatch().GetSettings());
         }
 
         /// The person at seat 0 plays the hand on: the computers run, and each turn of the person takes the first action on offer. Returns how
@@ -729,6 +729,45 @@ namespace BECore::Mahjong::Tests {
     }
 
     // ----- the rules in force -----
+
+    TEST_F(MahjongEndScreenTest, AWonHandOfAFanPresetIsShownInFanInBothLanguagesAndOnlyTheWinnerHasAHandCell) {
+        const RulePreset* preset = FindRulePreset("hong-kong");
+        ASSERT_NE(preset, nullptr);
+        MahjongSettings settings = _game->GetSettings();
+        ApplyPreset(settings, *preset);
+        _game->SetSettings(settings);
+        bool sawWin = false;
+        for (uint32_t seed = 1; seed <= 40 && !sawWin; ++seed) {
+            // The preset plays with the flowers, which `Start` takes from its argument
+            settings = _game->GetSettings();
+            settings.handsPerMatch = kRoundsPerMatch;
+            _game->SetSettings(settings);
+            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers, seed, true));
+            ASSERT_NO_FATAL_FAILURE(PlayHandOver());
+            sawWin = Hand().Result()->kind == ResultKind::Win;
+        }
+        ASSERT_TRUE(sawWin) << "no hand of 40 seeds was won";
+        const ScoreTable expected = ExpectedTable();
+        const Seat winner = expected.winner;
+        ASSERT_TRUE(IsSeat(winner));
+        ASSERT_FALSE(expected.lines.empty());
+        EXPECT_EQ(Text("HandOver", "Summary"), expected.summary);
+        EXPECT_NE(expected.summary.find(" fan"), String::npos);
+        EXPECT_NE(expected.summary.find(" points"), String::npos);
+        EXPECT_EQ(Text("HandOver", "ScoreLine0"), expected.lines[0]);
+        EXPECT_NE(expected.lines[0].find(" fan"), String::npos);
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            EXPECT_EQ(Text("HandOver", Format("ScoreCell{}_2", seat).c_str()), seat == winner ? expected.rows[winner].hand : String("-")) << "seat " << seat;
+        }
+
+        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+        Draw();
+        const String russian = Text("HandOver", "Summary");
+        EXPECT_EQ(russian, ExpectedTable().summary);
+        EXPECT_NE(russian.find("фан"), String::npos);
+        EXPECT_NE(russian.find("очк."), String::npos);
+        ASSERT_TRUE(_game->SetLanguage("en"_intern));
+    }
 
     TEST_F(MahjongEndScreenTest, BothEndScreensNameTheClassicAndAPresetInTheLanguageOnScreen) {
         for (const StringView preset : {kClassicRulesName, StringView("no-calling")}) {

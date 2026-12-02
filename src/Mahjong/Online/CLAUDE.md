@@ -34,7 +34,7 @@ The online table is drawn by the scene components of the local game, which read 
 
 - **Real:** the own hand, open melds, bonus tiles, the pile, scores, turn, winds, and, once the hand is over, all four hands and the result. **Invalid tiles:** the other hands, their concealed kongs, the walls. The reserve is derived from the tile count so `Remaining()` equals the model's.
 - **Claim window:** the own seat is `Waiting` when `actions` lists a claim or a pass, else `Passed`; the others `Passed` (a view does not say).
-- **The view does not say, so the copy does not know:** the drawn tile (no tint, no draw flight online), `callingAtDiscardCount`, a computer's level. Do not score a display model; `SettlementOf(table)` is the server's settlement, shown by the end screen of a room.
+- **The view does not say, so the copy does not know:** the drawn tile (no tint, no draw flight online), `callingAtDiscardCount`, a computer's level. Do not score a display model; `SettlementOf(table)` is the server's settlement, shown by the end screen of a room. It is shown in the unit of the room's preset (the display copy's settings), fan under `hong-kong`.
 - **`IsAnotherTable`** tells a new hand or match from another view of the same table (a replayed drawn hand has the same keys, hence the extra checks): the session's `StartCount()` moves on the first only.
 - **`MoveTracker`** gives the display hand its `Moves()` by diffing each table with the previous one of the same hand. It starts empty, so a view joined mid-hand flies nothing. **A step it cannot explain adds nothing** (never an invented or reordered move): views are not one per move, so a step of several turns is often dropped, and a robbed `UpgradeKong` is never seen.
 
