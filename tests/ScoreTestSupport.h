@@ -1,8 +1,10 @@
 #pragma once
 
+#include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/ScoreHand.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <tests/HandTestSupport.h>
 
 // A hand needs no 13 or 14 tiles here: scoring does not check the count, so a test lists only the tiles it is about (plus `kQuietChows`).
@@ -38,6 +40,21 @@ namespace BECore::Mahjong::Tests {
 
     inline constexpr int kLimit = 500;
     inline constexpr int kLowerLimit = 300;
+
+    /// The minimum of the shipped preset `hong-kong` in fan and the points of that many fan, written out so a wrong number of its file fails a test.
+    inline constexpr int kHongKongMinimumFan = 3;
+    inline constexpr int kHongKongMinimumScore = 8;
+
+    /// The settings of the shipped preset `hong-kong`, whose table counts fan (it plays with the flowers).
+    inline MahjongSettings HongKongSettings() {
+        const RulePreset* preset = FindRulePreset("hong-kong");
+        EXPECT_NE(preset, nullptr);
+        MahjongSettings settings;
+        if (preset != nullptr) {
+            ApplyPreset(settings, *preset);
+        }
+        return settings;
+    }
 
     /// Two chows of two suits: no points, no doubles, no pair, and the mixed suits keep the one-suit doubles away from a hand.
     inline constexpr const char* kQuietChows = "1p 2p 3p 7m 8m 9m";

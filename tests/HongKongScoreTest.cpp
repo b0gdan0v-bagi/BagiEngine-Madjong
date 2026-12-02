@@ -11,18 +11,13 @@ namespace BECore::Mahjong::Tests {
         /// The points of one payer's share for 0..13 fan, from the page; more fan pay the last.
         constexpr int kTable[] = {0, 1, 2, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384};
         constexpr int kLastFan = static_cast<int>(std::size(kTable)) - 1;
-        constexpr int kMinimumFan = 3;
 
         constexpr int PointsOfFan(int fan) {
             return kTable[fan > kLastFan ? kLastFan : fan];
         }
 
         const RuleSet& HongKong() {
-            static const RuleSet rules = [] {
-                const RulePreset* preset = FindRulePreset("hong-kong");
-                EXPECT_NE(preset, nullptr);
-                return preset != nullptr ? preset->rules : RuleSet{};
-            }();
+            static const RuleSet rules = HongKongSettings().rules;
             return rules;
         }
 
@@ -451,13 +446,13 @@ namespace BECore::Mahjong::Tests {
         const RuleSet& rules = HongKong();
         for (int fan = 0; fan <= 40; ++fan) {
             SCOPED_TRACE(fan);
-            EXPECT_EQ(TotalsOf(0, fan, kLimit, rules).score >= rules.play.minimumScore, fan >= kMinimumFan);
+            EXPECT_EQ(TotalsOf(0, fan, kLimit, rules).score >= rules.play.minimumScore, fan >= kHongKongMinimumFan);
         }
-        for (int fan = kMinimumFan; fan < kLastFan; ++fan) {
+        for (int fan = kHongKongMinimumFan; fan < kLastFan; ++fan) {
             SCOPED_TRACE(fan);
             EXPECT_LT(TotalsOf(0, fan, kLimit, rules).score, TotalsOf(0, fan + 1, kLimit, rules).score);
         }
-        EXPECT_EQ(rules.play.minimumScore, kTable[kMinimumFan]);
+        EXPECT_EQ(rules.play.minimumScore, kTable[kHongKongMinimumFan]);
     }
 
     TEST(HongKongScoreTest, TheLiteralsOfTheLimitRowsAreTheTablesValues) {

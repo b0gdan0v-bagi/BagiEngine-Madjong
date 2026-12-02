@@ -805,10 +805,7 @@ namespace BECore::Mahjong::Tests {
         // West wins on East's 5p with a pung of red dragons: 3 fan, the minimum of the preset. The local game plays the classic, so
         // only the room's settings tell the screen that the numbers are fan.
         ASSERT_NO_FATAL_FAILURE(StartRoom(kShortMatchHands, 3, false, "hong-kong"_intern));
-        const RulePreset* preset = FindRulePreset("hong-kong");
-        ASSERT_NE(preset, nullptr);
-        MahjongSettings settings;
-        ApplyPreset(settings, *preset);
+        const MahjongSettings settings = HongKongSettings();
         FixedWallSpec spec = QuietSpec();
         spec.hands[kSeat2] = "5p 5p Rd Rd Rd 4m 5m 6m 7s 8s 9s 2m 2m";
         spec.live = "5p 9m";

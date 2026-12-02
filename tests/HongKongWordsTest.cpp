@@ -20,16 +20,6 @@ namespace BECore::Mahjong::Tests {
         constexpr int kPaymentsPage = 11;
         constexpr int kHandEndPage = 6;
 
-        MahjongSettings HongKongSettings() {
-            const RulePreset* preset = FindRulePreset("hong-kong");
-            EXPECT_NE(preset, nullptr);
-            MahjongSettings settings;
-            if (preset != nullptr) {
-                ApplyPreset(settings, *preset);
-            }
-            return settings;
-        }
-
         UIStrings& OwnWords() {
             static UIStrings strings;
             static UIStrings& loaded = LoadShippedWords(strings);
@@ -175,6 +165,25 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(eastl::find(english.lines.begin(), english.lines.end(), String("A winning hand has to score at least 3 fan; one that scores less cannot win.")), english.lines.end());
         const RulesPage russian = FormatRulesPage(ShippedWords("ru"_intern), settings, kHandEndPage);
         EXPECT_NE(eastl::find(russian.lines.begin(), russian.lines.end(), String("Выигрышная рука должна набрать не меньше 3 фан; с меньшим счётом выиграть нельзя.")), russian.lines.end());
+    }
+
+    TEST(HongKongWordsTest, NoPageOfTheRulesCallsFanDoublesInEitherLanguage) {
+        const MahjongSettings settings = HongKongSettings();
+        for (const char* language : {"en", "ru"}) {
+            const UIStrings& strings = ShippedWords(PoolString::Intern(language));
+            for (int page = 0; page < RulesPageCount(); ++page) {
+                const RulesPage content = FormatRulesPage(strings, settings, page);
+                String text = content.title;
+                for (const String& line : content.lines) {
+                    AppendFormat(text, "\n{}", line);
+                }
+                for (const String& item : content.items) {
+                    AppendFormat(text, "\n{}", item);
+                }
+                EXPECT_EQ(text.find("double"), String::npos) << language << ", page " << page + 1 << ": " << text.c_str();
+                EXPECT_EQ(text.find("удвоен"), String::npos) << language << ", page " << page + 1 << ": " << text.c_str();
+            }
+        }
     }
 
     TEST(HongKongWordsTest, EveryPageFitsThePlateWithNoMissingWordInBothLanguagesAndAtAnyLimit) {

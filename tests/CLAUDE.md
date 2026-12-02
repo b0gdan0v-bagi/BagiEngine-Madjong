@@ -15,7 +15,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`) |
 | `OwnDrawsTestSupport.h` | views made by hand (no model) and rated discards |
 | `HintsTestSupport.h` | hints, coach, calling marks without a scene; `SwappedOthersModel` proves no peeking |
-| `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers, the classic payments |
+| `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers, the classic payments, `HongKongSettings()` and the preset's minimum (`kHongKongMinimumFan`) |
 | `ScoreTableTestSupport.h` | score tables from the text of a `<table>` element, over a base or whole; rules with such a table over the classic; the shipped classic table |
 | `RulesGoldenSupport.h` | the records of `golden/rules/`: their rule sets, line formats, first-difference messages, scripted hands, and the adapters (the one place a change of the rules' interface is met) |
 | `ShantenReference.h` | the search over a hand's readings that the shipped `Shanten` has to agree with; the seeded hands of the shanten tests (`HandMaker`) |

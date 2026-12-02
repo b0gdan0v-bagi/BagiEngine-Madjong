@@ -11,6 +11,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -731,10 +732,11 @@ namespace BECore::Mahjong::Tests {
     // ----- the rules in force -----
 
     TEST_F(MahjongEndScreenTest, AWonHandOfAFanPresetIsShownInFanInBothLanguagesAndOnlyTheWinnerHasAHandCell) {
-        const RulePreset* preset = FindRulePreset("hong-kong");
-        ASSERT_NE(preset, nullptr);
+        const MahjongSettings preset = HongKongSettings();
         MahjongSettings settings = _game->GetSettings();
-        ApplyPreset(settings, *preset);
+        settings.rules = preset.rules;
+        settings.flowers = preset.flowers;
+        settings.rulesName = preset.rulesName;
         _game->SetSettings(settings);
         bool sawWin = false;
         for (uint32_t seed = 1; seed <= 40 && !sawWin; ++seed) {

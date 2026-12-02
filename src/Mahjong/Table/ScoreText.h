@@ -85,7 +85,7 @@ namespace BECore::Mahjong {
      * settlement is applied (`Match::Scores()` plus `deltas`). The winds are those of the hand (`settlement.east`). `winnerHand` is
      * `Hand().GetHand(winner)` when the caller has it (all hands are face up once a hand is over); tiles the hand does not know (a
      * display hand in a room) are left out of `winningTiles`. The rules and the limit of `settings` say what the lines count: under a
-     * table in fan the lines and the summary are in fan ("5 fan = 32 points"), the hand column holds the winner's points only and `-`
+     * table in fan the lines and the summary are in fan ("5 fan = 24 points"), the hand column holds the winner's points only and `-`
      * for the others (no payment reads another seat's number); the classic's text is the one it always was.
      */
     [[nodiscard]] ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who,

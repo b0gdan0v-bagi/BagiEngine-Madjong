@@ -3,26 +3,13 @@
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 /// Four computer seats under `hong-kong`, whole short matches: they choose from what `LegalActions` lists, so none is refused, and every
 /// won hand reaches 3 fan. Debug takes seconds per level (the share of `ToolsTests`, `tests/CLAUDE.md`); the rate of wins is the arena's.
 namespace BECore::Mahjong::Tests {
 
     namespace {
-
-        constexpr int kMinimumFan = 3;
-        /// The points of 3 fan, which is the minimum of the preset.
-        constexpr int kMinimumScore = 8;
-
-        MahjongSettings SettingsOf() {
-            const RulePreset* preset = FindRulePreset("hong-kong");
-            EXPECT_NE(preset, nullptr);
-            MahjongSettings settings;
-            if (preset != nullptr) {
-                ApplyPreset(settings, *preset);
-            }
-            return settings;
-        }
 
         /// The matches of the computer seats: short ones (a round of hands), the seed per match from `kFirstSeed`.
         constexpr int kMatches = 40;
@@ -35,7 +22,7 @@ namespace BECore::Mahjong::Tests {
         /// `kMatches` matches of four computers of `level` played out: no refusal, and every won hand is a win of the preset.
         PlayedBatch PlayBatch(int level) {
             PlayedBatch batch;
-            MahjongSettings settings = SettingsOf();
+            MahjongSettings settings = HongKongSettings();
             settings.handsPerMatch = kRoundsPerMatch;
             for (int index = 0; index < kMatches; ++index) {
                 const uint32_t seed = kFirstSeed + static_cast<uint32_t>(index);
@@ -56,8 +43,8 @@ namespace BECore::Mahjong::Tests {
                     ++batch.won;
                     const ScoreBreakdown& win = settlement.breakdowns[settlement.winner];
                     EXPECT_TRUE(win.won);
-                    EXPECT_TRUE(win.doubles >= kMinimumFan || win.limitHand.has_value()) << "fan " << win.doubles;
-                    EXPECT_GE(win.score, kMinimumScore);
+                    EXPECT_TRUE(win.doubles >= kHongKongMinimumFan || win.limitHand.has_value()) << "fan " << win.doubles;
+                    EXPECT_GE(win.score, kHongKongMinimumScore);
                     EXPECT_GT(settlement.deltas[settlement.winner], 0);
                     for (Seat seat = 0; seat < kSeatCount; ++seat) {
                         if (seat != settlement.winner) {
@@ -71,15 +58,15 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(HongKongPlayTest, ComputersOfTheWeakestLevelFinishMatchesWithWinsOfThreeFan) {
+    TEST(HongKongComputerTest, ComputersOfTheWeakestLevelFinishMatchesWithWinsOfThreeFan) {
         EXPECT_GT(PlayBatch(1).won, 0);
     }
 
-    TEST(HongKongPlayTest, ComputersOfALevelOfFiveFinishMatchesWithWinsOfThreeFan) {
+    TEST(HongKongComputerTest, ComputersOfALevelOfFiveFinishMatchesWithWinsOfThreeFan) {
         EXPECT_GT(PlayBatch(5).won, 0);
     }
 
-    TEST(HongKongPlayTest, ComputersOfALevelOfSevenFinishMatchesWithWinsOfThreeFan) {
+    TEST(HongKongComputerTest, ComputersOfALevelOfSevenFinishMatchesWithWinsOfThreeFan) {
         EXPECT_GT(PlayBatch(7).won, 0);
     }
 

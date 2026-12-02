@@ -20,22 +20,11 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr int kMinimumFan = 3;
-        /// The points of 3 fan, which is the minimum of the preset (`totals.raw`).
-        constexpr int kMinimumScore = 8;
         constexpr int kNoMinimum = 0;
-
-        const RulePreset& HongKongPreset() {
-            const RulePreset* preset = FindRulePreset("hong-kong");
-            EXPECT_NE(preset, nullptr);
-            static const RulePreset kEmpty;
-            return preset != nullptr ? *preset : kEmpty;
-        }
 
         /// The settings of the preset (it plays with the flowers), the minimum replaced when `minimum` is given.
         MahjongSettings SettingsOf(Optional<int> minimum = {}) {
-            MahjongSettings settings;
-            ApplyPreset(settings, HongKongPreset());
+            MahjongSettings settings = HongKongSettings();
             if (minimum.has_value()) {
                 settings.rules.play.minimumScore = *minimum;
             }
@@ -121,8 +110,8 @@ namespace BECore::Mahjong::Tests {
 
         /// The win of the case is refused at 2 fan, listed and taken at 3, with no declaration, and the finished hand pays the minimum.
         void ExpectTheMinimumDecides(const WinCase& testCase, Optional<HandError> refusal = {}) {
-            ASSERT_EQ(FanOf(testCase, false), kMinimumFan - 1);
-            ASSERT_EQ(FanOf(testCase, true), kMinimumFan);
+            ASSERT_EQ(FanOf(testCase, false), kHongKongMinimumFan - 1);
+            ASSERT_EQ(FanOf(testCase, true), kHongKongMinimumFan);
 
             HandModel two = testCase.position(false, {});
             EXPECT_FALSE(Has(two.LegalActions(testCase.winner), testCase.action));
@@ -143,7 +132,7 @@ namespace BECore::Mahjong::Tests {
             PassAll(three);
             ASSERT_TRUE(three.Result().has_value());
             EXPECT_EQ(three.Result()->winner, testCase.winner);
-            EXPECT_EQ(SettleHand(three).scores[testCase.winner], kMinimumScore);
+            EXPECT_EQ(SettleHand(three).scores[testCase.winner], kHongKongMinimumScore);
         }
 
         /// A hand saved before a win and restored lists what the hand lists and settles as it does; so does the finished hand.
@@ -183,8 +172,8 @@ namespace BECore::Mahjong::Tests {
                     if (copy.Result().has_value() && copy.Result()->winner == seat) {
                         ++tried;
                         const ScoreBreakdown breakdown = ScoreSeat(MakeWinInput(copy, *copy.Result()));
-                        EXPECT_TRUE(breakdown.doubles >= kMinimumFan || breakdown.limitHand.has_value());
-                        EXPECT_GE(breakdown.score, kMinimumScore);
+                        EXPECT_TRUE(breakdown.doubles >= kHongKongMinimumFan || breakdown.limitHand.has_value());
+                        EXPECT_GE(breakdown.score, kHongKongMinimumScore);
                     }
                 }
             }
@@ -195,7 +184,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HongKongPlayTest, ThePresetAsksThreeFanAndNoDeclaration) {
         const MahjongSettings settings = SettingsOf();
-        EXPECT_EQ(settings.rules.play.minimumScore, kMinimumScore);
+        EXPECT_EQ(settings.rules.play.minimumScore, kHongKongMinimumScore);
         EXPECT_FALSE(settings.rules.play.callingRequired);
         EXPECT_TRUE(AsksMinimum(settings.rules));
     }
@@ -260,15 +249,15 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const TableView view = MakeTableView(model, seat);
             EXPECT_TRUE(view.rules == model.GetSettings().rules) << seat;
-            EXPECT_EQ(view.rules.play.minimumScore, kMinimumScore);
+            EXPECT_EQ(view.rules.play.minimumScore, kHongKongMinimumScore);
             EXPECT_EQ(AssumedLimit(view.rules), kDefaultLimit);
             ScoreBreakdown win;
             win.won = true;
-            win.doubles = kMinimumFan - 1;
-            win.score = kMinimumScore / 4;
+            win.doubles = kHongKongMinimumFan - 1;
+            win.score = kHongKongMinimumScore / 4;
             EXPECT_FALSE(ReachesMinimum(view.rules, win));
-            win.doubles = kMinimumFan;
-            win.score = kMinimumScore;
+            win.doubles = kHongKongMinimumFan;
+            win.score = kHongKongMinimumScore;
             EXPECT_TRUE(ReachesMinimum(view.rules, win));
         }
     }

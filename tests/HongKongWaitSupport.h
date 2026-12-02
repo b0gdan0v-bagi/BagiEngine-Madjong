@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
 #include <tests/OwnDrawsTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 /// The positions of `HongKongWaitTest` and `HongKongHintsTest`: views made by hand (no model) of a seat that waits under the rules of
 /// `hong-kong`. An open pung of 5p has no fan of its own and one of white dragons has 1, a self-draw and "no flower" add 1 each, so the
@@ -13,13 +14,7 @@
 namespace BECore::Mahjong::Tests {
 
     inline RuleSet HongKongRules() {
-        const RulePreset* preset = FindRulePreset("hong-kong");
-        EXPECT_NE(preset, nullptr);
-        MahjongSettings settings;
-        if (preset != nullptr) {
-            ApplyPreset(settings, *preset);
-        }
-        return settings.rules;
+        return HongKongSettings().rules;
     }
 
     inline void AddOpenPung(TableView& view, const char* tile) {

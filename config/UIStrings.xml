@@ -224,6 +224,9 @@
         <string key="rules.tiles.line5" text="By their numbers bonus tiles match {east}, {south}, {west}, {north}. One of your own wind or the round wind adds to your doubles; one that is both counts twice."/>
         <string key="rules.tiles.line5.ownOnly" text="By their numbers bonus tiles match {east}, {south}, {west}, {north}. One of your own wind adds to your doubles."/>
         <string key="rules.tiles.line5.roundOnly" text="By their numbers bonus tiles match {east}, {south}, {west}, {north}. One of the round wind adds to your doubles."/>
+        <string key="rules.tiles.line5.fan" text="By their numbers bonus tiles match {east}, {south}, {west}, {north}. One of your own wind or the round wind adds to your fan; one that is both counts twice."/>
+        <string key="rules.tiles.line5.ownOnly.fan" text="By their numbers bonus tiles match {east}, {south}, {west}, {north}. One of your own wind adds to your fan."/>
+        <string key="rules.tiles.line5.roundOnly.fan" text="By their numbers bonus tiles match {east}, {south}, {west}, {north}. One of the round wind adds to your fan."/>
         <string key="rules.sets.title" text="Sets and a winning hand"/>
         <string key="rules.sets.line1" text="A winning hand is {winning} tiles: four sets and a pair. You hold {dealt} tiles and win with the one tile that completes them."/>
         <string key="rules.sets.line2" text="A chow is three tiles of one suit in a row; it never uses honours and never wraps round from a nine to a one."/>
@@ -272,6 +275,7 @@
         <string key="rules.end.line3" text="A drawn hand is played again with the same dealer and does not count as a hand of the match."/>
         <string key="rules.end.line3.counted" text="A drawn hand counts as a hand of the match, and the deal moves on to the next seat."/>
         <string key="rules.end.line4" text="After a hand the score table shows what each seat scored and, after a win, the winner's lines and the change of points; press {nextHand} to go on."/>
+        <string key="rules.end.line4.fan" text="After a hand the table shows each seat's score and, after a win, the winner's lines in fan; the hand column is the winner's alone. Press {nextHand} to go on."/>
         <string key="rules.end.minimum" text="A winning hand has to score at least {minimum} points; one that scores less cannot win."/>
         <string key="rules.end.minimum.fan" text="A winning hand has to score at least {minimumFan} fan; one that scores less cannot win."/>
         <string key="rules.fan.title" text="Fan"/>
@@ -286,7 +290,7 @@
         <string key="rules.fan.rows.line3" text="A tile drawn from the wall, a win on the replacement of a kong, on the last tile and by robbing a kong, and a hand with no bonus tile are fan of their own."/>
         <string key="rules.fan.shape.title" text="Fan of hands"/>
         <string key="rules.fan.shape.line1" text="A hand may hold several patterns and scores the fan of each. Some patterns count only what they add to the sets and the suit they hold: those lines count too."/>
-        <string key="rules.fan.shape.line2" text="The patterns are in order of fan and go on on the next page. A limit hand scores its fan alone, with no line of sets or of the win."/>
+        <string key="rules.fan.shape.line2" text="The patterns are in order of fan and go on on the next page. A limit hand is listed by its fan; the lines of its sets count as well."/>
         <string key="rules.fan.more.title" text="Fan of hands, continued"/>
         <string key="rules.fan.more.line1" text="The patterns of the most fan. A hand of the same fan keeps the order of the rules."/>
         <string key="rules.fan.pay.selfDraw" text="A self-draw: each of the other three seats pays the winner the points of the table times {each}."/>
@@ -682,6 +686,9 @@
         <string key="rules.tiles.line5" text="По номерам бонусные кости отвечают ветрам: {east}, {south}, {west}, {north}. Кость своего ветра или ветра раунда добавляет удвоения, кость обоих сразу — дважды."/>
         <string key="rules.tiles.line5.ownOnly" text="По номерам бонусные кости отвечают ветрам: {east}, {south}, {west}, {north}. Кость своего ветра добавляет удвоения."/>
         <string key="rules.tiles.line5.roundOnly" text="По номерам бонусные кости отвечают ветрам: {east}, {south}, {west}, {north}. Кость ветра раунда добавляет удвоения."/>
+        <string key="rules.tiles.line5.fan" text="По номерам бонусные кости отвечают ветрам: {east}, {south}, {west}, {north}. Кость своего ветра или ветра раунда добавляет фан; кость обоих сразу — дважды."/>
+        <string key="rules.tiles.line5.ownOnly.fan" text="По номерам бонусные кости отвечают ветрам: {east}, {south}, {west}, {north}. Кость своего ветра добавляет фан."/>
+        <string key="rules.tiles.line5.roundOnly.fan" text="По номерам бонусные кости отвечают ветрам: {east}, {south}, {west}, {north}. Кость ветра раунда добавляет фан."/>
         <string key="rules.sets.title" text="Наборы и выигрышная рука"/>
         <string key="rules.sets.line1" text="Выигрышная рука — это {winning} костей: четыре набора и пара. В руке {dealt} костей, а выигрывает кость, которая их завершает."/>
         <string key="rules.sets.line2" text="Чи — три кости одной масти подряд; из почётных костей чи не бывает, и он не заворачивается с девятки на единицу."/>
@@ -730,6 +737,7 @@
         <string key="rules.end.line3" text="Ничья переигрывается с тем же сдающим и не засчитывается как раздача матча."/>
         <string key="rules.end.line3.counted" text="Ничья засчитывается как раздача матча, и сдача переходит к следующему месту."/>
         <string key="rules.end.line4" text="После раздачи таблица показывает очки каждого места, а после выигрыша ещё строки победителя и изменение очков; нажмите {nextHand}, чтобы идти дальше."/>
+        <string key="rules.end.line4.fan" text="После раздачи таблица показывает очки мест и строки победителя в фан; в столбце руки только очки победителя. Нажмите {nextHand}, чтобы идти дальше."/>
         <string key="rules.end.minimum" text="Выигрышная рука должна набрать не меньше {minimum} очков; с меньшим счётом выиграть нельзя."/>
         <string key="rules.end.minimum.fan" text="Выигрышная рука должна набрать не меньше {minimumFan} фан; с меньшим счётом выиграть нельзя."/>
         <string key="rules.fan.title" text="Фан"/>
@@ -744,7 +752,7 @@
         <string key="rules.fan.rows.line3" text="Кость из стены, победа на замене после конга, на последней кости и ограблением конга, а также рука без бонусных костей — это отдельные фан."/>
         <string key="rules.fan.shape.title" text="Фан за руки"/>
         <string key="rules.fan.shape.line1" text="В руке может быть несколько комбинаций, и считается фан каждой. Некоторые считают только то, что добавляют к наборам и масти в них: эти строки тоже считаются."/>
-        <string key="rules.fan.shape.line2" text="Комбинации идут по возрастанию фан и продолжаются на следующей странице. Лимитная рука даёт только свой фан, без строк наборов и победы."/>
+        <string key="rules.fan.shape.line2" text="Комбинации идут по возрастанию фан и продолжаются на следующей странице. Лимитная рука указана по своим фан; строки её наборов тоже считаются."/>
         <string key="rules.fan.more.title" text="Фан за руки, продолжение"/>
         <string key="rules.fan.more.line1" text="Комбинации с наибольшим фан. Руки с одинаковым фан идут в порядке правил."/>
         <string key="rules.fan.pay.selfDraw" text="Своя кость: каждое из трёх других мест платит победителю очки таблицы, умноженные на {each}."/>

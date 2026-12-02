@@ -418,11 +418,7 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         const RuleSet& HongKongRules() {
-            static const RuleSet rules = [] {
-                const RulePreset* preset = FindRulePreset("hong-kong");
-                EXPECT_NE(preset, nullptr);
-                return preset != nullptr ? preset->rules : RuleSet{};
-            }();
+            static const RuleSet rules = HongKongSettings().rules;
             return rules;
         }
 

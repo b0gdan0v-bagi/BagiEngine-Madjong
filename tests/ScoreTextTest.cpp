@@ -67,17 +67,6 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// A settlement that East wins by a self-draw with the given lines; the payments are made up and add up to zero.
-        /// The settings of the shipped preset `hong-kong`, whose table counts fan.
-        MahjongSettings HongKongSettings() {
-            const RulePreset* preset = FindRulePreset("hong-kong");
-            EXPECT_NE(preset, nullptr);
-            MahjongSettings settings;
-            if (preset != nullptr) {
-                ApplyPreset(settings, *preset);
-            }
-            return settings;
-        }
-
         HandSettlement MadeUpWin(const Vector<ScoreLine>& lines) {
             HandSettlement settlement;
             settlement.kind = ResultKind::Win;
