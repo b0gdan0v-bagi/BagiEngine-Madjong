@@ -189,15 +189,22 @@ namespace BECore::Mahjong {
         if (ActorIsPerson()) {
             return std::unexpected(HandError::NotYourTurn);
         }
+        ComputerStepJob job;
+        job._version = _version;
+        job._starts = _starts;
+        if (_script != nullptr) {
+            job._actor = Actor();
+            job._decision.action = _script->Action(_match.Hand(), job._actor);
+            if (job.Ready()) {
+                return job;
+            }
+        }
         std::expected<ComputerTable::BegunStep, HandError> begun = _table->BeginStep(_match.Hand());
         if (!begun) {
             return std::unexpected(begun.error());
         }
-        ComputerStepJob job;
         job._actor = begun->actor;
         job._decision = std::move(begun->decision);
-        job._version = _version;
-        job._starts = _starts;
         return job;
     }
 

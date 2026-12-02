@@ -542,6 +542,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Text("Setup", "SeatCaption0"), "Seat 1");
         EXPECT_EQ(Text("Setup", "Seat3Computer"), "Computer");
         EXPECT_EQ(Text("Setup", "Start"), "Start");
+        EXPECT_EQ(Text("Setup", "SetupTutorial"), "?");
+        EXPECT_EQ(ShownTooltip(Element("Setup", "SetupTutorial")), "Tutorial");
 
         ASSERT_TRUE(_game->SetLanguage("ru"_intern));
         Draw();
@@ -551,6 +553,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Text("Setup", "Seat1Person"), "Человек");
         EXPECT_EQ(Text("Setup", "Seat3Computer"), "Компьютер");
         EXPECT_EQ(Text("Setup", "Start"), "Начать");
+        EXPECT_EQ(ShownTooltip(Element("Setup", "SetupTutorial")), "Обучение");
         EXPECT_EQ(SeatKindVar(1), "computer") << "the values of the segments are ids, not words";
     }
 

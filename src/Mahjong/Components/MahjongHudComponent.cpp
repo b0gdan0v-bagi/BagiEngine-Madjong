@@ -19,6 +19,7 @@
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineWords.h>
@@ -137,7 +138,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, Practice, HandOver, Standings, Cover)
+        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, Practice, Tutorial, HandOver, Standings, Cover)
 
         /// The screen the next Escape or Back goes to, the topmost by the layers of the node files; the online pages are not the HUD's.
         BackScreen TopBackScreen(const MahjongGame& game) {
@@ -150,11 +151,17 @@ namespace BECore::Mahjong {
             if (game.IsOptionsOpen()) {
                 return BackScreen::Options;
             }
+            if (const MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive(); tutorial != nullptr && tutorial->IsOffering()) {
+                return BackScreen::Tutorial;  // the offer lies over `Setup`
+            }
             if (game.IsSetupOpen()) {
                 return BackScreen::Setup;
             }
             if (game.IsPracticeOpen()) {
                 return BackScreen::Practice;  // before the end screens and the cover: those of the local table are not up under it
+            }
+            if (game.IsTutorialOpen()) {
+                return BackScreen::Tutorial;  // before its score table, whose button is hidden
             }
             if (game.GetSession().GetPhase() == SessionPhase::HandOver) {
                 return BackScreen::HandOver;
@@ -298,7 +305,7 @@ namespace BECore::Mahjong {
         PublishEndScreens(game);
         PublishRules(game);
         PublishReview(game);
-        PublishPractice(game);
+        PublishOwnTables(game);
         ApplyValues();
         const bool wantsBack = game != nullptr && TopBackScreen(*game) != BackScreen::None && !LeavesBackToSystem(*game);
         _back.Sync(wantsBack, [this] {
@@ -576,10 +583,10 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MahjongHudComponent::ShowHandOver(bool shown) {
+    void MahjongHudComponent::ShowHandOver(bool shown, bool buttons) {
         Scene& scene = GetScene();
         UICanvasComponent::SetVisibleByName(scene, Ids::HandOver, shown);
-        UICanvasComponent::SetVisibleByName(scene, Ids::HandOverAction, shown);
+        UICanvasComponent::SetVisibleByName(scene, Ids::HandOverAction, buttons);
         if (!shown) {
             SetNextHandDisabled(false);  // a room's ready check is over with the plate
         }
@@ -590,14 +597,14 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::ShowHudMenu() {
         const MahjongGame* game = MahjongGame::GetActive();
-        const bool covered = game != nullptr && (game->IsReviewOpen() || game->IsPracticeOpen());
+        const bool covered = game != nullptr && (game->IsReviewOpen() || game->IsPracticeOpen() || game->IsTutorialOpen());
         UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown && !covered);
     }
 
-    void MahjongHudComponent::PublishPractice(const MahjongGame* game) {
-        const bool open = game != nullptr && game->IsPracticeOpen();
-        if (open != _practiceShown) {
-            _practiceShown = open;
+    void MahjongHudComponent::PublishOwnTables(const MahjongGame* game) {
+        const bool open = game != nullptr && (game->IsPracticeOpen() || game->IsTutorialOpen());
+        if (open != _ownTableShown) {
+            _ownTableShown = open;
             ShowHudMenu();
         }
     }
@@ -783,9 +790,11 @@ namespace BECore::Mahjong {
         // above are published at once
         const MahjongTableComponent* table = MahjongTableComponent::GetActive();
         const bool handOverShown = handOver && (table == nullptr || !table->HandOverHeld()) && !game->IsReviewOpen();
-        if (handOverShown != _handOverShown) {
+        const bool buttonsShown = handOverShown && !game->IsTutorialOpen();  // the tutorial's score table is only read
+        if (handOverShown != _handOverShown || buttonsShown != _handOverButtonsShown) {
             _handOverShown = handOverShown;
-            ShowHandOver(handOverShown);
+            _handOverButtonsShown = buttonsShown;
+            ShowHandOver(handOverShown, buttonsShown);
         }
         if (matchOver != _facts.matchOver) {
             HudFacts facts = _facts;
@@ -828,6 +837,11 @@ namespace BECore::Mahjong {
                 break;
             case BackScreen::Practice:
                 game->ClosePractice();
+                break;
+            case BackScreen::Tutorial:
+                if (MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive()) {
+                    tutorial->RequestSkip();  // applied at its update: the end of a tutorial changes what listens
+                }
                 break;
             case BackScreen::HandOver: {
                 const MahjongTableComponent* table = MahjongTableComponent::GetActive();
@@ -893,6 +907,10 @@ namespace BECore::Mahjong {
             return;
         }
         const StringView action = event.action.ToStringView();
+        // The buttons of these are hidden in the tutorial: nothing leads around its script, not even an event of a control client
+        if (game->IsTutorialOpen() && (action == kNewGameAction || action == kOptionsAction || action == kNextHandAction || action == kReviewAction)) {
+            return;
+        }
         if (action == kNewGameAction) {
             PressNewGame(*game);
             return;

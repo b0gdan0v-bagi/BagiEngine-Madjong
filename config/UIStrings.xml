@@ -211,6 +211,30 @@
         <string key="practice.myMatches" text="My matches"/>
         <string key="practice.newDeals" text="New deals"/>
         <string key="practice.noPositions" text="No positions in your matches yet"/>
+        <string key="tutorial.next" text="Next"/>
+        <string key="tutorial.skip" text="Skip"/>
+        <string key="tutorial.press.click" text="click it"/>
+        <string key="tutorial.press.tapTwice" text="tap it twice"/>
+        <string key="tutorial.offer" text="New here: press {next} for one guided hand, or {skip} to play at once."/>
+        <string key="tutorial.welcome" text="One hand, step by step. The goal of mahjong is a hand of four sets and a pair."/>
+        <string key="tutorial.goal" text="A set is three equal tiles or a run of three in one suit. Tiles still needed to win: {needed}."/>
+        <string key="tutorial.draw" text="You drew a tile that fits nothing. Discard {tile}: {press}."/>
+        <string key="tutorial.others" text="The others play in turn. Their discards lie in the middle, and some you may take."/>
+        <string key="tutorial.pung" text="{from} discarded {tile}, and you hold two of them. Press {pung} to take it."/>
+        <string key="tutorial.afterPung" text="Your set lies face up. Now discard without drawing: {tile}, {press}."/>
+        <string key="tutorial.waitChow" text="Wait for your turn. A chow, a run of three, takes a tile only from the player before you."/>
+        <string key="tutorial.chow" text="{from} plays right before you. Take {tile} into a run: press {chow}."/>
+        <string key="tutorial.afterChow" text="Two sets are laid out. Discard {tile}: {press}."/>
+        <string key="tutorial.waitKong" text="Watch the others until your turn comes."/>
+        <string key="tutorial.kong" text="You drew the fourth {tile}. Press {kong}: a hidden set of four, and a spare tile for it."/>
+        <string key="tutorial.declare" text="One tile short of a win! To win you have to say so first: press {declare}."/>
+        <string key="tutorial.declareDiscard" text="With {declare} on, discard {tile}: {press}."/>
+        <string key="tutorial.waits" text="Your hand waits for: {waits}. Copies you cannot see: {copies}."/>
+        <string key="tutorial.waitWin" text="Now wait: a discard of a tile you wait for wins the hand."/>
+        <string key="tutorial.win" text="{from} discarded {tile}, a tile you wait for. Press {win}"/>
+        <string key="tutorial.score" text="You won. Points: {points}. Doubles: {doubles}. Your score: {score}."/>
+        <string key="tutorial.why" text="Pungs and kongs bring points, chows none. A set of dragons doubles the sum. The table names each line."/>
+        <string key="tutorial.farewell" text="That was one hand of a match. To train your discards, open {options} and press {practice}."/>
         <string key="rules.back" text="Back"/>
         <string key="rules.next" text="Next"/>
         <string key="rules.close" text="Close"/>
@@ -360,6 +384,8 @@
         <string key="setup.start" text="Start"/>
         <string key="setup.continue" text="Continue"/>
         <string key="setup.online" text="Online"/>
+        <string key="setup.tutorial" text="Tutorial"/>
+        <string key="setup.tutorialGlyph" text="?"/>
         <string key="hud.options" text="Options"/>
         <string key="options.title" text="Options"/>
         <string key="options.back" text="Back"/>
@@ -674,6 +700,30 @@
         <string key="practice.myMatches" text="Мои матчи"/>
         <string key="practice.newDeals" text="Новые раздачи"/>
         <string key="practice.noPositions" text="В ваших матчах пока нет позиций"/>
+        <string key="tutorial.next" text="Далее"/>
+        <string key="tutorial.skip" text="Пропустить"/>
+        <string key="tutorial.press.click" text="нажмите на неё"/>
+        <string key="tutorial.press.tapTwice" text="коснитесь её дважды"/>
+        <string key="tutorial.offer" text="Впервые здесь: «{next}» начнёт раздачу с подсказками, «{skip}» сразу к игре."/>
+        <string key="tutorial.welcome" text="Одна раздача по шагам. Цель в маджонге: рука из четырёх наборов и пары."/>
+        <string key="tutorial.goal" text="Набор: три одинаковые кости или три подряд одной масти. Не хватает костей до победы: {needed}."/>
+        <string key="tutorial.draw" text="Взята кость, которая никуда не подходит. Сбросьте «{tile}»: {press}."/>
+        <string key="tutorial.others" text="Ходят остальные. Их сбросы лежат в середине, и некоторые кости можно взять."/>
+        <string key="tutorial.pung" text="{from} сбрасывает «{tile}», а у вас таких две. Нажмите «{pung}», чтобы взять."/>
+        <string key="tutorial.afterPung" text="Набор лежит открытым. Теперь сброс без взятия из стены: «{tile}», {press}."/>
+        <string key="tutorial.waitChow" text="Ждите хода. Чи, три подряд, берёт кость только у игрока перед вами."/>
+        <string key="tutorial.chow" text="{from} ходит перед вами. Возьмите «{tile}» в ряд: нажмите «{chow}»."/>
+        <string key="tutorial.afterChow" text="Выложены два набора. Сбросьте «{tile}»: {press}."/>
+        <string key="tutorial.waitKong" text="Следите за остальными, пока не придёт ваш ход."/>
+        <string key="tutorial.kong" text="Пришла четвёртая «{tile}». Нажмите «{kong}»: закрытый набор из четырёх и запасная кость."/>
+        <string key="tutorial.declare" text="До победы одна кость! Об этом нужно объявить заранее: нажмите «{declare}»."/>
+        <string key="tutorial.declareDiscard" text="Пока «{declare}» включена, сбросьте «{tile}»: {press}."/>
+        <string key="tutorial.waits" text="Рука ждёт: {waits}. Невидимых вам копий: {copies}."/>
+        <string key="tutorial.waitWin" text="Теперь ждите: сброс ожидаемой кости даст победу."/>
+        <string key="tutorial.win" text="{from} сбрасывает «{tile}», вашу кость. Нажмите «{win}»"/>
+        <string key="tutorial.score" text="Победа. Очки: {points}. Удвоений: {doubles}. Ваш счёт: {score}."/>
+        <string key="tutorial.why" text="Пуны и конги дают очки, чи не дают. Набор драконов удваивает сумму. Все строки есть в таблице."/>
+        <string key="tutorial.farewell" text="Это была одна раздача матча. Тренировать сброс: «{options}», затем «{practice}»."/>
         <string key="rules.back" text="Назад"/>
         <string key="rules.next" text="Далее"/>
         <string key="rules.close" text="Закрыть"/>
@@ -823,6 +873,8 @@
         <string key="setup.start" text="Начать"/>
         <string key="setup.continue" text="Продолжить"/>
         <string key="setup.online" text="По сети"/>
+        <string key="setup.tutorial" text="Обучение"/>
+        <string key="setup.tutorialGlyph" text="?"/>
         <string key="hud.options" text="Настройки"/>
         <string key="options.title" text="Настройки"/>
         <string key="options.back" text="Назад"/>

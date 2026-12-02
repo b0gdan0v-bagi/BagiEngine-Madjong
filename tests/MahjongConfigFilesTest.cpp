@@ -1,11 +1,14 @@
 #include <BECore/Application/ApplicationConfig.h>
 #include <BECore/Resource/TextureLibrary.h>
 #include <BECore/Scene/SceneManager.h>
+#include <BECore/Tutorial/TutorialData.h>
 #include <BECore/Values/ValueLinkScope.h>
 #include <Common/ConfigFilesCheck.h>
 #include <Common/EngineEnvironment.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Table/HudValues.h>
+#include <Mahjong/Table/TutorialFacts.h>
+#include <Mahjong/Table/TutorialScript.h>
 #include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
 
@@ -31,6 +34,12 @@ namespace BECore::Mahjong::Tests {
                  HudValues{}.Deserialize(d);
              }},
             {"MahjongOnlineConfig", [](IDeserializer& d) { OnlineServerConfig{}.Deserialize(d); }},
+            {"MahjongTutorial",
+             [](IDeserializer& d) {
+                 const ValueLinkScope scope(kTutorialStepsName);
+                 TutorialLibrary{}.Deserialize(d);
+             }},
+            {"MahjongTutorialHand", [](IDeserializer& d) { TutorialHandFile{}.Deserialize(d); }},
         };
         const Vector<BECore::Tests::HandReadConfig> byHand{
             {"TableLayout", "ParseTableLayoutSpec, strict itself; TableLayoutSpecTest.TheShippedFileParsesWithNoError"},

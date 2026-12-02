@@ -2,10 +2,17 @@
 
 #include <BECore/Format/Format.h>
 #include <BECore/PoolString/PoolString.h>
+#include <BECore/PoolString/StaticPoolString.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/UI/UICanvasComponent.h>
 
 namespace BECore::Mahjong {
+
+    /// The two nodes of the action buttons (the names of the scene files); one is shown at a time.
+    struct ActionNodes {
+        static constexpr auto actions = "Actions"_intern;
+        static constexpr auto compact = "ActionsCompact"_intern;
+    };
 
     /// The canvas on the node @p nodeName, a child of the root of @p scene; null when the scene has no such node or the node no canvas.
     [[nodiscard]] inline IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {

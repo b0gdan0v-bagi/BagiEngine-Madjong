@@ -151,6 +151,14 @@ namespace BECore::Mahjong {
         virtual void OnPersonMove(const TableView& before, const HandAction& action, const MoveContext& context) = 0;
     };
 
+    /// What the computer seats do when the hand is written in advance (`TableSession::SetComputerScript`).
+    class IComputerScript {
+    public:
+        virtual ~IComputerScript() = default;
+        /// The action of `actor`, a computer, on `hand`; nullopt leaves the step to the player of the seat.
+        [[nodiscard]] virtual Optional<HandAction> Action(const HandModel& hand, Seat actor) = 0;
+    };
+
     /**
      * @brief The one object every front end drives: a `Match` with the seats set up as people and computers. Plain C++, no scene.
      *        The contract: `Game/CLAUDE.md` ("Table session").
@@ -271,6 +279,12 @@ namespace BECore::Mahjong {
             _observer = observer;
         }
 
+        /// Who is asked for a computer's action before its player; null (the default) for nobody. Not owned: it outlives its use by the
+        /// session. Its answer is a job that is `Ready()` and draws no rng; the action is applied, logged and refused as a player's is.
+        void SetComputerScript(IComputerScript* script) noexcept {
+            _script = script;
+        }
+
         /// `MatchOver` before the first start, too.
         [[nodiscard]] SessionPhase GetPhase() const noexcept;
         [[nodiscard]] const SeatSetup& Seats() const noexcept {
@@ -356,6 +370,7 @@ namespace BECore::Mahjong {
         uint64_t _starts = 0;
         IMatchLogSink* _sink = nullptr;
         IPersonMoveObserver* _observer = nullptr;
+        IComputerScript* _script = nullptr;
         MatchLogOrigin _origin;
         bool _remote = false;
         SeatNames _names;
