@@ -1,5 +1,7 @@
 #include "RuleQuestions.h"
 
+#include <Mahjong/Game/ComputerView.h>
+#include <Mahjong/Game/OwnDrawsValue.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/ScoreTable.h>
 
@@ -57,6 +59,39 @@ namespace BECore::Mahjong {
                 }
             }
             return false;
+        }
+
+        bool IsOneSuitLine(const ScoreLine& line) noexcept {
+            return line.kind == ScoreKind::OneSuitWithHonours || line.kind == ScoreKind::OneSuitNoHonours;
+        }
+
+        /// The typical hand of `OneSuitPayoffsOf`, won by a discard.
+        ScoreInput TypicalOneSuitHand(const RuleSet& rules) {
+            ScoreInput input;
+            input.seatWind = Wind::South;
+            input.roundWind = Wind::East;
+            input.limit = AssumedLimit(rules);
+            input.rules = rules;
+
+            const Tile north = Tile::FromWind(static_cast<int>(Wind::North));
+            Meld pung;
+            pung.kind = MeldKind::Pung;
+            pung.first = north;
+            pung.fromDiscard = true;
+            pung.claimed = north;
+            input.hand.melds.push_back(pung);
+
+            for (int rank = 1; rank <= kRanksPerSuit; ++rank) {
+                input.hand.AddConcealed(Tile::Suited(TileSuit::Bamboo, rank));
+            }
+            input.hand.AddConcealed(Tile::Suited(TileSuit::Bamboo, 5));
+            input.hand.AddConcealed(Tile::Suited(TileSuit::Bamboo, 5));
+
+            input.won = true;
+            input.result.kind = ResultKind::Win;
+            input.result.source = WinSource::Discard;
+            input.result.winningTile = Tile::Suited(TileSuit::Bamboo, 6);
+            return input;
         }
 
     }  // namespace
@@ -298,6 +333,37 @@ namespace BECore::Mahjong {
         scored.doubles = win.doubles;
         scored.score = win.score;
         return table->win.minimumMet.value.Evaluate(MakeScoreMinimumMetContext(rules, scored));
+    }
+
+    OneSuitPayoffs OneSuitPayoffsOf(const RuleSet& rules) {
+        OneSuitPayoffs payoffs;
+        const ScoreInput input = TypicalOneSuitHand(rules);
+        const ScoreBreakdown with = ScoreSeat(input);
+        // The twin: the same hand scored as it is, less what the one-suit lines gave.
+        ScoreBreakdown without = with;
+        for (const ScoreLine& line : with.lines) {
+            if (IsOneSuitLine(line)) {
+                without.points -= line.points;
+                without.doubles -= line.doubles;
+            }
+        }
+        const ScoreTotals totals = TotalsOf(without.points, without.doubles, input.limit, rules);
+        without.raw = totals.raw;
+        without.score = totals.score;
+
+        payoffs.withLineWins = with.won && ReachesMinimum(rules, with);
+        payoffs.withoutLineWins = with.won && ReachesMinimum(rules, without);
+        payoffs.withLine = WinPayoff(with.score, false, WinSource::Discard, rules);
+        payoffs.withoutLine = WinPayoff(without.score, false, WinSource::Discard, rules);
+        return payoffs;
+    }
+
+    bool OneSuitPaysAtLeast(const RuleSet& rules, int minPermille) {
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(rules);
+        if (!payoffs.withLineWins || payoffs.withLine <= payoffs.withoutLine) {
+            return false;
+        }
+        return !payoffs.withoutLineWins || payoffs.withLine * kPermilleBase >= static_cast<int64_t>(minPermille) * payoffs.withoutLine;
     }
 
     bool MayChow(const RuleSet& rules, bool fromPrevious) noexcept {

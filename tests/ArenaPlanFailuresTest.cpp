@@ -5,6 +5,7 @@
 #include <Mahjong/Arena/ArenaPlanFailuresReport.h>
 #include <Mahjong/Arena/ArenaPlanFailuresTables.h>
 #include <Mahjong/Game/ComputerPlans.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
 #include <tests/FixedWall.h>
@@ -83,9 +84,18 @@ namespace BECore::Mahjong::Arena {
         expected.planFromDiscard = 0;
         expected.planByHand = false;
         expected.planMemory = false;
+        expected.planWorthMin = 0;
         EXPECT_TRUE(comparator.profile == expected);
         EXPECT_TRUE(comparator.profile.weighted);
         EXPECT_EQ(comparator.profile.wShanten, focus.profile.wShanten);
+    }
+
+    TEST(ArenaPlanFailuresTest, TheComparatorOfAGatedPlayerHasNoGate) {
+        const ArenaPlayer focus = PlayerOfSpec(kLevelSeven);
+        ASSERT_GT(focus.profile.planWorthMin, 0);
+        const ArenaPlayer comparator = ComparatorOf(focus);
+        EXPECT_EQ(comparator.profile.planWorthMin, 0);
+        EXPECT_EQ(comparator.profile.handPlan, kHandPlanSpeed);
     }
 
     TEST(ArenaPlanFailuresTest, TheComparatorOfAPlayerThatLeavesItsPlanLeavesNothing) {
@@ -146,6 +156,31 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(result.neverActiveDifferent, 0);
         EXPECT_GT(planHands, 0);
         EXPECT_LT(planHands, static_cast<int64_t>(result.traces.size())) << "the plan is chosen by the hand: not every hand has one";
+    }
+
+    TEST(ArenaPlanFailuresTest, UnderRulesThatDoNotPayForThePlanNoHandIsAPlanHandAndEveryHandPlaysAsItsComparator) {
+        constexpr int kMany = 30;
+        const RulePreset* noOneSuit = FindRulePreset("no-one-suit");
+        ASSERT_NE(noOneSuit, nullptr);
+
+        PlanFailuresConfig config = ConfigOf(kLevelSeven, kMany, 3);
+        ApplyPreset(config.arena.settings, *noOneSuit);
+        const PlanFailuresResult gated = Failures(config);
+        for (const PlanHandTrace& trace : gated.traces) {
+            EXPECT_FALSE(trace.active) << "seed " << trace.seed << " seat " << trace.seat;
+            EXPECT_EQ(trace.points, trace.comparatorPoints) << "seed " << trace.seed << " seat " << trace.seat;
+            EXPECT_TRUE(trace.end == trace.comparatorEnd) << "seed " << trace.seed << " seat " << trace.seat;
+        }
+        EXPECT_EQ(gated.neverActiveDifferent, 0);
+
+        // The same player with the gate off still follows its plan there: the gate is what the trace reads.
+        PlanFailuresConfig ungated = ConfigOf("7:planWorthMin=0", kMany, 3);
+        ApplyPreset(ungated.arena.settings, *noOneSuit);
+        int64_t planHands = 0;
+        for (const PlanHandTrace& trace : Failures(ungated).traces) {
+            planHands += trace.active ? 1 : 0;
+        }
+        EXPECT_GT(planHands, 0);
     }
 
     TEST(ArenaPlanFailuresTest, TheObserverLeavesTheHandAsItIsPlayedWithoutOne) {

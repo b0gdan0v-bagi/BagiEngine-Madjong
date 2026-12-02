@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A measurement fixture, not a product choice: it ships nowhere and is read only as `--matrix=...,tests/arena_rules/one-suit-points.xml`.
+     The mixed one-suit hand gives 10 points and no double (the pure one keeps its 3 doubles). The typical hand of
+     `OneSuitPayoffsOf` then pays 4/3 of its twin without the line: between `no-one-suit` (1) and the classic (5/3), the
+     ratio no shipped preset has, so the threshold of `planWorthMin` can be found where the plan stops paying
+     (`docs/rule-effects.md`, "Levels 6 and 7 read the rules"). -->
+<rules name="one-suit-points" base="classic">
+  <doubles oneSuitWithHonours="0" />
+  <table>
+    <suits>
+      <line kind="OneSuitWithHonours" points="10" />
+    </suits>
+  </table>
+</rules>

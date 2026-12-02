@@ -27,7 +27,8 @@ namespace BECore::Mahjong {
      *
      * The player keeps two things across decisions, both forgotten by `StartHand` and never touched with their knobs off: the memory
      * of the dealt hand (`LevelProfile::planMemory`, `HandPlanMemory`), read at the first decision of a hand, and the one answer per
-     * hand to whether to play the plan (`LevelProfile::planDecideGap` / `planDecideFrom`, `PlanDecision`).
+     * hand to whether to play the plan (`LevelProfile::planDecideGap` / `planDecideFrom`, `PlanDecision`). It also keeps whether the rules
+     * pay for the plan (`LevelProfile::planWorthMin`, `PlanWorthGate`): about the rules, not the hand, so `StartHand` leaves it.
      */
     class ComputerPlayer {
     public:
@@ -70,7 +71,8 @@ namespace BECore::Mahjong {
         [[nodiscard]] Optional<HandAction> Decide(const HandModel& model, Seat seat);
 
     private:
-        /// The profile the decision at `view` is made by: the player's own; while the memory of the deal says the plan is on, a copy
+        /// The profile the decision at `view` is made by: the player's own; where the rules do not pay for the plan (`planWorthMin`,
+        /// `PlanWorthGate`, asked first) a copy with `handPlan = kHandPlanSpeed`; while the memory of the deal says the plan is on, a copy
         /// of it with `planByHand` off (the plan whenever it is reachable); once the seat refused its plan (`PlanDecision`, only
         /// without `planMemory`), a copy with `handPlan = kHandPlanSpeed`. Reads the view into the memory or the decision when the
         /// knobs ask.
@@ -81,6 +83,9 @@ namespace BECore::Mahjong {
         LevelProfile _profile;
         LevelProfile _remembered;
         LevelProfile _refused;
+        /// Made at the first decision the rules do not pay for the plan at, never changed after (the profile does not change).
+        Optional<LevelProfile> _unpaid;
+        PlanWorthGate _worth;
         HandPlanMemory _memory;
         PlanDecision _decision;
     };

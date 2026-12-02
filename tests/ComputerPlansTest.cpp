@@ -555,6 +555,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(profile.planLeaveAbove, 0) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planDecideGap, 0) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planDecideFrom, 0) << ToStd(LevelText(level));
+                EXPECT_EQ(profile.planWorthMin, 0) << ToStd(LevelText(level));
                 continue;
             }
             EXPECT_EQ(profile.handPlan, kHandPlanOneSuit) << ToStd(LevelText(level));
@@ -564,6 +565,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(profile.planLeaveAbove, 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planDecideGap, 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planDecideFrom, 0) << ToStd(LevelText(level));
+            EXPECT_EQ(profile.planWorthMin, kPlanWorthMinPermille) << ToStd(LevelText(level));
         }
     }
 

@@ -131,6 +131,17 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
     }
 
+    TEST(ArenaPlayerTest, TheWorthKnobOfLevelsSixAndSevenSwitchesTheGateOffAndKeepsItsRange) {
+        LevelProfile sixWithoutGate = kLevel6Profile;
+        sixWithoutGate.planWorthMin = 0;
+        EXPECT_EQ(PlayerOfSpec("6:planWorthMin=0").profile, sixWithoutGate);
+        LevelProfile sevenAt = kLevel7Profile;
+        sevenAt.planWorthMin = 1500;
+        EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, sevenAt);
+        EXPECT_EQ(PlayerOfSpec(Format("7:planWorthMin={}", kPlanWorthMinPermille).c_str()).profile, kLevel7Profile);
+        EXPECT_TRUE(Contains(ErrorOf(Format("7:planWorthMin={}", kPlanWorthMinMax + 1).c_str()), "planWorthMin"));
+    }
+
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
         const ArenaPlayer weighted = PlayerOfSpec("normal:weighted=1,wShanten=3000");
         EXPECT_TRUE(weighted.profile.weighted);
@@ -180,7 +191,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 35, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 36, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -313,7 +324,8 @@ namespace BECore::Mahjong::Arena {
                                                       set.planLeaveFrom != kNormalProfile.planLeaveFrom,
                                                       set.planLeaveAbove != kNormalProfile.planLeaveAbove,
                                                       set.planDecideGap != kNormalProfile.planDecideGap,
-                                                      set.planDecideFrom != kNormalProfile.planDecideFrom};
+                                                      set.planDecideFrom != kNormalProfile.planDecideFrom,
+                                                      set.planWorthMin != kNormalProfile.planWorthMin};
             EXPECT_EQ(std::count(changed, changed + kProfileFieldCount, true), 1) << name;
             for (size_t index = 0; index < kProfileFieldCount; ++index) {
                 moved[index] = moved[index] || changed[index];

@@ -1,6 +1,7 @@
 #include "ComputerPlans.h"
 
 #include <EASTL/algorithm.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -275,6 +276,15 @@ namespace BECore::Mahjong {
             _state = tooFar || tooLate ? State::Refused : State::Plays;
         }
         return _state == State::Refused;
+    }
+
+    bool PlanWorthGate::Pays(const RuleSet& rules, int minPermille) {
+        if (!_rules.has_value() || _minPermille != minPermille || !(*_rules == rules)) {
+            _rules = rules;
+            _minPermille = minPermille;
+            _pays = OneSuitPaysAtLeast(rules, minPermille);
+        }
+        return _pays;
     }
 
     int PungShanten(const TileCounts& counts, int meldCount) noexcept {

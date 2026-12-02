@@ -148,6 +148,11 @@ namespace BECore::Mahjong {
     inline constexpr int kPlanLeaveAboveMax = 6;
     /// The largest `LevelProfile::planDecideGap`: the largest shanten there is.
     inline constexpr int kPlanDecideGapMax = 8;
+    /// The largest `LevelProfile::planWorthMin` the arena accepts from the command line: ten times what a one-suit hand pays without its line.
+    inline constexpr int kPlanWorthMinMax = 10'000;
+    /// What levels 6..10 ask of the rules before they play the one-suit plan (`LevelProfile::planWorthMin`): the typical one-suit hand
+    /// has to pay at least 1.15 times what it pays without its line (the measurements: `docs/rule-effects.md`).
+    inline constexpr int kPlanWorthMinPermille = 1150;
 
     /// The weights with which the weighted player is Normal exactly (`docs/bot-weights.md`, "Policy"). Normal ranks by shanten, then
     /// acceptance, then (with `readDanger`) danger, then keep value, so each weight exceeds the largest spread of everything below it:
@@ -325,6 +330,12 @@ namespace BECore::Mahjong {
         /// (1..`kPlanFromDiscardMax`; 0 = off), so a plan that turns on late is not played. With both knobs either one refuses. A
         /// plan first active before that discard is played to the end of the hand, one first active later never.
         int planDecideFrom = 0;
+        /// The plan is played only where the rules pay for it: the typical one-suit hand has to pay at least this many thousandths of
+        /// what it pays without its one-suit line (`OneSuitPaysAtLeast`, `RuleQuestions.h`; 1..`kPlanWorthMinMax`; 0 = off, the plan is
+        /// played whatever the rules). Asked of `TableView::rules` once per rules (`PlanWorthGate`) and **before every other plan
+        /// knob**: where it does not pay the play is the profile with `handPlan = kHandPlanSpeed`, rng stream included, and the memory
+        /// of the deal and decide once are not read. Unused while `handPlan` is `kHandPlanSpeed`. On in levels 6..10 (`kPlanWorthMinPermille`).
+        int planWorthMin = 0;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
         /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.
@@ -357,9 +368,10 @@ namespace BECore::Mahjong {
     inline constexpr LevelProfile kLevel3Profile{.skipAcceptancePercent = 30, .skipDeclarationPercent = 43, .skipClaimPercent = 18};
     inline constexpr LevelProfile kLevel4Profile{.skipAcceptancePercent = 15, .skipDeclarationPercent = 21, .skipClaimPercent = 9};
 
-    /// Level 6: Normal that plays the one-suit plan from its first discard on a hand that suits it (`HandSuitsThePlan`). Above Normal
-    /// by points a hand on two fresh ranges, for fewer wins (`docs/bot-search.md`, "The chooser by the hand").
-    inline constexpr LevelProfile kLevel6Profile{.handPlan = kHandPlanOneSuit, .planByHand = true};
+    /// Level 6: Normal that plays the one-suit plan from its first discard on a hand that suits it (`HandSuitsThePlan`), where the rules
+    /// pay for the plan (`planWorthMin`; else it is Normal). Above Normal by points a hand on two fresh ranges, for fewer wins
+    /// (`docs/bot-search.md`, "The chooser by the hand").
+    inline constexpr LevelProfile kLevel6Profile{.handPlan = kHandPlanOneSuit, .planByHand = true, .planWorthMin = kPlanWorthMinPermille};
 
     /// Level 7: level 6 that also discards and claims by the weights tuned by self-play (`weighted`, `docs/bot-weights.md`, "The
     /// judged run (stage 4)"; the weights that a plan's steps replace are not read while the plan is active). Above level 6 by points
