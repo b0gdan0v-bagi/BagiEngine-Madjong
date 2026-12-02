@@ -94,7 +94,8 @@ namespace BECore::Mahjong {
      * `Hints` switch.
      *
      * **Playing.** A person acts while `TableSession::ActorIsPerson()` and no cover is up (in the practice: until the position is
-     * answered, and the action is that answer); a refused action changes nothing. The tap regime
+     * answered, and the action is that answer; in the tutorial: while its table is not held, and only as the script says); a refused
+     * action changes nothing. The tap regime
      * (`UsesTapToSelect`) turns the first click on a tile into a selection that holds only in the discard turn it was made in.
      *
      * **The pointer.** The table is one `PointerTargetComponent` for all its tiles (they are slots of the layout, not nodes), with the whole
@@ -107,9 +108,9 @@ namespace BECore::Mahjong {
      * `InputEvents::ActionEvent`s.
      *
      * **Pace.** While a computer has to act the component plays one step every `kComputerStepSeconds` of `SceneUpdateEvent` time, and
-     * nothing while a person acts, the cover is up, the table is paused or the hand is over. A claim window and the discard after it are
-     * one pause, so between computers the time from a discard to the next is the same whether or not a window opened; a person who acts
-     * next gets the turn at once when no window opened and after the pause when one did.
+     * nothing while a person acts, the cover is up, the table is paused, the tutorial's table is held or the hand is over. A claim window
+     * and the discard after it are one pause, so between computers the time from a discard to the next is the same whether or not a window
+     * opened; a person who acts next gets the turn at once when no window opened and after the pause when one did.
      */
     class MahjongTableComponent : public PointerTargetComponent {
         BE_CLASS(MahjongTableComponent)
@@ -254,19 +255,21 @@ namespace BECore::Mahjong {
         /// A click on a hand tile: `StepTap` says what it does. Needs `PersonToAct()`.
         void TapHandTile(MahjongGame& game, const Optional<int>& hit);
         /// What the person to act at @p actor may do now: `LegalActions` of the hand, in a room the server's own list (`OnlineTable::actions`,
-        /// without `next_hand`: a display hand lists nothing), in the practice the position's discards that declare nothing. Valid until
-        /// the next call.
+        /// without `next_hand`: a display hand lists nothing), in the practice the position's discards that declare nothing, in the
+        /// tutorial what its table offers (`TutorialTable::Offered`). Valid until the next call.
         [[nodiscard]] const Vector<HandAction>& LegalFor(const MahjongGame& game, Seat actor);
         /// Plays @p action for the person to act: through the session, in a room as the first entry of the server's list that equals it
-        /// (`OnlineClient::Act`), in the practice as the answer (`MahjongGame::AnswerPractice`). An action the server does not list or the
-        /// practice does not take is refused (`NotYourTurn`), which is a click that is out of date.
+        /// (`OnlineClient::Act`), in the practice as the answer (`MahjongGame::AnswerPractice`), in the tutorial through its table
+        /// (`TutorialTable::Perform`). An action that none of the three takes is refused (`NotYourTurn`) and changes nothing.
         HandStatus Perform(MahjongGame& game, const HandAction& action);
         /// The buttons for what the person to act can do now (all hidden when none can), `_declaring` made with them; clears `_declareNext`
         /// when `Declare` is not offered.
         [[nodiscard]] ActionButtons CurrentButtons(const MahjongGame& game);
-        /// The turn the `Declare` flag is set on: the acting seat and the discards so far (every turn follows a discard, so a control client
-        /// that played for the person ends the turn too).
+        /// The turn the `Declare` flag is set on: the table, the match on it, the acting seat and the discards so far (every turn follows a
+        /// discard, so a control client that played for the person ends the turn too).
         struct DeclareTurn {
+            const TableSession* session = nullptr;
+            uint64_t starts = 0;  // `TableSession::StartCount()`
             Seat seat = kNoSeat;
             size_t discards = 0;
 
@@ -289,7 +292,8 @@ namespace BECore::Mahjong {
         void HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore);
         /// The pace of the computers, once a frame: begins a step at the start of its pause and applies it at the pause end (when a running
         /// search is slower, when it arrives, never earlier); the rest of a claim window and the discard after it follow with no pause.
-        /// Drops the step in progress when it can no longer be applied. After a refused action nothing is begun until the table moves.
+        /// Drops the step in progress when it can no longer be applied, and everything of the pace when another session is shown. After a
+        /// refused action nothing is begun until the table moves.
         void PlayComputers(MahjongGame& game, float deltaTime);
         /// Forgets the step in progress: the task is cancelled and nothing is applied. The pause already spent stays when `Version()` or
         /// `StartCount()` moved, so the next frame begins the step again without waiting twice.
@@ -409,9 +413,10 @@ namespace BECore::Mahjong {
         bool _hoverShown = false;  // the plate `TileHoverPlate` is shown
         Tile _hoverTile;           // the tile `tileHoverText` names now (invalid for none) and the string table version it was worded at
         uint64_t _hoverStringsVersion = 0;
-        DangerMark _hoverDanger = DangerMark::None;  // the danger mark `tileHoverDanger` words now
-        DeclareTurn _declareTurn;                    // the turn `_declareNext` was set on
-        float _computerClock = 0.0f;                 // seconds a computer has been waiting to play
+        DangerMark _hoverDanger = DangerMark::None;   // the danger mark `tileHoverDanger` words now
+        DeclareTurn _declareTurn;                     // the turn `_declareNext` was set on
+        float _computerClock = 0.0f;                  // seconds a computer has been waiting to play
+        const TableSession* _pacedSession = nullptr;  // the table the clock, the step, the burst and the refusal belong to
         /// A step of a computer: the session `Version()` and `StartCount()` it was begun at.
         struct StepInProgress {
             uint64_t version = 0;
