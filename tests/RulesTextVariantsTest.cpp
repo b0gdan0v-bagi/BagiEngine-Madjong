@@ -148,7 +148,8 @@ namespace BECore::Mahjong::Tests {
             const String kong = WordOf(strings, ButtonKind::ClaimKong);
             const String chow = WordOf(strings, ButtonKind::ClaimChow0);
             const String minimum = Format("{}", settings.rules.play.minimumScore);
-            const String line = Tr(strings, key, {{"mahjong", mahjong}, {"pung", pung}, {"kong", kong}, {"chow", chow}, {"minimum", minimum}});
+            const String minimumFan = Format("{}", MinimumFanOf(settings.rules));
+            const String line = Tr(strings, key, {{"mahjong", mahjong}, {"pung", pung}, {"kong", kong}, {"chow", chow}, {"minimum", minimum}, {"minimumFan", minimumFan}});
             return eastl::find(page.lines.begin(), page.lines.end(), line) != page.lines.end();
         }
 
@@ -164,8 +165,11 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(Says(page(kClaimsPage), strings, settings, optional ? "rules.claims.line3.noCalling" : "rules.claims.line3"));
             const StringView robbed = !robbing ? "rules.kongs.line5.noRobbing" : (optional ? "rules.kongs.line5.noCalling" : "rules.kongs.line5");
             EXPECT_TRUE(Says(page(kKongsPage), strings, settings, robbed));
-            EXPECT_EQ(Says(page(kHandEndPage), strings, settings, "rules.end.minimum"), AsksMinimum(rules));
-            EXPECT_EQ(Lists(page(kWinnerPage), strings, ScoreKind::RobbedKong, rules.doubles.robbedKong), robbing && rules.doubles.robbedKong > 0);
+            const bool inFan = ScoreUnitOf(rules) == ScoreUnit::Fan;
+            EXPECT_EQ(Says(page(kHandEndPage), strings, settings, inFan ? "rules.end.minimum.fan" : "rules.end.minimum"), AsksMinimum(rules));
+            if (!inFan) {
+                EXPECT_EQ(Lists(page(kWinnerPage), strings, ScoreKind::RobbedKong, rules.doubles.robbedKong), robbing && rules.doubles.robbedKong > 0);
+            }
         }
 
     }  // namespace
@@ -174,12 +178,31 @@ namespace BECore::Mahjong::Tests {
         const UIStrings& strings = ShippedWords();
         for (const RulePreset& preset : ShippedRulePresets()) {
             SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
-            // The sentences and the lists of the pages describe the classic score table.
-            EXPECT_EQ(ScoreTableOf(preset.rules), ClassicScoreTable()) << "a preset with a table of its own needs words of its own on the rules pages (src/Mahjong/Table/CLAUDE.md)";
+            // The sentences and the lists of the pages describe the classic score table; a table in fan has the pages of its own.
+            if (ScoreUnitOf(preset.rules) == ScoreUnit::Fan) {
+                MahjongSettings own;
+                ApplyPreset(own, preset);
+                EXPECT_NE(FormatRulesPage(strings, own, kPointsPage).title, FormatRulesPage(strings, MahjongSettings{}, kPointsPage).title) << "a table in fan needs the fan pages";
+            } else {
+                EXPECT_EQ(ScoreTableOf(preset.rules), ClassicScoreTable()) << "a preset with a table of its own needs words of its own on the rules pages (src/Mahjong/Table/CLAUDE.md)";
+            }
             MahjongSettings settings;
             ApplyPreset(settings, preset);
             ExpectThePagesOfTheAnswers(strings, settings);
         }
+    }
+
+    TEST(RulesTextVariantsTest, ATableInPointsThatIsNotTheClassicsKeepsTheClassicsPages) {
+        const UIStrings& strings = ShippedWords();
+        const MahjongSettings settings = With([](MahjongSettings& s) {
+            s.rules = ClassicWithTable(R"(<winner><line kind="Win" points="rules.points.win + 2" /></winner>)");
+            s.rulesName = "test"_intern;
+        });
+        ASSERT_EQ(ScoreUnitOf(settings.rules), ScoreUnit::Points);
+        for (int page = 0; page < RulesPageCount(); ++page) {
+            EXPECT_EQ(FormatRulesPage(strings, settings, page).title, FormatRulesPage(strings, MahjongSettings{}, page).title) << page;
+        }
+        EXPECT_STREQ(FormatRulesPage(strings, settings, kPointsPage).title.c_str(), "Points");
     }
 
     TEST(RulesTextVariantsTest, TheSentencesAboutPlayFollowAPresetsFormulas) {

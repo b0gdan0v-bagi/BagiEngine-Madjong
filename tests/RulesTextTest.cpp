@@ -605,7 +605,8 @@ namespace BECore::Mahjong::Tests {
                 AppendFormat(classic, "{}\n", AllText(ClassicPage(strings, page)));
             }
             const String where = String(language.ToStringView().data(), language.ToStringView().size());
-            for (int kind = static_cast<int>(ScoreKind::DragonSet); kind < static_cast<int>(EnumUtils<ScoreKind>::Count()); ++kind) {
+            // The kinds after `LooseTileFiveDots` are the rows of a preset with fan, whose pages are not these
+            for (int kind = static_cast<int>(ScoreKind::DragonSet); kind <= static_cast<int>(ScoreKind::LooseTileFiveDots); ++kind) {
                 const ScoreKind scoreKind = static_cast<ScoreKind>(kind);
                 EXPECT_TRUE(Contains(all, ScoreKindName(strings, scoreKind))) << where << ": " << Name(scoreKind) << " is on no page";
                 // A table without flowers explains no double of theirs

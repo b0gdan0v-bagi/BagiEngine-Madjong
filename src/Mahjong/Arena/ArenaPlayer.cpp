@@ -11,9 +11,9 @@ namespace BECore::Mahjong::Arena {
         // `rating` is the one field with no row: it is no knob (no number a text could set).
         constexpr bool ProfileHasKnownFields() {
             [[maybe_unused]] const auto& [skipAcceptance, skipDeclaration, skipClaim, takeValue, searchWorlds, searchCandidates, searchMargin, ownDrawsDepth, ownDrawsPickWait, ownDrawsDiscardWins,
-                                          ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger, waitingKongByPoints, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank, wClaimValue,
-                                          wClaimMargin, wClaimWall, wValueDiscard, wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom, planLeaveAbove,
-                                          planDecideGap, planDecideFrom, planWorthMin, rating] = kNormalProfile;
+                                          ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger, waitingKongByPoints, waitsReachMinimum, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank,
+                                          wClaimValue, wClaimMargin, wClaimWall, wValueDiscard, wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom,
+                                          planLeaveAbove, planDecideGap, planDecideFrom, planWorthMin, rating] = kNormalProfile;
             return true;
         }
         static_assert(ProfileHasKnownFields());

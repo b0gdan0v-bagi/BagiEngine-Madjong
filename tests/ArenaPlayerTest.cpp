@@ -191,7 +191,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 35, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 36, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -269,6 +269,15 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("normal:skipClaimPercent=5,,skipAcceptancePercent=5"), "no knob=value"));
     }
 
+    TEST(ArenaPlayerTest, TheWaitKnobIsReadAndOffIsThePlayerOfBefore) {
+        EXPECT_TRUE(PlayerOfSpec("normal:waitsReachMinimum=1").profile.waitsReachMinimum);
+        const ArenaPlayer before = PlayerOfSpec("normal:waitsReachMinimum=0");
+        EXPECT_FALSE(before.profile.waitsReachMinimum);
+        LevelProfile expected = kNormalProfile;
+        expected.waitsReachMinimum = false;
+        EXPECT_EQ(before.profile, expected);
+    }
+
     TEST(ArenaPlayerTest, TheKnobsTableCoversEveryFieldOfTheProfile) {
         // Each row sets its own field and no other; between them the rows set every field of `LevelProfile` (a field without a
         // row stops the build in ArenaPlayer.cpp, which names every field).
@@ -295,6 +304,7 @@ namespace BECore::Mahjong::Arena {
                                                       set.ownDrawsDeclareDepth != kNormalProfile.ownDrawsDeclareDepth,
                                                       set.readDanger != kNormalProfile.readDanger,
                                                       set.waitingKongByPoints != kNormalProfile.waitingKongByPoints,
+                                                      set.waitsReachMinimum != kNormalProfile.waitsReachMinimum,
                                                       set.weighted != kNormalProfile.weighted,
                                                       set.wShanten != kNormalProfile.wShanten,
                                                       set.wAcceptance != kNormalProfile.wAcceptance,

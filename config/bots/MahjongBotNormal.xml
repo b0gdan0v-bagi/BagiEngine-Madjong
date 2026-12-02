@@ -20,6 +20,7 @@
       ownDrawsDeclareDepth="0"
       readDanger="0"
       waitingKongByPoints="1"
+      waitsReachMinimum="1"
       weighted="0"
       wShanten="4400"
       wAcceptance="16"

@@ -115,18 +115,18 @@ namespace BECore::Mahjong::Tests {
 
     /// Every rule set the records hold: the shipped presets, then the variants of `golden/rules/presets/` (values over the classic).
     /// The classic is first: other records store what differs from it.
-    inline constexpr Array<const char*, 32> kGoldenRuleSets = {
-        // shipped
-        "classic", "classic-flowers", "no-calling", "no-east-factor", "no-one-suit",
-        // one limit hand off, then all of them
-        "no-concealed-pungs-one-suit", "no-honours-only", "no-terminals-only", "no-all-green", "no-seven-pairs-honours", "no-seven-pairs-one-suit", "no-big-three-dragons", "no-big-four-winds",
-        "no-four-kongs", "no-thirteen-orphans", "no-last-tile-one-dot", "no-loose-tile-five-dots", "no-limits",
-        // the procedure of a hand
-        "no-chow", "no-robbing", "min-30", "min-30-no-calling", "min-60", "min-60-no-calling", "min-300", "min-300-no-calling",
-        // one double of a set off alone, so that no reader takes one of the three for another
-        "no-dragon-double", "no-own-wind-double", "no-round-wind-double",
-        // every number moved off the classic, nothing worth anything, everything at its bound
-        "moved", "zeroed", "huge"};
+    inline constexpr Array<const char*, 32> kGoldenRuleSets = {// shipped
+                                                               "classic", "classic-flowers", "no-calling", "no-east-factor", "no-one-suit",
+                                                               // one limit hand off, then all of them
+                                                               "no-concealed-pungs-one-suit", "no-honours-only", "no-terminals-only", "no-all-green", "no-seven-pairs-honours",
+                                                               "no-seven-pairs-one-suit", "no-big-three-dragons", "no-big-four-winds", "no-four-kongs", "no-thirteen-orphans", "no-last-tile-one-dot",
+                                                               "no-loose-tile-five-dots", "no-limits",
+                                                               // the procedure of a hand
+                                                               "no-chow", "no-robbing", "min-30", "min-30-no-calling", "min-60", "min-60-no-calling", "min-300", "min-300-no-calling",
+                                                               // one double of a set off alone, so that no reader takes one of the three for another
+                                                               "no-dragon-double", "no-own-wind-double", "no-round-wind-double",
+                                                               // every number moved off the classic, nothing worth anything, everything at its bound
+                                                               "moved", "zeroed", "huge"};
 
     inline constexpr size_t kShippedGoldenRuleSets = 5;
 
@@ -151,6 +151,12 @@ namespace BECore::Mahjong::Tests {
         {"no-last-tile-one-dot", ScoreKind::LastTileOneDot},
         {"no-loose-tile-five-dots", ScoreKind::LooseTileFiveDots},
     }};
+
+    /// The kinds the classic table has rows for: the record knows no later one (the kinds appended after `LooseTileFiveDots` belong to
+    /// presets with a table of their own).
+    [[nodiscard]] inline bool IsClassicKind(ScoreKind kind) {
+        return kind <= ScoreKind::LooseTileFiveDots;
+    }
 
     [[nodiscard]] inline bool IsGoldenLimitKind(ScoreKind kind) {
         return eastl::any_of(kGoldenOneLimitOff.begin(), kGoldenOneLimitOff.end(), [kind](const GoldenLimitSet& limit) { return limit.off == kind; });

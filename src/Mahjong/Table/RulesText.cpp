@@ -52,6 +52,15 @@ namespace BECore::Mahjong {
                 Number("rounding", rules.rounding);
                 Number("limit", LimitCap(settings.limit, rules.rounding));
                 Number("minimum", rules.play.minimumScore);
+                if (ScoreUnitOf(rules) == ScoreUnit::Fan) {
+                    Number("minimumFan", MinimumFanOf(rules, settings.limit));
+                    Number("capFan", CapFanOf(rules, settings.limit));
+                    if (const Optional<PaymentMultiples> multiples = PaymentMultiplesOf(rules, settings.limit)) {
+                        Number("each", multiples->selfDraw);
+                        Number("discarder", multiples->discarder);
+                        Number("others", multiples->discardOthers);
+                    }
+                }
                 Number("obviousCopies", rules.obviousCopies);
                 Number("severalKongs", rules.severalKongsCount);
                 Number("eastFactor", rules.eastPaymentFactor);
@@ -284,47 +293,84 @@ namespace BECore::Mahjong {
             });
         }
 
-        bool IsOn(const LimitHandRules& on, ScoreKind kind) {
-            switch (kind) {
-                case ScoreKind::ConcealedPungsOneSuit:
-                    return on.concealedPungsOneSuit;
-                case ScoreKind::HonoursOnly:
-                    return on.honoursOnly;
-                case ScoreKind::TerminalsOnly:
-                    return on.terminalsOnly;
-                case ScoreKind::AllGreen:
-                    return on.allGreen;
-                case ScoreKind::SevenPairsHonours:
-                    return on.sevenPairsHonours;
-                case ScoreKind::SevenPairsOneSuit:
-                    return on.sevenPairsOneSuit;
-                case ScoreKind::BigThreeDragons:
-                    return on.bigThreeDragons;
-                case ScoreKind::BigFourWinds:
-                    return on.bigFourWinds;
-                case ScoreKind::FourKongs:
-                    return on.fourKongs;
-                case ScoreKind::ThirteenOrphans:
-                    return on.thirteenOrphans;
-                case ScoreKind::LastTileOneDot:
-                    return on.lastTileOneDot;
-                case ScoreKind::LooseTileFiveDots:
-                    return on.looseTileFiveDots;
-                default:
-                    ASSERT(false, "RulesText: a kind between ConcealedPungsOneSuit and LooseTileFiveDots has no switch here");
-                    return false;
-            }
-        }
-
         /// Page 11: the limit hands that are on, by name.
         Items ItemsOfLimitHands(const UIStrings& strings, const MahjongSettings& settings) {
             const LimitHandRules& on = settings.rules.limitHands;
-            return KindItems(ScoreKind::ConcealedPungsOneSuit, ScoreKind::LooseTileFiveDots, [&](ScoreKind kind) { return IsOn(on, kind); }, [&](ScoreKind kind) { return LimitItem(strings, kind); });
+            return KindItems(
+                ScoreKind::ConcealedPungsOneSuit, ScoreKind::LooseTileFiveDots, [&](ScoreKind kind) { return IsLimitHandOn(on, kind); }, [&](ScoreKind kind) { return LimitItem(strings, kind); });
+        }
+
+        /// A row of a table in fan as the page lists it: "Mixed one suit: 3 fan".
+        String FanItem(const UIStrings& strings, const FanRow& row) {
+            return ScoreLineText(strings, ScoreLine{row.kind, Tile{}, 0, row.fan}, false, ScoreUnit::Fan);
+        }
+
+        /// Fan page 1: the table from the minimum to the cap, one entry per fan; the last entry is "or more". A table longer than the page
+        /// shows its top.
+        Items ItemsOfFanTable(const UIStrings& strings, const MahjongSettings& settings) {
+            const RuleSet& rules = settings.rules;
+            const int cap = CapFanOf(rules, settings.limit);
+            const int first = eastl::max({MinimumFanOf(rules, settings.limit), 1, cap - kRulesMaxItems + 1});
+            Items items;
+            for (int fan = first; fan <= cap; ++fan) {
+                const String points = Format("{}", TotalsOf(0, fan, settings.limit, rules).score);
+                items.push_back(Tr(strings, fan == cap ? "rules.fan.tableCap" : "rules.fan.table", {{"fan", Format("{}", fan)}, {"points", points}}));
+            }
+            return items;
+        }
+
+        /// Fan page 2: the rows of every group but the shape, in the table's order.
+        Items ItemsOfFanRows(const UIStrings& strings, const MahjongSettings& settings) {
+            Items items;
+            for (const FanRow& row : FanRowsOf(settings.rules, settings.limit)) {
+                if (row.group != ScoreGroup::Shape && items.size() < static_cast<size_t>(kRulesMaxItems)) {
+                    items.push_back(FanItem(strings, row));
+                }
+            }
+            return items;
+        }
+
+        /// The rows of the shape and the limit rows by fan, the rows of one fan in the table's order; `page` 0 is the first
+        /// `kRulesMaxItems` of them, 1 the next.
+        Items ItemsOfFanShapes(const UIStrings& strings, const MahjongSettings& settings, size_t page) {
+            Vector<FanRow> sorted;
+            for (const FanRow& row : FanRowsOf(settings.rules, settings.limit)) {
+                if (row.group == ScoreGroup::Shape) {
+                    const auto after = eastl::find_if(sorted.begin(), sorted.end(), [&row](const FanRow& other) { return other.fan > row.fan; });
+                    sorted.insert(after, row);
+                }
+            }
+            Items items;
+            const size_t first = page * static_cast<size_t>(kRulesMaxItems);
+            for (size_t i = first; i < sorted.size() && i < first + static_cast<size_t>(kRulesMaxItems); ++i) {
+                items.push_back(FanItem(strings, sorted[i]));
+            }
+            return items;
+        }
+        Items ItemsOfFirstFanShapes(const UIStrings& strings, const MahjongSettings& settings) {
+            return ItemsOfFanShapes(strings, settings, 0);
+        }
+        Items ItemsOfMoreFanShapes(const UIStrings& strings, const MahjongSettings& settings) {
+            return ItemsOfFanShapes(strings, settings, 1);
+        }
+
+        bool CountsFan(const MahjongSettings& settings) {
+            return ScoreUnitOf(settings.rules) == ScoreUnit::Fan;
+        }
+        bool AsksNoMinimum(const MahjongSettings& settings) {
+            return !AsksMinimum(settings.rules);
+        }
+        bool PaysByNoMultiple(const MahjongSettings& settings) {
+            return !PaymentMultiplesOf(settings.rules, settings.limit).has_value();
+        }
+        bool LeavesOthersUnpaid(const MahjongSettings& settings) {
+            const Optional<PaymentMultiples> multiples = PaymentMultiplesOf(settings.rules, settings.limit);
+            return multiples.has_value() && multiples->discardOthers == 0;
         }
 
         bool HasNoLimitHand(const MahjongSettings& settings) {
             for (size_t kind = static_cast<size_t>(ScoreKind::ConcealedPungsOneSuit); kind <= static_cast<size_t>(ScoreKind::LooseTileFiveDots); ++kind) {
-                if (IsOn(settings.rules.limitHands, static_cast<ScoreKind>(kind))) {
+                if (IsLimitHandOn(settings.rules.limitHands, static_cast<ScoreKind>(kind))) {
                     return false;
                 }
             }
@@ -362,6 +408,9 @@ namespace BECore::Mahjong {
             {"rules.tiles.line1", &HasFlowers, "rules.tiles.line1.flowers"},
             {"rules.tiles.line4", &HasFlowers, "rules.tiles.line4.flowers"},
             {"rules.tiles.line5", [](const MahjongSettings& s) { return HasNoFlowers(s) || (s.rules.doubles.ownBonus == 0 && s.rules.doubles.roundBonus == 0); }, nullptr},
+            {"rules.tiles.line5", [](const MahjongSettings& s) { return CountsFan(s) && s.rules.doubles.roundBonus == 0; }, "rules.tiles.line5.ownOnly.fan"},
+            {"rules.tiles.line5", [](const MahjongSettings& s) { return CountsFan(s) && s.rules.doubles.ownBonus == 0; }, "rules.tiles.line5.roundOnly.fan"},
+            {"rules.tiles.line5", &CountsFan, "rules.tiles.line5.fan"},
             {"rules.tiles.line5", [](const MahjongSettings& s) { return s.rules.doubles.roundBonus == 0; }, "rules.tiles.line5.ownOnly"},
             {"rules.tiles.line5", [](const MahjongSettings& s) { return s.rules.doubles.ownBonus == 0; }, "rules.tiles.line5.roundOnly"},
             {"rules.turn.line4", &HasNoChow, "rules.turn.line4.noChow"},
@@ -379,7 +428,13 @@ namespace BECore::Mahjong {
             {"rules.end.line2", &NeedsNoCalling, "rules.end.line2.noCalling"},
             {"rules.end.line2", &HasNoRobbing, "rules.end.line2.noRobbing"},
             {"rules.end.line3", &CountsDrawnHand, "rules.end.line3.counted"},
-            {"rules.end.minimum", [](const MahjongSettings& s) { return !AsksMinimum(s.rules); }, nullptr},
+            {"rules.end.line4", &CountsFan, "rules.end.line4.fan"},
+            {"rules.end.minimum", &AsksNoMinimum, nullptr},
+            {"rules.end.minimum", &CountsFan, "rules.end.minimum.fan"},
+            {"rules.fan.line2", &AsksNoMinimum, nullptr},
+            {"rules.fan.pay.selfDraw", &PaysByNoMultiple, "rules.fan.pay.other"},
+            {"rules.fan.pay.discard", &PaysByNoMultiple, nullptr},
+            {"rules.fan.pay.discard", &LeavesOthersUnpaid, "rules.fan.pay.discardAlone"},
             {"rules.points.line4", &HasNoRobbing, "rules.points.line4.noRobbing"},
             {"rules.doubles.line3", [](const MahjongSettings& s) { return s.rules.doubles.oneSuitWithHonours == 0 && s.rules.doubles.oneSuitNoHonours == 0; }, "rules.doubles.line3.noOneSuit"},
             {"rules.winner.line2", [](const MahjongSettings& s) { return HasFlowers(s) && s.rules.points.bonus > 0; }, "rules.winner.line2.flowers"},
@@ -446,6 +501,24 @@ namespace BECore::Mahjong {
             {"rules.match.title", {"rules.match.line1", "rules.match.line2", "rules.match.line3", "rules.match.line4", "rules.match.preset", nullptr}, nullptr, nullptr},
         };
 
+        // The pages of a table in fan stand where the points and the doubles pages of the classic do (the indexes 7 to 11), so the count
+        // and the scene are the same.
+        constexpr int kFirstFanPage = 7;
+        const PageSpec kFanPages[] = {
+            {"rules.fan.title", {"rules.fan.line1", "rules.fan.line2", "rules.fan.line3", nullptr, nullptr, nullptr}, &ItemsOfFanTable, nullptr},
+            {"rules.fan.rows.title", {"rules.fan.rows.line1", "rules.fan.rows.line2", "rules.fan.rows.line3", nullptr, nullptr, nullptr}, &ItemsOfFanRows, nullptr},
+            {"rules.fan.shape.title", {"rules.fan.shape.line1", "rules.fan.shape.line2", nullptr, nullptr, nullptr, nullptr}, &ItemsOfFirstFanShapes, nullptr},
+            {"rules.fan.more.title", {"rules.fan.more.line1", nullptr, nullptr, nullptr, nullptr, nullptr}, &ItemsOfMoreFanShapes, nullptr},
+            {"rules.payments.title", {"rules.fan.pay.selfDraw", "rules.fan.pay.discard", "rules.payments.line3", "rules.payments.line4", nullptr, nullptr}, nullptr, nullptr},
+        };
+        static_assert(kFirstFanPage + std::size(kFanPages) < std::size(kPages), "the fan pages stand inside the pages of the classic");
+
+        /// The page `page` of `settings`: of its own for a table in fan, the classic's words else.
+        const PageSpec& SpecOf(const MahjongSettings& settings, int page) {
+            const bool fan = page >= kFirstFanPage && page < kFirstFanPage + static_cast<int>(std::size(kFanPages)) && CountsFan(settings);
+            return fan ? kFanPages[static_cast<size_t>(page - kFirstFanPage)] : kPages[static_cast<size_t>(page)];
+        }
+
     }  // namespace
 
     int RulesPageCount() noexcept {
@@ -457,7 +530,7 @@ namespace BECore::Mahjong {
         if (page < 0 || page >= RulesPageCount()) {
             return out;
         }
-        const PageSpec& spec = kPages[static_cast<size_t>(page)];
+        const PageSpec& spec = SpecOf(settings, page);
         const RulesArgs args(strings, settings);
         out.title = args.Text(KeyUnder(spec.title, settings));
         for (const char* line : spec.lines) {

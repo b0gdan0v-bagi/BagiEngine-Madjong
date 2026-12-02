@@ -510,7 +510,7 @@ namespace BECore::Mahjong {
         }
         const UIStrings& strings = CoreManager::GetUIStrings();
         const ScoreTable table = FormatScoreTable(strings, settlement, match.Hand().Result().value_or(HandResult{}), totals, SeatWho(session),
-                                                  IsSeat(settlement.winner) ? &match.Hand().GetHand(settlement.winner) : nullptr);
+                                                  IsSeat(settlement.winner) ? &match.Hand().GetHand(settlement.winner) : nullptr, match.GetSettings());
 
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::handOverHeadline, StringView(table.headline));

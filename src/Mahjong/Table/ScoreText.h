@@ -2,6 +2,7 @@
 
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/ScoreHand.h>
+#include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/SeatName.h>
@@ -73,8 +74,9 @@ namespace BECore::Mahjong {
     [[nodiscard]] String ScoreKindName(const UIStrings& strings, ScoreKind kind);
 
     /// One line of a score: "Pung of 5 Dots: 8", "One suit, no honours: x8", and "Limit: Thirteen orphans" for a line that scored the
-    /// limit (`isLimit`: the rules say it, not the kind, so a hand a preset counts as doubles reads as doubles).
-    [[nodiscard]] String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit);
+    /// limit (`isLimit`: the rules say it, not the kind, so a hand a preset counts as doubles reads as doubles). In a table of
+    /// `ScoreUnit::Fan` the doubles of a line are its fan: "Mixed one suit: 3 fan".
+    [[nodiscard]] String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit, ScoreUnit unit = ScoreUnit::Points);
 
     /**
      * @brief The rows of the screen that follows a finished hand.
@@ -82,10 +84,12 @@ namespace BECore::Mahjong {
      * `result` is `Hand().Result()` (the settlement carries neither the winning tile nor the source), `totalsAfter` the points once the
      * settlement is applied (`Match::Scores()` plus `deltas`). The winds are those of the hand (`settlement.east`). `winnerHand` is
      * `Hand().GetHand(winner)` when the caller has it (all hands are face up once a hand is over); tiles the hand does not know (a
-     * display hand in a room) are left out of `winningTiles`.
+     * display hand in a room) are left out of `winningTiles`. The rules and the limit of `settings` say what the lines count: under a
+     * table in fan the lines and the summary are in fan ("5 fan = 24 points"), the hand column holds the winner's points only and `-`
+     * for the others (no payment reads another seat's number); the classic's text is the one it always was.
      */
     [[nodiscard]] ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who,
-                                              const PlayerHand* winnerHand = nullptr);
+                                              const PlayerHand* winnerHand = nullptr, const MahjongSettings& settings = MahjongSettings{});
 
     /// The standings of a match: equal points share a place and keep the seat order. The seats carry no wind (the match is over).
     [[nodiscard]] StandingsTable FormatStandings(const UIStrings& strings, const Match& match, const SeatWho& who);
