@@ -3,6 +3,7 @@
 #include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerWeights.h>
 #include <Mahjong/Game/OwnDraws.h>
+#include <Mahjong/Game/WaitReach.h>
 
 namespace BECore::Mahjong {
 
@@ -17,6 +18,12 @@ namespace BECore::Mahjong {
                 return after.shanten < shantenBefore;
             }
             return profile.takeValueClaimsAtEqualShanten && IsValueClaim(view, action.claim, values);
+        }
+
+        /// Whether the hand has a tile whose win the rules accept (`WinningTilesReaching`). Where no minimum is asked the shanten has said
+        /// all there is to say, so nothing is scored and the answer is yes.
+        bool HoldsLiveWait(const TableView& view) {
+            return !AsksMinimum(view.rules) || !WinningTilesReaching(view, view.own).empty();
         }
 
         /// The acceptable claims no other acceptable claim beats (several when they are equal in every respect).
@@ -171,7 +178,7 @@ namespace BECore::Mahjong {
         }
         const int plan = ActiveHandPlan(view, profile);
         const int shantenBefore = Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
-        if (shantenBefore <= kWaitingShanten) {
+        if (shantenBefore <= kWaitingShanten && (!profile.waitsReachMinimum || HoldsLiveWait(view))) {
             if (profile.waitingKongByPoints && PlanAllowsClaim(view, plan)) {
                 if (const Optional<WaitingKong> kong = RateWaitingKong(view)) {
                     return kong->KongIsBetter() ? ClaimDecision{kong->kong, ClaimStep::WaitingKong} : ClaimDecision{HandAction::MakePass(), ClaimStep::WaitingPass};

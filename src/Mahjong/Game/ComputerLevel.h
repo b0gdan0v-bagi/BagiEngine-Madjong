@@ -238,6 +238,12 @@ namespace BECore::Mahjong {
         /// passes by the expected points of each (`RateWaitingKong`, `ComputerClaim.h`); false = it passes every claim but mahjong.
         /// Draws nothing from the rng. On in every level.
         bool waitingKongByPoints = true;
+        /// A wait counts only the tiles whose win the rules would accept (`WinningTilesReaching`, `WaitReach.h`): steps 2 and 4 of the
+        /// turn list the discards that leave such a tile, and step 2 of a claim window is for a hand with one, so a hand that waits
+        /// only on wins under the minimum plays on as any hand instead of keeping a dead wait. **Inert where no minimum is asked**
+        /// (`AsksMinimum`): nothing is scored and the play is the shape-only one, rng stream included. Off is the shape-only wait of
+        /// before (`docs/rules-hong-kong.md`). Draws nothing from the rng. On in every level.
+        bool waitsReachMinimum = true;
         /// The weighted player (`ComputerWeights.h`): step 5 of the own turn and steps 3 and 4 of a claim window choose by the weights
         /// below instead of `BestDiscard` and `BestClaims`. On in levels 7..10 (`kLevel7Profile`); **with the default weights the play is Normal's, rng
         /// stream included**, and off the code path is the unweighted one. Steps 1 to 4 of the turn and 1 and 2 of a window ignore it.

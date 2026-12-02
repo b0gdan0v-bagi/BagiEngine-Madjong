@@ -56,10 +56,11 @@ namespace BECore::Mahjong {
         }
 
         /// The listed discards with `declareCalling == declaring` that leave a waiting hand, ranked by the unseen copies they wait on (the
-        /// list `ComputerTurn.h` makes for steps 2 and 4 of the turn, so the candidates are ranked as Normal ranks them).
+        /// list `ComputerTurn.h` makes for steps 2 and 4 of the turn, so the candidates are ranked as Normal ranks them). The shape's wait
+        /// on purpose: a candidate is only tried, and a dead wait loses in the rollouts.
         Vector<RankedDiscard> RankedWaitingDiscards(const TableView& view, bool declaring) {
             Vector<RankedDiscard> ranked;
-            for (const WaitingDiscard& discard : WaitingDiscards(view, declaring)) {
+            for (const WaitingDiscard& discard : WaitingDiscards(view, declaring, false, false)) {
                 ranked.push_back({HandAction::MakeDiscard(discard.tile, declaring), 0, discard.copies, discard.keep});
             }
             return ranked;
