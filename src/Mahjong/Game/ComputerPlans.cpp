@@ -257,6 +257,10 @@ namespace BECore::Mahjong {
         return best;
     }
 
+    int PlanShantenOfView(const TableView& view) {
+        return PlanShanten(CountTiles(view.own.concealed), MeldCountOf(view), AimOf(view, kHandPlanOneSuit));
+    }
+
     int PungShanten(const TileCounts& counts, int meldCount) noexcept {
         const int needed = kSetsInHand - eastl::clamp(meldCount, 0, kSetsInHand);
         int triplets = 0;

@@ -93,6 +93,12 @@ namespace BECore::Mahjong {
     /// among equal ones the lower `Shanten` of its plan hand (that suit and the honours), then the lower suit.
     [[nodiscard]] TileSuit PlanTargetSuit(const TableView& view);
 
+    /// The shanten of the tiles the one-suit plan keeps (`PlanTargetSuit(view)` and the honours of the view's concealed tiles, the
+    /// others cleared) with the view's meld count: the one counting that the plan's discard and claims rate by. The value of the tiles
+    /// as the view holds them, so on the own turn (3n + 2 tiles) it is that of the best discard and in a window (3n + 1) that of the
+    /// hand as it stands; a caller that compares across decisions reads it on the own turn only.
+    [[nodiscard]] int PlanShantenOfView(const TableView& view);
+
     /**
      * @brief The shanten of the pungs plan: how many tiles `counts` with `meldCount` melds (0..4, clamped; each a set) is away from
      *        four pungs and a pair.

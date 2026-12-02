@@ -161,6 +161,35 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(PlanTargetSuit(MakeView("1p 4p 7p 1s 4s 7s 1m 4m 7m Ew Sw Rd Wd")), TileSuit::Dots);
     }
 
+    TEST(ComputerPlansTest, ThePlanShantenOfAViewCountsOnlyTheTilesOfThePlan) {
+        // The same tiles as the plan keeps them, counted by `Shanten` directly.
+        const auto keptShanten = [](const TableView& view, TileSuit suit) {
+            TileCounts counts = CountTiles(view.own.concealed);
+            for (uint8_t id = 0; id < kKindCount; ++id) {
+                if (Tile{id}.IsSuit() && Tile{id}.Suit() != suit) {
+                    counts[id] = 0;
+                }
+            }
+            return Shanten(counts, MeldCountOf(view));
+        };
+
+        // Dots and honours make the plan hand; the bamboo and characters runs are whole-hand sets the plan does not count.
+        const TableView thirteen = MakeView("1p 2p 3p 5p 6p 8p Ew Ew 1s 2s 3s 4m 5m");
+        EXPECT_EQ(PlanTargetSuit(thirteen), TileSuit::Dots);
+        EXPECT_EQ(PlanShantenOfView(thirteen), keptShanten(thirteen, TileSuit::Dots));
+        EXPECT_GT(PlanShantenOfView(thirteen), Shanten(CountTiles(thirteen.own.concealed), 0)) << "the off-suit sets count for the whole hand only";
+
+        const TableView fourteen = MakeView("1p 2p 3p 5p 6p 8p Ew Ew 1s 2s 3s 4m 5m 7p");
+        EXPECT_EQ(PlanShantenOfView(fourteen), keptShanten(fourteen, TileSuit::Dots));
+        EXPECT_LE(PlanShantenOfView(fourteen), PlanShantenOfView(thirteen)) << "3n + 2 tiles read as the best discard";
+
+        TableView melded = MakeView("1p 2p 3p 5p 6p Ew Ew 1s 2s 3s 4m");
+        melded.own.melds.push_back(ClaimedPungOfText("9s", kSeat2));
+        EXPECT_EQ(PlanTargetSuit(melded), TileSuit::Bamboo);
+        EXPECT_EQ(PlanShantenOfView(melded), keptShanten(melded, TileSuit::Bamboo));
+        EXPECT_EQ(PlanShantenOfView(melded), Shanten(Counts("1s 2s 3s Ew Ew"), 1)) << "the meld counts as a set, the other suits as nothing";
+    }
+
     TEST(ComputerPlansTest, TheOneSuitPlanThrowsAnOffSuitTileAndKeepsTheLoneHonour) {
         const TableView view = FirstTurn(kLoneHonourHand, "Nw");
         const TurnDecision normal = TurnOf(view, kNormalProfile);
