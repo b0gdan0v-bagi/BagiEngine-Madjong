@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The hand of the tutorial (src/Mahjong/Table/TutorialScript.h): a fixed deal and what every seat does in it. Seat 0 is East and
+  the person who learns; the others are computers. The moves are every action of the hand in order, but the passes of the
+  computers. A mark names the place right before its move: a step of MahjongTutorial.xml brings the table there.
+
+  The person is offered only the move written here, so every claim window of seat 0 has a move, and each move is one the coach
+  would not blame. MahjongTests (TutorialScript) holds both.
+-->
+<MahjongTutorialHand east="0" live="Ww Wd Rd 1m 9m 4s Ew Ww 9p 8p 1p 8m" loose="7m">
+  <hands>
+    <hand value="Rd Rd 2s 3s 8p 8p 8p 6m 3p 3p Sw Nw Gd" />
+    <hand value="1p 2p 4p 5p 7p 9p 1s 5s 7s 2m 4m Nw Ew" />
+    <hand value="1p 4p 6p 7p 1s 6s 8s 9s 1m 3m 5m Ew Wd" />
+    <hand value="2p 5p 6p 2s 5s 6s 7s 9s 2m 3m 4m Wd Nw" />
+  </hands>
+  <moves>
+    <move seat="0" action="Discard" tile="Ww" mark="Draw" />
+    <move seat="1" action="Discard" tile="Wd" mark="AfterDraw" />
+    <move seat="2" action="Discard" tile="Rd" />
+    <move seat="0" action="Claim" claim="Pung" mark="Pung" />
+    <move seat="0" action="Discard" tile="Nw" mark="PungDiscard" />
+    <move seat="1" action="Discard" tile="1m" mark="AfterPungDiscard" />
+    <move seat="2" action="Discard" tile="9m" />
+    <move seat="3" action="Discard" tile="4s" />
+    <move seat="0" action="Claim" claim="Chow" chow="2s" mark="Chow" />
+    <move seat="0" action="Discard" tile="Gd" mark="ChowDiscard" />
+    <move seat="1" action="Discard" tile="Ew" mark="AfterChowDiscard" />
+    <move seat="2" action="Discard" tile="Ww" />
+    <move seat="3" action="Discard" tile="9p" />
+    <move seat="0" action="ConcealedKong" tile="8p" mark="Kong" />
+    <move seat="0" action="Discard" tile="Sw" declare="true" mark="Declare" />
+    <move seat="1" action="Discard" tile="1p" mark="AfterDeclare" />
+    <move seat="2" action="Discard" tile="8m" />
+    <move seat="0" action="Claim" claim="Mahjong" mark="Win" />
+  </moves>
+</MahjongTutorialHand>

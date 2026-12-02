@@ -16,6 +16,7 @@
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/HandReview.h>
+#include <Mahjong/TutorialTable.h>
 #include <Mahjong/UploadPrefs.h>
 
 namespace BECore::Mahjong {
@@ -66,8 +67,8 @@ namespace BECore::Mahjong {
         void Stop() override;
         void Reset() override;
 
-        /// The save of a frame: the match in progress (not while a room's table is up), the choices of `Setup` and the online slot, each
-        /// when it differs from what was written last. A move and a changed choice do not wait for the disk: a crash or a kill keeps them,
+        /// The save of a frame: the match in progress (not while a room's table is up), the progress of the tutorial, the choices of `Setup`
+        /// and the online slot, each when it differs from what was written last. A move and a changed choice do not wait for the disk: a crash or a kill keeps them,
         /// a power loss may not. The first save of a match, the end of a hand and the online slot are synced. Cheap when nothing changed,
         /// so a frame hook can call it (one write for a burst of computer steps). `src/Mahjong/Save/CLAUDE.md`.
         void FlushSave();
@@ -84,33 +85,45 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool SavesAreRemembered() const;
 
         /// The match the table shows: the display copy of the room's table while `IsOnlineTable()`, else the position of the practice while
-        /// `IsPracticeOpen()`, else the local one.
+        /// `IsPracticeOpen()`, else the hand of the tutorial while `IsTutorialOpen()`, else the local one.
         Match& GetMatch() {
             if (_onlineTable) {
                 return _displayMatch;
             }
-            return _practice.IsOpen() ? _practice.GetMatch() : _match;
+            if (_practice.IsOpen()) {
+                return _practice.GetMatch();
+            }
+            return _tutorial.IsOpen() ? _tutorial.GetMatch() : _match;
         }
         const Match& GetMatch() const {
             if (_onlineTable) {
                 return _displayMatch;
             }
-            return _practice.IsOpen() ? _practice.GetMatch() : _match;
+            if (_practice.IsOpen()) {
+                return _practice.GetMatch();
+            }
+            return _tutorial.IsOpen() ? _tutorial.GetMatch() : _match;
         }
 
         /// The session over the match the table shows. In a room and in the practice it is a display session (remote mode: nothing is
-        /// played through it, `Game/TableSession.h`).
+        /// played through it, `Game/TableSession.h`). The tutorial's plays, but the person acts only through its `TutorialTable`.
         TableSession& GetSession() {
             if (_onlineTable) {
                 return _displaySession;
             }
-            return _practice.IsOpen() ? _practice.GetSession() : _session;
+            if (_practice.IsOpen()) {
+                return _practice.GetSession();
+            }
+            return _tutorial.IsOpen() ? _tutorial.GetSession() : _session;
         }
         const TableSession& GetSession() const {
             if (_onlineTable) {
                 return _displaySession;
             }
-            return _practice.IsOpen() ? _practice.GetSession() : _session;
+            if (_practice.IsOpen()) {
+                return _practice.GetSession();
+            }
+            return _tutorial.IsOpen() ? _tutorial.GetSession() : _session;
         }
 
         /// This machine's own match and session, whatever the table shows: what the save, the match log, the upload and the control API see.
@@ -236,9 +249,12 @@ namespace BECore::Mahjong {
         void OpenSetup() {
             _setupOpen = true;
             _practice.Close();
+            _tutorial.Close();
         }
         void CloseSetup() {
             _practice.Close();
+            _tutorial.Close();
+            _tutorialOfferDue = false;
             _setupOpen = false;
             _optionsOpen = false;
             _canContinue = false;  // whoever closes the panel has moved on from the offer
@@ -275,8 +291,8 @@ namespace BECore::Mahjong {
             _rulesOpen = false;
         }
 
-        /// Whether the review of the hand just played can be opened: the table is a hand over on this machine, and its match is recorded
-        /// (the review is replayed from the recorder's events; a match dealt behind `Setup` is not recorded).
+        /// Whether the review of the hand just played can be opened: the table is a hand over on this machine and no tutorial's, and its match
+        /// is recorded (the review is replayed from the recorder's events; a match dealt behind `Setup` is not recorded).
         bool CanReview() const;
         /// `CanReview()` and a person acted in the hand: what the button `Review` under the score table shows for (a watched match has none).
         bool ReviewOffered() const;
@@ -316,7 +332,8 @@ namespace BECore::Mahjong {
             return _setupOpen || _optionsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
         }
 
-        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table, `Setup` and the online panel closed.
+        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table and no tutorial, `Setup` and the
+        /// online panel closed.
         [[nodiscard]] bool CanPractice() const;
         /// Puts a practice position on the table, from dealt positions of a seed from `std::random_device`, and closes `Options`, the rules
         /// and the review. False, and nothing changes, when `CanPractice()` is not true or a practice is open. `OpenSetup()` and
@@ -338,6 +355,33 @@ namespace BECore::Mahjong {
         /// `PracticeTable::SetFromLogs`.
         bool SetPracticeFromLogs(bool fromLogs);
         [[nodiscard]] bool PracticeFromLogs() const;
+
+        /// Puts the hand of `script` on the tutorial's table (`TutorialTable.h`), again from its deal when one is open, and closes `Setup`,
+        /// `Options`, the rules, the review, the practice and the online panel; `CanContinue()` and `NothingToLose()` keep what they know.
+        /// False, and nothing changes, in a room and for a position the match refuses. `OpenSetup()` and `CloseSetup()` end it, so every new
+        /// match, `Continue`, accepted control action and room's table do, and so do `Start()` and `Stop()`.
+        bool OpenTutorial(const TutorialScript& script);
+        /// Ends an open tutorial and opens `Setup` over the local game as it was; nothing with none open.
+        void EndTutorial();
+        [[nodiscard]] bool IsTutorialOpen() const {
+            return _tutorial.IsOpen();
+        }
+        /// The table of the tutorial, of use while `IsTutorialOpen()`: what holds it, filters and performs the person's action and brings it
+        /// to a mark. It is opened and closed through the game only.
+        [[nodiscard]] TutorialTable& GetTutorialTable() {
+            return _tutorial;
+        }
+        [[nodiscard]] const TutorialTable& GetTutorialTable() const {
+            return _tutorial;
+        }
+        /// What the player has done in the tutorials: a runner over the shipped steps borrows it. `Start()` reads it from its save slot,
+        /// `FlushSave()` writes it when it moved.
+        [[nodiscard]] TutorialProgress& GetTutorialProgress() {
+            return _tutorialProgress;
+        }
+        /// Whether the guided hand is to be offered over the `Setup` that `Start()` opened: only with saves that are remembered (else the
+        /// offer would return at every visit), until the offer is answered or the guided hand begun, and never once that `Setup` closed.
+        [[nodiscard]] bool IsTutorialOfferDue() const;
 
         /// The client of the online play, made on first use. It lives as long as the game, so the screens and the table of a room read the
         /// same one.
@@ -390,11 +434,11 @@ namespace BECore::Mahjong {
         bool CoachOn() const {
             return _hintsMode == HintsMode::Coach;
         }
-        /// The mode at the table on screen: the player's choice; `Off` in the practice and in a room whose host did not allow hints
+        /// The mode at the table on screen: the player's choice; `Off` in the practice, in the tutorial and in a room whose host did not allow hints
         /// (`OnlineTable::hintsAllowed`). What decides whether a hint is on screen asks `HintsActive()` / `CoachActive()`, not the three above.
         HintsMode EffectiveHintsMode() const {
-            if (_practice.IsOpen()) {
-                return HintsMode::Off;  // the position is a question: nothing may say its answer
+            if (_practice.IsOpen() || _tutorial.IsOpen()) {
+                return HintsMode::Off;  // the practice asks a question and the tutorial's step says what to do
             }
             return _onlineTable && !_online->Table().hintsAllowed ? HintsMode::Off : _hintsMode;
         }
@@ -447,6 +491,9 @@ namespace BECore::Mahjong {
         const Path& SaveDirectory() const;
         void ApplySavedPrefs();
         void ApplySavedOnline();
+        /// The progress becomes what the slot holds, empty with none or a broken one.
+        void ApplySavedTutorial();
+        void WriteTutorialSave();
         /// Marks the slot to be written.
         void FollowOnlineSession();
         /// The panels over the table close; what is known of the `Setup` under them (the offer of `Continue`, `NothingToLose()`) stays.
@@ -519,6 +566,10 @@ namespace BECore::Mahjong {
         uint32_t _noticeAtTable = 0;  // `OnlineClient::Notice().serial` when the table went live: a later one is a word for the player
         bool _roomEndNotice = false;
         PracticeTable _practice;  // the third pair; the local one never sees it either
+        TutorialTable _tutorial;  // the fourth, unseen by the local one as well
+        TutorialProgress _tutorialProgress;
+        uint64_t _savedTutorialVersion = 0;  // the progress's version at the last write of its slot
+        bool _tutorialOfferDue = false;
     };
 
 }  // namespace BECore::Mahjong

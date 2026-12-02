@@ -6,6 +6,7 @@
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <gtest/gtest.h>
 #include <tests/SessionTestSupport.h>
+#include <tests/TutorialTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -479,6 +480,42 @@ namespace BECore::Mahjong::Tests {
         const auto off = store->LoadOnline();
         ASSERT_FALSE(off.has_value());
         EXPECT_EQ(off.error().kind, SaveProblemKind::Missing);
+    }
+
+    TEST_F(MatchSaveStoreTest, TheTutorialSlotKeepsTheProgressAndIsASlotOfItsOwn) {
+        ASSERT_TRUE(store->Open(folder));
+        const auto missing = store->LoadTutorial();
+        ASSERT_FALSE(missing.has_value());
+        EXPECT_EQ(missing.error().kind, SaveProblemKind::Missing);
+
+        MahjongTutorialSave save;
+        TutorialRecorderRun run(save.progress);
+        ASSERT_TRUE(run.runner.Start(TutorialStepNames::offer).has_value());
+        ASSERT_TRUE(run.runner.Skip());
+        ASSERT_TRUE(run.runner.Start(TutorialStepNames::firstHand).has_value());
+        run.runner.Stop();
+        ASSERT_TRUE(store->SaveTutorial(save));
+
+        const auto loaded = store->LoadTutorial();
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
+        const TutorialRecord* offer = loaded->progress.Find(TutorialStepNames::offer);
+        const TutorialRecord* hand = loaded->progress.Find(TutorialStepNames::firstHand);
+        ASSERT_TRUE(offer != nullptr && hand != nullptr);
+        EXPECT_EQ(offer->state, TutorialRecordState::Skipped);
+        EXPECT_EQ(hand->state, TutorialRecordState::InProgress);
+        EXPECT_EQ(hand->step, save.progress.Find(TutorialStepNames::firstHand)->step);
+        EXPECT_FALSE(store->LoadPrefs().has_value()) << "no other slot is written";
+        EXPECT_FALSE(store->LoadMatch().has_value());
+
+        PutBytes("tutorial.save", "not a save");
+        const auto broken = store->LoadTutorial();
+        ASSERT_FALSE(broken.has_value());
+        EXPECT_EQ(broken.error().kind, SaveProblemKind::Broken);
+
+        FileSystem fileSystem;
+        MatchSaveStore off{fileSystem};
+        EXPECT_FALSE(off.SaveTutorial(save));
+        EXPECT_FALSE(off.LoadTutorial().has_value());
     }
 
     TEST(MatchSaveDirectoryTest, TheDefaultFolderIsSavesOrTheEnvironmentAndThePersistentOneInTheBrowser) {

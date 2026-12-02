@@ -439,8 +439,8 @@ namespace BECore::Mahjong::Tests {
         const float minTouch = EngineTouchMinimum();
 
         const char* const rows[] = {"TitleRow", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "HandsRow", "RulesRow", "RulesLine", "Start"};
-        const char* const segments[] = {"Seat0Person", "Seat0Computer", "Seat1Person", "Seat1Computer", "Seat2Person", "Seat2Computer",  "Seat3Person", "Seat3Computer",
-                                        "SeatLevel2",  "SeatLevel3",    "Hands16",     "Hands8",        "SetupRules",  "SetupRulesRead", "Continue",    "SetupClose"};
+        const char* const segments[] = {"Seat0Person", "Seat0Computer", "Seat1Person", "Seat1Computer", "Seat2Person",    "Seat2Computer", "Seat3Person", "Seat3Computer", "SeatLevel2",
+                                        "SeatLevel3",  "Hands16",       "Hands8",      "SetupRules",    "SetupRulesRead", "Continue",      "SetupClose",  "SetupTutorial"};
         const CanvasScaleMode modes[] = {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize};
         const float userScales[] = {1.0f, 1.5f};
         size_t cases = 0;

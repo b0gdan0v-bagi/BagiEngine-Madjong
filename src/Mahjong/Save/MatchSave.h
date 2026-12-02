@@ -2,6 +2,7 @@
 
 #include <BECore/Reflection/TypeTraits.h>
 #include <BECore/Save/SaveGame.h>
+#include <BECore/Tutorial/TutorialProgress.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
@@ -27,6 +28,7 @@ namespace BECore::Mahjong {
     inline constexpr StringView kPrefsSlot = "settings";
     inline constexpr StringView kPrefsLiveSlot = "settings-live";
     inline constexpr StringView kOnlineSlot = "online";
+    inline constexpr StringView kTutorialSlot = "tutorial";
 
     /// A sanity cap on what is parsed, far above a 16-hand match
     inline constexpr size_t kMaxSavedEvents = 50000;
@@ -104,6 +106,13 @@ namespace BECore::Mahjong {
         bool operator==(const MahjongOnlineSave& other) const {
             return name == other.name && session == other.session;
         }
+    };
+
+    /// What the player has done in the tutorials (`config/MahjongTutorial.xml`). A slot of its own: the prefs are compared every frame.
+    struct MahjongTutorialSave {
+        BE_CLASS(MahjongTutorialSave)
+
+        BE_REFLECT_FIELD TutorialProgress progress;
     };
 
     /// `MahjongOnlineSave`, checked: an empty name and an invalid session mean none.

@@ -191,6 +191,22 @@ if(ENGINE_BUILD_TESTS)
             endif()
             set_property(TEST BagiMahjongControlSmoke APPEND PROPERTY LABELS tools)
         endif()
+        # Plays the guided first hand of the tutorial over the control API (tests/tutorial_smoke.py). About 20 s alone in Debug; its
+        # TIMEOUT leaves room for the other worker folders, and a sanitizer makes each frame several times slower
+        if(Python3_FOUND)
+            add_test(NAME BagiMahjongTutorialSmoke COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial_smoke.py --exe $<TARGET_FILE:BagiMahjong>)
+            set(MAHJONG_TUTORIAL_SMOKE_TIMEOUT 150)
+            if(ENGINE_SANITIZE)
+                set(MAHJONG_TUTORIAL_SMOKE_TIMEOUT 600)
+            endif()
+            set_tests_properties(BagiMahjongTutorialSmoke PROPERTIES
+                SKIP_RETURN_CODE 77
+                TIMEOUT ${MAHJONG_TUTORIAL_SMOKE_TIMEOUT}
+                RESOURCE_LOCK bagi_control_smoke
+                ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
+                LABELS "smoke;tools"
+            )
+        endif()
         if(MAHJONG_QA_TESTS AND Python3_FOUND)
             # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
             # (the same calls with the generic checks and tests/qa/invariants.py); a new file needs no edit here

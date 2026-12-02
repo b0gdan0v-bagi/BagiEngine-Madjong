@@ -41,9 +41,10 @@
   MahjongHudTest and MahjongTouchSizeTest hold the shapes, the touch size and the words on the whole size matrix.
   The close cross SetupClose (MahjongSetupClose; the same close as Escape) is a round icon button (Icon_Close, the tooltip setup.close) of 56 x 56 at
   the right end of the title band TitleRow (56 high in the roomy shape, so a touch target at the floor scale 0.6; the band is 0.875 of a row like the
-  segments); the empty TitleSpacer of the same width on the left keeps the Title centred (it is 0 in a canvas of at
-  most 480 units wide: the Russian title needs the room, and the Title leans left of the middle there). It only closes the panel:
-  it starts nothing and sets none of the choices.
+  segments). It only closes the panel: it starts nothing and sets none of the choices.
+  SetupTutorial (MahjongTutorial; the tutorial, MahjongTutorialComponent) is the round button with the glyph setup.tutorialGlyph and the tooltip
+  setup.tutorial at the left end of the band, the same size, so the Title stays in the middle. It is shown in every shape, and the Title gives way
+  where the band is narrow; in a canvas of at most 360 units wide both buttons are 40 wide, which is a touch target at the scale such a canvas has.
   Continue (MahjongContinue; the saved match is the table behind the panel, MahjongGame::CanContinue()) is not a new row, because
   the plate has no room for another: Start lives in the horizontal stack ButtonRow (64 high like the rows, 8 between) beside it.
   Continue is hidden here and shown by MahjongHudComponent exactly while the panel is open and there is a match to continue; a hidden
@@ -63,7 +64,13 @@
           <children>
             <element type="UIStack" name="TitleRow" flex="0.875" maxHeight="56" direction="Horizontal" spacing="0" crossAlign="Stretch" color="@header" cornerRadius="12" gradientDirection="Vertical" gradientColor="@headerDeep" highlight="@highlight">
               <children>
-                <element type="UIElement" name="TitleSpacer" width="56" />
+                <element type="UIElement" name="SetupTutorial" width="56" height="56" fontSize="28" color="@neutral" cornerRadius="28" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#setup.tutorialGlyph}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongTutorial"/>
+                    <component type="UITooltipComponent" text="{#setup.tutorial}"/>
+                  </components>
+                </element>
                 <element type="UIElement" name="Title" flex="1" fontSize="28">
                   <components>
                     <component type="UITextComponent" fontFamily="Russo One" textOutline="2,@outline" text="{#setup.title}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
@@ -597,7 +604,6 @@
         <variant when="maxWidth:480">
           <overrides>
             <set element="Plate" width="100%" />
-            <set element="TitleSpacer" width="0" />
             <set element="SeatCaption0" width="52" />
             <set element="SeatCaption1" width="52" />
             <set element="SeatCaption2" width="52" />
@@ -612,6 +618,8 @@
         </variant>
         <variant when="maxWidth:360">
           <overrides>
+            <set element="SetupTutorial" width="40" />
+            <set element="SetupClose" width="40" />
             <set element="SeatLevel0" width="60" />
             <set element="SeatLevel1" width="60" />
             <set element="SeatLevel2" width="60" />

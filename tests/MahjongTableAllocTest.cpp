@@ -18,6 +18,7 @@
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/MahjongTutorialSceneSupport.h>
 
 #if BE_PROFILER_ALLOC
 
@@ -1139,6 +1140,45 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(OnScreen("Online", "OnlineMore"));
         ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Rooms, "Online", "OnlineRoomRow2"));
         EXPECT_TRUE(OnScreen("Online", "OnlineMore"));
+    }
+
+    /// The tutorial over the table: its facts are made again only when their key moved, so a step that is read, one that asks for a
+    /// move and one that watches the computers cost nothing in a steady frame
+    class MahjongTutorialAllocTest : public SteadyFrameChecks<MahjongTutorialSceneBase> {
+    protected:
+        void ExpectSteadyStep(const char* id) {
+            ExpectSteadyFrameInBothLanguages(id);
+            EXPECT_EQ(State().step, id);
+            EXPECT_EQ(State().phase, "active") << id;
+        }
+    };
+
+    TEST_F(MahjongTutorialAllocTest, TheOfferAStepThatIsReadAndOneThatAsksForAMoveAllocateNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
+        ASSERT_NO_FATAL_FAILURE(ExpectSteadyStep("offer"));
+        ASSERT_TRUE(ClickPlateButton("TutorialNext"));
+        ASSERT_NO_FATAL_FAILURE(FramesUntilActive("welcome"));
+        ASSERT_NO_FATAL_FAILURE(ExpectSteadyStep("welcome"));
+        Walk("draw");
+        ASSERT_NO_FATAL_FAILURE(ExpectSteadyStep("draw"));
+    }
+
+    /// The measured frames are those of one pause of the computers, begun by an action of theirs inside the step
+    TEST_F(MahjongTutorialAllocTest, AStepThatWatchesTheComputersAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(BeginByTheOffer());
+        Walk("others");
+        const TableSession& session = _game->GetSession();
+        const uint64_t entered = session.Version();
+        for (int frame = 0; frame < kMostFrames && session.Version() == entered; ++frame) {
+            SteadyFrame();
+        }
+        const uint64_t version = session.Version();
+        ASSERT_NE(version, entered);
+
+        ExpectSteadyFrames("others");
+
+        EXPECT_EQ(session.Version(), version) << "the pause of the computers is over";
+        EXPECT_EQ(State().step, "others");
     }
 
 }  // namespace BECore::Mahjong::Tests
