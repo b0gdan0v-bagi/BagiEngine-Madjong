@@ -2,6 +2,7 @@
 
 #include <Mahjong/Arena/ArenaPlanClasses.h>
 #include <Mahjong/Arena/ArenaRun.h>
+#include <Mahjong/Game/ComputerPlans.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -108,7 +109,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// The focus player's profile as the comparator plays it: the same weights and knobs, no plan (`handPlan`, `planFromDiscard`,
-    /// `planByHand`, `planMemory`, the two leave knobs and the two decide knobs cleared).
+    /// `planByHand`, `planMemory`, the two leave knobs, the two decide knobs and `planWorthMin` cleared).
     [[nodiscard]] ArenaPlayer ComparatorOf(const ArenaPlayer& focus);
 
     /**
@@ -116,7 +117,9 @@ namespace BECore::Mahjong::Arena {
      *
      * Read only (`HandObserver`): the hand and its record are those without it. It reads `MakeTableView(hand, seat)` at the seat's own
      * decisions (`actor == seat`) and nothing else, so it sees what the computer player sees. Fills `active`, `first`, `turns`,
-     * the switches and `refusedClaims`; the player's `profile` is the one `ActiveHandPlan` is asked with.
+     * the switches and `refusedClaims`; the player's `profile` is the one `ActiveHandPlan` is asked with, once the rules have paid for
+     * the plan: where `planWorthMin` is above 0 and `PlanWorthGate` says the rules do not pay, no hand of the seat is a plan hand
+     * (the player plays its profile without the plan there).
      */
     class PlanTraceObserver {
     public:
@@ -131,6 +134,7 @@ namespace BECore::Mahjong::Arena {
         bool _seenDecision = false;
         bool _wasActive = false;
         bool _hasOff = false;
+        PlanWorthGate _worth;
     };
 
     /**

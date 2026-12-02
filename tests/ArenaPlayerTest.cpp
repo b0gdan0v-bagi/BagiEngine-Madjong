@@ -131,6 +131,17 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
     }
 
+    TEST(ArenaPlayerTest, TheWorthKnobOfLevelsSixAndSevenSwitchesTheGateOffAndKeepsItsRange) {
+        LevelProfile sixWithoutGate = kLevel6Profile;
+        sixWithoutGate.planWorthMin = 0;
+        EXPECT_EQ(PlayerOfSpec("6:planWorthMin=0").profile, sixWithoutGate);
+        LevelProfile sevenAt = kLevel7Profile;
+        sevenAt.planWorthMin = 1500;
+        EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, sevenAt);
+        EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, kLevel7Profile) << "1500 is the shipped threshold";
+        EXPECT_TRUE(Contains(ErrorOf(Format("7:planWorthMin={}", kPlanWorthMinMax + 1).c_str()), "planWorthMin"));
+    }
+
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
         const ArenaPlayer weighted = PlayerOfSpec("normal:weighted=1,wShanten=3000");
         EXPECT_TRUE(weighted.profile.weighted);

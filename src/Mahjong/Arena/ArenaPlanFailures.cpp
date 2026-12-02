@@ -79,6 +79,7 @@ namespace BECore::Mahjong::Arena {
         comparator.profile.planLeaveAbove = 0;
         comparator.profile.planDecideGap = 0;
         comparator.profile.planDecideFrom = 0;
+        comparator.profile.planWorthMin = 0;
         comparator.name = Format("{} without its plan", focus.name.c_str());
         return comparator;
     }
@@ -88,7 +89,8 @@ namespace BECore::Mahjong::Arena {
             return;
         }
         const TableView view = MakeTableView(hand, _seat);
-        const bool active = ActiveHandPlan(view, _profile) != kHandPlanSpeed;
+        const bool paid = _profile.planWorthMin == 0 || _worth.Pays(view.rules, _profile.planWorthMin);
+        const bool active = paid && ActiveHandPlan(view, _profile) != kHandPlanSpeed;
         const bool ownTurn = view.phase == Phase::Discard;
 
         if (_seenDecision && active != _wasActive) {
