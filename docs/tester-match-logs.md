@@ -42,8 +42,9 @@ in pieces for the sink (`WebUploadSink`, below):
   declined or unasked visit: not sent, and the save forgets the id, so a later yes does not rejoin it. A yes given in the middle of
   the visit records the next match only.
 - **Pieces.** One piece is cut after each hand (`Open`) and one at the end of the match (`Ended`). A closed tab loses at most the last hand and leaves the match open in the store (the collecting tool treats it as given up after `--idle-hours`).
-  A match that is given up (a new match begins, or the game stops) sends what is left as an `Abandoned` piece, which may be empty, so the
-  store learns that the match was given up.
+  A match that is given up (a new match begins, or the game stops with no save holding the match) sends what is left as an `Abandoned`
+  piece, which may be empty, so the store learns that the match was given up. A match the save holds is left open when the game stops:
+  it goes on under its id after `Continue`.
 - **A piece holds** the random match id (32 hex digits, drawn like the seed, never made from it), its index, the JSON lines (exactly
   the bytes the file writer writes), `end` and `consentRemembered`. `consentRemembered` false means the choice will be asked again at
   the next visit and the record says so. Nothing else: no name, no address, no user agent, no time.
