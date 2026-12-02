@@ -52,9 +52,12 @@ namespace BECore::Mahjong {
      * before any was accepted both elements stay hidden.
      *
      * **Setup.** The component shows and hides the modal `Setup` every frame after `MahjongGame::IsSetupOpen()`. It changes the pending seats,
-     * levels and hands and their variables; `MahjongStart` gives them to the game (`handsPerMatch` only: every other setting stays) and begins
+     * levels, hands and rules and their variables; `MahjongStart` gives them to the game (of the settings: `handsPerMatch` and what the preset says) and begins
      * a match from a random seed (`StartRandomMatch`); a start the game refuses leaves the panel open and everything as it was. A person's
      * seat keeps its pending level for when it turns computer again. `SetupClose` and Escape apply no pending choice and begin no match.
+     * The pending rule preset is that of the saved match while `CanContinue()`, else that of the game's settings. `MahjongSetRules` takes
+     * the name of a shipped preset only; `MahjongStart` puts it into the settings (`ApplyPreset`) and, once the match began, makes it the
+     * player's choice (`MahjongGame::ChooseRules`). `MahjongSetupRules` opens the rules screen over the panel on the pending preset.
      * `MahjongContinue` is ignored while the panel is closed or `CanContinue()` is false. The language action is accepted only while
      * `Options` is open, and a language the table does not have is refused (the variable shows the language the game really has).
      *
@@ -89,7 +92,8 @@ namespace BECore::Mahjong {
      *
      * **The rules screen.** The page number is this component's (`CurrentRulesPage()`, 0 when the screen opens); `MahjongRulesNext` /
      * `MahjongRulesBack` turn the pages (clamped) and the three rules actions are ignored while the screen is not open. The pages are those
-     * of the rules of the table's match (before any match: of the game's settings). The page is set when the page, the open state, the
+     * of the rules of the table's match (before any match: of the game's settings); opened from `Setup`, until it closes, those of the
+     * game's settings with the pending preset. The page is set when the page, the open state, the
      * version of `UIStrings` or a setting the pages read moved; it changes no state of the table.
      *
      * **The review screen** (`Review` and `ReviewAction`, the same shape): shown exactly while `MahjongGame::IsReviewOpen()`. The page is this
@@ -153,6 +157,10 @@ namespace BECore::Mahjong {
             return _pendingHands;
         }
 
+        /// The name of the rule preset the panel shows and `MahjongStart` would begin a match with; while the panel is not shown, that of
+        /// the game's settings.
+        [[nodiscard]] StringView PendingRules() const noexcept;
+
         static MahjongHudComponent* GetActive() noexcept {
             return s_active;
         }
@@ -202,6 +210,10 @@ namespace BECore::Mahjong {
         /// `SeatLevel<n>` is shown exactly for the pending computer seats.
         void PublishSeatLevels();
         void PublishHandsChoice() const;
+        /// `setupRules` and `setupRulesLine`, in the current language.
+        void PublishRulesChoice();
+        /// What `MahjongSetupRules` does: the rules screen over the panel, on the pending preset.
+        void ReadPendingRules(MahjongGame& game);
         void PublishLanguage(const MahjongGame& game) const;
         void PublishSpeedChoice(const MahjongGame& game) const;
         void PublishThemeChoice(const MahjongGame& game) const;
@@ -223,6 +235,9 @@ namespace BECore::Mahjong {
         SeatSetup _pending = kDefaultSeatSetup;
         SeatLevels _pendingLevels = UniformLevels(kDefaultLevel);
         int _pendingHands = kFullMatchHands;
+        PoolString _pendingRules;                 // the preset's name; empty: the classic, as `MahjongSettings::rulesName`
+        uint64_t _setupRulesStrings = 0;          // the version of the string table `setupRulesLine` is worded in
+        Optional<MahjongSettings> _rulesPreview;  // what the rules screen opened from `Setup` shows; none while it shows the table's
         bool _setupShown = false;
         bool _optionsShown = false;                // the canvas `Options`
         bool _practiceButtonHidden = false;        // `OptionsPractice`, as the file has it: shown

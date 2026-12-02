@@ -9,6 +9,7 @@
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Table/MoveText.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
 #include <Mahjong/Table/SeatPlates.h>
@@ -108,6 +109,25 @@ namespace BECore::Mahjong::Tests {
 
         String SeatLevelVar(Seat seat) const {
             return Var(Format("seatLevel{}", seat).c_str());
+        }
+
+        /// The row of the rules: the caption, the dropdown of the presets and the round button that opens the rules screen, as high as the
+        /// choices of the other rows.
+        void ExpectTheRulesRow(const UIElement& row) const {
+            const UIElement& caption = Require(Element("Setup", "RulesCaption"));
+            const UIElement& dropdown = Require(Element("Setup", "SetupRules"));
+            const UIElement& read = Require(Element("Setup", "SetupRulesRead"));
+            EXPECT_TRUE(SameColor(Require(caption.GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
+            EXPECT_EQ(caption.rect.x, row.rect.x + kRowPadding);
+            EXPECT_EQ(dropdown.rect.x, caption.rect.x + caption.rect.w + kModalGap);
+            EXPECT_EQ(read.rect.x, dropdown.rect.x + dropdown.rect.w + kModalGap);
+            EXPECT_NEAR(read.rect.x + read.rect.w, row.rect.x + row.rect.w - kRowPadding, kRowTolerance);
+            EXPECT_EQ(read.rect.w, read.rect.h) << "a round button";
+            for (const UIElement* control : {&dropdown, &read}) {
+                EXPECT_EQ(control->rect.y, row.rect.y + kRowPadding);
+                EXPECT_EQ(control->rect.y + control->rect.h, row.rect.y + row.rect.h - kRowPadding);
+                EXPECT_TRUE(SameColor(control->color, PaletteColor("neutral")));
+            }
         }
 
         /// Whether the dropdown of the level of `seat` is shown (not hidden by the component).
@@ -666,6 +686,62 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
+    TEST_F(MahjongHudTest, TheRulesRowDropsNothingAndEveryPresetsNameAndLineFitInEveryWindowAndEveryLanguage) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenSetup();
+        Draw();
+        ASSERT_TRUE(SetupShown());
+
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            for (const RulePresetWords& preset : OfferedRulePresets()) {
+                SCOPED_TRACE(String(preset.preset).c_str());
+                EmitAction("MahjongSetRules", String(preset.preset).c_str());
+                Draw();
+                ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
+                // The header of a dropdown is no plain label, so it is asked by itself; the line has to be whole too
+                Vector<String> narrow;
+                auto setup = Canvas("Setup");
+                ASSERT_TRUE(setup);
+                ForEachMatrixWindow([&](const MatrixWindow& window) {
+                    for (const CanvasScaleMode mode : {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize}) {
+                        for (const float userScale : {1.0f, 1.5f}) {
+                            const UICanvasResolved resolved = LayOutInWindow(*setup, window, mode, userScale);
+                            for (const char* name : {"SetupRules", "RulesLine"}) {
+                                const UIElement& element = Require(Element("Setup", name));
+                                const UIContentFit fit = element.CheckContent(element.rect.w, element.rect.h, resolved.scale);
+                                if (element.rect.IsEmpty() || (fit.hasContent && !fit.fits)) {
+                                    narrow.push_back(String(Format("{} x{}: {} {} x {}", window.label.c_str(), userScale, name, element.rect.w, element.rect.h).c_str()));
+                                }
+                            }
+                        }
+                    }
+                });
+                EXPECT_TRUE(narrow.empty()) << narrow.size() << " windows cut the rules, the first: " << (narrow.empty() ? "" : narrow.front());
+            }
+        });
+    }
+
+    TEST_F(MahjongHudTest, TheOpenListOfTheRulesPassesTheSizeMatrixInEveryLanguage) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenSetup();
+        Draw();
+        ASSERT_TRUE(ClickElement("Setup", "SetupRules"));
+        Draw();
+        const auto* dropdown = Require(Element("Setup", "SetupRules")).Cast<UIDropdown>();
+        ASSERT_NE(dropdown, nullptr);
+        ASSERT_TRUE(dropdown->IsOpen());
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            Draw();
+            ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
+            EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+        });
+        Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
+        EXPECT_NEAR(Require(Element("Setup", "SetupRules5")).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
+    }
+
     TEST_F(MahjongHudTest, TheSeatChoiceFollowsTheModalAnatomyAndTheGridGaps) {
         constexpr float kRowHeight = 64.0f;
         constexpr float kGroupCaptionHeight = 24.0f;
@@ -692,7 +768,7 @@ namespace BECore::Mahjong::Tests {
             String name, caption;
             Vector<String> rows;
         };
-        const Vector<Group> groups{{"SeatsGroup", "SeatsCaption", {"SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3"}}, {"MatchGroup", "MatchCaption", {"HandsRow"}}};
+        const Vector<Group> groups{{"SeatsGroup", "SeatsCaption", {"SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3"}}, {"MatchGroup", "MatchCaption", {"HandsRow", "RulesRow", "RulesLine"}}};
         const Rect* above = &title->rect;
         for (const Group& entry : groups) {
             SCOPED_TRACE(entry.name);
@@ -717,10 +793,17 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(row, nullptr);
                 EXPECT_EQ(GapBelow(*rowAbove, row->rect), 0.0f) << "the rows of a group lie against each other";
                 rowAbove = &row->rect;
+                if (rowName == "RulesLine") {
+                    continue;  // a line of text under the rules' row, not a row of a choice
+                }
                 EXPECT_EQ(row->rect.h, kRowHeight);
                 EXPECT_EQ(row->rect.x, group->rect.x);
                 EXPECT_EQ(row->rect.w, group->rect.w);
 
+                if (rowName == "RulesRow") {
+                    ExpectTheRulesRow(*row);
+                    continue;
+                }
                 const bool hands = rowName == "HandsRow";
                 const char index = rowName.back();
                 const UIElement* caption = Element("Setup", hands ? "HandsCaption" : Format("SeatCaption{}", index).c_str());
@@ -802,8 +885,11 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_GE(row->rect.y, seats->rect.y);
                 EXPECT_LE(row->rect.y + row->rect.h, seats->rect.y + seats->rect.h);
             }
-            EXPECT_GE(Require(Element("Setup", "HandsRow")).rect.y, match->rect.y);
-            EXPECT_LE(Require(Element("Setup", "HandsRow")).rect.y + Require(Element("Setup", "HandsRow")).rect.h, match->rect.y + match->rect.h);
+            for (const char* name : {"HandsRow", "RulesRow", "RulesLine"}) {
+                const UIElement& row = Require(Element("Setup", name));
+                EXPECT_GE(row.rect.y, match->rect.y) << name;
+                EXPECT_LE(row.rect.y + row.rect.h, match->rect.y + match->rect.h) << name;
+            }
         });
     }
 

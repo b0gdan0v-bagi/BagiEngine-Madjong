@@ -128,11 +128,11 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all nine (the table is under every screen) |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all ten (the table is under every screen) |
 | `Actions`, `ActionsCompact` | `claim-window` |
 | `HandOver`, `HandOverAction` | `score-table` |
 | `MatchOver` | `standings` |
-| `Setup` | `setup`, and `online` (dimmed behind the panel) |
+| `Setup` | `setup`, `setup-rules`, and `online` (dimmed behind the panel) |
 | `Consent` | none (browser build only) |
 | `Options`, `Rules`, `RulesAction` | `options`, `rules` |
 | `Handoff` | `handoff` |
@@ -158,7 +158,8 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "handoff": "the hot-seat cover between two people",
     "options": "the page Options over the table",
     "rules": "the rules page (Options, then Rules)",
-    "online": "the online panel over Setup, its menu page"
+    "online": "the online panel over Setup, its menu page",
+    "setup-rules": "the seat choice with the Hong Kong rules chosen in the dropdown of the rules"
   },
   "sizes": ["1920x1080", "720x1280"],
   "defaultSize": "1920x1080"

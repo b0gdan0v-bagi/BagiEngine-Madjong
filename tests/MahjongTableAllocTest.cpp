@@ -611,6 +611,17 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST_F(MahjongTableAllocTest, TheRulesOpenedFromSetupAllocateNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->OpenSetup();
+        Draw();
+        EmitAction("MahjongSetRules", "hong-kong");
+        EmitAction("MahjongSetupRules");
+
+        ExpectSteadyScreen("Rules", "Title");
+        EXPECT_TRUE(_game->IsRulesOpen());
+    }
+
     TEST_F(MahjongTableAllocTest, TheStandingsOfAFinishedMatchAllocateNothingInTheWholeFrame) {
         MahjongSettings settings = _game->GetSettings();
         settings.handsPerMatch = kRoundsPerMatch;

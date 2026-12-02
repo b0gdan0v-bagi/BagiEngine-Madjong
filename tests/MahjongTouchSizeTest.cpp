@@ -438,9 +438,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(setup->GetLayout().params.maxScale, UICanvasScaleParams{}.maxScale) << "no cap of our own: the scale is in output pixels and does not know the density";
         const float minTouch = EngineTouchMinimum();
 
-        const char* const rows[] = {"TitleRow", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "HandsRow", "Start"};
-        const char* const segments[] = {"Seat0Person",   "Seat0Computer", "Seat1Person", "Seat1Computer", "Seat2Person", "Seat2Computer", "Seat3Person",
-                                        "Seat3Computer", "SeatLevel2",    "SeatLevel3",  "Hands16",       "Hands8",      "Continue",      "SetupClose"};
+        const char* const rows[] = {"TitleRow", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "HandsRow", "RulesRow", "RulesLine", "Start"};
+        const char* const segments[] = {"Seat0Person", "Seat0Computer", "Seat1Person", "Seat1Computer", "Seat2Person", "Seat2Computer",  "Seat3Person", "Seat3Computer",
+                                        "SeatLevel2",  "SeatLevel3",    "Hands16",     "Hands8",        "SetupRules",  "SetupRulesRead", "Continue",    "SetupClose"};
         const CanvasScaleMode modes[] = {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize};
         const float userScales[] = {1.0f, 1.5f};
         size_t cases = 0;
@@ -463,7 +463,7 @@ namespace BECore::Mahjong::Tests {
                     for (const char* name : rows) {
                         const UIElement* row = Element("Setup", name);
                         ASSERT_NE(row, nullptr) << name;
-                        ASSERT_FALSE(row->rect.IsEmpty()) << label << " " << name << ": with seven controls nothing gives way, the title included";
+                        ASSERT_FALSE(row->rect.IsEmpty()) << label << " " << name << ": nothing gives way, the title included";
                         EXPECT_GE(row->rect.y, plate->rect.y - 0.01f) << label << " " << name;
                         EXPECT_LE(row->rect.y + row->rect.h, plate->rect.y + plate->rect.h + 0.01f) << label << " " << name;
                         if (previous != nullptr) {
@@ -506,15 +506,15 @@ namespace BECore::Mahjong::Tests {
         const auto element = [&](const char* name) -> const UIElement& { return Require(Element("Setup", name)); };
         const auto height = [&](const char* name) { return element(name).rect.h; };
         const auto maxHeight = [&](const char* name) { return Require(element(name).style.rect.maxHeight).value; };
-        for (const char* name : {"Plate", "TitleRow", "SeatsGroup", "MatchGroup", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "HandsRow", "ButtonRow"}) {
+        for (const char* name : {"Plate", "TitleRow", "SeatsGroup", "MatchGroup", "SeatRow0", "SeatRow1", "SeatRow2", "SeatRow3", "HandsRow", "RulesRow", "ButtonRow"}) {
             EXPECT_NEAR(height(name), maxHeight(name), 0.01f) << name;
         }
-        for (const char* name : {"SeatsCaptionRow", "MatchCaptionRow"}) {
+        for (const char* name : {"SeatsCaptionRow", "MatchCaptionRow", "RulesLine"}) {
             EXPECT_NEAR(height(name), element(name).style.rect.height.value, 0.01f) << name;
         }
         EXPECT_NEAR(height("Start"), height("ButtonRow"), 0.01f) << "Start fills its row";
         EXPECT_NEAR(height("SeatsGroup"), height("SeatsCaptionRow") + height("SeatRow0") + height("SeatRow1") + height("SeatRow2") + height("SeatRow3"), 0.01f);
-        EXPECT_NEAR(height("MatchGroup"), height("MatchCaptionRow") + height("HandsRow"), 0.01f);
+        EXPECT_NEAR(height("MatchGroup"), height("MatchCaptionRow") + height("HandsRow") + height("RulesRow") + height("RulesLine"), 0.01f);
         const UIStackSpec& stack = element("Plate").style.stack;
         const auto parts = {"TitleRow", "SeatsGroup", "MatchGroup", "StartGap", "ButtonRow"};
         float filled = stack.padding.top + stack.padding.bottom + stack.spacing * static_cast<float>(parts.size() - 1);
@@ -525,14 +525,14 @@ namespace BECore::Mahjong::Tests {
         const float captionWidth = element("SeatCaption0").style.rect.width.value;
         EXPECT_NEAR(element("SeatCaption0").rect.w, captionWidth, 0.01f);
 
-        // A canvas of 320 units (a 480 px window at the user scale 1.5): the title stays (six controls leave about 30 units a row with it),
+        // A canvas of 320 units (a 480 px window at the user scale 1.5): the title stays (the rows still leave it its share),
         // the captions are narrower, the plate has the whole safe width
         const MatrixWindow tight = WindowOf(480.0f, 480.0f);
         LayOutInWindow(*setup, tight, CanvasScaleMode::ConstantPixelSize, 1.5f);
         EXPECT_FALSE(Require(Element("Setup", "Title")).rect.IsEmpty());
         EXPECT_LT(element("SeatCaption0").rect.w, captionWidth);
         EXPECT_NEAR(Require(Element("Setup", "Plate")).rect.w, setup->GetLayout().GetResolved().contentBounds.w, 0.01f);
-        for (const char* row : {"SeatRow0", "HandsRow", "Start"}) {
+        for (const char* row : {"SeatRow0", "HandsRow", "RulesRow", "RulesLine", "SetupRules", "SetupRulesRead", "Start"}) {
             EXPECT_GT(Require(Element("Setup", row)).rect.h, 0.0f) << row << ": nothing is dropped";
         }
         EXPECT_TRUE(Require(Element("Setup", "SeatsCaptionRow")).rect.IsEmpty()) << "the captions of the groups give their room to the rows here";

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshots of the Mahjong UI for a review: nine scenes in the window size of the run, into a folder outside the repository.
+"""Screenshots of the Mahjong UI for a review: ten scenes in the window size of the run, into a folder outside the repository.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before --window 720x1280
@@ -9,8 +9,9 @@
 Starts one BagiMahjong (--headless --control --manual-clock) and, for each scene, sets up the state through the control API, steps a few
 frames and writes `<NN>-<scene>-<W>x<H>.png` (the native output of the headless window) and a copy scaled down by `maxSize 640` (its longer
 side is 640: 640x360 for the default window, 360x640 for the 720x1280 one; a smaller output is never enlarged) into `<out>/<label>/`. The scenes: 01-fresh-table,
-02-claim-window, 03-score-table, 04-standings, 05-setup, 06-handoff, 07-options, 08-rules (the rules page: Options, then its Rules button)
-and 09-online (the online panel: New game, then the Online button of Setup; the panel opens without a server, it only shows its menu page).
+02-claim-window, 03-score-table, 04-standings, 05-setup, 06-handoff, 07-options, 08-rules (the rules page: Options, then its Rules button),
+09-online (the online panel: New game, then the Online button of Setup; the panel opens without a server, it only shows its menu page) and
+10-setup-rules (New game with the Hong Kong rules chosen in the dropdown of Setup, its list closed again).
 A scene that needs a particular state (a claim window, a won hand, the cover) tries the seeds `--seed .. --seed + 29` and prints the seed it
 used.
 
@@ -18,7 +19,7 @@ used.
 
 `--scenes a,b` (names without the NN- prefix) takes only those scenes and writes **only the small copy**: the set of the todo loop
 (`.claude/rules/qa-project.md`) compares small pictures, and the file name `<NN>-<scene>-<W>x<H>.png` with the small size is the pairing key
-of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all nine scenes are written, both copies.
+of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all ten scenes are written, both copies.
 
 `--theme <id>` (default: the theme the game starts with) first chooses that theme the way a person does: `Options` of `HudMenu`, the segment `Theme<Id>` of the page (the id with a capital first
 letter), `Back`; the game keeps the choice across the resets of the scenes, and the note of each picture names the theme the game reports in `get_state`. A theme that has no segment fails
@@ -193,6 +194,17 @@ def setup_screen(client: BagiControlClient, seed: int) -> str:
     return f"seed {seed}"
 
 
+def setup_rules(client: BagiControlClient, seed: int) -> str:
+    """Setup with another preset than the classic: New game, the dropdown of the rules, its option of the Hong Kong rules."""
+    setup_screen(client, seed)
+    client.call("ui_click", {"name": "SetupRules", "canvas": "Setup"})
+    settle(client)
+    client.call("ui_click", {"name": "SetupRules2", "canvas": "Setup"})
+    tree = settle(client)
+    check(canvas_visible(tree, "Setup"), "the choice of the rules closed the seat choice")
+    return f"seed {seed}"
+
+
 def choose_theme(client: BagiControlClient, theme: str) -> None:
     """Chooses the theme in the page Options, as a person does, and checks the game reports it."""
     segment = "Theme" + theme[:1].upper() + theme[1:]
@@ -265,6 +277,7 @@ SCENES = [
     ("07-options", options_screen),
     ("08-rules", rules_screen),
     ("09-online", online_screen),
+    ("10-setup-rules", setup_rules),
 ]
 
 
@@ -427,7 +440,7 @@ def main() -> int:
     parser.add_argument("--safe-area", type=parse_safe_area, default=None, metavar="T,R,B,L",
                         help="the insets of the window in window units, as a phone has them (default none)")
     parser.add_argument("--scenes", default=None, metavar="a,b",
-                        help="only these scenes (names without the NN- prefix), only the small copy; default all nine, both copies")
+                        help="only these scenes (names without the NN- prefix), only the small copy; default all ten, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
     parser.add_argument("--seed", type=int, default=1, help="the first seed (scenes that need a state search from here)")
     args = parser.parse_args()
