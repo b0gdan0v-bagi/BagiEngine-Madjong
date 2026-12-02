@@ -1933,3 +1933,60 @@ its interval is **+1.70**, above +1.00 (its lower end, +1.00, is at the threshol
 exclude the threshold, so D3 goes to the judged ranges** (the thresholds G = 2 and N = 3 were read off this range, so the gain may be partly the
 range: only the fresh ranges settle it). D3 is a combination, so by item 3 D1, the best single-source cell, is judged too **if D3 holds**. Not run:
 `macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+**The judged ranges** (Release, `--jobs=0`, each range played once as it stands; the exploration chose D3, the rule's item 2). D3 against level 7 and
+three Normal seats, 250 000 seeds (1 000 000 hands per player) on each range; the paired difference is on the same walls:
+
+| Range | level 7: points/hand, wins % | D3: points/hand, wins %, avg win score | D3 - level 7: points/hand | D3 - level 7: wins % | time |
+|-------|------------------------------|----------------------------------------|---------------------------|----------------------|------|
+| 11 000 000 .. 11 249 999 | 9.22 +- 0.32, 19.68 | 10.57 +- 0.30, 22.21, 52.41 | **+1.36 +- 0.17** (significant) | +2.53 +- 0.04 | 17 min 27 s |
+| 12 000 000 .. 12 249 999 | 9.26 +- 0.32, 19.70 | 10.67 +- 0.30, 22.23, 52.37 | **+1.41 +- 0.17** (significant) | +2.53 +- 0.04 | 15 min 18 s |
+
+Level 7's average win score is 55.21 and 55.14. **D3 holds** by item 2: on each range the paired `points/hand` is at least +1.00 (+1.36, +1.41) and
+its interval excludes 0 (the lower ends are +1.19 and +1.24); and it is not the range of the exploration (+1.35 +- 0.35 there). The price, wins %,
+is **negative**: D3 wins +2.5 points of wins % more hands, gives 1.0 point less of the hands to another seat's win, and its win score is lower
+(52.4 against 55.2): the seat refuses the plan in the hands that were going to lose points, and wins more and smaller.
+
+**Against three random seats** (`--first=11000000 --seeds=50000`, 200 000 hands per player, 2 min 47 s; **reported, not a gate**): level 7
+**214.60 +- 1.47** points a hand, wins 71.82 %; D3 **201.44 +- 1.27**, wins 77.61 %; D3 - level 7 **-13.16 +- 0.83** points (significant) and
++5.79 +- 0.12 points of wins %. Against seats that make no hands the plan's big hands are what pays, and the refusal gives them up (the win score
+58.56 against 67.21); the criterion is the points a hand against the Normal seats (owner, 2026-12-01), so this is a finding for the entry of the
+level, not a reason of this record.
+
+**The better of the three** (item 3: D3 is a combination and holds, so the best single-source cell of the exploration, D1, is judged on the same
+two ranges; D2 alone, +1.13 on the exploration, is below it):
+
+| Range | D1: points/hand, wins % | D1 - level 7: points/hand | D1 - level 7: wins % | time |
+|-------|-------------------------|---------------------------|----------------------|------|
+| 11 000 000 .. 11 249 999 | 10.47 +- 0.30, 21.92 | +1.26 +- 0.16 (significant) | +2.24 +- 0.03 | 14 min 59 s |
+| 12 000 000 .. 12 249 999 | 10.61 +- 0.30, 21.95 | +1.34 +- 0.16 (significant) | +2.25 +- 0.03 | 13 min 15 s |
+
+D1 holds as well (its mean of the two ranges is **+1.30**); D3's is **+1.385** (D3 - D1 +0.085 on the mean, +0.10 and +0.07 on the ranges, the
+two cells share the gap set and the difference is inside the intervals). **The cell with the larger mean is D3, `7:planDecideGap=2,planDecideFrom=3`;
+D1 does as well within the noise, with one knob.** The entry below names D3 and keeps D1 as the fallback if the second knob is not worth its
+words.
+
+**The verdict of the decide-once probe: it holds.** Decide once, at the first decision where the plan would turn on, **gains +1.36 and +1.41 points
+a hand over all hands against level 7 and three Normal seats on two fresh ranges**, above the +1.00 threshold of the entry, with the interval above
+0 on each; level 7 itself plays 9.2 points a hand on those walls, so it is +15 %. The gain is the refusal of the hands the plan was behind in (two
+shanten behind the whole hand at the turn-on, or turning on from the third discard) and it is **exactly the comparator's hand** in them, so it was
+measured on the exploration to the second decimal (D1 +1.33, D2 +1.13) and the fresh ranges confirm it.
+
+**Ranges spent by this part:** 11 000 000 .. 11 249 999 and 12 000 000 .. 12 249 999 (D3 and D1 on both; D3 also on 11 000 000 .. 11 049 999
+against random seats). `--first=4000` stays an exploration range. Not run: `macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+**The entry for a level 8** (text for the conductor to file; a developer writes nothing to the store):
+
+> **Title:** Mahjong: level 8 = level 7 with decide once (`planDecideGap = 2`, `planDecideFrom = 3`).
+> **Where:** `src/Mahjong/Game/ComputerLevel.h` (the profile and the table of levels), `tests/ComputerLevelTest.cpp` and the golden of the levels,
+> `src/Mahjong/Game/CLAUDE.md`, `docs/bot-search.md`, the help text and strings that name the levels.
+> **Why:** `docs/bot-search.md`, "Decide once (stage 3)": the cell D3 `7:planDecideGap=2,planDecideFrom=3` is **+1.36 +- 0.17 and +1.41 +- 0.17
+> points a hand over all hands against level 7** (three Normal seats, 250 000 seeds on each of 11 000 000 and 12 000 000, paired), wins +2.5 points of
+> wins % and win score 52.4 against 55.2; against three random seats -13.16 +- 0.83 points (reported, not a gate). D1 `7:planDecideGap=2` alone is
+> +1.26 and +1.34 (the fallback with one knob).
+> **Acceptance:** a level 8 profile built on `kLevel7Profile` with the two knobs; the golden of the level and `ComputerLevelTest` (the
+> knobs are 0 in every other level); **what a player made for one call (a resume, an online room's computer) does with the knobs is decided**: such
+> a player decides at the view it is asked with, so with `planDecideFrom` a late view is refused (documented in `ComputerLevel.h`; settle whether the
+> level wants it, or a memory of the answer for the room); the scale 1..10 and the places that name the levels (setup screen, hints, saves) read the
+> new level; the arena measures level 8 against level 7 on a fresh range (not `--first=4000`, not the two judged here); then
+> `mahjong-bot-weights-deep-run` on top of it, as the order of the entry says.
