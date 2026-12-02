@@ -1815,3 +1815,88 @@ Findings for the closing record, not knobs: the gap set loses from the second di
 significant), -10.04, -17.72, -12.46, -5.07; gap 3+: -25.77 (not significant), -31.75, -26.34, -12.41, -0.96), so the loss is about the gap and not
 about a late turn-on alone; and in discards x honours a plan first active at discard 0 is ahead in every honours bin (+12.14 .. +73.35), about even at
 discards 1-2 and behind from 3-5 on (-6.18 .. -18.41), whatever the honours.
+
+**The probe and its rule** (written **before any number of the cells** was seen; the numbers go after it, under their own headings, and the rule
+is not changed after them).
+
+**The question.** Does a seat that decides once, at the first decision where the plan would turn on, gain **+1 point a hand over all hands**
+against level 7 by refusing the plan when it is two shanten behind the whole hand, or when it turns on at discard 3 or later, or by both; and
+does the pair with the leave probe add to that?
+
+**Why a "no" is exactly the comparator's hand.** Up to the first decision at which `ActiveHandPlan` is not the speed plan, the plan player and its
+comparator play the same hand and draw the same rng stream (the header of `--plan-failures` counts the hands that do not and expects 0). A
+refusal then plays the rest of the hand as the same profile with `handPlan = kHandPlanSpeed`, which is the comparator of stage 1, so a refused
+hand is the comparator's hand to the last tile and a kept hand is level 7's. The turn-on rows of stage 1 are therefore **a measured value on those
+seeds, not an upper estimate**: the set a knob refuses is chosen by the **prefix** of the hand (the state at the first active decision), not by
+how the hand ended, and the cell's points a hand over all hands is minus the plan run minus the comparator over that set, over all hands. The
+ceiling of D1 (1.33 on the seeds of `--first=4000`; the table above) and that of D2 (1.13) are what the exploration will reproduce on the same
+walls; what stage 1 does not measure is **the sum** of the two sets (they overlap) and, above all, **the choice of the thresholds, which was made
+on the exploration range** (G = 2 and N = 3 were read off its tables): only the fresh ranges settle whether the gain is one of the thresholds or
+of the range.
+
+**The knobs** (`LevelProfile`, `ComputerLevel.h`; off by default and **in no level**: levels 6, 7 and Normal play byte for byte as before; a knob
+that is off draws nothing and costs one comparison): `planDecideGap` = G (0 = off, 1..`kPlanDecideGapMax` = 8): refuse when `PlanLagOfView(view)`,
+the plan's shanten (`PlanShantenOfView`) minus that of the whole hand, is **G or more** at the deciding view; `planDecideFrom` = N (0 = off,
+1..`kPlanFromDiscardMax`): refuse when the deciding view has **N or more** own discards; both set: either one refuses (not measured before, and
+not the sum). **The first active decision** is the first call to the seat, own turn (3n + 2 tiles) or claim window (3n + 1) alike, at which
+`ActiveHandPlan(view, profile)` is not the speed plan, with the leave knobs included, so under L a far plan that the leave hides is decided at
+the next view where it is on. The answer is kept until `ComputerPlayer::StartHand()`. A player made mid-hand (a resume, an online room's
+computer, made for every call) has no history: it decides at the first view it is asked with at which the plan is active and carries nothing from
+one call to the next; no level plays the knobs, so nothing online changes. The knobs are unused with `planMemory` (judged and not holding). The two
+decide knobs and the two leave knobs read the **one-suit** plan's shanten: they are meant for `handPlan = kHandPlanOneSuit`. A focus profile with a
+decide knob is refused by `--plan-failures` (a refused hand would be counted as a plan hand with no difference). No exception knob exists: none
+of the cuts of the table above qualified, so there are no cells X1 and X2.
+
+**The cells** (the paired comparator of each is level 7 on the same walls, the others are three Normal seats; `--first=4000`, `--seeds=60000`):
+
+| Cell | Spec | Reference |
+|------|------|-----------|
+| D1, the gap alone | `7:planDecideGap=2` | ceiling 1.33 (the gap set of the table above) |
+| D2, the late turn-on alone | `7:planDecideFrom=3` | ceiling 1.13 (N = 1 has the same ceiling, the hands first active at discards 1..2 net +0.05; N = 4 is 0.85) |
+| D3, both together | `7:planDecideGap=2,planDecideFrom=3` | the sets overlap: below 1.33 + 1.13 |
+| L, the two probes together | `7:planDecideGap=2,planDecideFrom=3,planLeaveFrom=8,planLeaveAbove=1` | D3 plus the leave probe's best cell, (8, 1), +0.06 +- 0.17 alone on the same range |
+
+The leave probe alone is **not replayed**: its exploration row (level 7 against the cell on the same walls of `--first=4000`) is quoted from "The leave
+probe (stage 2)".
+
+**The commands** (Release, `A=build/macos-release/bin/BagiMahjongArena`, `--jobs=0`, each in the background; `C` is the spec of the cell the rule picks):
+
+```bash
+G='7,7:planDecideGap=2,7:planDecideFrom=3,7:planDecideGap=2,planDecideFrom=3,7:planDecideGap=2,planDecideFrom=3,planLeaveFrom=8,planLeaveAbove=1'
+$A --focus=$G --others=normal --first=4000 --seeds=60000 --jobs=0                          # exploration: five players on 240 000 hands each
+$A --focus=7,$C --others=normal --first=11000000 --seeds=250000 --jobs=0                   # judged, range 1
+$A --focus=7,$C --others=normal --first=12000000 --seeds=250000 --jobs=0                   # judged, range 2
+$A --focus=7,$C --others=random --first=11000000 --seeds=50000 --jobs=0                    # reported, not a gate
+# determinism before the long runs: --seeds=200 at --jobs=1 and --jobs=0, cmp is empty
+```
+
+Every cell changes only its plan hands, so the report's `points/hand` of a cell against level 7 is the points a hand over **all hands** and
+`wins %` is the price. Sizes: the exploration about 10 to 15 minutes, a judged range 15 to 25 minutes (25 to 35 with a third player), the random
+seats 2 to 4.
+
+**The ranges.** Exploration: `--first=4000`, reusable for exploration, never for judging. Judged: `--first=11000000` and `--first=12000000`, 250 000
+seeds each, played once as they stand (a range is never replayed with another cell; the slice before spent none of them). **Spent** by the older
+records: 3 000 000 .. 4 249 999, 5 000 000 .. 5 249 999, 6 000 000 .. 6 249 999, 7 000 000 .., 8 000 000 .., 9 000 000 .. 10 249 999, 20 000 000 ..,
+21 000 000 .., 1 000 000 .. 2 249 999 and the ranges of the tuning ledger; after this part also 11 000 000 .. 11 249 999 and 12 000 000 .. 12 249 999,
+**if** the judgment is run.
+
+**The rule of the verdict** (fixed now, the judgment of the leave probe):
+
+1. *Exploration* decides nothing but to stop. The cell for judgment is the one of D1, D2, D3, L with the **largest paired `points/hand`** against
+   level 7. **If the upper end of its interval is below +1.00, the exploration excludes the threshold: no judged range is spent, and the verdict of
+   the entry is "no level 8 on the plan"** (both probes are then measured, alone and together), with `mahjong-hand-plan-search` as the next step.
+2. *Judgment*, only otherwise: the best cell against level 7 and three Normal seats, 250 000 seeds on each of the two ranges. It **holds** when on
+   **each** range the paired `points/hand` is at least **+1.00** and its interval excludes 0. The wins %, the win score and, against three random
+   seats (`--first=11000000 --seeds=50000`), the points are reported, not gates (the criterion is points a hand, owner 2026-12-01).
+3. **"The better of the three."** If the judged cell is a combination (D3 or L) and holds, the best single-source cell of the exploration (D1 or D2
+   when the best is D3; D3 when the best is L) is **also judged on the same two ranges** (they were not used to choose either), and the entry text
+   names the cell with the larger mean of the two ranges. A single cell that holds is the candidate as it is.
+4. *If a cell holds*, this record keeps the text of an entry for a level 8 on it (title, where, the cell, the judged numbers, acceptance: a level 8
+   profile on `kLevel7Profile` with the knobs, the golden of the level, `mahjong-bot-weights-deep-run` on top); the conductor files it. *If none
+   holds*: no level 8 on the plan; the next step is `mahjong-hand-plan-search`; the order of the entry stands: this entry, the change of the plan
+   if there is one, then `mahjong-bot-weights-deep-run`.
+
+**What is recorded either way:** each cell's row of the exploration (paired `points/hand` and `wins %` against level 7, with the intervals), each
+cell's mean over its stage 1 ceiling (what part of the ceiling the probe kept), the quoted row of the leave probe, level 7's own points and wins %,
+the determinism line and the time; then the cell chosen by the rule and what the rule says (stop, or judge); in the judged case the table of both
+ranges and the random-seat row, the verdict by item 2 and the ranges spent.
