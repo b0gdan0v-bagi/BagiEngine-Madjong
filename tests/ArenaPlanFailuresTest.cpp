@@ -1,5 +1,8 @@
+#include <Common/Printers.h>
 #include <Mahjong/Arena/ArenaChartsClasses.h>
+#include <Mahjong/Arena/ArenaCli.h>
 #include <Mahjong/Arena/ArenaPlanFailures.h>
+#include <Mahjong/Arena/ArenaPlanFailuresReport.h>
 #include <Mahjong/Arena/ArenaPlanFailuresTables.h>
 #include <Mahjong/Game/ComputerPlans.h>
 #include <gtest/gtest.h>
@@ -466,6 +469,108 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(fewSeeds.claims.IsFew());
         EXPECT_TRUE(fewSeeds.plan.IsFew());
         EXPECT_TRUE(TablesOf(HandMadeResult()).plan.IsFew());
+    }
+
+    namespace {
+
+        using Args = Vector<StringView>;
+
+        bool Contains(const String& text, StringView part) {
+            return StringView(text).find(part) != StringView::npos;
+        }
+
+        int RunProgram(const Args& args, ArenaCliOutput& output) {
+            return RunArenaCli(Span<const StringView>(args.data(), args.size()), output);
+        }
+
+        std::expected<ArenaArgs, String> Parse(const Args& args) {
+            return ParseArenaArgs(Span<const StringView>(args.data(), args.size()));
+        }
+
+        /// The program's report of a few seeds of level 7, then `more`.
+        Args FailuresArgs(std::initializer_list<StringView> more = {}) {
+            Args args{"--plan-failures", "--focus=7", "--others=normal", "--seeds=3"};
+            for (const StringView argument : more) {
+                args.push_back(argument);
+            }
+            return args;
+        }
+
+        /// The first line of `text` that starts with `start`; empty when there is none.
+        String LineOf(const String& text, StringView start) {
+            size_t begin = 0;
+            while (begin < text.size()) {
+                const size_t end = text.find('\n', begin) == String::npos ? text.size() : text.find('\n', begin);
+                const String line = text.substr(begin, end - begin);
+                if (StringView(line).substr(0, start.size()) == start) {
+                    return line;
+                }
+                begin = end + 1;
+            }
+            return {};
+        }
+
+    }  // namespace
+
+    TEST(ArenaPlanFailuresTest, TheCommandLineIsRead) {
+        const std::expected<ArenaArgs, String> parsed = Parse({"--plan-failures", "--focus=7", "--others=normal", "--first=17", "--seeds=2", "--jobs=2", "--rules=classic"});
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        EXPECT_TRUE(parsed->planFailures);
+        EXPECT_FALSE(parsed->planStudy);
+        EXPECT_EQ(parsed->config.first, 17u);
+        ASSERT_EQ(parsed->config.focus.size(), size_t{1});
+        EXPECT_EQ(parsed->config.focus.front().profile.handPlan, kHandPlanOneSuit);
+        const std::expected<ArenaArgs, String> plain = Parse({"--seeds=3"});
+        ASSERT_TRUE(plain.has_value());
+        EXPECT_FALSE(plain->planFailures);
+    }
+
+    TEST(ArenaPlanFailuresTest, TheProgramRefusesWhatTheReportCannotDoAndNamesTheOption) {
+        const auto refused = [](const Args& args, StringView word) {
+            ArenaCliOutput output;
+            EXPECT_EQ(RunProgram(args, output), kExitBadArguments) << ToStd(word);
+            EXPECT_TRUE(output.out.empty()) << ToStd(word);
+            EXPECT_TRUE(Contains(output.err.substr(0, output.err.find('\n')), word)) << output.err.c_str();
+        };
+        for (const StringView other :
+             {"--time", "--json", "--logs=some", "--check", "--differences=1", "--table-stats", "--compare-rules=classic", "--matrix=classic", "--plan-study", "--classes-at=3"}) {
+            refused(FailuresArgs({other}), other.substr(0, other.find('=')));
+        }
+        refused({"--plan-failures", "--seeds=3"}, "one-suit");
+        refused({"--plan-failures", "--focus=normal", "--seeds=3"}, "one-suit");
+        refused({"--plan-failures", "--focus=7,6", "--seeds=3"}, "one focus player");
+        refused({"--plan-failures", "--focus=random", "--seeds=3"}, "random");
+    }
+
+    TEST(ArenaPlanFailuresTest, TheProgramPrintsTheSameReportAtAnyJobsWithEveryPartAndTheThreshold) {
+        ArenaCliOutput one;
+        ASSERT_EQ(RunProgram(FailuresArgs({"--jobs=1"}), one), kExitOk) << one.err.c_str();
+        ArenaCliOutput three;
+        ASSERT_EQ(RunProgram(FailuresArgs({"--jobs=3"}), three), kExitOk) << three.err.c_str();
+        EXPECT_EQ(one.out, three.out);
+        for (const StringView part : {"Plan failures: seeds", "focus: 7", "comparator: 7 without its plan", "1. how the plan hands end", "2. the state when the plan turns on", "3. the course",
+                                      "4. the ceilings", "threshold of the entry", "largest ceiling:", "never active and different from the comparator: 0 (expected 0)"}) {
+            EXPECT_TRUE(Contains(one.out, part)) << ToStd(part) << "\n" << one.out.c_str();
+        }
+        EXPECT_FALSE(Contains(one.out, "nan")) << one.out.c_str();
+    }
+
+    TEST(ArenaPlanFailuresTest, TheReportMarksFewCellsLeavesAnEmptyOneBlankAndHasNoSignificantMarkOnFewHands) {
+        PlanFailuresResult result = HandMadeResult();
+        result.config = ConfigOf(kLevelSeven, 2);
+        const String report = FormatPlanFailuresReport(result);
+        EXPECT_FALSE(Contains(report, "nan")) << report.c_str();
+        for (const StringView row : {"all plan hands", "all hands", "discards", "refused a claim", "by the rule"}) {
+            EXPECT_FALSE(Contains(LineOf(report, row), "significant")) << ToStd(row) << ": three plan hands are too few for any mark";
+        }
+        EXPECT_TRUE(Contains(LineOf(report, "all plan hands"), "few")) << report.c_str();
+        EXPECT_EQ(LineOf(report, "discard >= 7"), "discard >= 7") << "no hand: the label alone";
+        EXPECT_TRUE(Contains(LineOf(report, "N=3"), "f")) << report.c_str();
+        EXPECT_TRUE(Contains(report, "largest ceiling: 5.00 points a hand over all hands; threshold of the entry: 1.00: reached")) << report.c_str();
+    }
+
+    TEST(ArenaPlanFailuresTest, TheUsageNamesThePlanFailures) {
+        EXPECT_TRUE(Contains(ArenaUsage(), "--plan-failures"));
     }
 
 }  // namespace BECore::Mahjong::Arena

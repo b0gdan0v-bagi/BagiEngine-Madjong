@@ -31,7 +31,7 @@ build/macos-release/bin/BagiMahjongArena --help
 
 Each preset builds into its own `build/<preset>/bin/`, so the Release arena and the Debug `MahjongTests` live side by side. Run the arena in Release: a Debug
 build is much slower. The program is not part of `ctest`; the library it is made of (`src/Mahjong/Arena/`) is tested by
-`ArenaPlayerTest`, `ArenaProfileFileTest`, `ArenaProfileEqualityTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, `ArenaMatrixTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files, `ArenaPlanClassesTest`, `ArenaPlanStudyTest` and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
+`ArenaPlayerTest`, `ArenaProfileFileTest`, `ArenaProfileEqualityTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, `ArenaMatrixTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files, `ArenaPlanClassesTest`, `ArenaPlanStudyTest`, `ArenaPlanFailuresTest` and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
 
 The weights of the weighted player are tuned by self-play with `python3 tools/mahjong_tune.py train`, which drives this program through `--json` (the method, its budget and the pilot: `docs/bot-weights.md`), and `judge` plays the three judged calls of the final weights once (the verdict of the old rule, "not stronger than Normal", is in "The judged run (stage 4)" there; read by points a hand, the owner's criterion since 2026-12-01, they pass and are level 7: "By points a hand" there, and `docs/bot-search.md`, "Level 7: level 6 with the self-play weights").
 
@@ -51,9 +51,10 @@ A --focus=normal --others=normal --seeds=1000 --rules=no-calling   # the same wa
 A --compare-rules=no-calling --seeds=20000 --jobs=0                # what a rule changes ("What a rule changes")
 A --matrix=classic,no-calling --focus=normal,easy --others=normal  # rules x player ("The matrix: rules x players")
 A --plan-study --focus=normal,normal:handPlan=1 --others=normal    # per hand class ("The study of the whole-hand plans")
+A --plan-failures --focus=7 --others=normal --seeds=20000 --jobs=0  # where the plan hands end ("Where the plan hands end")
 ```
 
-Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--rules=NAME|FILE` (default `classic`: "Rules"), `--compare-rules=NAME|FILE` ("What a rule changes"), `--matrix=LIST` ("The matrix: rules x players"), `--plan-study` and `--classes-at=K` ("The study of the whole-hand plans"), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
+Options: `--focus=LIST` (default `normal`), `--others=SPEC` (default `random`), `--rules=NAME|FILE` (default `classic`: "Rules"), `--compare-rules=NAME|FILE` ("What a rule changes"), `--matrix=LIST` ("The matrix: rules x players"), `--plan-study` and `--classes-at=K` ("The study of the whole-hand plans"), `--plan-failures` ("Where the plan hands end"), `--first=N` (default 4000), `--seeds=COUNT` (default 250: 1000
 hands per focus player; at most `kMaxSeeds` = 1 000 000, and seeds times focus players at most as many, since each keeps a result per seed), `--jobs=N` (default 1; see below), `--time`, `--json`, `--table-stats`, `--trace=FILE` (every mode; "A trace of a run"), `--logs=PATH`, `--check`, `--differences=N` (these three: "Logs of real games"), `--help`. A value is written `--name=value` (`--seeds 3` is `needs a value`), the first of a repeated option wins, an argument far from every option name is ignored without a word (`--verbose`, `normal`, `-seeds=3`) and a misspelt option is an error (`--seed=3`). `--json` prints the report as one JSON document and a newline instead of the text (the numbers of the text with six decimals; the schema is in `ArenaReportJson.h`, with `--compare-rules` in `ArenaRuleEffectsReport.h`, with `--matrix` in `ArenaMatrixReport.h`; not with `--time`, `--logs`, `--check`, `--differences`, `--table-stats`). Exit code 0 is done, 1 is an action the rules refused (a defect: the seed and the seat are
 printed), a path of `--logs` that cannot be read or a file of `--trace` that cannot be written (the report is still printed), 2 is a bad argument (printed with the usage).
 
@@ -201,6 +202,25 @@ The text numbers the players and gives each one after `[1]` a block: the row `al
 
 A class without a hand is blank. The study prints a row per class, so read it with "How to read the interval": among that many rows
 some are `significant` by chance, and only the rule of the page judges a plan.
+
+## Where the plan hands end
+
+`--plan-failures` follows one plan player of `--focus` (a level with the one-suit plan, such as `7` or `6`, without `planMemory`; not `random`, not an oracle) through the seeds on every seat against `--others`, once as it is and once as its comparator: the same
+weights with the plan knobs cleared (`handPlan`, `planFromDiscard`, `planByHand`, `planMemory`), played by the tool on the same wall. A **plan hand** is a hand in which
+the plan was active at some own decision of the seat (`ActiveHandPlan`); a hand where it never was plays as its comparator, and the header counts the ones that do not (expected 0). The mode
+takes `--focus`, `--others`, `--rules`, `--first`, `--seeds`, `--jobs` (threads of whole seeds) and `--trace` and refuses the same options as `--plan-study`, `--plan-study` and
+`--classes-at` too; the report is text only. Its four parts (the definitions, the bins, the ceiling rule and the threshold are in `docs/bot-search.md`, "Where the plan hands end"):
+
+1. how the plan hands end (won one-suit, won other, lost on its own discard, lost otherwise, drawn), per end and for the plan hands and all hands together: points of the plan run and of the comparator, the paired difference, and the plan run's end by the comparator's;
+2. the state at the first active decision (discards, plan shanten, plan minus whole shanten, honours, suit + honours, in fixed bins): the paired difference, the shares of the ends and the differences of wins and of gave-the-win;
+3. the course by discards made and group (won, lost, drawn), the turns the plan switched off and on, and the legal claims it refused;
+4. the ceilings: what a change that makes a set of plan hands play as the comparator could win, in points a hand over all hands (an upper estimate, since later play changes): the grid of leaving a far plan, turning on late, the danger of the seat's own discard, the refused claims.
+
+```bash
+A --plan-failures --focus=7 --others=normal --first=4000 --seeds=60000 --jobs=0
+```
+
+Cells follow the marks of the plan study (`significant`, `few`); a cell without a hand is blank.
 
 ## A trace of a run
 

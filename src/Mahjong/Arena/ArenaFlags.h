@@ -33,6 +33,7 @@ namespace BECore::Mahjong::Arena {
         BE_REFLECT_FIELD bool _check = false;
         BE_REFLECT_FIELD bool _tableStats = false;
         BE_REFLECT_FIELD bool _planStudy = false;
+        BE_REFLECT_FIELD bool _planFailures = false;
         /// The literals are 0 and `kPlanFromDiscardMax`.
         BE_REFLECT_FIELD BE_FIELD_ATTRS(range(0, 24)) Optional<int> _classesAt;
         BE_REFLECT_FIELD bool _json = false;
