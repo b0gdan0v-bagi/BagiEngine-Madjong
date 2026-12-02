@@ -63,9 +63,13 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_TRUE(KindsOf(table->limits) == limits);
 
-        // With every list as written, one row per kind and no kind twice
-        EXPECT_EQ(rows, EnumUtils<ScoreKind>::Count());
+        // With every list as written, one row per kind of the classic and no kind twice (the kinds after `LooseTileFiveDots` are the
+        // rows of other presets)
+        EXPECT_EQ(rows, static_cast<size_t>(LooseTileFiveDots) + 1);
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+            if (kind > LooseTileFiveDots) {
+                continue;
+            }
             size_t found = static_cast<size_t>(eastl::count(limits.begin(), limits.end(), kind));
             for (const Vector<ScoreKind>& group : lines) {
                 found += static_cast<size_t>(eastl::count(group.begin(), group.end(), kind));

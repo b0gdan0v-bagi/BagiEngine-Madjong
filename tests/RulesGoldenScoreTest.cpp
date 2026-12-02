@@ -138,6 +138,9 @@ namespace BECore::Mahjong::Tests {
     TEST(RulesGoldenScoreTest, EveryKindOccursUnderTheClassic) {
         const KindSet seen = KindsOf(ReadScoreInputs(), "classic");
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+            if (!IsClassicKind(kind)) {
+                continue;
+            }
             EXPECT_TRUE(seen[static_cast<size_t>(kind)]) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
         }
     }
@@ -147,6 +150,9 @@ namespace BECore::Mahjong::Tests {
         for (const GoldenLimitSet& limit : kGoldenOneLimitOff) {
             const KindSet seen = KindsOf(inputs, limit.set);
             for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+                if (!IsClassicKind(kind)) {
+                    continue;
+                }
                 EXPECT_EQ(seen[static_cast<size_t>(kind)], kind != limit.off) << limit.set << ": " << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
             }
         }
@@ -155,6 +161,9 @@ namespace BECore::Mahjong::Tests {
     TEST(RulesGoldenScoreTest, WithEveryLimitHandOffNoneScores) {
         const KindSet seen = KindsOf(ReadScoreInputs(), "no-limits");
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+            if (!IsClassicKind(kind)) {
+                continue;
+            }
             EXPECT_EQ(seen[static_cast<size_t>(kind)], !IsGoldenLimitKind(kind)) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
         }
     }
@@ -162,6 +171,9 @@ namespace BECore::Mahjong::Tests {
     TEST(RulesGoldenScoreTest, WhereNothingIsWorthAnythingOnlyLimitHandsAreWritten) {
         const KindSet seen = KindsOf(ReadScoreInputs(), "zeroed");
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+            if (!IsClassicKind(kind)) {
+                continue;
+            }
             EXPECT_EQ(seen[static_cast<size_t>(kind)], IsGoldenLimitKind(kind)) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
         }
     }

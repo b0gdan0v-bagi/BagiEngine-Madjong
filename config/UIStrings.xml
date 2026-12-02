@@ -71,6 +71,12 @@
         <string key="score.kind.ThirteenOrphans" text="Thirteen orphans"/>
         <string key="score.kind.LastTileOneDot" text="Last tile, 1 of dots"/>
         <string key="score.kind.LooseTileFiveDots" text="Loose tile, 5 of dots"/>
+        <string key="score.kind.CommonHand" text="Common hand"/>
+        <string key="score.kind.MixedOrphans" text="Mixed orphans"/>
+        <string key="score.kind.NineGates" text="Nine gates"/>
+        <string key="score.kind.FourConcealedPungs" text="Four concealed pungs"/>
+        <string key="score.kind.FlowerSet" text="Set of flowers"/>
+        <string key="score.kind.NoBonus" text="No flowers"/>
         <string key="handover.win.selfDraw" text="{winner} wins by self-draw"/>
         <string key="handover.win.discard" text="{winner} wins on the discard of {from}"/>
         <string key="handover.win.discardUnknown" text="{winner} wins on a discard"/>
@@ -498,6 +504,12 @@
         <string key="score.kind.ThirteenOrphans" text="Тринадцать сирот"/>
         <string key="score.kind.LastTileOneDot" text="Последняя кость, 1 круг"/>
         <string key="score.kind.LooseTileFiveDots" text="Запасная кость, 5 кругов"/>
+        <string key="score.kind.CommonHand" text="Обычная рука"/>
+        <string key="score.kind.MixedOrphans" text="Смешанные сироты"/>
+        <string key="score.kind.NineGates" text="Девять врат"/>
+        <string key="score.kind.FourConcealedPungs" text="Четыре закрытых пуна"/>
+        <string key="score.kind.FlowerSet" text="Комплект цветов"/>
+        <string key="score.kind.NoBonus" text="Нет цветов"/>
         <string key="handover.win.selfDraw" text="{winner} побеждает, взяв кость из стены"/>
         <string key="handover.win.discard" text="{winner} побеждает на сбросе: {from}"/>
         <string key="handover.win.discardUnknown" text="{winner} побеждает на сброшенной кости"/>
