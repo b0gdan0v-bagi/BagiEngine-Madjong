@@ -5,6 +5,8 @@
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
+#include <Mahjong/Rules/RulePresets.h>
+#include <gtest/gtest.h>
 #include <initializer_list>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
@@ -285,6 +287,20 @@ namespace BECore::Mahjong::Tests {
         profile.wClaimWall = weight();
         profile.wValueDiscard = weight();
         profile.wValueClaim = weight();
+        return profile;
+    }
+
+    /// The shipped preset of that name; a name that is none fails the test and answers a default preset.
+    inline const RulePreset& PresetNamed(StringView name) {
+        const RulePreset* preset = FindRulePreset(name);
+        EXPECT_NE(preset, nullptr) << String(name).c_str();
+        static const RulePreset kFallback;
+        return preset != nullptr ? *preset : kFallback;
+    }
+
+    /// The profile without the gate of its plan: `planWorthMin` off, so the rules are never asked.
+    inline LevelProfile WithoutWorth(LevelProfile profile) {
+        profile.planWorthMin = 0;
         return profile;
     }
 

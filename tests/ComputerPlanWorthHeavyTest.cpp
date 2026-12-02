@@ -21,18 +21,6 @@ namespace BECore::Mahjong::Tests {
         constexpr Array<uint32_t, 2> kGoldenSeeds = {1, 3};
         constexpr Array<SeatScores, 2> kLevelEightScores = {SeatScores{1840, 2120, 2020, 2020}, SeatScores{1860, 1510, 1620, 3010}};
 
-        const RulePreset& PresetNamed(StringView name) {
-            const RulePreset* preset = FindRulePreset(name);
-            EXPECT_NE(preset, nullptr) << String(name).c_str();
-            static const RulePreset kFallback;
-            return preset != nullptr ? *preset : kFallback;
-        }
-
-        LevelProfile WithoutWorth(LevelProfile profile) {
-            profile.planWorthMin = 0;
-            return profile;
-        }
-
         LevelProfile WithoutPlan(LevelProfile profile) {
             profile.handPlan = kHandPlanSpeed;
             return profile;

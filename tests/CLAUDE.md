@@ -10,7 +10,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 |--------|-----------|
 | `FixedWall.h` | **every test that needs to know what a seat holds or draws**: `FixedWallSpec` (notation texts), `MakeFixedDeal` / `MakeFixedWall` / `MakeModel`, the sample position, tile id lists |
 | `HandTestSupport.h` | seats, tiles from notation (`T("5p")`), seeded hands, the quiet table (`QuietSpec`), random play (`PlayHand`), score totals. A failing case never crashes: it reads through `Require` / `At` / `Back` of `<Common/Require.h>` |
-| `ComputerTestSupport.h` | the shared positions of the computer player (waits, the open pung of 5p, the window South answers), the rng's position, weights. **`SameTableView` is the one comparison of views** |
+| `ComputerTestSupport.h` | the shared positions of the computer player (waits, the open pung of 5p, the window South answers), the rng's position, weights, a shipped preset by name (`PresetNamed`), a profile without its plan's gate (`WithoutWorth`). **`SameTableView` is the one comparison of views** |
 | `ComputerSearchTestSupport.h`, `ComputerThinkingHold.h` | the search tests' share; `ScopedHold` parks every search task |
 | `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`) |
 | `OwnDrawsTestSupport.h` | views made by hand (no model) and rated discards |
