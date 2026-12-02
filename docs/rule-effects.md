@@ -287,6 +287,115 @@ under every preset.
 The cells compare each level with Normal, not with each other, and the sentences read the sign and the size of the cells: the numbers
 say that the lead scales with the points a hand moves under every preset but `no-one-suit`, not why.
 
+## Levels 6 and 7 read the rules
+
+Part one, written before the first arena run of this entry and holding no number of one. Parts two (the exploration) and three (the
+judged runs and the verdict) follow it.
+
+### The question
+
+Levels 6 and 7 play the one-suit plan whatever the rules. Under `no-one-suit` the line that paid for the plan is gone and both levels
+are below Normal on both ranges (-7.99 and -7.68 points a hand for level 6, -7.04 and -6.35 for level 7: "The verdict per cell"
+above), while Normal's own play is not tuned for that preset and loses nothing by it. The entry makes the plan ask the rules what a
+one-suit hand is worth and play it only where it pays, **the owner's decision of 2026-12-02**: the plan reads the table, not a name.
+The classic must not move, and under `no-one-suit` a level 6 plays as Normal and a level 7 as its own weights without the plan.
+
+### The form of the question
+
+- **The typical hand** (made in code from notation and scored under the asked rules; seat South in the round of East, so no wind of the
+  hand is a value tile): one open pung of `Nw` taken on a discard, the concealed tiles `1s 2s 3s 4s 5s 6s 7s 8s 9s 5s 5s` (11
+  tiles), a win on a discard of `6s`, no bonus tile, no visible copy of the winning kind. Under the classic its lines are `Win` 20,
+  `Pung` 4 (an open honour pung) and `OneSuitWithHonours` 1 double: 24 points, 1 double, raw 48, score 50.
+- **The worth.** `with` is `WinPayoff` of that hand's score for a discard win of a seat that is not East; `without` is the same for
+  its twin, the hand with the lines of kind `OneSuitWithHonours` and `OneSuitNoHonours` taken out (points and doubles reduced by those
+  lines, the score by `TotalsOf` with the rules' own limit). Both go through the table's own totals and payment formulas, so a fan
+  table, an East factor or a rounding is read, never copied. The line is read **by its kind in the scored lines, not by its group**: a
+  row moved to another group is still seen, and a table with no such line gives `with == without`.
+- **The minimum:** where the rules ask one (`AsksMinimum`) and the hand with the line reaches it but the twin does not, the line is
+  what makes the hand winnable and the plan pays whatever the ratio; where the hand with the line does not reach it either, the plan
+  does not pay.
+- **No table, no line:** `with == 0` or `with == without` is "does not pay".
+- **The rule, in integers:** the plan pays when `with * 1000 >= planWorthMin * without` (`int64`, no float). `planWorthMin` is a
+  permille ratio, `kPlanWorthMinPermille`, carried by levels 6 and 7 (and so by 8 to 10, which point at 7); 0 turns the gate off.
+  The rules answer once per rules (`PlanWorthGate` of the computer player), never per decision.
+- **Why a ratio and not "any gain":** the plan is a lottery (`docs/bot-search.md`, "Where the plan hands end": 89 % of its hands are
+  lost, the 5.7 % that end on a one-suit line carry +12.96 points a hand over all hands and everything else costs 9.3). It pays when
+  the one-suit win pays about four fifths of what it paid on the classic: break-even by those numbers is a one-suit win that pays at
+  least 596 of the classic's 766 points per hand, 0.78. Points of one table are not points of another (a double of the classic and a
+  fan of a Hong Kong table), so the ratio is what is read.
+- **Mixed only, on purpose:** the plan is "one suit with honours", and Normal's wins show 12 mixed one-suit hands to 1 pure; the pure
+  hand is not in the rule. A table that doubles only the pure hand gets no plan: the safe side, a plan off is Normal's own play.
+
+### The three ratios, as the tests measured them
+
+`with` over `without` of the typical hand, in permille, by `OneSuitPayoffsOf` (`tests/RuleQuestionsTest.cpp`):
+
+| rules | score with the line | score without it | ratio |
+|-------|--------------------|------------------|-------|
+| `no-one-suit` (r0) | 30 | 30 | 1000 |
+| the fixture `tests/arena_rules/one-suit-points.xml` (r1) | 40 | 30 | 1333 |
+| `classic` (r2), and `no-east-factor`, `no-calling`, `classic-flowers` | 50 | 30 | 1667 |
+
+The fixture is a preset file outside `config/` (it ships nowhere, `base="classic"`): the mixed one-suit hand gives 10 points and no
+double, the pure one keeps its 3 doubles. It exists because the five shipped presets are either the classic's ratio or 1, and cannot
+say where between them the plan stops paying. **For information, not in the rule:** the pure one-suit hand (the typical hand with an
+open pung of `7s` for the honour pung) scores 180 against its twin's 30 under the classic and the fixture (6000 permille) and 30
+against 30 under `no-one-suit` (1000).
+
+**The initial threshold** is `kPlanWorthMinPermille` = **1500**, the middle of r1 and r2. The exploration below may move it by the
+rule below and nothing else; the judged ranges only judge it.
+
+### The threshold rule
+
+Fixed here, applied on the exploration range only (never on a judged one). Cells: `no-one-suit` (r0), the fixture (r1), the classic
+(r2); levels 6 and 7 with the gate off (`6:planWorthMin=0`, `7:planWorthMin=0`) against Normal, 20 000 seeds, points a hand, paired.
+
+1. **The setup must hold.** On the classic both levels are above Normal (interval above 0) and on `no-one-suit` both are below
+   (interval below 0). If not, stop and say so: the measurement is not the one the entry rests on.
+2. **The fixture pays** when both levels' intervals on it are above 0.
+3. If it pays, the threshold is the middle of r0 and r1, else the middle of r1 and r2, each rounded to the nearest 50 permille: with
+   the ratios above **1150** or **1500**. Nothing else may move it.
+
+### The runs, fixed before any of them
+
+Release arena, `A` is `build/macos-release/bin/BagiMahjongArena`, with `--jobs=0`:
+
+```bash
+# exploration, threshold only (reusable for exploration, never for judging)
+A --matrix=no-one-suit,tests/arena_rules/one-suit-points.xml,classic --focus=normal,6:planWorthMin=0,7:planWorthMin=0 --others=normal --first=4000 --seeds=20000 --jobs=0
+# judged, each range played once as it stands
+J="--matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers,tests/arena_rules/one-suit-points.xml --focus=normal,6,6:planWorthMin=0,7,7:planWorthMin=0 --others=normal --jobs=0"
+A $J --first=40000000 --seeds=20000      # range 1: 40 000 000 .. 40 019 999
+A $J --first=41000000 --seeds=20000      # range 2: 41 000 000 .. 41 019 999
+```
+
+The judged ranges are fresh: every range the docs of this repository spent is below 21 000 000 + 20 000 (the plan study's own is
+12 000 000 + 250 000), and a range used to choose the threshold is not used to judge it. `6` and `7` are the levels as shipped (gate
+on), `6:planWorthMin=0` and `7:planWorthMin=0` the levels as they were before this entry; Normal is the baseline `[1]`. The same
+size of range as the page above, so the same interval (+-1.0 to +-1.1 for the paired cells). `hong-kong` is not measured: it is not in
+`main`, and the minimum branch of the worth rule is exercised by the tests on made tables only.
+
+### The criterion and the verdict rules
+
+Criterion: points a hand, the paired difference against Normal with its 95 % interval; wins % is the price. The rules, applied in
+this order, each on both ranges:
+
+1. **The classic does not move.** On every preset where the plan pays (the classic, `no-east-factor`, `no-calling`,
+   `classic-flowers`) the cell of `6` equals that of `6:planWorthMin=0` and `7` that of `7:planWorthMin=0` **to the printed digit**,
+   points and wins, on both ranges. A difference is a defect: stop and fix, never explain.
+2. **`no-one-suit`, the goal.** Level 6 reads `0.00 +- 0.00` points and `0.00 +- 0.00` wins against Normal (it plays as Normal).
+   Level 7 is **not below Normal**: its cell is not "negative with an interval that excludes 0" on both ranges. The gain over
+   `7:planWorthMin=0` is reported. If level 7 is below Normal on both ranges **with no plan**, the cause is its weights (tuned on the
+   classic), not this entry: the record says it and an entry is filed, nothing is retuned here.
+3. **The fixture.** The gated levels are reported on it against the gate off; the threshold is not changed after the judged ranges.
+   If the gate left the plan on and a gated level is below Normal on both ranges there (or left it off where the gate-off level is
+   above Normal on both), that is the verdict "the threshold is wrong for this table" and an entry is filed for the owner; this
+   entry's code stands as measured.
+4. **What a shipped level plays stays the owner's:** the entry changes levels 6 and 7 exactly as the owner decided (the plan asks the
+   rules); no other value of any level moves.
+
+Stop conditions: the setup check of the threshold rule fails; rule 1 finds any difference.
+
 ## Not measured
 
 No weights were trained under a preset, so whether a bot of its own beats Normal there is open (`docs/bot-weights.md`, "Under a
