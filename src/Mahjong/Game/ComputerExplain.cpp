@@ -1,6 +1,7 @@
 #include "ComputerExplain.h"
 
 #include <EASTL/sort.h>
+#include <Mahjong/Game/WaitReach.h>
 
 namespace BECore::Mahjong {
 
@@ -15,14 +16,22 @@ namespace BECore::Mahjong {
             return copies;
         }
 
-        /// The winning tiles of the 13 that stay when `counts` (the concealed tiles) lose `discard`.
-        Vector<TileCopies> WaitsAfterDiscard(const TableView& view, TileCounts counts, Tile discard) {
+        /// The winning tiles of the 13 that stay when `counts` (the concealed tiles) lose `discard`: those the rules accept with
+        /// `waitsReachMinimum` (the profile's knob, as the chooser reads it), else the shape's.
+        Vector<TileCopies> WaitsAfterDiscard(const TableView& view, TileCounts counts, Tile discard, bool waitsReachMinimum) {
             --counts[discard.Id()];
-            return CopiesOf(view, WinningTiles(counts, MeldCountOf(view), CountMeldTiles(view.own.melds)));
+            const int melds = MeldCountOf(view);
+            const TileCounts meldTiles = CountMeldTiles(view.own.melds);
+            return CopiesOf(view, waitsReachMinimum ? WinningTilesReaching(view, counts, melds, meldTiles) : WinningTiles(counts, melds, meldTiles));
+        }
+
+        /// The winning tiles of the held tiles (a claim window), counted as `WaitsAfterDiscard` does.
+        Vector<TileCopies> HeldWaits(const TableView& view, bool waitsReachMinimum) {
+            return CopiesOf(view, waitsReachMinimum ? WinningTilesReaching(view, view.own) : WinningTiles(view.own));
         }
 
         /// The rated discard of kind `tile`, with the waits of the hand that stays.
-        TurnOption MakeTurnOption(const TableView& view, const TileCounts& counts, const Vector<DiscardOption>& rated, const DangerTable& dangers, Tile tile) {
+        TurnOption MakeTurnOption(const TableView& view, const TileCounts& counts, const Vector<DiscardOption>& rated, const DangerTable& dangers, Tile tile, bool waitsReachMinimum) {
             TurnOption option;
             option.tile = tile;
             option.danger = dangers[tile.Id()];
@@ -34,7 +43,7 @@ namespace BECore::Mahjong {
                     break;
                 }
             }
-            for (const TileCopies& wait : WaitsAfterDiscard(view, counts, tile)) {
+            for (const TileCopies& wait : WaitsAfterDiscard(view, counts, tile, waitsReachMinimum)) {
                 ++option.waitKinds;
                 option.waitCopies += wait.unseen;
             }
@@ -43,8 +52,8 @@ namespace BECore::Mahjong {
 
         /// The discards that leave a waiting hand, best first as the chooser ranks them: the most unseen winning copies, then the lowest
         /// danger (with the knob), then the lowest keep value, then the lowest tile id.
-        Vector<WaitingDiscard> RankWaitingDiscards(const TableView& view, bool declaring, bool readDanger) {
-            Vector<WaitingDiscard> discards = WaitingDiscards(view, declaring, readDanger);
+        Vector<WaitingDiscard> RankWaitingDiscards(const TableView& view, bool declaring, const LevelProfile& profile) {
+            Vector<WaitingDiscard> discards = WaitingDiscards(view, declaring, profile.readDanger, profile.waitsReachMinimum);
             eastl::sort(discards.begin(), discards.end(), [](const WaitingDiscard& a, const WaitingDiscard& b) {
                 if (a.copies != b.copies) {
                     return a.copies > b.copies;
@@ -57,32 +66,34 @@ namespace BECore::Mahjong {
             return discards;
         }
 
-        void ExplainWaitingDiscard(const TableView& view, const TileCounts& counts, const Vector<DiscardOption>& rated, const DangerTable& dangers, bool readDanger, TurnExplanation& explanation) {
+        void ExplainWaitingDiscard(const TableView& view, const TileCounts& counts, const Vector<DiscardOption>& rated, const DangerTable& dangers, const LevelProfile& profile,
+                                   TurnExplanation& explanation) {
             const bool declaring = explanation.step == TurnStep::Declare;
             const Tile advised = explanation.action.tile;
-            explanation.chosen = MakeTurnOption(view, counts, rated, dangers, advised);
-            explanation.waits = WaitsAfterDiscard(view, counts, advised);
-            for (const WaitingDiscard& discard : RankWaitingDiscards(view, declaring, readDanger)) {
+            explanation.chosen = MakeTurnOption(view, counts, rated, dangers, advised, profile.waitsReachMinimum);
+            explanation.waits = WaitsAfterDiscard(view, counts, advised, profile.waitsReachMinimum);
+            for (const WaitingDiscard& discard : RankWaitingDiscards(view, declaring, profile)) {
                 if (discard.tile == advised) {
                     continue;
                 }
                 explanation.equalChoices += discard.copies == explanation.chosen.waitCopies ? 1 : 0;
                 if (static_cast<int>(explanation.alternatives.size()) < kExplainAlternatives) {
-                    explanation.alternatives.push_back(MakeTurnOption(view, counts, rated, dangers, discard.tile));
+                    explanation.alternatives.push_back(MakeTurnOption(view, counts, rated, dangers, discard.tile, profile.waitsReachMinimum));
                 }
             }
         }
 
-        void ExplainDiscard(const TableView& view, const TileCounts& counts, const Vector<DiscardOption>& rated, const DangerTable& dangers, TurnExplanation& explanation) {
+        void ExplainDiscard(const TableView& view, const TileCounts& counts, const Vector<DiscardOption>& rated, const DangerTable& dangers, const LevelProfile& profile,
+                            TurnExplanation& explanation) {
             const Tile advised = explanation.action.tile;
-            explanation.chosen = MakeTurnOption(view, counts, rated, dangers, advised);
+            explanation.chosen = MakeTurnOption(view, counts, rated, dangers, advised, profile.waitsReachMinimum);
             for (const DiscardOption& entry : rated) {
                 if (entry.tile == advised) {
                     continue;
                 }
                 explanation.equalChoices += entry.shanten == explanation.chosen.shanten && entry.acceptance == explanation.chosen.acceptance ? 1 : 0;
                 if (static_cast<int>(explanation.alternatives.size()) < kExplainAlternatives) {
-                    explanation.alternatives.push_back(MakeTurnOption(view, counts, rated, dangers, entry.tile));
+                    explanation.alternatives.push_back(MakeTurnOption(view, counts, rated, dangers, entry.tile, profile.waitsReachMinimum));
                 }
             }
         }
@@ -116,10 +127,10 @@ namespace BECore::Mahjong {
                 }
                 case TurnStep::Declare:
                 case TurnStep::KeepWaiting:
-                    ExplainWaitingDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger), dangers, profile.readDanger, explanation);
+                    ExplainWaitingDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger), dangers, profile, explanation);
                     break;
                 case TurnStep::Discard:
-                    ExplainDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger), dangers, explanation);
+                    ExplainDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger), dangers, profile, explanation);
                     break;
             }
             return explanation;
@@ -153,11 +164,11 @@ namespace BECore::Mahjong {
                 case ClaimStep::Mahjong:
                     break;
                 case ClaimStep::WaitingHand:
-                    explanation.waits = CopiesOf(view, WinningTiles(view.own));
+                    explanation.waits = HeldWaits(view, profile.waitsReachMinimum);
                     break;
                 case ClaimStep::WaitingKong:
                 case ClaimStep::WaitingPass: {
-                    explanation.waits = CopiesOf(view, WinningTiles(view.own));
+                    explanation.waits = HeldWaits(view, profile.waitsReachMinimum);
                     explanation.waitingKong = RateWaitingKong(view);
                     if (explanation.waitingKong.has_value()) {
                         const HandAction& kong = explanation.waitingKong->kong;

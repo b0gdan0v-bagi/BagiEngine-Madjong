@@ -43,9 +43,9 @@ namespace BECore::Mahjong {
         }
 
         /// The unseen winning copies of the 13 tiles that stay after the discard `taken`, when they wait (`WaitingDiscards` for its kind,
-        /// declaring or not).
-        Optional<int> WaitingCopiesOf(const TableView& before, const HandAction& taken, bool readDanger) {
-            for (const WaitingDiscard& discard : WaitingDiscards(before, taken.declareCalling, readDanger)) {
+        /// declaring or not), counted as the advice player counts them (`profile`).
+        Optional<int> WaitingCopiesOf(const TableView& before, const HandAction& taken, const LevelProfile& profile) {
+            for (const WaitingDiscard& discard : WaitingDiscards(before, taken.declareCalling, profile.readDanger, profile.waitsReachMinimum)) {
                 if (discard.tile == taken.tile) {
                     return discard.copies;
                 }
@@ -58,9 +58,9 @@ namespace BECore::Mahjong {
             CoachNote note = MakeNote(before, turn.action, taken);
             note.stepsBefore = turn.shantenBefore;
             const TileCounts counts = CountTiles(before.own.concealed);
-            const bool readDanger = ProfileOf(kDefaultLevel).readDanger;
+            const LevelProfile& profile = ProfileOf(kDefaultLevel);
             const auto rate = [&](Tile tile) -> Optional<DiscardOption> {
-                const Vector<DiscardOption> rated = RateDiscards(counts, MeldCountOf(before), before, readDanger);
+                const Vector<DiscardOption> rated = RateDiscards(counts, MeldCountOf(before), before, profile.readDanger);
                 const DiscardOption* option = FindOption(rated, tile);
                 return option != nullptr ? Optional<DiscardOption>(*option) : std::nullopt;
             };
@@ -78,7 +78,7 @@ namespace BECore::Mahjong {
                     if (taken.kind != ActionKind::Discard) {
                         return note;
                     }
-                    if (const Optional<int> copies = WaitingCopiesOf(before, taken, readDanger)) {
+                    if (const Optional<int> copies = WaitingCopiesOf(before, taken, profile)) {
                         note.takenSide = WaitingSide(*copies);
                         const bool declaring = turn.step == TurnStep::Declare;
                         return taken.declareCalling == declaring && *copies == turn.chosen.waitCopies ? std::nullopt : Optional<CoachNote>(note);
