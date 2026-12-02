@@ -285,6 +285,22 @@ namespace BECore::Mahjong::Arena {
             }
         }
 
+        String NameOfCeilingRow(const PlanCeilingRow& row) {
+            switch (row.set) {
+                case PlanCeilingSet::Leave:
+                    return Format("leave a plan, N={} K={}", row.discard, row.shanten);
+                case PlanCeilingSet::Late:
+                    return Format("do not turn on late, discard >= {}", row.discard);
+                case PlanCeilingSet::Danger:
+                    return String("danger inside the plan, by the rule");
+                case PlanCeilingSet::DangerRaw:
+                    return String("danger inside the plan, raw (plan points to 0)");
+                case PlanCeilingSet::Claims:
+                    return String("claims, refused a claim");
+            }
+            return {};
+        }
+
         void AddCeilings(String& text, const PlanFailuresTables& tables) {
             text.append("\n4. the ceilings: a change that makes a set of plan hands play as the comparator wins at most max(0, -(sum of plan - comparator over the set)) / (all hands)\n");
             text.append("points a hand over all hands, an upper estimate (the later discards and claims of a real probe are not in it); `f` few, `*` the gain's interval is above 0\n");
@@ -309,9 +325,9 @@ namespace BECore::Mahjong::Arena {
             AddCeilingRow(text, "refused a claim", tables.claims);
 
             text.append("\nthe weights inside the plan are not measured here: the known +0.4 .. +0.5 of docs/bot-weights.md, \"Re-tuned over level 6\"\n");
-            const double largest = tables.LargestCeiling();
-            text.append(Format("largest ceiling: {} points a hand over all hands; threshold of the entry: {}: {}\n", Plain(largest).c_str(), Plain(kCeilingThreshold).c_str(),
-                               largest >= kCeilingThreshold ? "reached" : "not reached"));
+            const PlanCeilingRow largest = tables.LargestCeilingRow();
+            text.append(Format("largest ceiling: {} points a hand over all hands; threshold of the entry: {}: {}; the row: {}\n", Plain(largest.value).c_str(), Plain(kCeilingThreshold).c_str(),
+                               largest.value >= kCeilingThreshold ? "reached" : "not reached", NameOfCeilingRow(largest).c_str()));
         }
 
         void AddCrossRow(String& text, StringView table, StringView rowBin, StringView columnBin, const PlanCell& cell, int64_t planHands) {
