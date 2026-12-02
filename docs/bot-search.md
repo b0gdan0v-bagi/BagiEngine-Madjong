@@ -1448,9 +1448,83 @@ stays as it is for a later entry to use or remove. Against random seats it is no
 above Normal (+6.0) but below level 7's own +8.9: both decide nothing. The 14-tile approximation and the online rooms' computers are
 as written above.
 
-**A possible defect, not investigated.** The rule was built from the classes that gained in the K = 0 rows of "The large run: the
-verdict" (+8.6 to +26.7 points a hand against Normal, decision range), and in those very classes the player loses 2.3 to 5.3 against level 7. The
-size of that turn suggests a defect in the memory or a misreading of those rows, not only a plan that is worth less than it looked.
-The ranges are spent, so this was not looked into: a new entry reads the code of `HandPlanMemory` and plays a fresh range. **A follow-up for it:** `--plan-study --classes-at=K` with K > 0 refuses `7,7:planMemory=1` (`ArenaPlanStudy.cpp`
-`WithoutPlan` does not clear `planMemory`, so the two profiles differ by more than the plan); the run above used K = 0. A task for
-that entry, not done here.
+**Why the memory lost: no defect, the rows were gains over Normal.** Exploration (`--first=4000`, 60 000 seeds), `--plan-study
+--classes-at=0 --focus=normal,normal:handPlan=1,6,6:planMemory=1 --others=normal`, points a hand **against Normal** by the class of
+the dealt hand:
+
+| Class | One-suit plan from the deal (`normal:handPlan=1`) | Level 6 (stateless) |
+|-------|------|------|
+| `honours` 4 | +7.14 +- 2.29 | +9.81 +- 1.91 |
+| `suit+honours` 9 | +18.29 +- 2.62 | +19.26 +- 2.39 |
+| `value pair` yes | +20.67 +- 2.70 | +24.96 +- 2.40 |
+| `suit+honours` 10+ | +50.13 +- 4.94 | +50.13 +- 4.94 |
+
+The K = 0 rows the rule was built from are gains over Normal, and the stateless rule already has them (the arena makes new players for
+every hand, so nothing leaks between hands): the memory had nothing to add, and turning the plan on from the deal is worse than waiting
+until the hand grows into the rule. The four intervals overlap, so the table does not say by how much; the judged run above does.
+On `suit+honours` 10+ (and on `honours` 5+) level 6 equals a plan that is never left: in practice the plan stays on once it is on there.
+**Leaving a far plan is therefore the untried direction** (`mahjong-bot-plan-failures`, next section). **A follow-up for it:**
+`--plan-study --classes-at=K` with K > 0 refuses `7,7:planMemory=1` (`ArenaPlanStudy.cpp` `WithoutPlan` does not clear `planMemory`, so
+the two profiles differ by more than the plan); the run above used K = 0. A task for the entry that adds knobs to the plan (stage 2
+of `mahjong-bot-plan-failures` clears the new knobs there and `planMemory` with them).
+
+### Where the plan hands end (`mahjong-bot-plan-failures`)
+
+Slice 1 of 3. **The question:** the one-suit plan is the largest step of the scale (level 6: +7 points a hand over Normal), and nothing
+says how the hands in which it is active end, when they are lost and what that costs, so a level on top of the plan would be a guess.
+The weights are not the place (re-tuned over level 6 they gave +0.4..+0.5, `docs/bot-weights.md`). This slice only measures; no
+`LevelProfile` field, no knob and no level changes. Everything below is written **before any number of the mode was seen**; the
+numbers go after it.
+
+**The mode and the commands** (`docs/bot-arena.md`, "Where the plan hands end"; Release, `A=build/macos-release/bin/BagiMahjongArena`):
+
+```bash
+$A --plan-failures --focus=7 --others=normal --first=4000 --seeds=60000 --jobs=0
+$A --plan-failures --focus=6 --others=normal --first=4000 --seeds=60000 --jobs=0
+# determinism: --seeds=200 at --jobs=1 and --jobs=0, cmp is empty
+```
+
+The focus player is one profile with a plan (`handPlan` not the speed plan, no `planMemory`). The tool makes its comparator: the same
+profile with `handPlan = 0`, `planFromDiscard = 0`, `planByHand = false`, `planMemory = false`, the same weights (level 7 without the
+plan). Every seed is played for the focus seat on each of the four seats against three `others`, once with the plan player and once with
+the comparator, on the same wall. **A hand** is one (seed, seat); the seed is the independent unit, so every interval is the clustered
+mean over seeds (`ClusteredMean` of `ArenaPlanStudy.h`, 95 %).
+
+**A plan hand** is a hand in which `ActiveHandPlan(MakeTableView(hand, seat), profile)` is not the speed plan at some own decision of
+the seat (the test of `tests/ArenaHandPlanShareTest.cpp`). A never-active hand plays as its comparator (a knob that is off draws nothing
+from the rng), so a paired difference over all hands is the share of the plan hands times their difference; the run counts a hand that
+was never active and still differs in points (expected 0).
+
+**The five ends of a plan hand** (by the plan run): `won one-suit` (the winner's `winKinds` hold `OneSuitWithHonours` or
+`OneSuitNoHonours`), `won other`, `lost, own discard` (another seat won on the seat's discard, a robbed kong it owned included),
+`lost, other` (another seat won otherwise, self-draws too), `drawn`.
+
+**The state when the plan turns on** (the first own decision with the plan active), in bins fixed now:
+
+| Feature | Bins |
+|---------|------|
+| discard number | `0`, `1-2`, `3-5`, `6-8`, `9+` |
+| plan shanten (`PlanShantenOfView`, the one-suit plan's) | `<=1`, `2`, `3`, `4`, `5+` |
+| plan shanten minus the shanten of the whole hand | `0`, `1`, `2`, `3+` |
+| honours | `<=3`, `4`, `5`, `6`, `7+` |
+| suit + honours | `<=9`, `10`, `11`, `12`, `13+` |
+
+Changing a bin after a run makes it another study.
+
+**The ceiling rule, one for all.** The ceiling of a change that touches a set S of hands is `max(0, -(sum over S of (plan points -
+comparator points))) / (all hands)`: points a hand over all hands, interval clustered by seed. The change makes S play as the
+comparator, so a ceiling is an **upper estimate**: the later discards and claims of a real probe are not in it. Rows: **leave a plan**
+(S = the plan hands with the plan active at an own turn of discard number N or later with plan shanten above K, N 2..10, K 0..4: the
+grid the probe of stage 2 is chosen from), **do not turn on late** (S = the plan hands whose first active decision is at discard N or
+later, N 1..8), **danger inside the plan** (S = the plan hands lost by the seat's own discard: by this rule and the raw one, their plan
+points taken to 0), **claims** (S = the plan hands that refused a legal claim while the plan was active). **The weights inside the
+plan** are not measured here: the known +0.4..+0.5 of `docs/bot-weights.md` is quoted.
+
+**The ranges.** Exploration only: `--first=4000 --seeds=60000` for level 7 and for level 6 (the 32.9 % of the hands and +21.94 +- 2.53
+against Normal came from `--first=3000000`, a range level 6 was judged on, so it is not reused). **Never reused for judging:** 3 000 000
+.. 4 249 999 (level 6), 9 000 000 .. 10 249 999, 20 000 000 .. 20 019 999, 21 000 000 .. 21 019 999, 1 000 000 .. 2 249 999 (the plan
+study) and the older ones above. No fresh range is spent in this slice.
+
+**The criterion and the threshold.** Points a hand over all hands; wins % only as the price (owner, 2026-12-01). The threshold of the
+entry: a probe must give **+1 point a hand over all hands against level 7**. Below it no level 8 is built on the plan, and the next step
+is `mahjong-hand-plan-search`. The report prints the threshold beside the largest ceiling.
