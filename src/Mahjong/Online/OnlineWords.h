@@ -96,6 +96,8 @@ namespace BECore::Mahjong {
     inline constexpr StringView kOnlineWaitHostHintsAllowedKey = "online.waitHost.hintsAllowed";
     inline constexpr StringView kOnlineWaitHostHintsOffKey = "online.waitHost.hintsOff";
     inline constexpr StringView kOnlineLobbyHintsOffKey = "online.lobby.hintsOff";
+    /// A line of the lobby with the room's rules before it: `{rules}` is the preset's word, `{text}` the line as it reads without.
+    inline constexpr StringView kOnlineLobbyRulesKey = "online.lobby.rules";
 
     inline constexpr StringView kOnlineCopyKey = "online.copy";
     inline constexpr StringView kOnlineCopiedKey = "online.copied";
@@ -121,6 +123,7 @@ namespace BECore::Mahjong {
         kOnlineWaitHostHintsAllowedKey,
         kOnlineWaitHostHintsOffKey,
         kOnlineLobbyHintsOffKey,
+        kOnlineLobbyRulesKey,
         kOnlineCopyKey,
         kOnlineCopiedKey,
         kOnlineCopyFailedKey,
@@ -132,6 +135,10 @@ namespace BECore::Mahjong {
 
     /// Only `online.error.unknown` has a placeholder, filled with @p arg.
     [[nodiscard]] String OnlineNoticeText(const UIStrings& strings, StringView key, StringView arg = {});
+
+    /// @p text, a line of the lobby, with the rules of the room: @p rules is the preset's name, empty when the lobby does not say, which
+    /// leaves the line as it is.
+    [[nodiscard]] String OnlineLobbyLine(const UIStrings& strings, StringView rules, StringView text);
 
     /**
      * @brief What a lobby seat says about its occupant: "Empty", "Computer", the name of a person, "{name} (you)", "{name} (away)".

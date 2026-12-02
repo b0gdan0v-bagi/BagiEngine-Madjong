@@ -441,6 +441,7 @@
         <string key="online.hints.off" text="Not allowed"/>
         <string key="online.lobby.hintsAllowed" text="Hints and the coach are allowed in this room"/>
         <string key="online.lobby.hintsOff" text="Hints and the coach are not allowed in this room"/>
+        <string key="online.lobby.rules" text="Rules: {rules}. {text}"/>
         <string key="online.create" text="Create"/>
         <string key="online.enter" text="Enter"/>
         <string key="online.lobby.title" text="Room {onlineRoom}"/>
@@ -919,6 +920,7 @@
         <string key="online.hints.off" text="Нельзя"/>
         <string key="online.lobby.hintsAllowed" text="В комнате разрешены советы и тренер"/>
         <string key="online.lobby.hintsOff" text="В комнате советы и тренер запрещены"/>
+        <string key="online.lobby.rules" text="Правила: {rules}. {text}"/>
         <string key="online.create" text="Создать"/>
         <string key="online.enter" text="Войти"/>
         <string key="online.lobby.title" text="Комната {onlineRoom}"/>

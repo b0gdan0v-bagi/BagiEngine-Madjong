@@ -936,6 +936,18 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Lobby, "Online", "OnlineWaiting"));
     }
 
+    TEST_F(MahjongOnlineScreensAllocTest, TheListOfOpenRoomsWithTheirRulesAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        _others.push_back(MakeUnique<HubPlayer>(_world));
+        HubPlayer& host = *_others.back();
+        ASSERT_TRUE(host.Client().Host(kUrl, "Hanna", OnlineRoomOptions{kShortMatchHands, kMinLevel, false, true, "no-calling"_intern}));
+        ASSERT_TRUE(PumpUntil([&] { return host.Client().Stage() == OnlineStage::Lobby; }));
+        EmitAction("MahjongOnlineRooms");
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Rooms().loaded; }));
+        Frame();
+        ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Rooms, "Online", "OnlineRoomRow0"));
+    }
+
     TEST_F(MahjongOnlineScreensAllocTest, TheLobbyWhileTheConnectionIsDownAllocatesNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         EmitAction("MahjongOnlineHost");
