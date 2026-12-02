@@ -1328,7 +1328,9 @@ of it (next section).
 line pays nothing (`no-one-suit`) the plan costs points. So levels 6 to 10 carry `planWorthMin` (`kPlanWorthMinPermille`): the
 plan is played only where a typical one-suit hand (`OneSuitPaysAtLeast`, `RuleQuestions.h`) pays at least that many thousandths of
 what the same hand pays without its one-suit line; elsewhere level 6 is Normal and level 7 its weights alone, rng stream included.
-The classic, and every preset that keeps the line, play as before. The numbers: `docs/rule-effects.md`.
+The classic, and every preset that keeps the line, play as before (to the printed digit). Judged on two fresh ranges: under
+`no-one-suit` level 6 reads +0.00 against Normal and level 7 +4.06 and +3.02 points a hand (it was -7.23 and -7.57 with the plan). The
+threshold is 1150 permille, found on an exploration range. The numbers: `docs/rule-effects.md`.
 
 ### Level 7: level 6 with the self-play weights (`mahjong-bot-weights-points`)
 

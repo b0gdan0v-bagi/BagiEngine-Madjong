@@ -423,15 +423,104 @@ The fixture's leads are 55 % (level 6) and 69 % (level 7) of the classic's, so a
 plan about two thirds of what the classic pays, and the price in wins is the same under every rules (the plan plays the same hands;
 only their payment moves). `hong-kong` is not measured, as part one says.
 
+## Levels 6 and 7 read the rules: the judged runs and the verdict (part three)
+
+Played once each, as they stand, with the commands of part one and the threshold of part two (`kPlanWorthMinPermille` 1150), Release
+arena of the commit `e878bab` (the one that moved the constant), Apple M4 Pro, 14 cores: range 1 `--first=40000000 --seeds=20000`
+(40 000 000 .. 40 019 999) and range 2 `--first=41000000 --seeds=20000` (41 000 000 .. 41 019 999), 80 000 hands a player under each
+rules; each took about 8 minutes at `--jobs=0`. The rule hashes are those of the table of "Levels 1, 6 and 7 under each preset" and, for
+the fixture, of part two. The numbers of range 1 are those of its `--json` run, cell by cell (24 paired cells, points and wins: equal
+to the printed digit), and the text of range 1 at `--jobs=7` is the text at `--jobs=0` (`cmp`). Normal is `[1]` and reads 0.00 points
+under every rules, 24.94 to 24.96 % wins. The columns: `6` and `7` are the levels as shipped (the gate on), "gate off" is
+`planWorthMin=0`, the levels as they were before this entry. The ranges spent by this entry are these two and, for the threshold
+only, `--first=4000 --seeds=20000`.
+
+### Points a hand, the paired difference against Normal
+
+Range 1:
+
+| rules | level 6 | level 6, gate off | level 7 | level 7, gate off |
+|-------|---------|-------------------|---------|-------------------|
+| `classic` | +6.54 +- 1.03, significant | +6.54 +- 1.03, significant | +8.57 +- 1.14, significant | +8.57 +- 1.14, significant |
+| `no-east-factor` | +4.22 +- 0.65, significant | +4.22 +- 0.65, significant | +5.65 +- 0.71, significant | +5.65 +- 0.71, significant |
+| `no-calling` | +6.54 +- 1.03, significant | +6.54 +- 1.03, significant | +8.57 +- 1.13, significant | +8.57 +- 1.13, significant |
+| `classic-flowers` | +16.25 +- 1.84, significant | +16.25 +- 1.84, significant | +20.22 +- 2.17, significant | +20.22 +- 2.17, significant |
+| `no-one-suit` | +0.00 +- 0.00 | -8.30 +- 0.74, significant | +4.06 +- 0.75, significant | -7.23 +- 0.85, significant |
+| `one-suit-points` | +3.63 +- 0.84, significant | +3.63 +- 0.84, significant | +5.82 +- 0.95, significant | +5.82 +- 0.95, significant |
+
+Range 2:
+
+| rules | level 6 | level 6, gate off | level 7 | level 7, gate off |
+|-------|---------|-------------------|---------|-------------------|
+| `classic` | +6.62 +- 1.00, significant | +6.62 +- 1.00, significant | +8.13 +- 1.09, significant | +8.13 +- 1.09, significant |
+| `no-east-factor` | +4.41 +- 0.64, significant | +4.41 +- 0.64, significant | +5.49 +- 0.70, significant | +5.49 +- 0.70, significant |
+| `no-calling` | +6.58 +- 1.00, significant | +6.58 +- 1.00, significant | +8.23 +- 1.09, significant | +8.23 +- 1.09, significant |
+| `classic-flowers` | +14.52 +- 1.85, significant | +14.52 +- 1.85, significant | +17.84 +- 2.17, significant | +17.84 +- 2.17, significant |
+| `no-one-suit` | +0.00 +- 0.00 | -8.20 +- 0.71, significant | +3.02 +- 0.73, significant | -7.57 +- 0.81, significant |
+| `one-suit-points` | +3.72 +- 0.81, significant | +3.72 +- 0.81, significant | +5.39 +- 0.91, significant | +5.39 +- 0.91, significant |
+
+### Wins %, the price
+
+Range 1:
+
+| rules | level 6 | level 6, gate off | level 7 | level 7, gate off |
+|-------|---------|-------------------|---------|-------------------|
+| `classic` | -4.46 +- 0.17, significant | -4.46 +- 0.17, significant | -5.42 +- 0.23, significant | -5.42 +- 0.23, significant |
+| `no-east-factor` | -4.46 +- 0.17, significant | -4.46 +- 0.17, significant | -5.28 +- 0.23, significant | -5.28 +- 0.23, significant |
+| `no-calling` | -4.46 +- 0.17, significant | -4.46 +- 0.17, significant | -5.40 +- 0.23, significant | -5.40 +- 0.23, significant |
+| `classic-flowers` | -4.50 +- 0.17, significant | -4.50 +- 0.17, significant | -4.91 +- 0.22, significant | -4.91 +- 0.22, significant |
+| `no-one-suit` | +0.00 +- 0.00 | -4.46 +- 0.17, significant | -0.22 +- 0.22 | -5.42 +- 0.23, significant |
+| `one-suit-points` | -4.46 +- 0.17, significant | -4.46 +- 0.17, significant | -5.42 +- 0.23, significant | -5.42 +- 0.23, significant |
+
+Range 2:
+
+| rules | level 6 | level 6, gate off | level 7 | level 7, gate off |
+|-------|---------|-------------------|---------|-------------------|
+| `classic` | -4.40 +- 0.17, significant | -4.40 +- 0.17, significant | -5.42 +- 0.23, significant | -5.42 +- 0.23, significant |
+| `no-east-factor` | -4.40 +- 0.17, significant | -4.40 +- 0.17, significant | -5.28 +- 0.23, significant | -5.28 +- 0.23, significant |
+| `no-calling` | -4.40 +- 0.17, significant | -4.40 +- 0.17, significant | -5.41 +- 0.23, significant | -5.41 +- 0.23, significant |
+| `classic-flowers` | -4.48 +- 0.17, significant | -4.48 +- 0.17, significant | -5.00 +- 0.23, significant | -5.00 +- 0.23, significant |
+| `no-one-suit` | +0.00 +- 0.00 | -4.40 +- 0.17, significant | -0.38 +- 0.22, significant | -5.42 +- 0.23, significant |
+| `one-suit-points` | -4.40 +- 0.17, significant | -4.40 +- 0.17, significant | -5.42 +- 0.23, significant | -5.42 +- 0.23, significant |
+
+### The verdict, rule by rule
+
+1. **The classic does not move: holds.** On the classic, `no-east-factor`, `no-calling` and `classic-flowers` the cell of `6` equals that
+   of `6:planWorthMin=0` and `7` that of `7:planWorthMin=0` to the printed digit, points and wins, on both ranges (the gate asks the
+   rules, finds the line paying and the play is the same, rng stream included). The fixture's cells equal too: its ratio 1333 is above
+   the threshold 1150.
+2. **`no-one-suit`, the goal: holds, and better than asked.** Level 6 reads **+0.00 +- 0.00 points and +0.00 +- 0.00 wins** on both
+   ranges: it plays as Normal. Level 7 is **above Normal**, +4.06 +- 0.75 and +3.02 +- 0.73 points a hand (not below on either range),
+   for a price of -0.22 +- 0.22 (not significant) and -0.38 +- 0.22 wins. Over the same level with the gate off the gain is +8.30
+   and +8.20 points a hand for level 6 (-8.30 and -8.20 to +0.00) and +11.29 and +10.59 for level 7 (-7.23 and -7.57 to +4.06 and
+   +3.02). So the weights of level 7, which were tuned on the classic, hold on a preset that has no one-suit line: what lost points under
+   `no-one-suit` was the plan, and without it level 7 is a weighted player above Normal, as it is under the classic. No entry about the
+   weights is needed.
+3. **The fixture: the threshold is right for this table.** The gate left the plan on (1333 >= 1150) and the gated levels equal the gate-off
+   ones; both are above Normal on both ranges: level 6 +3.63 +- 0.84 and +3.72 +- 0.81, level 7 +5.82 +- 0.95 and +5.39 +- 0.91 (about 55 %
+   and 67 % of the classic's leads again, as in the exploration). Where the gate left the plan on it was right to; no entry.
+4. **What a shipped level plays stays the owner's: holds.** The entry changes levels 6 and 7 (and so 8 to 10, which play 7) exactly as the
+   owner decided: the plan asks the rules. The diff of `ComputerLevel.h` has one new field, `planWorthMin`, on `kLevel6Profile` and
+   nowhere else, the player's `ProfileFor` and the arena's plan trace are the only places that read it, levels 1 to 5 carry 0 (`ComputerPlansTest`), and the classic's cells above
+   are the old ones to the digit (rule 1). No other value of any level moved.
+
+### What follows (for the entry)
+
+- `hong-kong` (`mahjong-rules-hong-kong`): when it is in `main`, add it to `--matrix` of the commands above; its minimum of 3 fan is the
+  first real preset to exercise the minimum branch of the worth rule (the tests exercise it on made tables only).
+- Level 8 on decide once (`docs/bot-search.md`, "Decide once"): built on level 7's profile, so it keeps the gate.
+- Nothing about the weights of level 7 under `no-one-suit` (rule 2 found it above Normal), nothing about the threshold (rule 3 found it right).
+
 ## Not measured
 
 No weights were trained under a preset, so whether a bot of its own beats Normal there is open (`docs/bot-weights.md`, "Under a
 rule preset", has the commands). The tuner ran one small generation under `no-calling` against this arena to show that the path
 works, which is not a result. A preset added later adds its rows here.
 
-The plan of levels 6 and 7 was not measured as a player that adapts to a preset: under `no-one-suit` it still plans one suit, and
-whether a plan that knows the preset (one that leaves the one-suit plan when its double is gone) would hold the speed player's points
-is open; that is the followup the verdict above asks for. The plan study per class of hand, which says on which hands a plan
-gains, was played on the classic only (`docs/bot-search.md`, "Whole-hand plans: the study"; under the other presets it is the entry
-`mahjong-arena-plan-study-rule-sets`), and the weights of level 7 are the classic's. Hong Kong and riichi presets do not exist yet; a
+The plan of levels 6 and 7 now reads the preset (the section "Levels 6 and 7 read the rules"): where the typical one-suit hand pays
+less than 1.15 times its twin, level 6 is Normal and level 7 its weights alone. That was measured on the five shipped presets and on
+one made table (the fixture of the entry); a preset whose ratio lies elsewhere is a case of the same rule, not a measurement. The
+plan study per class of hand, which says on which hands a plan gains, was played on the classic only (`docs/bot-search.md`,
+"Whole-hand plans: the study"; under the other presets it is the entry `mahjong-arena-plan-study-rule-sets`), and the weights of
+level 7 were tuned on the classic (under `no-one-suit` they hold above Normal without the plan, as part three says). Hong Kong and riichi presets do not exist yet; a
 preset added later adds its rows to the tables of the section above by the same commands with its name in `--matrix`.
