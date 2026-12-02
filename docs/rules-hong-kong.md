@@ -75,6 +75,10 @@ The three limit rows have the table's last values written as literals (384, 192)
 - All eight flowers, and the double of the dealer.
 - Words: until the next stage of the entry the end screen prints "x 2^n" for a fan of this preset and the rules pages describe the classic's structure.
 
+## What the tests hold
+
+`HongKongScoreTest` scores every pattern and the payments by hand, with the numbers written out and never read from the file. `HongKongPlayTest` plays positions of 2 and of 3 fan (a self-draw, a claim on a discard, a robbed kong): the first is not listed and not accepted, the second is, with no declaration, and both read back from a saved state. `HongKongComputerTest` plays whole short matches of four computers: none of their actions is refused and every won hand reaches 3 fan. How often they win is the arena's measure, not a test's.
+
 ## How to change a number
 
 Edit `config/rules/MahjongRulesHongKong.xml` only: the table is `totals raw`, a fan is the `doubles` of a row, the minimum is `play minimumScore` (the points of the fan that must be reached), the payments are `payment`. Changing a value or the table of a shipped preset changes its identity (name and hash): logs and saves of it written before no longer read, so a variant is a preset of another name.
