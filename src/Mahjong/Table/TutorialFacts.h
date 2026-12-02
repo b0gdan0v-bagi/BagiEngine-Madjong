@@ -24,10 +24,10 @@ namespace BECore::Mahjong {
         /// The situation that brings the table to the mark of the script its argument names (`TutorialTable::FastForward`)
         static constexpr auto at = "at"_intern;
 
-        /// The rects of the game a step points at: the viewer's hand, the discards, the middle of the table
+        /// The rects of the game a step points at: the viewer's hand, and the discards of the player across (what the waiting steps
+        /// watch: high on the table, so a plate under it leaves the hand free)
         static constexpr auto hand = "hand"_intern;
         static constexpr auto discards = "discards"_intern;
-        static constexpr auto centre = "centre"_intern;
         /// What the person's next move presses: the hand tile of a discard, the button of a claim, a kong or a win
         static constexpr auto move = "move"_intern;
         /// The switch of the calling-hand declaration

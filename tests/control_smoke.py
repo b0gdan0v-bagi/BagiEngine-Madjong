@@ -12,6 +12,8 @@ random among `list_actions` and a match of eight hands between four computers dr
 the score table of a finished hand and the standings of a finished match, shown and hidden by the game), the pages of the rules, a screenshot
 of the table and the screenshots of two seeds. Then the games are started again on the same save folder (a real restart: the previous game
 quits first) to see the match saved by one come back in the next with `Continue`, a finished match not offered, and a broken save ignored.
+The save folder of the run is new, so a game that shows `Setup` offers the tutorial over it (tests/tutorial_smoke.py plays it): a restart
+that clicks there skips the offer first.
 The helpers are the engine's (tools/control/tests/smoke.py).
 Exit code: 0 passed, 1 failed, 77 skipped (the executable does not exist; ctest reads 77 as "skipped").
 """
@@ -722,11 +724,22 @@ LOG_DIR_VARIABLE = "BAGI_MAHJONG_LOG_DIR"  # where the game writes its match log
 SAVED_ACTIONS = 3  # accepted actions of the person before the first game quits
 SAVE_FILE_NAME = "match.save"  # the slot of the match (src/Mahjong/Save/MatchSave.h, `kMatchSlot`) in the folder of the saves
 RESTART_STEP_FRAMES = 3  # frames after a change before the game has written its save and its canvases show the change
+OFFER_FRAMES = 4  # a fresh game has begun the offer of the tutorial and drawn it: the upload's choice is read first, then it starts
 RESTART_STATE: dict[str, Any] = {}  # what one game of a scenario leaves for the next one (the games are separate processes)
 
 
 def match_save_path() -> Path:
     return Path(os.environ[SAVE_DIR_VARIABLE]) / SAVE_FILE_NAME
+
+
+def skip_offer(client: BagiControlClient) -> bool:
+    """Leaves the offer of the tutorial if the game shows one over the seat choice, where it takes every other click; whether it did."""
+    client.call("step", {"frames": OFFER_FRAMES})
+    if client.call("tutorial_state").get("tutorial") != "offer":
+        return False
+    client.call("tutorial_skip")
+    client.call("step", {"frames": SETTLE_FRAMES})
+    return True
 
 
 def setup_screen(client: BagiControlClient) -> tuple[bool, bool]:
@@ -755,6 +768,7 @@ def run_save_leaves_a_match(client: BagiControlClient, headless: bool) -> None:
 
 def run_save_continues_the_match(client: BagiControlClient, headless: bool) -> None:
     """The second game finds the match: the seat choice offers Continue, the click brings back the table of the first game; then a match played to its end is not offered again."""
+    check(skip_offer(client), "a start with an unanswered tutorial did not offer it")
     open_panel, can_continue = setup_screen(client)
     check(open_panel and can_continue, f"after a restart the seat choice is {'open' if open_panel else 'closed'} and Continue is {'shown' if can_continue else 'hidden'}")
     check(without_version(get_state(client)) == RESTART_STATE["state"], "the table behind the seat choice is not the saved one")
@@ -788,6 +802,7 @@ def run_save_offers_nothing_after_a_finished_match(client: BagiControlClient, he
 
 def run_save_ignores_a_broken_save(client: BagiControlClient, headless: bool) -> None:
     """Garbage in the slot is no reason to fail: no Continue, a table behind the panel, and the game plays."""
+    check(not skip_offer(client), "a declined tutorial is offered again")
     open_panel, can_continue = setup_screen(client)
     check(open_panel and not can_continue, f"with a broken save the seat choice is {'open' if open_panel else 'closed'} and Continue is {'shown' if can_continue else 'hidden'}")
     check(match_save_path().is_file(), "the broken save was removed")

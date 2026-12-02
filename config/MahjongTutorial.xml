@@ -28,7 +28,7 @@
       <steps>
         <step id="welcome" confirm="true" text="tutorial.welcome">
           <situation name="deal" />
-          <target rect="centre" />
+          <target rect="hand" />
         </step>
         <step id="goal" confirm="true" text="tutorial.goal">
           <target rect="hand" />
@@ -199,7 +199,7 @@
         </step>
         <step id="score" confirm="true" text="tutorial.score">
           <situation name="at" argument="End" />
-          <target canvas="HandOver" element="Plate" />
+          <target canvas="HandOver" element="ScoreTable" />
           <args>
             <arg name="points">
               <integer from="view.points" />
@@ -214,11 +214,11 @@
         </step>
         <step id="why" confirm="true" text="tutorial.why">
           <situation name="at" argument="End" />
-          <target canvas="HandOver" element="Plate" />
+          <target canvas="HandOver" element="Details" />
         </step>
         <step id="farewell" confirm="true" text="tutorial.farewell">
           <situation name="at" argument="End" />
-          <target canvas="HandOver" element="Plate" />
+          <target canvas="HandOver" element="Headline" />
           <args>
             <arg name="options" key="true">
               <word value="options.title" />

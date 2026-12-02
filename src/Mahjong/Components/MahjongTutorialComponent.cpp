@@ -36,20 +36,6 @@ namespace BECore::Mahjong {
             return upload == nullptr || (upload->HasReadChoice() && !upload->IsConsentShown());
         }
 
-        /// The box around the discard blocks of the four seats
-        Rect DiscardGround(const TableLayout& layout) {
-            Rect box = layout.zones.discards[0];
-            for (const Rect& block : layout.zones.discards) {
-                const float right = eastl::max(box.x + box.w, block.x + block.w);
-                const float bottom = eastl::max(box.y + box.h, block.y + block.h);
-                box.x = eastl::min(box.x, block.x);
-                box.y = eastl::min(box.y, block.y);
-                box.w = right - box.x;
-                box.h = bottom - box.y;
-            }
-            return box;
-        }
-
     }  // namespace
 
     MahjongTutorialComponent* MahjongTutorialComponent::s_active = nullptr;
@@ -295,10 +281,7 @@ namespace BECore::Mahjong {
             return BoundsOf(layout, SlotRole::HandTile, layout.viewer);
         }
         if (name == TutorialStepNames::discards) {
-            return DiscardGround(layout);
-        }
-        if (name == TutorialStepNames::centre) {
-            return layout.zones.centerPanel;
+            return layout.zones.discards[static_cast<size_t>((layout.viewer + kSeatCount / 2) % kSeatCount)];
         }
         return {};
     }
