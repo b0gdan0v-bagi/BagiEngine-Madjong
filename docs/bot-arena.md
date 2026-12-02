@@ -141,7 +141,7 @@ A line held under neither rules has no row. **A line worth nothing under the rul
 a double a preset switches off reads as 0 % although hands of that shape are still won. The player is the same program under both: it
 reads the rules from its view, and its measured constants stay the classic's ("Rules").
 
-What the shipped presets measure at: `docs/rule-effects.md`.
+What the shipped presets measure at: `docs/rule-effects.md` (`hong-kong`, with its minimum of fan: `docs/rules-hong-kong.md`).
 
 ## The matrix: rules x players
 
