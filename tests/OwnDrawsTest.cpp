@@ -116,7 +116,6 @@ namespace BECore::Mahjong::Tests {
             const Vector<Tile> bonus = ParseTiles(spec.bonus).value();
             for (const Tile tile : bonus) {
                 view.own.bonus.push_back(tile);
-                ++view.visible[tile.Id()];
             }
             for (const Seat seat : spec.declaredOpponents) {
                 view.seats[seat].callingDeclared = true;
