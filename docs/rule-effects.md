@@ -5,8 +5,8 @@ The three house variants of `config/rules/` and the classic with flowers, each a
 Normal computer player,** except the section "Levels 1, 6 and 7 under each preset", which plays those levels and gives each as its
 difference against Normal. Normal reads the rules from its view but is tuned for none of the presets, and its measured constants are the
 classic's, so a page of numbers says what a rule does to a table that Normal plays, not how people who adapt to it would play.
-The sixth preset, `hong-kong` (fan, a table of its own, a minimum), is not in the tables below: it changes the scoring itself, so it is
-measured on its own page, `docs/rules-hong-kong.md` ("The computer players under the preset").
+The sixth preset, `hong-kong` (fan, a table of its own, a minimum), changes the scoring itself, so it is measured on its own page,
+`docs/rules-hong-kong.md` ("The computer players under the preset"); here it is only in part four of "Levels 6 and 7 read the rules".
 
 | Preset | What differs from the classic | Hash measured |
 |--------|-------------------------------|---------------|
@@ -291,8 +291,8 @@ say that the lead scales with the points a hand moves under every preset but `no
 
 ## Levels 6 and 7 read the rules
 
-Part one, written before the first arena run of this entry and holding no number of one. Part two (the exploration) and part three (the
-judged runs and the verdict) follow it.
+Part one, written before the first arena run of this entry and holding no number of one. Part two (the exploration), part three (the
+judged runs and the verdict) and part four (`hong-kong`) follow it.
 
 ### The question
 
@@ -339,8 +339,8 @@ The classic must not move, and under `no-one-suit` a level 6 plays as Normal and
 | `classic` (r2), and `no-east-factor`, `no-calling`, `classic-flowers` | 50 | 30 | 1667 |
 
 The fixture is a preset file outside `config/` (it ships nowhere, `base="classic"`): the mixed one-suit hand gives 10 points and no
-double, the pure one keeps its 3 doubles. It exists because the five shipped presets are either the classic's ratio or 1, and cannot
-say where between them the plan stops paying. **For information, not in the rule:** the pure one-suit hand (the typical hand with an
+double, the pure one keeps its 3 doubles. It exists because the shipped presets that read the classic's table are either the classic's
+ratio or 1, and cannot say where between them the plan stops paying. **For information, not in the rule:** the pure one-suit hand (the typical hand with an
 open pung of `7s` for the honour pung) scores 180 against its twin's 30 under the classic and the fixture (6000 permille) and 30
 against 30 under `no-one-suit` (1000).
 
@@ -374,8 +374,8 @@ A $J --first=41000000 --seeds=20000      # range 2: 41 000 000 .. 41 019 999
 The judged ranges are fresh: every range the docs of this repository spent is below 21 000 000 + 20 000 (the plan study's own is
 12 000 000 + 250 000), and a range used to choose the threshold is not used to judge it. `6` and `7` are the levels as shipped (gate
 on), `6:planWorthMin=0` and `7:planWorthMin=0` the levels as they were before this entry; Normal is the baseline `[1]`. The same
-size of range as the page above, so the same interval (+-1.0 to +-1.1 for the paired cells). `hong-kong` is not measured: it is not in
-`main`, and the minimum branch of the worth rule is exercised by the tests on made tables only.
+size of range as the page above, so the same interval (+-1.0 to +-1.1 for the paired cells). `hong-kong` was not in `main` when this
+was written and is in none of these runs (part four).
 
 ### The criterion and the verdict rules
 
@@ -423,7 +423,7 @@ Every cell is marked `significant`. The steps of the threshold rule:
 
 The fixture's leads are 55 % (level 6) and 69 % (level 7) of the classic's, so a line worth a third more than its twin still pays the
 plan about two thirds of what the classic pays, and the price in wins is the same under every rules (the plan plays the same hands;
-only their payment moves). `hong-kong` is not measured, as part one says.
+only their payment moves). `hong-kong` is not in this run (part four).
 
 ## Levels 6 and 7 read the rules: the judged runs and the verdict (part three)
 
@@ -508,10 +508,39 @@ Range 2:
 
 ### What follows (for the entry)
 
-- `hong-kong` (`mahjong-rules-hong-kong`): when it is in `main`, add it to `--matrix` of the commands above; its minimum of 3 fan is the
-  first real preset to exercise the minimum branch of the worth rule (the tests exercise it on made tables only).
+- `hong-kong` came to `main` after these runs: part four.
 - Level 8 on decide once (`docs/bot-search.md`, "Decide once"): built on level 7's profile, so it keeps the gate.
 - Nothing about the weights of level 7 under `no-one-suit` (rule 2 found it above Normal), nothing about the threshold (rule 3 found it right).
+
+## Levels 6 and 7 read the rules: `hong-kong` (part four)
+
+`hong-kong` came to `main` after the judged runs. It is the first shipped preset on which the minimum branch of the worth rule
+answers: a line counts fan, a table turns the fan into points and a win needs 3 fan. The typical hand scores 4 fan with the mixed
+suit (the 3 of its line and the 1 of a hand with no bonus tile) and 1 without it, so the line is what lifts the hand to the minimum
+and the plan pays whatever the ratio (`tests/RuleQuestionsTest.cpp`). Before the gate levels 6 and 7 were +5.31 +- 0.27 and
++5.55 +- 0.28 points a hand over Normal there (`docs/rules-hong-kong.md`, seeds 4000 .. 13999).
+`ComputerPlanWorthHeavyTest` holds that whole hands of both levels under it, as shipped, are those with `planWorthMin = 0`.
+
+### The runs and the rule of the verdict, fixed before any of them
+
+Release arena, `A` is `build/macos-release/bin/BagiMahjongArena`; both ranges are fresh and each is played once:
+
+```bash
+H="--matrix=classic,hong-kong --focus=normal,6,6:planWorthMin=0,7,7:planWorthMin=0 --others=normal --jobs=0"
+A $H --first=42000000 --seeds=20000      # range 3: 42 000 000 .. 42 019 999
+A $H --first=43000000 --seeds=20000      # range 4: 43 000 000 .. 43 019 999
+```
+
+Criterion: points a hand, the paired difference against Normal with its 95 % interval; wins % is the price. Both must hold on both
+ranges:
+
+1. Under each rules the gated and the ungated level are **equal cell by cell** to the printed digit, points and wins (the gate says
+   "pays", so the hands are the same).
+2. Under `hong-kong` both levels are **significantly above Normal** in points a hand.
+
+If the cells are not equal under `hong-kong`, find why and fix the **form of the question** (the typical hand priced in the rules'
+own unit, the minimum included): no check of a preset's name, no threshold per preset, and the classic does not move. A fixed form
+is judged on other fresh ranges.
 
 ## Not measured
 

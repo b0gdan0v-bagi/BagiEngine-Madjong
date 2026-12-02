@@ -14,7 +14,7 @@ namespace BECore::Mahjong::Tests {
 
         constexpr int kSeeds = 5;
         constexpr int kHandsPerSeed = 4;
-        constexpr Array<const char*, 4> kPayingPresets = {"classic", "no-east-factor", "no-calling", "classic-flowers"};
+        constexpr Array<const char*, 5> kPayingPresets = {"classic", "no-east-factor", "no-calling", "classic-flowers", "hong-kong"};
 
         const RulePreset& PresetNamed(StringView name) {
             const RulePreset* preset = FindRulePreset(name);
