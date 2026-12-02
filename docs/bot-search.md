@@ -1528,3 +1528,131 @@ study) and the older ones above. No fresh range is spent in this slice.
 **The criterion and the threshold.** Points a hand over all hands; wins % only as the price (owner, 2026-12-01). The threshold of the
 entry: a probe must give **+1 point a hand over all hands against level 7**. Below it no level 8 is built on the plan, and the next step
 is `mahjong-hand-plan-search`. The report prints the threshold beside the largest ceiling.
+
+**The result** (Release, `--jobs=0`, `--first=4000 --seeds=60000`, 240 000 hands a run, exploration: the range is still reusable for
+exploration, never for judging; 4 minutes for level 7 and 31 seconds for level 6 on a loaded machine; the same bytes at `--jobs=1` and
+`--jobs=0` on 200 seeds, `cmp` empty). In every run **the never-active hands that differ from their comparator are 0** (the contract of
+the knobs holds). Points a hand, the plan run minus the comparator on the same wall, clustered by seed.
+
+**Level 6 reproduces the old numbers.** Plan hands 33.02 % of the hands (the old 32.9 %), +20.36 +- 1.80 per plan hand against Normal
+(the comparator of level 6 is Normal; the old +21.94 +- 2.53: within the intervals), +6.72 +- 0.59 over all hands (the old +7). So the
+mode measures what the old test did, with the range of exploration.
+
+**How the hands of level 7 end** (part 1; the player is level 7, the comparator level 7 without its plan; 90 331 plan hands, 37.64 % of
+the hands; the plan hands gain +9.69 +- 1.67 each, all hands **+3.65 +- 0.63**):
+
+| End of the plan hand | Share of plan hands | Plan points | Comparator points | Plan - comparator | Share x difference over all hands |
+|----------------------|---------------------|-------------|-------------------|-------------------|-----------------------------------|
+| won one-suit | 5.71 % | 765.68 | 162.97 | **+602.70 +- 15.53** | **+12.96** |
+| won other | 4.62 % | 284.64 | 218.98 | +65.65 +- 6.16 | +1.14 (all won-other hands, +6.52 each) |
+| lost, own discard | 22.49 % | -16.73 | 13.66 | -30.40 +- 2.30 | -2.57 |
+| lost, other | 66.65 % | -17.98 | 13.01 | -30.99 +- 1.31 | -7.78 |
+| drawn | 0.53 % | 0.00 | 55.21 | -55.21 +- 20.09 | -0.11 |
+
+(The last column is the row of the "all hands" table: share of all hands times the difference; the five add up to +3.64, the table's
++3.65.) The picture: **the plan is a lottery.** 89 % of its hands are lost, and the 5.7 % that end on a one-suit line (2.15 % of all hands)
+carry +12.96 points a hand over all hands; everything else costs 9.3. Level 6 is the same (one-suit wins 6.09 % of plan hands, +652.52
+each; lost 88.3 %). **A hand lost by the seat's own discard is a big part by count, not by excess:** 22.49 % of plan hands against 18.46 %
+for their comparators (the cross table, column `own`), so the plan adds 4.0 points of plan hands to the discards that give the win, and a
+lost hand costs about the same either way (-16.7 own, -18.0 other).
+
+**When the plan turns on** (part 2, by the first own decision with the plan active; plan - comparator per plan hand):
+
+| Bin | Plan hands | Plan - comparator |
+|-----|------------|-------------------|
+| discard `0` | 56.77 % | **+22.34 +- 2.55** |
+| discard `1-2` | 15.71 % | +0.05 +- 3.88 |
+| discard `3-5` | 19.40 % | **-11.12 +- 2.76** |
+| discard `6-8` | 6.30 % | **-11.43 +- 3.50** |
+| discard `9+` | 1.83 % | **-6.59 +- 4.15** |
+| plan shanten minus whole `0` / `1` | 11.94 % / 49.87 % | **+37.04 +- 5.87** / **+17.63 +- 2.55** |
+| plan shanten minus whole `2` / `3+` | 35.24 % / 2.96 % | **-8.34 +- 2.37** / **-19.78 +- 5.31** |
+| honours `6` / `7+` | 8.00 % / 2.27 % | **+51.53 +- 8.83** / **+73.35 +- 20.49** |
+| honours `<=3` | 33.36 % | -1.76 +- 2.40 |
+| suit + honours `11` / `12` | 7.88 % / 1.42 % | **+44.75 +- 8.11** / **+28.62 +- 18.77** |
+| suit + honours `10` | 65.65 % | +6.32 +- 1.95 |
+| plan shanten `4` / `5+` | 33.92 % / 37.02 % | **+12.62 +- 3.15** / **+13.68 +- 2.65** |
+
+(The wins % columns and the other bins are in the run's output, not pasted.) A plan that turns on **late loses** (discards 3-5, 6-8, 9+:
+-11.1, -11.4, -6.6; wins % -12.7, -7.2, -2.7; the gave-the-win share up 5.9, 5.4, 6.1 points), and one that turns on **when the whole hand is
+close but the plan is two shanten behind it loses** (-8.3, -19.8). A plan that turns on from the deal, or with a hand that is nearly
+the plan already, wins. Plan shanten at the turn-on says little by itself (`2`, `3` n.s.; `4`, `5+` win): a far plan at the start is
+not the failure; a far plan after many discards is (the course).
+
+**The course** (part 3, own turns of plan hands): at the same discard number a lost hand is far behind a won one. At discard 6 the won
+hands stand at plan shanten 1.77 (13.3 % ready on the plan), the lost hands at 2.77 (1.8 % ready); at discard 9 won 1.09 (34.7 %), lost
+2.00 (8.9 %); at discard 12 won 0.62 (57.0 %), lost 1.40 (21.8 %). The lost hands are 89 % of the hands, so most of the plan hands are
+at plan shanten 2 and more at discard 6-8 and the plan stays on. **The plan hardly ever turns off:** 2.88 % of plan hands switch it off
+at all (0.05 switches a hand), and half of those are the hands that end `won other` (32.66 % of them: the plan left because the melds
+hold two suits or the hand left the classes, and the hand won another way); in the lost hands 1.5..1.7 %. **It refuses a legal chow,
+pung or kong in 15.25 % of plan hands** (15 638 refusals); in the hands that win on one-suit 8.45 %, in `won other` 19.92 %.
+
+**The ceilings** (part 4; the rule above, level 7, points a hand over all hands; `*` the gain's interval is above 0; the threshold is
+**+1.00**; K = 0 is 0.00 in every row and N = 2 is 0.00 in every column, not pasted):
+
+| Leave a plan: ceiling, discard N \ plan shanten > K | K=1 | K=2 | K=3 | K=4 |
+|-----------------------------------------------------|-----|-----|-----|-----|
+| N=4 | 0.00 | 0.43 | 0.84* | 0.36* |
+| N=5 | 0.00 | 1.46* | 0.92* | 0.33* |
+| N=6 | 0.55* | **1.89*** | 0.93* | 0.25* |
+| N=7 | 1.11* | **1.85*** | 0.77* | 0.19* |
+| N=8 | **1.36*** | 1.49* | 0.53* | 0.12* |
+| N=9 | 1.26* | 1.09* | 0.31* | 0.07* |
+| N=10 | 1.10* | 0.73* | 0.17* | 0.03* |
+
+The set of cell (6, 2) is 40 093 of the 240 000 hands (16.7 %), of (8, 1) 37 419 (15.6 %), of (5, 2) 51 593. For level 6 the same grid
+is smaller (the largest 1.09 at (7, 2), 0.86 at (6, 2), 0.35 at (8, 1)): level 7's comparator, Normal weights with level 7's own chooser,
+is the stronger one (why the plan leaves more behind there is not examined).
+
+| Change | Set | Ceiling, level 7 (level 6) |
+|--------|-----|----------------------------|
+| do not turn on late | first active at discard >= 1 / >= 3 / >= 4 / >= 6 | 1.13 / 1.13 / 0.85 / 0.32 (0.32 / 0.62 / 0.57 / 0.34) |
+| danger inside the plan | lost by the seat's own discard, by the rule / raw | 2.57 / 1.42 (1.98 / 0.87) |
+| claims | refused a legal claim | 0.61 (0.30) |
+| the weights inside the plan | not measured | +0.4 .. +0.5 (`docs/bot-weights.md`) |
+
+**What the ceilings can and cannot say.** A ceiling is an upper estimate in two ways. A real probe plays the hand on from the
+state of the plan, not from the comparator's; and **the sets are chosen by what the plan run did, and the comparator is not chosen**,
+so a hand picked for being far at discard N looks worse than its comparator partly by the choice (the regression to the mean); how
+much, only a probe says. Two rows are worse than that: **`danger` is chosen by the end of the plan run** (the hand lost on the seat's own
+discard), so its ceiling is the loss of a class defined by the loss: 2.57 is not a size of a change (the same rule gives 7.78 for
+`lost, other`, which no change touches). The sets of the leave grid and of the late turn-on are chosen by the state at a turn (the prefix
+of the hand), so they are the ceilings to read; the report's final line (`largest ceiling: 2.57 ... reached`) is the danger row and
+**not** the verdict. The rows overlap (a late far plan is in both the leave and the late grids): do not add them.
+
+**What the numbers say, plainly.**
+
+- *Does a plan hand that is far at discard N lose?* Yes: of the hands whose plan shanten is above 2 at some own turn from discard 6 on
+  (16.7 % of all hands) the plan loses 11.3 points each against its comparator, 1.89 points a hand over all hands as a ceiling, above
+  the +1 line in 9 cells of the grid ((5, 2), (6, 2), (7, 1), (7, 2), (8, 1), (8, 2), (9, 1), (9, 2), (10, 1)): the plan that does not
+  turn off wastes the hand that a comparator plays on. Whether leaving it recovers that is the probe (the leave probe plays the hand on without the plan).
+- *Is a hand lost by the seat's own discard a big part?* By count, 22.5 % of plan hands; by excess over the comparators, 4.0 points of
+  plan hands (18.46 % without the plan). Even if every such hand became a zero (the raw ceiling), the gain is below 1.5 points over all
+  hands and the real one is far less, because a hand saved from a discard is still often lost (a lost hand costs -18.0 when the win is
+  another's, against -16.7 when it is on the seat's discard); at best the excess 4.03 % x 16.73 points x 37.64 % of the hands is
+  0.25 points a hand over all hands (a back-of-the-envelope bound of the excess, not a measured number). **Not worth a probe**, and not
+  worth stage 3 as an entry on its own.
+- *How often does the plan switch?* Rarely: 0.05 switches a plan hand. The plan is not left by the rule; a probe that leaves it by the
+  shanten has room (the state of a far plan is not tested by the rule at all).
+- *The claim refusals:* 15.3 % of plan hands refuse a legal claim and the ceiling is 0.61 (0.30 at level 6): **below the +1 line, not
+  worth a probe** (it is part of the plan's hands the leave probe touches anyway).
+
+**Which probes are worth stage 2 and 3.**
+
+1. **Stage 2, the leave probe, yes** (two knobs of `LevelProfile`, off by default, in no level, as the plan of the entry says): the
+   ceilings of the cells (6, 2), (7, 2), (5, 2) and (8, 1) are above +1 (1.89, 1.85, 1.46, 1.36), the interval of each is above 0 and the
+   sets are 15..21 % of the hands. **The cells to try first, on `--first=4000`:** (N = 6, K = 2) and (N = 8, K = 1) (the two with
+   different shape: an early cut of a far plan and a late cut of any plan that is not ready), then (N = 5, K = 2) and (N = 4, K = 3)
+   (0.84); the cells with K = 3, 4 and with N >= 9 are below +1 or near it and are not tried. The cell that wins on exploration goes to
+   the judged run on two ranges not in the spent list (the rule: the plan's points a hand over all hands against level 7, paired, the
+   threshold +1, wins % as the price, three random seats reported).
+2. **Stage 3, danger inside the plan: no** (the bound of 0.25 above; the ceiling of the rule is not one). **Claims: no.**
+3. **Stage 3, a stricter hand after discard N as the stand-in of "do not turn on late": maybe, after stage 2**, and only if the leave
+   probe leaves something: the ceiling of late turn-on is 1.13 for level 7 (N >= 1..3) but 0.62 at best for level 6, a hand that turns on
+   late is in the leave sets too (the overlap), and the stand-in is a rule of the hand, not of the memory, that must be tried as a probe
+   (the first candidate N = 3 or 4, the discard numbers at which the late bins turn negative).
+4. If no leave cell holds in stage 2 (below +1 against level 7 on the judged range), no level 8 is built on the plan and the next step
+   is `mahjong-hand-plan-search`.
+
+**Ranges spent by this run:** `--first=4000 --seeds=60000` for level 7 and level 6 (exploration; still reusable for exploration).
+No judged range is spent. Not run: `macos-profile`, `MahjongTableAllocTest`, `/perf`.
