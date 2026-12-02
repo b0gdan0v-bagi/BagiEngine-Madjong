@@ -111,6 +111,10 @@ rules do not allow (a chow where no chow is allowed) is an error. Under rules ot
 `rules: <name> (hash ...)` above the seat, and every JSON line, a skipped decision's too, a member `rules` (`{"hash":...,"name":...}`);
 classic output has neither. The sampled worlds are scored with the default limit under any rules, since a view holds no limit.
 
+Under a table that counts fan with a minimum (`hong-kong`) the text has one more line under `rules:`, `fan table: a win needs at least N fan;
+the points are those of the table`: a hand that would win with fewer fan has no winning row (the legal list is the rules'), and every EV
+is in points of the table, never in fan. The JSON has no member for it (`"points": "this hand"` stays).
+
 A position under a preset with flowers (`classic-flowers`) has the bonus tiles: the 144-tile set, in which those no `bonus` line lays
 open are unseen tiles of the wall.
 
