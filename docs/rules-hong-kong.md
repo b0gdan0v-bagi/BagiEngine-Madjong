@@ -2,11 +2,11 @@
 
 Hong Kong Old Style over the classic procedure: a hand scores **fan**, a table turns the fan into points, and a hand needs **3 fan** to win. The preset is the file `config/rules/MahjongRulesHongKong.xml` and nothing else: no C++ holds a number of it. How a preset file reads and what a formula may ask: `src/Mahjong/Rules/CLAUDE.md`, `docs/rules-in-data.md`.
 
-**Where the list comes from.** The list, the fan and the payments are the architect's choice (decided by the owner, 2026-12-01), written from memory of the common Hong Kong Old Style lists (the Wikipedia article "Hong Kong mahjong" and the rule pages of the usual online clients). They are **not checked line by line against a live client**, and no network was there when they were written. Where the lists differ the commoner value is taken. The values I am least sure of: four concealed pungs (13 here, 8 in some lists), mixed orphans (7 with all pungs), the seven pairs rows, and the payment of a discard (twice, by the discarder alone).
+**Where the list comes from.** The list, the fan and the payments are the architect's choice (decided by the owner, 2026-12-01), written from memory of the common Hong Kong Old Style lists (the Wikipedia article "Hong Kong mahjong" and the rule pages of the usual online clients). They are **not checked line by line against a live client**, and no network was there when they were written. Where the lists differ the commoner value is taken. The values least certain are: four concealed pungs (13 here, 8 in some lists), mixed orphans (7 with all pungs), the seven pairs rows, and the payment of a discard (twice, by the discarder alone).
 
 ## What a fan is here
 
-A fan is the `doubles` of a line of the score table (a line is worth no points in this preset), and the total of a hand is the sum of its lines. A sum is held to 0..31 by the code, and the table below holds everything from 13 fan on to the same value.
+A fan is the `doubles` of a line of the score table (a line is worth no points in this preset), and the total of a hand is the sum of its lines. The doubles of each line are held to 0..31 by the code and the sum of the lines saturates; the table below holds everything from 13 fan on to the same value.
 
 Patterns that imply others are written **net**: the sets' own lines stay, so the usual total is the usual value (little three dragons 3 + the two dragon pungs 2 = 5; all honours 7 + all pungs 3 = 10).
 

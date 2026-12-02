@@ -12,8 +12,8 @@ namespace BECore::Mahjong {
     /// What a line of a score is about: a name only, what the line is worth and where it stands is the score table's (its row order, not
     /// the order here, is the priority of the limit hands). A test tells a winner's line by the order: `Win`, `WinTileFromWall`,
     /// `OnlyWinningTile` and everything from `OnlyPungs` on. A kind is appended at the end (the lines are written and read by name, and
-    /// `RulesText` walks the ranges `OnlyPungs`..`CallingFirstHand` and `ConcealedPungsOneSuit`..`LooseTileFiveDots`); the last six
-    /// are the rows of a preset with fan, in the winner's groups or among the limit hands as its table puts them.
+    /// `RulesText` walks the ranges `OnlyPungs`..`CallingFirstHand` and `ConcealedPungsOneSuit`..`LooseTileFiveDots`); the kinds
+    /// after `LooseTileFiveDots` are the rows of a preset with fan, in the winner's groups or among the limit hands as its table puts them.
     CORE_ENUM(ScoreKind, uint8_t,
               // points
               Win,              // the winner

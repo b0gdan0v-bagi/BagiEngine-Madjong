@@ -82,7 +82,7 @@ when it can, else any legal action).
 ## Rules
 
 `--rules=<name|file>` plays every hand under a rule preset (`src/Mahjong/Rules/CLAUDE.md`), in the table of players, in
-`--table-stats` and, as the first of the two rules, in `--compare-rules` (`--matrix` has its rules in its own list). The value is the name of a shipped preset (`classic`, `no-one-suit`, `no-east-factor`, `no-calling`, `classic-flowers`) or the path of
+`--table-stats` and, as the first of the two rules, in `--compare-rules` (`--matrix` has its rules in its own list). The value is the name of a shipped preset (`classic`, `no-one-suit`, `no-east-factor`, `no-calling`, `classic-flowers`, `hong-kong`) or the path of
 a preset file ending in `.xml`; `--help` lists the shipped names. Rules other than the classic add a line `rules: <name> (hash ...)`
 under the header of the text and a member `rules` (`{"hash":...,"name":...}`) to the JSON; without the option, and with `classic`,
 the bytes are those of a run that knows no presets. `--logs` refuses it: a log carries its own rules.
@@ -115,7 +115,7 @@ A --compare-rules=no-calling --seeds=20000 --jobs=0
 A --rules=no-one-suit --compare-rules=no-east-factor --focus=easy --seeds=4000 --json
 ```
 
-**Paired or unpaired**, as the header says. When both rules take the same tiles (all shipped presets but `classic-flowers`) a
+**Paired or unpaired**, as the header says. When both rules take the same tiles (all shipped presets but `classic-flowers` and `hong-kong`, which have flowers) a
 seed's two hands share a wall: `B - A` is the mean of the per-seed differences with the interval of those, as a paired row. The
 winning score and the losing seat score have no value in a drawn hand and are compared over the seeds with a value under both, so
 such a `B - A` need not be the `B` column minus the `A` column. Rules that take other tiles (those with flowers against those
