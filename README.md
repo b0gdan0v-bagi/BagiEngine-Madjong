@@ -28,6 +28,18 @@ ctest --preset macos-debug                    # MahjongTests and MahjongToolsTes
 build/macos-debug/bin/BagiMahjong
 ```
 
+On Windows, in any shell with LLVM and Ninja in `PATH` (here Git Bash; no developer prompt): `engine/cmake/CLAUDE.md`, "The Windows toolchain":
+
+```bash
+export PATH="$PWD/engine/.venv/Scripts:$PATH" # PowerShell: $env:PATH = "$PWD\engine\.venv\Scripts;$env:PATH"
+cmake --preset windows-clang-debug            # windows-clang-release for the tools below
+cmake --build --preset windows-clang-debug
+ctest --preset windows-clang-debug
+build/windows-clang-debug/bin/BagiMahjong.exe
+```
+
+There `python3` is `engine/.venv/Scripts/python.exe`.
+
 - **One command per product:** `python3 engine/tools/dev/dev.py run game` (also `tests`, `server`, `web`, `arena`, `analyzer`; `chain online-local` starts the room server and two games; `info` lists all), described in `dev.json`; the VS Code panel **Bagi Dev** (`engine/tools/vscode/bagi-dev`) has the same buttons and switches build flags as `<preset>-dev` presets in `CMakeUserPresets.json` (`engine/tools/dev/CLAUDE.md`).
 - **Bot arena** (Release, `docs/bot-arena.md`): measures the computer players over thousands of seeds.
 - **EV analyzer** (Release, `docs/ev-analyzer.md`): the expected points of every legal action of one position.
