@@ -35,27 +35,31 @@ namespace BECore::Mahjong::Tests {
             return DecideClaim(view, rng, profile);
         }
 
-        /// `profile` and Normal decide `view` the same way: the action, the step and the place of the rng afterwards.
-        ::testing::AssertionResult PlaysAsNormal(const TableView& view, const LevelProfile& profile) {
-            MahjongRng planned(kRngSeed);
-            MahjongRng normal(kRngSeed);
+        /// `profile` and `reference` decide `view` the same way: the action, the step and the place of the rng afterwards.
+        ::testing::AssertionResult PlaysAs(const TableView& view, const LevelProfile& profile, const LevelProfile& reference) {
+            MahjongRng played(kRngSeed);
+            MahjongRng expected(kRngSeed);
             bool same = false;
             if (view.phase == Phase::Discard) {
-                const TurnDecision a = DecideTurn(view, planned, profile);
-                const TurnDecision b = DecideTurn(view, normal, kNormalProfile);
+                const TurnDecision a = DecideTurn(view, played, profile);
+                const TurnDecision b = DecideTurn(view, expected, reference);
                 same = a.action == b.action && a.step == b.step;
             } else {
-                const ClaimDecision a = DecideClaim(view, planned, profile);
-                const ClaimDecision b = DecideClaim(view, normal, kNormalProfile);
+                const ClaimDecision a = DecideClaim(view, played, profile);
+                const ClaimDecision b = DecideClaim(view, expected, reference);
                 same = a.action == b.action && a.step == b.step;
             }
             if (!same) {
-                return ::testing::AssertionFailure() << "plan " << profile.handPlan << " chooses otherwise than Normal";
+                return ::testing::AssertionFailure() << "plan " << profile.handPlan << " chooses otherwise";
             }
-            if (RngState(planned) != RngState(normal)) {
+            if (RngState(played) != RngState(expected)) {
                 return ::testing::AssertionFailure() << "plan " << profile.handPlan << " leaves the rng elsewhere";
             }
             return ::testing::AssertionSuccess();
+        }
+
+        ::testing::AssertionResult PlaysAsNormal(const TableView& view, const LevelProfile& profile) {
+            return PlaysAs(view, profile, kNormalProfile);
         }
 
         /// East's first turn: `east` and the drawn `drawn`.
@@ -97,12 +101,11 @@ namespace BECore::Mahjong::Tests {
         const HandAction kKong = HandAction::MakeClaim(ClaimKind::Kong);
 
         /// Calls `visit(view)` for the view of every seat that has to decide, in random hands played by the seek-win chooser, so
-        /// declared hands, chows, pungs and kongs are all among them.
+        /// declared hands, chows, pungs and kongs are all among them. `hands` seeded hands: a level with weights is slow to ask in Debug.
         template <typename Visit>
-        void ForEachDecision(Visit&& visit) {
-            constexpr int kHands = 30;
+        void ForEachDecision(Visit&& visit, int hands = 30) {
             constexpr uint32_t kFirstSeed = 900;
-            for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kHands; ++seed) {
+            for (uint32_t seed = kFirstSeed; seed < kFirstSeed + static_cast<uint32_t>(hands); ++seed) {
                 MahjongRng rng(seed);
                 HandModel hand;
                 ASSERT_TRUE(BeginSeededHand(hand, seed, rng));
@@ -548,12 +551,132 @@ namespace BECore::Mahjong::Tests {
             const LevelProfile& profile = ProfileOf(level);
             if (LevelNumber(level) <= LevelNumber(ComputerLevel::Normal)) {
                 EXPECT_EQ(profile.handPlan, kHandPlanSpeed) << ToStd(LevelText(level));
+                EXPECT_EQ(profile.planLeaveFrom, 0) << ToStd(LevelText(level));
+                EXPECT_EQ(profile.planLeaveAbove, 0) << ToStd(LevelText(level));
                 continue;
             }
             EXPECT_EQ(profile.handPlan, kHandPlanOneSuit) << ToStd(LevelText(level));
             EXPECT_TRUE(profile.planByHand) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planFromDiscard, 0) << ToStd(LevelText(level));
+            EXPECT_EQ(profile.planLeaveFrom, 0) << ToStd(LevelText(level));
+            EXPECT_EQ(profile.planLeaveAbove, 0) << ToStd(LevelText(level));
         }
+    }
+
+    namespace {
+
+        constexpr int kLevelSevenHands = 3;
+
+        LevelProfile LeaveProfile(int from, int above) {
+            LevelProfile profile = kLevel7Profile;
+            profile.planLeaveFrom = from;
+            profile.planLeaveAbove = above;
+            return profile;
+        }
+
+        /// Dots and honours only, so the plan hand of the one-suit plan is the whole hand: 13 tiles at plan shanten 0, 1 and 2 (the
+        /// own turn's drawn tile is off the suit and changes no number).
+        constexpr const char* kPlanShanten0 = "1p 2p 3p 4p 5p 6p 7p 8p 9p Ew Ew Ew Sw";
+        constexpr const char* kPlanShanten1 = "1p 2p 3p 4p 5p 6p 7p 8p Ew Ew Sw Sw Wd";
+        constexpr const char* kPlanShanten2 = "1p 2p 3p 4p 5p 6p 9p Ew Ew Sw Sw Wd Nw";
+
+        /// The views of `east` that `ActiveHandPlan` reads: East's own turn with a tile of the other suit drawn, and the window South
+        /// answers; each as if the seat had made `discards` discards.
+        struct LeaveViews {
+            TableView turn;
+            TableView window;
+        };
+
+        LeaveViews LeaveViewsOf(const char* hand, int discards) {
+            LeaveViews views{FirstTurn(hand, "5m"), MakeTableView(SouthWindowModel(hand, "5p"), kSeat1)};
+            views.turn.own.discardCount = discards;
+            views.window.own.discardCount = discards;
+            return views;
+        }
+
+    }  // namespace
+
+    TEST(ComputerPlansTest, ALeaveKnobThatIsOffPlaysLevelSevenToTheRng) {
+        EXPECT_EQ(LeaveProfile(0, 0), kLevel7Profile);
+        const LevelProfile idle = LeaveProfile(0, 4);
+        int decisions = 0;
+        ForEachDecision(
+            [&](const TableView& view) {
+                ++decisions;
+                EXPECT_TRUE(PlaysAs(view, idle, kLevel7Profile)) << "an above that nothing reads";
+            },
+            kLevelSevenHands);
+        EXPECT_GT(decisions, 0);
+    }
+
+    TEST(ComputerPlansTest, ThePlanIsLeftFromTheNthDiscardOnWhenItsShantenIsAboveTheLimit) {
+        constexpr int kFrom = 3;
+        constexpr int kAbove = 1;
+        const LevelProfile leave = LeaveProfile(kFrom, kAbove);
+        const auto isActive = [&](const TableView& view) { return ActiveHandPlan(view, leave) == kHandPlanOneSuit; };
+
+        const LeaveViews far = LeaveViewsOf(kPlanShanten2, kFrom);
+        ASSERT_EQ(PlanShantenOfView(far.turn), 2);
+        ASSERT_EQ(PlanShantenOfView(far.window), 2);
+        EXPECT_FALSE(isActive(far.turn)) << "the plan is far at the Nth discard";
+        EXPECT_FALSE(isActive(far.window));
+        EXPECT_FALSE(isActive(LeaveViewsOf(kPlanShanten2, kFrom + 5).turn)) << "and later";
+
+        const LeaveViews early = LeaveViewsOf(kPlanShanten2, kFrom - 1);
+        EXPECT_TRUE(isActive(early.turn)) << "a far plan stays before the Nth discard";
+        EXPECT_TRUE(isActive(early.window));
+
+        const LeaveViews edge = LeaveViewsOf(kPlanShanten1, kFrom);
+        ASSERT_EQ(PlanShantenOfView(edge.turn), kAbove);
+        ASSERT_EQ(PlanShantenOfView(edge.window), kAbove);
+        EXPECT_TRUE(isActive(edge.turn)) << "a plan at the limit is not far";
+        EXPECT_TRUE(isActive(edge.window));
+
+        const LeaveViews near = LeaveViewsOf(kPlanShanten0, kFrom);
+        ASSERT_EQ(PlanShantenOfView(near.turn), 0);
+        EXPECT_TRUE(isActive(near.turn));
+        EXPECT_TRUE(isActive(near.window));
+    }
+
+    TEST(ComputerPlansTest, ALeftPlanDecidesAsTheProfileWithNoPlanWeightsIncluded) {
+        const LevelProfile leave = LeaveProfile(3, 1);
+        LevelProfile noPlan = kLevel7Profile;
+        noPlan.handPlan = kHandPlanSpeed;
+
+        const LeaveViews far = LeaveViewsOf(kPlanShanten2, 3);
+        ASSERT_EQ(ActiveHandPlan(far.turn, leave), kHandPlanSpeed);
+        EXPECT_TRUE(PlaysAs(far.turn, leave, noPlan));
+        EXPECT_TRUE(PlaysAs(far.window, leave, noPlan));
+
+        int left = 0;
+        int byItsWeights = 0;
+        ForEachDecision(
+            [&](const TableView& view) {
+                if (ActiveHandPlan(view, leave) != kHandPlanSpeed) {
+                    return;
+                }
+                if (ActiveHandPlan(view, kLevel7Profile) != kHandPlanSpeed) {
+                    ++left;
+                }
+                EXPECT_TRUE(PlaysAs(view, leave, noPlan));
+                byItsWeights += PlaysAs(view, leave, kNormalProfile) ? 0 : 1;
+            },
+            kLevelSevenHands);
+        EXPECT_GT(left, 0) << "some decision of the played hands left a plan";
+        EXPECT_GT(byItsWeights, 0) << "a left plan plays level 7's weights, which are not Normal's";
+    }
+
+    TEST(ComputerPlansTest, ATableThatLeavesAFarPlanPlaysOtherwiseThanLevelSevenAndTheSameAgain) {
+        constexpr uint32_t kFirstSeed = 700;
+        constexpr uint32_t kSeeds = 2;
+        const LevelProfile leave = LeaveProfile(3, 1);
+        bool differs = false;
+        for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSeeds; ++seed) {
+            const Vector<HandAction> played = PlayPlanTable(leave, seed);
+            EXPECT_EQ(PlayPlanTable(leave, seed), played) << "seed " << seed;
+            differs = differs || played != PlayPlanTable(kLevel7Profile, seed);
+        }
+        EXPECT_TRUE(differs);
     }
 
     TEST(ComputerPlansTest, SeatsOfEveryPlanPlayWholeHandsAndOneSeedIsOneGame) {

@@ -143,6 +143,9 @@ namespace BECore::Mahjong {
     inline constexpr int kHandPlanMax = kHandPlanConcealed;
     /// The largest `LevelProfile::planFromDiscard`, which the arena accepts from the command line.
     inline constexpr int kPlanFromDiscardMax = 24;
+    /// The largest `LevelProfile::planLeaveAbove` the arena accepts from the command line. Not the largest shanten there is (8, a
+    /// scattered hand): a limit of 7 or 8 would keep a plan that has nothing of a hand left.
+    inline constexpr int kPlanLeaveAboveMax = 6;
 
     /// The weights with which the weighted player is Normal exactly (`docs/bot-weights.md`, "Policy"). Normal ranks by shanten, then
     /// acceptance, then (with `readDanger`) danger, then keep value, so each weight exceeds the largest spread of everything below it:
@@ -290,6 +293,16 @@ namespace BECore::Mahjong {
         /// Draws nothing from the rng. Unused without `planByHand`; false = the stateless rule only. Off in every level
         /// (`docs/bot-search.md`, "The chooser with the memory of the deal").
         bool planMemory = false;
+        /// Leave a far plan: from this many discards of the seat in the hand on (1..`kPlanFromDiscardMax`; 0 = never leave) the plan
+        /// is off at a decision whose `PlanShantenOfView` is above `planLeaveAbove`, and the profile's own steps play it (a level's
+        /// weights included), rng stream included. Read from the view alone at every decision, the own turn (3n + 2 tiles) and the
+        /// claim window (3n + 1) alike: the shanten of 3n + 2 tiles is that of the best discard, which is what the window reads after
+        /// the seat's discard. The shanten is computed only with the knob on; nothing is drawn from the rng. Unused while `handPlan`
+        /// is `kHandPlanSpeed`. Off in every level (`docs/bot-search.md`, "Where the plan hands end").
+        int planLeaveFrom = 0;
+        /// The plan shanten (0..`kPlanLeaveAboveMax`) above which the seat leaves its plan once `planLeaveFrom` discards are made.
+        /// Unused while `planLeaveFrom` is 0.
+        int planLeaveAbove = 0;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
         /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.

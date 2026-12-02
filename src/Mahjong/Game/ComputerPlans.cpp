@@ -184,6 +184,9 @@ namespace BECore::Mahjong {
         if (!IsReachable(view.own.melds, profile.handPlan) || (profile.planByHand && !HandSuitsThePlan(view))) {
             return kHandPlanSpeed;
         }
+        if (profile.planLeaveFrom > 0 && view.own.discardCount >= profile.planLeaveFrom && PlanShantenOfView(view) > profile.planLeaveAbove) {
+            return kHandPlanSpeed;
+        }
         return profile.handPlan;
     }
 
@@ -236,7 +239,7 @@ namespace BECore::Mahjong {
         return _state == State::RememberedYes;
     }
 
-    TileSuit PlanTargetSuit(const TableView& view) {
+    TileSuit PlanTargetSuit(const TableView& view) noexcept {
         const TileSuit melded = MeldSuit(view.own.melds);
         if (melded != TileSuit::None) {
             return melded;
@@ -257,7 +260,7 @@ namespace BECore::Mahjong {
         return best;
     }
 
-    int PlanShantenOfView(const TableView& view) {
+    int PlanShantenOfView(const TableView& view) noexcept {
         return PlanShanten(CountTiles(view.own.concealed), MeldCountOf(view), AimOf(view, kHandPlanOneSuit));
     }
 
