@@ -77,6 +77,12 @@ The three limit rows have the table's values written as literals (384, 192, 128)
 - **Left out** (the score table has no fact for them): the double kong (8), heavenly, earthly and human hands (13), all eight flowers.
 - **The same as the page**: the table from 3 fan up, the minimum of 3 fan, the limit of 13 fan, every other number of the list, and a win on a kong's replacement worth 2 in all (its own 1 and the self-draw 1). The page marks several of its points as disputed; the ones a client may play otherwise are the payments, the common hand's pair and the seven pairs.
 
+## What the player sees
+
+**The end screen** counts fan: a line reads "Mixed one suit: 3 fan", the summary "Winning tile 5 Dots: 5 fan = 24 points" (a hand past the table's last entry: "17 fan, counted as 13 (the limit) = 384 points"; a limit hand: "limit hand, 10 fan = 128 points", the fan being the least whose points reach its score), and the "hand" column holds the winner's points only and `-` for the others, since the payment reads the winner's score alone. Russian writes the unit "фан" after the number and never declines it.
+
+**The rules pages** 8 to 12 are written for the table, not for the classic's points and doubles: the table of fan to points from the minimum to the last entry, the rows of the sets, the suits, the bonus tiles and the win, the patterns of the hands by fan (two pages; a limit hand is listed by the fan its score is worth), and the payments as multiples of the table's points. Every number on them is computed from the table and its formulas (`FanRowsOf`, `MinimumFanOf`, `CapFanOf`, `PaymentMultiplesOf` of `RuleQuestions.h`), so a change of the file changes the pages; the page of the end of a hand asks the minimum in fan. A shot set that plays the classic does not show them: `reset` with `"rules": "hong-kong"` of the control API does.
+
 ## What the preset leaves out
 
 - The points of every line of the classic (`Pung`, `Kong`, `Pair`, `Bonus`, `RoundBonus`, `NoPoints`, `TerminalsOrHonoursEverywhere`, `SeveralKongs`, `ObviouslyLast`, `OnlyWinningTile`, `CallingFirstHand`), and the classic's other limit hands by their switches.

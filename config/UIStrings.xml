@@ -272,6 +272,26 @@
         <string key="rules.end.line3.counted" text="A drawn hand counts as a hand of the match, and the deal moves on to the next seat."/>
         <string key="rules.end.line4" text="After a hand the score table shows what each seat scored and, after a win, the winner's lines and the change of points; press {nextHand} to go on."/>
         <string key="rules.end.minimum" text="A winning hand has to score at least {minimum} points; one that scores less cannot win."/>
+        <string key="rules.end.minimum.fan" text="A winning hand has to score at least {minimumFan} fan; one that scores less cannot win."/>
+        <string key="rules.fan.title" text="Fan"/>
+        <string key="rules.fan.line1" text="Every pattern of your hand is worth some fan, and the fan of all of them are added up. A table turns the sum into points: more fan, more points."/>
+        <string key="rules.fan.line2" text="A hand needs at least {minimumFan} fan to win; with fewer it cannot win."/>
+        <string key="rules.fan.line3" text="The points of the table are what one paying seat gives the winner. A hand of {capFan} fan or more counts as {capFan} fan: the table gives no more."/>
+        <string key="rules.fan.table" text="{fan} fan: {points} points"/>
+        <string key="rules.fan.tableCap" text="{fan} fan or more: {points} points"/>
+        <string key="rules.fan.rows.title" text="Fan of sets and of the win"/>
+        <string key="rules.fan.rows.line1" text="Each line is a pattern and its fan. A dragon set, an own wind set and a round wind set are a pung or kong of those tiles, counted for each set."/>
+        <string key="rules.fan.rows.line2" text="A full set of four flowers, or of four seasons, counts only what it adds to the own flower or season it holds, which counts too."/>
+        <string key="rules.fan.rows.line3" text="A tile drawn from the wall, a win on the replacement of a kong, on the last tile and by robbing a kong, and a hand with no bonus tile are fan of their own."/>
+        <string key="rules.fan.shape.title" text="Fan of hands"/>
+        <string key="rules.fan.shape.line1" text="A hand may hold several patterns and scores the fan of each. Some patterns count only what they add to the sets and the suit they hold: those lines count too."/>
+        <string key="rules.fan.shape.line2" text="The patterns are in order of fan and go on on the next page. A limit hand scores its fan alone, with no line of sets or of the win."/>
+        <string key="rules.fan.more.title" text="Fan of hands, continued"/>
+        <string key="rules.fan.more.line1" text="The patterns of the most fan. A hand of the same fan keeps the order of the rules."/>
+        <string key="rules.fan.pay.selfDraw" text="A self-draw: each of the other three seats pays the winner the points of the table times {each}."/>
+        <string key="rules.fan.pay.other" text="The seats pay the winner as the payment rule of these rules says, from the points of the table."/>
+        <string key="rules.fan.pay.discard" text="A win on a discard or on a robbed kong: the seat that gave the tile pays the points times {discarder}, each of the other two seats times {others}."/>
+        <string key="rules.fan.pay.discardAlone" text="A win on a discard or on a robbed kong: the seat that gave the tile pays the points of the table times {discarder}; the other two pay nothing."/>
         <string key="rules.points.title" text="Points"/>
         <string key="rules.points.line1" text="The winner gets {winPoints} points for winning, {wallTilePoints} more for a tile drawn from the wall (a loose tile too) and {onlyTilePoints} more when only one kind of tile could complete the hand."/>
         <string key="rules.points.line2" text="A chow is worth nothing. A pung of simples laid open is worth {simplePung}; a pung of terminals, winds or dragons is worth x{honourFactor}, a concealed set x{concealedFactor}, a kong x{kongFactor}."/>
@@ -709,6 +729,26 @@
         <string key="rules.end.line3.counted" text="Ничья засчитывается как раздача матча, и сдача переходит к следующему месту."/>
         <string key="rules.end.line4" text="После раздачи таблица показывает очки каждого места, а после выигрыша ещё строки победителя и изменение очков; нажмите {nextHand}, чтобы идти дальше."/>
         <string key="rules.end.minimum" text="Выигрышная рука должна набрать не меньше {minimum} очков; с меньшим счётом выиграть нельзя."/>
+        <string key="rules.end.minimum.fan" text="Выигрышная рука должна набрать не меньше {minimumFan} фан; с меньшим счётом выиграть нельзя."/>
+        <string key="rules.fan.title" text="Фан"/>
+        <string key="rules.fan.line1" text="Каждая комбинация руки стоит несколько фан, фан всех комбинаций складываются. Таблица переводит сумму в очки: больше фан, больше очков."/>
+        <string key="rules.fan.line2" text="Чтобы выиграть, руке нужно не меньше {minimumFan} фан; с меньшим числом выиграть нельзя."/>
+        <string key="rules.fan.line3" text="Очки таблицы платит победителю одно платящее место. Рука в {capFan} фан и больше считается как {capFan} фан: больше таблица не даёт."/>
+        <string key="rules.fan.table" text="{fan} фан: {points} очк."/>
+        <string key="rules.fan.tableCap" text="{fan} фан и больше: {points} очк."/>
+        <string key="rules.fan.rows.title" text="Фан за наборы и за победу"/>
+        <string key="rules.fan.rows.line1" text="Каждая строка — комбинация и её фан. Драконы, свой ветер и ветер раунда — это пун или конг из этих костей, считается каждый набор."/>
+        <string key="rules.fan.rows.line2" text="Полный набор из четырёх цветов или четырёх сезонов считает только то, что он добавляет к собственному цветку или сезону в нём, который тоже считается."/>
+        <string key="rules.fan.rows.line3" text="Кость из стены, победа на замене после конга, на последней кости и ограблением конга, а также рука без бонусных костей — это отдельные фан."/>
+        <string key="rules.fan.shape.title" text="Фан за руки"/>
+        <string key="rules.fan.shape.line1" text="В руке может быть несколько комбинаций, и считается фан каждой. Некоторые считают только то, что добавляют к наборам и масти в них: эти строки тоже считаются."/>
+        <string key="rules.fan.shape.line2" text="Комбинации идут по возрастанию фан и продолжаются на следующей странице. Лимитная рука даёт только свой фан, без строк наборов и победы."/>
+        <string key="rules.fan.more.title" text="Фан за руки, продолжение"/>
+        <string key="rules.fan.more.line1" text="Комбинации с наибольшим фан. Руки с одинаковым фан идут в порядке правил."/>
+        <string key="rules.fan.pay.selfDraw" text="Своя кость: каждое из трёх других мест платит победителю очки таблицы, умноженные на {each}."/>
+        <string key="rules.fan.pay.other" text="Места платят победителю по правилу платежей этих правил, от очков таблицы."/>
+        <string key="rules.fan.pay.discard" text="Победа на сброс или ограбив конг: место, давшее кость, платит очки, умноженные на {discarder}, каждое из двух других на {others}."/>
+        <string key="rules.fan.pay.discardAlone" text="Победа на сброс или ограбив конг: место, давшее кость, платит очки таблицы, умноженные на {discarder}; два других не платят."/>
         <string key="rules.points.title" text="Очки"/>
         <string key="rules.points.line1" text="Победитель получает: за победу {winPoints}, за кость из стены (запасная тоже) {wallTilePoints}, за ожидание на одну кость {onlyTilePoints}."/>
         <string key="rules.points.line2" text="Чи очков не даёт. Открытый пун из простых костей: {simplePung}; пун из крайних, ветров и драконов: x{honourFactor}; закрытый набор: x{concealedFactor}; конг: x{kongFactor}."/>

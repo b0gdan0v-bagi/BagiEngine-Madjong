@@ -1,9 +1,11 @@
 #pragma once
 
 #include <Mahjong/Game/HandModel.h>
+#include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/PlayerHand.h>
 #include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/Score.h>
+#include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/Tile.h>
 
@@ -64,6 +66,40 @@ namespace BECore::Mahjong {
     /// For a table in fan: the least fan from which the table gives no more under the setting `limit` (a hand of more fan counts as this
     /// many).
     [[nodiscard]] int CapFanOf(const RuleSet& rules, int limit = kDefaultLimit) noexcept;
+
+    /// A row of a table in fan, as the rules pages list it.
+    struct FanRow {
+        ScoreGroup group = ScoreGroup::Winner;
+        ScoreKind kind = ScoreKind::Win;
+        /// A limit row: `group` is `Shape` and `fan` is `FanOfScore` of its score.
+        bool limit = false;
+        int fan = 0;
+    };
+
+    /// Whether the limit hand of `kind` is switched on in `limitHands`; false for a kind that is no limit hand.
+    [[nodiscard]] bool IsLimitHandOn(const LimitHandRules& limitHands, ScoreKind kind) noexcept;
+
+    /// For a table in fan: every row worth fan, the groups in their order and the rows in the table's, then the limit rows whose switch
+    /// is on. A row's fan is its `doubles` with the default facts and its `when` is not asked (the page says what a row is worth, not
+    /// when), a limit row's `score` read the same way under the setting `limit`; a row worth nothing is left out. Allocates the result.
+    [[nodiscard]] Vector<FanRow> FanRowsOf(const RuleSet& rules, int limit = kDefaultLimit);
+
+    /// For a table in fan: the least fan whose points reach `play.minimumScore`; 0 where no win is asked to reach one (`AsksMinimum`).
+    [[nodiscard]] int MinimumFanOf(const RuleSet& rules, int limit = kDefaultLimit) noexcept;
+
+    /// What the seats of a won hand pay, in multiples of the points of the table's value for the winner (`Settle` of a made-up hand,
+    /// East's factor taken out).
+    struct PaymentMultiples {
+        /// Each of the other seats after a self-draw
+        int selfDraw = 0;
+        /// The discarder (or the owner of the robbed kong) after a win on a discard
+        int discarder = 0;
+        /// Each of the two other seats after a win on a discard
+        int discardOthers = 0;
+    };
+
+    /// The multiples the payments of `rules` come to, none where they are not whole multiples or the table is no table in fan.
+    [[nodiscard]] Optional<PaymentMultiples> PaymentMultiplesOf(const RuleSet& rules, int limit = kDefaultLimit);
 
     /// Whether a seat that has not declared its calling hand may win by every source, so no win asks for the declaration.
     [[nodiscard]] bool IsCallingOptional(const RuleSet& rules) noexcept;

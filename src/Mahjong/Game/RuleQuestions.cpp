@@ -1,5 +1,6 @@
 #include "RuleQuestions.h"
 
+#include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/ScoreTable.h>
 
 namespace BECore::Mahjong {
@@ -105,6 +106,125 @@ namespace BECore::Mahjong {
             }
         }
         return points;
+    }
+
+    bool IsLimitHandOn(const LimitHandRules& on, ScoreKind kind) noexcept {
+        switch (kind) {
+            case ScoreKind::ConcealedPungsOneSuit:
+                return on.concealedPungsOneSuit;
+            case ScoreKind::HonoursOnly:
+                return on.honoursOnly;
+            case ScoreKind::TerminalsOnly:
+                return on.terminalsOnly;
+            case ScoreKind::AllGreen:
+                return on.allGreen;
+            case ScoreKind::SevenPairsHonours:
+                return on.sevenPairsHonours;
+            case ScoreKind::SevenPairsOneSuit:
+                return on.sevenPairsOneSuit;
+            case ScoreKind::BigThreeDragons:
+                return on.bigThreeDragons;
+            case ScoreKind::BigFourWinds:
+                return on.bigFourWinds;
+            case ScoreKind::FourKongs:
+                return on.fourKongs;
+            case ScoreKind::ThirteenOrphans:
+                return on.thirteenOrphans;
+            case ScoreKind::LastTileOneDot:
+                return on.lastTileOneDot;
+            case ScoreKind::LooseTileFiveDots:
+                return on.looseTileFiveDots;
+            default:
+                return false;
+        }
+    }
+
+    Vector<FanRow> FanRowsOf(const RuleSet& rules, int limit) {
+        Vector<FanRow> rows;
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return rows;
+        }
+        const ScoreHandFacts hand;
+        const ScoreLinesFacts lines;
+        const ScoreSetFacts set;
+        const ScoreReadingFacts reading;
+        const ScoreTileFacts& tile = ScoreTileFactsOf(Tile{});
+        const auto contextOf = [&](ScoreGroup group) {
+            switch (ScoreScopeOf(group)) {
+                case ScoreScope::Set:
+                    return MakeScoreSetContext(rules, hand, lines, set);
+                case ScoreScope::Pair:
+                    return MakeScorePairContext(rules, hand, tile);
+                case ScoreScope::Bonus:
+                    return MakeScoreBonusContext(rules, hand, lines, tile);
+                case ScoreScope::Shape:
+                    return MakeScoreShapeContext(rules, hand, lines, reading);
+                default:
+                    return MakeScoreHandContext(rules, hand, lines);
+            }
+        };
+        for (const ScoreGroup group : EnumUtils<ScoreGroup>::Values()) {
+            const Context context = contextOf(group);
+            for (const ScoreLineRow& row : table->Rows(group)) {
+                if (const int fan = eastl::clamp(row.doubles.value.Evaluate(context), 0, kMaxRuleDoubles); fan > 0) {
+                    rows.push_back({group, row.kind, false, fan});
+                }
+            }
+        }
+        // The limit rows read the cap of the totals the way `ScoreSeat` does.
+        ScoreTotalFacts total;
+        total.limit = limit;
+        const int cap = RoundDownTo(eastl::clamp(table->totals.cap.value.Evaluate(MakeScoreTotalsContext(rules, total)), 0, LimitCap(limit, rules.rounding)), rules.rounding);
+        total.cap = cap;
+        const Context limits = MakeScoreLimitContext(rules, hand, total);
+        for (const ScoreLimitRow& row : table->limits) {
+            const int score = RoundDownTo(eastl::clamp(row.score.value.Evaluate(limits), 0, cap), rules.rounding);
+            if (score > 0 && IsLimitHandOn(rules.limitHands, row.kind)) {
+                rows.push_back({ScoreGroup::Shape, row.kind, true, FanOfScore(rules, limit, score)});
+            }
+        }
+        return rows;
+    }
+
+    int MinimumFanOf(const RuleSet& rules, int limit) noexcept {
+        return AsksMinimum(rules) ? FanOfScore(rules, limit, rules.play.minimumScore) : 0;
+    }
+
+    Optional<PaymentMultiples> PaymentMultiplesOf(const RuleSet& rules, int limit) {
+        if (ScoreUnitOf(rules) != ScoreUnit::Fan) {
+            return std::nullopt;
+        }
+        // A winner whose share is a known number of points; East's factor is taken out so that no seat's payment is scaled
+        constexpr Seat kWinner = 1;
+        constexpr Seat kDiscarder = 2;
+        RuleSet plain = rules;
+        plain.eastPaymentFactor = 1;
+        const int value = TotalsOf(0, eastl::max(MinimumFanOf(rules, limit), 1), limit, rules).score;
+        if (value <= 0) {
+            return std::nullopt;
+        }
+        SeatScores scores{};
+        scores[kWinner] = value;
+        HandEnding end;
+        end.winner = kWinner;
+        end.east = 0;
+        end.from = kWinner;
+        end.source = WinSource::SelfDraw;
+        const SeatScores selfDraw = Settle(scores, end, plain);
+        end.from = kDiscarder;
+        end.source = WinSource::Discard;
+        const SeatScores discard = Settle(scores, end, plain);
+        PaymentMultiples multiples;
+        const auto whole = [value](int paid, int& out) {
+            out = -paid / value;
+            return -paid % value == 0;
+        };
+        // East is seat 0, so seat 0 is one of the other seats and seat 2 the discarder
+        if (!whole(selfDraw[0], multiples.selfDraw) || !whole(discard[kDiscarder], multiples.discarder) || !whole(discard[0], multiples.discardOthers)) {
+            return std::nullopt;
+        }
+        return multiples;
     }
 
     int CapFanOf(const RuleSet& rules, int limit) noexcept {
