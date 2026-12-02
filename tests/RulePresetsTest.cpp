@@ -236,6 +236,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(preset->rules.play.callingRequired);
         EXPECT_EQ(preset->rules.play.minimumScore, 8);
         EXPECT_NE(ScoreTableOf(preset->rules), ClassicScoreTable());
+        EXPECT_EQ(ScoreUnitOf(preset->rules), ScoreUnit::Fan);
+        for (const char* name : {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers"}) {
+            EXPECT_EQ(ScoreUnitOf(Shipped(name)->rules), ScoreUnit::Points) << name;
+        }
         EXPECT_NE(preset->hash, Shipped("classic-flowers")->hash);
 
         MahjongSettings settings;
@@ -251,12 +255,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(loaded->rules.flowers);
         EXPECT_EQ(loaded->rules.play.minimumScore, 16);
         EXPECT_EQ(ScoreTableOf(loaded->rules), ScoreTableOf(Shipped("hong-kong")->rules));
+        EXPECT_EQ(ScoreUnitOf(loaded->rules), ScoreUnit::Fan);
         EXPECT_NE(loaded->hash, Shipped("hong-kong")->hash);
     }
 
     /// Logs and rooms keep these numbers: one that moves here means that logs written before no longer read.
     TEST(RulePresetsTest, TheHashesOfTheShippedPresetsDoNotMove) {
-        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8, 0xa976d7f89641ae6c, 0x036c8f259e419953};
+        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8, 0xa976d7f89641ae6c, 0x18c75ac933e7d05e};
         static_assert(std::size(expected) == std::size(kShippedNames));
         for (size_t index = 0; index < std::size(kShippedNames); ++index) {
             const RulePreset* preset = Shipped(kShippedNames[index]);

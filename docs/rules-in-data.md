@@ -76,7 +76,7 @@ Every shipped preset but `hong-kong` is a change of values only; none of them ch
 | `no-east-factor` | `eastPaymentFactor` 1 | `c544ddf1b66842c0` |
 | `no-calling` | `play.callingRequired` false | `43d44c2b963a62c8` |
 | `classic-flowers` | `flowers` true (the 144-tile set, so `Bonus`, `OwnBonus` and `RoundBonus` lines occur) | `a976d7f89641ae6c` |
-| `hong-kong` | fan as `doubles`, a table of its own (`totals`, `payment`, rows), `flowers`, minimum 8 points = 3 fan (`docs/rules-hong-kong.md`) | `036c8f259e419953` |
+| `hong-kong` | fan as `doubles`, a table of its own (`totals`, `payment`, rows), `flowers`, minimum 8 points = 3 fan (`docs/rules-hong-kong.md`) | `18c75ac933e7d05e` |
 
 ### Every reader of the rules
 
@@ -378,7 +378,7 @@ into the programs like the rest of the file. `&&` and `<` are XML-escaped in an 
     <limits>
       <limit kind="ThirteenOrphans" when="rules.limitHands.thirteenOrphans &amp;&amp; hand.thirteenOrphans" score="total.cap" />
     </limits>
-    <totals raw="..." cap="..." score="..." />
+    <totals raw="..." cap="..." score="..." unit="points|fan" />
     <payment amount="..." />
     <win may="..." minimumAsked="..." minimumMet="..." />
     <claim chow="..." robKong="..." />
@@ -422,7 +422,7 @@ own, which a test per shipped preset holds it to.
 
 `RulesHash` is the walk over the names and values of `RuleSet`, then, **only when the table is not the one the shipped hashes were
 made with** (the digest of its canonical text against one pinned in C++), mixes in that text: group, kind, tile and the printed form
-of each formula in row order, the limit rows, the totals, the formulas of the payment, the win and the claims. So the
+of each formula in row order, the limit rows, the totals (and their `unit` when it is `fan`: a table in `points` writes no line for it), the formulas of the payment, the win and the claims. So the
 five shipped hashes above stay, a comment or a changed layout moves nothing, a changed formula or row order is another identity, and
 an edit of the classic table moves every hash, which the pinning test refuses, as a changed value does. The digest is an identity,
 not a rule. **No change of the log, save or wire format**: they carry the name and the hash; a log older than the preset member

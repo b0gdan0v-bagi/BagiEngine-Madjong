@@ -45,8 +45,9 @@
     <!--
       Fan 0..13 to the points of one payer's share. The last entry is the limit: `at` holds an index past the end to it, so 13 fan and
       more all pay 384 (the minimum asks 3 fan = 8 points: the table has to keep increasing from there, a test holds it).
+      `unit="fan"` says the doubles of the lines are fan and `raw` is the table of fan to points.
     -->
-    <totals raw="at(total.doubles, 0, 1, 2, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384)" />
+    <totals unit="fan" raw="at(total.doubles, 0, 1, 2, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384)" />
     <!-- A self-draw: each of the other three pays the winner's score. A discard or a robbed kong: the discarder alone pays twice that. -->
     <payment amount="select(pay.payeeWins, select(pay.selfDraw, pay.payeeScore, select(pay.payerGaveWin, 2 * pay.payeeScore, 0)), 0)" />
   </table>
