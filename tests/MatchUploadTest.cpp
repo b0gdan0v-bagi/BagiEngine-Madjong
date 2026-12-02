@@ -4,6 +4,7 @@
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/MatchLogWriter.h>
 #include <Mahjong/MatchUpload.h>
+#include <Mahjong/Save/MatchSave.h>
 #include <gtest/gtest.h>
 #include <tests/MatchLogTestSupport.h>
 #include <tests/SessionTestSupport.h>
@@ -46,6 +47,75 @@ namespace BECore::Mahjong::Tests {
 
             void PlayMatch() {
                 ASSERT_TRUE(PlayOutMatch(session));
+            }
+        };
+
+        constexpr StringView kSavedId = "0123456789abcdef0123456789abcdef";
+
+        /// A match played with a granted uploader under `kSavedId`: the pieces it sent, the events a save would hold and the events of the
+        /// live chain (`Hand` and `End` too).
+        struct FirstVisit {
+            Match match;
+            TableSession session{match};
+            MatchRecorder recorder;
+            MatchUploader uploader;
+            MatchLog live;
+            FakeUploadSink sink;
+
+            FirstVisit() {
+                recorder.SetNext(&uploader);
+                uploader.SetNext(&live);
+                uploader.SetSink(&sink);
+                uploader.SetMatchIdSource([] { return String(kSavedId.data(), kSavedId.size()); });
+                uploader.SetConsent(UploadConsent::Granted, true);
+                session.SetLogSink(&recorder);
+            }
+
+            void PlayOut() {
+                ASSERT_TRUE(session.StartMatch(ShortMatch(), kSeed, kAllComputers).has_value());
+                ASSERT_TRUE(PlayOutMatch(session));
+            }
+        };
+
+        size_t CountOf(const Vector<MatchLogEvent>& events, size_t until, MatchLogKind kind) {
+            return static_cast<size_t>(std::count_if(events.begin(), events.begin() + until, [kind](const MatchLogEvent& event) { return event.kind == kind; }));
+        }
+
+        /// How many events of the live chain the replay of the first `saved` saved events has emitted: they end at the last saved one, and a
+        /// `Settlement` is followed by the `Hand` or `End` that opens the next stretch.
+        size_t LiveCountAfter(const Vector<MatchLogEvent>& live, size_t saved) {
+            size_t seen = 0;
+            for (size_t at = 0; at < live.size(); ++at) {
+                if (live[at].kind != MatchLogKind::Hand && live[at].kind != MatchLogKind::End && ++seen == saved) {
+                    return live[at].kind == MatchLogKind::Action ? at + 1 : at + 2;
+                }
+            }
+            return live.size();
+        }
+
+        void ExpectSamePiece(const UploadPiece& actual, const UploadPiece& wanted, size_t at) {
+            EXPECT_EQ(actual.matchId, wanted.matchId) << "piece " << at;
+            EXPECT_EQ(actual.index, wanted.index) << "piece " << at;
+            EXPECT_EQ(actual.lines, wanted.lines) << "piece " << at;
+            EXPECT_EQ(actual.end, wanted.end) << "piece " << at;
+            EXPECT_EQ(actual.consentRemembered, wanted.consentRemembered) << "piece " << at;
+        }
+
+        /// A second visit's uploader: its own sink, an id source that must stay unused, a log that must stay empty.
+        struct SecondVisit {
+            MatchUploader uploader;
+            MatchLog next;
+            FakeUploadSink sink;
+            int idsDrawn = 0;
+
+            explicit SecondVisit(UploadConsent consent = UploadConsent::Granted) {
+                uploader.SetNext(&next);
+                uploader.SetSink(&sink);
+                uploader.SetMatchIdSource([this] {
+                    ++idsDrawn;
+                    return String("ffffffffffffffffffffffffffffffff");
+                });
+                uploader.SetConsent(consent, true);
             }
         };
 
@@ -326,6 +396,183 @@ namespace BECore::Mahjong::Tests {
         const auto gap = AssemblePieces({Piece("m", 0), Piece("m", 2)});
         ASSERT_FALSE(gap.has_value());
         EXPECT_NE(String(gap.error().c_str()).find("1"), String::npos) << "the error names the missing piece";
+    }
+
+    TEST(MatchUploadTest, AResumedMatchCutsTheSamePiecesAgainAndGoesOnUnderTheSameId) {
+        FirstVisit first;
+        ASSERT_NO_FATAL_FAILURE(first.PlayOut());
+        const Vector<MatchLogEvent>& saved = first.recorder.Events();
+        ASSERT_EQ(first.sink.pieces.size(), static_cast<size_t>(kShortMatchHands) + 1);
+
+        size_t firstSettlement = 0;
+        while (saved[firstSettlement].kind != MatchLogKind::Settlement) {
+            ++firstSettlement;
+        }
+        size_t secondSettlement = firstSettlement + 1;
+        while (saved[secondSettlement].kind != MatchLogKind::Settlement) {
+            ++secondSettlement;
+        }
+        ASSERT_GT(firstSettlement, 2u);
+        ASSERT_GT(secondSettlement, firstSettlement + 2);
+        const Vector<size_t> cuts{1, firstSettlement / 2, firstSettlement + 1, (firstSettlement + secondSettlement) / 2};
+
+        for (const size_t cut : cuts) {
+            SCOPED_TRACE(cut);
+            const Vector<MatchLogEvent> prefix(saved.begin(), saved.begin() + cut);
+            SecondVisit second;
+            ASSERT_TRUE(second.uploader.ResumeMatch(kSavedId, prefix));
+            EXPECT_TRUE(second.uploader.IsRecording());
+            EXPECT_EQ(second.uploader.MatchId(), String(kSavedId.data(), kSavedId.size()));
+
+            const size_t cutPieces = CountOf(prefix, prefix.size(), MatchLogKind::Settlement);
+            ASSERT_EQ(second.sink.pieces.size(), cutPieces);
+            for (size_t at = 0; at < cutPieces; ++at) {
+                ExpectSamePiece(second.sink.pieces[at], first.sink.pieces[at], at);
+            }
+            EXPECT_EQ(second.idsDrawn, 0);
+            EXPECT_TRUE(second.next.Events().empty()) << "the file log already has what was played";
+
+            const Vector<MatchLogEvent>& live = first.live.Events();
+            for (size_t at = LiveCountAfter(live, cut); at < live.size(); ++at) {
+                second.uploader.OnEvent(live[at]);
+            }
+            ASSERT_EQ(second.sink.pieces.size(), first.sink.pieces.size());
+            for (size_t at = 0; at < second.sink.pieces.size(); ++at) {
+                ExpectSamePiece(second.sink.pieces[at], first.sink.pieces[at], at);
+            }
+            const auto assembled = AssemblePieces(second.sink.pieces);
+            ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
+            EXPECT_TRUE(ExpectReplays(*assembled));
+            EXPECT_EQ(second.idsDrawn, 0);
+            EXPECT_FALSE(second.uploader.IsRecording());
+            EXPECT_TRUE(second.uploader.MatchId().empty());
+        }
+    }
+
+    TEST(MatchUploadTest, AResumeIgnoresTheSwitchOfTheMatchBehindThePanel) {
+        FirstVisit first;
+        ASSERT_NO_FATAL_FAILURE(first.PlayOut());
+        const Vector<MatchLogEvent> prefix(first.recorder.Events().begin(), first.recorder.Events().begin() + 3);
+        SecondVisit second;
+        second.uploader.SetRecording(false);
+        EXPECT_TRUE(second.uploader.ResumeMatch(kSavedId, prefix));
+    }
+
+    TEST(MatchUploadTest, AMatchGivenUpAfterAResumeEndsUnderTheResumedId) {
+        FirstVisit first;
+        ASSERT_NO_FATAL_FAILURE(first.PlayOut());
+        const Vector<MatchLogEvent>& saved = first.recorder.Events();
+        size_t firstSettlement = 0;
+        while (saved[firstSettlement].kind != MatchLogKind::Settlement) {
+            ++firstSettlement;
+        }
+        const Vector<MatchLogEvent> prefix(saved.begin(), saved.begin() + firstSettlement + 1);
+
+        SecondVisit second;
+        ASSERT_TRUE(second.uploader.ResumeMatch(kSavedId, prefix));
+        MatchLogEvent start;
+        start.kind = MatchLogKind::Start;
+        second.uploader.OnEvent(start);
+        ASSERT_EQ(second.sink.pieces.size(), 2u);
+        EXPECT_EQ(second.sink.pieces[1].matchId, String(kSavedId.data(), kSavedId.size()));
+        EXPECT_EQ(second.sink.pieces[1].index, 1u);
+        EXPECT_EQ(second.sink.pieces[1].end, UploadPieceEnd::Abandoned);
+        EXPECT_EQ(second.idsDrawn, 1) << "the new match draws its own id";
+        EXPECT_NE(second.uploader.MatchId(), String(kSavedId.data(), kSavedId.size()));
+    }
+
+    TEST(MatchUploadTest, AResumeThatCannotGoOnRecordsAndSendsNothing) {
+        FirstVisit first;
+        ASSERT_NO_FATAL_FAILURE(first.PlayOut());
+        const Vector<MatchLogEvent>& saved = first.recorder.Events();
+        size_t afterSecondSettlement = 0;
+        for (size_t seen = 0; seen < 2; ++afterSecondSettlement) {
+            seen += saved[afterSecondSettlement].kind == MatchLogKind::Settlement ? 1 : 0;
+        }
+        const Vector<MatchLogEvent> good(saved.begin(), saved.begin() + afterSecondSettlement + 3);
+        const auto refused = [&](SecondVisit& visit, StringView id, const Vector<MatchLogEvent>& events, const char* why) {
+            EXPECT_FALSE(visit.uploader.ResumeMatch(id, events)) << why;
+            EXPECT_FALSE(visit.uploader.IsRecording()) << why;
+            EXPECT_TRUE(visit.uploader.MatchId().empty()) << why;
+            EXPECT_TRUE(visit.sink.pieces.empty()) << why;
+            EXPECT_TRUE(visit.next.Events().empty()) << why;
+            EXPECT_EQ(visit.idsDrawn, 0) << why;
+        };
+
+        {
+            SecondVisit visit;
+            SCOPED_TRACE("control: the same arguments are accepted");
+            EXPECT_TRUE(visit.uploader.ResumeMatch(kSavedId, good));
+            EXPECT_EQ(visit.sink.pieces.size(), 2u);
+        }
+        for (const char* id : {"", "0123456789abcdef0123456789abcde", "0123456789abcdef0123456789abcdef0", "0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcdeg"}) {
+            SecondVisit visit;
+            refused(visit, id, good, "an invalid id");
+        }
+        for (const UploadConsent consent : {UploadConsent::Unasked, UploadConsent::Declined}) {
+            SecondVisit visit(consent);
+            refused(visit, kSavedId, good, "no consent");
+        }
+        {
+            SecondVisit visit;
+            visit.uploader.SetSink(nullptr);
+            refused(visit, kSavedId, good, "no sink");
+        }
+        {
+            SecondVisit visit;
+            visit.uploader.SetMatchIdSource({});
+            refused(visit, kSavedId, good, "no id source");
+        }
+        {
+            SecondVisit visit;
+            MatchLogEvent start;
+            start.kind = MatchLogKind::Start;
+            visit.uploader.OnEvent(start);
+            ASSERT_TRUE(visit.uploader.IsRecording());
+            visit.sink.pieces.clear();
+            visit.next.Clear();
+            EXPECT_FALSE(visit.uploader.ResumeMatch(kSavedId, good)) << "a match is being recorded";
+            EXPECT_TRUE(visit.sink.pieces.empty());
+            EXPECT_EQ(visit.uploader.MatchId(), "ffffffffffffffffffffffffffffffff") << "the match that was recorded stays";
+        }
+        {
+            SecondVisit visit;
+            refused(visit, kSavedId, {}, "no events");
+        }
+        {
+            SecondVisit visit;
+            const Vector<MatchLogEvent> noStart(good.begin() + 1, good.end());
+            refused(visit, kSavedId, noStart, "events without a Start");
+        }
+        {
+            SecondVisit visit;
+            Vector<MatchLogEvent> twoStarts = good;
+            twoStarts.push_back(good.front());
+            refused(visit, kSavedId, twoStarts, "a second Start");
+        }
+        {
+            SecondVisit visit;
+            Vector<MatchLogEvent> broken = good;
+            ASSERT_EQ(broken[1].kind, MatchLogKind::Action);
+            broken[1].seat = static_cast<Seat>((static_cast<int>(broken[1].seat) + 1) % static_cast<int>(kSeatCount));  // nobody but the dealer opens a hand
+            refused(visit, kSavedId, broken, "a log that does not replay");
+        }
+        {
+            SecondVisit visit;
+            refused(visit, kSavedId, saved, "a match that is over");
+        }
+    }
+
+    TEST(MatchUploadTest, AMatchIdIsThirtyTwoLowerCaseHexDigits) {
+        EXPECT_TRUE(IsValidMatchId("0123456789abcdef0123456789abcdef"));
+        EXPECT_TRUE(IsValidMatchId("00000000000000000000000000000000"));
+        EXPECT_FALSE(IsValidMatchId(""));
+        EXPECT_FALSE(IsValidMatchId("match-1"));
+        EXPECT_FALSE(IsValidMatchId("0123456789abcdef0123456789abcde"));
+        EXPECT_FALSE(IsValidMatchId("0123456789abcdef0123456789abcdef0"));
+        EXPECT_FALSE(IsValidMatchId("0123456789ABCDEF0123456789ABCDEF"));
+        EXPECT_FALSE(IsValidMatchId("0123456789abcdef0123456789abcdex"));
+        EXPECT_FALSE(IsValidMatchId("0123456789abcdef-123456789abcdef"));
     }
 
 }  // namespace BECore::Mahjong::Tests
