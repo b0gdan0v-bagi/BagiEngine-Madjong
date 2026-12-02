@@ -32,6 +32,13 @@ namespace BECore::Mahjong {
         virtual void Send(const UploadPiece& piece) = 0;
     };
 
+    /// The length of a match id in digits: 128 bits, as the store's route reads it.
+    inline constexpr size_t kMatchIdLength = 32;
+
+    /// Whether @p id is what `MatchIdSource` draws and the store accepts: `kMatchIdLength` lower-case hex digits. A saved id is not trusted
+    /// before it passes this.
+    [[nodiscard]] bool IsValidMatchId(StringView id);
+
     /// Draws the id of a match. It must carry nothing of the seed, the time or the machine.
     using MatchIdSource = MoveOnlyFunction<String()>;
 
@@ -44,6 +51,11 @@ namespace BECore::Mahjong {
      * record it (a log without its `Start` would not replay); one withdrawn, or a sink taken away, drops the buffer with no `Abandoned`
      * piece. A piece is cut after each `Settlement` (a closed tab loses at most the last hand) and at `End`; a new `Start` or `Abandon()`
      * sends the rest as `Abandoned`, an empty one too, so that the store learns the match was given up.
+     *
+     * **A match goes on after a reload** through `ResumeMatch`: the saved events are replayed on a scratch match and cut again exactly as
+     * the live match cut them, under the id the first visit drew, so the pieces already sent come out as the same bytes (the store
+     * answers 200 to a piece it has) and the ones lost to the reload reach it now. Nothing is kept of what the sink acknowledged, so a
+     * resume sends the match so far once more.
      *
      * Not thread safe (the thread that drives the table).
      */
@@ -68,6 +80,15 @@ namespace BECore::Mahjong {
             _wanted = wanted;
         }
 
+        /// Takes a match on under @p matchId after a reload: replays @p events (the saved `Start`, `Action` and `Settlement` events, as
+        /// `MatchRecorder` keeps them) and hands the sink one `Open` piece per settled hand, in order, from index 0; the lines of the hand in
+        /// progress stay in the buffer and the live events go on from there with the same id. The id source is not asked, and nothing
+        /// goes to `next` (the file log already has what was played). False, with nothing recorded and nothing sent, when @p matchId
+        /// is not `IsValidMatchId`, the consent is not `Granted`, there is no sink or id source (a switch off by `SetRecording` is
+        /// ignored: the game turns it off for its own replay), a match is being recorded, @p events do not begin with a `Start` or hold
+        /// another, they do not replay, or the match they hold is over.
+        bool ResumeMatch(StringView matchId, const Vector<MatchLogEvent>& events);
+
         /// The game stops: sends the `Abandoned` piece when a match is recorded, else does nothing.
         void Abandon();
 
@@ -78,9 +99,19 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool IsRecording() const noexcept {
             return _recording;
         }
+        /// Whether a sink is set: the game's take-over of a saved match waits for one.
+        [[nodiscard]] bool HasSink() const noexcept {
+            return _sink != nullptr;
+        }
+        /// The id of the match being recorded; empty when none.
+        [[nodiscard]] const String& MatchId() const noexcept {
+            return _matchId;
+        }
 
     private:
         [[nodiscard]] bool CanRecord() const;
+        /// The part of `OnEvent` that is the recording: also what `ResumeMatch`'s replay feeds.
+        void Record(const MatchLogEvent& event);
         void Drop();
         void Cut(UploadPieceEnd end);
 
@@ -94,6 +125,9 @@ namespace BECore::Mahjong {
         String _matchId;
         uint32_t _index = 0;
         String _buffer;
+        /// While `ResumeMatch` replays: the id the `Start` takes, and where the pieces wait until the whole replay has succeeded
+        const String* _resumeId = nullptr;
+        Vector<UploadPiece>* _held = nullptr;
     };
 
     /**

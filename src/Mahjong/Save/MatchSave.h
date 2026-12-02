@@ -33,14 +33,19 @@ namespace BECore::Mahjong {
 
     /**
      * @brief The match in progress as the text of `MatchSaveText`: a log, not the table (`src/Mahjong/Save/CLAUDE.md`, "What is stored").
+     *
+     * `uploadId` is the id the match has in the tester upload at the time of the write, so a match continued after a reload goes on under
+     * it; empty when the match is not uploaded and in a file of a build before the field (a new field needs no version). The reader of
+     * the slot does not check it: the game does (`IsValidMatchId`).
      */
     struct MahjongMatchSave {
         BE_CLASS(MahjongMatchSave)
 
         BE_REFLECT_FIELD String log;
+        BE_REFLECT_FIELD String uploadId;
 
         bool operator==(const MahjongMatchSave& other) const {
-            return log == other.log;
+            return log == other.log && uploadId == other.uploadId;
         }
     };
 

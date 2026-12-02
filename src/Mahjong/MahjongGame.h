@@ -59,8 +59,10 @@ namespace BECore::Mahjong {
         /// background syncs the saves as `Stop()` does.
         void Start() override;
         /// Closes the online panel, ends the save on entering the background and gives up the match being recorded for upload (an
-        /// `Abandoned` piece). Before that syncs what only the live slots hold or no slot does: the local match, in a room too, and the choices
-        /// of `Setup`; writes the online slot when it changed.
+        /// `Abandoned` piece), unless the save holds that match: then it stays open for `Continue` to go on under the same id
+        /// (`ResumeUpload`; an `Abandoned` piece after the last one would make the continuation a refused piece). Before that syncs what
+        /// only the live slots hold or no slot does: the local match, in a room too, and the choices of `Setup`; writes the online slot
+        /// when it changed.
         void Stop() override;
         void Reset() override;
 
@@ -147,13 +149,21 @@ namespace BECore::Mahjong {
         }
 
         /// The recorder of the match for the tester upload (`MatchUpload.h`). Off until a sink and a consent of `Granted` are given: with
-        /// the defaults nothing is buffered or sent.
+        /// the defaults nothing is buffered or sent. The match `Continue` offers goes on in it under its saved id (`ResumeUpload`).
         MatchUploader& GetUpload() {
             return _upload;
         }
         const MatchUploader& GetUpload() const {
             return _upload;
         }
+
+        /// Takes the match `Continue` resumed on in the upload, under the id its save holds, when the uploader is armed (a sink, the consent
+        /// `Granted`) and the table still is that match: the pieces already cut are cut again from the saved events and sent again
+        /// (`MatchUploader::ResumeMatch`). The saved id is kept from `Start()` until this has been tried, whatever the result: a try that
+        /// fails (the tester said no or was not asked) forgets it and the next save of the match writes none, so that match is never
+        /// sent. `Start()` tries when a sink is already set; the scene's component, which arms the uploader a frame later, calls it
+        /// right after the consent is applied. True when the upload took the match on.
+        bool ResumeUpload();
 
         /// The tester's choice about sending the matches (`UploadPrefs.h`): a plain member; the game itself does nothing with it.
         UploadPrefs& GetUploadPrefs() {
@@ -437,6 +447,8 @@ namespace BECore::Mahjong {
         void LeaveOnlineTable(bool openSetup);
         /// False (one warning unless nothing is saved or it is finished) when the saved match cannot be put on the table.
         bool ResumeSavedMatch();
+        /// The id the saved match was uploaded under, while it is not yet taken on: empty when none, or once a new match has begun.
+        const String& PendingUploadId();
         /// The save when no frame may follow (the background, `Stop()`): what `FlushSave()` writes, the match and the choices synced.
         void SaveAtRest();
         void WriteSaves(bool atRest);
@@ -465,6 +477,9 @@ namespace BECore::Mahjong {
         uint64_t _savedCounter = 0;                                   // the recorder's counter at the last write of the match
         uint64_t _checkpointCounter = 0;                              // the counter the synced match slot is up to date with
         uint64_t _checkpointStart = 0;                                // `StartCount()` of the match that slot holds, 0: none
+        String _pendingUploadId;                                      // the valid id read from the resumed match's slot, until `ResumeUpload()` has tried
+        uint64_t _resumedStart = 0;                                   // `StartCount()` of the match `_pendingUploadId` belongs to
+        String _keptUploadId;                                         // the id the last successful write of the match carried, empty: none
         MahjongPrefsSave _savedPrefs;                                 // what the newest prefs slot holds (the defaults while there is none)
         MahjongPrefsSave _syncedPrefs;                                // what `settings`, the synced one, holds (the same)
         bool _liveSlotUnusable = false;                               // `settings-live` is there and broken or refused: the save at rest replaces `settings`, which deletes it
