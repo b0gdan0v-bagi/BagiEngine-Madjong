@@ -121,6 +121,16 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("7:planLeaveAbove=7"), "planLeaveAbove"));
     }
 
+    TEST(ArenaPlayerTest, TheDecideKnobsOfLevelSevenChangeNothingElseAndKeepTheirRanges) {
+        LevelProfile expected = kLevel7Profile;
+        expected.planDecideGap = 2;
+        expected.planDecideFrom = 3;
+        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3").profile, expected);
+        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=0,planDecideFrom=0").profile, kLevel7Profile);
+        EXPECT_TRUE(Contains(ErrorOf("7:planDecideGap=9"), "planDecideGap"));
+        EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
+    }
+
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
         const ArenaPlayer weighted = PlayerOfSpec("normal:weighted=1,wShanten=3000");
         EXPECT_TRUE(weighted.profile.weighted);

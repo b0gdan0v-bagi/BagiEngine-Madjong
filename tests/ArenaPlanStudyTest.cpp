@@ -236,9 +236,10 @@ namespace BECore::Mahjong::Arena {
         // The dealt hands are the same whoever plays them.
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "easy", "normal:handPlan=1"})).empty());
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", kPlanFromThird}, 3)).empty());
-        // The memory and the leave knobs are part of the plan: a twin with them differs from the first player by its plan alone.
+        // The memory, the leave and the decide knobs are part of the plan: a twin with them differs from the first player by its plan alone.
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:handPlan=1,planFromDiscard=3,planByHand=1,planMemory=1"}, 3)).empty());
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:handPlan=1,planFromDiscard=3,planLeaveFrom=6,planLeaveAbove=2"}, 3)).empty());
+        EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:handPlan=1,planFromDiscard=3,planDecideGap=2,planDecideFrom=3"}, 3)).empty());
         EXPECT_FALSE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:handPlan=1,planFromDiscard=3,wShanten=1"}, 3)).empty());
     }
 

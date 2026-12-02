@@ -77,6 +77,8 @@ namespace BECore::Mahjong::Arena {
         comparator.profile.planMemory = false;
         comparator.profile.planLeaveFrom = 0;
         comparator.profile.planLeaveAbove = 0;
+        comparator.profile.planDecideGap = 0;
+        comparator.profile.planDecideFrom = 0;
         comparator.name = Format("{} without its plan", focus.name.c_str());
         return comparator;
     }
@@ -135,6 +137,11 @@ namespace BECore::Mahjong::Arena {
         }
         if (focus.profile.planMemory) {
             return Format("{} plays its plan from a memory of the deal, which the view alone does not tell: the plan hands would be missed", focus.name.c_str());
+        }
+        if (focus.profile.planDecideGap != 0 || focus.profile.planDecideFrom != 0) {
+            return Format(
+                "{} decides once whether to play its plan (planDecideGap, planDecideFrom), which the view alone does not tell: a refused hand would be counted as a plan hand with no difference",
+                focus.name.c_str());
         }
         return {};
     }

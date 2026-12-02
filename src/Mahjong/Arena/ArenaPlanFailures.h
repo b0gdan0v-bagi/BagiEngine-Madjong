@@ -108,7 +108,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// The focus player's profile as the comparator plays it: the same weights and knobs, no plan (`handPlan`, `planFromDiscard`,
-    /// `planByHand`, `planMemory` and the two leave knobs cleared).
+    /// `planByHand`, `planMemory`, the two leave knobs and the two decide knobs cleared).
     [[nodiscard]] ArenaPlayer ComparatorOf(const ArenaPlayer& focus);
 
     /**
@@ -137,8 +137,9 @@ namespace BECore::Mahjong::Arena {
      * @brief Empty when `config` can be played, else the reason.
      *
      * The bounds of `ValidateArenaConfig`; exactly one focus player, a computer player (not random, not an oracle) that plays the
-     * one-suit plan (`handPlan` is `kHandPlanOneSuit`) without `planMemory`: the activity is read from the view alone, so a plan that
-     * a memory turns on would be missed, and the plan shanten is the one-suit plan's.
+     * one-suit plan (`handPlan` is `kHandPlanOneSuit`) without `planMemory` and without a decide knob
+     * (`planDecideGap`, `planDecideFrom`): the activity is read from the view alone, so a plan that a memory turns on would be missed
+     * and a hand the player refuses once would be counted as a plan hand with no difference; the plan shanten is the one-suit plan's.
      */
     [[nodiscard]] String ValidatePlanFailuresConfig(const PlanFailuresConfig& config);
 

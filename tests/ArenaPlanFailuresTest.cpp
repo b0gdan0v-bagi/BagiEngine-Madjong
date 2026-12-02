@@ -99,6 +99,25 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(ValidatePlanFailuresConfig(ConfigOf("7:planLeaveFrom=6,planLeaveAbove=2")).empty());
     }
 
+    TEST(ArenaPlanFailuresTest, TheComparatorOfAPlayerThatDecidesOnceDecidesNothing) {
+        const ArenaPlayer focus = PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3");
+        ASSERT_EQ(focus.profile.planDecideGap, 2);
+        ASSERT_EQ(focus.profile.planDecideFrom, 3);
+        const ArenaPlayer comparator = ComparatorOf(focus);
+        EXPECT_EQ(comparator.profile.planDecideGap, 0);
+        EXPECT_EQ(comparator.profile.planDecideFrom, 0);
+        EXPECT_EQ(comparator.profile.handPlan, kHandPlanSpeed);
+        EXPECT_TRUE(comparator.profile.weighted);
+    }
+
+    TEST(ArenaPlanFailuresTest, AFocusThatDecidesOnceIsRefusedNamingTheKnob) {
+        const String gap = ValidatePlanFailuresConfig(ConfigOf("7:planDecideGap=2"));
+        EXPECT_NE(gap.find("planDecideGap"), String::npos) << gap.c_str();
+        const String from = ValidatePlanFailuresConfig(ConfigOf("7:planDecideFrom=3"));
+        EXPECT_NE(from.find("planDecideFrom"), String::npos) << from.c_str();
+        EXPECT_FALSE(RunPlanFailures(ConfigOf("7:planDecideGap=2,planDecideFrom=3")).has_value());
+    }
+
     TEST(ArenaPlanFailuresTest, TheTracesAreTheSameAtOneAndAtThreeThreads) {
         const PlanFailuresResult one = Failures(ConfigOf(kLevelSeven, kSeeds, 1));
         const PlanFailuresResult three = Failures(ConfigOf(kLevelSeven, kSeeds, 3));
@@ -141,6 +160,78 @@ namespace BECore::Mahjong::Arena {
             ASSERT_TRUE(record.has_value()) << record.error().c_str();
             EXPECT_EQ(trace.points, record->deltas[trace.seat]) << "seed " << trace.seed << " seat " << trace.seat;
             EXPECT_TRUE(trace.end == EndOfRecord(*record)) << "seed " << trace.seed << " seat " << trace.seat;
+        }
+    }
+
+    namespace {
+
+        /// What a seat's own decisions say of the one decision the decide knobs make, by arithmetic on the view alone: the first view
+        /// at which the plan is active, and whether `profile`'s knobs refuse it there.
+        struct DecisionObserved {
+            bool active = false;
+            bool refused = false;
+        };
+
+        DecisionObserved ObserveDecision(uint32_t seed, Seat seat, const ArenaPlayer& player, const ArenaPlayers& players) {
+            DecisionObserved seen;
+            const LevelProfile& profile = player.profile;
+            const HandObserver observer = [&](const HandModel& hand, Seat actor) {
+                if (actor != seat || seen.active) {
+                    return;
+                }
+                const TableView view = MakeTableView(hand, seat);
+                if (ActiveHandPlan(view, profile) == kHandPlanSpeed) {
+                    return;
+                }
+                seen.active = true;
+                seen.refused = (profile.planDecideGap > 0 && PlanLagOfView(view) >= profile.planDecideGap) || (profile.planDecideFrom > 0 && view.own.discardCount >= profile.planDecideFrom);
+            };
+            const std::expected<HandRecord, String> record = PlayArenaHand(seed, MahjongSettings{}, players, false, nullptr, &observer);
+            EXPECT_TRUE(record.has_value()) << (record.has_value() ? "" : record.error().c_str());
+            return seen;
+        }
+
+        bool SameEnd(const HandRecord& left, const HandRecord& right, Seat seat) {
+            return left.deltas[seat] == right.deltas[seat] && left.winner == right.winner && left.from == right.from;
+        }
+
+    }  // namespace
+
+    TEST(ArenaPlanFailuresTest, ARefusedHandIsTheComparatorsHandAndAKeptHandIsLevelSevensHand) {
+        constexpr int kHands = 30;
+        for (const char* spec : {"7:planDecideGap=2", "7:planDecideFrom=3", "7:planDecideGap=2,planDecideFrom=3"}) {
+            const ArenaPlayer cell = PlayerOfSpec(spec);
+            ArenaPlayer levelSeven = cell;
+            levelSeven.profile.planDecideGap = 0;
+            levelSeven.profile.planDecideFrom = 0;
+            const ArenaPlayer comparator = ComparatorOf(cell);
+
+            int refused = 0;
+            int kept = 0;
+            for (int index = 0; index < kHands; ++index) {
+                const uint32_t seed = kFirstSeed + static_cast<uint32_t>(index);
+                const Seat seat = static_cast<Seat>(index % kSeatCount);
+                ArenaPlayers players;
+                players.fill(Tests::NormalArenaPlayer());
+                players[seat] = cell;
+                const DecisionObserved seen = ObserveDecision(seed, seat, cell, players);
+                const std::expected<HandRecord, String> played = PlayArenaHand(seed, MahjongSettings{}, players);
+                players[seat] = levelSeven;
+                const std::expected<HandRecord, String> plain = PlayArenaHand(seed, MahjongSettings{}, players);
+                players[seat] = comparator;
+                const std::expected<HandRecord, String> without = PlayArenaHand(seed, MahjongSettings{}, players);
+                ASSERT_TRUE(played.has_value() && plain.has_value() && without.has_value()) << spec << " seed " << seed;
+
+                if (seen.refused) {
+                    ++refused;
+                    EXPECT_TRUE(SameEnd(*played, *without, seat)) << spec << " seed " << seed << " seat " << seat << ": a refused hand is the comparator's";
+                } else {
+                    ++kept;
+                    EXPECT_TRUE(SameEnd(*played, *plain, seat)) << spec << " seed " << seed << " seat " << seat << ": a kept hand is level 7's";
+                }
+            }
+            EXPECT_GT(refused, 0) << spec;
+            EXPECT_GT(kept, 0) << spec;
         }
     }
 
