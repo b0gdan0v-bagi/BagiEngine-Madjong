@@ -249,8 +249,53 @@ Range 2:
 | `no-calling` | -8.16 +- 0.24, significant | -4.41 +- 0.17, significant | -5.03 +- 0.23, significant |
 | `classic-flowers` | -17.79 +- 0.17, significant | -4.56 +- 0.17, significant | -4.98 +- 0.22, significant |
 
+### The verdict per cell, and what it means for each preset
+
+Each cell holds on both ranges (every cell of the four tables is marked `significant`), so no cell is not resolved:
+
+| rules | level 1 | level 6 | level 7 |
+|-------|---------|---------|---------|
+| `classic` | below Normal | above Normal | above Normal |
+| `no-one-suit` | below Normal | **below Normal** | **below Normal** |
+| `no-east-factor` | below Normal | above Normal | above Normal |
+| `no-calling` | below Normal | above Normal | above Normal |
+| `classic-flowers` | below Normal | above Normal | above Normal |
+
+The yardstick of each sentence is the classic row of the same run, which agrees with the judged numbers of `docs/bot-search.md` (250 000
+seeds a range, interval about +-0.3): level 6 +6.93 and +6.84 here against +6.93 and +6.70 there, level 7 +8.79 and +9.11 against
++9.14 and +8.85, every gap inside the +-1.0 to +-1.1 of a range of 20 000 seeds. Level 1 is the control and holds: it is below Normal
+under every preset.
+
+- **`classic`:** both levels are above Normal on both ranges, as judged, and the price in wins (-4.37 and -4.41 for level 6, -5.31 and
+  -5.06 for level 7) is the one the judgment found.
+- **`no-one-suit`:** level 6 is **below Normal** (-7.99 and -7.68) and level 7 is **below Normal** (-7.04 and -6.35) on both ranges, a
+  swing of about 15 points a hand from the classic, with the price in wins unchanged (-4.37, -4.41): the preset moves no choice of
+  Normal, so the plan still gives up wins for the one-suit lines and the line that paid for them is gone; the weights of level 7 do not
+  mend it.
+- **`no-east-factor`:** both levels are above Normal on both ranges, with leads of +4.64 and +4.45 (level 6) and +5.81 and +6.10 (level 7),
+  about two thirds of the classic's, not as on the classic, which is the ratio of the points a hand moves (140.79 against 214.53, in the
+  comparison above): the factor scales every payment, so it scales the lead.
+- **`no-calling`:** both levels are above Normal on both ranges, and as on the classic: +6.96 and +6.92 (level 6) and +8.74 and +9.26
+  (level 7) against +6.93 and +6.84, +8.79 and +9.11, every difference far inside the intervals; the lead does not depend on the declaration rule.
+- **`classic-flowers`:** both levels are above Normal on both ranges, with leads more than twice the classic's (+15.96 and +14.89 for
+  level 6, +20.14 and +19.15 for level 7, about 2.3 times), in step with the points a hand moves (493.72 against 214.53); the price in
+  wins is the classic's, so the larger scores pay the same plan more.
+- **Level 1 under the presets:** the gap moves the same way (-32 and -32 under `no-east-factor`, -100 and -98 under
+  `classic-flowers`, -49 under the classic); under `no-calling` it is smaller (-22.69 and -22.17) and the price in wins is half of the
+  classic's (-8.29 and -8.16 against -17.94 and -17.93), which was not looked into.
+
+The cells compare each level with Normal, not with each other, and the sentences read the sign and the size of the cells: the numbers
+say that the lead scales with the points a hand moves under every preset but `no-one-suit`, not why.
+
 ## Not measured
 
 No weights were trained under a preset, so whether a bot of its own beats Normal there is open (`docs/bot-weights.md`, "Under a
 rule preset", has the commands). The tuner ran one small generation under `no-calling` against this arena to show that the path
 works, which is not a result. A preset added later adds its rows here.
+
+The plan of levels 6 and 7 was not measured as a player that adapts to a preset: under `no-one-suit` it still plans one suit, and
+whether a plan that knows the preset (one that leaves the one-suit plan when its double is gone) would hold the speed player's points
+is open; that is the followup the verdict above asks for. The plan study per class of hand, which says on which hands a plan
+gains, was played on the classic only (`docs/bot-search.md`, "Whole-hand plans: the study"; under the other presets it is the entry
+`mahjong-arena-plan-study-rule-sets`), and the weights of level 7 are the classic's. Hong Kong and riichi presets do not exist yet; a
+preset added later adds its rows to the tables of the section above by the same commands with its name in `--matrix`.
