@@ -19,6 +19,7 @@
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineWords.h>
@@ -150,6 +151,9 @@ namespace BECore::Mahjong {
             if (game.IsOptionsOpen()) {
                 return BackScreen::Options;
             }
+            if (const MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive(); tutorial != nullptr && tutorial->IsOffering()) {
+                return BackScreen::Tutorial;  // the offer lies over `Setup`
+            }
             if (game.IsSetupOpen()) {
                 return BackScreen::Setup;
             }
@@ -247,10 +251,6 @@ namespace BECore::Mahjong {
     void MahjongHudComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& /*event*/) {
         BE_PROFILE_SCOPE("MahjongHud::OnUpdate");
         if (MahjongGame* game = MahjongGame::GetActive(); game != nullptr) {
-            if (_tutorialSkipAsked) {
-                _tutorialSkipAsked = false;
-                game->EndTutorial();
-            }
             game->FlushSave();
             _leaveSent = _leaveSent && game->IsOnlineTable();  // the room's table ended: a leave is over
         }
@@ -839,7 +839,9 @@ namespace BECore::Mahjong {
                 game->ClosePractice();
                 break;
             case BackScreen::Tutorial:
-                _tutorialSkipAsked = true;  // not inside the delivery of the key: the end of the tutorial changes what listens
+                if (MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive()) {
+                    tutorial->RequestSkip();  // applied at its update: the end of a tutorial changes what listens
+                }
                 break;
             case BackScreen::HandOver: {
                 const MahjongTableComponent* table = MahjongTableComponent::GetActive();

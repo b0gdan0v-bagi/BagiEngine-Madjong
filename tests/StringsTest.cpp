@@ -153,10 +153,10 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The keys the steps of the tutorial ask for (`config/MahjongTutorial.xml`: a step's `text`, the literal word of an argument with
-        /// `key`), and the two the engine's overlay asks a game for
+        /// `key`)
         Set<String> KeysOfTheTutorial() {
             const String xml = WithoutComments(BECore::Tests::ReadFile(GameRoot() / "config" / "MahjongTutorial.xml"));
-            Set<String> keys{"tutorial.next", "tutorial.skip"};
+            Set<String> keys;
             for (const String& key : TextValuesIn(xml)) {
                 keys.insert(key);
             }

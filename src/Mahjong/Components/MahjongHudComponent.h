@@ -70,14 +70,15 @@ namespace BECore::Mahjong {
      * The level is not set here: it is a choice of each computer seat on `Setup`.
      *
      * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). One
-     * press is one step on the topmost of: the review, the rules, `Options`, `Setup`, the practice, the tutorial, the score table or the
-     * standings, the hot-seat cover. A screen does what its button does: it closes (the rules from any page, the practice back to the local
-     * table), the score table `NextHand`, the standings `NewGame`. The tutorial ends (`MahjongGame::EndTutorial`) at the next update, not
-     * inside the key's delivery. The cover takes the press and stays, so no hand is shown. So does an end screen while its button cannot be
-     * pressed: the score table is held back (`HandOverHeld`), the consent question lies over it, or in a room the button would send nothing.
-     * The component keeps a Back handler on the stack only while one of these screens is up, as of the last draw. One exception, for Back
-     * alone: on `Setup` as the topmost screen with `MahjongGame::NothingToLose()` the press is not taken (no handler is kept, and one still
-     * held from the last draw passes it on), so the app quits and Back cannot go round between the standings and `Setup`.
+     * press is one step on the topmost of: the review, the rules, `Options`, the offer of the tutorial, `Setup`, the practice, the
+     * tutorial, the score table or the standings, the hot-seat cover. A screen does what its button does: it closes (the rules from any
+     * page, the practice back to the local table), the score table `NextHand`, the standings `NewGame`. The offer and the tutorial are
+     * skipped (`MahjongTutorialComponent::RequestSkip`), applied at its update. The cover takes the press and stays, so no hand is shown.
+     * So does an end screen while its button cannot be pressed: the score table is held back (`HandOverHeld`), the consent question lies
+     * over it, or in a room the button would send nothing. The component keeps a Back handler on the stack only while one of these screens
+     * is up, as of the last draw. One exception, for Back alone: on `Setup` as the topmost screen with `MahjongGame::NothingToLose()` the
+     * press is not taken (no handler is kept, and one still held from the last draw passes it on), so the app quits and Back cannot go
+     * round between the standings and `Setup`.
      *
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
@@ -231,7 +232,6 @@ namespace BECore::Mahjong {
         bool _optionsShown = false;                // the canvas `Options`
         bool _practiceButtonHidden = false;        // `OptionsPractice`, as the file has it: shown
         bool _ownTableShown = false;               // the practice or the tutorial as `HudMenu` last saw them
-        bool _tutorialSkipAsked = false;           // an Escape or Back of the tutorial, for the next update
         bool _continueShown = false;               // the button `Continue` of the panel
         const TableSession* _numbersOf = nullptr;  // the session (the local one or a room's display copy) and the version the variables show
         uint64_t _numbersVersion = 0;

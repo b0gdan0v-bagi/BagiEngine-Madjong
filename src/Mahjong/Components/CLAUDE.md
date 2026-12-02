@@ -7,6 +7,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - `MahjongHintsComponent` (node `Hints`): a pointer target above the table that **only watches**: it sees a press first (a shown note is cleared before the discard that makes the next one) and takes none.
 - `MahjongUploadComponent` (node `Consent`): the glue of the tester upload (`../CLAUDE.md`, "Upload sink"). **Runs only where the page can post**, else does nothing (no screen, no file). Its first frame loads `upload.txt`, then sets the sink, the consent and the origin, in that order, then `Apply` and the take-over `game.ResumeUpload()` (`../CLAUDE.md`, "Upload buffer"); the modal question is up exactly while the consent is `Unasked`; the destructor flushes the sink.
 - `MahjongOnlineComponent` (node `Online`): the online panel and the client, once per frame (`Online/CLAUDE.md`, "The screens"). Its pad also types the tester's nickname. Escape is its own while `IsOnlineOpen()` or the pad is up.
+- `MahjongTutorialComponent` (node `TutorialScreen`): the host of the engine's tutorial runner ("The tutorial" below).
 
 ## Rules for every component
 
@@ -50,13 +51,24 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - **Words:** no turn word: the turn is the gold of a seat plate and the light of the centre panel. Seat plates and the centre panel are painted by the table, their marks from `MakeSeatPlateFacts`; the HUD's labels carry words only, in the regions of the table. Plates are public: shown under the cover too.
 - **Data fields:** `MoveLine` and `MatchOver` are shown by `config/MahjongHudValues.xml` over `HudFacts` (public), read at attach and on its `ConfigChangedEvent`. A faulty file keeps the values in use; a missing one at the start leaves both hidden. No computed visibility in C++.
 - **In a room** (`IsOnlineTable()`): plates and sentences name the players (`SeatWho`); `newGameWord` reads `Leave room` and calls `OnlineClient::Leave()` once; the end of the table, not the click, opens `Setup`. `HandOverAction` sends the server's listed `next_hand`, disabled while none is listed; the score table is the server's settlement (a display hand cannot be scored). `MoveLine` says the lost connection while `Reconnecting`.
-- **In the tutorial:** `HudMenu` and `HandOverAction` hide (the score table is only read) and their actions are ignored, so nothing leads around the script; Escape and Back end it (`EndTutorial`) at the next update, not inside the key's delivery.
+- **In the tutorial:** `HudMenu` and `HandOverAction` hide (the score table is only read) and their actions are ignored, so nothing leads around the script; Escape and Back skip it, and the offer over `Setup`, by `MahjongTutorialComponent::RequestSkip`.
 - **`HudMenu`** names no table region, so in the landscape and wide tables `table.moveLine` ends left of the row also where a phone's insets move it (`MahjongHudMenuTest`).
 - **Save:** the HUD calls `FlushSave()` each frame (`../Save/CLAUDE.md`).
 - **`Setup`:** the component keeps the pending choices (taken from the game when the panel opens; a person's seat keeps its level) and applies them only on `Start`; `SetupClose` applies nothing. `flowers`, `limit` and `startingScore` are never changed here.
 - **`Options`:** its actions apply at once and only while it is open; an unknown theme id changes nothing. `Practice` hides in a room.
 - **Review screen:** shown exactly while `ReviewOffered()`; while open `HandOver`, `HandOverAction` and `HudMenu` hide, and `MahjongNextHand` closes it first. Its actions are ignored while it is closed.
 - **End screens:** `HandOver` has **no dim**: all hands stay face up and the plate covers no hand tile (except the viewer's melds and bonus tiles in the landscape phone profile). Scores move only on `NextHand`. Both screens name the rules of the match on the table, the classic too (`FormatRulesInForce`; in a room the room's preset, from the display copy's settings), in a band they share: the plates have no row to spare. **One hold:** when a person's claim lost to a mahjong in a window the table settled itself, `HandOver` waits while `HandOverHeld()` (the plate must not cover the flying tile). Coach tally rows fit inside the fixed plate heights; in a room `HandCoachRow` is the ready check.
+
+## The tutorial (`MahjongTutorialComponent`)
+
+The node carries it **before** the engine's `TutorialOverlayComponent` (which drives the runner, dims, frames, gates the pointer and shows the plate), so within a frame its update comes after the overlay's. The game never calls the runner's `Update`; tools reach the runner by `tutorial_*`.
+
+- **Host:** the situations `deal` (`OpenTutorial`, the table held; refused in a room) and `at` (`FastForward`); the facts are made again only when the session, its version, the language, the declare switch or the tap regime moved; a rect is empty while what it names is not on screen, so the overlay then blocks nothing. `move` is the hand tile of the scripted discard (the selected one, raised) or the button of the scripted action in the canvas shown.
+- **The table** runs only under an active step without `confirm` of the guided hand and is held otherwise. A run that ended with the table it dealt ends the table (`Setup` opens); a table closed under a run (a control action, a room, `Setup`) stops the run, which stays unfinished. A table opened without a run is left alone.
+- **The offer** is made over the `Setup` that `IsTutorialOfferDue()` names, once the upload's question is settled, with no online panel. It is always a replay, so an offer left unanswered is shown again. `Next` or `?` completes it and the guided hand begins; `Skip`, Escape and Back decline it for good; `Setup` closed under it stops it.
+- **`?`** (`SetupTutorial`, action `MahjongTutorial`) plays the guided hand from its start, whatever the progress.
+- **Requests** (its action, `RequestSkip`) are only noted: a run connects and disconnects event subscriptions, which no delivery may do.
+- **Lifetime:** the runner borrows the game's progress, so another game or none drops it. Without both configs (a test hands them in by `Use`) there is no runner and no offer.
 
 ## The hints (`MahjongHintsComponent`)
 

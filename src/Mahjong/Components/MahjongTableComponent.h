@@ -131,6 +131,9 @@ namespace BECore::Mahjong {
         [[nodiscard]] const ActionButtons& GetButtons() const noexcept {
             return _published;
         }
+        /// Whether a click on a hand tile only selects it (`UsesTapToSelect`): once a touch was seen, or a hand tile under the touch
+        /// minimum in the window of the last draw (the window as it is now before any draw).
+        [[nodiscard]] bool TapToSelect() const;
 
         /// The tiles of the viewer's hand framed by the last `OnDraw` for the offered chow (`ChowTilesTaken`); none under the cover, with no
         /// chow on offer or with several and the pointer on none.
@@ -242,9 +245,6 @@ namespace BECore::Mahjong {
 
         /// The game when a person has to act and can (Playing, a person to act, no cover), else null.
         [[nodiscard]] MahjongGame* PersonToAct() const;
-        /// Whether a click on a hand tile only selects it (`UsesTapToSelect`): `_touchSeen`, or a hand tile under the touch minimum in the
-        /// window of the last draw (the window as it is now before any draw).
-        [[nodiscard]] bool TapToSelect() const;
         /// The size part of the regime for the renderer's output as it is now: what holds before any draw.
         [[nodiscard]] bool SmallHandTileNow() const;
         /// What a selection must still be to count: the regime on, a person to act in the discard turn, hand and match it was made in, at the

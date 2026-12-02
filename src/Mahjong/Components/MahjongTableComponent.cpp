@@ -48,8 +48,6 @@ namespace BECore::Mahjong {
 
         /// The names this file asks for: nodes and elements of the scene files, UI variables, theme tokens, config names.
         struct Ids {
-            static constexpr auto Actions = "Actions"_intern;
-            static constexpr auto ActionsCompact = "ActionsCompact"_intern;
             static constexpr auto HintsButton = "HintsButton"_intern;
             static constexpr auto TableLayout = "TableLayout"_intern;
             static constexpr auto declareNext = "declareNext"_intern;
@@ -90,10 +88,10 @@ namespace BECore::Mahjong {
 
         /// The two nodes of the action buttons (the names of the scene file).
         PoolString ActionsNode() {
-            return Ids::Actions;
+            return ActionNodes::actions;
         }
         PoolString ActionsCompactNode() {
-            return Ids::ActionsCompact;
+            return ActionNodes::compact;
         }
         /// The node of the hints' button: shown with `Actions`; `ActionsCompact` holds a `HintButton` of its own.
         PoolString HintsButtonNode() {
