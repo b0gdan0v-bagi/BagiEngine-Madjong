@@ -151,8 +151,8 @@ namespace BECore::Mahjong {
     /// The largest `LevelProfile::planWorthMin` the arena accepts from the command line: ten times what a one-suit hand pays without its line.
     inline constexpr int kPlanWorthMinMax = 10'000;
     /// What levels 6..10 ask of the rules before they play the one-suit plan (`LevelProfile::planWorthMin`): the typical one-suit hand
-    /// has to pay at least one and a half times what it pays without its line (the measurements: `docs/rule-effects.md`).
-    inline constexpr int kPlanWorthMinPermille = 1500;
+    /// has to pay at least 1.15 times what it pays without its line (the measurements: `docs/rule-effects.md`).
+    inline constexpr int kPlanWorthMinPermille = 1150;
 
     /// The weights with which the weighted player is Normal exactly (`docs/bot-weights.md`, "Policy"). Normal ranks by shanten, then
     /// acceptance, then (with `readDanger`) danger, then keep value, so each weight exceeds the largest spread of everything below it:

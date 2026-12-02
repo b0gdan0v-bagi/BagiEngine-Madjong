@@ -289,7 +289,7 @@ say that the lead scales with the points a hand moves under every preset but `no
 
 ## Levels 6 and 7 read the rules
 
-Part one, written before the first arena run of this entry and holding no number of one. Parts two (the exploration) and three (the
+Part one, written before the first arena run of this entry and holding no number of one. Part two (the exploration) and part three (the
 judged runs and the verdict) follow it.
 
 ### The question
@@ -395,6 +395,33 @@ this order, each on both ranges:
    rules); no other value of any level moves.
 
 Stop conditions: the setup check of the threshold rule fails; rule 1 finds any difference.
+
+## Levels 6 and 7 read the rules: the exploration (part two)
+
+Played with the commands of part one on the exploration range `--first=4000 --seeds=20000` (seeds 4000 .. 23999, 80 000 hands a player
+under each rules), Release arena, the commit of part one (`081a0b5`) with this entry's code, Apple M4 Pro; the range is spent for
+exploration only. First, the determinism check of the arena on 200 seeds of the same matrix: the text at `--jobs=1` and at `--jobs=0`
+has no difference (`cmp`). Players: `[1]` Normal, `[2]` level 6 and `[3]` level 7, both with the gate off (`planWorthMin=0`), against
+three Normal. Normal reads 0.00 under every rules, 24.95 % wins.
+
+| rules (hash) | ratio | level 6 points a hand | level 7 points a hand | level 6 wins % | level 7 wins % |
+|--------------|-------|-----------------------|-----------------------|----------------|----------------|
+| `no-one-suit` (`697c832cdc19083b`) | r0 1000 | -8.37 +- 0.73 | -6.82 +- 0.84 | -4.54 +- 0.17 | -5.32 +- 0.23 |
+| `one-suit-points` (`0a194ae53b0ed71b`) | r1 1333 | +3.49 +- 0.82 | +6.10 +- 0.93 | -4.54 +- 0.17 | -5.31 +- 0.23 |
+| `classic` (`c54865f1b66b5faf`) | r2 1667 | +6.33 +- 1.01 | +8.86 +- 1.11 | -4.54 +- 0.17 | -5.31 +- 0.23 |
+
+Every cell is marked `significant`. The steps of the threshold rule:
+
+1. **The setup holds.** On the classic both levels are above Normal (+6.33 and +8.86, intervals above 0) and on `no-one-suit` both are
+   below (-8.37 and -6.82, intervals below 0); the measurement is the one the entry rests on.
+2. **The fixture pays:** level 6 is +3.49 +- 0.82 and level 7 is +6.10 +- 0.93, both intervals above 0.
+3. **The threshold** is the middle of r0 and r1, (1000 + 1333) / 2 = 1166.5, to the nearest 50 permille: **1150**. The initial value of
+   the code was 1500, so `kPlanWorthMinPermille` moves to 1150 in the commit of this part (the fixture's gate cases at 1250 and 1500
+   keep their answers: 1333 pays at 1250 and at 1150 and does not at 1500).
+
+The fixture's leads are 55 % (level 6) and 69 % (level 7) of the classic's, so a line worth a third more than its twin still pays the
+plan about two thirds of what the classic pays, and the price in wins is the same under every rules (the plan plays the same hands;
+only their payment moves). `hong-kong` is not measured, as part one says.
 
 ## Not measured
 

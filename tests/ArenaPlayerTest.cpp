@@ -138,7 +138,7 @@ namespace BECore::Mahjong::Arena {
         LevelProfile sevenAt = kLevel7Profile;
         sevenAt.planWorthMin = 1500;
         EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, sevenAt);
-        EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, kLevel7Profile) << "1500 is the shipped threshold";
+        EXPECT_EQ(PlayerOfSpec(Format("7:planWorthMin={}", kPlanWorthMinPermille).c_str()).profile, kLevel7Profile);
         EXPECT_TRUE(Contains(ErrorOf(Format("7:planWorthMin={}", kPlanWorthMinMax + 1).c_str()), "planWorthMin"));
     }
 

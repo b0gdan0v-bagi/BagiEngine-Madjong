@@ -573,7 +573,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     // The three ratios the threshold rule of `docs/rule-effects.md` reads: r0 = 1000 (`no-one-suit`), r1 = 1333 (this file), r2 = 1667
-    // (the classic). The thresholds follow from them: the middle of r0 and r1 is 1150, of r1 and r2 1500 (nearest 50).
+    // (the classic). The thresholds follow from them: the middle of r0 and r1 is 1150, of r1 and r2 1500 (nearest 50);
+    // the exploration put the shipped one at 1150.
     TEST(RuleQuestionsTest, TheMeasurementFixtureIsAPresetFileBetweenNoOneSuitAndTheClassic) {
         const Path file = Path(__FILE__).Parent() / "arena_rules" / "one-suit-points.xml";
         const std::expected<RulePreset, String> preset = Tools::ResolveRulesOption(file.View());
@@ -600,11 +601,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(payoffs.withLine, WinPayoff(40, false, WinSource::Discard, preset->rules));
         EXPECT_EQ(payoffs.withoutLine, WinPayoff(30, false, WinSource::Discard, preset->rules));
         EXPECT_EQ(RatioPermille(payoffs), 1333);
+        EXPECT_TRUE(OneSuitPaysAtLeast(preset->rules, kPlanWorthMinPermille)) << "the shipped threshold pays on the fixture";
         EXPECT_TRUE(OneSuitPaysAtLeast(preset->rules, 1250));
         EXPECT_FALSE(OneSuitPaysAtLeast(preset->rules, 1500));
         PlanWorthGate gate;
         EXPECT_TRUE(gate.Pays(preset->rules, 1250));
         EXPECT_FALSE(gate.Pays(preset->rules, 1500));
+        EXPECT_FALSE(OneSuitPaysAtLeast(ShippedRules("no-one-suit"), kPlanWorthMinPermille));
+        EXPECT_TRUE(OneSuitPaysAtLeast(ShippedRules("classic"), kPlanWorthMinPermille));
         EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(ShippedRules("no-one-suit"))), 1000);
         EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(ShippedRules("classic"))), 1667);
     }
