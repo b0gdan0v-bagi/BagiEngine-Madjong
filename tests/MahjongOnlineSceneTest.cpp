@@ -24,7 +24,7 @@ namespace BECore::Mahjong::Tests {
         constexpr float kKeyAir = 4.0f;
 
         void PressKeyboard(SDL_Keycode key, bool shift = false, bool repeat = false) {
-            SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_KMOD_LSHIFT : SDL_KMOD_NONE, repeat);
+            SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_Keymod{SDL_KMOD_LSHIFT} : SDL_Keymod{SDL_KMOD_NONE}, repeat);
         }
 
         void PressWith(SDL_Keycode key, SDL_Keymod mod) {

@@ -173,7 +173,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         void PressKeyboard(SDL_Keycode key, bool shift = false) {
-            SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_KMOD_LSHIFT : SDL_KMOD_NONE, false);
+            SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_Keymod{SDL_KMOD_LSHIFT} : SDL_Keymod{SDL_KMOD_NONE}, false);
             Frames(1);
         }
 

@@ -76,7 +76,7 @@ namespace BECore::Mahjong::Tests {
             if (GetParam() == PressWay::Back) {
                 EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack());
             } else {
-                SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+                SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
             }
             EXPECT_EQ(_quits.quits, 0);
         }
@@ -109,7 +109,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_EQ(RulesPageShown(), 2);
 
-        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, true);
+        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, true);
         Draw();
         EXPECT_TRUE(_game->IsRulesOpen()) << "a held Escape is not a new press";
 

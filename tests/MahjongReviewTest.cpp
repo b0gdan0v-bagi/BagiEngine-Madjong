@@ -105,7 +105,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         void PressEscape() {
-            SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_KMOD_NONE, false);
+            SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
             Draw();
         }
 

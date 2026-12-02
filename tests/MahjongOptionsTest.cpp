@@ -473,7 +473,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(_game->GetHintsMode(), mode);
             EXPECT_EQ(Var("hintsChoice"), HintsModeText(mode).data());
             for (const char* other : {"HintsOff", "HintsHints", "HintsCoach"}) {
-                EXPECT_EQ(Selected("Options", other), other == segment) << other;
+                EXPECT_EQ(Selected("Options", other), StringView(other) == segment) << other;
             }
         }
         EXPECT_FALSE(_game->HintsOn());
