@@ -1645,11 +1645,11 @@ of the hand), so they are the ceilings to read; the report's final line (`larges
    the judged run on two ranges not in the spent list (the rule: the plan's points a hand over all hands against level 7, paired, the
    threshold +1, wins % as the price, three random seats reported).
 2. **Stage 3, danger inside the plan: no** (the bound of 0.25 above; the ceiling of the rule is not one). **Claims: no.**
-3. **Stage 3, a stricter hand after discard N as the stand-in of "do not turn on late": maybe, after stage 2**, and only if the leave
+3. (Superseded by the owner's decision of 2026-12-02, see "The leave probe (stage 2)", item 3.) **Stage 3, a stricter hand after discard N as the stand-in of "do not turn on late": maybe, after stage 2**, and only if the leave
    probe leaves something: the ceiling of late turn-on is 1.13 for level 7 (N >= 1..3) but 0.62 at best for level 6, a hand that turns on
    late is in the leave sets too (the overlap), and the stand-in is a rule of the hand, not of the memory, that must be tried as a probe
    (the first candidate N = 3 or 4, the discard numbers at which the late bins turn negative).
-4. If no leave cell holds in stage 2 (below +1 against level 7 on the judged range), no level 8 is built on the plan and the next step
+4. (Superseded by the same decision: stage 2 stopped at the exploration, no level 8 is built on leaving a far plan.) If no leave cell holds in stage 2 (below +1 against level 7 on the judged range), no level 8 is built on the plan and the next step
    is `mahjong-hand-plan-search`.
 
 **Ranges spent by this run:** `--first=4000 --seeds=60000` for level 7 and level 6 (exploration; still reusable for exploration).
