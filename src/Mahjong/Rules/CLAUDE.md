@@ -13,7 +13,7 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 
 ## The files
 
-`config/rules/MahjongRules<Name>.xml`, one preset each (the stem has to be unique under `config/`, which the engine scans as a whole): `classic`, the house variants `no-one-suit`, `no-east-factor`, `no-calling`, `classic-flowers` (the classic with the flower and season tiles) and `hong-kong` (fan: `docs/rules-hong-kong.md`). A new shipped preset also needs its row of words (`../Table/RulePresetWords.h`).
+`config/rules/MahjongRules<Name>.xml`, one preset each (the stem has to be unique under `config/`, which the engine scans as a whole): `classic`, the house variants `no-one-suit`, `no-east-factor`, `no-calling`, `classic-flowers` (the classic with the flower and season tiles) and `hong-kong` (fan: `docs/rules-hong-kong.md`). A new shipped preset also needs its row of words (`../Table/RulePresetWords.h`) and a room code at the end of the table of `../Online/OnlineWire.h`.
 
 - **Compiled in:** the root `CMakeLists.txt` writes their text into `Generated/MahjongRulePresetFiles.h`, because the tools have no content roots and the room server's image holds the executable only. The game reads none through `ConfigManager`; an edit needs a build (which configures again by itself).
 - **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers and the switch `flowers` as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic). The element `table` changes the base's score table (below).

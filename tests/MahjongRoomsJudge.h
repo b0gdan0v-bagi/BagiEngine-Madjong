@@ -248,7 +248,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The public options of a room: only the keys the game names public, each a boolean or an integer. @p where names the place in an offence.
         inline void CheckPublicOptions(JsonView options, const String& where, Offences& offences) {
-            if (!CheckKeys(options, where, {}, {"hands", "level", "hintsAllowed"}, offences)) {
+            if (!CheckKeys(options, where, {}, {"hands", "level", "hintsAllowed", "rulesCode"}, offences)) {
                 return;
             }
             String key;

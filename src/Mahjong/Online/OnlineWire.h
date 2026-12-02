@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Mahjong/Game/MahjongSettings.h>
+
 namespace BECore::Mahjong {
 
     /// The name a room server registers the game under (`create_room {game}`).
@@ -17,7 +19,30 @@ namespace BECore::Mahjong {
     inline constexpr StringView kHandsOptionKey = "hands";
     inline constexpr StringView kLevelOptionKey = "level";
 
-    /// An option of `Start`, the name of a rule preset. `Info()` does not list it: the lobby carries booleans and integers only.
+    /// An option of `Start`, the name of a rule preset. `Info()` does not list it: the lobby carries booleans and integers only, so who has
+    /// not started learns the rules from `kRulesCodeKey`.
     inline constexpr StringView kRulesOptionKey = "rules";
+
+    /// The public option of `Start` that says the preset of `kRulesOptionKey` as a number. Additive: a `Start` without it is accepted and a
+    /// lobby without it does not say.
+    inline constexpr StringView kRulesCodeKey = "rulesCode";
+
+    /// The preset of each code, the index being the code. The codes are the wire's: append only.
+    inline constexpr StringView kRulesByCode[] = {kClassicRulesName, "classic-flowers", "hong-kong", "no-one-suit", "no-east-factor", "no-calling"};
+
+    /// The code of that preset; none for a name that has none.
+    [[nodiscard]] inline Optional<int> RulesCodeOf(StringView preset) noexcept {
+        for (size_t code = 0; code < std::size(kRulesByCode); ++code) {
+            if (kRulesByCode[code] == preset) {
+                return static_cast<int>(code);
+            }
+        }
+        return std::nullopt;
+    }
+
+    /// The preset of that code, a static text; empty for a number that is no code. Any number a client sent may be asked.
+    [[nodiscard]] constexpr StringView RulesNameOfCode(int64_t code) noexcept {
+        return code >= 0 && static_cast<uint64_t>(code) < std::size(kRulesByCode) ? kRulesByCode[code] : StringView();
+    }
 
 }  // namespace BECore::Mahjong

@@ -13,7 +13,7 @@ What a header does is in the header; this table keeps only the contracts.
 | `TablePalette`, `UiPalette.h` | the colours the table paints itself, from tokens of `config/UIThemes.xml` (a missing token is `kMissingTokenColor`); the marks are constants, since they sit on tiles no theme changes. The UI style: `config/CLAUDE.md`, "UI style" |
 | `TableLook` | the felt pixels; no random generator, so the same every run |
 | `SeatName`, `SeatPlates` | **the one definition** of how a seat is named (`SeatWho`: every sentence that names a seat takes one), of the seat at the bottom (`BottomSeat`) and of whose turn it is (`TurnSeat`). What the table marks a seat with is `MakeSeatPlateFacts` (no strings: asked in every frame); `SeatPlateText` and `CenterPanelText` are the HUD's words only |
-| `RulePresetWords` | the presets a player is offered, in the order of the lists on screen, and the one way a screen names one (`RulePresetName`). **A new shipped preset needs a row here** and its two strings |
+| `RulePresetWords` | the presets a player is offered, in the order of the lists on screen, and the one way a screen names one (`RulePresetName`). **A new shipped preset needs a row here**, its two strings and a room code (`../Online/OnlineWire.h`) |
 | `HintCard` | the coach's card; numbers from `Game/ComputerExplain.h` or the note, never a plural form: a number follows a colon |
 | `Coach` | `CoachLedger` records only while enabled and with one person at the table |
 | `HandReview` | replays a match log with an `IReplayWatcher`, so a view is the live one and no other seat's hand is read; the last hand by default, finished or not; a log that does not replay gives its `ReplayError` |

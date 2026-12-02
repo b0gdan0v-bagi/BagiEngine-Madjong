@@ -2,6 +2,7 @@
 #include <Common/Require.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <Rooms/RoomProtocol.h>
 #include <gtest/gtest.h>
@@ -107,6 +108,56 @@ namespace BECore::Mahjong::Tests {
             for (const char* name : kPresets) {
                 EXPECT_NE(started.error().message.find(name), String::npos) << started.error().message.c_str();
             }
+            EXPECT_EQ(game.GetStateVersion(), version) << options;
+            EXPECT_EQ(ViewTextOf(game, 0), before) << options;
+        }
+    }
+
+    TEST(MahjongSeatedRulesTest, TheCodesOfThePresetsKeepTheirPlacesAndEveryShippedPresetHasOne) {
+        // a code is on the wire: a new preset goes to the end
+        constexpr StringView kPinned[] = {"classic", "classic-flowers", "hong-kong", "no-one-suit", "no-east-factor", "no-calling"};
+        ASSERT_EQ(std::size(kRulesByCode), std::size(kPinned));
+        for (int code = 0; code < static_cast<int>(std::size(kPinned)); ++code) {
+            EXPECT_EQ(RulesNameOfCode(code), kPinned[code]);
+            EXPECT_EQ(RulesCodeOf(kPinned[code]), Optional<int>(code)) << code;
+        }
+        ASSERT_FALSE(ShippedRulePresets().empty());
+        EXPECT_EQ(ShippedRulePresets().size(), std::size(kRulesByCode));
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            EXPECT_TRUE(RulesCodeOf(preset.name.ToStringView()).has_value()) << preset.name.ToStringView().data();
+        }
+        EXPECT_FALSE(RulesCodeOf("my-house").has_value());
+        EXPECT_FALSE(RulesCodeOf("").has_value());
+        EXPECT_TRUE(RulesNameOfCode(-1).empty());
+        EXPECT_TRUE(RulesNameOfCode(static_cast<int64_t>(std::size(kRulesByCode))).empty());
+    }
+
+    TEST(MahjongSeatedRulesTest, AStartIsAcceptedWithTheCodeOfThePresetItPlaysAndWithNone) {
+        const Pair<const char*, const char*> cases[] = {
+            {R"({"rules":"hong-kong","rulesCode":2})", "hong-kong"},
+            {R"({"rules":"hong-kong"})", "hong-kong"},
+            {R"({"rules":"classic","rulesCode":0})", "classic"},
+            {R"({"rulesCode":0})", "classic"},
+        };
+        for (const auto& [options, name] : cases) {
+            MahjongSeatedGame game = RoomOf("no-calling");
+            ASSERT_TRUE(StartWith(game, options).has_value()) << options;
+            EXPECT_EQ(RulesNameOf(game.GetMatch().GetSettings()), StringView(name)) << options;
+        }
+    }
+
+    TEST(MahjongSeatedRulesTest, ACodeThatIsNotThatOfThePresetPlayedIsRefusedByNameAndChangesNothing) {
+        MahjongSeatedGame game = RoomOf("no-calling");
+        const String before = ViewTextOf(game, 0);
+        const uint64_t version = game.GetStateVersion();
+        for (const char* options :
+             {R"({"rules":"hong-kong","rulesCode":0})", R"({"rules":"classic","rulesCode":2})", R"({"rulesCode":2})", R"({"rules":"hong-kong","rulesCode":"2"})",
+              R"({"rules":"hong-kong","rulesCode":2.5})", R"({"rules":"hong-kong","rulesCode":true})", R"({"rules":"hong-kong","rulesCode":null})", R"({"rules":"hong-kong","rulesCode":[2]})",
+              R"({"rulesCode":-1})", R"({"rulesCode":6})", R"({"rules":"hong-kong","rulesCode":4294967298})", R"({"rulesCode":18446744073709551615})"}) {
+            const std::expected<void, ControlError> started = StartWith(game, options);
+            ASSERT_FALSE(started.has_value()) << options;
+            EXPECT_EQ(started.error().code, ControlErrors::kInvalidParams) << options;
+            EXPECT_NE(started.error().message.find("'rulesCode'"), String::npos) << started.error().message.c_str();
             EXPECT_EQ(game.GetStateVersion(), version) << options;
             EXPECT_EQ(ViewTextOf(game, 0), before) << options;
         }

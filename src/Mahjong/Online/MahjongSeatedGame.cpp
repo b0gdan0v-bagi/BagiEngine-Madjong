@@ -45,7 +45,7 @@ namespace BECore::Mahjong {
 
     SeatedGameInfo MahjongSeatedGame::Info() {
         // Every member sees these options of the host in the lobby, before the start
-        return SeatedGameInfo{String(kSeatedGameName), kSeatCount, {String(kHandsOptionKey), String(kLevelOptionKey), String(kHintsAllowedKey)}};
+        return SeatedGameInfo{String(kSeatedGameName), kSeatCount, {String(kHandsOptionKey), String(kLevelOptionKey), String(kHintsAllowedKey), String(kRulesCodeKey)}};
     }
 
     int MahjongSeatedGame::GetSeatCount() const {
@@ -100,6 +100,14 @@ namespace BECore::Mahjong {
         MahjongSettings settings;
         if (const std::expected<void, ControlError> read = ReadRulesOption(options, kRulesOptionKey, kRulesOptionKey, settings); !read) {
             return read;
+        }
+        // The lobby has shown this number to everyone as the rules of the room: one that names other rules must not be played
+        if (FindParam(options, kRulesCodeKey)) {
+            const Optional<int64_t> code = GetParamInt(options, kRulesCodeKey);
+            const Optional<int> played = RulesCodeOf(RulesNameOf(settings));
+            if (!code || !played || *code != *played) {
+                return InvalidParams(Format("'{}' has to be the code of the rules preset '{}', or absent", kRulesCodeKey, RulesNameOf(settings)));
+            }
         }
 
         // Every option is read and checked: from here on a failure of the match leaves the previous one in place.
