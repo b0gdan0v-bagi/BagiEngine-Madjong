@@ -5,6 +5,8 @@ The three house variants of `config/rules/` and the classic with flowers, each a
 Normal computer player,** except the section "Levels 1, 6 and 7 under each preset", which plays those levels and gives each as its
 difference against Normal. Normal reads the rules from its view but is tuned for none of the presets, and its measured constants are the
 classic's, so a page of numbers says what a rule does to a table that Normal plays, not how people who adapt to it would play.
+The sixth preset, `hong-kong` (fan, a table of its own, a minimum), is not in the tables below: it changes the scoring itself, so it is
+measured on its own page, `docs/rules-hong-kong.md` ("The computer players under the preset").
 
 | Preset | What differs from the classic | Hash measured |
 |--------|-------------------------------|---------------|
@@ -297,5 +299,5 @@ The plan of levels 6 and 7 was not measured as a player that adapts to a preset:
 whether a plan that knows the preset (one that leaves the one-suit plan when its double is gone) would hold the speed player's points
 is open; that is the followup the verdict above asks for. The plan study per class of hand, which says on which hands a plan
 gains, was played on the classic only (`docs/bot-search.md`, "Whole-hand plans: the study"; under the other presets it is the entry
-`mahjong-arena-plan-study-rule-sets`), and the weights of level 7 are the classic's. Hong Kong and riichi presets do not exist yet; a
+`mahjong-arena-plan-study-rule-sets`), and the weights of level 7 are the classic's. Hong Kong is shipped (`docs/rules-hong-kong.md`), riichi is not; a
 preset added later adds its rows to the tables of the section above by the same commands with its name in `--matrix`.

@@ -67,7 +67,7 @@ and the defaults in arguments. What stays C++: "What stays C++".
 
 ### What each preset changes
 
-Every shipped preset is a change of values only; none changes a pattern, a condition or a formula.
+Every shipped preset but `hong-kong` is a change of values only; none of them changes a pattern, a condition or a formula.
 
 | Preset | Changes against the classic | Hash |
 |--------|-----------------------------|------|
@@ -76,6 +76,7 @@ Every shipped preset is a change of values only; none changes a pattern, a condi
 | `no-east-factor` | `eastPaymentFactor` 1 | `c544ddf1b66842c0` |
 | `no-calling` | `play.callingRequired` false | `43d44c2b963a62c8` |
 | `classic-flowers` | `flowers` true (the 144-tile set, so `Bonus`, `OwnBonus` and `RoundBonus` lines occur) | `a976d7f89641ae6c` |
+| `hong-kong` | fan as `doubles`, a table of its own (`totals`, `payment`, rows), `flowers`, minimum 8 points = 3 fan (`docs/rules-hong-kong.md`) | `18c75ac933e7d05e` |
 
 ### Every reader of the rules
 
@@ -178,7 +179,7 @@ scope has not is a load error ("unknown level"), never a null read.
 | Level | Fields | Declared in |
 |-------|--------|-------------|
 | `rules` | the reflected `RuleSet` (`rules.points.win`, `rules.doubles.*`, `rules.limitHands.*`, `rules.play.*`, `rules.rounding`, `rules.obviousCopies`, ...) | every scope |
-| `hand` | `won`, `source`, `loose`, `lastLiveTile`, `winning` (a tile), `seatWindTile`, `roundWindTile`, `seatWindNumber`, `roundWindNumber`, `callingDeclared`, `callingAtDiscardCount`, `onlyWinningTile`, `visibleWinningCopies`, `suits` (how many), `honours`, `sevenPairs`, `thirteenOrphans`, `held` (tiles, melds included), `readings` (list of readings, for limit rows) | line and limit scopes |
+| `hand` | `won`, `source`, `loose`, `lastLiveTile`, `winning` (a tile), `seatWindTile`, `roundWindTile`, `seatWindNumber`, `roundWindNumber`, `callingDeclared`, `callingAtDiscardCount`, `onlyWinningTile`, `visibleWinningCopies`, `suits` (how many), `honours`, `sevenPairs`, `thirteenOrphans`, `openMelds` (melds made by a claim: a concealed kong is none, nor is a set a winning discard completes), `flowers`, `seasons` (the seat's bonus tiles of each sort), `held` (tiles, melds included), `readings` (list of readings, for limit rows) | line and limit scopes |
 | `lines` | `points`: the sum of the point lines written before this row | line scopes |
 | `set` | `kind`, `concealed`, `first` (a tile) | set rows |
 | `tile` | the pair or the bonus tile | pair and bonus rows |
@@ -305,7 +306,7 @@ reading was exported for the run.
 
 | Comparison | Over | Mismatches |
 |------------|------|------------|
-| every reading: kind, tile, points, doubles of each line in order, points, doubles, raw, score; and `ScoreSeat` with the limit hand | 98 853 inputs, each under its own rules, the five shipped presets, a rule set with every number moved and one with every limit hand off: 790 824 inputs scored, 845 552 readings, 3 991 653 lines | 0 |
+| every reading: kind, tile, points, doubles of each line in order, points, doubles, raw, score; and `ScoreSeat` with the limit hand | 98 853 inputs, each under its own rules, the five shipped presets that read the classic's table (`hong-kong` is not in `kGoldenRuleSets`: `HongKongScoreTest` holds it), a rule set with every number moved and one with every limit hand off: 790 824 inputs scored, 845 552 readings, 3 991 653 lines | 0 |
 | `TotalsOf`: raw and score | 21 420 cases of points up to `INT_MAX`, doubles up to `INT_MAX`, limits from `INT_MIN` to `INT_MAX`, six roundings (12 264 saturated, 17 403 above the cap) | 0 |
 | `Settle` | 100 000 random score sets, winners (19 968 drawn), Easts and factors, seed 20261203 | 0 |
 | `WinPayoff`, `NotWinningValue` from the payment formula | 16 016 and 48 048 cases, every East factor | 0 |
@@ -377,7 +378,7 @@ into the programs like the rest of the file. `&&` and `<` are XML-escaped in an 
     <limits>
       <limit kind="ThirteenOrphans" when="rules.limitHands.thirteenOrphans &amp;&amp; hand.thirteenOrphans" score="total.cap" />
     </limits>
-    <totals raw="..." cap="..." score="..." />
+    <totals raw="..." cap="..." score="..." unit="points|fan" />
     <payment amount="..." />
     <win may="..." minimumAsked="..." minimumMet="..." />
     <claim chow="..." robKong="..." />
@@ -421,8 +422,8 @@ own, which a test per shipped preset holds it to.
 
 `RulesHash` is the walk over the names and values of `RuleSet`, then, **only when the table is not the one the shipped hashes were
 made with** (the digest of its canonical text against one pinned in C++), mixes in that text: group, kind, tile and the printed form
-of each formula in row order, the limit rows, the totals, the formulas of the payment, the win and the claims. So the
-five shipped hashes above stay, a comment or a changed layout moves nothing, a changed formula or row order is another identity, and
+of each formula in row order, the limit rows, the totals (and their `unit` when it is `fan`: a table in `points` writes no line for it), the formulas of the payment, the win and the claims. So the
+hashes above of the presets on the classic's table stay, a comment or a changed layout moves nothing, a changed formula or row order is another identity, and
 an edit of the classic table moves every hash, which the pinning test refuses, as a changed value does. The digest is an identity,
 not a rule. **No change of the log, save or wire format**: they carry the name and the hash; a log older than the preset member
 reads as the classic. No owner question comes out of this.
@@ -507,7 +508,7 @@ away, so compare the two columns with each other, not with the table above. The 
 | `MatchLogGoldenTest` | classic | 10 real old logs read; 4 of them replay as far as they go, with 3 settlements in all |
 | `ComputerLevelTest`, `ArenaClassicRulesTest`, `ArenaReportJsonTest`, `ArenaChartsRunTest`, `AnalyzerReportTest` | classic | the computer's scores and report bytes |
 
-Their recorded bytes are the classic's; the four other presets had none, and whole played hands are no source of limit hands (the
+Their recorded bytes are the classic's; the other presets had none, and whole played hands are no source of limit hands (the
 800 hands of the probe's computer matches had none).
 
 ### What is recorded
@@ -515,7 +516,7 @@ Their recorded bytes are the classic's; the four other presets had none, and who
 The records are in `tests/golden/rules/`, written from the C++ rules (`SOURCE.txt` there names the product commit, the engine
 commit and what wrote each file) and read by `tests/RulesGolden*Test.cpp` and `tests/ArenaRulesGoldenTest.cpp`.
 
-**The rule sets**, 32 (`kGoldenRuleSets` of `tests/RulesGoldenSupport.h`): the five shipped presets and 27 variant files of values
+**The rule sets**, 32 (`kGoldenRuleSets` of `tests/RulesGoldenSupport.h`): the five shipped presets of the classic's table (not `hong-kong`) and 27 variant files of values
 over the classic (`presets/`), so they read before and after the switch: each limit switch off and all of them off; no chow; no
 robbing; minimum 30, 60 and 300, each with and without the declaration; each of the three set doubles off alone; every number moved
 off the classic (which shows a formula that holds a number of its own); every number 0; every number at its bound.
@@ -528,7 +529,7 @@ off the classic (which shows a formula that holds a number of its own); every nu
 | readers | `readers.txt` | per rule set and pair of winds the tiles `IsValueTile` names and what `WindMarkOf` answers | line by line |
 | conditions | `conditions/` | per rule set 48 seeded hands (one in eight under a limit of 20) played by the test's own chooser, with a seat that never declares: the phase, the seats asked and the legal actions of all four seats at every state, and the settlement; 17 positions laid out by hand where a condition decides (54 position and rule set records) | a hash per hand, the whole text of 6 hands and of the positions |
 | match logs | `logs/` | 23 stored logs with their breakdowns: two matches of eight hands per shipped preset, the last hand of a match for each of the 12 limit hands and for a robbed kong | each replays to its end and echoes the stored bytes after the first line |
-| arena reports | `arena/`, and `golden/arena_classic_rules.txt` for the classic | per rule set of `classic-flowers`, `no-calling`, `no-east-factor`, `no-one-suit` and `min-60` easy, normal and the own-draws knobs on 4 seeds and a search player on 1; a matrix over the shipped presets and `min-60`; a paired (`no-calling`) and an unpaired (`classic-flowers`) rules comparison with the classic | byte for byte, at one job and at several |
+| arena reports | `arena/`, and `golden/arena_classic_rules.txt` for the classic | per rule set of `classic-flowers`, `no-calling`, `no-east-factor`, `no-one-suit` and `min-60` easy, normal and the own-draws knobs on 4 seeds and a search player on 1; a matrix over the five presets of the classic's table and `min-60`; a paired (`no-calling`) and an unpaired (`classic-flowers`) rules comparison with the classic | byte for byte, at one job and at several |
 
 - **What the records do not reach:** a robbing window opens in no seeded hand (the positions and a log hold it); a minimum of 300 is
   reached by a played hand about never, so its wins are the positions'; the logs are of shipped presets only (a log names a preset);

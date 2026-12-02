@@ -28,6 +28,12 @@ namespace BECore::Mahjong {
               Pair,     // the pair of the reading asked about
               Winning)  // the winning tile
 
+    /// What the doubles of a table's lines count. A table in `Fan` has no points of its own: `totals.raw` is the table of fan to points.
+    /// No formula reads it; it says how a line and a hand are written (`Table/`).
+    CORE_ENUM(ScoreUnit, uint8_t,
+              Points,  // the lines carry points and doubles
+              Fan)     // the doubles of a line are fan
+
     /// A formula of a table: what it computes and the text it was compiled from (empty when the data gave none).
     template <typename T>
     struct ScoreFormula {
@@ -93,6 +99,8 @@ namespace BECore::Mahjong {
         /// In priority order: a winner scores the first row that holds
         Vector<ScoreLimitRow> limits;
         ScoreTotalFormulas totals;
+        /// Part of the canonical text only when it is `Fan`, so a table in points has the digest it had before the unit existed
+        ScoreUnit unit = ScoreUnit::Points;
         /// What one seat gives another after a won hand, asked of every ordered pair of seats (`Settle`)
         ScoreFormula<int32_t> payment;
         ScoreWinFormulas win;
@@ -120,6 +128,12 @@ namespace BECore::Mahjong {
     /// The table `rules` score by: their own, else the classic's. Null only when the classic's does not read, and such rules are not
     /// playable. Defined in `Rules/`.
     [[nodiscard]] const ScoreRuleTable* ScoreTableOf(const RuleSet& rules) noexcept;
+
+    /// What the doubles of the lines of `rules` count; `Points` for rules with no table of their own that says otherwise.
+    [[nodiscard]] inline ScoreUnit ScoreUnitOf(const RuleSet& rules) noexcept {
+        const ScoreRuleTable* const table = ScoreTableOf(rules);
+        return table != nullptr ? table->unit : ScoreUnit::Points;
+    }
 
     /// The scope the formulas of the rows of `group` are compiled against.
     [[nodiscard]] ScoreScope ScoreScopeOf(ScoreGroup group) noexcept;

@@ -3,6 +3,7 @@
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/ScoreHand.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/OwnDrawsTestSupport.h>
@@ -191,7 +192,8 @@ namespace BECore::Mahjong::Tests {
                         const ScoreBreakdown scored = ScoreSeat(input);
                         const int points = SetPointsOf(preset.rules, kind, concealed, tile);
                         EXPECT_EQ(points, LinePoints(scored, ScoreKind::Pung) + LinePoints(scored, ScoreKind::Kong));
-                        EXPECT_EQ(points > 0, kind != MeldKind::Chow);
+                        // A preset of fan has no line worth points (`hong-kong`): its sets are worth nothing here.
+                        EXPECT_EQ(points > 0, kind != MeldKind::Chow && preset.rules.points.openSimplePung > 0);
                     }
                 }
             }
@@ -409,6 +411,31 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
+    }
+
+    // ----- the fan of a table in fan -----
+
+    namespace {
+
+        const RuleSet& HongKongRules() {
+            static const RuleSet rules = HongKongSettings().rules;
+            return rules;
+        }
+
+    }  // namespace
+
+    TEST(RuleQuestionsTest, TheFanOfAScoreIsTheLeastFanWhosePointsReachItAndTheCapIsWhereTheTableStops) {
+        // 0 1 2 8 16 24 32 48 64 96 128 192 256 384 for 0..13 fan, more pays the last
+        EXPECT_EQ(CapFanOf(HongKongRules(), kLimit), 13);
+        EXPECT_EQ(FanOfScore(HongKongRules(), kLimit, 0), 0);
+        EXPECT_EQ(FanOfScore(HongKongRules(), kLimit, 8), 3);
+        EXPECT_EQ(FanOfScore(HongKongRules(), kLimit, 9), 4) << "between two entries: the next";
+        EXPECT_EQ(FanOfScore(HongKongRules(), kLimit, 128), 10);
+        EXPECT_EQ(FanOfScore(HongKongRules(), kLimit, 384), 13);
+        EXPECT_EQ(FanOfScore(HongKongRules(), kLimit, 100000), 13) << "a score no fan reaches is the cap";
+        // A lower limit clamps the table: 100 is reached by 10 fan (128, cut to 100) and nothing gives more
+        EXPECT_EQ(CapFanOf(HongKongRules(), 100), 10);
+        EXPECT_EQ(FanOfScore(HongKongRules(), 100, 100), 10);
     }
 
 }  // namespace BECore::Mahjong::Tests

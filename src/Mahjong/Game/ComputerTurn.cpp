@@ -6,6 +6,7 @@
 #include <Mahjong/Game/ComputerWeights.h>
 #include <Mahjong/Game/DiscardDanger.h>
 #include <Mahjong/Game/OwnDraws.h>
+#include <Mahjong/Game/WaitReach.h>
 
 namespace BECore::Mahjong {
 
@@ -17,6 +18,23 @@ namespace BECore::Mahjong {
         constexpr int kAboveWorstShanten = 2 * kSetsInHand + 1;
         /// The tiles a concealed kong takes out of the hand: all four copies (an upgraded kong takes the one drawn tile).
         constexpr int kConcealedKongTiles = kCopiesPerTile;
+
+        /// The unseen copies of `winning`; nullopt when it is empty.
+        Optional<int> UnseenCopiesOf(const TableView& view, const Vector<Tile>& winning) {
+            if (winning.empty()) {
+                return std::nullopt;
+            }
+            int copies = 0;
+            for (const Tile tile : winning) {
+                copies += UnseenCopies(view, tile);
+            }
+            return copies;
+        }
+
+        /// `UnseenWinningCopies` of the tiles whose win the rules accept only (`WinningTilesReaching`).
+        Optional<int> UnseenReachingCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
+            return UnseenCopiesOf(view, WinningTilesReaching(view, counts, meldCount, meldTiles));
+        }
 
         /// The danger number (`Danger`) of every kind, all 0 unless `readDanger` and some opponent has declared: one table per decision,
         /// and the one place the knob is looked at, so with no knob or no declared opponent every danger compares equal.
@@ -73,7 +91,7 @@ namespace BECore::Mahjong {
 
         /// Step 2 and 4: the discard that declares the calling hand (`declaring`), or keeps the declared hand waiting.
         Optional<HandAction> ChooseWaitingDiscard(const TableView& view, MahjongRng& rng, bool declaring, const LevelProfile& profile) {
-            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, declaring, profile.readDanger);
+            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, declaring, profile.readDanger, profile.waitsReachMinimum);
             if (waiting.empty()) {
                 return std::nullopt;
             }
@@ -94,7 +112,7 @@ namespace BECore::Mahjong {
         /// Step 2 with `ownDrawsPickWait`: the discard that declares the calling hand and has the best expected value (no rng: ties are
         /// `ValueWaits`' order).
         Optional<HandAction> ChooseValuedDeclaration(const TableView& view, const LevelProfile& profile) {
-            const Vector<DiscardValue> waits = ValueWaits(view, OwnDrawsModel{.discardWins = profile.ownDrawsDiscardWins});
+            const Vector<DiscardValue> waits = ValueWaits(view, OwnDrawsModel{.discardWins = profile.ownDrawsDiscardWins, .waitsReachMinimum = profile.waitsReachMinimum});
             if (waits.empty()) {
                 return std::nullopt;
             }
@@ -124,7 +142,7 @@ namespace BECore::Mahjong {
             if (view.own.callingDeclared) {
                 return std::nullopt;
             }
-            const Vector<DiscardValue> now = ValueWaits(view, OwnDrawsModel{.discardWins = profile.ownDrawsDiscardWins});
+            const Vector<DiscardValue> now = ValueWaits(view, OwnDrawsModel{.discardWins = profile.ownDrawsDiscardWins, .waitsReachMinimum = profile.waitsReachMinimum});
             const Vector<DiscardValue> later = ValueLater(view, OwnDrawsModel{.depth = profile.ownDrawsDeclareDepth, .discardWins = profile.ownDrawsDiscardWins});
             if (now.empty() || later.empty() || now.front().expected >= later.front().expected) {
                 return std::nullopt;
@@ -269,14 +287,14 @@ namespace BECore::Mahjong {
         }
 
         /// Whether `tile` is a listed discard that leaves the hand waiting, undeclared.
-        bool LeavesWaiting(const TableView& view, Tile tile) {
-            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false);
+        bool LeavesWaiting(const TableView& view, Tile tile, bool waitsReachMinimum) {
+            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false, false, waitsReachMinimum);
             return eastl::any_of(waiting.begin(), waiting.end(), [tile](const WaitingDiscard& discard) { return discard.tile == tile; });
         }
 
         /// The step a searched choice stands for: the rule whose kind of action it is (the advice never searches, so this only has to
         /// be defined).
-        TurnStep StepOfSearched(const TableView& view, const HandAction& action) {
+        TurnStep StepOfSearched(const TableView& view, const HandAction& action, bool waitsReachMinimum) {
             if (action.kind == ActionKind::ConcealedKong || action.kind == ActionKind::UpgradeKong) {
                 return TurnStep::Kong;
             }
@@ -286,7 +304,7 @@ namespace BECore::Mahjong {
             if (action.declareCalling) {
                 return TurnStep::Declare;
             }
-            const bool keeps = view.own.callingDeclared || (KeepsItsWait(view) && LeavesWaiting(view, action.tile));
+            const bool keeps = view.own.callingDeclared || (KeepsItsWait(view) && LeavesWaiting(view, action.tile, waitsReachMinimum));
             return keeps ? TurnStep::KeepWaiting : TurnStep::Discard;
         }
 
@@ -345,18 +363,10 @@ namespace BECore::Mahjong {
     }
 
     Optional<int> UnseenWinningCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-        const Vector<Tile> winning = WinningTiles(counts, meldCount, meldTiles);
-        if (winning.empty()) {
-            return std::nullopt;
-        }
-        int copies = 0;
-        for (const Tile tile : winning) {
-            copies += UnseenCopies(view, tile);
-        }
-        return copies;
+        return UnseenCopiesOf(view, WinningTiles(counts, meldCount, meldTiles));
     }
 
-    Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger) {
+    Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger, bool waitsReachMinimum) {
         const DangerRanks dangers = DangerRanksOf(view, readDanger);
         TileCounts counts = CountTiles(view.own.concealed);
         const TileCounts meldTiles = CountMeldTiles(view.own.melds);
@@ -368,7 +378,7 @@ namespace BECore::Mahjong {
                 continue;
             }
             --counts[action.tile.Id()];
-            const Optional<int> copies = UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
+            const Optional<int> copies = waitsReachMinimum ? UnseenReachingCopies(view, counts, MeldCountOf(view), meldTiles) : UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
             ++counts[action.tile.Id()];
             if (copies.has_value()) {
                 if (!values.has_value()) {
@@ -455,7 +465,7 @@ namespace BECore::Mahjong {
                     return {HandAction::MakePass(), TurnStep::Discard};
                 }
             } else if (const Optional<HandAction> searched = SearchTurnAction(view, rng, profile)) {
-                return {*searched, StepOfSearched(view, *searched)};
+                return {*searched, StepOfSearched(view, *searched, profile.waitsReachMinimum)};
             }
         }
         if (DeclarationPays(view.rules, view.seatWind, view.roundWind, view.own.discardCount)) {

@@ -316,6 +316,9 @@ namespace BECore::Mahjong::Tests {
             }
         }
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+            if (!IsClassicKind(kind)) {
+                continue;
+            }
             EXPECT_GT(seen[static_cast<size_t>(kind)], 0) << Format("{}", EnumUtils<ScoreKind>::ToString(kind)).c_str();
         }
     }

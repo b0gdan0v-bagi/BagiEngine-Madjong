@@ -19,6 +19,10 @@ namespace BECore::Mahjong {
         /// `kDiscardHitPermille` of the share of the unseen copies; the win is scored as a win on a discard (the set that holds the tile
         /// is open, no self-draw lines). Off: only the draw wins.
         bool discardWins = false;
+        /// `ValueWaits` lists only the discards that leave a tile whose win the rules accept (`WaitingDiscards`' `waitsReachMinimum`,
+        /// `LevelProfile::waitsReachMinimum`): the chooser's own wait, so the declaration it values is the one it would make. Off: the
+        /// shape's wait.
+        bool waitsReachMinimum = false;
     };
 
     /// What one discard is worth from the seat's own draws, as plain data (the hints and the analyzer may show it later).

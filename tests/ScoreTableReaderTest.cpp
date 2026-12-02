@@ -63,9 +63,13 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_TRUE(KindsOf(table->limits) == limits);
 
-        // With every list as written, one row per kind and no kind twice
-        EXPECT_EQ(rows, EnumUtils<ScoreKind>::Count());
+        // With every list as written, one row per kind of the classic and no kind twice (the kinds after `LooseTileFiveDots` are the
+        // rows of other presets)
+        EXPECT_EQ(rows, static_cast<size_t>(LooseTileFiveDots) + 1);
         for (const ScoreKind kind : EnumUtils<ScoreKind>::Values()) {
+            if (kind > LooseTileFiveDots) {
+                continue;
+            }
             size_t found = static_cast<size_t>(eastl::count(limits.begin(), limits.end(), kind));
             for (const Vector<ScoreKind>& group : lines) {
                 found += static_cast<size_t>(eastl::count(group.begin(), group.end(), kind));
@@ -123,6 +127,9 @@ namespace BECore::Mahjong::Tests {
             {R"(<table><bonus/></table>)", true, "table.bonus", "unknown element"},
             {R"(<table><suits/><suits/></table>)", true, "table.suits", "written twice"},
             {R"(<table><totals/><totals/></table>)", true, "table.totals", "written twice"},
+            {R"(<table><totals unit="percent"/></table>)", true, "table.totals.unit", "'percent' is neither 'points' nor 'fan'"},
+            {R"(<table><totals unit="Fan"/></table>)", true, "table.totals.unit", "neither"},
+            {R"(<table><totals unit="fan" unit="points"/></table>)", true, "table.totals.unit", "written twice"},
             {R"(<table><winner points="1"/></table>)", true, "table.winner.points", "unknown attribute"},
             {R"(<table><limits size="1"/></table>)", true, "table.limits.size", "unknown attribute"},
             {R"(<table><winner><limit kind="Win"/></winner></table>)", true, "table.winner.limit", "unknown element"},
@@ -229,6 +236,48 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(paid->digest, classic->digest);
         EXPECT_EQ(paid->payment.text, String("pay.payeeScore"));
         EXPECT_EQ(paid->totals.score.text, classic->totals.score.text);
+    }
+
+    TEST(ScoreTableReaderTest, TheUnitIsPointsUnlessTheTotalsSayFanAndItIsKeptOverABase) {
+        const ScoreRuleTable* classic = ShippedClassicTable();
+        ASSERT_NE(classic, nullptr);
+        EXPECT_EQ(classic->unit, ScoreUnit::Points);
+        const ScoreRuleTable* whole = TableOf(WholeTable(""));
+        ASSERT_NE(whole, nullptr);
+        EXPECT_EQ(whole->unit, ScoreUnit::Points) << "no base and no attribute: points";
+
+        const ScoreRuleTable* fan = TableOf(R"(<table><totals unit="fan"/></table>)", classic);
+        ASSERT_NE(fan, nullptr);
+        EXPECT_EQ(fan->unit, ScoreUnit::Fan);
+        EXPECT_NE(fan, classic);
+        EXPECT_EQ(fan->totals.raw.text, classic->totals.raw.text) << "the unit alone changes nothing else";
+        EXPECT_EQ(TableOf(R"(<table><totals unit="points"/></table>)", classic), classic) << "the unit that is the default is no change";
+
+        // Over a table in fan: the unit stays unless the file says another
+        EXPECT_EQ(TableOf(R"(<table><totals cap="total.limit"/></table>)", fan)->unit, ScoreUnit::Fan);
+        EXPECT_EQ(TableOf(R"(<table><totals unit="points"/></table>)", fan), classic);
+
+        const RuleSet overFan = [&] {
+            const auto preset = ParseRulePreset(R"(<rules name="test" base="hong-kong"><table><payment amount="0"/></table></rules>)", ShippedRulePresets());
+            EXPECT_TRUE(preset.has_value());
+            return preset ? preset->rules : RuleSet{};
+        }();
+        EXPECT_EQ(ScoreUnitOf(overFan), ScoreUnit::Fan);
+        EXPECT_EQ(ScoreUnitOf(ClassicWithTable(R"(<payment amount="0"/>)")), ScoreUnit::Points);
+        EXPECT_EQ(ScoreUnitOf(RuleSet{}), ScoreUnit::Points);
+    }
+
+    TEST(ScoreTableReaderTest, TablesThatDifferInTheUnitOnlyAreTwoTablesAndAPointsTableKeepsItsDigest) {
+        const ScoreRuleTable* classic = ShippedClassicTable();
+        ASSERT_NE(classic, nullptr);
+        EXPECT_EQ(classic->digest, kClassicScoreTableDigest);
+        const ScoreRuleTable* fan = TableOf(R"(<table><totals unit="fan"/></table>)", classic);
+        ASSERT_NE(fan, nullptr);
+        EXPECT_NE(fan->canonicalText, classic->canonicalText);
+        EXPECT_NE(fan->digest, classic->digest);
+        EXPECT_NE(fan->canonicalText.find("\nunit fan\n"), String::npos) << "the unit is a line of its own";
+        EXPECT_EQ(classic->canonicalText.find("unit"), String::npos) << "a table in points writes the text it wrote before the unit";
+        EXPECT_EQ(TableOf(R"(<table><totals unit="fan"/></table>)", classic), fan) << "the same table in fan is the same object";
     }
 
     TEST(ScoreTableReaderTest, AConditionIsReplacedAloneOverABaseAndIsPartOfATable) {
