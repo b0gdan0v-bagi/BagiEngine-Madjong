@@ -1407,4 +1407,51 @@ $A --focus=7,$P --others=normal --seeds=300 --jobs=1 --time
 $A --plan-study --classes-at=0 --focus=7,$P --others=normal --first=9000000 --seeds=250000 --jobs=0
 ```
 
-The last run says which of the four classes carry the gain. The numbers and the verdict are not in this section yet.
+The last run says which of the four classes carry the gain.
+
+**The result** (Release, `--jobs=0`; the player of every row is `7:planMemory=1`, 1 000 000 hands each, three Normal seats unless said):
+
+| Opponents | Range | Paired with | Points a hand | Wins % | Its wins % | Avg win score |
+|-----------|-------|-------------|---------------|--------|------------|---------------|
+| 3 Normal | `--first=9000000` | level 7 | **-2.91 +- 0.22** | -3.82 +- 0.04 | 15.84 | 61.44 |
+| 3 Normal | `--first=10000000` | level 7 | **-2.89 +- 0.22** | -3.81 +- 0.04 | 15.85 | 61.13 |
+| 3 Normal | `--first=9000000` | Normal | +6.07 +- 0.34 | -9.11 +- 0.06 | | |
+| 3 Normal | `--first=10000000` | Normal | +5.86 +- 0.34 | -9.10 +- 0.06 | | |
+| 3 random | `--first=9000000` (50 000 seeds) | level 7 | +20.65 +- 1.13 | -7.75 +- 0.15 | 63.97 | 82.70 |
+
+Every row is significant. Level 7 on the same walls: 8.98 and 8.76 points a hand against Normal, 19.66 % wins, average win 55.13 and
+54.91 (random seats: 215.92, 71.72 %). The player is more often the one who gives the win (20.73 % of the hands against 19.84 %, paired
++0.89 +- 0.06), declares its calling hand less often (36.6 % against 44.4 %) and wins bigger (61 against 55): fewer wins for size,
+and on a Normal table the size does not pay for them (about -3 points a hand). Against random seats the trade pays (+20.65).
+
+**The attribution** (`--plan-study --classes-at=0`, `--first=9000000`, rows are 7:planMemory=1 minus 7 on the same walls, points a
+hand, share of the 1 000 000 hands): **every class of the rule is negative**, none carries a gain.
+
+| Class of the dealt hand | Share | Points a hand | Wins % |
+|-------------------------|-------|---------------|--------|
+| `honours` 4 | 16.6 % | -3.14 +- 0.79 | -7.08 +- 0.15 |
+| `suit` 8+ | 1.7 % | -2.59 +- 1.90 | -4.19 +- 0.43 |
+| `suit+honours` 9 | 16.2 % | -2.26 +- 0.61 | -4.37 +- 0.12 |
+| `value pair` yes | 20.2 % | -5.33 +- 0.78 | -7.85 +- 0.15 |
+| `value pair` no | 79.8 % | -2.30 +- 0.20 | -2.79 +- 0.04 |
+
+`honours` 5+ (9.9 %) and `suit+honours` 10+ (6.9 %) play identically (+0.00: the stateless rule already covers them). The rows that
+are no class of the rule are negative as well (`suit` 0-4 -3.79, `suit+honours` 8 -4.35, `honours` 3 -4.83, `shanten` 0-2 -7.18):
+none is positive. `value pair` yes loses the most of the four.
+
+**Speed** (300 seeds of the exploration range `--first=4000`, `--jobs=1`, the load average of the machine 20..28, so noisy): 182 us a
+decision, the slowest 3.2 ms (level 7: 275 us, 79 ms in the same run; 270 us in its own record above). The memory costs nothing
+measurable: a hand with the plan on plays the plan's steps instead of the weighted search. The browser build is not measured.
+
+**It does not hold.** Against level 7 the points a hand are significantly **negative** on both fresh ranges (about -2.9), so the
+player stays stateless, `planMemory` stays an arena knob that is off in every level, no level is changed, and the code of the memory
+stays as it is for a later entry to use or remove. Against random seats it is not below level 7 (+20.65), and against Normal it is
+above Normal (+6.0) but below level 7's own +8.9: both decide nothing. The 14-tile approximation and the online rooms' computers are
+as written above.
+
+**A possible defect, not investigated.** The rule was built from the classes that gained in the K = 0 rows of "The large run: the
+verdict" (+8.6 to +21.7 points a hand against Normal), and in those very classes the player loses 2.3 to 5.3 against level 7. The
+size of that turn suggests a defect in the memory or a misreading of those rows, not only a plan that is worth less than it looked.
+The ranges are spent, so this was not looked into: a new entry reads the code of `HandPlanMemory` and plays a fresh range. **A follow-up for it:** `--plan-study --classes-at=K` with K > 0 refuses `7,7:planMemory=1` (`ArenaPlanStudy.cpp`
+`WithoutPlan` does not clear `planMemory`, so the two profiles differ by more than the plan); the run above used K = 0. A task for
+that entry, not done here.
