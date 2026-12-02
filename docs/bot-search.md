@@ -1385,8 +1385,9 @@ the cells of the two-feature tables (they lie inside the four classes or are tin
 **What a hand is.** A call, not a guess from the view (a heavenly win leaves the next hand's first view equal to the last):
 `ComputerTable::StartHand()` re-arms all four players, called by `TableSession::NextHand()` after a successful `EndHand` and by
 `ComputerTable::PlayMatch` after each `EndHand`. A player made mid-hand (a resume, a seat that turns computer) sees a view with a
-discard or a meld first and plays the stateless rule, never Normal. The online rooms' computers are stateless per call, so they play
-the stateless rule too. The memory draws nothing from the rng.
+discard or a meld first and plays the stateless rule, never Normal. The online rooms' computers are made anew for every call, so
+before their seat's first discard every view reads as the deal (they play the memory up to it) and after it they play the stateless
+rule. The memory draws nothing from the rng.
 
 **The pass rule, fixed now.** On both fresh ranges the paired difference to level 7 in **points a hand** is significant and positive;
 the wins % are reported as the price; against three random seats its points are not significantly below level 7's; the speed in Release
