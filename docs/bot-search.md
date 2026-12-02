@@ -1769,3 +1769,49 @@ probe, whose sets contain the hands that turn on late and are far, kept none of 
 them), and a rule that also gives the plan up for a hand shape wins more hands for fewer points a hand. What the leave grid says to the
 second probe: a seat that stops the plan late wins more and smaller (+0.3 .. +1.0 points of wins %, win score down 0.3 .. 1.2), so a
 "decide once" that says no changes the same trade; it is judged by points a hand, not by wins.
+
+#### Decide once (stage 3)
+
+Slice 3 of 3, the second probe: at the first decision of a hand at which the plan would be active the seat decides once whether this hand
+plays the plan. The part is written in order; the rule of the verdict, the cells and their numbers follow the lines below as the slice gets done.
+
+**The cross table of the turn-on state** (part 5 of `--plan-failures`, `docs/bot-arena.md`). The owner allows a late or a far plan to keep an
+exception for hands rich in honours or in suit + honours only if a cross table of the turn-on states shows them; part 2 is one-dimensional.
+Part 5 crosses the bins of part 2, unchanged: plan minus whole shanten x discards, x honours, x suit + honours, and discards x honours. It also cuts
+the **gap set** (plan minus whole shanten 2 or 3+, the hands `planDecideGap = 2` would refuse) by `honours >= 5`, `>= 6`, `suit + honours >= 11`, `>= 12`.
+
+**The criterion** (fixed in the plan of the slice before the numbers). A cut of the gap set **qualifies** for an exception knob
+(`planDecideKeepHonours` = H or `planDecideKeepSuit` = S, never refusing a hand over its threshold) when the plan run minus the comparator on its
+hands, per plan hand, is above 0 with an interval above 0, the cut holds at least 3 % of the plan hands and it is not `few`. A cut that does not
+qualify gives no knob. The late set (`planDecideFrom`) takes no exception: its table, discards x honours, is for the record.
+
+**The run:** `A --plan-failures --focus=7 --others=normal --first=4000 --seeds=60000 --jobs=0`, Release, 4 min 57 s; 90 331 plan hands of 240 000
+(37.64 %). Determinism first: `--seeds=200` at `--jobs=1` and `--jobs=0`, `cmp` empty; parts 1 to 4 of the 200-seed report are the same bytes as
+before part 5 existed. The table that carries the point (points a hand of the plan hands, the plan run minus the comparator; the other cross rows are not pasted):
+
+| plan - whole x honours | <=3 | 4 | 5 | 6 | 7+ |
+|------------------------|-----|---|---|---|----|
+| 0 | +25.75 +- 10.75 | +31.54 +- 10.75 | +25.36 +- 10.10 | +67.46 +- 16.68 | +63.36 +- 29.04 |
+| 1 | +5.17 +- 3.73 | +12.27 +- 5.04 | +19.35 +- 4.31 | +50.24 +- 11.93 | +81.28 +- 30.35 |
+| 2 | -15.26 +- 3.11 | -12.13 +- 5.08 | -4.24 +- 4.21 | +32.63 +- 20.77 | +81.44 +- 86.40 |
+| 3+ | -12.26 +- 8.04 | -5.26 +- 6.18 | -24.95 +- 7.58 | 5 hands, few | no hand |
+
+The gap set cut by the candidates:
+
+| cut of the gap set | hands | share of plan hands | plan - cmp | qualifies |
+|--------------------|-------|---------------------|------------|-----------|
+| the gap set, all | 34 500 | 38.19 % | -9.23 +- 2.23 (significant) | |
+| `honours >= 5` | 15 224 | 16.85 % | -3.18 +- 3.89 | no: not above 0 |
+| `honours >= 6` | 1 289 | 1.43 % | +36.37 +- 20.32 (significant) | **no: 1.43 % of the plan hands, under 3 %** |
+| `suit + honours >= 11` | 160 | 0.18 % | +2.00 +- 41.79 | no: not above 0, under 3 % |
+| `suit + honours >= 12` | 0 | 0 % | no hand | no |
+
+**The verdict of the criterion: no exception knob is created.** The one cut that wins is the hands with six honours or more, a real and
+significant +36 a hand, but they are 1.43 % of the plan hands (3.7 % of the gap set), under the 3 % the criterion asks; keeping them would be worth 0.2
+points a hand over all hands at the most. The cut at five honours loses, and the suit + honours cuts are tiny or empty. `planDecideKeepHonours` and
+`planDecideKeepSuit` are **not written**, and the cells X1 and X2 of the plan do not exist.
+
+Findings for the closing record, not knobs: the gap set loses from the second discards on (gap 2 by discards 0, 1-2, 3-5, 6-8, 9+: +2.42 (not
+significant), -10.04, -17.72, -12.46, -5.07; gap 3+: -25.77 (not significant), -31.75, -26.34, -12.41, -0.96), so the loss is about the gap and not
+about a late turn-on alone; and in discards x honours a plan first active at discard 0 is ahead in every honours bin (+12.14 .. +73.35), about even at
+discards 1-2 and behind from 3-5 on (-6.18 .. -18.41), whatever the honours.

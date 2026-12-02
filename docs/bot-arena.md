@@ -210,12 +210,13 @@ some are `significant` by chance, and only the rule of the page judges a plan.
 weights with the plan knobs cleared (`handPlan`, `planFromDiscard`, `planByHand`, `planMemory`, `planLeaveFrom`, `planLeaveAbove`), played by the tool on the same wall. A **plan hand** is a hand in which
 the plan was active at some own decision of the seat (`ActiveHandPlan`); a hand where it never was plays as its comparator, and the header counts the ones that do not (expected 0). The mode
 takes `--focus`, `--others`, `--rules`, `--first`, `--seeds`, `--jobs` (threads of whole seeds) and `--trace` and refuses the same options as `--plan-study`, `--plan-study` and
-`--classes-at` too; the report is text only. Its four parts (the definitions, the bins, the ceiling rule and the threshold are in `docs/bot-search.md`, "Where the plan hands end"):
+`--classes-at` too; the report is text only. Its five parts (the definitions, the bins, the ceiling rule and the threshold are in `docs/bot-search.md`, "Where the plan hands end"):
 
 1. how the plan hands end (won one-suit, won other, lost on its own discard, lost otherwise, drawn), per end and for the plan hands and all hands together: points of the plan run and of the comparator, the paired difference, and the plan run's end by the comparator's;
 2. the state at the first active decision (discards, plan shanten, plan minus whole shanten, honours, suit + honours, in fixed bins): the paired difference, the shares of the ends and the differences of wins and of gave-the-win;
 3. the course by discards made and group (won, lost, drawn), the turns the plan switched off and on, and the legal claims it refused;
 4. the ceilings: what a change that makes a set of plan hands play as the comparator could win, in points a hand over all hands (an upper estimate, since later play changes): the grid of leaving a far plan, turning on late, the danger of the seat's own discard, the refused claims.
+5. the first active decision two features at a time (plan minus whole x discards, x honours, x suit + honours; discards x honours; the bins of part 2), and the plan hands two or more shanten above the whole hand cut by each exception candidate (`honours >= 5`, `>= 6`, `suit + honours >= 11`, `>= 12`) with the verdict of the criterion of `docs/bot-search.md`, "Decide once (stage 3)".
 
 ```bash
 A --plan-failures --focus=7 --others=normal --first=4000 --seeds=60000 --jobs=0

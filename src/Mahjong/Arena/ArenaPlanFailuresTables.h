@@ -82,6 +82,35 @@ namespace BECore::Mahjong::Arena {
     /// The longest suit and the honours: <=9, 10, 11, 12, 13+.
     [[nodiscard]] size_t SuitAndHonoursBinOf(int suitAndHonours) noexcept;
 
+    /// A cross table of two features of `PlanStateTables()`: the cell of a row bin and a column bin, the same bins as part 2.
+    struct PlanCrossSpec {
+        /// Indexes into `PlanStateTables()`.
+        size_t row = 0;
+        size_t column = 0;
+    };
+
+    /// Plan minus whole x discards, x honours, x suit + honours; then discards x honours.
+    [[nodiscard]] Span<const PlanCrossSpec> PlanCrossSpecs() noexcept;
+
+    /// A cut of the plan hands that could be exempt from a refusal of a late or a far plan: a named test of the first active state.
+    struct PlanExceptionCandidate {
+        StringView name;
+        bool (*holds)(const PlanFirstActive& first) noexcept = nullptr;
+    };
+
+    /// `honours >= 5`, `honours >= 6`, `longestSuit + honours >= 11`, `>= 12`.
+    [[nodiscard]] Span<const PlanExceptionCandidate> PlanExceptionCandidates() noexcept;
+
+    /// A plan hand whose plan is two or more shanten above the whole hand's (`PlanMinusWholeBinOf` 2 or 3+): the set `planDecideGap = 2` refuses.
+    [[nodiscard]] bool IsInGapSet(const PlanFirstActive& first) noexcept;
+
+    /// The share of the plan hands, in percent, a cut must hold to qualify as an exception.
+    inline constexpr double kExceptionMinShare = 3.0;
+
+    /// A cut of the gap set qualifies as an exception when the plan run beats the comparator on it with an interval above 0, it holds at least `kExceptionMinShare` of the plan hands and
+    /// it is not `few`.
+    [[nodiscard]] bool QualifiesAsException(const PlanCell& cell, int64_t planHands) noexcept;
+
     /// The plan hands that reached one own-turn discard number, in one group.
     struct PlanCourseRow {
         int64_t reached = 0;
@@ -155,6 +184,12 @@ namespace BECore::Mahjong::Arena {
 
         /// One list per table of `PlanStateTables()`, one cell per bin.
         Vector<Vector<PlanCell>> states;
+
+        /// One table per `PlanCrossSpecs()`: `[row bin][column bin]`. A row's cells add up to the row's cell of the one-dimensional table.
+        Vector<Vector<Vector<PlanCell>>> crosses;
+        /// The plan hands in the gap set, and the cut of them by each of `PlanExceptionCandidates()`.
+        PlanCell gapSet;
+        Vector<PlanCell> gapCuts;
 
         /// By group, then own-turn discard number 0..`kPlanFromDiscardMax`.
         Array<Array<PlanCourseRow, kPlanTurnPoints>, kPlanGroupCount> course{};

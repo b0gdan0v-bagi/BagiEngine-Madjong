@@ -57,6 +57,29 @@ namespace BECore::Mahjong::Arena {
             {"suit + honours", kSuitAndHonoursBins, SuitAndHonoursOfFirst},
         }};
 
+        constexpr Array<PlanCrossSpec, 4> kCrossSpecs{{{2, 0}, {2, 3}, {2, 4}, {0, 3}}};
+
+        // The exception candidates of the decide-once probe, fixed with its criterion before the run (`docs/bot-search.md`, "Decide once").
+        bool HonoursFiveOrMore(const PlanFirstActive& first) noexcept {
+            return first.honours >= 5;
+        }
+        bool HonoursSixOrMore(const PlanFirstActive& first) noexcept {
+            return first.honours >= 6;
+        }
+        bool SuitAndHonoursElevenOrMore(const PlanFirstActive& first) noexcept {
+            return first.suitAndHonours >= 11;
+        }
+        bool SuitAndHonoursTwelveOrMore(const PlanFirstActive& first) noexcept {
+            return first.suitAndHonours >= 12;
+        }
+
+        constexpr Array<PlanExceptionCandidate, 4> kExceptionCandidates{{
+            {"honours >= 5", HonoursFiveOrMore},
+            {"honours >= 6", HonoursSixOrMore},
+            {"suit + honours >= 11", SuitAndHonoursElevenOrMore},
+            {"suit + honours >= 12", SuitAndHonoursTwelveOrMore},
+        }};
+
         using Traces = Vector<PlanHandTrace>;
 
         /// Calls `body(begin, end)` for each run of adjacent traces of one seed.
@@ -266,6 +289,22 @@ namespace BECore::Mahjong::Arena {
         return BinOfEdges(suitAndHonours, kSuitAndHonoursEdges);
     }
 
+    Span<const PlanCrossSpec> PlanCrossSpecs() noexcept {
+        return kCrossSpecs;
+    }
+
+    Span<const PlanExceptionCandidate> PlanExceptionCandidates() noexcept {
+        return kExceptionCandidates;
+    }
+
+    bool IsInGapSet(const PlanFirstActive& first) noexcept {
+        return PlanMinusWholeBinOf(first.planShanten - first.wholeShanten) >= 2;
+    }
+
+    bool QualifiesAsException(const PlanCell& cell, int64_t planHands) noexcept {
+        return !cell.IsFew() && Tools::PercentOf(cell.hands, planHands) >= kExceptionMinShare && cell.points.mean > 0.0 && Tools::IsSignificant(cell.points);
+    }
+
     double PlanFailuresTables::LargestCeiling() const noexcept {
         double largest = eastl::max(eastl::max(danger.value, dangerRaw.value), claims.value);
         for (const Array<PlanCeiling, kLeaveShantens>& row : leave) {
@@ -301,6 +340,24 @@ namespace BECore::Mahjong::Arena {
                 cells.push_back(CellOf(traces, [&table, bin](const PlanHandTrace& trace) { return trace.active && table.binOf(trace.first) == bin; }));
             }
             tables.states.push_back(eastl::move(cells));
+        }
+
+        const Span<const PlanStateTable> features = PlanStateTables();
+        for (const PlanCrossSpec& spec : PlanCrossSpecs()) {
+            const PlanStateTable& rows = features[spec.row];
+            const PlanStateTable& columns = features[spec.column];
+            Vector<Vector<PlanCell>> grid;
+            for (size_t row = 0; row < rows.bins.size(); ++row) {
+                Vector<PlanCell>& line = grid.emplace_back();
+                for (size_t column = 0; column < columns.bins.size(); ++column) {
+                    line.push_back(CellOf(traces, [&](const PlanHandTrace& trace) { return trace.active && rows.binOf(trace.first) == row && columns.binOf(trace.first) == column; }));
+                }
+            }
+            tables.crosses.push_back(eastl::move(grid));
+        }
+        tables.gapSet = CellOf(traces, [](const PlanHandTrace& trace) { return trace.active && IsInGapSet(trace.first); });
+        for (const PlanExceptionCandidate& candidate : PlanExceptionCandidates()) {
+            tables.gapCuts.push_back(CellOf(traces, [&candidate](const PlanHandTrace& trace) { return trace.active && IsInGapSet(trace.first) && candidate.holds(trace.first); }));
         }
 
         for (const PlanHandTrace& trace : traces) {

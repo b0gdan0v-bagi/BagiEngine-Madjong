@@ -387,6 +387,146 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(discards[2].planPoints, -20);
     }
 
+    namespace {
+
+        /// `seeds` seeds of four hands. Seat 0 is a plan hand in the gap set (plan 3 above the whole hand): even seeds with six honours and a win of
+        /// 4 or 6 points over the comparator, odd seeds with three honours and the same loss. Seat 1 is a plan hand outside the gap set, 2 points down.
+        PlanFailuresResult GapSetSeeds(int seeds) {
+            PlanFailuresResult result;
+            for (int seed = 0; seed < seeds; ++seed) {
+                const bool even = seed % 2 == 0;
+                const int gain = 4 + seed % 4;
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    PlanHandTrace trace = HandOf(static_cast<uint32_t>(seed), seat, 0, 0, kDrawn, kDrawn);
+                    if (seat == 0) {
+                        trace.points = even ? gain : -gain;
+                        trace.active = true;
+                        trace.first = {2, 4, 1, even ? 6 : 3, even ? 12 : 9, true};
+                    } else if (seat == 1) {
+                        trace.points = -2;
+                        trace.active = true;
+                        trace.first = {2, 3, 3, 4, 10, true};
+                    }
+                    result.traces.push_back(trace);
+                }
+            }
+            return result;
+        }
+
+    }  // namespace
+
+    TEST(ArenaPlanFailuresTest, ACrossCellHoldsTheHandsOfItsTwoBinsAndTheCellsOfARowAddUpToTheRowOfPartTwo) {
+        const PlanFailuresTables tables = TablesOf(HandMadeResult());
+        const Span<const PlanCrossSpec> specs = PlanCrossSpecs();
+        const Span<const PlanStateTable> features = PlanStateTables();
+        ASSERT_EQ(specs.size(), 4U);
+        ASSERT_EQ(tables.crosses.size(), specs.size());
+        for (size_t index = 0; index < specs.size(); ++index) {
+            const PlanStateTable& rows = features[specs[index].row];
+            const PlanStateTable& columns = features[specs[index].column];
+            const Vector<Vector<PlanCell>>& grid = tables.crosses[index];
+            ASSERT_EQ(grid.size(), rows.bins.size());
+            for (size_t row = 0; row < grid.size(); ++row) {
+                ASSERT_EQ(grid[row].size(), columns.bins.size());
+                int64_t hands = 0;
+                int64_t planPoints = 0;
+                for (const PlanCell& cell : grid[row]) {
+                    hands += cell.hands;
+                    planPoints += cell.planPoints;
+                }
+                EXPECT_EQ(hands, tables.states[specs[index].row][row].hands) << rows.name.data() << " x " << columns.name.data() << " row " << row;
+                EXPECT_EQ(planPoints, tables.states[specs[index].row][row].planPoints);
+            }
+            for (size_t column = 0; column < columns.bins.size(); ++column) {
+                int64_t hands = 0;
+                for (const Vector<PlanCell>& line : grid) {
+                    hands += line[column].hands;
+                }
+                EXPECT_EQ(hands, tables.states[specs[index].column][column].hands) << rows.name.data() << " x " << columns.name.data() << " column " << column;
+            }
+        }
+        // Plan minus whole (rows) x discards (columns): the lost hand (gap 2, discard 4: "3-5"), the far hand (gap 2, discard 6: "6-8") and the won hand (gap 0, discard 0).
+        const Vector<Vector<PlanCell>>& byDiscards = tables.crosses[0];
+        EXPECT_EQ(byDiscards[2][2].hands, 1);
+        EXPECT_EQ(byDiscards[2][2].planPoints, -20);
+        EXPECT_NEAR(byDiscards[2][2].points.mean, -24.0, kExact);
+        EXPECT_EQ(byDiscards[2][3].hands, 1);
+        EXPECT_NEAR(byDiscards[2][3].points.mean, -16.0, kExact);
+        EXPECT_EQ(byDiscards[0][0].hands, 1);
+        EXPECT_EQ(byDiscards[2][0].hands, 0);
+        EXPECT_EQ(byDiscards[3][4].hands, 0);
+        // Discards (rows) x honours (columns): the won hand has seven honours, the lost five, the far one four.
+        const Vector<Vector<PlanCell>>& discardsByHonours = tables.crosses[3];
+        EXPECT_EQ(discardsByHonours[0][4].hands, 1);
+        EXPECT_EQ(discardsByHonours[2][2].hands, 1);
+        EXPECT_EQ(discardsByHonours[3][1].hands, 1);
+    }
+
+    TEST(ArenaPlanFailuresTest, TheGapSetIsThePlanHandsTwoOrMoreAboveTheWholeHandAndEachCandidateCutsIt) {
+        EXPECT_FALSE(IsInGapSet({0, 3, 2, 0, 0, true}));
+        EXPECT_TRUE(IsInGapSet({0, 4, 2, 0, 0, true}));
+        EXPECT_TRUE(IsInGapSet({0, 6, 2, 0, 0, true}));
+        EXPECT_FALSE(IsInGapSet({0, 1, 2, 0, 0, true})) << "a negative difference reads as 0";
+
+        const Span<const PlanExceptionCandidate> candidates = PlanExceptionCandidates();
+        ASSERT_EQ(candidates.size(), 4U);
+        EXPECT_FALSE(candidates[0].holds({0, 0, 0, 4, 0, true}));
+        EXPECT_TRUE(candidates[0].holds({0, 0, 0, 5, 0, true}));
+        EXPECT_FALSE(candidates[1].holds({0, 0, 0, 5, 0, true}));
+        EXPECT_TRUE(candidates[1].holds({0, 0, 0, 6, 0, true}));
+        EXPECT_FALSE(candidates[2].holds({0, 0, 0, 0, 10, true}));
+        EXPECT_TRUE(candidates[2].holds({0, 0, 0, 0, 11, true}));
+        EXPECT_FALSE(candidates[3].holds({0, 0, 0, 0, 11, true}));
+        EXPECT_TRUE(candidates[3].holds({0, 0, 0, 0, 12, true}));
+
+        // The lost hand (honours 5, suit + honours 11) and the far hand (4, 10) are in the gap set; the won hand (gap 0) is not.
+        const PlanFailuresTables tables = TablesOf(HandMadeResult());
+        EXPECT_EQ(tables.gapSet.hands, 2);
+        EXPECT_NEAR(tables.gapSet.points.mean, -20.0, kExact);
+        ASSERT_EQ(tables.gapCuts.size(), candidates.size());
+        EXPECT_EQ(tables.gapCuts[0].hands, 1);
+        EXPECT_EQ(tables.gapCuts[0].planPoints, -20);
+        EXPECT_EQ(tables.gapCuts[1].hands, 0);
+        EXPECT_EQ(tables.gapCuts[2].hands, 1);
+        EXPECT_EQ(tables.gapCuts[3].hands, 0);
+    }
+
+    TEST(ArenaPlanFailuresTest, ACutQualifiesAsAnExceptionOnlyWhenItWinsSignificantlyHoldsEnoughOfThePlanHandsAndIsNotFew) {
+        const int seeds = 80;
+        const PlanFailuresTables tables = TablesOf(GapSetSeeds(seeds));
+        EXPECT_EQ(tables.plan.hands, 2 * seeds);
+        EXPECT_EQ(tables.gapSet.hands, seeds);
+        EXPECT_FALSE(QualifiesAsException(tables.gapSet, tables.plan.hands)) << "the odd seeds lose what the even seeds win";
+        // honours >= 6 and suit + honours >= 12 are the even seeds: 40 hands in 40 seeds, 25 % of the plan hands, always ahead.
+        for (const size_t cut : {1U, 3U}) {
+            EXPECT_EQ(tables.gapCuts[cut].hands, seeds / 2);
+            EXPECT_GT(tables.gapCuts[cut].points.mean, 0.0);
+            EXPECT_TRUE(QualifiesAsException(tables.gapCuts[cut], tables.plan.hands));
+        }
+        // The same cut is few when it has fewer seeds than `kFewSeeds`.
+        const PlanFailuresTables small = TablesOf(GapSetSeeds(2 * kFewSeeds - 2));
+        EXPECT_TRUE(small.gapCuts[1].IsFew());
+        EXPECT_FALSE(QualifiesAsException(small.gapCuts[1], small.plan.hands));
+
+        MeanInterval ahead;
+        ahead.mean = 1.0;
+        ahead.half = 0.5;
+        ahead.n = 400;
+        ahead.hasInterval = true;
+        PlanCell cell;
+        cell.hands = 300;
+        cell.seeds = 300;
+        cell.points = ahead;
+        EXPECT_TRUE(QualifiesAsException(cell, 1000));
+        EXPECT_FALSE(QualifiesAsException(cell, 20000)) << "1.5 % of the plan hands is under the share";
+        EXPECT_TRUE(QualifiesAsException(cell, 10000)) << "exactly 3 % holds";
+        cell.points.half = 1.5;
+        EXPECT_FALSE(QualifiesAsException(cell, 1000)) << "an interval that holds 0";
+        cell.points.half = 0.5;
+        cell.points.mean = -1.0;
+        EXPECT_FALSE(QualifiesAsException(cell, 1000)) << "below 0";
+    }
+
     TEST(ArenaPlanFailuresTest, TheCourseCountsTheOwnTurnsByGroupAndTheSwitchesAndRefusalsByEnd) {
         const PlanFailuresTables tables = TablesOf(HandMadeResult());
         const auto course = [&](PlanGroup group, size_t number) { return tables.course[static_cast<size_t>(group)][number]; };
@@ -564,6 +704,25 @@ namespace BECore::Mahjong::Arena {
             EXPECT_TRUE(Contains(one.out, part)) << ToStd(part) << "\n" << one.out.c_str();
         }
         EXPECT_FALSE(Contains(one.out, "nan")) << one.out.c_str();
+    }
+
+    TEST(ArenaPlanFailuresTest, PartFiveFollowsPartFourAndHasTheCrossTablesAndTheGapSetCuts) {
+        PlanFailuresResult result = GapSetSeeds(80);
+        result.config = ConfigOf(kLevelSeven, 80);
+        const String report = FormatPlanFailuresReport(result);
+        const size_t four = report.find("4. the ceilings");
+        const size_t largest = report.find("largest ceiling:");
+        const size_t five = report.find("5. the first active decision, two features");
+        ASSERT_NE(four, String::npos);
+        ASSERT_NE(five, String::npos);
+        EXPECT_LT(four, largest);
+        EXPECT_LT(largest, five);
+        EXPECT_FALSE(Contains(report, "nan")) << report.c_str();
+        EXPECT_TRUE(Contains(report, "plan - whole x suit + honours")) << report.c_str();
+        EXPECT_TRUE(Contains(report, "discards x honours")) << report.c_str();
+        EXPECT_TRUE(Contains(LineOf(report, "honours >= 6"), "yes")) << report.c_str();
+        EXPECT_TRUE(Contains(LineOf(report, "suit + honours >= 12"), "yes")) << report.c_str();
+        EXPECT_FALSE(Contains(LineOf(report, "gap set, all"), "yes"));
     }
 
     TEST(ArenaPlanFailuresTest, TheReportMarksFewCellsLeavesAnEmptyOneBlankAndHasNoSignificantMarkOnFewHands) {

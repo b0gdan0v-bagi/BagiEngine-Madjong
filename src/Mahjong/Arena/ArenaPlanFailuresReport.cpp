@@ -314,6 +314,77 @@ namespace BECore::Mahjong::Arena {
                                largest >= kCeilingThreshold ? "reached" : "not reached"));
         }
 
+        void AddCrossRow(String& text, StringView table, StringView rowBin, StringView columnBin, const PlanCell& cell, int64_t planHands) {
+            const size_t start = text.size();
+            AddLeft(text, Format("{}", table), kLabelWidth);
+            AddRight(text, Format("{}", rowBin), kShareWidth);
+            AddRight(text, Format("{}", columnBin), kShareWidth);
+            if (cell.hands > 0) {
+                AddRight(text, Format("{}", cell.hands), kCountWidth);
+                AddRight(text, Plain(PercentOf(cell.hands, planHands)), kShareWidth);
+                AddDifference(text, cell, cell.points);
+                AddRight(text, SignedWithInterval(cell.wins), kDifferenceWidth);
+                AddRight(text, SignedWithInterval(cell.gaveWin), kDifferenceWidth);
+            }
+            EndLine(text, start);
+        }
+
+        void AddCrosses(String& text, const PlanFailuresTables& tables) {
+            text.append("\n5. the first active decision, two features at a time (the bins of part 2; the cells of a row add up to its row of part 2)\n");
+            const size_t start = text.size();
+            AddLeft(text, "rows x columns", kLabelWidth);
+            AddRight(text, "row", kShareWidth);
+            AddRight(text, "column", kShareWidth);
+            AddRight(text, "hands", kCountWidth);
+            AddRight(text, "share %", kShareWidth);
+            AddRight(text, "plan - cmp", kDifferenceWidth);
+            AddRight(text, "", kSignificantWidth);
+            AddRight(text, "wins %", kDifferenceWidth);
+            AddRight(text, "gave win %", kDifferenceWidth);
+            EndLine(text, start);
+            const Span<const PlanStateTable> features = PlanStateTables();
+            const Span<const PlanCrossSpec> specs = PlanCrossSpecs();
+            for (size_t index = 0; index < specs.size(); ++index) {
+                const PlanStateTable& rows = features[specs[index].row];
+                const PlanStateTable& columns = features[specs[index].column];
+                const String name = Format("{} x {}", rows.name, columns.name);
+                for (size_t row = 0; row < rows.bins.size(); ++row) {
+                    for (size_t column = 0; column < columns.bins.size(); ++column) {
+                        AddCrossRow(text, name.c_str(), rows.bins[row], columns.bins[column], tables.crosses[index][row][column], tables.plan.hands);
+                    }
+                }
+            }
+
+            text.append("\nthe gap set (plan - whole shanten 2 or 3+, what planDecideGap = 2 refuses) cut by the exception candidates; a cut qualifies when plan - cmp is above 0 with its\n");
+            text.append(Format("interval above 0, it holds at least {}% of the plan hands and it is not {}\n", Plain(kExceptionMinShare).c_str(), kFewWord));
+            const size_t head = text.size();
+            AddLeft(text, "cut", kLabelWidth);
+            AddRight(text, "hands", kCountWidth);
+            AddRight(text, "share %", kShareWidth);
+            AddRight(text, "plan - cmp", kDifferenceWidth);
+            AddRight(text, "", kSignificantWidth);
+            AddRight(text, "qualifies", kEndWidth + 1);
+            EndLine(text, head);
+            const auto addCut = [&](StringView label, const PlanCell& cell, bool qualifies) {
+                const size_t line = text.size();
+                AddLeft(text, Format("{}", label), kLabelWidth);
+                if (cell.hands > 0) {
+                    AddRight(text, Format("{}", cell.hands), kCountWidth);
+                    AddRight(text, Plain(PercentOf(cell.hands, tables.plan.hands)), kShareWidth);
+                    AddDifference(text, cell, cell.points);
+                    if (qualifies) {
+                        AddRight(text, "yes", kEndWidth + 1);
+                    }
+                }
+                EndLine(text, line);
+            };
+            addCut("gap set, all", tables.gapSet, false);
+            const Span<const PlanExceptionCandidate> candidates = PlanExceptionCandidates();
+            for (size_t index = 0; index < candidates.size(); ++index) {
+                addCut(candidates[index].name, tables.gapCuts[index], QualifiesAsException(tables.gapCuts[index], tables.plan.hands));
+            }
+        }
+
     }  // namespace
 
     String FormatPlanFailuresReport(const PlanFailuresResult& result) {
@@ -324,6 +395,7 @@ namespace BECore::Mahjong::Arena {
         AddStates(text, tables);
         AddCourse(text, tables);
         AddCeilings(text, tables);
+        AddCrosses(text, tables);
         return text;
     }
 
