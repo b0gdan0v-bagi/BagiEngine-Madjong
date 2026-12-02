@@ -278,12 +278,12 @@ under every preset.
   Normal, so the plan still gives up wins for the one-suit lines and the line that paid for them is gone; the weights of level 7 do not
   mend it.
 - **`no-east-factor`:** both levels are above Normal on both ranges, with leads of +4.64 and +4.45 (level 6) and +5.81 and +6.10 (level 7),
-  about two thirds of the classic's, not as on the classic, which is the ratio of the points a hand moves (140.79 against 214.53, in the
-  comparison above): the factor scales every payment, so it scales the lead.
+  about two thirds of the classic's (0.65 to 0.67), the ratio of the points a hand moves (140.79 against 214.53): the factor scales every
+  payment, so it scales the lead.
 - **`no-calling`:** both levels are above Normal on both ranges, and as on the classic: +6.96 and +6.92 (level 6) and +8.74 and +9.26
   (level 7) against +6.93 and +6.84, +8.79 and +9.11, every difference far inside the intervals; the lead does not depend on the declaration rule.
 - **`classic-flowers`:** both levels are above Normal on both ranges, with leads more than twice the classic's (+15.96 and +14.89 for
-  level 6, +20.14 and +19.15 for level 7, about 2.3 times), in step with the points a hand moves (493.72 against 214.53); the price in
+  level 6, +20.14 and +19.15 for level 7, 2.1 to 2.3 times), in step with the points a hand moves (493.72 against 214.53); the price in
   wins is the classic's, so the larger scores pay the same plan more.
 - **Level 1 under the presets:** the gap moves the same way (-32 and -32 under `no-east-factor`, -100 and -98 under
   `classic-flowers`, -49 under the classic); under `no-calling` it is smaller (-22.69 and -22.17) and the price in wins is half of the

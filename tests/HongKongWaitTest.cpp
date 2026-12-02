@@ -127,21 +127,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(WinningTilesReaching(dead, dead.own).empty());
     }
 
-    TEST(HongKongWaitTest, WithTheKnobOffTheAnswersAreThoseOfBefore) {
-        const TableView shape = TurnView(kShanponTurn, {"5p", "6p"}, HongKongRules());
-        const TableView window = ClaimView(kPairWindow, {"5p"}, "Rd", HongKongRules());
-        for (const uint32_t seed : {1u, 2u, 3u}) {
-            MahjongRng a(seed);
-            MahjongRng b(seed);
-            LevelProfile old = kNormalProfile;
-            old.waitsReachMinimum = false;
-            EXPECT_EQ(DecideTurn(shape, a, old).step, DecideTurn(shape, b, old).step);
-        }
-        EXPECT_EQ(WaitingDiscards(shape, false, false, false).size(), WaitingDiscards(shape, false).size());
-        MahjongRng rng(1);
-        EXPECT_EQ(DecideClaim(window, rng, Profile(false)).step, ClaimStep::WaitingHand);
-    }
-
     namespace {
 
         /// What the knob on and off answer on a view, and whether they leave the rng in the same place.

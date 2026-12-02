@@ -244,6 +244,8 @@ circumstances (a winning seat only; doubles rules.doubles.<kind>)
   CallingFirstHand: hand.callingDeclared && hand.callingAtDiscardCount == 0
 ```
 
+The owner's readings of the limit hands (2026-11-08): one suit means no honours (`ConcealedPungsOneSuit`), all green is pungs and a pair, the big three dragons' fourth set is a pung or kong of the pair's suit, four kongs count open or concealed.
+
 Limit rows, in priority order (the first that holds wins; each also asks its switch `rules.limitHands.<kind>`; score `total.cap`):
 
 ```

@@ -1817,7 +1817,7 @@ The gap set cut by the candidates:
 | the gap set, all | 34 500 | 38.19 % | -9.23 +- 2.23 (significant) | |
 | `honours >= 5` | 15 224 | 16.85 % | -3.18 +- 3.89 | no: not above 0 |
 | `honours >= 6` | 1 289 | 1.43 % | +36.37 +- 20.32 (significant) | **no: 1.43 % of the plan hands, under 3 %** |
-| `suit + honours >= 11` | 160 | 0.18 % | +2.00 +- 41.79 | no: not above 0, under 3 % |
+| `suit + honours >= 11` | 160 | 0.18 % | +2.00 +- 41.79 | no: the interval holds 0, under 3 % |
 | `suit + honours >= 12` | 0 | 0 % | no hand | no |
 
 **The verdict of the criterion: no exception knob is created.** The one cut that wins is the hands with six honours or more, a real and
@@ -1940,7 +1940,7 @@ measured values on these walls, not estimates. **The sum is not kept**: the sets
 that D1 does not are worth about nothing together with D1's). The leave cell on top **takes +0.08 off** (L +1.27 against D3 +1.35; the
 difference is inside the intervals): the two probes do not add. Unlike the leave grid, a refusal here **wins more hands and more points**: wins +1.1
 to +2.6 points of wins %, the points of a hand +1.1 to +1.35, the average win score falls from 55.09 to 52.2..53.9 (the share of won hands that are one
-suit with honours from 10.4 % to 7.1..9.1 %), the hands given to another seat's win fall by 0.6 to 1.2 points of the hands and the standing score over
+suit with honours from 10.4 % to 7.0..9.1 %), the hands given to another seat's win fall by 0.6 to 1.2 points of the hands and the standing score over
 the lost hands by 0.3 to 1.2.
 
 **The cell chosen by the rule:** D3 (both together), the largest paired `points/hand` (+1.35; D1 +1.33 is inside its interval), and the upper end of

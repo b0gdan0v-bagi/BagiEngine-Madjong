@@ -10,6 +10,7 @@
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 /// The analyzer under a rule preset: a hand-written position with `--rules`, and a log under its own rules.
 namespace BECore::Mahjong::Analyzer {
@@ -146,10 +147,7 @@ namespace BECore::Mahjong::Analyzer {
     }
 
     TEST(AnalyzerRulesTest, AWinUnderAMinimumOfFanIsAnActionOnlyWhereTheHandReachesIt) {
-        const RulePreset* preset = FindRulePreset("hong-kong");
-        ASSERT_NE(preset, nullptr);
-        MahjongSettings settings;
-        ApplyPreset(settings, *preset);
+        const MahjongSettings settings = Tests::HongKongSettings();
         const HandAction win = HandAction::MakeDeclareWin();
         for (const char* position : {kTwoFanPosition, kThreeFanPosition}) {
             const std::expected<TableView, String> view = ParsePosition(position, settings);

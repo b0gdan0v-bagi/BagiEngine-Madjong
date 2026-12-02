@@ -135,7 +135,7 @@ namespace BECore::Mahjong::Arena {
             return Format("the plan failures follow a computer player, not {}", focus.name.c_str());
         }
         if (focus.profile.handPlan != kHandPlanOneSuit) {
-            return Format("{} does not play the one-suit plan (handPlan {}), so it has no plan hands to follow", focus.name.c_str(), kHandPlanOneSuit);
+            return Format("{} does not play the one-suit plan (its handPlan is {}, not {}), so it has no plan hands to follow", focus.name.c_str(), focus.profile.handPlan, kHandPlanOneSuit);
         }
         if (focus.profile.planMemory) {
             return Format("{} plays its plan from a memory of the deal, which the view alone does not tell: the plan hands would be missed", focus.name.c_str());

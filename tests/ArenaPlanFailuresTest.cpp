@@ -72,6 +72,8 @@ namespace BECore::Mahjong::Arena {
         PlanFailuresConfig none = ConfigOf(kLevelSeven);
         none.arena.focus.clear();
         EXPECT_FALSE(ValidatePlanFailuresConfig(none).empty());
+        const String pungs = ValidatePlanFailuresConfig(ConfigOf("normal:handPlan=2"));
+        EXPECT_NE(pungs.find("its handPlan is 2, not 1"), String::npos) << pungs.c_str();
         EXPECT_FALSE(ValidatePlanFailuresConfig(ConfigOf(kLevelSeven, 0)).empty()) << "the bounds of the arena hold";
     }
 
@@ -721,6 +723,38 @@ namespace BECore::Mahjong::Arena {
         EXPECT_NEAR(tables.claims.value, 0.0, kExact);
 
         EXPECT_NEAR(tables.LargestCeiling(), 40.0 / 8.0, kExact);
+        const PlanCeilingRow largest = tables.LargestCeilingRow();
+        EXPECT_EQ(largest.set, PlanCeilingSet::Late) << "no leave cell takes the 40 points of the two late hands";
+        EXPECT_EQ(largest.discard, 1) << "the rows of discards 1 to 4 are equal: the first";
+    }
+
+    TEST(ArenaPlanFailuresTest, TheLargestCeilingNamesItsRowAndOfEqualOnesTheFirstInTheReportsOrder) {
+        PlanFailuresTables tables;
+        const auto expectRow = [&tables](PlanCeilingSet set, int discard, int shanten, double value) {
+            const PlanCeilingRow row = tables.LargestCeilingRow();
+            EXPECT_EQ(row.set, set) << value;
+            EXPECT_EQ(row.discard, discard) << value;
+            EXPECT_EQ(row.shanten, shanten) << value;
+            EXPECT_NEAR(row.value, value, kExact);
+            EXPECT_NEAR(tables.LargestCeiling(), value, kExact);
+        };
+        const auto leave = [&tables](int discard, int shanten) -> PlanCeiling& {
+            return tables.leave[static_cast<size_t>(discard - kLeaveFirstDiscard)][static_cast<size_t>(shanten - kLeaveFirstShanten)];
+        };
+
+        tables.claims.value = 1.0;
+        expectRow(PlanCeilingSet::Claims, 0, 0, 1.0);
+        tables.dangerRaw.value = 2.0;
+        tables.claims.value = 2.0;
+        expectRow(PlanCeilingSet::DangerRaw, 0, 0, 2.0);
+        tables.danger.value = 3.0;
+        tables.dangerRaw.value = 3.0;
+        expectRow(PlanCeilingSet::Danger, 0, 0, 3.0);
+        tables.late[static_cast<size_t>(4 - kLateFirstDiscard)].value = 3.0;
+        expectRow(PlanCeilingSet::Late, 4, 0, 3.0);
+        leave(4, 0).value = 3.0;
+        leave(3, 2).value = 3.0;
+        expectRow(PlanCeilingSet::Leave, 3, 2, 3.0);
     }
 
     TEST(ArenaPlanFailuresTest, ACeilingsIntervalIsOverAllSeedsAndASmallSetOrFewSeedsIsMarkedFew) {
@@ -862,7 +896,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(LineOf(report, "all plan hands"), "few")) << report.c_str();
         EXPECT_EQ(LineOf(report, "discard >= 7"), "discard >= 7") << "no hand: the label alone";
         EXPECT_TRUE(Contains(LineOf(report, "N=3"), "f")) << report.c_str();
-        EXPECT_TRUE(Contains(report, "largest ceiling: 5.00 points a hand over all hands; threshold of the entry: 1.00: reached")) << report.c_str();
+        EXPECT_TRUE(Contains(report, "largest ceiling: 5.00 points a hand over all hands; threshold of the entry: 1.00: reached; the row: do not turn on late, discard >= 1\n")) << report.c_str();
     }
 
     TEST(ArenaPlanFailuresTest, TheUsageNamesThePlanFailures) {

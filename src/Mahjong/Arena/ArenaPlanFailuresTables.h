@@ -141,7 +141,9 @@ namespace BECore::Mahjong::Arena {
      *
      * The change makes the set S play as the comparator; the gain of a hand is what that hand loses against its comparator (or, for
      * the raw danger number, its plan points). `interval` is the clustered mean over all hands of the gain, `value` its `max(0, mean)`.
-     * An upper estimate: the later discards and claims of a real probe are not in it.
+     * An upper estimate: the later discards and claims of a real probe are not in it. The turn-on rows (`late`, and the gap set of part
+     * 5) are the exception: a refusal at the first active decision reproduces them exactly, so they are measured values on their seeds
+     * (`docs/bot-search.md`, "Decide once").
      */
     struct PlanCeiling {
         /// The hands in S.
@@ -167,6 +169,19 @@ namespace BECore::Mahjong::Arena {
     inline constexpr size_t kLateDiscards = static_cast<size_t>(kLateLastDiscard - kLateFirstDiscard) + 1;
     /// The entry's threshold: points a hand over all hands against the plan as it is.
     inline constexpr double kCeilingThreshold = 1.0;
+
+    /// The tables of part 4 that hold ceilings, in the report's order.
+    enum class PlanCeilingSet : uint8_t { Leave, Late, Danger, DangerRaw, Claims };
+
+    /// Where one ceiling of part 4 stands.
+    struct PlanCeilingRow {
+        PlanCeilingSet set = PlanCeilingSet::Leave;
+        /// The discard number N of a `Leave` or `Late` row, else 0.
+        int discard = 0;
+        /// The shanten K of a `Leave` row, else 0.
+        int shanten = 0;
+        double value = 0.0;
+    };
 
     struct PlanFailuresTables {
         /// Every hand and the hands in which the plan was active at some own decision.
@@ -208,6 +223,9 @@ namespace BECore::Mahjong::Arena {
 
         /// The largest value of every ceiling above.
         [[nodiscard]] double LargestCeiling() const noexcept;
+
+        /// The row that holds `LargestCeiling()`; of equal ones the first in the report's order.
+        [[nodiscard]] PlanCeilingRow LargestCeilingRow() const noexcept;
     };
 
     [[nodiscard]] PlanFailuresTables TablesOf(const PlanFailuresResult& result);

@@ -300,9 +300,11 @@ namespace BECore::Mahjong {
                 ScoreKind::ConcealedPungsOneSuit, ScoreKind::LooseTileFiveDots, [&](ScoreKind kind) { return IsLimitHandOn(on, kind); }, [&](ScoreKind kind) { return LimitItem(strings, kind); });
         }
 
-        /// A row of a table in fan as the page lists it: "Mixed one suit: 3 fan".
+        /// A row of a table in fan as the page lists it: "Mixed one suit: 3 fan". A limit row is marked: its hand scores that line alone, which
+        /// the page has to tell from a pattern that adds to the others.
         String FanItem(const UIStrings& strings, const FanRow& row) {
-            return ScoreLineText(strings, ScoreLine{row.kind, Tile{}, 0, row.fan}, false, ScoreUnit::Fan);
+            const String item = ScoreLineText(strings, ScoreLine{row.kind, Tile{}, 0, row.fan}, false, ScoreUnit::Fan);
+            return row.limit ? Tr(strings, "rules.fan.limitRow", {{"item", item}}) : item;
         }
 
         /// Fan page 1: the table from the minimum to the cap, one entry per fan; the last entry is "or more". A table longer than the page

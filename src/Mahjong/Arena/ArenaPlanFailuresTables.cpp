@@ -306,15 +306,28 @@ namespace BECore::Mahjong::Arena {
     }
 
     double PlanFailuresTables::LargestCeiling() const noexcept {
-        double largest = eastl::max(eastl::max(danger.value, dangerRaw.value), claims.value);
-        for (const Array<PlanCeiling, kLeaveShantens>& row : leave) {
-            for (const PlanCeiling& cell : row) {
-                largest = eastl::max(largest, cell.value);
+        return LargestCeilingRow().value;
+    }
+
+    PlanCeilingRow PlanFailuresTables::LargestCeilingRow() const noexcept {
+        PlanCeilingRow largest{PlanCeilingSet::Leave, kLeaveFirstDiscard, kLeaveFirstShanten, leave[0][0].value};
+        // Offered in the report's order, and only a larger value moves it.
+        const auto offer = [&largest](const PlanCeilingRow& row) {
+            if (row.value > largest.value) {
+                largest = row;
+            }
+        };
+        for (size_t discard = 0; discard < kLeaveDiscards; ++discard) {
+            for (size_t shanten = 0; shanten < kLeaveShantens; ++shanten) {
+                offer({PlanCeilingSet::Leave, kLeaveFirstDiscard + static_cast<int>(discard), kLeaveFirstShanten + static_cast<int>(shanten), leave[discard][shanten].value});
             }
         }
-        for (const PlanCeiling& cell : late) {
-            largest = eastl::max(largest, cell.value);
+        for (size_t index = 0; index < kLateDiscards; ++index) {
+            offer({PlanCeilingSet::Late, kLateFirstDiscard + static_cast<int>(index), 0, late[index].value});
         }
+        offer({PlanCeilingSet::Danger, 0, 0, danger.value});
+        offer({PlanCeilingSet::DangerRaw, 0, 0, dangerRaw.value});
+        offer({PlanCeilingSet::Claims, 0, 0, claims.value});
         return largest;
     }
 

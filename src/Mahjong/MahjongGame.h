@@ -448,7 +448,7 @@ namespace BECore::Mahjong {
         /// False (one warning unless nothing is saved or it is finished) when the saved match cannot be put on the table.
         bool ResumeSavedMatch();
         /// The id the saved match was uploaded under, while it is not yet taken on: empty when none, or once a new match has begun.
-        const String& PendingUploadId();
+        const String& PendingUploadId() const;
         /// The save when no frame may follow (the background, `Stop()`): what `FlushSave()` writes, the match and the choices synced.
         void SaveAtRest();
         void WriteSaves(bool atRest);
@@ -477,7 +477,7 @@ namespace BECore::Mahjong {
         uint64_t _savedCounter = 0;                                   // the recorder's counter at the last write of the match
         uint64_t _checkpointCounter = 0;                              // the counter the synced match slot is up to date with
         uint64_t _checkpointStart = 0;                                // `StartCount()` of the match that slot holds, 0: none
-        String _pendingUploadId;                                      // the valid id read from the resumed match's slot, until `ResumeUpload()` has tried
+        String _pendingUploadId;                                      // the valid id read from the resumed match's slot until `ResumeUpload()` has tried; stale once a new match begins
         uint64_t _resumedStart = 0;                                   // `StartCount()` of the match `_pendingUploadId` belongs to
         String _keptUploadId;                                         // the id the last successful write of the match carried, empty: none
         MahjongPrefsSave _savedPrefs;                                 // what the newest prefs slot holds (the defaults while there is none)

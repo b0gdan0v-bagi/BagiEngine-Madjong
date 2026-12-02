@@ -46,8 +46,17 @@ namespace BECore::Mahjong::Tests {
             {ScoreKind::ThirteenOrphans, 13, true},
         };
 
-        String FanItemOf(const UIStrings& strings, ScoreKind kind, int fan) {
-            return ScoreLineText(strings, ScoreLine{kind, Tile{}, 0, fan}, false, ScoreUnit::Fan);
+        /// The row of `kList` for `kind`; a kind the list lacks fails the case.
+        ListedRow ListedOf(ScoreKind kind) {
+            const auto found = eastl::find_if(std::begin(kList), std::end(kList), [kind](const ListedRow& row) { return row.kind == kind; });
+            EXPECT_NE(found, std::end(kList)) << EnumUtils<ScoreKind>::ToString(kind).data();
+            return found == std::end(kList) ? ListedRow{kind, 0, false} : *found;
+        }
+
+        /// The item a page shows for `row`: a limit row is marked.
+        String FanItemOf(const UIStrings& strings, const ListedRow& row) {
+            const String item = ScoreLineText(strings, ScoreLine{row.kind, Tile{}, 0, row.fan}, false, ScoreUnit::Fan);
+            return row.limit ? Format("{} *", item) : item;
         }
 
         /// How many items of the pages 8 to 10 are `text`.
@@ -105,7 +114,7 @@ namespace BECore::Mahjong::Tests {
             const UIStrings& strings = ShippedWords(PoolString::Intern(language));
             SCOPED_TRACE(language);
             for (const ListedRow& listed : kList) {
-                const String text = FanItemOf(strings, listed.kind, listed.fan);
+                const String text = FanItemOf(strings, listed);
                 EXPECT_EQ(ListedOnTheRowPages(strings, settings, text), 1) << text.c_str();
             }
             size_t items = 0;
@@ -129,9 +138,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(shown.size(), 16u) << "the shape rows and the three limit rows";
         EXPECT_STREQ(shown.front().c_str(), "Fully concealed: 1 fan") << "the first of the 1 fan rows in the table's order";
         // Within 13 fan the table's order: the shape rows, then the limit rows
-        EXPECT_EQ(shown[shown.size() - 3], FanItemOf(strings, ScoreKind::BigFourWinds, 13));
-        EXPECT_EQ(shown[shown.size() - 2], FanItemOf(strings, ScoreKind::FourKongs, 13));
-        EXPECT_EQ(shown.back(), FanItemOf(strings, ScoreKind::ThirteenOrphans, 13));
+        EXPECT_EQ(shown[shown.size() - 3], FanItemOf(strings, ListedOf(ScoreKind::BigFourWinds)));
+        EXPECT_EQ(shown[shown.size() - 2], FanItemOf(strings, ListedOf(ScoreKind::FourKongs)));
+        EXPECT_EQ(shown.back(), FanItemOf(strings, ListedOf(ScoreKind::ThirteenOrphans)));
+        EXPECT_STREQ(shown[shown.size() - 2].c_str(), "Four kongs: 13 fan");
+        EXPECT_STREQ(shown.back().c_str(), "Thirteen orphans: 13 fan *");
     }
 
     TEST(HongKongWordsTest, TheScoreOfAHandListsEachOfItsLinesOnThePages) {
@@ -144,7 +155,7 @@ namespace BECore::Mahjong::Tests {
         for (const char* language : {"en", "ru"}) {
             const UIStrings& strings = ShippedWords(PoolString::Intern(language));
             for (const ScoreLine& line : breakdown.lines) {
-                const String text = FanItemOf(strings, line.kind, line.doubles);
+                const String text = FanItemOf(strings, ListedRow{line.kind, line.doubles, ListedOf(line.kind).limit});
                 EXPECT_EQ(ListedOnTheRowPages(strings, settings, text), 1) << language << ": " << text.c_str();
             }
         }

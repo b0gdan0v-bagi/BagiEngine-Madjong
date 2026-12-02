@@ -12,18 +12,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        const RulePreset& PresetNamed(StringView name) {
-            const RulePreset* preset = FindRulePreset(name);
-            EXPECT_NE(preset, nullptr) << String(name).c_str();
-            static const RulePreset kFallback;
-            return preset != nullptr ? *preset : kFallback;
-        }
-
-        LevelProfile WithoutWorth(LevelProfile profile) {
-            profile.planWorthMin = 0;
-            return profile;
-        }
-
         /// The turn views of seeded hands played by the seek-win chooser, until `found(view)` holds for one.
         template <typename Found>
         Optional<TableView> FindOwnTurn(Found&& found) {

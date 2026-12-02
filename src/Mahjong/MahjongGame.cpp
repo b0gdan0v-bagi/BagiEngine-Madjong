@@ -514,11 +514,9 @@ namespace BECore::Mahjong {
         return {};
     }
 
-    const String& MahjongGame::PendingUploadId() {
-        if (_resumedStart != _session.StartCount()) {
-            _pendingUploadId.clear();  // another match has begun: the id is of the one before
-        }
-        return _pendingUploadId;
+    const String& MahjongGame::PendingUploadId() const {
+        static const String kNone;
+        return _resumedStart == _session.StartCount() ? _pendingUploadId : kNone;
     }
 
     bool MahjongGame::ResumeUpload() {

@@ -290,7 +290,8 @@
         <string key="rules.fan.rows.line3" text="A tile drawn from the wall, a win on the replacement of a kong, on the last tile and by robbing a kong, and a hand with no bonus tile are fan of their own."/>
         <string key="rules.fan.shape.title" text="Fan of hands"/>
         <string key="rules.fan.shape.line1" text="A hand may hold several patterns and scores the fan of each. Some patterns count only what they add to the sets and the suit they hold: those lines count too."/>
-        <string key="rules.fan.shape.line2" text="The patterns are in order of fan and go on on the next page. A limit hand is listed by its fan; the lines of its sets count as well."/>
+        <string key="rules.fan.shape.line2" text="The patterns are in order of fan and go on on the next page. One marked * is a limit hand: it scores its fan alone, with no other line."/>
+        <string key="rules.fan.limitRow" text="{item} *"/>
         <string key="rules.fan.more.title" text="Fan of hands, continued"/>
         <string key="rules.fan.more.line1" text="The patterns of the most fan. A hand of the same fan keeps the order of the rules."/>
         <string key="rules.fan.pay.selfDraw" text="A self-draw: each of the other three seats pays the winner the points of the table times {each}."/>
@@ -752,7 +753,8 @@
         <string key="rules.fan.rows.line3" text="Кость из стены, победа на замене после конга, на последней кости и ограблением конга, а также рука без бонусных костей — это отдельные фан."/>
         <string key="rules.fan.shape.title" text="Фан за руки"/>
         <string key="rules.fan.shape.line1" text="В руке может быть несколько комбинаций, и считается фан каждой. Некоторые считают только то, что добавляют к наборам и масти в них: эти строки тоже считаются."/>
-        <string key="rules.fan.shape.line2" text="Комбинации идут по возрастанию фан и продолжаются на следующей странице. Лимитная рука указана по своим фан; строки её наборов тоже считаются."/>
+        <string key="rules.fan.shape.line2" text="Комбинации идут по возрастанию фан и продолжаются на следующей странице. Со знаком * лимитная рука: считается только её фан, без других строк."/>
+        <string key="rules.fan.limitRow" text="{item} *"/>
         <string key="rules.fan.more.title" text="Фан за руки, продолжение"/>
         <string key="rules.fan.more.line1" text="Комбинации с наибольшим фан. Руки с одинаковым фан идут в порядке правил."/>
         <string key="rules.fan.pay.selfDraw" text="Своя кость: каждое из трёх других мест платит победителю очки таблицы, умноженные на {each}."/>

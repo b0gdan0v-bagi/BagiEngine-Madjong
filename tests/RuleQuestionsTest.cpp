@@ -418,13 +418,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        const RuleSet& ShippedRules(StringView name) {
-            const RulePreset* preset = FindRulePreset(name);
-            EXPECT_NE(preset, nullptr) << String(name).c_str();
-            static const RuleSet kFallback;
-            return preset != nullptr ? preset->rules : kFallback;
-        }
-
         /// A preset over the classic: `attributes` of the `rules` element and `elements` inside it.
         RuleSet PresetOverClassic(StringView elements) {
             const auto preset = ParseRulePreset(Format(R"(<rules name="test" base="classic">{}</rules>)", elements), ShippedRulePresets());
@@ -454,7 +447,7 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(RuleQuestionsTest, TheClassicsTypicalOneSuitHandPaysItsDoubleAndNothingMore) {
-        const RuleSet& classic = ShippedRules("classic");
+        const RuleSet& classic = PresetNamed("classic").rules;
         const ScoreBreakdown hand = TypicalOneSuitBreakdown(classic);
         EXPECT_EQ(hand.score, 50);
         EXPECT_EQ(hand.points, kWinning + kHonourPungOpen);
@@ -509,7 +502,7 @@ namespace BECore::Mahjong::Tests {
             R"x(<table><suits><line kind="OneSuitWithHonours" off="true" /><line kind="OneSuitNoHonours" off="true" /></suits>
                 <shape><line kind="OneSuitWithHonours" when="hand.suits == 1 &amp;&amp; hand.honours" doubles="rules.doubles.oneSuitWithHonours" /></shape></table>)x");
         const OneSuitPayoffs payoffs = OneSuitPayoffsOf(rules);
-        EXPECT_EQ(payoffs, OneSuitPayoffsOf(ShippedRules("classic")));
+        EXPECT_EQ(payoffs, OneSuitPayoffsOf(PresetNamed("classic").rules));
         EXPECT_TRUE(OneSuitPaysAtLeast(rules, 1500));
     }
 
@@ -566,7 +559,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OneSuitPaysAtLeast(rules, 1333));
         EXPECT_FALSE(OneSuitPaysAtLeast(rules, 1334));
 
-        const RuleSet classic = ShippedRules("classic");
+        const RuleSet classic = PresetNamed("classic").rules;
         const OneSuitPayoffs exact = OneSuitPayoffsOf(classic);
         ASSERT_EQ(exact.withLine * 3, exact.withoutLine * 5);
         EXPECT_TRUE(OneSuitPaysAtLeast(classic, 1000));
@@ -616,10 +609,10 @@ namespace BECore::Mahjong::Tests {
         PlanWorthGate gate;
         EXPECT_TRUE(gate.Pays(preset->rules, 1250));
         EXPECT_FALSE(gate.Pays(preset->rules, 1500));
-        EXPECT_FALSE(OneSuitPaysAtLeast(ShippedRules("no-one-suit"), kPlanWorthMinPermille));
-        EXPECT_TRUE(OneSuitPaysAtLeast(ShippedRules("classic"), kPlanWorthMinPermille));
-        EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(ShippedRules("no-one-suit"))), 1000);
-        EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(ShippedRules("classic"))), 1667);
+        EXPECT_FALSE(OneSuitPaysAtLeast(PresetNamed("no-one-suit").rules, kPlanWorthMinPermille));
+        EXPECT_TRUE(OneSuitPaysAtLeast(PresetNamed("classic").rules, kPlanWorthMinPermille));
+        EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(PresetNamed("no-one-suit").rules)), 1000);
+        EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(PresetNamed("classic").rules)), 1667);
     }
 
     // The pure hand is not in the rule (the plan is "one suit with honours"); its ratio is printed in the record as information.
@@ -628,7 +621,7 @@ namespace BECore::Mahjong::Tests {
         ScoreInput fixture = input;
         fixture.rules = PresetOverClassic(kOneSuitForPoints);
         ScoreInput classic = input;
-        classic.rules = ShippedRules("classic");
+        classic.rules = PresetNamed("classic").rules;
         const ScoreBreakdown pure = ScoreSeat(fixture);
         EXPECT_EQ(LineDoubles(pure, ScoreKind::OneSuitNoHonours), LineDoubles(ScoreSeat(classic), ScoreKind::OneSuitNoHonours));
         EXPECT_GT(LineDoubles(pure, ScoreKind::OneSuitNoHonours), 0);
