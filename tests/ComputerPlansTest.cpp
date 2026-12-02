@@ -563,8 +563,9 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(profile.planFromDiscard, 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planLeaveFrom, 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planLeaveAbove, 0) << ToStd(LevelText(level));
-            EXPECT_EQ(profile.planDecideGap, 0) << ToStd(LevelText(level));
-            EXPECT_EQ(profile.planDecideFrom, 0) << ToStd(LevelText(level));
+            const bool decides = LevelNumber(level) >= 8;
+            EXPECT_EQ(profile.planDecideGap, decides ? kLevel8PlanDecideGap : 0) << ToStd(LevelText(level));
+            EXPECT_EQ(profile.planDecideFrom, decides ? kLevel8PlanDecideFrom : 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planWorthMin, kPlanWorthMinPermille) << ToStd(LevelText(level));
         }
     }
@@ -696,6 +697,8 @@ namespace BECore::Mahjong::Tests {
 
         constexpr int kGap = 2;
         constexpr int kFrom = 3;
+        /// A `planFromDiscard` that keeps the plan off at the first view of a hand, so a case may see that view and decide later.
+        constexpr int kOffAtTheStart = 1;
 
         /// The plan whatever the hand (Normal's weights) with the decide knobs.
         LevelProfile DecideProfile(int gap, int from, int planFromDiscard = 0) {
@@ -705,8 +708,20 @@ namespace BECore::Mahjong::Tests {
             return profile;
         }
 
+        /// Shows `decision` the first view of a hand, with no discard of the seat, at which `profile` must have no active plan
+        /// (`kOffAtTheStart`, or no plan at all): the seat was asked from the start and has decided nothing.
+        void SeeTheStart(PlanDecision& decision, const LevelProfile& profile) {
+            EXPECT_FALSE(decision.Observe(LeaveViewsOf(kLagZero, 0).window, profile));
+            EXPECT_EQ(decision.GetState(), PlanDecision::State::Unread);
+        }
+
+        /// The state after `view` of a seat asked from the start of the hand: `view` itself when it shows no discard, else after the
+        /// first view of `SeeTheStart`.
         PlanDecision::State StateAfter(const TableView& view, const LevelProfile& profile) {
             PlanDecision decision;
+            if (view.own.discardCount > 0) {
+                SeeTheStart(decision, profile);
+            }
             decision.Observe(view, profile);
             return decision.GetState();
         }
@@ -756,7 +771,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerPlansTest, ThePlanThatTurnsOnLateIsRefusedFromTheNthDiscardOn) {
-        const LevelProfile profile = DecideProfile(0, kFrom);
+        const LevelProfile profile = DecideProfile(0, kFrom, kOffAtTheStart);
         for (const TableView& view : BothViews(kLagThree, kFrom - 1)) {
             EXPECT_EQ(StateAfter(view, profile), PlanDecision::State::Plays) << "the gap is not read with G = 0";
         }
@@ -773,6 +788,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(StateAfter(view, late), PlanDecision::State::Unread) << "no active plan, no decision";
         }
         PlanDecision decision;
+        SeeTheStart(decision, late);
         for (const TableView& view : BothViews(kLagZero, kFrom)) {
             EXPECT_FALSE(decision.Observe(view, late));
         }
@@ -783,37 +799,39 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerPlansTest, EitherKnobRefusesWhenBothAreSet) {
-        const LevelProfile both = DecideProfile(kGap, kFrom);
+        const LevelProfile atTheStart = DecideProfile(kGap, kFrom);
         for (const TableView& view : BothViews(kLagZero, 0)) {
-            EXPECT_EQ(StateAfter(view, both), PlanDecision::State::Plays);
+            EXPECT_EQ(StateAfter(view, atTheStart), PlanDecision::State::Plays);
         }
         for (const TableView& view : BothViews(kLagTwo, 0)) {
-            EXPECT_EQ(StateAfter(view, both), PlanDecision::State::Refused) << "the gap";
+            EXPECT_EQ(StateAfter(view, atTheStart), PlanDecision::State::Refused) << "the gap";
         }
+        const LevelProfile later = DecideProfile(kGap, kFrom, kOffAtTheStart);
         for (const TableView& view : BothViews(kLagZero, kFrom + 2)) {
-            EXPECT_EQ(StateAfter(view, both), PlanDecision::State::Refused) << "the late discard";
+            EXPECT_EQ(StateAfter(view, later), PlanDecision::State::Refused) << "the late discard";
         }
-        EXPECT_EQ(StateAfter(LeaveViewsOf(kLagOneInAWindow, kFrom + 2).window, both), PlanDecision::State::Refused) << "a gap of 1 at discard 5";
-        EXPECT_EQ(StateAfter(LeaveViewsOf(kLagOneInAWindow, kFrom - 1).window, both), PlanDecision::State::Plays);
+        EXPECT_EQ(StateAfter(LeaveViewsOf(kLagOneInAWindow, kFrom + 2).window, later), PlanDecision::State::Refused) << "a gap of 1 at discard 5";
+        EXPECT_EQ(StateAfter(LeaveViewsOf(kLagOneInAWindow, kFrom - 1).window, later), PlanDecision::State::Plays);
     }
 
     TEST(ComputerPlansTest, TheFirstActiveDecisionIsReadWithTheLeaveKnobsIncluded) {
         constexpr int kLeaveFrom = 8;
         constexpr int kLeaveAbove = 1;
-        LevelProfile profile = DecideProfile(kGap, 0);
+        LevelProfile profile = DecideProfile(kGap, 0, kOffAtTheStart);
         profile.planLeaveFrom = kLeaveFrom;
         profile.planLeaveAbove = kLeaveAbove;
         const TableView far = LeaveViewsOf(kLagTwo, kLeaveFrom).window;
         ASSERT_EQ(ActiveHandPlan(far, profile), kHandPlanSpeed) << "a far plan the leave hides is not active";
 
         PlanDecision decision;
+        SeeTheStart(decision, profile);
         EXPECT_FALSE(decision.Observe(far, profile));
         EXPECT_EQ(decision.GetState(), PlanDecision::State::Unread) << "the lag of a hidden plan decides nothing";
         EXPECT_FALSE(decision.Observe(LeaveViewsOf(kLagZero, kLeaveFrom + 1).window, profile));
         EXPECT_EQ(decision.GetState(), PlanDecision::State::Plays) << "the next active view decides";
     }
 
-    TEST(ComputerPlansTest, StartHandForgetsAnAnswerAndAFreshPlayerDecidesAtTheViewItIsAskedWith) {
+    TEST(ComputerPlansTest, StartHandForgetsAnAnswerAndTheNextViewIsReadAfresh) {
         const LevelProfile profile = DecideProfile(kGap, kFrom);
         for (const bool refuse : {true, false}) {
             const TableView first = LeaveViewsOf(refuse ? kLagTwo : kLagZero, 0).window;
@@ -824,11 +842,36 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(decision.GetState(), PlanDecision::State::Unread);
             EXPECT_EQ(decision.Observe(LeaveViewsOf(refuse ? kLagZero : kLagTwo, 0).window, profile), !refuse) << "read afresh";
         }
+    }
 
-        // The per-call player of an online room: made for the view, so the view's own numbers decide.
-        EXPECT_EQ(StateAfter(LeaveViewsOf(kLagZero, kFrom + 2).window, profile), PlanDecision::State::Refused) << "a late view is a late turn-on";
-        EXPECT_EQ(StateAfter(LeaveViewsOf(kLagZero, kFrom - 1).window, profile), PlanDecision::State::Plays) << "and the next call forgets it";
-        EXPECT_EQ(StateAfter(LeaveViewsOf(kLagTwo, kFrom - 1).window, DecideProfile(kGap, 0)), PlanDecision::State::Refused) << "the gap of that view";
+    TEST(ComputerPlansTest, ASeatFirstAskedAfterADiscardOrAMeldIsLateAndRefusesNothingUntilTheNextHand) {
+        const LevelProfile profile = DecideProfile(kGap, kFrom);
+        TableView discarded = LeaveViewsOf(kLagTwo, 1).window;
+        TableView melded = LeaveViewsOf(kLagTwo, 0).turn;
+        LayMeld(melded, "1p 2p 3p", ClaimedChowOfText("1p"));
+        ASSERT_EQ(melded.own.discardCount, 0);
+        const TableView refusing = LeaveViewsOf(kLagTwo, 0).window;
+        ASSERT_EQ(StateAfter(refusing, profile), PlanDecision::State::Refused);
+
+        for (const TableView& first : {discarded, melded}) {
+            PlanDecision decision;
+            EXPECT_FALSE(decision.Observe(first, profile));
+            EXPECT_EQ(decision.GetState(), PlanDecision::State::Late);
+            for (const TableView& later : {refusing, LeaveViewsOf(kLagThree, kFrom + 2).window}) {
+                EXPECT_FALSE(decision.Observe(later, profile));
+                EXPECT_EQ(decision.GetState(), PlanDecision::State::Late);
+            }
+            decision.StartHand();
+            EXPECT_EQ(decision.GetState(), PlanDecision::State::Unread);
+            EXPECT_TRUE(decision.Observe(refusing, profile)) << "the next hand is decided";
+        }
+
+        // Late also where the first view is one the plan is off at: the seat may have answered at an earlier one.
+        const LevelProfile offThere = DecideProfile(kGap, kFrom, kFrom);
+        ASSERT_EQ(ActiveHandPlan(discarded, offThere), kHandPlanSpeed);
+        PlanDecision decision;
+        decision.Observe(discarded, offThere);
+        EXPECT_EQ(decision.GetState(), PlanDecision::State::Late);
     }
 
     TEST(ComputerPlansTest, ADecideKnobIsNotReadWhileThePlanIsOffOrWithTheMemory) {

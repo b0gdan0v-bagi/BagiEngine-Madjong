@@ -11,8 +11,9 @@ namespace BECore::Mahjong {
      * The whole-hand plans (`LevelProfile::handPlan`, `docs/bot-search.md`): a seat aims at one suit with honours, at pungs or at a
      * concealed hand instead of the fastest win. Levels 6..10 play the one-suit plan on a hand that suits it (`planByHand`); the
      * hints and the coach (`ExplainAdvice`) are never given a plan profile. Everything here is a pure function of the view and the
-     * profile: the player keeps no memory unless `LevelProfile::planMemory` is on (`HandPlanMemory`), so the plan (and with `planByHand`
-     * whether to play it) is chosen again at each decision, and `rng` only breaks ties (`PickOne`).
+     * profile: the player keeps no memory unless `LevelProfile::planMemory` (`HandPlanMemory`) or a decide knob (`PlanDecision`) is on,
+     * so otherwise the plan (and with `planByHand` whether to play it) is chosen again at each decision, and `rng` only breaks ties
+     * (`PickOne`).
      *
      * A plan changes the kongs, the discard and the claims. Winning, declaring a waiting hand and keeping its wait are those of a
      * seat without a plan, so a plan never throws a ready hand away. The concealed plan claims nothing but a win and otherwise
@@ -100,20 +101,24 @@ namespace BECore::Mahjong {
     /**
      * @brief The answer of a seat's one decision per hand whether to play its plan (`LevelProfile::planDecideGap`, `planDecideFrom`).
      *
-     * The first view at which `ActiveHandPlan(view, profile)` is not the speed plan is read: `Refused` when `planDecideGap` is met by
-     * `PlanLagOfView` or `planDecideFrom` by `discardCount`, else `Plays`; the answer stays until `StartHand` (the hand boundary is a
-     * call, as for `HandPlanMemory`). Before that view it stays `Unread`. A seat made mid-hand reads the first view it is asked with
-     * at which the plan is active, so it carries no answer from one call to the next. Draws nothing from the rng.
+     * A seat asked from the start of a hand sees no discard and no meld of its own in the first view, because both come only from its
+     * own earlier decisions. A first view that shows one (a resume, a seat that turns computer mid-hand) says the earlier answer is
+     * lost: the state is `Late` and the seat refuses nothing in this hand, a plan it may have begun included. Otherwise the first view
+     * at which `ActiveHandPlan(view, profile)` is not the speed plan is read: `Refused` when `planDecideGap` is met by `PlanLagOfView`
+     * or `planDecideFrom` by `discardCount`, else `Plays`; before that view the state is `Unread`. `Late` and an answer stay until
+     * `StartHand` (the hand boundary is a call, as for `HandPlanMemory`). Draws nothing from the rng.
      */
     class PlanDecision {
     public:
-        enum class State : uint8_t { Unread, Plays, Refused };
+        enum class State : uint8_t { Unread, Plays, Refused, Late };
 
         void StartHand() noexcept {
             _state = State::Unread;
+            _asked = false;
         }
 
-        /// Reads `view` when nothing is decided in this hand and the plan is active at it. Returns whether the plan is refused.
+        /// To be called with every view the seat is asked with. The first one of a hand settles whether the seat was asked from the
+        /// start; while nothing is decided, a view at which the plan is active decides. Returns whether the plan is refused.
         bool Observe(const TableView& view, const LevelProfile& profile) noexcept;
 
         [[nodiscard]] State GetState() const noexcept {
@@ -122,6 +127,7 @@ namespace BECore::Mahjong {
 
     private:
         State _state = State::Unread;
+        bool _asked = false;
     };
 
     /**
@@ -129,8 +135,8 @@ namespace BECore::Mahjong {
      *
      * `OneSuitPaysAtLeast` scores two made-up hands, so the answer is kept with the rules (and the threshold) it was asked for and
      * asked again only when they change: a decision costs one comparison of a `RuleSet` and nothing is allocated after the first
-     * answer. A player made for one call (an online room's computer) asks at its first decision and keeps nothing else: two scored
-     * hands, measured at 4 microseconds in a Release build (a kept answer: 9 nanoseconds). Pure and draws nothing from the rng.
+     * answer. The first one is two scored hands, measured at 4 microseconds in a Release build (a kept answer: 9 nanoseconds), so a
+     * player that is kept (a table's, a room's for its match) asks once. Pure and draws nothing from the rng.
      */
     class PlanWorthGate {
     public:

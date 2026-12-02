@@ -3,12 +3,13 @@
 #include <Games/ISeatedGame.h>
 #include <Games/SeatedGameRegistry.h>
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Online/OnlineWire.h>
 
 namespace BECore::Mahjong {
 
-    /// The seed of a computer's answer: one function of the match seed and the state version, so the same state gives the same answer.
+    /// The seed of a computer's rng at a state: one function of the match seed and the state version, so asking again gives the same answer.
     [[nodiscard]] uint32_t MixSeed(uint32_t seed, uint64_t version) noexcept;
 
     /**
@@ -17,8 +18,8 @@ namespace BECore::Mahjong {
      *        "Seats".
      *
      * Room seat `i` is Mahjong seat `i`. The adapter knows no person from a computer: the room decides who is a computer at any moment
-     * and asks `ChooseComputerAction` for those seats. The options of `Start` are untrusted: a wrong member is an error that changes
-     * nothing, others are ignored.
+     * and asks `ChooseComputerAction` for those seats. A seat's computer player is made at its first such call and kept for the match.
+     * The options of `Start` are untrusted: a wrong member is an error that changes nothing, others are ignored.
      *
      * The view of a seat is its own hand and the public table, never another hand; only a finished hand shows all four, in `result`. A
      * change of its keys is a change of the wire format (`kOnlineViewFormat`).
@@ -48,6 +49,9 @@ namespace BECore::Mahjong {
         void AnnounceChange() noexcept {
             ++_version;
         }
+        /// For tests: what the computer of `seat` decided of its plan this hand (`ComputerPlayer::PlanDecisionState`); `Unread` for a
+        /// seat no computer has played yet and for a number that is no seat.
+        [[nodiscard]] PlanDecision::State PlanDecisionOf(Seat seat) const noexcept;
 
     private:
         /// `nextHand` stands for the ready check.
@@ -69,6 +73,9 @@ namespace BECore::Mahjong {
         uint32_t _matchSeed = 0;
         uint64_t _version = 0;
         Array<bool, kSeatCount> _ready{};
+        /// The computers of the match by seat, none before a seat's first computer call. `mutable`: `ChooseComputerAction` is `const`
+        /// in the engine's interface, and the server serializes every call.
+        mutable Array<Optional<ComputerPlayer>, kSeatCount> _computers;
     };
 
 }  // namespace BECore::Mahjong

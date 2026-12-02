@@ -599,7 +599,7 @@ namespace BECore::Mahjong::Tests {
         profile.planDecideGap = 1;
         constexpr uint32_t kFirstTableSeed = 1;
         constexpr uint32_t kTableSeeds = 12;
-        Array<int, 3> seen{};
+        Array<int, 4> seen{};
         for (uint32_t seed = kFirstTableSeed; seed < kFirstTableSeed + kTableSeeds; ++seed) {
             Match match;
             ASSERT_TRUE(match.Start(MahjongSettings{}, seed).has_value());
@@ -617,6 +617,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Unread)], 0);
         EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Plays)], 0);
         EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Refused)], 0);
+        EXPECT_EQ(seen[static_cast<size_t>(PlanDecision::State::Late)], 0) << "every seat of a table is asked from the start of the hand";
     }
 
     TEST(ComputerPlayerTest, PlayMatchForgetsTheDealAtEachHandAndOneSeedIsOneMatchTwice) {

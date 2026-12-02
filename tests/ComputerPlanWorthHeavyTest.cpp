@@ -7,7 +7,8 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MatchTestSupport.h>
 
-/// Whole tables of levels 6 and 7 where the rules pay for the one-suit plan and where they do not (`LevelProfile::planWorthMin`).
+/// Whole tables of levels 6 to 8 where the rules pay for the one-suit plan and where they do not (`LevelProfile::planWorthMin`), and
+/// the golden of level 8.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -15,6 +16,10 @@ namespace BECore::Mahjong::Tests {
         constexpr int kSeeds = 5;
         constexpr int kHandsPerSeed = 4;
         constexpr Array<const char*, 5> kPayingPresets = {"classic", "no-east-factor", "no-calling", "classic-flowers", "hong-kong"};
+        constexpr ComputerLevel kEight{8};
+        /// The final scores of the `kHandsPerSeed` classic hands a table of level 8 plays from each seed, and each differs from level 7's.
+        constexpr Array<uint32_t, 2> kGoldenSeeds = {1, 3};
+        constexpr Array<SeatScores, 2> kLevelEightScores = {SeatScores{1840, 2120, 2020, 2020}, SeatScores{1860, 1510, 1620, 3010}};
 
         const RulePreset& PresetNamed(StringView name) {
             const RulePreset* preset = FindRulePreset(name);
@@ -98,7 +103,7 @@ namespace BECore::Mahjong::Tests {
         for (const char* name : kPayingPresets) {
             SCOPED_TRACE(name);
             const RulePreset& preset = PresetNamed(name);
-            for (const LevelProfile& level : {kLevel6Profile, kLevel7Profile}) {
+            for (const LevelProfile& level : {kLevel6Profile, kLevel7Profile, kLevel8Profile}) {
                 EXPECT_TRUE(PlaysAsReference(level, WithoutWorth(level), preset));
             }
             // The plan is in what is compared: it changes the play.
@@ -106,16 +111,34 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(ComputerPlanWorthHeavyTest, WhereTheOneSuitLineIsWorthNothingLevelSixPlaysAsNormalAndLevelSevenWithoutItsPlan) {
+    TEST(ComputerPlanWorthHeavyTest, WhereTheOneSuitLineIsWorthNothingLevelSixPlaysAsNormalAndLevelsSevenAndEightWithoutThePlan) {
         const RulePreset& preset = PresetNamed("no-one-suit");
         EXPECT_TRUE(PlaysAsReference(kLevel6Profile, kNormalProfile, preset));
         EXPECT_TRUE(PlaysAsReference(kLevel7Profile, WithoutPlan(kLevel7Profile), preset));
+        EXPECT_TRUE(PlaysAsReference(kLevel8Profile, WithoutPlan(kLevel7Profile), preset));
         for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
             EXPECT_FALSE(PlayTable(kLevel7Profile, preset, seed).anyPlanState);
+            EXPECT_FALSE(PlayTable(kLevel8Profile, preset, seed).anyPlanState);
         }
         // What the knob turns off is a plan that would have been played.
         EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel6Profile), kNormalProfile, preset));
         EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel7Profile), WithoutPlan(kLevel7Profile), preset));
+        EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel8Profile), WithoutPlan(kLevel7Profile), preset));
+    }
+
+    TEST(ComputerPlanWorthHeavyTest, LevelEightKeepsItsGoldenScoresAndIsLevelSevenWithTheTwoDecideKnobs) {
+        const RulePreset& preset = PresetNamed("classic");
+        LevelProfile byHand = kLevel7Profile;
+        byHand.planDecideGap = 2;
+        byHand.planDecideFrom = 3;
+        for (size_t index = 0; index < kGoldenSeeds.size(); ++index) {
+            const uint32_t seed = kGoldenSeeds[index];
+            const Played eight = PlayTable(ProfileOf(kEight), preset, seed);
+            ASSERT_FALSE(eight.scores.empty()) << "seed " << seed;
+            EXPECT_EQ(eight.scores.back(), kLevelEightScores[index]) << "seed " << seed;
+            EXPECT_TRUE(eight == PlayTable(byHand, preset, seed)) << "seed " << seed;
+            EXPECT_NE(eight.scores.back(), PlayTable(kLevel7Profile, preset, seed).scores.back()) << "seed " << seed;
+        }
     }
 
 }  // namespace BECore::Mahjong::Tests

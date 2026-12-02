@@ -171,7 +171,7 @@ namespace BECore::Mahjong::Arena {
         for (const ComputerLevel level : kAllLevels) {
             const LevelProfile* profile = &ProfileOf(level);
             if (LevelNumber(level) >= 7) {
-                EXPECT_EQ(profile, &kLevel7Profile) << ToStd(LevelText(level));
+                EXPECT_EQ(profile, LevelNumber(level) == 7 ? &kLevel7Profile : &kLevel8Profile) << ToStd(LevelText(level));
                 EXPECT_TRUE(profile->weighted) << ToStd(LevelText(level));
                 continue;
             }
