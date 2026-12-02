@@ -22,6 +22,7 @@ What a header does is in the header; this table keeps only the contracts.
 | `AnimationSpeed.h` | the base times are the Normal ones |
 | `HudFacts` | phases and `Moves()` only, no seat and no tile, so a HUD value cannot peek; a field added comes with its test |
 | `HudValues` | pure, its own `ValueLinkScope`; the root refuses an unknown key and a second `<context>`, errors name document, field and path; an unnamed value stays a `Const` false; a document with an error is never used |
+| `TutorialScript` | the hand of the tutorial as data (`config/MahjongTutorialHand.xml`). A script that was read replays to a finished hand; it writes every action but the computers' passes, so each claim window of the person has a move. `../TutorialTable.h` plays it on a session of its own: the person is offered the scripted move only |
 | `TileFlights` | `FlightRect` is the screen rectangle the marks follow; `kTileFlightSeconds` must stay below `kComputerStepSeconds` |
 | `TileHover` | `TileOfSlot` is **the draw's own rule** (none for a back): no peeking |
 | `TouchRegime.h` | `TouchDensity` is the density the rules divide by (on a phone the display scale); every rule takes the size of the **active view** (default: the landscape one), the profile is for `Landscape` and `Wide` only; the compact-row constants must match the scene file (`MahjongTableScreenTest`) |

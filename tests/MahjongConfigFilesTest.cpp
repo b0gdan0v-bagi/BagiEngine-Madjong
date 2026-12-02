@@ -6,6 +6,7 @@
 #include <Common/EngineEnvironment.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Table/HudValues.h>
+#include <Mahjong/Table/TutorialScript.h>
 #include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
 
@@ -31,6 +32,7 @@ namespace BECore::Mahjong::Tests {
                  HudValues{}.Deserialize(d);
              }},
             {"MahjongOnlineConfig", [](IDeserializer& d) { OnlineServerConfig{}.Deserialize(d); }},
+            {"MahjongTutorialHand", [](IDeserializer& d) { TutorialHandFile{}.Deserialize(d); }},
         };
         const Vector<BECore::Tests::HandReadConfig> byHand{
             {"TableLayout", "ParseTableLayoutSpec, strict itself; TableLayoutSpecTest.TheShippedFileParsesWithNoError"},

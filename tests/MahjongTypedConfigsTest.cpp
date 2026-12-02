@@ -9,6 +9,7 @@
 #include <Common/TempPath.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Table/HudValues.h>
+#include <Mahjong/Table/TutorialScript.h>
 #include <gtest/gtest.h>
 #include <tests/ShippedScene.h>
 
@@ -190,6 +191,36 @@ namespace BECore::Mahjong::Tests {
         const HudValuesParse parse = ParseHudText(saved);
         EXPECT_EQ(parse.values.moveLineShown, Value<bool>(true)) << saved.c_str();
         EXPECT_TRUE(parse.values.matchOverShown.IsSlot());
+    }
+
+    TEST(MahjongTypedConfigs, TheCookedTutorialHandIsTheScriptOfTheXml) {
+        const ContentCooker* cooker = TypedCookerOf(kTutorialScriptName);
+        ASSERT_NE(cooker, nullptr);
+        BinarySerializer cooked;
+        ASSERT_NO_FATAL_FAILURE(CookShippedFile(*cooker, cooked));
+
+        BinaryDeserializer binary;
+        ASSERT_TRUE(binary.LoadFromBuffer(cooked.GetData()));
+        const TutorialScriptParse parse = ParseTutorialScript(binary, kTutorialScriptName);
+        ASSERT_TRUE(parse.Ok()) << parse.errors.front().c_str();
+        XmlDeserializer xml;
+        ASSERT_TRUE(xml.LoadFromFile(ShippedFileOf(kTutorialScriptName)));
+        const TutorialScriptParse source = ParseTutorialScript(xml, kTutorialScriptName);
+        ASSERT_TRUE(source.Ok()) << source.errors.front().c_str();
+        EXPECT_EQ(parse.script.start, source.script.start);
+        ASSERT_EQ(parse.script.moves.size(), source.script.moves.size());
+        for (size_t i = 0; i < source.script.moves.size(); ++i) {
+            EXPECT_EQ(parse.script.moves[i].seat, source.script.moves[i].seat) << i;
+            EXPECT_EQ(parse.script.moves[i].action, source.script.moves[i].action) << i;
+            EXPECT_EQ(parse.script.moves[i].mark, source.script.moves[i].mark) << i;
+        }
+    }
+
+    TEST(MahjongTypedConfigs, ASaveOfAnUneditedTutorialHandChangesNothing) {
+        const ContentCooker* cooker = TypedCookerOf(kTutorialScriptName);
+        ASSERT_NE(cooker, nullptr);
+        const String shipped = ReadFile(ShippedFileOf(kTutorialScriptName));
+        EXPECT_EQ(SavedByTheEditor<TutorialHandFile>(*cooker, shipped, [](const TutorialHandFile&) {}), shipped);
     }
 
 }  // namespace BECore::Mahjong::Tests
