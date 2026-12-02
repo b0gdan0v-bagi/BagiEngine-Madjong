@@ -1726,3 +1726,31 @@ older records stay spent: 3 000 000 .. 4 249 999, 5 000 000 .. 5 249 999, 6 000 
 each cell's mean over its stage 1 ceiling (the part of the ceiling the probe kept), the share of the hands a cell touches if the report
 gives it, the determinism line and the time; then the cell chosen by the rule and what the rule says (stop, or judge); in the judged
 case the table of both ranges and the random-seat row, the verdict by item 2, and the ranges spent.
+
+**The exploration** (`--first=4000 --seeds=60000`, five players on 240 000 hands each, the other three seats Normal; Release, `--jobs=0`;
+the output `explore.out` is kept outside the repository). Determinism before the run: the same five players on 200 seeds at `--jobs=1` and
+`--jobs=0`, `cmp` empty. Time: 1 000 seeds took 17 s, the 60 000 seeds 10 min 16 s (about 5 700 CPU-seconds); the estimate of the plan
+was 10..15 minutes. Paired against level 7 on the same walls (points a hand over all hands; wins %; the stage 1 ceiling of the cell and
+the part of it the probe kept, the mean over the ceiling):
+
+| Cell (N, K) | points/hand vs 7 | wins % vs 7 | ceiling (stage 1) | mean over ceiling |
+|-------------|------------------|-------------|-------------------|-------------------|
+| (6, 2) | -0.09 +- 0.21 | +0.60 +- 0.04 | 1.89 | -5 % |
+| **(8, 1)** | **+0.06 +- 0.17** | +0.29 +- 0.03 | 1.36 | +4 % |
+| (5, 2) | -0.21 +- 0.29 | +1.03 +- 0.05 | 1.46 | -14 % |
+| (4, 3) | -0.56 +- 0.23 (significant) | +0.51 +- 0.04 | 0.84 | -67 % |
+
+Level 7 itself plays 9.12 +- 0.65 points a hand and wins 19.68 % of its hands against three Normal seats on these walls; the cells 9.03,
+9.18, 8.92 and 8.57, wins 20.27, 19.96, 20.71 and 20.18 %. The report gives no share of the hands a cell touches (the sets of stage 1:
+15.6 % of the hands at (8, 1), 16.7 % at (6, 2), 21.5 % at (5, 2)).
+
+**What the probe did, plainly.** Leaving a far plan wins **more** hands (+0.3 to +1.0 points of wins %, the plan was not a price here) and
+gives up the points of them: the average win score falls from 55.1 to 53.9..54.8, the share of the won hands that are one suit with
+honours from 10.4 % to 8.8..9.8 %, and the standing score over the lost hands falls by 0.15..0.72, while the hands given to another seat's
+win fall by 0.4..0.85 points of the hands. The two effects cancel in points: the best cell is +0.06, the
+others are below 0 and (4, 3) loses 0.56 significantly. **Of the ceilings the probe
+kept none to a few percent**: the stage 1 ceilings (0.84 .. 1.89) were the upper estimate the record said they were (the sets are chosen by
+what the plan run did, and the comparator is not chosen), and the later play of a real probe takes all of it.
+
+**The cell chosen by the rule:** (8, 1), the largest paired `points/hand` (+0.06), and the upper end of its interval is **+0.23**, below
++1.00. **The rule (item 1) says stop: the exploration excludes the threshold, no judged range is spent.**
