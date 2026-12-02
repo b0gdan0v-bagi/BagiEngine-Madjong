@@ -89,11 +89,57 @@ The three limit rows have the table's values written as literals (384, 192, 128)
 
 - The points of every line of the classic (`Pung`, `Kong`, `Pair`, `Bonus`, `RoundBonus`, `NoPoints`, `TerminalsOrHonoursEverywhere`, `SeveralKongs`, `ObviouslyLast`, `OnlyWinningTile`, `CallingFirstHand`), and the classic's other limit hands by their switches.
 - Heavenly, earthly and human hands, the double kong and all eight flowers (above).
-- The computer player, the hints, the coach and the analyzer do not know fan yet: they judge by the points of the table and say so in the classic's words (the next stage of the entry).
+- A computer player that **aims at fan**: no level plans for dragon pungs or other patterns to reach 3 fan, and no weight was tuned for the table (the plan study per class under a preset is the entry `mahjong-arena-plan-study-rule-sets`). The computer players, the hints, the coach and the analyzer do know the minimum: a wait counts only the tiles whose win the rules accept, so no computer seat keeps a wait that can never win, and the marks, the card's counts and the analyzer's legal list are those of the table. What they do not know is how to reach it (the section "The computer players under the preset").
 
 ## What the tests hold
 
 `HongKongScoreTest` scores every pattern and the payments by hand, with the numbers written out and never read from the file (the page's totals, such as 10 for four concealed pungs and for nine gates by a discard, and 6 for the page's little four winds hand). `HongKongPlayTest` plays positions of 2 and of 3 fan (a self-draw, a claim on a discard, a robbed kong): the first is not listed and not accepted, the second is, with no declaration, and both read back from a saved state. `HongKongComputerTest` plays whole short matches of four computers: none of their actions is refused and every won hand reaches 3 fan. How often they win is the arena's measure, not a test's.
+
+## The computer players under the preset
+
+Measured by the bot arena (`docs/bot-arena.md`) in the Release build (`macos-release`, 14 logical cores, 2026-12-02), judged **by points a hand**, never by wins (owner, 2026-12-01). The seeds were fixed before the runs; every command is `A <options>` with `A` = `build/macos-release/bin/BagiMahjongArena`, and every number below is copied from its report. `--table-stats` was not used: it reads the shape of a wait (`ArenaTable`'s exposure counts a dead wait as a wait), so its constants stay the classic's.
+
+**The effect of the minimum-aware wait.** Until this change a hand at shanten 0 kept its wait for ever, even when every tile it waited on scored under 3 fan and the win was refused: it passed every claim and never won. The knob `waitsReachMinimum` (on in every level, inert where no minimum is asked) counts a wait only by the tiles whose win the rules accept. The first focus player is the baseline, the player of before; the other three seats are the ordinary Normal (the new one):
+
+```bash
+A --rules=hong-kong --focus=normal:waitsReachMinimum=0,normal --others=normal --first=4000 --seeds=20000 --jobs=0
+A --rules=hong-kong --focus=normal:waitsReachMinimum=0,normal --others=normal --first=100000 --seeds=20000 --jobs=0
+A --rules=classic --focus=normal:waitsReachMinimum=0,normal --others=normal --first=4000 --seeds=20000 --jobs=0 --json
+```
+
+| Under `hong-kong`, 80000 hands a player | Before (`waitsReachMinimum=0`) | After (the default) | Paired difference |
+|-----------------------------------------|-------------------------------|---------------------|-------------------|
+| Seeds 4000 .. 23999: points a hand | -0.36 +- 0.03 (against the other seats' 0.12) | 0 (the baseline of the other row) | **+0.36 +- 0.03**, significant |
+| wins % | 14.63 +- 0.17 | 15.72 +- 0.17 | +1.10 +- 0.08 |
+| drawn hands % | 37.88 | 37.10 | |
+| mean winning score | 9.88 | 10.00 | |
+| wins by a self-draw, % of the wins | 72.00 | 71.51 | |
+| gave a win (a discard won on), % of its hands | 4.51 +- 0.14 | 4.48 +- 0.13 | -0.03 +- 0.04, not significant |
+| Seeds 100000 .. 119999: points a hand, paired | | | **+0.36 +- 0.03**, significant (wins 14.61 against 15.67 %, drawn 38.12 against 37.34 %) |
+
+The player of after is better by 0.36 points a hand with the same walls, twice over, so **the default stays on** (nothing is changed in the code). It wins about 7 percent more of its hands (14.63 to 15.72 %), ends fewer hands drawn, and gives no more wins away. The classic: the paired difference of the third command is exactly `0.0` with the half-width `0.0` in points a hand, in wins % and in the gave-win share (the JSON holds six decimals), and the two players' tables are the same numbers (24.95 % wins, 45.23 the mean win score, 0.20 % drawn): the classic asks no minimum, so the knob is inert there. The unit of the interval is the seed, as everywhere in the arena.
+
+**The classic bots under the preset.** What levels 1, 6 and 7 do against Normal (level 5), once under each rules, the same 10000 seeds (4000 .. 13999, 40000 hands a player under each rules), the others Normal:
+
+```bash
+A --matrix=classic,hong-kong --focus=5,1,6,7 --others=normal --first=4000 --seeds=10000 --jobs=0
+A --matrix=classic,hong-kong --focus=6,7 --others=normal --first=4000 --seeds=10000 --jobs=0
+```
+
+| Paired difference against level 5, points a hand | Level 1 | Level 6 | Level 7 |
+|--------------------------------------------------|---------|---------|---------|
+| classic | -49.55 +- 0.98 | +5.98 +- 1.45 | +7.93 +- 1.59 |
+| hong-kong | -0.71 +- 0.15 | +5.31 +- 0.27 | +5.55 +- 0.28 |
+| wins %, classic | -18.13 +- 0.24 | -4.52 +- 0.24 | -5.54 +- 0.32 |
+| wins %, hong-kong | -2.54 +- 0.36 | +5.33 +- 0.33 | +6.09 +- 0.36 |
+
+All twelve cells are significant. Normal wins 24.95 % of its hands under the classic and 15.62 +- 0.24 % under the preset. The points are those of each table (a win is about 45 under the classic and about 10 under the preset, Normal's mean win above), so a column is not read across the two rows as a ratio. The second command, with level 6 as the baseline, gives level 7 over level 6 by +1.95 +- 0.94 points a hand under the classic and +0.23 +- 0.06 under the preset (wins %: -1.02 +- 0.28 and +0.76 +- 0.15).
+
+- **Level 1** still loses to Normal under the preset, by 0.71 points a hand and 2.5 points of wins, a small fraction of its loss under the classic; the table does not say why (the points of a hand are small under the preset and fewer hands are won), and this was not studied.
+- **Level 6 and 7 keep their place above Normal and keep their order** (7 over 6 is significant under both rules), by points a hand, and under the preset they also win more hands than Normal (under the classic they win fewer and more per win). Their plan (one suit, pungs, a concealed hand) and the weights of level 7 are the classic's, not tuned for fan; the gain over Normal is about 0.5 of a mean win a hand under the preset against about 0.13 under the classic (5.31 over 10.0, 5.98 over 45.2: the mean win scores of Normal in the runs above).
+- **No tuning was done in this entry**: the readings above are what the classic players do, recorded, not a goal. A player that aims at fan is a later piece of work.
+
+The knob was measured at Normal only; the other levels carry it on as well and no run of theirs with it off was made.
 
 ## How to change a number
 
