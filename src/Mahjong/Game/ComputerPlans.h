@@ -21,7 +21,10 @@ namespace BECore::Mahjong {
 
     /// The plan that decides for the seat: `profile.handPlan` once the seat has made `profile.planFromDiscard` discards, while its
     /// own melds leave the plan reachable (one suit: no suit melds of two suits; pungs: no chow; concealed: no open meld) and, with
-    /// `profile.planByHand`, while `HandSuitsThePlan`; else `kHandPlanSpeed`, also for a number that is no plan.
+    /// `profile.planByHand`, while `HandSuitsThePlan`, and (with `profile.planLeaveFrom`) while the plan is not far: from that many
+    /// discards on, `PlanShantenOfView` above `profile.planLeaveAbove` turns it off; else `kHandPlanSpeed`, also for a number that
+    /// is no plan. The leave is read the same at the own turn (3n + 2 tiles) and in a claim window (3n + 1), because the shanten of
+    /// 3n + 2 tiles is that of the best discard, which is what the window reads after the seat's discard.
     [[nodiscard]] int ActiveHandPlan(const TableView& view, const LevelProfile& profile) noexcept;
 
     /// The honour tiles from which a hand suits the one-suit plan, and the longest suit plus the honours from which it does (fixed
@@ -89,9 +92,47 @@ namespace BECore::Mahjong {
         State _state = State::Unread;
     };
 
+    /// How many steps the one-suit plan is behind the whole hand: `PlanShantenOfView(view)` minus the `Shanten` of all the concealed tiles
+    /// with the view's meld count. The one reading `PlanDecision` and the arena's trace share; on the own turn (3n + 2 tiles) and in a
+    /// window (3n + 1) alike.
+    [[nodiscard]] int PlanLagOfView(const TableView& view) noexcept;
+
+    /**
+     * @brief The answer of a seat's one decision per hand whether to play its plan (`LevelProfile::planDecideGap`, `planDecideFrom`).
+     *
+     * The first view at which `ActiveHandPlan(view, profile)` is not the speed plan is read: `Refused` when `planDecideGap` is met by
+     * `PlanLagOfView` or `planDecideFrom` by `discardCount`, else `Plays`; the answer stays until `StartHand` (the hand boundary is a
+     * call, as for `HandPlanMemory`). Before that view it stays `Unread`. A seat made mid-hand reads the first view it is asked with
+     * at which the plan is active, so it carries no answer from one call to the next. Draws nothing from the rng.
+     */
+    class PlanDecision {
+    public:
+        enum class State : uint8_t { Unread, Plays, Refused };
+
+        void StartHand() noexcept {
+            _state = State::Unread;
+        }
+
+        /// Reads `view` when nothing is decided in this hand and the plan is active at it. Returns whether the plan is refused.
+        bool Observe(const TableView& view, const LevelProfile& profile) noexcept;
+
+        [[nodiscard]] State GetState() const noexcept {
+            return _state;
+        }
+
+    private:
+        State _state = State::Unread;
+    };
+
     /// The suit the one-suit plan goes for: that of a suit meld of the seat, else the suit with the most tiles in the concealed hand;
     /// among equal ones the lower `Shanten` of its plan hand (that suit and the honours), then the lower suit.
-    [[nodiscard]] TileSuit PlanTargetSuit(const TableView& view);
+    [[nodiscard]] TileSuit PlanTargetSuit(const TableView& view) noexcept;
+
+    /// The shanten of the tiles the one-suit plan keeps (`PlanTargetSuit(view)` and the honours of the view's concealed tiles, the
+    /// others cleared) with the view's meld count: the one counting that the plan's discard and claims rate by. The value of the tiles
+    /// as the view holds them, so on the own turn (3n + 2 tiles) it is that of the best discard and in a window (3n + 1) that of the
+    /// hand as it stands; a caller that compares across decisions reads it on the own turn only.
+    [[nodiscard]] int PlanShantenOfView(const TableView& view) noexcept;
 
     /**
      * @brief The shanten of the pungs plan: how many tiles `counts` with `meldCount` melds (0..4, clamped; each a set) is away from

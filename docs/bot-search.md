@@ -1448,9 +1448,588 @@ stays as it is for a later entry to use or remove. Against random seats it is no
 above Normal (+6.0) but below level 7's own +8.9: both decide nothing. The 14-tile approximation and the online rooms' computers are
 as written above.
 
-**A possible defect, not investigated.** The rule was built from the classes that gained in the K = 0 rows of "The large run: the
-verdict" (+8.6 to +26.7 points a hand against Normal, decision range), and in those very classes the player loses 2.3 to 5.3 against level 7. The
-size of that turn suggests a defect in the memory or a misreading of those rows, not only a plan that is worth less than it looked.
-The ranges are spent, so this was not looked into: a new entry reads the code of `HandPlanMemory` and plays a fresh range. **A follow-up for it:** `--plan-study --classes-at=K` with K > 0 refuses `7,7:planMemory=1` (`ArenaPlanStudy.cpp`
-`WithoutPlan` does not clear `planMemory`, so the two profiles differ by more than the plan); the run above used K = 0. A task for
-that entry, not done here.
+**Why the memory lost: no defect, the rows were gains over Normal.** Exploration (`--first=4000`, 60 000 seeds), `--plan-study
+--classes-at=0 --focus=normal,normal:handPlan=1,6,6:planMemory=1 --others=normal`, points a hand **against Normal** by the class of
+the dealt hand:
+
+| Class | One-suit plan from the deal (`normal:handPlan=1`) | Level 6 (stateless) |
+|-------|------|------|
+| `honours` 4 | +7.14 +- 2.29 | +9.81 +- 1.91 |
+| `suit+honours` 9 | +18.29 +- 2.62 | +19.26 +- 2.39 |
+| `value pair` yes | +20.67 +- 2.70 | +24.96 +- 2.40 |
+| `suit+honours` 10+ | +50.13 +- 4.94 | +50.13 +- 4.94 |
+
+The K = 0 rows the rule was built from are gains over Normal, and the stateless rule already has them (the arena makes new players for
+every hand, so nothing leaks between hands): the memory had nothing to add, and turning the plan on from the deal is worse than waiting
+until the hand grows into the rule. The four intervals overlap, so the table does not say by how much; the judged run above does.
+On `suit+honours` 10+ (and on `honours` 5+) level 6 equals a plan that is never left: in practice the plan stays on once it is on there.
+**Leaving a far plan is therefore the untried direction** (`mahjong-bot-plan-failures`, next section). `--plan-study --classes-at=K` with K > 0 refused
+`7,7:planMemory=1` when the run above was made (`WithoutPlan` did not clear `planMemory`); it clears it now, with the two leave knobs, and the run above used K = 0.
+
+### Where the plan hands end (`mahjong-bot-plan-failures`)
+
+Slice 1 of 3. **The question:** the one-suit plan is the largest step of the scale (level 6: +7 points a hand over Normal), and nothing
+says how the hands in which it is active end, when they are lost and what that costs, so a level on top of the plan would be a guess.
+The weights are not the place (re-tuned over level 6 they gave +0.4..+0.5, `docs/bot-weights.md`). This slice only measures; no
+`LevelProfile` field, no knob and no level changes. Everything below is written **before any number of the mode was seen**; the
+numbers go after it.
+
+**The mode and the commands** (`docs/bot-arena.md`, "Where the plan hands end"; Release, `A=build/macos-release/bin/BagiMahjongArena`):
+
+```bash
+$A --plan-failures --focus=7 --others=normal --first=4000 --seeds=60000 --jobs=0
+$A --plan-failures --focus=6 --others=normal --first=4000 --seeds=60000 --jobs=0
+# determinism: --seeds=200 at --jobs=1 and --jobs=0, cmp is empty
+```
+
+The focus player is one profile with a plan (`handPlan` not the speed plan, no `planMemory`). The tool makes its comparator: the same
+profile with `handPlan = 0`, `planFromDiscard = 0`, `planByHand = false`, `planMemory = false`, the same weights (level 7 without the
+plan). Every seed is played for the focus seat on each of the four seats against three `others`, once with the plan player and once with
+the comparator, on the same wall. **A hand** is one (seed, seat); the seed is the independent unit, so every interval is the clustered
+mean over seeds (`ClusteredMean` of `ArenaPlanStudy.h`, 95 %).
+
+**A plan hand** is a hand in which `ActiveHandPlan(MakeTableView(hand, seat), profile)` is not the speed plan at some own decision of
+the seat (the test of `tests/ArenaHandPlanShareTest.cpp`). A never-active hand plays as its comparator (a knob that is off draws nothing
+from the rng), so a paired difference over all hands is the share of the plan hands times their difference; the run counts a hand that
+was never active and still differs in points (expected 0).
+
+**The five ends of a plan hand** (by the plan run): `won one-suit` (the winner's `winKinds` hold `OneSuitWithHonours` or
+`OneSuitNoHonours`), `won other`, `lost, own discard` (another seat won on the seat's discard, a robbed kong it owned included),
+`lost, other` (another seat won otherwise, self-draws too), `drawn`.
+
+**The state when the plan turns on** (the first own decision with the plan active), in bins fixed now:
+
+| Feature | Bins |
+|---------|------|
+| discard number | `0`, `1-2`, `3-5`, `6-8`, `9+` |
+| plan shanten (`PlanShantenOfView`, the one-suit plan's) | `<=1`, `2`, `3`, `4`, `5+` |
+| plan shanten minus the shanten of the whole hand | `0`, `1`, `2`, `3+` |
+| honours | `<=3`, `4`, `5`, `6`, `7+` |
+| suit + honours | `<=9`, `10`, `11`, `12`, `13+` |
+
+Changing a bin after a run makes it another study.
+
+**The ceiling rule, one for all.** The ceiling of a change that touches a set S of hands is `max(0, -(sum over S of (plan points -
+comparator points))) / (all hands)`: points a hand over all hands, interval clustered by seed. The change makes S play as the
+comparator, so a ceiling is an **upper estimate**: the later discards and claims of a real probe are not in it. Rows: **leave a plan**
+(S = the plan hands with the plan active at an own turn of discard number N or later with plan shanten above K, N 2..10, K 0..4: the
+grid the probe of stage 2 is chosen from), **do not turn on late** (S = the plan hands whose first active decision is at discard N or
+later, N 1..8), **danger inside the plan** (S = the plan hands lost by the seat's own discard: by this rule and the raw one, their plan
+points taken to 0), **claims** (S = the plan hands that refused a legal claim while the plan was active). **The weights inside the
+plan** are not measured here: the known +0.4..+0.5 of `docs/bot-weights.md` is quoted.
+
+**The ranges.** Exploration only: `--first=4000 --seeds=60000` for level 7 and for level 6 (the 32.9 % of the hands and +21.94 +- 2.53
+against Normal came from `--first=3000000`, a range level 6 was judged on, so it is not reused). **Never reused for judging:** 3 000 000
+.. 4 249 999 (level 6), 9 000 000 .. 10 249 999, 20 000 000 .. 20 019 999, 21 000 000 .. 21 019 999, 1 000 000 .. 2 249 999 (the plan
+study) and the older ones above. No fresh range is spent in this slice.
+
+**The criterion and the threshold.** Points a hand over all hands; wins % only as the price (owner, 2026-12-01). The threshold of the
+entry: a probe must give **+1 point a hand over all hands against level 7**. Below it no level 8 is built on the plan, and the next step
+is `mahjong-hand-plan-search`. The report prints the threshold beside the largest ceiling.
+
+**The result** (Release, `--jobs=0`, `--first=4000 --seeds=60000`, 240 000 hands a run, exploration: the range is still reusable for
+exploration, never for judging; 4 minutes for level 7 and 31 seconds for level 6 on a loaded machine; the same bytes at `--jobs=1` and
+`--jobs=0` on 200 seeds, `cmp` empty). In every run **the never-active hands that differ from their comparator are 0** (the contract of
+the knobs holds). Points a hand, the plan run minus the comparator on the same wall, clustered by seed.
+
+**Level 6 reproduces the old numbers.** Plan hands 33.02 % of the hands (the old 32.9 %), +20.36 +- 1.80 per plan hand against Normal
+(the comparator of level 6 is Normal; the old +21.94 +- 2.53: within the intervals), +6.72 +- 0.59 over all hands (the old +7). So the
+mode measures what the old test did, with the range of exploration.
+
+**How the hands of level 7 end** (part 1; the player is level 7, the comparator level 7 without its plan; 90 331 plan hands, 37.64 % of
+the hands; the plan hands gain +9.69 +- 1.67 each, all hands **+3.65 +- 0.63**):
+
+| End of the plan hand | Share of plan hands | Plan points | Comparator points | Plan - comparator | Share x difference over all hands |
+|----------------------|---------------------|-------------|-------------------|-------------------|-----------------------------------|
+| won one-suit | 5.71 % | 765.68 | 162.97 | **+602.70 +- 15.53** | **+12.96** |
+| won other | 4.62 % | 284.64 | 218.98 | +65.65 +- 6.16 | +1.14 (all won-other hands, +6.52 each) |
+| lost, own discard | 22.49 % | -16.73 | 13.66 | -30.40 +- 2.30 | -2.57 |
+| lost, other | 66.65 % | -17.98 | 13.01 | -30.99 +- 1.31 | -7.78 |
+| drawn | 0.53 % | 0.00 | 55.21 | -55.21 +- 20.09 | -0.11 |
+
+(The last column is the row of the "all hands" table: share of all hands times the difference; the five add up to +3.64, the table's
++3.65.) The picture: **the plan is a lottery.** 89 % of its hands are lost, and the 5.7 % that end on a one-suit line (2.15 % of all hands)
+carry +12.96 points a hand over all hands; everything else costs 9.3. Level 6 is the same (one-suit wins 6.09 % of plan hands, +652.52
+each; lost 88.3 %). **A hand lost by the seat's own discard is a big part by count, not by excess:** 22.49 % of plan hands against 18.46 %
+for their comparators (the cross table, column `own`), so the plan adds 4.0 points of plan hands to the discards that give the win, and a
+lost hand costs about the same either way (-16.7 own, -18.0 other).
+
+**When the plan turns on** (part 2, by the first own decision with the plan active; plan - comparator per plan hand):
+
+(The plan-shanten bin of part 2 mixes the reads of an own turn, 3n + 2 tiles, and of a claim window, 3n + 1: the first active decision
+is either, so the shanten of the same hand differs by the discard that is still to come.)
+
+| Bin | Plan hands | Plan - comparator |
+|-----|------------|-------------------|
+| discard `0` | 56.77 % | **+22.34 +- 2.55** |
+| discard `1-2` | 15.71 % | +0.05 +- 3.88 |
+| discard `3-5` | 19.40 % | **-11.12 +- 2.76** |
+| discard `6-8` | 6.30 % | **-11.43 +- 3.50** |
+| discard `9+` | 1.83 % | **-6.59 +- 4.15** |
+| plan shanten minus whole `0` / `1` | 11.94 % / 49.87 % | **+37.04 +- 5.87** / **+17.63 +- 2.55** |
+| plan shanten minus whole `2` / `3+` | 35.24 % / 2.96 % | **-8.34 +- 2.37** / **-19.78 +- 5.31** |
+| honours `6` / `7+` | 8.00 % / 2.27 % | **+51.53 +- 8.83** / **+73.35 +- 20.49** |
+| honours `<=3` | 33.36 % | -1.76 +- 2.40 |
+| suit + honours `11` / `12` | 7.88 % / 1.42 % | **+44.75 +- 8.11** / **+28.62 +- 18.77** |
+| suit + honours `10` | 65.65 % | +6.32 +- 1.95 |
+| plan shanten `4` / `5+` | 33.92 % / 37.02 % | **+12.62 +- 3.15** / **+13.68 +- 2.65** |
+
+(The wins % columns and the other bins are in the run's output, not pasted.) A plan that turns on **late loses** (discards 3-5, 6-8, 9+:
+-11.1, -11.4, -6.6; wins % -12.7, -7.2, -2.7; the gave-the-win share up 5.9, 5.4, 6.1 points), and one that turns on **when the whole hand is
+close but the plan is two shanten behind it loses** (-8.3, -19.8). A plan that turns on from the deal, or with a hand that is nearly
+the plan already, wins. Plan shanten at the turn-on says little by itself (`2`, `3` n.s.; `4`, `5+` win): a far plan at the start is
+not the failure; a far plan after many discards is (the course).
+
+**The course** (part 3, own turns of plan hands): at the same discard number a lost hand is far behind a won one. At discard 6 the won
+hands stand at plan shanten 1.77 (13.3 % ready on the plan), the lost hands at 2.77 (1.8 % ready); at discard 9 won 1.09 (34.7 %), lost
+2.00 (8.9 %); at discard 12 won 0.62 (57.0 %), lost 1.40 (21.8 %). The lost hands are 89 % of the hands, so most of the plan hands are
+at plan shanten 2 and more at discard 6-8 and the plan stays on. **The plan hardly ever turns off:** 2.88 % of plan hands switch it off
+at all (0.05 switches a hand), and half of those are the hands that end `won other` (32.66 % of them: the plan left because the melds
+hold two suits or the hand left the classes, and the hand won another way); in the lost hands 1.5..1.7 %. **It refuses a legal chow,
+pung or kong in 15.25 % of plan hands** (15 638 refusals); in the hands that win on one-suit 8.45 %, in `won other` 19.92 %.
+
+**The ceilings** (part 4; the rule above, level 7, points a hand over all hands; `*` the gain's interval is above 0; the threshold is
+**+1.00**; K = 0 is 0.00 in every row and N = 2 is 0.00 in every column, not pasted):
+
+| Leave a plan: ceiling, discard N \ plan shanten > K | K=1 | K=2 | K=3 | K=4 |
+|-----------------------------------------------------|-----|-----|-----|-----|
+| N=4 | 0.00 | 0.43 | 0.84* | 0.36* |
+| N=5 | 0.00 | 1.46* | 0.92* | 0.33* |
+| N=6 | 0.55* | **1.89*** | 0.93* | 0.25* |
+| N=7 | 1.11* | **1.85*** | 0.77* | 0.19* |
+| N=8 | **1.36*** | 1.49* | 0.53* | 0.12* |
+| N=9 | 1.26* | 1.09* | 0.31* | 0.07* |
+| N=10 | 1.10* | 0.73* | 0.17* | 0.03* |
+
+The set of cell (6, 2) is 40 093 of the 240 000 hands (16.7 %), of (8, 1) 37 419 (15.6 %), of (5, 2) 51 593. For level 6 the same grid
+is smaller (the largest 1.09 at (7, 2), 0.86 at (6, 2), 0.35 at (8, 1)): level 7's comparator, level 7 without its plan and with level 7's own weights,
+is the stronger one (why the plan leaves more behind there is not examined).
+
+| Change | Set | Ceiling, level 7 (level 6) |
+|--------|-----|----------------------------|
+| do not turn on late | first active at discard >= 1 / >= 3 / >= 4 / >= 6 | 1.13 / 1.13 / 0.85 / 0.32 (0.32 / 0.62 / 0.57 / 0.34) |
+| danger inside the plan | lost by the seat's own discard, by the rule / raw | 2.57 / 1.42 (1.98 / 0.87) |
+| claims | refused a legal claim | 0.61 (0.30) |
+| the weights inside the plan | not measured | +0.4 .. +0.5 (`docs/bot-weights.md`) |
+
+**What the ceilings can and cannot say.** A ceiling is an upper estimate in two ways. A real probe plays the hand on from the
+state of the plan, not from the comparator's; and **the sets are chosen by what the plan run did, and the comparator is not chosen**,
+so a hand picked for being far at discard N looks worse than its comparator partly by the choice (the regression to the mean); how
+much, only a probe says. Two rows are worse than that: **`danger` is chosen by the end of the plan run** (the hand lost on the seat's own
+discard), so its ceiling is the loss of a class defined by the loss: 2.57 is not a size of a change (the same rule gives 7.78 for
+`lost, other`, which no change touches). The sets of the leave grid and of the late turn-on are chosen by the state at a turn (the prefix
+of the hand), so they are the ceilings to read; the report's final line (`largest ceiling: 2.57 ... reached`) is the danger row and
+**not** the verdict. The rows overlap (a late far plan is in both the leave and the late grids): do not add them.
+
+**What the numbers say, plainly.**
+
+- *Does a plan hand that is far at discard N lose?* Yes: of the hands whose plan shanten is above 2 at some own turn from discard 6 on
+  (16.7 % of all hands) the plan loses 11.3 points each against its comparator, 1.89 points a hand over all hands as a ceiling, above
+  the +1 line in 9 cells of the grid ((5, 2), (6, 2), (7, 1), (7, 2), (8, 1), (8, 2), (9, 1), (9, 2), (10, 1)): the plan that does not
+  turn off wastes the hand that a comparator plays on. Whether leaving it recovers that is the probe (the leave probe plays the hand on without the plan).
+- *Is a hand lost by the seat's own discard a big part?* By count, 22.5 % of plan hands; by excess over the comparators, 4.0 points of
+  plan hands (18.46 % without the plan). Even if every such hand became a zero (the raw ceiling), the gain is below 1.5 points over all
+  hands and the real one is far less, because a hand saved from a discard is still often lost (a lost hand costs -18.0 when the win is
+  another's, against -16.7 when it is on the seat's discard); at best the excess 4.03 % x 16.73 points x 37.64 % of the hands is
+  0.25 points a hand over all hands (a back-of-the-envelope bound of the excess, not a measured number). **Not worth a probe**, and not
+  worth stage 3 as an entry on its own.
+- *How often does the plan switch?* Rarely: 0.05 switches a plan hand. The plan is not left by the rule; a probe that leaves it by the
+  shanten has room (the state of a far plan is not tested by the rule at all).
+- *The claim refusals:* 15.3 % of plan hands refuse a legal claim and the ceiling is 0.61 (0.30 at level 6): **below the +1 line, not
+  worth a probe** (it is part of the plan's hands the leave probe touches anyway).
+
+**Which probes are worth stage 2 and 3.**
+
+1. **Stage 2, the leave probe, yes** (two knobs of `LevelProfile`, off by default, in no level, as the plan of the entry says): the
+   ceilings of the cells (6, 2), (7, 2), (5, 2) and (8, 1) are above +1 (1.89, 1.85, 1.46, 1.36), the interval of each is above 0 and the
+   sets are 12..21 % of the hands (the cell (7, 2) is 12.0 %). **The cells to try first, on `--first=4000`:** (N = 6, K = 2) and (N = 8, K = 1) (the two with
+   different shape: an early cut of a far plan and a late cut of any plan that is not ready), then (N = 5, K = 2) and (N = 4, K = 3)
+   (0.84); the cells with K = 3, 4 and with N >= 9 are below +1 or near it and are not tried. The cell that wins on exploration goes to
+   the judged run on two ranges not in the spent list (the rule: the plan's points a hand over all hands against level 7, paired, the
+   threshold +1, wins % as the price, three random seats reported).
+2. **Stage 3, danger inside the plan: no** (the bound of 0.25 above; the ceiling of the rule is not one). **Claims: no.**
+3. (Superseded by the owner's decision of 2026-12-02, see "The leave probe (stage 2)", item 3.) **Stage 3, a stricter hand after discard N as the stand-in of "do not turn on late": maybe, after stage 2**, and only if the leave
+   probe leaves something: the ceiling of late turn-on is 1.13 for level 7 (N >= 1..3) but 0.62 at best for level 6, a hand that turns on
+   late is in the leave sets too (the overlap), and the stand-in is a rule of the hand, not of the memory, that must be tried as a probe
+   (the first candidate N = 3 or 4, the discard numbers at which the late bins turn negative).
+4. (Superseded by the same decision: stage 2 stopped at the exploration, no level 8 is built on leaving a far plan.) If no leave cell holds in stage 2 (below +1 against level 7 on the judged range), no level 8 is built on the plan and the next step
+   is `mahjong-hand-plan-search`.
+
+**Ranges spent by this run:** `--first=4000 --seeds=60000` for level 7 and level 6 (exploration; still reusable for exploration).
+No judged range is spent. Not run: `macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+#### The leave probe (stage 2)
+
+Slice 2 of 3. Everything in this part down to "What is recorded" is written **before any number of the probe was seen**; the numbers go
+after it, under their own headings, and the rule is not changed after them.
+
+**The question.** The stage 1 ceilings say the plan loses against its comparator in the hands whose plan is far after the first discards
+(1.89 points a hand over all hands at most, in nine cells above +1). Does **leaving** such a plan keep a part of that, and is the part
+**+1 point a hand over all hands against level 7**, the threshold of the entry? The likeliest answer is no: a ceiling is an upper estimate
+(the sets are chosen by what the plan run did and the comparator is not chosen; the later play of a real probe is not in it), so the probe
+is expected to keep only a part of it; the grid is there to measure how large.
+
+**The knobs** (`LevelProfile`, `ComputerLevel.h`; off by default and **in no level**, so levels 6, 7 and Normal play byte for byte as
+before): `planLeaveFrom` = N (0 = off, else 1..`kPlanFromDiscardMax`) and `planLeaveAbove` = K (0..`kPlanLeaveAboveMax` = 6). The plan is
+off at a decision when the seat has made at least N discards in the hand and `PlanShantenOfView(view)` is **above** K; a plan that is
+off plays the profile's own steps (level 7's weights included), as the comparator of stage 1 does. Read from the view alone: no memory,
+no rng is drawn, and a knob that is off draws nothing. The reading is the same at an own turn (3n + 2 tiles) and in a claim window
+(3n + 1), because the shanten of 3n + 2 tiles is that of its best discard, which is what the window reads after the seat's discard.
+`--focus=7,7:planLeaveFrom=6,planLeaveAbove=2` sets them (`docs/bot-arena.md`); the plan study's `WithoutPlan` and the plan-failures
+comparator clear them.
+
+**The four cells** (N, K), chosen from the stage 1 record and from nothing else: `7:planLeaveFrom=6,planLeaveAbove=2` (ceiling 1.89, the
+largest, an early cut of a far plan), `7:planLeaveFrom=8,planLeaveAbove=1` (1.36, a different shape: a late cut of any plan that is not
+ready), `7:planLeaveFrom=5,planLeaveAbove=2` (1.46) and `7:planLeaveFrom=4,planLeaveAbove=3` (0.84), the order of the record's "the cells
+to try first". The cell (7, 2), 1.85, is next to (6, 2) and is not added; the cells with K = 3, 4 and with N >= 9 are below +1 or near it
+and are not tried.
+
+**The commands** (Release, `A=build/macos-release/bin/BagiMahjongArena`, `--jobs=0`; `C` is the spec of the cell the rule picks):
+
+```bash
+G='7,7:planLeaveFrom=6,planLeaveAbove=2,7:planLeaveFrom=8,planLeaveAbove=1,7:planLeaveFrom=5,planLeaveAbove=2,7:planLeaveFrom=4,planLeaveAbove=3'
+$A --focus=$G --others=normal --first=4000 --seeds=60000 --jobs=0                      # the exploration: five players on 240 000 hands each
+$A --focus=7,$C --others=normal --first=11000000 --seeds=250000 --jobs=0              # judged, range 1
+$A --focus=7,$C --others=normal --first=12000000 --seeds=250000 --jobs=0              # judged, range 2
+$A --focus=7,$C --others=random --first=11000000 --seeds=50000 --jobs=0               # reported, not a gate
+# determinism before the long runs: --seeds=200 at --jobs=1 and --jobs=0, cmp is empty
+```
+
+Every cell is paired with level 7 on the same walls. A cell changes only the hands in which its plan is on at some decision from discard N
+on, and the rest of its hands play identically to level 7's, so the report's `points/hand` of a cell is the points a hand **over all
+hands**, and `wins %` is the price.
+
+**The ranges.** Exploration: `--first=4000` (60 000 seeds), reusable for exploration, never for judging. Judged: `--first=11000000` and
+`--first=12000000`, 250 000 seeds each, played once as they stand (a range is never replayed with another cell). The ranges spent by the
+older records stay spent: 3 000 000 .. 4 249 999, 5 000 000 .. 5 249 999, 6 000 000 .. 6 249 999, 7 000 000 .., 8 000 000 ..,
+9 000 000 .. 10 249 999, 20 000 000 .., 21 000 000 .., 1 000 000 .. 2 249 999 and the ranges of the tuning ledger; after this part also
+11 000 000 .. 11 249 999 and 12 000 000 .. 12 249 999, **if** the judgment is run.
+
+**The rule of the verdict** (fixed now):
+
+1. *Exploration* decides nothing by itself except to stop. The cell for judgment is the one with the **largest paired `points/hand`**
+   against level 7. **If the upper end of its interval is below +1.00, the exploration excludes the threshold: no judged range is spent**
+   (the best of four cells on 60 000 seeds is an optimistic reading, so a best cell that does not reach +1 leaves no cell that would).
+2. *Judgment*, only otherwise: the best cell against level 7 and three Normal seats, 250 000 seeds on each of the two ranges. It
+   **holds** when on **each** range the paired `points/hand` is at least **+1.00** and its interval excludes 0; otherwise it does not
+   hold. The wins % (the price), the win score and, against three random seats (`--first=11000000 --seeds=50000`), the points are
+   reported, not gates (the criterion is points a hand, owner 2026-12-01).
+3. **What a stop or a fail means here.** Only "no level 8 on leaving a far plan". Since the owner's decision of 2026-12-02 (after slice 1)
+   the entry has a second probe, **decide once, when the plan would turn on**, which is stage 3 and is done whatever this probe gives; the
+   verdict "no level 8 on the plan" (and `mahjong-hand-plan-search` as the next step) is written **only at the end of the entry, after both
+   probes, alone and together, are measured**. The two items of "Which probes are worth stage 2 and 3" above that make stage 3 depend on
+   this probe (3 and 4) are superseded by that decision. The ranges for the second probe and for the pair are not named or spent here;
+   stage 3 takes them outside the spent list above.
+4. If the cell holds, this record keeps the text of an entry for a level 8 on it (the conductor files it; the developer writes nothing to
+   the store), as the candidate that the second probe and the pair may beat: if the probes hold, the better of the three is the one a
+   level 8 is built on, and `mahjong-bot-weights-deep-run` waits for it as the entry says. If it does not hold, no level 8 is built on
+   leaving a far plan.
+
+**What is recorded either way:** the four rows of the exploration (paired `points/hand` and `wins %` against level 7 with the intervals),
+each cell's mean over its stage 1 ceiling (the part of the ceiling the probe kept), the share of the hands a cell touches if the report
+gives it, the determinism line and the time; then the cell chosen by the rule and what the rule says (stop, or judge); in the judged
+case the table of both ranges and the random-seat row, the verdict by item 2, and the ranges spent.
+
+**The exploration** (`--first=4000 --seeds=60000`, five players on 240 000 hands each, the other three seats Normal; Release, `--jobs=0`;
+the output `explore.out` is kept outside the repository). Determinism before the run: the same five players on 200 seeds at `--jobs=1` and
+`--jobs=0`, `cmp` empty. Time: 1 000 seeds took 17 s, the 60 000 seeds 10 min 16 s (about 5 700 CPU-seconds); the estimate of the plan
+was 10..15 minutes. Paired against level 7 on the same walls (points a hand over all hands; wins %; the stage 1 ceiling of the cell and
+the part of it the probe kept, the mean over the ceiling):
+
+| Cell (N, K) | points/hand vs 7 | wins % vs 7 | ceiling (stage 1) | mean over ceiling |
+|-------------|------------------|-------------|-------------------|-------------------|
+| (6, 2) | -0.09 +- 0.21 | +0.60 +- 0.04 | 1.89 | -5 % |
+| **(8, 1)** | **+0.06 +- 0.17** | +0.29 +- 0.03 | 1.36 | +4 % |
+| (5, 2) | -0.21 +- 0.29 | +1.03 +- 0.05 | 1.46 | -14 % |
+| (4, 3) | -0.56 +- 0.23 (significant) | +0.51 +- 0.04 | 0.84 | -67 % |
+
+Level 7 itself plays 9.12 +- 0.65 points a hand and wins 19.68 % of its hands against three Normal seats on these walls; the cells 9.03,
+9.18, 8.92 and 8.57, wins 20.27, 19.96, 20.71 and 20.18 %. The report gives no share of the hands a cell touches (the sets of stage 1:
+15.6 % of the hands at (8, 1), 16.7 % at (6, 2), 21.5 % at (5, 2)).
+
+**What the probe did, plainly.** Leaving a far plan wins **more** hands (+0.3 to +1.0 points of wins %, the plan was not a price here) and
+gives up the points of them: the average win score falls from 55.1 to 53.9..54.8, the share of the won hands that are one suit with
+honours from 10.4 % to 8.8..9.8 %, and the standing score over the lost hands falls by 0.15..0.72, while the hands given to another seat's
+win fall by 0.4..0.85 points of the hands. The two effects cancel in points: the best cell is +0.06, the
+others are below 0 and (4, 3) loses 0.56 significantly. **Of the ceilings the probe
+kept none to a few percent**: the stage 1 ceilings (0.84 .. 1.89) were the upper estimate the record said they were (the sets are chosen by
+what the plan run did, and the comparator is not chosen), and the later play of a real probe takes all of it.
+
+**The cell chosen by the rule:** (8, 1), the largest paired `points/hand` (+0.06), and the upper end of its interval is **+0.23**, below
++1.00. **The rule (item 1) says stop: the exploration excludes the threshold, no judged range is spent.**
+
+**The verdict of the leave probe.** **No level 8 on leaving a far plan.** The rule's item 1 stopped the probe at the exploration: the best of
+the four cells, (8, 1), is +0.06 +- 0.17 points a hand over all hands against level 7, its upper end +0.23 is far below the threshold
++1.00, and the other three are at or below zero. No judged range was played, no random-seat run was made, and no entry for a level 8 is
+written. By item 3 this is not yet the verdict of the entry: "no level 8 on the plan" and `mahjong-hand-plan-search` as the next step are
+written after the second probe (decide once, when the plan would turn on) and the pair of the two are measured in stage 3.
+
+**Ranges spent by this part:** only `--first=4000` (exploration, still reusable for exploration); 11 000 000 .. 11 249 999 and
+12 000 000 .. 12 249 999 are **not** spent and stay free for stage 3. Not run: `macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+**For stage 3.** A stricter hand after discard N as a stand-in of "do not turn on late" is **not favoured** by these numbers: the leave
+probe, whose sets contain the hands that turn on late and are far, kept none of its ceilings (the late-on ceiling 1.13 at level 7 overlaps
+them), and a rule that also gives the plan up for a hand shape wins more hands for fewer points a hand. What the leave grid says to the
+second probe: a seat that stops the plan late wins more and smaller (+0.3 .. +1.0 points of wins %, win score down 0.3 .. 1.2), so a
+"decide once" that says no changes the same trade; it is judged by points a hand, not by wins.
+
+#### Decide once (stage 3)
+
+Slice 3 of 3, the second probe: at the first decision of a hand at which the plan would be active the seat decides once whether this hand
+plays the plan. The part is written in order; the rule of the verdict, the cells and their numbers follow the lines below as the slice gets done.
+
+**The cross table of the turn-on state** (part 5 of `--plan-failures`, `docs/bot-arena.md`). The owner allows a late or a far plan to keep an
+exception for hands rich in honours or in suit + honours only if a cross table of the turn-on states shows them; part 2 is one-dimensional.
+Part 5 crosses the bins of part 2, unchanged: plan minus whole shanten x discards, x honours, x suit + honours, and discards x honours. It also cuts
+the **gap set** (plan minus whole shanten 2 or 3+, the hands `planDecideGap = 2` would refuse) by `honours >= 5`, `>= 6`, `suit + honours >= 11`, `>= 12`.
+
+**The criterion** (fixed in the plan of the slice before the numbers). A cut of the gap set **qualifies** for an exception knob
+(`planDecideKeepHonours` = H or `planDecideKeepSuit` = S, never refusing a hand over its threshold) when the plan run minus the comparator on its
+hands, per plan hand, is above 0 with an interval above 0, the cut holds at least 3 % of the plan hands and it is not `few`. A cut that does not
+qualify gives no knob. The late set (`planDecideFrom`) takes no exception: its table, discards x honours, is for the record.
+
+**The run:** `A --plan-failures --focus=7 --others=normal --first=4000 --seeds=60000 --jobs=0`, Release, 4 min 57 s; 90 331 plan hands of 240 000
+(37.64 %). Determinism first: `--seeds=200` at `--jobs=1` and `--jobs=0`, `cmp` empty; parts 1 to 4 of the 200-seed report are the same bytes as
+before part 5 existed. The table that carries the point (points a hand of the plan hands, the plan run minus the comparator; the other cross rows are not pasted):
+
+| plan - whole x honours | <=3 | 4 | 5 | 6 | 7+ |
+|------------------------|-----|---|---|---|----|
+| 0 | +25.75 +- 10.75 | +31.54 +- 10.75 | +25.36 +- 10.10 | +67.46 +- 16.68 | +63.36 +- 29.04 |
+| 1 | +5.17 +- 3.73 | +12.27 +- 5.04 | +19.35 +- 4.31 | +50.24 +- 11.93 | +81.28 +- 30.35 |
+| 2 | -15.26 +- 3.11 | -12.13 +- 5.08 | -4.24 +- 4.21 | +32.63 +- 20.77 | +81.44 +- 86.40 |
+| 3+ | -12.26 +- 8.04 | -5.26 +- 6.18 | -24.95 +- 7.58 | 5 hands, few | no hand |
+
+The gap set cut by the candidates:
+
+| cut of the gap set | hands | share of plan hands | plan - cmp | qualifies |
+|--------------------|-------|---------------------|------------|-----------|
+| the gap set, all | 34 500 | 38.19 % | -9.23 +- 2.23 (significant) | |
+| `honours >= 5` | 15 224 | 16.85 % | -3.18 +- 3.89 | no: not above 0 |
+| `honours >= 6` | 1 289 | 1.43 % | +36.37 +- 20.32 (significant) | **no: 1.43 % of the plan hands, under 3 %** |
+| `suit + honours >= 11` | 160 | 0.18 % | +2.00 +- 41.79 | no: not above 0, under 3 % |
+| `suit + honours >= 12` | 0 | 0 % | no hand | no |
+
+**The verdict of the criterion: no exception knob is created.** The one cut that wins is the hands with six honours or more, a real and
+significant +36 a hand, but they are 1.43 % of the plan hands (3.7 % of the gap set), under the 3 % the criterion asks; keeping them would be worth 0.2
+points a hand over all hands at the most. The cut at five honours loses, and the suit + honours cuts are tiny or empty. `planDecideKeepHonours` and
+`planDecideKeepSuit` are **not written**, and the cells X1 and X2 of the plan do not exist.
+
+Findings for the closing record, not knobs: the gap set loses from the second discards on (gap 2 by discards 0, 1-2, 3-5, 6-8, 9+: +2.42 (not
+significant), -10.04, -17.72, -12.46, -5.07; gap 3+: -25.77 (not significant), -31.75, -26.34, -12.41, -0.96), so the loss is about the gap and not
+about a late turn-on alone; and in discards x honours a plan first active at discard 0 is ahead in every honours bin (+12.14 .. +73.35), about even at
+discards 1-2 and behind from 3-5 on (-6.18 .. -18.41), whatever the honours.
+
+**The probe and its rule** (written **before any number of the cells** was seen; the numbers go after it, under their own headings, and the rule
+is not changed after them).
+
+**The question.** Does a seat that decides once, at the first decision where the plan would turn on, gain **+1 point a hand over all hands**
+against level 7 by refusing the plan when it is two shanten behind the whole hand, or when it turns on at discard 3 or later, or by both; and
+does the pair with the leave probe add to that?
+
+**Why a "no" is exactly the comparator's hand.** Up to the first decision at which `ActiveHandPlan` is not the speed plan, the plan player and its
+comparator play the same hand and draw the same rng stream (the header of `--plan-failures` counts the hands that do not and expects 0). A
+refusal then plays the rest of the hand as the same profile with `handPlan = kHandPlanSpeed`, which is the comparator of stage 1, so a refused
+hand is the comparator's hand to the last tile and a kept hand is level 7's. The turn-on rows of stage 1 are therefore **a measured value on those
+seeds, not an upper estimate**: the set a knob refuses is chosen by the **prefix** of the hand (the state at the first active decision), not by
+how the hand ended, and the cell's points a hand over all hands is minus the plan run minus the comparator over that set, over all hands. The
+ceiling of D1 (1.33 on the seeds of `--first=4000`; the table above) and that of D2 (1.13) are what the exploration will reproduce on the same
+walls; what stage 1 does not measure is **the sum** of the two sets (they overlap) and, above all, **the choice of the thresholds, which was made
+on the exploration range** (G = 2 and N = 3 were read off its tables): only the fresh ranges settle whether the gain is one of the thresholds or
+of the range.
+
+**The knobs** (`LevelProfile`, `ComputerLevel.h`; off by default and **in no level**: levels 6, 7 and Normal play byte for byte as before; a knob
+that is off draws nothing and costs one comparison): `planDecideGap` = G (0 = off, 1..`kPlanDecideGapMax` = 8): refuse when `PlanLagOfView(view)`,
+the plan's shanten (`PlanShantenOfView`) minus that of the whole hand, is **G or more** at the deciding view; `planDecideFrom` = N (0 = off,
+1..`kPlanFromDiscardMax`): refuse when the deciding view has **N or more** own discards; both set: either one refuses (not measured before, and
+not the sum). **The first active decision** is the first call to the seat, own turn (3n + 2 tiles) or claim window (3n + 1) alike, at which
+`ActiveHandPlan(view, profile)` is not the speed plan, with the leave knobs included, so under L a far plan that the leave hides is decided at
+the next view where it is on. The answer is kept until `ComputerPlayer::StartHand()`. A player made mid-hand (a resume, an online room's
+computer, made for every call) has no history: it decides at the first view it is asked with at which the plan is active and carries nothing from
+one call to the next; no level plays the knobs, so nothing online changes. The knobs are unused with `planMemory` (judged and not holding). The two
+decide knobs and the two leave knobs read the **one-suit** plan's shanten: they are meant for `handPlan = kHandPlanOneSuit`. A focus profile with a
+decide knob is refused by `--plan-failures` (a refused hand would be counted as a plan hand with no difference). No exception knob exists: none
+of the cuts of the table above qualified, so there are no cells X1 and X2.
+
+**The cells** (the paired comparator of each is level 7 on the same walls, the others are three Normal seats; `--first=4000`, `--seeds=60000`):
+
+| Cell | Spec | Reference |
+|------|------|-----------|
+| D1, the gap alone | `7:planDecideGap=2` | ceiling 1.33 (the gap set of the table above) |
+| D2, the late turn-on alone | `7:planDecideFrom=3` | ceiling 1.13 (N = 1 has the same ceiling, the hands first active at discards 1..2 net +0.05; N = 4 is 0.85) |
+| D3, both together | `7:planDecideGap=2,planDecideFrom=3` | the sets overlap: below 1.33 + 1.13 |
+| L, the two probes together | `7:planDecideGap=2,planDecideFrom=3,planLeaveFrom=8,planLeaveAbove=1` | D3 plus the leave probe's best cell, (8, 1), +0.06 +- 0.17 alone on the same range |
+
+The leave probe alone is **not replayed**: its exploration row (level 7 against the cell on the same walls of `--first=4000`) is quoted from "The leave
+probe (stage 2)".
+
+**The commands** (Release, `A=build/macos-release/bin/BagiMahjongArena`, `--jobs=0`, each in the background; `C` is the spec of the cell the rule picks):
+
+```bash
+G='7,7:planDecideGap=2,7:planDecideFrom=3,7:planDecideGap=2,planDecideFrom=3,7:planDecideGap=2,planDecideFrom=3,planLeaveFrom=8,planLeaveAbove=1'
+$A --focus=$G --others=normal --first=4000 --seeds=60000 --jobs=0                          # exploration: five players on 240 000 hands each
+$A --focus=7,$C --others=normal --first=11000000 --seeds=250000 --jobs=0                   # judged, range 1
+$A --focus=7,$C --others=normal --first=12000000 --seeds=250000 --jobs=0                   # judged, range 2
+$A --focus=7,$C --others=random --first=11000000 --seeds=50000 --jobs=0                    # reported, not a gate
+# determinism before the long runs: --seeds=200 at --jobs=1 and --jobs=0, cmp is empty
+```
+
+Every cell changes only its plan hands, so the report's `points/hand` of a cell against level 7 is the points a hand over **all hands** and
+`wins %` is the price. Sizes: the exploration about 10 to 15 minutes, a judged range 15 to 25 minutes (25 to 35 with a third player), the random
+seats 2 to 4.
+
+**The ranges.** Exploration: `--first=4000`, reusable for exploration, never for judging. Judged: `--first=11000000` and `--first=12000000`, 250 000
+seeds each, played once as they stand (a range is never replayed with another cell; the slice before spent none of them). **Spent** by the older
+records: 3 000 000 .. 4 249 999, 5 000 000 .. 5 249 999, 6 000 000 .. 6 249 999, 7 000 000 .., 8 000 000 .., 9 000 000 .. 10 249 999, 20 000 000 ..,
+21 000 000 .., 1 000 000 .. 2 249 999 and the ranges of the tuning ledger; after this part also 11 000 000 .. 11 249 999 and 12 000 000 .. 12 249 999,
+**if** the judgment is run.
+
+**The rule of the verdict** (fixed now, the judgment of the leave probe):
+
+1. *Exploration* decides nothing but to stop. The cell for judgment is the one of D1, D2, D3, L with the **largest paired `points/hand`** against
+   level 7. **If the upper end of its interval is below +1.00, the exploration excludes the threshold: no judged range is spent, and the verdict of
+   the entry is "no level 8 on the plan"** (both probes are then measured, alone and together), with `mahjong-hand-plan-search` as the next step.
+2. *Judgment*, only otherwise: the best cell against level 7 and three Normal seats, 250 000 seeds on each of the two ranges. It **holds** when on
+   **each** range the paired `points/hand` is at least **+1.00** and its interval excludes 0. The wins %, the win score and, against three random
+   seats (`--first=11000000 --seeds=50000`), the points are reported, not gates (the criterion is points a hand, owner 2026-12-01).
+3. **"The better of the three."** If the judged cell is a combination (D3 or L) and holds, the best single-source cell of the exploration (D1 or D2
+   when the best is D3; D3 when the best is L) is **also judged on the same two ranges** (they were not used to choose either), and the entry text
+   names the cell with the larger mean of the two ranges. A single cell that holds is the candidate as it is.
+4. *If a cell holds*, this record keeps the text of an entry for a level 8 on it (title, where, the cell, the judged numbers, acceptance: a level 8
+   profile on `kLevel7Profile` with the knobs, the golden of the level, `mahjong-bot-weights-deep-run` on top); the conductor files it. *If none
+   holds*: no level 8 on the plan; the next step is `mahjong-hand-plan-search`; the order of the entry stands: this entry, the change of the plan
+   if there is one, then `mahjong-bot-weights-deep-run`.
+
+**What is recorded either way:** each cell's row of the exploration (paired `points/hand` and `wins %` against level 7, with the intervals), each
+cell's mean over its stage 1 ceiling (what part of the ceiling the probe kept), the quoted row of the leave probe, level 7's own points and wins %,
+the determinism line and the time; then the cell chosen by the rule and what the rule says (stop, or judge); in the judged case the table of both
+ranges and the random-seat row, the verdict by item 2 and the ranges spent.
+
+**The exploration** (`--first=4000 --seeds=60000`, five players on 240 000 hands each, the other three seats Normal; Release, `--jobs=0`; the
+output is kept outside the repository). Determinism before the run: the same four cells and level 7 on 200 seeds at `--jobs=1` and `--jobs=0`,
+`cmp` empty. Time: 1 000 seeds took 11 s, the 60 000 seeds 11 min 15 s (about 5 800 CPU-seconds); the estimate of the plan was 10 to 15 minutes.
+Paired against level 7 on the same walls (points a hand over all hands; wins %, the price; the stage 1 ceiling of the cell and the part the probe
+kept):
+
+| Cell | points/hand vs 7 | wins % vs 7 | ceiling (stage 1) | mean over ceiling |
+|------|------------------|-------------|-------------------|-------------------|
+| D1, `planDecideGap=2` | +1.33 +- 0.32 (significant) | +2.26 +- 0.07 | 1.33 | 100 % |
+| D2, `planDecideFrom=3` | +1.13 +- 0.22 (significant) | +1.11 +- 0.05 | 1.13 | 100 % |
+| **D3**, both | **+1.35 +- 0.35 (significant)** | +2.55 +- 0.07 | below 2.46 (1.33 + 1.13) | 55 % of the sum |
+| L, D3 and the leave cell (8, 1) | +1.27 +- 0.36 (significant) | +2.59 +- 0.07 | D3 plus the leave row, +0.06 +- 0.17 alone | |
+| the leave probe (8, 1) alone, quoted | +0.06 +- 0.17 | +0.29 +- 0.03 | 1.36 | +4 % |
+
+Level 7 itself plays 9.12 +- 0.65 points a hand and wins 19.68 % of its hands against three Normal seats on these walls; the cells 10.45, 10.25,
+10.48 and 10.40, wins 21.94, 20.79, 22.22 and 22.27 %. The report gives no share of the hands a cell touches; the set of D1 is the gap set of part 5,
+34 500 of the 240 000 hands (14.4 %).
+
+**What the probe kept, plainly.** **All of the ceilings of the two single cells**, to the second decimal: D1 +1.33 and D2 +1.13 are the stage 1 turn-on
+ceilings exactly, as the contract says (a refusal is the comparator's hand to the last tile, the set is chosen by the prefix), so these two rows are
+measured values on these walls, not estimates. **The sum is not kept**: the sets overlap, D3 is +1.35, +0.02 over D1 alone (the hands D2 refuses
+that D1 does not are worth about nothing together with D1's). The leave cell on top **takes +0.08 off** (L +1.27 against D3 +1.35; the
+difference is inside the intervals): the two probes do not add. Unlike the leave grid, a refusal here **wins more hands and more points**: wins +1.1
+to +2.6 points of wins %, the points of a hand +1.1 to +1.35, the average win score falls from 55.09 to 52.2..53.9 (the share of won hands that are one
+suit with honours from 10.4 % to 7.1..9.1 %), the hands given to another seat's win fall by 0.6 to 1.2 points of the hands and the standing score over
+the lost hands by 0.3 to 1.2.
+
+**The cell chosen by the rule:** D3 (both together), the largest paired `points/hand` (+1.35; D1 +1.33 is inside its interval), and the upper end of
+its interval is **+1.70**, above +1.00 (its lower end, +1.00, is at the threshold). **The rule (item 1) does not stop: the exploration does not
+exclude the threshold, so D3 goes to the judged ranges** (the thresholds G = 2 and N = 3 were read off this range, so the gain may be partly the
+range: only the fresh ranges settle it). D3 is a combination, so by item 3 D1, the best single-source cell, is judged too **if D3 holds**. Not run:
+`macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+**The judged ranges** (Release, `--jobs=0`, each range played once as it stands; the exploration chose D3, the rule's item 2). D3 against level 7 and
+three Normal seats, 250 000 seeds (1 000 000 hands per player) on each range; the paired difference is on the same walls:
+
+| Range | level 7: points/hand, wins % | D3: points/hand, wins %, avg win score | D3 - level 7: points/hand | D3 - level 7: wins % | time |
+|-------|------------------------------|----------------------------------------|---------------------------|----------------------|------|
+| 11 000 000 .. 11 249 999 | 9.22 +- 0.32, 19.68 | 10.57 +- 0.30, 22.21, 52.41 | **+1.36 +- 0.17** (significant) | +2.53 +- 0.04 | 17 min 27 s |
+| 12 000 000 .. 12 249 999 | 9.26 +- 0.32, 19.70 | 10.67 +- 0.30, 22.23, 52.37 | **+1.41 +- 0.17** (significant) | +2.53 +- 0.04 | 15 min 18 s |
+
+Level 7's average win score is 55.21 and 55.14. **D3 holds** by item 2: on each range the paired `points/hand` is at least +1.00 (+1.36, +1.41) and
+its interval excludes 0 (the lower ends are +1.19 and +1.24); and it is not the range of the exploration (+1.35 +- 0.35 there). The price, wins %,
+is **negative**: D3 wins +2.5 points of wins % more hands, gives 1.0 point less of the hands to another seat's win, and its win score is lower
+(52.4 against 55.2): the seat refuses the plan in the hands that were going to lose points, and wins more and smaller.
+
+**Against three random seats** (`--first=11000000 --seeds=50000`, 200 000 hands per player, 2 min 47 s; **reported, not a gate**): level 7
+**214.60 +- 1.47** points a hand, wins 71.82 %; D3 **201.44 +- 1.27**, wins 77.61 %; D3 - level 7 **-13.16 +- 0.83** points (significant) and
++5.79 +- 0.12 points of wins %. Against seats that make no hands the plan's big hands are what pays, and the refusal gives them up (the win score
+58.56 against 67.21); the criterion is the points a hand against the Normal seats (owner, 2026-12-01), so this is a finding for the entry of the
+level, not a reason of this record.
+
+**The better of the three** (item 3: D3 is a combination and holds, so the best single-source cell of the exploration, D1, is judged on the same
+two ranges; D2 alone, +1.13 on the exploration, is below it):
+
+| Range | D1: points/hand, wins % | D1 - level 7: points/hand | D1 - level 7: wins % | time |
+|-------|-------------------------|---------------------------|----------------------|------|
+| 11 000 000 .. 11 249 999 | 10.47 +- 0.30, 21.92 | +1.26 +- 0.16 (significant) | +2.24 +- 0.03 | 14 min 59 s |
+| 12 000 000 .. 12 249 999 | 10.61 +- 0.30, 21.95 | +1.34 +- 0.16 (significant) | +2.25 +- 0.03 | 13 min 15 s |
+
+D1 holds as well (its mean of the two ranges is **+1.30**); D3's is **+1.385** (D3 - D1 +0.085 on the mean, +0.10 and +0.07 on the ranges, the
+two cells share the gap set and the difference is inside the intervals). **The cell with the larger mean is D3, `7:planDecideGap=2,planDecideFrom=3`;
+D1 does as well within the noise, with one knob.** The entry below names D3 and keeps D1 as the fallback if the second knob is not worth its
+words.
+
+**The verdict of the decide-once probe: it holds.** Decide once, at the first decision where the plan would turn on, **gains +1.36 and +1.41 points
+a hand over all hands against level 7 and three Normal seats on two fresh ranges**, above the +1.00 threshold of the entry, with the interval above
+0 on each; level 7 itself plays 9.2 points a hand on those walls, so it is +15 %. The gain is the refusal of the hands the plan was behind in (two
+shanten behind the whole hand at the turn-on, or turning on from the third discard) and it is **exactly the comparator's hand** in them, so it was
+measured on the exploration to the second decimal (D1 +1.33, D2 +1.13) and the fresh ranges confirm it.
+
+**Ranges spent by this part:** 11 000 000 .. 11 249 999 and 12 000 000 .. 12 249 999 (D3 and D1 on both; D3 also on 11 000 000 .. 11 049 999
+against random seats). `--first=4000` stays an exploration range. Not run: `macos-profile`, `MahjongTableAllocTest`, `/perf`.
+
+**The entry for a level 8** (text for the conductor to file; a developer writes nothing to the store):
+
+> **Title:** Mahjong: level 8 = level 7 with decide once (`planDecideGap = 2`, `planDecideFrom = 3`).
+> **Where:** `src/Mahjong/Game/ComputerLevel.h` (the profile and the table of levels), `tests/ComputerLevelTest.cpp` and the golden of the levels,
+> `src/Mahjong/Game/CLAUDE.md`, `docs/bot-search.md`, the help text and strings that name the levels.
+> **Why:** `docs/bot-search.md`, "Decide once (stage 3)": the cell D3 `7:planDecideGap=2,planDecideFrom=3` is **+1.36 +- 0.17 and +1.41 +- 0.17
+> points a hand over all hands against level 7** (three Normal seats, 250 000 seeds on each of 11 000 000 and 12 000 000, paired), wins +2.5 points of
+> wins % and win score 52.4 against 55.2; against three random seats -13.16 +- 0.83 points (reported, not a gate). D1 `7:planDecideGap=2` alone is
+> +1.26 and +1.34 (the fallback with one knob).
+> **Acceptance:** a level 8 profile built on `kLevel7Profile` with the two knobs; the golden of the level and `ComputerLevelTest` (the
+> knobs are 0 in every other level); **what a player made for one call (a resume, an online room's computer) does with the knobs is decided**: such
+> a player decides at the view it is asked with, so with `planDecideFrom` a late view is refused (documented in `ComputerLevel.h`; settle whether the
+> level wants it, or a memory of the answer for the room); the scale 1..10 and the places that name the levels (setup screen, hints, saves) read the
+> new level; the arena measures level 8 against level 7 on a fresh range (not `--first=4000`, not the two judged here); then
+> `mahjong-bot-weights-deep-run` on top of it, as the order of the entry says.
+
+#### Where the plan hands end: the verdict
+
+The statement of `mahjong-bot-plan-failures` after both probes, alone and together, are measured. The threshold of the entry is **+1 point a hand over
+all hands against level 7**; every number below is paired with level 7 on the same walls.
+
+| Probe | Cell | Exploration (`--first=4000`, 60 000 seeds) | Judged (11 000 000, 12 000 000, 250 000 seeds each) | Verdict |
+|-------|------|--------------------------------------------|-----------------------------------------------------|---------|
+| leave a far plan | (8, 1), the best of four | +0.06 +- 0.17 | not played: the rule stopped it | no level 8 on it |
+| decide once, the gap | D1 `planDecideGap=2` | +1.33 +- 0.32 | +1.26 +- 0.16, +1.34 +- 0.16 | holds |
+| decide once, the late turn-on | D2 `planDecideFrom=3` | +1.13 +- 0.22 | not played: a single cell below D1 | |
+| decide once, both | **D3** `planDecideGap=2,planDecideFrom=3` | **+1.35 +- 0.35** | **+1.36 +- 0.17, +1.41 +- 0.17** | **holds, the better of the three** |
+| the two probes together | L, D3 and (8, 1) | +1.27 +- 0.36 | not played: below D3 | the leave cell takes +0.08 off |
+
+**The verdict of the entry: a level 8 on the plan is worth building, and its candidate is D3**, level 7 with `planDecideGap = 2` and
+`planDecideFrom = 3`: the seat decides once, at the first decision where the plan would turn on, whether this hand plays the plan, and says no when
+the plan is two shanten behind the whole hand or turns on from the third discard. It gains **+1.36 and +1.41 points a hand** over all hands against
+level 7 and three Normal seats on two fresh ranges (+15 % of level 7's 9.2), with the interval above 0 on each; the price is not a price: it wins
+2.5 points of wins % more hands, at a lower win score (52.4 against 55.2). Against three random seats it loses 13.16 +- 0.83 points a hand
+(reported, not a gate). The text of the entry for the level is in "Decide once (stage 3)", at the end of the judged ranges. The leave probe does
+not hold alone (+0.06 +- 0.17) and adds nothing to decide once (L +1.27 against D3 +1.35), so **no level 8 on leaving a far plan**.
+
+**What the numbers say about the plan.** The plan's hands are lost by the hands whose plan is behind the whole hand at the turn-on (the gap set loses
+9.23 +- 2.23 a plan hand, from the second discard on, whatever the honours) and by the late ones; a refusal in those hands is exactly the
+comparator's hand, so the gain is what stage 1 measured and the fresh ranges confirmed. What leaving a plan **after** it was on does not give
+(the leave probe) is what the refusal **before** it gives, because the comparator of a refusal is a hand that never had the plan.
+
+**The order of the entry stands:** this entry, the level 8 on D3 (the entry above, which must settle what a player made for one call plays), then
+`mahjong-bot-weights-deep-run` on top of the result. `mahjong-hand-plan-search` is not the next step: it was the step for the case that no probe
+reached +1.
+
+**Ranges spent in the whole entry:** `--first=4000` (exploration of every stage, reusable for exploration only); 11 000 000 .. 11 249 999 and
+12 000 000 .. 12 249 999 (D3 and D1; D3 also on 11 000 000 .. 11 049 999 against random seats). Stage 1 and the leave probe spent none.
+
+**Not tried, and why.** A stricter hand after discard N (the leave probe kept none of its ceilings; the stage 2 record), the danger read inside the
+plan and the claims (stage 1: the bounds 0.25 and 0.61 points a hand over all hands, below +1), the weights inside the plan (+0.4..+0.5 in
+`docs/bot-weights.md`), an exception for hands with six honours or more in the gap set (+36 a hand but 1.43 % of the plan hands, 0.2 points a hand at
+most; the criterion of this slice gave no knob), an exception on the late set (the discards x honours table of stage 3 says a plan first active at discard 3 or
+later is behind whatever the honours; a finding, not a knob), N = 1 and N = 4 and G = 3 as other thresholds (chosen on the exploration range; D3 is the
+cell the fresh ranges judged, a neighbour was not).

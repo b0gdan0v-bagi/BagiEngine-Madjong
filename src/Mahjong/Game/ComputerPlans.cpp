@@ -184,6 +184,9 @@ namespace BECore::Mahjong {
         if (!IsReachable(view.own.melds, profile.handPlan) || (profile.planByHand && !HandSuitsThePlan(view))) {
             return kHandPlanSpeed;
         }
+        if (profile.planLeaveFrom > 0 && view.own.discardCount >= profile.planLeaveFrom && PlanShantenOfView(view) > profile.planLeaveAbove) {
+            return kHandPlanSpeed;
+        }
         return profile.handPlan;
     }
 
@@ -236,7 +239,7 @@ namespace BECore::Mahjong {
         return _state == State::RememberedYes;
     }
 
-    TileSuit PlanTargetSuit(const TableView& view) {
+    TileSuit PlanTargetSuit(const TableView& view) noexcept {
         const TileSuit melded = MeldSuit(view.own.melds);
         if (melded != TileSuit::None) {
             return melded;
@@ -255,6 +258,23 @@ namespace BECore::Mahjong {
             }
         }
         return best;
+    }
+
+    int PlanShantenOfView(const TableView& view) noexcept {
+        return PlanShanten(CountTiles(view.own.concealed), MeldCountOf(view), AimOf(view, kHandPlanOneSuit));
+    }
+
+    int PlanLagOfView(const TableView& view) noexcept {
+        return PlanShantenOfView(view) - Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
+    }
+
+    bool PlanDecision::Observe(const TableView& view, const LevelProfile& profile) noexcept {
+        if (_state == State::Unread && ActiveHandPlan(view, profile) != kHandPlanSpeed) {
+            const bool tooFar = profile.planDecideGap > 0 && PlanLagOfView(view) >= profile.planDecideGap;
+            const bool tooLate = profile.planDecideFrom > 0 && view.own.discardCount >= profile.planDecideFrom;
+            _state = tooFar || tooLate ? State::Refused : State::Plays;
+        }
+        return _state == State::Refused;
     }
 
     int PungShanten(const TileCounts& counts, int meldCount) noexcept {

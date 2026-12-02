@@ -3,6 +3,7 @@
 #include <Mahjong/Arena/ArenaLogs.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <Mahjong/Arena/ArenaMatrix.h>
+#include <Mahjong/Arena/ArenaPlanFailures.h>
 #include <Mahjong/Arena/ArenaPlanStudy.h>
 #include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/Arena/ArenaReportJson.h>
@@ -39,6 +40,8 @@ namespace BECore::Mahjong::Arena {
         bool tableStats = false;
         /// The study of the whole-hand plans (`ArenaPlanStudy.h`) over the players and seeds of `config`.
         bool planStudy = false;
+        /// Where the plan hands of the one focus player end (`ArenaPlanFailures.h`) over the seeds of `config`.
+        bool planFailures = false;
         /// The classification point of `planStudy` (`PlanStudyConfig::classesAt`).
         int classesAt = 0;
         /// The rules B of `--compare-rules`, which asks what they change against `config.settings`: the one player of `config.focus`
@@ -69,6 +72,8 @@ namespace BECore::Mahjong::Arena {
      * `--time`, `--logs`, `--check`, `--differences` and `--table-stats`;
      * `--plan-study` refuses `--time`, `--json`, `--logs`, `--check`, `--differences`, `--table-stats`, `--compare-rules` and
      * `--matrix`, and takes the players `ValidatePlanStudyConfig` allows; `--classes-at` (0..`kPlanFromDiscardMax`) needs it;
+     * `--plan-failures` refuses the same options and `--plan-study` and `--classes-at`, and takes the one player
+     * `ValidatePlanFailuresConfig` allows;
      * `--json` (the report of the played seeds as a document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and
      * `--time`; the log mode (`--logs`) refuses the options
      * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches.

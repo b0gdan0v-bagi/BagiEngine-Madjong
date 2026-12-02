@@ -112,6 +112,25 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(PlayerOfSpec("7:planMemory=0").profile, kLevel7Profile);
     }
 
+    TEST(ArenaPlayerTest, TheLeaveKnobsOfLevelSevenChangeNothingElseAndKeepTheirRanges) {
+        LevelProfile expected = kLevel7Profile;
+        expected.planLeaveFrom = 6;
+        expected.planLeaveAbove = 2;
+        EXPECT_EQ(PlayerOfSpec("7:planLeaveFrom=6,planLeaveAbove=2").profile, expected);
+        EXPECT_TRUE(Contains(ErrorOf("7:planLeaveFrom=25"), "planLeaveFrom"));
+        EXPECT_TRUE(Contains(ErrorOf("7:planLeaveAbove=7"), "planLeaveAbove"));
+    }
+
+    TEST(ArenaPlayerTest, TheDecideKnobsOfLevelSevenChangeNothingElseAndKeepTheirRanges) {
+        LevelProfile expected = kLevel7Profile;
+        expected.planDecideGap = 2;
+        expected.planDecideFrom = 3;
+        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3").profile, expected);
+        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=0,planDecideFrom=0").profile, kLevel7Profile);
+        EXPECT_TRUE(Contains(ErrorOf("7:planDecideGap=9"), "planDecideGap"));
+        EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
+    }
+
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
         const ArenaPlayer weighted = PlayerOfSpec("normal:weighted=1,wShanten=3000");
         EXPECT_TRUE(weighted.profile.weighted);
@@ -161,7 +180,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 31, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 35, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -290,7 +309,11 @@ namespace BECore::Mahjong::Arena {
                                                       set.handPlan != kNormalProfile.handPlan,
                                                       set.planFromDiscard != kNormalProfile.planFromDiscard,
                                                       set.planByHand != kNormalProfile.planByHand,
-                                                      set.planMemory != kNormalProfile.planMemory};
+                                                      set.planMemory != kNormalProfile.planMemory,
+                                                      set.planLeaveFrom != kNormalProfile.planLeaveFrom,
+                                                      set.planLeaveAbove != kNormalProfile.planLeaveAbove,
+                                                      set.planDecideGap != kNormalProfile.planDecideGap,
+                                                      set.planDecideFrom != kNormalProfile.planDecideFrom};
             EXPECT_EQ(std::count(changed, changed + kProfileFieldCount, true), 1) << name;
             for (size_t index = 0; index < kProfileFieldCount; ++index) {
                 moved[index] = moved[index] || changed[index];
