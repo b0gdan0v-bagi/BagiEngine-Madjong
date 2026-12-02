@@ -1359,3 +1359,51 @@ measured. One-suit lines are 10.4 % of its wins (level 6: 9.4 %).
 
 The weights re-tuned over level 6 (`mahjong-bot-weights-retune-plan`) did not make a level 8: +0.50 and +0.39 +- 0.11 points a hand
 above level 7 on two fresh ranges, but significantly below it against random seats (`docs/bot-weights.md`, "Re-tuned over level 6").
+
+### The chooser with the memory of the deal (`mahjong-bot-hand-plan-memory`)
+
+Level 6 left out the classes that gain on the dealt hand only, because the player keeps no memory and those classes say nothing
+after the deal. This entry gives the player one memory per hand and judges whether it pays. **The rule, fixed from the K = 0 rows of
+"The large run: the verdict" before any number of its own:** the seat reads its hand **once**, on its first view of the hand (its
+first decision, with no discard and no meld made), and keeps the answer until `StartHand()`. The dealt hand is "of the plan" when any of:
+
+- 4 or more honour tiles (`honours` `4`, `5+`),
+- the longest suit 8 or more tiles (`suit` `8+`),
+- the longest suit plus honours 9 or more (`suit+honours` `9`, `10+`),
+- a kind held twice or more that is a value tile of the seat (`value pair` `yes`).
+
+While the answer is yes the one-suit plan is active whenever it is reachable (the melds hold no two suits), as at level 6 and 7. **The
+stateless rule `HandSuitsThePlan` stays in force beside it** (5+ honours, or 10+ of a suit and honours): the plan is on when the memory
+says yes or the view's own tiles suit it now, because those classes gain at K = 3 too and dropping them could only lose hands. The
+player is level 7 with the memory, `7:planMemory=1`; the knob needs `planByHand` and does nothing without it, and it is in no level.
+
+**The 14-tile approximation.** The study's tables are of the 13 dealt tiles. A seat's first view is 13 tiles in a claim window, but 14
+on its own first turn (the draw is in the view and the player cannot tell it), and the 14-tile reading counts the drawn tile. Not taken,
+with the reason: `shanten` `5+`, `pairs` and `pairs x shanten` (the entry does not name them, and a 14-tile shanten is not the study's),
+the cells of the two-feature tables (they lie inside the four classes or are tiny).
+
+**What a hand is.** A call, not a guess from the view (a heavenly win leaves the next hand's first view equal to the last):
+`ComputerTable::StartHand()` re-arms all four players, called by `TableSession::NextHand()` after a successful `EndHand` and by
+`ComputerTable::PlayMatch` after each `EndHand`. A player made mid-hand (a resume, a seat that turns computer) sees a view with a
+discard or a meld first and plays the stateless rule, never Normal. The online rooms' computers are stateless per call, so they play
+the stateless rule too. The memory draws nothing from the rng.
+
+**The pass rule, fixed now.** On both fresh ranges the paired difference to level 7 in **points a hand** is significant and positive;
+the wins % are reported as the price; against three random seats its points are not significantly below level 7's; the speed in Release
+is reported. Intervals as in "Level 7: level 6 with the self-play weights". No threshold or class changes after any number. The
+verdict is the owner's step: if it holds, `7:planMemory=1` is the candidate for level 8.
+
+**The ranges:** `--first=9000000` and `--first=10000000`, 250 000 seeds each, none seen by any run. **The commands,** Release, `--jobs=0`,
+`A=build/macos-release/bin/BagiMahjongArena`, `P=7:planMemory=1`:
+
+```bash
+for R in 9000000 10000000; do
+  $A --focus=7,$P --others=normal --first=$R --seeds=250000 --jobs=0
+  $A --focus=normal,$P --others=normal --first=$R --seeds=250000 --jobs=0
+done
+$A --focus=7,$P --others=random --first=9000000 --seeds=50000 --jobs=0
+$A --focus=7,$P --others=normal --seeds=300 --jobs=1 --time
+$A --plan-study --classes-at=0 --focus=7,$P --others=normal --first=9000000 --seeds=250000 --jobs=0
+```
+
+The last run says which of the four classes carry the gain. The numbers and the verdict are not in this section yet.
