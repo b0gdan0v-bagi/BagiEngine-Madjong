@@ -3,11 +3,13 @@
 The three house variants of `config/rules/` and the classic with flowers, each against the classic, measured by the bot arena
 (`docs/bot-arena.md`: "What a rule changes" and "The matrix: rules x players" explain every column). **Every number is of the
 Normal computer player,** except the sections "Levels 1, 6 and 7 under each preset" and "Levels 6 and 7 read the rules"
-(all four parts), which play those levels and give each as its difference against Normal. Normal reads the rules from its
+(all four parts), which play those levels and give each as its difference against Normal, and "Level 8 under each preset",
+which gives level 8 as its difference against level 7. Normal reads the rules from its
 view but is tuned for none of the presets, and its measured constants are the classic's, so a page of numbers says what a rule
 does to a table that Normal plays, not how people who adapt to it would play.
 The sixth preset, `hong-kong` (fan, a table of its own, a minimum), changes the scoring itself, so it is measured on its own page,
-`docs/rules-hong-kong.md` ("The computer players under the preset"); here it is only in part four of "Levels 6 and 7 read the rules".
+`docs/rules-hong-kong.md` ("The computer players under the preset"); here it is only in part four of "Levels 6 and 7 read the rules"
+and in "Level 8 under each preset".
 
 | Preset | What differs from the classic | Hash measured |
 |--------|-------------------------------|---------------|
@@ -319,7 +321,7 @@ The classic must not move, and under `no-one-suit` a level 6 plays as Normal and
   does not pay.
 - **No table, no line:** `with == 0` or `with == without` is "does not pay".
 - **The rule, in integers:** the plan pays when `with * 1000 >= planWorthMin * without` (`int64`, no float). `planWorthMin` is a
-  permille ratio, `kPlanWorthMinPermille`, carried by levels 6 and 7 (and so by 8 to 10, which point at 7); 0 turns the gate off.
+  permille ratio, `kPlanWorthMinPermille`, carried by levels 6 and 7 (and so by 8 to 10, which build on 7); 0 turns the gate off.
   The rules answer once per rules (`PlanWorthGate` of the computer player), never per decision.
 - **Why a ratio and not "any gain":** the plan is a lottery (`docs/bot-search.md`, "Where the plan hands end": 89 % of its hands are
   lost, the 5.7 % that end on a one-suit line carry +12.96 points a hand over all hands and everything else costs 9.3). It pays when
@@ -502,7 +504,7 @@ Range 2:
 3. **The fixture: the threshold is right for this table.** The gate left the plan on (1333 >= 1150) and the gated levels equal the gate-off
    ones; both are above Normal on both ranges: level 6 +3.63 +- 0.84 and +3.72 +- 0.81, level 7 +5.82 +- 0.95 and +5.39 +- 0.91 (about 55 %
    and 67 % of the classic's leads again, as in the exploration). Where the gate left the plan on it was right to; no entry.
-4. **What a shipped level plays stays the owner's: holds.** The entry changes levels 6 and 7 (and so 8 to 10, which play 7) exactly as the
+4. **What a shipped level plays stays the owner's: holds.** The entry changes levels 6 and 7 (and so 8 to 10, which played 7 then) exactly as the
    owner decided: the plan asks the rules. The diff of `ComputerLevel.h` has one new field, `planWorthMin`, on `kLevel6Profile` and
    nowhere else, the player's `ProfileFor` and the arena's plan trace are the only places that read it, levels 1 to 5 carry 0 (`ComputerPlansTest`), and the classic's cells above
    are the old ones to the digit (rule 1). No other value of any level moved.
@@ -578,6 +580,81 @@ Wins %, the same differences, every cell marked `significant`:
 
 The gate does not make levels 6 and 7 weaker under `hong-kong`: it leaves their plan on, and the form of the question stays.
 
+## Level 8 under each preset
+
+Level 8 (level 7 that decides once per hand whether to play its plan: `docs/bot-search.md`, "Level 8: level 7 that decides once")
+against level 7, under every shipped preset, both as one seat against three Normal seats. The rule of the verdict stands in that
+section and was written before any number: a preset reads *above* or *below* level 7 when the paired difference of points a hand is
+significant with that sign on **both** ranges, else *not resolved*; under `no-one-suit` every cell has to be exactly 0; wins % is
+reported and decides nothing.
+
+Release arena (`macos-release`) of the commit `54b42cf`, 2026-12-02, Apple M4 Pro, 14 logical cores shared with other sessions,
+about 10 minutes a range; 80 000 hands a player under each rules, each range played once. `A` is
+`build/macos-release/bin/BagiMahjongArena`:
+
+```bash
+M="--matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers,hong-kong --focus=7,8 --others=normal"
+A $M --first=51000000 --seeds=20000 --jobs=0     # range 5: 51 000 000 .. 51 019 999
+A $M --first=52000000 --seeds=20000 --jobs=0     # range 6: 52 000 000 .. 52 019 999
+```
+
+The rule hashes as both runs printed them: `classic` `c54865f1b66b5faf`, `no-one-suit` `697c832cdc19083b`, `no-east-factor`
+`c544ddf1b66842c0`, `no-calling` `43d44c2b963a62c8`, `classic-flowers` `a976d7f89641ae6c`, `hong-kong` `18c75ac933e7d05e`.
+
+Points a hand. Level 7's own points against three Normal seats are its difference to Normal (Normal reads 0 by construction); the
+middle column is the run's paired row; the last is the sum of the two, which has no interval of its own:
+
+| range | rules | level 7 against Normal | level 8 against level 7 | level 8 against Normal |
+|-------|-------|------------------------|-------------------------|------------------------|
+| 5 | `classic` | +8.66 +- 1.11 | +1.76 +- 0.58, significant | +10.42 |
+| 5 | `no-one-suit` | +3.86 +- 0.72 | +0.00 +- 0.00 | +3.86 |
+| 5 | `no-east-factor` | +5.71 +- 0.70 | +1.15 +- 0.37, significant | +6.86 |
+| 5 | `no-calling` | +8.62 +- 1.11 | +1.76 +- 0.59, significant | +10.38 |
+| 5 | `classic-flowers` | +19.50 +- 2.14 | +0.63 +- 1.16 | +20.13 |
+| 5 | `hong-kong` | +5.59 +- 0.20 | -1.60 +- 0.12, significant | +3.99 |
+| 6 | `classic` | +9.01 +- 1.12 | +1.37 +- 0.61, significant | +10.38 |
+| 6 | `no-one-suit` | +3.92 +- 0.71 | +0.00 +- 0.00 | +3.92 |
+| 6 | `no-east-factor` | +6.01 +- 0.71 | +0.91 +- 0.38, significant | +6.92 |
+| 6 | `no-calling` | +9.09 +- 1.12 | +1.38 +- 0.61, significant | +10.47 |
+| 6 | `classic-flowers` | +21.26 +- 2.20 | +0.20 +- 1.20 | +21.46 |
+| 6 | `hong-kong` | +5.81 +- 0.20 | -1.70 +- 0.13, significant | +4.11 |
+
+Wins %: level 7's own share, and level 8 against level 7, paired:
+
+| rules | level 7, range 5 | level 8 against level 7, range 5 | level 7, range 6 | level 8 against level 7, range 6 |
+|-------|------------------|----------------------------------|------------------|----------------------------------|
+| `classic` | 19.53 +- 0.23 | +2.56 +- 0.13, significant | 19.68 +- 0.23 | +2.60 +- 0.13, significant |
+| `no-one-suit` | 24.65 +- 0.22 | +0.00 +- 0.00 | 24.80 +- 0.22 | +0.00 +- 0.00 |
+| `no-east-factor` | 19.68 +- 0.23 | +2.54 +- 0.13, significant | 19.80 +- 0.23 | +2.56 +- 0.13, significant |
+| `no-calling` | 19.51 +- 0.23 | +2.61 +- 0.13, significant | 19.70 +- 0.23 | +2.62 +- 0.13, significant |
+| `classic-flowers` | 20.10 +- 0.23 | +2.34 +- 0.12, significant | 20.30 +- 0.23 | +2.19 +- 0.12, significant |
+| `hong-kong` | 21.88 +- 0.25 | -1.47 +- 0.15, significant | 22.22 +- 0.25 | -1.51 +- 0.14, significant |
+
+The verdict per preset:
+
+| rules | level 8 against level 7 |
+|-------|-------------------------|
+| `classic` | above (the 250 000 seeds of the confirmation: +1.33 +- 0.17) |
+| `no-one-suit` | not resolved: every cell is exactly 0, as the rule requires (the gate of `planWorthMin` leaves no plan, so the knobs are not read) |
+| `no-east-factor` | above |
+| `no-calling` | above |
+| `classic-flowers` | not resolved in points (the intervals of this preset's large scores are wide), though it wins more hands on both ranges |
+| `hong-kong` | **below** |
+
+**`hong-kong`:** level 8 loses 1.60 and 1.70 points a hand to level 7 and about 1.5 points of wins %, where under the classic it wins more;
+by the sums it stays above Normal. Why was not looked into. A guess that no run backs: the one-suit line is what lifts the typical hand to
+the minimum there ("Levels 6 and 7 read the rules: `hong-kong`"), so the hand a refusal falls back to has less to win with than under the
+classic. Nothing is changed for it here: the follow-up entry, as text for the conductor to file:
+
+> **Title:** Mahjong: level 8 is below level 7 under `hong-kong`.
+> **Where:** `src/Mahjong/Game/ComputerPlans.{h,cpp}` (`PlanDecision`, `PlanWorthGate`), `src/Mahjong/Game/ComputerLevel.h`, `docs/rule-effects.md`,
+> `docs/bot-search.md`.
+> **Why:** `docs/rule-effects.md`, "Level 8 under each preset": level 8 against level 7 is -1.60 +- 0.12 and -1.70 +- 0.13 points a hand and
+> -1.47 and -1.51 points of wins % on 51 000 000 and 52 000 000, while it is above level 7 under `classic`, `no-east-factor` and `no-calling`.
+> **Acceptance:** a run shows which refusals lose there (`7:planDecideGap=2` and `7:planDecideFrom=3` apart, on an exploration range); the
+> remedy is a question asked of the rules (no check of a preset's name, no threshold per preset); under `hong-kong` level 8 is not below
+> level 7 on two fresh ranges; level 8's play under the classic does not move.
+
 ## Not measured
 
 No weights were trained under a preset, so whether a bot of its own beats Normal there is open (`docs/bot-weights.md`, "Under a
@@ -591,4 +668,5 @@ ratio lies elsewhere is a case of the same rule, not a measurement. The
 plan study per class of hand, which says on which hands a plan gains, was played on the classic only (`docs/bot-search.md`,
 "Whole-hand plans: the study"; under the other presets it is the entry `mahjong-arena-plan-study-rule-sets`), and the weights of
 level 7 were tuned on the classic (under `no-one-suit` they hold above Normal without the plan, as part three says). Hong Kong is shipped (`docs/rules-hong-kong.md`), riichi is not; a
-preset added later adds its rows to the tables of the section above by the same commands with its name in `--matrix`.
+preset added later adds its rows to the tables of the sections of the levels above by the same commands with its name in `--matrix`.
+Why level 8 is below level 7 under `hong-kong` was not measured ("Level 8 under each preset").

@@ -22,7 +22,8 @@ Section "Levels" has the measurements; the top of the scale is the owner's decis
 +7 points a hand on two fresh ranges, for 4.4 points of wins % (the owner's criterion is the points: "Whole-hand plans: the study",
 "The chooser by the hand"); level 7 is that chooser with the self-play weights, +2.2 points a hand above it ("Level 7: level 6
 with the self-play weights"). **Since `mahjong-bot-level-8`** level 8 is level 7 that decides once per hand whether to play its
-plan ("Level 8: level 7 that decides once"); 9 and 10 are placeholders that play level 8.
+plan, +1.3 points a hand above it on the classic and below it under `hong-kong` ("Level 8: level 7 that decides once"); 9 and 10
+are placeholders that play level 8.
 
 ## The design
 
@@ -2095,3 +2096,47 @@ exploration range, used only for what decides nothing about strength.
    plan, so the knobs are not read); otherwise a defect.
 4. A preset where level 8 is below level 7 changes nothing in this entry: the record says it, with the text of a follow-up entry.
 5. Wins %, the random seats and the speed are reported, not gates (the criterion is points a hand, owner 2026-12-01).
+
+**The numbers** (2026-12-02, the Release arena of the commit `54b42cf`, Apple M4 Pro, 14 logical cores shared with the builds and tests of
+other sessions; the runs of the list above in its order, each once but run 6, see there).
+
+*Runs 1 and 2 hold.* The outputs of `--jobs=1` and `--jobs=0` are equal under `cmp`; level 8 against `7:planDecideGap=2,planDecideFrom=3` is
+`+0.00 +- 0.00` in points a hand and in wins %, and the two rows are the same numbers.
+
+*Run 3*, 1 000 000 hands a player, three Normal seats, seeds 50 000 000 .. 50 249 999 (19 minutes):
+
+| Player | wins % | points a hand | drawn % | declared % | mean win score | gave win % | standing score |
+|--------|--------|---------------|---------|------------|----------------|------------|----------------|
+| level 7 | 19.65 +- 0.07 | +8.85 +- 0.32 | 0.31 | 44.52 | 55.01 | 19.84 +- 0.07 | 14.38 +- 0.05 |
+| level 8 | 22.17 +- 0.07 | +10.18 +- 0.29 | 0.25 | 50.11 | 52.18 | 18.82 +- 0.07 | 13.22 +- 0.04 |
+
+| Level 8 against level 7, paired | points a hand | wins % | gave win % | standing score |
+|---------------------------------|---------------|--------|------------|----------------|
+| | **+1.33 +- 0.17**, significant | +2.52 +- 0.04, significant | -1.01 +- 0.04, significant | -1.16 +- 0.02, significant |
+
+**Level 8 is confirmed** (rule 2): +1.33 +- 0.17 points a hand above level 7, beside the judged +1.36 and +1.41 of the same cell, about 15 %
+of level 7's own 8.85. As the judged cell did, it wins more hands at a lower mean win score; it also gives fewer wins away.
+
+*Run 4*, against three random seats, the first 50 000 seeds of run 3 (200 000 hands a player; reported): level 7 +215.02 +- 1.48 points a hand
+and 71.60 % wins, level 8 +200.90 +- 1.28 and 77.48 %; paired, level 8 is **-14.12 +- 0.86** points a hand and +5.88 +- 0.12 wins % (the judged
+cell read -13.16 +- 0.83): more wins, and points of the opposite sign to those against Normal seats.
+
+*Run 5*, the presets, is the record of `docs/rule-effects.md`, "Level 8 under each preset": above level 7 under `classic`, `no-east-factor`
+and `no-calling`, exactly 0 under `no-one-suit`, not resolved under `classic-flowers`, **below level 7 under `hong-kong`** (-1.60 and -1.70
+points a hand), which changes nothing in this entry (rule 4).
+
+*Run 6*, the speed, Release, one thread, 300 seeds from 4000. Played in its place with the machine's load average near 200 on its 14 cores
+(other sessions), and once more a few minutes later with the one-minute average near 25; the same command on an exploration range, which
+decides nothing:
+
+| Player | decisions | mean, us a decision | slowest, us | mean, load near 200 | slowest, load near 200 |
+|--------|-----------|---------------------|-------------|---------------------|------------------------|
+| level 7 | 13588 | 292 | 80 794 | 839 | 198 718 |
+| level 8 | 13569 | 318 | 3 256 | 869 | 128 563 |
+
+Level 8's mean is about 9 % above level 7's in the quieter run (likely because a refused hand takes the weighted steps that an active plan replaces), and
+level 7's is near the 270 us this page reads for it elsewhere. The slowest decision is one wall-clock reading on a machine with more runnable
+threads than cores, level 7's included: it bounds nothing. The browser build was not measured.
+
+**Ranges spent by this entry:** `50 000 000 .. 50 249 999` (run 3; run 4 its first 50 000 seeds against random seats),
+`51 000 000 .. 51 019 999` and `52 000 000 .. 52 019 999` (run 5).

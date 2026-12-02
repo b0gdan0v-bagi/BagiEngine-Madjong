@@ -141,6 +141,7 @@ All twelve cells are significant. Normal wins 24.95 % of its hands under the cla
 - **Level 6 and 7 keep their place above Normal and keep their order** (7 over 6 is significant under both rules), by points a hand, and under the preset they also win more hands than Normal (under the classic they win fewer and more per win). Their plan (one suit, pungs, a concealed hand) and the weights of level 7 are the classic's, not tuned for fan; the gain over Normal is about 0.5 of a mean win a hand under the preset against about 0.13 under the classic (5.31 over 10.0, 5.98 over 45.2: the mean win scores of Normal in the runs above).
 - **No tuning was done in this entry**: the readings above are what the classic players do, recorded, not a goal. A player that aims at fan is a later piece of work.
 - **Levels 6 and 7 ask the rules before they play the one-suit plan** (`planWorthMin`, added after the runs above): under this preset the one-suit line is what lifts the typical hand to the minimum, so the plan stays on and they play as measured with the gate off (`docs/rule-effects.md`, "Levels 6 and 7 read the rules: `hong-kong`").
+- **Level 8 is below level 7 under this preset** by points a hand, though it is above it under the classic (`docs/rule-effects.md`, "Level 8 under each preset"); nothing is changed for it.
 
 The knob was measured at Normal only; the other levels carry it on as well and no run of theirs with it off was made.
 
