@@ -36,7 +36,11 @@ in pieces for the sink (`WebUploadSink`, below):
 - **Off unless consent is `Granted`.** With the consent `Unasked` (the default) or `Declined`, or with no sink, nothing is kept and
   nothing leaves. The choice is made at the `Start` of a match: consent given in the middle of a match records the next match (a log
   without its `Start` would not replay); consent withdrawn drops what is buffered and sends nothing more. A match **continued from a
-  save is not sent** (its replayed part would go out twice under two ids); the next new match is.
+  save goes on under the id it was saved with**, when the consent is `Granted` at the take-over (the first frame of the page, once the
+  choice file is read): the pieces already cut are cut again from the saved events as the same bytes and posted again (the store
+  answers 200 to a piece it has), so what the reload lost reaches it too. A save with no id (an older build, a match nobody sent), a
+  declined or unasked visit: not sent, and the save forgets the id, so a later yes does not rejoin it. A yes given in the middle of
+  the visit records the next match only.
 - **Pieces.** One piece is cut after each hand (`Open`) and one at the end of the match (`Ended`). A closed tab loses at most the last hand and leaves the match open in the store (the collecting tool treats it as given up after `--idle-hours`).
   A match that is given up (a new match begins, or the game stops) sends what is left as an `Abandoned` piece, which may be empty, so the
   store learns that the match was given up.
@@ -52,7 +56,9 @@ in pieces for the sink (`WebUploadSink`, below):
   nickname only if the tester typed one **and** has said Send (a local file never carries one unsent). Nothing about the person or the
   machine. `consentRemembered` says whether the choice is kept by the browser (`upload.txt` in the persistent save folder; a private
   window asks again at each visit).
-- **When:** after each hand, at the end of the match, when a new match begins or the game stops.
+- **When:** after each hand, at the end of the match, when a new match begins or the game stops. A match that the save holds is **left
+  open** when the game stops, not given up (an `Abandoned` piece would end it for the continuation); the store treats it as given up
+  after `--idle-hours`. A match no save holds (saving off) is given up as before.
 - **The choice:** a question at the first start (the owner's words, both languages) and two rows in Options (Send / Don't send, and the
   nickname with the note "Sent with your matches"). Only where the page can post; the desktop build is unchanged. The consent is one
   offer, **Accept** / **Don't send**, and says the matches go **together with the Google email** (the owner's wording; a guest has no
@@ -123,9 +129,6 @@ Read the numbers with these limits in mind:
 
 ## Not built
 
-- **A match continued after a reload is lost to the store.** `Continue` works in the browser now (`mahjong-web-saves`), but the save does
-  not keep the match id, so the part played before the reload cannot be rejoined and a continued match is not sent. Keeping the id in
-  the save is `Save/`.
 - **The rows for the neural net** (`mahjong-bot-neural-net`): that entry has no format yet, so no flag is invented. When it has, the decision list of
   `ArenaTester` is the reader to extend, and the record must say that **testers are not experts**.
 - Not checked on the owner's machine: a real post from a browser to the real service, whether a closing tab reaches the game's `Stop()`,
