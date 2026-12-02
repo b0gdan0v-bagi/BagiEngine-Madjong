@@ -1900,3 +1900,36 @@ records: 3 000 000 .. 4 249 999, 5 000 000 .. 5 249 999, 6 000 000 .. 6 249 999,
 cell's mean over its stage 1 ceiling (what part of the ceiling the probe kept), the quoted row of the leave probe, level 7's own points and wins %,
 the determinism line and the time; then the cell chosen by the rule and what the rule says (stop, or judge); in the judged case the table of both
 ranges and the random-seat row, the verdict by item 2 and the ranges spent.
+
+**The exploration** (`--first=4000 --seeds=60000`, five players on 240 000 hands each, the other three seats Normal; Release, `--jobs=0`; the
+output is kept outside the repository). Determinism before the run: the same four cells and level 7 on 200 seeds at `--jobs=1` and `--jobs=0`,
+`cmp` empty. Time: 1 000 seeds took 11 s, the 60 000 seeds 11 min 15 s (about 5 800 CPU-seconds); the estimate of the plan was 10 to 15 minutes.
+Paired against level 7 on the same walls (points a hand over all hands; wins %, the price; the stage 1 ceiling of the cell and the part the probe
+kept):
+
+| Cell | points/hand vs 7 | wins % vs 7 | ceiling (stage 1) | mean over ceiling |
+|------|------------------|-------------|-------------------|-------------------|
+| D1, `planDecideGap=2` | +1.33 +- 0.32 (significant) | +2.26 +- 0.07 | 1.33 | 100 % |
+| D2, `planDecideFrom=3` | +1.13 +- 0.22 (significant) | +1.11 +- 0.05 | 1.13 | 100 % |
+| **D3**, both | **+1.35 +- 0.35 (significant)** | +2.55 +- 0.07 | below 2.46 (1.33 + 1.13) | 55 % of the sum |
+| L, D3 and the leave cell (8, 1) | +1.27 +- 0.36 (significant) | +2.59 +- 0.07 | D3 plus the leave row, +0.06 +- 0.17 alone | |
+| the leave probe (8, 1) alone, quoted | +0.06 +- 0.17 | +0.29 +- 0.03 | 1.36 | +4 % |
+
+Level 7 itself plays 9.12 +- 0.65 points a hand and wins 19.68 % of its hands against three Normal seats on these walls; the cells 10.45, 10.25,
+10.48 and 10.40, wins 21.94, 20.79, 22.22 and 22.27 %. The report gives no share of the hands a cell touches; the set of D1 is the gap set of part 5,
+34 500 of the 240 000 hands (14.4 %).
+
+**What the probe kept, plainly.** **All of the ceilings of the two single cells**, to the second decimal: D1 +1.33 and D2 +1.13 are the stage 1 turn-on
+ceilings exactly, as the contract says (a refusal is the comparator's hand to the last tile, the set is chosen by the prefix), so these two rows are
+measured values on these walls, not estimates. **The sum is not kept**: the sets overlap, D3 is +1.35, +0.02 over D1 alone (the hands D2 refuses
+that D1 does not are worth about nothing together with D1's). The leave cell on top **takes +0.08 off** (L +1.27 against D3 +1.35; the
+difference is inside the intervals): the two probes do not add. Unlike the leave grid, a refusal here **wins more hands and more points**: wins +1.1
+to +2.6 points of wins %, the points of a hand +1.1 to +1.35, the average win score falls from 55.09 to 52.2..53.9 (the share of won hands that are one
+suit with honours from 10.4 % to 7.1..9.1 %), the hands given to another seat's win fall by 0.6 to 1.2 points of the hands and the standing score over
+the lost hands by 0.3 to 1.2.
+
+**The cell chosen by the rule:** D3 (both together), the largest paired `points/hand` (+1.35; D1 +1.33 is inside its interval), and the upper end of
+its interval is **+1.70**, above +1.00 (its lower end, +1.00, is at the threshold). **The rule (item 1) does not stop: the exploration does not
+exclude the threshold, so D3 goes to the judged ranges** (the thresholds G = 2 and N = 3 were read off this range, so the gain may be partly the
+range: only the fresh ranges settle it). D3 is a combination, so by item 3 D1, the best single-source cell, is judged too **if D3 holds**. Not run:
+`macos-profile`, `MahjongTableAllocTest`, `/perf`.
