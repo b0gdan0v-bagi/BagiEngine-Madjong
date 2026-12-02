@@ -342,6 +342,18 @@
         <string key="rules.match.line4" text="A drawn hand is played again with the same dealer and does not count. After the last hand the seat with the most points wins the match."/>
         <string key="rules.match.line4.counted" text="A drawn hand counts, and the deal moves on. After the last hand the seat with the most points wins the match."/>
         <string key="rules.match.preset" text="These rules are the preset {preset}."/>
+        <string key="preset.classic.name" text="Classic"/>
+        <string key="preset.classic.line" text="Points and doublings, no flowers"/>
+        <string key="preset.classicFlowers.name" text="With flowers"/>
+        <string key="preset.classicFlowers.line" text="Classic with flowers and seasons"/>
+        <string key="preset.hongKong.name" text="Hong Kong"/>
+        <string key="preset.hongKong.line" text="Fan scoring, 3 fan to win, flowers"/>
+        <string key="preset.noOneSuit.name" text="No one-suit"/>
+        <string key="preset.noOneSuit.line" text="No double for a hand of one suit"/>
+        <string key="preset.noEastFactor.name" text="Equal East"/>
+        <string key="preset.noEastFactor.line" text="East pays and gets as the others"/>
+        <string key="preset.noCalling.name" text="No calling"/>
+        <string key="preset.noCalling.line" text="A win needs no declared ready hand"/>
         <string key="setup.title" text="New game: who plays?"/>
         <string key="setup.close" text="Close"/>
         <string key="setup.closeMark" text="×"/>
@@ -804,7 +816,19 @@
         <string key="rules.match.line3" text="Сдаёт Восток. Если выиграл Восток, он сдаёт снова; если другое место, сдача и ветра переходят к следующему месту. Повтор Востока считается раздачей."/>
         <string key="rules.match.line4" text="Ничья переигрывается с тем же сдающим и не считается. После последней раздачи побеждает место с наибольшим числом очков."/>
         <string key="rules.match.line4.counted" text="Ничья засчитывается, и сдача переходит дальше. После последней раздачи выигрывает место с наибольшим числом очков."/>
-        <string key="rules.match.preset" text="Это набор правил {preset}."/>
+        <string key="rules.match.preset" text="Это набор правил «{preset}»."/>
+        <string key="preset.classic.name" text="Классика"/>
+        <string key="preset.classic.line" text="Очки и удвоения, без цветов"/>
+        <string key="preset.classicFlowers.name" text="С цветами"/>
+        <string key="preset.classicFlowers.line" text="Классика с цветами и сезонами"/>
+        <string key="preset.hongKong.name" text="Гонконг"/>
+        <string key="preset.hongKong.line" text="Счёт в фан, от 3 фан, с цветами"/>
+        <string key="preset.noOneSuit.name" text="Без масти"/>
+        <string key="preset.noOneSuit.line" text="Нет удвоения за одну масть"/>
+        <string key="preset.noEastFactor.name" text="Равный Восток"/>
+        <string key="preset.noEastFactor.line" text="Восток платит и получает как все"/>
+        <string key="preset.noCalling.name" text="Без заявки"/>
+        <string key="preset.noCalling.line" text="Выигрыш без объявленной заявки"/>
         <string key="setup.title" text="Новая игра: кто играет?"/>
         <string key="setup.close" text="Закрыть"/>
         <string key="setup.closeMark" text="×"/>

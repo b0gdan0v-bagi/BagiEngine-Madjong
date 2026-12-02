@@ -99,11 +99,13 @@ namespace BECore::Mahjong {
         return later.size() >= base.size() && std::equal(base.begin(), base.end(), later.begin());
     }
 
-    MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, ComputerLevel level, AnimationSpeed speed, bool coach, StringView theme) {
-        return MakePrefs(language, hintsOn, seats, handsPerMatch, UniformLevels(level), speed, coach, theme);
+    MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, ComputerLevel level, AnimationSpeed speed, bool coach, StringView theme,
+                               StringView rules) {
+        return MakePrefs(language, hintsOn, seats, handsPerMatch, UniformLevels(level), speed, coach, theme, rules);
     }
 
-    MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, const SeatLevels& levels, AnimationSpeed speed, bool coach, StringView theme) {
+    MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, const SeatLevels& levels, AnimationSpeed speed, bool coach, StringView theme,
+                               StringView rules) {
         MahjongPrefsSave prefs;
         prefs.language.assign(language.data(), language.size());
         prefs.hintsOn = hintsOn || coach;
@@ -128,6 +130,7 @@ namespace BECore::Mahjong {
         const StringView speedText = SpeedText(speed);
         prefs.speed.assign(speedText.data(), speedText.size());
         prefs.theme.assign(theme.data(), theme.size());
+        prefs.rules.assign(rules.data(), rules.size());
         return prefs;
     }
 
@@ -171,6 +174,7 @@ namespace BECore::Mahjong {
         }
         values.speed = *speed;
         values.theme = prefs.theme;
+        values.rules = prefs.rules;
         return values;
     }
 

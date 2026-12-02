@@ -847,7 +847,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->GetSettings().rulesName.Empty()) << "the local game plays the classic";
         ASSERT_TRUE(PlayToHandOver());
         Frame();
-        EXPECT_EQ(Text("HandOver", "HandRules"), "Rules: no-calling");
+        EXPECT_EQ(Text("HandOver", "HandRules"), "Rules: No calling");
     }
 
     // ----- a room played through the scene -----

@@ -8,6 +8,7 @@
 #include <Mahjong/Game/TileSet.h>
 #include <Mahjong/Game/Wall.h>
 #include <Mahjong/Table/ActionButtons.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/ScoreText.h>
 
 namespace BECore::Mahjong {
@@ -77,8 +78,7 @@ namespace BECore::Mahjong {
                 Add("bamboo", Tr(strings, "suit.Bamboo"));
                 Add("characters", Tr(strings, "suit.Characters"));
 
-                const StringView preset = RulesNameOf(settings);
-                Add("preset", String(preset.data(), preset.size()));
+                Add("preset", RulePresetName(strings, RulesNameOf(settings)));
 
                 Add("mahjong", WordOf(strings, ButtonKind::ClaimMahjong));
                 Add("pung", WordOf(strings, ButtonKind::ClaimPung));

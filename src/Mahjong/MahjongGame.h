@@ -180,6 +180,16 @@ namespace BECore::Mahjong {
         void SetSettings(const MahjongSettings& settings) {
             _settings = settings;
         }
+
+        /// The player's own choice of the rules: the name of a shipped preset (the classic until chosen), saved with the other choices.
+        /// `GetSettings()` may differ: a control `reset` with `rules` sets them and is no choice.
+        [[nodiscard]] StringView GetChosenRules() const {
+            return _chosenRules.Empty() ? kClassicRulesName : _chosenRules.ToStringView();
+        }
+        /// Makes the shipped preset of that name the choice and puts it into the settings of the next match (`ApplyPreset`). False, and
+        /// nothing changes, for a name no shipped preset has.
+        bool ChooseRules(StringView name);
+
         /// Who plays each seat in the next match.
         const SeatSetup& GetSeats() const {
             return _seats;
@@ -456,6 +466,7 @@ namespace BECore::Mahjong {
 
         Match _match;
         MahjongSettings _settings;
+        PoolString _chosenRules;  // empty: the classic
         SeatSetup _seats = kDefaultSeatSetup;
         SeatLevels _levels = UniformLevels(kDefaultLevel);
         bool _setupOpen = false;

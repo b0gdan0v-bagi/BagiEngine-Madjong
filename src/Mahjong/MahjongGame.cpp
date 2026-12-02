@@ -7,6 +7,7 @@
 #include <Generated/MahjongGame.gen.hpp>
 #include <Mahjong/BuildInfo.h>
 #include <Mahjong/Platform.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <random>
 
 namespace BECore::Mahjong {
@@ -300,6 +301,20 @@ namespace BECore::Mahjong {
         _settings.handsPerMatch = values->handsPerMatch;
         _levels = values->levels;
         _animationSpeed = values->speed;
+        if (!ChooseRules(values->rules)) {
+            LOG_WARNING("MahjongGame: the saved rules '{}' are no preset of this build: the classic is chosen", values->rules);
+            ChooseRules(kClassicRulesName);
+        }
+    }
+
+    bool MahjongGame::ChooseRules(StringView name) {
+        const RulePreset* preset = FindRulePreset(name);
+        if (preset == nullptr) {
+            return false;
+        }
+        ApplyPreset(_settings, *preset);
+        _chosenRules = preset->name;
+        return true;
     }
 
     void MahjongGame::SyncOnlineTable() {
@@ -597,7 +612,8 @@ namespace BECore::Mahjong {
         WriteMatchSave(atRest);
         const int hands = _settings.handsPerMatch;
         const bool handsAreAChoice = hands == kFullMatchHands || hands == kShortMatchHands;
-        const MahjongPrefsSave prefs = MakePrefs(_language.ToStringView(), HintsOn(), _seats, handsAreAChoice ? hands : _savedPrefs.hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView());
+        const MahjongPrefsSave prefs =
+            MakePrefs(_language.ToStringView(), HintsOn(), _seats, handsAreAChoice ? hands : _savedPrefs.hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView(), GetChosenRules());
         if (!atRest) {
             if (!(prefs == _savedPrefs)) {
                 _savedPrefs = prefs;
