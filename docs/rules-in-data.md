@@ -76,7 +76,7 @@ Every shipped preset but `hong-kong` is a change of values only; none of them ch
 | `no-east-factor` | `eastPaymentFactor` 1 | `c544ddf1b66842c0` |
 | `no-calling` | `play.callingRequired` false | `43d44c2b963a62c8` |
 | `classic-flowers` | `flowers` true (the 144-tile set, so `Bonus`, `OwnBonus` and `RoundBonus` lines occur) | `a976d7f89641ae6c` |
-| `hong-kong` | fan as `doubles`, a table of its own (`totals`, `payment`, rows), `flowers`, minimum 8 points = 3 fan (`docs/rules-hong-kong.md`) | `c842c654fc34f918` |
+| `hong-kong` | fan as `doubles`, a table of its own (`totals`, `payment`, rows), `flowers`, minimum 8 points = 3 fan (`docs/rules-hong-kong.md`) | `036c8f259e419953` |
 
 ### Every reader of the rules
 

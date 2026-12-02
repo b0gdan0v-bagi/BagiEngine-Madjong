@@ -197,19 +197,21 @@ namespace BECore::Mahjong::Tests {
         ExpectFan(great, 8);
     }
 
-    TEST(HongKongScoreTest, LittleFourWindsAreSixFanAndTheOwnAndRoundWindPungsAdd) {
+    TEST(HongKongScoreTest, LittleFourWindsAreSixFanWithTheMixedSuitOfTheirHandAndTheOwnAndRoundWindPungsAdd) {
         const auto little = [](Wind seat, Wind round, const char* pair = "Ww Ww") {
             const String concealed = String(pair) + " 4p 5p 6p";
             return Score(concealed, "4p", WinSource::Discard, {OpenPung(T("Ew")), OpenPung(T("Sw")), OpenPung(T("Nw"))}, kNeutralBonus, seat, round);
         };
-        // The chow of dots with the honours is a mixed suit, 3 fan beside the pattern.
+        // The page's 6 holds the mixed suit, which the row of the suits adds on its own: the pattern is 3 net of it.
         constexpr int kMixedSuit = 3;
         const ScoreBreakdown plain = little(Wind::West, Wind::West);
-        EXPECT_EQ(LineDoubles(plain, ScoreKind::LittleFourWinds), 6);
+        EXPECT_EQ(LineDoubles(plain, ScoreKind::LittleFourWinds), 3);
         EXPECT_EQ(LineDoubles(plain, ScoreKind::OneSuitWithHonours), kMixedSuit);
-        ExpectFan(plain, 6 + kMixedSuit);
-        ExpectFan(little(Wind::East, Wind::East), 8 + kMixedSuit);
-        ExpectFan(little(Wind::East, Wind::South), 8 + kMixedSuit);
+        ExpectFan(plain, 6);
+        ExpectFan(little(Wind::East, Wind::East), 6 + 2);
+        ExpectFan(little(Wind::East, Wind::South), 6 + 2);
+        // All pungs: a pung of dots for the chow.
+        ExpectFan(Score("Ww Ww 5p 5p 5p", "5p", WinSource::Discard, {OpenPung(T("Ew")), OpenPung(T("Sw")), OpenPung(T("Nw"))}, kNeutralBonus, Wind::West, Wind::West), 6 + 3);
         // No fourth wind: three winds alone are no pattern.
         const ScoreBreakdown three = little(Wind::West, Wind::West, "5p 5p");
         EXPECT_EQ(CountLines(three, ScoreKind::LittleFourWinds), 0);
@@ -224,11 +226,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(great.score, 384);
     }
 
-    TEST(HongKongScoreTest, MixedOrphansAreFourFanAndSevenWithAllPungs) {
+    TEST(HongKongScoreTest, MixedOrphansAreOneFanNetOfTheAllPungsThatAlwaysComeWithThem) {
         const ScoreBreakdown mixed = Score("Ww Ww Ww Nw Nw Nw 9p 9p", "Ww", WinSource::Discard, {OpenPung(T("1s")), OpenPung(T("9m"))}, kNeutralBonus, Wind::South, Wind::East);
-        EXPECT_EQ(LineDoubles(mixed, ScoreKind::MixedOrphans), 4);
+        EXPECT_EQ(LineDoubles(mixed, ScoreKind::MixedOrphans), 1);
         EXPECT_EQ(LineDoubles(mixed, ScoreKind::OnlyPungs), 3);
-        ExpectFan(mixed, 7);
+        // The page's 4: stacked with all pungs.
+        ExpectFan(mixed, 4);
 
         // A chow, a simple, only honours or only terminals is no mixed orphans.
         const auto without = [](const char* concealed, std::initializer_list<Meld> melds) { return Score(concealed, "Ww", WinSource::Discard, melds, kNeutralBonus, Wind::South, Wind::East); };
@@ -256,10 +259,10 @@ namespace BECore::Mahjong::Tests {
         // The same sets with a pair of terminals are mixed orphans.
         const ScoreBreakdown mixed = honours("9p 9p");
         EXPECT_EQ(CountLines(mixed, ScoreKind::HonoursOnly), 0);
-        EXPECT_EQ(LineDoubles(mixed, ScoreKind::MixedOrphans), 4);
-        // The pair of dots with the honours is a mixed suit as well.
+        EXPECT_EQ(LineDoubles(mixed, ScoreKind::MixedOrphans), 1);
+        // The pair of dots with the honours is a mixed suit as well; the pung of dragons is a fan; the three pungs of winds are none.
         EXPECT_EQ(LineDoubles(mixed, ScoreKind::OneSuitWithHonours), 3);
-        ExpectFan(mixed, 11);
+        ExpectFan(mixed, 1 + 3 + 3 + 1);
     }
 
     TEST(HongKongScoreTest, AllTerminalsAreSevenFanAndTenWithAllPungs) {
@@ -273,18 +276,24 @@ namespace BECore::Mahjong::Tests {
         ExpectFan(simple, 3);
     }
 
-    TEST(HongKongScoreTest, FourConcealedPungsAreTheLimitAndAPungOfAClaimIsOpen) {
-        constexpr const char* kPungs = "2s 2s 2s 5p 5p 5p 8m 8m 8m Rd Rd Rd 4s 4s";
-        EXPECT_EQ(LineDoubles(Score(kPungs, "2s", WinSource::SelfDraw), ScoreKind::FourConcealedPungs), 13);
-        EXPECT_EQ(Score(kPungs, "2s", WinSource::SelfDraw).score, 384);
-        // The winning discard completes a pung of the hand: that pung is open.
-        EXPECT_EQ(CountLines(Score(kPungs, "2s"), ScoreKind::FourConcealedPungs), 0);
-        // The pair completed by a discard leaves every set concealed.
-        EXPECT_EQ(LineDoubles(Score(kPungs, "4s"), ScoreKind::FourConcealedPungs), 13);
+    TEST(HongKongScoreTest, FourConcealedPungsAreTenFanAndAPungOfAClaimIsOpen) {
+        // No dragon, so only the pattern (6), all pungs (3) and the concealed hand (1) score.
+        constexpr const char* kPungs = "2s 2s 2s 5p 5p 5p 8m 8m 8m 6p 6p 6p 4s 4s";
+        const ScoreBreakdown byPairDiscard = Score(kPungs, "4s");
+        EXPECT_EQ(LineDoubles(byPairDiscard, ScoreKind::FourConcealedPungs), 6);
+        ExpectFan(byPairDiscard, 10);
+        // The self-draw adds its own fan, as the page's winning condition.
+        ExpectFan(Score(kPungs, "4s", WinSource::SelfDraw), 11);
+        // The winning discard completes a pung of the hand: that pung is open, and the hand is only all pungs and concealed.
+        const ScoreBreakdown open = Score(kPungs, "2s");
+        EXPECT_EQ(CountLines(open, ScoreKind::FourConcealedPungs), 0);
+        ExpectFan(open, 4);
         // A concealed kong is a concealed set.
-        EXPECT_EQ(LineDoubles(Score("2s 2s 2s 5p 5p 5p 8m 8m 8m 4s 4s", "4s", WinSource::SelfDraw, {ConcealedKong(T("Rd"))}), ScoreKind::FourConcealedPungs), 13);
+        const ScoreBreakdown kong = Score("2s 2s 2s 5p 5p 5p 8m 8m 8m 4s 4s", "4s", WinSource::Discard, {ConcealedKong(T("6p"))});
+        EXPECT_EQ(LineDoubles(kong, ScoreKind::FourConcealedPungs), 6);
+        ExpectFan(kong, 10);
         // One claimed meld spoils it.
-        EXPECT_EQ(CountLines(Score("5p 5p 5p 8m 8m 8m Rd Rd Rd 4s 4s", "4s", WinSource::SelfDraw, {OpenPung(T("2s"))}), ScoreKind::FourConcealedPungs), 0);
+        EXPECT_EQ(CountLines(Score("5p 5p 5p 8m 8m 8m 6p 6p 6p 4s 4s", "4s", WinSource::SelfDraw, {OpenPung(T("2s"))}), ScoreKind::FourConcealedPungs), 0);
     }
 
     TEST(HongKongScoreTest, FourKongsAreTheLimit) {
@@ -295,14 +304,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(CountLines(three, ScoreKind::FourKongs), 0);
     }
 
-    TEST(HongKongScoreTest, NineGatesAreTheLimitWithAnyOfTheNineRanks) {
+    TEST(HongKongScoreTest, NineGatesAreTenFanWithAnyOfTheNineRanksAndNeverAlsoACommonHand) {
+        // Net of the pure suit 7 and the concealed hand 1. No ninth tile lets the thirteen read as four chows and a pair: the ones and the
+        // nines are three each, and a pair and a chow cannot both be made of the three of either end with one 2 and one 8.
         for (int rank = 1; rank <= 9; ++rank) {
             SCOPED_TRACE(rank);
             const String tile = Format("{}s", rank);
             const String concealed = Format("1s 1s 1s 2s 3s 4s 5s 6s 7s 8s 9s 9s 9s {}", tile);
-            const ScoreBreakdown gates = Score(concealed, tile.c_str(), WinSource::SelfDraw);
-            EXPECT_EQ(LineDoubles(gates, ScoreKind::NineGates), 13);
-            EXPECT_EQ(gates.score, 384);
+            const ScoreBreakdown gates = Score(concealed, tile.c_str());
+            EXPECT_EQ(LineDoubles(gates, ScoreKind::NineGates), 2);
+            EXPECT_EQ(LineDoubles(gates, ScoreKind::OneSuitNoHonours), 7);
+            EXPECT_EQ(CountLines(gates, ScoreKind::CommonHand), 0);
+            ExpectFan(gates, 10);
+            // The self-draw adds its own fan.
+            ExpectFan(Score(concealed, tile.c_str(), WinSource::SelfDraw), 11);
         }
         // A claimed meld: the hand is no longer 1112345678999 and a tile.
         const ScoreBreakdown claimed = Score("1s 1s 1s 2s 3s 4s 5s 6s 7s 8s 9s", "5s", WinSource::SelfDraw, {OpenPung(T("9s"))});
@@ -316,7 +331,8 @@ namespace BECore::Mahjong::Tests {
 
     TEST(HongKongScoreTest, ThirteenOrphansAndSevenPairsHaveTheScoreOfTheirFan) {
         ExpectLimit(Score("1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd Gd", "Gd", WinSource::SelfDraw), ScoreKind::ThirteenOrphans, 384);
-        ExpectLimit(Score("Ew Ew Sw Sw Ww Ww Nw Nw Rd Rd Wd Wd Gd Gd", "Gd", WinSource::SelfDraw), ScoreKind::SevenPairsHonours, 384);
+        // The page's all honours, 10 fan; the seven pairs of 4 with the mixed orphans and a mixed suit is less, and the highest limit applies.
+        ExpectLimit(Score("Ew Ew Sw Sw Ww Ww Nw Nw Rd Rd Wd Wd Gd Gd", "Gd", WinSource::SelfDraw), ScoreKind::SevenPairsHonours, 128);
         ExpectLimit(Score("1p 1p 2p 2p 3p 3p 4p 4p 5p 5p 6p 6p 7p 7p", "7p", WinSource::SelfDraw), ScoreKind::SevenPairsOneSuit, 192);
 
         // Not these: an orphan of the thirteen missing, seven pairs of two suits.
@@ -355,15 +371,19 @@ namespace BECore::Mahjong::Tests {
         ExpectFan(Score(kPlain, "4p", WinSource::Discard, {OpenChow(T("1s"))}, "F2", Wind::East, Wind::South), 0);
     }
 
-    TEST(HongKongScoreTest, AFullSetOfFlowersOrSeasonsIsTwoFanPerSet) {
-        const auto bonus = [](const char* tiles) { return Score(kPlain, "4p", WinSource::Discard, {OpenChow(T("1s"))}, tiles); };
+    TEST(HongKongScoreTest, AFullSetOfFlowersOrSeasonsIsTwoInAllWithTheOwnFlowerAndFourWithBothSets) {
+        const auto bonus = [](const char* tiles, Wind seat = Wind::East) { return Score(kPlain, "4p", WinSource::Discard, {OpenChow(T("1s"))}, tiles, seat, Wind::East); };
+        // The set is net of the own flower it always holds: 1 + 1, not 1 + 2.
         const ScoreBreakdown flowers = bonus("F1 F2 F3 F4");
-        EXPECT_EQ(LineDoubles(flowers, ScoreKind::FlowerSet), 2);
-        ExpectFan(flowers, 3);
-        ExpectFan(bonus("T1 T2 T3 T4"), 3);
+        EXPECT_EQ(LineDoubles(flowers, ScoreKind::FlowerSet), 1);
+        EXPECT_EQ(CountLines(flowers, ScoreKind::OwnBonus), 1);
+        ExpectFan(flowers, 2);
+        ExpectFan(bonus("T1 T2 T3 T4"), 2);
+        ExpectFan(bonus("F1 F2 F3 F4", Wind::North), 2);
         const ScoreBreakdown both = bonus("F1 F2 F3 F4 T1 T2 T3 T4");
-        EXPECT_EQ(LineDoubles(both, ScoreKind::FlowerSet), 4);
-        ExpectFan(both, 6);
+        EXPECT_EQ(LineDoubles(both, ScoreKind::FlowerSet), 2);
+        EXPECT_EQ(CountLines(both, ScoreKind::OwnBonus), 2);
+        ExpectFan(both, 4);
         // Three of each is no set; they are no other fan either (the numbers 2..4 are no seat East's).
         const ScoreBreakdown three = bonus("F2 F3 F4 T2 T3 T4");
         EXPECT_EQ(CountLines(three, ScoreKind::FlowerSet), 0);
@@ -379,14 +399,14 @@ namespace BECore::Mahjong::Tests {
 
     // ----- concealed hands -----
 
-    TEST(HongKongScoreTest, AConcealedHandIsOneFanOnADiscardAndThreeWithTheSelfDraw) {
+    TEST(HongKongScoreTest, AConcealedHandIsOneFanOnEverySourceAndTheSelfDrawAddsItsOwn) {
         constexpr const char* kConcealed = "1s 2s 3s 4p 5p 6p 7m 8m 9m 2p 2p 2p Rd Rd";
         const ScoreBreakdown discard = Score(kConcealed, "4p");
         EXPECT_EQ(LineDoubles(discard, ScoreKind::FullyConcealed), 1);
         ExpectFan(discard, 1);
         const ScoreBreakdown drawn = Score(kConcealed, "4p", WinSource::SelfDraw);
-        EXPECT_EQ(LineDoubles(drawn, ScoreKind::FullyConcealed), 2);
-        ExpectFan(drawn, 3);
+        EXPECT_EQ(LineDoubles(drawn, ScoreKind::FullyConcealed), 1);
+        ExpectFan(drawn, 2);
         // A claimed meld is not concealed.
         EXPECT_EQ(CountLines(Plain(WinSource::SelfDraw), ScoreKind::FullyConcealed), 0);
     }
@@ -394,7 +414,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HongKongScoreTest, AConcealedKongLeavesTheHandConcealed) {
         constexpr const char* kWithKong = "1s 2s 3s 4p 5p 6p 7m 8m 9m Rd Rd";
         ExpectFan(Score(kWithKong, "4p", WinSource::Discard, {ConcealedKong(T("2p"))}), 1);
-        ExpectFan(Score(kWithKong, "4p", WinSource::SelfDraw, {ConcealedKong(T("2p"))}), 3);
+        ExpectFan(Score(kWithKong, "4p", WinSource::SelfDraw, {ConcealedKong(T("2p"))}), 2);
         // An open kong is a claimed meld.
         EXPECT_EQ(CountLines(Score(kWithKong, "4p", WinSource::Discard, {OpenKong(T("2p"))}), ScoreKind::FullyConcealed), 0);
     }
@@ -443,7 +463,7 @@ namespace BECore::Mahjong::Tests {
     TEST(HongKongScoreTest, TheLiteralsOfTheLimitRowsAreTheTablesValues) {
         const RuleSet& rules = HongKong();
         EXPECT_EQ(Score("1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Rd Wd Gd Gd", "Gd", WinSource::SelfDraw).score, TotalsOf(0, 13, kLimit, rules).score);
-        EXPECT_EQ(Score("Ew Ew Sw Sw Ww Ww Nw Nw Rd Rd Wd Wd Gd Gd", "Gd", WinSource::SelfDraw).score, TotalsOf(0, 13, kLimit, rules).score);
+        EXPECT_EQ(Score("Ew Ew Sw Sw Ww Ww Nw Nw Rd Rd Wd Wd Gd Gd", "Gd", WinSource::SelfDraw).score, TotalsOf(0, 10, kLimit, rules).score);
         EXPECT_EQ(Score("1p 1p 2p 2p 3p 3p 4p 4p 5p 5p 6p 6p 7p 7p", "7p", WinSource::SelfDraw).score, TotalsOf(0, 11, kLimit, rules).score);
     }
 
