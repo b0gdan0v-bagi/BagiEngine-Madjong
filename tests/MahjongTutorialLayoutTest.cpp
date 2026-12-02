@@ -8,8 +8,7 @@
  * points at is on screen and not under the plate, a step about the hand leaves the viewer's hand free, the text is whole and the
  * plate's buttons are touch targets.
  *
- * The overlay has one plate size and one order of sides for every step (below, above, right, left), so two cases cannot be met and are
- * named here (`MayCoverTheHand`, `MayCoverTheTarget`).
+ * The overlay has one plate size for every step, so two cases cannot be met and are named here (`MayCoverTheHand`, `MayCoverTheTarget`).
  */
 namespace BECore::Mahjong::Tests {
 
@@ -29,9 +28,9 @@ namespace BECore::Mahjong::Tests {
             return eastl::find_if(eastl::begin(steps), eastl::end(steps), [&](const char* entry) { return step == entry; }) != eastl::end(steps);
         }
 
-        /// In a portrait window (and the lowest phone) the room under an action button takes the plate, which then lies on the hand
+        /// The lowest phone has no room for the plate beside an action button, so there it lies on the hand
         bool MayCoverTheHand(const String& step, const MatrixWindow& window) {
-            return IsOneOf(step, kButtonSteps) && (ShapeOf(window) == TableShape::Portrait || window.label.find("phone 780x300") == 0);
+            return IsOneOf(step, kButtonSteps) && window.label.find("phone 780x300") == 0;
         }
 
         /// In a low wide window with insets or on a phone the score table fills the height, so the plate lies on a part of it
@@ -102,6 +101,9 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_TRUE(MayCoverTheHand(id, window)) << "the plate lies on the viewer's hand";
                     _handsCovered += MayCoverTheHand(id, window) ? 1 : 0;
                 }
+                if (id == "declare") {
+                    ExpectTheDeclareCaptionIsWhole();
+                }
 
                 const UIElement& text = Require(Element("TutorialScreen", "TutorialText"));
                 EXPECT_TRUE(text.CheckContent(text.rect.w, text.rect.h, resolved.scale).fits) << "the text is cut";
@@ -115,6 +117,14 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_GE(eastl::min(button.rect.w, button.rect.h) * resolved.scale / window.pixelDensity, EngineTouchMinimum() - 0.01f) << name;
                     EXPECT_TRUE(button.CheckContent(button.rect.w, button.rect.h, resolved.scale).fits) << name << " cuts its word";
                 }
+            }
+
+            /// The step asks for the switch by its word, so the word has to be on it
+            void ExpectTheDeclareCaptionIsWhole() {
+                const char* actions = Require(Canvas("Actions"))._visible ? "Actions" : "ActionsCompact";
+                const UIElement& caption = Require(Element(actions, "DeclareCaption"));
+                ASSERT_FALSE(caption.rect.IsEmpty()) << actions;
+                EXPECT_TRUE(caption.CheckContent(caption.rect.w, caption.rect.h, Canvas(actions)->GetLayout().GetResolved().scale).fits) << actions << " cuts the word of Declare";
             }
 
             /// The offer and the whole guided hand, every step looked at over the matrix

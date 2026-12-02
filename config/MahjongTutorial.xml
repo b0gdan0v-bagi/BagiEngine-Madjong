@@ -56,7 +56,7 @@
           <situation name="at" argument="AfterDraw" />
           <target rect="discards" />
         </step>
-        <step id="pung" input="Target" text="tutorial.pung">
+        <step id="pung" input="Target" plate="Above" text="tutorial.pung">
           <done expr="view.pungs >= 1" />
           <situation name="at" argument="Pung" />
           <target rect="move" />
@@ -90,7 +90,7 @@
           <situation name="at" argument="AfterPungDiscard" />
           <target rect="discards" />
         </step>
-        <step id="chow" input="Target" text="tutorial.chow">
+        <step id="chow" input="Target" plate="Above" text="tutorial.chow">
           <done expr="view.chows >= 1" />
           <situation name="at" argument="Chow" />
           <target rect="move" />
@@ -124,7 +124,7 @@
           <situation name="at" argument="AfterChowDiscard" />
           <target rect="discards" />
         </step>
-        <step id="kong" input="Target" text="tutorial.kong">
+        <step id="kong" input="Target" plate="Above" text="tutorial.kong">
           <done expr="view.kongs >= 1" />
           <situation name="at" argument="Kong" />
           <target rect="move" />
@@ -137,7 +137,7 @@
             </arg>
           </args>
         </step>
-        <step id="declare" input="Target" text="tutorial.declare">
+        <step id="declare" input="Target" plate="Above" text="tutorial.declare">
           <done from="view.declaring" />
           <situation name="at" argument="Declare" />
           <target rect="declare" />
@@ -181,7 +181,7 @@
           <situation name="at" argument="AfterDeclare" />
           <target rect="discards" />
         </step>
-        <step id="win" input="Target" text="tutorial.win">
+        <step id="win" input="Target" plate="Above" text="tutorial.win">
           <done from="view.handOver" />
           <situation name="at" argument="Win" />
           <target rect="move" />
