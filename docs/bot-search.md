@@ -1433,15 +1433,14 @@ hand, share of the 1 000 000 hands): **every class of the rule is negative**, no
 | `suit` 8+ | 1.7 % | -2.59 +- 1.90 | -4.19 +- 0.43 |
 | `suit+honours` 9 | 16.2 % | -2.26 +- 0.61 | -4.37 +- 0.12 |
 | `value pair` yes | 20.2 % | -5.33 +- 0.78 | -7.85 +- 0.15 |
-| `value pair` no | 79.8 % | -2.30 +- 0.20 | -2.79 +- 0.04 |
 
 `honours` 5+ (9.9 %) and `suit+honours` 10+ (6.9 %) play identically (+0.00: the stateless rule already covers them). The rows that
-are no class of the rule are negative as well (`suit` 0-4 -3.79, `suit+honours` 8 -4.35, `honours` 3 -4.83, `shanten` 0-2 -7.18):
+are no class of the rule are negative as well (`value pair` `no`, 79.8 % of the hands, -2.30 +- 0.20; `suit` 0-4 -3.79, `suit+honours` 8 -4.35, `honours` 3 -4.83, `shanten` 0-2 -7.18):
 none is positive. `value pair` yes loses the most of the four.
 
 **Speed** (300 seeds of the exploration range `--first=4000`, `--jobs=1`, the load average of the machine 20..28, so noisy): 182 us a
 decision, the slowest 3.2 ms (level 7: 275 us, 79 ms in the same run; 270 us in its own record above). The memory costs nothing
-measurable: a hand with the plan on plays the plan's steps instead of the weighted search. The browser build is not measured.
+measurable: a hand with the plan on plays the plan's steps instead of the own-draws value of level 7's weights. The browser build is not measured.
 
 **It does not hold.** Against level 7 the points a hand are significantly **negative** on both fresh ranges (about -2.9), so the
 player stays stateless, `planMemory` stays an arena knob that is off in every level, no level is changed, and the code of the memory
@@ -1450,7 +1449,7 @@ above Normal (+6.0) but below level 7's own +8.9: both decide nothing. The 14-ti
 as written above.
 
 **A possible defect, not investigated.** The rule was built from the classes that gained in the K = 0 rows of "The large run: the
-verdict" (+8.6 to +21.7 points a hand against Normal), and in those very classes the player loses 2.3 to 5.3 against level 7. The
+verdict" (+8.6 to +26.7 points a hand against Normal, decision range), and in those very classes the player loses 2.3 to 5.3 against level 7. The
 size of that turn suggests a defect in the memory or a misreading of those rows, not only a plan that is worth less than it looked.
 The ranges are spent, so this was not looked into: a new entry reads the code of `HandPlanMemory` and plays a fresh range. **A follow-up for it:** `--plan-study --classes-at=K` with K > 0 refuses `7,7:planMemory=1` (`ArenaPlanStudy.cpp`
 `WithoutPlan` does not clear `planMemory`, so the two profiles differ by more than the plan); the run above used K = 0. A task for
