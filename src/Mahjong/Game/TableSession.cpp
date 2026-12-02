@@ -292,6 +292,9 @@ namespace BECore::Mahjong {
         }
         std::expected<HandSettlement, MatchError> settled = _match.EndHand();
         if (settled) {
+            if (_table) {
+                _table->StartHand();
+            }
             if (_sink != nullptr) {
                 MatchLogEvent event;
                 event.kind = MatchLogKind::Settlement;

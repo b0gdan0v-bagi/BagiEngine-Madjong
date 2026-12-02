@@ -1359,3 +1359,98 @@ measured. One-suit lines are 10.4 % of its wins (level 6: 9.4 %).
 
 The weights re-tuned over level 6 (`mahjong-bot-weights-retune-plan`) did not make a level 8: +0.50 and +0.39 +- 0.11 points a hand
 above level 7 on two fresh ranges, but significantly below it against random seats (`docs/bot-weights.md`, "Re-tuned over level 6").
+
+### The chooser with the memory of the deal (`mahjong-bot-hand-plan-memory`)
+
+Level 6 left out the classes that gain on the dealt hand only, because the player keeps no memory and those classes say nothing
+after the deal. This entry gives the player one memory per hand and judges whether it pays. **The rule, fixed from the K = 0 rows of
+"The large run: the verdict" before any number of its own:** the seat reads its hand **once**, on its first view of the hand (its
+first decision, with no discard and no meld made), and keeps the answer until `StartHand()`. The dealt hand is "of the plan" when any of:
+
+- 4 or more honour tiles (`honours` `4`, `5+`),
+- the longest suit 8 or more tiles (`suit` `8+`),
+- the longest suit plus honours 9 or more (`suit+honours` `9`, `10+`),
+- a kind held twice or more that is a value tile of the seat (`value pair` `yes`).
+
+While the answer is yes the one-suit plan is active whenever it is reachable (the melds hold no two suits), as at level 6 and 7. **The
+stateless rule `HandSuitsThePlan` stays in force beside it** (5+ honours, or 10+ of a suit and honours): the plan is on when the memory
+says yes or the view's own tiles suit it now, because those classes gain at K = 3 too and dropping them could only lose hands. The
+player is level 7 with the memory, `7:planMemory=1`; the knob needs `planByHand` and does nothing without it, and it is in no level.
+
+**The 14-tile approximation.** The study's tables are of the 13 dealt tiles. A seat's first view is 13 tiles in a claim window, but 14
+on its own first turn (the draw is in the view and the player cannot tell it), and the 14-tile reading counts the drawn tile. Not taken,
+with the reason: `shanten` `5+`, `pairs` and `pairs x shanten` (the entry does not name them, and a 14-tile shanten is not the study's),
+the cells of the two-feature tables (they lie inside the four classes or are tiny).
+
+**What a hand is.** A call, not a guess from the view (a heavenly win leaves the next hand's first view equal to the last):
+`ComputerTable::StartHand()` re-arms all four players, called by `TableSession::NextHand()` after a successful `EndHand` and by
+`ComputerTable::PlayMatch` after each `EndHand`. A player made mid-hand (a resume, a seat that turns computer) sees a view with a
+discard or a meld first and plays the stateless rule, never Normal. The online rooms' computers are made anew for every call, so
+before their seat's first discard every view reads as the deal (they play the memory up to it) and after it they play the stateless
+rule. The memory draws nothing from the rng.
+
+**The pass rule, fixed now.** On both fresh ranges the paired difference to level 7 in **points a hand** is significant and positive;
+the wins % are reported as the price; against three random seats its points are not significantly below level 7's; the speed in Release
+is reported. Intervals as in "Level 7: level 6 with the self-play weights". No threshold or class changes after any number. The
+verdict is the owner's step: if it holds, `7:planMemory=1` is the candidate for level 8.
+
+**The ranges:** `--first=9000000` and `--first=10000000`, 250 000 seeds each, none seen by any run. **The commands,** Release, `--jobs=0`,
+`A=build/macos-release/bin/BagiMahjongArena`, `P=7:planMemory=1`:
+
+```bash
+for R in 9000000 10000000; do
+  $A --focus=7,$P --others=normal --first=$R --seeds=250000 --jobs=0
+  $A --focus=normal,$P --others=normal --first=$R --seeds=250000 --jobs=0
+done
+$A --focus=7,$P --others=random --first=9000000 --seeds=50000 --jobs=0
+$A --focus=7,$P --others=normal --seeds=300 --jobs=1 --time
+$A --plan-study --classes-at=0 --focus=7,$P --others=normal --first=9000000 --seeds=250000 --jobs=0
+```
+
+The last run says which of the four classes carry the gain.
+
+**The result** (Release, `--jobs=0`; the player of every row is `7:planMemory=1`, 1 000 000 hands each, three Normal seats unless said):
+
+| Opponents | Range | Paired with | Points a hand | Wins % | Its wins % | Avg win score |
+|-----------|-------|-------------|---------------|--------|------------|---------------|
+| 3 Normal | `--first=9000000` | level 7 | **-2.91 +- 0.22** | -3.82 +- 0.04 | 15.84 | 61.44 |
+| 3 Normal | `--first=10000000` | level 7 | **-2.89 +- 0.22** | -3.81 +- 0.04 | 15.85 | 61.13 |
+| 3 Normal | `--first=9000000` | Normal | +6.07 +- 0.34 | -9.11 +- 0.06 | | |
+| 3 Normal | `--first=10000000` | Normal | +5.86 +- 0.34 | -9.10 +- 0.06 | | |
+| 3 random | `--first=9000000` (50 000 seeds) | level 7 | +20.65 +- 1.13 | -7.75 +- 0.15 | 63.97 | 82.70 |
+
+Every row is significant. Level 7 on the same walls: 8.98 and 8.76 points a hand against Normal, 19.66 % wins, average win 55.13 and
+54.91 (random seats: 215.92, 71.72 %). The player is more often the one who gives the win (20.73 % of the hands against 19.84 %, paired
++0.89 +- 0.06), declares its calling hand less often (36.6 % against 44.4 %) and wins bigger (61 against 55): fewer wins for size,
+and on a Normal table the size does not pay for them (about -3 points a hand). Against random seats the trade pays (+20.65).
+
+**The attribution** (`--plan-study --classes-at=0`, `--first=9000000`, rows are 7:planMemory=1 minus 7 on the same walls, points a
+hand, share of the 1 000 000 hands): **every class of the rule is negative**, none carries a gain.
+
+| Class of the dealt hand | Share | Points a hand | Wins % |
+|-------------------------|-------|---------------|--------|
+| `honours` 4 | 16.6 % | -3.14 +- 0.79 | -7.08 +- 0.15 |
+| `suit` 8+ | 1.7 % | -2.59 +- 1.90 | -4.19 +- 0.43 |
+| `suit+honours` 9 | 16.2 % | -2.26 +- 0.61 | -4.37 +- 0.12 |
+| `value pair` yes | 20.2 % | -5.33 +- 0.78 | -7.85 +- 0.15 |
+
+`honours` 5+ (9.9 %) and `suit+honours` 10+ (6.9 %) play identically (+0.00: the stateless rule already covers them). The rows that
+are no class of the rule are negative as well (`value pair` `no`, 79.8 % of the hands, -2.30 +- 0.20; `suit` 0-4 -3.79, `suit+honours` 8 -4.35, `honours` 3 -4.83, `shanten` 0-2 -7.18):
+none is positive. `value pair` yes loses the most of the four.
+
+**Speed** (300 seeds of the exploration range `--first=4000`, `--jobs=1`, the load average of the machine 20..28, so noisy): 182 us a
+decision, the slowest 3.2 ms (level 7: 275 us, 79 ms in the same run; 270 us in its own record above). The memory costs nothing
+measurable: a hand with the plan on plays the plan's steps instead of the own-draws value of level 7's weights. The browser build is not measured.
+
+**It does not hold.** Against level 7 the points a hand are significantly **negative** on both fresh ranges (about -2.9), so the
+player stays stateless, `planMemory` stays an arena knob that is off in every level, no level is changed, and the code of the memory
+stays as it is for a later entry to use or remove. Against random seats it is not below level 7 (+20.65), and against Normal it is
+above Normal (+6.0) but below level 7's own +8.9: both decide nothing. The 14-tile approximation and the online rooms' computers are
+as written above.
+
+**A possible defect, not investigated.** The rule was built from the classes that gained in the K = 0 rows of "The large run: the
+verdict" (+8.6 to +26.7 points a hand against Normal, decision range), and in those very classes the player loses 2.3 to 5.3 against level 7. The
+size of that turn suggests a defect in the memory or a misreading of those rows, not only a plan that is worth less than it looked.
+The ranges are spent, so this was not looked into: a new entry reads the code of `HandPlanMemory` and plays a fresh range. **A follow-up for it:** `--plan-study --classes-at=K` with K > 0 refuses `7,7:planMemory=1` (`ArenaPlanStudy.cpp`
+`WithoutPlan` does not clear `planMemory`, so the two profiles differ by more than the plan); the run above used K = 0. A task for
+that entry, not done here.

@@ -11,8 +11,8 @@ namespace BECore::Mahjong {
      * The whole-hand plans (`LevelProfile::handPlan`, `docs/bot-search.md`): a seat aims at one suit with honours, at pungs or at a
      * concealed hand instead of the fastest win. Levels 6..10 play the one-suit plan on a hand that suits it (`planByHand`); the
      * hints and the coach (`ExplainAdvice`) are never given a plan profile. Everything here is a pure function of the view and the
-     * profile: the player keeps no memory, so the plan (and with `planByHand` whether to play it) is chosen again at each decision,
-     * and `rng` only breaks ties (`PickOne`).
+     * profile: the player keeps no memory unless `LevelProfile::planMemory` is on (`HandPlanMemory`), so the plan (and with `planByHand`
+     * whether to play it) is chosen again at each decision, and `rng` only breaks ties (`PickOne`).
      *
      * A plan changes the kongs, the discard and the claims. Winning, declaring a waiting hand and keeping its wait are those of a
      * seat without a plan, so a plan never throws a ready hand away. The concealed plan claims nothing but a win and otherwise
@@ -43,6 +43,51 @@ namespace BECore::Mahjong {
     /// least `kPlanHandSuitAndHonours` tiles of the longest suit and honours together (`CountSuitsAndHonours`). The classes the
     /// plan study found the one-suit plan to gain points in, on the dealt hand and after the third discard alike.
     [[nodiscard]] bool HandSuitsThePlan(const TableView& view) noexcept;
+
+    /// The classes of the dealt hand the plan study found the one-suit plan pays in points in at K = 0 and not at K = 3: from this many
+    /// honour tiles, from this many tiles of the longest suit, from this many of the longest suit and the honours together (and a pair
+    /// of a value tile, `DealtHandSuitsThePlan`). Fixed before any number of `docs/bot-search.md`, "The chooser with the memory of the
+    /// deal".
+    inline constexpr int kDealtPlanHonours = 4;
+    inline constexpr int kDealtPlanLongestSuit = 8;
+    inline constexpr int kDealtPlanSuitAndHonours = 9;
+
+    /// Whether the tiles of the view's seat, read as the dealt hand, are of a class the one-suit plan pays in (`HandPlanMemory`): at
+    /// least `kDealtPlanHonours` honours, `kDealtPlanLongestSuit` tiles of one suit, `kDealtPlanSuitAndHonours` of the longest suit and
+    /// the honours, or a kind held twice or more that is a value tile of the seat. Counts the concealed tiles and the melds together.
+    /// A seat that has not yet discarded holds 13 tiles, or 14 on its own first turn (the view tells no drawn tile, so the 14th is
+    /// counted: an approximation of the study's 13).
+    [[nodiscard]] bool DealtHandSuitsThePlan(const TableView& view) noexcept;
+
+    /**
+     * @brief What the seat remembers of its dealt hand through one hand (`LevelProfile::planMemory`).
+     *
+     * The first view of a hand (no discard, no meld) is read once: the answer is kept while the hand lasts, whatever the tiles become.
+     * A view that is not the first one when the seat is first asked (a resume, a seat that turns computer mid-hand) cannot be read as
+     * the deal, so the seat plays the stateless rule (`Late`). The memory draws nothing from the rng. `StartHand` forgets: a view
+     * cannot tell one hand from the next (a win on the first discard leaves the next first view looking like the last), so the hand
+     * boundary is a call.
+     */
+    class HandPlanMemory {
+    public:
+        enum class State : uint8_t { Unread, RememberedYes, RememberedNo, Late };
+
+        /// The next view is a first view again.
+        void StartHand() noexcept {
+            _state = State::Unread;
+        }
+
+        /// Reads `view` when nothing is read yet in this hand (a first view: `RememberedYes` / `RememberedNo` by
+        /// `DealtHandSuitsThePlan`, any other view: `Late`). Returns whether the plan is remembered as the hand's: `RememberedYes`.
+        bool Observe(const TableView& view) noexcept;
+
+        [[nodiscard]] State GetState() const noexcept {
+            return _state;
+        }
+
+    private:
+        State _state = State::Unread;
+    };
 
     /// The suit the one-suit plan goes for: that of a suit meld of the seat, else the suit with the most tiles in the concealed hand;
     /// among equal ones the lower `Shanten` of its plan hand (that suit and the honours), then the lower suit.

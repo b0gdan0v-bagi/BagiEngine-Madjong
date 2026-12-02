@@ -210,6 +210,32 @@ namespace BECore::Mahjong {
         return count.honours >= kPlanHandHonours || count.longestSuit + count.honours >= kPlanHandSuitAndHonours;
     }
 
+    bool DealtHandSuitsThePlan(const TableView& view) noexcept {
+        const SuitHonourCount count = CountSuitsAndHonours(view.own.concealed, view.own.melds);
+        if (count.honours >= kDealtPlanHonours || count.longestSuit >= kDealtPlanLongestSuit || count.longestSuit + count.honours >= kDealtPlanSuitAndHonours) {
+            return true;
+        }
+        const ValueTiles values = ValueTilesOf(view);
+        const TileCounts counts = CountTiles(view.own.concealed);
+        for (uint8_t id = 0; id < kKindCount; ++id) {
+            if (counts[id] >= 2 && values.Contains(Tile{id})) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool HandPlanMemory::Observe(const TableView& view) noexcept {
+        if (_state == State::Unread) {
+            if (view.own.discardCount == 0 && view.own.melds.empty()) {
+                _state = DealtHandSuitsThePlan(view) ? State::RememberedYes : State::RememberedNo;
+            } else {
+                _state = State::Late;
+            }
+        }
+        return _state == State::RememberedYes;
+    }
+
     TileSuit PlanTargetSuit(const TableView& view) {
         const TileSuit melded = MeldSuit(view.own.melds);
         if (melded != TileSuit::None) {

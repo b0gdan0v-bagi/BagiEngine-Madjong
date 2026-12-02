@@ -274,6 +274,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(profile.ownDrawsClaimDepth, 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.ownDrawsDeclareDepth, 0) << ToStd(LevelText(level));
             EXPECT_FALSE(profile.readDanger) << ToStd(LevelText(level)) << ": the danger tie-break is off in every level (until the arena says otherwise)";
+            EXPECT_FALSE(profile.planMemory) << ToStd(LevelText(level)) << ": the memory of the deal is off in every level (until the owner chooses one)";
             if (LevelNumber(level) == LevelNumber(ComputerLevel::Normal)) {
                 EXPECT_EQ(&profile, &kNormalProfile);
             } else if (LevelNumber(level) == 6) {

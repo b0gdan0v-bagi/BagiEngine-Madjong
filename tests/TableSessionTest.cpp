@@ -792,6 +792,60 @@ namespace BECore::Mahjong::Tests {
 #endif
     }
 
+    namespace {
+
+        LevelProfile LevelSevenWithMemory() {
+            LevelProfile profile = kLevel7Profile;
+            profile.planMemory = true;
+            return profile;
+        }
+
+    }  // namespace
+
+    TEST(TableSessionTest, NextHandMakesTheComputersReadTheNextDealAsPlayMatchDoes) {
+        Table table;
+        ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed, kAllComputers, LevelSevenWithMemory()).has_value());
+        for (int actions = 0; table.session.GetPhase() != SessionPhase::MatchOver; ++actions) {
+            ASSERT_LT(actions, kActionLimitPerMatch);
+            if (table.session.GetPhase() == SessionPhase::HandOver) {
+                ASSERT_TRUE(table.session.NextHand().has_value());
+            } else {
+                ASSERT_TRUE(table.session.StepComputer().has_value());
+            }
+        }
+
+        Match reference;
+        ASSERT_TRUE(reference.Start(ShortMatch(), kSeed).has_value());
+        ComputerTable computers(kSeed, LevelSevenWithMemory());
+        ASSERT_TRUE(computers.PlayMatch(reference).has_value());
+        EXPECT_EQ(table.match.Scores(), reference.Scores());
+        EXPECT_EQ(table.match.HandsPlayed(), reference.HandsPlayed());
+    }
+
+    TEST(TableSessionTest, TheBeginAndFinishWayPlaysTheMatchOfTheMemoryAsStepComputerDoes) {
+        Table whole;
+        Table halves;
+        ASSERT_TRUE(whole.session.StartMatch(ShortMatch(), kSeed, kAllComputers, LevelSevenWithMemory()).has_value());
+        ASSERT_TRUE(halves.session.StartMatch(ShortMatch(), kSeed, kAllComputers, LevelSevenWithMemory()).has_value());
+        for (int actions = 0; whole.session.GetPhase() != SessionPhase::MatchOver; ++actions) {
+            ASSERT_LT(actions, kActionLimitPerMatch);
+            if (whole.session.GetPhase() == SessionPhase::HandOver) {
+                ASSERT_TRUE(whole.session.NextHand().has_value());
+                ASSERT_TRUE(halves.session.NextHand().has_value());
+                continue;
+            }
+            const StepResult expected = whole.session.StepComputer();
+            ASSERT_TRUE(expected.has_value());
+            Optional<ComputerStepJob> job = halves.session.BeginComputerStep();
+            ASSERT_TRUE(job.has_value());
+            job->Run();
+            const Optional<StepResult> finished = halves.session.FinishComputerStep(*job);
+            ASSERT_TRUE(finished.has_value() && finished->has_value());
+            ASSERT_TRUE(**finished == *expected) << "action " << actions;
+        }
+        EXPECT_EQ(State(whole), State(halves));
+    }
+
     TEST(TableSessionTest, ABeginAndAFinishGiveWhatStepComputerGivesActionByAction) {
         SearchTable whole;
         SearchTable halves;
