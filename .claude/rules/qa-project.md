@@ -139,7 +139,7 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 | `Online`, `OnlineEntry` | `online`, `online-host` |
 | `Hints`, `HintsWhy` | none (hints off in every scene) |
 | `Practice` | none (no scene opens it) |
-| `TutorialScreen` | none (no scene opens it; `Setup`'s `?` is in `setup`) |
+| `TutorialScreen` | none (no scene opens it; its `?` in the title of `Setup` is in `setup`) |
 | `Review`, `ReviewAction` | none (no scene opens it) |
 
 ## Screenshots
