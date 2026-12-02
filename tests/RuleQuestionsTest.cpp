@@ -1,6 +1,7 @@
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/ComputerWorld.h>
+#include <Mahjong/Game/OwnDrawsValue.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <tests/ComputerTestSupport.h>
@@ -409,6 +410,164 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
+    }
+
+    namespace {
+
+        const RuleSet& ShippedRules(StringView name) {
+            const RulePreset* preset = FindRulePreset(name);
+            EXPECT_NE(preset, nullptr) << String(name).c_str();
+            static const RuleSet kFallback;
+            return preset != nullptr ? preset->rules : kFallback;
+        }
+
+        /// A preset over the classic: `attributes` of the `rules` element and `elements` inside it.
+        RuleSet PresetOverClassic(StringView elements) {
+            const auto preset = ParseRulePreset(Format(R"(<rules name="test" base="classic">{}</rules>)", elements), ShippedRulePresets());
+            if (!preset) {
+                ADD_FAILURE() << preset.error().c_str();
+                return {};
+            }
+            return preset->rules;
+        }
+
+        /// The typical hand of `OneSuitPayoffsOf`, written out in notation.
+        ScoreBreakdown TypicalOneSuitBreakdown(const RuleSet& rules) {
+            ScoreInput input = MakeWinnerInput("1s 2s 3s 4s 5s 6s 7s 8s 9s 5s 5s", "6s", WinSource::Discard, {OpenPung(T("Nw"))}, Wind::South, Wind::East);
+            input.rules = rules;
+            return ScoreSeat(input);
+        }
+
+        /// `with` over `without` of the typical hand, in thousandths, rounded.
+        int64_t RatioPermille(const OneSuitPayoffs& payoffs) {
+            return RoundedDiv(payoffs.withLine * 1000, payoffs.withoutLine);
+        }
+
+        constexpr const char* kOneSuitRowsOff = R"(<table><suits><line kind="OneSuitWithHonours" off="true" /><line kind="OneSuitNoHonours" off="true" /></suits></table>)";
+        /// The mixed one-suit hand gives 10 points and no double: the typical hand scores 34, raw 34, score 40 against its twin's 30.
+        constexpr const char* kOneSuitForPoints = R"(<doubles oneSuitWithHonours="0" /><table><suits><line kind="OneSuitWithHonours" points="10" /></suits></table>)";
+
+    }  // namespace
+
+    TEST(RuleQuestionsTest, TheClassicsTypicalOneSuitHandPaysItsDoubleAndNothingMore) {
+        const RuleSet& classic = ShippedRules("classic");
+        const ScoreBreakdown hand = TypicalOneSuitBreakdown(classic);
+        EXPECT_EQ(hand.score, 50);
+        EXPECT_EQ(hand.points, kWinning + kHonourPungOpen);
+        EXPECT_EQ(hand.doubles, kOneDouble);
+        EXPECT_EQ(LineDoubles(hand, ScoreKind::OneSuitWithHonours), kOneDouble);
+
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(classic);
+        EXPECT_TRUE(payoffs.withLineWins);
+        EXPECT_TRUE(payoffs.withoutLineWins);
+        EXPECT_EQ(payoffs.withLine, WinPayoff(50, false, WinSource::Discard, classic));
+        EXPECT_EQ(payoffs.withoutLine, WinPayoff(30, false, WinSource::Discard, classic));
+        EXPECT_EQ(RatioPermille(payoffs), 1667);
+    }
+
+    TEST(RuleQuestionsTest, EveryShippedPresetThatKeepsTheOneSuitDoubleAsksTheClassicsRatio) {
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
+            const OneSuitPayoffs payoffs = OneSuitPayoffsOf(preset.rules);
+            if (preset.name.ToStringView() == "no-one-suit") {
+                EXPECT_EQ(payoffs.withLine, payoffs.withoutLine);
+                EXPECT_TRUE(payoffs.withLineWins);
+                // The line is not there: nothing to pay for, whatever the threshold.
+                for (const int minPermille : {0, 1000, 1001, 1500, 100000}) {
+                    EXPECT_FALSE(OneSuitPaysAtLeast(preset.rules, minPermille)) << minPermille;
+                }
+            } else {
+                // A factor on the payment (East's) and the wall's tile set scale both payoffs alike.
+                EXPECT_EQ(RatioPermille(payoffs), 1667);
+                EXPECT_TRUE(OneSuitPaysAtLeast(preset.rules, 1500));
+                EXPECT_FALSE(OneSuitPaysAtLeast(preset.rules, 1700));
+            }
+        }
+    }
+
+    TEST(RuleQuestionsTest, ARowTurnedOffIsWorthNothing) {
+        const RuleSet rules = PresetOverClassic(kOneSuitRowsOff);
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(rules);
+        EXPECT_EQ(payoffs.withLine, payoffs.withoutLine);
+        EXPECT_FALSE(OneSuitPaysAtLeast(rules, 0));
+        EXPECT_FALSE(OneSuitPaysAtLeast(rules, 1500));
+    }
+
+    TEST(RuleQuestionsTest, ARowMovedToAnotherGroupIsStillSeenByItsKind) {
+        const RuleSet rules = PresetOverClassic(
+            R"x(<table><suits><line kind="OneSuitWithHonours" off="true" /><line kind="OneSuitNoHonours" off="true" /></suits>
+                <shape><line kind="OneSuitWithHonours" when="hand.suits == 1 &amp;&amp; hand.honours" doubles="rules.doubles.oneSuitWithHonours" /></shape></table>)x");
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(rules);
+        EXPECT_EQ(payoffs, OneSuitPayoffsOf(ShippedRules("classic")));
+        EXPECT_TRUE(OneSuitPaysAtLeast(rules, 1500));
+    }
+
+    TEST(RuleQuestionsTest, ALineThatGivesPointsAndNoDoubleIsReadByItsRatio) {
+        const RuleSet rules = PresetOverClassic(kOneSuitForPoints);
+        const ScoreBreakdown hand = TypicalOneSuitBreakdown(rules);
+        EXPECT_EQ(hand.score, 40);
+        EXPECT_EQ(LinePoints(hand, ScoreKind::OneSuitWithHonours), 10);
+
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(rules);
+        EXPECT_EQ(payoffs.withLine, WinPayoff(40, false, WinSource::Discard, rules));
+        EXPECT_EQ(payoffs.withoutLine, WinPayoff(30, false, WinSource::Discard, rules));
+        EXPECT_EQ(RatioPermille(payoffs), 1333);
+        EXPECT_TRUE(OneSuitPaysAtLeast(rules, 1250));
+        EXPECT_FALSE(OneSuitPaysAtLeast(rules, 1500));
+    }
+
+    TEST(RuleQuestionsTest, AMinimumTheLineLiftsTheHandToMakesThePlanPayWhateverTheRatio) {
+        // The typical hand makes 24 points and a double: score 50 with the line, 30 without.
+        const RuleSet liftedByLine = PresetOverClassic(R"(<play minimumScore="40" />)");
+        const OneSuitPayoffs lifted = OneSuitPayoffsOf(liftedByLine);
+        EXPECT_TRUE(lifted.withLineWins);
+        EXPECT_FALSE(lifted.withoutLineWins);
+        EXPECT_TRUE(OneSuitPaysAtLeast(liftedByLine, 0));
+        EXPECT_TRUE(OneSuitPaysAtLeast(liftedByLine, 100000));
+
+        const RuleSet unreached = PresetOverClassic(R"(<play minimumScore="60" />)");
+        const OneSuitPayoffs neither = OneSuitPayoffsOf(unreached);
+        EXPECT_FALSE(neither.withLineWins);
+        EXPECT_FALSE(neither.withoutLineWins);
+        EXPECT_FALSE(OneSuitPaysAtLeast(unreached, 0));
+
+        const RuleSet reachedAnyway = PresetOverClassic(R"(<play minimumScore="20" />)");
+        EXPECT_TRUE(OneSuitPayoffsOf(reachedAnyway).withoutLineWins);
+        EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(reachedAnyway)), 1667);
+        EXPECT_FALSE(OneSuitPaysAtLeast(reachedAnyway, 1700));
+    }
+
+    TEST(RuleQuestionsTest, ThePaymentIsTheTablesOwn) {
+        // A payment that adds a flat amount to the winner's score is read as it is, so the ratio is not the classic's.
+        const RuleSet flat = ClassicWithTable(R"x(<payment amount="select(pay.payeeWins, pay.payeeScore + 100, 0)" />)x");
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(flat);
+        EXPECT_EQ(payoffs.withLine, WinPayoff(50, false, WinSource::Discard, flat));
+        EXPECT_EQ(payoffs.withoutLine, WinPayoff(30, false, WinSource::Discard, flat));
+        EXPECT_LT(RatioPermille(payoffs), 1667);
+        EXPECT_TRUE(OneSuitPaysAtLeast(flat, 1000));
+    }
+
+    TEST(RuleQuestionsTest, ThePaysAtLeastBoundaryIsExact) {
+        const RuleSet rules = PresetOverClassic(kOneSuitForPoints);
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(rules);
+        // with * 1000 >= minPermille * without: the ratio 1333.33.. pays at 1333 and not at 1334.
+        ASSERT_EQ(payoffs.withLine * 3, payoffs.withoutLine * 4);
+        EXPECT_TRUE(OneSuitPaysAtLeast(rules, 1333));
+        EXPECT_FALSE(OneSuitPaysAtLeast(rules, 1334));
+
+        const RuleSet classic = ShippedRules("classic");
+        const OneSuitPayoffs exact = OneSuitPayoffsOf(classic);
+        ASSERT_EQ(exact.withLine * 3, exact.withoutLine * 5);
+        EXPECT_TRUE(OneSuitPaysAtLeast(classic, 1000));
+        EXPECT_TRUE(OneSuitPaysAtLeast(classic, 0));
+        EXPECT_FALSE(OneSuitPaysAtLeast(classic, 100000));
+    }
+
+    TEST(RuleQuestionsTest, RulesThatScoreNothingDoNotPayForOneSuit) {
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(RuleSet(kEmptyRules));
+        EXPECT_EQ(payoffs.withLine, 0);
+        EXPECT_EQ(payoffs.withoutLine, 0);
+        EXPECT_FALSE(OneSuitPaysAtLeast(RuleSet(kEmptyRules), 0));
     }
 
 }  // namespace BECore::Mahjong::Tests
