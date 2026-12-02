@@ -83,11 +83,13 @@ The three limit rows have the table's values written as literals (384, 192, 128)
 
 **The rules pages** 8 to 12 are written for the table, not for the classic's points and doubles: the table of fan to points from the minimum to the last entry, the rows of the sets, the suits, the bonus tiles and the win, the patterns of the hands by fan (two pages; a limit hand is listed by the fan its score is worth), and the payments as multiples of the table's points. Every number on them is computed from the table and its formulas (`FanRowsOf`, `MinimumFanOf`, `CapFanOf`, `PaymentMultiplesOf` of `RuleQuestions.h`), so a change of the file changes the pages; the page of the end of a hand asks the minimum in fan. A shot set that plays the classic does not show them: `reset` with `"rules": "hong-kong"` of the control API does.
 
+**The control state and the room's view** write a line's `doubles` as they always do: under this preset it is the line's fan, `points` is 0 and `score` is the points of the table's value. The state names no unit; a client takes it from the preset's name (`rules`).
+
 ## What the preset leaves out
 
 - The points of every line of the classic (`Pung`, `Kong`, `Pair`, `Bonus`, `RoundBonus`, `NoPoints`, `TerminalsOrHonoursEverywhere`, `SeveralKongs`, `ObviouslyLast`, `OnlyWinningTile`, `CallingFirstHand`), and the classic's other limit hands by their switches.
 - Heavenly, earthly and human hands, the double kong and all eight flowers (above).
-- Words: until the next stage of the entry the end screen prints "x 2^n" for a fan of this preset and the rules pages describe the classic's structure.
+- The computer player, the hints, the coach and the analyzer do not know fan yet: they judge by the points of the table and say so in the classic's words (the next stage of the entry).
 
 ## What the tests hold
 

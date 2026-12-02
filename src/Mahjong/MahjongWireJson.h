@@ -41,7 +41,9 @@ namespace BECore::Mahjong {
     /// One number per seat (points, scores, changes).
     void WriteSeatScores(JsonWriter& writer, const SeatScores& scores);
 
-    /// The breakdown of one seat in `result` of the state; `limitHand` is `null` when the hand is no limit hand.
+    /// The breakdown of one seat in `result` of the state; `limitHand` is `null` when the hand is no limit hand. The members are the
+    /// table's, in no unit of their own: under a preset whose score table counts fan (`ScoreUnitOf`, `hong-kong`) a line's `doubles` is
+    /// its fan and `score` the points of the table's value, which `rules` (name and hash) of the state tells.
     void WriteBreakdown(JsonWriter& writer, const ScoreBreakdown& breakdown);
 
     /// A rule set's hash as the log and the table state write it: 16 lower-case hex digits (a JSON number does not carry 64 bits); the digits are `FormatRulesHash`.

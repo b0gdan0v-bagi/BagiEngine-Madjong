@@ -167,6 +167,48 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(ExpectPlays("classic"));
     }
 
+    TEST_F(MahjongControlRulesTest, TheStateOfAWonHandOfAFanPresetCarriesTheLinesFanAsDoublesAndThePointsOfTheTableAsTheScore) {
+        // East draws the 5m that completes four chows and a plain pair: self-draw 1, concealed 1, common hand 1 and no flower 1.
+        ASSERT_NO_FATAL_FAILURE(ResetWithEastAtSeat0("PCCC", R"(, "rules": "hong-kong")"));
+        ASSERT_NO_FATAL_FAILURE(ExpectPlays("hong-kong"));
+        const MahjongSettings settings = game->GetMatch().GetSettings();
+        FixedWallSpec spec = QuietSpec();
+        spec.hands[kSeat0] = "1p 2p 3p 4s 5s 6s 7m 8m 9m 2p 3p 4p 5m";
+        spec.live = "5m 9m";
+        HandModel won;
+        ASSERT_TRUE(won.Begin(settings, MakeFixedWall(spec, settings.flowers, kSeat0), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        ASSERT_NO_FATAL_FAILURE(Lay(won));
+
+        const String win = ActionText(HandAction::MakeDeclareWin());
+        ASSERT_TRUE(IsListed(Actions().View(), win));
+        EXPECT_EQ(Str(Required(Perform(win).View(), "phase")), "hand_over");
+
+        const HandSettlement truth = SettleHand(game->GetMatch().Hand());
+        const ScoreBreakdown& scored = truth.breakdowns[kSeat0];
+        ASSERT_EQ(scored.doubles, 4) << "the position is worth 4 fan";
+        ASSERT_EQ(scored.score, 16) << "and the table gives 16 points for 4 fan";
+
+        const ControlReply stateReply = State();
+        const JsonView state = stateReply.View();
+        EXPECT_EQ(Str(Required(Required(state, "rules"), "name")), "hong-kong") << "the state names no unit: the preset's name tells which table counts fan";
+        const JsonView seat = ItemAt(Required(Required(state, "result"), "seats"), static_cast<size_t>(kSeat0));
+        const JsonView breakdown = Required(seat, "breakdown");
+        EXPECT_EQ(IntMember(breakdown, "doubles"), scored.doubles);
+        EXPECT_EQ(IntMember(breakdown, "points"), 0) << "no line of the preset is worth points";
+        EXPECT_EQ(IntMember(breakdown, "score"), scored.score);
+        const JsonView lines = Required(breakdown, "lines");
+        ASSERT_EQ(lines.Size(), scored.lines.size());
+        int fan = 0;
+        for (size_t i = 0; i < lines.Size(); ++i) {
+            const JsonView line = ItemAt(lines, i);
+            EXPECT_EQ(IntMember(line, "doubles"), scored.lines[i].doubles) << i;
+            EXPECT_EQ(IntMember(line, "points"), 0) << i;
+            fan += static_cast<int>(IntMember(line, "doubles"));
+        }
+        EXPECT_EQ(fan, 4);
+        EXPECT_EQ(ItemAt(Required(Required(state, "result"), "deltas"), static_cast<size_t>(kSeat0)).AsInt64().value_or(0), 3 * 16) << "each of the other three pays the table's points";
+    }
+
     TEST_F(MahjongControlRulesTest, ADealTakesThePresetOfItsSettingsAndKeepsIt) {
         ASSERT_NO_FATAL_FAILURE(Set(DealRequest(R"({"settings": {"rules": "no-east-factor"}})")));
         ASSERT_NO_FATAL_FAILURE(ExpectPlays("no-east-factor"));
