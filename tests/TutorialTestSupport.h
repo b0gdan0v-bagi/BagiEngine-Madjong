@@ -1,13 +1,15 @@
 #pragma once
 
 #include <BECore/Reflection/XmlDeserializer.h>
+#include <BECore/Tutorial/TutorialLibrary.h>
 #include <Common/TempPath.h>
+#include <Mahjong/Table/TutorialFacts.h>
 #include <Mahjong/Table/TutorialScript.h>
 #include <Mahjong/TutorialTable.h>
 #include <gtest/gtest.h>
 #include <tests/ShippedScene.h>
 
-/// The shipped hand of the tutorial and a way to play it without a scene.
+/// The shipped hand of the tutorial and its steps, and a way to play the hand without a scene.
 namespace BECore::Mahjong::Tests {
 
     inline String ShippedTutorialHandText() {
@@ -31,6 +33,23 @@ namespace BECore::Mahjong::Tests {
             ADD_FAILURE() << error.c_str();
         }
         return std::move(parse.script);
+    }
+
+    /// The shipped steps; a refusal of the file is a failure of the test.
+    inline TutorialLibrary ShippedTutorialSteps() {
+        XmlDeserializer reader;
+        if (!reader.LoadFromFile(ShippedConfigDirectory() / "MahjongTutorial.xml")) {
+            ADD_FAILURE() << "the steps cannot be read";
+            return {};
+        }
+        auto library = ReadTutorialLibrary(reader, kTutorialStepsName);
+        if (!library) {
+            for (const String& error : library.error()) {
+                ADD_FAILURE() << error.c_str();
+            }
+            return {};
+        }
+        return std::move(*library);
     }
 
     /// One action of a tutorial table as a front end that holds nothing drives it: the person's offered one, or a computer's step.

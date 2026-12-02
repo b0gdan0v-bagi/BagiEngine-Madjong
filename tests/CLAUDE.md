@@ -32,7 +32,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `CoachCardTestSupport.h` | the coach card's variables and its longest texts |
 | `RectTestSupport.h`, `UiStyleTestSupport.h` | rects without a scene (`kMinTouch`, tolerances); colours of the palette, contrast checks (`kKnownLowContrastPairs`: pairs of `classic` only, never held to the ratio) |
 | `AtlasTestSupport.h` | an atlas from the source tree |
-| `TutorialTestSupport.h` | the shipped hand of the tutorial, its reader over a text, one action of a `TutorialTable` |
+| `TutorialTestSupport.h` | the shipped hand and steps of the tutorial, the hand's reader over a text, one action of a `TutorialTable` |
 | `MahjongRoomsJudge.h` | judges every text a room sends. `rooms_smoke.py` holds the same rule in Python: **change both together** |
 | `MahjongHubTransport.h`, `MahjongOnlineTestSupport.h`, `MahjongGameOnlineTestSupport.h`, `MahjongOnlineTableTestSupport.h` | the engine's `HubWorld` for the game (`HubPlayer` plays the first listed action, so a match needs computers to win a hand); `MahjongSeatedGame` and its texts; a `MahjongGame`'s client over the hub; the scene beside the hub |
 
@@ -40,7 +40,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 
 - **Goldens:** `MahjongRng` (values), `ComputerLevel` (scores of Normal), `RuleSetClassicGolden` (the classic play of whole matches), `ArenaClassicRules` (its arena report), `ArenaReportJson`, `ArenaChartsReport`, `ArenaLogsReport`, `AnalyzerReport` (bytes of `golden/`), `MatchLogGolden` (real old logs: copy more from `logs/matches/`, no names), `MahjongGameSetState`. `ComputerSearchCost` is disabled cost cases, run in Release (`docs/bot-search.md`). `ArenaHandPlanShare` is a disabled measurement (the share of hands with a plan active), run by hand in Release.
 - **`golden/rules/`** (`RulesGolden*Test.cpp`, `ArenaRulesGoldenTest.cpp`) is the record of the rules as the former C++ scored them, which the data has to match (`docs/rules-in-data.md`, "The proof before the deletion"). **It is never written again** and has no writer, so the corpus generator, the chooser and the positions its checks play do not change either; only the arena reports, which follow the computer player, have one (a `DISABLED_Write...` case run by hand). A golden test reaches the rules through the adapters.
-- **No peeking** is proved by `ComputerView`, `ArenaTester`, `AnalyzerRun`, `HudFacts`.
+- **No peeking** is proved by `ComputerView`, `ArenaTester`, `AnalyzerRun`, `HudFacts`, `TutorialSteps`.
 - **`TableLayout`:** properties, not pixels (tile sizes are read from the layout); the exact numbers are the named goldens `TheLandscapeTableKeepsTheNumbersOfItsDesign`, one per other shape.
 - **`MahjongSceneFiles`:** `kSceneNodes` is the one table of nodes and the contract of the table canvases. `MahjongTableAlloc` runs in `macos-profile` only.
 - **Python, no build:** `collect_logs_test.py` (ctest `MahjongCollectLogs`, a fake verifier), `mahjong_tune_test.py` (ctest `MahjongTune`, fake arena scripts, the C++ it mirrors read from the sources).

@@ -5,10 +5,12 @@
 #include <BECore/Reflection/TypeRegistry.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Reflection/XmlFieldDiff.h>
+#include <BECore/Tutorial/TutorialLibrary.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Table/HudValues.h>
+#include <Mahjong/Table/TutorialFacts.h>
 #include <Mahjong/Table/TutorialScript.h>
 #include <gtest/gtest.h>
 #include <tests/ShippedScene.h>
@@ -221,6 +223,26 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(cooker, nullptr);
         const String shipped = ReadFile(ShippedFileOf(kTutorialScriptName));
         EXPECT_EQ(SavedByTheEditor<TutorialHandFile>(*cooker, shipped, [](const TutorialHandFile&) {}), shipped);
+    }
+
+    TEST(MahjongTypedConfigs, TheCookedTutorialStepsReadAsAWholeLibrary) {
+        const ContentCooker* cooker = TypedCookerOf(kTutorialStepsName);
+        ASSERT_NE(cooker, nullptr);
+        BinarySerializer cooked;
+        ASSERT_NO_FATAL_FAILURE(CookShippedFile(*cooker, cooked));
+
+        BinaryDeserializer binary;
+        ASSERT_TRUE(binary.LoadFromBuffer(cooked.GetData()));
+        const auto library = ReadTutorialLibrary(binary, kTutorialStepsName);
+        ASSERT_TRUE(library.has_value()) << library.error().front().c_str();
+        EXPECT_EQ(library->tutorials.size(), 2U);
+    }
+
+    TEST(MahjongTypedConfigs, ASaveOfUneditedTutorialStepsChangesNothing) {
+        const ContentCooker* cooker = TypedCookerOf(kTutorialStepsName);
+        ASSERT_NE(cooker, nullptr);
+        const String shipped = ReadFile(ShippedFileOf(kTutorialStepsName));
+        EXPECT_EQ(SavedByTheEditor<TutorialLibrary>(*cooker, shipped, [](const TutorialLibrary&) {}), shipped);
     }
 
 }  // namespace BECore::Mahjong::Tests
