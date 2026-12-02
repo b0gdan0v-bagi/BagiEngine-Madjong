@@ -14,6 +14,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `ComputerSearchTestSupport.h`, `ComputerThinkingHold.h` | the search tests' share; `ScopedHold` parks every search task |
 | `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`) |
 | `OwnDrawsTestSupport.h` | views made by hand (no model) and rated discards |
+| `HongKongWaitSupport.h` | the positions of `HongKongWaitTest` and `HongKongHintsTest`: hand-made views of a seat that waits under `hong-kong` |
 | `HintsTestSupport.h` | hints, coach, calling marks without a scene; `SwappedOthersModel` proves no peeking |
 | `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers, the classic payments, `HongKongSettings()` and the preset's minimum (`kHongKongMinimumFan`) |
 | `ScoreTableTestSupport.h` | score tables from the text of a `<table>` element, over a base or whole; rules with such a table over the classic; the shipped classic table |
