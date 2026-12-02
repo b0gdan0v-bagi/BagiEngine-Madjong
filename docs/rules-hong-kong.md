@@ -14,7 +14,7 @@ Patterns that imply others are written **net**: the sets' own lines stay, so the
 |-----|---|---|---|---|---|---|---|---|---|---|----|----|----|-------------|
 | Points of one share | 0 | 1 | 2 | 8 | 16 | 24 | 32 | 48 | 64 | 96 | 128 | 192 | 256 | 384 |
 
-The table is the formula `totals.raw` (`at(total.doubles, ...)`: an index past the end gives the last entry, so the last entry is the limit). Rounding is 1: the score of a hand is the table's value, capped by the limit of the match (a smaller limit of the setting still cuts, the default 500 cuts nothing).
+The table is the formula `totals.raw` (`at(total.doubles, ...)`: an index past the end gives the last entry, so the last entry is the limit). Rounding is 1: the score of a hand is the table's value, capped by the limit of the match (a smaller limit of the setting still cuts at the limit itself, as rounding is 1: with 100 a hand of 10 fan or more pays 100; the default 500 cuts nothing).
 
 ## The minimum
 
