@@ -1,4 +1,6 @@
+#include <Mahjong/Arena/ArenaChartsClasses.h>
 #include <Mahjong/Arena/ArenaPlanFailures.h>
+#include <Mahjong/Arena/ArenaPlanFailuresTables.h>
 #include <Mahjong/Game/ComputerPlans.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
@@ -196,6 +198,274 @@ namespace BECore::Mahjong::Arena {
         const PlanHandTrace allowed = TraceOf(honourPung, kSeat1, profile);
         EXPECT_TRUE(allowed.active);
         EXPECT_EQ(allowed.refusedClaims, 0) << "a pung of an honour is the plan's own";
+    }
+
+    namespace {
+
+        constexpr double kExact = 1e-9;
+
+        PlanHandTrace HandOf(uint32_t seed, Seat seat, int points, int comparatorPoints, PlanHandEnd end, PlanHandEnd comparatorEnd) {
+            PlanHandTrace trace;
+            trace.seed = seed;
+            trace.seat = seat;
+            trace.points = points;
+            trace.end = end;
+            trace.comparatorPoints = comparatorPoints;
+            trace.comparatorEnd = comparatorEnd;
+            return trace;
+        }
+
+        constexpr PlanHandEnd kDrawn{};
+        constexpr PlanHandEnd kWonOneSuit0{0, 0, true};
+        constexpr PlanHandEnd kWonOneSuit1{1, 1, true};
+        constexpr PlanHandEnd kWonOther0{0, 2, false};
+        constexpr PlanHandEnd kLostOwnDiscard0{1, 0, false};
+        constexpr PlanHandEnd kLostOther0{2, 2, false};
+
+        /// Two seeds of four hands, the numbers worked out in the tests below. Plan hands: seed 10 seat 0 (lost on its own discard,
+        /// plan shanten 3 at discard 3), seed 10 seat 1 (won one-suit, refused two claims), seed 11 seat 0 (lost, other; far at 5).
+        PlanFailuresResult HandMadeResult() {
+            PlanFailuresResult result;
+            for (const uint32_t seed : {10U, 11U}) {
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    result.traces.push_back(HandOf(seed, seat, 5, 5, kDrawn, kDrawn));
+                }
+            }
+            PlanHandTrace& lost = result.traces[0];
+            lost = HandOf(10, 0, -20, 4, kLostOwnDiscard0, kDrawn);
+            lost.active = true;
+            lost.first = {4, 3, 1, 5, 11, true};
+            lost.turns[3] = {true, true, 3};
+            lost.offSwitches = 1;
+
+            PlanHandTrace& won = result.traces[1];
+            won = HandOf(10, 1, 10, 0, kWonOneSuit1, kDrawn);
+            won.active = true;
+            won.first = {0, 2, 2, 7, 13, true};
+            won.turns[3] = {true, true, 3};
+            won.refusedClaims = 2;
+
+            PlanHandTrace& far = result.traces[4];
+            far = HandOf(11, 0, -10, 6, kLostOther0, kWonOther0);
+            far.active = true;
+            far.first = {6, 4, 2, 4, 10, false};
+            far.turns[5] = {true, true, 4};
+            far.offSwitches = 1;
+            far.reactivations = 1;
+            return result;
+        }
+
+        /// `seeds` seeds of four plan hands, each with the plan active and far at discard 3.
+        PlanFailuresResult ManySeeds(int seeds, bool refusedInEvenSeedsOnly) {
+            PlanFailuresResult result;
+            for (int seed = 0; seed < seeds; ++seed) {
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    PlanHandTrace trace = HandOf(static_cast<uint32_t>(seed), seat, -4, 0, kDrawn, kDrawn);
+                    trace.active = true;
+                    trace.turns[3] = {true, true, 4};
+                    trace.refusedClaims = (!refusedInEvenSeedsOnly || seed % 2 == 0) && seat == 0 ? 1 : 0;
+                    result.traces.push_back(trace);
+                }
+            }
+            return result;
+        }
+
+    }  // namespace
+
+    TEST(ArenaPlanFailuresTest, EachEndIsOneOfTheFiveFromTheSeatsPointOfView) {
+        constexpr Seat seat = 2;
+        EXPECT_EQ(EndOf({kNoSeat, kNoSeat, false}, seat), PlanEnd::Drawn);
+        EXPECT_EQ(EndOf({2, 2, true}, seat), PlanEnd::WonOneSuit) << "a self-draw";
+        EXPECT_EQ(EndOf({2, 0, true}, seat), PlanEnd::WonOneSuit) << "on another seat's discard";
+        EXPECT_EQ(EndOf({2, 2, false}, seat), PlanEnd::WonOther);
+        EXPECT_EQ(EndOf({1, 2, false}, seat), PlanEnd::LostOwnDiscard) << "another seat won on the seat's discard, or on the kong the seat owned";
+        EXPECT_EQ(EndOf({1, 3, false}, seat), PlanEnd::LostOther) << "another seat's discard";
+        EXPECT_EQ(EndOf({1, 1, false}, seat), PlanEnd::LostOther) << "another seat's self-draw";
+        EXPECT_EQ(GroupOf(PlanEnd::WonOneSuit), PlanGroup::Won);
+        EXPECT_EQ(GroupOf(PlanEnd::WonOther), PlanGroup::Won);
+        EXPECT_EQ(GroupOf(PlanEnd::LostOwnDiscard), PlanGroup::Lost);
+        EXPECT_EQ(GroupOf(PlanEnd::LostOther), PlanGroup::Lost);
+        EXPECT_EQ(GroupOf(PlanEnd::Drawn), PlanGroup::Drawn);
+    }
+
+    TEST(ArenaPlanFailuresTest, TheBinsChangeAtTheirNamedEdgesAndNameEveryBin) {
+        struct Edge {
+            size_t (*binOf)(int) noexcept;
+            int value;
+            size_t bin;
+        };
+        const Edge edges[] = {
+            {DiscardBinOf, 0, 0},         {DiscardBinOf, 1, 1},         {DiscardBinOf, 2, 1},         {DiscardBinOf, 3, 2},         {DiscardBinOf, 5, 2},         {DiscardBinOf, 6, 3},
+            {DiscardBinOf, 8, 3},         {DiscardBinOf, 9, 4},         {DiscardBinOf, 24, 4},        {PlanShantenBinOf, -1, 0},    {PlanShantenBinOf, 1, 0},     {PlanShantenBinOf, 2, 1},
+            {PlanShantenBinOf, 3, 2},     {PlanShantenBinOf, 4, 3},     {PlanShantenBinOf, 5, 4},     {PlanShantenBinOf, 9, 4},     {PlanMinusWholeBinOf, -1, 0}, {PlanMinusWholeBinOf, 0, 0},
+            {PlanMinusWholeBinOf, 1, 1},  {PlanMinusWholeBinOf, 2, 2},  {PlanMinusWholeBinOf, 3, 3},  {PlanMinusWholeBinOf, 7, 3},  {HonoursBinOf, 0, 0},         {HonoursBinOf, 3, 0},
+            {HonoursBinOf, 4, 1},         {HonoursBinOf, 5, 2},         {HonoursBinOf, 6, 3},         {HonoursBinOf, 7, 4},         {HonoursBinOf, 13, 4},        {SuitAndHonoursBinOf, 9, 0},
+            {SuitAndHonoursBinOf, 10, 1}, {SuitAndHonoursBinOf, 11, 2}, {SuitAndHonoursBinOf, 12, 3}, {SuitAndHonoursBinOf, 13, 4},
+        };
+        for (const Edge& edge : edges) {
+            EXPECT_EQ(edge.binOf(edge.value), edge.bin) << "value " << edge.value;
+        }
+        EXPECT_EQ(PlanStateTables().size(), 5U);
+        for (const PlanStateTable& table : PlanStateTables()) {
+            const PlanFirstActive extreme{99, 99, -9, 99, 99, true};
+            EXPECT_LT(table.binOf(extreme), table.bins.size()) << table.name.data();
+            EXPECT_LT(table.binOf({}), table.bins.size()) << table.name.data();
+        }
+        // The plan-minus-whole table reads the difference of the two shantens.
+        const PlanStateTable& minus = PlanStateTables()[2];
+        EXPECT_EQ(minus.binOf({0, 5, 3, 0, 0, true}), 2U);
+        EXPECT_EQ(minus.binOf({0, 2, 4, 0, 0, true}), 0U);
+    }
+
+    TEST(ArenaPlanFailuresTest, TheEndsStatesAndCrossTableOfAHandMadeSetAddUpToItsPlanHands) {
+        const PlanFailuresTables tables = TablesOf(HandMadeResult());
+        EXPECT_EQ(tables.all.hands, 8);
+        EXPECT_EQ(tables.plan.hands, 3);
+        EXPECT_EQ(tables.neverActive, 5);
+        EXPECT_EQ(tables.neverActiveDifferent, 0);
+        EXPECT_EQ(tables.plan.planPoints, -20);
+        EXPECT_EQ(tables.plan.comparatorPoints, 10);
+
+        int64_t byEnd = 0;
+        int64_t byEndAll = 0;
+        for (size_t end = 0; end < kPlanEndCount; ++end) {
+            byEnd += tables.endsOfPlanHands[end].hands;
+            byEndAll += tables.endsOfAllHands[end].hands;
+        }
+        EXPECT_EQ(byEnd, 3);
+        EXPECT_EQ(byEndAll, 8);
+        EXPECT_EQ(tables.endsOfPlanHands[static_cast<size_t>(PlanEnd::WonOneSuit)].hands, 1);
+        EXPECT_EQ(tables.endsOfPlanHands[static_cast<size_t>(PlanEnd::LostOwnDiscard)].hands, 1);
+        EXPECT_EQ(tables.endsOfPlanHands[static_cast<size_t>(PlanEnd::LostOther)].hands, 1);
+        EXPECT_EQ(tables.endsOfAllHands[static_cast<size_t>(PlanEnd::Drawn)].hands, 5);
+        EXPECT_EQ(tables.endsOfPlanHands[static_cast<size_t>(PlanEnd::LostOwnDiscard)].planPoints, -20);
+        EXPECT_EQ(tables.endsOfPlanHands[static_cast<size_t>(PlanEnd::LostOwnDiscard)].comparatorPoints, 4);
+
+        // Seed 10 (-24, +10 over two hands) and seed 11 (-16 over one): the mean is the ratio of the sums.
+        EXPECT_NEAR(tables.plan.points.mean, -10.0, kExact);
+        EXPECT_EQ(tables.plan.points.n, 2U);
+        // The never-active hands add nothing to a paired difference: all hands = plan hands over more hands.
+        EXPECT_NEAR(tables.all.points.mean * static_cast<double>(tables.all.hands), tables.plan.points.mean * static_cast<double>(tables.plan.hands), kExact);
+        EXPECT_NEAR(tables.plan.wins.mean, 0.0, kExact) << "one win gained, one lost";
+        EXPECT_NEAR(tables.plan.gaveWin.mean, 100.0 / 3.0, kExact);
+
+        const auto at = [&](PlanEnd plan, PlanEnd comparator) { return tables.cross[static_cast<size_t>(plan)][static_cast<size_t>(comparator)]; };
+        EXPECT_EQ(at(PlanEnd::LostOwnDiscard, PlanEnd::Drawn), 1);
+        EXPECT_EQ(at(PlanEnd::WonOneSuit, PlanEnd::Drawn), 1);
+        EXPECT_EQ(at(PlanEnd::LostOther, PlanEnd::WonOther), 1);
+
+        ASSERT_EQ(tables.states.size(), PlanStateTables().size());
+        for (size_t table = 0; table < tables.states.size(); ++table) {
+            ASSERT_EQ(tables.states[table].size(), PlanStateTables()[table].bins.size());
+            int64_t hands = 0;
+            for (const PlanCell& cell : tables.states[table]) {
+                hands += cell.hands;
+            }
+            EXPECT_EQ(hands, 3) << PlanStateTables()[table].name.data();
+        }
+        // Discard numbers 4, 0 and 6 of the first active decision.
+        const Vector<PlanCell>& discards = tables.states[0];
+        EXPECT_EQ(discards[0].hands, 1);
+        EXPECT_EQ(discards[1].hands, 0);
+        EXPECT_EQ(discards[2].hands, 1);
+        EXPECT_EQ(discards[3].hands, 1);
+        EXPECT_EQ(discards[4].hands, 0);
+        EXPECT_EQ(discards[2].planPoints, -20);
+    }
+
+    TEST(ArenaPlanFailuresTest, TheCourseCountsTheOwnTurnsByGroupAndTheSwitchesAndRefusalsByEnd) {
+        const PlanFailuresTables tables = TablesOf(HandMadeResult());
+        const auto course = [&](PlanGroup group, size_t number) { return tables.course[static_cast<size_t>(group)][number]; };
+        EXPECT_EQ(course(PlanGroup::Lost, 3).reached, 1);
+        EXPECT_EQ(course(PlanGroup::Lost, 3).shantenSum, 3);
+        EXPECT_EQ(course(PlanGroup::Lost, 5).reached, 1);
+        EXPECT_EQ(course(PlanGroup::Lost, 5).shantenSum, 4);
+        EXPECT_EQ(course(PlanGroup::Lost, 5).ready, 0);
+        EXPECT_EQ(course(PlanGroup::Won, 3).reached, 1);
+        EXPECT_EQ(course(PlanGroup::Won, 3).active, 1);
+        EXPECT_EQ(course(PlanGroup::Drawn, 3).reached, 0);
+
+        const PlanSwitchRow& all = tables.switches[kPlanEndCount];
+        EXPECT_EQ(all.hands, 3);
+        EXPECT_EQ(all.withOff, 2);
+        EXPECT_EQ(all.withReactivation, 1);
+        EXPECT_EQ(all.switches, 3) << "one off, then one off and one on again";
+        EXPECT_EQ(all.withRefusal, 1);
+        EXPECT_EQ(all.refusals, 2);
+        EXPECT_EQ(tables.switches[static_cast<size_t>(PlanEnd::WonOneSuit)].refusals, 2);
+        EXPECT_EQ(tables.switches[static_cast<size_t>(PlanEnd::LostOther)].withReactivation, 1);
+
+        PlanFailuresResult ready = HandMadeResult();
+        ready.traces[1].turns[3].planShanten = 0;
+        ready.traces[0].turns[3].planShanten = -1;
+        const PlanFailuresTables readyTables = TablesOf(ready);
+        EXPECT_EQ(readyTables.course[static_cast<size_t>(PlanGroup::Won)][3].ready, 1);
+        EXPECT_EQ(readyTables.course[static_cast<size_t>(PlanGroup::Lost)][3].ready, 1);
+    }
+
+    TEST(ArenaPlanFailuresTest, ACeilingIsWhatTheSetLosesAgainstItsComparatorOverAllHandsAndZeroWhenTheSetWins) {
+        const PlanFailuresTables tables = TablesOf(HandMadeResult());
+        const auto leave = [&](int discard, int shanten) { return tables.leave[static_cast<size_t>(discard - kLeaveFirstDiscard)][static_cast<size_t>(shanten - kLeaveFirstShanten)]; };
+
+        // Discard 3 or later, plan shanten above 2: the three plan hands, gains 24, -10 and 16 over the 8 hands.
+        EXPECT_EQ(leave(3, 2).hands, 3);
+        EXPECT_EQ(leave(3, 2).seeds, 2);
+        EXPECT_NEAR(leave(3, 2).value, 30.0 / 8.0, kExact);
+        EXPECT_NEAR(leave(3, 2).interval.mean, 30.0 / 8.0, kExact);
+        EXPECT_EQ(leave(3, 2).interval.n, 2U);
+        // Above 3: only the far hand of seed 11 (gain 16).
+        EXPECT_EQ(leave(3, 3).hands, 1);
+        EXPECT_NEAR(leave(3, 3).value, 2.0, kExact);
+        // The far hand was far at discard 5, so it is in the cell of 5 and not in that of 6.
+        EXPECT_EQ(leave(5, 3).hands, 1);
+        EXPECT_EQ(leave(6, 0).hands, 0);
+        EXPECT_NEAR(leave(6, 0).value, 0.0, kExact);
+        EXPECT_EQ(leave(2, 4).hands, 0);
+
+        // Late-on: the first active decision at discard 4, 0 and 6.
+        const auto late = [&](int discard) { return tables.late[static_cast<size_t>(discard - kLateFirstDiscard)]; };
+        EXPECT_EQ(late(1).hands, 2);
+        EXPECT_NEAR(late(1).value, 40.0 / 8.0, kExact);
+        EXPECT_EQ(late(5).hands, 1);
+        EXPECT_NEAR(late(5).value, 2.0, kExact);
+        EXPECT_EQ(late(7).hands, 0);
+
+        // Danger: the hand lost on its own discard; by the rule 4 - (-20), raw 0 - (-20).
+        EXPECT_EQ(tables.danger.hands, 1);
+        EXPECT_NEAR(tables.danger.value, 24.0 / 8.0, kExact);
+        EXPECT_NEAR(tables.dangerRaw.value, 20.0 / 8.0, kExact);
+
+        // Claims: the hand that refused two won 10 against 0, so refusing less would have lost: no ceiling.
+        EXPECT_EQ(tables.claims.hands, 1);
+        EXPECT_NEAR(tables.claims.interval.mean, -10.0 / 8.0, kExact);
+        EXPECT_NEAR(tables.claims.value, 0.0, kExact);
+
+        EXPECT_NEAR(tables.LargestCeiling(), 40.0 / 8.0, kExact);
+    }
+
+    TEST(ArenaPlanFailuresTest, ACeilingsIntervalIsOverAllSeedsAndASmallSetOrFewSeedsIsMarkedFew) {
+        const int seeds = kFewSeeds;
+        const PlanFailuresTables dense = TablesOf(ManySeeds(seeds, false));
+        const PlanCeiling& all = dense.claims;
+        EXPECT_EQ(all.hands, seeds);
+        EXPECT_EQ(all.seeds, seeds);
+        EXPECT_FALSE(all.IsFew());
+        EXPECT_FALSE(dense.plan.IsFew());
+        EXPECT_NEAR(all.value, 4.0 / 4.0, kExact) << "one hand of four, each 4 points down against its comparator";
+
+        // Every second seed has the hand: the mean is over all hands, so half of it, and the interval counts every seed.
+        const PlanFailuresTables sparse = TablesOf(ManySeeds(2 * seeds, true));
+        EXPECT_EQ(sparse.claims.seeds, seeds);
+        EXPECT_EQ(sparse.claims.hands, seeds);
+        EXPECT_EQ(sparse.claims.interval.n, static_cast<size_t>(2 * seeds));
+        EXPECT_NEAR(sparse.claims.value, 0.5, kExact);
+        EXPECT_TRUE(sparse.claims.interval.hasInterval);
+        EXPECT_GT(sparse.claims.interval.half, 0.0);
+
+        const PlanFailuresTables fewSeeds = TablesOf(ManySeeds(seeds - 1, false));
+        EXPECT_TRUE(fewSeeds.claims.IsFew());
+        EXPECT_TRUE(fewSeeds.plan.IsFew());
+        EXPECT_TRUE(TablesOf(HandMadeResult()).plan.IsFew());
     }
 
 }  // namespace BECore::Mahjong::Arena
