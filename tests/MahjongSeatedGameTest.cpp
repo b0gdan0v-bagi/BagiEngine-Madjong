@@ -24,6 +24,10 @@ namespace BECore::Mahjong::Tests {
         constexpr int kProbeEvery = 25;
         constexpr size_t kFullCompareEvery = 16;
         constexpr int kLowLevel = 1;
+        constexpr const char* kLevelSevenOptions = R"({"hands":8,"level":7})";
+        constexpr const char* kLevelEightOptions = R"({"hands":8,"level":8})";
+        /// In the first hand of a level 8 room of this seed some seats play their plan and some refuse it.
+        constexpr uint64_t kDecidingSeed = 25;
         constexpr const char* kPass = R"({"type":"pass"})";
         constexpr const char* kNextHand = R"({"type":"next_hand"})";
 
@@ -533,14 +537,131 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSeatedGameComputerTest, AComputerAnswerIsAFunctionOfTheState) {
-        MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
-        for (int step = 0; step < 40; ++step) {
-            const int seat = FirstSeatWithAction(game);
-            ASSERT_GE(seat, 0);
-            const String first = Require(ComputerActionText(game, seat));
-            EXPECT_EQ(Require(ComputerActionText(game, seat)), first) << "asking again changes nothing";
-            ASSERT_TRUE(PerformSeatText(game, seat, first).has_value());
+        for (const auto& [seed, options] : {Pair<uint64_t, const char*>{kSeed, kShortMatchOptions}, {kDecidingSeed, kLevelEightOptions}}) {
+            MahjongSeatedGame game = StartedGame(seed, options);
+            for (int step = 0; step < 40; ++step) {
+                const int seat = FirstSeatWithAction(game);
+                ASSERT_GE(seat, 0);
+                const String first = Require(ComputerActionText(game, seat));
+                EXPECT_EQ(Require(ComputerActionText(game, seat)), first) << "asking again changes nothing: " << options;
+                ASSERT_TRUE(PerformSeatText(game, seat, first).has_value());
+            }
         }
+    }
+
+    namespace {
+
+        Array<PlanDecision::State, kSeatCount> DecisionsOf(const MahjongSeatedGame& game) {
+            return {game.PlanDecisionOf(kSeat0), game.PlanDecisionOf(kSeat1), game.PlanDecisionOf(kSeat2), game.PlanDecisionOf(kSeat3)};
+        }
+
+        constexpr Array<PlanDecision::State, kSeatCount> kNoDecisions{};
+
+        /// The computers play the first hand; every answer a seat gave stays the same to its end.
+        void PlayHandKeepingAnswers(MahjongSeatedGame& game) {
+            Array<PlanDecision::State, kSeatCount> answered{};
+            const auto look = [&](const MahjongSeatedGame& seen) {
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    PlanDecision::State& answer = answered[static_cast<size_t>(seat)];
+                    if (answer == PlanDecision::State::Unread) {
+                        answer = seen.PlanDecisionOf(seat);
+                    } else {
+                        EXPECT_EQ(seen.PlanDecisionOf(seat), answer) << "seat " << seat;
+                    }
+                }
+            };
+            ASSERT_TRUE(PlayToHandOver(game, look));
+            look(game);
+        }
+
+        bool EverySeatHasDiscarded(const MahjongSeatedGame& game) {
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (game.GetMatch().Hand().GetHand(seat).discardCount == 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// The first seat with a computer's action in `first`, which `second` has to answer alike, performed in both; false when no
+        /// seat has one.
+        bool StepBothAlike(MahjongSeatedGame& first, MahjongSeatedGame& second) {
+            for (int seat = 0; seat < kSeatCount; ++seat) {
+                const Optional<String> action = ComputerActionText(first, seat);
+                const Optional<String> other = ComputerActionText(second, seat);
+                EXPECT_EQ(action, other) << "seat " << seat;
+                if (action && action == other) {
+                    return PerformSeatText(first, seat, *action).has_value() && PerformSeatText(second, seat, *action).has_value();
+                }
+                if (action || other) {
+                    return false;
+                }
+            }
+            return false;
+        }
+
+    }  // namespace
+
+    TEST(MahjongSeatedGameComputerTest, ALevelEightComputerKeepsItsAnswerAboutThePlanUntilTheHandIsSettled) {
+        MahjongSeatedGame game = StartedGame(kDecidingSeed, kLevelEightOptions);
+        EXPECT_EQ(DecisionsOf(game), kNoDecisions) << "no computer was asked yet";
+        ASSERT_NO_FATAL_FAILURE(PlayHandKeepingAnswers(game));
+        const Array<PlanDecision::State, kSeatCount> answered = DecisionsOf(game);
+        EXPECT_TRUE(eastl::find(answered.begin(), answered.end(), PlanDecision::State::Plays) != answered.end());
+        EXPECT_TRUE(eastl::find(answered.begin(), answered.end(), PlanDecision::State::Refused) != answered.end());
+        EXPECT_TRUE(eastl::find(answered.begin(), answered.end(), PlanDecision::State::Late) == answered.end()) << "every seat was a computer from the deal";
+        EXPECT_EQ(game.PlanDecisionOf(kNoSeat), PlanDecision::State::Unread);
+
+        for (int seat = 0; seat < kSeatCount - 1; ++seat) {
+            ASSERT_TRUE(PerformSeatText(game, seat, kNextHand).has_value());
+            EXPECT_EQ(DecisionsOf(game), answered) << "the hand is not settled yet";
+        }
+        ASSERT_TRUE(PerformSeatText(game, kSeatCount - 1, kNextHand).has_value());
+        EXPECT_EQ(DecisionsOf(game), kNoDecisions);
+    }
+
+    TEST(MahjongSeatedGameComputerTest, ANewStartForgetsTheComputersAndAFailedOneKeepsThem) {
+        MahjongSeatedGame game = StartedGame(kDecidingSeed, kLevelEightOptions);
+        ASSERT_NO_FATAL_FAILURE(PlayHandKeepingAnswers(game));
+        const Array<PlanDecision::State, kSeatCount> answered = DecisionsOf(game);
+        ASSERT_NE(answered, kNoDecisions);
+        EXPECT_FALSE(StartWith(game, kDecidingSeed, R"({"level": 12})").has_value());
+        EXPECT_EQ(DecisionsOf(game), answered);
+        ASSERT_TRUE(StartWith(game, kDecidingSeed, kLevelEightOptions).has_value());
+        EXPECT_EQ(DecisionsOf(game), kNoDecisions);
+    }
+
+    TEST(MahjongSeatedGameComputerTest, ASeatThatTurnsComputerInTheMiddleOfAHandPlaysLevelSevenToItsEnd) {
+        MahjongSeatedGame persons = StartedGame(kDecidingSeed, kLevelSevenOptions);
+        MahjongSeatedGame eight = StartedGame(kDecidingSeed, kLevelEightOptions);
+        MahjongSeatedGame seven = StartedGame(kDecidingSeed, kLevelSevenOptions);
+        while (!EverySeatHasDiscarded(persons)) {
+            ASSERT_TRUE(PhaseIs(persons, SessionPhase::Playing));
+            const int seat = FirstSeatWithAction(persons);
+            ASSERT_GE(seat, 0);
+            const String action = Require(ComputerActionText(persons, seat));
+            for (MahjongSeatedGame* game : {&persons, &eight, &seven}) {
+                ASSERT_TRUE(PerformSeatText(*game, seat, action).has_value());
+            }
+        }
+        EXPECT_EQ(DecisionsOf(eight), kNoDecisions) << "the persons moved, no computer of this room";
+
+        for (int step = 0; step < kStepLimit && PhaseIs(seven, SessionPhase::Playing); ++step) {
+            ASSERT_TRUE(StepBothAlike(seven, eight));
+        }
+        EXPECT_TRUE(PhaseIs(eight, SessionPhase::HandOver));
+        for (const PlanDecision::State state : DecisionsOf(eight)) {
+            EXPECT_TRUE(state == PlanDecision::State::Late || state == PlanDecision::State::Unread) << "an unasked seat reads nothing";
+        }
+        const Array<PlanDecision::State, kSeatCount> late = DecisionsOf(eight);
+        EXPECT_TRUE(eastl::find(late.begin(), late.end(), PlanDecision::State::Late) != late.end());
+
+        // As computers from the deal the two levels part in this hand, so what is equal above says something.
+        MahjongSeatedGame fromTheDeal = StartedGame(kDecidingSeed, kLevelEightOptions);
+        MahjongSeatedGame fromTheDealBySeven = StartedGame(kDecidingSeed, kLevelSevenOptions);
+        ASSERT_TRUE(PlayToHandOver(fromTheDeal));
+        ASSERT_TRUE(PlayToHandOver(fromTheDealBySeven));
+        EXPECT_NE(Everything(fromTheDeal), Everything(fromTheDealBySeven));
     }
 
     TEST(MahjongSeatedGameComputerTest, TheMixedSeedDependsOnTheVersionAndTheMatchSeed) {

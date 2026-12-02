@@ -59,6 +59,12 @@ namespace BECore::Mahjong {
             _decision.StartHand();
         }
 
+        /// Makes the rng again, as that of a player made with `seed`; what the player remembers stays. For an owner that keeps its
+        /// player and still wants one answer to one state (`MahjongSeatedGame`).
+        void Reseed(uint32_t seed) {
+            _rng.Seed(seed);
+        }
+
         /// What the player remembers of the deal of this hand (`Unread` for a player whose `planMemory` is off, which never reads).
         [[nodiscard]] HandPlanMemory::State PlanMemoryState() const noexcept {
             return _memory.GetState();

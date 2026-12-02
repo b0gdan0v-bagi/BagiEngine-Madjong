@@ -135,8 +135,8 @@ namespace BECore::Mahjong {
      *
      * `OneSuitPaysAtLeast` scores two made-up hands, so the answer is kept with the rules (and the threshold) it was asked for and
      * asked again only when they change: a decision costs one comparison of a `RuleSet` and nothing is allocated after the first
-     * answer. A player made for one call (an online room's computer) asks at its first decision and keeps nothing else: two scored
-     * hands, measured at 4 microseconds in a Release build (a kept answer: 9 nanoseconds). Pure and draws nothing from the rng.
+     * answer. The first one is two scored hands, measured at 4 microseconds in a Release build (a kept answer: 9 nanoseconds), so a
+     * player that is kept (a table's, a room's for its match) asks once. Pure and draws nothing from the rng.
      */
     class PlanWorthGate {
     public:

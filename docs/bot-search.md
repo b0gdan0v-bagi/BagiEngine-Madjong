@@ -1395,9 +1395,9 @@ the cells of the two-feature tables (they lie inside the four classes or are tin
 **What a hand is.** A call, not a guess from the view (a heavenly win leaves the next hand's first view equal to the last):
 `ComputerTable::StartHand()` re-arms all four players, called by `TableSession::NextHand()` after a successful `EndHand` and by
 `ComputerTable::PlayMatch` after each `EndHand`. A player made mid-hand (a resume, a seat that turns computer) sees a view with a
-discard or a meld first and plays the stateless rule, never Normal. The online rooms' computers are made anew for every call, so
-before their seat's first discard every view reads as the deal (they play the memory up to it) and after it they play the stateless
-rule. The memory draws nothing from the rng.
+discard or a meld first and plays the stateless rule, never Normal. The online rooms' computers were then made anew for every call
+(since `mahjong-bot-level-8` a room keeps them for the match), so before their seat's first discard every view read as the deal (they
+played the memory up to it) and after it they played the stateless rule. The memory draws nothing from the rng.
 
 **The pass rule, fixed now.** On both fresh ranges the paired difference to level 7 in **points a hand** is significant and positive;
 the wins % are reported as the price; against three random seats its points are not significantly below level 7's; the speed in Release
@@ -2054,10 +2054,11 @@ every hand and is first asked before its first discard, so what the arena judged
 **A player made mid-hand** (a resumed match, `set_state` with a log, a seat of a room that turns computer). The first view it is asked with in the
 hand shows a discard or a meld of its own, which only its own earlier decisions can have made. `PlanDecision` then reads `Late` and refuses nothing
 until `StartHand()`: the seat plays level 7 for the rest of the hand. A player asked before its first discard and meld decides as one asked from the
-start. **Why:** by the rule as it stood, deciding at the first view at which the plan is active, such a player would drop with `planDecideFrom`
-every plan met from the third discard on, one it had begun included, which no run measured. Level 7 is a judged level, the effect lasts one hand,
-and the plan is worth several times what the refusals add ("The chooser by the hand", "Decide once (stage 3)"), so keeping a begun plan is the
-smaller error.
+start. A room keeps one player per computer seat for the match and tells it of each hand, so its level 8 keeps the answer as a local table's
+does. **Why:** by the rule as it stood, deciding at the first view at which the plan is active, such a player would drop with `planDecideFrom`
+every plan met from the third discard on, one it had begun included, which no run measured. Level 7 is a judged level, the effect lasts one
+hand, and the plan is worth several times what the refusals add ("The chooser by the hand", "Decide once (stage 3)"), so keeping a begun plan is
+the smaller error.
 
 **The confirmation** (written **before any number of it** was seen; the numbers go after it, and the rule is not changed after them). Release,
 `A=build/macos-release/bin/BagiMahjongArena`, the outputs in files outside the repository, one run at a time:
