@@ -1,9 +1,11 @@
+#include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/OwnDrawsValue.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/ScoreHand.h>
+#include <Mahjong/ToolsCommon/RulesOption.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
 #include <tests/OwnDrawsTestSupport.h>
@@ -568,6 +570,55 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(payoffs.withLine, 0);
         EXPECT_EQ(payoffs.withoutLine, 0);
         EXPECT_FALSE(OneSuitPaysAtLeast(RuleSet(kEmptyRules), 0));
+    }
+
+    // The three ratios the threshold rule of `docs/rule-effects.md` reads: r0 = 1000 (`no-one-suit`), r1 = 1333 (this file), r2 = 1667
+    // (the classic). The thresholds follow from them: the middle of r0 and r1 is 1150, of r1 and r2 1500 (nearest 50).
+    TEST(RuleQuestionsTest, TheMeasurementFixtureIsAPresetFileBetweenNoOneSuitAndTheClassic) {
+        const Path file = Path(__FILE__).Parent() / "arena_rules" / "one-suit-points.xml";
+        const std::expected<RulePreset, String> preset = Tools::ResolveRulesOption(file.View());
+        ASSERT_TRUE(preset.has_value()) << preset.error().c_str();
+        EXPECT_EQ(preset->name.ToStringView(), "one-suit-points");
+        EXPECT_EQ(preset->hash, RulesHash(preset->rules));
+        EXPECT_EQ(Tools::ResolveRulesOption(file.View())->hash, preset->hash);
+        for (const RulePreset& shipped : ShippedRulePresets()) {
+            EXPECT_NE(shipped.hash, preset->hash) << String(shipped.name.ToStringView()).c_str();
+        }
+        EXPECT_FALSE(FindRulePreset("one-suit-points")) << "the fixture ships nowhere";
+        // It is the classic with the mixed one-suit hand worth 10 points and no double, and nothing else.
+        EXPECT_EQ(preset->rules, PresetOverClassic(kOneSuitForPoints));
+
+        const ScoreBreakdown hand = TypicalOneSuitBreakdown(preset->rules);
+        EXPECT_EQ(LinePoints(hand, ScoreKind::Win), kWinning);
+        EXPECT_EQ(LinePoints(hand, ScoreKind::Pung), kHonourPungOpen);
+        EXPECT_EQ(LinePoints(hand, ScoreKind::OneSuitWithHonours), 10);
+        EXPECT_EQ(LineDoubles(hand, ScoreKind::OneSuitWithHonours), 0);
+        EXPECT_EQ(hand.doubles, 0);
+        EXPECT_EQ(hand.score, 40);
+
+        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(preset->rules);
+        EXPECT_EQ(payoffs.withLine, WinPayoff(40, false, WinSource::Discard, preset->rules));
+        EXPECT_EQ(payoffs.withoutLine, WinPayoff(30, false, WinSource::Discard, preset->rules));
+        EXPECT_EQ(RatioPermille(payoffs), 1333);
+        EXPECT_TRUE(OneSuitPaysAtLeast(preset->rules, 1250));
+        EXPECT_FALSE(OneSuitPaysAtLeast(preset->rules, 1500));
+        PlanWorthGate gate;
+        EXPECT_TRUE(gate.Pays(preset->rules, 1250));
+        EXPECT_FALSE(gate.Pays(preset->rules, 1500));
+        EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(ShippedRules("no-one-suit"))), 1000);
+        EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(ShippedRules("classic"))), 1667);
+    }
+
+    // The pure hand is not in the rule (the plan is "one suit with honours"); its ratio is printed in the record as information.
+    TEST(RuleQuestionsTest, TheFixtureKeepsTheClassicsDoublesForAPureOneSuitHand) {
+        const ScoreInput input = MakeWinnerInput("1s 2s 3s 4s 5s 6s 7s 8s 9s 5s 5s", "6s", WinSource::Discard, {OpenPung(T("7s"))}, Wind::South, Wind::East);
+        ScoreInput fixture = input;
+        fixture.rules = PresetOverClassic(kOneSuitForPoints);
+        ScoreInput classic = input;
+        classic.rules = ShippedRules("classic");
+        const ScoreBreakdown pure = ScoreSeat(fixture);
+        EXPECT_EQ(LineDoubles(pure, ScoreKind::OneSuitNoHonours), LineDoubles(ScoreSeat(classic), ScoreKind::OneSuitNoHonours));
+        EXPECT_GT(LineDoubles(pure, ScoreKind::OneSuitNoHonours), 0);
     }
 
 }  // namespace BECore::Mahjong::Tests
