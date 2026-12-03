@@ -128,13 +128,14 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all eleven (the table is under every screen) |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all twelve (the table is under every screen) |
 | `Actions`, `ActionsCompact` | `claim-window` |
 | `HandOver`, `HandOverAction` | `score-table` |
 | `MatchOver` | `standings` |
 | `Setup` | `setup`, `setup-rules`, and `online` and `online-host` (dimmed behind the panel) |
 | `Consent` | none (browser build only) |
 | `Options`, `Rules`, `RulesAction` | `options`, `rules` |
+| `Stats` | `stats` |
 | `Handoff` | `handoff` |
 | `Online`, `OnlineEntry` | `online`, `online-host` |
 | `Hints`, `HintsWhy` | none (hints off in every scene) |
@@ -161,7 +162,8 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "rules": "the rules page (Options, then Rules)",
     "online": "the online panel over Setup, its menu page",
     "setup-rules": "the seat choice with the Hong Kong rules chosen in the dropdown of the rules",
-    "online-host": "the form of a room to host (the online panel, then Host)"
+    "online-host": "the form of a room to host (the online panel, then Host)",
+    "stats": "the screen Statistics (Options, then Statistics) over the numbers of tests/golden/stats/stats.save"
   },
   "sizes": ["1920x1080", "720x1280"],
   "defaultSize": "1920x1080"

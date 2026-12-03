@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshots of the Mahjong UI for a review: eleven scenes in the window size of the run, into a folder outside the repository.
+"""Screenshots of the Mahjong UI for a review: twelve scenes in the window size of the run, into a folder outside the repository.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before --window 720x1280
@@ -11,8 +11,8 @@ frames and writes `<NN>-<scene>-<W>x<H>.png` (the native output of the headless 
 side is 640: 640x360 for the default window, 360x640 for the 720x1280 one; a smaller output is never enlarged) into `<out>/<label>/`. The scenes: 01-fresh-table,
 02-claim-window, 03-score-table, 04-standings, 05-setup, 06-handoff, 07-options, 08-rules (the rules page: Options, then its Rules button),
 09-online (the online panel: New game, then the Online button of Setup; the panel opens without a server, it only shows its menu page),
-10-setup-rules (New game with the Hong Kong rules chosen in the dropdown of Setup, its list closed again) and 11-online-host (the form of a room to host:
-09-online, then the Host button of the panel's menu).
+10-setup-rules (New game with the Hong Kong rules chosen in the dropdown of Setup, its list closed again), 11-online-host (the form of a room to host:
+09-online, then the Host button of the panel's menu) and 12-stats (the screen Statistics: Options, then its Statistics button).
 A scene that needs a particular state (a claim window, a won hand, the cover) tries the seeds `--seed .. --seed + 29` and prints the seed it
 used.
 
@@ -20,7 +20,10 @@ used.
 
 `--scenes a,b` (names without the NN- prefix) takes only those scenes and writes **only the small copy**: the set of the todo loop
 (`.claude/rules/qa-project.md`) compares small pictures, and the file name `<NN>-<scene>-<W>x<H>.png` with the small size is the pairing key
-of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all eleven scenes are written, both copies.
+of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all twelve scenes are written, both copies.
+
+The game keeps its saves in a temporary folder of the run (`BAGI_MAHJONG_SAVE_DIR`, removed at the end), so no scene reads or changes the
+saves of the machine. The folder starts with a copy of `tests/golden/stats/stats.save`: the numbers the scene `stats` shows.
 
 `--theme <id>` (default: the theme the game starts with) first chooses that theme the way a person does: `Options` of `HudMenu`, the segment `Theme<Id>` of the page (the id with a capital first
 letter), `Back`; the game keeps the choice across the resets of the scenes, and the note of each picture names the theme the game reports in `get_state`. A theme that has no segment fails
@@ -51,9 +54,11 @@ import argparse
 import base64
 import math
 import os
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Optional
@@ -91,6 +96,8 @@ HANDS = 8
 STEP_LIMIT = 2000  # actions of one hand of a person
 HAND_LIMIT = 100  # hands of one match of 8 (a drawn hand is dealt again)
 TABLE_SCENE = "MahjongScene"
+SAVE_DIR_VARIABLE = "BAGI_MAHJONG_SAVE_DIR"  # src/Mahjong/Save/MatchSaveStore.h
+STATS_SLOT_FILE = Path(__file__).resolve().parents[1] / "tests" / "golden" / "stats" / "stats.save"
 
 
 class ShotFailure(Exception):
@@ -281,6 +288,15 @@ def online_host_screen(client: BagiControlClient, seed: int) -> str:
     return note
 
 
+def stats_screen(client: BagiControlClient, seed: int) -> str:
+    """The screen Statistics over the numbers of the run's save folder: the page Options, then its Statistics button."""
+    options_screen(client, seed)
+    client.call("ui_click", {"name": "OptionsStats", "canvas": "Options"})
+    tree = settle(client, motion=True)
+    check(canvas_visible(tree, "Stats"), "the button Statistics of the options did not open the screen")
+    return f"seed {seed}"
+
+
 SCENES = [
     ("01-fresh-table", fresh_table),
     ("02-claim-window", claim_window),
@@ -293,6 +309,7 @@ SCENES = [
     ("09-online", online_screen),
     ("10-setup-rules", setup_rules),
     ("11-online-host", online_host_screen),
+    ("12-stats", stats_screen),
 ]
 
 
@@ -344,6 +361,23 @@ def inside_a_git_work_tree(path: Path) -> bool:
         parent = parent.parent
     result = subprocess.run(["git", "-C", str(parent), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     return result.returncode == 0
+
+
+@contextmanager
+def temporary_save_folder() -> Iterator[None]:
+    """`BAGI_MAHJONG_SAVE_DIR`, which the game inherits, names a fresh folder with the statistics slot of the golden file while the block
+    runs; the folder is removed and the variable put back in every way out."""
+    previous = os.environ.get(SAVE_DIR_VARIABLE)
+    with tempfile.TemporaryDirectory(prefix="bagi-mahjong-shots-saves-") as folder:
+        shutil.copyfile(STATS_SLOT_FILE, Path(folder) / STATS_SLOT_FILE.name)
+        os.environ[SAVE_DIR_VARIABLE] = folder
+        try:
+            yield
+        finally:
+            if previous is None:
+                del os.environ[SAVE_DIR_VARIABLE]
+            else:
+                os.environ[SAVE_DIR_VARIABLE] = previous
 
 
 @contextmanager
@@ -455,7 +489,7 @@ def main() -> int:
     parser.add_argument("--safe-area", type=parse_safe_area, default=None, metavar="T,R,B,L",
                         help="the insets of the window in window units, as a phone has them (default none)")
     parser.add_argument("--scenes", default=None, metavar="a,b",
-                        help="only these scenes (names without the NN- prefix), only the small copy; default all eleven, both copies")
+                        help="only these scenes (names without the NN- prefix), only the small copy; default all twelve, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
     parser.add_argument("--seed", type=int, default=1, help="the first seed (scenes that need a state search from here)")
     args = parser.parse_args()
@@ -478,9 +512,9 @@ def main() -> int:
 
     folder = out / args.label
     try:
-        with temporary_window_config(args.window):
+        with temporary_window_config(args.window), temporary_save_folder():
             count = run(args.exe.resolve(), folder, args.seed, args.window, args.density, args.safe_area, chosen, args.theme)  # the game runs with its own directory as the working directory
-    except (ShotFailure, GameLaunchError) as error:
+    except (ShotFailure, GameLaunchError, OSError) as error:
         print(f"FAILED: {error}")
         return EXIT_FAILED
     print(f"DONE: {count} pictures in {folder}")
