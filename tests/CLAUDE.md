@@ -45,7 +45,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 - **No peeking** is proved by `ComputerView`, `ArenaTester`, `AnalyzerRun`, `HudFacts`, `TutorialSteps`.
 - **`TableLayout`:** properties, not pixels (tile sizes are read from the layout); the exact numbers are the named goldens `TheLandscapeTableKeepsTheNumbersOfItsDesign`, one per other shape.
 - **`MahjongSceneFiles`:** `kSceneNodes` is the one table of nodes and the contract of the table canvases. `MahjongTableAlloc` runs in `macos-profile` only.
-- **`MahjongRating`** is the rating of online players as numbers (`../src/Mahjong/Online/Rating.h`): no room, no scene.
+- **`MahjongRating`** is the rating of online players as numbers (`../src/Mahjong/Online/Rating.h`, `ComputerRatings.h`): no room, no scene. **`ArenaMatchRatings`** holds the disabled measurement that makes the numbers of `ComputerRatings`, run by hand in Release (`../docs/online-rating.md`, "Computers").
 - **Python, no build:** `collect_logs_test.py` (ctest `MahjongCollectLogs`, a fake verifier), `mahjong_tune_test.py` (ctest `MahjongTune`, fake arena scripts, the C++ it mirrors read from the sources).
 - **QA runs only on the owner's instruction** (`/qa`, `/qa-loop`, `qa/`, `scenarios/`): their ctest entries exist only after `cmake --preset <p> -DMAHJONG_QA_TESTS=ON`.
 - **`qa/`** (ctest `MahjongQaChecks` through `qa/run_tests.py`: unittest, no game; 77 when the engine has no `tools/qa`): the invariants (`invariants.py`, real answers in `real_states.py`), `mahjong_ui_checks.py` (`KNOWN_UI_ISSUES` is the one place of known layout issues) and `positions.py` (the positions of `control_smoke.py`: change a deal in both).

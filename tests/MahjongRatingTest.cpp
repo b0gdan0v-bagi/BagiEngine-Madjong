@@ -1,3 +1,6 @@
+#include <Mahjong/Game/Match.h>
+#include <Mahjong/Online/ComputerRatings.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/Rating.h>
 #include <gtest/gtest.h>
 
@@ -137,6 +140,40 @@ namespace BECore::Mahjong::Tests {
         seats = {Account(kMinRating + 5, 100), Computer(kMinRating, 1000), Computer(kMinRating, 1000), Computer(kMinRating, 1000)};
         EXPECT_EQ(RateMatch(seats)[0].rating, kMinRating);
         EXPECT_EQ(RateMatch(seats)[0].change, -5);
+    }
+
+    TEST(MahjongRatingTest, EveryPresetOfARoomHasARatingForEveryLevelAtBothLengths) {
+        for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
+            for (const int hands : {kShortMatchHands, kFullMatchHands}) {
+                for (const ComputerLevel level : kAllLevels) {
+                    EXPECT_TRUE(ComputerRatingOf(level, code, hands).has_value()) << "code " << code << " hands " << hands << " level " << LevelNumber(level);
+                }
+                EXPECT_EQ(ComputerRatingOf(ComputerLevel::Normal, code, hands), kStartRating) << "code " << code << " hands " << hands;
+            }
+        }
+    }
+
+    TEST(MahjongRatingTest, WhatWasNotMeasuredHasNoRating) {
+        constexpr int kPresets = static_cast<int>(std::size(kRulesByCode));
+        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, -1, kShortMatchHands).has_value());
+        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, kPresets, kShortMatchHands).has_value());
+        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, 0, kShortMatchHands + kRoundsPerMatch).has_value());
+        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, 0, 0).has_value());
+        EXPECT_FALSE(ComputerRatingOf(ComputerLevel{0}, 0, kShortMatchHands).has_value());
+        EXPECT_FALSE(ComputerRatingOf(ComputerLevel{kMaxLevel + 1}, 0, kShortMatchHands).has_value());
+    }
+
+    TEST(MahjongRatingTest, LevelsNineAndTenAreRatedAsLevelEightWhosePlayTheyAre) {
+        const ComputerLevel eight{8};
+        for (const ComputerLevel level : {ComputerLevel{9}, ComputerLevel{10}}) {
+            // A level that gets a player of its own here has to be measured: docs/online-rating.md, "Computers"
+            EXPECT_TRUE(ProfileOf(level) == ProfileOf(eight)) << "level " << LevelNumber(level);
+            for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
+                for (const int hands : {kShortMatchHands, kFullMatchHands}) {
+                    EXPECT_EQ(ComputerRatingOf(level, code, hands), ComputerRatingOf(eight, code, hands)) << "code " << code << " hands " << hands << " level " << LevelNumber(level);
+                }
+            }
+        }
     }
 
     TEST(MahjongRatingTest, TheRatingOfAPairShareInvertsTheExpectation) {
