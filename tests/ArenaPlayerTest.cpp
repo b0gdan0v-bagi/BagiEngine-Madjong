@@ -195,7 +195,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 37, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 42, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -301,6 +301,11 @@ namespace BECore::Mahjong::Arena {
                                                       set.searchWorlds != kNormalProfile.searchWorlds,
                                                       set.searchCandidates != kNormalProfile.searchCandidates,
                                                       set.searchMargin != kNormalProfile.searchMargin,
+                                                      set.planSearchWorlds != kNormalProfile.planSearchWorlds,
+                                                      set.planSearchDealWorlds != kNormalProfile.planSearchDealWorlds,
+                                                      set.planSearchFade != kNormalProfile.planSearchFade,
+                                                      set.planSearchKeepChanged != kNormalProfile.planSearchKeepChanged,
+                                                      set.planSearchPungs != kNormalProfile.planSearchPungs,
                                                       set.ownDrawsDepth != kNormalProfile.ownDrawsDepth,
                                                       set.ownDrawsPickWait != kNormalProfile.ownDrawsPickWait,
                                                       set.ownDrawsDiscardWins != kNormalProfile.ownDrawsDiscardWins,

@@ -252,6 +252,22 @@ namespace BECore::Mahjong {
         /// Normal's choice is replaced only when the best candidate's mean advantage in points is above this many tenths of the standard
         /// error of the paired difference (0: the best mean wins, if it is above 0). Unused while `searchWorlds` is 0.
         int searchMargin = 0;
+        /// The plan search (`ComputerPlanSearch.h`): the worlds added at each decision it thinks at, every plan the seat can still
+        /// reach played out in each (0..`kSearchMaxWorlds`; 0 = no plan search, nothing drawn). Above 0 the search chooses the plan:
+        /// `handPlan`, the other plan knobs but `planWorthMin`, and `searchWorlds` are not read, and `searchMargin` is the margin by
+        /// which a plan has to beat speed. Off in every profile of `kLevelProfiles`.
+        int planSearchWorlds = 0;
+        /// The worlds of the first decision of a hand the plan search thinks at (0..`kSearchMaxWorlds`; 0 = `planSearchWorlds`).
+        /// Unused while `planSearchWorlds` is 0.
+        int planSearchDealWorlds = 0;
+        /// The percent of their weight the plan search's earlier rollouts lose at each later decision it thinks at while the table is
+        /// the same (`PlanTableKey`). Unused while `planSearchWorlds` is 0.
+        int planSearchFade = 0;
+        /// The percent of their weight the plan search's earlier rollouts keep when the table has changed (0: they are dropped), in
+        /// place of the fade. Unused while `planSearchWorlds` is 0.
+        int planSearchKeepChanged = 0;
+        /// Whether the pungs plan is a candidate of the plan search beside speed and one suit. Unused while `planSearchWorlds` is 0.
+        bool planSearchPungs = false;
         /// Step 5 of the own turn: the number of the seat's own next draws the discard is rated over (`ValueDiscards`, `OwnDraws.h`, at most
         /// `kOwnDrawsMaxDepth`), in expected points; 0 = Normal's step 5, nothing of the new code runs. A decision with no rated discard
         /// falls back to Normal's. Draws nothing from the rng (ties go to Normal's order). Off in every level (`docs/own-draws-ev.md`).

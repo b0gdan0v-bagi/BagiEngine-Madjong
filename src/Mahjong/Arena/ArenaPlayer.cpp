@@ -10,10 +10,11 @@ namespace BECore::Mahjong::Arena {
         // The binding below names every field, so it stops compiling when a field of `LevelProfile` has no row in `kProfileKnobs`.
         // `rating` is the one field with no row: it is no knob (no number a text could set).
         constexpr bool ProfileHasKnownFields() {
-            [[maybe_unused]] const auto& [skipAcceptance, skipDeclaration, skipClaim, takeValue, searchWorlds, searchCandidates, searchMargin, ownDrawsDepth, ownDrawsPickWait, ownDrawsDiscardWins,
-                                          ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger, waitingKongByPoints, waitsReachMinimum, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank,
-                                          wClaimValue, wClaimMargin, wClaimWall, wValueDiscard, wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom,
-                                          planLeaveAbove, planDecideGap, planDecideFrom, planDecideUnlessLifted, planWorthMin, rating] = kNormalProfile;
+            [[maybe_unused]] const auto& [skipAcceptance, skipDeclaration, skipClaim, takeValue, searchWorlds, searchCandidates, searchMargin, planSearchWorlds, planSearchDealWorlds, planSearchFade,
+                                          planSearchKeepChanged, planSearchPungs, ownDrawsDepth, ownDrawsPickWait, ownDrawsDiscardWins, ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger,
+                                          waitingKongByPoints, waitsReachMinimum, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank, wClaimValue, wClaimMargin, wClaimWall, wValueDiscard,
+                                          wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom, planLeaveAbove, planDecideGap, planDecideFrom,
+                                          planDecideUnlessLifted, planWorthMin, rating] = kNormalProfile;
             return true;
         }
         static_assert(ProfileHasKnownFields());

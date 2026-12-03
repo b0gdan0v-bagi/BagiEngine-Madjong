@@ -104,6 +104,10 @@ namespace BECore::Mahjong {
     ComputerTable::ComputerTable(uint32_t seed, const LevelProfile& profile)
         : _players{ComputerPlayer(SeatSeed(seed, 0), profile), ComputerPlayer(SeatSeed(seed, 1), profile), ComputerPlayer(SeatSeed(seed, 2), profile), ComputerPlayer(SeatSeed(seed, 3), profile)} {}
 
+    ComputerTable::ComputerTable(uint32_t seed, const LevelProfile& others, Seat seat, const LevelProfile& own)
+        : _players{ComputerPlayer(SeatSeed(seed, 0), seat == 0 ? own : others), ComputerPlayer(SeatSeed(seed, 1), seat == 1 ? own : others),
+                   ComputerPlayer(SeatSeed(seed, 2), seat == 2 ? own : others), ComputerPlayer(SeatSeed(seed, 3), seat == 3 ? own : others)} {}
+
     Seat ComputerTable::NextActor(const HandModel& model) {
         switch (model.GetPhase()) {
             case Phase::Discard:
