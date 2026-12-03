@@ -185,6 +185,7 @@
         <string key="coach.declaredForNothing" text="Declaring adds nothing here: it only shows that you wait."/>
         <string key="coach.tally.hand" text="Moves like the computer's: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in the match"/>
         <string key="coach.tally.match" text="Moves like the computer's: {agreed} of {moves} in the match"/>
+        <string key="coach.tally.short" text="Coach: {agreed} of {moves}"/>
         <string key="coach.card.tally.hand" text="Like the computer: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in all"/>
         <string key="coach.card.tally.match" text="Like the computer: {agreed} of {moves} in the match"/>
         <string key="cover.text" text="Pass the screen to {handoffSeat}"/>
@@ -425,6 +426,7 @@
         <string key="options.nicknameNote" text="Sent with your matches"/>
         <string key="options.nicknameNone" text="none"/>
         <string key="options.statistics" text="Statistics"/>
+        <string key="stats.title.rating" text="Rating"/>
         <string key="stats.title.matches" text="Matches"/>
         <string key="stats.title.hands" text="Hands"/>
         <string key="stats.title.best" text="Best hand"/>
@@ -447,6 +449,9 @@
         <string key="stats.row.score" text="Score"/>
         <string key="stats.row.rules" text="Rules"/>
         <string key="stats.row.date" text="Date"/>
+        <string key="stats.row.rating" text="Rating"/>
+        <string key="stats.row.ratedMatches" text="Rated matches"/>
+        <string key="stats.row.lastChange" text="Last change"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} fan)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
@@ -456,6 +461,12 @@
         <string key="stats.empty" text="Nothing counted yet"/>
         <string key="stats.noBest" text="No hand won yet"/>
         <string key="stats.noRecent" text="No match finished yet"/>
+        <string key="stats.rating.unavailable" text="This version of the game has no rating"/>
+        <string key="stats.rating.asking" text="Asking the server..."/>
+        <string key="stats.rating.signIn" text="Sign in on the web page to have a rating"/>
+        <string key="stats.rating.unreachable" text="The server cannot be reached. Open this screen again to retry"/>
+        <string key="stats.rating.noRatings" text="This server keeps no ratings"/>
+        <string key="stats.rating.noMatches" text="No rated match yet"/>
         <string key="stats.reset" text="Reset"/>
         <string key="stats.back" text="Back"/>
         <string key="stats.confirm.question" text="Erase all statistics on this device, local and online?"/>
@@ -487,6 +498,11 @@
         <string key="online.error.rules" text="This game does not know the rules of the room. Update the game."/>
         <string key="online.error.server" text="The server did not understand the request. Try again."/>
         <string key="online.error.notNow" text="That is not possible right now."/>
+        <string key="online.error.ticket" text="The sign-in was not accepted, so this match will not change your rating."/>
+        <string key="online.error.accountInRoom" text="You are already in this room, in another window or on another device."/>
+        <string key="online.error.noRecords" text="This server keeps no ratings."/>
+        <string key="online.error.noAccount" text="Sign in on the web page to have a rating."/>
+        <string key="online.error.storage" text="Ratings cannot be reached right now. Try again later."/>
         <string key="online.error.unknown" text="Something went wrong ({code})."/>
         <string key="online.status.connecting" text="Connecting..."/>
         <string key="online.status.reconnecting" text="The connection was lost. Reconnecting..."/>
@@ -494,6 +510,10 @@
         <string key="online.seat.computer" text="Computer"/>
         <string key="online.seat.you" text="{name} (you)"/>
         <string key="online.seat.away" text="{name} (away)"/>
+        <string key="online.seat.unrated" text="{name} (you, unrated)"/>
+        <string key="online.seat.rated" text="{text}, {rating}"/>
+        <string key="online.match.rating" text="Rating {rating} ({change})"/>
+        <string key="online.match.ratingAnd" text="{rating}. {tally}"/>
         <string key="online.pad.letters" text="ABCDEFGHIJKLMNOPQRSTUVWXYZ"/>
         <string key="online.name.default" text="Player"/>
         <string key="online.title" text="Play online"/>
@@ -740,6 +760,7 @@
         <string key="coach.declaredForNothing" text="Заявка здесь ничего не даёт: она лишь покажет, что вы ждёте."/>
         <string key="coach.tally.hand" text="Ходы как у компьютера: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} в матче"/>
         <string key="coach.tally.match" text="Ходы как у компьютера: {agreed} из {moves} в матче"/>
+        <string key="coach.tally.short" text="Тренер: {agreed} из {moves}"/>
         <string key="coach.card.tally.hand" text="Как компьютер: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} всего"/>
         <string key="coach.card.tally.match" text="Как компьютер: {agreed} из {moves} в матче"/>
         <string key="cover.text" text="Передайте экран: {handoffSeat}"/>
@@ -980,6 +1001,7 @@
         <string key="options.nicknameNote" text="Уходит вместе с матчами"/>
         <string key="options.nicknameNone" text="нет"/>
         <string key="options.statistics" text="Статистика"/>
+        <string key="stats.title.rating" text="Рейтинг"/>
         <string key="stats.title.matches" text="Матчи"/>
         <string key="stats.title.hands" text="Раздачи"/>
         <string key="stats.title.best" text="Лучшая рука"/>
@@ -1002,6 +1024,9 @@
         <string key="stats.row.score" text="Очки"/>
         <string key="stats.row.rules" text="Правила"/>
         <string key="stats.row.date" text="Дата"/>
+        <string key="stats.row.rating" text="Рейтинг"/>
+        <string key="stats.row.ratedMatches" text="Рейтинговых матчей"/>
+        <string key="stats.row.lastChange" text="Последнее изменение"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} фан)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
@@ -1011,6 +1036,12 @@
         <string key="stats.empty" text="Пока нечего считать"/>
         <string key="stats.noBest" text="Выигранных рук пока нет"/>
         <string key="stats.noRecent" text="Законченных матчей пока нет"/>
+        <string key="stats.rating.unavailable" text="В этой версии игры нет рейтинга"/>
+        <string key="stats.rating.asking" text="Запрос к серверу..."/>
+        <string key="stats.rating.signIn" text="Чтобы получить рейтинг, войдите на веб-странице"/>
+        <string key="stats.rating.unreachable" text="Сервер недоступен. Откройте этот экран ещё раз"/>
+        <string key="stats.rating.noRatings" text="Этот сервер не ведёт рейтинг"/>
+        <string key="stats.rating.noMatches" text="Рейтинговых матчей ещё не было"/>
         <string key="stats.reset" text="Очистить"/>
         <string key="stats.back" text="Назад"/>
         <string key="stats.confirm.question" text="Стереть всю статистику на этом устройстве, локальную и онлайн?"/>
@@ -1042,6 +1073,11 @@
         <string key="online.error.rules" text="Эта версия игры не знает правил комнаты. Обновите игру."/>
         <string key="online.error.server" text="Сервер не понял запрос. Попробуйте ещё раз."/>
         <string key="online.error.notNow" text="Сейчас это невозможно."/>
+        <string key="online.error.ticket" text="Вход не принят: этот матч не изменит ваш рейтинг."/>
+        <string key="online.error.accountInRoom" text="Вы уже в этой комнате: в другом окне или на другом устройстве."/>
+        <string key="online.error.noRecords" text="Этот сервер не ведёт рейтинг."/>
+        <string key="online.error.noAccount" text="Чтобы получить рейтинг, войдите на веб-странице."/>
+        <string key="online.error.storage" text="Рейтинг сейчас недоступен. Попробуйте позже."/>
         <string key="online.error.unknown" text="Что-то пошло не так ({code})."/>
         <string key="online.status.connecting" text="Подключение..."/>
         <string key="online.status.reconnecting" text="Связь потеряна. Подключаемся снова..."/>
@@ -1049,6 +1085,10 @@
         <string key="online.seat.computer" text="Компьютер"/>
         <string key="online.seat.you" text="{name} (вы)"/>
         <string key="online.seat.away" text="{name} (не в сети)"/>
+        <string key="online.seat.unrated" text="{name} (вы, без рейтинга)"/>
+        <string key="online.seat.rated" text="{text}, {rating}"/>
+        <string key="online.match.rating" text="Рейтинг {rating} ({change})"/>
+        <string key="online.match.ratingAnd" text="{rating}. {tally}"/>
         <string key="online.pad.letters" text="АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"/>
         <string key="online.name.default" text="Игрок"/>
         <string key="online.title" text="Игра по сети"/>

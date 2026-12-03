@@ -2,6 +2,7 @@
 
 #include <BECore/Control/ControlTypes.h>
 #include <BECore/UI/UIStrings.h>
+#include <Mahjong/Online/RatingRecord.h>
 #include <RoomClient/RoomClient.h>
 #include <Rooms/RoomErrors.h>
 #include <Rooms/RoomTypes.h>
@@ -53,6 +54,14 @@ namespace BECore::Mahjong {
         {RoomErrors::kTooManyRooms, "online.error.busy"},
         {RoomErrors::kTurnLimitRefused, "online.error.turnLimit"},
         {RoomErrors::kInternalError, "online.error.server"},
+        // accounts and ratings
+        {RoomErrors::kBadTicket, "online.error.ticket"},
+        {RoomErrors::kTicketExpired, "online.error.ticket"},
+        {RoomErrors::kTicketUsed, "online.error.ticket"},
+        {RoomErrors::kAccountInRoom, "online.error.accountInRoom"},
+        {RoomErrors::kNoRecords, "online.error.noRecords"},
+        {RoomErrors::kNoAccount, "online.error.noAccount"},
+        {RoomErrors::kStorageUnavailable, "online.error.storage"},
         // the game
         {ControlErrors::kInvalidParams, "online.error.server"},
         // the commands of the client (`RoomClientErrors`)
@@ -108,6 +117,11 @@ namespace BECore::Mahjong {
     /// The ready check's count and one of the two lines above in the one row of the end screen: `{ready}` and `{text}`.
     inline constexpr StringView kOnlineReadyAndKey = "online.table.readyAnd";
 
+    /// The own rating after a rated match of the room: `{rating}` and `{change}`, the change signed.
+    inline constexpr StringView kOnlineMatchRatingKey = "online.match.rating";
+    /// The line above and the coach's tally in their one row of the standings: `{rating}` and `{tally}`.
+    inline constexpr StringView kOnlineMatchRatingAndKey = "online.match.ratingAnd";
+
     inline constexpr StringView kOnlineCopyKey = "online.copy";
     inline constexpr StringView kOnlineCopiedKey = "online.copied";
     inline constexpr StringView kOnlineCopyFailedKey = "online.copyFailed";
@@ -119,11 +133,11 @@ namespace BECore::Mahjong {
 
     /// Every fixed key above; a fixed key added above is added here: `MahjongOnlineWords` fails by name when it is not.
     inline constexpr StringView kFixedOnlineKeys[] = {
-        kOnlineUnknownKey,       kOnlineViewFormatKey, kOnlineBadViewKey,           kOnlineRulesKey,    kOnlineConnectingKey,           kOnlineReconnectingKey,
-        kOnlineBrowsingKey,      kOnlineNoRoomsKey,    kOnlineLobbyHintsAllowedKey, kOnlineWaitHostKey, kOnlineWaitHostHintsAllowedKey, kOnlineWaitHostHintsOffKey,
-        kOnlineLobbyHintsOffKey, kOnlineLobbyRulesKey, kOnlineLobbyTurnLimitKey,    kOnlineTimeLeftKey, kOnlineComputerMovedKey,        kOnlineReadyAndKey,
-        kOnlineCopyKey,          kOnlineCopiedKey,     kOnlineCopyFailedKey,        kOnlinePasteKey,    kOnlinePasteNotCodeKey,         kOnlinePasteEmptyKey,
-        kOnlinePasteRefusedKey,
+        kOnlineUnknownKey,       kOnlineViewFormatKey,  kOnlineBadViewKey,           kOnlineRulesKey,    kOnlineConnectingKey,           kOnlineReconnectingKey,
+        kOnlineBrowsingKey,      kOnlineNoRoomsKey,     kOnlineLobbyHintsAllowedKey, kOnlineWaitHostKey, kOnlineWaitHostHintsAllowedKey, kOnlineWaitHostHintsOffKey,
+        kOnlineLobbyHintsOffKey, kOnlineLobbyRulesKey,  kOnlineLobbyTurnLimitKey,    kOnlineTimeLeftKey, kOnlineComputerMovedKey,        kOnlineReadyAndKey,
+        kOnlineCopyKey,          kOnlineCopiedKey,      kOnlineCopyFailedKey,        kOnlinePasteKey,    kOnlinePasteNotCodeKey,         kOnlinePasteEmptyKey,
+        kOnlinePasteRefusedKey,  kOnlineMatchRatingKey, kOnlineMatchRatingAndKey,
     };
 
     /// Only `online.error.unknown` has a placeholder, filled with @p arg.
@@ -134,11 +148,18 @@ namespace BECore::Mahjong {
     [[nodiscard]] String OnlineLobbyLine(const UIStrings& strings, StringView rules, int turnLimitSeconds, StringView text);
 
     /**
-     * @brief What a lobby seat says about its occupant: "Empty", "Computer", the name of a person, "{name} (you)", "{name} (away)".
+     * @brief What a lobby seat says about its occupant: "Empty", "Computer", the name of a person, "{name} (you)", "{name} (away)",
+     * "{name} (you, unrated)", and a person's rating after any of the person's texts.
      *
      * @p name is kept as it is (UTF-8, whatever the person typed). @p mine wins over @p away: a client never shows its own seat as away.
      * @param connected only for a person: false is "away".
+     * @param rating only for a person; none adds nothing.
+     * @param unrated only for the own seat: its player has no account where one can be had (`OnlineClient::PlaysUnrated`).
      */
-    [[nodiscard]] String OnlineSeatText(const UIStrings& strings, BECore::SeatKind kind, StringView name, bool mine, bool connected);
+    [[nodiscard]] String OnlineSeatText(const UIStrings& strings, BECore::SeatKind kind, StringView name, bool mine, bool connected, Optional<int> rating, bool unrated);
+
+    /// The row of the standings that the own rating shares with the coach's tally: @p record is the one that rated the match, none before it
+    /// has come and for a seat that is not rated; @p tally is empty without a coach. Empty when there is neither.
+    [[nodiscard]] String OnlineMatchOverLine(const UIStrings& strings, const Optional<RatingRecord>& record, StringView tally);
 
 }  // namespace BECore::Mahjong

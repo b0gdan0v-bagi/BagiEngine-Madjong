@@ -117,6 +117,22 @@ namespace BECore::Mahjong {
         return true;
     }
 
+    OnlineRatingQuery& MahjongGame::GetRatingQuery() {
+        if (!_ratingQuery) {
+            _ratingQuery = MakeUnique<OnlineRatingQuery>(eastl::move(_ratingSettings), eastl::move(_ratingTickets));
+        }
+        return *_ratingQuery;
+    }
+
+    bool MahjongGame::SetRatingQuerySource(RoomClientSettings settings, UniquePtr<IOnlineTickets> tickets) {
+        if (_ratingQuery) {
+            return false;
+        }
+        _ratingSettings = eastl::move(settings);
+        _ratingTickets = eastl::move(tickets);
+        return true;
+    }
+
     void MahjongGame::ResetStats() {
         Mahjong::ResetStats(_stats);
         ++_statsVersion;

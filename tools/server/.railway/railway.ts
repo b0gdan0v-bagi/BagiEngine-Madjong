@@ -1,8 +1,8 @@
 // Railway settings of the bagi-mahjong-rooms service, the room server of the game (BagiMahjongServer; Infrastructure
 // as Code; Railway reads no railway.json after 2026-12-01). The partial "mahjong-rooms" owns only this service: apply
 // leaves mahjong-web, the other service of the project, alone. Variables stay unmanaged: they are set
-// with `railway variables` (BAGI_ROOMS_ORIGINS above all, BAGI_ROOMS_SHUTDOWN_GRACE_MS), never here; docs/web.md has
-// the list and the order.
+// with `railway variables` (BAGI_ROOMS_ORIGINS above all, BAGI_ROOMS_SHUTDOWN_GRACE_MS, and for the ratings
+// BAGI_ROOMS_TICKET_SECRET and BAGI_ROOMS_DATABASE), never here; docs/web.md has the list and the order.
 //   cd tools/server && npm install && railway config plan && railway config apply
 // The deploy itself: docs/web.md, "The room server on Railway" (engine/tools/rooms/build_and_deploy.py --deploy).
 import { defineRailway, project, service } from "railway/iac";

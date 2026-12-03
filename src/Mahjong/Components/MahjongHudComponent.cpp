@@ -863,9 +863,14 @@ namespace BECore::Mahjong {
             vars.Set(IndexedName("standingScore", row), StringView(standing.score));
             UICanvasComponent::SetElementVisibleByName(GetScene(), IndexedName("StandingFirst", row), standing.first);
         }
-        const String tally = game.CoachActive() ? FormatCoachTally(strings, CoachTally{}, game.GetCoach().MatchTallyOf(game.CoachContext().startCount)) : String();
-        vars.Set(Ids::matchOverCoach, StringView(tally));
-        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::MatchCoachRow, !tally.empty());
+        const CoachTally coach = game.CoachActive() ? game.GetCoach().MatchTallyOf(game.CoachContext().startCount) : CoachTally{};
+        const OnlineClient* room = game.IsOnlineTable() ? game.FindOnline() : nullptr;
+        const Optional<RatingRecord> rating = room != nullptr ? room->MatchRating() : std::nullopt;
+        // Beside the rating the tally is in its short words: the long ones leave the row no room for both
+        const StringView tallyKey = rating ? "coach.tally.short" : "coach.tally.match";
+        const String row = OnlineMatchOverLine(strings, rating, CoachTallyText(strings, CoachTally{}, coach, tallyKey, tallyKey));
+        vars.Set(Ids::matchOverCoach, StringView(row));
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::MatchCoachRow, !row.empty());
     }
 
     void MahjongHudComponent::PublishEndScreens(const MahjongGame* game) {

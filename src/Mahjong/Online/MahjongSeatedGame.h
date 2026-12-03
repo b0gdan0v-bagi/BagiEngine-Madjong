@@ -35,6 +35,8 @@ namespace BECore::Mahjong {
         std::expected<UniquePtr<SeatedOutcome>, ControlError> PerformSeatAction(int seat, JsonView action) override;
         [[nodiscard]] bool ChooseComputerAction(int seat, JsonWriter& action) const override;
         [[nodiscard]] bool IsFinished() const override;
+        /// What `MakeMahjongRecordRule` reads of the match (`RatingMatchResult`); false before the start
+        [[nodiscard]] bool WriteMatchResult(JsonWriter& result) const override;
         [[nodiscard]] uint64_t GetStateVersion() const override;
 
         /// For tests, never from the server: the truth behind the views. Changing the match through the non-const one does not move the
@@ -76,6 +78,8 @@ namespace BECore::Mahjong {
         /// The computers of the match by seat, none before a seat's first computer call. `mutable`: `ChooseComputerAction` is `const`
         /// in the engine's interface, and the server serializes every call.
         mutable Array<Optional<ComputerPlayer>, kSeatCount> _computers;
+        /// `RatingMatchResult::computerPlayed`; the room performs at once what `ChooseComputerAction` answers
+        mutable Array<bool, kSeatCount> _computerPlayed{};
     };
 
 }  // namespace BECore::Mahjong

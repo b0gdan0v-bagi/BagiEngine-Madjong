@@ -35,7 +35,7 @@ namespace BECore::Mahjong {
         return Tr(strings, kOnlineLobbyRulesKey, {{"rules", StringView(name)}, {"text", StringView(line)}});
     }
 
-    String OnlineSeatText(const UIStrings& strings, BECore::SeatKind kind, StringView name, bool mine, bool connected) {
+    String OnlineSeatText(const UIStrings& strings, BECore::SeatKind kind, StringView name, bool mine, bool connected, Optional<int> rating, bool unrated) {
         switch (kind) {
             case BECore::SeatKind::Empty:
                 return Tr(strings, "online.seat.empty");
@@ -44,13 +44,30 @@ namespace BECore::Mahjong {
             case BECore::SeatKind::Human:
                 break;
         }
+        String text(name.data(), name.size());
         if (mine) {
-            return Tr(strings, "online.seat.you", {{"name", name}});
+            text = Tr(strings, unrated ? "online.seat.unrated" : "online.seat.you", {{"name", name}});
+        } else if (!connected) {
+            text = Tr(strings, "online.seat.away", {{"name", name}});
         }
-        if (!connected) {
-            return Tr(strings, "online.seat.away", {{"name", name}});
+        if (!rating) {
+            return text;
         }
-        return String(name.data(), name.size());
+        const String number = Format("{}", *rating);
+        return Tr(strings, "online.seat.rated", {{"text", StringView(text)}, {"rating", StringView(number)}});
+    }
+
+    String OnlineMatchOverLine(const UIStrings& strings, const Optional<RatingRecord>& record, StringView tally) {
+        if (!record) {
+            return String(tally.data(), tally.size());
+        }
+        const String number = Format("{}", record->rating);
+        const String change = Format("{:+}", record->lastChange);
+        String rating = Tr(strings, kOnlineMatchRatingKey, {{"rating", StringView(number)}, {"change", StringView(change)}});
+        if (tally.empty()) {
+            return rating;
+        }
+        return Tr(strings, kOnlineMatchRatingAndKey, {{"rating", StringView(rating)}, {"tally", tally}});
     }
 
 }  // namespace BECore::Mahjong

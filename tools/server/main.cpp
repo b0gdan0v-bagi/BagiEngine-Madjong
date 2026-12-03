@@ -1,7 +1,8 @@
 // BagiMahjongServer: the room server of Mahjong, a headless program with no window and no Application. It registers MahjongSeatedGame as
-// `mahjong` and hands the rest to the engine's RunRoomServer (RoomServer/CLAUDE.md, "A server main"); flags and environment are the engine's.
+// `mahjong` with its rating rule and hands the rest to the engine's RunRoomServer (RoomServer/CLAUDE.md, "A server main"); flags and environment are the engine's.
 #include <Games/SeatedGameRegistry.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
+#include <Mahjong/Online/RatingRule.h>
 #include <RoomServer/RoomServerMain.h>
 #include <cstdio>
 
@@ -20,7 +21,7 @@ int main(int argc, char* argv[]) {
     }
 
     SeatedGameRegistry registry;
-    registry.Register(Mahjong::MahjongSeatedGame::Info(), [] { return MakeUnique<Mahjong::MahjongSeatedGame>(); });
+    registry.Register(Mahjong::MahjongSeatedGame::Info(), [] { return MakeUnique<Mahjong::MahjongSeatedGame>(); }, Mahjong::MakeMahjongRecordRule());
 
     return RunRoomServer(registry, *args);
 }

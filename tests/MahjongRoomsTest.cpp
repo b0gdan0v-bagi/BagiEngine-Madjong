@@ -624,6 +624,31 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(JudgeRoomMessage("{\"v\":1,\"type\":\"cheat\"}", 0).empty());
     }
 
+    TEST(MahjongRoomsJudgeTest, TheJudgeKnowsWhatARoomMaySayOfAccountsAndRatings) {
+        const String joined = R"({"v":1,"type":"joined","room":"ABCDE","player":1,"token":"x","seat":0,"host":true,"account":true})";
+        const String lobby =
+            R"({"v":1,"type":"lobby","room":"ABCDE","game":"mahjong","phase":"lobby","host":0,"seats":[{"seat":0,"kind":"human","name":"Ann","connected":true,"account":true,"number":1524}]})";
+        const String record = R"({"v":1,"type":"record","game":"mahjong","number":1508,"data":{"format":1,"last":{"change":8,"scores":[2000,2000,2000,2000]},"matches":1,"rating":1508}})";
+        const String deleted = R"({"v":1,"type":"account_deleted"})";
+        for (const String& honest : {joined, lobby, record, deleted, String(R"({"v":1,"type":"record","game":"mahjong"})")}) {
+            const Vector<String> offences = JudgeRoomMessage(honest, 0);
+            EXPECT_TRUE(offences.empty()) << honest.c_str() << ": " << (offences.empty() ? "" : offences.front().c_str());
+        }
+
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(joined), "/account", "false"), 0), "joined.account"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(joined), "/account", R"("00112233445566778899aabbccddeeff")"), 0), "test account"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(lobby), "/seats/0/number", R"("1524")"), 0), "lobby.seats[].number"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(lobby), "/seats/0/kind", R"("computer")"), 0), "no human"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/history", "[]"), 0), "'history'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/last/names", "[]"), 0), "'names'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/format", "2"), 0), "record.data.format"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/number", "1500"), 0), "record.number"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(record), "/number"), 0), "without the other"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/last/scores", "[1,2,3]"), 0), "record.data.last.scores"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(deleted), "/account", R"("x")"), 0), "'account'"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(R"({"v":1,"type":"error","code":"bad_ticket","message":"bt1.abc.def"})", -1), "holds a ticket"));
+    }
+
     TEST(MahjongRoomsJudgeTest, TheLogCountsTextsAndKeepsTheOffences) {
         RoomsJudgeLog log;
         EXPECT_TRUE(log.Text("{\"v\":1,\"type\":\"pong\"}", 0).empty());

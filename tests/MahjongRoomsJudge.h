@@ -2,6 +2,7 @@
 
 #include <BECore/Control/JsonView.h>
 #include <BECore/Format/Format.h>
+#include <BECore/Rooms/RoomTestTickets.h>
 #include <BECore/Types/Types.h>
 #include <Common/JsonDoc.h>
 #include <gtest/gtest.h>
@@ -22,6 +23,10 @@ namespace BECore::Mahjong::Tests {
      * positive integer. What the schema cannot see (a neighbour's tiles in the place of the own ones) is held
      * by the equal-views test of `MahjongRoomsTest.cpp`. A `rooms` list (the answer to `list_rooms`) has no tile list and no token either.
      *
+     * Of accounts and ratings: a `joined` may say `account` and a human seat of a `lobby` `account` and an integer `number`; a `record`
+     * holds nothing beside the game and, for an account that has one, its number and the record of `Online/RatingRecord.h` as `data`;
+     * `account_deleted` holds nothing. No text of the server names one of the test accounts or holds a ticket.
+     *
      * `tests/rooms_smoke.py` holds the same rule in Python: change both together.
      */
 
@@ -31,6 +36,9 @@ namespace BECore::Mahjong::Tests {
         using KeySet = Set<String>;
 
         constexpr int kJudgedSeatCount = 4;
+        constexpr int kJudgedRecordFormat = 1;
+        /// What every ticket starts with
+        constexpr StringView kJudgedTicketPrefix = "bt1.";
 
         inline void Offend(Offences& offences, const String& where, const String& what) {
             offences.push_back(Format("{}: {}", where, what));
@@ -286,6 +294,72 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
+        /// `account`, which a message writes only when it is true
+        inline void CheckAccountFlag(JsonView owner, const String& where, Offences& offences) {
+            const JsonView account = Member(owner, "account");
+            if (account.IsValid() && account.AsBool() != true) {
+                Offend(offences, Format("{}.account", where), "is not true");
+            }
+        }
+
+        inline void CheckLobbySeat(JsonView seat, Offences& offences) {
+            const String where = "lobby.seats[]";
+            if (!CheckKeys(seat, where, {"seat", "kind"}, {"name", "connected", "account", "number"}, offences)) {
+                return;
+            }
+            CheckAccountFlag(seat, where, offences);
+            CheckNumber(seat, "number", where, offences);
+            if (!Member(seat, "kind").TextEquals("human") && (Member(seat, "account").IsValid() || Member(seat, "number").IsValid())) {
+                Offend(offences, where, "is no human and has an account or a number");
+            }
+        }
+
+        inline void CheckRecordData(JsonView data, Offences& offences) {
+            const String where = "record.data";
+            if (!CheckKeys(data, where, {"format", "last", "matches", "rating"}, {}, offences)) {
+                return;
+            }
+            if (Member(data, "format").AsInt64() != kJudgedRecordFormat) {
+                Offend(offences, "record.data.format", "is not the format of the record");
+            }
+            CheckNumber(data, "matches", where, offences);
+            CheckNumber(data, "rating", where, offences);
+            const JsonView last = Member(data, "last");
+            if (!CheckKeys(last, "record.data.last", {"change", "scores"}, {}, offences)) {
+                return;
+            }
+            CheckNumber(last, "change", "record.data.last", offences);
+            const JsonView scores = Member(last, "scores");
+            if (!IsListOf(scores, [](JsonView score) { return score.IsInteger(); }) || scores.Size() != kJudgedSeatCount) {
+                Offend(offences, "record.data.last.scores", "is not four integers");
+            }
+        }
+
+        inline void CheckRecord(JsonView root, Offences& offences) {
+            if (!CheckKeys(root, "record", {"v", "type", "game"}, {"number", "data"}, offences)) {
+                return;
+            }
+            CheckNumber(root, "number", "record", offences);
+            const JsonView number = Member(root, "number");
+            const JsonView data = Member(root, "data");
+            if (number.IsValid() != data.IsValid()) {
+                Offend(offences, "record", "has one of 'number' and 'data' without the other");
+            } else if (data.IsValid()) {
+                CheckRecordData(data, offences);
+                if (Member(data, "rating").AsInt64() != number.AsInt64()) {
+                    Offend(offences, "record.number", "is not the rating of the data");
+                }
+            }
+        }
+
+        inline void CheckNoSecret(StringView text, Offences& offences) {
+            for (const StringView secret : {BECore::Tests::kTestAccount, BECore::Tests::kOtherTestAccount, kJudgedTicketPrefix}) {
+                if (text.find(secret) != StringView::npos) {
+                    Offend(offences, "message", "names a test account or holds a ticket");
+                }
+            }
+        }
+
         inline void CheckLobby(JsonView root, Offences& offences) {
             if (!CheckKeys(root, "lobby", {"v", "type", "room", "game", "phase", "host", "seats"}, {"options", "turnLimitMs"}, offences)) {
                 return;
@@ -300,7 +374,7 @@ namespace BECore::Mahjong::Tests {
                 return;
             }
             for (const JsonView seat : seats.Items()) {
-                CheckKeys(seat, "lobby.seats[]", {"seat", "kind"}, {"name", "connected"}, offences);
+                CheckLobbySeat(seat, offences);
             }
         }
 
@@ -337,6 +411,7 @@ namespace BECore::Mahjong::Tests {
     inline Vector<String> JudgeRoomMessage(StringView text, int seat) {
         using namespace RoomsJudgeDetail;
         Offences offences;
+        CheckNoSecret(text, offences);
         const BECore::Tests::JsonDoc parsed(text);
         if (!parsed.IsParsed() || !parsed.Root().IsObject()) {
             offences.push_back("message: is not a JSON object");
@@ -355,13 +430,18 @@ namespace BECore::Mahjong::Tests {
         } else if (name == "lobby") {
             CheckLobby(root, offences);
         } else if (name == "joined") {
-            CheckKeys(root, "joined", {"v", "type", "room", "player", "token", "seat", "host"}, {}, offences);
+            CheckKeys(root, "joined", {"v", "type", "room", "player", "token", "seat", "host"}, {"account"}, offences);
+            CheckAccountFlag(root, "joined", offences);
         } else if (name == "error") {
             CheckKeys(root, "error", {"v", "type", "code", "message"}, {"ref"}, offences);
         } else if (name == "left") {
             CheckKeys(root, "left", {"v", "type", "reason"}, {}, offences);
         } else if (name == "rooms") {
             CheckRooms(root, offences);
+        } else if (name == "record") {
+            CheckRecord(root, offences);
+        } else if (name == "account_deleted") {
+            CheckKeys(root, "account_deleted", {"v", "type"}, {}, offences);
         } else if (name == "pong") {
             CheckKeys(root, "pong", {"v", "type"}, {}, offences);
         } else {

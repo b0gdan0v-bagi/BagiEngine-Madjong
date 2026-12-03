@@ -12,7 +12,10 @@ Scenarios, on the engine's `RoomServer` (computers that move at once, a short re
   * four people, nobody empty, play a hand to its end; the room is made without the option and every view says `hintsAllowed` false;
     it plays a preset that is not the classic, and every `lobby` says its code;
   * a host asks a short turn limit and never acts, beside a guest who plays: the computer moves for the host, who stays a member,
-    until the next hand is dealt; every view with actions carries `timeLeftMs` and every `lobby` the limit as `turnLimitMs`.
+    until the next hand is dealt; every view with actions carries `timeLeftMs` and every `lobby` the limit as `turnLimitMs`;
+  * rating (a ticket secret and a temporary SQLite database; skipped with a line in a build without SQLite): a signed-in host starts a
+    room and leaves it; `get_record` with a fresh ticket shows one rated match and a rating under the start, and the next room's
+    `lobby` shows it.
 Every text every client receives goes through the judge below. The judge is the rule of tests/MahjongRoomsJudge.h, ported: change both
 together (tests/CLAUDE.md). It has a self-check on hand-made texts, because a judge that cannot fail proves nothing.
 
@@ -27,6 +30,7 @@ import importlib.util
 import json
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -44,6 +48,11 @@ CLASSIC_RULES = "classic"
 VARIANT_RULES = "no-calling"
 VARIANT_RULES_CODE = 5  # its code on the wire (Online/OnlineWire.h)
 SEAT_COUNT = 4
+RECORD_FORMAT = 1  # of the record of a rating (Online/RatingRecord.h)
+TICKET_PREFIX = "bt1."
+# The accounts of the rated scenario, which the judge looks for in every text
+TEST_ACCOUNTS = ("00112233445566778899aabbccddeeff", "a1b2c3d4e5f60718293a4b5c6d7e8f90")
+START_RATING = 1500
 GUEST_SEAT = 1
 GUEST_DROP_DISCARDS = 4  # the guest drops on its turn once this many tiles are discarded
 MIN_HOST_TURN_LIMIT_MS = 100  # the server's floor of the turn limit scenario, far below its default
@@ -260,6 +269,56 @@ def check_view(root: dict[str, Any], seat: int, offences: Offences) -> None:
     check_state(view, seat, offences)
 
 
+def check_account_flag(owner: dict[str, Any], where: str, offences: Offences) -> None:
+    """`account`, which a message writes only when it is true."""
+    if "account" in owner and owner["account"] is not True:
+        offend(offences, f"{where}.account", "is not true")
+
+
+def check_lobby_seat(seat: Any, offences: Offences) -> None:
+    where = "lobby.seats[]"
+    if not check_keys(seat, where, {"seat", "kind"}, {"name", "connected", "account", "number"}, offences):
+        return
+    check_account_flag(seat, where, offences)
+    check_number(seat, "number", where, offences)
+    if seat["kind"] != "human" and ("account" in seat or "number" in seat):
+        offend(offences, where, "is no human and has an account or a number")
+
+
+def check_record_data(data: Any, offences: Offences) -> None:
+    where = "record.data"
+    if not check_keys(data, where, {"format", "last", "matches", "rating"}, set(), offences):
+        return
+    if not is_int(data["format"]) or data["format"] != RECORD_FORMAT:
+        offend(offences, "record.data.format", "is not the format of the record")
+    check_number(data, "matches", where, offences)
+    check_number(data, "rating", where, offences)
+    last = data["last"]
+    if not check_keys(last, "record.data.last", {"change", "scores"}, set(), offences):
+        return
+    check_number(last, "change", "record.data.last", offences)
+    scores = last["scores"]
+    if not is_list_of(scores, is_int) or len(scores) != SEAT_COUNT:
+        offend(offences, "record.data.last.scores", "is not four integers")
+
+
+def check_record(root: dict[str, Any], offences: Offences) -> None:
+    if not check_keys(root, "record", {"v", "type", "game"}, {"number", "data"}, offences):
+        return
+    check_number(root, "number", "record", offences)
+    if ("number" in root) != ("data" in root):
+        offend(offences, "record", "has one of 'number' and 'data' without the other")
+    elif "data" in root:
+        check_record_data(root["data"], offences)
+        if member(root["data"], "rating") != root["number"]:
+            offend(offences, "record.number", "is not the rating of the data")
+
+
+def check_no_secret(text: str, offences: Offences) -> None:
+    if any(secret in text for secret in (*TEST_ACCOUNTS, TICKET_PREFIX)):
+        offend(offences, "message", "names a test account or holds a ticket")
+
+
 def check_lobby(root: dict[str, Any], offences: Offences) -> None:
     if not check_keys(root, "lobby", {"v", "type", "room", "game", "phase", "host", "seats"}, {"options", "turnLimitMs"}, offences):
         return
@@ -275,16 +334,17 @@ def check_lobby(root: dict[str, Any], offences: Offences) -> None:
         offend(offences, "lobby.seats", "is not a list")
         return
     for seat in root["seats"]:
-        check_keys(seat, "lobby.seats[]", {"seat", "kind"}, {"name", "connected"}, offences)
+        check_lobby_seat(seat, offences)
 
 
 def judge_room_message(text: str, seat: int) -> Offences:
     """What is wrong with one text that a client received; empty when nothing. `seat` is the seat the client holds (-1 before it has one)."""
     offences: Offences = []
+    check_no_secret(text, offences)
     try:
         root = json.loads(text)
     except ValueError:
-        return ["message: is not a JSON object"]
+        return [*offences, "message: is not a JSON object"]
     if not isinstance(root, dict):
         return ["message: is not a JSON object"]
     name = root.get("type")
@@ -295,7 +355,12 @@ def judge_room_message(text: str, seat: int) -> Offences:
     elif name == "lobby":
         check_lobby(root, offences)
     elif name == "joined":
-        check_keys(root, "joined", {"v", "type", "room", "player", "token", "seat", "host"}, set(), offences)
+        check_keys(root, "joined", {"v", "type", "room", "player", "token", "seat", "host"}, {"account"}, offences)
+        check_account_flag(root, "joined", offences)
+    elif name == "record":
+        check_record(root, offences)
+    elif name == "account_deleted":
+        check_keys(root, "account_deleted", {"v", "type"}, set(), offences)
     elif name == "error":
         check_keys(root, "error", {"v", "type", "code", "message"}, {"ref"}, offences)
     elif name == "left":
@@ -401,6 +466,27 @@ def self_check_judge(smoke: Any) -> None:
     cannot_miss("a text that is not JSON", "not json", 0, "not a JSON object")
     cannot_miss("a type the protocol does not send", '{"v":1,"type":"cheat"}', 0, "'cheat'")
     check(not judged('{"v":1,"type":"pong"}', 0), "the judge refuses an honest pong")
+
+    signed = {"v": 1, "type": "joined", "room": "A", "player": 1, "token": "x", "seat": 0, "host": True, "account": True}
+    check(not judged(signed, 0), f"the judge refuses an honest joined with an account: {judged(signed, 0)}")
+    cannot_miss("an account flag that is false", mutated(signed, lambda m: m.update(account=False)), 0, "joined.account")
+    cannot_miss("an account id in a joined", mutated(signed, lambda m: m.update(account=TEST_ACCOUNTS[0])), 0, "test account")
+    rated = mutated(lobby, lambda m: m.update(seats=[{"seat": 0, "kind": "human", "name": "Ann", "connected": True, "account": True, "number": 1524}]))
+    check(not judged(rated, 0), f"the judge refuses an honest lobby of a rated seat: {judged(rated, 0)}")
+    cannot_miss("a number that is text", mutated(rated, lambda m: m["seats"][0].update(number="1524")), 0, "lobby.seats[].number")
+    cannot_miss("a computer with a number", mutated(rated, lambda m: m["seats"][0].update(kind="computer")), 0, "no human")
+    record = {"v": 1, "type": "record", "game": GAME, "number": 1508, "data": {"format": RECORD_FORMAT, "last": {"change": 8, "scores": [2000] * SEAT_COUNT}, "matches": 1, "rating": 1508}}
+    check(not judged(record, 0), f"the judge refuses an honest record: {judged(record, 0)}")
+    check(not judged('{"v":1,"type":"record","game":"mahjong"}', -1), "the judge refuses an honest record of nothing")
+    cannot_miss("another key in a record", mutated(record, lambda m: m["data"].update(history=[])), 0, "'history'")
+    cannot_miss("a name in the last match", mutated(record, lambda m: m["data"]["last"].update(names=[])), 0, "'names'")
+    cannot_miss("a record of another format", mutated(record, lambda m: m["data"].update(format=2)), 0, "record.data.format")
+    cannot_miss("a number that is not the rating", mutated(record, lambda m: m.update(number=1500)), 0, "record.number")
+    cannot_miss("a number without data", mutated(record, lambda m: m.pop("data")), 0, "without the other")
+    cannot_miss("scores of three", mutated(record, lambda m: m["data"]["last"].update(scores=[1, 2, 3])), 0, "record.data.last.scores")
+    check(not judged('{"v":1,"type":"account_deleted"}', -1), "the judge refuses an honest account_deleted")
+    cannot_miss("an id in account_deleted", '{"v":1,"type":"account_deleted","account":"x"}', -1, "'account'")
+    cannot_miss("a ticket in an error", '{"v":1,"type":"error","code":"bad_ticket","message":"bt1.abc.def"}', -1, "holds a ticket")
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -623,6 +709,44 @@ def scenario_turn_limit(smoke: Any, player: type, port: int) -> None:
     close_all([host, guest])
 
 
+def rate_a_leaver(smoke: Any, player: type, port: int, account: str) -> None:
+    """A signed-in host starts a room and leaves it: the record read afterwards holds the match, and their next room shows its number."""
+    host = player(port)
+    host.send({"type": "create_room", "game": GAME, "name": "Host", "options": GAME_OPTIONS, "ticket": smoke.make_ticket(account)})
+    smoke.check(host.wait_for("joined").get("account") is True, "the `joined` of a host with a ticket does not say `account`")
+    host.wait_for("lobby")
+    host.send({"type": "start"})
+    host.wait_for("view")
+    host.send({"type": "leave"})
+    host.wait_for("left")
+    # The storage runs its requests in order, so this read comes after the write of the match that the leave settled
+    record = smoke.exchange(host, {"type": "get_record", "game": GAME, "ticket": smoke.make_ticket(account)})
+    smoke.check(record.get("type") == "record" and record.get("data", {}).get("matches") == 1, f"the record after a left match is {record}")
+    rating = record.get("number")
+    smoke.check(is_int(rating) and rating < START_RATING, f"who left a match has the rating {rating}")
+
+    host.send({"type": "create_room", "game": GAME, "name": "Host", "options": GAME_OPTIONS, "ticket": smoke.make_ticket(account)})
+    host.wait_for("joined")
+    # The number is read from the storage after the member is in, so a later lobby may bring it
+    smoke.run_until(lambda: smoke.human_numbers(host) == [rating], host.poll, "no lobby of the next room shows the rating")
+    check_clean(smoke, [host])
+    host.close()
+
+
+def scenario_rating(smoke: Any, player: type, exe: Path) -> bool:
+    """False when the server's build has no SQLite, so there is nothing to run."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        environment = {smoke.TICKET_SECRET_VARIABLE: smoke.SMOKE_TICKET_SECRET, smoke.DATABASE_VARIABLE: f"sqlite:{Path(folder) / 'ratings.db'}"}
+        try:
+            with smoke.RoomServer(exe, [], environment) as server:
+                rate_a_leaver(smoke, player, server.port, TEST_ACCOUNTS[0])
+        except smoke.ServerExitedEarly as refused:
+            if smoke.NO_SQLITE_REFUSAL in refused.output:
+                return False
+            raise
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Smoke test of BagiMahjongServer")
     parser.add_argument("--exe", required=True, help="the built BagiMahjongServer")
@@ -652,6 +776,11 @@ def main() -> int:
             with smoke.RoomServer(exe, server_args) as server:
                 scenario(smoke, player, server.port)
             print(f"PASSED: {name} ({time.monotonic() - started:.1f} s)")
+        started = time.monotonic()
+        if scenario_rating(smoke, player, exe):
+            print(f"PASSED: rating ({time.monotonic() - started:.1f} s)")
+        else:
+            print("SKIPPED: rating (this build of the server has no SQLite)")
     except (smoke.SmokeFailure, smoke.ConnectionClosed, smoke.HandshakeError, TimeoutError) as failure:
         print(f"FAILED: {failure}")
         return EXIT_FAILED
