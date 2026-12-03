@@ -1,14 +1,10 @@
 #include "TableEvents.h"
 
 #include <EASTL/algorithm.h>
-#include <Mahjong/Table/TableLayout.h>
 
 namespace BECore::Mahjong {
 
     namespace {
-
-        /// More than one look can bring: every set of the table, a win and the end of the match.
-        constexpr size_t kMostEvents = kSeatCount * kMaxMelds + 2;
 
         bool IsWon(const HandModel& hand) noexcept {
             return hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->kind == ResultKind::Win && IsSeat(hand.Result()->winner);
@@ -21,7 +17,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     TableEventWatch::TableEventWatch() {
-        _batch.events.reserve(kMostEvents);
+        _batch.events.reserve(kMostTableEvents);
     }
 
     const TableEventBatch& TableEventWatch::Follow(const Match& match, const TableSession& session) {

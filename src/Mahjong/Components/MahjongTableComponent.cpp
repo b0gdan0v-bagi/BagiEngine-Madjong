@@ -204,17 +204,6 @@ namespace BECore::Mahjong {
             return phase == Phase::Claim || phase == Phase::RobKong;
         }
 
-        /// The index of the last copy of `tile` in the sorted `concealed` tiles: `AddConcealed` sorts equal tiles together and the tile added
-        /// last, a drawn one, is the last of them. -1 when the tile is not there.
-        int LastCopyIndex(const Vector<Tile>& concealed, Tile tile) {
-            for (int i = static_cast<int>(concealed.size()) - 1; i >= 0; --i) {
-                if (concealed[static_cast<size_t>(i)] == tile) {
-                    return i;
-                }
-            }
-            return -1;
-        }
-
         /// The index, in the concealed tiles of `seat`, of the tile it has just drawn; -1 when it drew none.
         int DrawnIndexOf(const HandModel& hand, Seat seat) {
             const Tile drawn = hand.DrawnTile(seat);

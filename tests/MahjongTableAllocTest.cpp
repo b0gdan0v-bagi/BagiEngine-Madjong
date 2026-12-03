@@ -1251,11 +1251,8 @@ namespace BECore::Mahjong::Tests {
 
         [[nodiscard]] size_t LiveParticles() const {
             size_t live = 0;
-            for (const auto& node : TableScene()->GetRootNode().GetChildren()) {
-                if (node->GetName() != "Bursts"_intern) {
-                    continue;
-                }
-                for (const auto& child : node->GetChildren()) {
+            if (const auto bursts = BurstsNodeOf(TableScene())) {
+                for (const auto& child : bursts->GetChildren()) {
                     if (const auto emitter = child->GetComponent<ParticleEmitterComponent>()) {
                         live += emitter->GetLiveCount();
                     }

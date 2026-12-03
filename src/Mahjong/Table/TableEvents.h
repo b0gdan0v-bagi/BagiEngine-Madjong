@@ -2,6 +2,7 @@
 
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/TableSession.h>
+#include <Mahjong/Table/TableLayout.h>
 
 namespace BECore::Mahjong {
 
@@ -20,6 +21,9 @@ namespace BECore::Mahjong {
 
         bool operator==(const TableEvent&) const = default;
     };
+
+    /// Every set of the table, a win and the end of the match: more than one look can bring, and what can wait without a list growing.
+    inline constexpr size_t kMostTableEvents = kSeatCount * kMaxMelds + 2;
 
     /// What one look at the table brought.
     struct TableEventBatch {

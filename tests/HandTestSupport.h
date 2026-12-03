@@ -168,6 +168,26 @@ namespace BECore::Mahjong::Tests {
         return spec;
     }
 
+    /// East holds four pungs of honours less one tile and wins a limit hand on the Nw, its second draw, after it declared with the
+    /// first and the others each discarded theirs.
+    inline FixedWallSpec LimitHandSpec() {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = "Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw";
+        spec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m";
+        spec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m";
+        spec.hands[kSeat3] = "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m";
+        spec.live = "Gd Wd 1p 9s Nw";
+        return spec;
+    }
+
+    /// The hand of `LimitHandSpec` with the winning tile drawn: East may say so.
+    inline HandModel AboutToWinTheLimit() {
+        HandModel model = MakeModel(LimitHandSpec());
+        EXPECT_TRUE(model.Discard(kSeat0, T("Gd"), true).has_value());
+        EXPECT_TRUE(Lap(model, "Wd 1p 9s"));
+        return model;
+    }
+
     inline constexpr const char* kContestedTile = "4p";
     inline constexpr const char* kContestedChowFirst = "3p";
 

@@ -339,12 +339,7 @@ namespace BECore::Mahjong::Tests {
         };
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
-        IntrusivePtr<BECore::SceneNode> bursts;
-        for (const auto& node : scene->GetRootNode().GetChildren()) {
-            if (node->GetName() == "Bursts"_intern) {
-                bursts = node;
-            }
-        }
+        const IntrusivePtr<BECore::SceneNode> bursts = BurstsNodeOf(scene);
         ASSERT_TRUE(bursts);
         ASSERT_EQ(bursts->GetChildren().size(), std::size(kEmitters));
         for (size_t i = 0; i < std::size(kEmitters); ++i) {

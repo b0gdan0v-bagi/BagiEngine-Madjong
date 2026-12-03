@@ -25,24 +25,6 @@ namespace BECore::Mahjong::Tests {
         /// Frames of the loop on demand in which whatever a change started has run out
         constexpr int kRestFrames = 32;
 
-        FixedWallSpec SelfDrawSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw";
-            spec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m";
-            spec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m";
-            spec.hands[kSeat3] = "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m";
-            spec.live = "Gd Wd 1p 9s Nw";
-            return spec;
-        }
-
-        /// East has drawn the tile that wins and may say so.
-        HandModel AboutToWin() {
-            HandModel model = MakeModel(SelfDrawSpec());
-            EXPECT_TRUE(model.Discard(kSeat0, T("Gd"), true).has_value());
-            EXPECT_TRUE(Lap(model, "Wd 1p 9s"));
-            return model;
-        }
-
     }  // namespace
 
     class MahjongWinHoldTest : public MahjongTableTestBase {
@@ -61,7 +43,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The person at seat 0 says it has won, by its button.
         void PersonWins() {
-            ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWin()));
+            ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWinTheLimit()));
             EmitAction("MahjongWin");
             ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
             Draw();
@@ -94,7 +76,7 @@ namespace BECore::Mahjong::Tests {
     };
 
     TEST_F(MahjongWinHoldTest, AComputersWinHoldsTheScoreTable) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, AboutToWin()));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, AboutToWinTheLimit()));
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
         Draw();
@@ -109,7 +91,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongWinHoldTest, AControlClientsWinSeenLiveHoldsTheScoreTable) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWin()));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWinTheLimit()));
         ASSERT_TRUE(PerformActionText(*_game->AsControllable(), R"({"type": "win"})").has_value());
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
         Draw();
@@ -158,7 +140,7 @@ namespace BECore::Mahjong::Tests {
         MatchLog log;
         played.session.SetLogSink(&log);
         FixedStart state;
-        state.deal = MakeFixedDeal(SelfDrawSpec());
+        state.deal = MakeFixedDeal(LimitHandSpec());
         state.scores = {2000, 2000, 2000, 2000};
         ASSERT_TRUE(played.session.StartMatch(MahjongSettings{}, kSessionSeed, kAllPeople, UniformLevels(kDefaultLevel), state).has_value());
         ASSERT_TRUE(played.session.PerformPerson(HandAction::MakeDiscard(T("Gd"), true)).has_value());
@@ -266,7 +248,7 @@ namespace BECore::Mahjong::Tests {
             return demand.Plan(now, {}).kind == FramePlanKind::Frame;
         };
 
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWin()));
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWinTheLimit()));
         for (int i = 0; i < kRestFrames; ++i) {
             static_cast<void>(frame());
         }

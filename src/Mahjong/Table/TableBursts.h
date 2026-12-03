@@ -42,8 +42,12 @@ namespace BECore::Mahjong {
     /// The particles of a burst whose effect has `baseCount` of them at strength 1.
     [[nodiscard]] int BurstCount(int baseCount, float strength) noexcept;
 
-    /// Where the winning tile lies among the concealed tiles of the winner: the last copy of its kind, as a tile added last lies. -1
-    /// for a hand that nobody won, and when the tile is not there (a room's result is data).
+    /// The index of the last copy of `tile` among sorted `concealed` tiles, which is where a tile added last lies, equal tiles being
+    /// sorted together. -1 when the tile is not there.
+    [[nodiscard]] int LastCopyIndex(const Vector<Tile>& concealed, Tile tile) noexcept;
+
+    /// Where the winning tile lies among the concealed tiles of the winner (`LastCopyIndex`). -1 for a hand that nobody won, and when
+    /// the tile is not there (a room's result is data).
     [[nodiscard]] int WinningTileIndex(const HandModel& hand) noexcept;
 
     /// The rectangle `event` of `hand` happened at in `layout`: the set, or the winning tile (all of the winner's hand when it has no

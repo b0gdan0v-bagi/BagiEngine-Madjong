@@ -45,17 +45,6 @@ namespace BECore::Mahjong::Tests {
             return MakeFixedDeal(spec);
         }
 
-        /// Seat 0 holds four pungs of honours and waits on Nw, which it draws after one round of discards of the others.
-        FixedDeal LimitHandDeal() {
-            FixedWallSpec spec;
-            spec.hands[0] = "Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw";
-            spec.hands[1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m";
-            spec.hands[2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m";
-            spec.hands[3] = "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m";
-            spec.live = "Gd Wd 1p 9s Nw";
-            return MakeFixedDeal(spec);
-        }
-
         /// The request of `options` (an object) with the `deal`.
         String DealRequest(const FixedDeal& deal, StringView options = "{}") {
             return JsonWith(options, "/deal", FixedDealText(deal));
@@ -128,7 +117,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameSetStateTest, ALimitHandIsScoredAtTheLimitOfTheCall) {
-        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(LimitHandDeal(), R"({"seats": "PPPP", "settings": {"limit": 300}})")));
+        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(MakeFixedDeal(LimitHandSpec()), R"({"seats": "PPPP", "settings": {"limit": 300}})")));
         ASSERT_NO_FATAL_FAILURE(PerformAll({Discarding("Gd", true), Discarding("Wd", false), Discarding("1p", false), Discarding("9s", false), ActionText(HandAction::MakeDeclareWin())}));
 
         const ControlReply stateReply = State();
@@ -141,7 +130,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongGameSetStateTest, TheLastHandOfAMatchEndsTheMatch) {
         const String handsPlayed = Format("{{\"seats\": \"{}\", \"handsPlayed\": {}}}", kAllPeopleLetters, kLastHandIndex);
-        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(LimitHandDeal(), handsPlayed)));
+        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(MakeFixedDeal(LimitHandSpec()), handsPlayed)));
         EXPECT_EQ(IntMember(State().View(), "handsPlayed"), kLastHandIndex);
         EXPECT_EQ(Str(Required(State().View(), "roundWind")), "North");
         ASSERT_NO_FATAL_FAILURE(PerformAll({Discarding("Gd", true), Discarding("Wd", false), Discarding("1p", false), Discarding("9s", false), ActionText(HandAction::MakeDeclareWin())}));
@@ -618,7 +607,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameSetStateTest, TheOutcomeOfNextHandCarriesTheSettlementOfTheHand) {
-        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(LimitHandDeal(), R"({"seats": "PPPP", "settings": {"limit": 300}})")));
+        ASSERT_NO_FATAL_FAILURE(Set(DealRequest(MakeFixedDeal(LimitHandSpec()), R"({"seats": "PPPP", "settings": {"limit": 300}})")));
         ASSERT_NO_FATAL_FAILURE(PerformAll({Discarding("Gd", true), Discarding("Wd", false), Discarding("1p", false), Discarding("9s", false), ActionText(HandAction::MakeDeclareWin())}));
         const ControlReply over = State();
         const JsonView result = Required(over.View(), "result");

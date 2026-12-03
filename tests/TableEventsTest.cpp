@@ -87,17 +87,6 @@ namespace BECore::Mahjong::Tests {
             return spec;
         }
 
-        /// East holds four pungs of honours less one tile, declares and wins on its second draw.
-        FixedWallSpec SelfDrawSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw";
-            spec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m";
-            spec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m";
-            spec.hands[kSeat3] = "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m";
-            spec.live = "Gd Wd 1p 9s Nw";
-            return spec;
-        }
-
         void PlayTheSelfDraw(Watched& watched) {
             ASSERT_NO_FATAL_FAILURE(watched.Discard("Gd", true));
             ASSERT_NO_FATAL_FAILURE(watched.Discard("Wd"));
@@ -266,7 +255,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_TRUE(watched.Look().events.empty());
             }
             Watched watched;
-            ASSERT_NO_FATAL_FAILURE(watched.Start(SelfDrawSpec()));
+            ASSERT_NO_FATAL_FAILURE(watched.Start(LimitHandSpec()));
             watched.Look();
             ASSERT_NO_FATAL_FAILURE(PlayTheSelfDraw(watched));
             ASSERT_EQ(watched.table.match.Hand().Result()->source, WinSource::SelfDraw);
@@ -398,7 +387,7 @@ namespace BECore::Mahjong::Tests {
 
         TEST(TableEventsTest, TheSettlementOfTheLastHandWinsTheMatch) {
             Watched watched;
-            ASSERT_NO_FATAL_FAILURE(watched.Start(SelfDrawSpec(), kAllPeople, kShortMatchHands - 1));
+            ASSERT_NO_FATAL_FAILURE(watched.Start(LimitHandSpec(), kAllPeople, kShortMatchHands - 1));
             watched.Look();
             ASSERT_NO_FATAL_FAILURE(PlayTheSelfDraw(watched));
             EXPECT_EQ(watched.Look().events, Events{WinOf(kSeat0)});
@@ -411,7 +400,7 @@ namespace BECore::Mahjong::Tests {
 
         TEST(TableEventsTest, AMatchFirstSeenFinishedIsNoNews) {
             Watched watched;
-            ASSERT_NO_FATAL_FAILURE(watched.Start(SelfDrawSpec(), kAllPeople, kShortMatchHands - 1));
+            ASSERT_NO_FATAL_FAILURE(watched.Start(LimitHandSpec(), kAllPeople, kShortMatchHands - 1));
             ASSERT_NO_FATAL_FAILURE(PlayTheSelfDraw(watched));
             ASSERT_TRUE(watched.table.session.NextHand().has_value());
             EXPECT_TRUE(watched.Look().events.empty());
@@ -420,7 +409,7 @@ namespace BECore::Mahjong::Tests {
 
         TEST(TableEventsTest, ARoomsTableTellsItsWinAndItsWonMatchButNothingOfATableItJoins) {
             Watched local;
-            ASSERT_NO_FATAL_FAILURE(local.Start(SelfDrawSpec()));
+            ASSERT_NO_FATAL_FAILURE(local.Start(LimitHandSpec()));
             ASSERT_NO_FATAL_FAILURE(local.Discard("Gd", true));
             ASSERT_NO_FATAL_FAILURE(local.Discard("Wd"));
             ASSERT_NO_FATAL_FAILURE(local.Discard("1p"));
