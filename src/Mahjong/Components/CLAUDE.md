@@ -4,6 +4,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 - `MahjongTableComponent` (node `Table`) draws the table, plays the person seats, paces the computers, flies tiles, shows the hot-seat cover, swaps `Actions` / `ActionsCompact`. The engine's `minScale` is in output pixels, so before any canvas draws it writes `CanvasFloor(file's, TouchDensity)` to every `Screen` canvas (nothing else writes `_minScale`). It publishes `MakeTableRegions` to the canvases of `kRegionNodes` (only what changed); those nodes anchor to the regions and do not move with insets.
 - `MahjongHudComponent` (node `Hud`): the HUD words and the modal screens.
+- `MahjongBurstsComponent` (node `Bursts`): fires the particle bursts of the table ("The bursts").
 - `MahjongHintsComponent` (node `Hints`): a pointer target above the table that **only watches**: it sees a press first (a shown note is cleared before the discard that makes the next one) and takes none.
 - `MahjongUploadComponent` (node `Consent`): the glue of the tester upload (`../CLAUDE.md`, "Upload sink"). **Runs only where the page can post**, else does nothing (no screen, no file). Its first frame loads `upload.txt`, then sets the sink, the consent and the origin, in that order, then `Apply` and the take-over `game.ResumeUpload()` (`../CLAUDE.md`, "Upload buffer"); the modal question is up exactly while the consent is `Unasked`; the destructor flushes the sink.
 - `MahjongOnlineComponent` (node `Online`): the online panel and the client, once per frame (`Online/CLAUDE.md`, "The screens"). Its pad also types the tester's nickname. Escape is its own while `IsOnlineOpen()` or the pad is up.
@@ -46,6 +47,16 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - *Pace:* the player's speed scales the step, the flight time and the claim marks together; a claim window and the discard after it are one step. **A search seat thinks in the background** (`ComputerThinking`, `../CLAUDE.md`): the step begins at the start of the pause and is applied at its end, or when the answer arrives if later, never earlier; dropped when no computer acts any more, when the shown session, `Version()` or `StartCount()` moved, and with the component. After a refused action (a defect, logged) no step begins until one of the two moves, so it is not logged every frame. With the manual clock the search runs to its end inside the frame.
 
 **Action buttons:** two canvases hold the same buttons by name, and one is shown (`NeedsCompactActions`, which counts the bottom inset). `Actions` is a `SceneView` canvas in regions of the table; `ActionsCompact` is a `Screen` canvas with `minScale` on the bar under the table, plus a `HintButton` (`Actions` and `HintsButton` hide then). Why two: a `SceneView` canvas has the table's fit as its scale and no floor, so it alone cannot meet the touch minimum (`config/CLAUDE.md`, "Touch size").
+
+## The bursts (`MahjongBurstsComponent`)
+
+The emitters are the child nodes of its node (`config/nodes/MahjongBursts.xml`); the component fires them for the table component's batch of events, as `Table/TableBursts` maps it. It only reads the game.
+
+- **Layers:** a burst of the table lies over the tiles and the hints and under the buttons, the HUD and the screens, so it hides no word of the score table; the confetti lies over the standings and under `Setup`.
+- **A burst waits** while the table is paused (a held tutorial table is no pause) and while a tile flies to its set or winning tile; its place is read from the layout of the frame it fires in.
+- **Another table** (`newTable`) removes what is alive and what waits. **Another viewer, shape, view size or profile** removes the live particles, whose places moved, and repeats nothing.
+- **A win's strength** comes from the settled score, worked out only in the frame that fires; a room's from the server's settlement.
+- **Every effect is one-shot:** a table at rest has no live particle, so no draw call of an emitter and nothing that asks for frames. The emitters ask for their own.
 
 ## The HUD (`MahjongHudComponent`)
 

@@ -13,7 +13,7 @@
       high as before, so the tiles do not grow; the wings are free ground and the felt fills the window). Everything between (16:9, 16:10) draws the landscape view of the scene itself. The views exclude each other.
       The component lays the table out for the active view and the canvases choose their own variants by the same conditions.
       MahjongTableComponent draws the felt, the four hands, the melds, the discards and the wall of the active game, plays the person
-      seats and paces the computers.
+      seats and paces the computers. MahjongBurstsComponent (node Bursts) fires the particle bursts of what the table saw happen.
       Its buttons are the canvases below; the component shows and hides them from the legal actions (Table/ActionButtons.h) and answers
       their actions. MahjongHudComponent publishes the words of the HUD (UIVars), runs the seat choice (the modal canvas Setup) and
       shows the score table of a finished hand (HandOver) and the standings of a finished match (MatchOver).
@@ -34,6 +34,7 @@
         <node ref="nodes/MahjongTable"/>
         <node ref="nodes/MahjongHints"/>
         <node ref="nodes/MahjongHintsButton"/>
+        <node ref="nodes/MahjongBursts"/>
         <node ref="nodes/MahjongActions"/>
         <node ref="nodes/MahjongActionsCompact"/>
         <node ref="nodes/MahjongHud"/>
