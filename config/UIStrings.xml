@@ -473,6 +473,7 @@
         <string key="online.lobby.hintsAllowed" text="Hints and the coach are allowed in this room"/>
         <string key="online.lobby.hintsOff" text="Hints and the coach are not allowed in this room"/>
         <string key="online.lobby.rules" text="Rules: {rules}. {text}"/>
+        <string key="online.lobby.turnLimit" text="Turn: {n} s. {text}"/>
         <string key="online.create" text="Create"/>
         <string key="online.enter" text="Enter"/>
         <string key="online.lobby.title" text="Room {onlineRoom}"/>
@@ -502,6 +503,7 @@
         <string key="online.rooms.hands" text="{n} hands"/>
         <string key="online.rooms.level" text="level {n}"/>
         <string key="online.rooms.hints" text="hints"/>
+        <string key="online.rooms.turnLimit" text="{n} s a turn"/>
         <string key="online.rooms.empty" text="No open rooms. Host one."/>
         <string key="online.rooms.refresh" text="Refresh"/>
         <string key="online.rooms.page" text="Page {n}/{m}"/>
@@ -983,6 +985,7 @@
         <string key="online.lobby.hintsAllowed" text="В комнате разрешены советы и тренер"/>
         <string key="online.lobby.hintsOff" text="В комнате советы и тренер запрещены"/>
         <string key="online.lobby.rules" text="Правила: {rules}. {text}"/>
+        <string key="online.lobby.turnLimit" text="Ход: {n} с. {text}"/>
         <string key="online.create" text="Создать"/>
         <string key="online.enter" text="Войти"/>
         <string key="online.lobby.title" text="Комната {onlineRoom}"/>
@@ -1012,6 +1015,7 @@
         <string key="online.rooms.hands" text="{n} раздач"/>
         <string key="online.rooms.level" text="ур. {n}"/>
         <string key="online.rooms.hints" text="подсказки"/>
+        <string key="online.rooms.turnLimit" text="ход {n} с"/>
         <string key="online.rooms.empty" text="Открытых комнат нет. Создайте свою."/>
         <string key="online.rooms.refresh" text="Обновить"/>
         <string key="online.rooms.page" text="Стр. {n}/{m}"/>

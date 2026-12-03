@@ -22,12 +22,17 @@ namespace BECore::Mahjong {
         return Tr(strings, key, {{"code", arg}});
     }
 
-    String OnlineLobbyLine(const UIStrings& strings, StringView rules, StringView text) {
+    String OnlineLobbyLine(const UIStrings& strings, StringView rules, int turnLimitSeconds, StringView text) {
+        String line(text.data(), text.size());
+        if (turnLimitSeconds > 0) {
+            const String seconds = Format("{}", turnLimitSeconds);
+            line = Tr(strings, kOnlineLobbyTurnLimitKey, {{"n", StringView(seconds)}, {"text", text}});
+        }
         if (rules.empty()) {
-            return String(text.data(), text.size());
+            return line;
         }
         const String name = RulePresetName(strings, rules);
-        return Tr(strings, kOnlineLobbyRulesKey, {{"rules", StringView(name)}, {"text", text}});
+        return Tr(strings, kOnlineLobbyRulesKey, {{"rules", StringView(name)}, {"text", StringView(line)}});
     }
 
     String OnlineSeatText(const UIStrings& strings, BECore::SeatKind kind, StringView name, bool mine, bool connected) {

@@ -30,6 +30,9 @@ namespace BECore::Mahjong::Tests {
             if (key == kOnlineLobbyRulesKey.data()) {
                 return {"rules", "text"};
             }
+            if (key == kOnlineLobbyTurnLimitKey.data()) {
+                return {"n", "text"};
+            }
             return {};
         }
 
@@ -190,13 +193,15 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
-    TEST(MahjongOnlineWords, ALineOfTheLobbyNamesTheRulesOnlyWhenTheLobbySaysThem) {
+    TEST(MahjongOnlineWords, ALineOfTheLobbyNamesTheRulesAndTheTurnTimeOnlyWhenTheRoomHasThem) {
         UIStrings strings;
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         ForEachLanguage(strings, [&](PoolString language) {
             const bool russian = language == "ru"_intern;
-            EXPECT_EQ(OnlineLobbyLine(strings, "", "{rules}"), "{rules}");
-            EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", "abc"), (russian ? "Правила: Гонконг. abc" : "Rules: Hong Kong. abc"));
+            EXPECT_EQ(OnlineLobbyLine(strings, "", 0, "{rules} {n}"), "{rules} {n}");
+            EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", 0, "abc"), (russian ? "Правила: Гонконг. abc" : "Rules: Hong Kong. abc"));
+            EXPECT_EQ(OnlineLobbyLine(strings, "", 30, "abc"), (russian ? "Ход: 30 с. abc" : "Turn: 30 s. abc"));
+            EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", 45, "abc"), (russian ? "Правила: Гонконг. Ход: 45 с. abc" : "Rules: Hong Kong. Turn: 45 s. abc"));
         });
     }
 

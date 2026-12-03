@@ -3,6 +3,7 @@
 #include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Table/RulePresetWords.h>
@@ -34,6 +35,8 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kSeatNameBytes = 10;
         /// A host's name on a room row shares two lines with the listing's facts ("3 free, Equal East, 16 hands, level 10, hints") in a canvas of 230 units: wider names lose the end of the facts.
         constexpr size_t kListNameBytes = 6;
+        /// As wide as any the `Host` form offers.
+        constexpr int kLongestTurnLimitSeconds = kDefaultTurnLimitSeconds;
 
         /// The lines that take the place under the title, one at a time.
         const char* const kInfoLines[] = {"OnlineNotice", "OnlineStatus", "OnlineWaiting", "OnlineHostLine", "OnlineRulesLine"};
@@ -64,12 +67,12 @@ namespace BECore::Mahjong::Tests {
             return preset;
         }
 
-        /// The longest of the lobby lines that say @p keys, each with the rules of the room before it.
+        /// The longest of the lobby lines that say @p keys, each with the rules and a turn time of the room before it.
         template <size_t kCount>
         String LongestLobbyLine(const UIStrings& strings, const StringView (&keys)[kCount]) {
             Vector<String> lines;
             for (const StringView key : keys) {
-                lines.push_back(OnlineLobbyLine(strings, PresetOfTheLongestName(strings), Tr(strings, key)));
+                lines.push_back(OnlineLobbyLine(strings, PresetOfTheLongestName(strings), kLongestTurnLimitSeconds, Tr(strings, key)));
             }
             return LongestText(lines);
         }
@@ -139,7 +142,8 @@ namespace BECore::Mahjong::Tests {
                      StringView(LongestText({Tr(strings, kOnlineConnectingKey), Tr(strings, kOnlineReconnectingKey), Tr(strings, kOnlineBrowsingKey), Tr(strings, kOnlineNoRoomsKey)})));
             // A room row: the widest name that is kept whole elsewhere and every fact the listing can carry
             const StringView preset = PresetOfTheLongestName(strings);
-            const String facts = Format("{}, {}, {}, {}, {}", Tr(strings, "online.rooms.free", {{"n", "3"}}), RulePresetName(strings, preset), Tr(strings, "online.rooms.hands", {{"n", "16"}}),
+            const String facts = Format("{}, {}, {}, {}, {}, {}", Tr(strings, "online.rooms.free", {{"n", "3"}}), RulePresetName(strings, preset),
+                                        Tr(strings, "online.rooms.turnLimit", {{"n", Format("{}", kLongestTurnLimitSeconds)}}), Tr(strings, "online.rooms.hands", {{"n", "16"}}),
                                         Tr(strings, "online.rooms.level", {{"n", "10"}}), Tr(strings, "online.rooms.hints"));
             const String row = Tr(strings, "online.rooms.row", {{"host", StringView(RepeatedLetter(strings, kListNameBytes))}, {"facts", StringView(facts)}});
             for (size_t index = 0; index < kListRows; ++index) {

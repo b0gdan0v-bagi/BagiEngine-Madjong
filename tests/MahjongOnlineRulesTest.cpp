@@ -166,7 +166,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("Online", "OnlineCreate"));
         OnlineClient& client = _game->GetOnline();
         ASSERT_TRUE(PumpUntil([&] { return client.Stage() == OnlineStage::Lobby && client.Lobby().canStart; }));
-        ExpectWords("OnlineHostLine", "Rules: No calling. Hints and the coach are not allowed in this room", "Правила: Без заявки. В комнате советы и тренер запрещены");
+        ExpectWords("OnlineHostLine", "Rules: No calling. Turn: 60 s. Hints and the coach are not allowed in this room", "Правила: Без заявки. Ход: 60 с. В комнате советы и тренер запрещены");
         ASSERT_TRUE(client.Start());
         ASSERT_TRUE(PumpUntil([&] { return _game->IsOnlineTable(); }));
 

@@ -867,6 +867,15 @@ namespace BECore::Mahjong::Tests {
         ExpectJudgedClean(_world.Judge());
     }
 
+    TEST_F(MahjongOnlineRoomTest, AHostWhoPickedNoLimitReadsNoTurnTime) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
+        Act("MahjongOnlineTurn", "0");
+        ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
+        ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }));
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Hints and the coach are not allowed in this room");
+    }
+
     TEST_F(MahjongOnlineRoomTest, TheRoomOfTheFormHasThePickedTurnTimeAndAFormAfterARestartOffersIt) {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
@@ -912,13 +921,13 @@ namespace BECore::Mahjong::Tests {
         // The slot of "Waiting for the host" says what the host decided, in the language of the game
         EXPECT_TRUE(ItemShown(kOnline, "OnlineHostLine"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineWaiting"));
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Hints and the coach are allowed in this room");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Turn: 60 s. Hints and the coach are allowed in this room");
         ASSERT_TRUE(_game->SetLanguage("ru"_intern));
         Frame();
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Правила: Классика. В комнате разрешены советы и тренер");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Правила: Классика. Ход: 60 с. В комнате разрешены советы и тренер");
         ASSERT_TRUE(_game->SetLanguage("en"_intern));
         Frame();
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Hints and the coach are allowed in this room");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Turn: 60 s. Hints and the coach are allowed in this room");
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
@@ -1048,10 +1057,10 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
         ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }));
         EXPECT_TRUE(ItemShown(kOnline, "OnlineHostLine"));
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Hints and the coach are not allowed in this room");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Turn: 60 s. Hints and the coach are not allowed in this room");
         ASSERT_TRUE(_game->SetLanguage("ru"_intern));
         Frame();
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Правила: Классика. В комнате советы и тренер запрещены");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Правила: Классика. Ход: 60 с. В комнате советы и тренер запрещены");
         ASSERT_TRUE(_game->SetLanguage("en"_intern));
         Frame();
 
@@ -1249,6 +1258,40 @@ namespace BECore::Mahjong::Tests {
             Frame();
         }
     };
+
+    TEST_F(MahjongOnlineRoomsPageTest, ARoomWithATurnTimeSaysItOnItsRowInItsLobbyAndToAGuestWhoBecomesTheHost) {
+        HubPlayer ann(_world);
+        const Vector<HubPlayer*> all = {&ann};
+        OnlineRoomOptions options;
+        options.hands = kShortMatchHands;
+        options.level = 3;
+        options.isPublic = true;
+        options.turnLimitSeconds = 30;
+        ASSERT_TRUE(ann.Client().Host(kUrl, "Ann", options));
+        ASSERT_TRUE(PumpUntil([&] { return ann.Client().Stage() == OnlineStage::Lobby; }, all));
+
+        ASSERT_NO_FATAL_FAILURE(OpenTheRooms(all));
+        EXPECT_EQ(Var("onlineListRow0"), "Ann: 3 free, Classic, 30 s a turn, 8 hands, level 3");
+        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+        Frame();
+        EXPECT_EQ(Var("onlineListRow0"), "Ann: своб. 3, Классика, ход 30 с, 8 раздач, ур. 3");
+        ASSERT_TRUE(_game->SetLanguage("en"_intern));
+        Frame();
+
+        ASSERT_TRUE(ClickElement(kOnline, "OnlineRoomRow0"));
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Stage() == OnlineStage::Lobby && SeatText(0) == "Ann"; }, all));
+        EXPECT_EQ(Text(kOnline, "OnlineWaiting"), "Rules: Classic. Turn: 30 s. Waiting for the host. Hints and the coach are off");
+
+        // The host leaves the lobby: the role passes, and the new host reads the same turn time
+        ASSERT_TRUE(ann.Client().Leave());
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().IsHost(); }, all));
+        Frame();
+        ASSERT_TRUE(ItemShown(kOnline, "OnlineHostLine"));
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Turn: 30 s. Hints and the coach are not allowed in this room");
+        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+        Frame();
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Правила: Классика. Ход: 30 с. В комнате советы и тренер запрещены");
+    }
 
     TEST_F(MahjongOnlineRoomsPageTest, TheMenuOpensTheRoomsPageThatListsTheOpenRoomsAndATapOnARowJoinsTheLobbyACodeGives) {
         HubPlayer ann(_world);

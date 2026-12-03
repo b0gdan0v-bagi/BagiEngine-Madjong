@@ -84,6 +84,7 @@ namespace BECore::Mahjong {
         constexpr StringView kFactSeparator = ", ";
         constexpr StringView kRoomRowKey = "online.rooms.row";
         constexpr StringView kRoomFreeKey = "online.rooms.free";
+        constexpr StringView kRoomTurnLimitKey = "online.rooms.turnLimit";
         constexpr StringView kRoomHandsKey = "online.rooms.hands";
         constexpr StringView kRoomLevelKey = "online.rooms.level";
         constexpr StringView kRoomHintsKey = "online.rooms.hints";
@@ -185,9 +186,12 @@ namespace BECore::Mahjong {
                 facts.append(kFactSeparator.data(), kFactSeparator.size());
                 facts.append(text.data(), text.size());
             };
-            // Early in the row, so that a long one is cut after the rules
+            // Early in the row, so that a long one is cut after the rules and the turn time
             if (!room.rules.empty()) {
                 add(RulePresetName(strings, room.rules));
+            }
+            if (room.turnLimitSeconds > 0) {
+                add(Tr(strings, kRoomTurnLimitKey, {{"n", Format("{}", room.turnLimitSeconds)}}));
             }
             if (room.hands) {
                 add(Tr(strings, kRoomHandsKey, {{"n", Format("{}", *room.hands)}}));
@@ -692,10 +696,10 @@ namespace BECore::Mahjong {
         const OnlineRoomOptions* hosted = client.HostedOptions();
         const Optional<bool> hostHints = hosted != nullptr ? Optional<bool>(hosted->hintsAllowed) : lobby.hintsAllowed;
         const String hostText = !hostHints ? String() : Tr(strings, *hostHints ? kOnlineLobbyHintsAllowedKey : kOnlineLobbyHintsOffKey);
-        vars.Set(Ids::onlineHostLine, StringView(OnlineLobbyLine(strings, lobby.rules, hostText)));
+        vars.Set(Ids::onlineHostLine, StringView(OnlineLobbyLine(strings, lobby.rules, lobby.turnLimitSeconds, hostText)));
         const Optional<bool> guestHints = lobby.hintsAllowed;
         const String guestText = Tr(strings, !guestHints ? kOnlineWaitHostKey : (*guestHints ? kOnlineWaitHostHintsAllowedKey : kOnlineWaitHostHintsOffKey));
-        vars.Set(Ids::onlineWaiting, StringView(OnlineLobbyLine(strings, lobby.rules, guestText)));
+        vars.Set(Ids::onlineWaiting, StringView(OnlineLobbyLine(strings, lobby.rules, lobby.turnLimitSeconds, guestText)));
         const String& room = _screens.Page() == OnlinePage::Lobby ? (lobby.room.empty() ? client.Room() : lobby.room) : _screens.ReturnRoom();
         vars.Set(Ids::onlineRoom, StringView(room));
         for (size_t seat = 0; seat < kSeatCount; ++seat) {
@@ -736,7 +740,8 @@ namespace BECore::Mahjong {
         SetItem(Status, status);
         SetItem(Waiting, lobbyLine && stage == OnlineStage::Lobby && !client.IsHost());
         // The slot of "Waiting for the host" is free for the host: it says what the room plays and what he decided about hints
-        SetItem(HostLine, lobbyLine && stage == OnlineStage::Lobby && client.IsHost() && (client.HostedOptions() != nullptr || !lobby.rules.empty()));
+        const OnlineLobby& room = client.Lobby();
+        SetItem(HostLine, lobbyLine && stage == OnlineStage::Lobby && client.IsHost() && (client.HostedOptions() != nullptr || !room.rules.empty() || room.turnLimitSeconds > 0));
         SetItem(Rules, host);
         // What the picked rules differ in, where a form has no other line to show
         SetItem(RulesLine, host && !notice && !status);
