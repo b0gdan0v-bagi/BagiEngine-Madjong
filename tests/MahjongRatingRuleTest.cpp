@@ -104,14 +104,6 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        bool IsLastScoreTable(const MahjongSeatedGame& game) {
-            if (PhaseOfMatch(game.GetMatch()) != SessionPhase::HandOver) {
-                return false;
-            }
-            Match settled = game.GetMatch();
-            return settled.EndHand().has_value() && settled.GetPhase() == MatchPhase::Finished;
-        }
-
         /// Computers play the hands and people press next_hand, up to the score table after the last hand
         [[nodiscard]] ::testing::AssertionResult PlayToLastScoreTable(MahjongSeatedGame& game) {
             for (int hand = 0; hand < kHandLimit; ++hand) {

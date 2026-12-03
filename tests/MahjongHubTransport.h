@@ -1,10 +1,13 @@
 #pragma once
 
 #include <BECore/Rooms/HubTransport.h>
+#include <BECore/Rooms/RoomTestTickets.h>
 #include <Common/JsonDoc.h>
 #include <Common/Require.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Mahjong/Online/OnlineClient.h>
+#include <Mahjong/Online/RatingRule.h>
+#include <RoomStore/MemoryRoomStore.h>
 #include <Rooms/RoomProtocol.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongJsonTestSupport.h>
@@ -12,14 +15,23 @@
 
 /**
  * The engine's `HubWorld` (a `RoomHub` on a clock the test moves, with in-memory transports for `RoomClient`s) as the game's tests need it.
- * The game's own here: `MahjongSeatedGame` registered as `mahjong`, the judge of `MahjongRoomsJudge.h` over every text the hub sends (a seat
- * sees its own hand and nothing of the others'), the room settings of the tests, a client's settings on the world, `HubPlayer` and the
+ * The game's own here: `MahjongSeatedGame` registered as `mahjong` with its rating rule, the judge of `MahjongRoomsJudge.h` over every text
+ * the hub sends (a seat sees its own hand and nothing of the others'), accounts and records on request, the room settings of the tests, a client's settings on the world, `HubPlayer` and the
  * loops that step a world and the people on it.
  */
 namespace BECore::Mahjong::Tests {
 
     /// The address the transports of a hub world accept: any text with a scheme.
     inline constexpr StringView kUrl = "ws://hub.test";
+
+    /// The wall clock a world with accounts judges its tickets against, in unix seconds
+    inline constexpr int64_t kHubUnixNow = 1'800'000'000;
+
+    /// A ticket of @p account such a world takes, a new one at every call
+    [[nodiscard]] inline String MakeHubTicket(StringView account) {
+        constexpr int64_t kTicketSeconds = 60;
+        return BECore::Tests::MakeTestTicket(account, kHubUnixNow + kTicketSeconds);
+    }
 
     /// The room settings of the game's tests: the engine's limits, computers that move at once, and the rate limit out of the way (a game of
     /// many small messages is not what it is for).
@@ -111,7 +123,7 @@ namespace BECore::Mahjong::Tests {
 
         static BECore::Tests::HubWorld::GameRegistrar MakeRegistrar(MahjongHubState& state) {
             return [&state](SeatedGameRegistry& registry) {
-                const bool registered = registry.Register(MahjongSeatedGame::Info(), [&state]() -> UniquePtr<ISeatedGame> { return MakeUnique<TrackedGame>(state); });
+                const bool registered = registry.Register(MahjongSeatedGame::Info(), [&state]() -> UniquePtr<ISeatedGame> { return MakeUnique<TrackedGame>(state); }, MakeMahjongRecordRule());
                 EXPECT_TRUE(registered);
             };
         }
@@ -122,6 +134,7 @@ namespace BECore::Mahjong::Tests {
 
         MahjongSeatedGame* _game = nullptr;
         HubJudge _judge;
+        MemoryRoomStore _records;
     };
 
     class MahjongHubWorld : private MahjongHubState, public BECore::Tests::HubWorld {
@@ -135,6 +148,17 @@ namespace BECore::Mahjong::Tests {
 
         [[nodiscard]] RoomsJudgeLog& Judge() {
             return _judge.Log();
+        }
+
+        /// Turns accounts and records on: the world takes the tickets of `MakeHubTicket` and keeps records in `Records()`; a record request
+        /// is run by the next step of the world. Once, before the first connection
+        void KeepRecords() {
+            Hub().EnableAccounts(RoomTicketVerifier(String(BECore::Tests::kTestTicketSecret), [] { return kHubUnixNow; }));
+            EnableRecords(_records);
+        }
+
+        [[nodiscard]] MemoryRoomStore& Records() {
+            return _records;
         }
 
         /// A seat that a client chose is not in its `joined`: from here on the judge compares the views of the client's current connection

@@ -113,6 +113,15 @@ namespace BECore::Mahjong::Tests {
         return PlayToHandOver(game, [](const MahjongSeatedGame&) {});
     }
 
+    /// Whether @p game stands at the score table after its last hand: only the ready check is left before the match is over.
+    [[nodiscard]] inline bool IsLastScoreTable(const MahjongSeatedGame& game) {
+        if (PhaseOfMatch(game.GetMatch()) != SessionPhase::HandOver) {
+            return false;
+        }
+        Match settled = game.GetMatch();
+        return settled.EndHand().has_value() && settled.GetPhase() == MatchPhase::Finished;
+    }
+
     /// Seat 3 discarded 4p: seat 0 can chow it, seat 1 pung it and seat 2, which declared a calling hand, waits on it. Seat 3 has no action
     /// in the window.
     [[nodiscard]] inline HandModel PriorityWindow() {
