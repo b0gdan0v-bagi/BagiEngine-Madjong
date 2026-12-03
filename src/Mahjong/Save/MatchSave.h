@@ -158,12 +158,6 @@ namespace BECore::Mahjong {
     /// Whether @p later goes on from @p base: it begins with every event of @p base (`MatchLogEvent::operator==`), equal lists included.
     [[nodiscard]] bool ContinuesSavedMatch(const Vector<MatchLogEvent>& base, const Vector<MatchLogEvent>& later);
 
-    /// The four levels as a save writes them: `LevelText` of each, seat 0 first ("5,2,6,10").
-    [[nodiscard]] String LevelsText(const SeatLevels& levels);
-
-    /// The levels of a `LevelsText`, or nothing when it is not exactly four numbers 1..10.
-    [[nodiscard]] Optional<SeatLevels> ParseLevelsText(StringView text);
-
     /// `coach` implies `hintsOn`.
     [[nodiscard]] MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, const SeatLevels& levels, AnimationSpeed speed = kDefaultAnimationSpeed,
                                              bool coach = false, StringView theme = kDefaultTheme, StringView rules = kClassicRulesName);

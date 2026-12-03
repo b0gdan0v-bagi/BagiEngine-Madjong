@@ -351,7 +351,7 @@ namespace BECore::Mahjong::Tests {
         CountHand(stats, kMatchB, 2, kHongKong, Of(StatsHandKind::GivenAway), kDate);
         CountMatch(stats, kMatchB, FinishedMatch({1500, 2400, 2300, 1800}, kHongKong));
 
-        const StatsTotals all = TotalsOverAll(stats);
+        const StatsTotals all = TotalsOverAll(stats, StatsSource::Device);
         EXPECT_TRUE(all.sums.rules.empty());
         EXPECT_EQ(all.sums.matches, 2);
         EXPECT_EQ(all.sums.seconds, 1);
@@ -365,7 +365,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(all.sums.best.score, 160);
         EXPECT_EQ(all.bestRules, String(kHongKong));
 
-        const StatsTotals none = TotalsOverAll(MahjongStatsSave{});
+        const StatsTotals none = TotalsOverAll(MahjongStatsSave{}, StatsSource::Device);
         EXPECT_TRUE(none.bestRules.empty());
         EXPECT_TRUE(none.sums.best.tiles.empty());
     }
@@ -444,7 +444,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(&RecentOf(stats, StatsSource::Device), &stats.recent);
         EXPECT_EQ(&RecentOf(stats, StatsSource::Online), &stats.online.recent);
 
-        const StatsTotals device = TotalsOverAll(stats);
+        const StatsTotals device = TotalsOverAll(stats, StatsSource::Device);
         EXPECT_EQ(device.sums.hands, 1);
         EXPECT_EQ(device.sums.matches, 1);
         EXPECT_EQ(device.sums.matchScoreSum, 1900);
@@ -578,7 +578,7 @@ namespace BECore::Mahjong::Tests {
         const auto loaded = LoadGolden("stats.save");
         ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
 
-        const StatsTotals all = TotalsOverAll(*loaded);
+        const StatsTotals all = TotalsOverAll(*loaded, StatsSource::Device);
         EXPECT_EQ(all.sums.matches, 4);
         EXPECT_EQ(all.sums.matchScoreSum, 8200);
         EXPECT_EQ(all.sums.hands, 51);
@@ -593,7 +593,7 @@ namespace BECore::Mahjong::Tests {
         const auto loaded = LoadGolden("stats_online.save");
         ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
         EXPECT_EQ(*loaded, GoldenOnlineStats());
-        EXPECT_EQ(TotalsOverAll(*loaded).sums.hands, 51) << "the local numbers beside them";
+        EXPECT_EQ(TotalsOverAll(*loaded, StatsSource::Device).sums.hands, 51) << "the local numbers beside them";
         EXPECT_EQ(TotalsOverAll(*loaded, StatsSource::Online).sums.hands, 30);
     }
 

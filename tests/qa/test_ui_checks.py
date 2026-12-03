@@ -10,7 +10,7 @@ WIND_LETTERS = {"en": {"East": "E", "South": "S", "West": "W", "North": "N"}, "r
 WALL_WORD = {"en": "Wall", "ru": "Стена"}
 SEAT_WORD = {"en": "Seat", "ru": "Место"}
 HAND_OVER_PHASE = "hand_over"
-CONTROL_SCREENS = ("Setup", "Rules", "RulesAction", "Options")
+CONTROL_SCREENS = ("Setup", "Rules", "RulesAction", "Options", "Stats")
 WINDOW = {"width": 640, "height": 480, "userScale": 1.5}
 
 STATES = {

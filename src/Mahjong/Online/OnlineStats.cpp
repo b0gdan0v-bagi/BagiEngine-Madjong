@@ -102,7 +102,7 @@ namespace BECore::Mahjong {
             PlayerHand tiles;
             tiles.concealed = own.concealed;
             tiles.melds = own.melds;
-            hand.tiles = WinningTilesOf(HandResult{result.kind, result.winner, result.winningTile, result.source, result.from, result.loose, result.lastLiveTile}, &tiles);
+            hand.tiles = WinningTilesOf(HandResultOf(result), &tiles);
         } else if (result.from == person && result.source != WinSource::SelfDraw) {
             hand.kind = StatsHandKind::GivenAway;
         }

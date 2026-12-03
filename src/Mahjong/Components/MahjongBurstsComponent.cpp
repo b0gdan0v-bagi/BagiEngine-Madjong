@@ -27,9 +27,6 @@ namespace BECore::Mahjong {
             static constexpr auto confetti3 = "Confetti3"_intern;
         };
 
-        /// Every set of the table, a win and the end of the match: what can wait without the list growing.
-        constexpr size_t kMostWaiting = kSeatCount * kMaxMelds + 2;
-
         float WinStrengthOf(const MahjongGame& game, Seat winner) {
             const Match& match = game.GetMatch();
             // A display hand of a room cannot be scored: the room has the server's settlement
@@ -52,7 +49,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     void MahjongBurstsComponent::OnAttached() {
-        _waiting.reserve(kMostWaiting);
+        _waiting.reserve(kMostTableEvents);
     }
 
     void MahjongBurstsComponent::OnDraw() {

@@ -96,6 +96,40 @@ namespace BECore::Mahjong {
         return {level, level, level, level};
     }
 
+    inline constexpr char kLevelsSeparator = ',';
+
+    /// The four levels as a save writes them: `LevelText` of each, seat 0 first ("5,2,6,10").
+    [[nodiscard]] inline String LevelsText(const SeatLevels& levels) {
+        String text;
+        for (size_t seat = 0; seat < levels.size(); ++seat) {
+            if (seat > 0) {
+                text.push_back(kLevelsSeparator);
+            }
+            const StringView number = LevelText(levels[seat]);
+            text.append(number.data(), number.size());
+        }
+        return text;
+    }
+
+    /// The levels of a `LevelsText`, or nothing when it is not exactly four numbers 1..10.
+    [[nodiscard]] inline Optional<SeatLevels> ParseLevelsText(StringView text) {
+        SeatLevels levels = UniformLevels(kDefaultLevel);
+        for (size_t seat = 0; seat < levels.size(); ++seat) {
+            const bool last = seat + 1 == levels.size();
+            const size_t end = text.find(kLevelsSeparator);
+            if ((end == StringView::npos) != last) {
+                return std::nullopt;
+            }
+            const Optional<ComputerLevel> level = TryParseLevel(text.substr(0, end));
+            if (!level) {
+                return std::nullopt;
+            }
+            levels[seat] = *level;
+            text = last ? StringView() : text.substr(end + 1);
+        }
+        return levels;
+    }
+
     /// The base of a percentage: a roll is one `MahjongRng::Below(kPercentBase)` against the percent.
     inline constexpr int kPercentBase = 100;
 

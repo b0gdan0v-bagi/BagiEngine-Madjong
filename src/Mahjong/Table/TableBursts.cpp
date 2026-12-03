@@ -75,18 +75,21 @@ namespace BECore::Mahjong {
         return eastl::max(0, static_cast<int>(std::lround(static_cast<float>(baseCount) * strength)));
     }
 
+    int LastCopyIndex(const Vector<Tile>& concealed, Tile tile) noexcept {
+        for (int i = static_cast<int>(concealed.size()) - 1; i >= 0; --i) {
+            if (concealed[static_cast<size_t>(i)] == tile) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     int WinningTileIndex(const HandModel& hand) noexcept {
         const Optional<HandResult>& result = hand.Result();
         if (!result || result->kind != ResultKind::Win || !IsSeat(result->winner)) {
             return -1;
         }
-        const Vector<Tile>& concealed = hand.GetHand(result->winner).concealed;
-        for (int i = static_cast<int>(concealed.size()) - 1; i >= 0; --i) {
-            if (concealed[static_cast<size_t>(i)] == result->winningTile) {
-                return i;
-            }
-        }
-        return -1;
+        return LastCopyIndex(hand.GetHand(result->winner).concealed, result->winningTile);
     }
 
     Rect BurstPlace(const TableLayout& layout, const HandModel& hand, const TableEvent& event) {

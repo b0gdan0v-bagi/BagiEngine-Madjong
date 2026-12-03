@@ -6,6 +6,7 @@
 #include <BECore/Renderer/RendererManager.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/Scene/SceneManager.h>
+#include <BECore/Scene/SceneNode.h>
 #include <BECore/Text/FontAtlasLibrary.h>
 #include <BECore/Time/Time.h>
 #include <BECore/UI/UICanvasComponent.h>
@@ -80,6 +81,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);
         return model;
+    }
+
+    /// The node `Bursts` under the root of `scene`; empty when there is none, or no scene.
+    inline IntrusivePtr<SceneNode> BurstsNodeOf(Scene* scene) {
+        if (scene != nullptr) {
+            for (const auto& node : scene->GetRootNode().GetChildren()) {
+                if (node->GetName() == "Bursts"_intern) {
+                    return node;
+                }
+            }
+        }
+        return {};
     }
 
     /**

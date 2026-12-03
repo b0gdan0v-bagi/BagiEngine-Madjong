@@ -34,15 +34,10 @@ namespace BECore::Mahjong::Tests {
 
         /// The emitter on the child `name` of the node `Bursts`; null, and a failure, when the scene has none.
         ParticleEmitterComponent* EmitterOf(Scene* scene, const char* name) {
-            if (scene != nullptr) {
-                for (const auto& node : scene->GetRootNode().GetChildren()) {
-                    if (node->GetName() != "Bursts"_intern) {
-                        continue;
-                    }
-                    for (const auto& child : node->GetChildren()) {
-                        if (child->GetName() == PoolString::Intern(name)) {
-                            return child->GetComponent<ParticleEmitterComponent>().Get();
-                        }
+            if (const IntrusivePtr<SceneNode> bursts = BurstsNodeOf(scene)) {
+                for (const auto& child : bursts->GetChildren()) {
+                    if (child->GetName() == PoolString::Intern(name)) {
+                        return child->GetComponent<ParticleEmitterComponent>().Get();
                     }
                 }
             }
@@ -83,24 +78,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(Lap(model, "Nw Ew Ww"));
             EXPECT_TRUE(model.Discard(kSeat3, T(dragon)).has_value());
             EXPECT_EQ(model.GetPhase(), Phase::Claim);
-            return model;
-        }
-
-        FixedWallSpec HonoursSpec() {
-            FixedWallSpec spec;
-            spec.hands[kSeat0] = "Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw";
-            spec.hands[kSeat1] = "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m";
-            spec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m";
-            spec.hands[kSeat3] = "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m";
-            spec.live = "Gd Wd 1p 9s Nw";
-            return spec;
-        }
-
-        /// East, four pungs of honours less one tile, has declared and drawn the tile that wins: a limit hand.
-        HandModel AboutToWinTheLimit() {
-            HandModel model = MakeModel(HonoursSpec());
-            EXPECT_TRUE(model.Discard(kSeat0, T("Gd"), true).has_value());
-            EXPECT_TRUE(Lap(model, "Wd 1p 9s"));
             return model;
         }
 
@@ -167,7 +144,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The person at East wins the last hand and the match is settled; the standings are up.
         void WinTheMatch() {
-            ASSERT_NO_FATAL_FAILURE(StartLastHand(kDefaultSeatSetup, HonoursSpec(), {2000, 2000, 2000, 2000}));
+            ASSERT_NO_FATAL_FAILURE(StartLastHand(kDefaultSeatSetup, LimitHandSpec(), {2000, 2000, 2000, 2000}));
             Lay(AboutToWinTheLimit());
             Draw();
             EmitAction("MahjongWin");
@@ -329,7 +306,7 @@ namespace BECore::Mahjong::Tests {
         MatchLog log;
         played.session.SetLogSink(&log);
         FixedStart state;
-        state.deal = MakeFixedDeal(HonoursSpec());
+        state.deal = MakeFixedDeal(LimitHandSpec());
         state.scores = {2000, 2000, 2000, 2000};
         ASSERT_TRUE(played.session.StartMatch(MahjongSettings{}, kSessionSeed, kAllPeople, UniformLevels(kDefaultLevel), state).has_value());
         ASSERT_TRUE(played.session.PerformPerson(HandAction::MakeDiscard(T("Gd"), true)).has_value());
@@ -422,7 +399,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongBurstsTest, AMatchThatAComputerWonThrowsNone) {
         const SeatSetup seats = PersonAt(kSeat1);
-        ASSERT_NO_FATAL_FAILURE(StartLastHand(seats, HonoursSpec(), {2000, 2000, 2000, 2000}));
+        ASSERT_NO_FATAL_FAILURE(StartLastHand(seats, LimitHandSpec(), {2000, 2000, 2000, 2000}));
         Lay(AboutToWinTheLimit());
         Draw();
         ASSERT_TRUE(_game->GetMatch().Hand().Apply(kSeat0, HandAction::MakeDeclareWin()).has_value());
@@ -454,12 +431,7 @@ namespace BECore::Mahjong::Tests {
 
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
-        IntrusivePtr<SceneNode> bursts;
-        for (const auto& node : scene->GetRootNode().GetChildren()) {
-            if (node->GetName() == "Bursts"_intern) {
-                bursts = node;
-            }
-        }
+        const IntrusivePtr<SceneNode> bursts = BurstsNodeOf(scene);
         ASSERT_TRUE(bursts);
         scene->GetRootNode().RemoveChild(bursts.Get());
         Draw();

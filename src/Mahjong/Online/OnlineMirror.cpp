@@ -145,15 +145,7 @@ namespace BECore::Mahjong {
         }
         hand.result.reset();
         if (over) {
-            HandResult result;
-            result.kind = table.result->kind;
-            result.winner = table.result->winner;
-            result.winningTile = table.result->winningTile;
-            result.source = table.result->source;
-            result.from = table.result->from;
-            result.loose = table.result->loose;
-            result.lastLiveTile = table.result->lastLiveTile;
-            hand.result = result;
+            hand.result = HandResultOf(*table.result);
         } else if (hand.phase == Phase::Finished) {
             hand.result = HandResult{};
         }

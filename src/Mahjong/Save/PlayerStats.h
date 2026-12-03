@@ -209,7 +209,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] bool HasStats(const MahjongStatsSave& stats, StatsSource source) noexcept;
 
     /// The presets of one source added up.
-    [[nodiscard]] StatsTotals TotalsOverAll(const MahjongStatsSave& stats, StatsSource source = StatsSource::Device);
+    [[nodiscard]] StatsTotals TotalsOverAll(const MahjongStatsSave& stats, StatsSource source);
 
     /// Erases the numbers and the recent matches of both sources. **The cursors stay**: the running match goes on counting, and nothing
     /// erased comes back when `Continue` plays a hand again or a room shows its finished hand again.
