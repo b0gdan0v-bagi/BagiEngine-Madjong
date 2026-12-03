@@ -144,6 +144,7 @@ namespace BECore::Mahjong::Arena {
      * one-suit plan (`handPlan` is `kHandPlanOneSuit`) without `planMemory` and without a decide knob
      * (`planDecideGap`, `planDecideFrom`): the activity is read from the view alone, so a plan that a memory turns on would be missed
      * and a hand the player refuses once would be counted as a plan hand with no difference; the plan shanten is the one-suit plan's.
+     * For the same reason none with a plan search (`planSearchWorlds`).
      */
     [[nodiscard]] String ValidatePlanFailuresConfig(const PlanFailuresConfig& config);
 

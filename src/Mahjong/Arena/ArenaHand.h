@@ -22,6 +22,15 @@ namespace BECore::Mahjong::Arena {
     /// The four players of a hand, by seat.
     using ArenaPlayers = Array<ArenaPlayer, kSeatCount>;
 
+    /// What the plan search of one seat chose in a hand (`LevelProfile::planSearchWorlds`): nothing for a seat that never thought, so
+    /// for every seat without it.
+    struct SearchedPlans {
+        /// The plan of the seat's first thinking decision.
+        Optional<int> first;
+        /// Indexed by the plan (`kHandPlan...`): chosen at some thinking decision.
+        Array<bool, kHandPlanMax + 1> chosen{};
+    };
+
     /// What happened in one hand of the arena.
     struct HandRecord {
         ResultKind kind = ResultKind::Drawn;
@@ -44,6 +53,8 @@ namespace BECore::Mahjong::Arena {
         Array<bool, kSeatCount> declared{};
         /// The actions each seat chose.
         Array<int, kSeatCount> decisions{};
+        /// The plans of each seat's plan search; no report prints them.
+        Array<SearchedPlans, kSeatCount> searchedPlans{};
         /// Wall-clock time spent choosing; filled only when timing was asked for, the one field that is not a function of the arguments.
         Array<int64_t, kSeatCount> nanoseconds{};
         /// The slowest single decision of each seat, measured the same way (0 without timing).

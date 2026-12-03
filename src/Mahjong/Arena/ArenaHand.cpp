@@ -34,6 +34,19 @@ namespace BECore::Mahjong::Arena {
             }
         }
 
+        /// Adds the plan `player` follows by its search, if it has chosen one, to what the seat has chosen in the hand. The player's
+        /// plan changes only at a thinking decision, so asking after every decision of the seat misses none.
+        void NoteSearchedPlan(const ComputerPlayer& player, SearchedPlans& plans) {
+            const Optional<int> plan = player.SearchedPlan();
+            if (!plan.has_value()) {
+                return;
+            }
+            if (!plans.first.has_value()) {
+                plans.first = *plan;
+            }
+            plans.chosen[static_cast<size_t>(*plan)] = true;
+        }
+
         /// Runs `decide` in the zone of its kind of decision. The zone is around the whole call, so the clock that `decide` reads for
         /// `--time` never counts what the zone costs.
         template <typename TDecide>
@@ -134,6 +147,7 @@ namespace BECore::Mahjong::Arena {
             if (!action.has_value()) {
                 return std::unexpected(action.error());
             }
+            NoteSearchedPlan(computers[actor], record.searchedPlans[actor]);
             ++record.decisions[actor];
             const HandStatus applied = hand.Apply(actor, *action);
             if (!applied.has_value()) {

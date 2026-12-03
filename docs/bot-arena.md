@@ -90,6 +90,8 @@ decision of a hand; `planSearchFade` (0..100) is the percent of weight earlier r
 declarations and the one-suit target are the same, and `planSearchKeepChanged` (0..100, 0 = dropped) what they keep when one of those
 changed. `searchMargin` is the margin by which a plan has to beat speed. With `planSearchWorlds` above 0 the search chooses the plan, so
 `handPlan`, the other plan knobs but `planWorthMin` and `searchWorlds` are not read: `normal:planSearchWorlds=16,searchMargin=10`.
+An oracle takes no `planSearch*` knob; `--plan-failures`, and `--plan-study` with `--classes-at` above 0, refuse a player with
+`planSearchWorlds` above 0, since its plan is chosen by rollouts and cannot be read from the view.
 
 ## Rules
 

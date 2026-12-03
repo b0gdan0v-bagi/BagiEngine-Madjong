@@ -77,6 +77,12 @@ namespace BECore::Mahjong::Arena {
         EXPECT_FALSE(ValidatePlanFailuresConfig(ConfigOf(kLevelSeven, 0)).empty()) << "the bounds of the arena hold";
     }
 
+    TEST(ArenaPlanFailuresTest, AFocusWithAPlanSearchIsRefusedNamingTheKnob) {
+        const String error = ValidatePlanFailuresConfig(ConfigOf("7:planSearchWorlds=2"));
+        EXPECT_NE(error.find("planSearchWorlds"), String::npos) << error.c_str();
+        EXPECT_FALSE(RunPlanFailures(ConfigOf("7:planSearchWorlds=2")).has_value());
+    }
+
     TEST(ArenaPlanFailuresTest, TheComparatorIsTheFocusPlayerWithoutItsPlanAndWithTheSameWeights) {
         const ArenaPlayer focus = PlayerOfSpec(kLevelSeven);
         const ArenaPlayer comparator = ComparatorOf(focus);
