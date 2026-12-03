@@ -17,9 +17,9 @@ namespace BECore::Mahjong::Arena {
 
         using namespace ::BECore::Mahjong::Tests;
 
-        constexpr uint32_t kFirstSeed = 4000;
+        constexpr uint32_t kFirstSeed = 80000000;
         constexpr int kSeeds = 30000;
-        constexpr const char* kFocus = "normal:planSearchWorlds=16,searchMargin=10";
+        constexpr const char* kFocus = "normal:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256";
         constexpr const char* kLevelSix = "6";
 
         /// One seat's hand played by the focus player: what its search chose, whether its dealt tiles suit the one-suit plan, and its
