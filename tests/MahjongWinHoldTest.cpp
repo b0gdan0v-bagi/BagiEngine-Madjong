@@ -23,7 +23,7 @@ namespace BECore::Mahjong::Tests {
         /// Far more seeds than it takes for four computers to win a first hand
         constexpr int kResetSeeds = 20;
         /// Frames of the loop on demand in which whatever a change started has run out
-        constexpr int kRestFrames = 32;
+        constexpr int kRestFrames = 64;
 
     }  // namespace
 
@@ -97,6 +97,18 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ExpectHeld();
         ExpectHoldOf(kWinHoldSeconds);
+    }
+
+    TEST_F(MahjongWinHoldTest, TheHoldOfAWinOnADiscardCountsFromTheLandingOfTheTile) {
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, ContestedWindow()));
+        AdvanceTime(kTileFlightSeconds + kMargin);
+        Draw();
+        AdvanceTime(kComputerStepSeconds);
+        ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
+        ASSERT_EQ(Hand().Result()->source, WinSource::Discard);
+        Draw();
+        ExpectHoldOf(kTileFlightSeconds + kWinHoldSeconds);
     }
 
     TEST_F(MahjongWinHoldTest, TheSpeedOfTheTableScalesTheHold) {

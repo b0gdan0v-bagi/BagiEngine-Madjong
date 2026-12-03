@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshots of the Mahjong UI for a review: sixteen scenes in the window size of the run, into a folder outside the repository.
+"""Screenshots of the Mahjong UI for a review: seventeen scenes in the window size of the run, into a folder outside the repository.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before --window 720x1280
@@ -13,8 +13,8 @@ side is 640: 640x360 for the default window, 360x640 for the 720x1280 one; a sma
 09-online (the online panel: New game, then the Online button of Setup; the panel opens without a server, it only shows its menu page),
 10-setup-rules (New game with the Hong Kong rules chosen in the dropdown of Setup, its list closed again), 11-online-host (the form of a room to host:
 09-online, then the Host button of the panel's menu), 12-stats (the screen Statistics: Options, then its Statistics button) and the particle bursts, each in its middle: 13-burst-win (a person wins a limit hand, the score
-table still held back), 14-burst-dragon (a person claims a kong of the red dragon), 15-burst-kong (the person declares a concealed kong) and
-16-burst-confetti (a person wins the last hand of a match, over the standings).
+table still held back), 14-burst-dragon (a person claims a kong of the red dragon), 15-burst-kong (the person declares a concealed kong),
+16-burst-confetti (a person wins the last hand of a match, over the standings) and 17-burst-salute (13-burst-win a moment later, over the score table).
 A scene that needs a particular state (a claim window, a won hand, the cover) tries the seeds `--seed .. --seed + 29` and prints the seed it
 used; the bursts are set by `set_state` and played on the manual clock.
 
@@ -22,7 +22,7 @@ used; the bursts are set by `set_state` and played on the manual clock.
 
 `--scenes a,b` (names without the NN- prefix) takes only those scenes and writes **only the small copy**: the set of the todo loop
 (`.claude/rules/qa-project.md`) compares small pictures, and the file name `<NN>-<scene>-<W>x<H>.png` with the small size is the pairing key
-of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all sixteen scenes are written, both copies.
+of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all seventeen scenes are written, both copies.
 
 The game keeps its saves in a temporary folder of the run (`BAGI_MAHJONG_SAVE_DIR`, removed at the end), so no scene reads or changes the
 saves of the machine. The folder starts with a copy of `tests/golden/stats/stats.save`: the numbers the scene `stats` shows.
@@ -109,6 +109,7 @@ KONG_FRAMES = 2
 DRAGON_FRAMES = 3
 WIN_FRAMES = 4  # the burst is born in the first of them, and the score table is still held back after the last
 CONFETTI_FRAMES = 5
+SALUTE_FRAMES = 16  # past the hold of the score table and into the salute over it
 
 # Deals of `set_state` for the bursts. East draws the first live tile
 WINNING_DEAL = {  # East holds four pungs of honours less one tile, declares and draws it on its second turn (`WINNING_DISCARDS` lead there)
@@ -208,6 +209,14 @@ def burst_win(client: BagiControlClient, seed: int) -> str:
     pass_frames(client, WIN_FRAMES)
     check(get_state(client)["phase"] == "hand_over", "the winning hand did not end")
     check(not canvas_visible(client.call("ui_tree"), "HandOver"), "the score table is up in the middle of the burst of the win")
+    return f"seed {seed}"
+
+
+def burst_salute(client: BagiControlClient, seed: int) -> str:
+    reach_the_win(client, seed)
+    client.call("perform_action", {"type": "win"})
+    pass_frames(client, SALUTE_FRAMES)
+    check(canvas_visible(client.call("ui_tree"), "HandOver"), "the score table is not shown under the salute")
     return f"seed {seed}"
 
 
@@ -421,6 +430,7 @@ SCENES = [
     ("14-burst-dragon", burst_dragon),
     ("15-burst-kong", burst_kong),
     ("16-burst-confetti", burst_confetti),
+    ("17-burst-salute", burst_salute),
 ]
 
 
@@ -600,7 +610,7 @@ def main() -> int:
     parser.add_argument("--safe-area", type=parse_safe_area, default=None, metavar="T,R,B,L",
                         help="the insets of the window in window units, as a phone has them (default none)")
     parser.add_argument("--scenes", default=None, metavar="a,b",
-                        help="only these scenes (names without the NN- prefix), only the small copy; default all sixteen, both copies")
+                        help="only these scenes (names without the NN- prefix), only the small copy; default all seventeen, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
     parser.add_argument("--seed", type=int, default=1, help="the first seed (scenes that need a state search from here)")
     args = parser.parse_args()

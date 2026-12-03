@@ -889,7 +889,9 @@ namespace BECore::Mahjong {
         const bool won = eastl::any_of(batch.events.begin(), batch.events.end(), [](const TableEvent& event) { return event.kind == TableEventKind::Win; });
         // The tutorial keeps the pace of its script, whose step on the score table points at the plate
         if (won && _winHoldSeconds > 0.0f && !game.IsTutorialOpen()) {
-            HoldScoreTable(game, _winHoldSeconds);
+            // Counted from the landing: a tile won on a discard still flies to the hand
+            const bool flies = game.GetMatch().Hand().Result()->source == WinSource::Discard;
+            HoldScoreTable(game, _winHoldSeconds + (flies ? _flightSeconds : 0.0f));
             // This is a draw: the update that asks for the frames of a running clock is already past
             CoreManager::GetFrameDemand().Request();
         }

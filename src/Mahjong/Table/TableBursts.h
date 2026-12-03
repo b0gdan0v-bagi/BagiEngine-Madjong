@@ -12,7 +12,7 @@ namespace BECore::Mahjong {
      * Which particle burst an event of the table gets, how strong and where. Pure: the effects themselves (colours, sizes, the count at
      * strength 1) are data of the scene. Strength is the one number that varies, and it scales the count of particles only.
      */
-    CORE_ENUM(BurstKind, uint8_t, Win, DragonRed, DragonGreen, DragonWhite, Kong, Confetti)
+    CORE_ENUM(BurstKind, uint8_t, Win, DragonRed, DragonGreen, DragonWhite, Kong, Salute, Confetti)
 
     /// A dragon kong is more of the same colour than a dragon pung.
     inline constexpr float kDragonKongStrength = 1.75f;
@@ -53,6 +53,12 @@ namespace BECore::Mahjong {
     /// The rectangle `event` of `hand` happened at in `layout`: the set, or the winning tile (all of the winner's hand when it has no
     /// slot). Empty when the layout holds neither, and for `MatchWon`, which has no place on the table (`ConfettiPoints`).
     [[nodiscard]] Rect BurstPlace(const TableLayout& layout, const HandModel& hand, const TableEvent& event);
+
+    inline constexpr size_t kSalutePointCount = 3;
+
+    /// The points the salute of a won hand starts from, over the score table: spread over the width of a view of this size. No event maps to
+    /// `BurstKind::Salute`: it follows the burst of a `Win`, as strong, when the score table opens.
+    [[nodiscard]] Array<Vec2, kSalutePointCount> SalutePoints(float viewWidth, float viewHeight) noexcept;
 
     inline constexpr size_t kConfettiPointCount = 5;
 

@@ -21,6 +21,7 @@ namespace BECore::Mahjong {
             static constexpr auto dragonGreen = "BurstDragonGreen"_intern;
             static constexpr auto dragonWhite = "BurstDragonWhite"_intern;
             static constexpr auto kong = "BurstKong"_intern;
+            static constexpr auto salute = "BurstSalute"_intern;
             static constexpr auto confetti0 = "Confetti0"_intern;
             static constexpr auto confetti1 = "Confetti1"_intern;
             static constexpr auto confetti2 = "Confetti2"_intern;
@@ -65,7 +66,7 @@ namespace BECore::Mahjong {
         FollowLayout(layout);
         TakeBatch(table->GetEventBatch());
         const MahjongGame* game = MahjongGame::GetActive();
-        if (_waiting.empty() || game == nullptr || game->IsTablePaused()) {
+        if ((_waiting.empty() && !_salute) || game == nullptr || game->IsTablePaused()) {
             return;
         }
         size_t kept = 0;
@@ -77,13 +78,19 @@ namespace BECore::Mahjong {
             }
         }
         _waiting.resize(kept);
+        if (_salute && !table->HandOverHeld()) {
+            for (const Vec2& point : SalutePoints(layout.viewWidth, layout.viewHeight)) {
+                FireEmitter(static_cast<size_t>(BurstKind::Salute), point, *_salute);
+            }
+            _salute.reset();
+        }
     }
 
     void MahjongBurstsComponent::FindEmitters() {
         _emittersSought = true;
         // By `BurstKind` up to `Confetti`, then one for each colour of the confetti
-        const PoolString names[] = {EmitterNodes::win,       EmitterNodes::dragonRed, EmitterNodes::dragonGreen, EmitterNodes::dragonWhite, EmitterNodes::kong,
-                                    EmitterNodes::confetti0, EmitterNodes::confetti1, EmitterNodes::confetti2,   EmitterNodes::confetti3};
+        const PoolString names[] = {EmitterNodes::win,    EmitterNodes::dragonRed, EmitterNodes::dragonGreen, EmitterNodes::dragonWhite, EmitterNodes::kong,
+                                    EmitterNodes::salute, EmitterNodes::confetti0, EmitterNodes::confetti1,   EmitterNodes::confetti2,   EmitterNodes::confetti3};
         static_assert(std::size(names) == kEmitterCount);
         for (size_t i = 0; i < kEmitterCount; ++i) {
             for (const auto& child : GetNode().GetChildren()) {
@@ -122,6 +129,7 @@ namespace BECore::Mahjong {
         if (batch.newTable) {
             ClearEmitters();
             _waiting.clear();
+            _salute.reset();
         }
         for (const TableEvent& event : batch.events) {
             // Whether an event has a burst depends on neither the viewer nor the strength: both are asked when it fires
@@ -144,6 +152,10 @@ namespace BECore::Mahjong {
                 }
             }
             return;
+        }
+        // The tutorial's score table is read step by step
+        if (burst->kind == BurstKind::Win && !game.IsTutorialOpen()) {
+            _salute = burst->strength;
         }
         const Rect place = BurstPlace(layout, game.GetMatch().Hand(), event);
         if (!place.IsEmpty()) {

@@ -21,7 +21,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kEmitterNames[] = {"BurstWin", "BurstDragonRed", "BurstDragonGreen", "BurstDragonWhite", "BurstKong", "Confetti0", "Confetti1", "Confetti2", "Confetti3"};
+        constexpr const char* kEmitterNames[] = {"BurstWin", "BurstDragonRed", "BurstDragonGreen", "BurstDragonWhite", "BurstKong", "BurstSalute", "Confetti0", "Confetti1", "Confetti2", "Confetti3"};
         constexpr const char* kConfettiNames[] = {"Confetti0", "Confetti1", "Confetti2", "Confetti3"};
         /// What a place worked out here may differ from the one of the component by, in view units
         constexpr float kPlaceEpsilon = 0.01f;
@@ -240,6 +240,43 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(Live("BurstWin"), Count("BurstWin", SettledStrength()));
         ExpectBornAt("BurstWin", WinningTileRect(kSeat2));
+    }
+
+    TEST_F(MahjongBurstsTest, AWinSalutesOnceOverItsScoreTableWhenThatOpens) {
+        UseFlights();
+        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, AboutToWinTheLimit()));
+        AdvanceTime(kTileFlightSeconds + kPastMargin);
+        Draw();
+        ASSERT_TRUE(_game->GetMatch().Hand().Apply(kSeat0, HandAction::MakeDeclareWin()).has_value());
+        MarkChangedAndDraw();
+        ASSERT_GT(Live("BurstWin"), 0u);
+        AdvanceTime(kWinHoldSeconds - kPastMargin);
+        Draw();
+        ASSERT_TRUE(_table->HandOverHeld());
+        EXPECT_EQ(Live("BurstSalute"), 0u) << "the score table is not there yet";
+
+        AdvanceTime(2.0f * kPastMargin);
+        Draw();
+        ASSERT_TRUE(CanvasShown("HandOver"));
+        EXPECT_EQ(Live("BurstSalute"), kSalutePointCount * Count("BurstSalute", SettledStrength()));
+        AdvanceTime(kAllDead);
+        Draw();
+        Draw();
+        EXPECT_EQ(AllLive(), 0u) << "once";
+    }
+
+    TEST_F(MahjongBurstsTest, ANextHandBeforeTheScoreTableDropsTheSalute) {
+        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, AboutToWinTheLimit()));
+        ASSERT_TRUE(_game->GetMatch().Hand().Apply(kSeat0, HandAction::MakeDeclareWin()).has_value());
+        MarkChangedAndDraw();
+        ASSERT_TRUE(_table->HandOverHeld());
+        _game->Reset();
+        Draw();
+        AdvanceTime(kWinHoldSeconds + kPastMargin);
+        Draw();
+        EXPECT_EQ(Live("BurstSalute"), 0u);
     }
 
     TEST_F(MahjongBurstsTest, ADearerHandBurstsMoreAndTheLimitMostOfAll) {

@@ -4,7 +4,8 @@
   component, each child one emitter that the component fires at a place it takes from the layout, so the transforms say nothing. Every
   effect is one-shot, played only by the component and drawn as plain squares; burstCount is the count at strength 1 and maxParticles
   holds the largest request of its kind. The bursts of the table lie on layer 4, over the tiles and under
-  every canvas with words (the hints, the buttons, the HUD, the screens); the confetti of a won match lies on layer 27, over the standings and under Setup. A child inherits no layer.
+  every canvas with words (the hints, the buttons, the HUD, the screens); the salute of a won hand lies on layer 27, over the score
+  table, and so does the confetti of a won match, over the standings; both under Setup. A child inherits no layer.
   The colours are written here, as particles take no theme token, so they have to read on every theme.
 -->
 <node name="Bursts" layer="4" contentVersion="6">
@@ -82,6 +83,21 @@
             <color ease="CubicIn">
               <from r="196" g="232" b="255" a="230"/>
               <to r="196" g="232" b="255" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="BurstSalute" layer="27">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="30" maxParticles="720" seed="59" lifetimeMin="0.8" lifetimeMax="1.5" shape="Circle" shapeRadius="12" speedMin="80" speedMax="380" spread="360" gravityY="240" sizeJitter="0.4" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="15" to="4" ease="QuadIn"/>
+            <rotation from="0" to="240"/>
+            <color ease="CubicIn">
+              <from r="255" g="224" b="90" a="255"/>
+              <to r="255" g="140" b="20" a="0"/>
             </color>
           </effect>
         </component>

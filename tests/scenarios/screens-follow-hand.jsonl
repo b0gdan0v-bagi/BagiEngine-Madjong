@@ -14,7 +14,7 @@
 {"method": "perform_action", "params": {"type": "discard", "tile": "9s", "declareCalling": false}, "expect": {"versionStep": 1}}
 {"method": "perform_action", "params": {"type": "win"}, "expect": {"versionStep": 1}}
 {"method": "step", "params": {"frames": 2}, "note": "frames in which the scene reads the game"}
-{"method": "step", "params": {"frames": 5, "dt": 0.25}, "note": "past the hold of a won hand (kWinHoldSeconds, Table/UiPalette.h) and the show of the score table"}
+{"method": "step", "params": {"frames": 8, "dt": 0.25}, "note": "past the hold of a won hand (kWinHoldSeconds, Table/UiPalette.h) and the show of the score table"}
 {"method": "ui_tree", "expect": {"pointers": {"/canvases/12/node": "HandOver", "/canvases/12/visible": true}}, "note": "the winning hand shows the score table again"}
 {"method": "perform_action", "params": {"type": "next_hand"}, "expect": {"versionStep": 1}, "note": "the last hand was the last"}
 {"method": "step", "params": {"frames": 2}, "note": "frames in which the scene reads the game"}
