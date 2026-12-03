@@ -18,6 +18,42 @@ A match is read as the pairs of its seats. A seat is **counted** (it is in pairs
 - **At equal ratings one place is worth the same** whichever pair of places it is. Four accounts with one `K` give each other exactly what they take, before the rounding.
 - **Points beyond the order are not read:** a match won by far is a match won.
 
+## What counts
+
+`src/Mahjong/Online/RatingRule.h` is the rule the room server registers with Mahjong. The engine hands it every settled match (a room whose match is over, or a started room that is closed before that) with who held each seat from the start and where that person was at the end; the room game adds the rule preset, the length, the computers' level, whether the result is **decided**, the scores and, per seat, whether a computer played for it.
+
+**Decided** means the final points are fixed: the match is over, or its last hand is over and only the ready check over its score table is missing.
+
+| Seat at settlement | In the pairs | Stands | Its record |
+|--------------------|--------------|--------|------------|
+| a computer from the start | yes, at the rating of "Computers" | by its points | none |
+| a guest | no | - | none |
+| an account at the table, decided | yes | by its points | moves |
+| an account away or gone, decided, and no computer made a move for it in the last hand | yes | by its points | moves |
+| any other account away or gone | yes | **deserted:** below every seat that stayed, computers included | moves |
+| an account whose record cannot be read | no | - | left byte for byte |
+
+- **Leaving or closing the tab saves nothing,** in a finished match and in a room closed unfinished alike. The one forgiven case could not have changed the result: who goes from the last score table with its last hand played by itself.
+- **A computer's move** is a move of the hand that the room asked of the computer, for a player who is away or for one whose turn time ran out; its `next_hand` is no move of the hand. Only the last hand is read: a player who was away earlier and came back before the end is rated by place, whatever the computer did meanwhile.
+- **A guest in no pair** rather than at some assumed rating, which throwaway browser windows could be fed with.
+- An account at the table of a match that is not decided is not counted; the engine settles no such match.
+- **Nothing at all is stored** for a match with one account on two seats (the engine refuses the second one), with a result that does not read, or under rules or a length with no computer ratings.
+- A server that stops or restarts settles nothing.
+
+## The record
+
+`src/Mahjong/Online/RatingRecord.h` is the one reader and writer, for the server and the client. Per account:
+
+```json
+{"format":1,"last":{"change":8,"scores":[2300,2100,1900,1700]},"matches":4,"rating":1532}
+```
+
+`rating` is also the record's public `number`, which a room shows to its members; `matches` counts the rated matches; `last` is what the last of them did and its final points by seat, which name nobody and let a client tell that the change belongs to the match on its screen, also after a return. No history. An account with no rated match has no record, and a seat with no counted opponent leaves its record as it came. The text lives in a database: other keys or another meaning are a new `format` whose reader still reads this one.
+
+## Farming
+
+**The difference of ratings is the whole rule.** Winning all three pairs against opponents of one rating is worth `K * (1 - E)`, which rounds to 0 some 670 points above them at the settled `K`. Beating a weak computer over and over converges to the rating at which the player's true share of pairs against that level is expected; there is no further cap, per level or per day.
+
 ## Computers
 
 A computer seat of a room is an opponent with a fixed rating: that of its level under the room's rule preset and match length (`src/Mahjong/Online/ComputerRatings.h`). It is measured, not chosen, and a table of it costs nothing at run time. One scale for all presets was not taken: the same level can beat Normal by another margin under other rules and over more hands ("How far the presets lie from their mean" shows by how much).
@@ -165,3 +201,11 @@ For one scale for all presets, the mean column would be the number, and a preset
 | 16 | 6 | 1555 | -55 (no-one-suit) | +194 (hong-kong) |
 | 16 | 7 | 1566 | -43 (no-one-suit) | +194 (hong-kong) |
 | 16 | 8 | 1575 | -52 (no-one-suit) | +185 (hong-kong) |
+
+## Known limits
+
+- A player who expects to lose can stall in a room with no turn limit. The operator can forbid such rooms: a server turn limit together with a lower longest limit for hosts (`engine/tools/rooms/README.md`, `BAGI_ROOMS_TURN_LIMIT_MS` and `BAGI_ROOMS_MAX_HOST_TURN_LIMIT_MS`).
+- A losing room that somebody keeps open until the server is redeployed is rated for nobody.
+- The loss of a player who leaves is counted when the match is settled, not at the leave: their rating moves only then.
+- Several accounts of one person, or friends who agree, can feed each other.
+- A room with hints allowed is rated like any other, and a player who was away and came back keeps what the room's computer played for the seat.

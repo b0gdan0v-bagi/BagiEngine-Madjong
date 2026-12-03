@@ -14,6 +14,10 @@
 - **Test seams** `GetMatch()`, `AnnounceChange()` (moves the version so a position laid through `GetMatch()` reaches the clients) and `PlanDecisionOf()` are for tests, never for the server.
 - **The proof** is `tests/MahjongRoomsTest.cpp` with the judge `tests/MahjongRoomsJudge.h` (the schema of every text a client gets). A new key in a view is a change of the judge too, in C++ and in `tests/rooms_smoke.py` (ctest `BagiMahjongRoomSmoke`, the server end to end).
 
+## The rating
+
+`Rating` (the formula), `ComputerRatings`, `RatingRecord` (the one reader and writer of an account's record) and `RatingRule` (the engine's record rule over them; the contract: `engine/.claude/rules/rooms-records.md`). What counts and why: `docs/online-rating.md`. The rule runs on the storage's thread, so it reads constants only and loads nothing there (a rule preset by its code, never its file). `MahjongSeatedGame::WriteMatchResult` gives it `RatingMatchResult`, which goes to no client: no view carries a rating, which reaches a client in the engine's own messages.
+
 ## The client model
 
 `OnlineClient` owns one engine `RoomClient` (`engine/src/Modules/RoomClient/CLAUDE.md`) and turns it into what a screen reads. It knows no ImGui, scene, renderer, `MahjongGame` or `GameManager`. A component calls `Update()` once per frame and redraws when `Version()` moved. Files: `OnlineTable` (reading a view), `OnlineWire.h`, `OnlineWords` (codes to `online.*` keys), `OnlineSession`, `OnlineTurnClock`, `TextEntry`, `OnlineMirror` (the display copy), `OnlineScreens`, `OnlineServerUrl`.

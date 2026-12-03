@@ -5,6 +5,7 @@
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Online/MahjongSeatAnswers.h>
+#include <Mahjong/Online/RatingRule.h>
 
 namespace BECore::Mahjong {
 
@@ -124,6 +125,7 @@ namespace BECore::Mahjong {
         _matchSeed = matchSeed;
         _ready = {};
         _computers = {};
+        _computerPlayed = {};
         ++_version;
         return {};
     }
@@ -191,6 +193,10 @@ namespace BECore::Mahjong {
                     return Fail(GameControlErrors::kIllegalAction, Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
                 }
                 _ready = {};
+                // The flags of the last hand outlive the match: the rule reads them when it is settled
+                if (_match.GetPhase() != MatchPhase::Finished) {
+                    _computerPlayed = {};
+                }
                 for (Optional<ComputerPlayer>& player : _computers) {
                     if (player) {
                         player->StartHand();
@@ -238,6 +244,7 @@ namespace BECore::Mahjong {
         if (!chosen) {
             return false;
         }
+        _computerPlayed[static_cast<size_t>(seat)] = true;
         WriteAction(action, *chosen);
         return true;
     }
@@ -252,6 +259,30 @@ namespace BECore::Mahjong {
 
     bool MahjongSeatedGame::IsFinished() const {
         return _match.GetPhase() == MatchPhase::Finished;
+    }
+
+    bool MahjongSeatedGame::WriteMatchResult(JsonWriter& result) const {
+        if (_match.GetPhase() == MatchPhase::NotStarted) {
+            return false;
+        }
+        RatingMatchResult facts;
+        facts.rules = String(RulesNameOf(_match.GetSettings()));
+        facts.hands = _match.HandsTotal();
+        facts.level = LevelNumber(_level);
+        facts.decided = IsFinished();
+        facts.scores = _match.Scores();
+        facts.computerPlayed = _computerPlayed;
+        // Over the last score table only the ready check is missing, so who leaves before it changes nothing. Settled on a copy: the
+        // match itself stays where its seats see it
+        if (PhaseOfMatch(_match) == SessionPhase::HandOver) {
+            Match settled = _match;
+            if (settled.EndHand() && settled.GetPhase() == MatchPhase::Finished) {
+                facts.decided = true;
+                facts.scores = settled.Scores();
+            }
+        }
+        WriteRatingMatchResult(result, facts);
+        return true;
     }
 
     uint64_t MahjongSeatedGame::GetStateVersion() const {
