@@ -59,4 +59,5 @@ CMakeLists.txt text eol=lf
 *.pdb  binary
 *.spv  binary
 *.zip  binary
+*.save binary
 *.7z   binary

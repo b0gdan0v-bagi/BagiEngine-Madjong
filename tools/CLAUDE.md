@@ -4,6 +4,7 @@
 - `server/` — `main.cpp` of `BagiMahjongServer` (`src/Mahjong/Online/CLAUDE.md`) and the Railway IaC partial of the room service (`package-lock.json` is a copy of `web/`'s, only the name differs). Deploy: `docs/web.md`.
 - `ui_shots.py` — the UI scenes from `BagiMahjong --headless --control --manual-clock`, each as `<NN>-<scene>-<W>x<H>.png` plus a copy scaled to 640 on its longer side; options in `--help`.
   - `--out` must be outside any git work tree (the tool refuses one inside); pictures are never committed.
+  - The game saves into a temporary folder of the run that starts with a copy of `tests/golden/stats/stats.save`: the developer's saves are neither read nor written, and the statistics screen has numbers.
   - `--scenes a,b` writes **only the small copy**: the set of the todo loop (`.claude/rules/qa-project.md` maps node files to scenes); the small file name is the pairing key of `engine/tools/shots/shots.py diff`. Two runs of one build give byte-equal pictures.
   - `--density D`: names carry the picture size only, so use one label (folder) per density; the todo loop's set stays at 1. `--theme <id>` picks a theme through `Options` first; use one label per theme.
   - `--safe-area T,R,B,L` (window units, the order of `set_window`'s `safeArea`) gives the window a phone's insets by one `set_window` before the theme and the scenes; names carry no insets, so one label per set.

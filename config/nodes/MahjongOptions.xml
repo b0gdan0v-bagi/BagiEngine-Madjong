@@ -3,15 +3,19 @@
   The page of what a player sets once: a modal Screen canvas like Setup (ScaleWithScreen, minScale 0.6), hidden here, layer 31. The
   Options button of HudMenu (MahjongOptions) opens it over the table, which is paused meanwhile; Setup never shows it. MahjongHudComponent
   shows it exactly while MahjongGame::IsOptionsOpen(); Back (MahjongOptionsBack) closes it, and OptionsRules beside it (MahjongRules)
-  closes it and opens the pages of the rules, which have no button of their own on the HUD. OptionsPractice between them (MahjongPractice,
-  flex 1.5 for the longer word; hidden in a room) closes it and opens the practice mode. The rows are the shapes of the rows of Setup: the
+  closes it and opens the pages of the rules, which have no button of their own on the HUD. Between them OptionsPractice (MahjongPractice,
+  hidden in a room) closes it and opens the practice mode, and OptionsStats (MahjongStats) closes it and opens the screen Statistics
+  (nodes/MahjongStats.xml); both are flex 1.5 for the longer words. A canvas of at most 440 units wide cannot hold the four words in one
+  row: there OptionsStats hides and its twin OptionsStatsNarrow has the row StatsButtonRow of its own over ButtonRow, which takes height
+  from the rows. A narrow canvas has it to spare and a short wide one has not, so a wide canvas keeps one row.
+  The rows are the shapes of the rows of Setup: the
   language MahjongSetLanguage (value = the language id, variable language), the hints MahjongSetHints (value off, hints or coach, variable
   hintsChoice, published by MahjongHintsComponent; Coach includes the hints), the speed MahjongSetSpeed (value slow, normal or fast, variable
   speedChoice; the pace of the computers, the flights and the marks of a claim, at once), the theme MahjongSetTheme (value = a theme id of
   config/UIThemes.xml, one segment per theme, variable themeChoice; the colours of the whole game, at once). A row is a node edit: the plate's maximum height grows by 72 for it.
   The level is not here: each computer seat has its own on Setup.
   The page is a card like Setup (the skin of config/CLAUDE.md): the plate radius 16, the title band in the display font, each row a raised row of radius 8 with a border,
-  the segments the segment skin (regular weight), Rules (neutral) and Back (primary) the button skin in PT Sans bold. Nothing moved by it: the heights above are the same.
+  the segments the segment skin (regular weight), the buttons (neutral, Back primary) the button skin in PT Sans bold. Nothing moved by it: the heights above are the same.
   UploadRow, NicknameRow and NicknameNote are hidden here and MahjongUploadComponent shows them (and grows the plate's maxHeight by the maxHeight of each
   of the three and a gap each) only where the page can post, so the desktop page is the one above. UploadRow is the shape of a row of segments (action
   MahjongSetUpload, value on or off, variable uploadChoice, empty while the question of MahjongConsent is up; the words are the question's buttons), NicknameField
@@ -19,7 +23,7 @@
   units high the note is hidden (a word of 12 units does not fit its share of the height), on one of at most 440 wide so is the caption of UploadRow.
   The roomy shape (a canvas of 1280 x 720 units) is the anatomy of the modal screens: the plate is the safe area at most 448 high
   (32 padding + 48 title band + 4 x 64 rows + 64 ButtonRow + 6 x 8 spacing; BackGap is empty, so the 8 + 8 round it set the buttons 16 apart
-  from the rows) and the title, the rows and ButtonRow (Rules, Practice and Back) share its height by flex weights that come out at 48 / 64 (0.75 / 1) and stop
+  from the rows) and the title, the rows and ButtonRow (Rules, Practice, Statistics and Back) share its height by flex weights that come out at 48 / 64 (0.75 / 1) and stop
   growing there (maxHeight). A row has no vertical padding: its caption and its group are 87.5 % of its height and centred, which
   is the 4 padding round a 56 segment of a row of 64. The variant for a canvas of at most 360 units high hides the Title;
   the variant for a canvas of at most 440 units wide takes the whole safe width for the plate and narrows the caption of
@@ -198,6 +202,16 @@
               </components>
             </element>
             <element type="UIElement" name="BackGap" height="0" />
+            <element type="UIStack" name="StatsButtonRow" flex="1" maxHeight="64" direction="Horizontal" crossAlign="Stretch" visible="false">
+              <children>
+                <element type="UIElement" name="OptionsStatsNarrow" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.statistics}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStats"/>
+                  </components>
+                </element>
+              </children>
+            </element>
             <element type="UIStack" name="ButtonRow" flex="1" maxHeight="64" direction="Horizontal" spacing="8" crossAlign="Stretch">
               <children>
                 <element type="UIElement" name="OptionsRules" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
@@ -210,6 +224,12 @@
                   <components>
                     <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.practice}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
                     <component type="UIInputClicker" action="MahjongPractice"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="OptionsStats" flex="1.5" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.statistics}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStats"/>
                   </components>
                 </element>
                 <element type="UIElement" name="Back" flex="1" fontSize="28" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
@@ -242,6 +262,8 @@
             <set element="SpeedCaption" visible="false" />
             <set element="ThemeCaption" visible="false" />
             <set element="UploadCaption" visible="false" />
+            <set element="OptionsStats" visible="false" />
+            <set element="StatsButtonRow" visible="true" />
           </overrides>
         </variant>
       </variants>

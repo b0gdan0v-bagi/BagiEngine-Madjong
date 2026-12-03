@@ -73,7 +73,7 @@ namespace BECore::Mahjong {
      * The level is not set here: it is a choice of each computer seat on `Setup`.
      *
      * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). One
-     * press is one step on the topmost of: the review, the rules, `Options`, the offer of the tutorial, `Setup`, the practice, the
+     * press is one step on the topmost of: the review, the rules, `Statistics`, `Options`, the offer of the tutorial, `Setup`, the practice, the
      * tutorial, the score table or the standings, the hot-seat cover. A screen does what its button does: it closes (the rules from any
      * page, the practice back to the local table), the score table `NextHand`, the standings `NewGame`. The offer and the tutorial are
      * skipped (`MahjongTutorialComponent::RequestSkip`), applied at its update. The cover takes the press and stays, so no hand is shown.

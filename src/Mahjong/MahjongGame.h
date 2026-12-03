@@ -16,6 +16,7 @@
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/HandReview.h>
+#include <Mahjong/Table/StatsText.h>
 #include <Mahjong/TutorialTable.h>
 #include <Mahjong/UploadPrefs.h>
 
@@ -248,6 +249,7 @@ namespace BECore::Mahjong {
         }
         void OpenSetup() {
             _setupOpen = true;
+            _statsOpen = false;
             _practice.Close();
             _tutorial.Close();
         }
@@ -257,6 +259,7 @@ namespace BECore::Mahjong {
             _tutorialOfferDue = false;
             _setupOpen = false;
             _optionsOpen = false;
+            _statsOpen = false;
             _canContinue = false;  // whoever closes the panel has moved on from the offer
             _dealtUnseen = false;  // and sees the table, which can be played from here
         }
@@ -327,13 +330,32 @@ namespace BECore::Mahjong {
             _onlineOpen = false;
         }
 
-        /// Whether a modal panel covers the table: no click is taken, no computer steps, no hint is shown.
-        bool IsTablePaused() const {
-            return _setupOpen || _optionsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
+        /// Whether the screen `Statistics` (`Table/StatsText.h`) is open over the table. `OpenSetup()` and `CloseSetup()` close it, so every
+        /// new match, `Continue`, accepted control action and room's table do, and so do `OpenTutorial`, `Start()` and `Stop()`.
+        [[nodiscard]] bool IsStatsOpen() const {
+            return _statsOpen;
+        }
+        /// Opens it on its first page and closes `Options`, the rules and the review. False, and nothing changes, under `Setup` or the
+        /// online panel and in the practice or the tutorial.
+        bool OpenStats();
+        void CloseStats() {
+            _statsOpen = false;
+        }
+        /// What the screen is turned to, of use while `IsStatsOpen()`.
+        [[nodiscard]] StatsScreen& GetStatsScreen() {
+            return _statsScreen;
+        }
+        [[nodiscard]] const StatsScreen& GetStatsScreen() const {
+            return _statsScreen;
         }
 
-        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table and no tutorial, `Setup` and the
-        /// online panel closed.
+        /// Whether a modal panel covers the table: no click is taken, no computer steps, no hint is shown.
+        bool IsTablePaused() const {
+            return _setupOpen || _optionsOpen || _statsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
+        }
+
+        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table and no tutorial, `Setup`, the
+        /// screen `Statistics` and the online panel closed.
         [[nodiscard]] bool CanPractice() const;
         /// Puts a practice position on the table, from dealt positions of a seed from `std::random_device`, and closes `Options`, the rules
         /// and the review. False, and nothing changes, when `CanPractice()` is not true or a practice is open. `OpenSetup()` and
@@ -382,6 +404,27 @@ namespace BECore::Mahjong {
         /// Whether the guided hand is to be offered over the `Setup` that `Start()` opened: only with saves that are remembered (else the
         /// offer would return at every visit), until the offer is answered or the guided hand begun, and never once that `Setup` closed.
         [[nodiscard]] bool IsTutorialOfferDue() const;
+
+        /// The numbers of the matches of one person against computers on this machine (`Save/PlayerStats.h`; what counts:
+        /// `src/Mahjong/CLAUDE.md`, "Statistics"). `Start()` reads them from their slot, `FlushSave()` writes them when they moved.
+        [[nodiscard]] const MahjongStatsSave& GetStats() const {
+            return _stats;
+        }
+        /// Moves with every change of `GetStats()`.
+        [[nodiscard]] uint64_t StatsVersion() const {
+            return _statsVersion;
+        }
+        /// Erases the numbers and the recent matches; the match in progress goes on being counted.
+        void ResetStats();
+        /// The match in progress is counted no further, neither a later hand nor its end; the counted hands stay. Whatever changes the
+        /// match from outside the table (the control API, a cheat) calls it before it acts.
+        void ExcludeMatchFromStats() {
+            _statsId.clear();
+        }
+        /// What the date (`YYYY-MM-DD`) of a counted hand or match is read from, the local date until set: the seam of a test.
+        void SetStatsDate(MoveOnlyFunction<String()> date) {
+            _statsDate = eastl::move(date);
+        }
 
         /// The client of the online play, made on first use. It lives as long as the game, so the screens and the table of a room read the
         /// same one.
@@ -479,6 +522,16 @@ namespace BECore::Mahjong {
         static MahjongGame* GetActive();
 
     private:
+        /// The statistics' place in the log chain of the local session, between the recorder and the upload: no other session reaches it.
+        class StatsSink final : public IMatchLogSink {
+        public:
+            explicit StatsSink(MahjongGame& game) : _game(game) {}
+            void OnEvent(const MatchLogEvent& event) override;
+
+        private:
+            MahjongGame& _game;
+        };
+
         /// An empty table, or one without the language, is left alone.
         void ApplyLanguage() const;
         /// An empty table, or one without the theme, is left alone.
@@ -494,6 +547,18 @@ namespace BECore::Mahjong {
         /// The progress becomes what the slot holds, empty with none or a broken one.
         void ApplySavedTutorial();
         void WriteTutorialSave();
+        /// The statistics become what the slot holds, empty with none or a broken one.
+        void ApplySavedStats();
+        void WriteStatsSave();
+        /// The resumed match goes on being counted under the id its save holds, a hand that is over already included.
+        void ResumeStats(const String& statsId);
+        /// An event of the local session: a start ends the counting, a finished hand and an end are counted while the match has an id.
+        void FollowStats(const MatchLogEvent& event);
+        void CountStatsHand();
+        void CountStatsMatch();
+        /// The first person of the local session, the only one of a match that counts; `kNoSeat` with none.
+        [[nodiscard]] Seat StatsPerson() const;
+        [[nodiscard]] String StatsDate();
         /// Marks the slot to be written.
         void FollowOnlineSession();
         /// The panels over the table close; what is known of the `Setup` under them (the offer of `Continue`, `NothingToLose()`) stays.
@@ -527,9 +592,10 @@ namespace BECore::Mahjong {
         PoolString _language = PoolString::Intern(kDefaultLanguage);
         PoolString _theme = PoolString::Intern(kDefaultTheme);
         UploadPrefs _uploadPrefs;
-        MatchLogWriter _log;      // before _session: the session reports to it, so it goes last
-        MatchUploader _upload;    // forwards to _log
-        MatchRecorder _recorder;  // the session's sink; forwards to _upload
+        MatchLogWriter _log;          // before _session: the session reports to it, so it goes last
+        MatchUploader _upload;        // forwards to _log
+        StatsSink _statsSink{*this};  // forwards to _upload
+        MatchRecorder _recorder;      // the session's sink; forwards to _statsSink
         MatchSaveStore _store;
         SaveStorageState _storage = SaveStorageState::NotApplicable;  // `MatchSaveStorage()` at the last `Start()`
         uint64_t _savedCounter = 0;                                   // the recorder's counter at the last write of the match
@@ -569,6 +635,13 @@ namespace BECore::Mahjong {
         TutorialTable _tutorial;  // the fourth, unseen by the local one as well
         TutorialProgress _tutorialProgress;
         uint64_t _savedTutorialVersion = 0;  // the progress's version at the last write of its slot
+        MahjongStatsSave _stats;
+        String _statsId;  // the id under which the local match is counted, empty: it does not count
+        uint64_t _statsVersion = 0;
+        uint64_t _savedStatsVersion = 0;  // `_statsVersion` at the last write of the slot
+        MoveOnlyFunction<String()> _statsDate;
+        bool _statsOpen = false;
+        StatsScreen _statsScreen;
         bool _tutorialOfferDue = false;
     };
 

@@ -29,6 +29,7 @@ namespace BECore::Mahjong {
     inline constexpr StringView kPrefsLiveSlot = "settings-live";
     inline constexpr StringView kOnlineSlot = "online";
     inline constexpr StringView kTutorialSlot = "tutorial";
+    inline constexpr StringView kStatsSlot = "stats";
 
     /// A sanity cap on what is parsed, far above a 16-hand match
     inline constexpr size_t kMaxSavedEvents = 50000;
@@ -37,17 +38,19 @@ namespace BECore::Mahjong {
      * @brief The match in progress as the text of `MatchSaveText`: a log, not the table (`src/Mahjong/Save/CLAUDE.md`, "What is stored").
      *
      * `uploadId` is the id the match has in the tester upload at the time of the write, so a match continued after a reload goes on under
-     * it; empty when the match is not uploaded and in a file of a build before the field (a new field needs no version). The reader of
-     * the slot does not check it: the game does (`IsValidMatchId`).
+     * it; empty when the match is not uploaded. `statsId` is the id under which the match is counted in the statistics
+     * (`PlayerStats.h`), empty when it does not count. A file of a build before either field reads it empty (a new field needs no
+     * version). The reader of the slot checks neither: the game does (`IsValidMatchId`).
      */
     struct MahjongMatchSave {
         BE_CLASS(MahjongMatchSave)
 
         BE_REFLECT_FIELD String log;
         BE_REFLECT_FIELD String uploadId;
+        BE_REFLECT_FIELD String statsId;
 
         bool operator==(const MahjongMatchSave& other) const {
-            return log == other.log && uploadId == other.uploadId;
+            return log == other.log && uploadId == other.uploadId && statsId == other.statsId;
         }
     };
 
@@ -149,6 +152,12 @@ namespace BECore::Mahjong {
 
     /// Whether @p later goes on from @p base: it begins with every event of @p base (`MatchLogEvent::operator==`), equal lists included.
     [[nodiscard]] bool ContinuesSavedMatch(const Vector<MatchLogEvent>& base, const Vector<MatchLogEvent>& later);
+
+    /// The four levels as a save writes them: `LevelText` of each, seat 0 first ("5,2,6,10").
+    [[nodiscard]] String LevelsText(const SeatLevels& levels);
+
+    /// The levels of a `LevelsText`, or nothing when it is not exactly four numbers 1..10.
+    [[nodiscard]] Optional<SeatLevels> ParseLevelsText(StringView text);
 
     /// `coach` implies `hintsOn`.
     [[nodiscard]] MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, const SeatLevels& levels, AnimationSpeed speed = kDefaultAnimationSpeed,

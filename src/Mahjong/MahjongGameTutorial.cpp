@@ -23,6 +23,7 @@ namespace BECore::Mahjong {
         _tutorialOfferDue = false;
         _practice.Close();
         CloseOptions();
+        CloseStats();
         CloseRules();
         CloseReview();
         CloseOnline();

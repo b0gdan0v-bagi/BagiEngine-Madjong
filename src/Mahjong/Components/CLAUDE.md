@@ -7,6 +7,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - `MahjongHintsComponent` (node `Hints`): a pointer target above the table that **only watches**: it sees a press first (a shown note is cleared before the discard that makes the next one) and takes none.
 - `MahjongUploadComponent` (node `Consent`): the glue of the tester upload (`../CLAUDE.md`, "Upload sink"). **Runs only where the page can post**, else does nothing (no screen, no file). Its first frame loads `upload.txt`, then sets the sink, the consent and the origin, in that order, then `Apply` and the take-over `game.ResumeUpload()` (`../CLAUDE.md`, "Upload buffer"); the modal question is up exactly while the consent is `Unasked`; the destructor flushes the sink.
 - `MahjongOnlineComponent` (node `Online`): the online panel and the client, once per frame (`Online/CLAUDE.md`, "The screens"). Its pad also types the tester's nickname. Escape is its own while `IsOnlineOpen()` or the pad is up.
+- `MahjongStatsComponent` (node `Stats`): the screen `Statistics` (`../Table/StatsText.h`) behind a button of `Options`, which exists twice there (`OptionsStats`, and `OptionsStatsNarrow` on a narrow canvas; one action). Erasing asks first; its `Back` and the HUD's Escape take the question down before they close the screen.
 - `MahjongTutorialComponent` (node `TutorialScreen`): the host of the engine's tutorial runner ("The tutorial" below).
 
 ## Rules for every component

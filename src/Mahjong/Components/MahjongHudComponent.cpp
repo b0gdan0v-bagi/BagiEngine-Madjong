@@ -144,7 +144,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, Practice, Tutorial, HandOver, Standings, Cover)
+        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Stats, Options, Setup, Practice, Tutorial, HandOver, Standings, Cover)
 
         /// The screen the next Escape or Back goes to, the topmost by the layers of the node files; the online pages are not the HUD's.
         BackScreen TopBackScreen(const MahjongGame& game) {
@@ -153,6 +153,9 @@ namespace BECore::Mahjong {
             }
             if (game.IsRulesOpen()) {
                 return BackScreen::Rules;
+            }
+            if (game.IsStatsOpen()) {
+                return BackScreen::Stats;
             }
             if (game.IsOptionsOpen()) {
                 return BackScreen::Options;
@@ -873,6 +876,11 @@ namespace BECore::Mahjong {
             case BackScreen::Rules:
                 game->CloseRules();
                 break;
+            case BackScreen::Stats:
+                if (!game->GetStatsScreen().CancelReset()) {
+                    game->CloseStats();
+                }
+                break;
             case BackScreen::Options:
                 game->CloseOptions();
                 break;
@@ -960,8 +968,8 @@ namespace BECore::Mahjong {
             return;
         }
         if (action == kOptionsAction) {
-            // Under `Setup`, behind the rules and in the practice the button cannot be pressed: such an event is out of date
-            if (!game->IsSetupOpen() && !game->IsRulesOpen() && !game->IsPracticeOpen()) {
+            // Under `Setup`, behind the rules or the statistics and in the practice the button cannot be pressed: such an event is out of date
+            if (!game->IsSetupOpen() && !game->IsRulesOpen() && !game->IsStatsOpen() && !game->IsPracticeOpen()) {
                 game->OpenOptions();
             }
             return;

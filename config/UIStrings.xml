@@ -421,6 +421,40 @@
         <string key="options.nickname" text="Nickname"/>
         <string key="options.nicknameNote" text="Sent with your matches"/>
         <string key="options.nicknameNone" text="none"/>
+        <string key="options.statistics" text="Statistics"/>
+        <string key="stats.title.matches" text="Matches"/>
+        <string key="stats.title.hands" text="Hands"/>
+        <string key="stats.title.best" text="Best hand"/>
+        <string key="stats.title.recent" text="Recent matches"/>
+        <string key="stats.filter.all" text="All rules"/>
+        <string key="stats.pager" text="Page {n} of {total}"/>
+        <string key="stats.row.matches" text="Matches played"/>
+        <string key="stats.row.first" text="1st place"/>
+        <string key="stats.row.second" text="2nd place"/>
+        <string key="stats.row.third" text="3rd place"/>
+        <string key="stats.row.fourth" text="4th place"/>
+        <string key="stats.row.meanScore" text="Average score"/>
+        <string key="stats.row.hands" text="Hands played"/>
+        <string key="stats.row.won" text="Won"/>
+        <string key="stats.row.givenAway" text="Given away"/>
+        <string key="stats.row.drawn" text="Drawn"/>
+        <string key="stats.row.meanWon" text="Average winning hand"/>
+        <string key="stats.row.score" text="Score"/>
+        <string key="stats.row.rules" text="Rules"/>
+        <string key="stats.row.date" text="Date"/>
+        <string key="stats.value.share" text="{count} ({percent}%)"/>
+        <string key="stats.value.fan" text="{score} ({fan} fan)"/>
+        <string key="stats.recent.head" text="{date}, {rules}"/>
+        <string key="stats.recent.place" text="Place: {place}"/>
+        <string key="stats.recent.levels" text="Levels: {levels}"/>
+        <string key="stats.empty" text="Nothing counted yet"/>
+        <string key="stats.noBest" text="No hand won yet"/>
+        <string key="stats.noRecent" text="No match finished yet"/>
+        <string key="stats.reset" text="Reset"/>
+        <string key="stats.back" text="Back"/>
+        <string key="stats.confirm.question" text="Erase all statistics on this device?"/>
+        <string key="stats.confirm.erase" text="Erase"/>
+        <string key="stats.confirm.cancel" text="Cancel"/>
         <string key="upload.field.nickname" text="Nickname"/>
         <string key="move.discard" text="{seat} discarded {tile}"/>
         <string key="move.discardCalling" text="{seat} discarded {tile} and declared a ready hand"/>
@@ -926,6 +960,40 @@
         <string key="options.nickname" text="Ник"/>
         <string key="options.nicknameNote" text="Уходит вместе с матчами"/>
         <string key="options.nicknameNone" text="нет"/>
+        <string key="options.statistics" text="Статистика"/>
+        <string key="stats.title.matches" text="Матчи"/>
+        <string key="stats.title.hands" text="Раздачи"/>
+        <string key="stats.title.best" text="Лучшая рука"/>
+        <string key="stats.title.recent" text="Последние матчи"/>
+        <string key="stats.filter.all" text="Все правила"/>
+        <string key="stats.pager" text="Страница {n} из {total}"/>
+        <string key="stats.row.matches" text="Сыграно матчей"/>
+        <string key="stats.row.first" text="1-е место"/>
+        <string key="stats.row.second" text="2-е место"/>
+        <string key="stats.row.third" text="3-е место"/>
+        <string key="stats.row.fourth" text="4-е место"/>
+        <string key="stats.row.meanScore" text="Средний счёт"/>
+        <string key="stats.row.hands" text="Сыграно раздач"/>
+        <string key="stats.row.won" text="Выиграно"/>
+        <string key="stats.row.givenAway" text="Отдано соперникам"/>
+        <string key="stats.row.drawn" text="Ничьих"/>
+        <string key="stats.row.meanWon" text="Средняя за победу"/>
+        <string key="stats.row.score" text="Очки"/>
+        <string key="stats.row.rules" text="Правила"/>
+        <string key="stats.row.date" text="Дата"/>
+        <string key="stats.value.share" text="{count} ({percent}%)"/>
+        <string key="stats.value.fan" text="{score} ({fan} фан)"/>
+        <string key="stats.recent.head" text="{date}, {rules}"/>
+        <string key="stats.recent.place" text="Место: {place}"/>
+        <string key="stats.recent.levels" text="Уровни: {levels}"/>
+        <string key="stats.empty" text="Пока нечего считать"/>
+        <string key="stats.noBest" text="Выигранных рук пока нет"/>
+        <string key="stats.noRecent" text="Законченных матчей пока нет"/>
+        <string key="stats.reset" text="Очистить"/>
+        <string key="stats.back" text="Назад"/>
+        <string key="stats.confirm.question" text="Стереть всю статистику на этом устройстве?"/>
+        <string key="stats.confirm.erase" text="Стереть"/>
+        <string key="stats.confirm.cancel" text="Отмена"/>
         <string key="upload.field.nickname" text="Ник"/>
         <string key="move.discard" text="{seat} сбросило {tile}"/>
         <string key="move.discardCalling" text="{seat} сбросило {tile} и объявило заявку"/>

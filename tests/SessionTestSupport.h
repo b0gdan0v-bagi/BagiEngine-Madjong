@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/TableSession.h>
 #include <gtest/gtest.h>
 
@@ -24,6 +25,23 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;
         return settings;
+    }
+
+    /// One step of a hand in progress: a computer's own, or a person's chosen by @p standIn.
+    inline void PlayStepWithStandIn(TableSession& session, const Match& match, ComputerPlayer& standIn) {
+        if (session.ActorIsPerson()) {
+            ASSERT_TRUE(session.PerformPerson(standIn.Choose(MakeTableView(match.Hand(), session.Actor()))).has_value());
+        } else {
+            ASSERT_TRUE(session.StepComputer().has_value());
+        }
+    }
+
+    /// `PlayStepWithStandIn` until the hand is over.
+    inline void PlayHandWithStandIn(TableSession& session, const Match& match, ComputerPlayer& standIn) {
+        for (int step = 0; session.GetPhase() == SessionPhase::Playing; ++step) {
+            ASSERT_LT(step, kSessionActionLimit) << "the hand does not end";
+            ASSERT_NO_FATAL_FAILURE(PlayStepWithStandIn(session, match, standIn));
+        }
     }
 
     /// A match and its session. The calls assert: wrap them in `ASSERT_NO_FATAL_FAILURE`.

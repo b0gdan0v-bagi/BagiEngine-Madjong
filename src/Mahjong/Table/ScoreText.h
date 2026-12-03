@@ -91,6 +91,13 @@ namespace BECore::Mahjong {
     [[nodiscard]] ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who,
                                               const PlayerHand* winnerHand = nullptr, const MahjongSettings& settings = MahjongSettings{});
 
+    /**
+     * @brief The winning hand as it is shown: the melds as laid, then the concealed tiles, the winning tile last; at most `kMaxWinningTiles`.
+     *
+     * Tiles @p hand does not know (a display hand in a room) are left out; with no hand only `result.winningTile`.
+     */
+    [[nodiscard]] Vector<Tile> WinningTilesOf(const HandResult& result, const PlayerHand* hand);
+
     /// The standings of a match: equal points share a place and keep the seat order. The seats carry no wind (the match is over).
     [[nodiscard]] StandingsTable FormatStandings(const UIStrings& strings, const Match& match, const SeatWho& who);
 

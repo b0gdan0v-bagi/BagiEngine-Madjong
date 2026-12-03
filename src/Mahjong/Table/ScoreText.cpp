@@ -39,43 +39,6 @@ namespace BECore::Mahjong {
 
         constexpr Array<StringView, 5> kColumnKeys{"handover.col.seat", "handover.col.wind", "handover.col.hand", "handover.col.change", "handover.col.total"};
 
-        Vector<Tile> WinningTilesOf(const HandResult& result, const PlayerHand* hand) {
-            Vector<Tile> tiles;
-            if (hand == nullptr) {
-                if (result.winningTile.IsValid()) {
-                    tiles.push_back(result.winningTile);
-                }
-                return tiles;
-            }
-            tiles.reserve(kMaxWinningTiles);
-            for (const Meld& meld : hand->melds) {
-                const int count = MeldTileCount(meld.kind);
-                for (int part = 0; part < count; ++part) {
-                    if (const Tile tile = MeldTileAt(meld, part); tile.IsValid()) {
-                        tiles.push_back(tile);
-                    }
-                }
-            }
-            bool skipped = !result.winningTile.IsValid();  // the winning tile has its own place at the end: leave one copy out here
-            for (const Tile tile : hand->concealed) {
-                if (!tile.IsValid()) {
-                    continue;
-                }
-                if (!skipped && tile == result.winningTile) {
-                    skipped = true;
-                    continue;
-                }
-                tiles.push_back(tile);
-            }
-            if (result.winningTile.IsValid()) {
-                tiles.push_back(result.winningTile);
-            }
-            if (tiles.size() > static_cast<size_t>(kMaxWinningTiles)) {
-                tiles.resize(kMaxWinningTiles);
-            }
-            return tiles;
-        }
-
         /// 2^doubles, kept inside a 64-bit number; the clamp only matters for made-up input (a real score saturates at INT_MAX first).
         int64_t Multiplier(int doubles) noexcept {
             constexpr int kMostDoubles = 40;
@@ -172,6 +135,43 @@ namespace BECore::Mahjong {
         }
         const String points = Format("{}", line.points);
         return Tr(strings, "score.points", {{"name", text}, {"points", points}});
+    }
+
+    Vector<Tile> WinningTilesOf(const HandResult& result, const PlayerHand* hand) {
+        Vector<Tile> tiles;
+        if (hand == nullptr) {
+            if (result.winningTile.IsValid()) {
+                tiles.push_back(result.winningTile);
+            }
+            return tiles;
+        }
+        tiles.reserve(kMaxWinningTiles);
+        for (const Meld& meld : hand->melds) {
+            const int count = MeldTileCount(meld.kind);
+            for (int part = 0; part < count; ++part) {
+                if (const Tile tile = MeldTileAt(meld, part); tile.IsValid()) {
+                    tiles.push_back(tile);
+                }
+            }
+        }
+        bool skipped = !result.winningTile.IsValid();  // the winning tile has its own place at the end: leave one copy out here
+        for (const Tile tile : hand->concealed) {
+            if (!tile.IsValid()) {
+                continue;
+            }
+            if (!skipped && tile == result.winningTile) {
+                skipped = true;
+                continue;
+            }
+            tiles.push_back(tile);
+        }
+        if (result.winningTile.IsValid()) {
+            tiles.push_back(result.winningTile);
+        }
+        if (tiles.size() > static_cast<size_t>(kMaxWinningTiles)) {
+            tiles.resize(kMaxWinningTiles);
+        }
+        return tiles;
     }
 
     ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who, const PlayerHand* winnerHand,

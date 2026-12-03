@@ -291,6 +291,13 @@ namespace BECore::Mahjong::Tests {
         _game->OpenOptions();
         Frame();
         ExpectFitsThePhones("Options", "with the rows of the upload");
+
+        ASSERT_TRUE(_game->OpenStats());
+        Frame();
+        ExpectFitsThePhones("Stats", "the first page");
+        _game->GetStatsScreen().StepPage(_game->GetStats(), static_cast<int>(StatsSection::BestHand));
+        Frame();
+        ExpectFitsThePhones("Stats", "the best hand");
     }
 
     TEST_F(MahjongDenseScreensTest, ThePagesOfTheOnlinePanelFitTheSmallPhoneWindows) {

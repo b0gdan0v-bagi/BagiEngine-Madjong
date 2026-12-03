@@ -222,7 +222,10 @@ namespace BECore::Mahjong::Tests {
         _game->OpenOptions();
         DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("Options")); });
 
-        _game->CloseOptions();
+        ASSERT_TRUE(_game->OpenStats());
+        DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("Stats")); });
+
+        _game->CloseStats();
         _game->OpenRules();
         DrawInEveryThemeAndLanguage([&](PoolString) { EXPECT_TRUE(CanvasShown("Rules")); });
 

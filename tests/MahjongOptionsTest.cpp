@@ -58,6 +58,9 @@ namespace BECore::Mahjong::Tests {
             return names;
         }
 
+        /// The button of the statistics is one of two elements, by the width of the canvas
+        constexpr const char* kStatsButtons[] = {"OptionsStats", "OptionsStatsNarrow"};
+
         constexpr float kRowPadding = 4.0f;
         /// The height of a row where the page has room (`MahjongOptions.xml`)
         constexpr float kRowHeight = 64.0f;
@@ -152,6 +155,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(ButtonAction(Element("Options", "OptionsRules")), "MahjongRules"_intern);
         ASSERT_TRUE(IsButton(Element("Options", "OptionsPractice")));
         EXPECT_EQ(ButtonAction(Element("Options", "OptionsPractice")), "MahjongPractice"_intern);
+        for (const char* name : kStatsButtons) {
+            ASSERT_TRUE(IsButton(Element("Options", name))) << name;
+            EXPECT_EQ(ButtonAction(Element("Options", name)), "MahjongStats"_intern) << name;
+        }
         EXPECT_EQ(ButtonAction(Element("HudMenu", "Options")), "MahjongOptions"_intern);
     }
 
@@ -184,6 +191,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Text("Title"), Tr(strings, "options.title").c_str());
             EXPECT_EQ(Text("Back"), Tr(strings, "options.back").c_str());
             EXPECT_EQ(Text("OptionsPractice"), Tr(strings, "options.practice").c_str());
+            EXPECT_EQ(Text("OptionsStats"), Tr(strings, "options.statistics").c_str());
             EXPECT_EQ(Text("LanguageCaption"), Tr(strings, "setup.language").c_str());
             EXPECT_EQ(Text("HintsCaption"), Tr(strings, "setup.hints").c_str());
             EXPECT_EQ(Text("HintsOff"), Tr(strings, "setup.off").c_str());
@@ -250,6 +258,18 @@ namespace BECore::Mahjong::Tests {
                         EXPECT_LE(control->rect.x + control->rect.w, plate->rect.x + plate->rect.w + 0.01f) << label << " " << name;
                         EXPECT_GE(std::min(control->rect.w, control->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name;
                     }
+                    int statisticsButtons = 0;
+                    for (const char* name : kStatsButtons) {
+                        const UIElement* control = Element("Options", name);
+                        ASSERT_NE(control, nullptr) << name;
+                        if (control->rect.IsEmpty()) {
+                            continue;
+                        }
+                        ++statisticsButtons;
+                        EXPECT_GE(std::min(control->rect.w, control->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name;
+                        EXPECT_LE(control->rect.y + control->rect.h, plate->rect.y + plate->rect.h + 0.01f) << label << " " << name;
+                    }
+                    EXPECT_EQ(statisticsButtons, 1) << label;
                     ++cases;
                 }
             }
@@ -313,13 +333,18 @@ namespace BECore::Mahjong::Tests {
         const UIElement* practice = Element("Options", "OptionsPractice");
         ASSERT_NE(practice, nullptr);
         EXPECT_EQ(practice->rect.h, kMainButtonHeight);
-        EXPECT_EQ(rules->rect.y, back->rect.y) << "Rules, Practice and Back are one row";
+        const UIElement* stats = Element("Options", "OptionsStats");
+        ASSERT_NE(stats, nullptr);
+        EXPECT_EQ(stats->rect.h, kMainButtonHeight);
+        EXPECT_EQ(rules->rect.y, back->rect.y) << "the buttons are one row";
         EXPECT_EQ(practice->rect.y, back->rect.y);
+        EXPECT_EQ(stats->rect.y, back->rect.y);
         EXPECT_EQ(rules->rect.x, plate.x + kModalPadding);
         EXPECT_NEAR(practice->rect.x, rules->rect.x + rules->rect.w + kModalGap, 0.01f);
-        EXPECT_NEAR(back->rect.x, practice->rect.x + practice->rect.w + kModalGap, 0.01f);
+        EXPECT_NEAR(stats->rect.x, practice->rect.x + practice->rect.w + kModalGap, 0.01f);
+        EXPECT_NEAR(back->rect.x, stats->rect.x + stats->rect.w + kModalGap, 0.01f);
         EXPECT_EQ(back->rect.x + back->rect.w, plate.x + plate.w - kModalPadding);
-        EXPECT_EQ(back->rect.y + back->rect.h, plate.y + plate.h - kModalPadding) << "the plate holds the row of Rules and Back and nothing more";
+        EXPECT_EQ(back->rect.y + back->rect.h, plate.y + plate.h - kModalPadding) << "the plate holds the row of the buttons and nothing more";
 
         // A canvas of 320 units (a 480 px window at the user scale 1.5): no title, narrower captions, the plate the whole safe width
         LayOutInWindow(*page, WindowOf(480.0f, 480.0f), CanvasScaleMode::ConstantPixelSize, 1.5f);
@@ -331,6 +356,9 @@ namespace BECore::Mahjong::Tests {
             EXPECT_GT(Require(Element("Options", row.row)).rect.h, 0.0f) << row.row << ": nothing but the title is dropped";
         }
         EXPECT_GT(Require(Element("Options", "Back")).rect.h, 0.0f);
+        EXPECT_TRUE(Require(Element("Options", "OptionsStats")).rect.IsEmpty());
+        const Rect& narrow = Require(Element("Options", "OptionsStatsNarrow")).rect;
+        EXPECT_LE(narrow.y + narrow.h, Require(Element("Options", "ButtonRow")).rect.y) << "the statistics have a row of their own over the buttons";
 
         // A canvas that is only narrow keeps the title
         LayOutInWindow(*page, WindowOf(480.0f, 853.0f), CanvasScaleMode::ConstantPixelSize, 1.5f);
@@ -360,7 +388,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(row->box.cornerRadius.topLeft, static_cast<float>(kCornerSmall)) << name;
             EXPECT_GT(row->box.borderWidth, 0.0f) << name << ": a raised row";
         }
-        for (const char* name : {"OptionsRules", "OptionsPractice", "Back"}) {
+        for (const char* name : {"OptionsRules", "OptionsPractice", "OptionsStats", "Back"}) {
             const UIElement* button = Element("Options", name);
             ASSERT_NE(button, nullptr) << name;
             EXPECT_EQ(button->box.cornerRadius.topLeft, static_cast<float>(kCornerMiddle)) << name;
@@ -368,6 +396,7 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_TRUE(SameColor(Require(Element("Options", "OptionsRules")).color, PaletteColor("neutral")));
         EXPECT_TRUE(SameColor(Require(Element("Options", "OptionsPractice")).color, PaletteColor("neutral")));
+        EXPECT_TRUE(SameColor(Require(Element("Options", "OptionsStats")).color, PaletteColor("neutral")));
         EXPECT_TRUE(SameColor(Require(Element("Options", "Back")).color, PaletteColor("primary")));
     }
 

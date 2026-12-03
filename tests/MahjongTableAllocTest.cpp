@@ -1,6 +1,8 @@
 #include <BECore/Clipboard/FakeClipboard.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
 #include <Common/AllocCheck.h>
+#include <Common/TempPath.h>
+#include <Common/TestFiles.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
@@ -8,6 +10,7 @@
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/RulesText.h>
@@ -1179,6 +1182,42 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(session.Version(), version) << "the pause of the computers is over";
         EXPECT_EQ(State().step, "others");
+    }
+
+    // ----- the screen Statistics, over the numbers of a saved slot -----
+
+    class MahjongStatsAllocTest : public MahjongTableAllocTest {
+    protected:
+        void SetUp() override {
+            _folder = BECore::Tests::TestTempDirectory("bagi-mahjong-stats-alloc");
+            BECore::Tests::MakeEmptyDirectory(_folder);
+            BECore::Tests::WriteFile(_folder / "stats.save", BECore::Tests::ReadFile(Path(__FILE__).Parent() / "golden" / "stats" / "stats.save"));
+            SetMatchSaveDirectory(_folder);
+            MahjongTableAllocTest::SetUp();
+        }
+
+        void TearDown() override {
+            MahjongTableAllocTest::TearDown();
+            SetMatchSaveDirectory(Path());
+            BECore::Tests::RemoveDirectory(_folder);
+        }
+
+        Path _folder;
+    };
+
+    TEST_F(MahjongStatsAllocTest, EveryPageOfTheStatisticsAndTheQuestionAllocateNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        _game->CloseSetup();
+        ASSERT_TRUE(_game->OpenStats());
+        for (const StatsSection section : EnumUtils<StatsSection>::Values()) {
+            SCOPED_TRACE(EnumUtils<StatsSection>::ToString(section).data());
+            Draw();
+            ExpectSteadyScreen("Stats", "Title");
+            _game->GetStatsScreen().StepPage(_game->GetStats(), 1);
+        }
+        _game->GetStatsScreen().AskReset(_game->GetStats());
+        Draw();
+        ExpectSteadyScreen("Stats", "StatsErase");
     }
 
 }  // namespace BECore::Mahjong::Tests

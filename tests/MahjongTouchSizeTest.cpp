@@ -538,7 +538,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Require(Element("Setup", "SeatsCaptionRow")).rect.IsEmpty()) << "the captions of the groups give their room to the rows here";
     }
 
-    TEST_F(MahjongTouchSizeTest, ThePageOptionsHasRulesPracticeAndBackInOneRowAndRulesGivesWayToThePagesOfTheRules) {
+    TEST_F(MahjongTouchSizeTest, TheButtonsOfThePageOptionsAreOneRowAndRulesGivesWayToThePagesOfTheRules) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->CloseSetup();
         Draw();
@@ -552,14 +552,26 @@ namespace BECore::Mahjong::Tests {
             LayOutInWindow(*options, window);
             const UIElement* rules = Element("Options", "OptionsRules");
             const UIElement* practice = Element("Options", "OptionsPractice");
+            const UIElement* stats = Element("Options", "OptionsStats");
             const UIElement* back = Element("Options", "Back");
             const UIElement* plate = Element("Options", "Plate");
-            ASSERT_TRUE(rules != nullptr && practice != nullptr && back != nullptr && plate != nullptr);
+            ASSERT_TRUE(rules != nullptr && practice != nullptr && stats != nullptr && back != nullptr && plate != nullptr);
+            const bool narrow = stats->rect.IsEmpty();  // then the statistics have a row of their own
+            if (narrow) {
+                stats = Element("Options", "OptionsStatsNarrow");
+                ASSERT_NE(stats, nullptr);
+                EXPECT_LE(stats->rect.y + stats->rect.h, back->rect.y + 0.01f) << window.label.c_str();
+            }
             for (const UIElement* other : {practice, back}) {
                 EXPECT_NEAR(rules->rect.y, other->rect.y, 0.01f) << window.label.c_str() << ": one row";
                 EXPECT_NEAR(rules->rect.h, other->rect.h, 0.01f) << window.label.c_str();
             }
+            if (!narrow) {
+                EXPECT_NEAR(rules->rect.y, stats->rect.y, 0.01f) << window.label.c_str() << ": one row";
+            }
             EXPECT_FALSE(Intersects(rules->rect, practice->rect)) << window.label.c_str();
+            EXPECT_FALSE(Intersects(practice->rect, stats->rect)) << window.label.c_str();
+            EXPECT_FALSE(Intersects(stats->rect, back->rect)) << window.label.c_str();
             EXPECT_FALSE(Intersects(practice->rect, back->rect)) << window.label.c_str();
             EXPECT_GE(rules->rect.x, plate->rect.x - 0.01f) << window.label.c_str();
             EXPECT_LE(back->rect.x + back->rect.w, plate->rect.x + plate->rect.w + 0.01f) << window.label.c_str();
