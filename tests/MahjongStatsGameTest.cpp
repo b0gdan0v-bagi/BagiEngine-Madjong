@@ -18,6 +18,7 @@
 #include <tests/SessionTestSupport.h>
 #include <tests/ShippedThemes.h>
 #include <tests/StringsTestSupport.h>
+#include <tests/TutorialTestSupport.h>
 
 /** What of a game's play goes into its statistics (`MahjongGameStats.cpp`), each hand and match once, across `Continue` too. */
 namespace BECore::Mahjong::Tests {
@@ -513,6 +514,53 @@ namespace BECore::Mahjong::Tests {
         game->FlushSave();
         EXPECT_EQ(StoredStats(), game->GetStats());
         EXPECT_FALSE(PathExists(Slot(kMatchFile)));
+    }
+
+    TEST_F(MahjongStatsGameTest, TheScreenOpensOverATableThatIsThenPausedAndNotUnderAnotherTable) {
+        ASSERT_TRUE(game->IsSetupOpen());
+        EXPECT_FALSE(game->OpenStats()) << "under Setup";
+        ASSERT_NO_FATAL_FAILURE(Begin());
+        game->OpenOptions();
+        game->GetStatsScreen().StepPage(game->GetStats(), 1);
+
+        ASSERT_TRUE(game->OpenStats());
+
+        EXPECT_TRUE(game->IsStatsOpen());
+        EXPECT_TRUE(game->IsTablePaused());
+        EXPECT_FALSE(game->IsOptionsOpen());
+        EXPECT_EQ(game->GetStatsScreen().Page(), 0) << "it opens on its first page";
+        EXPECT_FALSE(game->CanPractice());
+        EXPECT_FALSE(game->OpenPractice(kSeed));
+        game->CloseStats();
+        EXPECT_FALSE(game->IsTablePaused());
+
+        game->OpenOnline();
+        EXPECT_FALSE(game->OpenStats()) << "under the online panel";
+        game->CloseOnline();
+        ASSERT_TRUE(game->OpenPractice(kSeed));
+        EXPECT_FALSE(game->OpenStats()) << "in the practice";
+        game->ClosePractice();
+        ASSERT_TRUE(game->OpenTutorial(ShippedTutorialScript()));
+        EXPECT_FALSE(game->OpenStats()) << "in the tutorial";
+        EXPECT_FALSE(game->IsStatsOpen());
+    }
+
+    TEST_F(MahjongStatsGameTest, EveryWayToAnotherTableOrPanelClosesTheScreen) {
+        const auto closes = [&](const char* way, FunctionRef<void()> go) {
+            game->CloseSetup();
+            ASSERT_TRUE(game->OpenStats()) << way;
+            go();
+            EXPECT_FALSE(game->IsStatsOpen()) << way;
+        };
+        closes("Setup opens", [&] { game->OpenSetup(); });
+        closes("Setup closes", [&] { game->CloseSetup(); });
+        closes("a new match", [&] { ASSERT_TRUE(game->StartMatch(kSeed).has_value()); });
+        closes("the control's reset", [&] { ASSERT_TRUE(ResetText(*game->AsControllable(), kTableOfOnePerson).has_value()); });
+        closes("the tutorial", [&] { ASSERT_TRUE(game->OpenTutorial(ShippedTutorialScript())); });
+        game->EndTutorial();
+        closes("the game stops", [&] { game->Stop(); });
+        game->Start();
+        EXPECT_FALSE(game->IsStatsOpen());
     }
 
     TEST_F(MahjongStatsGameTest, ABrokenSlotIsEmptyAndTheGamePlays) {

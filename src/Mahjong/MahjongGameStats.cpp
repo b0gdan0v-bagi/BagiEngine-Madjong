@@ -3,7 +3,8 @@
 #include <chrono>
 #include <ctime>
 
-// The members of `MahjongGame` for the player's statistics (`Save/PlayerStats.h`): what of the local match counts, and the slot
+// The members of `MahjongGame` for the player's statistics (`Save/PlayerStats.h`): what of the local match counts, the slot and the
+// screen
 namespace BECore::Mahjong {
 
     namespace {
@@ -81,6 +82,18 @@ namespace BECore::Mahjong {
 
     String MahjongGame::StatsDate() {
         return _statsDate ? _statsDate() : Today();
+    }
+
+    bool MahjongGame::OpenStats() {
+        if (_setupOpen || _onlineOpen || _practice.IsOpen() || _tutorial.IsOpen()) {
+            return false;
+        }
+        CloseOptions();
+        CloseRules();
+        CloseReview();
+        _statsScreen.Restart();
+        _statsOpen = true;
+        return true;
     }
 
     void MahjongGame::ResetStats() {

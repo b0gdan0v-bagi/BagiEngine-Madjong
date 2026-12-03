@@ -170,6 +170,7 @@ namespace BECore::Mahjong {
         _tutorial.Close();  // before its progress is replaced
         ApplySavedTutorial();
         ApplySavedStats();  // before the match: a resumed one may have a hand to count
+        CloseStats();
         CloseOnline();
         // The saved match is the table behind the panel; else a match is dealt at once so that the table is never empty, and it is not
         // recorded: only the match that the person begins may take the place of the saved one
@@ -191,6 +192,7 @@ namespace BECore::Mahjong {
 
     void MahjongGame::Stop() {
         UnsubscribeAll();
+        CloseStats();
         CloseOnline();
         _tutorial.Close();
         SaveAtRest();

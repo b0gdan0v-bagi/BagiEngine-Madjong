@@ -16,6 +16,7 @@
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/HandReview.h>
+#include <Mahjong/Table/StatsText.h>
 #include <Mahjong/TutorialTable.h>
 #include <Mahjong/UploadPrefs.h>
 
@@ -248,6 +249,7 @@ namespace BECore::Mahjong {
         }
         void OpenSetup() {
             _setupOpen = true;
+            _statsOpen = false;
             _practice.Close();
             _tutorial.Close();
         }
@@ -257,6 +259,7 @@ namespace BECore::Mahjong {
             _tutorialOfferDue = false;
             _setupOpen = false;
             _optionsOpen = false;
+            _statsOpen = false;
             _canContinue = false;  // whoever closes the panel has moved on from the offer
             _dealtUnseen = false;  // and sees the table, which can be played from here
         }
@@ -327,13 +330,32 @@ namespace BECore::Mahjong {
             _onlineOpen = false;
         }
 
-        /// Whether a modal panel covers the table: no click is taken, no computer steps, no hint is shown.
-        bool IsTablePaused() const {
-            return _setupOpen || _optionsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
+        /// Whether the screen `Statistics` (`Table/StatsText.h`) is open over the table. `OpenSetup()` and `CloseSetup()` close it, so every
+        /// new match, `Continue`, accepted control action and room's table do, and so do `OpenTutorial`, `Start()` and `Stop()`.
+        [[nodiscard]] bool IsStatsOpen() const {
+            return _statsOpen;
+        }
+        /// Opens it on its first page and closes `Options`, the rules and the review. False, and nothing changes, under `Setup` or the
+        /// online panel and in the practice or the tutorial.
+        bool OpenStats();
+        void CloseStats() {
+            _statsOpen = false;
+        }
+        /// What the screen is turned to, of use while `IsStatsOpen()`.
+        [[nodiscard]] StatsScreen& GetStatsScreen() {
+            return _statsScreen;
+        }
+        [[nodiscard]] const StatsScreen& GetStatsScreen() const {
+            return _statsScreen;
         }
 
-        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table and no tutorial, `Setup` and the
-        /// online panel closed.
+        /// Whether a modal panel covers the table: no click is taken, no computer steps, no hint is shown.
+        bool IsTablePaused() const {
+            return _setupOpen || _optionsOpen || _statsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
+        }
+
+        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table and no tutorial, `Setup`, the
+        /// screen `Statistics` and the online panel closed.
         [[nodiscard]] bool CanPractice() const;
         /// Puts a practice position on the table, from dealt positions of a seed from `std::random_device`, and closes `Options`, the rules
         /// and the review. False, and nothing changes, when `CanPractice()` is not true or a practice is open. `OpenSetup()` and
@@ -618,6 +640,8 @@ namespace BECore::Mahjong {
         uint64_t _statsVersion = 0;
         uint64_t _savedStatsVersion = 0;  // `_statsVersion` at the last write of the slot
         MoveOnlyFunction<String()> _statsDate;
+        bool _statsOpen = false;
+        StatsScreen _statsScreen;
         bool _tutorialOfferDue = false;
     };
 
