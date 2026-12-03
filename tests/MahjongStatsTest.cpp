@@ -116,6 +116,51 @@ namespace BECore::Mahjong::Tests {
             return stats;
         }
 
+        /// A key as `OnlineHandKey` makes one: any value but 0.
+        constexpr uint64_t kHandOne = 0x1122334455667788;
+        constexpr uint64_t kHandTwo = 0xfedcba9876543210;
+
+        /// The state of `golden/stats/stats_online.save`: `GoldenStats()` with online numbers of two presets, two recent online matches and
+        /// the cursor of both.
+        MahjongStatsSave GoldenOnlineStats() {
+            MahjongStatsSave stats = GoldenStats();
+            MahjongRulesStats& classic = stats.online.totals.emplace_back();
+            classic.rules = String(kClassic);
+            classic.matches = 2;
+            classic.firsts = 1;
+            classic.thirds = 1;
+            classic.matchScoreSum = 4500;
+            classic.hands = 27;
+            classic.handsWon = 6;
+            classic.handsGivenAway = 4;
+            classic.handsDrawn = 3;
+            classic.wonScoreSum = 1040;
+            classic.best.score = 480;
+            classic.best.doubles = 2;
+            classic.best.tiles = "2s 3s 4s Gd Gd Gd 5m 6m 7m Nw Nw 8p 8p Nw";
+            classic.best.date = "2026-12-01";
+
+            MahjongRulesStats& hongKong = stats.online.totals.emplace_back();
+            hongKong.rules = String(kHongKong);
+            hongKong.hands = 3;
+            hongKong.handsDrawn = 1;
+
+            const auto recent = [&stats](StringView date, int hands, int seat, int place, std::initializer_list<int32_t> scores) {
+                MahjongRecentMatch& match = stats.online.recent.emplace_back();
+                match.date = String(date);
+                match.rules = String(kClassic);
+                match.hands = hands;
+                match.seat = seat;
+                match.place = place;
+                match.scores.assign(scores.begin(), scores.end());
+            };
+            recent("2026-12-02", 16, kSeat2, 1, {1800, 1900, 2500, 1800});
+            recent("2026-12-01", 8, kSeat3, 3, {2200, 2100, 1700, 2000});
+            stats.online.lastHand = kHandTwo;
+            stats.online.lastMatch = kHandOne;
+            return stats;
+        }
+
         Path GoldenFolder() {
             return Path(__FILE__).Parent() / "golden" / "stats";
         }
@@ -133,6 +178,14 @@ namespace BECore::Mahjong::Tests {
             void TearDown() override {
                 store.reset();
                 BECore::Tests::RemoveDirectory(_base);
+            }
+
+            /// The file @p name of the golden folder as the store reads it.
+            std::expected<MahjongStatsSave, SaveProblem> LoadGolden(StringView name) {
+                const String bytes = BECore::Tests::ReadFile(GoldenFolder() / name);
+                EXPECT_FALSE(bytes.empty());
+                BECore::Tests::WriteFile(folder / "stats.save", bytes);
+                return store->LoadStats();
             }
 
             /// @p stats written as it is (the store checks only what it reads) is refused with a sentence that holds @p part.
@@ -333,6 +386,101 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(CountHand(stats, kMatchA, 4, kClassic, Of(StatsHandKind::Drawn), kDate)) << "the running match goes on";
     }
 
+    TEST(MahjongStatsTest, AnOnlineHandAndMatchCountOnceByTheKeyOfTheHand) {
+        MahjongStatsSave stats;
+        EXPECT_TRUE(CountOnlineHand(stats, kHandOne, kClassic, Won(100, 1, "1p 1p"), kDate));
+        EXPECT_TRUE(CountOnlineMatch(stats, kHandOne, FinishedMatch({1900, 2400, 1900, 1800}))) << "the match has a cursor of its own";
+        const MahjongStatsSave counted = stats;
+        EXPECT_FALSE(CountOnlineHand(stats, kHandOne, kClassic, Won(100, 1, "1p 1p"), kDate));
+        EXPECT_FALSE(CountOnlineMatch(stats, kHandOne, FinishedMatch({1900, 2400, 1900, 1800})));
+        EXPECT_FALSE(CountOnlineHand(stats, 0, kClassic, Of(StatsHandKind::Drawn), kDate)) << "no hand";
+        EXPECT_FALSE(CountOnlineMatch(stats, 0, FinishedMatch({1900, 2400, 1900, 1800})));
+        StatsMatch nobody = FinishedMatch({1900, 2400, 1900, 1800});
+        nobody.person = kNoSeat;
+        EXPECT_FALSE(CountOnlineMatch(stats, kHandTwo, nobody));
+        EXPECT_EQ(stats, counted);
+
+        ASSERT_EQ(stats.online.totals.size(), 1u);
+        EXPECT_EQ(stats.online.totals[0].hands, 1);
+        EXPECT_EQ(stats.online.totals[0].handsWon, 1);
+        EXPECT_EQ(stats.online.totals[0].wonScoreSum, 100);
+        EXPECT_EQ(stats.online.totals[0].best.tiles, "1p 1p");
+        EXPECT_EQ(stats.online.totals[0].matches, 1);
+        EXPECT_EQ(stats.online.totals[0].seconds, 1);
+        EXPECT_EQ(stats.online.totals[0].matchScoreSum, 1900);
+        ASSERT_EQ(stats.online.recent.size(), 1u);
+        EXPECT_TRUE(stats.online.recent[0].levels.empty()) << "a client is not told the levels";
+        EXPECT_EQ(stats.online.recent[0].place, 2);
+        EXPECT_EQ(stats.online.lastHand, kHandOne);
+        EXPECT_EQ(stats.online.lastMatch, kHandOne);
+
+        EXPECT_TRUE(CountOnlineHand(stats, kHandTwo, kClassic, Of(StatsHandKind::GivenAway), kDate));
+        EXPECT_TRUE(CountOnlineMatch(stats, kHandTwo, FinishedMatch({3000, 1800, 1700, 1500})));
+        EXPECT_EQ(stats.online.totals[0].hands, 2);
+        EXPECT_EQ(stats.online.totals[0].handsGivenAway, 1);
+        EXPECT_EQ(stats.online.totals[0].matches, 2);
+        EXPECT_EQ(stats.online.recent[0].place, 1) << "newest first";
+    }
+
+    TEST(MahjongStatsTest, TheTwoSourcesNeverTouchEachOther) {
+        MahjongStatsSave stats;
+        EXPECT_FALSE(HasStats(stats, StatsSource::Device));
+        EXPECT_FALSE(HasStats(stats, StatsSource::Online));
+
+        CountOnlineHand(stats, kHandOne, kHongKong, Won(160, 5, "2p 2p"), kDate);
+        CountOnlineMatch(stats, kHandOne, FinishedMatch({3000, 1800, 1700, 1500}, kHongKong));
+        EXPECT_FALSE(HasStats(stats, StatsSource::Device));
+        EXPECT_TRUE(HasStats(stats, StatsSource::Online));
+        EXPECT_TRUE(stats.matchId.empty()) << "the local cursor";
+        EXPECT_EQ(stats.handsCounted, 0);
+        EXPECT_FALSE(stats.matchCounted);
+        const MahjongOnlineStats online = stats.online;
+
+        CountHand(stats, kMatchA, 1, kClassic, Won(100, 1, "1p 1p"), kDate);
+        CountMatch(stats, kMatchA, FinishedMatch({1900, 2400, 1900, 1800}));
+        EXPECT_EQ(stats.online, online);
+        EXPECT_EQ(&TotalsOf(stats, StatsSource::Device), &stats.totals);
+        EXPECT_EQ(&TotalsOf(stats, StatsSource::Online), &stats.online.totals);
+        EXPECT_EQ(&RecentOf(stats, StatsSource::Device), &stats.recent);
+        EXPECT_EQ(&RecentOf(stats, StatsSource::Online), &stats.online.recent);
+
+        const StatsTotals device = TotalsOverAll(stats);
+        EXPECT_EQ(device.sums.hands, 1);
+        EXPECT_EQ(device.sums.matches, 1);
+        EXPECT_EQ(device.sums.matchScoreSum, 1900);
+        EXPECT_EQ(device.bestRules, String(kClassic));
+        const StatsTotals rooms = TotalsOverAll(stats, StatsSource::Online);
+        EXPECT_EQ(rooms.sums.hands, 1);
+        EXPECT_EQ(rooms.sums.matches, 1);
+        EXPECT_EQ(rooms.sums.matchScoreSum, 3000);
+        EXPECT_EQ(rooms.bestRules, String(kHongKong));
+    }
+
+    TEST(MahjongStatsTest, TheOnlineRecentListHasItsOwnBound) {
+        MahjongStatsSave stats;
+        CountMatch(stats, kMatchA, FinishedMatch({2000, 2000, 2000, 2000}));
+        for (size_t index = 0; index <= kMaxRecentMatches; ++index) {
+            StatsMatch match = FinishedMatch({2000, 2000, 2000, 2000});
+            match.date = Format("{}", index);
+            ASSERT_TRUE(CountOnlineMatch(stats, index + 1, match));
+        }
+        ASSERT_EQ(stats.online.recent.size(), kMaxRecentMatches);
+        EXPECT_EQ(stats.online.recent.back().date, "1");
+        EXPECT_EQ(stats.recent.size(), 1u) << "online matches push no local one out";
+    }
+
+    TEST(MahjongStatsTest, AResetErasesBothSourcesAndKeepsTheOnlineCursor) {
+        MahjongStatsSave stats = GoldenOnlineStats();
+        ResetStats(stats);
+        EXPECT_FALSE(HasStats(stats, StatsSource::Device));
+        EXPECT_FALSE(HasStats(stats, StatsSource::Online));
+        EXPECT_EQ(stats.online.lastHand, kHandTwo);
+        EXPECT_EQ(stats.online.lastMatch, kHandOne);
+        EXPECT_FALSE(CountOnlineHand(stats, kHandTwo, kClassic, Of(StatsHandKind::Drawn), kDate)) << "nothing erased comes back";
+        EXPECT_FALSE(CountOnlineMatch(stats, kHandOne, FinishedMatch({1900, 2400, 1900, 1800})));
+        EXPECT_FALSE(HasStats(stats, StatsSource::Online));
+    }
+
     TEST(MahjongStatsTest, NoFurtherRulesAreAddedAtTheBound) {
         MahjongStatsSave stats;
         for (size_t index = 0; index <= kMaxStatsRules; ++index) {
@@ -347,7 +495,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(missing.has_value());
         EXPECT_EQ(missing.error().kind, SaveProblemKind::Missing);
 
-        MahjongStatsSave stats = GoldenStats();
+        MahjongStatsSave stats = GoldenOnlineStats();
         stats.matchId = String(kMatchA);
         stats.handsCounted = 7;
         stats.matchCounted = true;
@@ -389,27 +537,45 @@ namespace BECore::Mahjong::Tests {
         refused("levels", [](MahjongStatsSave& stats) { stats.recent[0].levels = "5,5,5"; });
         refused("counted hands", [](MahjongStatsSave& stats) { stats.handsCounted = -1; });
         refused("rule sets", [](MahjongStatsSave& stats) { stats.totals.resize(kMaxStatsRules + 1); });
+
+        const auto refusedOnline = [this](const char* part, const auto& spoil) {
+            MahjongStatsSave stats = GoldenOnlineStats();
+            spoil(stats.online);
+            ExpectRefused(stats, "online: ");
+            ExpectRefused(stats, part);
+        };
+        refusedOnline("count", [](MahjongOnlineStats& online) { online.totals[0].hands = -1; });
+        refusedOnline("sum of scores", [](MahjongOnlineStats& online) { online.totals[1].matchScoreSum = kMaxStatsSum + 1; });
+        refusedOnline("negative", [](MahjongOnlineStats& online) { online.totals[0].best.doubles = -1; });
+        refusedOnline("tiles", [](MahjongOnlineStats& online) { online.totals[0].best.tiles = "1p 0p"; });
+        refusedOnline("hands", [](MahjongOnlineStats& online) { online.recent[0].hands = -1; });
+        refusedOnline("seat", [](MahjongOnlineStats& online) { online.recent[0].seat = kNoSeat; });
+        refusedOnline("place", [](MahjongOnlineStats& online) { online.recent[1].place = 0; });
+        refusedOnline("scores", [](MahjongOnlineStats& online) { online.recent[0].scores.pop_back(); });
+        refusedOnline("levels", [](MahjongOnlineStats& online) { online.recent[0].levels = "5,5,5,5"; });
+        refusedOnline("rule sets", [](MahjongOnlineStats& online) { online.totals.resize(kMaxStatsRules + 1); });
     }
 
     TEST_F(MahjongStatsStoreTest, ALongerRecentListIsCut) {
-        MahjongStatsSave stats = GoldenStats();
-        const MahjongRecentMatch older = stats.recent.back();
-        while (stats.recent.size() < kMaxRecentMatches + 3) {
-            stats.recent.push_back(older);
+        MahjongStatsSave stats = GoldenOnlineStats();
+        for (Vector<MahjongRecentMatch>* recent : {&stats.recent, &stats.online.recent}) {
+            const MahjongRecentMatch older = recent->back();
+            while (recent->size() < kMaxRecentMatches + 3) {
+                recent->push_back(older);
+            }
         }
         ASSERT_TRUE(store->SaveStats(stats));
         const auto loaded = store->LoadStats();
         ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
         ASSERT_EQ(loaded->recent.size(), kMaxRecentMatches);
         EXPECT_EQ(loaded->recent.front(), stats.recent.front());
+        ASSERT_EQ(loaded->online.recent.size(), kMaxRecentMatches);
+        EXPECT_EQ(loaded->online.recent.front(), stats.online.recent.front());
     }
 
     // The file of an earlier build, which every later one has to read
     TEST_F(MahjongStatsStoreTest, TheGoldenFileReadsWithItsNumbers) {
-        const String bytes = BECore::Tests::ReadFile(GoldenFolder() / "stats.save");
-        ASSERT_FALSE(bytes.empty());
-        BECore::Tests::WriteFile(folder / "stats.save", bytes);
-        const auto loaded = store->LoadStats();
+        const auto loaded = LoadGolden("stats.save");
         ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
 
         const StatsTotals all = TotalsOverAll(*loaded);
@@ -420,6 +586,15 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(all.sums.wonScoreSum, 2560);
         EXPECT_EQ(all.bestRules, String(kClassic));
         EXPECT_EQ(*loaded, GoldenStats());
+        EXPECT_EQ(loaded->online, MahjongOnlineStats{}) << "a file from before the online numbers";
+    }
+
+    TEST_F(MahjongStatsStoreTest, TheGoldenFileWithOnlineNumbersReads) {
+        const auto loaded = LoadGolden("stats_online.save");
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
+        EXPECT_EQ(*loaded, GoldenOnlineStats());
+        EXPECT_EQ(TotalsOverAll(*loaded).sums.hands, 51) << "the local numbers beside them";
+        EXPECT_EQ(TotalsOverAll(*loaded, StatsSource::Online).sums.hands, 30);
     }
 
     // Writes the golden file when there is none: a stored one is never written again
@@ -429,6 +604,13 @@ namespace BECore::Mahjong::Tests {
         MatchSaveStore store(fileSystem);
         ASSERT_TRUE(store.Open(GoldenFolder()));
         ASSERT_TRUE(store.SaveStats(GoldenStats()));
+    }
+
+    // The same for the file with online numbers. The slot has one name, so it is written in the temporary folder and copied
+    TEST_F(MahjongStatsStoreTest, DISABLED_WriteGoldenOnlineStats) {
+        ASSERT_FALSE(BECore::Tests::PathExists(GoldenFolder() / "stats_online.save"));
+        ASSERT_TRUE(store->SaveStats(GoldenOnlineStats()));
+        BECore::Tests::WriteFile(GoldenFolder() / "stats_online.save", BECore::Tests::ReadFile(folder / "stats.save"));
     }
 
 }  // namespace BECore::Mahjong::Tests
