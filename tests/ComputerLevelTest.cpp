@@ -318,17 +318,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(unweighted, kLevel6Profile);
     }
 
-    TEST(ComputerLevelTest, Level8IsLevel7WithTheTwoDecideKnobsOnly) {
+    TEST(ComputerLevelTest, Level8IsLevel7WithTheTwoDecideKnobsAndTheQuestionThatHoldsThemBackOnly) {
         LevelProfile undecided = kLevel8Profile;
         undecided.planDecideGap = 0;
         undecided.planDecideFrom = 0;
+        undecided.planDecideUnlessLifted = false;
         EXPECT_EQ(undecided, kLevel7Profile);
         EXPECT_GT(kLevel8Profile.planDecideGap, 0);
         EXPECT_GT(kLevel8Profile.planDecideFrom, 0);
+        EXPECT_TRUE(kLevel8Profile.planDecideUnlessLifted);
         for (const ComputerLevel level : kAllLevels) {
             if (LevelNumber(level) < 8) {
                 EXPECT_EQ(ProfileOf(level).planDecideGap, 0) << ToStd(LevelText(level));
                 EXPECT_EQ(ProfileOf(level).planDecideFrom, 0) << ToStd(LevelText(level));
+                EXPECT_FALSE(ProfileOf(level).planDecideUnlessLifted) << ToStd(LevelText(level));
             }
         }
     }

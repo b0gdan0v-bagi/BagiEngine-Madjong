@@ -8,9 +8,10 @@ namespace BECore::Mahjong {
 
     /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Five real players exist,
     /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default), the chooser of the one-suit plan by the hand (6, `kLevel6Profile`), that
-    /// chooser with the self-play weights (7, `kLevel7Profile`) and that player deciding once per hand whether to play its plan (8,
-    /// `kLevel8Profile`); 2..4 lie between Easy and Normal, and 9 and 10 are placeholders that play level 8 (`docs/bot-search.md`,
-    /// "Levels"). A number outside 1..10 is a defect; `LevelOf` is the checked way in.
+    /// chooser with the self-play weights (7, `kLevel7Profile`) and that player deciding once per hand whether to play its plan,
+    /// except under rules where the one-suit line lifts a hand to the minimum (8, `kLevel8Profile`); 2..4 lie between Easy and
+    /// Normal, and 9 and 10 are placeholders that play level 8 (`docs/bot-search.md`, "Levels"). A number outside 1..10 is a defect;
+    /// `LevelOf` is the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
@@ -327,7 +328,8 @@ namespace BECore::Mahjong {
         /// 0 = off). A refused hand plays as the profile with `handPlan = kHandPlanSpeed`, rng stream included; a yes changes nothing.
         /// Read from the view of that one decision, then kept until `ComputerPlayer::StartHand`. A player made mid-hand (its first view
         /// of the hand already shows an own discard or meld) refuses nothing in that hand. Draws nothing from the rng. Unused with
-        /// `planMemory` and while `handPlan` is `kHandPlanSpeed`; reads the one-suit plan's shanten, so meant for `kHandPlanOneSuit`.
+        /// `planMemory`, while `handPlan` is `kHandPlanSpeed` and where `planDecideUnlessLifted` holds it back; reads the one-suit
+        /// plan's shanten, so meant for `kHandPlanOneSuit`.
         /// On in levels 8..10 (`kLevel8PlanDecideGap`; `docs/bot-search.md`, "Decide once (stage 3)").
         int planDecideGap = 0;
         /// Decide once, as `planDecideGap`: refuse the plan for the hand when the deciding view has this many own discards or more
@@ -335,6 +337,12 @@ namespace BECore::Mahjong {
         /// plan first active before that discard is played to the end of the hand, one first active later never. On in levels 8..10
         /// (`kLevel8PlanDecideFrom`).
         int planDecideFrom = 0;
+        /// Neither decide knob is read under rules where the one-suit line is what lifts the typical hand to the minimum
+        /// (`OneSuitPayoffs::LineLiftsToWin`, `RuleQuestions.h`): there the seat plays the profile without them, rng stream included,
+        /// because the hand a refusal falls back to loses to the plan (`docs/rule-effects.md`, "Level 8 below level 7 under
+        /// `hong-kong`"). Asked of `TableView::rules` once per rules (`PlanWorthGate`), whether or not `planWorthMin` is on, and only
+        /// with a decide knob on and without `planMemory`. On in levels 8..10; false = decide once under every rules.
+        bool planDecideUnlessLifted = false;
         /// The plan is played only where the rules pay for it: the typical one-suit hand has to pay at least this many thousandths of
         /// what it pays without its one-suit line (`OneSuitPaysAtLeast`, `RuleQuestions.h`; 1..`kPlanWorthMinMax`; 0 = off, the plan is
         /// played whatever the rules). Asked of `TableView::rules` once per rules (`PlanWorthGate`) and **before every other plan
@@ -398,12 +406,14 @@ namespace BECore::Mahjong {
     }();
 
     /// Level 8: level 7 that decides once per hand, at the first decision at which the plan would turn on, whether the hand plays it,
-    /// and refuses a plan that is far behind the whole hand or turns on late (`PlanDecision`, `ComputerPlans.h`). A player made in the
-    /// middle of a hand plays as level 7 to its end (`docs/bot-search.md`, "Level 8: level 7 that decides once").
+    /// and refuses a plan that is far behind the whole hand or turns on late (`PlanDecision`, `ComputerPlans.h`). Under rules where
+    /// the one-suit line lifts a hand to the minimum it does not decide and is level 7 (`planDecideUnlessLifted`). A player made in
+    /// the middle of a hand plays as level 7 to its end (`docs/bot-search.md`, "Level 8: level 7 that decides once").
     inline constexpr LevelProfile kLevel8Profile = [] {
         LevelProfile profile = kLevel7Profile;
         profile.planDecideGap = kLevel8PlanDecideGap;
         profile.planDecideFrom = kLevel8PlanDecideFrom;
+        profile.planDecideUnlessLifted = true;
         return profile;
     }();
 

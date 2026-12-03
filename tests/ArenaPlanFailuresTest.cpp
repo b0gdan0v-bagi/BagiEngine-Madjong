@@ -112,12 +112,14 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlanFailuresTest, TheComparatorOfAPlayerThatDecidesOnceDecidesNothing) {
-        const ArenaPlayer focus = PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3");
+        const ArenaPlayer focus = PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3,planDecideUnlessLifted=1");
         ASSERT_EQ(focus.profile.planDecideGap, 2);
         ASSERT_EQ(focus.profile.planDecideFrom, 3);
+        ASSERT_TRUE(focus.profile.planDecideUnlessLifted);
         const ArenaPlayer comparator = ComparatorOf(focus);
         EXPECT_EQ(comparator.profile.planDecideGap, 0);
         EXPECT_EQ(comparator.profile.planDecideFrom, 0);
+        EXPECT_FALSE(comparator.profile.planDecideUnlessLifted);
         EXPECT_EQ(comparator.profile.handPlan, kHandPlanSpeed);
         EXPECT_TRUE(comparator.profile.weighted);
     }

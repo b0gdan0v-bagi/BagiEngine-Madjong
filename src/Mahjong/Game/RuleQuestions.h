@@ -133,6 +133,15 @@ namespace BECore::Mahjong {
         bool withLineWins = false;
         bool withoutLineWins = false;
 
+        /// The answer of `OneSuitPaysAtLeast` over payoffs already scored.
+        [[nodiscard]] bool PaysAtLeast(int minPermille) const noexcept;
+
+        /// Whether the one-suit line is what lifts the typical hand to the minimum: the hand with it wins and its twin without it does
+        /// not. Never where no minimum is asked, where the twin reaches it too or where neither hand does.
+        [[nodiscard]] bool LineLiftsToWin() const noexcept {
+            return withLineWins && !withoutLineWins;
+        }
+
         bool operator==(const OneSuitPayoffs&) const noexcept = default;
     };
 

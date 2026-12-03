@@ -6,8 +6,9 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
 
-/// Levels 6 and later play the one-suit plan only where the rules pay for it (`LevelProfile::planWorthMin`, `PlanWorthGate`): where
-/// they do the play is what it was before the knob, where they do not it is the play without the plan.
+/// What the computer player asks the rules about its one-suit plan (`PlanWorthGate`): whether they pay for it
+/// (`LevelProfile::planWorthMin`; where they do the play is what it was before the knob, where they do not it is the play without
+/// the plan) and whether the line lifts a hand to the minimum (`LevelProfile::planDecideUnlessLifted`).
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -61,7 +62,73 @@ namespace BECore::Mahjong::Tests {
             });
         }
 
+        LevelProfile WithoutPlan(LevelProfile profile) {
+            profile.handPlan = kHandPlanSpeed;
+            return profile;
+        }
+
+        /// A turn at which level 7's plan is on, far enough behind the whole hand for level 8 to refuse it, and the refusal changes
+        /// the action, under the classic and under `hong-kong` alike. It has no meld and its count of own discards is cleared, so a
+        /// player reads it as the first decision of a hand.
+        Optional<TableView> RefusedFirstTurn() {
+            Optional<TableView> found = FindOwnTurn([](const TableView& turn) {
+                if (!turn.own.melds.empty()) {
+                    return false;
+                }
+                TableView view = turn;
+                view.own.discardCount = 0;
+                for (const char* name : {"classic", "hong-kong"}) {
+                    view.rules = PresetNamed(name).rules;
+                    if (ActiveHandPlan(view, kLevel7Profile) == kHandPlanSpeed || PlanLagOfView(view) < kLevel8PlanDecideGap) {
+                        return false;
+                    }
+                    const Optional<HandAction> plan = SureAction(view, kLevel7Profile);
+                    const Optional<HandAction> speed = SureAction(view, WithoutPlan(kLevel7Profile));
+                    if (!plan.has_value() || !speed.has_value() || *plan == *speed) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+            if (found.has_value()) {
+                found->own.discardCount = 0;
+            }
+            return found;
+        }
+
     }  // namespace
+
+    TEST(ComputerPlanWorthTest, LevelEightDoesNotDecideOnceWhereTheOneSuitLineLiftsAHandToTheMinimum) {
+        const Optional<TableView> found = RefusedFirstTurn();
+        ASSERT_TRUE(found.has_value());
+        TableView classic = *found;
+        classic.rules = PresetNamed("classic").rules;
+        TableView hongKong = *found;
+        hongKong.rules = PresetNamed("hong-kong").rules;
+        const Optional<HandAction> refusedClassic = SureAction(classic, WithoutPlan(kLevel7Profile));
+        const Optional<HandAction> plansHongKong = SureAction(hongKong, kLevel7Profile);
+        const Optional<HandAction> refusedHongKong = SureAction(hongKong, WithoutPlan(kLevel7Profile));
+        ASSERT_TRUE(refusedClassic.has_value());
+        ASSERT_TRUE(plansHongKong.has_value());
+        ASSERT_TRUE(refusedHongKong.has_value());
+
+        // The question does not wait for the gate of the plan to ask the rules.
+        for (const LevelProfile& level : {kLevel8Profile, WithoutWorth(kLevel8Profile)}) {
+            ComputerPlayer player(kTieSeeds[0], level);
+            EXPECT_EQ(player.Choose(hongKong), *plansHongKong);
+            EXPECT_EQ(player.PlanDecisionState(), PlanDecision::State::Unread);
+            EXPECT_EQ(player.Choose(classic), *refusedClassic);
+            EXPECT_EQ(player.PlanDecisionState(), PlanDecision::State::Refused);
+            // What was decided under the classic is not read under rules that hold the knobs back.
+            EXPECT_EQ(player.Choose(hongKong), *plansHongKong);
+        }
+
+        LevelProfile always = kLevel8Profile;
+        always.planDecideUnlessLifted = false;
+        ComputerPlayer player(kTieSeeds[0], always);
+        EXPECT_EQ(player.Choose(hongKong), *refusedHongKong);
+        EXPECT_EQ(player.PlanDecisionState(), PlanDecision::State::Refused);
+    }
 
     TEST(ComputerPlanWorthTest, APlayerAnswersByTheRulesOfEachViewItIsAsked) {
         const Optional<TableView> found = PlanTurn();

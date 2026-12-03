@@ -18,6 +18,9 @@ namespace BECore::Mahjong {
             if (_profile.planDecideGap == 0 && _profile.planDecideFrom == 0) {
                 return _profile;
             }
+            if (_profile.planDecideUnlessLifted && _worth.Lifts(view.rules)) {
+                return _profile;
+            }
             const bool wasRefused = _decision.GetState() == PlanDecision::State::Refused;
             if (!_decision.Observe(view, _profile)) {
                 return _profile;

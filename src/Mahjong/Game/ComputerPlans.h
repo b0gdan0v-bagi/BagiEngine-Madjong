@@ -3,6 +3,7 @@
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -131,21 +132,32 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief Whether the rules pay for the one-suit plan (`LevelProfile::planWorthMin`), asked of the rules a player is given.
+     * @brief What the one-suit line is worth under the rules a player is given: whether they pay for the plan
+     *        (`LevelProfile::planWorthMin`) and whether the line is what lifts a hand to the minimum
+     *        (`LevelProfile::planDecideUnlessLifted`).
      *
-     * `OneSuitPaysAtLeast` scores two made-up hands, so the answer is kept with the rules (and the threshold) it was asked for and
-     * asked again only when they change: a decision costs one comparison of a `RuleSet` and nothing is allocated after the first
-     * answer. The first one is two scored hands, measured at 4 microseconds in a Release build (a kept answer: 9 nanoseconds), so a
-     * player that is kept (a table's, a room's for its match) asks once. Pure and draws nothing from the rng.
+     * `OneSuitPayoffsOf` scores two made-up hands, so its answer is kept with the rules it was asked for and asked again only when
+     * they change: one scoring answers both questions at any threshold, a kept answer costs one comparison of a `RuleSet` and
+     * nothing is allocated after the first, so a player that is kept (a table's, a room's for its match) scores once. Draws nothing
+     * from the rng.
      */
     class PlanWorthGate {
     public:
-        [[nodiscard]] bool Pays(const RuleSet& rules, int minPermille);
+        /// `OneSuitPayoffs::PaysAtLeast` of the rules.
+        [[nodiscard]] bool Pays(const RuleSet& rules, int minPermille) {
+            return PayoffsOf(rules).PaysAtLeast(minPermille);
+        }
+
+        /// `OneSuitPayoffs::LineLiftsToWin` of the rules.
+        [[nodiscard]] bool Lifts(const RuleSet& rules) {
+            return PayoffsOf(rules).LineLiftsToWin();
+        }
 
     private:
+        const OneSuitPayoffs& PayoffsOf(const RuleSet& rules);
+
         Optional<RuleSet> _rules;
-        int _minPermille = 0;
-        bool _pays = false;
+        OneSuitPayoffs _payoffs;
     };
 
     /// The suit the one-suit plan goes for: that of a suit meld of the seat, else the suit with the most tiles in the concealed hand;

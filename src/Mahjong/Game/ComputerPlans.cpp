@@ -284,13 +284,12 @@ namespace BECore::Mahjong {
         return _state == State::Refused;
     }
 
-    bool PlanWorthGate::Pays(const RuleSet& rules, int minPermille) {
-        if (!_rules.has_value() || _minPermille != minPermille || !(*_rules == rules)) {
+    const OneSuitPayoffs& PlanWorthGate::PayoffsOf(const RuleSet& rules) {
+        if (!_rules.has_value() || !(*_rules == rules)) {
             _rules = rules;
-            _minPermille = minPermille;
-            _pays = OneSuitPaysAtLeast(rules, minPermille);
+            _payoffs = OneSuitPayoffsOf(rules);
         }
-        return _pays;
+        return _payoffs;
     }
 
     int PungShanten(const TileCounts& counts, int meldCount) noexcept {
