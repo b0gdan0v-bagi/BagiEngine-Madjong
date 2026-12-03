@@ -20,7 +20,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// One row of `kProfileKnobs` per knob: every field of `LevelProfile` but `rating`.
-    inline constexpr size_t kProfileFieldCount = 36;
+    inline constexpr size_t kProfileFieldCount = 41;
 
     inline constexpr Array<ProfileKnob, kProfileFieldCount> kProfileKnobs{{
         {"skipAcceptancePercent", &LevelProfile::skipAcceptancePercent, nullptr, kPercentBase},
@@ -30,6 +30,11 @@ namespace BECore::Mahjong::Arena {
         {"searchWorlds", &LevelProfile::searchWorlds, nullptr, kSearchMaxWorlds},
         {"searchCandidates", &LevelProfile::searchCandidates, nullptr, kSearchMaxCandidates},
         {"searchMargin", &LevelProfile::searchMargin, nullptr, kSearchMaxMargin},
+        {"planSearchWorlds", &LevelProfile::planSearchWorlds, nullptr, kSearchMaxWorlds},
+        {"planSearchDealWorlds", &LevelProfile::planSearchDealWorlds, nullptr, kSearchMaxWorlds},
+        {"planSearchFade", &LevelProfile::planSearchFade, nullptr, kPercentBase},
+        {"planSearchKeepChanged", &LevelProfile::planSearchKeepChanged, nullptr, kPercentBase},
+        {"planSearchPungs", nullptr, &LevelProfile::planSearchPungs, 1},
         {"ownDrawsDepth", &LevelProfile::ownDrawsDepth, nullptr, kOwnDrawsMaxDepth},
         {"ownDrawsPickWait", nullptr, &LevelProfile::ownDrawsPickWait, 1},
         {"ownDrawsDiscardWins", nullptr, &LevelProfile::ownDrawsDiscardWins, 1},

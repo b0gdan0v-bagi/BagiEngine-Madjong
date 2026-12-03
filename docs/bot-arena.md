@@ -83,6 +83,14 @@ so `normal,easy:skipClaimPercent=20,skipDeclarationPercent=10` is two players. (
 `docs/bot-search.md`.) `random` is the "seek win" seat of `ComputerStrengthTest` (wins when it can, declares when it can, builds a set
 when it can, else any legal action).
 
+The five knobs of the plan search (`ComputerPlanSearch.h`, off in every level) stand beside those of the search player: `planSearchWorlds`
+(0..4096, 0 = no plan search) adds that many worlds at each decision it thinks at and plays every plan the seat can still reach in each
+(speed, one suit and, with `planSearchPungs` 0 or 1, pungs); `planSearchDealWorlds` (0..4096, 0 = the same) is the budget of the first such
+decision of a hand; `planSearchFade` (0..100) is the percent of weight earlier rollouts lose at a later such decision while the melds, kongs,
+declarations and the one-suit target are the same, and `planSearchKeepChanged` (0..100, 0 = dropped) what they keep when one of those
+changed. `searchMargin` is the margin by which a plan has to beat speed. With `planSearchWorlds` above 0 the search chooses the plan, so
+`handPlan`, the other plan knobs but `planWorthMin` and `searchWorlds` are not read: `normal:planSearchWorlds=16,searchMargin=10`.
+
 ## Rules
 
 `--rules=<name|file>` plays every hand under a rule preset (`src/Mahjong/Rules/CLAUDE.md`), in the table of players, in

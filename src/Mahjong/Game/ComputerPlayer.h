@@ -123,6 +123,9 @@ namespace BECore::Mahjong {
         ComputerTable(uint32_t seed, const SeatLevels& levels);
         /// Every seat plays by `profile` (and `LevelOf` answers Normal for each); the seat seeds are those of the level constructors.
         ComputerTable(uint32_t seed, const LevelProfile& profile);
+        /// Seat `seat` plays by `own` and every other seat by `others` (all four by `others` for a number that is no seat); the seat
+        /// seeds are those of the level constructors.
+        ComputerTable(uint32_t seed, const LevelProfile& others, Seat seat, const LevelProfile& own);
 
         /// The level of the player of `seat`; the default level for a number that is no seat.
         [[nodiscard]] ComputerLevel LevelOf(Seat seat) const noexcept {
