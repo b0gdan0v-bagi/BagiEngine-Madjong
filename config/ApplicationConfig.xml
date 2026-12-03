@@ -4,5 +4,7 @@
   renderer="VulkanRendererBackend"
   path="config/SDLWindowConfig.xml"
   mode="Game">
+  <!-- What the table view leaves free in a window of another shape: the colour of the rim, `feltRim` of the default theme -->
+  <clearColor r="10" g="46" b="32" a="255" />
   <framePacing mode="OnDemand" />
 </root>

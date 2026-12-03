@@ -51,6 +51,8 @@ The chords of the overlay and of the trace download, and the tool that summarise
 
 Saves are the desktop's, kept in the site's IndexedDB (the folder `/bagi/saves`): the `Setup` choices, `Continue` after a reload or a closed tab (the last complete save of the match) and the room session of `Online` (`Return to room`) survive. Clearing the site data clears them. The tabs of one origin share the folder, the last flush wins, and a tab does not see another's writes until it is reloaded. A private window (or a browser that refuses IndexedDB) plays as before, with no saving and no `Continue`. No match log file, no bot arena, and no control API in a Release page (a Debug page, `web-editor` or `web-debug`, dials a bridge on this machine when its address carries a token: `engine/.claude/rules/control-web-link.md`); finished matches are posted to the service when the tester says yes (`docs/tester-match-logs.md`). Online play is on when `config/MahjongOnlineConfig.xml` names a `wss://` server in `webServer`: the `Online` button of `Setup` is there only then (below).
 
+The page reads `web/config/ApplicationConfig.xml`, not `config/ApplicationConfig.xml`: the renderer differs, the clear colour and the rendering on demand are the same and are changed in both, and in `mobile/config/`.
+
 ## Cooked content
 
 Written down, not run; the owner's step. With the commands as written here the page ships the XML `config/`. For binary content, cook with the desktop Release build (`README.md`, "Build and test", "Release content"): it has no editor and so the page's type set (`engine/src/Modules/BECore/Cook/CLAUDE.md`, "Web package"). Then configure the web preset with the cooked folder:
@@ -72,7 +74,7 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 - **The machine needs** the engine commit the game records pushed (the worktree clones the submodule from GitHub); the SDK in the main checkout at the commit the engine records, else every build installs about 2 GB; `python3.14`.
 - Details: `engine/tools/web/DEPLOY.md`, "A build that is kept" and "Publish of a kept build". Both dry runs of `web_target.py` (`--dry-run`, `--publish-file --dry-run`) work in a worker folder.
 
-**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
+**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
 
 - The target is read from the `web/targets.json` of the working copy, but the build is not of the working copy: it is of `origin/main` (the game and the engine commit it records, both pushed), in the checkout `~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout`.
 - The gate is the full test run of that commit (area `mahjong`): a commit with no green one gets the run started by the deploy itself, and `--skip-alltests` is refused.
@@ -138,7 +140,7 @@ python3.14 engine/tools/web/web_target.py --target mahjong-editor --publish-file
 python3.14 engine/tools/web/build_and_deploy.py --target mahjong-editor --deploy --dry-run      # by hand: runs nothing; without --deploy no upload lines
 ```
 
-**The deploy** of the target `mahjong-editor` ("Deploy targets") is from the page Builds (Build, then Publish of the kept file), or by hand through the steps of the engine's skill `deploy-editor` (`engine/.claude/skills/deploy-editor/SKILL.md`; this repository does not link it), which builds `origin/main`. Either needs `ENGINE_SITE_UPLOAD_TOKEN` in the `.env` of the main checkout and the page `mahjong` on the site.
+**The deploy** of the target `mahjong-editor` ("Deploy targets") is from the page Builds (Build, then Publish of the kept file), or by hand through the steps of the engine's skill `deploy-editor` (`/deploy-editor`), which builds `origin/main`. Either needs `ENGINE_SITE_UPLOAD_TOKEN` in the `.env` of the main checkout and the page `mahjong` on the site.
 
 **What differs from the `bagi-mahjong` page** (below): the site keeps no matches (a post gets 404 and the game stops sending for that session), and the room server refuses `Online` unless `https://engine.bagiz.dev` is among its `BAGI_ROOMS_ORIGINS` (the owner's setting).
 

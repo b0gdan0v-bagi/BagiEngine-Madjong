@@ -49,6 +49,27 @@ namespace BECore::Mahjong::Tests {
         BECore::Tests::ExpectConfigFilesClean(ShippedConfigDirectory(), readers, byHand);
     }
 
+    TEST_F(MahjongConfigFilesTest, ThePageAndThePhoneKeepTheGamesClearColourAndPacing) {
+        const Path root = ShippedConfigDirectory().Parent();
+        const XmlConfig themes = XmlConfig::Create();
+        ASSERT_TRUE(themes.LoadFromFile(root / "config" / "UIThemes.xml"));
+        String rim;
+        for (const XmlNode& color : themes.GetRoot().GetChild("theme").Children()) {  // the first theme is the default one
+            if (color.GetAttribute("name").value_or("") == "feltRim") {
+                rim = color.GetAttribute("value").value_or("");
+            }
+        }
+        ASSERT_FALSE(rim.empty());
+        for (const char* folder : {"config", "web/config", "mobile/config"}) {
+            const XmlConfig config = XmlConfig::Create();
+            ASSERT_TRUE(config.LoadFromFile(root / folder / "ApplicationConfig.xml")) << folder;
+            const XmlNode clear = config.GetRoot().GetChild("clearColor");
+            const auto channel = [&clear](StringView name) { return clear.GetAttribute(name).value_or("missing"); };
+            EXPECT_EQ(Format("{},{},{},{}", channel("r"), channel("g"), channel("b"), channel("a")), rim) << folder;
+            EXPECT_EQ(config.GetRoot().GetChild("framePacing").GetAttribute("mode").value_or(""), "OnDemand") << folder;
+        }
+    }
+
     TEST_F(MahjongConfigFilesTest, ThePhoneWindowIsFullScreenAndLetsTheDeviceTurnIt) {
         const XmlConfig config = XmlConfig::Create();
         ASSERT_TRUE(config.LoadFromFile(ShippedConfigDirectory().Parent() / "mobile" / "config" / "SDLWindowConfig.xml"));

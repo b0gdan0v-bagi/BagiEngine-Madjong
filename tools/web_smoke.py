@@ -61,7 +61,7 @@ The engine's own smoke already covers a written file across a reload and a page 
 without a remembered store is covered by the tests (MahjongSaveGameTest), so neither is repeated here.
 
 Exit code as the engine's: 0 passed, 1 failed (the reason is printed), 77 skipped (no Playwright or no browser), 2 a wrong command line.
-The console allow-list is the engine's (favicon.ico) plus --allow-console; a Debug page needs
+The console allow-list is the engine's (empty) plus --allow-console; a Debug page needs
 --allow-console "Blocking on the main thread is very dangerous".
 """
 
@@ -518,7 +518,6 @@ def run_checks() -> int:
 
     # the verdict of a run: errors outside the allow-list fail, the allowed ones do not
     run = TableRun(status=200, console=[engine.ConsoleEntry("error", "Blocking on the main thread is very dangerous"),
-                                         engine.ConsoleEntry("error", "bad", "http://x/favicon.ico"),
                                          engine.ConsoleEntry("warning", "GPU stall")])
     assert len(table_problems(run, [])) == 1
     assert table_problems(run, ["Blocking on the main thread"]) == []
