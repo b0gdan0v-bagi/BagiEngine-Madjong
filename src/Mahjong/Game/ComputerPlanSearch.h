@@ -229,6 +229,46 @@ namespace BECore::Mahjong {
     };
 
     /**
+     * @brief What a seat keeps of the plan search through a hand: its evidence, which changes only when a decision is taken, and the
+     *        view of the last one taken with the evidence from before it, so that the same view asked again is answered from the same
+     *        evidence (with the rng made again, the same answer and the same evidence after it).
+     */
+    class PlanSearchState {
+    public:
+        /// A new hand: nothing of the last one is evidence.
+        void StartHand() noexcept {
+            _evidence = {};
+            _before = {};
+            _taken.reset();
+        }
+
+        [[nodiscard]] const PlanEvidence& Evidence() const noexcept {
+            return _evidence;
+        }
+
+        /// The evidence a decision at `view` starts from: `Evidence()`, but that from before the last decision taken when `view` is
+        /// equal to the one it was made at.
+        [[nodiscard]] const PlanEvidence& EvidenceAt(const TableView& view) const noexcept {
+            return _taken.has_value() && *_taken == view ? _before : _evidence;
+        }
+
+        /// Takes the evidence of a decision whose action was applied. A run not played to its end changes nothing.
+        void Take(const PlanRun& run) {
+            if (!run.Done()) {
+                return;
+            }
+            _taken = run.View();
+            _before = run.Before();
+            _evidence = run.Evidence();
+        }
+
+    private:
+        PlanEvidence _evidence;
+        PlanEvidence _before;
+        Optional<TableView> _taken;
+    };
+
+    /**
      * @brief The thinking decision of the plan search at `view` over the evidence of the hand so far, not yet played.
      *
      * Every plan's chooser answers the view on a copy of `rng`; then exactly one number is drawn from `rng`, the base seed of the

@@ -98,18 +98,18 @@ namespace BECore::Mahjong::Arena {
     HandAction ChooseOracle(const HandModel& hand, Seat seat, const ArenaPlayer& player, ComputerPlayer& computer, const WorldLoop* worlds) {
         switch (player.oracle) {
             case OracleKind::Acceptance:
-                return FinishDecision(computer.Begin(TrueAcceptanceView(hand, seat)), worlds);
+                return FinishDecision(computer, computer.Begin(TrueAcceptanceView(hand, seat)), worlds);
             case OracleKind::Defence: {
                 const TableView view = MakeTableView(hand, seat);
-                return Defend(hand, view, FinishDecision(computer.Begin(view), worlds));
+                return Defend(hand, view, FinishDecision(computer, computer.Begin(view), worlds));
             }
             case OracleKind::Hands:
             case OracleKind::WholeHand:
-                return FinishDecision(computer.Begin(MakeTableView(hand, seat)), worlds, MakeTrueWorlds(hand, player.oracle == OracleKind::WholeHand));
+                return FinishDecision(computer, computer.Begin(MakeTableView(hand, seat)), worlds, MakeTrueWorlds(hand, player.oracle == OracleKind::WholeHand));
             case OracleKind::None:
                 break;
         }
-        return FinishDecision(computer.Begin(MakeTableView(hand, seat)), worlds);
+        return FinishDecision(computer, computer.Begin(MakeTableView(hand, seat)), worlds);
     }
 
 }  // namespace BECore::Mahjong::Arena

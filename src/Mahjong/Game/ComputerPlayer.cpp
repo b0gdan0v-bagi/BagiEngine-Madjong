@@ -36,10 +36,31 @@ namespace BECore::Mahjong {
         return _remembered;
     }
 
+    PlayerDecision ComputerPlayer::BeginWithPlanSearch(const TableView& view) {
+        if (_profile.planWorthMin > 0 && !_worth.Pays(view.rules, _profile.planWorthMin)) {
+            return {ChooseByPlan(view, _rng, _profile, kHandPlanSpeed), std::nullopt};
+        }
+        if (Optional<PlanRun> run = BeginPlanSearch(view, _rng, _profile, _search.EvidenceAt(view))) {
+            return {std::nullopt, std::nullopt, std::move(run)};
+        }
+        return {ChooseByPlan(view, _rng, _profile, CurrentSearchPlan(view, _profile, _search.Evidence())), std::nullopt};
+    }
+
     HandAction ComputerPlayer::Choose(const TableView& view) {
         ASSERT(!view.legal.empty());
         if (view.legal.empty()) {
             return HandAction::MakePass();
+        }
+        if (_profile.planSearchWorlds > 0) {
+            PlayerDecision decision = BeginWithPlanSearch(view);
+            if (!decision.planRun) {
+                return *decision.action;
+            }
+            while (!decision.planRun->Done()) {
+                decision.planRun->Step();
+            }
+            Absorb(decision);
+            return decision.planRun->Result();
         }
         const LevelProfile& profile = ProfileFor(view);
         switch (view.phase) {
@@ -58,6 +79,9 @@ namespace BECore::Mahjong {
         ASSERT(!view.legal.empty());
         if (view.legal.empty()) {
             return {HandAction::MakePass(), std::nullopt};
+        }
+        if (_profile.planSearchWorlds > 0) {
+            return BeginWithPlanSearch(view);
         }
         SearchHandoff handoff;
         HandAction action = HandAction::MakePass();
@@ -148,6 +172,16 @@ namespace BECore::Mahjong {
             return std::unexpected(begun.error());
         }
         PlayerDecision& decision = begun->decision;
+        if (decision.planRun) {
+            while (!decision.planRun->Done()) {
+                decision.planRun->Step();
+            }
+            const StepResult step = FinishStep(model, begun->actor, decision.planRun->Result());
+            if (step) {
+                Absorb(begun->actor, decision);
+            }
+            return step;
+        }
         if (decision.run) {
             while (!decision.run->Done()) {
                 decision.run->Step();

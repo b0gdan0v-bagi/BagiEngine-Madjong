@@ -59,10 +59,11 @@ namespace BECore::Mahjong {
      * @brief One step of a computer actor, begun and not yet applied (`TableSession::BeginComputerStep`): a value type that holds
      *        copies only and no pointer to the session, so it can be run on another thread and dropped with nothing changed.
      *
-     * The decision is ready (an action: `Ready()`) or a search to play (`Step()` plays one rollout, `Run()` all of them). The
-     * `Version()` and `StartCount()` are those of the session when the job was begun; `FinishComputerStep` applies it only while
-     * both are unchanged. `Action()` is valid when `Done()`. A default `ComputerStepJob{}` is `Empty()`: no decision at all, never
-     * `Done()`, and `Step()` / `Run()` end at once in every build, so a caller that waits for `Done()` must test `Empty()` first.
+     * The decision is ready (an action: `Ready()`) or a run of a search or of the plan search to play (`Step()` plays one rollout,
+     * `Run()` all of them). The `Version()` and `StartCount()` are those of the session when the job was begun; `FinishComputerStep`
+     * applies it only while both are unchanged. `Action()` is valid when `Done()`. A default `ComputerStepJob{}` is `Empty()`: no
+     * decision at all, never `Done()`, and `Step()` / `Run()` end at once in every build, so a caller that waits for `Done()` must
+     * test `Empty()` first.
      */
     class ComputerStepJob {
     public:
@@ -90,20 +91,23 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool Ready() const noexcept {
             return _decision.action.has_value();
         }
-        /// No action and no search: what `ComputerStepJob{}` is and nothing else. Not an answer, so not `Done()`.
+        /// No action and no run: what `ComputerStepJob{}` is and nothing else. Not an answer, so not `Done()`.
         [[nodiscard]] bool Empty() const noexcept {
-            return !_decision.action.has_value() && !_decision.run.has_value();
+            return !_decision.action.has_value() && !_decision.run.has_value() && !_decision.planRun.has_value();
         }
         [[nodiscard]] bool Done() const noexcept {
-            return Ready() || (_decision.run && _decision.run->Done());
+            return Ready() || (_decision.run && _decision.run->Done()) || (_decision.planRun && _decision.planRun->Done());
         }
-        /// One rollout of the search; nothing for a ready, a done or an empty job.
+        /// One rollout of the run; nothing for a ready, a done or an empty job.
         void Step() {
             if (_decision.run && !_decision.run->Done()) {
                 _decision.run->Step();
             }
+            if (_decision.planRun && !_decision.planRun->Done()) {
+                _decision.planRun->Step();
+            }
         }
-        /// Plays the search to its end; returns at once for a ready or an empty job.
+        /// Plays the run to its end; returns at once for a ready or an empty job.
         void Run() {
             while (!Done() && !Empty()) {
                 Step();
@@ -114,6 +118,9 @@ namespace BECore::Mahjong {
             ASSERT(!Empty(), "the action of an empty ComputerStepJob");
             if (Ready()) {
                 return *_decision.action;
+            }
+            if (_decision.planRun) {
+                return _decision.planRun->Result();
             }
             return _decision.run ? _decision.run->Result() : HandAction{};
         }
@@ -297,6 +304,12 @@ namespace BECore::Mahjong {
         /// The seat to act while `Playing`, `kNoSeat` otherwise.
         [[nodiscard]] Seat Actor() const;
         [[nodiscard]] bool ActorIsPerson() const;
+
+        /// `ComputerTable::SearchEvidenceOf` of the table of this match: what the plan search of the computer at `seat` has taken in
+        /// this hand. Empty without a table or for a number that is no seat.
+        [[nodiscard]] PlanEvidence SearchEvidenceOf(Seat seat) const {
+            return _table ? _table->SearchEvidenceOf(seat) : PlanEvidence{};
+        }
 
         /// One action of the actor, chosen by its computer player and applied. `WrongPhase` unless `Playing`, `NotYourTurn` when the
         /// actor is a person.
