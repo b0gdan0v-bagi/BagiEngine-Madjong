@@ -2140,3 +2140,162 @@ threads than cores, level 7's included: it bounds nothing. The browser build was
 
 **Ranges spent by this entry:** `50 000 000 .. 50 249 999` (run 3; run 4 its first 50 000 seeds against random seats),
 `51 000 000 .. 51 019 999` and `52 000 000 .. 52 019 999` (run 5).
+
+## The plan search by rollouts (`mahjong-hand-plan-search`)
+
+The entry asks whether a player that chooses its whole-hand plan by rollouts that add up over a hand beats the fixed chooser by the
+hand (level 6). The code is `ComputerPlanSearch.{h,cpp}`; the knobs are `planSearchWorlds`, `planSearchDealWorlds`,
+`planSearchFade`, `planSearchKeepChanged`, `planSearchPungs` and `searchMargin` of `LevelProfile`, set by the arena
+(`docs/bot-arena.md`); **no level turns the plan search on**.
+
+### The plan search in a page
+
+**The plans.** Speed (the player with no plan) and one suit; pungs is a third only with `planSearchPungs`. The concealed plan is not in
+the set: alone against Normal it gained on no class of the large study. **Each plan alone is on record and is not measured again:**
+"Whole-hand plans: the study", "The large run: the verdict", 250 000 seeds on each of two ranges (on the dealt hand, all hands: one suit
+-9.74 and -9.98, pungs -21.05 and -20.93, concealed -43.86 and -44.10 points a hand against Normal, and gains on classes of hands). A
+plan besides speed is in the set while the seat's melds still leave it reachable.
+
+**When it thinks.** At a turn with no win listed and a claim window with more than one action and no mahjong, of a seat that has not
+declared, while a plan besides speed is reachable. Every other decision plays the plan chosen last while it is reachable, else speed
+(also before the first choice). A plan is played by the player's own profile with `handPlan` set and the other plan knobs and both
+searches off, so over level 7 the speed plan is the weighted player. `planWorthMin` is asked first: where the rules do not pay for a
+plan, nothing is searched and the rng gives nothing to a search.
+
+**The rollouts.** A thinking decision draws one number from the player's rng. A world is sampled from the view (`SampleWorld`, with the
+approximations of "The design") and every plan plays a copy of it to the end with the same seeds: the seat by Normal with the plan, the
+other three by Normal (also for a player over level 7). The value is the seat's points; what is kept is each plan's paired difference
+to speed in the same world.
+
+**What happens to old rollouts.** They add up: a batch per thinking decision, each with a weight. While the table is the same (the open
+melds, concealed kongs and declarations of every seat, and the suit the one-suit plan aims at) the earlier batches lose
+`planSearchFade` percent of their weight at a new decision; when it changed they keep `planSearchKeepChanged` percent (0: dropped),
+since they measured another table. The tiles that go by between two decisions are read only by the new worlds.
+
+**The choice.** Per plan the weighted mean difference to speed and its standard error over the effective number of rollouts. The plan of
+the highest mean is taken when that mean is above 0 and above `searchMargin` tenths of its error, else speed. Always against speed:
+the last choice has no say. A decision runs `planSearchWorlds` worlds, the first of a hand `planSearchDealWorlds` (0: the same).
+
+**State.** The evidence belongs to the seat's `ComputerPlayer`, is forgotten at each hand and changes only when a decision's action was
+applied (`Absorb`); the same view asked again with the rng made again gives the same answer.
+
+### The exploration: decides nothing
+
+The Release arena of the commit `f20a430`, `A=build/macos-release/bin/BagiMahjongArena`, three Normal seats, only `--first=4000`,
+`--jobs=0`, Apple M4 Pro (14 logical cores) shared with other sessions (load averages from about 25 to 180). The reports are working
+files of the entry, not committed.
+
+```bash
+# determinism: the two outputs are equal under cmp (and were)
+S=6,normal:planSearchWorlds=4,searchMargin=10
+$A --focus=$S --others=normal --first=4000 --seeds=100 --jobs=1
+$A --focus=$S --others=normal --first=4000 --seeds=100 --jobs=0
+# cost of a budget, one thread
+$A --focus=6,normal:planSearchWorlds=4,searchMargin=10,normal:planSearchWorlds=16,searchMargin=10,normal:planSearchWorlds=16,searchMargin=10,planSearchDealWorlds=64,normal:planSearchWorlds=64,searchMargin=10 --others=normal --first=4000 --seeds=100 --jobs=1 --time
+# E1: worlds x margin
+$A --focus=6,normal:planSearchWorlds=4,searchMargin=0,normal:planSearchWorlds=4,searchMargin=10,normal:planSearchWorlds=4,searchMargin=20,normal:planSearchWorlds=16,searchMargin=0,normal:planSearchWorlds=16,searchMargin=10,normal:planSearchWorlds=16,searchMargin=20 --others=normal --first=4000 --seeds=2000 --jobs=0
+# E2: from B, the best cell of E1, one change at a time
+B=normal:planSearchWorlds=16,searchMargin=0
+$A --focus=6,$B,$B,planSearchKeepChanged=50,$B,planSearchKeepChanged=100,$B,planSearchFade=20,$B,planSearchDealWorlds=64,$B,planSearchPungs=1 --others=normal --first=4000 --seeds=2000 --jobs=0
+# E3: the changes that raised the points together, and with both budgets four times
+C=normal:planSearchWorlds=16,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=64
+P=normal:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256
+$A --focus=6,$C,$P --others=normal --first=4000 --seeds=10000 --jobs=0
+# E4: the knobs of the E3 winner over level 7, against level 8
+Q=7:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256
+$A --focus=8,$Q --others=normal --first=4000 --seeds=10000 --jobs=0
+```
+
+**Cost** (100 seeds from 4000, the mean over every decision of the seat, thinking or not; a loaded machine, so indicative):
+
+| Player | us a decision | slowest, us |
+|--------|---------------|-------------|
+| level 6 | 28 | 80 848 (one reading under load) |
+| 4 worlds, margin 10 | 2 509 | 32 966 |
+| 16 worlds, margin 10 | 10 049 | 47 273 |
+| 16 worlds, margin 10, deal 64 | 13 922 | 123 988 |
+| 64 worlds, margin 10 | 39 817 | 119 621 |
+
+**E1** (2000 seeds, 8000 hands a player; level 6 reads +2.87 +- 3.12 points a hand over Normal here):
+
+| Worlds | Margin | Points over Normal | Points against level 6, paired | Wins % against level 6 |
+|--------|--------|--------------------|--------------------------------|------------------------|
+| 4 | 0 | -2.82 +- 3.11 | -5.69 +- 3.82 | +0.09 +- 0.84 |
+| 4 | 10 | +0.15 +- 2.68 | -2.72 +- 3.75 | +3.46 +- 0.83 |
+| 4 | 20 | -0.35 +- 2.16 | -3.22 +- 3.73 | +4.49 +- 0.80 |
+| 16 | 0 | **+2.93 +- 3.21** | +0.06 +- 3.57 | +0.85 +- 0.79 |
+| 16 | 10 | +1.50 +- 2.68 | -1.38 +- 3.73 | +3.48 +- 0.79 |
+| 16 | 20 | +0.49 +- 2.24 | -2.38 +- 3.69 | +4.67 +- 0.77 |
+
+A margin buys wins and loses points: it holds the seat in speed. **B** is 16 worlds with no margin.
+
+**E2** (the same 2000 seeds):
+
+| Change to B | Points over Normal | Points against level 6, paired | Wins % against level 6 |
+|-------------|--------------------|--------------------------------|------------------------|
+| none | +2.93 +- 3.21 | +0.06 +- 3.57 | +0.85 +- 0.79 |
+| `planSearchKeepChanged=50` | +5.16 +- 3.25 | +2.29 +- 3.49 | +1.19 +- 0.77 |
+| `planSearchKeepChanged=100` | +4.93 +- 3.31 | +2.06 +- 3.46 | +0.82 +- 0.75 |
+| `planSearchFade=20` | +2.54 +- 3.24 | -0.33 +- 3.59 | +0.88 +- 0.79 |
+| `planSearchDealWorlds=64` | +3.32 +- 3.29 | +0.45 +- 3.49 | +0.82 +- 0.77 |
+| `planSearchPungs=1` | +1.08 +- 3.17 | -1.79 +- 3.74 | +0.24 +- 0.80 |
+
+None of these differences between cells is resolved at 2000 seeds; the page takes the sign of the points, as fixed before the run.
+**Old rollouts:** keeping half of their weight after the table changed read better than dropping them (and than keeping all of it);
+fading them on an unchanged table read no better than keeping them whole. So E3 takes keep 50 with no fade. **Pungs** read lower than
+the set without it, so the plan set of the candidates is speed and one suit. The larger first budget read higher and is taken too.
+
+**E3** (10000 seeds from 4000, 40 000 hands a player; level 6 reads +5.98 +- 1.45 over Normal here):
+
+| Cell (margin 0, keep 50) | Points over Normal | Points against level 6, paired | Wins % against level 6 |
+|--------------------------|--------------------|--------------------------------|------------------------|
+| C: 16 worlds, deal 64 | +7.64 +- 1.55 | +1.66 +- 1.47 | +0.76 +- 0.33 |
+| P: 64 worlds, deal 256 | **+8.94 +- 1.56** | **+2.96 +- 1.39** | +0.97 +- 0.31 |
+
+**E4** (the same 10000 seeds, the knobs of P over level 7, paired with level 8; level 8 reads +10.05 +- 1.50 over Normal here):
+
+| Player | Points over Normal | Points against level 8, paired | Wins % against level 8 |
+|--------|--------------------|--------------------------------|------------------------|
+| Q: `7:` with the knobs of P | +11.12 +- 1.62 | +1.07 +- 1.36 | -1.22 +- 0.31 |
+
+The exploration took about 2.5 hours; no seed and no cell was cut. Its points are read as the upper side of the truth: P was picked
+as the best of the cells on the range it was explored on.
+
+### The rule, written before any judged number
+
+**The candidates** (each with margin 0, `planSearchKeepChanged=50`, no fade, no pungs):
+
+- **P** = `normal:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256`, the E3 cell of the most points
+  over Normal; its reference is **level 6**.
+- **Q** = the same knobs over level 7; its reference is **level 8**.
+
+A candidate goes to the judged ranges only if its exploration points against its reference are at least +1.0 a hand: P (+2.96) and Q
+(+1.07, an interval that includes 0) both do.
+
+**The ranges:** decision `--first=80000000`, confirmation `--first=90000000`. Before they were fixed, no page or test of this branch,
+of the base branch or of another local branch named a seed from 80 000 000 or from 90 000 000 on (the highest range spent then ended
+at 72 019 999).
+
+**N = 19 000** seeds (76 000 hands a player) on each range. A half-width is to be at most half the exploration gain or 1.0 point,
+whichever is larger; Q asks for 10000 x 1.36² = 18 500 seeds, P for fewer. Expected half-widths: P 1.01, Q 0.99 points a hand. The
+judged runs are expected to take about 7 hours of wall time on this machine under the load of the exploration.
+
+**The commands,** the arena of the commit `f20a430`, three Normal seats but the last, each played once:
+
+```bash
+P=normal:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256
+Q=7:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256
+$A --focus=6,$P --others=normal --first=80000000 --seeds=19000 --jobs=0           # P, decision
+$A --focus=8,$Q --others=normal --first=80000000 --seeds=19000 --jobs=0           # Q, decision
+$A --focus=6,$P --others=normal --first=90000000 --seeds=19000 --jobs=0           # P, confirmation
+$A --focus=8,$Q --others=normal --first=90000000 --seeds=19000 --jobs=0           # Q, confirmation
+$A --focus=normal,$P,$Q --others=random --first=80000000 --seeds=3800 --jobs=0    # against random seats
+```
+
+**The rule:**
+
+1. A candidate **passes** when its paired points a hand against its reference are above 0 and significant on **both** ranges. P also
+   has to be not significantly below Normal in points against three random seats.
+2. Wins %, the speed and Q against random seats are reported, not gates (the criterion is points a hand, owner 2026-12-01).
+3. No range is replayed and no knob changed after a number. There is no pooled reading: a candidate that misses one range does not pass.
+4. A pass moves no level in this entry: which levels take a candidate is the owner's decision.
