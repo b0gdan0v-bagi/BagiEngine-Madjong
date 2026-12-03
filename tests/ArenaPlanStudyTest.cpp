@@ -243,6 +243,9 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:handPlan=1,planFromDiscard=3,planDecideUnlessLifted=1"}, 3)).empty());
         EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:handPlan=1,planFromDiscard=3,planWorthMin=1500"}, 3)).empty());
         EXPECT_FALSE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:handPlan=1,planFromDiscard=3,wShanten=1"}, 3)).empty());
+        // A plan search chooses from the first decision on: only the dealt hand is read the same under it, even between equal players.
+        EXPECT_TRUE(ValidatePlanStudyConfig(ConfigOf({"normal", "normal:planSearchWorlds=2"})).empty());
+        EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal:planSearchWorlds=2", "normal:planSearchWorlds=2"}, 3)), "planSearchWorlds"));
     }
 
     TEST(ArenaPlanStudyTest, TheCommandLineIsRead) {

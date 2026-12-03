@@ -253,6 +253,18 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(PlayerOfSpec("oracle-acceptance:skipClaimPercent=5").profile.skipClaimPercent, 5);
     }
 
+    TEST(ArenaPlayerTest, AnOracleTakesNoKnobOfThePlanSearch) {
+        for (const auto& [spec, knob] : {Pair<const char*, const char*>{"oracle-hands:planSearchWorlds=2", "planSearchWorlds"},
+                                         {"oracle-whole:searchMargin=10,planSearchPungs=1", "planSearchPungs"},
+                                         {"oracle-defence:planSearchFade=5", "planSearchFade"},
+                                         {"oracle-acceptance:planSearchKeepChanged=0", "planSearchKeepChanged"},
+                                         {"oracle-defence:planSearchDealWorlds=8", "planSearchDealWorlds"}}) {
+            const String error = ErrorOf(spec);
+            EXPECT_TRUE(Contains(error, "plays no plan search")) << spec << ": " << error;
+            EXPECT_TRUE(Contains(error, knob)) << spec << ": " << error;
+        }
+    }
+
     TEST(ArenaPlayerTest, ABadSpecIsAnErrorThatNamesThePart) {
         EXPECT_TRUE(Contains(ErrorOf(""), "empty"));
         EXPECT_TRUE(Contains(ErrorOf("Normal"), "\"Normal\""));

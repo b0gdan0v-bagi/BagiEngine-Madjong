@@ -212,6 +212,10 @@ namespace BECore::Mahjong::Arena {
             if (config.classesAt == 0) {
                 continue;
             }
+            if (player.profile.planSearchWorlds > 0) {
+                return Format("with the classes read after discard {} no focus player has a plan search (planSearchWorlds), which chooses its plan from the first decision on, and {} has one",
+                              config.classesAt, player.name.c_str());
+            }
             if (!(WithoutPlan(player.profile) == WithoutPlan(baseline))) {
                 return Format("with the classes read after discard {} every focus player is the first one apart from its plan, and {} is not", config.classesAt, player.name.c_str());
             }

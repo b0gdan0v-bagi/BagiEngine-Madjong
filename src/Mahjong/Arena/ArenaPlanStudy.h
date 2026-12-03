@@ -78,7 +78,7 @@ namespace BECore::Mahjong::Arena {
      * The bounds of `ValidateArenaConfig`; at least `kMinPlanStudyPlayers` focus players, none random or an oracle; `classesAt`
      * within 0..`kPlanFromDiscardMax`. Above 0 the class has to be the same for every player and read before a plan chooses: each
      * focus profile equals the first apart from `handPlan`, `planFromDiscard` and `planByHand`, and one with a plan starts it at `classesAt` or
-     * later.
+     * later; none has a plan search (`planSearchWorlds`), which chooses from the first decision on.
      */
     [[nodiscard]] String ValidatePlanStudyConfig(const PlanStudyConfig& config);
 

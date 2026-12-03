@@ -135,6 +135,9 @@ namespace BECore::Mahjong::Arena {
         if (focus.random || focus.oracle != OracleKind::None) {
             return Format("the plan failures follow a computer player, not {}", focus.name.c_str());
         }
+        if (focus.profile.planSearchWorlds > 0) {
+            return Format("{} chooses its plan by rollouts (planSearchWorlds), which the view alone does not tell: the plan hands would be missed", focus.name.c_str());
+        }
         if (focus.profile.handPlan != kHandPlanOneSuit) {
             return Format("{} does not play the one-suit plan (its handPlan is {}, not {}), so it has no plan hands to follow", focus.name.c_str(), focus.profile.handPlan, kHandPlanOneSuit);
         }
