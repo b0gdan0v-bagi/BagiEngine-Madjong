@@ -20,7 +20,7 @@
 
 ## The client model
 
-`OnlineClient` owns one engine `RoomClient` (`engine/src/Modules/RoomClient/CLAUDE.md`) and turns it into what a screen reads. It knows no ImGui, scene, renderer, `MahjongGame` or `GameManager`. A component calls `Update()` once per frame and redraws when `Version()` moved. Files: `OnlineTable` (reading a view), `OnlineTickets`, `OnlineWire.h`, `OnlineWords` (codes to `online.*` keys), `OnlineSession`, `OnlineTurnClock`, `TextEntry`, `OnlineMirror` (the display copy), `OnlineScreens`, `OnlineServerUrl`.
+`OnlineClient` owns one engine `RoomClient` (`engine/src/Modules/RoomClient/CLAUDE.md`) and turns it into what a screen reads. It knows no ImGui, scene, renderer, `MahjongGame` or `GameManager`. A component calls `Update()` once per frame and redraws when `Version()` moved. Files: `OnlineTable` (reading a view), `OnlineTickets`, `OnlineWire.h`, `OnlineWords` (codes to `online.*` keys), `OnlineSession`, `OnlineTurnClock`, `TextEntry`, `OnlineMirror` (the display copy), `OnlineScreens`, `OnlineServerUrl`, `OnlineRatingQuery`.
 
 - **`ReadOnlineView`:** the server's `view` and `actions` are untrusted; errors name the key; `out` is touched only on success and a good read allocates nothing. It also refuses what a table of the rules cannot hold (`kViewMax*` and the like); a good server sends none, so the format stays.
 - **`OnlineWords`:** every code the client can meet has a key; several share one where the player can do nothing different; `stale_action` alone is silent.
@@ -32,6 +32,7 @@
 - **Notice:** one `OnlineNotice` with a serial so a screen shows each once. Its `arg` is a server code reduced to letters, digits and `_`. A `Closed` the model asked for (`Disconnect`, a refused format or rules) makes none.
 - **The ticket** (`engine/.claude/rules/rooms-accounts.md`): where the build has a page, `Host` and the joins wait for a fresh one. A refused one sends the request once more as a guest, and the notice says that no rating will move. `Resume` takes none: the member keeps its account.
 - **The record** is asked for after every `joined` with an account, a return too, and pushed after a match. A view names no match, so `MatchRating()` is a record that came onto a finished table of its final scores.
+- **Outside a room** `OnlineRatingQuery` reads that record over a `RoomClient` of its own: once per `Start`, never again by itself.
 - **The session to keep** (`SessionToKeep()`, `SessionRevision()`): forgotten on `room_gone`, `replaced`, `gave_up`, `Leave()`, a `left` and a refused format or rules; kept through a lost connection, `Disconnect()` and every other close. **The token is the player's secret:** never in a log, a notice or a test message. Where it is stored is the screens' decision; `OnlineSession` refuses anything but a room and a token.
 
 ## The turn limit

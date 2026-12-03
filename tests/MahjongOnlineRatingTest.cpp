@@ -1,4 +1,5 @@
 #include <Common/Printers.h>
+#include <Mahjong/Online/OnlineRatingQuery.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/RatingRecord.h>
 #include <Rooms/RoomErrors.h>
@@ -31,6 +32,42 @@ namespace BECore::Mahjong::Tests {
             // The page comes before the player: its tickets read it
             HubPage page;
             HubPlayer player;
+        };
+
+        /// Puts @p record where the store of @p world keeps what it has of @p account
+        void StoreRecord(MahjongHubWorld& world, StringView account, const RatingRecord& record) {
+            SeatedMatch match;
+            match.id = BECore::Tests::MakeTestNonce();  // a store applies a match once by its id
+            match.seats.resize(kSeatCount);
+            match.seats[0] = SeatedMatchSeat{true, String(account)};
+            const SeatedRecordRule rule = [&record](const SeatedMatch&, Span<SeatedRecord> records) {
+                records[0] = MakeSeatedRecord(record);
+                return true;
+            };
+            EXPECT_TRUE(world.Records().ApplyMatch(kSeatedGameName, match, rule).has_value());
+        }
+
+        /// A rating query of a person whose page signs in @p account, over the transports of a world
+        struct Asker {
+            Asker(MahjongHubWorld& hub, StringView account) : world(hub), page{String(account)}, query(hub.MakeClientSettings(links), MakeUnique<HubPageTickets>(page)) {}
+
+            void Update() {
+                query.Update(world.Now());
+            }
+
+            [[nodiscard]] bool Reaches(OnlineRatingState state) {
+                return RunHubUntil(world, Array<Asker*, 1>{this}, [&] { return query.State() == state; }, kStepLimit);
+            }
+
+            void Settle() {
+                SettleHub(world, Array<Asker*, 1>{this}, kSettleSteps);
+            }
+
+            MahjongHubWorld& world;
+            // The page and the links come before the query: its tickets and its transports use them
+            HubPage page;
+            HubClientLinks links;
+            OnlineRatingQuery query;
         };
 
         /// Rooms of a hub that takes tickets and keeps records in memory; at the end the judge has to have found nothing
@@ -81,19 +118,6 @@ namespace BECore::Mahjong::Tests {
                 const std::expected<SeatedRecord, ControlError> record = _world.Records().ReadRecord(kSeatedGameName, account);
                 EXPECT_TRUE(record.has_value());
                 return record ? ReadRatingRecord(record->data) : std::nullopt;
-            }
-
-            /// Puts @p record where the store keeps what it has of @p account
-            void Overwrite(StringView account, const RatingRecord& record) {
-                SeatedMatch match;
-                match.id = "written by the test";
-                match.seats.resize(kSeatCount);
-                match.seats[0] = SeatedMatchSeat{true, String(account)};
-                const SeatedRecordRule rule = [&record](const SeatedMatch&, Span<SeatedRecord> records) {
-                    records[0] = MakeSeatedRecord(record);
-                    return true;
-                };
-                EXPECT_TRUE(_world.Records().ApplyMatch(kSeatedGameName, match, rule).has_value());
             }
 
             MahjongHubWorld _world;
@@ -272,7 +296,7 @@ namespace BECore::Mahjong::Tests {
         RatingRecord other = *ofBob;
         other.lastScores[0] += 1;
         back.Client().Disconnect();
-        Overwrite(kOtherTestAccount, other);
+        StoreRecord(_world, kOtherTestAccount, other);
         ASSERT_TRUE(back.Client().Resume(session));
         ASSERT_TRUE(RunUntil([&] { return back.Client().OwnRecord().has_value() && back.Client().HasTable(); }));
         Settle();
@@ -288,6 +312,120 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(ann.Client().Lobby().seats[0].rating, Optional<int>(ofAnn->rating));
         EXPECT_FALSE(ann.Client().Lobby().seats[1].rating.has_value());
         EXPECT_FALSE(ann.Client().MatchRating().has_value());
+    }
+
+    TEST(MahjongOnlineRatingQueryTest, ItAsksOnceWhenStartedAndClosesItsConnectionOnTheAnswer) {
+        MahjongHubWorld world;
+        world.KeepRecords();
+        Asker ann(world, kTestAccount);
+
+        ann.Settle();
+        EXPECT_TRUE(ann.query.State() == OnlineRatingState::Idle);
+        EXPECT_EQ(ann.page.requests, 0);
+        EXPECT_TRUE(ann.links.links.empty());
+
+        ann.query.Start(kUrl);
+        EXPECT_TRUE(ann.query.State() == OnlineRatingState::Asking);
+        const uint64_t asking = ann.query.Version();
+        ASSERT_TRUE(ann.Reaches(OnlineRatingState::NoMatches));
+        const uint64_t answered = ann.query.Version();
+        EXPECT_GT(answered, asking);
+        ann.Settle();
+
+        EXPECT_TRUE(ann.query.State() == OnlineRatingState::NoMatches);
+        EXPECT_EQ(ann.query.Version(), answered);
+        EXPECT_EQ(ann.page.requests, 1);
+        ASSERT_EQ(ann.links.links.size(), 1u);
+        EXPECT_FALSE(ann.links.Last().open);
+        ExpectJudgedClean(world.Judge());
+    }
+
+    TEST(MahjongOnlineRatingQueryTest, ItReadsTheRecordOfTheAccountAndAsksAgainOnlyWhenStartedAgain) {
+        MahjongHubWorld world;
+        world.KeepRecords();
+        const RatingRecord stored{1612, 7, -12, {1200, 900, 1000, 900}};
+        StoreRecord(world, kTestAccount, stored);
+        Asker ann(world, kTestAccount);
+
+        ann.query.Start(kUrl);
+        ASSERT_TRUE(ann.Reaches(OnlineRatingState::Rated));
+        EXPECT_TRUE(ann.query.Record() == stored);
+
+        const RatingRecord later{1630, 8, 18, {900, 1200, 1000, 900}};
+        StoreRecord(world, kOtherTestAccount, later);
+        ann.page.account = String(kOtherTestAccount);
+        ann.Settle();
+        EXPECT_TRUE(ann.query.Record() == stored) << "it asked by itself";
+
+        ann.query.Start(kUrl);
+        EXPECT_TRUE(ann.query.Record() == RatingRecord{}) << "the record of the question before is kept";
+        ASSERT_TRUE(ann.Reaches(OnlineRatingState::Rated));
+        EXPECT_TRUE(ann.query.Record() == later);
+        EXPECT_EQ(ann.page.requests, 2);
+        ExpectJudgedClean(world.Judge());
+    }
+
+    TEST(MahjongOnlineRatingQueryTest, WithoutAServerAddressOrAPageThereIsNothingToAsk) {
+        MahjongHubWorld world;
+        world.KeepRecords();
+        Asker ann(world, kTestAccount);
+        ann.query.Start({});
+        EXPECT_TRUE(ann.query.State() == OnlineRatingState::Unavailable);
+        EXPECT_EQ(ann.page.requests, 0);
+
+        HubClientLinks links;
+        OnlineRatingQuery withoutPage(world.MakeClientSettings(links));
+        withoutPage.Start(kUrl);
+        EXPECT_TRUE(withoutPage.State() == OnlineRatingState::Unavailable);
+        withoutPage.Update(world.Now());
+        EXPECT_TRUE(links.links.empty());
+        EXPECT_TRUE(ann.links.links.empty());
+    }
+
+    TEST(MahjongOnlineRatingQueryTest, WithoutASignInThatTheServerTakesThePlayerIsToldToSignIn) {
+        MahjongHubWorld world;
+        world.KeepRecords();
+        Asker guest(world, {});
+        guest.query.Start(kUrl);
+        ASSERT_TRUE(guest.Reaches(OnlineRatingState::SignIn));
+        EXPECT_TRUE(guest.links.links.empty()) << "the server was asked without a ticket";
+
+        Asker refused(world, kTestAccount);
+        refused.page.forged = "bt1.not.signed";
+        refused.query.Start(kUrl);
+        ASSERT_TRUE(refused.Reaches(OnlineRatingState::SignIn));
+        ExpectJudgedClean(world.Judge());
+    }
+
+    TEST(MahjongOnlineRatingQueryTest, AServerWithoutRatingsSaysThatItKeepsNone) {
+        MahjongHubWorld world;
+        Asker ann(world, kTestAccount);
+
+        ann.query.Start(kUrl);
+        ASSERT_TRUE(ann.Reaches(OnlineRatingState::NoRatings));
+        ExpectJudgedClean(world.Judge());
+    }
+
+    TEST(MahjongOnlineRatingQueryTest, AServerThatRefusesTheConnectionIsUnreachableAndADroppedQuestionSendsNothing) {
+        MahjongHubWorld world;
+        world.KeepRecords();
+        world.SetRefusing(true);
+        Asker ann(world, kTestAccount);
+        ann.query.Start(kUrl);
+        ASSERT_TRUE(ann.Reaches(OnlineRatingState::Unreachable));
+        const size_t connections = ann.links.links.size();
+
+        world.SetRefusing(false);
+        ann.page.holds = true;
+        ann.query.Start(kUrl);
+        ann.Settle();
+        EXPECT_TRUE(ann.query.State() == OnlineRatingState::Asking);
+        ann.query.Stop();
+        ann.page.holds = false;
+        ann.Settle();
+
+        EXPECT_TRUE(ann.query.State() == OnlineRatingState::Idle);
+        EXPECT_EQ(ann.links.links.size(), connections);
     }
 
 }  // namespace BECore::Mahjong::Tests
