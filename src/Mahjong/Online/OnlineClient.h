@@ -6,6 +6,7 @@
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Online/OnlineTable.h>
+#include <Mahjong/Online/OnlineTurnClock.h>
 #include <RoomClient/RoomClient.h>
 
 namespace BECore::Mahjong {
@@ -183,6 +184,12 @@ namespace BECore::Mahjong {
             return _table;
         }
 
+        /// This seat's turn time as of the last `Update`. What it says moves its own version only, never `Version()`: a second that
+        /// passes changes no table.
+        [[nodiscard]] const OnlineTurnClock& TurnClock() const {
+            return _turnClock;
+        }
+
         /// The latest notice; `serial` 0 before the first.
         [[nodiscard]] const OnlineNotice& Notice() const {
             return _notice;
@@ -294,6 +301,9 @@ namespace BECore::Mahjong {
         int _lobbySeat = -1;
         bool _lobbyHost = false;
         OnlineStage _stage = OnlineStage::Idle;
+        OnlineTurnClock _turnClock;
+        /// The time of the running `Update`.
+        RoomTime _frameTime;
         uint64_t _version = 0;
         OnlineNotice _notice;
         RoomSession _kept;

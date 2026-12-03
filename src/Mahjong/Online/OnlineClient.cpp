@@ -198,7 +198,11 @@ namespace BECore::Mahjong {
         size_t at = 0;
         for (const JsonView item : actions.Items()) {
             if (at++ == index) {
-                return Report(_client.SendAction(item.Raw()));
+                const bool sent = Report(_client.SendAction(item.Raw()));
+                if (sent) {
+                    _turnClock.OnSent();
+                }
+                return sent;
             }
         }
         return false;
@@ -246,8 +250,10 @@ namespace BECore::Mahjong {
     // ---- Frame -------------------------------------------------------------------------------------------------------------------
 
     void OnlineClient::Update(RoomTime now) {
+        _frameTime = now;
         _client.Poll(now);
         HandleEvents();
+        _turnClock.Advance(now, _stage == OnlineStage::Game);
     }
 
     void OnlineClient::Update() {
@@ -318,6 +324,8 @@ namespace BECore::Mahjong {
         if (!_client.HasView()) {
             return true;
         }
+        // The deadline is the envelope's, so it holds for a view that does not read too
+        _turnClock.OnView(_frameTime, _client.GetTurnDeadline());
         const bool viewParsed = _viewTape.Parse(_client.GetViewText()).has_value();
         const JsonView view(_viewTape, 0);
         if (viewParsed && (!view.IsObject() || view.Size() == 0)) {
@@ -356,6 +364,9 @@ namespace BECore::Mahjong {
             _rooms.pending = false;
             SetNoticeForCode(event.code);
             return;
+        }
+        if (event.code == RoomErrors::kStaleAction) {
+            _turnClock.OnStale();
         }
         // The client counts any error as the answer to a request that waits for `joined`
         _requesting = false;
@@ -554,6 +565,7 @@ namespace BECore::Mahjong {
         _lobbyDirty = false;
         _lobbySeat = -1;
         _lobbyHost = false;
+        _turnClock.Reset();
         Bump();
     }
 
