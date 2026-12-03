@@ -51,6 +51,8 @@ The chords of the overlay and of the trace download, and the tool that summarise
 
 Saves are the desktop's, kept in the site's IndexedDB (the folder `/bagi/saves`): the `Setup` choices, `Continue` after a reload or a closed tab (the last complete save of the match) and the room session of `Online` (`Return to room`) survive. Clearing the site data clears them. The tabs of one origin share the folder, the last flush wins, and a tab does not see another's writes until it is reloaded. A private window (or a browser that refuses IndexedDB) plays as before, with no saving and no `Continue`. No match log file, no bot arena, and no control API in a Release page (a Debug page, `web-editor` or `web-debug`, dials a bridge on this machine when its address carries a token: `engine/.claude/rules/control-web-link.md`); finished matches are posted to the service when the tester says yes (`docs/tester-match-logs.md`). Online play is on when `config/MahjongOnlineConfig.xml` names a `wss://` server in `webServer`: the `Online` button of `Setup` is there only then (below).
 
+The page reads `web/config/ApplicationConfig.xml`, not `config/ApplicationConfig.xml`: the renderer differs, the clear colour and the rendering on demand are the same and are changed in both, and in `mobile/config/`.
+
 ## Cooked content
 
 Written down, not run; the owner's step. With the commands as written here the page ships the XML `config/`. For binary content, cook with the desktop Release build (`README.md`, "Build and test", "Release content"): it has no editor and so the page's type set (`engine/src/Modules/BECore/Cook/CLAUDE.md`, "Web package"). Then configure the web preset with the cooked folder:

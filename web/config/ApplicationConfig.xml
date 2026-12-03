@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+    The game's page overlay: it replaces the engine's file of the same name as a whole, and that one replaces ../../config/ApplicationConfig.xml,
+    so the clear colour and the frame pacing of the game are repeated here (MahjongConfigFilesTest holds the three files together).
+-->
+<root
+  type="SDL3ApplicationFabric"
+  renderer="SDLRendererBackend"
+  path="config/SDLWindowConfig.xml"
+  mode="Game">
+  <clearColor r="10" g="46" b="32" a="255" />
+  <framePacing mode="OnDemand" />
+</root>
