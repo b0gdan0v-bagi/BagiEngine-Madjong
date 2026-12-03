@@ -708,7 +708,7 @@ namespace BECore::Mahjong {
         vars.Set(Ids::onlineRoom, StringView(room));
         for (size_t seat = 0; seat < kSeatCount; ++seat) {
             const OnlineLobbySeat& at = lobby.seats[seat];
-            vars.Set(_seatVars[seat], StringView(OnlineSeatText(strings, at.kind, at.name, at.mine, at.connected)));
+            vars.Set(_seatVars[seat], StringView(OnlineSeatText(strings, at.kind, at.name, at.mine, at.connected, at.rating, at.mine && client.PlaysUnrated())));
         }
     }
 

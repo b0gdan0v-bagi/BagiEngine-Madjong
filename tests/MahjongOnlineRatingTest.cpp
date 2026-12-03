@@ -34,19 +34,6 @@ namespace BECore::Mahjong::Tests {
             HubPlayer player;
         };
 
-        /// Puts @p record where the store of @p world keeps what it has of @p account
-        void StoreRecord(MahjongHubWorld& world, StringView account, const RatingRecord& record) {
-            SeatedMatch match;
-            match.id = BECore::Tests::MakeTestNonce();  // a store applies a match once by its id
-            match.seats.resize(kSeatCount);
-            match.seats[0] = SeatedMatchSeat{true, String(account)};
-            const SeatedRecordRule rule = [&record](const SeatedMatch&, Span<SeatedRecord> records) {
-                records[0] = MakeSeatedRecord(record);
-                return true;
-            };
-            EXPECT_TRUE(world.Records().ApplyMatch(kSeatedGameName, match, rule).has_value());
-        }
-
         /// A rating query of a person whose page signs in @p account, over the transports of a world
         struct Asker {
             Asker(MahjongHubWorld& hub, StringView account) : world(hub), page{String(account)}, query(hub.MakeClientSettings(links), MakeUnique<HubPageTickets>(page)) {}
@@ -296,7 +283,7 @@ namespace BECore::Mahjong::Tests {
         RatingRecord other = *ofBob;
         other.lastScores[0] += 1;
         back.Client().Disconnect();
-        StoreRecord(_world, kOtherTestAccount, other);
+        StoreHubRecord(_world, kOtherTestAccount, other);
         ASSERT_TRUE(back.Client().Resume(session));
         ASSERT_TRUE(RunUntil([&] { return back.Client().OwnRecord().has_value() && back.Client().HasTable(); }));
         Settle();
@@ -344,7 +331,7 @@ namespace BECore::Mahjong::Tests {
         MahjongHubWorld world;
         world.KeepRecords();
         const RatingRecord stored{1612, 7, -12, {1200, 900, 1000, 900}};
-        StoreRecord(world, kTestAccount, stored);
+        StoreHubRecord(world, kTestAccount, stored);
         Asker ann(world, kTestAccount);
 
         ann.query.Start(kUrl);
@@ -352,7 +339,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ann.query.Record() == stored);
 
         const RatingRecord later{1630, 8, 18, {900, 1200, 1000, 900}};
-        StoreRecord(world, kOtherTestAccount, later);
+        StoreHubRecord(world, kOtherTestAccount, later);
         ann.page.account = String(kOtherTestAccount);
         ann.Settle();
         EXPECT_TRUE(ann.query.Record() == stored) << "it asked by itself";

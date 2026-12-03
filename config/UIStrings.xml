@@ -185,6 +185,7 @@
         <string key="coach.declaredForNothing" text="Declaring adds nothing here: it only shows that you wait."/>
         <string key="coach.tally.hand" text="Moves like the computer's: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in the match"/>
         <string key="coach.tally.match" text="Moves like the computer's: {agreed} of {moves} in the match"/>
+        <string key="coach.tally.short" text="Coach: {agreed} of {moves}"/>
         <string key="coach.card.tally.hand" text="Like the computer: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in all"/>
         <string key="coach.card.tally.match" text="Like the computer: {agreed} of {moves} in the match"/>
         <string key="cover.text" text="Pass the screen to {handoffSeat}"/>
@@ -499,6 +500,10 @@
         <string key="online.seat.computer" text="Computer"/>
         <string key="online.seat.you" text="{name} (you)"/>
         <string key="online.seat.away" text="{name} (away)"/>
+        <string key="online.seat.unrated" text="{name} (you, unrated)"/>
+        <string key="online.seat.rated" text="{text}, {rating}"/>
+        <string key="online.match.rating" text="Rating {rating} ({change})"/>
+        <string key="online.match.ratingAnd" text="{rating}. {tally}"/>
         <string key="online.pad.letters" text="ABCDEFGHIJKLMNOPQRSTUVWXYZ"/>
         <string key="online.name.default" text="Player"/>
         <string key="online.title" text="Play online"/>
@@ -745,6 +750,7 @@
         <string key="coach.declaredForNothing" text="Заявка здесь ничего не даёт: она лишь покажет, что вы ждёте."/>
         <string key="coach.tally.hand" text="Ходы как у компьютера: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} в матче"/>
         <string key="coach.tally.match" text="Ходы как у компьютера: {agreed} из {moves} в матче"/>
+        <string key="coach.tally.short" text="Тренер: {agreed} из {moves}"/>
         <string key="coach.card.tally.hand" text="Как компьютер: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} всего"/>
         <string key="coach.card.tally.match" text="Как компьютер: {agreed} из {moves} в матче"/>
         <string key="cover.text" text="Передайте экран: {handoffSeat}"/>
@@ -1059,6 +1065,10 @@
         <string key="online.seat.computer" text="Компьютер"/>
         <string key="online.seat.you" text="{name} (вы)"/>
         <string key="online.seat.away" text="{name} (не в сети)"/>
+        <string key="online.seat.unrated" text="{name} (вы, без рейтинга)"/>
+        <string key="online.seat.rated" text="{text}, {rating}"/>
+        <string key="online.match.rating" text="Рейтинг {rating} ({change})"/>
+        <string key="online.match.ratingAnd" text="{rating}. {tally}"/>
         <string key="online.pad.letters" text="АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"/>
         <string key="online.name.default" text="Игрок"/>
         <string key="online.title" text="Игра по сети"/>

@@ -243,6 +243,19 @@ namespace BECore::Mahjong::Tests {
         static constexpr uint64_t kRandomSeed = 11;
     };
 
+    /// Puts @p record where the store of @p world keeps what it has of @p account; the world has to keep records.
+    inline void StoreHubRecord(MahjongHubWorld& world, StringView account, const RatingRecord& record) {
+        SeatedMatch match;
+        match.id = BECore::Tests::MakeTestNonce();  // a store applies a match once by its id
+        match.seats.resize(kSeatCount);
+        match.seats[0] = SeatedMatchSeat{true, String(account)};
+        const SeatedRecordRule rule = [&record](const SeatedMatch&, Span<SeatedRecord> records) {
+            records[0] = MakeSeatedRecord(record);
+            return true;
+        };
+        EXPECT_TRUE(world.Records().ApplyMatch(kSeatedGameName, match, rule).has_value());
+    }
+
     /// One person of a test: an `OnlineClient` on the transports of a world, and the way it plays (the first action it is offered, once
     /// per view).
     class HubPlayer {

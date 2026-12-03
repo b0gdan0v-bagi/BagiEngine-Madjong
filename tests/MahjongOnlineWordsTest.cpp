@@ -39,6 +39,12 @@ namespace BECore::Mahjong::Tests {
             if (key == kOnlineReadyAndKey.data()) {
                 return {"ready", "text"};
             }
+            if (key == kOnlineMatchRatingKey.data()) {
+                return {"rating", "change"};
+            }
+            if (key == kOnlineMatchRatingAndKey.data()) {
+                return {"rating", "tally"};
+            }
             return {};
         }
 
@@ -225,13 +231,40 @@ namespace BECore::Mahjong::Tests {
 
         ForEachLanguage(strings, [&](PoolString language) {
             const bool russian = language == "ru"_intern;
-            EXPECT_EQ(OnlineSeatText(strings, BECore::SeatKind::Empty, "", false, false), russian ? "Свободно" : "Empty");
-            EXPECT_EQ(OnlineSeatText(strings, BECore::SeatKind::Computer, "", false, false), russian ? "Компьютер" : "Computer");
-            EXPECT_EQ(OnlineSeatText(strings, BECore::SeatKind::Human, name, false, true), name);
-            EXPECT_EQ(OnlineSeatText(strings, BECore::SeatKind::Human, name, true, true), (russian ? "Анна 🀄 (вы)" : "Анна 🀄 (you)"));
-            EXPECT_EQ(OnlineSeatText(strings, BECore::SeatKind::Human, name, false, false), (russian ? "Анна 🀄 (не в сети)" : "Анна 🀄 (away)"));
+            const auto seat = [&](BECore::SeatKind kind, bool mine, bool connected, Optional<int> rating = {}, bool unrated = false) {
+                return OnlineSeatText(strings, kind, kind == BECore::SeatKind::Human ? name : StringView(), mine, connected, rating, unrated);
+            };
+            EXPECT_EQ(seat(BECore::SeatKind::Empty, false, false), russian ? "Свободно" : "Empty");
+            EXPECT_EQ(seat(BECore::SeatKind::Computer, false, false), russian ? "Компьютер" : "Computer");
+            EXPECT_EQ(seat(BECore::SeatKind::Human, false, true), name);
+            EXPECT_EQ(seat(BECore::SeatKind::Human, true, true), (russian ? "Анна 🀄 (вы)" : "Анна 🀄 (you)"));
+            EXPECT_EQ(seat(BECore::SeatKind::Human, false, false), (russian ? "Анна 🀄 (не в сети)" : "Анна 🀄 (away)"));
             // Mine wins over away
-            EXPECT_EQ(OnlineSeatText(strings, BECore::SeatKind::Human, name, true, false), OnlineSeatText(strings, BECore::SeatKind::Human, name, true, true));
+            EXPECT_EQ(seat(BECore::SeatKind::Human, true, false), seat(BECore::SeatKind::Human, true, true));
+            // A rating follows any text of a person, and a seat that is no person's has none
+            EXPECT_EQ(seat(BECore::SeatKind::Human, false, true, 1512), "Анна 🀄, 1512");
+            EXPECT_EQ(seat(BECore::SeatKind::Human, true, true, 1512), (russian ? "Анна 🀄 (вы), 1512" : "Анна 🀄 (you), 1512"));
+            EXPECT_EQ(seat(BECore::SeatKind::Human, false, false, 1512), (russian ? "Анна 🀄 (не в сети), 1512" : "Анна 🀄 (away), 1512"));
+            EXPECT_EQ(seat(BECore::SeatKind::Computer, false, true, 1512), russian ? "Компьютер" : "Computer");
+            EXPECT_EQ(seat(BECore::SeatKind::Human, true, true, {}, true), (russian ? "Анна 🀄 (вы, без рейтинга)" : "Анна 🀄 (you, unrated)"));
+        });
+    }
+
+    TEST(MahjongOnlineWords, TheRowOfTheStandingsJoinsTheOwnRatingWithTheCoachsTally) {
+        UIStrings strings;
+        ASSERT_TRUE(LoadShippedStrings(strings).empty());
+        const RatingRecord up{1524, 3, 24, {}};
+        const RatingRecord down{1492, 3, -8, {}};
+        const RatingRecord same{1500, 3, 0, {}};
+
+        ForEachLanguage(strings, [&](PoolString language) {
+            const bool russian = language == "ru"_intern;
+            EXPECT_EQ(OnlineMatchOverLine(strings, std::nullopt, ""), "");
+            EXPECT_EQ(OnlineMatchOverLine(strings, std::nullopt, "abc"), "abc");
+            EXPECT_EQ(OnlineMatchOverLine(strings, up, ""), (russian ? "Рейтинг 1524 (+24)" : "Rating 1524 (+24)"));
+            EXPECT_EQ(OnlineMatchOverLine(strings, down, ""), (russian ? "Рейтинг 1492 (-8)" : "Rating 1492 (-8)"));
+            EXPECT_EQ(OnlineMatchOverLine(strings, same, ""), (russian ? "Рейтинг 1500 (+0)" : "Rating 1500 (+0)"));
+            EXPECT_EQ(OnlineMatchOverLine(strings, up, "abc"), (russian ? "Рейтинг 1524 (+24). abc" : "Rating 1524 (+24). abc"));
         });
     }
 

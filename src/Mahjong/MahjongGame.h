@@ -436,6 +436,8 @@ namespace BECore::Mahjong {
         }
         /// The seam for a test transport. False, and nothing changes, once the client exists.
         bool SetOnlineSettings(RoomClientSettings settings);
+        /// The seam for a test's page of tickets (`OnlineClient`). False, and nothing changes, once the client exists.
+        bool SetOnlineTickets(UniquePtr<IOnlineTickets> tickets);
         /// The time `GetOnline().Update()` reads, for a test; kept until the client exists, then handed to it. Never refused.
         void SetOnlineClock(OnlineClock clock);
 
@@ -625,7 +627,8 @@ namespace BECore::Mahjong {
         bool _canContinue = false;
         bool _dealtUnseen = false;  // the table is the one `Start()` dealt, and `Setup` has not been closed over it
         RoomClientSettings _onlineSettings;
-        OnlineClock _onlineClock;  // until the client exists
+        UniquePtr<IOnlineTickets> _onlineTickets;  // until the client exists; empty: the page's
+        OnlineClock _onlineClock;                  // until the client exists
         OnlineValues _storedOnline;
         uint32_t _seenSessionRevision = 0;  // of the client, when `_storedOnline.session` last took its session
         bool _onlineDirty = false;          // the name, the session or the turn limit moved since the slot was written

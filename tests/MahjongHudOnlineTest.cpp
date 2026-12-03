@@ -5,6 +5,7 @@
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/OnlineWords.h>
+#include <Mahjong/Online/Rating.h>
 #include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/Words.h>
@@ -30,9 +31,11 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kListRows = 3;
         /// The longest a name can be, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
         constexpr size_t kNameBytes = RoomLimits::kMaxNameBytes;
-        /// A name on a seat row shares the row with the seat's number and `Sit here`, and in a canvas of 262 units it has about 120 of them: a name longer than this many bytes
-        /// of wide letters is cut at the smallest text size (it is the player's text, not a word of the game).
+        /// A person's seat row holds the seat's number, the name and what is said of it (away, unrated, the rating), and in a canvas of 262 units the text has about 220 of them: a name
+        /// longer than this many bytes of wide letters is cut at the smallest text size (it is the player's text, not a word of the game).
         constexpr size_t kSeatNameBytes = 10;
+        /// As wide as a rating can be.
+        constexpr int kWidestRating = kMaxRating;
         /// A host's name on a room row shares two lines with the listing's facts ("3 free, Equal East, 16 hands, level 10, hints") in a canvas of 230 units: wider names lose the end of the facts.
         constexpr size_t kListNameBytes = 6;
         /// As wide as any the `Host` form offers.
@@ -134,7 +137,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The longest text each variable of the panel can have in the current language: the notices by code points among every known code, the seat texts among every
         /// occupant, a name of the full length, a room code of the widest letters, the keys of the widest pad.
-        static void SetWorstVars() {
+        void SetWorstVars() const {
             const UIStrings& strings = CoreManager::GetUIStrings();
             UIVars& vars = CoreManager::GetUIVars();
             vars.Set("onlineNotice"_intern, StringView(LongestText(OnlineNoticeTexts(strings))));
@@ -163,16 +166,19 @@ namespace BECore::Mahjong::Tests {
             }
             vars.Set("onlineRulesLine"_intern, StringView(LongestText(ruleLines)));
             vars.Set("onlineRules"_intern, preset);
-            Vector<String> seats;
+            Vector<String> people;
             for (const bool mine : {false, true}) {
                 for (const bool connected : {false, true}) {
-                    seats.push_back(OnlineSeatText(strings, BECore::SeatKind::Human, seatName, mine, connected));
+                    people.push_back(OnlineSeatText(strings, BECore::SeatKind::Human, seatName, mine, connected, kWidestRating, false));
                 }
             }
-            seats.push_back(OnlineSeatText(strings, BECore::SeatKind::Computer, {}, false, true));
-            seats.push_back(OnlineSeatText(strings, BECore::SeatKind::Empty, {}, false, true));
+            people.push_back(OnlineSeatText(strings, BECore::SeatKind::Human, seatName, true, true, std::nullopt, true));
+            const Vector<String> others = {OnlineSeatText(strings, BECore::SeatKind::Computer, {}, false, true, std::nullopt, false),
+                                           OnlineSeatText(strings, BECore::SeatKind::Empty, {}, false, true, std::nullopt, false)};
+            // `Sit here` stands beside a free seat only, so a person's text never shares its row with it
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                vars.Set(PoolString::Intern(Format("onlineSeat{}", seat)), StringView(LongestText(seats)));
+                const bool offered = ItemShown(kOnline, Format("OnlineSit{}", seat).c_str());
+                vars.Set(PoolString::Intern(Format("onlineSeat{}", seat)), StringView(LongestText(offered ? others : people)));
             }
             vars.Set("onlineCopy"_intern, StringView(LongestText({Tr(strings, kOnlineCopyKey), Tr(strings, kOnlineCopiedKey), Tr(strings, kOnlineCopyFailedKey)})));
             vars.Set("onlineEntryNote"_intern, StringView(LongestText({Tr(strings, kOnlinePasteNotCodeKey), Tr(strings, kOnlinePasteEmptyKey), Tr(strings, kOnlinePasteRefusedKey)})));

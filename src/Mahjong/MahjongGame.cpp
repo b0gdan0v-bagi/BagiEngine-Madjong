@@ -393,7 +393,7 @@ namespace BECore::Mahjong {
 
     OnlineClient& MahjongGame::GetOnline() {
         if (!_online) {
-            _online = MakeUnique<OnlineClient>(eastl::move(_onlineSettings));
+            _online = MakeUnique<OnlineClient>(eastl::move(_onlineSettings), eastl::move(_onlineTickets));
             _online->SetClock(eastl::move(_onlineClock));
         }
         return *_online;
@@ -404,6 +404,14 @@ namespace BECore::Mahjong {
             return false;
         }
         _onlineSettings = eastl::move(settings);
+        return true;
+    }
+
+    bool MahjongGame::SetOnlineTickets(UniquePtr<IOnlineTickets> tickets) {
+        if (_online) {
+            return false;
+        }
+        _onlineTickets = eastl::move(tickets);
         return true;
     }
 
