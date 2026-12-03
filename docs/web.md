@@ -72,7 +72,7 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 - **The machine needs** the engine commit the game records pushed (the worktree clones the submodule from GitHub); the SDK in the main checkout at the commit the engine records, else every build installs about 2 GB; `python3.14`.
 - Details: `engine/tools/web/DEPLOY.md`, "A build that is kept" and "Publish of a kept build". Both dry runs of `web_target.py` (`--dry-run`, `--publish-file --dry-run`) work in a worker folder.
 
-**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
+**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
 
 - The target is read from the `web/targets.json` of the working copy, but the build is not of the working copy: it is of `origin/main` (the game and the engine commit it records, both pushed), in the checkout `~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout`.
 - The gate is the full test run of that commit (area `mahjong`): a commit with no green one gets the run started by the deploy itself, and `--skip-alltests` is refused.
@@ -138,7 +138,7 @@ python3.14 engine/tools/web/web_target.py --target mahjong-editor --publish-file
 python3.14 engine/tools/web/build_and_deploy.py --target mahjong-editor --deploy --dry-run      # by hand: runs nothing; without --deploy no upload lines
 ```
 
-**The deploy** of the target `mahjong-editor` ("Deploy targets") is from the page Builds (Build, then Publish of the kept file), or by hand through the steps of the engine's skill `deploy-editor` (`engine/.claude/skills/deploy-editor/SKILL.md`; this repository does not link it), which builds `origin/main`. Either needs `ENGINE_SITE_UPLOAD_TOKEN` in the `.env` of the main checkout and the page `mahjong` on the site.
+**The deploy** of the target `mahjong-editor` ("Deploy targets") is from the page Builds (Build, then Publish of the kept file), or by hand through the steps of the engine's skill `deploy-editor` (`/deploy-editor`), which builds `origin/main`. Either needs `ENGINE_SITE_UPLOAD_TOKEN` in the `.env` of the main checkout and the page `mahjong` on the site.
 
 **What differs from the `bagi-mahjong` page** (below): the site keeps no matches (a post gets 404 and the game stops sending for that session), and the room server refuses `Online` unless `https://engine.bagiz.dev` is among its `BAGI_ROOMS_ORIGINS` (the owner's setting).
 
