@@ -10,7 +10,8 @@ namespace BECore::Mahjong {
      * puts the page into variables. Every word is a key `stats.*` of `config/UIStrings.xml`; a number stands in a column of its own or
      * after a colon, so no sentence needs a plural form.
      *
-     * The pages are one list: the matches, the hands and the best hand of the filter's rules, then the recent matches of all rules.
+     * The pages are one list: the matches, the hands and the best hand of the filter's rules, then the recent matches of all rules. All of
+     * them are of the one source the screen is turned to: the device's numbers and the online ones are never added up.
      */
 
     /// The rows a page holds: what a canvas of 320 units has room for; the scene file has exactly that many.
@@ -25,6 +26,9 @@ namespace BECore::Mahjong {
     /// What the screen is turned to. The numbers are handed to each command, since they are the game's and may be erased meanwhile.
     class StatsScreen {
     public:
+        [[nodiscard]] StatsSource Source() const noexcept {
+            return _source;
+        }
         /// The rules whose numbers the first three sections show; empty: all together.
         [[nodiscard]] StringView Filter() const noexcept {
             return StringView(_filter.c_str(), _filter.size());
@@ -36,13 +40,15 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool IsConfirmingReset() const noexcept {
             return _confirmingReset;
         }
-        /// Moves with every change of the three above.
+        /// Moves with every change of the four above.
         [[nodiscard]] uint64_t Version() const noexcept {
             return _version;
         }
 
-        /// The first page of all rules and no question: how the screen opens, and what erasing the numbers leaves.
-        void Restart();
+        /// The first page of all rules of @p source and no question: how the screen opens, and what erasing the numbers leaves.
+        void Restart(StatsSource source = StatsSource::Device);
+        /// Turns to the other source: all rules, and the same page or its last one. Nothing under the question.
+        void ToggleSource(const MahjongStatsSave& stats);
         /// @p step filters further in `StatsFilters`, round its ends. Nothing under the question and on a page the filter says nothing of.
         void StepFilter(const MahjongStatsSave& stats, int step);
         /// @p step pages further, stopping at the first and the last. Nothing under the question.
@@ -53,6 +59,7 @@ namespace BECore::Mahjong {
         bool CancelReset();
 
     private:
+        StatsSource _source = StatsSource::Device;
         String _filter;
         int _page = 0;
         bool _confirmingReset = false;
@@ -69,6 +76,8 @@ namespace BECore::Mahjong {
     struct StatsPage {
         StatsSection section = StatsSection::Matches;
         String title;
+        /// The name of the source the page counts
+        String source;
         /// The name of the rules the page counts
         String filter;
         /// Whether another filter can be chosen here
@@ -82,19 +91,20 @@ namespace BECore::Mahjong {
         String pager;
         bool hasPrevious = false;
         bool hasNext = false;
-        /// There is something to erase
+        /// There is something to erase, in either source
         bool canReset = false;
         bool confirmingReset = false;
     };
 
+    /// Whether either source holds anything: what erasing erases.
     [[nodiscard]] bool HasStats(const MahjongStatsSave& stats) noexcept;
 
-    /// What the filter steps through: all rules (the empty name), then the rules that have numbers, the offered presets in their order and
-    /// then any other.
-    [[nodiscard]] Vector<String> StatsFilters(const MahjongStatsSave& stats);
+    /// What the filter steps through: all rules (the empty name), then the rules that have numbers in @p source, the offered presets in
+    /// their order and then any other.
+    [[nodiscard]] Vector<String> StatsFilters(const MahjongStatsSave& stats, StatsSource source);
 
-    /// How many pages there are: one per section, and as many of the recent matches as they need.
-    [[nodiscard]] int StatsPageCount(const MahjongStatsSave& stats) noexcept;
+    /// How many pages @p source has: one per section, and as many of the recent matches as they need.
+    [[nodiscard]] int StatsPageCount(const MahjongStatsSave& stats, StatsSource source) noexcept;
 
     /// The page @p screen is turned to; a page past the end is the last one, and a filter with no numbers is that of all rules.
     [[nodiscard]] StatsPage FormatStatsPage(const UIStrings& strings, const MahjongStatsSave& stats, const StatsScreen& screen);

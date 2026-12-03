@@ -112,7 +112,7 @@ namespace BECore::Mahjong {
         CloseOptions();
         CloseRules();
         CloseReview();
-        _statsScreen.Restart();
+        _statsScreen.Restart(IsOnlineTable() ? StatsSource::Online : StatsSource::Device);
         _statsOpen = true;
         return true;
     }

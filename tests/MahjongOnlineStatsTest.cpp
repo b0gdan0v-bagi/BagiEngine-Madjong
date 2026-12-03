@@ -5,6 +5,7 @@
 #include <Common/TestFiles.h>
 #include <Mahjong/Online/OnlineStats.h>
 #include <Mahjong/Table/ScoreText.h>
+#include <Mahjong/Table/StatsText.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongGameOnlineTestSupport.h>
@@ -428,6 +429,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(game->GetStats().matchId.empty());
         EXPECT_EQ(StoredStats(), game->GetStats());
         ExpectJudgedClean(world.Judge());
+    }
+
+    TEST_F(MahjongOnlineStatsTest, TheScreenOfStatisticsOpensOnTheSourceOfTheTable) {
+        game->CloseSetup();
+        ASSERT_TRUE(game->OpenStats());
+        EXPECT_EQ(game->GetStatsScreen().Source(), StatsSource::Device);
+
+        ASSERT_NO_FATAL_FAILURE(HostAndStart());
+        ASSERT_TRUE(game->OpenStats());
+        EXPECT_EQ(game->GetStatsScreen().Source(), StatsSource::Online);
+
+        ASSERT_TRUE(game->GetOnline().Leave());
+        ASSERT_TRUE(Run([&] { return InRoomStage(OnlineStage::Idle) && !game->IsOnlineTable(); }));
+        game->CloseOnline();
+        game->CloseSetup();
+        ASSERT_TRUE(game->OpenStats());
+        EXPECT_EQ(game->GetStatsScreen().Source(), StatsSource::Device);
     }
 
     TEST_F(MahjongOnlineStatsTest, AViewThatComesAgainCountsNothing) {

@@ -335,8 +335,8 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool IsStatsOpen() const {
             return _statsOpen;
         }
-        /// Opens it on its first page and closes `Options`, the rules and the review. False, and nothing changes, under `Setup` or the
-        /// online panel and in the practice or the tutorial.
+        /// Opens it on its first page, on the online numbers at a room's table and else on the device's, and closes `Options`, the rules
+        /// and the review. False, and nothing changes, under `Setup` or the online panel and in the practice or the tutorial.
         bool OpenStats();
         void CloseStats() {
             _statsOpen = false;

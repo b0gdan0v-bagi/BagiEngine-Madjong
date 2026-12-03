@@ -22,11 +22,13 @@ namespace BECore::Mahjong {
         struct Ids {
             static constexpr auto Stats = "Stats"_intern;
             static constexpr auto statsTitle = "statsTitle"_intern;
+            static constexpr auto statsSource = "statsSource"_intern;
             static constexpr auto statsFilter = "statsFilter"_intern;
             static constexpr auto statsPager = "statsPager"_intern;
             static constexpr auto statsNote = "statsNote"_intern;
             static constexpr auto statsPreviousSign = "statsPreviousSign"_intern;
             static constexpr auto statsNextSign = "statsNextSign"_intern;
+            static constexpr auto StatsSource = "StatsSource"_intern;
             static constexpr auto StatsFilterPrev = "StatsFilterPrev"_intern;
             static constexpr auto StatsFilter = "StatsFilter"_intern;
             static constexpr auto StatsFilterNext = "StatsFilterNext"_intern;
@@ -50,6 +52,7 @@ namespace BECore::Mahjong {
         constexpr StringView kTileElement = "StatsTile";
 
         constexpr StringView kOpenAction = "MahjongStats";
+        constexpr StringView kSourceAction = "MahjongStatsSource";
         constexpr StringView kFilterPrevAction = "MahjongStatsFilterPrev";
         constexpr StringView kFilterNextAction = "MahjongStatsFilterNext";
         constexpr StringView kPagePrevAction = "MahjongStatsPagePrev";
@@ -119,7 +122,9 @@ namespace BECore::Mahjong {
             return;
         }
         StatsScreen& screen = game->GetStatsScreen();
-        if (action == kFilterPrevAction) {
+        if (action == kSourceAction) {
+            screen.ToggleSource(game->GetStats());
+        } else if (action == kFilterPrevAction) {
             screen.StepFilter(game->GetStats(), -1);
         } else if (action == kFilterNextAction) {
             screen.StepFilter(game->GetStats(), 1);
@@ -132,7 +137,7 @@ namespace BECore::Mahjong {
         } else if (action == kEraseAction) {
             if (screen.IsConfirmingReset()) {
                 game->ResetStats();
-                screen.Restart();
+                screen.Restart(screen.Source());
             }
         } else if (action == kCancelAction) {
             screen.CancelReset();
@@ -151,6 +156,7 @@ namespace BECore::Mahjong {
         const StatsPage page = FormatStatsPage(CoreManager::GetUIStrings(), game.GetStats(), game.GetStatsScreen());
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::statsTitle, StringView(page.title));
+        vars.Set(Ids::statsSource, StringView(page.source));
         vars.Set(Ids::statsFilter, StringView(page.filter));
         vars.Set(Ids::statsPager, StringView(page.pager));
         vars.Set(Ids::statsNote, StringView(page.note));
@@ -166,8 +172,8 @@ namespace BECore::Mahjong {
 
     void MahjongStatsComponent::PublishElements(UICanvasComponent& canvas, const StatsPage& page) {
         const bool asked = page.confirmingReset;
-        for (const PoolString name : {PoolString(Ids::StatsFilterPrev), PoolString(Ids::StatsFilter), PoolString(Ids::StatsFilterNext), PoolString(Ids::StatsPagePrev), PoolString(Ids::StatsPager),
-                                      PoolString(Ids::StatsPageNext), PoolString(Ids::StatsReset)}) {
+        for (const PoolString name : {PoolString(Ids::StatsSource), PoolString(Ids::StatsFilterPrev), PoolString(Ids::StatsFilter), PoolString(Ids::StatsFilterNext), PoolString(Ids::StatsPagePrev),
+                                      PoolString(Ids::StatsPager), PoolString(Ids::StatsPageNext), PoolString(Ids::StatsReset)}) {
             canvas.SetElementVisible(name, !asked);
         }
         SetDisabled(canvas, Ids::StatsFilterPrev, !page.canFilter);

@@ -8,6 +8,7 @@
 #include <Common/TestFiles.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Save/MatchSave.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/StatsText.h>
 #include <Mahjong/Table/TileAtlas.h>
@@ -19,7 +20,8 @@
 
 /**
  * The screen `Statistics` of the shipped scene (`config/nodes/MahjongStats.xml`, `MahjongStatsComponent`) over the numbers of
- * `golden/stats/stats.save`, read from a temporary save folder as the executable reads its own.
+ * `golden/stats/stats_online.save` (the device's numbers of `stats.save` and online ones beside them), read from a temporary save folder
+ * as the executable reads its own.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -27,12 +29,15 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kNode = "Stats";
         constexpr const char* kStatsFile = "stats.save";
+        constexpr const char* kGoldenFile = "stats_online.save";
+        constexpr int kGoldenOnlineMatches = 2;
+        constexpr int kGoldenOnlineRecent = 2;
         constexpr int kGoldenClassicMatches = 3;
         constexpr int kGoldenBestTiles = 14;
         constexpr int kGoldenRecentMatches = 4;
         constexpr int kPagesOfTheGolden = static_cast<int>(StatsSection::Recent) + (kGoldenRecentMatches + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage;
 
-        constexpr const char* kButtons[] = {"StatsFilterPrev", "StatsFilterNext", "StatsPagePrev", "StatsPageNext", "StatsReset", "Back"};
+        constexpr const char* kButtons[] = {"StatsSource", "StatsFilterPrev", "StatsFilterNext", "StatsPagePrev", "StatsPageNext", "StatsReset", "Back"};
         constexpr const char* kBands[] = {"Title", "FilterRow", "Page", "PagerRow", "ButtonRow"};
 
         String Numbered(const char* base, int index) {
@@ -54,7 +59,7 @@ namespace BECore::Mahjong::Tests {
         void SetUp() override {
             _folder = BECore::Tests::TestTempDirectory("BagiMahjongStatsSceneTest");
             BECore::Tests::MakeEmptyDirectory(_folder);
-            BECore::Tests::WriteFile(_folder / kStatsFile, BECore::Tests::ReadFile(Path(__FILE__).Parent() / "golden" / "stats" / kStatsFile));
+            BECore::Tests::WriteFile(_folder / kStatsFile, BECore::Tests::ReadFile(Path(__FILE__).Parent() / "golden" / "stats" / kGoldenFile));
             SetMatchSaveDirectory(_folder);
             MahjongTableTestBase::SetUp();
         }
@@ -222,6 +227,31 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), published) << "a frame at rest publishes nothing";
     }
 
+    TEST_F(MahjongStatsSceneTest, TheSourceButtonSwitchesBetweenTheDeviceAndTheOnlineNumbers) {
+        ASSERT_NO_FATAL_FAILURE(OpenScreen());
+        const UIStrings& strings = CoreManager::GetUIStrings();
+        EXPECT_EQ(Text("StatsSource"), Tr(strings, "stats.source.local"));
+        EXPECT_EQ(Text("StatsValue0"), "4");
+        EXPECT_LT(Require(Element(kNode, "StatsSource")).rect.x, Require(Element(kNode, "StatsFilterPrev")).rect.x);
+        ASSERT_NO_FATAL_FAILURE(Press("StatsFilterNext"));
+
+        ASSERT_NO_FATAL_FAILURE(Press("StatsSource"));
+        EXPECT_EQ(Text("StatsSource"), Tr(strings, "stats.source.online"));
+        EXPECT_EQ(Text("StatsFilter"), Tr(strings, "stats.filter.all"));
+        EXPECT_EQ(Text("StatsValue0"), Format("{}", kGoldenOnlineMatches));
+
+        _game->GetStatsScreen().StepPage(_game->GetStats(), static_cast<int>(StatsSection::Recent));
+        Draw();
+        EXPECT_EQ(RowsShown(), kGoldenOnlineRecent * kStatsRowsPerMatch);
+        EXPECT_EQ(Text("StatsCaption2"), Tr(strings, "stats.recent.online"));
+
+        SettleTransitions();
+        ASSERT_NO_FATAL_FAILURE(TapOn("StatsSource"));
+        EXPECT_EQ(_game->GetStatsScreen().Source(), StatsSource::Device);
+        EXPECT_EQ(Text("StatsSource"), Tr(strings, "stats.source.local"));
+        EXPECT_NE(Text("StatsCaption2"), Tr(strings, "stats.recent.online"));
+    }
+
     TEST_F(MahjongStatsSceneTest, ResetAsksFirstAndCancelKeepsTheNumbers) {
         ASSERT_NO_FATAL_FAILURE(OpenScreen());
         const MahjongStatsSave before = _game->GetStats();
@@ -229,7 +259,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Press("StatsReset"));
         EXPECT_TRUE(Shown("StatsConfirm"));
         EXPECT_EQ(RowsShown(), 0);
-        for (const char* hidden : {"StatsFilterPrev", "StatsFilter", "StatsFilterNext", "StatsPagePrev", "StatsPager", "StatsPageNext", "StatsReset"}) {
+        for (const char* hidden : {"StatsSource", "StatsFilterPrev", "StatsFilter", "StatsFilterNext", "StatsPagePrev", "StatsPager", "StatsPageNext", "StatsReset"}) {
             EXPECT_FALSE(Shown(hidden)) << hidden;
         }
         EXPECT_TRUE(Shown("Back"));
@@ -242,19 +272,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetStats(), before);
     }
 
-    TEST_F(MahjongStatsSceneTest, EraseEmptiesTheNumbersAndTheirSlot) {
+    TEST_F(MahjongStatsSceneTest, EraseEmptiesTheNumbersOfBothSourcesAndTheirSlotAndKeepsTheSource) {
         ASSERT_NO_FATAL_FAILURE(OpenScreen());
+        ASSERT_NO_FATAL_FAILURE(Press("StatsSource"));
         ASSERT_NO_FATAL_FAILURE(Press("StatsPageNext"));
         ASSERT_NO_FATAL_FAILURE(Press("StatsReset"));
 
         ASSERT_NO_FATAL_FAILURE(TapOn("StatsErase"));
 
         EXPECT_FALSE(HasStats(_game->GetStats()));
+        EXPECT_EQ(_game->GetStatsScreen().Source(), StatsSource::Online);
         EXPECT_TRUE(_game->IsStatsOpen());
         EXPECT_FALSE(Shown("StatsConfirm"));
         EXPECT_EQ(_game->GetStatsScreen().Page(), 0);
         EXPECT_EQ(RowsShown(), 0);
         EXPECT_EQ(Text("StatsNote"), Tr(CoreManager::GetUIStrings(), "stats.empty"));
+        EXPECT_FALSE(Disabled("StatsSource"));
         EXPECT_TRUE(Disabled("StatsReset"));
         EXPECT_TRUE(Disabled("StatsFilterNext"));
 
@@ -300,7 +333,7 @@ namespace BECore::Mahjong::Tests {
         EmitAction("MahjongStats");
         EXPECT_FALSE(_game->IsStatsOpen()) << "the button of Options with the page closed";
         const uint64_t turned = _game->GetStatsScreen().Version();
-        for (const char* action : {"MahjongStatsPageNext", "MahjongStatsFilterNext", "MahjongStatsReset", "MahjongStatsErase", "MahjongStatsBack"}) {
+        for (const char* action : {"MahjongStatsSource", "MahjongStatsPageNext", "MahjongStatsFilterNext", "MahjongStatsReset", "MahjongStatsErase", "MahjongStatsBack"}) {
             EmitAction(action);
         }
         EXPECT_EQ(_game->GetStatsScreen().Version(), turned);
@@ -430,6 +463,17 @@ namespace BECore::Mahjong::Tests {
             vars.Set("statsValue2"_intern, StringView(Tr(strings, "stats.recent.place", {{"place", "4"}})));
             Draw();
             ExpectFits("recent");
+            vars.Set("statsCaption2"_intern, StringView(Tr(strings, "stats.recent.online")));
+            Draw();
+            ExpectFits("recent online");
+
+            // The wider of the two faces of the source beside the longest names of a filter
+            vars.Set("statsSource"_intern, StringView(Tr(strings, "stats.source.local")));
+            for (const RulePresetWords& words : OfferedRulePresets()) {
+                vars.Set("statsFilter"_intern, StringView(RulePresetName(strings, words.preset)));
+                Draw();
+                ExpectFits(String(words.preset.data(), words.preset.size()).c_str());
+            }
 
             _game->GetStatsScreen().AskReset(_game->GetStats());
             Draw();

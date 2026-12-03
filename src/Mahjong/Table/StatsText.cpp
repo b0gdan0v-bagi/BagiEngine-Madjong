@@ -20,8 +20,8 @@ namespace BECore::Mahjong {
         constexpr StringView kLevelSeparator = ", ";
         constexpr int64_t kWholeInPercent = 100;
 
-        const MahjongRulesStats* FindTotals(const MahjongStatsSave& stats, StringView rules) {
-            for (const MahjongRulesStats& totals : stats.totals) {
+        const MahjongRulesStats* FindTotals(const MahjongStatsSave& stats, StatsSource source, StringView rules) {
+            for (const MahjongRulesStats& totals : TotalsOf(stats, source)) {
                 if (StringView(totals.rules.c_str(), totals.rules.size()) == rules) {
                     return &totals;
                 }
@@ -29,8 +29,8 @@ namespace BECore::Mahjong {
             return nullptr;
         }
 
-        int ClampPage(const MahjongStatsSave& stats, int page) noexcept {
-            return eastl::clamp(page, 0, StatsPageCount(stats) - 1);
+        int ClampPage(const MahjongStatsSave& stats, StatsSource source, int page) noexcept {
+            return eastl::clamp(page, 0, StatsPageCount(stats, source) - 1);
         }
 
         StatsSection SectionOf(int page) noexcept {
@@ -135,18 +135,27 @@ namespace BECore::Mahjong {
             return text;
         }
 
-        void AddRecent(const UIStrings& strings, const MahjongStatsSave& stats, int recentPage, StatsPage& page) {
-            if (stats.recent.empty()) {
+        /// What stands beside the place: a room tells a client no levels
+        String OpponentsOf(const UIStrings& strings, const MahjongRecentMatch& match, StatsSource source) {
+            if (source == StatsSource::Online) {
+                return Tr(strings, "stats.recent.online");
+            }
+            return Tr(strings, "stats.recent.levels", {{"levels", ComputerLevelsOf(match)}});
+        }
+
+        void AddRecent(const UIStrings& strings, const MahjongStatsSave& stats, StatsSource source, int recentPage, StatsPage& page) {
+            const Vector<MahjongRecentMatch>& matches = RecentOf(stats, source);
+            if (matches.empty()) {
                 page.note = Tr(strings, "stats.noRecent");
                 return;
             }
             const size_t first = static_cast<size_t>(recentPage) * kStatsMatchesPerPage;
-            const size_t end = eastl::min(stats.recent.size(), first + kStatsMatchesPerPage);
+            const size_t end = eastl::min(matches.size(), first + kStatsMatchesPerPage);
             for (size_t i = first; i < end; ++i) {
-                const MahjongRecentMatch& match = stats.recent[i];
+                const MahjongRecentMatch& match = matches[i];
                 page.rows.push_back({Tr(strings, "stats.recent.head", {{"date", match.date}, {"rules", RulePresetName(strings, match.rules)}}), String()});
                 page.rows.push_back({PointsOf(match), String()});
-                page.rows.push_back({Tr(strings, "stats.recent.levels", {{"levels", ComputerLevelsOf(match)}}), Tr(strings, "stats.recent.place", {{"place", Number(match.place)}})});
+                page.rows.push_back({OpponentsOf(strings, match, source), Tr(strings, "stats.recent.place", {{"place", Number(match.place)}})});
             }
         }
 
@@ -164,20 +173,35 @@ namespace BECore::Mahjong {
             return "stats.title.matches";
         }
 
+        StringView SourceKey(StatsSource source) noexcept {
+            return source == StatsSource::Online ? "stats.source.online" : "stats.source.local";
+        }
+
     }  // namespace
 
-    void StatsScreen::Restart() {
+    void StatsScreen::Restart(StatsSource source) {
+        _source = source;
         _filter.clear();
         _page = 0;
         _confirmingReset = false;
         ++_version;
     }
 
-    void StatsScreen::StepFilter(const MahjongStatsSave& stats, int step) {
-        if (_confirmingReset || SectionOf(ClampPage(stats, _page)) == StatsSection::Recent) {
+    void StatsScreen::ToggleSource(const MahjongStatsSave& stats) {
+        if (_confirmingReset) {
             return;
         }
-        const Vector<String> filters = StatsFilters(stats);
+        _source = _source == StatsSource::Device ? StatsSource::Online : StatsSource::Device;
+        _filter.clear();
+        _page = ClampPage(stats, _source, _page);
+        ++_version;
+    }
+
+    void StatsScreen::StepFilter(const MahjongStatsSave& stats, int step) {
+        if (_confirmingReset || SectionOf(ClampPage(stats, _source, _page)) == StatsSection::Recent) {
+            return;
+        }
+        const Vector<String> filters = StatsFilters(stats, _source);
         const int count = static_cast<int>(filters.size());
         const auto found = eastl::find(filters.begin(), filters.end(), _filter);
         const int at = found == filters.end() ? 0 : static_cast<int>(found - filters.begin());
@@ -189,7 +213,7 @@ namespace BECore::Mahjong {
         if (_confirmingReset) {
             return;
         }
-        _page = ClampPage(stats, ClampPage(stats, _page) + step);
+        _page = ClampPage(stats, _source, ClampPage(stats, _source, _page) + step);
         ++_version;
     }
 
@@ -211,17 +235,17 @@ namespace BECore::Mahjong {
     }
 
     bool HasStats(const MahjongStatsSave& stats) noexcept {
-        return !stats.totals.empty() || !stats.recent.empty();
+        return HasStats(stats, StatsSource::Device) || HasStats(stats, StatsSource::Online);
     }
 
-    Vector<String> StatsFilters(const MahjongStatsSave& stats) {
+    Vector<String> StatsFilters(const MahjongStatsSave& stats, StatsSource source) {
         Vector<String> filters(1);
         for (const RulePresetWords& words : OfferedRulePresets()) {
-            if (FindTotals(stats, words.preset) != nullptr) {
+            if (FindTotals(stats, source, words.preset) != nullptr) {
                 filters.emplace_back(words.preset.data(), words.preset.size());
             }
         }
-        for (const MahjongRulesStats& totals : stats.totals) {
+        for (const MahjongRulesStats& totals : TotalsOf(stats, source)) {
             if (FindRulePresetWords(StringView(totals.rules.c_str(), totals.rules.size())) == nullptr) {
                 filters.push_back(totals.rules);
             }
@@ -229,35 +253,37 @@ namespace BECore::Mahjong {
         return filters;
     }
 
-    int StatsPageCount(const MahjongStatsSave& stats) noexcept {
-        const int matches = static_cast<int>(stats.recent.size());
+    int StatsPageCount(const MahjongStatsSave& stats, StatsSource source) noexcept {
+        const int matches = static_cast<int>(RecentOf(stats, source).size());
         return kFirstRecentPage + eastl::max((matches + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage, 1);
     }
 
     StatsPage FormatStatsPage(const UIStrings& strings, const MahjongStatsSave& stats, const StatsScreen& screen) {
         StatsPage page;
-        const int number = ClampPage(stats, screen.Page());
+        const StatsSource source = screen.Source();
+        const int number = ClampPage(stats, source, screen.Page());
         page.section = SectionOf(number);
         page.title = Tr(strings, TitleKey(page.section));
-        page.pager = Tr(strings, "stats.pager", {{"n", Number(number + 1)}, {"total", Number(StatsPageCount(stats))}});
+        page.source = Tr(strings, SourceKey(source));
+        page.pager = Tr(strings, "stats.pager", {{"n", Number(number + 1)}, {"total", Number(StatsPageCount(stats, source))}});
         page.hasPrevious = number > 0;
-        page.hasNext = number + 1 < StatsPageCount(stats);
+        page.hasNext = number + 1 < StatsPageCount(stats, source);
         page.canReset = HasStats(stats);
         page.confirmingReset = screen.IsConfirmingReset();
 
-        const MahjongRulesStats* own = FindTotals(stats, screen.Filter());
+        const MahjongRulesStats* own = FindTotals(stats, source, screen.Filter());
         const bool recent = page.section == StatsSection::Recent;
         page.filter = own != nullptr && !recent ? RulePresetName(strings, screen.Filter()) : Tr(strings, "stats.filter.all");
-        page.canFilter = !recent && !stats.totals.empty();
-        if (!page.canReset) {
+        page.canFilter = !recent && !TotalsOf(stats, source).empty();
+        if (!HasStats(stats, source)) {
             page.note = Tr(strings, "stats.empty");
             return page;
         }
         if (recent) {
-            AddRecent(strings, stats, number - kFirstRecentPage, page);
+            AddRecent(strings, stats, source, number - kFirstRecentPage, page);
             return page;
         }
-        const StatsTotals all = own == nullptr ? TotalsOverAll(stats) : StatsTotals{};
+        const StatsTotals all = own == nullptr ? TotalsOverAll(stats, source) : StatsTotals{};
         const MahjongRulesStats& totals = own != nullptr ? *own : all.sums;
         switch (page.section) {
             case StatsSection::Matches:
