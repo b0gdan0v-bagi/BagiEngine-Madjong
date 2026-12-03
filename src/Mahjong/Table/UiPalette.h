@@ -57,8 +57,9 @@ namespace BECore::Mahjong {
     /// `kClaimHighlight`. Both last as long as the set just laid is highlighted, so the two signs of one window end together.
     inline constexpr Color kClaimLostFrame{255, 214, 80, 180};
     inline constexpr float kClaimLostSeconds = kClaimHighlightSeconds;
-    /// The score table of a hand seen won waits this long, so that the burst on the winning tile plays before the plate lies down.
-    inline constexpr float kWinHoldSeconds = 0.8f;
+    /// The score table of a hand seen won waits this long after the winning tile lies in the hand, so that the burst on it plays before the
+    /// plate lies down.
+    inline constexpr float kWinHoldSeconds = 1.5f;
     /// Round the hand of a seat that has declared its calling hand (public), behind the tiles; it stays while the declaration stands.
     inline constexpr Color kCallingFrame{255, 214, 80, 160};
     inline constexpr float kCallingFrameWidth = 3.0f;

@@ -332,6 +332,7 @@ namespace BECore::Mahjong::Tests {
             {"BurstDragonGreen", kTableLayer, kDragonKongStrength, 1},
             {"BurstDragonWhite", kTableLayer, kDragonKongStrength, 1},
             {"BurstKong", kTableLayer, 1.0f, 1},
+            {"BurstSalute", kConfettiLayer, kLimitBurstStrength, static_cast<int>(kSalutePointCount)},
             {"Confetti0", kConfettiLayer, 1.0f, static_cast<int>(kConfettiPointCount)},
             {"Confetti1", kConfettiLayer, 1.0f, static_cast<int>(kConfettiPointCount)},
             {"Confetti2", kConfettiLayer, 1.0f, static_cast<int>(kConfettiPointCount)},

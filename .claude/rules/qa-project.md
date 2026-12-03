@@ -129,11 +129,11 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all sixteen (the table is under every screen) |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all seventeen (the table is under every screen) |
 | `Actions`, `ActionsCompact` | `claim-window` |
-| `HandOver`, `HandOverAction` | `score-table` |
+| `HandOver`, `HandOverAction` | `score-table`, `burst-salute` |
 | `MatchOver` | `standings`, `burst-confetti` |
-| `Bursts` | `burst-win`, `burst-dragon`, `burst-kong`, `burst-confetti` |
+| `Bursts` | `burst-win`, `burst-dragon`, `burst-kong`, `burst-salute`, `burst-confetti` |
 | `Setup` | `setup`, `setup-rules`, and `online` and `online-host` (dimmed behind the panel) |
 | `Consent` | none (browser build only) |
 | `Options`, `Rules`, `RulesAction` | `options`, `rules` |
@@ -169,7 +169,8 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "burst-win": "the sparks of a limit hand a person has just won, on the winning tile; the score table is still held back",
     "burst-dragon": "the sparks on the kong of a red dragon a person has just claimed",
     "burst-kong": "the small sparks on a concealed kong the person has just declared",
-    "burst-confetti": "the confetti over the standings after a person won the last hand of the match"
+    "burst-confetti": "the confetti over the standings after a person won the last hand of the match",
+    "burst-salute": "the salute over the score table of a limit hand a person has just won"
   },
   "sizes": ["1920x1080", "720x1280"],
   "defaultSize": "1920x1080"

@@ -208,7 +208,8 @@ namespace BECore::Mahjong {
         }
 
         /// Whether the score table is held back so that it does not cover what the end of the hand shows. Two reasons, one time of the
-        /// table, the longer of the two: a hand this table saw being won, whoever won it (not in the tutorial), for `kWinHoldSeconds`;
+        /// table, the longer of the two: a hand this table saw being won, whoever won it (not in the tutorial), for
+        /// `kWinHoldSeconds` after the winning tile landed;
         /// and a mahjong on a discard that beat the claim of a person in a window this component settled itself (never one a control
         /// client settled), for `kClaimLostSeconds`. The HUD shows `HandOver` only when this is false.
         [[nodiscard]] bool HandOverHeld() const;

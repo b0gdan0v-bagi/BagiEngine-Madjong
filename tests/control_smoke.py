@@ -61,7 +61,7 @@ MOTION_FRAME_SECONDS = 0.25  # one frame of the longest time the engine allows (
 MOTION_WAIT_SECONDS = 0.3  # the real clock: game time is wall time, `step` waits for frames only and ignores `dt`
 IDLE_CHECK_SECONDS = 0.3  # how long the manual clock is watched not moving
 # The score table of a hand the table saw being won waits kWinHoldSeconds (`src/Mahjong/Table/UiPalette.h`) of game time at the normal speed: this is past it
-WIN_HOLD_WAIT_SECONDS = 1.0
+WIN_HOLD_WAIT_SECONDS = 2.0
 DEFAULT_STEP_SECONDS = 1.0 / 60.0
 EASY_LEVEL = 1    # the levels are 1..10 (ComputerLevel.h); Easy is 1
 NORMAL_LEVEL = 5  # and Normal, the default, is 5

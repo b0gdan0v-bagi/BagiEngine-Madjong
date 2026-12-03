@@ -11,6 +11,19 @@ namespace BECore::Mahjong {
 
         /// The height of the confetti's starting points, as a fraction of the view's.
         constexpr float kConfettiHeight = 0.2f;
+        /// Likewise of the salute.
+        constexpr float kSaluteHeight = 0.35f;
+
+        /// `kCount` points at one height, each in the middle of its own stripe of the width.
+        template <size_t kCount>
+        Array<Vec2, kCount> PointsAcross(float viewWidth, float y) noexcept {
+            Array<Vec2, kCount> points{};
+            const float stripe = viewWidth / static_cast<float>(kCount);
+            for (size_t i = 0; i < points.size(); ++i) {
+                points[i] = Vec2{stripe * (static_cast<float>(i) + 0.5f), y};
+            }
+            return points;
+        }
 
         BurstKind DragonBurst(Tile dragon) noexcept {
             if (dragon == Tile::FromDragon(0)) {
@@ -105,14 +118,12 @@ namespace BECore::Mahjong {
         return found != layout.slots.end() ? found->rect : BoundsOf(layout, SlotRole::HandTile, event.seat);
     }
 
+    Array<Vec2, kSalutePointCount> SalutePoints(float viewWidth, float viewHeight) noexcept {
+        return PointsAcross<kSalutePointCount>(viewWidth, viewHeight * kSaluteHeight);
+    }
+
     Array<Vec2, kConfettiPointCount> ConfettiPoints(float viewWidth, float viewHeight) noexcept {
-        Array<Vec2, kConfettiPointCount> points{};
-        // Each in the middle of its own stripe of the width
-        const float stripe = viewWidth / static_cast<float>(kConfettiPointCount);
-        for (size_t i = 0; i < points.size(); ++i) {
-            points[i] = Vec2{stripe * (static_cast<float>(i) + 0.5f), viewHeight * kConfettiHeight};
-        }
-        return points;
+        return PointsAcross<kConfettiPointCount>(viewWidth, viewHeight * kConfettiHeight);
     }
 
 }  // namespace BECore::Mahjong

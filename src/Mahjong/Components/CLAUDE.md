@@ -53,8 +53,9 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 The emitters are the child nodes of its node (`config/nodes/MahjongBursts.xml`); the component fires them for the table component's batch of events, as `Table/TableBursts` maps it. It only reads the game.
 
-- **Layers:** a burst of the table lies over the tiles and under every canvas with words (the hints, the buttons, the HUD, the screens); the confetti lies over the standings and under `Setup`.
+- **Layers:** a burst of the table lies over the tiles and under every canvas with words (the hints, the buttons, the HUD, the screens); the salute of a won hand lies over the score table and the confetti over the standings, both under `Setup`.
 - **A burst waits** while the table is paused (a held tutorial table is no pause) and while a tile flies to its set or winning tile; its place is read from the layout of the frame it fires in.
+- **A win bursts twice:** on the winning tile once it landed, then the salute over the score table when that opens (`HandOverHeld()`), so an ordinary win is seen too. No salute in the tutorial.
 - **Another table** (`newTable`) removes what is alive and what waits. **Another viewer, shape, view size or profile** removes the live particles, whose places moved, and repeats nothing.
 - **A win's strength** comes from the settled score, worked out only in the frame that fires; a room's from the server's settlement.
 - **Every effect is one-shot:** a table at rest has no live particle, so no draw call of an emitter and nothing that asks for frames. The emitters ask for their own.
