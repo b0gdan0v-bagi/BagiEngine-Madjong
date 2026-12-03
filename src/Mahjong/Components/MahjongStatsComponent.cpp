@@ -10,9 +10,11 @@
 #include <Generated/MahjongStatsComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/MahjongGame.h>
+#include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/StatsText.h>
 #include <Mahjong/Table/TileAtlas.h>
+#include <chrono>
 
 namespace BECore::Mahjong {
 
@@ -80,6 +82,14 @@ namespace BECore::Mahjong {
             }
         }
 
+        StatsRating RatingOf(const OnlineRatingQuery* query) {
+            if (query == nullptr) {
+                return {};
+            }
+            const RatingRecord& record = query->Record();
+            return StatsRating{query->State(), record.rating, record.matches, record.lastChange};
+        }
+
     }  // namespace
 
     void MahjongStatsComponent::OnAttached() {
@@ -88,22 +98,45 @@ namespace BECore::Mahjong {
 
     void MahjongStatsComponent::OnDraw() {
         BE_PROFILE_SCOPE("MahjongStats::OnDraw");
-        const MahjongGame* game = MahjongGame::GetActive();
-        if (game != nullptr && !game->IsStatsOpen()) {
-            game = nullptr;
+        MahjongGame* game = MahjongGame::GetActive();
+        if (game != nullptr) {
+            FollowRating(*game);
+            if (!game->IsStatsOpen()) {
+                game = nullptr;
+            }
         }
         Key key;
+        const OnlineRatingQuery* query = nullptr;
         if (game != nullptr) {
-            key = {game, game->StatsVersion(), game->GetStatsScreen().Version(), CoreManager::GetUIStrings().GetVersion()};
+            query = game->FindRatingQuery();
+            const uint64_t rating = query != nullptr ? query->Version() : 0;
+            key = {game, game->StatsVersion(), game->GetStatsScreen().Version(), rating, CoreManager::GetUIStrings().GetVersion()};
         }
         if (key == _published) {
             return;
         }
         _published = key;
         if (game != nullptr) {
-            Publish(*game);
+            Publish(*game, query);
         }
         UICanvasComponent::SetVisibleByName(GetScene(), Ids::Stats, game != nullptr);
+    }
+
+    void MahjongStatsComponent::FollowRating(MahjongGame& game) {
+        OnlineRatingQuery* query = game.FindRatingQuery();
+        if (!game.IsStatsOpen()) {
+            if (query != nullptr && query->State() != OnlineRatingState::Idle) {
+                query->Stop();
+            }
+            return;
+        }
+        if (game.GetStatsScreen().ShowsRating() && (query == nullptr || query->State() == OnlineRatingState::Idle)) {
+            query = &game.GetRatingQuery();
+            query->Start(OnlineServerUrl());
+        }
+        if (query != nullptr) {
+            query->Update(std::chrono::steady_clock::now());
+        }
     }
 
     void MahjongStatsComponent::OnAction(const InputEvents::ActionEvent& event) {
@@ -148,12 +181,12 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MahjongStatsComponent::Publish(const MahjongGame& game) {
+    void MahjongStatsComponent::Publish(const MahjongGame& game, const OnlineRatingQuery* query) {
         const auto canvas = GetNode().GetComponent<UICanvasComponent>();
         if (!canvas) {
             return;
         }
-        const StatsPage page = FormatStatsPage(CoreManager::GetUIStrings(), game.GetStats(), game.GetStatsScreen());
+        const StatsPage page = FormatStatsPage(CoreManager::GetUIStrings(), game.GetStats(), game.GetStatsScreen(), RatingOf(query));
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::statsTitle, StringView(page.title));
         vars.Set(Ids::statsSource, StringView(page.source));

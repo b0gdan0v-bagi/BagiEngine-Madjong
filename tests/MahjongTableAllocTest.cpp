@@ -1227,6 +1227,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         _game->CloseSetup();
         ASSERT_TRUE(_game->OpenStats());
+        _game->GetStatsScreen().ToggleSource(_game->GetStats());  // the online list has a page of every section
         for (const StatsSection section : EnumUtils<StatsSection>::Values()) {
             SCOPED_TRACE(EnumUtils<StatsSection>::ToString(section).data());
             Draw();

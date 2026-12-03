@@ -12,9 +12,6 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The sections before it have one page each, in the order of the enum
-        constexpr int kFirstRecentPage = static_cast<int>(StatsSection::Recent);
-
         constexpr StringView kNoValue = "-";
         constexpr StringView kScoreSeparator = "  ";
         constexpr StringView kLevelSeparator = ", ";
@@ -29,12 +26,27 @@ namespace BECore::Mahjong {
             return nullptr;
         }
 
+        /// The sections at the head of the enum that the list of @p source has no page of
+        int SkippedSections(StatsSource source) noexcept {
+            return source == StatsSource::Online ? 0 : static_cast<int>(StatsSection::Matches);
+        }
+
+        /// The sections before the recent matches have one page each
+        int FirstRecentPage(StatsSource source) noexcept {
+            return static_cast<int>(StatsSection::Recent) - SkippedSections(source);
+        }
+
         int ClampPage(const MahjongStatsSave& stats, StatsSource source, int page) noexcept {
             return eastl::clamp(page, 0, StatsPageCount(stats, source) - 1);
         }
 
-        StatsSection SectionOf(int page) noexcept {
-            return page < kFirstRecentPage ? static_cast<StatsSection>(page) : StatsSection::Recent;
+        StatsSection SectionOf(StatsSource source, int page) noexcept {
+            return page < FirstRecentPage(source) ? static_cast<StatsSection>(page + SkippedSections(source)) : StatsSection::Recent;
+        }
+
+        /// Whether the filter of the rules says anything of @p section
+        bool IsFiltered(StatsSection section) noexcept {
+            return section != StatsSection::Rating && section != StatsSection::Recent;
         }
 
         /// @p sum / @p count to the nearest whole number, halves away from zero.
@@ -159,8 +171,41 @@ namespace BECore::Mahjong {
             }
         }
 
+        /// The sentence of a rating that has no numbers to show
+        StringView RatingNoteKey(OnlineRatingState state) noexcept {
+            switch (state) {
+                case OnlineRatingState::Unavailable:
+                    return "stats.rating.unavailable";
+                case OnlineRatingState::SignIn:
+                    return "stats.rating.signIn";
+                case OnlineRatingState::Unreachable:
+                    return "stats.rating.unreachable";
+                case OnlineRatingState::NoRatings:
+                    return "stats.rating.noRatings";
+                case OnlineRatingState::NoMatches:
+                    return "stats.rating.noMatches";
+                case OnlineRatingState::Idle:  // the question follows the page
+                case OnlineRatingState::Asking:
+                case OnlineRatingState::Rated:
+                    break;
+            }
+            return "stats.rating.asking";
+        }
+
+        void AddRating(const UIStrings& strings, const StatsRating& rating, StatsPage& page) {
+            if (rating.state != OnlineRatingState::Rated) {
+                page.note = Tr(strings, RatingNoteKey(rating.state));
+                return;
+            }
+            AddRow(strings, page, "stats.row.rating", Number(rating.rating));
+            AddRow(strings, page, "stats.row.ratedMatches", Number(rating.matches));
+            AddRow(strings, page, "stats.row.lastChange", Format("{:+}", rating.lastChange));
+        }
+
         StringView TitleKey(StatsSection section) noexcept {
             switch (section) {
+                case StatsSection::Rating:
+                    return "stats.title.rating";
                 case StatsSection::Matches:
                     return "stats.title.matches";
                 case StatsSection::Hands:
@@ -191,14 +236,16 @@ namespace BECore::Mahjong {
         if (_confirmingReset) {
             return;
         }
+        const int page = ClampPage(stats, _source, _page);
+        const int skipped = SkippedSections(_source);
         _source = _source == StatsSource::Device ? StatsSource::Online : StatsSource::Device;
         _filter.clear();
-        _page = ClampPage(stats, _source, _page);
+        _page = ClampPage(stats, _source, page == 0 ? 0 : page + skipped - SkippedSections(_source));
         ++_version;
     }
 
     void StatsScreen::StepFilter(const MahjongStatsSave& stats, int step) {
-        if (_confirmingReset || SectionOf(ClampPage(stats, _source, _page)) == StatsSection::Recent) {
+        if (_confirmingReset || !IsFiltered(SectionOf(_source, ClampPage(stats, _source, _page)))) {
             return;
         }
         const Vector<String> filters = StatsFilters(stats, _source);
@@ -218,7 +265,7 @@ namespace BECore::Mahjong {
     }
 
     void StatsScreen::AskReset(const MahjongStatsSave& stats) {
-        if (_confirmingReset || !HasStats(stats)) {
+        if (_confirmingReset || !HasStats(stats) || SectionOf(_source, ClampPage(stats, _source, _page)) == StatsSection::Rating) {
             return;
         }
         _confirmingReset = true;
@@ -255,32 +302,36 @@ namespace BECore::Mahjong {
 
     int StatsPageCount(const MahjongStatsSave& stats, StatsSource source) noexcept {
         const int matches = static_cast<int>(RecentOf(stats, source).size());
-        return kFirstRecentPage + eastl::max((matches + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage, 1);
+        return FirstRecentPage(source) + eastl::max((matches + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage, 1);
     }
 
-    StatsPage FormatStatsPage(const UIStrings& strings, const MahjongStatsSave& stats, const StatsScreen& screen) {
+    StatsPage FormatStatsPage(const UIStrings& strings, const MahjongStatsSave& stats, const StatsScreen& screen, const StatsRating& rating) {
         StatsPage page;
         const StatsSource source = screen.Source();
         const int number = ClampPage(stats, source, screen.Page());
-        page.section = SectionOf(number);
+        page.section = SectionOf(source, number);
         page.title = Tr(strings, TitleKey(page.section));
         page.source = Tr(strings, SourceKey(source));
         page.pager = Tr(strings, "stats.pager", {{"n", Number(number + 1)}, {"total", Number(StatsPageCount(stats, source))}});
         page.hasPrevious = number > 0;
         page.hasNext = number + 1 < StatsPageCount(stats, source);
-        page.canReset = HasStats(stats);
+        page.canReset = HasStats(stats) && page.section != StatsSection::Rating;
         page.confirmingReset = screen.IsConfirmingReset();
 
         const MahjongRulesStats* own = FindTotals(stats, source, screen.Filter());
-        const bool recent = page.section == StatsSection::Recent;
-        page.filter = own != nullptr && !recent ? RulePresetName(strings, screen.Filter()) : Tr(strings, "stats.filter.all");
-        page.canFilter = !recent && !TotalsOf(stats, source).empty();
+        const bool filtered = IsFiltered(page.section);
+        page.filter = own != nullptr && filtered ? RulePresetName(strings, screen.Filter()) : Tr(strings, "stats.filter.all");
+        page.canFilter = filtered && !TotalsOf(stats, source).empty();
+        if (page.section == StatsSection::Rating) {
+            AddRating(strings, rating, page);
+            return page;
+        }
         if (!HasStats(stats, source)) {
             page.note = Tr(strings, "stats.empty");
             return page;
         }
-        if (recent) {
-            AddRecent(strings, stats, source, number - kFirstRecentPage, page);
+        if (page.section == StatsSection::Recent) {
+            AddRecent(strings, stats, source, number - FirstRecentPage(source), page);
             return page;
         }
         const StatsTotals all = own == nullptr ? TotalsOverAll(stats, source) : StatsTotals{};
@@ -297,6 +348,7 @@ namespace BECore::Mahjong {
                 AddBestHand(strings, totals.best, StringView(rules.c_str(), rules.size()), page);
                 break;
             }
+            case StatsSection::Rating:
             case StatsSection::Recent:
                 break;
         }

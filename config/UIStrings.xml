@@ -426,6 +426,7 @@
         <string key="options.nicknameNote" text="Sent with your matches"/>
         <string key="options.nicknameNone" text="none"/>
         <string key="options.statistics" text="Statistics"/>
+        <string key="stats.title.rating" text="Rating"/>
         <string key="stats.title.matches" text="Matches"/>
         <string key="stats.title.hands" text="Hands"/>
         <string key="stats.title.best" text="Best hand"/>
@@ -448,6 +449,9 @@
         <string key="stats.row.score" text="Score"/>
         <string key="stats.row.rules" text="Rules"/>
         <string key="stats.row.date" text="Date"/>
+        <string key="stats.row.rating" text="Rating"/>
+        <string key="stats.row.ratedMatches" text="Rated matches"/>
+        <string key="stats.row.lastChange" text="Last change"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} fan)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
@@ -457,6 +461,12 @@
         <string key="stats.empty" text="Nothing counted yet"/>
         <string key="stats.noBest" text="No hand won yet"/>
         <string key="stats.noRecent" text="No match finished yet"/>
+        <string key="stats.rating.unavailable" text="This version of the game has no rating"/>
+        <string key="stats.rating.asking" text="Asking the server..."/>
+        <string key="stats.rating.signIn" text="Sign in on the web page to have a rating"/>
+        <string key="stats.rating.unreachable" text="The server cannot be reached. Open this screen again to retry"/>
+        <string key="stats.rating.noRatings" text="This server keeps no ratings"/>
+        <string key="stats.rating.noMatches" text="No rated match yet"/>
         <string key="stats.reset" text="Reset"/>
         <string key="stats.back" text="Back"/>
         <string key="stats.confirm.question" text="Erase all statistics on this device, local and online?"/>
@@ -991,6 +1001,7 @@
         <string key="options.nicknameNote" text="Уходит вместе с матчами"/>
         <string key="options.nicknameNone" text="нет"/>
         <string key="options.statistics" text="Статистика"/>
+        <string key="stats.title.rating" text="Рейтинг"/>
         <string key="stats.title.matches" text="Матчи"/>
         <string key="stats.title.hands" text="Раздачи"/>
         <string key="stats.title.best" text="Лучшая рука"/>
@@ -1013,6 +1024,9 @@
         <string key="stats.row.score" text="Очки"/>
         <string key="stats.row.rules" text="Правила"/>
         <string key="stats.row.date" text="Дата"/>
+        <string key="stats.row.rating" text="Рейтинг"/>
+        <string key="stats.row.ratedMatches" text="Рейтинговых матчей"/>
+        <string key="stats.row.lastChange" text="Последнее изменение"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} фан)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
@@ -1022,6 +1036,12 @@
         <string key="stats.empty" text="Пока нечего считать"/>
         <string key="stats.noBest" text="Выигранных рук пока нет"/>
         <string key="stats.noRecent" text="Законченных матчей пока нет"/>
+        <string key="stats.rating.unavailable" text="В этой версии игры нет рейтинга"/>
+        <string key="stats.rating.asking" text="Запрос к серверу..."/>
+        <string key="stats.rating.signIn" text="Чтобы получить рейтинг, войдите на веб-странице"/>
+        <string key="stats.rating.unreachable" text="Сервер недоступен. Откройте этот экран ещё раз"/>
+        <string key="stats.rating.noRatings" text="Этот сервер не ведёт рейтинг"/>
+        <string key="stats.rating.noMatches" text="Рейтинговых матчей ещё не было"/>
         <string key="stats.reset" text="Очистить"/>
         <string key="stats.back" text="Назад"/>
         <string key="stats.confirm.question" text="Стереть всю статистику на этом устройстве, локальную и онлайн?"/>

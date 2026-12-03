@@ -5,13 +5,14 @@
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/Rating.h>
 #include <Mahjong/Table/ScoreText.h>
+#include <Mahjong/Table/StatsText.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
 /**
- * The rating on the screens of a room: the seats of the lobby and the row of the standings, over a hub that takes tickets and keeps records,
- * the game's client signed in by a page of the test.
+ * The rating on the screens: the seats of the lobby, the row of the standings and the page `Rating` of `Statistics`, over a hub that takes
+ * tickets and keeps records, the game's client and its question of the rating signed in by pages of the test.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -23,6 +24,7 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kOnline = "Online";
         constexpr const char* kMatchOver = "MatchOver";
         constexpr const char* kRatingRow = "MatchCoachRow";
+        constexpr const char* kStats = "Stats";
         constexpr int kMatchFrames = 40000;
 
     }  // namespace
@@ -36,6 +38,20 @@ namespace BECore::Mahjong::Tests {
             }
             _world.KeepRecords();
             ASSERT_TRUE(_game->SetOnlineTickets(MakeUnique<HubPageTickets>(_page)));
+            ASSERT_TRUE(_game->SetRatingQuerySource(_world.MakeClientSettings(_ratingLinks), MakeUnique<HubPageTickets>(_ratingPage)));
+        }
+
+        /// `Statistics` over the local table, turned to the online numbers, whose first page is the rating.
+        void OpenTheRatingPage() {
+            ASSERT_TRUE(_game->OpenStats());
+            _game->GetStatsScreen().ToggleSource(_game->GetStats());
+            Frame();
+            ASSERT_TRUE(_game->GetStatsScreen().ShowsRating());
+        }
+
+        [[nodiscard]] OnlineRatingState RatingState() const {
+            const OnlineRatingQuery* query = _game->FindRatingQuery();
+            return query != nullptr ? query->State() : OnlineRatingState::Idle;
         }
 
         /// The game's client hosts a room and the panel is over `Setup`, on the room's lobby.
@@ -103,9 +119,12 @@ namespace BECore::Mahjong::Tests {
             Frame();
         }
 
-        // Read by the tickets of the game's client and of a second signed-in person, so both outlive the game and `_others`
+        // Read by the tickets of the game's client, of its question of the rating and of a second signed-in person, so all outlive the game
+        // and `_others`
         HubPage _page{String(kTestAccount)};
         HubPage _otherPage{String(kOtherTestAccount)};
+        HubPage _ratingPage{String(kTestAccount)};
+        HubClientLinks _ratingLinks;
     };
 
     TEST_F(MahjongOnlineRatingSceneTest, TheSeatsOfTheLobbyShowTheRatingsOfTheirAccountsToEverybody) {
@@ -179,6 +198,73 @@ namespace BECore::Mahjong::Tests {
         // The tally gives up its long words to the rating
         EXPECT_EQ(Var("matchOverCoach"), Format("Rating {} ({:+}). Coach: {} of 1", record.rating, record.lastChange, _game->GetCoach().MatchTally().agreed));
         ASSERT_NO_FATAL_FAILURE(ExpectTheLongestRowFits());
+    }
+
+    TEST_F(MahjongOnlineRatingSceneTest, TheRatingPageOfTheStatisticsAsksOnceAnOpeningAndShowsTheRecord) {
+        StoreHubRecord(_world, kTestAccount, RatingRecord{1612, 7, -12, {1200, 900, 1000, 900}});
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->CloseSetup();
+        ASSERT_TRUE(_game->OpenStats());
+        Frame();
+        EXPECT_EQ(_game->FindRatingQuery(), nullptr) << "the pages of the device ask nothing";
+        _game->CloseStats();
+
+        ASSERT_NO_FATAL_FAILURE(OpenTheRatingPage());
+        EXPECT_EQ(RatingState(), OnlineRatingState::Asking);
+        EXPECT_EQ(Var("statsTitle"), "Rating");
+        EXPECT_EQ(Var("statsNote"), "Asking the server...");
+
+        ASSERT_TRUE(PumpUntil([&] { return Var("statsValue0") == "1612"; })) << Var("statsNote").c_str();
+        EXPECT_EQ(Var("statsValue1"), "7");
+        EXPECT_EQ(Var("statsValue2"), "-12");
+        EXPECT_TRUE(OnScreen(kStats, "StatsRow2"));
+        EXPECT_FALSE(OnScreen(kStats, "StatsNote"));
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            ASSERT_TRUE(_game->SetLanguage(language));
+            Frame();
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kStats)), kButtonAir);
+            EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+            Draw();
+        });
+        ASSERT_TRUE(_game->SetLanguage("en"_intern));
+        Frame();
+
+        _game->GetStatsScreen().StepPage(_game->GetStats(), 1);
+        Frame();
+        _game->GetStatsScreen().StepPage(_game->GetStats(), -1);
+        Frame();
+        EXPECT_EQ(_ratingPage.requests, 1) << "the pages are turned over one answer";
+
+        _game->CloseStats();
+        Frame();
+        EXPECT_EQ(RatingState(), OnlineRatingState::Idle);
+        StoreHubRecord(_world, kTestAccount, RatingRecord{1700, 8, 88, {1500, 800, 900, 800}});
+        ASSERT_NO_FATAL_FAILURE(OpenTheRatingPage());
+        ASSERT_TRUE(PumpUntil([&] { return Var("statsValue0") == "1700"; })) << Var("statsNote").c_str();
+        EXPECT_EQ(Var("statsValue2"), "+88");
+        EXPECT_EQ(_ratingPage.requests, 2);
+        ExpectJudgedClean(_world.Judge());
+    }
+
+    TEST_F(MahjongOnlineRatingSceneTest, AClosedStatisticsScreenDropsItsQuestionAndAVisitorWhoIsNotSignedInIsToldTo) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->CloseSetup();
+        _ratingPage.holds = true;
+        ASSERT_NO_FATAL_FAILURE(OpenTheRatingPage());
+        EXPECT_EQ(RatingState(), OnlineRatingState::Asking);
+        _game->CloseStats();
+        Frame();
+        EXPECT_EQ(RatingState(), OnlineRatingState::Idle);
+
+        _ratingPage.holds = false;
+        _ratingPage.account.clear();
+        ASSERT_NO_FATAL_FAILURE(OpenTheRatingPage());
+        ASSERT_TRUE(PumpUntil([&] { return RatingState() == OnlineRatingState::SignIn; }));
+        EXPECT_EQ(Var("statsNote"), "Sign in on the web page to have a rating");
+        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+        Frame();
+        EXPECT_EQ(Var("statsNote"), "Чтобы получить рейтинг, войдите на веб-странице");
     }
 
 }  // namespace BECore::Mahjong::Tests

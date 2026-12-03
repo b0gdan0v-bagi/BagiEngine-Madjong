@@ -212,6 +212,8 @@ python3 engine/tools/rooms/build_and_deploy.py --source-dir . --server-target Ba
 
 Written down, not run; the owner's steps. `BagiMahjongServer` keeps ratings only with accounts and a database (`docs/online-rating.md` has what counts). Without them rooms work as before and everybody plays as a guest.
 
+**What a player reads in the page:** in a room's lobby the rating after the name of every seat that has one, and `unrated` on the own seat of a visitor who is not signed in; on the standings of a rated match the own new rating and its change; in `Statistics`, turned to `Online`, a first page `Rating`, asked of the server when it shows, which says in a sentence what is missing (a sign-in, a rated match, a server that keeps ratings, a connection).
+
 **What is kept per account** is one record under an opaque account id, with no name, email or address: `rating` (also the one number the others in a room see), `matches` (how many were rated), `last` (the change of the last rated match and its final points by seat) and `format` (`docs/online-rating.md`, "The record"). No history of matches or of ratings. What else the database holds, and what the privacy page of the web page tells a player: `engine/tools/web/ACCESS.md`, "What a room server keeps".
 
 **The variables** are set with `railway variables`, never in git or a partial:

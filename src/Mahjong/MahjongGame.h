@@ -10,6 +10,7 @@
 #include <Mahjong/MatchUpload.h>
 #include <Mahjong/Online/OnlineClient.h>
 #include <Mahjong/Online/OnlineMirror.h>
+#include <Mahjong/Online/OnlineRatingQuery.h>
 #include <Mahjong/PracticeTable.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Save/MatchSaveStore.h>
@@ -438,6 +439,14 @@ namespace BECore::Mahjong {
         bool SetOnlineSettings(RoomClientSettings settings);
         /// The seam for a test's page of tickets (`OnlineClient`). False, and nothing changes, once the client exists.
         bool SetOnlineTickets(UniquePtr<IOnlineTickets> tickets);
+        /// The question of the signed-in player's rating, for the page `Rating` of `Statistics`, made on first use. The screen's component
+        /// asks, updates and drops it.
+        OnlineRatingQuery& GetRatingQuery();
+        OnlineRatingQuery* FindRatingQuery() {
+            return _ratingQuery.get();
+        }
+        /// The seam for the transport and the page of tickets of that question in a test. False, and nothing changes, once it exists.
+        bool SetRatingQuerySource(RoomClientSettings settings, UniquePtr<IOnlineTickets> tickets);
         /// The time `GetOnline().Update()` reads, for a test; kept until the client exists, then handed to it. Never refused.
         void SetOnlineClock(OnlineClock clock);
 
@@ -638,6 +647,9 @@ namespace BECore::Mahjong {
         uint64_t _roomTables = 0;           // the tables of a room shown so far: the match of the room's ledger
         MahjongGameControl _control{*this};
         UniquePtr<OnlineClient> _online;
+        RoomClientSettings _ratingSettings;
+        UniquePtr<IOnlineTickets> _ratingTickets;  // until the query exists; empty: the page's
+        UniquePtr<OnlineRatingQuery> _ratingQuery;
         // The table of a room as a display copy (`Online/OnlineMirror.h`); the local pair above never sees it
         Match _displayMatch;
         TableSession _displaySession{_displayMatch};  // after _displayMatch: it keeps a reference

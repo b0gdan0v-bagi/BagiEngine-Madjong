@@ -35,7 +35,7 @@ namespace BECore::Mahjong::Tests {
         constexpr int kGoldenClassicMatches = 3;
         constexpr int kGoldenBestTiles = 14;
         constexpr int kGoldenRecentMatches = 4;
-        constexpr int kPagesOfTheGolden = static_cast<int>(StatsSection::Recent) + (kGoldenRecentMatches + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage;
+        constexpr int kPagesOfTheGolden = static_cast<int>(StatsSection::Recent) - static_cast<int>(StatsSection::Matches) + (kGoldenRecentMatches + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage;
 
         constexpr const char* kButtons[] = {"StatsSource", "StatsFilterPrev", "StatsFilterNext", "StatsPagePrev", "StatsPageNext", "StatsReset", "Back"};
         constexpr const char* kBands[] = {"Title", "FilterRow", "Page", "PagerRow", "ButtonRow"};
@@ -238,6 +238,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Press("StatsSource"));
         EXPECT_EQ(Text("StatsSource"), Tr(strings, "stats.source.online"));
         EXPECT_EQ(Text("StatsFilter"), Tr(strings, "stats.filter.all"));
+        ASSERT_NO_FATAL_FAILURE(Press("StatsPageNext"));  // past the rating
         EXPECT_EQ(Text("StatsValue0"), Format("{}", kGoldenOnlineMatches));
 
         _game->GetStatsScreen().StepPage(_game->GetStats(), static_cast<int>(StatsSection::Recent));
@@ -285,6 +286,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsStatsOpen());
         EXPECT_FALSE(Shown("StatsConfirm"));
         EXPECT_EQ(_game->GetStatsScreen().Page(), 0);
+        EXPECT_TRUE(Disabled("StatsReset")) << "erasing says nothing of the rating";
+        EXPECT_TRUE(Disabled("StatsFilterNext"));
+        ASSERT_NO_FATAL_FAILURE(Press("StatsPageNext"));
         EXPECT_EQ(RowsShown(), 0);
         EXPECT_EQ(Text("StatsNote"), Tr(CoreManager::GetUIStrings(), "stats.empty"));
         EXPECT_FALSE(Disabled("StatsSource"));
@@ -369,7 +373,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongStatsSceneTest, ThePlateIsTheModalAnatomyAndASmallCanvasLowersTheButtonsAndShrinksTheTiles) {
         ASSERT_NO_FATAL_FAILURE(OpenScreen());
-        _game->GetStatsScreen().StepPage(_game->GetStats(), static_cast<int>(StatsSection::BestHand));
+        _game->GetStatsScreen().StepPage(_game->GetStats(), static_cast<int>(StatsSection::BestHand) - static_cast<int>(StatsSection::Matches));
         Draw();
         auto canvas = Canvas(kNode);
         ASSERT_TRUE(canvas);
@@ -478,6 +482,18 @@ namespace BECore::Mahjong::Tests {
             _game->GetStatsScreen().AskReset(_game->GetStats());
             Draw();
             ExpectFits("the question");
+
+            // Every sentence the page of the rating can have (the rows of a record: `MahjongOnlineRatingSceneTest`)
+            _game->GetStatsScreen().Restart(StatsSource::Online);
+            Draw();
+            for (const OnlineRatingState state : EnumUtils<OnlineRatingState>::Values()) {
+                if (state == OnlineRatingState::Rated) {
+                    continue;
+                }
+                vars.Set("statsNote"_intern, StringView(FormatStatsPage(strings, _game->GetStats(), _game->GetStatsScreen(), StatsRating{state}).note));
+                Draw();
+                ExpectFits(EnumUtils<OnlineRatingState>::ToString(state).data());
+            }
         });
         _game->ResetStats();
         _game->GetStatsScreen().Restart();
