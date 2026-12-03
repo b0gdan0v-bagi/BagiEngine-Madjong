@@ -16,6 +16,7 @@
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/HandReview.h>
+#include <Mahjong/Table/SoundLevel.h>
 #include <Mahjong/TutorialTable.h>
 #include <Mahjong/UploadPrefs.h>
 
@@ -475,6 +476,14 @@ namespace BECore::Mahjong {
             _animationSpeed = speed;
         }
 
+        /// How loud the game is (`Table/SoundLevel.h`), saved with the other choices; `MahjongSoundComponent` applies it.
+        SoundLevel GetSoundLevel() const {
+            return _soundLevel;
+        }
+        void SetSoundLevel(SoundLevel level) {
+            _soundLevel = level;
+        }
+
         /// The active game, or nullptr when no game is active or the active game is not Mahjong.
         static MahjongGame* GetActive();
 
@@ -524,6 +533,7 @@ namespace BECore::Mahjong {
         bool _onlineOpen = false;
         HintsMode _hintsMode = kDefaultHintsMode;
         AnimationSpeed _animationSpeed = kDefaultAnimationSpeed;
+        SoundLevel _soundLevel = kDefaultSoundLevel;
         PoolString _language = PoolString::Intern(kDefaultLanguage);
         PoolString _theme = PoolString::Intern(kDefaultTheme);
         UploadPrefs _uploadPrefs;

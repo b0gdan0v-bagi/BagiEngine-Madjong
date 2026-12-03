@@ -21,6 +21,7 @@ What a header does is in the header; this table keeps only the contracts.
 | `DangerMarks` | none unless an opponent has declared and the viewer is to discard |
 | `Hints`, `CallingMarks` | `AdviceFor` is a Normal `ComputerPlayer` with `kAdviceSeed`, so the advice is the same each time for the same view |
 | `AnimationSpeed.h` | the base times are the Normal ones |
+| `SoundCue.*`, `SoundLevel.h` | which cue a change of the table has and its clip; the player's level (`Components/CLAUDE.md`, "The sound") |
 | `HudFacts` | phases and `Moves()` only, no seat and no tile, so a HUD value cannot peek; a field added comes with its test |
 | `HudValues` | pure, its own `ValueLinkScope`; the root refuses an unknown key and a second `<context>`, errors name document, field and path; an unnamed value stays a `Const` false; a document with an error is never used |
 | `TutorialScript` | the hand of the tutorial as data (`config/MahjongTutorialHand.xml`). A script that was read replays to a finished hand; it writes every action but the computers' passes, so each claim window of the person has a move. `../TutorialTable.h` plays it on a session of its own: the person is offered the scripted move only |

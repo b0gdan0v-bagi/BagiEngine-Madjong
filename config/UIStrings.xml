@@ -411,6 +411,9 @@
         <string key="options.speedSlow" text="Slow"/>
         <string key="options.speedNormal" text="Normal"/>
         <string key="options.speedFast" text="Fast"/>
+        <string key="options.sound" text="Sound"/>
+        <string key="options.soundQuiet" text="Quiet"/>
+        <string key="options.soundFull" text="Loud"/>
         <string key="options.theme" text="Theme"/>
         <string key="options.themeClassic" text="Classic"/>
         <string key="options.themeNavy" text="Navy"/>
@@ -916,6 +919,9 @@
         <string key="options.speedSlow" text="Медленно"/>
         <string key="options.speedNormal" text="Обычно"/>
         <string key="options.speedFast" text="Быстро"/>
+        <string key="options.sound" text="Звук"/>
+        <string key="options.soundQuiet" text="Тихо"/>
+        <string key="options.soundFull" text="Громко"/>
         <string key="options.theme" text="Тема"/>
         <string key="options.themeClassic" text="Классика"/>
         <string key="options.themeNavy" text="Ночь"/>

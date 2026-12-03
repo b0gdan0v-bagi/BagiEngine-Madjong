@@ -760,7 +760,7 @@ namespace BECore::Mahjong::Tests {
         auto page = Canvas(kOptions);
         ASSERT_TRUE(page);
         const float minTouch = EngineTouchMinimum();
-        const char* bands[] = {"Title", "LanguageRow", "HintsRow", "SpeedRow", "UploadRow", "NicknameRow", "NicknameNote", "ButtonRow"};
+        const char* bands[] = {"Title", "LanguageRow", "HintsRow", "SpeedRow", "SoundRow", "ThemeRow", "UploadRow", "NicknameRow", "NicknameNote", "ButtonRow"};
         const CanvasScaleMode modes[] = {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize};
         ForEachMatrixWindow([&](const MatrixWindow& window) {
             for (const CanvasScaleMode mode : modes) {

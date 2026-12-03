@@ -1,0 +1,8 @@
+{
+  "preset": 1,
+  "title": "Mahjong cue: a short phrase of Chinese instruments",
+  "workflow": "sao_sfx",
+  "prompt": "{subject}, traditional Chinese instruments, guzheng and small gong, warm, clean, short game interface cue, close recording",
+  "negative": "voice, speech, drum kit, hiss, noise, distortion, electric guitar, synth bass, crowd, applause, ambience",
+  "params": {"duration": 2.5, "steps": 60, "cfg": 6.0}
+}
