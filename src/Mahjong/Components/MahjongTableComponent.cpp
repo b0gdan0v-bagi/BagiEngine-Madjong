@@ -7,6 +7,7 @@
 #include <BECore/Renderer/IRenderer.h>
 #include <BECore/Resource/ResourceManager.h>
 #include <BECore/Scene/Scene.h>
+#include <BECore/Time/FrameDemand.h>
 #include <BECore/UI/UIBoxMesh.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIColor.h>
@@ -990,6 +991,23 @@ namespace BECore::Mahjong {
             }
         }
         PlayComputers(*game, event.deltaTime);
+        if (ClockRuns(*game)) {
+            CoreManager::GetFrameDemand().Need(AnimationFrameClass::FiniteEffect);
+        }
+    }
+
+    bool MahjongTableComponent::ClockRuns(const MahjongGame& game) const {
+        if (!TableIsLive(game)) {
+            return false;
+        }
+        if (_highlightLeft > 0.0f || _lostLeft > 0.0f || _handOverHoldLeft > 0.0f || !_flights.empty()) {
+            return true;
+        }
+        return ComputerActs(game) && !IsRefused(game.GetSession());
+    }
+
+    bool MahjongTableComponent::IsRefused(const TableSession& session) const {
+        return _refused && _refused->version == session.Version() && _refused->starts == session.StartCount();
     }
 
     void MahjongTableComponent::DropComputerStep() {
@@ -1032,7 +1050,7 @@ namespace BECore::Mahjong {
             _computerClock = 0.0f;
             return;
         }
-        if (_refused && _refused->version == session.Version() && _refused->starts == session.StartCount()) {
+        if (IsRefused(session)) {
             return;  // the same table would refuse again, once every frame
         }
         if (_step && (_step->version != session.Version() || _step->starts != session.StartCount())) {

@@ -2,11 +2,12 @@
 
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Scene/Scene.h>
+#include <BECore/Time/FrameDemand.h>
+#include <BECore/Time/Time.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UITextComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Events/InputEvents.h>
-#include <Events/SceneEvents.h>
 #include <Generated/MahjongUploadComponent.gen.hpp>
 #include <Mahjong/BuildInfo.h>
 #include <Mahjong/Components/ColorTokens.h>
@@ -69,11 +70,6 @@ namespace BECore::Mahjong {
     void MahjongUploadComponent::OnAttached() {
         s_active = this;
         SubscribeInScene<InputEvents::ActionEvent, &MahjongUploadComponent::OnAction>(this);
-        SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongUploadComponent::OnUpdate>(this);
-    }
-
-    void MahjongUploadComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& event) {
-        _now += static_cast<double>(event.deltaTime);
     }
 
     bool MahjongUploadComponent::TakeOver(MahjongGame& game) {
@@ -203,7 +199,11 @@ namespace BECore::Mahjong {
         }
         PublishConsentScreen(game->GetUploadPrefs().consent == UploadConsent::Unasked);
         PublishOptionsRows(*game);
-        _sink.Pump(_now);
+        // Game time and no sum of frames: a loop on demand sleeps through the back-off
+        _sink.Pump(CoreManager::GetTime().GetTotalTime());
+        if (const Optional<double> next = _sink.NextPostTime()) {
+            CoreManager::GetFrameDemand().WakeAtGameTime(*next);
+        }
     }
 
     void MahjongUploadComponent::OnAction(const InputEvents::ActionEvent& event) {

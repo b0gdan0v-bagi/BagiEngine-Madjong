@@ -86,6 +86,10 @@ namespace BECore::Mahjong {
         [[nodiscard]] size_t QueuedPieces() const noexcept {
             return _queue.size();
         }
+        /// The time of the next `Pump` that posts a piece; empty when none waits or the answer of a post decides
+        [[nodiscard]] Optional<double> NextPostTime() const noexcept {
+            return _state == WebUploadState::Active && _poster != nullptr && _inFlight == 0 && !_queue.empty() ? Optional<double>(_retryAt) : std::nullopt;
+        }
         [[nodiscard]] bool IsPosting() const noexcept {
             return _inFlight != 0;
         }
