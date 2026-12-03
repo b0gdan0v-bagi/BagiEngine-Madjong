@@ -32,7 +32,7 @@ namespace BECore::Mahjong {
     CORE_ENUM(TutorialRun, uint8_t, None, Offer, GuidedHand)
 
     /**
-     * @brief The game side of the tutorial on screen: the node `Tutorial` (`config/nodes/MahjongTutorial.xml`) carries this component, the
+     * @brief The game side of the tutorial on screen: the node `TutorialScreen` (`config/nodes/MahjongTutorialScreen.xml`) carries this component, the
      *        engine's `TutorialOverlayComponent` and the canvas of its plate. It is the `ITutorialHost` and owns the steps
      *        (`MahjongTutorial`), the hand (`MahjongTutorialHand`) and the runner over the game's progress, attached to the engine. How it
      *        runs the offer and the guided hand: `src/Mahjong/Components/CLAUDE.md`, "The tutorial (`MahjongTutorialComponent`)".
