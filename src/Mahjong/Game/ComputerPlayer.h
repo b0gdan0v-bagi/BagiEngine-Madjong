@@ -29,8 +29,8 @@ namespace BECore::Mahjong {
      * of the dealt hand (`LevelProfile::planMemory`, `HandPlanMemory`), read at the first decision of a hand, and the one answer per
      * hand to whether to play the plan (`LevelProfile::planDecideGap` / `planDecideFrom`, `PlanDecision`; a player first asked
      * mid-hand has none to give and refuses nothing). So a caller keeps the player for as long as its seat plays and tells it of each
-     * hand. It also keeps whether the rules pay for the plan (`LevelProfile::planWorthMin`, `PlanWorthGate`): about the rules, not the
-     * hand, so `StartHand` leaves it.
+     * hand. It also keeps what the one-suit line is worth under the rules (`PlanWorthGate`, for `LevelProfile::planWorthMin` and
+     * `planDecideUnlessLifted`): about the rules, not the hand, so `StartHand` leaves it.
      */
     class ComputerPlayer {
     public:
@@ -71,7 +71,8 @@ namespace BECore::Mahjong {
         }
 
         /// What the player decided of its plan this hand (`LevelProfile::planDecideGap`, `planDecideFrom`; `Late` when first asked
-        /// mid-hand; `Unread` for a player with both off or with `planMemory`, which never reads).
+        /// mid-hand; `Unread` for a player with both off or with `planMemory`, which never reads, and while it has only seen rules
+        /// under which `planDecideUnlessLifted` holds the knobs back).
         [[nodiscard]] PlanDecision::State PlanDecisionState() const noexcept {
             return _decision.GetState();
         }
@@ -83,8 +84,8 @@ namespace BECore::Mahjong {
         /// The profile the decision at `view` is made by: the player's own; where the rules do not pay for the plan (`planWorthMin`,
         /// `PlanWorthGate`, asked first) a copy with `handPlan = kHandPlanSpeed`; while the memory of the deal says the plan is on, a copy
         /// of it with `planByHand` off (the plan whenever it is reachable); once the seat refused its plan (`PlanDecision`, only
-        /// without `planMemory`), a copy with `handPlan = kHandPlanSpeed`. Reads the view into the memory or the decision when the
-        /// knobs ask.
+        /// without `planMemory` and not under rules where `planDecideUnlessLifted` holds the decide knobs back), a copy with
+        /// `handPlan = kHandPlanSpeed`. Reads the view into the memory or the decision when the knobs ask.
         [[nodiscard]] const LevelProfile& ProfileFor(const TableView& view) noexcept;
 
         MahjongRng _rng;

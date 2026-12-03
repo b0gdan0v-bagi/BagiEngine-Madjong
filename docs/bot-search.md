@@ -22,8 +22,9 @@ Section "Levels" has the measurements; the top of the scale is the owner's decis
 +7 points a hand on two fresh ranges, for 4.4 points of wins % (the owner's criterion is the points: "Whole-hand plans: the study",
 "The chooser by the hand"); level 7 is that chooser with the self-play weights, +2.2 points a hand above it ("Level 7: level 6
 with the self-play weights"). **Since `mahjong-bot-level-8`** level 8 is level 7 that decides once per hand whether to play its
-plan, +1.3 points a hand above it on the classic and below it under `hong-kong` ("Level 8: level 7 that decides once"); 9 and 10
-are placeholders that play level 8.
+plan, +1.3 points a hand above it on the classic ("Level 8: level 7 that decides once"); under rules where the one-suit line lifts a
+hand to the minimum (`hong-kong`), where deciding once lost, it does not decide and is level 7. 9 and 10 are placeholders that play
+level 8.
 
 ## The design
 
@@ -2048,9 +2049,19 @@ cell the fresh ranges judged, a neighbour was not).
 
 ### Level 8: level 7 that decides once (`mahjong-bot-level-8`)
 
-**The profile.** `kLevel8Profile` is `kLevel7Profile`, its gate `planWorthMin` included, with `planDecideGap = 2` and `planDecideFrom = 3`: the
-cell D3 of "Decide once (stage 3)". Levels 8, 9 and 10 play it (9 and 10 are placeholders); levels 1..7 did not move. An arena player is new for
-every hand and is first asked before its first discard, so what the arena judged as `7:planDecideGap=2,planDecideFrom=3` is the shipped level 8.
+**The profile.** `kLevel8Profile` is `kLevel7Profile`, its gate `planWorthMin` included, with `planDecideGap = 2` and `planDecideFrom = 3`,
+the cell D3 of "Decide once (stage 3)", and with `planDecideUnlessLifted` ("Where it does not decide", below). Levels 8, 9 and 10 play it
+(9 and 10 are placeholders); levels 1..7 did not move. An arena player is new for every hand and is first asked before its first discard,
+so under rules where level 8 decides, what the arena judged as `7:planDecideGap=2,planDecideFrom=3` is the shipped level 8.
+
+**Where it does not decide** (`mahjong-level-8-hong-kong`). Under `hong-kong` level 8 was below level 7 (the runs below). Both of its
+refusals lose there, `planDecideGap = 2` alone -1.32 +- 0.06 and `planDecideFrom = 3` alone -0.77 +- 0.05 points a hand against level 7
+(seeds 4000 .. 63999), because the hands they refuse do better with the plan than without it. So the seat asks the rules whether the
+one-suit line is what lifts the typical hand to the minimum (`OneSuitPayoffs::LineLiftsToWin`), and where it is, reads neither knob and
+plays level 7. On two fresh ranges, 71 000 000 .. 71 019 999 and 72 000 000 .. 72 019 999, level 8 against level 7 under `hong-kong` is
+exactly `+0.00 +- 0.00` in points and wins, where the level 8 of before (`8:planDecideUnlessLifted=0`) is -1.51 +- 0.11 and -1.74 +- 0.12;
+under the other shipped presets nothing moved. The commands, the tables and the rule fixed before them: `docs/rule-effects.md`, "Level 8
+below level 7 under `hong-kong`".
 
 **A player made mid-hand** (a resumed match, `set_state` with a log, a seat of a room that turns computer). The first view it is asked with in the
 hand shows a discard or a meld of its own, which only its own earlier decisions can have made. `PlanDecision` then reads `Late` and refuses nothing
@@ -2123,7 +2134,7 @@ cell read -13.16 +- 0.83): more wins, and points of the opposite sign to those a
 
 *Run 5*, the presets, is the record of `docs/rule-effects.md`, "Level 8 under each preset": above level 7 under `classic`, `no-east-factor`
 and `no-calling`, exactly 0 under `no-one-suit`, not resolved under `classic-flowers`, **below level 7 under `hong-kong`** (-1.60 and -1.70
-points a hand), which changes nothing in this entry (rule 4).
+points a hand), which changed nothing in that entry (rule 4); "Where it does not decide", above, is what followed.
 
 *Run 6*, the speed, Release, one thread, 300 seeds from 4000. Played in its place with the machine's load average near 200 on its 14 cores
 (other sessions), and once more a few minutes later with the one-minute average near 25; the same command on an exploration range, which

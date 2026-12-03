@@ -615,6 +615,50 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(RatioPermille(OneSuitPayoffsOf(PresetNamed("classic").rules)), 1667);
     }
 
+    TEST(RuleQuestionsTest, TheOneSuitLineLiftsTheTypicalHandToTheMinimumUnderHongKongAndNoOtherShippedPreset) {
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
+            EXPECT_EQ(OneSuitPayoffsOf(preset.rules).LineLiftsToWin(), preset.name.ToStringView() == "hong-kong");
+        }
+    }
+
+    TEST(RuleQuestionsTest, OnlyAMinimumBetweenTheTypicalHandAndItsTwinIsOneTheLineLiftsTheHandTo) {
+        // The typical hand scores 50 with the line and 30 without it.
+        EXPECT_TRUE(OneSuitPayoffsOf(PresetOverClassic(R"(<play minimumScore="40" />)")).LineLiftsToWin());
+        EXPECT_FALSE(OneSuitPayoffsOf(PresetOverClassic(R"(<play minimumScore="60" />)")).LineLiftsToWin()) << "neither hand wins";
+        EXPECT_FALSE(OneSuitPayoffsOf(PresetOverClassic(R"(<play minimumScore="20" />)")).LineLiftsToWin()) << "both hands win";
+        EXPECT_FALSE(OneSuitPayoffsOf(RuleSet(kEmptyRules)).LineLiftsToWin());
+    }
+
+    TEST(RuleQuestionsTest, TheLiftingFixtureIsTheClassicUnderAMinimumAndShipsNowhere) {
+        const Path file = Path(__FILE__).Parent() / "arena_rules" / "one-suit-lifts.xml";
+        const std::expected<RulePreset, String> preset = Tools::ResolveRulesOption(file.View());
+        ASSERT_TRUE(preset.has_value()) << preset.error().c_str();
+        EXPECT_EQ(preset->name.ToStringView(), "one-suit-lifts");
+        EXPECT_EQ(preset->rules, PresetOverClassic(R"(<play minimumScore="40" />)"));
+        EXPECT_TRUE(OneSuitPayoffsOf(preset->rules).LineLiftsToWin());
+        for (const RulePreset& shipped : ShippedRulePresets()) {
+            EXPECT_NE(shipped.hash, preset->hash) << String(shipped.name.ToStringView()).c_str();
+        }
+        EXPECT_FALSE(FindRulePreset("one-suit-lifts")) << "the fixture ships nowhere";
+    }
+
+    TEST(RuleQuestionsTest, APlayersKeptAnswerIsScoredAgainWhenItsRulesChange) {
+        const RuleSet& classic = PresetNamed("classic").rules;
+        const RuleSet& hongKong = PresetNamed("hong-kong").rules;
+        PlanWorthGate gate;
+        EXPECT_FALSE(gate.Lifts(classic));
+        EXPECT_TRUE(gate.Lifts(hongKong));
+        EXPECT_TRUE(gate.Pays(hongKong, kPlanWorthMinPermille));
+        // One answer for the rules, whatever threshold it is asked at.
+        EXPECT_TRUE(gate.Pays(classic, 1500));
+        EXPECT_FALSE(gate.Pays(classic, 1700));
+        EXPECT_FALSE(gate.Lifts(classic));
+        EXPECT_TRUE(gate.Lifts(hongKong));
+        EXPECT_FALSE(gate.Pays(PresetNamed("no-one-suit").rules, 0));
+        EXPECT_FALSE(gate.Lifts(PresetNamed("no-one-suit").rules));
+    }
+
     // The pure hand is not in the rule (the plan is "one suit with honours"); its ratio is printed in the record as information.
     TEST(RuleQuestionsTest, TheFixtureKeepsTheClassicsDoublesForAPureOneSuitHand) {
         const ScoreInput input = MakeWinnerInput("1s 2s 3s 4s 5s 6s 7s 8s 9s 5s 5s", "6s", WinSource::Discard, {OpenPung(T("7s"))}, Wind::South, Wind::East);

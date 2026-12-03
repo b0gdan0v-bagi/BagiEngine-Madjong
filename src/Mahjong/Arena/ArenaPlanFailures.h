@@ -109,7 +109,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// The focus player's profile as the comparator plays it: the same weights and knobs, no plan (`handPlan`, `planFromDiscard`,
-    /// `planByHand`, `planMemory`, the two leave knobs, the two decide knobs and `planWorthMin` cleared).
+    /// `planByHand`, `planMemory`, the two leave knobs, the two decide knobs, `planDecideUnlessLifted` and `planWorthMin` cleared).
     [[nodiscard]] ArenaPlayer ComparatorOf(const ArenaPlayer& focus);
 
     /**

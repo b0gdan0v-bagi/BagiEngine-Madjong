@@ -7,8 +7,9 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MatchTestSupport.h>
 
-/// Whole tables of levels 6 to 8 where the rules pay for the one-suit plan and where they do not (`LevelProfile::planWorthMin`), and
-/// the golden of level 8.
+/// Whole tables of levels 6 to 8 where the rules pay for the one-suit plan and where they do not (`LevelProfile::planWorthMin`),
+/// of level 8 where the line lifts a hand to the minimum and where it does not (`LevelProfile::planDecideUnlessLifted`), and the
+/// golden of level 8.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -23,6 +24,11 @@ namespace BECore::Mahjong::Tests {
 
         LevelProfile WithoutPlan(LevelProfile profile) {
             profile.handPlan = kHandPlanSpeed;
+            return profile;
+        }
+
+        LevelProfile AlwaysDeciding(LevelProfile profile) {
+            profile.planDecideUnlessLifted = false;
             return profile;
         }
 
@@ -112,6 +118,26 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel6Profile), kNormalProfile, preset));
         EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel7Profile), WithoutPlan(kLevel7Profile), preset));
         EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel8Profile), WithoutPlan(kLevel7Profile), preset));
+    }
+
+    TEST(ComputerPlanWorthHeavyTest, WhereTheOneSuitLineLiftsAHandToTheMinimumLevelEightPlaysAsLevelSeven) {
+        const RulePreset& preset = PresetNamed("hong-kong");
+        EXPECT_TRUE(PlaysAsReference(kLevel8Profile, kLevel7Profile, preset));
+        for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+            EXPECT_FALSE(PlayTable(kLevel8Profile, preset, seed).anyPlanState) << "seed " << seed;
+        }
+        // What the question holds back is a refusal that would have been made.
+        EXPECT_TRUE(PlaysOtherwise(AlwaysDeciding(kLevel8Profile), kLevel7Profile, preset));
+    }
+
+    TEST(ComputerPlanWorthHeavyTest, UnderEveryOtherShippedPresetLevelEightDecidesOnceAsIfItDidNotAsk) {
+        for (const RulePreset& preset : ShippedRulePresets()) {
+            if (preset.name.ToStringView() == "hong-kong") {
+                continue;
+            }
+            SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
+            EXPECT_TRUE(PlaysAsReference(kLevel8Profile, AlwaysDeciding(kLevel8Profile), preset));
+        }
     }
 
     TEST(ComputerPlanWorthHeavyTest, LevelEightKeepsItsGoldenScoresAndIsLevelSevenWithTheTwoDecideKnobs) {

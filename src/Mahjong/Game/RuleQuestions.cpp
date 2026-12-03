@@ -358,12 +358,15 @@ namespace BECore::Mahjong {
         return payoffs;
     }
 
-    bool OneSuitPaysAtLeast(const RuleSet& rules, int minPermille) {
-        const OneSuitPayoffs payoffs = OneSuitPayoffsOf(rules);
-        if (!payoffs.withLineWins || payoffs.withLine <= payoffs.withoutLine) {
+    bool OneSuitPayoffs::PaysAtLeast(int minPermille) const noexcept {
+        if (!withLineWins || withLine <= withoutLine) {
             return false;
         }
-        return !payoffs.withoutLineWins || payoffs.withLine * kPermilleBase >= static_cast<int64_t>(minPermille) * payoffs.withoutLine;
+        return !withoutLineWins || withLine * kPermilleBase >= static_cast<int64_t>(minPermille) * withoutLine;
+    }
+
+    bool OneSuitPaysAtLeast(const RuleSet& rules, int minPermille) {
+        return OneSuitPayoffsOf(rules).PaysAtLeast(minPermille);
     }
 
     bool MayChow(const RuleSet& rules, bool fromPrevious) noexcept {

@@ -129,6 +129,10 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(PlayerOfSpec("7:planDecideGap=0,planDecideFrom=0").profile, kLevel7Profile);
         EXPECT_TRUE(Contains(ErrorOf("7:planDecideGap=9"), "planDecideGap"));
         EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
+        LevelProfile always = kLevel8Profile;
+        always.planDecideUnlessLifted = false;
+        EXPECT_EQ(PlayerOfSpec("8:planDecideUnlessLifted=0").profile, always);
+        EXPECT_TRUE(Contains(ErrorOf("8:planDecideUnlessLifted=2"), "planDecideUnlessLifted"));
     }
 
     TEST(ArenaPlayerTest, TheWorthKnobOfLevelsSixAndSevenSwitchesTheGateOffAndKeepsItsRange) {
@@ -191,7 +195,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 36, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 37, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -325,6 +329,7 @@ namespace BECore::Mahjong::Arena {
                                                       set.planLeaveAbove != kNormalProfile.planLeaveAbove,
                                                       set.planDecideGap != kNormalProfile.planDecideGap,
                                                       set.planDecideFrom != kNormalProfile.planDecideFrom,
+                                                      set.planDecideUnlessLifted != kNormalProfile.planDecideUnlessLifted,
                                                       set.planWorthMin != kNormalProfile.planWorthMin};
             EXPECT_EQ(std::count(changed, changed + kProfileFieldCount, true), 1) << name;
             for (size_t index = 0; index < kProfileFieldCount; ++index) {

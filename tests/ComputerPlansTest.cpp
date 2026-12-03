@@ -555,6 +555,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(profile.planLeaveAbove, 0) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planDecideGap, 0) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planDecideFrom, 0) << ToStd(LevelText(level));
+                EXPECT_FALSE(profile.planDecideUnlessLifted) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planWorthMin, 0) << ToStd(LevelText(level));
                 continue;
             }
@@ -566,6 +567,7 @@ namespace BECore::Mahjong::Tests {
             const bool decides = LevelNumber(level) >= 8;
             EXPECT_EQ(profile.planDecideGap, decides ? kLevel8PlanDecideGap : 0) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planDecideFrom, decides ? kLevel8PlanDecideFrom : 0) << ToStd(LevelText(level));
+            EXPECT_EQ(profile.planDecideUnlessLifted, decides) << ToStd(LevelText(level));
             EXPECT_EQ(profile.planWorthMin, kPlanWorthMinPermille) << ToStd(LevelText(level));
         }
     }
