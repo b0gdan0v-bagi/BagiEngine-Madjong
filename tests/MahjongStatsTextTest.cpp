@@ -117,7 +117,9 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_NE(page.rows.empty(), page.note.empty()) << "rows or one sentence";
                     for (const StatsRow& row : page.rows) {
                         ExpectWords(row.caption);
-                        ExpectWords(row.value);
+                        if (!row.value.empty()) {
+                            ExpectWords(row.value);
+                        }
                     }
                     if (!page.note.empty()) {
                         ExpectWords(page.note);
@@ -191,9 +193,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(first.filter, Tr(ShippedWords(), "stats.filter.all"));
         ASSERT_EQ(first.rows.size(), static_cast<size_t>(kStatsRows));
         EXPECT_NE(first.rows[0].caption.find("2026-11-20"), String::npos) << first.rows[0].caption.c_str();
-        EXPECT_NE(first.rows[0].value.find('3'), String::npos) << "the place";
+        EXPECT_NE(first.rows[2].value.find('3'), String::npos) << "the place";
         EXPECT_EQ(first.rows[1].caption, "480  [560]  470  490") << "the person's points are marked";
-        EXPECT_NE(first.rows[1].value.find("5, 6, 10"), String::npos) << "the levels of the computers: " << first.rows[1].value.c_str();
+        EXPECT_NE(first.rows[2].caption.find("5, 6, 10"), String::npos) << "the levels of the computers: " << first.rows[2].caption.c_str();
+        EXPECT_TRUE(first.rows[0].value.empty() && first.rows[1].value.empty());
         const uint64_t version = screen.Version();
         screen.StepFilter(stats, 1);
         EXPECT_EQ(screen.Version(), version) << "the filter says nothing of this page";
@@ -203,8 +206,9 @@ namespace BECore::Mahjong::Tests {
         const StatsPage last = FormatStatsPage(ShippedWords(), stats, screen);
         EXPECT_FALSE(last.hasNext);
         EXPECT_TRUE(last.hasPrevious);
-        ASSERT_EQ(last.rows.size(), static_cast<size_t>(kMaxRecentMatches % kStatsMatchesPerPage * kStatsRowsPerMatch));
-        EXPECT_NE(last.rows[last.rows.size() - 2].caption.find("2026-11-01"), String::npos) << "the oldest comes last";
+        const int onTheLast = static_cast<int>(kMaxRecentMatches) - (pages - kSectionPages - 1) * kStatsMatchesPerPage;
+        ASSERT_EQ(last.rows.size(), static_cast<size_t>(onTheLast * kStatsRowsPerMatch));
+        EXPECT_NE(last.rows[last.rows.size() - kStatsRowsPerMatch].caption.find("2026-11-01"), String::npos) << "the oldest comes last";
 
         screen.StepPage(stats, -100);
         EXPECT_EQ(screen.Page(), 0);

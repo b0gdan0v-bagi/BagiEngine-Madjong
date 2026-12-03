@@ -15,8 +15,9 @@ namespace BECore::Mahjong {
 
     /// The rows a page holds: what a canvas of 320 units has room for; the scene file has exactly that many.
     inline constexpr int kStatsRows = 6;
-    /// A recent match is its date, rules and place in one row and its points and levels in the next.
-    inline constexpr int kStatsRowsPerMatch = 2;
+    /// A recent match is its date and rules, then its points, then the computers' levels with its place beside them. The first two rows have
+    /// no value: nothing fits beside either on the narrowest canvas.
+    inline constexpr int kStatsRowsPerMatch = 3;
     inline constexpr int kStatsMatchesPerPage = kStatsRows / kStatsRowsPerMatch;
 
     CORE_ENUM(StatsSection, uint8_t, Matches, Hands, BestHand, Recent)
@@ -60,6 +61,7 @@ namespace BECore::Mahjong {
 
     struct StatsRow {
         String caption;
+        /// Empty: the caption has the whole row
         String value;
     };
 

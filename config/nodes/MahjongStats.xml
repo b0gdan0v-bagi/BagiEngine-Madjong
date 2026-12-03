@@ -1,0 +1,375 @@
+<?xml version="1.0"?>
+<!--
+  The screen Statistics: a modal Screen canvas like Options (ScaleWithScreen, minScale 0.6, layer 31, hidden here), opened over the paused
+  table by OptionsStats of Options (MahjongStats). MahjongStatsComponent fills it from Table/StatsText.h and shows it exactly while
+  MahjongGame::IsStatsOpen(). Title, the filter of the rules (MahjongStatsFilterPrev / Next round the name), the page, the pager
+  (MahjongStatsPagePrev / Next) and ButtonRow: StatsReset asks (MahjongStatsReset), Back (MahjongStatsBack) leaves, and while the question
+  is up takes it down. A button that has nothing to do is disabled, not hidden, so no row jumps.
+  The page is one raised panel: the rows StatsRow0.. (a caption and its value; kStatsRows of them), the sentence StatsNote of a page with
+  nothing to count, the pictures StatsTile0.. of the best hand (kMaxWinningTiles; the stack wraps them into a second line where one is too
+  narrow) and the question StatsConfirm. The component shows what the page has and hides the rest, which then takes no room. Under the
+  question the filter and the pager keep their rows and hide what is in them.
+  The roomy plate is the sum of its rows (32 padding + 48 title + 56 filter + 272 page + 56 pager + 64 ButtonRow + 5 x 8 spacing; BackGap
+  is empty, as in Options); the page gives way first. The variants lower the buttons on a canvas of at most 440 units high and of at most
+  360, which also drops the title and the gap over ButtonRow; the tiles are smaller on a canvas of at most 500 high, so that the rows of the
+  best hand keep their words, and on a narrow one. No canvas of at most 440 high scales under 0.8, so every control stays a touch target.
+  MahjongStatsSceneTest holds the shapes, the touch size and the words.
+  Motion as Options (UiPalette.h kMotion*).
+-->
+<node name="Stats" layer="31" contentVersion="6">
+  <components>
+    <component type="MahjongStatsComponent"/>
+    <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">
+      <elements>
+        <element type="UIElement" name="Dim" anchor="Stretch" ignoreSafeArea="true" color="@scrim" blocksInput="true" />
+        <element type="UIStack" name="Plate" anchor="Center" width="94%" maxWidth="640" height="100%" maxHeight="568" direction="Vertical" spacing="8" padding="16" crossAlign="Stretch" color="@surface" blocksInput="true" cornerRadius="16" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+          <children>
+            <element type="UIElement" name="Title" height="48" fontSize="28" color="@header" cornerRadius="12" gradientDirection="Vertical" gradientColor="@headerDeep" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="Russo One" textOutline="2,@outline" text="{statsTitle}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+              </components>
+            </element>
+            <element type="UIStack" name="FilterRow" height="56" direction="Horizontal" spacing="8" crossAlign="Stretch">
+              <children>
+                <element type="UIElement" name="StatsFilterPrev" width="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{statsPreviousSign}" fadeWhenDisabled="true" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStatsFilterPrev"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="StatsFilter" flex="1" height="100%" fontSize="22" color="@surfaceRaised" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
+                  <components>
+                    <component type="UITextComponent" text="{statsFilter}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="StatsFilterNext" width="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{statsNextSign}" fadeWhenDisabled="true" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStatsFilterNext"/>
+                  </components>
+                </element>
+              </children>
+            </element>
+            <element type="UIStack" name="Page" flex="1" maxHeight="272" direction="Vertical" spacing="0" padding="8,4,8,4" crossAlign="Stretch" color="@surfaceRaised" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
+              <children>
+                <element type="UIStack" name="StatsRow0" flex="1" maxHeight="44" direction="Horizontal" spacing="8" crossAlign="Stretch" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsCaption0" flex="3" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsCaption0}" textColor="@textMuted" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsValue0" flex="2" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsValue0}" align="Right" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
+                <element type="UIStack" name="StatsRow1" flex="1" maxHeight="44" direction="Horizontal" spacing="8" crossAlign="Stretch" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsCaption1" flex="3" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsCaption1}" textColor="@textMuted" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsValue1" flex="2" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsValue1}" align="Right" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
+                <element type="UIStack" name="StatsRow2" flex="1" maxHeight="44" direction="Horizontal" spacing="8" crossAlign="Stretch" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsCaption2" flex="3" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsCaption2}" textColor="@textMuted" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsValue2" flex="2" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsValue2}" align="Right" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
+                <element type="UIStack" name="StatsRow3" flex="1" maxHeight="44" direction="Horizontal" spacing="8" crossAlign="Stretch" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsCaption3" flex="3" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsCaption3}" textColor="@textMuted" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsValue3" flex="2" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsValue3}" align="Right" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
+                <element type="UIStack" name="StatsRow4" flex="1" maxHeight="44" direction="Horizontal" spacing="8" crossAlign="Stretch" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsCaption4" flex="3" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsCaption4}" textColor="@textMuted" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsValue4" flex="2" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsValue4}" align="Right" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
+                <element type="UIStack" name="StatsRow5" flex="1" maxHeight="44" direction="Horizontal" spacing="8" crossAlign="Stretch" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsCaption5" flex="3" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsCaption5}" textColor="@textMuted" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsValue5" flex="2" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{statsValue5}" align="Right" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
+                <element type="UIElement" name="StatsNote" flex="1" fontSize="22" visible="false">
+                  <components>
+                    <component type="UITextComponent" text="{statsNote}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                  </components>
+                </element>
+                <element type="UIStack" name="StatsTiles" height="100" direction="Horizontal" spacing="4" wrapChildren="true" crossAlign="Start" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsTile0" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile1" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile2" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile3" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile4" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile5" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile6" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile7" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile8" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile9" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile10" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile11" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile12" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile13" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile14" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile15" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile16" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="StatsTile17" width="36" height="48" visible="false">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
+                <element type="UIStack" name="StatsConfirm" flex="1" direction="Vertical" spacing="8" padding="0,0,0,4" crossAlign="Stretch" visible="false">
+                  <children>
+                    <element type="UIElement" name="StatsQuestion" flex="1" fontSize="22">
+                      <components>
+                        <component type="UITextComponent" text="{#stats.confirm.question}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIStack" name="StatsConfirmRow" height="56" direction="Horizontal" spacing="8" crossAlign="Stretch">
+                      <children>
+                        <element type="UIElement" name="StatsErase" flex="1" fontSize="28" color="@danger" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@dangerDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#stats.confirm.erase}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongStatsErase"/>
+                          </components>
+                        </element>
+                        <element type="UIElement" name="StatsCancel" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#stats.confirm.cancel}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongStatsCancel"/>
+                          </components>
+                        </element>
+                      </children>
+                    </element>
+                  </children>
+                </element>
+              </children>
+            </element>
+            <element type="UIStack" name="PagerRow" height="56" direction="Horizontal" spacing="8" crossAlign="Stretch">
+              <children>
+                <element type="UIElement" name="StatsPagePrev" width="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{statsPreviousSign}" fadeWhenDisabled="true" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStatsPagePrev"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="StatsPager" flex="1" height="100%" fontSize="22" color="@surfaceRaised" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
+                  <components>
+                    <component type="UITextComponent" text="{statsPager}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="StatsPageNext" width="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{statsNextSign}" fadeWhenDisabled="true" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStatsPageNext"/>
+                  </components>
+                </element>
+              </children>
+            </element>
+            <element type="UIElement" name="BackGap" height="0" />
+            <element type="UIStack" name="ButtonRow" height="64" direction="Horizontal" spacing="8" crossAlign="Stretch">
+              <children>
+                <element type="UIElement" name="StatsReset" flex="1" fontSize="28" color="@danger" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@dangerDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#stats.reset}" fadeWhenDisabled="true" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStatsReset"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="Back" flex="1" fontSize="28" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#stats.back}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStatsBack"/>
+                  </components>
+                </element>
+              </children>
+            </element>
+          </children>
+        </element>
+      </elements>
+      <variants>
+        <variant when="maxHeight:440">
+          <overrides>
+            <set element="FilterRow" height="40" />
+            <set element="PagerRow" height="40" />
+            <set element="ButtonRow" height="48" />
+            <set element="StatsConfirmRow" height="48" />
+          </overrides>
+        </variant>
+        <variant when="maxHeight:500">
+          <overrides>
+            <set element="StatsTiles" height="68" />
+            <set element="StatsTile0" width="24" height="32" />
+            <set element="StatsTile1" width="24" height="32" />
+            <set element="StatsTile2" width="24" height="32" />
+            <set element="StatsTile3" width="24" height="32" />
+            <set element="StatsTile4" width="24" height="32" />
+            <set element="StatsTile5" width="24" height="32" />
+            <set element="StatsTile6" width="24" height="32" />
+            <set element="StatsTile7" width="24" height="32" />
+            <set element="StatsTile8" width="24" height="32" />
+            <set element="StatsTile9" width="24" height="32" />
+            <set element="StatsTile10" width="24" height="32" />
+            <set element="StatsTile11" width="24" height="32" />
+            <set element="StatsTile12" width="24" height="32" />
+            <set element="StatsTile13" width="24" height="32" />
+            <set element="StatsTile14" width="24" height="32" />
+            <set element="StatsTile15" width="24" height="32" />
+            <set element="StatsTile16" width="24" height="32" />
+            <set element="StatsTile17" width="24" height="32" />
+          </overrides>
+        </variant>
+        <variant when="maxHeight:360">
+          <overrides>
+            <set element="Title" visible="false" />
+            <set element="FilterRow" height="32" />
+            <set element="PagerRow" height="32" />
+            <set element="BackGap" visible="false" />
+            <set element="ButtonRow" height="40" />
+            <set element="StatsConfirmRow" height="40" />
+          </overrides>
+        </variant>
+        <variant when="maxWidth:440">
+          <overrides>
+            <set element="Plate" width="100%" />
+            <set element="StatsTiles" height="68" />
+            <set element="StatsTile0" width="24" height="32" />
+            <set element="StatsTile1" width="24" height="32" />
+            <set element="StatsTile2" width="24" height="32" />
+            <set element="StatsTile3" width="24" height="32" />
+            <set element="StatsTile4" width="24" height="32" />
+            <set element="StatsTile5" width="24" height="32" />
+            <set element="StatsTile6" width="24" height="32" />
+            <set element="StatsTile7" width="24" height="32" />
+            <set element="StatsTile8" width="24" height="32" />
+            <set element="StatsTile9" width="24" height="32" />
+            <set element="StatsTile10" width="24" height="32" />
+            <set element="StatsTile11" width="24" height="32" />
+            <set element="StatsTile12" width="24" height="32" />
+            <set element="StatsTile13" width="24" height="32" />
+            <set element="StatsTile14" width="24" height="32" />
+            <set element="StatsTile15" width="24" height="32" />
+            <set element="StatsTile16" width="24" height="32" />
+            <set element="StatsTile17" width="24" height="32" />
+          </overrides>
+        </variant>
+      </variants>
+    </component>
+  </components>
+</node>

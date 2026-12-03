@@ -128,6 +128,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_quits.quits, 1);
     }
 
+    TEST_P(MahjongBackScreensTest, TheStatisticsCloseToTheTableAndBackQuitsAgain) {
+        ASSERT_NO_FATAL_FAILURE(StartShortMatch(kDefaultSeatSetup));
+        _game->CloseSetup();
+        ASSERT_TRUE(_game->OpenStats());
+        Draw();
+
+        Press();
+        EXPECT_FALSE(_game->IsStatsOpen());
+        EXPECT_FALSE(CanvasShown("Stats"));
+        EXPECT_FALSE(_game->IsOptionsOpen());
+        EXPECT_EQ(BackHandlers(), 0u);
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        EXPECT_EQ(_quits.quits, 1);
+    }
+
     TEST_P(MahjongBackScreensTest, TheRulesOverTheSeatChoiceCloseFirstAndThePanelAtTheNextPress) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kDefaultSeatSetup));
         _game->OpenSetup();

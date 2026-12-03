@@ -421,6 +421,7 @@
         <string key="options.nickname" text="Nickname"/>
         <string key="options.nicknameNote" text="Sent with your matches"/>
         <string key="options.nicknameNone" text="none"/>
+        <string key="options.statistics" text="Statistics"/>
         <string key="stats.title.matches" text="Matches"/>
         <string key="stats.title.hands" text="Hands"/>
         <string key="stats.title.best" text="Best hand"/>
@@ -449,6 +450,11 @@
         <string key="stats.empty" text="Nothing counted yet"/>
         <string key="stats.noBest" text="No hand won yet"/>
         <string key="stats.noRecent" text="No match finished yet"/>
+        <string key="stats.reset" text="Reset"/>
+        <string key="stats.back" text="Back"/>
+        <string key="stats.confirm.question" text="Erase all statistics on this device?"/>
+        <string key="stats.confirm.erase" text="Erase"/>
+        <string key="stats.confirm.cancel" text="Cancel"/>
         <string key="upload.field.nickname" text="Nickname"/>
         <string key="move.discard" text="{seat} discarded {tile}"/>
         <string key="move.discardCalling" text="{seat} discarded {tile} and declared a ready hand"/>
@@ -954,6 +960,7 @@
         <string key="options.nickname" text="Ник"/>
         <string key="options.nicknameNote" text="Уходит вместе с матчами"/>
         <string key="options.nicknameNone" text="нет"/>
+        <string key="options.statistics" text="Статистика"/>
         <string key="stats.title.matches" text="Матчи"/>
         <string key="stats.title.hands" text="Раздачи"/>
         <string key="stats.title.best" text="Лучшая рука"/>
@@ -970,7 +977,7 @@
         <string key="stats.row.won" text="Выиграно"/>
         <string key="stats.row.givenAway" text="Отдано соперникам"/>
         <string key="stats.row.drawn" text="Ничьих"/>
-        <string key="stats.row.meanWon" text="Средняя выигрышная рука"/>
+        <string key="stats.row.meanWon" text="Средняя за победу"/>
         <string key="stats.row.score" text="Очки"/>
         <string key="stats.row.rules" text="Правила"/>
         <string key="stats.row.date" text="Дата"/>
@@ -982,6 +989,11 @@
         <string key="stats.empty" text="Пока нечего считать"/>
         <string key="stats.noBest" text="Выигранных рук пока нет"/>
         <string key="stats.noRecent" text="Законченных матчей пока нет"/>
+        <string key="stats.reset" text="Очистить"/>
+        <string key="stats.back" text="Назад"/>
+        <string key="stats.confirm.question" text="Стереть всю статистику на этом устройстве?"/>
+        <string key="stats.confirm.erase" text="Стереть"/>
+        <string key="stats.confirm.cancel" text="Отмена"/>
         <string key="upload.field.nickname" text="Ник"/>
         <string key="move.discard" text="{seat} сбросило {tile}"/>
         <string key="move.discardCalling" text="{seat} сбросило {tile} и объявило заявку"/>

@@ -217,7 +217,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The canvases that show and hide with a motion (`kMotion*` of `Table/UiPalette.h`): the cards fade and rise, the plates of the end screens and the rules bar fade only. Every other canvas
         /// has none.
-        constexpr const char* kMotionCards[] = {"Setup", "Options", "Consent", "Handoff", "MatchOver", "Rules", "Review", "Online", "OnlineEntry"};
+        constexpr const char* kMotionCards[] = {"Setup", "Options", "Stats", "Consent", "Handoff", "MatchOver", "Rules", "Review", "Online", "OnlineEntry"};
         constexpr const char* kMotionPlates[] = {"HandOver", "HandOverAction", "RulesAction", "ReviewAction"};
         constexpr const char* kMotionAttributes[] = {"transitionDuration", "transitionHideDuration", "transitionEase", "transitionScaleFrom", "transitionSlideX", "transitionSlideY", "transitionFade"};
 

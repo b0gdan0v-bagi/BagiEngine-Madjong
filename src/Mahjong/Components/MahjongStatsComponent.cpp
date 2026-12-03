@@ -1,0 +1,196 @@
+#include "MahjongStatsComponent.h"
+
+#include <BECore/GameManager/CoreManager.h>
+#include <BECore/Scene/SceneNode.h>
+#include <BECore/UI/UICanvasComponent.h>
+#include <BECore/UI/UIImageComponent.h>
+#include <BECore/UI/UIInputClicker.h>
+#include <BECore/UI/UIVars.h>
+#include <Events/InputEvents.h>
+#include <Generated/MahjongStatsComponent.gen.hpp>
+#include <Mahjong/Components/ComponentHelpers.h>
+#include <Mahjong/MahjongGame.h>
+#include <Mahjong/Table/ScoreText.h>
+#include <Mahjong/Table/StatsText.h>
+#include <Mahjong/Table/TileAtlas.h>
+
+namespace BECore::Mahjong {
+
+    namespace {
+
+        /// The names this file asks for: nodes and elements of the scene files, UI variables. The numbered ones are a name and a number.
+        struct Ids {
+            static constexpr auto Stats = "Stats"_intern;
+            static constexpr auto statsTitle = "statsTitle"_intern;
+            static constexpr auto statsFilter = "statsFilter"_intern;
+            static constexpr auto statsPager = "statsPager"_intern;
+            static constexpr auto statsNote = "statsNote"_intern;
+            static constexpr auto statsPreviousSign = "statsPreviousSign"_intern;
+            static constexpr auto statsNextSign = "statsNextSign"_intern;
+            static constexpr auto StatsFilterPrev = "StatsFilterPrev"_intern;
+            static constexpr auto StatsFilter = "StatsFilter"_intern;
+            static constexpr auto StatsFilterNext = "StatsFilterNext"_intern;
+            static constexpr auto StatsPagePrev = "StatsPagePrev"_intern;
+            static constexpr auto StatsPager = "StatsPager"_intern;
+            static constexpr auto StatsPageNext = "StatsPageNext"_intern;
+            static constexpr auto StatsNote = "StatsNote"_intern;
+            static constexpr auto StatsTiles = "StatsTiles"_intern;
+            static constexpr auto StatsConfirm = "StatsConfirm"_intern;
+            static constexpr auto StatsReset = "StatsReset"_intern;
+        };
+
+        /// The faces of the buttons of the filter and the pager: signs, no words of a language
+        constexpr StringView kPreviousSign = "<";
+        constexpr StringView kNextSign = ">";
+
+        constexpr StringView kCaptionVariable = "statsCaption";
+        constexpr StringView kValueVariable = "statsValue";
+        constexpr StringView kRowElement = "StatsRow";
+        constexpr StringView kValueElement = "StatsValue";
+        constexpr StringView kTileElement = "StatsTile";
+
+        constexpr StringView kOpenAction = "MahjongStats";
+        constexpr StringView kFilterPrevAction = "MahjongStatsFilterPrev";
+        constexpr StringView kFilterNextAction = "MahjongStatsFilterNext";
+        constexpr StringView kPagePrevAction = "MahjongStatsPagePrev";
+        constexpr StringView kPageNextAction = "MahjongStatsPageNext";
+        constexpr StringView kResetAction = "MahjongStatsReset";
+        constexpr StringView kEraseAction = "MahjongStatsErase";
+        constexpr StringView kCancelAction = "MahjongStatsCancel";
+        constexpr StringView kBackAction = "MahjongStatsBack";
+
+        void SetDisabled(UICanvasComponent& canvas, PoolString button, bool disabled) {
+            UIElement* element = canvas.GetRoot().FindByName(button);
+            UIInputClicker* clicker = element != nullptr ? element->GetComponent<UIInputClicker>() : nullptr;
+            ASSERT(clicker != nullptr, "SetDisabled: the node file of Stats lacks a button");
+            if (clicker != nullptr) {
+                clicker->disabled = disabled;
+            }
+        }
+
+        void SetTile(UICanvasComponent& canvas, PoolString name, Tile tile) {
+            UIElement* element = canvas.GetRoot().FindByName(name);
+            UIImageComponent* image = element != nullptr ? element->GetComponent<UIImageComponent>() : nullptr;
+            ASSERT(image != nullptr, "SetTile: the node file of Stats has no picture StatsTile<N> for a tile of the best hand");
+            if (image != nullptr) {
+                image->sprite = PoolString::Intern(SpriteName(tile));
+            }
+        }
+
+    }  // namespace
+
+    void MahjongStatsComponent::OnAttached() {
+        SubscribeInScene<InputEvents::ActionEvent, &MahjongStatsComponent::OnAction>(this);
+    }
+
+    void MahjongStatsComponent::OnDraw() {
+        BE_PROFILE_SCOPE("MahjongStats::OnDraw");
+        const MahjongGame* game = MahjongGame::GetActive();
+        if (game != nullptr && !game->IsStatsOpen()) {
+            game = nullptr;
+        }
+        Key key;
+        if (game != nullptr) {
+            key = {game, game->StatsVersion(), game->GetStatsScreen().Version(), CoreManager::GetUIStrings().GetVersion()};
+        }
+        if (key == _published) {
+            return;
+        }
+        _published = key;
+        if (game != nullptr) {
+            Publish(*game);
+        }
+        UICanvasComponent::SetVisibleByName(GetScene(), Ids::Stats, game != nullptr);
+    }
+
+    void MahjongStatsComponent::OnAction(const InputEvents::ActionEvent& event) {
+        MahjongGame* game = MahjongGame::GetActive();
+        if (game == nullptr) {
+            return;
+        }
+        const StringView action = event.action.ToStringView();
+        if (action == kOpenAction) {
+            if (game->IsOptionsOpen()) {  // a button of `Options`: out of date while the page is closed
+                game->OpenStats();
+            }
+            return;
+        }
+        if (!game->IsStatsOpen()) {
+            return;
+        }
+        StatsScreen& screen = game->GetStatsScreen();
+        if (action == kFilterPrevAction) {
+            screen.StepFilter(game->GetStats(), -1);
+        } else if (action == kFilterNextAction) {
+            screen.StepFilter(game->GetStats(), 1);
+        } else if (action == kPagePrevAction) {
+            screen.StepPage(game->GetStats(), -1);
+        } else if (action == kPageNextAction) {
+            screen.StepPage(game->GetStats(), 1);
+        } else if (action == kResetAction) {
+            screen.AskReset(game->GetStats());
+        } else if (action == kEraseAction) {
+            if (screen.IsConfirmingReset()) {
+                game->ResetStats();
+                screen.Restart();
+            }
+        } else if (action == kCancelAction) {
+            screen.CancelReset();
+        } else if (action == kBackAction) {
+            if (!screen.CancelReset()) {
+                game->CloseStats();
+            }
+        }
+    }
+
+    void MahjongStatsComponent::Publish(const MahjongGame& game) {
+        const auto canvas = GetNode().GetComponent<UICanvasComponent>();
+        if (!canvas) {
+            return;
+        }
+        const StatsPage page = FormatStatsPage(CoreManager::GetUIStrings(), game.GetStats(), game.GetStatsScreen());
+        UIVars& vars = CoreManager::GetUIVars();
+        vars.Set(Ids::statsTitle, StringView(page.title));
+        vars.Set(Ids::statsFilter, StringView(page.filter));
+        vars.Set(Ids::statsPager, StringView(page.pager));
+        vars.Set(Ids::statsNote, StringView(page.note));
+        vars.Set(Ids::statsPreviousSign, kPreviousSign);
+        vars.Set(Ids::statsNextSign, kNextSign);
+        for (int i = 0; i < kStatsRows; ++i) {
+            const bool has = i < static_cast<int>(page.rows.size());
+            vars.Set(IndexedName(kCaptionVariable, i), has ? StringView(page.rows[static_cast<size_t>(i)].caption) : StringView());
+            vars.Set(IndexedName(kValueVariable, i), has ? StringView(page.rows[static_cast<size_t>(i)].value) : StringView());
+        }
+        PublishElements(*canvas, page);
+    }
+
+    void MahjongStatsComponent::PublishElements(UICanvasComponent& canvas, const StatsPage& page) {
+        const bool asked = page.confirmingReset;
+        for (const PoolString name : {PoolString(Ids::StatsFilterPrev), PoolString(Ids::StatsFilter), PoolString(Ids::StatsFilterNext), PoolString(Ids::StatsPagePrev), PoolString(Ids::StatsPager),
+                                      PoolString(Ids::StatsPageNext), PoolString(Ids::StatsReset)}) {
+            canvas.SetElementVisible(name, !asked);
+        }
+        SetDisabled(canvas, Ids::StatsFilterPrev, !page.canFilter);
+        SetDisabled(canvas, Ids::StatsFilterNext, !page.canFilter);
+        SetDisabled(canvas, Ids::StatsPagePrev, !page.hasPrevious);
+        SetDisabled(canvas, Ids::StatsPageNext, !page.hasNext);
+        SetDisabled(canvas, Ids::StatsReset, !page.canReset);
+        for (int i = 0; i < kStatsRows; ++i) {
+            const bool has = i < static_cast<int>(page.rows.size());
+            canvas.SetElementVisible(IndexedName(kRowElement, i), !asked && has);
+            canvas.SetElementVisible(IndexedName(kValueElement, i), has && !page.rows[static_cast<size_t>(i)].value.empty());  // else the caption takes its room
+        }
+        canvas.SetElementVisible(Ids::StatsNote, !asked && !page.note.empty());
+        canvas.SetElementVisible(Ids::StatsTiles, !asked && !page.tiles.empty());
+        for (int i = 0; i < kMaxWinningTiles; ++i) {
+            const PoolString name = IndexedName(kTileElement, i);
+            const bool has = i < static_cast<int>(page.tiles.size());
+            if (has) {
+                SetTile(canvas, name, page.tiles[static_cast<size_t>(i)]);
+            }
+            canvas.SetElementVisible(name, has);
+        }
+        canvas.SetElementVisible(Ids::StatsConfirm, asked);
+    }
+
+}  // namespace BECore::Mahjong

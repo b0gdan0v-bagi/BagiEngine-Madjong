@@ -144,9 +144,9 @@ namespace BECore::Mahjong {
             const size_t end = eastl::min(stats.recent.size(), first + kStatsMatchesPerPage);
             for (size_t i = first; i < end; ++i) {
                 const MahjongRecentMatch& match = stats.recent[i];
-                page.rows.push_back(
-                    {Tr(strings, "stats.recent.head", {{"date", match.date}, {"rules", RulePresetName(strings, match.rules)}}), Tr(strings, "stats.recent.place", {{"place", Number(match.place)}})});
-                page.rows.push_back({PointsOf(match), Tr(strings, "stats.recent.levels", {{"levels", ComputerLevelsOf(match)}})});
+                page.rows.push_back({Tr(strings, "stats.recent.head", {{"date", match.date}, {"rules", RulePresetName(strings, match.rules)}}), String()});
+                page.rows.push_back({PointsOf(match), String()});
+                page.rows.push_back({Tr(strings, "stats.recent.levels", {{"levels", ComputerLevelsOf(match)}}), Tr(strings, "stats.recent.place", {{"place", Number(match.place)}})});
             }
         }
 
