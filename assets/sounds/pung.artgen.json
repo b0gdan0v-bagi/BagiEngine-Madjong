@@ -12,20 +12,19 @@
       "sampleRate": 0,
       "trimDb": -26.0
     },
-    "sampleRate": 22050,
-    "seconds": 0.2518367346938776,
-    "slowed": "played at half speed: the rate in the WAV header is 22050 and the samples are those of the Accept at 44100 (the owner picked it so by ear)",
-    "source": "D:/AHobbyProjects/BagiEngine-Madjong/artgen/out/three_mahjong_tiles_slapped_down_together_firm_s_1795725274.flac"
+    "sampleRate": 44100,
+    "seconds": 0.06276643990929705,
+    "source": "D:/AHobbyProjects/BagiEngine-Madjong/artgen/out/two_thick_bone_tiles_clapped_together_once_firm__1395992643.flac"
   },
   "channels": 2,
-  "date": "2026-12-03T08:47:42+00:00",
+  "date": "2026-12-03T11:19:32+00:00",
   "duration": 1.0,
   "generator": {
     "name": "comfyui",
     "url": "http://127.0.0.1:8188",
     "version": "0.45.0"
   },
-  "generatorFile": "artgen_three_mahjong_tiles_slapped_down_together_firm_s_00001.flac",
+  "generatorFile": "artgen_two_thick_bone_tiles_clapped_together_once_firm__00001.flac",
   "kind": "audio",
   "models": {
     "ckpt_name": [
@@ -41,7 +40,7 @@
     "duration": 1.0,
     "steps": 60
   },
-  "preset": "mahjong_tile",
+  "preset": "mahjong_knock",
   "presetData": {
     "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
     "params": {
@@ -50,21 +49,21 @@
       "steps": 60
     },
     "preset": 1,
-    "prompt": "{subject}, close dry foley recording of a real mahjong set, heavy smooth bone tiles on a wooden table covered with felt, quiet room, single isolated sound",
-    "title": "Mahjong foley: bone and bamboo tiles on a felt table",
+    "prompt": "{subject}, close dry foley recording, quiet room, single isolated sound",
+    "title": "Mahjong foley: one knock of a tile",
     "workflow": "sao_sfx"
   },
-  "presetHash": "6c16c05519dc7c0676ecf83eb933711d2286aa9dea6805f16305a79ec96622b3",
+  "presetHash": "1bdfa9a859aa0e98f478d84f108c8d535cfc8b3ab3f3ed00fe6a3713f94ae38f",
   "presetSource": "game",
-  "prompt": "three mahjong tiles slapped down together, firm solid clack, close dry foley recording of a real mahjong set, heavy smooth bone tiles on a wooden table covered with felt, quiet room, single isolated sound",
+  "prompt": "two thick bone tiles clapped together once, firm full clack, close dry foley recording, quiet room, single isolated sound",
   "provenance": 1,
   "provider": "comfyui",
   "sampleRate": 44100,
   "seconds": 1.0216780045351475,
-  "seed": 1795725274,
+  "seed": 1395992643,
   "seedReproduces": true,
   "size": null,
-  "subject": "three mahjong tiles slapped down together, firm solid clack",
+  "subject": "two thick bone tiles clapped together once, firm full clack",
   "workflow": "sao_sfx",
   "workflowHash": "28d849466488c4a44563e376a815b40c8ae90d9ced420362841325993b9ccc04"
 }

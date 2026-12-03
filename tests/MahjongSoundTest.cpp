@@ -124,6 +124,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartSeen());
         Draw();
         ASSERT_TRUE(ClickElement("HudMenu", "Options"));
+        EXPECT_TRUE(TakeCues().empty()) << "it waits for the level of the update";
+        Update();
         const Vector<SoundCue> heard = TakeCues();
         ASSERT_EQ(heard.size(), 1u);
         EXPECT_EQ(heard.front(), SoundCue::Click);

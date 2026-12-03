@@ -55,6 +55,7 @@ namespace BECore::Mahjong {
         void FollowTable(const MahjongGame& game);
 
         Optional<SoundLevel> _level;  // written to the audio manager last
+        bool _clicked = false;        // a button since the last update: its click waits for the level that the button may have chosen
         SeenHand _hand;
         size_t _moves = 0;
         size_t _wall = 0;
