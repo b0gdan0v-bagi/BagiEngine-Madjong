@@ -582,6 +582,9 @@ The gate does not make levels 6 and 7 weaker under `hong-kong`: it leaves their 
 
 ## Level 8 under each preset
 
+The record of the level 8 of the commit `54b42cf`, which decided once under every rules; under `hong-kong` it does not any more
+("Level 8 below level 7 under `hong-kong`", the next section).
+
 Level 8 (level 7 that decides once per hand whether to play its plan: `docs/bot-search.md`, "Level 8: level 7 that decides once")
 against level 7, under every shipped preset, both as one seat against three Normal seats. The rule of the verdict stands in that
 section and was written before any number: a preset reads *above* or *below* level 7 when the paired difference of points a hand is
@@ -644,7 +647,7 @@ The verdict per preset:
 **`hong-kong`:** level 8 loses 1.60 and 1.70 points a hand to level 7 and about 1.5 points of wins %, where under the classic it wins more;
 by the sums it stays above Normal. Why was not looked into. A guess that no run backs: the one-suit line is what lifts the typical hand to
 the minimum there ("Levels 6 and 7 read the rules: `hong-kong`"), so the hand a refusal falls back to has less to win with than under the
-classic. Nothing is changed for it here: the follow-up entry, as text for the conductor to file:
+classic. Nothing was changed for it in that entry; the follow-up entry, as text for the conductor to file (done: the next section):
 
 > **Title:** Mahjong: level 8 is below level 7 under `hong-kong`.
 > **Where:** `src/Mahjong/Game/ComputerPlans.{h,cpp}` (`PlanDecision`, `PlanWorthGate`), `src/Mahjong/Game/ComputerLevel.h`, `docs/rule-effects.md`,
@@ -660,7 +663,8 @@ classic. Nothing is changed for it here: the follow-up entry, as text for the co
 The entry of the text above (`mahjong-level-8-hong-kong`). First the diagnosis: which of level 8's two refusals loses there, and which
 remedy that picks. The remedy is a question asked of the rules, "is the one-suit line what lifts the typical hand to the minimum?"
 (`OneSuitPayoffs`: the hand with the line wins, its twin without it does not), and where the answer is yes the decide knob or knobs the
-diagnosis does not keep are not read.
+diagnosis does not keep are not read. Then the question as built, and its judgment on two fresh ranges. **The outcome:** under
+`hong-kong` level 8 reads neither decide knob and is level 7; elsewhere it plays as before.
 
 ### The runs and the rule of the diagnosis, fixed before any of them
 
@@ -778,6 +782,69 @@ more hands and still lose points; the loss is the gap's, and the late turn-on al
 - **What they do not back.** That the minimum is the whole cause under `hong-kong`: the preset also changes the table, the payments,
   East's factor, the tile set and the declaration, and no run took them apart. Nor a size: points of two tables are not one scale.
 
+### The question, and the knob
+
+`OneSuitPayoffs::LineLiftsToWin` (`RuleQuestions.h`): the typical hand with its one-suit line wins and its twin without the line does
+not. It reads the score table only: no preset name and no new number. Why not "is a minimum asked": a minimum that both hands meet
+changes nothing about the hand a refusal falls back to (the classic under a minimum of 20 is such a table), and one that neither meets
+leaves the line without a lift. `LevelProfile::planDecideUnlessLifted` is on in levels 8..10: where the answer is yes neither decide
+knob is read, so level 8 is level 7 there, and `8:planDecideUnlessLifted=0` is level 8 as it was before. Of the shipped presets only
+`hong-kong` answers yes (`tests/RuleQuestionsTest.cpp`).
+
+### The judgment: the runs and the rule of the verdict, fixed before any of them
+
+```bash
+# J. the judgment, each fresh range played once
+A --rules=hong-kong --focus=7,8,8:planDecideUnlessLifted=0 --others=normal --first=71000000 --seeds=20000 --jobs=0
+A --rules=hong-kong --focus=7,8,8:planDecideUnlessLifted=0 --others=normal --first=72000000 --seeds=20000 --jobs=0
+# U. nothing moves elsewhere (exploration range, decides nothing about strength)
+A --matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers --focus=8:planDecideUnlessLifted=0,8 --others=normal --first=4000 --seeds=5000 --jobs=0 --json
+# R. the second table where the line lifts, reported only
+A --rules=tests/arena_rules/one-suit-lifts.xml --focus=7,8,8:planDecideUnlessLifted=0 --others=normal --first=71000000 --seeds=20000 --jobs=0
+```
+
+The criterion is points a hand; wins % is reported. J: on **each** range the paired row of `8` against `7` is not negative with an
+interval that excludes 0, and with neither knob read it has to be exactly `+0.00 +- 0.00` in points and wins (else a defect of the
+wiring). The old level 8 is the control, expected below level 7. U: in every preset the paired difference of `8` against the old level
+8 is exactly 0 in points, wins and half-widths. R decides nothing. If no question of the rules lifted level 8 to level 7, the levels
+stayed as they were and the owner got the numbers.
+
+Played 2026-12-03 with the Release arena of the commit `9a39f5d`, the same machine. Wall times: J 3 min 15 s and 4 min 21 s, U 1 min
+30 s, R 1 min 49 s.
+
+**J**, `hong-kong` (`18c75ac933e7d05e`), 80 000 hands a player, three Normal seats:
+
+| range | player | wins % | points a hand | against `7`: points a hand | against `7`: wins % |
+|-------|--------|--------|---------------|----------------------------|---------------------|
+| 71 000 000 | `7` | 21.90 +- 0.25 | 5.46 +- 0.19 | | |
+| 71 000 000 | `8` | 21.90 +- 0.25 | 5.46 +- 0.19 | +0.00 +- 0.00 | +0.00 +- 0.00 |
+| 71 000 000 | `8:planDecideUnlessLifted=0` | 20.55 +- 0.23 | 3.96 +- 0.16 | -1.51 +- 0.11, significant | -1.35 +- 0.14, significant |
+| 72 000 000 | `7` | 22.20 +- 0.25 | 5.83 +- 0.19 | | |
+| 72 000 000 | `8` | 22.20 +- 0.25 | 5.83 +- 0.19 | +0.00 +- 0.00 | +0.00 +- 0.00 |
+| 72 000 000 | `8:planDecideUnlessLifted=0` | 20.60 +- 0.23 | 4.09 +- 0.16 | -1.74 +- 0.12, significant | -1.60 +- 0.15, significant |
+
+**U**, seeds 4000 .. 8999, 20 000 hands a player under each rules: in `classic`, `no-one-suit`, `no-east-factor`, `no-calling` and
+`classic-flowers` the paired difference of `8` against `8:planDecideUnlessLifted=0` is mean 0.0 with half-width 0.0 in points a hand,
+wins %, gave-the-win share and standing score (the JSON's six decimals), and every other number of the two players is the same.
+
+**R**, `one-suit-lifts` (`f7f507592f2385fb`), seeds 71 000 000 .. 71 019 999:
+
+| player | wins % | points a hand | against `7`: points a hand | against `7`: wins % |
+|--------|--------|---------------|----------------------------|---------------------|
+| `7` | 19.96 +- 0.25 | 24.31 +- 1.59 | | |
+| `8` | 19.96 +- 0.25 | 24.31 +- 1.59 | +0.00 +- 0.00 | +0.00 +- 0.00 |
+| `8:planDecideUnlessLifted=0` | 22.16 +- 0.25 | 21.64 +- 1.44 | -2.67 +- 0.93, significant | +2.20 +- 0.15, significant |
+
+### The verdict
+
+1. **J holds on both ranges:** level 8 is level 7 under `hong-kong`, exactly, and the old level 8 is below it (-1.51 +- 0.11 and -1.74
+   +- 0.12 points a hand). So level 8 is not below level 7 there; it is not above it either: the scale has no step over 7 under this
+   preset.
+2. **U holds:** nothing moves under the other shipped presets, the classic included.
+3. **R:** on `one-suit-lifts` too the old level 8 is below level 7 in points, for more wins; the question gives up no gain there.
+
+**Ranges spent:** `71 000 000 .. 71 019 999` and `72 000 000 .. 72 019 999`; `--first=4000` for the diagnosis and U, exploration only.
+
 ## Not measured
 
 No weights were trained under a preset, so whether a bot of its own beats Normal there is open (`docs/bot-weights.md`, "Under a
@@ -793,4 +860,5 @@ plan study per class of hand, which says on which hands a plan gains, was played
 level 7 were tuned on the classic (under `no-one-suit` they hold above Normal without the plan, as part three says). Hong Kong is shipped (`docs/rules-hong-kong.md`), riichi is not; a
 preset added later adds its rows to the tables of the sections of the levels above by the same commands with its name in `--matrix`.
 Which difference of `hong-kong` from the classic makes level 8's refusals lose there was not taken apart: the diagnosis ("Level 8
-below level 7 under `hong-kong`") shows which hands lose and that a minimum of the line's size is enough on the classic's table.
+below level 7 under `hong-kong`") shows which hands lose, and that a minimum the line lifts the typical hand to is enough on the
+classic's table for the gap's refusals to lose.
