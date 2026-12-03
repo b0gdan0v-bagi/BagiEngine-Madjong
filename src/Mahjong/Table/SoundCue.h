@@ -19,13 +19,22 @@ namespace BECore::Mahjong {
         bool ended = false;
         /// Somebody won it; read with `ended` only.
         bool won = false;
+        /// The seat the table is seen from, and the one whose turn it is now (who drew).
+        Seat viewer = kNoSeat;
+        Seat current = kNoSeat;
     };
 
     /// What sounds for a change: at most one cue of a move or of the end, and the draw beside it.
     struct TableCues {
         Optional<SoundCue> main;
         bool draw = false;
+        /// Made by another seat than the viewer's: played at `kOthersVolume`. The end of a hand is everybody's.
+        bool mainOfOthers = false;
+        bool drawOfOthers = false;
     };
+
+    /// How loud the moves of the other three sound beside the player's own: three of every four sounds of a table are theirs.
+    inline constexpr float kOthersVolume = 0.5f;
 
     /**
      * @brief The cues of @p change. One main cue, the most important thing that happened: the end of the hand, else a kong, a pung, a chow,

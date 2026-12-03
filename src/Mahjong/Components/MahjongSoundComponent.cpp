@@ -14,8 +14,8 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        void PlayCue(SoundCue cue) {
-            CoreManager::GetAudio().Play(ClipPath(cue), CueBus(cue), CueVolume(cue));
+        void PlayCue(SoundCue cue, bool ofOthers = false) {
+            CoreManager::GetAudio().Play(ClipPath(cue), CueBus(cue), CueVolume(cue) * (ofOthers ? kOthersVolume : 1.0f));
         }
 
     }  // namespace
@@ -30,9 +30,7 @@ namespace BECore::Mahjong {
     }
 
     void MahjongSoundComponent::OnAction(const InputEvents::ActionEvent& /*event*/) {
-        if (MahjongGame::GetActive() != nullptr) {
-            PlayCue(SoundCue::Click);
-        }
+        _clicked = true;
     }
 
     void MahjongSoundComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& /*event*/) {
@@ -40,9 +38,13 @@ namespace BECore::Mahjong {
         const MahjongGame* game = MahjongGame::GetActive();
         if (game == nullptr) {
             _hand = SeenHand{};
+            _clicked = false;
             return;
         }
         ApplyLevel(*game);
+        if (std::exchange(_clicked, false)) {
+            PlayCue(SoundCue::Click);
+        }
         FollowTable(*game);
     }
 
@@ -72,12 +74,14 @@ namespace BECore::Mahjong {
             change.drew = wall < _wall;
             change.ended = over && !_over;
             change.won = hand.Result() && hand.Result()->winner != kNoSeat;
+            change.viewer = session.Viewer();
+            change.current = hand.CurrentSeat();
             const TableCues cues = CuesOf(change);
             if (cues.main) {
-                PlayCue(*cues.main);
+                PlayCue(*cues.main, cues.mainOfOthers);
             }
             if (cues.draw) {
-                PlayCue(SoundCue::Draw);
+                PlayCue(SoundCue::Draw, cues.drawOfOthers);
             }
         }
         _hand = now;

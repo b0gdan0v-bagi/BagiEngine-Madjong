@@ -56,6 +56,30 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(CuesOfMoves({MoveKind::ConcealedKong}, true).draw) << "the replacement tile is part of the kong";
     }
 
+    TEST(SoundCueTest, AMoveOrADrawOfAnotherSeatIsMarkedAndTheEndIsEverybodys) {
+        constexpr Seat kViewer = 2;
+        constexpr Seat kOther = 1;
+        HandMove move = MoveOf(MoveKind::Discard);
+        TableChange change;
+        change.moves = Span<const HandMove>(&move, 1);
+        change.drew = true;
+        change.viewer = kViewer;
+        for (const Seat seat : {kViewer, kOther}) {
+            move.seat = seat;
+            change.current = seat == kViewer ? kOther : kViewer;
+            const TableCues cues = CuesOf(change);
+            EXPECT_EQ(cues.mainOfOthers, seat == kOther);
+            EXPECT_EQ(cues.drawOfOthers, seat == kViewer);
+        }
+        Array<HandMove, 2> both{MoveOf(MoveKind::Discard), MoveOf(MoveKind::Discard)};
+        both[0].seat = kViewer;
+        both[1].seat = kOther;
+        change.moves = Span<const HandMove>(both.data(), both.size());
+        EXPECT_FALSE(CuesOf(change).mainOfOthers) << "one sound for both: the player's own";
+        change.ended = true;
+        EXPECT_FALSE(CuesOf(change).mainOfOthers);
+    }
+
     TEST(SoundCueTest, TheEndOfTheHandIsTheOnlyCueOfItsStep) {
         const HandMove discard = MoveOf(MoveKind::Discard);
         TableChange change;

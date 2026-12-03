@@ -55,11 +55,16 @@ namespace BECore::Mahjong {
         // The cues of the moves stand in the order of their weight: Discard < Chow < Pung < Kong
         for (const HandMove& move : change.moves) {
             const SoundCue cue = CueOfMove(move.kind);
+            const bool ofOthers = move.seat != change.viewer;
             if (!cues.main || cue > *cues.main) {
                 cues.main = cue;
+                cues.mainOfOthers = ofOthers;
+            } else if (cue == *cues.main) {
+                cues.mainOfOthers = cues.mainOfOthers && ofOthers;
             }
         }
         cues.draw = change.drew && cues.main != SoundCue::Kong;
+        cues.drawOfOthers = cues.draw && change.current != change.viewer;
         return cues;
     }
 
