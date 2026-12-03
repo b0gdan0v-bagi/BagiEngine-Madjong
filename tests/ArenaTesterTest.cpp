@@ -108,6 +108,15 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
+    TEST(ArenaTesterTest, APlayerThatRemembersTheHandIsNoBotToCompareWith) {
+        for (const char* name : {"8", "9", "10", "7:planDecideGap=2", "7:planDecideFrom=4", "7:planMemory=1"}) {
+            const String refusal = Format("{} is no bot to compare with: it remembers the hand", name);
+            EXPECT_EQ(ValidateTesterBots({PlayerOfSpec(name)}).find(refusal), size_t{0}) << name;
+            EXPECT_EQ(ValidateTesterBots({PlayerOfSpec("normal"), PlayerOfSpec(name)}).find(refusal), size_t{0}) << name;
+        }
+        EXPECT_TRUE(ValidateTesterBots({PlayerOfSpec("7"), PlayerOfSpec("8:planDecideGap=0,planDecideFrom=0")}).empty());
+    }
+
     TEST(ArenaTesterTest, ADecisionWithOneLegalActionIsForcedAndNotAsked) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
         const Vector<Analyzer::LogPosition> positions = PersonPositions(events);
@@ -267,7 +276,7 @@ namespace BECore::Mahjong::Arena {
         const TableView a = MakeTableView(match.Hand(), seat);
         const TableView b = MakeTableView(*changed, seat);
         ASSERT_EQ(a.legal, b.legal);
-        for (const char* spec : {"normal", "easy", "10", "normal:searchWorlds=2,searchCandidates=2,searchMargin=0"}) {
+        for (const char* spec : {"normal", "easy", "7", "normal:searchWorlds=2,searchCandidates=2,searchMargin=0"}) {
             const TesterChoice one = AnalyzeTesterDecision(a, events[first].action, PlayerOfSpec(spec), DecisionSeed(kLogName, 1, 0));
             const TesterChoice two = AnalyzeTesterDecision(b, events[first].action, PlayerOfSpec(spec), DecisionSeed(kLogName, 1, 0));
             EXPECT_EQ(one.chosen, two.chosen) << spec;
@@ -278,7 +287,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaTesterTest, TheSameLogTwiceGivesTheSameNumbers) {
         const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Easy));
-        const Vector<ArenaPlayer> bots{PlayerOfSpec("normal"), PlayerOfSpec("easy:skipClaimPercent=20"), PlayerOfSpec("10")};
+        const Vector<ArenaPlayer> bots{PlayerOfSpec("normal"), PlayerOfSpec("easy:skipClaimPercent=20"), PlayerOfSpec("7")};
         const TesterMatch one = Analysed(events, bots);
         const TesterMatch two = Analysed(events, bots);
         ASSERT_EQ(one.bots.size(), two.bots.size());

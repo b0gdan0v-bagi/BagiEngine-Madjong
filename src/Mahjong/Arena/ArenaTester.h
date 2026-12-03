@@ -39,7 +39,8 @@ namespace BECore::Mahjong::Arena {
     /// the order or the other bots is in it.
     [[nodiscard]] uint32_t DecisionSeed(StringView logName, int hand, int actionIndex);
 
-    /// Empty when every player of `bots` can be asked about a view; `random` and the oracles are no bots here (a log position is a view, an oracle needs the real hand), and `bots` must not be empty.
+    /// Empty when every player of `bots` can be asked about a view; `random` and the oracles are no bots here (a log position is a view, an oracle needs the real hand), nor is a player that remembers
+    /// the hand (`planMemory`, `planDecideGap`, `planDecideFrom`: each position is asked of a fresh player, which would silently play without that memory), and `bots` must not be empty.
     [[nodiscard]] String ValidateTesterBots(const Vector<ArenaPlayer>& bots);
 
     struct PhaseCount {

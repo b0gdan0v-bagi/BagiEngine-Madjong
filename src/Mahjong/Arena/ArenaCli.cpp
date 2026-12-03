@@ -406,7 +406,7 @@ namespace BECore::Mahjong::Arena {
                       "                  ones that replay, the agreement of the people with the bots ({focus}), the logged results by the level of the computers met and the\n"
                       "                  differences; {jobs} plays whole matches in threads, the same bytes whatever N is; {first}, {seeds}, {others} and {time} are not used with it; {focus} then "
                       "names the bots the people are\n"
-                      "                  compared with (no random)\n"
+                      "                  compared with (no random, no oracle, no player that remembers the hand: planMemory, planDecideGap, planDecideFrom)\n"
                       "  {differences}=N list the first N differences between the people and the first bot of {focus}; default {differencesDefault}, 0 lists none\n"
                       "                  (the count of all is always printed)\n"
                       "  {check}         with {logs}: only one line per file, ok<TAB>name or bad<TAB>name<TAB>reason (exit {ok} even when files are bad)\n"
