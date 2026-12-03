@@ -295,6 +295,10 @@ namespace BECore::Mahjong {
         /// Drops the step in progress when it can no longer be applied, and everything of the pace when another session is shown. After a
         /// refused action nothing is begun until the table moves.
         void PlayComputers(MahjongGame& game, float deltaTime);
+        /// Whether something of the table moves by frame time now: its clocks add up the time of the frames, so a loop on demand has to run them all
+        [[nodiscard]] bool ClockRuns(const MahjongGame& game) const;
+        /// Whether a computer's action was refused on the very table `session` shows
+        [[nodiscard]] bool IsRefused(const TableSession& session) const;
         /// Forgets the step in progress: the task is cancelled and nothing is applied. The pause already spent stays when `Version()` or
         /// `StartCount()` moved, so the next frame begins the step again without waiting twice.
         void DropComputerStep();

@@ -10,10 +10,6 @@ namespace BECore {
         struct ActionEvent;
     }
 
-    namespace SceneEvents {
-        struct SceneUpdateEvent;
-    }
-
 }  // namespace BECore
 
 namespace BECore::Mahjong {
@@ -85,7 +81,6 @@ namespace BECore::Mahjong {
 
     private:
         void OnAction(const InputEvents::ActionEvent& event);
-        void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
         /// Reads the choice and gives it to the game; false when the page cannot post (then nothing more is done, ever). Called once per
         /// component, at its first frame with an active game: a game made again (a new scene) has a component of its own that does it again,
         /// and the destructor takes the sink back from the game.
@@ -106,7 +101,6 @@ namespace BECore::Mahjong {
         bool _started = false;  ///< `TakeOver` was tried (once)
         bool _running = false;  ///< it succeeded
         bool _consentShown = false;
-        double _now = 0.0;  ///< the clock of the sink: the sum of the frame times
         // What the rows of `Options` show now
         bool _rowsPublished = false;
         UploadConsent _publishedConsent = UploadConsent::Unasked;

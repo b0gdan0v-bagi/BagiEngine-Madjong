@@ -1,3 +1,4 @@
+#include <BECore/Time/FrameDemand.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
@@ -319,6 +320,39 @@ namespace BECore::Mahjong::Tests {
     };
 
     // ----- discards -----
+
+    TEST_F(MahjongTableFlightTest, OnDemandOnlyATableThatMovesAsksForFrames) {
+        FrameDemand& demand = CoreManager::GetFrameDemand();
+        demand.Reset();
+        demand.Configure({.mode = FramePacingMode::OnDemand});
+        FrameDemand::Clock::time_point now{};
+        // More frames than the settle frames, and whether the last one still asked for another
+        const auto asks = [&] {
+            for (int i = 0; i < FrameDemand::kSettleFrames + 2; ++i) {
+                static_cast<void>(demand.Plan(now, {}));
+                demand.BeginFrame(now);
+                AdvanceTime(kTileFlightSeconds / 16.0f);
+                Draw();
+                demand.EndFrame();
+            }
+            return demand.Plan(now, {}).kind == FramePlanKind::Frame;
+        };
+
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf(kPlainHand, "9p Gd"))));
+        EXPECT_FALSE(asks()) << "the table waits for the person";
+
+        ASSERT_FALSE(ClickHandTile(IndexOf(kSeat0, T("4s"))));
+        EXPECT_TRUE(asks()) << "tiles fly";
+        AdvanceTime(kTileFlightSeconds);
+        Draw();
+        ASSERT_EQ(_table->FlightCount(), 0u);
+        EXPECT_TRUE(asks()) << "a computer is to act";
+
+        _game->OpenOptions();
+        ASSERT_TRUE(_game->IsTablePaused());
+        EXPECT_FALSE(asks()) << "the table is paused";
+        demand.Reset();
+    }
 
     TEST_F(MahjongTableFlightTest, AComputersDiscardFliesFromTheMiddleOfItsHandAndTheNextSeatsDrawFromTheWallAsABack) {
         FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd Rd Wd 8s");

@@ -3,4 +3,6 @@
   type="SDL3ApplicationFabric"
   renderer="VulkanRendererBackend"
   path="config/SDLWindowConfig.xml"
-  mode="Game" />
+  mode="Game">
+  <framePacing mode="OnDemand" />
+</root>
