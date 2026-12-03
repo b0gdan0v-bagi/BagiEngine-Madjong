@@ -57,7 +57,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     MahjongGame::MahjongGame() : _store(CoreManager::GetFileSystem()) {
-        _recorder.SetNext(&_upload);
+        _recorder.SetNext(&_statsSink);
         _upload.SetNext(&_log);
         _upload.SetMatchIdSource(RandomMatchId);  // used only for a match that is recorded: with no sink or consent it is never called
         _session.SetLogSink(&_recorder);
@@ -169,6 +169,7 @@ namespace BECore::Mahjong {
         ApplySavedOnline();
         _tutorial.Close();  // before its progress is replaced
         ApplySavedTutorial();
+        ApplySavedStats();  // before the match: a resumed one may have a hand to count
         CloseOnline();
         // The saved match is the table behind the panel; else a match is dealt at once so that the table is never empty, and it is not
         // recorded: only the match that the person begins may take the place of the saved one
@@ -265,6 +266,10 @@ namespace BECore::Mahjong {
         _upload.SetRecording(record);  // the match dealt behind the panel is nobody's game
         const MatchStatus started = _session.StartMatch(_settings, seed, _seats, _levels);
         if (started.has_value()) {
+            // One person against computers is counted, recorded or not: the match dealt behind the panel is played too
+            if (_session.PersonCount() == 1) {
+                _statsId = RandomMatchId();
+            }
             CloseSetup();
             CloseRules();
             CloseReview();
@@ -437,7 +442,8 @@ namespace BECore::Mahjong {
     bool MahjongGame::ResumeSavedMatch() {
         _pendingUploadId.clear();
         String checkpointId;
-        const std::expected<Vector<MatchLogEvent>, SaveProblem> checkpoint = _store.LoadMatch(&checkpointId);
+        String statsId;
+        const std::expected<Vector<MatchLogEvent>, SaveProblem> checkpoint = _store.LoadMatch(&checkpointId, &statsId);
         if (!checkpoint) {
             if (checkpoint.error().kind == SaveProblemKind::Broken) {
                 LOG_WARNING("MahjongGame: the saved match is not used: {}", checkpoint.error().detail);
@@ -452,7 +458,8 @@ namespace BECore::Mahjong {
         MatchPhase phase = scratch.GetPhase();
         // The live copy has the latest moves, but it was not synced: it is taken only when it goes on from the synced one and replays
         String liveId;
-        const std::expected<Vector<MatchLogEvent>, SaveProblem> live = _store.LoadLiveMatch(&liveId);
+        String liveStatsId;
+        const std::expected<Vector<MatchLogEvent>, SaveProblem> live = _store.LoadLiveMatch(&liveId, &liveStatsId);
         if (!live) {
             if (live.error().kind == SaveProblemKind::Broken) {
                 LOG_WARNING("MahjongGame: the live copy of the saved match is not used: {}", live.error().detail);
@@ -460,7 +467,8 @@ namespace BECore::Mahjong {
         } else if (Match latest; ContinuesSavedMatch(*checkpoint, *live) && ReplaysSaved(*live, "the live copy of the saved match", latest)) {
             chosen = &*live;
             phase = latest.GetPhase();
-            checkpointId = std::move(liveId);  // the id of the slot taken
+            checkpointId = std::move(liveId);  // the ids of the slot taken
+            statsId = std::move(liveStatsId);
         }
         if (phase == MatchPhase::Finished) {
             return false;
@@ -477,6 +485,7 @@ namespace BECore::Mahjong {
             LOG_WARNING("MahjongGame: the saved match is not used: event {} was refused ({})", resumed.error().index, EnumUtils<ReplayProblem>::ToString(resumed.error().problem));
             return false;
         }
+        ResumeStats(statsId);
         _savedCounter = _recorder.Counter();  // the slots already hold this, so only a change is written
         _resumedStart = _session.StartCount();
         if (IsValidMatchId(checkpointId)) {  // the file is the browser's storage: an id that is not one is none
@@ -595,10 +604,10 @@ namespace BECore::Mahjong {
         // keeps the one it was read with
         const String& uploadId = _upload.IsRecording() ? _upload.MatchId() : PendingUploadId();
         if (!atRest && held && _session.GetPhase() != SessionPhase::HandOver) {
-            if (_store.SaveLiveMatch(_recorder.Events(), uploadId)) {
+            if (_store.SaveLiveMatch(_recorder.Events(), uploadId, _statsId)) {
                 _keptUploadId = uploadId;
             }
-        } else if (_store.SaveMatch(_recorder.Events(), uploadId)) {
+        } else if (_store.SaveMatch(_recorder.Events(), uploadId, _statsId)) {
             _keptUploadId = uploadId;
             if (!held) {
                 _store.ClearLiveMatch();  // an older live copy, of the same seed for one, must not go on from the new match
@@ -613,6 +622,8 @@ namespace BECore::Mahjong {
         if (!_store.Open(SaveDirectory())) {
             return;
         }
+        // Before the match: a kill between the two can then only play a counted hand, or offer a counted match, again
+        WriteStatsSave();
         WriteMatchSave(atRest);
         WriteTutorialSave();
         const int hands = _settings.handsPerMatch;

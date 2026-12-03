@@ -4,7 +4,7 @@ Subfolders have their own `CLAUDE.md`: `Game/` (the rules), `Online/` (the room:
 
 ## MahjongGame
 
-`IGame` named `Mahjong`, scene `MahjongScene`. Owns, in this order, the `Match`, the `TableSession`, the `MatchLogWriter` (fed through the `MatchRecorder` and the `MatchUploader`), the save store and the control adapter. Save, `Continue` and `SavesAreRemembered()`: `Save/CLAUDE.md`.
+`IGame` named `Mahjong`, scene `MahjongScene`. Owns, in this order, the `Match`, the `TableSession`, the `MatchLogWriter` (fed through the `MatchRecorder`, the statistics' sink and the `MatchUploader`), the save store and the control adapter. Save, `Continue` and `SavesAreRemembered()`: `Save/CLAUDE.md`.
 
 - **Seeds:** `Start()` / `Reset()` begin a match from `std::random_device`, the only place a seed is chosen (`Start`/`Reset` and `OpenPractice`), never in the rules; `StartMatch(seed)` replays one. The upload's match id is drawn the same way, never from the seed.
 - **The log origin** (`BuildInfo.h`): `kGameVersion` is bumped by hand; `BuildId()` is the git hash read at the last `cmake --preset`, so stale until the next one.
@@ -53,6 +53,14 @@ The positions come from `Table/PracticeSession.h`'s sources. `PracticeLogs.h` is
 - `OpenTutorial` is refused in a room only and closes the panels itself, not through `CloseSetup()`, so the `Setup` that `EndTutorial()` opens again keeps its `Continue` offer and `NothingToLose()`. **`OpenSetup()` and `CloseSetup()` end it**, as the practice; so do `Start()` and `Stop()`.
 - **Progress** is a `TutorialProgress` of the game that a runner borrows (`Save/CLAUDE.md`). `Start()` replaces it, with the table closed; a run left from before has to be stopped by its owner.
 - **The offer** (`IsTutorialOfferDue()`) is only for the `Setup` of a `Start()` with remembered saves: without them it would come back at every visit.
+
+## Statistics
+
+`MahjongGameStats.cpp` counts what `Save/PlayerStats.h` holds, from the events of the local session's log chain. The practice, the tutorial and a room play other sessions, which that chain never sees. A match counts while the game holds a statistics id of its own for it (kept in both match slots; never in a log or an upload piece).
+
+- **Who gets one:** a match of `BeginMatch` with exactly one person, recorded or not (the one dealt behind `Setup` is played too), and a match `Continue` takes from a save that holds one. Every `Start` event clears the id, so hot seat, spectators, `set_state` and the cheats that start a match anew count nothing.
+- **Changing a match from outside the table** calls `ExcludeMatchFromStats()` before it acts, once nothing can refuse it any more: the control `reset` and `perform_action`, the cheats that play on. A new way of that kind does the same. What was counted stays.
+- The replay of `Continue` counts nothing (the id is taken after it); a hand that is over by then is counted, which changes nothing when the slot holds it.
 
 ## Upload buffer
 

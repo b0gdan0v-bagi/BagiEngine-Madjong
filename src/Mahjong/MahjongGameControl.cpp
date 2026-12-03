@@ -111,6 +111,7 @@ namespace BECore::Mahjong {
             if (session.GetPhase() != SessionPhase::HandOver) {
                 return IllegalAction("next_hand is possible only when the hand is over");
             }
+            _game.ExcludeMatchFromStats();  // a match a tool plays is not the player's
             const std::expected<HandSettlement, MatchError> settled = session.NextHand();
             if (!settled) {
                 return IllegalAction(Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
@@ -127,6 +128,7 @@ namespace BECore::Mahjong {
             if (eastl::find(legal.begin(), legal.end(), parsed->hand) == legal.end()) {
                 return IllegalAction("the action is not among the legal actions now (see list_actions)");
             }
+            _game.ExcludeMatchFromStats();
             if (const HandStatus done = session.PerformPerson(parsed->hand); !done) {
                 return IllegalAction(Format("the action was refused: {}", EnumUtils<HandError>::ToString(done.error())));
             }
@@ -196,6 +198,7 @@ namespace BECore::Mahjong {
             return InvalidParams(Format("the match did not start: {}", EnumUtils<MatchError>::ToString(started.error())));
         }
         _lastSeed = *seed;
+        _game.ExcludeMatchFromStats();           // before the computers: they may finish a hand at once
         _game.GetLocalSession().RunComputers();  // StartMatch closed the seat choice: a reset is a controller entering the game
         return {};
     }

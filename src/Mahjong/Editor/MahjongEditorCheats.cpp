@@ -184,6 +184,7 @@ namespace BECore::Mahjong {
         if (game.GetLocalSession().GetPhase() != SessionPhase::Playing) {
             return IllegalAction("finish_hand is possible only while a hand is played");
         }
+        game.ExcludeMatchFromStats();
         if (!PlayOutHand(game)) {
             return Defect("the hand could not be played to its end");
         }
@@ -199,6 +200,7 @@ namespace BECore::Mahjong {
         if (session.GetPhase() != SessionPhase::HandOver) {
             return IllegalAction("next_hand is possible only when the hand is over");
         }
+        game.ExcludeMatchFromStats();
         if (const std::expected<HandSettlement, MatchError> settled = session.NextHand(); !settled) {
             return IllegalAction(Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
         }
@@ -215,6 +217,7 @@ namespace BECore::Mahjong {
         if (session.GetPhase() == SessionPhase::MatchOver) {
             return IllegalAction("the match is over already");
         }
+        game.ExcludeMatchFromStats();
         for (int hand = 0; hand < kMaxFinishedHands; ++hand) {
             if (!PlayOutHand(game) || !session.NextHand()) {
                 break;

@@ -12,6 +12,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongGameControlFixture.h>
 #include <tests/MahjongHubTransport.h>
+#include <tests/SessionTestSupport.h>
 
 /** The cheat commands `mahjong.*` of the editor, invoked on the game of `MahjongGameControlTest` with no scene. */
 namespace BECore::Mahjong::Tests {
@@ -125,6 +126,22 @@ namespace BECore::Mahjong::Tests {
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
                     EXPECT_EQ(scratch.Hand().GetHand(seat).concealed, LocalMatch().Hand().GetHand(seat).concealed) << seat;
                 }
+            }
+
+            /// A match of one person that counts in the statistics: begun as `Setup` begins one, which `Reset` of the fixture is not.
+            void StartCounted(uint32_t seed = 7) {
+                game->SetSeats(PersonAt(kSeat0));
+                ASSERT_TRUE(game->StartMatch(seed).has_value());
+            }
+
+            /// The hand on the table played to its end at the table, a person's seat too.
+            void PlayAtTheTable() {
+                ComputerPlayer standIn(Session().Seed());
+                ASSERT_NO_FATAL_FAILURE(PlayHandWithStandIn(Session(), LocalMatch(), standIn));
+            }
+
+            int64_t CountedHands() const {
+                return TotalsOverAll(game->GetStats()).sums.hands;
             }
 
             ControlService service;
@@ -480,6 +497,52 @@ namespace BECore::Mahjong::Tests {
             ExpectRefused(command, GoodArguments(command), "no_active_model");
         }
         game.Reset();  // its client goes before the world
+    }
+
+    TEST_F(MahjongEditorCheatsTest, AHandACheatFinishesIsNotCounted) {
+        ASSERT_NO_FATAL_FAILURE(StartCounted());
+        ASSERT_NO_FATAL_FAILURE(Cheat("finish_hand"));
+        EXPECT_EQ(CountedHands(), 0);
+        ASSERT_NO_FATAL_FAILURE(Cheat("next_hand"));
+        if (Session().GetPhase() == SessionPhase::Playing) {
+            ASSERT_NO_FATAL_FAILURE(PlayAtTheTable());
+        }
+        EXPECT_EQ(CountedHands(), 0) << "nor a hand played after it";
+    }
+
+    TEST_F(MahjongEditorCheatsTest, NothingIsCountedAfterACheatDealsTheNextHand) {
+        ASSERT_NO_FATAL_FAILURE(StartCounted());
+        ASSERT_NO_FATAL_FAILURE(PlayAtTheTable());
+        ASSERT_EQ(CountedHands(), 1);
+        ASSERT_NO_FATAL_FAILURE(Cheat("next_hand"));
+        if (Session().GetPhase() == SessionPhase::Playing) {
+            ASSERT_NO_FATAL_FAILURE(PlayAtTheTable());
+        }
+        EXPECT_EQ(CountedHands(), 1);
+    }
+
+    TEST_F(MahjongEditorCheatsTest, AMatchACheatFinishesIsNotCounted) {
+        ASSERT_NO_FATAL_FAILURE(StartCounted());
+        ASSERT_NO_FATAL_FAILURE(Cheat("finish_match"));
+        EXPECT_TRUE(game->GetStats().totals.empty());
+        EXPECT_TRUE(game->GetStats().recent.empty());
+    }
+
+    // `deal`, `hand` and `seat` start the match anew, and a start counts nothing until the game says so
+    TEST_F(MahjongEditorCheatsTest, TheCheatsThatStartTheMatchAnewLeaveItUncounted) {
+        const Pair<const char*, String> cheats[] = {{"deal", DealArguments()}, {"hand", GoodArguments("hand")}, {"seat", "{\"seat\": 1, \"kind\": \"person\"}"}};
+        for (const auto& [command, arguments] : cheats) {
+            ASSERT_NO_FATAL_FAILURE(StartCounted());
+            ASSERT_NO_FATAL_FAILURE(Cheat(command, arguments));
+            if (StringView(command) == "seat") {
+                // Back to one person, so that only the cheat keeps the match from counting
+                ASSERT_NO_FATAL_FAILURE(Cheat("seat", "{\"seat\": 1, \"kind\": \"computer\"}"));
+            }
+            if (Session().GetPhase() == SessionPhase::Playing) {
+                ASSERT_NO_FATAL_FAILURE(PlayAtTheTable());
+            }
+            EXPECT_EQ(CountedHands(), 0) << command;
+        }
     }
 
 }  // namespace BECore::Mahjong::Tests
