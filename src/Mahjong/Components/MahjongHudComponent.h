@@ -225,6 +225,7 @@ namespace BECore::Mahjong {
         void ReadPendingRules(MahjongGame& game);
         void PublishLanguage(const MahjongGame& game) const;
         void PublishSpeedChoice(const MahjongGame& game) const;
+        void PublishSoundChoice(const MahjongGame& game) const;
         void PublishThemeChoice(const MahjongGame& game) const;
         void PublishEndScreens(const MahjongGame* game);
         void PublishHandOver(const MahjongGame& game);

@@ -150,11 +150,11 @@ python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-de
 | Preset | `macos-debug` (a Debug build has the editor) |
 | Executable | `build/macos-debug/bin/BagiMahjong`, started with `BAGI_MAHJONG_SAVE_DIR=` set empty |
 | Game root | the repository root |
-| Presets | `artgen/presets/<name>.json`; none yet, so the engine's starters apply |
+| Presets | `artgen/presets/<name>.json`: sounds only (`mahjong_tile`, `mahjong_knock`, `mahjong_chime`); the engine's starters apply beside them |
 | Variants and sets | `artgen/out/` (git-ignored) |
 
 - **No image Accept in this game** (`artgen_accept` of an image, `artgen_accept_set`): show the variants and say why. `tools/make_tiles.py` generates `config/TextureLibrary.xml` whole: an added sprite fails its `--check` (and `make_icons.py --check`) and is dropped on the next run.
-- **Sounds** are accepted as `assets/artgen/<name>.wav`, but the game plays none yet (entry `mahjong-sounds`): only when the person asks.
+- **Sounds** are accepted over the game's clips, `clip: "assets/sounds/<cue>.wav"` (`src/Mahjong/Components/CLAUDE.md`, "The sound"), with a row in `THIRD_PARTY_NOTICES.md`; a name of its own under `assets/artgen/` is played by nothing.
 - `engine/tools/artgen/headless_check.py` needs `--game-root .` here.
 
 ## Format

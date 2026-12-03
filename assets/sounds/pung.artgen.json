@@ -1,0 +1,69 @@
+{
+  "accepted": {
+    "channels": 1,
+    "clip": "assets/sounds/pung.wav",
+    "peakDb": -3.0,
+    "processing": {
+      "fadeInMs": 2.0,
+      "fadeOutMs": 80.0,
+      "maxSeconds": 0.699999988079071,
+      "mono": true,
+      "peakDb": -3.0,
+      "sampleRate": 0,
+      "trimDb": -26.0
+    },
+    "sampleRate": 44100,
+    "seconds": 0.06276643990929705,
+    "source": "D:/AHobbyProjects/BagiEngine-Madjong/artgen/out/two_thick_bone_tiles_clapped_together_once_firm__1395992643.flac"
+  },
+  "channels": 2,
+  "date": "2026-12-03T11:19:32+00:00",
+  "duration": 1.0,
+  "generator": {
+    "name": "comfyui",
+    "url": "http://127.0.0.1:8188",
+    "version": "0.45.0"
+  },
+  "generatorFile": "artgen_two_thick_bone_tiles_clapped_together_once_firm__00001.flac",
+  "kind": "audio",
+  "models": {
+    "ckpt_name": [
+      "stable-audio-open-1.0.safetensors"
+    ],
+    "clip_name": [
+      "t5_base.safetensors"
+    ]
+  },
+  "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
+  "params": {
+    "cfg": 6.0,
+    "duration": 1.0,
+    "steps": 60
+  },
+  "preset": "mahjong_knock",
+  "presetData": {
+    "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
+    "params": {
+      "cfg": 6.0,
+      "duration": 1.0,
+      "steps": 60
+    },
+    "preset": 1,
+    "prompt": "{subject}, close dry foley recording, quiet room, single isolated sound",
+    "title": "Mahjong foley: one knock of a tile",
+    "workflow": "sao_sfx"
+  },
+  "presetHash": "1bdfa9a859aa0e98f478d84f108c8d535cfc8b3ab3f3ed00fe6a3713f94ae38f",
+  "presetSource": "game",
+  "prompt": "two thick bone tiles clapped together once, firm full clack, close dry foley recording, quiet room, single isolated sound",
+  "provenance": 1,
+  "provider": "comfyui",
+  "sampleRate": 44100,
+  "seconds": 1.0216780045351475,
+  "seed": 1395992643,
+  "seedReproduces": true,
+  "size": null,
+  "subject": "two thick bone tiles clapped together once, firm full clack",
+  "workflow": "sao_sfx",
+  "workflowHash": "28d849466488c4a44563e376a815b40c8ae90d9ced420362841325993b9ccc04"
+}

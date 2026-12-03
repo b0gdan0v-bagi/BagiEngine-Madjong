@@ -51,6 +51,7 @@ namespace BECore::Mahjong {
             static constexpr auto setupRules = "setupRules"_intern;
             static constexpr auto setupRulesLine = "setupRulesLine"_intern;
             static constexpr auto language = "language"_intern;
+            static constexpr auto soundChoice = "soundChoice"_intern;
             static constexpr auto speedChoice = "speedChoice"_intern;
             static constexpr auto themeChoice = "themeChoice"_intern;
             static constexpr auto Setup = "Setup"_intern;
@@ -110,6 +111,7 @@ namespace BECore::Mahjong {
         constexpr StringView kSetRulesAction = "MahjongSetRules";
         constexpr StringView kSetupRulesAction = "MahjongSetupRules";
         constexpr StringView kSetSpeedAction = "MahjongSetSpeed";
+        constexpr StringView kSetSoundAction = "MahjongSetSound";
         constexpr StringView kSetThemeAction = "MahjongSetTheme";
         constexpr StringView kRulesAction = "MahjongRules";
         constexpr StringView kRulesNextAction = "MahjongRulesNext";
@@ -486,6 +488,10 @@ namespace BECore::Mahjong {
         CoreManager::GetUIVars().Set(Ids::speedChoice, text);
     }
 
+    void MahjongHudComponent::PublishSoundChoice(const MahjongGame& game) const {
+        CoreManager::GetUIVars().Set(Ids::soundChoice, SoundLevelText(game.GetSoundLevel()));
+    }
+
     void MahjongHudComponent::PublishThemeChoice(const MahjongGame& game) const {
         CoreManager::GetUIVars().Set(Ids::themeChoice, game.GetTheme().ToStringView());
     }
@@ -531,6 +537,7 @@ namespace BECore::Mahjong {
             // The rows show what the game has now; the hints row is published by the hints component while the page is open
             PublishLanguage(*game);
             PublishSpeedChoice(*game);
+            PublishSoundChoice(*game);
             PublishThemeChoice(*game);
         }
         UICanvasComponent::SetVisibleByName(GetScene(), Ids::Options, open);
@@ -1060,6 +1067,14 @@ namespace BECore::Mahjong {
             if (game->IsOptionsOpen() && speed) {
                 game->SetAnimationSpeed(*speed);
                 PublishSpeedChoice(*game);
+            }
+            return;
+        }
+        if (action == kSetSoundAction) {
+            const Optional<SoundLevel> level = TryParseSoundLevel(event.value.ToStringView());
+            if (game->IsOptionsOpen() && level) {
+                game->SetSoundLevel(*level);
+                PublishSoundChoice(*game);
             }
             return;
         }

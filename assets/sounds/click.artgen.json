@@ -1,0 +1,69 @@
+{
+  "accepted": {
+    "channels": 1,
+    "clip": "assets/sounds/click.wav",
+    "peakDb": -3.0,
+    "processing": {
+      "fadeInMs": 2.0,
+      "fadeOutMs": 80.0,
+      "maxSeconds": 0.20000000298023224,
+      "mono": true,
+      "peakDb": -3.0,
+      "sampleRate": 0,
+      "trimDb": -27.940000534057617
+    },
+    "sampleRate": 44100,
+    "seconds": 0.2,
+    "source": "D:/AHobbyProjects/BagiEngine-Madjong/artgen/out/a_small_light_pebble_tap_on_wood_gentle_short_ti_1395992641.flac"
+  },
+  "channels": 2,
+  "date": "2026-12-03T11:19:37+00:00",
+  "duration": 1.0,
+  "generator": {
+    "name": "comfyui",
+    "url": "http://127.0.0.1:8188",
+    "version": "0.45.0"
+  },
+  "generatorFile": "artgen_a_small_light_pebble_tap_on_wood_gentle_short_ti_00001.flac",
+  "kind": "audio",
+  "models": {
+    "ckpt_name": [
+      "stable-audio-open-1.0.safetensors"
+    ],
+    "clip_name": [
+      "t5_base.safetensors"
+    ]
+  },
+  "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
+  "params": {
+    "cfg": 6.0,
+    "duration": 1.0,
+    "steps": 60
+  },
+  "preset": "mahjong_knock",
+  "presetData": {
+    "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
+    "params": {
+      "cfg": 6.0,
+      "duration": 1.0,
+      "steps": 60
+    },
+    "preset": 1,
+    "prompt": "{subject}, close dry foley recording, quiet room, single isolated sound",
+    "title": "Mahjong foley: one knock of a tile",
+    "workflow": "sao_sfx"
+  },
+  "presetHash": "1bdfa9a859aa0e98f478d84f108c8d535cfc8b3ab3f3ed00fe6a3713f94ae38f",
+  "presetSource": "game",
+  "prompt": "a small light pebble tap on wood, gentle short tick, close dry foley recording, quiet room, single isolated sound",
+  "provenance": 1,
+  "provider": "comfyui",
+  "sampleRate": 44100,
+  "seconds": 1.0216780045351475,
+  "seed": 1395992641,
+  "seedReproduces": true,
+  "size": null,
+  "subject": "a small light pebble tap on wood, gentle short tick",
+  "workflow": "sao_sfx",
+  "workflowHash": "28d849466488c4a44563e376a815b40c8ae90d9ced420362841325993b9ccc04"
+}

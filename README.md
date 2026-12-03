@@ -100,9 +100,9 @@ Pick `Person` or `Computer` for each seat, then `Start`. Click a tile of your ha
 
 ## Third-party content
 
-The game adds nothing of others to a build: the tile, emblem, UI icon and web app icon pictures are drawn by the `tools/make_*.py` scripts (with a rasterizer and a bitmap font of this repository), it has no sound or font file and no library beyond the engine's, and the `package.json` files only pin the SDK that deploys, of which nothing reaches the page. So there is no `THIRD_PARTY_NOTICES.md` here. Notices come from the engine's table, `engine/THIRD_PARTY_NOTICES.md`: a build writes `THIRD_PARTY_NOTICES.txt` next to the desktop executable, the web package publishes `third-party-notices.txt`, linked from the loading panel of the engine's page, and ctest `BagiMahjongThirdPartyNotices` checks the desktop file.
+The game adds one thing of others to a build, the generated sounds of `assets/sounds/` (Stable Audio Open 1.0, under the licence of the model: `THIRD_PARTY_NOTICES.md`). The tile, emblem, UI icon and web app icon pictures are drawn by the `tools/make_*.py` scripts (with a rasterizer and a bitmap font of this repository), it has no font file and no library beyond the engine's, and the `package.json` files only pin the SDK that deploys, of which nothing reaches the page. Notices come from that file and the engine's table, `engine/THIRD_PARTY_NOTICES.md`: a build writes `THIRD_PARTY_NOTICES.txt` next to the desktop executable, the web package publishes `third-party-notices.txt`, linked from the loading panel of the engine's page, and ctest `BagiMahjongThirdPartyNotices` checks the desktop file.
 
-The first thing of others that ships (a library, font, picture or sound; an accepted `artgen` asset too, under its model's licence: "Generated content" of the engine's table) goes in the same commit into a new root `THIRD_PARTY_NOTICES.md` with the tables of the engine's file, paths from the game root. Then run `cmake --preset <p>` again: the file is looked for at configure time.
+The next thing of others that ships (a library, font, picture or sound; an accepted `artgen` asset too, under its model's licence: "Generated content" of the engine's table) gets its row there in the same commit, paths from the game root.
 
 ## Layout
 

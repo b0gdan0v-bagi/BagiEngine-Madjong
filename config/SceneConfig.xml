@@ -33,6 +33,7 @@
       <nodes>
         <node ref="nodes/MahjongTable"/>
         <node ref="nodes/MahjongBursts"/>
+        <node ref="nodes/MahjongSound"/>
         <node ref="nodes/MahjongHints"/>
         <node ref="nodes/MahjongHintsButton"/>
         <node ref="nodes/MahjongActions"/>

@@ -312,6 +312,7 @@ namespace BECore::Mahjong {
         _settings.handsPerMatch = values->handsPerMatch;
         _levels = values->levels;
         _animationSpeed = values->speed;
+        _soundLevel = values->sound;
         if (!ChooseRules(values->rules)) {
             LOG_WARNING("MahjongGame: the saved rules '{}' are no preset of this build: the classic is chosen", values->rules);
             ChooseRules(kClassicRulesName);
@@ -638,8 +639,8 @@ namespace BECore::Mahjong {
         WriteTutorialSave();
         const int hands = _settings.handsPerMatch;
         const bool handsAreAChoice = hands == kFullMatchHands || hands == kShortMatchHands;
-        const MahjongPrefsSave prefs =
-            MakePrefs(_language.ToStringView(), HintsOn(), _seats, handsAreAChoice ? hands : _savedPrefs.hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView(), GetChosenRules());
+        const MahjongPrefsSave prefs = MakePrefs(_language.ToStringView(), HintsOn(), _seats, handsAreAChoice ? hands : _savedPrefs.hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView(),
+                                                 GetChosenRules(), _soundLevel);
         if (!atRest) {
             if (!(prefs == _savedPrefs)) {
                 _savedPrefs = prefs;

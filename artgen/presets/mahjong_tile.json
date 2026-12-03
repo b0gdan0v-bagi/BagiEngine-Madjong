@@ -1,0 +1,8 @@
+{
+  "preset": 1,
+  "title": "Mahjong foley: bone and bamboo tiles on a felt table",
+  "workflow": "sao_sfx",
+  "prompt": "{subject}, close dry foley recording of a real mahjong set, heavy smooth bone tiles on a wooden table covered with felt, quiet room, single isolated sound",
+  "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
+  "params": {"duration": 1.0, "steps": 60, "cfg": 6.0}
+}
