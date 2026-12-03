@@ -537,6 +537,8 @@ namespace BECore::Mahjong::Tests {
             _table->SetEmblemTexture(std::move(emblems));
             // Tiles are at their slots in every test but those of the flights (`MahjongTableFlightTest`), which switch them on
             _table->SetTileFlightSeconds(0.0f);
+            // The score table is up with the end of a hand but in `MahjongWinHoldTest`, which switches the hold of a won one on
+            _table->SetWinHoldSeconds(0.0f);
         }
 
         void TearDown() override {

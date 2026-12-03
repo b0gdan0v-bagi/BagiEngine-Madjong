@@ -13,7 +13,8 @@ from typing import Any, NamedTuple
 SEAT_COUNT = 4
 ENGLISH = "en"
 
-# The pages of the score table and of the standings are shown exactly while the game is in that phase
+# The pages of the score table and of the standings are shown exactly while the game is in that phase. Behind a hand seen being won the
+# score table first waits kWinHoldSeconds of game time (`src/Mahjong/Table/UiPalette.h`): step past it before asking
 HAND_OVER_CANVASES = ("HandOver", "HandOverAction")
 MATCH_OVER_CANVASES = ("MatchOver",)
 # `perform_action`, `reset` and `set_state` close the screens a person opened (`src/Mahjong/CLAUDE.md`)

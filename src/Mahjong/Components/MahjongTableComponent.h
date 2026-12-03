@@ -12,12 +12,14 @@
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/DangerMarks.h>
+#include <Mahjong/Table/TableEvents.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TableLayoutSpec.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/TileFlights.h>
+#include <Mahjong/Table/UiPalette.h>
 
 namespace BECore {
 
@@ -197,10 +199,24 @@ namespace BECore::Mahjong {
             return _flights.size();
         }
 
-        /// Whether the score table is held back so that it does not cover the flying tile and the marks: a mahjong on a discard beat the claim
-        /// of a person in a window this component settled itself (never one a control client settled), for `kClaimLostSeconds` of table time.
-        /// The HUD shows `HandOver` only when this is false.
+        /// Whether a tile in the air is bound for the thing `index` of `seat` in the role `role`: a tile of the hand, any tile of a meld.
+        [[nodiscard]] bool FliesTo(SlotRole role, Seat seat, int index) const noexcept;
+
+        /// What became news on the table at the last `OnDraw` (`Table/TableEvents.h`). Every draw makes a batch with another `serial`.
+        [[nodiscard]] const TableEventBatch& GetEventBatch() const noexcept {
+            return _eventWatch.Batch();
+        }
+
+        /// Whether the score table is held back so that it does not cover what the end of the hand shows. Two reasons, one time of the
+        /// table, the longer of the two: a hand this table saw being won, whoever won it (not in the tutorial), for `kWinHoldSeconds`;
+        /// and a mahjong on a discard that beat the claim of a person in a window this component settled itself (never one a control
+        /// client settled), for `kClaimLostSeconds`. The HUD shows `HandOver` only when this is false.
         [[nodiscard]] bool HandOverHeld() const;
+
+        /// The hold behind a won hand at `Normal` speed (the game's speed scales it); 0 or less holds nothing.
+        void SetWinHoldSeconds(float seconds) noexcept {
+            _winHoldSeconds = seconds;
+        }
 
         /// How many motions of a pointer over the window reached the table instead of a canvas above it: the engine tells no taker of a motion,
         /// so a test that asks "did a canvas take it" compares this before and after.
@@ -290,6 +306,11 @@ namespace BECore::Mahjong {
         /// Starts the hold of the score table (`HandOverHeld`) when the claim window settled since `serialBefore` ended the hand with a
         /// mahjong that beat the claim of a person; called only after an action the component carried out itself.
         void HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore);
+        /// Holds the score table of the hand shown for `baseSeconds` at the game's speed, or for what is left of its hold if longer.
+        void HoldScoreTable(const MahjongGame& game, float baseSeconds);
+        /// Takes the events of the frame from `_eventWatch` and holds the score table of a hand seen won. After `FollowMoves`, which
+        /// ends the holds of another hand.
+        void FollowEvents(const MahjongGame& game);
         /// The pace of the computers, once a frame: begins a step at the start of its pause and applies it at the pause end (when a running
         /// search is slower, when it arrives, never earlier); the rest of a claim window and the discard after it follow with no pause.
         /// Drops the step in progress when it can no longer be applied, and everything of the pace when another session is shown. After a
@@ -447,6 +468,8 @@ namespace BECore::Mahjong {
         float _lostLeft = 0.0f;                // seconds of the marks of that window left, 0 for none
         float _handOverHoldLeft = 0.0f;        // seconds the score table is still held back, 0 for none
         SeenHand _handOverHoldOf;              // the hand it is held for: a hold is void in any other
+        float _winHoldSeconds = kWinHoldSeconds;
+        TableEventWatch _eventWatch;
 
         Vector<GeometryVertex> _panelVertices;  // the scratch of `DrawPanel`: cleared before each panel, never made again
         Vector<int> _panelIndices;

@@ -60,6 +60,8 @@ SETTLE_FRAMES = 2  # frames after a change of the game before the canvases show 
 MOTION_FRAME_SECONDS = 0.25  # one frame of the longest time the engine allows (Time::kMaxFrameTime), exact in binary, past the show
 MOTION_WAIT_SECONDS = 0.3  # the real clock: game time is wall time, `step` waits for frames only and ignores `dt`
 IDLE_CHECK_SECONDS = 0.3  # how long the manual clock is watched not moving
+# The score table of a hand the table saw being won waits kWinHoldSeconds (`src/Mahjong/Table/UiPalette.h`) of game time at the normal speed: this is past it
+WIN_HOLD_WAIT_SECONDS = 1.0
 DEFAULT_STEP_SECONDS = 1.0 / 60.0
 EASY_LEVEL = 1    # the levels are 1..10 (ComputerLevel.h); Easy is 1
 NORMAL_LEVEL = 5  # and Normal, the default, is 5
@@ -468,6 +470,15 @@ def let_motion_finish(client: BagiControlClient) -> None:
         client.call("step", {"frames": 1, "dt": MOTION_FRAME_SECONDS})
 
 
+def let_win_hold_pass(client: BagiControlClient, over: dict[str, Any]) -> None:
+    """On the manual clock, after a hand that ended in a win while the table watched: a frame in which the table sees it, then the game
+    time its score table waits."""
+    if over["result"]["kind"] != "win":
+        return
+    client.call("step", {"frames": 1})
+    client.call("step", {"frames": round(WIN_HOLD_WAIT_SECONDS / MOTION_FRAME_SECONDS), "dt": MOTION_FRAME_SECONDS})
+
+
 def screens_shown(client: BagiControlClient) -> tuple[set[str], dict[str, Any]]:
     """Which of the screens that come and go (the modal ones and the Next hand button of the score table) are shown, after a few frames in which the scene reads the game; and the whole UI tree."""
     client.call("step", {"frames": SETTLE_FRAMES})
@@ -508,6 +519,7 @@ def check_screens_follow_the_game(client: BagiControlClient, rng: random.Random)
     # A hand played by the person: the score table appears with the end of the hand and goes with next_hand
     over = play_one_hand(client, rng)
     check(over["phase"] == "hand_over", f"the hand ended in {over['phase']}")
+    let_win_hold_pass(client, over)
     shown, tree = screens_shown(client)
     check(shown == HAND_OVER_SCREENS, f"a finished hand shows {sorted(shown)}")
     headline = find_ui_element(tree, "Headline")
