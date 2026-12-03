@@ -70,6 +70,7 @@ Generic: `engine/tools/qa/CLAUDE.md`; the game's: `<invariants>` (its docstring 
 
 - `hand_over` lists only `next_hand` and `match_over` nothing: the module never sees `list_actions`, a charter checks it.
 - **The charters' own** (`tests/qa/mahjong_ui_checks.py`, `tests/qa/positions.py`; put `tests/qa` on `sys.path`): `ui_findings(tree, state, language, after_control_action)` (raise with `session.flag`), `unexpected_ui_issues(tree, window)`, `set_state` positions.
+- **A hand seen being won holds its score table back** for `kWinHoldSeconds` of game time (`src/Mahjong/Table/UiPalette.h`), while the burst plays: step past it before `ui_findings`, or `HandOver` "is not shown in the phase 'hand_over'" is a false finding.
 
 ## Standing charters
 
@@ -128,10 +129,11 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all eleven (the table is under every screen) |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all fifteen (the table is under every screen) |
 | `Actions`, `ActionsCompact` | `claim-window` |
 | `HandOver`, `HandOverAction` | `score-table` |
-| `MatchOver` | `standings` |
+| `MatchOver` | `standings`, `burst-confetti` |
+| `Bursts` | `burst-win`, `burst-dragon`, `burst-kong`, `burst-confetti` |
 | `Setup` | `setup`, `setup-rules`, and `online` and `online-host` (dimmed behind the panel) |
 | `Consent` | none (browser build only) |
 | `Options`, `Rules`, `RulesAction` | `options`, `rules` |
@@ -161,7 +163,11 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "rules": "the rules page (Options, then Rules)",
     "online": "the online panel over Setup, its menu page",
     "setup-rules": "the seat choice with the Hong Kong rules chosen in the dropdown of the rules",
-    "online-host": "the form of a room to host (the online panel, then Host)"
+    "online-host": "the form of a room to host (the online panel, then Host)",
+    "burst-win": "the sparks of a limit hand a person has just won, on the winning tile; the score table is still held back",
+    "burst-dragon": "the sparks on the kong of a red dragon a person has just claimed",
+    "burst-kong": "the small sparks on a concealed kong the person has just declared",
+    "burst-confetti": "the confetti over the standings after a person won the last hand of the match"
   },
   "sizes": ["1920x1080", "720x1280"],
   "defaultSize": "1920x1080"
