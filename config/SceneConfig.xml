@@ -32,9 +32,9 @@
       </viewVariants>
       <nodes>
         <node ref="nodes/MahjongTable"/>
+        <node ref="nodes/MahjongBursts"/>
         <node ref="nodes/MahjongHints"/>
         <node ref="nodes/MahjongHintsButton"/>
-        <node ref="nodes/MahjongBursts"/>
         <node ref="nodes/MahjongActions"/>
         <node ref="nodes/MahjongActionsCompact"/>
         <node ref="nodes/MahjongHud"/>

@@ -3,16 +3,16 @@
   The particle bursts of the table (MahjongBurstsComponent; which moment bursts how strong: Table/TableBursts.h): the node holds the
   component, each child one emitter that the component fires at a place it takes from the layout, so the transforms say nothing. Every
   effect is one-shot, played only by the component and drawn as plain squares; burstCount is the count at strength 1 and maxParticles
-  holds the largest request of its kind. The bursts of the table lie on layer 7, over the tiles and the canvases of the hints and under
-  the buttons, the HUD and the screens; the confetti of a won match lies on layer 27, over the standings and under Setup. A child inherits no layer.
+  holds the largest request of its kind. The bursts of the table lie on layer 4, over the tiles and under
+  every canvas with words (the hints, the buttons, the HUD, the screens); the confetti of a won match lies on layer 27, over the standings and under Setup. A child inherits no layer.
   The colours are written here, as particles take no theme token, so they have to read on every theme.
 -->
-<node name="Bursts" layer="7" contentVersion="6">
+<node name="Bursts" layer="4" contentVersion="6">
   <components>
     <component type="MahjongBurstsComponent"/>
   </components>
   <children>
-    <node name="BurstWin" layer="7">
+    <node name="BurstWin" layer="4">
       <components>
         <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
         <component type="ParticleEmitterComponent" playOnStart="false">
@@ -27,7 +27,7 @@
         </component>
       </components>
     </node>
-    <node name="BurstDragonRed" layer="7">
+    <node name="BurstDragonRed" layer="4">
       <components>
         <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
         <component type="ParticleEmitterComponent" playOnStart="false">
@@ -42,7 +42,7 @@
         </component>
       </components>
     </node>
-    <node name="BurstDragonGreen" layer="7">
+    <node name="BurstDragonGreen" layer="4">
       <components>
         <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
         <component type="ParticleEmitterComponent" playOnStart="false">
@@ -57,7 +57,7 @@
         </component>
       </components>
     </node>
-    <node name="BurstDragonWhite" layer="7">
+    <node name="BurstDragonWhite" layer="4">
       <components>
         <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
         <component type="ParticleEmitterComponent" playOnStart="false">
@@ -72,7 +72,7 @@
         </component>
       </components>
     </node>
-    <node name="BurstKong" layer="7">
+    <node name="BurstKong" layer="4">
       <components>
         <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
         <component type="ParticleEmitterComponent" playOnStart="false">
