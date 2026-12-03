@@ -1,12 +1,13 @@
 #include <Mahjong/Game/ComputerPlanSearch.h>
-#include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/ScoreHand.h>
+#include <Mahjong/Game/TableSession.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerSearchTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
-/// The plan search's run and evidence. Its budgets are a few worlds, so a Debug run stays short.
+/// The plan search's run and evidence, and what the player and the session keep of it. Its budgets are a few worlds, so a Debug run
+/// stays short; the cases of seconds are in `ComputerPlanSearchHeavyTest.cpp`.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -109,6 +110,17 @@ namespace BECore::Mahjong::Tests {
             result.error = std::sqrt(squares / (n - 1.0) / n);
             result.effective = n;
             return result;
+        }
+
+        /// The player's answer when the run of its decision is played and, as after an applied action, absorbed.
+        HandAction Take(ComputerPlayer& player, const TableView& view) {
+            PlayerDecision decision = player.Begin(view);
+            if (!decision.planRun) {
+                return BECore::Tests::Require(decision.action);
+            }
+            decision.planRun->RunWorlds(ReversedWorldLoop);
+            player.Absorb(decision);
+            return decision.planRun->Result();
         }
 
         void ExpectSameNumbers(const PlanDifference& actual, const PlanDifference& expected, const String& where) {
@@ -454,6 +466,149 @@ namespace BECore::Mahjong::Tests {
         const Optional<PlanRun> noDealBudget = BeginPlans(view, rng, PlanProfile(2));
         ASSERT_TRUE(noDealBudget.has_value());
         EXPECT_EQ(noDealBudget->WorldCount(), 2);
+    }
+
+    // ----- the player and the session -----
+
+    TEST(ComputerPlanSearchTest, ThePlayersEvidenceChangesOnlyWhenADecisionIsAbsorbed) {
+        const TableView view = TurnView();
+        ComputerPlayer player(kRngSeed, PlanProfile());
+        PlayerDecision decision = player.Begin(view);
+        ASSERT_TRUE(decision.planRun.has_value());
+        EXPECT_FALSE(decision.action.has_value());
+        EXPECT_FALSE(decision.run.has_value());
+        decision.planRun->Step();
+        player.Absorb(decision);
+        EXPECT_EQ(player.SearchEvidence(), PlanEvidence{}) << "a run that is not at its end gives nothing";
+        while (!decision.planRun->Done()) {
+            decision.planRun->Step();
+        }
+        EXPECT_EQ(player.SearchEvidence(), PlanEvidence{});
+        EXPECT_FALSE(player.SearchedPlan().has_value());
+        player.Absorb(decision);
+        EXPECT_EQ(player.SearchEvidence(), decision.planRun->Evidence());
+        EXPECT_EQ(player.SearchedPlan(), Optional<int>(decision.planRun->ChosenPlan()));
+
+        ComputerPlayer atOnce(kRngSeed, PlanProfile());
+        EXPECT_EQ(atOnce.Choose(view), decision.planRun->Result());
+        EXPECT_EQ(atOnce.SearchEvidence(), player.SearchEvidence());
+    }
+
+    TEST(ComputerPlanSearchTest, AskedAgainWithTheRngMadeAgainTheAnswerAndTheEvidenceRepeat) {
+        LevelProfile profile = PlanProfile(1);
+        profile.planSearchDealWorlds = kPlanWorlds;
+        const TableView view = TurnView();
+        ComputerPlayer player(kRngSeed, profile);
+        const HandAction first = player.Choose(view);
+        const PlanEvidence evidence = player.SearchEvidence();
+        ASSERT_EQ(evidence.Batches().size(), 1u);
+
+        player.Reseed(kRngSeed);
+        const PlayerDecision again = player.Begin(view);
+        ASSERT_TRUE(again.planRun.has_value());
+        EXPECT_EQ(again.planRun->WorldCount(), kPlanWorlds) << "the same decision is still the first of the hand";
+        player.Reseed(kRngSeed);
+        EXPECT_EQ(player.Choose(view), first);
+        EXPECT_EQ(player.SearchEvidence(), evidence);
+
+        // Another view adds to the evidence, and asked again it repeats too.
+        TableView later = view;
+        later.liveCount -= kSeatCount;
+        player.Reseed(kRngSeed + 1);
+        const HandAction second = player.Choose(later);
+        const PlanEvidence grown = player.SearchEvidence();
+        EXPECT_EQ(grown.Batches().size(), 2u);
+        player.Reseed(kRngSeed + 1);
+        EXPECT_EQ(player.Choose(later), second);
+        EXPECT_EQ(player.SearchEvidence(), grown);
+    }
+
+    TEST(ComputerPlanSearchTest, ANewHandForgetsTheEvidence) {
+        LevelProfile profile = PlanProfile(1);
+        profile.planSearchDealWorlds = kPlanWorlds;
+        const TableView view = TurnView();
+        ComputerPlayer player(kRngSeed, profile);
+        Take(player, view);
+        ASSERT_TRUE(player.SearchedPlan().has_value());
+        player.StartHand();
+        EXPECT_EQ(player.SearchEvidence(), PlanEvidence{});
+        EXPECT_FALSE(player.SearchedPlan().has_value());
+        const PlayerDecision fresh = player.Begin(view);
+        ASSERT_TRUE(fresh.planRun.has_value());
+        EXPECT_EQ(fresh.planRun->WorldCount(), kPlanWorlds);
+        EXPECT_EQ(fresh.planRun->Before(), PlanEvidence{});
+    }
+
+    TEST(ComputerPlanSearchTest, ADecisionThatDoesNotThinkPlaysTheChooserOfTheCurrentPlan) {
+        // A seat that is said to have declared does not think; its hand does not wait, so its discard is still the plan's to choose.
+        int planOnly = 0;
+        for (const TableView& view : ThinkingViews()) {
+            if (view.phase != Phase::Discard) {
+                continue;
+            }
+            ComputerPlayer player(kRngSeed, PlanProfile());
+            Take(player, view);
+            TableView declared = view;
+            declared.own.callingDeclared = true;
+            player.Reseed(kRngSeed);
+            const PlayerDecision decision = player.Begin(declared);
+            ASSERT_TRUE(decision.action.has_value());
+            EXPECT_FALSE(decision.planRun.has_value());
+            const int current = CurrentSearchPlan(declared, PlanProfile(), player.SearchEvidence());
+            MahjongRng rng(kRngSeed);
+            EXPECT_EQ(*decision.action, ChooseByPlan(declared, rng, PlanProfile(), current));
+            planOnly += *decision.action != Normal(declared, MahjongRng(kRngSeed)) ? 1 : 0;
+        }
+        EXPECT_GT(planOnly, 0) << "no view where the chosen plan answers other than speed";
+    }
+
+    TEST(ComputerPlanSearchTest, WhereTheRulesDoNotPayThereIsNoPlanAndNoSearch) {
+        LevelProfile unpaid = PlanProfile();
+        unpaid.planWorthMin = kPlanWorthMinMax;
+        LevelProfile paid = PlanProfile();
+        paid.planWorthMin = kPlanWorthMinPermille;
+        for (const TableView& view : {TurnView(), ClaimView()}) {
+            ComputerPlayer player(kRngSeed, unpaid);
+            const PlayerDecision decision = player.Begin(view);
+            ASSERT_TRUE(decision.action.has_value());
+            EXPECT_FALSE(decision.planRun.has_value());
+            EXPECT_EQ(*decision.action, Normal(view, MahjongRng(kRngSeed)));
+            EXPECT_TRUE(ComputerPlayer(kRngSeed, paid).Begin(view).planRun.has_value());
+        }
+    }
+
+    TEST(ComputerPlanSearchTest, ADroppedOrStaleJobLeavesThePlayersEvidence) {
+        Match match;
+        TableSession session(match);
+        MahjongSettings settings;
+        settings.handsPerMatch = kShortMatchHands;
+        const SeatSetup seats{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
+        ASSERT_TRUE(session.StartMatch(settings, kFirstStateSeed, seats, PlanProfile(1)).has_value());
+        const Optional<ComputerStepJob> dropped = session.BeginComputerStep();
+        ASSERT_TRUE(dropped.has_value());
+        ASSERT_FALSE(dropped->Ready()) << "the first discard of a hand is thought about";
+        const Seat actor = dropped->Actor();
+        {
+            ComputerStepJob ran = *dropped;
+            ran.Run();
+            ASSERT_TRUE(ran.Done());
+        }
+        EXPECT_EQ(session.SearchEvidenceOf(actor), PlanEvidence{});
+
+        Optional<ComputerStepJob> stale = session.BeginComputerStep();
+        ASSERT_TRUE(stale.has_value());
+        stale->Run();
+        session.MarkChanged();
+        EXPECT_FALSE(session.FinishComputerStep(*stale).has_value());
+        EXPECT_EQ(session.SearchEvidenceOf(actor), PlanEvidence{});
+
+        Optional<ComputerStepJob> taken = session.BeginComputerStep();
+        ASSERT_TRUE(taken.has_value());
+        taken->Run();
+        const Optional<StepResult> applied = session.FinishComputerStep(*taken);
+        ASSERT_TRUE(applied.has_value() && applied->has_value());
+        EXPECT_EQ(session.SearchEvidenceOf(actor).Batches().size(), 1u);
+        EXPECT_TRUE(session.SearchEvidenceOf(actor).ChosenPlan().has_value());
     }
 
 }  // namespace BECore::Mahjong::Tests

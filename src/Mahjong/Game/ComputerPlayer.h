@@ -2,6 +2,7 @@
 
 #include <EASTL/array.h>
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerPlanSearch.h>
 #include <Mahjong/Game/ComputerPlans.h>
 #include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
@@ -10,10 +11,12 @@
 namespace BECore::Mahjong {
 
     /// What `ComputerPlayer::Begin` hands back: exactly one member is set. `action` is the answer; `run` is a search that is begun and
-    /// not yet played (the caller steps it to its end, wherever, and takes `Result()`).
+    /// not yet played (the caller steps it to its end, wherever, and takes `Result()`); `planRun` is the same for a thinking decision
+    /// of the plan search, which the player is also given back once its action is applied (`ComputerPlayer::Absorb`).
     struct PlayerDecision {
         Optional<HandAction> action;
         Optional<SearchRun> run;
+        Optional<PlanRun> planRun;
     };
 
     /**
@@ -25,7 +28,10 @@ namespace BECore::Mahjong {
      * `Game/CLAUDE.md`, "Computer player"); the constructor that takes a `LevelProfile` plays by those numbers (tests and the arena
      * play profiles that are no level, e.g. a search seat) and reports `Level()` Normal.
      *
-     * The player keeps two things across decisions, both forgotten by `StartHand` and never touched with their knobs off: the memory
+     * With `LevelProfile::planSearchWorlds` above 0 the plan search chooses its plan (`ComputerPlanSearch.h`) and the player also keeps
+     * the evidence of the hand (`PlanSearchState`), forgotten by `StartHand` and changed only by `Absorb`.
+     *
+     * The player keeps two more things across decisions, both forgotten by `StartHand` and never touched with their knobs off: the memory
      * of the dealt hand (`LevelProfile::planMemory`, `HandPlanMemory`), read at the first decision of a hand, and the one answer per
      * hand to whether to play the plan (`LevelProfile::planDecideGap` / `planDecideFrom`, `PlanDecision`; a player first asked
      * mid-hand has none to give and refuses nothing). So a caller keeps the player for as long as its seat plays and tells it of each
@@ -48,8 +54,28 @@ namespace BECore::Mahjong {
         /// `Choose` in two halves: a decision that is a search comes back as a begun `SearchRun` (the player's rng has made its one draw,
         /// as in `Choose`), every other one comes back as the action `Choose` gives. Finishing the run (`Step()` to `Done()`, then
         /// `Result()`) gives what `Choose` would have given from the same state, and leaves the rng where `Choose` leaves it. The
-        /// preconditions of `Choose` hold.
+        /// preconditions of `Choose` hold. A thinking decision of the plan search comes back as a begun `PlanRun` in the same way;
+        /// `Choose` also absorbs it.
         [[nodiscard]] PlayerDecision Begin(const TableView& view);
+
+        /// Takes back a decision of `Begin` whose action was applied. Only a thinking decision of the plan search has anything to give,
+        /// its evidence, and it changes by this call alone: a decision that was dropped leaves the player as it was, its rng apart. A
+        /// run not played to its end gives nothing.
+        void Absorb(const PlayerDecision& decision) {
+            if (decision.planRun.has_value()) {
+                _search.Take(*decision.planRun);
+            }
+        }
+
+        /// The plan the plan search chose at the last decision of this hand it took; nullopt before the first (and without the search).
+        [[nodiscard]] Optional<int> SearchedPlan() const noexcept {
+            return _search.Evidence().ChosenPlan();
+        }
+
+        /// The evidence of the plan search in this hand.
+        [[nodiscard]] const PlanEvidence& SearchEvidence() const noexcept {
+            return _search.Evidence();
+        }
 
         /// A new hand begins: the next view is read afresh by the memory of the deal and by the decision about the plan. The caller makes
         /// the call (a view cannot tell one hand from the next). A player made mid-hand sees that from its first view: for that hand it
@@ -57,6 +83,7 @@ namespace BECore::Mahjong {
         void StartHand() noexcept {
             _memory.StartHand();
             _decision.StartHand();
+            _search.StartHand();
         }
 
         /// Makes the rng again, as that of a player made with `seed`; what the player remembers stays. For an owner that keeps its
@@ -88,6 +115,11 @@ namespace BECore::Mahjong {
         /// `handPlan = kHandPlanSpeed`. Reads the view into the memory or the decision when the knobs ask.
         [[nodiscard]] const LevelProfile& ProfileFor(const TableView& view) noexcept;
 
+        /// `Begin` of a player with the plan search, in place of `ProfileFor` and the choosers: a thinking decision is a `planRun`,
+        /// any other the action of the chooser of the current plan. Where the rules do not pay for a plan (`planWorthMin`) the action
+        /// is that of the chooser with no plan, and nothing is drawn for the search.
+        [[nodiscard]] PlayerDecision BeginWithPlanSearch(const TableView& view);
+
         MahjongRng _rng;
         ComputerLevel _level = kDefaultLevel;
         LevelProfile _profile;
@@ -98,6 +130,7 @@ namespace BECore::Mahjong {
         PlanWorthGate _worth;
         HandPlanMemory _memory;
         PlanDecision _decision;
+        PlanSearchState _search;
     };
 
     /// The rng seed of seat `seat` at a table seeded `tableSeed`: a fixed mixing (never a draw from the machine), so the four seats
@@ -143,16 +176,21 @@ namespace BECore::Mahjong {
             return IsSeat(seat) ? _players[static_cast<size_t>(seat)].PlanDecisionState() : PlanDecision::State::Unread;
         }
 
+        /// `SearchEvidence` of the player of `seat`; empty for a number that is no seat.
+        [[nodiscard]] PlanEvidence SearchEvidenceOf(Seat seat) const {
+            return IsSeat(seat) ? _players[static_cast<size_t>(seat)].SearchEvidence() : PlanEvidence{};
+        }
+
         /// The seat to ask next: `CurrentSeat()` in `Phase::Discard`, the first of `PendingClaimSeats()` in a window, `kNoSeat` when
         /// the hand is `Finished`.
         [[nodiscard]] static Seat NextActor(const HandModel& model);
 
         /// One action of the next actor, applied. `WrongPhase` on a finished hand, `NotYourTurn` when the next actor has no legal action
         /// (cannot happen on a model that is not finished), otherwise the error of `Apply`. `BeginStep`, the run stepped to its end,
-        /// `FinishStep`.
+        /// `FinishStep`, and `Absorb` when the action was accepted.
         StepResult Step(HandModel& model);
 
-        /// What `BeginStep` found: the seat that acts and its decision (`PlayerDecision`: an action, or a search to run).
+        /// What `BeginStep` found: the seat that acts and its decision (`PlayerDecision`: an action, or a run to play).
         struct BegunStep {
             Seat actor = kNoSeat;
             PlayerDecision decision;
@@ -165,6 +203,13 @@ namespace BECore::Mahjong {
 
         /// The second half: `action` of `actor` applied through `HandModel::Apply`; the refusal comes back as `Step` returns it.
         static StepResult FinishStep(HandModel& model, Seat actor, const HandAction& action);
+
+        /// `ComputerPlayer::Absorb` of the player of `seat`, for the one who applied the decision's action by `FinishStep`.
+        void Absorb(Seat seat, const PlayerDecision& decision) {
+            if (IsSeat(seat)) {
+                _players[static_cast<size_t>(seat)].Absorb(decision);
+            }
+        }
 
         /// A new hand begins at this table: every seat reads its deal again (`ComputerPlayer::StartHand`). `PlayMatch` and
         /// `TableSession::NextHand` call it after each `EndHand`.

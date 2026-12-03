@@ -71,9 +71,9 @@ namespace BECore::Mahjong::Arena {
      * The wall is made by `settings` and the hand plays by its rules; the players read them from their views.
      * Deterministic: the same arguments give the same record (the nanoseconds apart, which are measured only with `timing`).
      *
-     * `worlds` plays a search decision's worlds (`SearchRun::RunWorlds`): null on the calling thread, a loop possibly on several. The
-     * record is the same either way; the time of a decision is its wall time, its worlds included. The `observer` is outside the
-     * timed decision.
+     * `worlds` plays the worlds of a search or plan search decision (`RunWorlds`): null on the calling thread, a loop possibly on
+     * several. The record is the same either way; the time of a decision is its wall time, its worlds included. The `observer` is
+     * outside the timed decision.
      *
      * A refused action, a computer seat with nothing to choose from or a hand that does not end is a defect and comes back as an error
      * text naming the seed and the seat; it is never swallowed.
@@ -82,12 +82,13 @@ namespace BECore::Mahjong::Arena {
                                                                   const HandObserver* observer = nullptr);
 
     /**
-     * @brief The action of a computer seat's `decision`: an `action` as it is, a `run` played to its end through `worlds` (null: one
-     *        world after another on the calling thread, which gives the same answer) and its `Result()`.
+     * @brief The action of a `decision` of `player`: an `action` as it is, a run (`run` or `planRun`) played to its end through
+     *        `worlds` (null: one world after another on the calling thread, which gives the same answer) and its `Result()`. The
+     *        caller applies the action, so `player` absorbs the decision here.
      *
-     * With a non-empty `source` the run takes its worlds from it first (an oracle's: `MakeTrueWorlds`).
+     * With a non-empty `source` a search run takes its worlds from it first (an oracle's: `MakeTrueWorlds`).
      */
-    [[nodiscard]] HandAction FinishDecision(PlayerDecision decision, const WorldLoop* worlds, WorldSource source = {});
+    [[nodiscard]] HandAction FinishDecision(ComputerPlayer& player, PlayerDecision decision, const WorldLoop* worlds, WorldSource source = {});
 
     /// The most actions one hand may take before it counts as stuck.
     inline constexpr int kArenaStepLimit = 2000;

@@ -46,24 +46,33 @@ namespace BECore::Mahjong::Arena {
             return decide();
         }
 
+        template <typename TRun>
+        HandAction PlayRun(TRun& run, const WorldLoop* worlds) {
+            if (worlds != nullptr) {
+                run.RunWorlds(*worlds);
+            } else {
+                run.RunWorlds(Tools::SerialWorldLoop);
+            }
+            return run.Result();
+        }
+
     }  // namespace
 
-    HandAction FinishDecision(PlayerDecision decision, const WorldLoop* worlds, WorldSource source) {
+    HandAction FinishDecision(ComputerPlayer& player, PlayerDecision decision, const WorldLoop* worlds, WorldSource source) {
         if (decision.action.has_value()) {
             return *decision.action;
         }
+        if (decision.planRun.has_value()) {
+            const HandAction chosen = PlayRun(*decision.planRun, worlds);
+            player.Absorb(decision);
+            return chosen;
+        }
         ASSERT(decision.run.has_value(), "a decision with neither an action nor a run");
-        SearchRun& run = *decision.run;
         if (source) {
-            [[maybe_unused]] const bool taken = run.UseWorldSource(eastl::move(source));
+            [[maybe_unused]] const bool taken = decision.run->UseWorldSource(eastl::move(source));
             ASSERT(taken, "a run did not take its source of worlds");
         }
-        if (worlds != nullptr) {
-            run.RunWorlds(*worlds);
-        } else {
-            run.RunWorlds(Tools::SerialWorldLoop);
-        }
-        return run.Result();
+        return PlayRun(*decision.run, worlds);
     }
 
     ArenaDeal MakeArenaDeal(uint32_t seed, const MahjongSettings& settings) {
@@ -113,7 +122,7 @@ namespace BECore::Mahjong::Arena {
                     if (view.legal.empty()) {
                         return std::unexpected(Format("{}: the computer seat has no legal action", Where(seed, actor)));
                     }
-                    chosen = player.oracle != OracleKind::None ? ChooseOracle(hand, actor, player, computers[actor], worlds) : FinishDecision(computers[actor].Begin(view), worlds);
+                    chosen = player.oracle != OracleKind::None ? ChooseOracle(hand, actor, player, computers[actor], worlds) : FinishDecision(computers[actor], computers[actor].Begin(view), worlds);
                 }
                 if (timing) {
                     const int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - started).count();

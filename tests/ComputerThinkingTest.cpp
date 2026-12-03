@@ -99,6 +99,20 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST_F(ComputerThinkingTest, APlanSearchJobGivesInTheBackgroundTheActionOfTheSameJobRunAtOnce) {
+        LevelProfile profile = kNormalProfile;
+        profile.planSearchWorlds = 2;
+        const Optional<ComputerStepJob> job = FirstJob(profile, kSeed);
+        ASSERT_TRUE(job.has_value());
+        ASSERT_FALSE(job->Ready());
+        ComputerThinking thinking;
+        EXPECT_TRUE(thinking.Start(*job));
+        const Optional<ComputerStepJob> finished = Poll(thinking);
+        ASSERT_TRUE(finished.has_value());
+        EXPECT_TRUE(finished->Done());
+        EXPECT_TRUE(finished->Action() == AtOnce(*job));
+    }
+
     TEST_F(ComputerThinkingTest, AReadyJobMakesNoTask) {
         const Optional<ComputerStepJob> job = FirstJob(TwoCandidateProfile(1), kSeed, true);
         ASSERT_TRUE(job.has_value());

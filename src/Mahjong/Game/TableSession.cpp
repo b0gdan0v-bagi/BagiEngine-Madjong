@@ -213,6 +213,10 @@ namespace BECore::Mahjong {
         const HandAction action = job.Action();
         const StepResult step = ComputerTable::FinishStep(_match.Hand(), job.Actor(), action);
         if (step) {
+            // Only an applied decision is absorbed: a job that was dropped, stale or refused leaves the player's evidence.
+            if (_table) {
+                _table->Absorb(job.Actor(), job._decision);
+            }
             LogAction(job.Actor(), *step);
             CoverForNextPerson();
             ++_version;
