@@ -160,6 +160,25 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(liveId, String(kLiveId)) << "each slot has its own id";
     }
 
+    TEST_F(MatchSaveStoreTest, TheStatsIdRoundTripsInBothMatchSlots) {
+        constexpr StringView kUploadId = "00000000000000000000000000000001";
+        constexpr StringView kCheckpointId = "0123456789abcdef0123456789abcdef";
+        constexpr StringView kLiveId = "fedcba9876543210fedcba9876543210";
+        const Vector<MatchLogEvent> events = PlayedEvents();
+        ASSERT_TRUE(store->Open(folder));
+        ASSERT_TRUE(store->SaveMatch(events, kUploadId, kCheckpointId));
+        ASSERT_TRUE(store->SaveLiveMatch(events, {}, kLiveId));
+
+        String uploadId = "stale";
+        String statsId = "stale";
+        ASSERT_TRUE(store->LoadMatch(&uploadId, &statsId).has_value());
+        EXPECT_EQ(uploadId, String(kUploadId));
+        EXPECT_EQ(statsId, String(kCheckpointId));
+        ASSERT_TRUE(store->LoadLiveMatch(&uploadId, &statsId).has_value());
+        EXPECT_TRUE(uploadId.empty()) << "the two ids are of their own";
+        EXPECT_EQ(statsId, String(kLiveId));
+    }
+
     TEST_F(MatchSaveStoreTest, AMatchSavedWithNoIdOrByAnOlderBuildReadsAnEmptyId) {
         const Vector<MatchLogEvent> events = PlayedEvents();
         ASSERT_TRUE(store->Open(folder));
@@ -178,15 +197,19 @@ namespace BECore::Mahjong::Tests {
         PutWithoutUploadId(kMatchSlot, text);
         PutWithoutUploadId(kMatchLiveSlot, text);
         id = "stale";
-        auto match = store->LoadMatch(&id);
+        String statsId = "stale";
+        auto match = store->LoadMatch(&id, &statsId);
         ASSERT_TRUE(match.has_value());
         EXPECT_EQ(*match, events);
         EXPECT_TRUE(id.empty());
+        EXPECT_TRUE(statsId.empty());
         id = "stale";
-        auto liveMatch = store->LoadLiveMatch(&id);
+        statsId = "stale";
+        auto liveMatch = store->LoadLiveMatch(&id, &statsId);
         ASSERT_TRUE(liveMatch.has_value());
         EXPECT_EQ(*liveMatch, events);
         EXPECT_TRUE(id.empty());
+        EXPECT_TRUE(statsId.empty());
 
         const auto withoutOut = store->LoadMatch();
         ASSERT_TRUE(withoutOut.has_value());

@@ -10,6 +10,8 @@ namespace BECore::Mahjong {
 
     namespace {
 
+        constexpr char kLevelsSeparator = ',';
+
         /// The line number (from 1) of the `index`th event of a text: the lines that are not blank, as `ParseMatchLog` counts them.
         size_t LineOfEvent(StringView text, size_t index) {
             TextReader reader(text);
@@ -36,27 +38,6 @@ namespace BECore::Mahjong {
                 }
             }
             return count;
-        }
-
-        constexpr char kLevelsSeparator = ',';
-
-        /// The four levels of a `levels` text ("5,2,6,10"), or nothing when it is not exactly four numbers 1..10.
-        Optional<SeatLevels> ParseLevelsText(StringView text) {
-            SeatLevels levels = UniformLevels(kDefaultLevel);
-            for (size_t seat = 0; seat < levels.size(); ++seat) {
-                const bool last = seat + 1 == levels.size();
-                const size_t end = text.find(kLevelsSeparator);
-                if ((end == StringView::npos) != last) {
-                    return std::nullopt;
-                }
-                const Optional<ComputerLevel> level = TryParseLevel(text.substr(0, end));
-                if (!level) {
-                    return std::nullopt;
-                }
-                levels[seat] = *level;
-                text = last ? StringView() : text.substr(end + 1);
-            }
-            return levels;
         }
 
     }  // namespace
@@ -99,6 +80,36 @@ namespace BECore::Mahjong {
         return later.size() >= base.size() && std::equal(base.begin(), base.end(), later.begin());
     }
 
+    String LevelsText(const SeatLevels& levels) {
+        String text;
+        for (size_t seat = 0; seat < levels.size(); ++seat) {
+            if (seat > 0) {
+                text.push_back(kLevelsSeparator);
+            }
+            const StringView number = LevelText(levels[seat]);
+            text.append(number.data(), number.size());
+        }
+        return text;
+    }
+
+    Optional<SeatLevels> ParseLevelsText(StringView text) {
+        SeatLevels levels = UniformLevels(kDefaultLevel);
+        for (size_t seat = 0; seat < levels.size(); ++seat) {
+            const bool last = seat + 1 == levels.size();
+            const size_t end = text.find(kLevelsSeparator);
+            if ((end == StringView::npos) != last) {
+                return std::nullopt;
+            }
+            const Optional<ComputerLevel> level = TryParseLevel(text.substr(0, end));
+            if (!level) {
+                return std::nullopt;
+            }
+            levels[seat] = *level;
+            text = last ? StringView() : text.substr(end + 1);
+        }
+        return levels;
+    }
+
     MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, ComputerLevel level, AnimationSpeed speed, bool coach, StringView theme,
                                StringView rules) {
         return MakePrefs(language, hintsOn, seats, handsPerMatch, UniformLevels(level), speed, coach, theme, rules);
@@ -115,13 +126,7 @@ namespace BECore::Mahjong {
         const StringView text = LevelText(FirstComputerLevel(seats, levels));
         prefs.level.assign(text.data(), text.size());
         if (levels != UniformLevels(levels[0])) {
-            for (size_t seat = 0; seat < levels.size(); ++seat) {
-                if (seat > 0) {
-                    prefs.levels.push_back(kLevelsSeparator);
-                }
-                const StringView number = LevelText(levels[seat]);
-                prefs.levels.append(number.data(), number.size());
-            }
+            prefs.levels = LevelsText(levels);
         } else if (std::ranges::none_of(seats, [](SeatKind kind) { return kind == SeatKind::Computer; })) {
             // `level` is the default when nobody is a computer, so it cannot carry the one level of the table
             const StringView number = LevelText(levels[0]);

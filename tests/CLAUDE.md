@@ -39,6 +39,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 
 ## Files worth a note
 
+- **`golden/stats/stats.save`** is the statistics slot of an earlier build (`MahjongStatsTest`): written once, never rewritten, a later build has to read it.
 - **Goldens:** `MahjongRng` (values), `ComputerLevel` (scores of Normal), `RuleSetClassicGolden` (the classic play of whole matches), `ArenaClassicRules` (its arena report), `ArenaReportJson`, `ArenaChartsReport`, `ArenaLogsReport`, `AnalyzerReport` (bytes of `golden/`), `MatchLogGolden` (real old logs: copy more from `logs/matches/`, no names), `MahjongGameSetState`. `ComputerSearchCost` is disabled cost cases, run in Release (`docs/bot-search.md`). `ArenaHandPlanShare` is a disabled measurement (the share of hands with a plan active), run by hand in Release.
 - **`golden/rules/`** (`RulesGolden*Test.cpp`, `ArenaRulesGoldenTest.cpp`) is the record of the rules as the former C++ scored them, which the data has to match (`docs/rules-in-data.md`, "The proof before the deletion"). **It is never written again** and has no writer, so the corpus generator, the chooser and the positions its checks play do not change either; only the arena reports, which follow the computer player, have one (a `DISABLED_Write...` case run by hand). A golden test reaches the rules through the adapters.
 - **No peeking** is proved by `ComputerView`, `ArenaTester`, `AnalyzerRun`, `HudFacts`, `TutorialSteps`.
