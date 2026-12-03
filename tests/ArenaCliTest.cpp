@@ -441,6 +441,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_NE(ErrorOf({"--logs=x", "--others=normal"}).find("--others cannot be used with --logs"), String::npos);
         EXPECT_NE(ErrorOf({"--logs=x", "--time"}).find("--time cannot be used with --logs"), String::npos);
         EXPECT_NE(ErrorOf({"--logs=x", "--focus=normal,random"}).find("--focus: random is no bot to compare with"), String::npos);
+        EXPECT_NE(ErrorOf({"--logs=x", "--focus=normal,8"}).find("--focus: 8 is no bot to compare with"), String::npos);
         EXPECT_NE(ErrorOf({"--check"}).find("--check needs --logs"), String::npos);
         EXPECT_NE(ErrorOf({"--logs"}).find("--logs: needs a value"), String::npos);
     }

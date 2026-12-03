@@ -76,7 +76,8 @@ namespace BECore::Mahjong::Arena {
      * `ValidatePlanFailuresConfig` allows;
      * `--json` (the report of the played seeds as a document) refuses `--logs`, `--check`, `--differences`, `--table-stats` and
      * `--time`; the log mode (`--logs`) refuses the options
-     * that play seeds and a `random` in `--focus` (the bots the people are compared with), and `--jobs` then plays whole matches.
+     * that play seeds and a player of `--focus` (the bots the people are compared with) that `ValidateTesterBots` refuses, and
+     * `--jobs` then plays whole matches.
      * `--trace` goes with every mode and refuses an empty path. A bad argument is an error text that names it.
      */
     [[nodiscard]] std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args);

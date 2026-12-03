@@ -288,7 +288,7 @@ They are those of `ComputerStrengthTest`, so the old numbers come out exactly:
 
 `A --logs=PATH` reads match logs (`*.jsonl`, a folder searched recursively, or one file) instead of playing; what a log holds and how
 the logs of testers are collected: `docs/tester-match-logs.md`. Options with it: `--check`, `--focus=LIST` (the bots the people are
-compared with; default `normal`; `random` and the oracles are refused), `--differences=N` (default 20; 0 lists none, the count of all is always
+compared with; default `normal`; `random` and the oracles are refused, and so is a bot that remembers the hand (`planDecideGap`, `planDecideFrom`, `planMemory`, so levels 8..10): each logged position is asked of a fresh player, which would silently play without that memory), `--differences=N` (default 20; 0 lists none, the count of all is always
 printed), `--jobs=N`; `--first`, `--seeds`, `--others` and `--time` are refused. Exit code 0 done (also when files do not replay: they
 are counted), 1 the path cannot be read, 2 a bad argument.
 
