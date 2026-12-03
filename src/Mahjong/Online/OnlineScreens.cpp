@@ -1,5 +1,6 @@
 #include "OnlineScreens.h"
 
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Rules/RulePresets.h>
 
@@ -23,7 +24,9 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    OnlineScreens::OnlineScreens() = default;
+    OnlineScreens::OnlineScreens() {
+        _options.turnLimitSeconds = kDefaultTurnLimitSeconds;
+    }
 
     // ---- What the game gives -----------------------------------------------------------------------------------------------------
 
@@ -34,6 +37,12 @@ namespace BECore::Mahjong {
         }
         Assign(_name, candidate);
         _nameOwn = true;
+    }
+
+    void OnlineScreens::SetStoredTurnLimit(int seconds) {
+        if (IsTurnLimitChoice(seconds)) {
+            Assign(_options.turnLimitSeconds, seconds);
+        }
     }
 
     void OnlineScreens::SetDefaultRules(StringView preset) {
@@ -235,6 +244,14 @@ namespace BECore::Mahjong {
             return false;
         }
         Assign(_options.isPublic, isPublic);
+        return true;
+    }
+
+    bool OnlineScreens::SetTurnLimit(int seconds) {
+        if (_page != OnlinePage::Host || !IsTurnLimitChoice(seconds)) {
+            return false;
+        }
+        Assign(_options.turnLimitSeconds, seconds);
         return true;
     }
 

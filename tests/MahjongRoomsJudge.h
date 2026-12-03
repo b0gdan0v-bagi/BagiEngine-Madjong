@@ -17,7 +17,9 @@ namespace BECore::Mahjong::Tests {
      * `result`; the only list of concealed tiles in a playing hand is `view.hand`, it is the seat's own (`view.seat` is the seat of the
      * client) and has the size that `seats[seat].concealedCount` says; the melds of the other seats are all open; there is no `hands`,
      * no wall and no concealed list of another seat; `result` (all four hands) only when the phase is not `playing`; the messages of
-     * the other types carry no tile list at all. What the schema cannot see (a neighbour's tiles in the place of the own ones) is held
+     * the other types carry no tile list at all. A `view` may carry `timeLeftMs`, a non-negative integer, and only with actions: a seat
+     * with nothing to do has no clock, so nobody learns of another's. A `lobby` and an entry of `rooms` may carry `turnLimitMs`, a
+     * positive integer. What the schema cannot see (a neighbour's tiles in the place of the own ones) is held
      * by the equal-views test of `MahjongRoomsTest.cpp`. A `rooms` list (the answer to `list_rooms`) has no tile list and no token either.
      *
      * `tests/rooms_smoke.py` holds the same rule in Python: change both together.
@@ -223,10 +225,34 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        inline void CheckView(JsonView root, int seat, Offences& offences) {
-            if (!CheckKeys(root, "message", {"v", "type", "room", "seat", "version", "finished", "view", "actions"}, {}, offences)) {
+        /// What the receiving seat has left of its turn: only a seat that has to act has a clock.
+        inline void CheckTimeLeft(JsonView root, Offences& offences) {
+            const JsonView left = Member(root, "timeLeftMs");
+            if (!left.IsValid()) {
                 return;
             }
+            if (!left.IsInteger() || !left.AsUint64()) {
+                Offend(offences, "message.timeLeftMs", "is not a non-negative integer");
+            }
+            const JsonView actions = Member(root, "actions");
+            if (!actions.IsArray() || actions.Size() == 0) {
+                Offend(offences, "message.timeLeftMs", "is sent to a seat with nothing to do");
+            }
+        }
+
+        /// The turn limit of a room, which a room without one leaves out.
+        inline void CheckTurnLimit(JsonView owner, const String& where, Offences& offences) {
+            const JsonView limit = Member(owner, "turnLimitMs");
+            if (limit.IsValid() && (!limit.IsInteger() || limit.AsUint64().value_or(0) == 0)) {
+                Offend(offences, Format("{}.turnLimitMs", where), "is not a positive integer");
+            }
+        }
+
+        inline void CheckView(JsonView root, int seat, Offences& offences) {
+            if (!CheckKeys(root, "message", {"v", "type", "room", "seat", "version", "finished", "view", "actions"}, {"timeLeftMs"}, offences)) {
+                return;
+            }
+            CheckTimeLeft(root, offences);
             const JsonView seatOfMessage = Member(root, "seat");
             if (!seatOfMessage.IsInteger() || seatOfMessage.AsInt64() != seat) {
                 Offend(offences, "message.seat", "is not the seat of the client");
@@ -261,9 +287,10 @@ namespace BECore::Mahjong::Tests {
         }
 
         inline void CheckLobby(JsonView root, Offences& offences) {
-            if (!CheckKeys(root, "lobby", {"v", "type", "room", "game", "phase", "host", "seats"}, {"options"}, offences)) {
+            if (!CheckKeys(root, "lobby", {"v", "type", "room", "game", "phase", "host", "seats"}, {"options", "turnLimitMs"}, offences)) {
                 return;
             }
+            CheckTurnLimit(root, "lobby", offences);
             if (const JsonView options = Member(root, "options"); options.IsValid()) {
                 CheckPublicOptions(options, "lobby.options", offences);
             }
@@ -291,9 +318,10 @@ namespace BECore::Mahjong::Tests {
                 return;
             }
             for (const JsonView entry : rooms.Items()) {
-                if (!CheckKeys(entry, "rooms.rooms[]", {"room", "host", "taken", "seats", "started"}, {"options"}, offences)) {
+                if (!CheckKeys(entry, "rooms.rooms[]", {"room", "host", "taken", "seats", "started"}, {"options", "turnLimitMs"}, offences)) {
                     continue;
                 }
+                CheckTurnLimit(entry, "rooms.rooms[]", offences);
                 CheckNumber(entry, "taken", "rooms.rooms[]", offences);
                 CheckNumber(entry, "seats", "rooms.rooms[]", offences);
                 if (const JsonView options = Member(entry, "options"); options.IsValid()) {

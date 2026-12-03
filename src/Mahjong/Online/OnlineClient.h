@@ -6,6 +6,7 @@
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Online/OnlineTable.h>
+#include <Mahjong/Online/OnlineTurnClock.h>
 #include <RoomClient/RoomClient.h>
 
 namespace BECore::Mahjong {
@@ -32,6 +33,8 @@ namespace BECore::Mahjong {
         bool isPublic = false;
         /// The name of the rule preset the room plays (`Rules/RulePresets.h`), empty for the classic as in `MahjongSettings::rulesName`.
         PoolString rules;
+        /// The turn limit asked for the room, one of `kTurnLimitChoices` (`OnlineWire.h`); 0 asks for none, never for the server's own.
+        int turnLimitSeconds = 0;
     };
 
     /// One open room of a list the server sent. A fact the listing does not carry is none.
@@ -46,6 +49,8 @@ namespace BECore::Mahjong {
         Optional<bool> hintsAllowed;
         /// The name of the rule preset, a static text (`OnlineWire.h`); empty when the listing does not say.
         StringView rules;
+        /// The room's turn limit in whole seconds, rounded up (a server's own limit may be any value); 0 is none.
+        int turnLimitSeconds = 0;
     };
 
     /// The last list of open rooms, for the `Rooms` page.
@@ -83,6 +88,8 @@ namespace BECore::Mahjong {
         Optional<bool> hintsAllowed;
         /// The name of the rule preset from the same options, a static text; empty when the lobby does not say.
         StringView rules;
+        /// The turn limit the room runs, as in `OnlineListedRoom`.
+        int turnLimitSeconds = 0;
     };
 
     /// One thing for a screen to say: a key of `config/UIStrings.xml` (`OnlineWords.h`), the code for the one key that names it, and a
@@ -175,6 +182,12 @@ namespace BECore::Mahjong {
 
         [[nodiscard]] const OnlineTable& Table() const {
             return _table;
+        }
+
+        /// This seat's turn time as of the last `Update`. What it says moves its own version only, never `Version()`: a second that
+        /// passes changes no table.
+        [[nodiscard]] const OnlineTurnClock& TurnClock() const {
+            return _turnClock;
         }
 
         /// The latest notice; `serial` 0 before the first.
@@ -288,6 +301,9 @@ namespace BECore::Mahjong {
         int _lobbySeat = -1;
         bool _lobbyHost = false;
         OnlineStage _stage = OnlineStage::Idle;
+        OnlineTurnClock _turnClock;
+        /// The time of the running `Update`.
+        RoomTime _frameTime;
         uint64_t _version = 0;
         OnlineNotice _notice;
         RoomSession _kept;

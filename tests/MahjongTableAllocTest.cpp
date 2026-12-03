@@ -844,6 +844,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
     }
 
+    /// The countdown of a limited room: within one shown second the move line, the loop's wake and the clock allocate nothing.
+    TEST_F(MahjongOnlineTableAllocTest, TheCountdownOfALimitedRoomAllocatesNothingInTheWholeFrame) {
+        constexpr int kTurnSeconds = 30;
+        ASSERT_NO_FATAL_FAILURE(StartRoom(kShortMatchHands, 0, false, {}, kTurnSeconds));
+        ASSERT_TRUE(PlayUntil([&] { return _game->GetSession().GetPhase() == SessionPhase::Playing && !Table().actions.empty(); }, false));
+        const OnlineTurnClock& clock = _game->GetOnline().TurnClock();
+        const Optional<RoomTime> countdown = clock.NextChange();
+        ASSERT_TRUE(countdown.has_value());
+        _world.Advance(std::chrono::duration_cast<std::chrono::milliseconds>(*countdown - _world.Now()));
+        Frame();
+        ASSERT_TRUE(clock.SecondsLeft().has_value());
+        ASSERT_TRUE(OnScreen("Hud", "MoveLine"));
+        ExpectSteadyFrameInBothLanguages();
+        EXPECT_TRUE(clock.SecondsLeft().has_value());
+    }
+
     /// The online screens (`Components/MahjongOnlineComponent`: the pages `Menu`, `Host`, `Join`, `Entry` and `Lobby` of the panel over `Setup`): a page drawn again with nothing
     /// changed makes no string and no list, in either language. The pages are reached as a player reaches them; the lobbies are those of a room on the in-memory hub.
     class MahjongOnlineScreensAllocTest : public MahjongOnlineTableAllocTest {

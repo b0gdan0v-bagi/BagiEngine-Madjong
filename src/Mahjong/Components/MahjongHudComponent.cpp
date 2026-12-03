@@ -182,6 +182,10 @@ namespace BECore::Mahjong {
             return game.GetSession().HandoffPending() ? BackScreen::Cover : BackScreen::None;
         }
 
+        String TimeLeftText(const UIStrings& strings, int seconds) {
+            return Tr(strings, kOnlineTimeLeftKey, {{"n", Format("{}", seconds)}});
+        }
+
         /// Whether the system Back, unlike Escape, is left to the system: the app quits.
         bool LeavesBackToSystem(const MahjongGame& game) {
             return TopBackScreen(game) == BackScreen::Setup && game.NothingToLose();
@@ -301,7 +305,16 @@ namespace BECore::Mahjong {
         if (client->Stage() == OnlineStage::Reconnecting) {
             return OnlineNoticeText(strings, kOnlineReconnectingKey);
         }
-        return _noteKey.empty() ? String() : OnlineNoticeText(strings, _noteKey, _noteArg);
+        // The end screens say the turn time in their own row
+        const bool playing = game.GetSession().GetPhase() == SessionPhase::Playing;
+        const OnlineTurnClock& clock = client->TurnClock();
+        if (playing && clock.SecondsLeft()) {
+            return TimeLeftText(strings, *clock.SecondsLeft());
+        }
+        if (!_noteKey.empty()) {
+            return OnlineNoticeText(strings, _noteKey, _noteArg);
+        }
+        return playing && clock.ComputerMoved() ? Tr(strings, kOnlineComputerMovedKey) : String();
     }
 
     void MahjongHudComponent::OnDraw() {
@@ -336,12 +349,15 @@ namespace BECore::Mahjong {
         }
         const TableSession& session = game->GetSession();
         const UIStrings& strings = CoreManager::GetUIStrings();
-        if (_numbersPublished && _numbersOf == &session && _numbersVersion == session.Version() && _numbersStrings == strings.GetVersion()) {
+        const OnlineClient* room = game->IsOnlineTable() ? game->FindOnline() : nullptr;
+        const uint64_t clockVersion = room != nullptr ? room->TurnClock().Version() : 0;
+        if (_numbersPublished && _numbersOf == &session && _numbersVersion == session.Version() && _numbersStrings == strings.GetVersion() && _numbersClock == clockVersion) {
             return;
         }
         _numbersOf = &session;
         _numbersVersion = session.Version();
         _numbersStrings = strings.GetVersion();
+        _numbersClock = clockVersion;
         _numbersPublished = true;
 
         const Match& match = game->GetMatch();
@@ -584,21 +600,41 @@ namespace BECore::Mahjong {
         ShowScoreLines(static_cast<int>(table.lines.size()));
         const MatchProgress after = NextProgress(MatchProgress{match.HandsPlayed(), match.East()}, settlement.kind, settlement.winner, match.GetSettings());
         vars.Set(Ids::handOverButton, StringView(Tr(strings, IsMatchOver(after.handsPlayed, match.GetSettings()) ? "handover.finish" : "handover.next")));
-        // The plate has one tally row. In a room it is the ready check, so the hand's coach tally is not shown here (the match-over screen
-        // shows the match tally in a room too)
-        String tally;
+        // The plate has one tally row. In a room it is the ready check (`PublishRoomTally`), so the hand's coach tally is not shown here (the
+        // match-over screen shows the match tally in a room too)
         if (room != nullptr) {
-            tally = ReadyText(strings, room->Table());
             SetNextHandDisabled(!CanSendNextHand(*room));
         } else {
             const CoachLedger& coach = game.GetCoach();
             const MoveContext context = game.CoachContext();
-            tally = game.CoachActive() ? FormatCoachTally(strings, coach.HandTallyOf(HandKeyOf(context)), coach.MatchTallyOf(context.startCount)) : String();
+            PublishTallyRow(game.CoachActive() ? FormatCoachTally(strings, coach.HandTallyOf(HandKeyOf(context)), coach.MatchTallyOf(context.startCount)) : String());
             SetNextHandDisabled(false);
         }
-        vars.Set(Ids::handOverCoach, StringView(tally));
-        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HandCoachRow, !tally.empty());
         UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::ReviewHand, game.ReviewOffered());
+    }
+
+    void MahjongHudComponent::PublishRoomTally(const MahjongGame& game) {
+        const OnlineClient* room = game.FindOnline();
+        if (room == nullptr) {
+            return;
+        }
+        const TableSession& session = game.GetSession();
+        const UIStrings& strings = CoreManager::GetUIStrings();
+        const uint64_t clockVersion = room->TurnClock().Version();
+        if (_roomTallyPublished && _roomTallyOf == &session && _roomTallyVersion == session.Version() && _roomTallyStrings == strings.GetVersion() && _roomTallyClock == clockVersion) {
+            return;
+        }
+        _roomTallyOf = &session;
+        _roomTallyVersion = session.Version();
+        _roomTallyStrings = strings.GetVersion();
+        _roomTallyClock = clockVersion;
+        _roomTallyPublished = true;
+        PublishTallyRow(RoomTallyText(strings, *room));
+    }
+
+    void MahjongHudComponent::PublishTallyRow(const String& tally) {
+        CoreManager::GetUIVars().Set(Ids::handOverCoach, StringView(tally));
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HandCoachRow, !tally.empty());
     }
 
     String MahjongHudComponent::ReadyText(const UIStrings& strings, const OnlineTable& table) {
@@ -610,6 +646,21 @@ namespace BECore::Mahjong {
             return {};
         }
         return Tr(strings, "online.table.ready", {{"n", Format("{}", ready)}, {"total", Format("{}", kSeatCount)}});
+    }
+
+    String MahjongHudComponent::RoomTallyText(const UIStrings& strings, const OnlineClient& client) {
+        const OnlineTurnClock& clock = client.TurnClock();
+        const String ready = ReadyText(strings, client.Table());
+        String turn;
+        if (clock.SecondsLeft()) {
+            turn = TimeLeftText(strings, *clock.SecondsLeft());
+        } else if (clock.ComputerMoved()) {
+            turn = Tr(strings, kOnlineComputerMovedKey);
+        }
+        if (turn.empty()) {
+            return ready;
+        }
+        return ready.empty() ? turn : Tr(strings, kOnlineReadyAndKey, {{"ready", ready}, {"text", turn}});
     }
 
     bool MahjongHudComponent::CanSendNextHand(const OnlineClient& client) {
@@ -832,6 +883,11 @@ namespace BECore::Mahjong {
             }
         } else {
             _endScreenPublished = false;
+        }
+        if (handOver && game->IsOnlineTable()) {
+            PublishRoomTally(*game);
+        } else {
+            _roomTallyPublished = false;
         }
         // The score table waits while the table holds it back (a person's claim lost to a mahjong and the flight is on screen); the words
         // above are published at once

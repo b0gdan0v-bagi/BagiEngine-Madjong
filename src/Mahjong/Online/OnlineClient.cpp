@@ -27,6 +27,10 @@ namespace BECore::Mahjong {
             return arg;
         }
 
+        int WholeSecondsUp(std::chrono::milliseconds limit) {
+            return static_cast<int>(std::chrono::ceil<std::chrono::seconds>(limit).count());
+        }
+
         /// The closes after which asking again would get the same answer, so the session is no use any more ("Where it stops" bullet of
         /// `engine/src/Modules/RoomClient/CLAUDE.md`).
         bool EndsTheSession(StringView reason) {
@@ -55,7 +59,8 @@ namespace BECore::Mahjong {
         const StringView rulesName = options.rules.Empty() ? kClassicRulesName : options.rules.ToStringView();
         const Optional<int> rulesCode = RulesCodeOf(rulesName);
         const bool rulesOk = rulesCode && FindRulePreset(rulesName) != nullptr;
-        if (!handsOk || !levelOk || !rulesOk) {
+        const bool turnLimitOk = IsTurnLimitChoice(options.turnLimitSeconds);
+        if (!handsOk || !levelOk || !rulesOk || !turnLimitOk) {
             SetNoticeForCode(ControlErrors::kInvalidParams);
             return false;
         }
@@ -76,7 +81,9 @@ namespace BECore::Mahjong {
         }
         writer.Member(kRulesCodeKey, *rulesCode);
         writer.EndObject();
-        const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, optionsText, options.isPublic));
+        // Sent also when it is 0: the host gets what was picked or a refusal in words, never the server's own limit unasked
+        const std::chrono::milliseconds turnLimit = std::chrono::seconds(options.turnLimitSeconds);
+        const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, optionsText, options.isPublic, turnLimit));
         if (sent) {
             _requesting = true;
             _hosted = options;
@@ -191,7 +198,11 @@ namespace BECore::Mahjong {
         size_t at = 0;
         for (const JsonView item : actions.Items()) {
             if (at++ == index) {
-                return Report(_client.SendAction(item.Raw()));
+                const bool sent = Report(_client.SendAction(item.Raw()));
+                if (sent) {
+                    _turnClock.OnSent();
+                }
+                return sent;
             }
         }
         return false;
@@ -239,8 +250,10 @@ namespace BECore::Mahjong {
     // ---- Frame -------------------------------------------------------------------------------------------------------------------
 
     void OnlineClient::Update(RoomTime now) {
+        _frameTime = now;
         _client.Poll(now);
         HandleEvents();
+        _turnClock.Advance(now, _stage == OnlineStage::Game);
     }
 
     void OnlineClient::Update() {
@@ -311,6 +324,8 @@ namespace BECore::Mahjong {
         if (!_client.HasView()) {
             return true;
         }
+        // The deadline is the envelope's, so it holds for a view that does not read too
+        _turnClock.OnView(_frameTime, _client.GetTurnDeadline());
         const bool viewParsed = _viewTape.Parse(_client.GetViewText()).has_value();
         const JsonView view(_viewTape, 0);
         if (viewParsed && (!view.IsObject() || view.Size() == 0)) {
@@ -350,6 +365,9 @@ namespace BECore::Mahjong {
             SetNoticeForCode(event.code);
             return;
         }
+        if (event.code == RoomErrors::kStaleAction) {
+            _turnClock.OnStale();
+        }
         // The client counts any error as the answer to a request that waits for `joined`
         _requesting = false;
         if (!IsSilentOnlineCode(event.code)) {
@@ -386,6 +404,7 @@ namespace BECore::Mahjong {
             room.hands = options.hands;
             room.level = options.level;
             room.rules = options.rules;
+            room.turnLimitSeconds = WholeSecondsUp(listing.turnLimit);
         }
         _rooms.rooms.resize(count);
         _rooms.loaded = true;
@@ -501,6 +520,7 @@ namespace BECore::Mahjong {
         const RoomOptions options = ReadRoomOptions(source.options);
         _lobby.hintsAllowed = options.hintsAllowed;
         _lobby.rules = options.rules;
+        _lobby.turnLimitSeconds = WholeSecondsUp(source.turnLimit);
         Bump();
     }
 
@@ -545,6 +565,7 @@ namespace BECore::Mahjong {
         _lobbyDirty = false;
         _lobbySeat = -1;
         _lobbyHost = false;
+        _turnClock.Reset();
         Bump();
     }
 

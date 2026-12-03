@@ -437,14 +437,16 @@ namespace BECore::Mahjong {
         /// The time `GetOnline().Update()` reads, for a test; kept until the client exists, then handed to it. Never refused.
         void SetOnlineClock(OnlineClock clock);
 
-        /// The name the player chose (empty: none) and the session to offer `Return` for (`IsValid()` false: none): the one of the `online`
-        /// slot until the client's own moves, then the client's. **The token is a secret**: it is read here to be handed to
-        /// `OnlineClient::Resume` and nowhere else.
+        /// The name the player chose (empty: none), the turn limit they pick for a room they host and the session to offer `Return` for
+        /// (`IsValid()` false: none), the one of the `online` slot until the client's own moves, then the client's. **The token is a
+        /// secret**: it is read here to be handed to `OnlineClient::Resume` and nowhere else.
         const OnlineValues& StoredOnline() const {
             return _storedOnline;
         }
         /// Remembers the player's name; saved by `FlushSave()` when it differs.
         void SetOnlineName(StringView name);
+        /// Remembers the `Host` form's pick, one of `kTurnLimitChoices` (another value changes nothing); saved the same way.
+        void SetOnlineTurnLimit(int seconds);
 
         /// The language of the words, an id of `config/UIStrings.xml`.
         PoolString GetLanguage() const {
@@ -613,7 +615,7 @@ namespace BECore::Mahjong {
         OnlineClock _onlineClock;  // until the client exists
         OnlineValues _storedOnline;
         uint32_t _seenSessionRevision = 0;  // of the client, when `_storedOnline.session` last took its session
-        bool _onlineDirty = false;          // the name or the session moved since the slot was written
+        bool _onlineDirty = false;          // the name, the session or the turn limit moved since the slot was written
         TableSession _session{_match};      // after _match: it keeps a reference
         CoachLedger _coach;                 // after _session, which holds a pointer to it (the destructor lets it go)
         CoachLedger _roomCoach;             // the ledger of a room's table: nobody observes the display session, the table component feeds it

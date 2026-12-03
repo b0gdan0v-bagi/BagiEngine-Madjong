@@ -420,6 +420,13 @@ namespace BECore::Mahjong {
         }
     }
 
+    void MahjongGame::SetOnlineTurnLimit(int seconds) {
+        if (IsTurnLimitChoice(seconds) && _storedOnline.turnLimitSeconds != seconds) {
+            _storedOnline.turnLimitSeconds = seconds;
+            _onlineDirty = true;
+        }
+    }
+
     void MahjongGame::ApplySavedOnline() {
         const std::expected<OnlineValues, SaveProblem> loaded = _store.LoadOnline();
         if (!loaded) {
@@ -649,10 +656,10 @@ namespace BECore::Mahjong {
         }
         if (_onlineDirty) {
             _onlineDirty = false;  // a failed write is one warning and is not retried until something changes
-            if (_storedOnline.name.empty() && !_storedOnline.session.IsValid()) {
+            if (_storedOnline.name.empty() && !_storedOnline.session.IsValid() && _storedOnline.turnLimitSeconds == kDefaultTurnLimitSeconds) {
                 _store.ClearOnline();
             } else {
-                _store.SaveOnline(MakeOnlineSave(_storedOnline.name, _storedOnline.session));
+                _store.SaveOnline(MakeOnlineSave(_storedOnline.name, _storedOnline.session, _storedOnline.turnLimitSeconds));
             }
         }
     }

@@ -36,13 +36,15 @@ namespace BECore::Mahjong {
      *        feeds the other. Every callback runs on the main thread (scene and clipboard events). The panel as a whole: `src/Mahjong/Online/CLAUDE.md`, "The screens".
      *
      * **Frame.** Every `SceneUpdateEvent` of the active game, whether or not the panel is open, calls `OnlineClient::Update()`, `MahjongGame::SyncOnlineTable()`
-     * (which closes the panel when the room's table goes live) and `OnlineScreens::Sync`, so a room is kept alive and a reconnect runs behind the table.
+     * (which closes the panel when the room's table goes live) and `OnlineScreens::Sync`, so a room is kept alive and a reconnect runs behind the table. While the
+     * own turn time is counted down it also asks the loop for a frame at the next second to show (`OnlineTurnClock::NextChange`).
      *
      * **Open.** `MahjongGame::IsOnlineOpen()` owns the state; this component opens and closes the pages after it. `OnlineClose` hides the panel and leaves the room as it
      * is. `Online` is hidden while `OnlineEntry` is up: the second has a dim of its own.
      *
      * **Input.** Each action asks `OnlineScreens` again what is on offer, so a stale click does nothing. A key held with Ctrl or Cmd types nothing (the paste shortcut
-     * reaches here as a `v`). The name the player typed goes to `MahjongGame::SetOnlineName` once they leave the field or send a form.
+     * reaches here as a `v`). The name the player typed goes to `MahjongGame::SetOnlineName` once they leave the field or send a form, a
+     * picked turn time to `SetOnlineTurnLimit` at once.
      *
      * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). The component keeps a Back
      * handler on the stack only while the panel or the nickname pad is up, as of the last draw.
@@ -114,7 +116,7 @@ namespace BECore::Mahjong {
         void SetPadRow(size_t row, bool visible);
 
         /// The elements the pages show among themselves (`Item` in the source file).
-        static constexpr size_t kItemCount = 48;
+        static constexpr size_t kItemCount = 49;
 
         OnlineScreens _screens;
         /// Shared with a pending read of the clipboard, which answers nothing once the component cleared `alive`.

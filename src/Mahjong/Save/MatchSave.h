@@ -4,6 +4,7 @@
 #include <BECore/Save/SaveGame.h>
 #include <BECore/Tutorial/TutorialProgress.h>
 #include <Mahjong/Game/MatchLog.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
 #include <RoomClient/RoomClient.h>
@@ -93,7 +94,8 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief The player's name and the session of the room they may come back to (`src/Mahjong/Online/OnlineClient.h`).
+     * @brief The player's name, the session of the room they may come back to (`src/Mahjong/Online/OnlineClient.h`) and the turn limit
+     * they pick for a room they host.
      *
      * **The session holds the token, a secret**: the slot is a plain file like the others (`src/Mahjong/Save/CLAUDE.md`) and the token
      * goes nowhere else, never into a log line or a message. Adding a field needs no version.
@@ -105,9 +107,11 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD String name;
         /// The JSON text of `SessionToText`; empty when no room is kept
         BE_REFLECT_FIELD String session;
+        /// The `Host` form's turn limit in seconds, one of `kTurnLimitChoices`; a file without it holds the default
+        BE_REFLECT_FIELD int32_t turnLimitSeconds = kDefaultTurnLimitSeconds;
 
         bool operator==(const MahjongOnlineSave& other) const {
-            return name == other.name && session == other.session;
+            return name == other.name && session == other.session && turnLimitSeconds == other.turnLimitSeconds;
         }
     };
 
@@ -122,6 +126,7 @@ namespace BECore::Mahjong {
     struct OnlineValues {
         String name;
         RoomSession session;
+        int turnLimitSeconds = kDefaultTurnLimitSeconds;
     };
 
     /// `MahjongPrefsSave`, checked.
@@ -170,10 +175,10 @@ namespace BECore::Mahjong {
     [[nodiscard]] std::expected<PrefsValues, String> ReadPrefs(const MahjongPrefsSave& prefs);
 
     /// An invalid @p session keeps no room.
-    [[nodiscard]] MahjongOnlineSave MakeOnlineSave(StringView name, const RoomSession& session);
+    [[nodiscard]] MahjongOnlineSave MakeOnlineSave(StringView name, const RoomSession& session, int turnLimitSeconds = kDefaultTurnLimitSeconds);
 
     /// The values, or the first thing wrong (a name `SanitizePlayerName` refuses, a session `SessionFromView` refuses). The error never
-    /// repeats the token.
+    /// repeats the token. A turn limit that is no choice is the default: it never costs the slot, which holds the session.
     [[nodiscard]] std::expected<OnlineValues, String> ReadOnline(const MahjongOnlineSave& save);
 
     /**

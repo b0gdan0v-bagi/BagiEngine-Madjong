@@ -51,6 +51,7 @@ namespace BECore::Mahjong {
         {RoomErrors::kBadName, "online.error.badName"},
         {RoomErrors::kBadToken, "online.error.roomGone"},
         {RoomErrors::kTooManyRooms, "online.error.busy"},
+        {RoomErrors::kTurnLimitRefused, "online.error.turnLimit"},
         {RoomErrors::kInternalError, "online.error.server"},
         // the game
         {ControlErrors::kInvalidParams, "online.error.server"},
@@ -98,6 +99,14 @@ namespace BECore::Mahjong {
     inline constexpr StringView kOnlineLobbyHintsOffKey = "online.lobby.hintsOff";
     /// A line of the lobby with the room's rules before it: `{rules}` is the preset's word, `{text}` the line as it reads without.
     inline constexpr StringView kOnlineLobbyRulesKey = "online.lobby.rules";
+    /// The same with the room's turn time before it: `{n}` the seconds, `{text}` the line as it reads without.
+    inline constexpr StringView kOnlineLobbyTurnLimitKey = "online.lobby.turnLimit";
+
+    /// The own turn time at the table of a limited room: `{n}` the seconds left.
+    inline constexpr StringView kOnlineTimeLeftKey = "online.table.timeLeft";
+    inline constexpr StringView kOnlineComputerMovedKey = "online.table.computerMoved";
+    /// The ready check's count and one of the two lines above in the one row of the end screen: `{ready}` and `{text}`.
+    inline constexpr StringView kOnlineReadyAndKey = "online.table.readyAnd";
 
     inline constexpr StringView kOnlineCopyKey = "online.copy";
     inline constexpr StringView kOnlineCopiedKey = "online.copied";
@@ -110,35 +119,19 @@ namespace BECore::Mahjong {
 
     /// Every fixed key above; a fixed key added above is added here: `MahjongOnlineWords` fails by name when it is not.
     inline constexpr StringView kFixedOnlineKeys[] = {
-        kOnlineUnknownKey,
-        kOnlineViewFormatKey,
-        kOnlineBadViewKey,
-        kOnlineRulesKey,
-        kOnlineConnectingKey,
-        kOnlineReconnectingKey,
-        kOnlineBrowsingKey,
-        kOnlineNoRoomsKey,
-        kOnlineLobbyHintsAllowedKey,
-        kOnlineWaitHostKey,
-        kOnlineWaitHostHintsAllowedKey,
-        kOnlineWaitHostHintsOffKey,
-        kOnlineLobbyHintsOffKey,
-        kOnlineLobbyRulesKey,
-        kOnlineCopyKey,
-        kOnlineCopiedKey,
-        kOnlineCopyFailedKey,
-        kOnlinePasteKey,
-        kOnlinePasteNotCodeKey,
-        kOnlinePasteEmptyKey,
+        kOnlineUnknownKey,       kOnlineViewFormatKey, kOnlineBadViewKey,           kOnlineRulesKey,    kOnlineConnectingKey,           kOnlineReconnectingKey,
+        kOnlineBrowsingKey,      kOnlineNoRoomsKey,    kOnlineLobbyHintsAllowedKey, kOnlineWaitHostKey, kOnlineWaitHostHintsAllowedKey, kOnlineWaitHostHintsOffKey,
+        kOnlineLobbyHintsOffKey, kOnlineLobbyRulesKey, kOnlineLobbyTurnLimitKey,    kOnlineTimeLeftKey, kOnlineComputerMovedKey,        kOnlineReadyAndKey,
+        kOnlineCopyKey,          kOnlineCopiedKey,     kOnlineCopyFailedKey,        kOnlinePasteKey,    kOnlinePasteNotCodeKey,         kOnlinePasteEmptyKey,
         kOnlinePasteRefusedKey,
     };
 
     /// Only `online.error.unknown` has a placeholder, filled with @p arg.
     [[nodiscard]] String OnlineNoticeText(const UIStrings& strings, StringView key, StringView arg = {});
 
-    /// @p text, a line of the lobby, with the rules of the room: @p rules is the preset's name, empty when the lobby does not say, which
-    /// leaves the line as it is.
-    [[nodiscard]] String OnlineLobbyLine(const UIStrings& strings, StringView rules, StringView text);
+    /// @p text, a line of the lobby, with the room's rules and then its turn time before it: @p rules is the preset's name, empty when the
+    /// lobby does not say; @p turnLimitSeconds is 0 for a room without a limit. A part the room has not leaves no trace.
+    [[nodiscard]] String OnlineLobbyLine(const UIStrings& strings, StringView rules, int turnLimitSeconds, StringView text);
 
     /**
      * @brief What a lobby seat says about its occupant: "Empty", "Computer", the name of a person, "{name} (you)", "{name} (away)".

@@ -69,11 +69,8 @@ namespace BECore::Mahjong::Tests {
             {"Options", "with the rows of the upload", "phone 780x300 @2.6 notch"},
             {"Options", "with the rows of the upload", "phone 915x330 @2.6"},
             {"Options", "with the rows of the upload", "phone 915x330 @2.6 side insets"},
-            {"Online", "host", "phone 780x300 @2.6"},
             {"Online", "host", "phone 780x300 @2.6 notch"},
-            {"Online", "the lobby of the host", "phone 780x300 @2.6"},
             {"Online", "the lobby of the host", "phone 780x300 @2.6 notch"},
-            {"Online", "the lobby of the host", "phone 915x330 @2.6 side insets"},
             // The Russian words alone push the name pad over
             {"OnlineEntry", "the name", "phone 780x300 @2.6"},
             {"OnlineEntry", "the name", "phone 780x300 @2.6 notch"},

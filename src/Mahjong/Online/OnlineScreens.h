@@ -147,6 +147,9 @@ namespace BECore::Mahjong {
         /// The name an earlier run stored; one the field cannot hold changes nothing.
         void SetStoredName(StringView name);
 
+        /// The turn limit the game remembers for the `Host` form; a value that is no choice (`kTurnLimitChoices`) changes nothing.
+        void SetStoredTurnLimit(int seconds);
+
         /// The rule preset the `Host` form offers until the player picks one there; a name no shipped preset has changes nothing.
         void SetDefaultRules(StringView preset);
 
@@ -186,6 +189,8 @@ namespace BECore::Mahjong {
         bool SetHintsAllowed(bool allowed);
         /// Listed on the `Rooms` page of others, or joined by its code only (the default).
         bool SetPublic(bool isPublic);
+        /// One of `kTurnLimitChoices`, in seconds (0: no limit). A form starts at `kDefaultTurnLimitSeconds`.
+        bool SetTurnLimit(int seconds);
         /// The name of a shipped rule preset. The pick is the form's from here on, whatever `SetDefaultRules` says later.
         bool SetRules(StringView preset);
 
