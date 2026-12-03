@@ -1,4 +1,5 @@
 #include <BECore/GameManager/CoreManager.h>
+#include <BECore/Reflection/DataAccessor.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <gtest/gtest.h>
@@ -118,6 +119,54 @@ namespace BECore::Mahjong::Tests {
         game->SetOnlineName("");
         game->FlushSave();
         EXPECT_FALSE(PathExists(folder / kOnlineFile));
+    }
+
+    TEST_F(MahjongOnlineSaveTest, ATurnTimeThatIsNotTheDefaultIsKeptAndKeepsTheSlotByItself) {
+        {
+            IntrusivePtr<MahjongGame> game = StartedGame();
+            EXPECT_EQ(game->StoredOnline().turnLimitSeconds, kDefaultTurnLimitSeconds);
+            game->SetOnlineTurnLimit(45);  // not offered
+            game->FlushSave();
+            EXPECT_FALSE(PathExists(folder / kOnlineFile));
+            game->SetOnlineTurnLimit(0);
+            game->FlushSave();
+            const std::expected<OnlineValues, SaveProblem> kept = Slot();
+            ASSERT_TRUE(kept.has_value());
+            EXPECT_EQ(kept->turnLimitSeconds, 0);
+            EXPECT_TRUE(kept->name.empty());
+            game->Stop();
+        }
+
+        IntrusivePtr<MahjongGame> again = StartedGame();
+        EXPECT_EQ(again->StoredOnline().turnLimitSeconds, 0);
+        again->SetOnlineTurnLimit(kDefaultTurnLimitSeconds);
+        again->FlushSave();
+        EXPECT_FALSE(PathExists(folder / kOnlineFile)) << "the default is nothing to keep";
+    }
+
+    TEST_F(MahjongOnlineSaveTest, ASlotWithoutATurnTimeOrWithOneNobodyOffersReadsTheDefaultAndKeepsTheSession) {
+        const MahjongOnlineSave kept = MakeOnlineSave("Ann", SomeSession(), 45);
+        WriteSlot(kept);
+        std::expected<OnlineValues, SaveProblem> loaded = Slot();
+        ASSERT_TRUE(loaded.has_value());
+        EXPECT_EQ(loaded->turnLimitSeconds, kDefaultTurnLimitSeconds);
+        EXPECT_TRUE(loaded->session.token == SomeSession().token);
+
+        // The slot as a build without the choice wrote it
+        {
+            SaveGameService service(CoreManager::GetFileSystem());
+            ASSERT_TRUE(service.Initialize(folder));
+            const FunctionRef<void(ISerializer&)> writeOlder = [&kept](ISerializer& serializer) {
+                Ser::Save(serializer, kept.name, "name");
+                Ser::Save(serializer, kept.session, "session");
+            };
+            ASSERT_TRUE(service.Save(kOnlineSlot, kMahjongSaveSchema, writeOlder).has_value());
+        }
+        loaded = Slot();
+        ASSERT_TRUE(loaded.has_value());
+        EXPECT_EQ(loaded->turnLimitSeconds, kDefaultTurnLimitSeconds);
+        EXPECT_EQ(loaded->name, "Ann");
+        EXPECT_TRUE(loaded->session.token == SomeSession().token);
     }
 
     TEST_F(MahjongOnlineSaveTest, TheSameFlushWritesNothingTwice) {

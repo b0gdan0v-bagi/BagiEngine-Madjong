@@ -178,8 +178,9 @@ namespace BECore::Mahjong {
         return values;
     }
 
-    MahjongOnlineSave MakeOnlineSave(StringView name, const RoomSession& session) {
+    MahjongOnlineSave MakeOnlineSave(StringView name, const RoomSession& session, int turnLimitSeconds) {
         MahjongOnlineSave save;
+        save.turnLimitSeconds = turnLimitSeconds;
         save.name.assign(name.data(), name.size());
         if (session.IsValid()) {
             save.session = SessionToText(session);
@@ -189,6 +190,9 @@ namespace BECore::Mahjong {
 
     std::expected<OnlineValues, String> ReadOnline(const MahjongOnlineSave& save) {
         OnlineValues values;
+        if (IsTurnLimitChoice(save.turnLimitSeconds)) {
+            values.turnLimitSeconds = save.turnLimitSeconds;
+        }
         if (!save.name.empty()) {
             if (!SanitizePlayerName(save.name)) {
                 return std::unexpected(String("the name is not one a room accepts"));

@@ -202,7 +202,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
         EXPECT_TRUE(ItemShown(kOnline, "OnlineTitleHost"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineTitleMenu"));
-        for (const char* name : {"OnlineNameRow", "OnlineHandsRow", "OnlineLevelRow", "OnlineHintsRow", "OnlineButtons", "OnlineCreate"}) {
+        for (const char* name : {"OnlineNameRow", "OnlineHandsRow", "OnlineLevelRow", "OnlineHintsRow", "OnlineTurnRow", "OnlineButtons", "OnlineCreate"}) {
             EXPECT_TRUE(ItemShown(kOnline, name)) << name;
         }
         for (const char* name : {"OnlineCodeRow", "OnlineEnter", "OnlineStart", "OnlineLeave", "OnlineSeatRow0"}) {
@@ -222,6 +222,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ItemShown(kOnline, "OnlineEnter"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineHandsRow"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineHintsRow"));
+        EXPECT_FALSE(ItemShown(kOnline, "OnlineTurnRow"));
         EXPECT_EQ(Var("onlineCode"), "");
         EXPECT_EQ(Var("onlineName"), "Player");
 
@@ -254,6 +255,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Var("onlineHints"), "allowed");
         Act("MahjongOnlineHints", "off");
         EXPECT_EQ(Var("onlineHints"), "off");
+
+        EXPECT_EQ(Var("onlineTurn"), "60");
+        EXPECT_TRUE(Require(Element(kOnline, "OnlineTurn60")).selected);
+        Act("MahjongOnlineTurn", "30");
+        Act("MahjongOnlineTurn", "45");  // not offered
+        Act("MahjongOnlineTurn", "none");
+        EXPECT_EQ(Var("onlineTurn"), "30");
+        EXPECT_TRUE(Require(Element(kOnline, "OnlineTurn30")).selected);
+        EXPECT_FALSE(Require(Element(kOnline, "OnlineTurn60")).selected);
+        EXPECT_EQ(_game->StoredOnline().turnLimitSeconds, 30) << "the pick is the game's at once";
     }
 
     TEST_F(MahjongOnlineSceneTest, TheNameIsTypedOnThePadAndOnTheKeyboardAndKeptByTheGame) {
@@ -854,6 +865,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(CanvasShown(kOnline));
         EXPECT_FALSE(Screens().IsOpen());
         ExpectJudgedClean(_world.Judge());
+    }
+
+    TEST_F(MahjongOnlineRoomTest, TheRoomOfTheFormHasThePickedTurnTimeAndAFormAfterARestartOffersIt) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
+        Act("MahjongOnlineTurn", "30");
+        ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
+        ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }));
+        EXPECT_EQ(_game->GetOnline().Lobby().turnLimitSeconds, 30);
+
+        ASSERT_NO_FATAL_FAILURE(RestartTheGame());
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
+        EXPECT_EQ(Var("onlineTurn"), "30");
     }
 
     TEST_F(MahjongOnlineRoomTest, TheLobbyTakesBackAndGivesUpNoSeat) {

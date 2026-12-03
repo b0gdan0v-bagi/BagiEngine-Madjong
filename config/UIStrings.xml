@@ -464,6 +464,10 @@
         <string key="online.field.code" text="Code"/>
         <string key="online.field.level" text="Level"/>
         <string key="online.field.hints" text="Hints"/>
+        <string key="online.field.turnLimit" text="Turn time"/>
+        <string key="online.turnLimit.none" text="No limit"/>
+        <string key="online.turnLimit.s30" text="30 s"/>
+        <string key="online.turnLimit.s60" text="60 s"/>
         <string key="online.hints.allowed" text="Allowed"/>
         <string key="online.hints.off" text="Not allowed"/>
         <string key="online.lobby.hintsAllowed" text="Hints and the coach are allowed in this room"/>
@@ -970,6 +974,10 @@
         <string key="online.field.code" text="Код"/>
         <string key="online.field.level" text="Уровень"/>
         <string key="online.field.hints" text="Помощь"/>
+        <string key="online.field.turnLimit" text="Время"/>
+        <string key="online.turnLimit.none" text="Без лимита"/>
+        <string key="online.turnLimit.s30" text="30 с"/>
+        <string key="online.turnLimit.s60" text="60 с"/>
         <string key="online.hints.allowed" text="Можно"/>
         <string key="online.hints.off" text="Нельзя"/>
         <string key="online.lobby.hintsAllowed" text="В комнате разрешены советы и тренер"/>

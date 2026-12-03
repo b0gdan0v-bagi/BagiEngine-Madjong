@@ -42,7 +42,8 @@ namespace BECore::Mahjong {
      * is. `Online` is hidden while `OnlineEntry` is up: the second has a dim of its own.
      *
      * **Input.** Each action asks `OnlineScreens` again what is on offer, so a stale click does nothing. A key held with Ctrl or Cmd types nothing (the paste shortcut
-     * reaches here as a `v`). The name the player typed goes to `MahjongGame::SetOnlineName` once they leave the field or send a form.
+     * reaches here as a `v`). The name the player typed goes to `MahjongGame::SetOnlineName` once they leave the field or send a form, a
+     * picked turn time to `SetOnlineTurnLimit` at once.
      *
      * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). The component keeps a Back
      * handler on the stack only while the panel or the nickname pad is up, as of the last draw.
@@ -114,7 +115,7 @@ namespace BECore::Mahjong {
         void SetPadRow(size_t row, bool visible);
 
         /// The elements the pages show among themselves (`Item` in the source file).
-        static constexpr size_t kItemCount = 48;
+        static constexpr size_t kItemCount = 49;
 
         OnlineScreens _screens;
         /// Shared with a pending read of the clipboard, which answers nothing once the component cleared `alive`.

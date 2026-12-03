@@ -36,6 +36,7 @@ namespace BECore::Mahjong {
             static constexpr auto onlineLevel = "onlineLevel"_intern;
             static constexpr auto onlineOpen = "onlineOpen"_intern;
             static constexpr auto onlineHints = "onlineHints"_intern;
+            static constexpr auto onlineTurn = "onlineTurn"_intern;
             static constexpr auto onlineRules = "onlineRules"_intern;
             static constexpr auto onlineRulesLine = "onlineRulesLine"_intern;
             static constexpr auto onlineHostLine = "onlineHostLine"_intern;
@@ -56,6 +57,7 @@ namespace BECore::Mahjong {
         constexpr StringView kHandsAction = "MahjongOnlineHands";
         constexpr StringView kLevelAction = "MahjongOnlineLevel";
         constexpr StringView kHintsAction = "MahjongOnlineHints";
+        constexpr StringView kTurnAction = "MahjongOnlineTurn";
         constexpr StringView kRulesAction = "MahjongOnlineRules";
         constexpr StringView kCreateAction = "MahjongOnlineCreate";
         constexpr StringView kEnterAction = "MahjongOnlineEnter";
@@ -137,6 +139,7 @@ namespace BECore::Mahjong {
             RoomsBack,
             Rules,
             RulesLine,
+            TurnRow,
             ItemCount
         };
 
@@ -146,7 +149,7 @@ namespace BECore::Mahjong {
             "OnlineSeatRow2",   "OnlineSeatRow3",   "OnlineSit0",      "OnlineSit1",       "OnlineSit2",       "OnlineSit3",           "OnlineGap",      "OnlineButtons",  "OnlineCreate",
             "OnlineEnter",      "OnlineStart",      "OnlineLeave",     "EntryCaptionName", "EntryCaptionCode", "EntryCaptionNickname", "OnlineCopy",     "EntryPaste",     "EntryNote",
             "OnlineTitleRooms", "OnlineMenuRooms",  "OnlineOpenRow",   "OnlineRoomRow0",   "OnlineRoomRow1",   "OnlineRoomRow2",       "OnlineRefresh",  "OnlineMore",     "OnlineRoomsHost",
-            "OnlineRoomsBack",  "OnlineRules",      "OnlineRulesLine",
+            "OnlineRoomsBack",  "OnlineRules",      "OnlineRulesLine", "OnlineTurnRow",
         };
         static_assert(sizeof(kItemNames) / sizeof(kItemNames[0]) == ItemCount, "one name per item");
 
@@ -313,6 +316,7 @@ namespace BECore::Mahjong {
             _screens.SetStoredName(stored.name);
         }
         _screens.SetStoredRoom(stored.session.IsValid() ? StringView(stored.session.room) : StringView());
+        _screens.SetStoredTurnLimit(stored.turnLimitSeconds);
         _screens.SetDefaultRules(ShownRules(game));
         _screens.Open(game.GetOnline(), game.TakeRoomEndNotice());
         _screens.Refresh(strings);
@@ -480,6 +484,11 @@ namespace BECore::Mahjong {
         } else if (action == kHintsAction) {
             if (value == kHintsAllowedValue || value == kHintsOffValue) {
                 _screens.SetHintsAllowed(value == kHintsAllowedValue);
+            }
+        } else if (action == kTurnAction) {
+            // The screens take a choice on the `Host` page only, and only what they took is remembered
+            if (const Optional<size_t> seconds = ParseIndex(value); seconds && std::in_range<int>(*seconds) && _screens.SetTurnLimit(static_cast<int>(*seconds))) {
+                game->SetOnlineTurnLimit(static_cast<int>(*seconds));
             }
         } else if (action == kRulesAction) {
             _screens.SetRules(value);
@@ -675,6 +684,7 @@ namespace BECore::Mahjong {
         vars.Set(Ids::onlineLevel, _screens.Options().level);
         vars.Set(Ids::onlineOpen, _screens.Options().isPublic ? kOpenValue : kCodeValue);
         vars.Set(Ids::onlineHints, _screens.Options().hintsAllowed ? kHintsAllowedValue : kHintsOffValue);
+        vars.Set(Ids::onlineTurn, _screens.Options().turnLimitSeconds);
         const StringView formRules = _screens.Options().rules.Empty() ? kClassicRulesName : _screens.Options().rules.ToStringView();
         vars.Set(Ids::onlineRules, formRules);
         vars.Set(Ids::onlineRulesLine, StringView(RulePresetLine(strings, formRules)));
@@ -716,6 +726,7 @@ namespace BECore::Mahjong {
         SetItem(LevelRow, host);
         SetItem(HintsRow, host);
         SetItem(OpenRow, host);
+        SetItem(TurnRow, host);
 
         const bool notice = !_screens.NoticeKey().empty();
         const bool status = !notice && !_screens.StatusKey().empty();

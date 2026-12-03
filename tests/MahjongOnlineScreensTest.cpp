@@ -212,6 +212,33 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(host.Client().Table().hintsAllowed);
     }
 
+    TEST(MahjongOnlineScreens, TheTurnTimeIsPickedOnTheHostFormOnlyAndTheRoomOfTheFormHasIt) {
+        MahjongHubWorld world;
+        Person host(world);
+        host.screens.Open(host.Client());
+        EXPECT_FALSE(host.screens.SetTurnLimit(30)) << "the Menu has no such choice";
+        ASSERT_TRUE(host.screens.ShowJoin());
+        EXPECT_FALSE(host.screens.SetTurnLimit(30)) << "nor has the Join form";
+        ASSERT_TRUE(host.screens.Back(host.Client()));
+        ASSERT_TRUE(host.screens.ShowHost());
+        EXPECT_EQ(host.screens.Options().turnLimitSeconds, kDefaultTurnLimitSeconds);
+
+        EXPECT_FALSE(host.screens.SetTurnLimit(45)) << "not offered";
+        host.screens.SetStoredTurnLimit(45);
+        EXPECT_EQ(host.screens.Options().turnLimitSeconds, kDefaultTurnLimitSeconds);
+        const uint64_t before = host.screens.Version();
+        EXPECT_TRUE(host.screens.SetTurnLimit(kDefaultTurnLimitSeconds));
+        EXPECT_EQ(host.screens.Version(), before) << "the same choice changes nothing";
+        host.screens.SetStoredTurnLimit(0);
+        EXPECT_EQ(host.screens.Options().turnLimitSeconds, 0);
+        EXPECT_TRUE(host.screens.SetTurnLimit(30));
+        EXPECT_GT(host.screens.Version(), before);
+
+        ASSERT_TRUE(host.screens.Create(host.Client(), kUrl));
+        ASSERT_TRUE(RunUntil(world, {&host}, [&] { return InStage(host, OnlineStage::Lobby); }));
+        EXPECT_EQ(host.Client().Lobby().turnLimitSeconds, 30);
+    }
+
     TEST(MahjongOnlineScreens, JoinByCodeWithANameAndALowerCaseCodeSeatsThePlayer) {
         MahjongHubWorld world;
         Person host(world);
