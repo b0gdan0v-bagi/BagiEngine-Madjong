@@ -2299,3 +2299,26 @@ $A --focus=normal,$P,$Q --others=random --first=80000000 --seeds=3800 --jobs=0  
 2. Wins %, the speed and Q against random seats are reported, not gates (the criterion is points a hand, owner 2026-12-01).
 3. No range is replayed and no knob changed after a number. There is no pooled reading: a candidate that misses one range does not pass.
 4. A pass moves no level in this entry: which levels take a candidate is the owner's decision.
+
+### The judged runs: incomplete, no verdict yet
+
+**Which machine plays which run** (the rule, the ranges, the cells and N are as written above). The two decision runs and P's
+confirmation were played on the Mac of the exploration (Apple M4 Pro, 14 logical cores shared with other sessions, 85 to 108 minutes
+each), the arena of the commit `f20a430`. On 2026-12-03, while P's confirmation ran, the rest moved to the owner's Windows PC: Q's
+confirmation, the run against random seats, and the shares per plan (`ArenaPlanSearchShareTest`, set to P and to 30000 seeds of the
+decision range in the commit `79b42a3`, whose arena sources and config are those of `f20a430`). **Their numbers are not in yet.**
+The speed run (`$A --focus=6,$P,8,$Q --others=normal --first=4000 --seeds=300 --jobs=1 --time`) was started on the Mac, stopped when
+other heavy work began there, and its output discarded: it is still to be run.
+
+Three Normal seats, 19 000 seeds, 76 000 hands a player; the paired columns are the candidate against its reference:
+
+| Run | Machine | Seeds | Reference, points over Normal / wins % | Candidate, points over Normal / wins % | Paired, points a hand | Paired, wins % |
+|-----|---------|-------|----------------------------------------|----------------------------------------|-----------------------|----------------|
+| P, decision | Mac | 80 000 000 .. 80 018 999 | level 6: +6.43 +- 1.04 / 20.38 | +8.82 +- 1.11 / 21.49 | +2.40 +- 0.98, significant | +1.11 +- 0.23 |
+| P, confirmation | Mac | 90 000 000 .. 90 018 999 | level 6: +7.08 +- 1.06 / 20.51 | +9.14 +- 1.13 / 21.55 | +2.06 +- 1.01, significant | +1.04 +- 0.23 |
+| Q, decision | Mac | 80 000 000 .. 80 018 999 | level 8: +9.48 +- 1.05 / 22.02 | +10.71 +- 1.16 / 20.91 | +1.24 +- 0.97, significant | -1.10 +- 0.22 |
+| Q, confirmation | Windows PC | 90 000 000 .. 90 018 999 | not in yet | | | |
+| against random seats | Windows PC | 80 000 000 .. 80 003 799 | not in yet | | | |
+| shares per plan | Windows PC | 80 000 000 .. 80 029 999 | not in yet | | | |
+
+Neither candidate has passed or failed by these rows: P also needs the run against random seats, Q its confirmation.
