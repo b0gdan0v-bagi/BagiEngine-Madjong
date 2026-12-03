@@ -405,8 +405,9 @@ namespace BECore::Mahjong {
         /// offer would return at every visit), until the offer is answered or the guided hand begun, and never once that `Setup` closed.
         [[nodiscard]] bool IsTutorialOfferDue() const;
 
-        /// The numbers of the matches of one person against computers on this machine (`Save/PlayerStats.h`; what counts:
-        /// `src/Mahjong/CLAUDE.md`, "Statistics"). `Start()` reads them from their slot, `FlushSave()` writes them when they moved.
+        /// The numbers of the matches of one person against computers on this machine and, apart from them, of online matches as this
+        /// device's seat saw them (`Save/PlayerStats.h`; what counts: `src/Mahjong/CLAUDE.md`, "Statistics"). `Start()` reads them from
+        /// their slot, `FlushSave()` writes them when they moved.
         [[nodiscard]] const MahjongStatsSave& GetStats() const {
             return _stats;
         }
@@ -414,7 +415,7 @@ namespace BECore::Mahjong {
         [[nodiscard]] uint64_t StatsVersion() const {
             return _statsVersion;
         }
-        /// Erases the numbers and the recent matches; the match in progress goes on being counted.
+        /// Erases the numbers and the recent matches, local and online; the match in progress goes on being counted.
         void ResetStats();
         /// The match in progress is counted no further, neither a later hand nor its end; the counted hands stay. Whatever changes the
         /// match from outside the table (the control API, a cheat) calls it before it acts.
@@ -558,6 +559,8 @@ namespace BECore::Mahjong {
         void FollowStats(const MatchLogEvent& event);
         void CountStatsHand();
         void CountStatsMatch();
+        /// The finished hand on the room's table, and the match once it is `match_over`, go into the online numbers, each once.
+        void CountOnlineStats();
         /// The first person of the local session, the only one of a match that counts; `kNoSeat` with none.
         [[nodiscard]] Seat StatsPerson() const;
         [[nodiscard]] String StatsDate();
