@@ -1,5 +1,7 @@
 #include <BECore/File/File.h>
+#include <BECore/Scene/Components/ParticleEmitterComponent.h>
 #include <Common/ContentFilesCheck.h>
+#include <Mahjong/Table/TableBursts.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TileHover.h>
 #include <iterator>
@@ -19,10 +21,10 @@ namespace BECore::Mahjong::Tests {
 
         /// The nodes of `MahjongScene` in scene order, which is the order of the references, the draw order and the input order.
         constexpr SceneNode kSceneNodes[] = {
-            {"Table", 0},    {"Hints", 5},         {"HintsButton", 6},      {"Actions", 10},   {"ActionsCompact", 10}, {"Hud", 10},      {"SeatPlates", 10},     {"CenterPanel", 10},
-            {"HudMenu", 10}, {"HintsWhy", 11},     {"Practice", 11},        {"TileHover", 12}, {"Handoff", 20},        {"HandOver", 25}, {"HandOverAction", 26}, {"MatchOver", 25},
-            {"Setup", 30},   {"Options", 31},      {"Stats", 31},           {"Online", 32},    {"OnlineEntry", 33},    {"Consent", 34},  {"Rules", 35},          {"RulesAction", 36},
-            {"Review", 37},  {"ReviewAction", 38}, {"TutorialScreen", 100},
+            {"Table", 0},        {"Hints", 5},           {"HintsButton", 6}, {"Bursts", 7},       {"Actions", 10},  {"ActionsCompact", 10}, {"Hud", 10},
+            {"SeatPlates", 10},  {"CenterPanel", 10},    {"HudMenu", 10},    {"HintsWhy", 11},    {"Practice", 11}, {"TileHover", 12},      {"Handoff", 20},
+            {"HandOver", 25},    {"HandOverAction", 26}, {"MatchOver", 25},  {"Setup", 30},       {"Options", 31},  {"Stats", 31},          {"Online", 32},
+            {"OnlineEntry", 33}, {"Consent", 34},        {"Rules", 35},      {"RulesAction", 36}, {"Review", 37},   {"ReviewAction", 38},   {"TutorialScreen", 100},
         };
 
         String NodeFileStem(const char* name) {
@@ -310,6 +312,54 @@ namespace BECore::Mahjong::Tests {
         for (size_t i = 0; i < children.size(); ++i) {
             EXPECT_EQ(children[i]->GetName(), PoolString::Intern(kSceneNodes[i].name)) << "position " << i;
             EXPECT_EQ(children[i]->GetLayer(), kSceneNodes[i].layer) << kSceneNodes[i].name;
+        }
+    }
+
+    /// What the node file of the bursts promises (`config/nodes/MahjongBursts.xml`), read from the loaded scene, so a misspelt attribute fails.
+    TEST_F(MahjongSceneLoadTest, EveryEmitterOfTheBurstsIsAShortOneShotWithRoomForItsLargestRequestOnItsLayer) {
+        constexpr float kLongestLife = 1.5f;
+        constexpr int kTableLayer = 7;
+        constexpr int kConfettiLayer = 27;
+        struct Emitter {
+            const char* name;
+            int layer;
+            float strength;  // of the largest request, the viewer's own
+            int points;      // places that one event fires it at
+        };
+        constexpr Emitter kEmitters[] = {
+            {"BurstWin", kTableLayer, kLimitBurstStrength, 1},
+            {"BurstDragonRed", kTableLayer, kDragonKongStrength, 1},
+            {"BurstDragonGreen", kTableLayer, kDragonKongStrength, 1},
+            {"BurstDragonWhite", kTableLayer, kDragonKongStrength, 1},
+            {"BurstKong", kTableLayer, 1.0f, 1},
+            {"Confetti0", kConfettiLayer, 1.0f, static_cast<int>(kConfettiPointCount)},
+            {"Confetti1", kConfettiLayer, 1.0f, static_cast<int>(kConfettiPointCount)},
+            {"Confetti2", kConfettiLayer, 1.0f, static_cast<int>(kConfettiPointCount)},
+            {"Confetti3", kConfettiLayer, 1.0f, static_cast<int>(kConfettiPointCount)},
+        };
+        Scene* scene = TableScene();
+        ASSERT_NE(scene, nullptr);
+        IntrusivePtr<BECore::SceneNode> bursts;
+        for (const auto& node : scene->GetRootNode().GetChildren()) {
+            if (node->GetName() == "Bursts"_intern) {
+                bursts = node;
+            }
+        }
+        ASSERT_TRUE(bursts);
+        ASSERT_EQ(bursts->GetChildren().size(), std::size(kEmitters));
+        for (size_t i = 0; i < std::size(kEmitters); ++i) {
+            const Emitter& expected = kEmitters[i];
+            const auto& child = bursts->GetChildren()[i];
+            EXPECT_EQ(child->GetName(), PoolString::Intern(expected.name));
+            EXPECT_EQ(child->GetLayer(), expected.layer) << expected.name;
+            const auto emitter = child->GetComponent<ParticleEmitterComponent>();
+            ASSERT_TRUE(emitter) << expected.name;
+            const ParticleEffect& effect = emitter->_effect;
+            EXPECT_FALSE(emitter->_playOnStart) << expected.name;
+            EXPECT_FALSE(effect.looping) << expected.name;
+            EXPECT_LE(effect.lifetimeMax, kLongestLife) << expected.name;
+            EXPECT_EQ(effect.frameClass, ParticleFrameClass::FiniteEffect) << expected.name;
+            EXPECT_GE(effect.maxParticles, expected.points * BurstCount(effect.burstCount, expected.strength * kViewerBurstFactor)) << expected.name;
         }
     }
 

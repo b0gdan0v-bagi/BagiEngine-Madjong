@@ -34,6 +34,7 @@
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
 #include <Mahjong/Table/SeatPlates.h>
+#include <Mahjong/Table/TableBursts.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
 #include <Mahjong/Table/TableLook.h>
 #include <Mahjong/Table/TapSelect.h>
@@ -204,8 +205,7 @@ namespace BECore::Mahjong {
         }
 
         /// The index of the last copy of `tile` in the sorted `concealed` tiles: `AddConcealed` sorts equal tiles together and the tile added
-        /// last, a drawn or a won one, is the last of them. -1 when the tile is not there: a room's result is data, and a view that
-        /// lacks the winning tile of its winner is read all the same.
+        /// last, a drawn one, is the last of them. -1 when the tile is not there.
         int LastCopyIndex(const Vector<Tile>& concealed, Tile tile) {
             for (int i = static_cast<int>(concealed.size()) - 1; i >= 0; --i) {
                 if (concealed[static_cast<size_t>(i)] == tile) {
@@ -291,7 +291,7 @@ namespace BECore::Mahjong {
             // A mahjong on a discard: the winning tile joined the winner's concealed tiles, the last copy of it is the one that flew in
             if (hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && IsSeat(hand.Result()->winner)) {
                 snapshot.winSeat = hand.Result()->winner;
-                snapshot.winIndex = LastCopyIndex(hand.GetHand(snapshot.winSeat).concealed, hand.Result()->winningTile);
+                snapshot.winIndex = WinningTileIndex(hand);
             }
         }
 
@@ -883,9 +883,31 @@ namespace BECore::Mahjong {
         }
         const bool personBeaten = eastl::any_of(window->beaten.begin(), window->beaten.end(), [&](const LostClaim& lost) { return game.GetSession().KindOf(lost.seat) == SeatKind::Person; });
         if (personBeaten) {
-            _handOverHoldLeft = ScaledSeconds(kClaimLostSeconds, game.GetAnimationSpeed());
-            _handOverHoldOf = SeenHandOf(game);
+            HoldScoreTable(game, kClaimLostSeconds);
         }
+    }
+
+    void MahjongTableComponent::HoldScoreTable(const MahjongGame& game, float baseSeconds) {
+        const SeenHand now = SeenHandOf(game);
+        const float left = now == _handOverHoldOf ? _handOverHoldLeft : 0.0f;
+        _handOverHoldLeft = eastl::max(left, ScaledSeconds(baseSeconds, game.GetAnimationSpeed()));
+        _handOverHoldOf = now;
+    }
+
+    void MahjongTableComponent::FollowEvents(const MahjongGame& game) {
+        BE_PROFILE_SCOPE("MahjongTable::FollowEvents");
+        const TableEventBatch& batch = _eventWatch.Follow(game.GetMatch(), game.GetSession());
+        const bool won = eastl::any_of(batch.events.begin(), batch.events.end(), [](const TableEvent& event) { return event.kind == TableEventKind::Win; });
+        // The tutorial keeps the pace of its script, whose step on the score table points at the plate
+        if (won && _winHoldSeconds > 0.0f && !game.IsTutorialOpen()) {
+            HoldScoreTable(game, _winHoldSeconds);
+            // This is a draw: the update that asks for the frames of a running clock is already past
+            CoreManager::GetFrameDemand().Request();
+        }
+    }
+
+    bool MahjongTableComponent::FliesTo(SlotRole role, Seat seat, int index) const noexcept {
+        return eastl::any_of(_flights.begin(), _flights.end(), [&](const TileFlight& flight) { return flight.key.role == role && flight.key.seat == seat && flight.key.index == index; });
     }
 
     MahjongTableComponent::NewMoves MahjongTableComponent::FollowMoves(const MahjongGame& game) {
@@ -1362,11 +1384,13 @@ namespace BECore::Mahjong {
             PublishSelectedText(Tile{});
             PublishHover(nullptr, viewWidth, viewHeight);
             EndFlights();
+            _eventWatch.Forget();
             return;
         }
         const TableSession& session = game->GetSession();
         const HandModel& hand = game->GetMatch().Hand();
         const NewMoves news = FollowMoves(*game);
+        FollowEvents(*game);
         const Faces faces = FacesOf(session);
         const Seat bottom = BottomSeat(session);
         FillInput(_input, hand, bottom);

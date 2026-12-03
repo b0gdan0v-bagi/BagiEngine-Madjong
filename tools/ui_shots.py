@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshots of the Mahjong UI for a review: twelve scenes in the window size of the run, into a folder outside the repository.
+"""Screenshots of the Mahjong UI for a review: sixteen scenes in the window size of the run, into a folder outside the repository.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before --window 720x1280
@@ -12,15 +12,17 @@ side is 640: 640x360 for the default window, 360x640 for the 720x1280 one; a sma
 02-claim-window, 03-score-table, 04-standings, 05-setup, 06-handoff, 07-options, 08-rules (the rules page: Options, then its Rules button),
 09-online (the online panel: New game, then the Online button of Setup; the panel opens without a server, it only shows its menu page),
 10-setup-rules (New game with the Hong Kong rules chosen in the dropdown of Setup, its list closed again), 11-online-host (the form of a room to host:
-09-online, then the Host button of the panel's menu) and 12-stats (the screen Statistics: Options, then its Statistics button).
+09-online, then the Host button of the panel's menu), 12-stats (the screen Statistics: Options, then its Statistics button) and the particle bursts, each in its middle: 13-burst-win (a person wins a limit hand, the score
+table still held back), 14-burst-dragon (a person claims a kong of the red dragon), 15-burst-kong (the person declares a concealed kong) and
+16-burst-confetti (a person wins the last hand of a match, over the standings).
 A scene that needs a particular state (a claim window, a won hand, the cover) tries the seeds `--seed .. --seed + 29` and prints the seed it
-used.
+used; the bursts are set by `set_state` and played on the manual clock.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label after --scenes fresh-table,setup
 
 `--scenes a,b` (names without the NN- prefix) takes only those scenes and writes **only the small copy**: the set of the todo loop
 (`.claude/rules/qa-project.md`) compares small pictures, and the file name `<NN>-<scene>-<W>x<H>.png` with the small size is the pairing key
-of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all twelve scenes are written, both copies.
+of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all sixteen scenes are written, both copies.
 
 The game keeps its saves in a temporary folder of the run (`BAGI_MAHJONG_SAVE_DIR`, removed at the end), so no scene reads or changes the
 saves of the machine. The folder starts with a copy of `tests/golden/stats/stats.save`: the numbers the scene `stats` shows.
@@ -98,6 +100,48 @@ HAND_LIMIT = 100  # hands of one match of 8 (a drawn hand is dealt again)
 TABLE_SCENE = "MahjongScene"
 SAVE_DIR_VARIABLE = "BAGI_MAHJONG_SAVE_DIR"  # src/Mahjong/Save/MatchSaveStore.h
 STATS_SLOT_FILE = Path(__file__).resolve().parents[1] / "tests" / "golden" / "stats" / "stats.save"
+# The bursts, on game time: frames of `BURST_FRAME_SECONDS`. The table sees a position, and its flights and earlier bursts run out, in `SEEN_FRAMES`;
+# a set whose tiles fly bursts when they land, in the `LANDING_FRAMES`th frame after the claim; the other counts take a burst to about its middle
+BURST_FRAME_SECONDS = 0.125
+SEEN_FRAMES = 16
+LANDING_FRAMES = 4
+KONG_FRAMES = 2
+DRAGON_FRAMES = 3
+WIN_FRAMES = 4  # the burst is born in the first of them, and the score table is still held back after the last
+CONFETTI_FRAMES = 5
+
+# Deals of `set_state` for the bursts. East draws the first live tile
+WINNING_DEAL = {  # East holds four pungs of honours less one tile, declares and draws it on its second turn (`WINNING_DISCARDS` lead there)
+    "hands": [
+        "Ew Ew Ew Sw Sw Sw Ww Ww Ww Rd Rd Rd Nw",
+        "2p 5p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m",
+        "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 5m 1m",
+        "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 5p 2m",
+    ],
+    "live": "Gd Wd 1p 9s Nw",
+    "east": 0,
+}
+WINNING_DISCARDS = [("Gd", True), ("Wd", False), ("1p", False), ("9s", False)]
+DRAGON_DEAL = {  # East draws a red dragon, South holds the other three
+    "hands": [
+        "1p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ww Nw Gd",
+        "Rd Rd Rd 2p 5p 8p 2s 5s 8s 2m 5m 8m Ew",
+        "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd",
+        "2p 5p 8p 3s 6s 9s 3m 6m 9m Sw Ww Nw Gd",
+    ],
+    "live": "Rd 1p",
+    "east": 0,
+}
+KONG_DEAL = {  # East holds three of a tile and draws the fourth
+    "hands": [
+        "5p 5p 5p 1s 2s 3s 4m 5m 6m 7s 8s Ww Nw",
+        "2p 4p 8p 2s 5s 8s 2m 5m 8m 3s 6s 9p 4m",
+        "3p 6p 9p 3s 6s 9s 3m 6m 9m 4p 7s 7p 1m",
+        "4p 7p 1s 4s 7s 1m 7m 9m 3m 6m 8s 1p 2m",
+    ],
+    "live": "5p Gd Wd 1p",
+    "east": 0,
+}
 
 
 class ShotFailure(Exception):
@@ -127,12 +171,75 @@ def canvas_visible(tree: dict[str, Any], node: str) -> bool:
     return any(canvas["node"] == node and canvas["visible"] for canvas in tree["canvases"])
 
 
-def reset(client: BagiControlClient, seed: int, seats: str) -> None:
-    client.call("reset", {"seed": seed, "seats": seats, "hands": HANDS})
-    # The online panel is no part of a match: one an earlier scene opened stays over the new one and takes its clicks
+def close_online_panel(client: BagiControlClient) -> None:
+    """The online panel is no part of a match: one an earlier scene opened stays over the new one and takes its clicks."""
     if canvas_visible(client.call("ui_tree"), "Online"):
         client.call("ui_click", {"name": "OnlineClose", "canvas": "Online"})
         settle(client, motion=True)
+
+
+def reset(client: BagiControlClient, seed: int, seats: str) -> None:
+    client.call("reset", {"seed": seed, "seats": seats, "hands": HANDS})
+    close_online_panel(client)
+
+
+def pass_frames(client: BagiControlClient, frames: int) -> None:
+    client.call("step", {"frames": frames, "dt": BURST_FRAME_SECONDS})
+
+
+def set_position(client: BagiControlClient, seed: int, seats: str, deal: dict[str, Any], hands_played: int = 0) -> None:
+    """A match from `deal`, with the frames in which the table sees it: only what happens after them bursts."""
+    client.call("set_state", {"seed": seed, "seats": seats, "settings": {"handsPerMatch": HANDS}, "deal": deal, "handsPlayed": hands_played})
+    close_online_panel(client)
+    pass_frames(client, SEEN_FRAMES)
+
+
+def reach_the_win(client: BagiControlClient, seed: int, hands_played: int = 0) -> None:
+    """East is about to win `WINNING_DEAL`. Four people, so that the control API can play the discards on the way; the winner is the viewer."""
+    set_position(client, seed, "PPPP", WINNING_DEAL, hands_played)
+    for tile, declare in WINNING_DISCARDS:
+        client.call("perform_action", {"type": "discard", "tile": tile, "declareCalling": declare})
+    pass_frames(client, SEEN_FRAMES)
+
+
+def burst_win(client: BagiControlClient, seed: int) -> str:
+    reach_the_win(client, seed)
+    client.call("perform_action", {"type": "win"})
+    pass_frames(client, WIN_FRAMES)
+    check(get_state(client)["phase"] == "hand_over", "the winning hand did not end")
+    check(not canvas_visible(client.call("ui_tree"), "HandOver"), "the score table is up in the middle of the burst of the win")
+    return f"seed {seed}"
+
+
+def burst_dragon(client: BagiControlClient, seed: int) -> str:
+    """Four people, so that the control API can make East discard the dragon; the one who claims it is then the viewer."""
+    set_position(client, seed, "PPPP", DRAGON_DEAL)
+    client.call("perform_action", {"type": "discard", "tile": "Rd", "declareCalling": False})
+    pass_frames(client, SEEN_FRAMES)
+    client.call("perform_action", {"type": "claim", "claim": "kong"})
+    pass_frames(client, LANDING_FRAMES + DRAGON_FRAMES)
+    check(get_state(client)["seats"][1]["melds"][0]["kind"] == "kong", "the kong of the dragon is not on the table")
+    return f"seed {seed}"
+
+
+def burst_kong(client: BagiControlClient, seed: int) -> str:
+    set_position(client, seed, "PCCC", KONG_DEAL)
+    client.call("perform_action", {"type": "concealed_kong", "tile": "5p"})
+    pass_frames(client, LANDING_FRAMES + KONG_FRAMES)
+    check(get_state(client)["seats"][0]["melds"][0]["kind"] == "kong", "the concealed kong is not on the table")
+    return f"seed {seed}"
+
+
+def burst_confetti(client: BagiControlClient, seed: int) -> str:
+    reach_the_win(client, seed, hands_played=HANDS - 1)
+    client.call("perform_action", {"type": "win"})
+    pass_frames(client, SEEN_FRAMES)
+    client.call("perform_action", {"type": "next_hand"})
+    pass_frames(client, CONFETTI_FRAMES)
+    state = get_state(client)
+    check(state["phase"] == "match_over", f"the last hand left the match {state['phase']}")
+    check(canvas_visible(client.call("ui_tree"), "MatchOver"), "the standings are not shown under the confetti")
+    return f"seed {seed}"
 
 
 def seeds(first: int) -> range:
@@ -310,6 +417,10 @@ SCENES = [
     ("10-setup-rules", setup_rules),
     ("11-online-host", online_host_screen),
     ("12-stats", stats_screen),
+    ("13-burst-win", burst_win),
+    ("14-burst-dragon", burst_dragon),
+    ("15-burst-kong", burst_kong),
+    ("16-burst-confetti", burst_confetti),
 ]
 
 
@@ -489,7 +600,7 @@ def main() -> int:
     parser.add_argument("--safe-area", type=parse_safe_area, default=None, metavar="T,R,B,L",
                         help="the insets of the window in window units, as a phone has them (default none)")
     parser.add_argument("--scenes", default=None, metavar="a,b",
-                        help="only these scenes (names without the NN- prefix), only the small copy; default all twelve, both copies")
+                        help="only these scenes (names without the NN- prefix), only the small copy; default all sixteen, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
     parser.add_argument("--seed", type=int, default=1, help="the first seed (scenes that need a state search from here)")
     args = parser.parse_args()

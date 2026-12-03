@@ -1,0 +1,151 @@
+<?xml version="1.0"?>
+<!--
+  The particle bursts of the table (MahjongBurstsComponent; which moment bursts how strong: Table/TableBursts.h): the node holds the
+  component, each child one emitter that the component fires at a place it takes from the layout, so the transforms say nothing. Every
+  effect is one-shot, played only by the component and drawn as plain squares; burstCount is the count at strength 1 and maxParticles
+  holds the largest request of its kind. The bursts of the table lie on layer 7, over the tiles and the canvases of the hints and under
+  the buttons, the HUD and the screens; the confetti of a won match lies on layer 27, over the standings and under Setup. A child inherits no layer.
+  The colours are written here, as particles take no theme token, so they have to read on every theme.
+-->
+<node name="Bursts" layer="7" contentVersion="6">
+  <components>
+    <component type="MahjongBurstsComponent"/>
+  </components>
+  <children>
+    <node name="BurstWin" layer="7">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="40" maxParticles="320" seed="11" lifetimeMin="0.6" lifetimeMax="1.4" shape="Circle" shapeRadius="16" speedMin="80" speedMax="320" spread="360" gravityY="220" sizeJitter="0.4" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="12" to="2" ease="QuadIn"/>
+            <rotation from="0" to="180"/>
+            <color ease="CubicIn">
+              <from r="255" g="224" b="90" a="255"/>
+              <to r="255" g="140" b="20" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="BurstDragonRed" layer="7">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="24" maxParticles="128" seed="23" lifetimeMin="0.5" lifetimeMax="1.1" shape="Circle" shapeRadius="20" speedMin="60" speedMax="200" spread="360" gravityY="140" sizeJitter="0.35" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="11" to="2" ease="QuadIn"/>
+            <rotation from="0" to="120"/>
+            <color ease="CubicIn">
+              <from r="255" g="84" b="64" a="255"/>
+              <to r="170" g="16" b="24" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="BurstDragonGreen" layer="7">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="24" maxParticles="128" seed="37" lifetimeMin="0.5" lifetimeMax="1.1" shape="Circle" shapeRadius="20" speedMin="60" speedMax="200" spread="360" gravityY="140" sizeJitter="0.35" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="11" to="2" ease="QuadIn"/>
+            <rotation from="0" to="120"/>
+            <color ease="CubicIn">
+              <from r="140" g="255" b="120" a="255"/>
+              <to r="20" g="170" b="70" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="BurstDragonWhite" layer="7">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="24" maxParticles="128" seed="41" lifetimeMin="0.5" lifetimeMax="1.1" shape="Circle" shapeRadius="20" speedMin="60" speedMax="200" spread="360" gravityY="140" sizeJitter="0.35" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="11" to="2" ease="QuadIn"/>
+            <rotation from="0" to="120"/>
+            <color ease="CubicIn">
+              <from r="255" g="255" b="255" a="255"/>
+              <to r="180" g="205" b="255" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="BurstKong" layer="7">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="12" maxParticles="64" seed="53" lifetimeMin="0.4" lifetimeMax="0.8" shape="Circle" shapeRadius="18" speedMin="50" speedMax="130" spread="360" gravityY="100" sizeJitter="0.3" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="7" to="1" ease="QuadIn"/>
+            <rotation from="0" to="90"/>
+            <color ease="CubicIn">
+              <from r="196" g="232" b="255" a="230"/>
+              <to r="196" g="232" b="255" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="Confetti0" layer="27">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="12" maxParticles="128" seed="61" lifetimeMin="0.9" lifetimeMax="1.5" speedMin="40" speedMax="190" direction="270" spread="220" gravityY="260" sizeJitter="0.3" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="9" to="7"/>
+            <rotation from="0" to="400"/>
+            <color ease="CubicIn">
+              <from r="240" g="86" b="76" a="255"/>
+              <to r="240" g="86" b="76" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="Confetti1" layer="27">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="12" maxParticles="128" seed="67" lifetimeMin="0.9" lifetimeMax="1.5" speedMin="40" speedMax="190" direction="270" spread="220" gravityY="260" sizeJitter="0.3" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="9" to="7"/>
+            <rotation from="0" to="400"/>
+            <color ease="CubicIn">
+              <from r="252" g="204" b="64" a="255"/>
+              <to r="252" g="204" b="64" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="Confetti2" layer="27">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="12" maxParticles="128" seed="71" lifetimeMin="0.9" lifetimeMax="1.5" speedMin="40" speedMax="190" direction="270" spread="220" gravityY="260" sizeJitter="0.3" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="9" to="7"/>
+            <rotation from="0" to="400"/>
+            <color ease="CubicIn">
+              <from r="86" g="166" b="248" a="255"/>
+              <to r="86" g="166" b="248" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+    <node name="Confetti3" layer="27">
+      <components>
+        <component type="TransformComponent" x="0" y="0" width="0" height="0"/>
+        <component type="ParticleEmitterComponent" playOnStart="false">
+          <effect looping="false" burstCount="12" maxParticles="128" seed="73" lifetimeMin="0.9" lifetimeMax="1.5" speedMin="40" speedMax="190" direction="270" spread="220" gravityY="260" sizeJitter="0.3" rotationJitter="180" blend="Alpha" frameClass="FiniteEffect">
+            <size from="9" to="7"/>
+            <rotation from="0" to="400"/>
+            <color ease="CubicIn">
+              <from r="120" g="214" b="122" a="255"/>
+              <to r="120" g="214" b="122" a="0"/>
+            </color>
+          </effect>
+        </component>
+      </components>
+    </node>
+  </children>
+</node>

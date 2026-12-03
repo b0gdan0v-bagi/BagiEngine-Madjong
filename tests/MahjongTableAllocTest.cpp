@@ -1,5 +1,7 @@
 #include <BECore/Clipboard/FakeClipboard.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
+#include <BECore/Scene/Components/ParticleEmitterComponent.h>
+#include <BECore/Scene/SceneNode.h>
 #include <Common/AllocCheck.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
@@ -1234,6 +1236,57 @@ namespace BECore::Mahjong::Tests {
         _game->GetStatsScreen().AskReset(_game->GetStats());
         Draw();
         ExpectSteadyScreen("Stats", "StatsErase");
+    }
+
+    /// A burst of the table: an emitter fills its lists at the burst, so the frames after the first one of a burst cost nothing while it
+    /// lives, and neither do the emitters it leaves idle
+    class MahjongBurstsAllocTest : public SteadyFrameChecks<MahjongTableTestBase> {
+    protected:
+        /// Frames after the first one of the burst, in which the screens finish the motion the action began
+        static constexpr int kFramesIntoTheBurst = 15;
+        /// With the frames before them they end while particles of the burst still live
+        static constexpr int kFramesOfTheBurst = 20;
+        /// Longer than any particle of the table lives
+        static constexpr int kFramesToDie = static_cast<int>(2.0f / kStepSeconds);
+
+        [[nodiscard]] size_t LiveParticles() const {
+            size_t live = 0;
+            for (const auto& node : TableScene()->GetRootNode().GetChildren()) {
+                if (node->GetName() != "Bursts"_intern) {
+                    continue;
+                }
+                for (const auto& child : node->GetChildren()) {
+                    if (const auto emitter = child->GetComponent<ParticleEmitterComponent>()) {
+                        live += emitter->GetLiveCount();
+                    }
+                }
+            }
+            return live;
+        }
+    };
+
+    TEST_F(MahjongBurstsAllocTest, ABurstAliveAndTheEmittersItLeavesIdleAllocateNothingInTheWholeFrame) {
+        FixedWallSpec spec = QuietSpec();
+        spec.hands[kSeat0] = "Rd Rd Rd 1p 2p 3p 4s 5s 6s 7m 8m 9m Ew";
+        spec.live = "Rd";
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(spec)));
+        SettleTransitions();
+        ASSERT_TRUE(_game->GetMatch().Hand().Apply(kSeat0, HandAction::MakeConcealedKong(T("Rd"))).has_value());
+        MarkChangedAndDraw();
+        ASSERT_GT(LiveParticles(), 0u);
+
+        for (int frame = 0; frame < kFramesIntoTheBurst; ++frame) {
+            SteadyFrame();
+        }
+        ExpectNoAllocationsInFrames(kFramesOfTheBurst, "a burst alive");
+        ASSERT_GT(LiveParticles(), 0u) << "the burst died before the measured frames ended";
+
+        // The frame in which the last particle dies is not measured: the recorder moves its lists between the draws when one is gone
+        for (int frame = 0; frame < kFramesToDie && LiveParticles() > 0; ++frame) {
+            SteadyFrame();
+        }
+        ASSERT_EQ(LiveParticles(), 0u);
+        ExpectSteadyFrames("after the burst");
     }
 
 }  // namespace BECore::Mahjong::Tests
