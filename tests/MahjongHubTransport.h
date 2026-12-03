@@ -16,8 +16,9 @@
 /**
  * The engine's `HubWorld` (a `RoomHub` on a clock the test moves, with in-memory transports for `RoomClient`s) as the game's tests need it.
  * The game's own here: `MahjongSeatedGame` registered as `mahjong` with its rating rule, the judge of `MahjongRoomsJudge.h` over every text
- * the hub sends (a seat sees its own hand and nothing of the others'), accounts and records on request, the room settings of the tests, a client's settings on the world, `HubPlayer` and the
- * loops that step a world and the people on it.
+ * the hub sends (a seat sees its own hand and nothing of the others'), accounts and records on request, a stand-in for the page that gives
+ * account tickets (`HubPage`), the room settings of the tests, a client's settings on the world, `HubPlayer` and the loops that step a
+ * world and the people on it.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -32,6 +33,61 @@ namespace BECore::Mahjong::Tests {
         constexpr int64_t kTicketSeconds = 60;
         return BECore::Tests::MakeTestTicket(account, kHubUnixNow + kTicketSeconds);
     }
+
+    /// The page of a browser build as a test plays it: it signs tickets of `account` for a world that takes them.
+    struct HubPage {
+        /// Empty: the visitor is not signed in and the page gives no ticket
+        String account;
+        /// On: no request is answered
+        bool holds = false;
+        /// Handed out instead of a ticket of `account` when not empty
+        String forged;
+        /// How many requests the page got
+        int requests = 0;
+    };
+
+    /// A client's tickets from a `HubPage`, which outlives them. As in a browser, a request is not answered before it was polled once.
+    class HubPageTickets final : public IOnlineTickets {
+    public:
+        explicit HubPageTickets(HubPage& page) : _page(page) {}
+
+        bool HasPage() const override {
+            return true;
+        }
+
+        void Request() override {
+            ++_page.requests;
+            _ticket.clear();
+            _status = RoomPageTicketStatus::Pending;
+            _polled = false;
+        }
+
+        RoomPageTicketStatus Poll() override {
+            if (_status == RoomPageTicketStatus::Pending && _polled && !_page.holds) {
+                if (!_page.forged.empty()) {
+                    _ticket = _page.forged;
+                } else if (!_page.account.empty()) {
+                    _ticket = MakeHubTicket(_page.account);
+                }
+                _status = _ticket.empty() ? RoomPageTicketStatus::None : RoomPageTicketStatus::Ready;
+            }
+            _polled = true;
+            return _status;
+        }
+
+        String Take() override {
+            String ticket = std::move(_ticket);
+            _ticket.clear();
+            _status = RoomPageTicketStatus::None;
+            return ticket;
+        }
+
+    private:
+        HubPage& _page;
+        String _ticket;
+        RoomPageTicketStatus _status = RoomPageTicketStatus::None;
+        bool _polled = false;
+    };
 
     /// The room settings of the game's tests: the engine's limits, computers that move at once, and the rate limit out of the way (a game of
     /// many small messages is not what it is for).
@@ -191,7 +247,8 @@ namespace BECore::Mahjong::Tests {
     /// per view).
     class HubPlayer {
     public:
-        explicit HubPlayer(MahjongHubWorld& world) : _world(world), _client(world.MakeClientSettings(_links)) {}
+        /// @p tickets as `OnlineClient` takes them; empty is a build without a page
+        explicit HubPlayer(MahjongHubWorld& world, UniquePtr<IOnlineTickets> tickets = {}) : _world(world), _client(world.MakeClientSettings(_links), std::move(tickets)) {}
 
         HubPlayer(const HubPlayer&) = delete;
         HubPlayer& operator=(const HubPlayer&) = delete;

@@ -6,7 +6,9 @@
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Online/OnlineTable.h>
+#include <Mahjong/Online/OnlineTickets.h>
 #include <Mahjong/Online/OnlineTurnClock.h>
+#include <Mahjong/Online/RatingRecord.h>
 #include <RoomClient/RoomClient.h>
 
 namespace BECore::Mahjong {
@@ -74,6 +76,9 @@ namespace BECore::Mahjong {
         bool host = false;
         /// A person whose connection is down: the room holds the seat for a while.
         bool away = false;
+        /// The rating the room shows for a person's account; none for a guest, an account the server has no record of, and a number that
+        /// cannot be a rating.
+        Optional<int> rating;
     };
 
     struct OnlineLobby {
@@ -115,13 +120,18 @@ namespace BECore::Mahjong {
      */
     class OnlineClient {
     public:
-        explicit OnlineClient(RoomClientSettings settings = {});
+        /// @p tickets says who the player is to a room server; empty takes the page's (`MakePageTickets`).
+        explicit OnlineClient(RoomClientSettings settings = {}, UniquePtr<IOnlineTickets> tickets = {});
         ~OnlineClient();
 
         OnlineClient(const OnlineClient&) = delete;
         OnlineClient& operator=(const OnlineClient&) = delete;
 
         // ---- Commands ----
+        //
+        // Where the build has a page, `Host`, `Join` and `JoinListed` first ask it for an account ticket and go out with it from a later
+        // `Update()`: true then says that the command was taken, and a refusal to send it comes as a notice. `Leave`, `Disconnect` and any
+        // other of these commands, `Browse` and `Resume` give a waiting one up.
 
         /// Creates a room on the server at @p url. Wrong @p options or a name the server would refuse: a notice and no connection.
         bool Host(StringView url, StringView name, const OnlineRoomOptions& options = {});
@@ -166,7 +176,8 @@ namespace BECore::Mahjong {
             return _stage;
         }
 
-        /// Grows when the stage, the lobby, the table, the notice or the session to keep changes: a component redraws on a moved version only.
+        /// Grows when the stage, the lobby, the table, the notice, the session to keep or one of `OwnRecord()`, `MatchRating()` and
+        /// `PlaysUnrated()` changes: a component redraws on a moved version only.
         [[nodiscard]] uint64_t Version() const {
             return _version;
         }
@@ -182,6 +193,24 @@ namespace BECore::Mahjong {
 
         [[nodiscard]] const OnlineTable& Table() const {
             return _table;
+        }
+
+        /// The record of the account of this player's seat as the server last sent it in this room; none without a room or an account, before
+        /// the answer, and for an account with no rated match.
+        [[nodiscard]] const Optional<RatingRecord>& OwnRecord() const {
+            return _ownRecord;
+        }
+
+        /// The record that rated the match on `Table()` (the rating and its change); none until it has come. Such a record arrives after
+        /// the last view of the match.
+        [[nodiscard]] const Optional<RatingRecord>& MatchRating() const {
+            return _matchRating;
+        }
+
+        /// This player's seat has no account although the build has a page to sign in on (no ticket, or one the server did not take):
+        /// the matches of this seat change no rating.
+        [[nodiscard]] bool PlaysUnrated() const {
+            return _unrated;
         }
 
         /// This seat's turn time as of the last `Update`. What it says moves its own version only, never `Version()`: a second that
@@ -237,6 +266,20 @@ namespace BECore::Mahjong {
         }
 
     private:
+        /// A `Host` or a join as the player asked for it: kept while it waits for its ticket and until the server answered, since a
+        /// refused ticket sends it once more.
+        struct EntryRequest {
+            /// Of a `Host`; none for a join.
+            Optional<OnlineRoomOptions> host;
+            String url;
+            /// Sanitized
+            String name;
+            /// Of a join
+            String code;
+            /// A join of a code from the list of open rooms
+            bool listed = false;
+        };
+
         void HandleEvents();
         /// False when the model closed the connection: what is queued behind belongs to it.
         bool Handle(const RoomClientEvent& event);
@@ -246,7 +289,12 @@ namespace BECore::Mahjong {
         void OnError(const RoomClientEvent& event);
         void OnLeft(const RoomClientEvent& event);
         void OnRoomList();
+        void OnRecord();
         void OnClosed(const RoomClientEvent& event);
+        /// After `joined`, of a return too.
+        void OnEnteredRoom();
+        /// Whether `Table()` is the finished match that @p record rated.
+        [[nodiscard]] bool IsRecordOfTable(const RatingRecord& record) const;
 
         /// What the public options of a room (the text a listing or the lobby carries) say; a member that is missing, of another type or
         /// out of range is none, so an older or a hostile server reads as "does not say".
@@ -272,7 +320,20 @@ namespace BECore::Mahjong {
         /// The connection is the caller's to close, or `Settle()`'s.
         void EndBrowsing();
         std::expected<void, ControlError> AskForRooms(StringView url);
-        bool SendJoin(StringView url, StringView code, StringView name, bool fromList);
+        bool SubmitJoin(StringView url, StringView code, StringView name, bool listed);
+        /// Takes `Host`, `Join` or `JoinListed`: sends it at once, or holds it until its ticket has come.
+        bool SubmitEntry(EntryRequest&& entry);
+        /// Whether the client is in a state to send a request for a room on the server at @p url.
+        [[nodiscard]] bool CanSendEntry(StringView url) const;
+        /// Sends `_entry`; an empty @p ticket enters as a guest. A refusal to send makes its notice.
+        bool SendEntry(StringView ticket);
+        /// What a command that was taken ends, whether it went out or waits.
+        void AcceptEntry();
+        void PollTicket();
+        /// Gives up a command that waits for its ticket; the ticket of a late answer is never used.
+        void DropHeldEntry();
+        /// No request of `_entry` is to be sent (again) any more.
+        void ForgetEntry();
         void KeepSession(const RoomSession& session);
         void ForgetSession();
         void SetNotice(StringView key, StringView arg = {});
@@ -282,6 +343,7 @@ namespace BECore::Mahjong {
         void Bump();
 
         RoomClient _client;
+        UniquePtr<IOnlineTickets> _tickets;
         OnlineClock _clock;
         /// Members, so a frame keeps their capacity.
         Vector<RoomClientEvent> _events;
@@ -310,6 +372,14 @@ namespace BECore::Mahjong {
         uint32_t _sessionRevision = 0;
         /// A Host / Join waits for `joined` or an error.
         bool _requesting = false;
+        EntryRequest _entry;
+        /// `_entry` waits for its ticket: nothing is sent yet
+        bool _awaitingTicket = false;
+        /// The request in flight carries a ticket
+        bool _sentTicket = false;
+        Optional<RatingRecord> _ownRecord;
+        Optional<RatingRecord> _matchRating;
+        bool _unrated = false;
         /// `Settle()` keeps the connection open for listing; `ComputeStage()` says `Browsing` while it has no request.
         bool _browsing = false;
         String _browseUrl;

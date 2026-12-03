@@ -487,6 +487,11 @@
         <string key="online.error.rules" text="This game does not know the rules of the room. Update the game."/>
         <string key="online.error.server" text="The server did not understand the request. Try again."/>
         <string key="online.error.notNow" text="That is not possible right now."/>
+        <string key="online.error.ticket" text="The sign-in was not accepted, so this match will not change your rating."/>
+        <string key="online.error.accountInRoom" text="You are already in this room, in another window or on another device."/>
+        <string key="online.error.noRecords" text="This server keeps no ratings."/>
+        <string key="online.error.noAccount" text="Sign in on the web page to have a rating."/>
+        <string key="online.error.storage" text="Ratings cannot be reached right now. Try again later."/>
         <string key="online.error.unknown" text="Something went wrong ({code})."/>
         <string key="online.status.connecting" text="Connecting..."/>
         <string key="online.status.reconnecting" text="The connection was lost. Reconnecting..."/>
@@ -1042,6 +1047,11 @@
         <string key="online.error.rules" text="Эта версия игры не знает правил комнаты. Обновите игру."/>
         <string key="online.error.server" text="Сервер не понял запрос. Попробуйте ещё раз."/>
         <string key="online.error.notNow" text="Сейчас это невозможно."/>
+        <string key="online.error.ticket" text="Вход не принят: этот матч не изменит ваш рейтинг."/>
+        <string key="online.error.accountInRoom" text="Вы уже в этой комнате: в другом окне или на другом устройстве."/>
+        <string key="online.error.noRecords" text="Этот сервер не ведёт рейтинг."/>
+        <string key="online.error.noAccount" text="Чтобы получить рейтинг, войдите на веб-странице."/>
+        <string key="online.error.storage" text="Рейтинг сейчас недоступен. Попробуйте позже."/>
         <string key="online.error.unknown" text="Что-то пошло не так ({code})."/>
         <string key="online.status.connecting" text="Подключение..."/>
         <string key="online.status.reconnecting" text="Связь потеряна. Подключаемся снова..."/>

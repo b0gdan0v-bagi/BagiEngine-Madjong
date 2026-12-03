@@ -53,6 +53,14 @@ namespace BECore::Mahjong {
         {RoomErrors::kTooManyRooms, "online.error.busy"},
         {RoomErrors::kTurnLimitRefused, "online.error.turnLimit"},
         {RoomErrors::kInternalError, "online.error.server"},
+        // accounts and ratings
+        {RoomErrors::kBadTicket, "online.error.ticket"},
+        {RoomErrors::kTicketExpired, "online.error.ticket"},
+        {RoomErrors::kTicketUsed, "online.error.ticket"},
+        {RoomErrors::kAccountInRoom, "online.error.accountInRoom"},
+        {RoomErrors::kNoRecords, "online.error.noRecords"},
+        {RoomErrors::kNoAccount, "online.error.noAccount"},
+        {RoomErrors::kStorageUnavailable, "online.error.storage"},
         // the game
         {ControlErrors::kInvalidParams, "online.error.server"},
         // the commands of the client (`RoomClientErrors`)
