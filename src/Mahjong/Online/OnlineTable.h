@@ -73,6 +73,9 @@ namespace BECore::Mahjong {
         ScoreBreakdown breakdown;
     };
 
+    /// The result as a hand of the model keeps it: how it ended, without the seats' tiles and the settlement.
+    [[nodiscard]] HandResult HandResultOf(const OnlineResult& result);
+
     /**
      * @brief The view of one seat of an online match as plain data, reusing the value types of `Match`: a client has no hidden state to
      *        play. Only the seat's own hand and the public table are in it (no peeking).

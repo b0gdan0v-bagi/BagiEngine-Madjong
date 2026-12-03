@@ -141,7 +141,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             int64_t CountedHands() const {
-                return TotalsOverAll(game->GetStats()).sums.hands;
+                return TotalsOverAll(game->GetStats(), StatsSource::Device).sums.hands;
             }
 
             ControlService service;

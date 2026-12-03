@@ -669,6 +669,11 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
+    HandResult HandResultOf(const OnlineResult& result) {
+        return {
+            .kind = result.kind, .winner = result.winner, .winningTile = result.winningTile, .source = result.source, .from = result.from, .loose = result.loose, .lastLiveTile = result.lastLiveTile};
+    }
+
     std::expected<void, OnlineViewError> ReadOnlineView(JsonView view, JsonView actions, OnlineTable& out, OnlineTable& scratch) {
         std::expected<void, OnlineViewError> read = ViewReader(view, actions, scratch).Read();
         if (read) {

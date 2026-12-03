@@ -178,7 +178,7 @@ namespace BECore::Mahjong::Tests {
 
             /// The hands counted over all presets.
             int64_t CountedHands() const {
-                return TotalsOverAll(game->GetStats()).sums.hands;
+                return TotalsOverAll(game->GetStats(), StatsSource::Device).sums.hands;
             }
 
             void ExpectNothingCounted() const {
@@ -445,7 +445,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(NextHand());
         ASSERT_NO_FATAL_FAILURE(PlayToTheEnd());
         EXPECT_EQ(CountedHands(), 2);
-        EXPECT_EQ(TotalsOverAll(game->GetStats()).sums.matches, 0);
+        EXPECT_EQ(TotalsOverAll(game->GetStats(), StatsSource::Device).sums.matches, 0);
     }
 
     TEST_F(MahjongStatsGameTest, AMoveOfTheControlStopsTheCountingToo) {
