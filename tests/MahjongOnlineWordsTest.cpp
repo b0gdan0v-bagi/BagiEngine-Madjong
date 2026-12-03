@@ -126,6 +126,7 @@ namespace BECore::Mahjong::Tests {
             RoomErrors::kBadName,
             RoomErrors::kBadToken,
             RoomErrors::kTooManyRooms,
+            RoomErrors::kTurnLimitRefused,
             RoomErrors::kInternalError,
             ControlErrors::kInvalidParams,
             RoomClientErrors::kWrongState,

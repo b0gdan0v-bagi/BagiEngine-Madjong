@@ -27,6 +27,10 @@ namespace BECore::Mahjong {
             return arg;
         }
 
+        int WholeSecondsUp(std::chrono::milliseconds limit) {
+            return static_cast<int>(std::chrono::ceil<std::chrono::seconds>(limit).count());
+        }
+
         /// The closes after which asking again would get the same answer, so the session is no use any more ("Where it stops" bullet of
         /// `engine/src/Modules/RoomClient/CLAUDE.md`).
         bool EndsTheSession(StringView reason) {
@@ -55,7 +59,8 @@ namespace BECore::Mahjong {
         const StringView rulesName = options.rules.Empty() ? kClassicRulesName : options.rules.ToStringView();
         const Optional<int> rulesCode = RulesCodeOf(rulesName);
         const bool rulesOk = rulesCode && FindRulePreset(rulesName) != nullptr;
-        if (!handsOk || !levelOk || !rulesOk) {
+        const bool turnLimitOk = IsTurnLimitChoice(options.turnLimitSeconds);
+        if (!handsOk || !levelOk || !rulesOk || !turnLimitOk) {
             SetNoticeForCode(ControlErrors::kInvalidParams);
             return false;
         }
@@ -76,7 +81,9 @@ namespace BECore::Mahjong {
         }
         writer.Member(kRulesCodeKey, *rulesCode);
         writer.EndObject();
-        const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, optionsText, options.isPublic));
+        // Sent also when it is 0: the host gets what was picked or a refusal in words, never the server's own limit unasked
+        const std::chrono::milliseconds turnLimit = std::chrono::seconds(options.turnLimitSeconds);
+        const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, optionsText, options.isPublic, turnLimit));
         if (sent) {
             _requesting = true;
             _hosted = options;
@@ -386,6 +393,7 @@ namespace BECore::Mahjong {
             room.hands = options.hands;
             room.level = options.level;
             room.rules = options.rules;
+            room.turnLimitSeconds = WholeSecondsUp(listing.turnLimit);
         }
         _rooms.rooms.resize(count);
         _rooms.loaded = true;
@@ -501,6 +509,7 @@ namespace BECore::Mahjong {
         const RoomOptions options = ReadRoomOptions(source.options);
         _lobby.hintsAllowed = options.hintsAllowed;
         _lobby.rules = options.rules;
+        _lobby.turnLimitSeconds = WholeSecondsUp(source.turnLimit);
         Bump();
     }
 

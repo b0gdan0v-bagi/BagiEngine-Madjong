@@ -90,6 +90,33 @@ namespace BECore::Mahjong::Tests {
         ExpectJudgedClean(_world.Judge());
     }
 
+    TEST_F(MahjongOnlineListTest, AListedRoomSaysItsTurnLimitAndOneWithoutSaysNone) {
+        constexpr int kLimitSeconds = 30;
+        HubPlayer limited(_world);
+        HubPlayer unlimited(_world);
+        HubPlayer guest(_world);
+        OnlineRoomOptions options = OpenRoom();
+        options.turnLimitSeconds = kLimitSeconds;
+        ASSERT_TRUE(HostRoom(limited, options, "Limited"));
+        ASSERT_TRUE(HostRoom(unlimited, OpenRoom(), "Unlimited"));
+        EXPECT_EQ(limited.Client().Lobby().turnLimitSeconds, kLimitSeconds);
+        EXPECT_EQ(unlimited.Client().Lobby().turnLimitSeconds, 0);
+
+        ASSERT_TRUE(BrowseAndLoad(guest));
+        const Vector<OnlineListedRoom>& rooms = guest.Client().Rooms().rooms;
+        ASSERT_EQ(rooms.size(), 2u);
+        EXPECT_EQ(rooms.front().turnLimitSeconds, kLimitSeconds);
+        EXPECT_EQ(rooms.back().turnLimitSeconds, 0);
+
+        // the rows of a re-asked list are used again: the second room moves up into the first one's row
+        ASSERT_TRUE(limited.Client().Leave());
+        ASSERT_TRUE(RunUntil([&] { return InStage(limited, OnlineStage::Idle); }, {&limited}));
+        ASSERT_TRUE(Refresh(guest));
+        ASSERT_EQ(rooms.size(), 1u);
+        EXPECT_EQ(rooms.front().turnLimitSeconds, 0);
+        ExpectJudgedClean(_world.Judge());
+    }
+
     TEST_F(MahjongOnlineListTest, TwoOpenRoomsAreListedInTheOrderTheyWereMade) {
         HubPlayer first(_world);
         HubPlayer second(_world);

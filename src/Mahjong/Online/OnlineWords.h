@@ -51,6 +51,7 @@ namespace BECore::Mahjong {
         {RoomErrors::kBadName, "online.error.badName"},
         {RoomErrors::kBadToken, "online.error.roomGone"},
         {RoomErrors::kTooManyRooms, "online.error.busy"},
+        {RoomErrors::kTurnLimitRefused, "online.error.turnLimit"},
         {RoomErrors::kInternalError, "online.error.server"},
         // the game
         {ControlErrors::kInvalidParams, "online.error.server"},

@@ -163,6 +163,19 @@ namespace BECore::Mahjong::Tests {
                 return ids;
             }
 
+            /// `MakeLobby` of a room whose host asks @p turnLimit for it.
+            Vector<ConnectionId> MakeLimitedLobby(int people, milliseconds turnLimit) {
+                const ConnectionId host = Connect();
+                Send(host, CreateRoomMessage{String(kSeatedGameName), "P0", kShortMatchOptions, false, turnLimit});
+                Vector<ConnectionId> ids{host};
+                _room = Client(host).roomCode;
+                for (int guest = 1; guest < people; ++guest) {
+                    ids.push_back(Connect());
+                    JoinByName(ids.back(), _room, Format("P{}", guest).c_str());
+                }
+                return ids;
+            }
+
             [[nodiscard]] bool IsAnswered(ConnectionId id) {
                 const auto answered = _answered.find(id);
                 return answered != _answered.end() && answered->second == LastViewVersion(Client(id));
@@ -464,6 +477,39 @@ namespace BECore::Mahjong::Tests {
         ExpectJudgedClean(harness.Judge());
     }
 
+    TEST(MahjongRoomsPlayTest, InALimitedRoomOneMoveIsMadeForASilentPersonWhoStaysAMember) {
+        constexpr seconds kLimit{30};
+        RoomsHarness harness;
+        const Vector<ConnectionId> people = harness.MakeLimitedLobby(kPersonSeats, kLimit);
+        harness.Start(people[0]);
+        ASSERT_NE(harness.Game(), nullptr);
+        constexpr int kSilent = 0;
+        ASSERT_EQ(harness.SeatOf(people[kSilent]), kSilent);
+        ASSERT_TRUE(RunUntilSeatWaits(harness, {people[1]}, kSilent));
+        harness.Tick(kTick);
+        const ReceivedMessage* waiting = harness.Client(people[kSilent]).Last("view");
+        ASSERT_NE(waiting, nullptr);
+        EXPECT_GT(waiting->GetInt("timeLeftMs"), 0);
+        EXPECT_LE(waiting->GetInt("timeLeftMs"), milliseconds(kLimit).count());
+
+        // until the time is over nothing is played for the seat; then one move is
+        const uint64_t stalledAt = harness.Game()->GetStateVersion();
+        harness.Tick(kLimit - seconds(1));
+        EXPECT_EQ(harness.Game()->GetStateVersion(), stalledAt);
+        harness.Tick(seconds(1));
+        EXPECT_EQ(harness.Game()->GetStateVersion(), stalledAt + 1) << "the time is over: a computer makes the seat's move";
+
+        const ReceivedMessage* lobby = harness.Client(people[1]).Last("lobby");
+        ASSERT_NE(lobby, nullptr);
+        EXPECT_EQ(lobby->GetInt("turnLimitMs"), milliseconds(kLimit).count());
+        const JsonView member = ItemAt(Member(lobby->Root(), "seats"), kSilent);
+        EXPECT_EQ(GetParamString(member, "kind"), "human");
+        EXPECT_EQ(Member(member, "connected").AsBool(), Optional<bool>(true));
+        EXPECT_EQ(harness.Client(people[kSilent]).Count("left"), 0u);
+        ExpectNoErrors(harness, people);
+        ExpectJudgedClean(harness.Judge());
+    }
+
     // ----- (d) the judge can fail -----
 
     TEST(MahjongRoomsJudgeTest, AGameThatSendsTheNeighboursHandIsCaughtOnTheWire) {
@@ -536,6 +582,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/rules/name", "1"), 0), "view.rules.name"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(honest), "/view/rules/limit", "500"), 0), "'limit'"));
         EXPECT_TRUE(Says(JudgeRoomMessage(honest, 1), "seat of the client"));
+        // the turn time: a non-negative integer, only for a seat that has to act
+        const String acting = JsonWith(Viewed(honest), "/actions", R"([{"type":"pass"}])");
+        const String timed = JsonWith(Viewed(acting), "/timeLeftMs", "0");
+        EXPECT_TRUE(JudgeRoomMessage(timed, 0).empty());
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(timed), "/actions", "[]"), 0), "nothing to do"));
+        for (const char* bad : {"-1", "1.5", R"("100")"}) {
+            EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(acting), "/timeLeftMs", bad), 0), "message.timeLeftMs")) << bad;
+        }
+        // the room's turn limit: a positive integer, in a lobby and in a listed room
+        const String lobby = R"({"v":1,"type":"lobby","room":"ABCDE","game":"mahjong","phase":"lobby","host":0,"seats":[],"turnLimitMs":30000})";
+        const String rooms = R"({"v":1,"type":"rooms","game":"mahjong","more":false,"rooms":[{"room":"ABCDE","host":"Ann","taken":1,"seats":4,"started":false,"turnLimitMs":30000}]})";
+        EXPECT_TRUE(JudgeRoomMessage(lobby, 0).empty());
+        EXPECT_TRUE(JudgeRoomMessage(rooms, -1).empty());
+        for (const char* bad : {"0", "-1", R"("30000")"}) {
+            EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(lobby), "/turnLimitMs", bad), 0), "lobby.turnLimitMs")) << bad;
+            EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(rooms), "/rooms/0/turnLimitMs", bad), -1), "rooms.rooms[].turnLimitMs")) << bad;
+        }
         // `result` while the hand is played, copied from a finished hand
         MahjongSeatedGame finished = StartedGame(7, kShortMatchOptions);
         ASSERT_TRUE(PlayToHandOver(finished));

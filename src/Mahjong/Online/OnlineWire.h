@@ -23,6 +23,22 @@ namespace BECore::Mahjong {
     /// not started learns the rules from `kRulesCodeKey`.
     inline constexpr StringView kRulesOptionKey = "rules";
 
+    /// The turn limits a host of this game can ask for its room (`create_room.turnLimitMs`, a member of the room protocol and no option of
+    /// `Start`), in seconds; 0 is none.
+    inline constexpr int kTurnLimitChoices[] = {0, 30, 60};
+
+    /// What a new room offers.
+    inline constexpr int kDefaultTurnLimitSeconds = 60;
+
+    [[nodiscard]] constexpr bool IsTurnLimitChoice(int seconds) noexcept {
+        for (const int choice : kTurnLimitChoices) {
+            if (choice == seconds) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// The public option of `Start` that says the preset of `kRulesOptionKey` as a number. Additive: a `Start` without it is accepted and a
     /// lobby without it does not say.
     inline constexpr StringView kRulesCodeKey = "rulesCode";

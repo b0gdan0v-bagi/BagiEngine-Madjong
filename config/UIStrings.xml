@@ -439,6 +439,7 @@
         <string key="online.error.replaced" text="Another device took your seat."/>
         <string key="online.error.rateLimited" text="Too many requests. Wait a little and try again."/>
         <string key="online.error.busy" text="The server is busy. Try again later."/>
+        <string key="online.error.turnLimit" text="This server does not allow that turn time."/>
         <string key="online.error.connectFailed" text="Cannot connect to the server. Check the address."/>
         <string key="online.error.noAnswer" text="The server does not answer. Try again later."/>
         <string key="online.error.viewFormat" text="The server speaks another version of the game. Update the game."/>
@@ -944,6 +945,7 @@
         <string key="online.error.replaced" text="Ваше место занято с другого устройства."/>
         <string key="online.error.rateLimited" text="Слишком много запросов. Подождите и попробуйте ещё раз."/>
         <string key="online.error.busy" text="Сервер занят. Попробуйте позже."/>
+        <string key="online.error.turnLimit" text="Этот сервер не разрешает такое время хода."/>
         <string key="online.error.connectFailed" text="Не удаётся подключиться к серверу. Проверьте адрес."/>
         <string key="online.error.noAnswer" text="Сервер не отвечает. Попробуйте позже."/>
         <string key="online.error.viewFormat" text="Сервер работает по другой версии игры. Обновите игру."/>

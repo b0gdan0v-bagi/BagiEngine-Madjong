@@ -10,7 +10,9 @@ Scenarios, on the engine's `RoomServer` (computers that move at once, a short re
   * the guest drops mid-hand, a computer plays its seat once the grace has passed, the guest returns with its token and gets
     `joined`, `lobby`, `view`, and plays on to the end of a hand;
   * four people, nobody empty, play a hand to its end; the room is made without the option and every view says `hintsAllowed` false;
-    it plays a preset that is not the classic, and every `lobby` says its code.
+    it plays a preset that is not the classic, and every `lobby` says its code;
+  * a host asks a short turn limit and never acts, beside a guest who plays: the computer moves for the host, who stays a member,
+    until the next hand is dealt; every view with actions carries `timeLeftMs` and every `lobby` the limit as `turnLimitMs`.
 Every text every client receives goes through the judge below. The judge is the rule of tests/MahjongRoomsJudge.h, ported: change both
 together (tests/CLAUDE.md). It has a self-check on hand-made texts, because a judge that cannot fail proves nothing.
 
@@ -44,6 +46,8 @@ VARIANT_RULES_CODE = 5  # its code on the wire (Online/OnlineWire.h)
 SEAT_COUNT = 4
 GUEST_SEAT = 1
 GUEST_DROP_DISCARDS = 4  # the guest drops on its turn once this many tiles are discarded
+MIN_HOST_TURN_LIMIT_MS = 100  # the server's floor of the turn limit scenario, far below its default
+ROOM_TURN_LIMIT_MS = 300  # what its host asks for the room
 HAND_LIMIT_SECONDS = 90.0  # a hand of four seats at Debug speed, polled every few milliseconds
 # The whole script must end under the ctest TIMEOUT of BagiMahjongRoomSmoke (CMakeLists.txt, 600 s): a run that is slow but moving then
 # fails with the name of the wait it was in, not killed without a message
@@ -227,9 +231,21 @@ def check_state(state: Any, seat: int, offences: Offences) -> None:
         check_result(state["result"], offences)
 
 
-def check_view(root: dict[str, Any], seat: int, offences: Offences) -> None:
-    if not check_keys(root, "message", {"v", "type", "room", "seat", "version", "finished", "view", "actions"}, set(), offences):
+def check_time_left(root: dict[str, Any], offences: Offences) -> None:
+    """What the receiving seat has left of its turn: only a seat that has to act has a clock."""
+    if "timeLeftMs" not in root:
         return
+    left = root["timeLeftMs"]
+    if not is_int(left) or left < 0:
+        offend(offences, "message.timeLeftMs", "is not a non-negative integer")
+    if not isinstance(root["actions"], list) or not root["actions"]:
+        offend(offences, "message.timeLeftMs", "is sent to a seat with nothing to do")
+
+
+def check_view(root: dict[str, Any], seat: int, offences: Offences) -> None:
+    if not check_keys(root, "message", {"v", "type", "room", "seat", "version", "finished", "view", "actions"}, {"timeLeftMs"}, offences):
+        return
+    check_time_left(root, offences)
     if not is_int(root["seat"]) or root["seat"] != seat:
         offend(offences, "message.seat", "is not the seat of the client")
     actions = root["actions"]
@@ -245,8 +261,11 @@ def check_view(root: dict[str, Any], seat: int, offences: Offences) -> None:
 
 
 def check_lobby(root: dict[str, Any], offences: Offences) -> None:
-    if not check_keys(root, "lobby", {"v", "type", "room", "game", "phase", "host", "seats"}, {"options"}, offences):
+    if not check_keys(root, "lobby", {"v", "type", "room", "game", "phase", "host", "seats"}, {"options", "turnLimitMs"}, offences):
         return
+    # The room's turn limit, which a room without one leaves out
+    if "turnLimitMs" in root and (not is_int(root["turnLimitMs"]) or root["turnLimitMs"] <= 0):
+        offend(offences, "lobby.turnLimitMs", "is not a positive integer")
     # The public options of the room: only the keys the game names public, each a boolean or an integer
     if "options" in root and check_keys(root["options"], "lobby.options", set(), {"hands", "level", "hintsAllowed", "rulesCode"}, offences):
         for key, value in root["options"].items():
@@ -360,6 +379,14 @@ def self_check_judge(smoke: Any) -> None:
     cannot_miss("rules without their hash", mutated(honest, lambda m: m["view"]["rules"].pop("hash")), 0, "'hash'")
     cannot_miss("a rules name that is a number", mutated(honest, lambda m: m["view"]["rules"].update(name=1)), 0, "view.rules.name")
     cannot_miss("the values of the rules", mutated(honest, lambda m: m["view"]["rules"].update(limit=500)), 0, "'limit'")
+    timed = mutated(honest, lambda m: m.update(timeLeftMs=0))
+    check(not judged(timed, 0), f"the judge refuses an honest view with the time left: {judged(timed, 0)}")
+    cannot_miss("a turn time for a seat with nothing to do", mutated(timed, lambda m: m.update(actions=[])), 0, "nothing to do")
+    cannot_miss("a turn time that is text", mutated(timed, lambda m: m.update(timeLeftMs="100")), 0, "message.timeLeftMs")
+    cannot_miss("a turn time below zero", mutated(timed, lambda m: m.update(timeLeftMs=-1)), 0, "message.timeLeftMs")
+    lobby = {"v": 1, "type": "lobby", "room": "A", "game": GAME, "phase": "lobby", "host": 0, "seats": [], "turnLimitMs": 30000}
+    check(not judged(lobby, 0), f"the judge refuses an honest lobby of a limited room: {judged(lobby, 0)}")
+    cannot_miss("a turn limit of 0", mutated(lobby, lambda m: m.update(turnLimitMs=0)), 0, "lobby.turnLimitMs")
     cannot_miss("a view of another seat", honest, 1, "seat of the client")
     cannot_miss("a result while the hand is played", mutated(honest, lambda m: m["view"].update(result=sample_result())), 0, "view.result")
     cannot_miss("a result that is not four hands", mutated(over, lambda m: m["view"]["result"].update(seats=[])), 0, "view.result.seats")
@@ -427,10 +454,12 @@ class Deadline:
         return max(0.0, min(HAND_LIMIT_SECONDS, cls.end - time.monotonic()))
 
 
-def open_table(smoke: Any, player: type, port: int, people: int, options: dict[str, Any] = GAME_OPTIONS) -> list[Any]:
-    """The host creates the room (with @p options) and `people - 1` guests join by its code; the host has not started it."""
+def open_table(smoke: Any, player: type, port: int, people: int, options: dict[str, Any] = GAME_OPTIONS, turn_limit_ms: int | None = None) -> list[Any]:
+    """The host creates the room (with @p options, and asking for @p turn_limit_ms when given) and `people - 1` guests join by its code;
+    the host has not started it."""
     host = player(port)
-    host.send({"type": "create_room", "game": GAME, "name": "Host", "options": options})
+    asked = {} if turn_limit_ms is None else {"turnLimitMs": turn_limit_ms}
+    host.send({"type": "create_room", "game": GAME, "name": "Host", "options": options, **asked})
     host.wait_for("joined")
     host.wait_for("lobby")
     table = [host]
@@ -564,6 +593,36 @@ def scenario_four_people(smoke: Any, player: type, port: int) -> None:
     close_all(humans)
 
 
+def scenario_turn_limit(smoke: Any, player: type, port: int) -> None:
+    host, guest = open_table(smoke, player, port, 2, turn_limit_ms=ROOM_TURN_LIMIT_MS)
+    started = time.monotonic()
+    host.send({"type": "start"})
+
+    # The host never acts: its turns and its next_hand are made for it, one move each time its time is over
+    def step() -> None:
+        host.poll()
+        guest.poll()
+        guest.act_if_its_turn()
+
+    def dealt_again(human: Any) -> bool:
+        return human.saw_hand_over and human.phase() == PHASE_PLAYING
+
+    smoke.run_until(lambda: dealt_again(host) and dealt_again(guest), step, "the silent host held the table", Deadline.wait_limit())
+    elapsed = time.monotonic() - started
+    smoke.check(elapsed >= ROOM_TURN_LIMIT_MS / 1000.0, f"the hand moved on after {elapsed:.2f} s, before the host's time was over")
+    for human in (host, guest):
+        views = [message for message in human.messages if message.get("type") == "view" and message["actions"]]
+        smoke.check(bool(views), f"seat {human.seat} never had to act")
+        left = [message.get("timeLeftMs") for message in views]
+        smoke.check(all(is_int(value) and 0 <= value <= ROOM_TURN_LIMIT_MS for value in left), f"seat {human.seat} had to act and was told {left} of {ROOM_TURN_LIMIT_MS} ms")
+        lobbies = [message for message in human.messages if message.get("type") == "lobby"]
+        smoke.check(bool(lobbies) and all(message.get("turnLimitMs") == ROOM_TURN_LIMIT_MS for message in lobbies), f"seat {human.seat}: the lobbies do not carry the limit: {lobbies}")
+        member = lobbies[-1]["seats"][host.seat]
+        smoke.check(member.get("kind") == "human" and member.get("connected") is True, f"the silent host lost the seat: {lobbies[-1]}")
+    check_clean(smoke, [host, guest])
+    close_all([host, guest])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Smoke test of BagiMahjongServer")
     parser.add_argument("--exe", required=True, help="the built BagiMahjongServer")
@@ -579,13 +638,18 @@ def main() -> int:
     Deadline.start(SCRIPT_DEADLINE_SECONDS)
     smoke = load_engine_smoke()
     player = make_player_class(smoke)
-    scenarios = [("hand and next hand", scenario_hand_and_next), ("reconnect", scenario_reconnect), ("four people", scenario_four_people)]
+    scenarios: list[tuple[str, Callable[[Any, type, int], None], list[str]]] = [
+        ("hand and next hand", scenario_hand_and_next, []),
+        ("reconnect", scenario_reconnect, []),
+        ("four people", scenario_four_people, []),
+        ("turn limit", scenario_turn_limit, ["--min-host-turn-limit-ms", str(MIN_HOST_TURN_LIMIT_MS)]),
+    ]
     try:
         self_check_judge(smoke)
         print("PASSED: the judge catches what it is meant to")
-        for name, scenario in scenarios:
+        for name, scenario, server_args in scenarios:
             started = time.monotonic()
-            with smoke.RoomServer(exe, []) as server:
+            with smoke.RoomServer(exe, server_args) as server:
                 scenario(smoke, player, server.port)
             print(f"PASSED: {name} ({time.monotonic() - started:.1f} s)")
     except (smoke.SmokeFailure, smoke.ConnectionClosed, smoke.HandshakeError, TimeoutError) as failure:

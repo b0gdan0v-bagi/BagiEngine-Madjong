@@ -54,7 +54,7 @@ namespace BECore::Mahjong::Tests {
         /// Public options from which a client learns no rules.
         constexpr StringView kOptionsThatSayNoRules[] = {"", R"({"hands":8})", R"({"rulesCode":-1})", R"({"rulesCode":6})", R"({"rulesCode":4294967298})", R"({"rulesCode":true})"};
 
-        String LobbyText(int hostSeat, const Vector<LobbySeat>& seats, RoomPhase phase = RoomPhase::Lobby, StringView options = {}) {
+        String LobbyText(int hostSeat, const Vector<LobbySeat>& seats, RoomPhase phase = RoomPhase::Lobby, StringView options = {}, milliseconds turnLimit = {}) {
             LobbySnapshot lobby;
             lobby.room = kRoom;
             lobby.game = kSeatedGameName;
@@ -62,6 +62,7 @@ namespace BECore::Mahjong::Tests {
             lobby.hostSeat = hostSeat;
             lobby.seats = seats;
             lobby.options = options;
+            lobby.turnLimit = turnLimit;
             return MakeLobbyMessage(lobby);
         }
 
@@ -326,6 +327,43 @@ namespace BECore::Mahjong::Tests {
         Receive(MakeRoomListMessage(list));
         ASSERT_EQ(_client->Rooms().rooms.size(), 1u);
         EXPECT_TRUE(_client->Rooms().rooms[0].rules.empty());
+    }
+
+    TEST_F(MahjongOnlineClientTest, HostAsksTheRoomsTurnLimitAndNoneIsAskedForAsWell) {
+        for (const int seconds : kTurnLimitChoices) {
+            _client->Disconnect();
+            MakeClient();
+            OnlineRoomOptions options{8, 1};
+            options.turnLimitSeconds = seconds;
+            ASSERT_TRUE(_client->Host(kUrl, "Ann", options)) << seconds;
+            Link().PushOpened();
+            Pump();
+            const CreateRoomMessage create = Sent<CreateRoomMessage>(0);
+            EXPECT_EQ(create.turnLimit, Optional<milliseconds>(std::chrono::seconds(seconds))) << seconds;
+            EXPECT_EQ(create.options, R"({"hands":8,"hintsAllowed":false,"level":1,"rulesCode":0})") << "the limit is no option of the game";
+        }
+    }
+
+    TEST_F(MahjongOnlineClientTest, ATurnLimitThatIsNoChoiceMakesNoConnection) {
+        for (const int seconds : {-30, 1, 45, 90}) {
+            OnlineRoomOptions options{8, 1};
+            options.turnLimitSeconds = seconds;
+            EXPECT_FALSE(_client->Host(kUrl, "Ann", options)) << seconds;
+            EXPECT_STREQ(KeyOf(*_client), "online.error.server") << seconds;
+        }
+        EXPECT_EQ(_transports.Count(), 0u);
+    }
+
+    TEST_F(MahjongOnlineClientTest, TheLobbySaysTheTurnLimitInWholeSecondsRoundedUp) {
+        ASSERT_NO_FATAL_FAILURE(EnterAsHost());
+        EXPECT_EQ(_client->Lobby().turnLimitSeconds, 0) << "a lobby that names none";
+        Receive(LobbyText(0, HostAlone(), RoomPhase::Lobby, {}, milliseconds(30000)));
+        EXPECT_EQ(_client->Lobby().turnLimitSeconds, 30);
+        // a server's own limit may be any value
+        Receive(LobbyText(0, HostAlone(), RoomPhase::Lobby, {}, milliseconds(12001)));
+        EXPECT_EQ(_client->Lobby().turnLimitSeconds, 13);
+        Receive(LobbyText(0, HostAlone()));
+        EXPECT_EQ(_client->Lobby().turnLimitSeconds, 0);
     }
 
     TEST_F(MahjongOnlineClientTest, TheTableReadsTheRoomsHintsSettingFromTheView) {
