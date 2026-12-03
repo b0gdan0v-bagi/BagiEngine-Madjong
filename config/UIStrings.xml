@@ -427,6 +427,8 @@
         <string key="stats.title.best" text="Best hand"/>
         <string key="stats.title.recent" text="Recent matches"/>
         <string key="stats.filter.all" text="All rules"/>
+        <string key="stats.source.local" text="Local"/>
+        <string key="stats.source.online" text="Online"/>
         <string key="stats.pager" text="Page {n} of {total}"/>
         <string key="stats.row.matches" text="Matches played"/>
         <string key="stats.row.first" text="1st place"/>
@@ -447,12 +449,13 @@
         <string key="stats.recent.head" text="{date}, {rules}"/>
         <string key="stats.recent.place" text="Place: {place}"/>
         <string key="stats.recent.levels" text="Levels: {levels}"/>
+        <string key="stats.recent.online" text="Online match"/>
         <string key="stats.empty" text="Nothing counted yet"/>
         <string key="stats.noBest" text="No hand won yet"/>
         <string key="stats.noRecent" text="No match finished yet"/>
         <string key="stats.reset" text="Reset"/>
         <string key="stats.back" text="Back"/>
-        <string key="stats.confirm.question" text="Erase all statistics on this device?"/>
+        <string key="stats.confirm.question" text="Erase all statistics on this device, local and online?"/>
         <string key="stats.confirm.erase" text="Erase"/>
         <string key="stats.confirm.cancel" text="Cancel"/>
         <string key="upload.field.nickname" text="Nickname"/>
@@ -976,6 +979,8 @@
         <string key="stats.title.best" text="Лучшая рука"/>
         <string key="stats.title.recent" text="Последние матчи"/>
         <string key="stats.filter.all" text="Все правила"/>
+        <string key="stats.source.local" text="Локальные"/>
+        <string key="stats.source.online" text="Онлайн"/>
         <string key="stats.pager" text="Страница {n} из {total}"/>
         <string key="stats.row.matches" text="Сыграно матчей"/>
         <string key="stats.row.first" text="1-е место"/>
@@ -996,12 +1001,13 @@
         <string key="stats.recent.head" text="{date}, {rules}"/>
         <string key="stats.recent.place" text="Место: {place}"/>
         <string key="stats.recent.levels" text="Уровни: {levels}"/>
+        <string key="stats.recent.online" text="Игра по сети"/>
         <string key="stats.empty" text="Пока нечего считать"/>
         <string key="stats.noBest" text="Выигранных рук пока нет"/>
         <string key="stats.noRecent" text="Законченных матчей пока нет"/>
         <string key="stats.reset" text="Очистить"/>
         <string key="stats.back" text="Назад"/>
-        <string key="stats.confirm.question" text="Стереть всю статистику на этом устройстве?"/>
+        <string key="stats.confirm.question" text="Стереть всю статистику на этом устройстве, локальную и онлайн?"/>
         <string key="stats.confirm.erase" text="Стереть"/>
         <string key="stats.confirm.cancel" text="Отмена"/>
         <string key="upload.field.nickname" text="Ник"/>

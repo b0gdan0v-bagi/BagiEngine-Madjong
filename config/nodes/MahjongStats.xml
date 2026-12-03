@@ -2,17 +2,19 @@
 <!--
   The screen Statistics: a modal Screen canvas like Options (ScaleWithScreen, minScale 0.6, layer 31, hidden here), opened over the paused
   table by OptionsStats of Options (MahjongStats). MahjongStatsComponent fills it from Table/StatsText.h and shows it exactly while
-  MahjongGame::IsStatsOpen(). Title, the filter of the rules (MahjongStatsFilterPrev / Next round the name), the page, the pager
+  MahjongGame::IsStatsOpen(). Title, FilterRow (StatsSource, the source of the numbers, which MahjongStatsSource switches, and the filter
+  of the rules: MahjongStatsFilterPrev / Next round the name), the page, the pager
   (MahjongStatsPagePrev / Next) and ButtonRow: StatsReset asks (MahjongStatsReset), Back (MahjongStatsBack) leaves, and while the question
   is up takes it down. A button that has nothing to do is disabled, not hidden, so no row jumps.
   The page is one raised panel: the rows StatsRow0.. (a caption and its value; kStatsRows of them), the sentence StatsNote of a page with
   nothing to count, the pictures StatsTile0.. of the best hand (kMaxWinningTiles; the stack wraps them into a second line where one is too
   narrow) and the question StatsConfirm. The component shows what the page has and hides the rest, which then takes no room. Under the
-  question the filter and the pager keep their rows and hide what is in them.
+  question FilterRow and the pager keep their rows and hide what is in them.
   The roomy plate is the sum of its rows (32 padding + 48 title + 56 filter + 272 page + 56 pager + 64 ButtonRow + 5 x 8 spacing; BackGap
   is empty, as in Options); the page gives way first. The variants lower the buttons on a canvas of at most 440 units high and of at most
   360, which also drops the title and the gap over ButtonRow; the tiles are smaller on a canvas of at most 500 high, so that the rows of the
-  best hand keep their words, and on a narrow one. No canvas of at most 440 high scales under 0.8, so every control stays a touch target.
+  best hand keep their words, and on a narrow one, which also narrows StatsSource and the arrows of the filter to leave the name room (it
+  wraps where one line is too narrow). No canvas of at most 440 high scales under 0.8, so every control stays a touch target.
   MahjongStatsSceneTest holds the shapes, the touch size and the words.
   Motion as Options (UiPalette.h kMotion*).
 -->
@@ -31,6 +33,12 @@
             </element>
             <element type="UIStack" name="FilterRow" height="56" direction="Horizontal" spacing="8" crossAlign="Stretch">
               <children>
+                <element type="UIElement" name="StatsSource" width="120" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{statsSource}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongStatsSource"/>
+                  </components>
+                </element>
                 <element type="UIElement" name="StatsFilterPrev" width="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
                   <components>
                     <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{statsPreviousSign}" fadeWhenDisabled="true" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
@@ -39,7 +47,7 @@
                 </element>
                 <element type="UIElement" name="StatsFilter" flex="1" height="100%" fontSize="22" color="@surfaceRaised" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
                   <components>
-                    <component type="UITextComponent" text="{statsFilter}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UITextComponent" text="{statsFilter}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
                   </components>
                 </element>
                 <element type="UIElement" name="StatsFilterNext" width="64" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
@@ -348,6 +356,9 @@
         <variant when="maxWidth:440">
           <overrides>
             <set element="Plate" width="100%" />
+            <set element="StatsSource" width="76" />
+            <set element="StatsFilterPrev" width="40" />
+            <set element="StatsFilterNext" width="40" />
             <set element="StatsTiles" height="68" />
             <set element="StatsTile0" width="24" height="32" />
             <set element="StatsTile1" width="24" height="32" />

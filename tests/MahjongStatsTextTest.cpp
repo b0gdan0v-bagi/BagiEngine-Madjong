@@ -66,9 +66,30 @@ namespace BECore::Mahjong::Tests {
             return stats;
         }
 
-        StatsScreen ScreenAt(const MahjongStatsSave& stats, StringView filter, int page) {
+        /// `MadeUpStats` of the device with @p recent online matches and the numbers of one rule set the device has too.
+        MahjongStatsSave BothSources(int recent) {
+            MahjongStatsSave stats = MadeUpStats(1);
+            MahjongRulesStats classic = Totals("classic", 2, 11, 4);
+            classic.firsts = 2;
+            classic.matchScoreSum = 1300;
+            stats.online.totals.push_back(classic);
+            for (int i = 0; i < recent; ++i) {
+                MahjongRecentMatch match = Recent(recent - i);
+                match.levels.clear();
+                stats.online.recent.push_back(match);
+            }
+            return stats;
+        }
+
+        StatsScreen ScreenOf(StatsSource source) {
             StatsScreen screen;
-            for (size_t step = 0; step < StatsFilters(stats).size() && screen.Filter() != filter; ++step) {
+            screen.Restart(source);
+            return screen;
+        }
+
+        StatsScreen ScreenAt(const MahjongStatsSave& stats, StringView filter, int page, StatsSource source = StatsSource::Device) {
+            StatsScreen screen = ScreenOf(source);
+            for (size_t step = 0; step < StatsFilters(stats, source).size() && screen.Filter() != filter; ++step) {
                 screen.StepFilter(stats, 1);
             }
             EXPECT_EQ(screen.Filter(), filter);
@@ -77,8 +98,8 @@ namespace BECore::Mahjong::Tests {
             return screen;
         }
 
-        StatsPage PageAt(const MahjongStatsSave& stats, StringView filter, int page) {
-            return FormatStatsPage(ShippedWords(), stats, ScreenAt(stats, filter, page));
+        StatsPage PageAt(const MahjongStatsSave& stats, StringView filter, int page, StatsSource source = StatsSource::Device) {
+            return FormatStatsPage(ShippedWords(), stats, ScreenAt(stats, filter, page, source));
         }
 
         Vector<String> ValuesOf(const StatsPage& page) {
@@ -98,46 +119,56 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(MahjongStatsTextTest, EveryPageOfEveryFilterIsWordedInEveryLanguageAndFitsTheRows) {
+    TEST(MahjongStatsTextTest, EveryPageOfEveryFilterOfBothSourcesIsWordedInEveryLanguageAndFitsTheRows) {
         UIStrings strings;
         LoadShippedWords(strings);
-        const MahjongStatsSave stats = MadeUpStats(static_cast<int>(kMaxRecentMatches));
+        MahjongStatsSave stats = MadeUpStats(static_cast<int>(kMaxRecentMatches));
+        stats.online = BothSources(static_cast<int>(kMaxRecentMatches)).online;
         Vector<String> titles;
+        Vector<String> sources;
         ForEachLanguage(strings, [&](PoolString) {
-            StatsScreen screen;
-            for (size_t filter = 0; filter < StatsFilters(stats).size(); ++filter) {
-                screen.StepPage(stats, -StatsPageCount(stats));
-                for (int number = 0; number < StatsPageCount(stats); ++number) {
-                    const StatsPage page = FormatStatsPage(strings, stats, screen);
-                    ExpectWords(page.title);
-                    ExpectWords(page.filter);
-                    ExpectWords(page.pager);
-                    EXPECT_LE(page.rows.size(), static_cast<size_t>(kStatsRows));
-                    EXPECT_LE(page.tiles.size(), static_cast<size_t>(kMaxWinningTiles));
-                    EXPECT_NE(page.rows.empty(), page.note.empty()) << "rows or one sentence";
-                    for (const StatsRow& row : page.rows) {
-                        ExpectWords(row.caption);
-                        if (!row.value.empty()) {
-                            ExpectWords(row.value);
+            for (const StatsSource source : {StatsSource::Device, StatsSource::Online}) {
+                StatsScreen screen = ScreenOf(source);
+                for (size_t filter = 0; filter < StatsFilters(stats, source).size(); ++filter) {
+                    screen.StepPage(stats, -StatsPageCount(stats, source));
+                    for (int number = 0; number < StatsPageCount(stats, source); ++number) {
+                        const StatsPage page = FormatStatsPage(strings, stats, screen);
+                        ExpectWords(page.title);
+                        ExpectWords(page.source);
+                        ExpectWords(page.filter);
+                        ExpectWords(page.pager);
+                        EXPECT_LE(page.rows.size(), static_cast<size_t>(kStatsRows));
+                        EXPECT_LE(page.tiles.size(), static_cast<size_t>(kMaxWinningTiles));
+                        EXPECT_NE(page.rows.empty(), page.note.empty()) << "rows or one sentence";
+                        for (const StatsRow& row : page.rows) {
+                            ExpectWords(row.caption);
+                            if (!row.value.empty()) {
+                                ExpectWords(row.value);
+                            }
                         }
+                        if (!page.note.empty()) {
+                            ExpectWords(page.note);
+                        }
+                        screen.StepPage(stats, 1);
                     }
-                    if (!page.note.empty()) {
-                        ExpectWords(page.note);
-                    }
-                    screen.StepPage(stats, 1);
+                    screen.StepPage(stats, -StatsPageCount(stats, source));
+                    screen.StepFilter(stats, 1);
                 }
-                screen.StepPage(stats, -StatsPageCount(stats));
-                screen.StepFilter(stats, 1);
+                sources.push_back(FormatStatsPage(strings, stats, screen).source);
             }
             titles.push_back(FormatStatsPage(strings, stats, StatsScreen{}).title);
         });
         ASSERT_EQ(titles.size(), 2u);
         EXPECT_NE(titles[0], titles[1]);
+        ASSERT_EQ(sources.size(), 4u);
+        EXPECT_NE(sources[0], sources[1]) << "each source has a name of its own";
+        EXPECT_NE(sources[0], sources[2]) << "in each language";
+        EXPECT_NE(sources[1], sources[3]);
     }
 
     TEST(MahjongStatsTextTest, TheFilterStepsThroughAllRulesThenThoseWithNumbersAsAListOfThemShows) {
         const MahjongStatsSave stats = MadeUpStats(1);
-        EXPECT_EQ(StatsFilters(stats), (Vector<String>{"", "classic", "hong-kong", kUnknownRules}));
+        EXPECT_EQ(StatsFilters(stats, StatsSource::Device), (Vector<String>{"", "classic", "hong-kong", kUnknownRules}));
 
         StatsScreen screen;
         screen.StepFilter(stats, -1);
@@ -184,7 +215,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongStatsTextTest, TheRecentMatchesArePagedNewestFirstOverAllRules) {
         const MahjongStatsSave stats = MadeUpStats(static_cast<int>(kMaxRecentMatches));
         const int pages = kSectionPages + (static_cast<int>(kMaxRecentMatches) + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage;
-        ASSERT_EQ(StatsPageCount(stats), pages);
+        ASSERT_EQ(StatsPageCount(stats, StatsSource::Device), pages);
 
         StatsScreen screen = ScreenAt(stats, "hong-kong", kSectionPages);
         const StatsPage first = FormatStatsPage(ShippedWords(), stats, screen);
@@ -217,14 +248,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(screen.Filter(), "hong-kong") << "the filter is kept";
 
         const MahjongStatsSave unfinished = MadeUpStats(0);
-        EXPECT_EQ(StatsPageCount(unfinished), kSectionPages + 1);
+        EXPECT_EQ(StatsPageCount(unfinished, StatsSource::Device), kSectionPages + 1);
         EXPECT_EQ(PageAt(unfinished, "", kSectionPages).note, Tr(ShippedWords(), "stats.noRecent"));
     }
 
     TEST(MahjongStatsTextTest, WithNothingCountedEveryPageSaysSoAndNothingCanBeChosenOrErased) {
         const MahjongStatsSave empty;
         StatsScreen screen;
-        for (int number = 0; number < StatsPageCount(empty); ++number) {
+        for (int number = 0; number < StatsPageCount(empty, StatsSource::Device); ++number) {
             const StatsPage page = FormatStatsPage(ShippedWords(), empty, screen);
             EXPECT_TRUE(page.rows.empty());
             EXPECT_TRUE(page.tiles.empty());
@@ -239,7 +270,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongStatsTextTest, AScreenTurnedToWhatIsErasedShowsAllRulesAndThePagesThereAre) {
         const MahjongStatsSave stats = MadeUpStats(static_cast<int>(kMaxRecentMatches));
-        const StatsScreen screen = ScreenAt(stats, "hong-kong", StatsPageCount(stats) - 1);
+        const StatsScreen screen = ScreenAt(stats, "hong-kong", StatsPageCount(stats, StatsSource::Device) - 1);
 
         const StatsPage erased = FormatStatsPage(ShippedWords(), MahjongStatsSave{}, screen);
 
@@ -272,6 +303,94 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(screen.IsConfirmingReset());
         EXPECT_EQ(screen.Page(), 0);
         EXPECT_EQ(screen.Filter(), "");
+    }
+
+    TEST(MahjongStatsTextTest, TheSourceIsToggledToAllRulesOnTheSamePageOrItsLastOne) {
+        const MahjongStatsSave stats = BothSources(1);
+        StatsScreen screen = ScreenAt(stats, "hong-kong", 1);
+        EXPECT_EQ(screen.Source(), StatsSource::Device);
+
+        const uint64_t turned = screen.Version();
+        screen.ToggleSource(stats);
+        EXPECT_NE(screen.Version(), turned);
+        EXPECT_EQ(screen.Source(), StatsSource::Online);
+        EXPECT_EQ(screen.Filter(), "") << "the other source has rules of its own";
+        EXPECT_EQ(screen.Page(), 1);
+        screen.ToggleSource(stats);
+        EXPECT_EQ(screen.Source(), StatsSource::Device);
+
+        const MahjongStatsSave longer = BothSources(static_cast<int>(kMaxRecentMatches));
+        StatsScreen last = ScreenOf(StatsSource::Online);
+        last.StepPage(longer, 100);
+        ASSERT_EQ(last.Page(), StatsPageCount(longer, StatsSource::Online) - 1);
+        last.ToggleSource(longer);
+        EXPECT_EQ(last.Page(), StatsPageCount(longer, StatsSource::Device) - 1) << "a page past the end is the last one";
+
+        screen.AskReset(stats);
+        const uint64_t asked = screen.Version();
+        screen.ToggleSource(stats);
+        EXPECT_EQ(screen.Version(), asked) << "nothing under the question";
+        EXPECT_EQ(screen.Source(), StatsSource::Device);
+
+        screen.Restart(StatsSource::Online);
+        EXPECT_EQ(screen.Source(), StatsSource::Online);
+        EXPECT_FALSE(screen.IsConfirmingReset());
+        screen.Restart();
+        EXPECT_EQ(screen.Source(), StatsSource::Device);
+    }
+
+    TEST(MahjongStatsTextTest, FiltersAndPagesCountTheChosenSourceAloneAndNeverTheSumOfBoth) {
+        const MahjongStatsSave stats = BothSources(5);
+        EXPECT_EQ(StatsFilters(stats, StatsSource::Online), (Vector<String>{"", "classic"}));
+        EXPECT_EQ(StatsPageCount(stats, StatsSource::Device), kSectionPages + 1);
+        EXPECT_EQ(StatsPageCount(stats, StatsSource::Online), kSectionPages + (5 + kStatsMatchesPerPage - 1) / kStatsMatchesPerPage);
+
+        for (const char* filter : {"", "classic"}) {
+            EXPECT_EQ(ValuesOf(PageAt(stats, filter, 0, StatsSource::Online)), (Vector<String>{"2", "2", "0", "0", "0", "650"})) << filter;
+            EXPECT_EQ(ValuesOf(PageAt(stats, filter, 1, StatsSource::Online))[0], "11") << filter;
+        }
+        EXPECT_EQ(ValuesOf(PageAt(stats, "", 1))[0], "32") << "the device's hands without the online ones";
+        EXPECT_EQ(PageAt(stats, "", 2, StatsSource::Online).note, Tr(ShippedWords(), "stats.noBest")) << "the device's best hands are not its";
+        EXPECT_EQ(PageAt(stats, "", 0, StatsSource::Online).source, Tr(ShippedWords(), "stats.source.online"));
+        EXPECT_EQ(PageAt(stats, "", 0).source, Tr(ShippedWords(), "stats.source.local"));
+    }
+
+    TEST(MahjongStatsTextTest, ARecentOnlineMatchSaysItWasOnlineWhereALocalOneListsTheLevels) {
+        const MahjongStatsSave stats = BothSources(1);
+
+        const StatsPage online = PageAt(stats, "", kSectionPages, StatsSource::Online);
+        ASSERT_EQ(online.rows.size(), static_cast<size_t>(kStatsRowsPerMatch));
+        EXPECT_EQ(online.rows[1].caption, "480  [560]  470  490");
+        EXPECT_EQ(online.rows[2].caption, Tr(ShippedWords(), "stats.recent.online"));
+        EXPECT_EQ(online.rows[2].value, Tr(ShippedWords(), "stats.recent.place", {{"place", "3"}}));
+
+        const StatsPage local = PageAt(stats, "", kSectionPages);
+        ASSERT_EQ(local.rows.size(), static_cast<size_t>(kStatsRowsPerMatch));
+        EXPECT_EQ(local.rows[2].caption, Tr(ShippedWords(), "stats.recent.levels", {{"levels", "5, 6, 10"}}));
+    }
+
+    TEST(MahjongStatsTextTest, AnEmptySourceBesideAFilledOneSaysSoAndStillOffersToErase) {
+        const MahjongStatsSave device = MadeUpStats(3);
+        MahjongStatsSave online;
+        online.online = BothSources(3).online;
+        const struct {
+            const MahjongStatsSave& stats;
+            StatsSource empty;
+        } cases[] = {{device, StatsSource::Online}, {online, StatsSource::Device}};
+        for (const auto& tried : cases) {
+            EXPECT_TRUE(HasStats(tried.stats));
+            StatsScreen screen = ScreenOf(tried.empty);
+            for (int number = 0; number < StatsPageCount(tried.stats, tried.empty); ++number) {
+                const StatsPage page = FormatStatsPage(ShippedWords(), tried.stats, screen);
+                EXPECT_TRUE(page.rows.empty());
+                EXPECT_EQ(page.note, Tr(ShippedWords(), "stats.empty"));
+                EXPECT_FALSE(page.canFilter);
+                EXPECT_TRUE(page.canReset) << "erasing takes the other source too";
+                screen.StepPage(tried.stats, 1);
+            }
+            screen.AskReset(tried.stats);
+            EXPECT_TRUE(screen.IsConfirmingReset());
+        }
     }
 
 }  // namespace BECore::Mahjong::Tests

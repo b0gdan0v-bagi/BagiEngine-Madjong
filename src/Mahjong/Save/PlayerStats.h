@@ -9,13 +9,14 @@ namespace BECore::Mahjong {
 
     /*
      * The player's statistics: what a finished hand and a finished match add to the numbers of the slot `stats`. Plain C++ with a
-     * reflected state, no scene and no disk (`MatchSaveStore` is the disk). Which match counts is the game's decision.
+     * reflected state, no scene and no disk (`MatchSaveStore` is the disk). Which match counts is the game's decision. The numbers of
+     * this device's own matches and of online ones (`StatsSource`) are kept apart and never added up.
      */
 
-    /// The newest matches kept one by one.
+    /// The newest matches kept one by one, for each source.
     inline constexpr size_t kMaxRecentMatches = 20;
 
-    /// The most rule presets the numbers are kept for: no further one is added, and a file with more is refused.
+    /// The most rule presets the numbers of a source are kept for: no further one is added, and a file with more is refused.
     inline constexpr size_t kMaxStatsRules = 64;
 
     // What a count and a sum of points of a loaded file may be, so that counting on and adding the presets up cannot overflow
@@ -78,7 +79,7 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD String date;
         BE_REFLECT_FIELD String rules;
         BE_REFLECT_FIELD int32_t hands = 0;
-        /// `LevelsText`: the level of each seat, the person's too
+        /// `LevelsText`: the level of each seat, the person's too; empty in an online match
         BE_REFLECT_FIELD String levels;
         /// The person's seat
         BE_REFLECT_FIELD int32_t seat = 0;
@@ -93,10 +94,33 @@ namespace BECore::Mahjong {
     };
 
     /**
+     * @brief The numbers of the online matches, as this device's seat of each room saw them.
+     *
+     * The last two members are its cursor. A room's view names no hand and no match, so each is known by a key the caller makes of a
+     * finished hand (`OnlineHandKey`): never 0, which stands for none.
+     */
+    struct MahjongOnlineStats {
+        BE_CLASS(MahjongOnlineStats)
+
+        BE_REFLECT_FIELD Vector<MahjongRulesStats> totals;
+        /// Newest first, at most `kMaxRecentMatches`
+        BE_REFLECT_FIELD Vector<MahjongRecentMatch> recent;
+        /// The key of the newest counted hand
+        BE_REFLECT_FIELD uint64_t lastHand = 0;
+        /// The key of the last hand of the newest counted match
+        BE_REFLECT_FIELD uint64_t lastMatch = 0;
+
+        bool operator==(const MahjongOnlineStats& other) const {
+            return totals == other.totals && recent == other.recent && lastHand == other.lastHand && lastMatch == other.lastMatch;
+        }
+    };
+
+    /**
      * @brief The state of the slot `stats`.
      *
-     * The last three members are the cursor of the match being counted: what of it the numbers hold already, so that a hand that is
-     * played again after a restart, or a match offered again, is not counted twice. Adding a field needs no version.
+     * `matchId`, `handsCounted` and `matchCounted` are the cursor of the local match being counted: what of it the numbers hold already,
+     * so that a hand that is played again after a restart, or a match offered again, is not counted twice. Adding a field needs no
+     * version.
      */
     struct MahjongStatsSave {
         BE_CLASS(MahjongStatsSave)
@@ -109,11 +133,15 @@ namespace BECore::Mahjong {
         /// The number of the newest counted hand of that match, from 1
         BE_REFLECT_FIELD int32_t handsCounted = 0;
         BE_REFLECT_FIELD bool matchCounted = false;
+        BE_REFLECT_FIELD MahjongOnlineStats online;
 
         bool operator==(const MahjongStatsSave& other) const {
-            return totals == other.totals && recent == other.recent && matchId == other.matchId && handsCounted == other.handsCounted && matchCounted == other.matchCounted;
+            return totals == other.totals && recent == other.recent && matchId == other.matchId && handsCounted == other.handsCounted && matchCounted == other.matchCounted && online == other.online;
         }
     };
+
+    /// Whose matches: those of one person against computers on this device, or those of online rooms.
+    CORE_ENUM(StatsSource, uint8_t, Device, Online)
 
     /// What a finished hand was to the person. `Other`: another seat won and the person did not give it the tile.
     CORE_ENUM(StatsHandKind, uint8_t, Other, Won, GivenAway, Drawn)
@@ -164,13 +192,30 @@ namespace BECore::Mahjong {
     /// changes, for an empty id, a person that is no seat and a match the cursor holds already.
     bool CountMatch(MahjongStatsSave& stats, StringView matchId, const StatsMatch& match);
 
-    [[nodiscard]] StatsTotals TotalsOverAll(const MahjongStatsSave& stats);
+    /// `CountHand` for the online numbers. False, and nothing changes, for the key 0 and for the hand the cursor holds.
+    bool CountOnlineHand(MahjongStatsSave& stats, uint64_t handKey, StringView rules, const StatsHand& hand, StringView date);
 
-    /// Erases the numbers and the recent matches. **The cursor stays**: the running match goes on counting, and nothing erased comes
-    /// back when `Continue` plays a hand again.
+    /// `CountMatch` for the online numbers; @p handKey is the key of the match's last hand. The entry of the recent list names no
+    /// levels (`match.levels` is not read: a client is not told them). False, and nothing changes, for the key 0, a person that is no
+    /// seat and the match the cursor holds.
+    bool CountOnlineMatch(MahjongStatsSave& stats, uint64_t handKey, const StatsMatch& match);
+
+    [[nodiscard]] const Vector<MahjongRulesStats>& TotalsOf(const MahjongStatsSave& stats, StatsSource source) noexcept;
+
+    /// Newest first.
+    [[nodiscard]] const Vector<MahjongRecentMatch>& RecentOf(const MahjongStatsSave& stats, StatsSource source) noexcept;
+
+    /// Whether the source holds numbers or a recent match.
+    [[nodiscard]] bool HasStats(const MahjongStatsSave& stats, StatsSource source) noexcept;
+
+    /// The presets of one source added up.
+    [[nodiscard]] StatsTotals TotalsOverAll(const MahjongStatsSave& stats, StatsSource source = StatsSource::Device);
+
+    /// Erases the numbers and the recent matches of both sources. **The cursors stay**: the running match goes on counting, and nothing
+    /// erased comes back when `Continue` plays a hand again or a room shows its finished hand again.
     void ResetStats(MahjongStatsSave& stats);
 
-    /// A loaded state, its recent list cut to `kMaxRecentMatches`, or the first thing wrong: the whole slot is then not used.
+    /// A loaded state, its recent lists cut to `kMaxRecentMatches`, or the first thing wrong: the whole slot is then not used.
     [[nodiscard]] std::expected<MahjongStatsSave, String> ReadStats(MahjongStatsSave save);
 
 }  // namespace BECore::Mahjong

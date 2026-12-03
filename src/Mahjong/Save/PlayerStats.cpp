@@ -31,17 +31,17 @@ namespace BECore::Mahjong {
             }
         }
 
-        /// The numbers of the preset, added when it has none; null when no further preset fits.
-        MahjongRulesStats* TotalsOfRules(MahjongStatsSave& stats, StringView rules) {
-            for (MahjongRulesStats& entry : stats.totals) {
+        /// The numbers of the preset among @p totals, added when it has none; null when no further preset fits.
+        MahjongRulesStats* TotalsOfRules(Vector<MahjongRulesStats>& totals, StringView rules) {
+            for (MahjongRulesStats& entry : totals) {
                 if (StringView(entry.rules.c_str(), entry.rules.size()) == rules) {
                     return &entry;
                 }
             }
-            if (stats.totals.size() >= kMaxStatsRules) {
+            if (totals.size() >= kMaxStatsRules) {
                 return nullptr;
             }
-            MahjongRulesStats& entry = stats.totals.emplace_back();
+            MahjongRulesStats& entry = totals.emplace_back();
             entry.rules.assign(rules.data(), rules.size());
             return &entry;
         }
@@ -72,6 +72,59 @@ namespace BECore::Mahjong {
             return true;
         }
 
+        /// What a finished hand adds to the numbers of its preset.
+        void AddHand(Vector<MahjongRulesStats>& all, StringView rules, const StatsHand& hand, StringView date) {
+            MahjongRulesStats* totals = TotalsOfRules(all, rules);
+            if (totals == nullptr) {
+                return;
+            }
+            ++totals->hands;
+            switch (hand.kind) {
+                case StatsHandKind::Won: {
+                    ++totals->handsWon;
+                    totals->wonScoreSum += hand.score;
+                    MahjongBestHand won;
+                    won.score = hand.score;
+                    won.doubles = hand.doubles;
+                    won.tiles = NotationOf(hand.tiles);
+                    won.date.assign(date.data(), date.size());
+                    KeepBetter(totals->best, won);
+                    break;
+                }
+                case StatsHandKind::GivenAway:
+                    ++totals->handsGivenAway;
+                    break;
+                case StatsHandKind::Drawn:
+                    ++totals->handsDrawn;
+                    break;
+                case StatsHandKind::Other:
+                    break;
+            }
+        }
+
+        /// What a finished match adds: the numbers of its preset and the entry of the recent list, with @p levels as its levels. The
+        /// person has to be a seat.
+        void AddMatch(Vector<MahjongRulesStats>& all, Vector<MahjongRecentMatch>& recent, const StatsMatch& match, String levels) {
+            const int place = PlaceOf(match.scores, match.person);
+            if (MahjongRulesStats* totals = TotalsOfRules(all, match.rules)) {
+                ++totals->matches;
+                CountPlace(*totals, place);
+                totals->matchScoreSum += match.scores[match.person];
+            }
+            MahjongRecentMatch entry;
+            entry.date = match.date;
+            entry.rules = match.rules;
+            entry.hands = match.hands;
+            entry.levels = eastl::move(levels);
+            entry.seat = match.person;
+            entry.place = place;
+            entry.scores.assign(match.scores.begin(), match.scores.end());
+            recent.insert(recent.begin(), eastl::move(entry));
+            if (recent.size() > kMaxRecentMatches) {
+                recent.resize(kMaxRecentMatches);
+            }
+        }
+
         bool IsCount(int64_t value) noexcept {
             return value >= 0 && value <= kMaxStatsCount;
         }
@@ -95,7 +148,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        Optional<String> CheckRecent(const MahjongRecentMatch& match) {
+        Optional<String> CheckRecent(const MahjongRecentMatch& match, StatsSource source) {
             if (match.hands < 0) {
                 return Format("a recent match has {} hands", match.hands);
             }
@@ -108,8 +161,30 @@ namespace BECore::Mahjong {
             if (match.scores.size() != static_cast<size_t>(kSeatCount)) {
                 return Format("a recent match has {} scores, not {}", match.scores.size(), kSeatCount);
             }
-            if (!ParseLevelsText(StringView(match.levels.c_str(), match.levels.size()))) {
+            const bool levels = source == StatsSource::Online ? match.levels.empty() : ParseLevelsText(StringView(match.levels.c_str(), match.levels.size())).has_value();
+            if (!levels) {
                 return Format("a recent match has the levels '{}'", match.levels);
+            }
+            return std::nullopt;
+        }
+
+        /// The numbers of one source as a file has them: its recent list is cut, anything else wrong is returned.
+        Optional<String> CheckSource(const Vector<MahjongRulesStats>& totals, Vector<MahjongRecentMatch>& recent, StatsSource source) {
+            if (totals.size() > kMaxStatsRules) {
+                return Format("the statistics name {} rule sets, more than the {} allowed", totals.size(), kMaxStatsRules);
+            }
+            for (const MahjongRulesStats& entry : totals) {
+                if (Optional<String> wrong = CheckTotals(entry)) {
+                    return wrong;
+                }
+            }
+            if (recent.size() > kMaxRecentMatches) {
+                recent.resize(kMaxRecentMatches);
+            }
+            for (const MahjongRecentMatch& match : recent) {
+                if (Optional<String> wrong = CheckRecent(match, source)) {
+                    return wrong;
+                }
             }
             return std::nullopt;
         }
@@ -148,32 +223,7 @@ namespace BECore::Mahjong {
             return false;
         }
         stats.handsCounted = handNumber;
-        MahjongRulesStats* totals = TotalsOfRules(stats, rules);
-        if (totals == nullptr) {
-            return true;  // the cursor moved
-        }
-        ++totals->hands;
-        switch (hand.kind) {
-            case StatsHandKind::Won: {
-                ++totals->handsWon;
-                totals->wonScoreSum += hand.score;
-                MahjongBestHand won;
-                won.score = hand.score;
-                won.doubles = hand.doubles;
-                won.tiles = NotationOf(hand.tiles);
-                won.date.assign(date.data(), date.size());
-                KeepBetter(totals->best, won);
-                break;
-            }
-            case StatsHandKind::GivenAway:
-                ++totals->handsGivenAway;
-                break;
-            case StatsHandKind::Drawn:
-                ++totals->handsDrawn;
-                break;
-            case StatsHandKind::Other:
-                break;
-        }
+        AddHand(stats.totals, rules, hand, date);
         return true;
     }
 
@@ -186,31 +236,44 @@ namespace BECore::Mahjong {
             return false;
         }
         stats.matchCounted = true;
-        const int place = PlaceOf(match.scores, match.person);
-        if (MahjongRulesStats* totals = TotalsOfRules(stats, match.rules)) {
-            ++totals->matches;
-            CountPlace(*totals, place);
-            totals->matchScoreSum += match.scores[match.person];
-        }
-        MahjongRecentMatch entry;
-        entry.date = match.date;
-        entry.rules = match.rules;
-        entry.hands = match.hands;
-        entry.levels = LevelsText(match.levels);
-        entry.seat = match.person;
-        entry.place = place;
-        entry.scores.assign(match.scores.begin(), match.scores.end());
-        stats.recent.insert(stats.recent.begin(), eastl::move(entry));
-        if (stats.recent.size() > kMaxRecentMatches) {
-            stats.recent.resize(kMaxRecentMatches);
-        }
+        AddMatch(stats.totals, stats.recent, match, LevelsText(match.levels));
         return true;
     }
 
-    StatsTotals TotalsOverAll(const MahjongStatsSave& stats) {
+    bool CountOnlineHand(MahjongStatsSave& stats, uint64_t handKey, StringView rules, const StatsHand& hand, StringView date) {
+        if (handKey == 0 || handKey == stats.online.lastHand) {
+            return false;
+        }
+        stats.online.lastHand = handKey;
+        AddHand(stats.online.totals, rules, hand, date);
+        return true;
+    }
+
+    bool CountOnlineMatch(MahjongStatsSave& stats, uint64_t handKey, const StatsMatch& match) {
+        if (handKey == 0 || handKey == stats.online.lastMatch || !IsSeat(match.person)) {
+            return false;
+        }
+        stats.online.lastMatch = handKey;
+        AddMatch(stats.online.totals, stats.online.recent, match, String());
+        return true;
+    }
+
+    const Vector<MahjongRulesStats>& TotalsOf(const MahjongStatsSave& stats, StatsSource source) noexcept {
+        return source == StatsSource::Online ? stats.online.totals : stats.totals;
+    }
+
+    const Vector<MahjongRecentMatch>& RecentOf(const MahjongStatsSave& stats, StatsSource source) noexcept {
+        return source == StatsSource::Online ? stats.online.recent : stats.recent;
+    }
+
+    bool HasStats(const MahjongStatsSave& stats, StatsSource source) noexcept {
+        return !TotalsOf(stats, source).empty() || !RecentOf(stats, source).empty();
+    }
+
+    StatsTotals TotalsOverAll(const MahjongStatsSave& stats, StatsSource source) {
         StatsTotals all;
         MahjongRulesStats& sums = all.sums;
-        for (const MahjongRulesStats& entry : stats.totals) {
+        for (const MahjongRulesStats& entry : TotalsOf(stats, source)) {
             sums.matches += entry.matches;
             sums.firsts += entry.firsts;
             sums.seconds += entry.seconds;
@@ -232,27 +295,19 @@ namespace BECore::Mahjong {
     void ResetStats(MahjongStatsSave& stats) {
         stats.totals.clear();
         stats.recent.clear();
+        stats.online.totals.clear();
+        stats.online.recent.clear();
     }
 
     std::expected<MahjongStatsSave, String> ReadStats(MahjongStatsSave save) {
-        if (save.totals.size() > kMaxStatsRules) {
-            return std::unexpected(Format("the statistics name {} rule sets, more than the {} allowed", save.totals.size(), kMaxStatsRules));
-        }
         if (!IsCount(save.handsCounted)) {
             return std::unexpected(Format("the counted hands of the running match are {}", save.handsCounted));
         }
-        for (const MahjongRulesStats& totals : save.totals) {
-            if (Optional<String> wrong = CheckTotals(totals)) {
-                return std::unexpected(eastl::move(*wrong));
-            }
+        if (Optional<String> wrong = CheckSource(save.totals, save.recent, StatsSource::Device)) {
+            return std::unexpected(eastl::move(*wrong));
         }
-        if (save.recent.size() > kMaxRecentMatches) {
-            save.recent.resize(kMaxRecentMatches);
-        }
-        for (const MahjongRecentMatch& match : save.recent) {
-            if (Optional<String> wrong = CheckRecent(match)) {
-                return std::unexpected(eastl::move(*wrong));
-            }
+        if (Optional<String> wrong = CheckSource(save.online.totals, save.online.recent, StatsSource::Online)) {
+            return std::unexpected(Format("online: {}", *wrong));
         }
         return save;
     }

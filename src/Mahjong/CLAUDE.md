@@ -56,11 +56,20 @@ The positions come from `Table/PracticeSession.h`'s sources. `PracticeLogs.h` is
 
 ## Statistics
 
-`MahjongGameStats.cpp` counts what `Save/PlayerStats.h` holds, from the events of the local session's log chain. The practice, the tutorial and a room play other sessions, which that chain never sees. A match counts while the game holds a statistics id of its own for it (kept in both match slots; never in a log or an upload piece).
+`MahjongGameStats.cpp` counts what `Save/PlayerStats.h` holds, in two sources that are never added up: this machine's matches against computers, from the events of the local session's log chain, and online matches, from the room's view (`SyncOnlineTable`). The practice, the tutorial and a room play other sessions, which that chain never sees. A local match counts while the game holds a statistics id of its own for it (kept in both match slots; never in a log or an upload piece).
 
 - **Who gets one:** a match of `BeginMatch` with exactly one person, recorded or not (the one dealt behind `Setup` is played too), and a match `Continue` takes from a save that holds one. Every `Start` event clears the id, so hot seat, spectators, `set_state` and the cheats that start a match anew count nothing.
 - **Changing a match from outside the table** calls `ExcludeMatchFromStats()` before it acts, once nothing can refuse it any more: the control `reset` and `perform_action`, the cheats that play on. A new way of that kind does the same. What was counted stays.
 - The replay of `Continue` counts nothing (the id is taken after it); a hand that is over by then is counted, which changes nothing when the slot holds it.
+
+**Online**, the numbers of this device's seat (how a view tells them: `Online/CLAUDE.md`, "Statistics of a room"):
+
+- Every online match counts, whatever the number of people, the computers' level and the rules, with hints allowed or not, public or private.
+- **A hand** counts when this client reads a view in which it is finished, whoever moved for the seat in it: the player, or a computer while the player was away or after the turn time. A hand whose finished view was never read (the page closed or the connection down until the next hand) counts nothing and is not made up.
+- **A match** (place, final score, recent entry) counts when this client reads its end (`match_over`), also when a computer played part or most of it and the player came back in time.
+- **Left early** (`Leave room`, also on the last score table before the ready check ends), **a room that is gone** (everyone away too long, a server restart, a finished room closed before the player returned) or **a seat never taken back:** the hands already counted stay; no match, no place. A host who leaves is a player who leaves: a computer takes the seat and the others play on.
+- Each hand and each match counts once, across a repeated view, a reconnect, a reload and a reset (the cursor survives it).
+- Nothing is sent anywhere, and no name, room code or token of anyone is stored with the numbers.
 
 ## Upload buffer
 

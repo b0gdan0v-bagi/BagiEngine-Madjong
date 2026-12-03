@@ -1,10 +1,11 @@
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchUpload.h>
+#include <Mahjong/Online/OnlineStats.h>
 #include <chrono>
 #include <ctime>
 
-// The members of `MahjongGame` for the player's statistics (`Save/PlayerStats.h`): what of the local match counts, the slot and the
-// screen
+// The members of `MahjongGame` for the player's statistics (`Save/PlayerStats.h`): what of the local match and of a room's table
+// counts, the slot and the screen
 namespace BECore::Mahjong {
 
     namespace {
@@ -80,6 +81,26 @@ namespace BECore::Mahjong {
         }
     }
 
+    void MahjongGame::CountOnlineStats() {
+        const OnlineTable& table = _online->Table();
+        const uint64_t key = OnlineHandKey(table);
+        if (key == 0 || !IsSeat(table.seat)) {
+            return;
+        }
+        // The cursors are asked before anything is built: a finished hand comes in many views. The hand goes before the match, so a
+        // client that reads only the end counts both
+        if (key != _stats.online.lastHand && CountOnlineHand(_stats, key, OnlineRulesNameOf(table), OnlineStatsHandOf(table), StatsDate())) {
+            ++_statsVersion;
+        }
+        if (table.phase == SessionPhase::MatchOver && key != _stats.online.lastMatch) {
+            StatsMatch finished = OnlineStatsMatchOf(table);
+            finished.date = StatsDate();
+            if (CountOnlineMatch(_stats, key, finished)) {
+                ++_statsVersion;
+            }
+        }
+    }
+
     String MahjongGame::StatsDate() {
         return _statsDate ? _statsDate() : Today();
     }
@@ -91,7 +112,7 @@ namespace BECore::Mahjong {
         CloseOptions();
         CloseRules();
         CloseReview();
-        _statsScreen.Restart();
+        _statsScreen.Restart(IsOnlineTable() ? StatsSource::Online : StatsSource::Device);
         _statsOpen = true;
         return true;
     }

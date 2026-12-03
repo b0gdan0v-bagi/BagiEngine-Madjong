@@ -47,6 +47,10 @@ The online table is drawn by the scene components of the local game, which read 
 - **`IsAnotherTable`** tells a new hand or match from another view of the same table (a replayed drawn hand has the same keys, hence the extra checks): the session's `StartCount()` moves on the first only.
 - **`MoveTracker`** gives the display hand its `Moves()` by diffing each table with the previous one of the same hand. It starts empty, so a view joined mid-hand flies nothing. **A step it cannot explain adds nothing** (never an invented or reordered move): views are not one per move, so a step of several turns is often dropped, and a robbed `UpgradeKong` is never seen.
 
+## Statistics of a room
+
+`OnlineStats` is pure over `OnlineTable`: the `StatsHand` of the view's seat, the `StatsMatch` of a `match_over` table and the key a finished hand is known by (what counts: `../CLAUDE.md`, "Statistics"). **A hand is known by its content**, a hash of the seat, the pile and the shown result: a view carries no hand number and no match id, a replayed drawn hand keeps `handsPlayed`, `version` moves with every ready flag, and views are missed while away or over a reload. So the key takes nothing that differs between two views of one hand (`version`, `ready`, `phase`, `handsPlayed`, the scores and winds of the seats), and the wire needed no change. For the same reason the hands of an online recent entry are the view's `handsPlayed`, which leaves out a replayed drawn hand (a local entry counts it).
+
 ## The screens
 
 `OnlineScreens` is the pure model of the online panel (`Components/MahjongOnlineComponent`). It takes the client as an argument of each command and of `Sync` and keeps no copy of it, so it holds no token; `Resume` takes the session from the caller.

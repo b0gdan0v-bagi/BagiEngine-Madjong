@@ -353,6 +353,7 @@ namespace BECore::Mahjong {
             EnterOnlineTable();
         }
         SyncRoomCoach(false);  // the room's setting may have moved with this view
+        CountOnlineStats();
     }
 
     void MahjongGame::EnterOnlineTable() {
