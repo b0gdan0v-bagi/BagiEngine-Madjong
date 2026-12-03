@@ -63,6 +63,11 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool IsRunning() const noexcept {
             return _running;
         }
+        /// Whether the first frame has read the tester's choice, or found that the page cannot post: from then on `IsConsentShown()`
+        /// says whether a question is pending
+        [[nodiscard]] bool HasReadChoice() const noexcept {
+            return _started;
+        }
         /// Whether the question is up
         [[nodiscard]] bool IsConsentShown() const noexcept {
             return _consentShown;

@@ -48,8 +48,6 @@ namespace BECore::Mahjong {
 
         /// The names this file asks for: nodes and elements of the scene files, UI variables, theme tokens, config names.
         struct Ids {
-            static constexpr auto Actions = "Actions"_intern;
-            static constexpr auto ActionsCompact = "ActionsCompact"_intern;
             static constexpr auto HintsButton = "HintsButton"_intern;
             static constexpr auto TableLayout = "TableLayout"_intern;
             static constexpr auto declareNext = "declareNext"_intern;
@@ -90,10 +88,10 @@ namespace BECore::Mahjong {
 
         /// The two nodes of the action buttons (the names of the scene file).
         PoolString ActionsNode() {
-            return Ids::Actions;
+            return ActionNodes::actions;
         }
         PoolString ActionsCompactNode() {
-            return Ids::ActionsCompact;
+            return ActionNodes::compact;
         }
         /// The node of the hints' button: shown with `Actions`; `ActionsCompact` holds a `HintButton` of its own.
         PoolString HintsButtonNode() {
@@ -175,8 +173,13 @@ namespace BECore::Mahjong {
             return client != nullptr && client->Stage() == OnlineStage::Game && !client->Table().actions.empty() && session.Actor() == session.Viewer();
         }
 
+        /// Whether the tutorial's table is held: its player is reading, and nobody plays.
+        bool TutorialHolds(const MahjongGame& game) {
+            return game.IsTutorialOpen() && game.GetTutorialTable().Held();
+        }
+
         /// Whether a person is to act and may; in a room, when the server lists an action for the viewer; in the practice, while the
-        /// position has no answer.
+        /// position has no answer; in the tutorial, while its table is not held.
         bool PersonActs(const MahjongGame& game) {
             const TableSession& session = game.GetSession();
             if (!TableIsLive(game) || session.GetPhase() != SessionPhase::Playing || session.HandoffPending()) {
@@ -185,13 +188,13 @@ namespace BECore::Mahjong {
             if (game.IsOnlineTable()) {
                 return ServerListsActions(game);
             }
-            return game.IsPracticeOpen() ? !game.GetPractice().Answered() : session.ActorIsPerson();
+            return game.IsPracticeOpen() ? !game.GetPractice().Answered() : session.ActorIsPerson() && !TutorialHolds(game);
         }
 
         /// Whether a computer is to act and may. Never in a room: the server plays its computers.
         bool ComputerActs(const MahjongGame& game) {
             const TableSession& session = game.GetSession();
-            return !game.IsOnlineTable() && TableIsLive(game) && session.GetPhase() == SessionPhase::Playing && !session.ActorIsPerson();
+            return !game.IsOnlineTable() && TableIsLive(game) && !TutorialHolds(game) && session.GetPhase() == SessionPhase::Playing && !session.ActorIsPerson();
         }
 
         /// A claim window: a discard or an upgraded kong waits for the other seats to decide.
@@ -534,7 +537,8 @@ namespace BECore::Mahjong {
     }
 
     MahjongTableComponent::DeclareTurn MahjongTableComponent::TurnOf(const MahjongGame& game) {
-        return DeclareTurn{game.GetSession().Actor(), game.GetMatch().Hand().Discards().size()};
+        const TableSession& session = game.GetSession();
+        return DeclareTurn{&session, session.StartCount(), session.Actor(), game.GetMatch().Hand().Discards().size()};
     }
 
     const Vector<HandAction>& MahjongTableComponent::LegalFor(const MahjongGame& game, Seat actor) {
@@ -550,6 +554,9 @@ namespace BECore::Mahjong {
         }
         if (!game.IsOnlineTable()) {
             _legal = game.GetMatch().Hand().LegalActions(actor);
+            if (game.IsTutorialOpen()) {
+                game.GetTutorialTable().Offered(_legal);  // the script's one action, no pass
+            }
             return _legal;
         }
         if (const OnlineClient* client = game.FindOnline(); client != nullptr && ServerListsActions(game)) {
@@ -567,6 +574,9 @@ namespace BECore::Mahjong {
                 return std::unexpected(HandError::NotYourTurn);
             }
             return {};
+        }
+        if (game.IsTutorialOpen()) {
+            return game.GetTutorialTable().Perform(action);  // refused unless the script's, and the table is held from then on
         }
         if (!game.IsOnlineTable()) {
             return game.GetSession().PerformPerson(action);
@@ -610,8 +620,9 @@ namespace BECore::Mahjong {
             }
             buttons = _offered;
         }
-        // The flag belongs to the turn it was set on: gone when the button goes, and when the turn moved on without the table's discard
-        if (!buttons[ButtonKind::Declare].shown || TurnOf(game) != _declareTurn) {
+        // The flag belongs to the turn it was set on: gone when the button goes, and when the turn moved on without the table's discard. A
+        // held tutorial shows no button and keeps the flag: the step that asks for the discard follows the one that asked for the flag
+        if ((!buttons[ButtonKind::Declare].shown && !TutorialHolds(game)) || TurnOf(game) != _declareTurn) {
             _declareNext = false;
         }
         return buttons;
@@ -1009,6 +1020,13 @@ namespace BECore::Mahjong {
     void MahjongTableComponent::PlayComputers(MahjongGame& game, float deltaTime) {
         BE_PROFILE_SCOPE("MahjongTable::PlayComputers");
         TableSession& session = game.GetSession();
+        if (&session != _pacedSession) {
+            // Another table is shown. The counts of two sessions can agree, so nothing begun on the one before may reach this one
+            DropComputerStep();
+            _refused.reset();
+            _computerClock = 0.0f;
+            _pacedSession = &session;
+        }
         if (!ComputerActs(game)) {
             DropComputerStep();
             _computerClock = 0.0f;

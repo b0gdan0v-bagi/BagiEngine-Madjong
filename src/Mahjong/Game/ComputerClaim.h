@@ -90,7 +90,7 @@ namespace BECore::Mahjong {
     /// The rule of the window that decided (the numbers of the list in `ChooseClaimAction`).
     CORE_ENUM(ClaimStep, uint8_t,
               Mahjong,      // 1
-              WaitingHand,  // 2: the hand waits and the claim would break the wait (or nothing kept the wait, or an active plan allows no claim)
+              WaitingHand,  // 2: the hand waits (with `waitsReachMinimum`: on a tile the rules accept) and the claim would break the wait (or nothing kept the wait, or an active plan allows no claim)
               WaitingKong,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth more than the pass
               WaitingPass,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth no more than the pass
               Claim,        // 3: an acceptable claim was chosen (also when a roll of `skipClaimPercent` passed it, and a handoff placeholder)

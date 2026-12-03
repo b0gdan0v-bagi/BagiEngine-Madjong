@@ -11,7 +11,7 @@
 
 /**
  * The page `Options` of the shipped scene (`config/nodes/MahjongOptions.xml`) as a modal over the table: its rows of segments (language,
- * hints, speed, theme) and what each changes in the game at once, and its layout and words over the size matrix and the languages.
+ * hints, speed, sound, theme) and what each changes in the game at once, and its layout and words over the size matrix and the languages.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -37,6 +37,7 @@ namespace BECore::Mahjong::Tests {
             {"LanguageRow", "LanguageCaption", 112.0f, "Language", "language", "MahjongSetLanguage", 2, {"LanguageEn", "LanguageRu"}, {"en", "ru"}, 0},
             {"HintsRow", "HintsCaption", 112.0f, "HintsChoice", "hintsChoice", "MahjongSetHints", 3, {"HintsOff", "HintsHints", "HintsCoach"}, {"off", "hints", "coach"}, 1},
             {"SpeedRow", "SpeedCaption", 96.0f, "SpeedChoice", "speedChoice", "MahjongSetSpeed", 3, {"SpeedSlow", "SpeedNormal", "SpeedFast"}, {"slow", "normal", "fast"}, 1},
+            {"SoundRow", "SoundCaption", 96.0f, "SoundChoice", "soundChoice", "MahjongSetSound", 3, {"SoundOff", "SoundQuiet", "SoundFull"}, {"off", "quiet", "full"}, 2},
             {"ThemeRow", "ThemeCaption", 96.0f, "ThemeChoice", "themeChoice", "MahjongSetTheme", 2, {"ThemeClassic", "ThemeNavy"}, {"classic", "navy"}, 0},
         };
         constexpr size_t kRowCount = std::size(kRows);
@@ -193,6 +194,10 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Text("SpeedSlow"), Tr(strings, "options.speedSlow").c_str());
             EXPECT_EQ(Text("SpeedNormal"), Tr(strings, "options.speedNormal").c_str());
             EXPECT_EQ(Text("SpeedFast"), Tr(strings, "options.speedFast").c_str());
+            EXPECT_EQ(Text("SoundCaption"), Tr(strings, "options.sound").c_str());
+            EXPECT_EQ(Text("SoundOff"), Tr(strings, "setup.off").c_str());
+            EXPECT_EQ(Text("SoundQuiet"), Tr(strings, "options.soundQuiet").c_str());
+            EXPECT_EQ(Text("SoundFull"), Tr(strings, "options.soundFull").c_str());
             EXPECT_EQ(Text("ThemeCaption"), Tr(strings, "options.theme").c_str());
             EXPECT_EQ(Text("ThemeClassic"), Tr(strings, "options.themeClassic").c_str());
             EXPECT_EQ(Text("ThemeNavy"), Tr(strings, "options.themeNavy").c_str());

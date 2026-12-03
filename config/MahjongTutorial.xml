@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The steps of the guided first hand. The grammar: engine/src/Modules/BECore/Tutorial/CLAUDE.md; the level `view`, the situations and the
+  rects: src/Mahjong/Table/TutorialFacts.h; the hand and its marks: MahjongTutorialHand.xml; the words: UIStrings.xml (tutorial.*).
+  A step that waits for a move of the person or for the computers asks for the table at its mark, so a step skipped by a tool does not
+  leave the table behind the text. The table is held while a step with confirm is read and runs during the others. Every step points at
+  something: with no target the plate would lie over the viewer's hand.
+-->
+<Tutorials>
+  <context view="TutorialFacts" />
+  <tutorials>
+    <tutorial id="offer">
+      <steps>
+        <step id="offer" confirm="true" input="Target" dim="true" text="tutorial.offer">
+          <target canvas="Setup" element="SetupTutorial" />
+          <args>
+            <arg name="next" key="true">
+              <word value="tutorial.next" />
+            </arg>
+            <arg name="skip" key="true">
+              <word value="tutorial.skip" />
+            </arg>
+          </args>
+        </step>
+      </steps>
+    </tutorial>
+    <tutorial id="firstHand">
+      <steps>
+        <step id="welcome" confirm="true" text="tutorial.welcome">
+          <situation name="deal" />
+          <target rect="hand" />
+        </step>
+        <step id="goal" confirm="true" text="tutorial.goal">
+          <target rect="hand" />
+          <args>
+            <arg name="needed">
+              <integer expr="view.shanten + 1" />
+            </arg>
+          </args>
+        </step>
+        <step id="draw" input="Target" text="tutorial.draw">
+          <done expr="view.discards >= 1" />
+          <situation name="at" argument="Draw" />
+          <target rect="move" />
+          <args>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="press" key="true">
+              <word from="view.press" />
+            </arg>
+          </args>
+        </step>
+        <step id="others" text="tutorial.others">
+          <done from="view.canPung" />
+          <situation name="at" argument="AfterDraw" />
+          <target rect="discards" />
+        </step>
+        <step id="pung" input="Target" plate="Above" text="tutorial.pung">
+          <done expr="view.pungs >= 1" />
+          <situation name="at" argument="Pung" />
+          <target rect="move" />
+          <args>
+            <arg name="from">
+              <word from="view.from" />
+            </arg>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="pung" key="true">
+              <word value="button.ClaimPung" />
+            </arg>
+          </args>
+        </step>
+        <step id="afterPung" input="Target" text="tutorial.afterPung">
+          <done expr="view.discards >= 2" />
+          <situation name="at" argument="PungDiscard" />
+          <target rect="move" />
+          <args>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="press" key="true">
+              <word from="view.press" />
+            </arg>
+          </args>
+        </step>
+        <step id="waitChow" text="tutorial.waitChow">
+          <done from="view.canChow" />
+          <situation name="at" argument="AfterPungDiscard" />
+          <target rect="discards" />
+        </step>
+        <step id="chow" input="Target" plate="Above" text="tutorial.chow">
+          <done expr="view.chows >= 1" />
+          <situation name="at" argument="Chow" />
+          <target rect="move" />
+          <args>
+            <arg name="from">
+              <word from="view.from" />
+            </arg>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="chow" key="true">
+              <word value="button.ClaimChow0" />
+            </arg>
+          </args>
+        </step>
+        <step id="afterChow" input="Target" text="tutorial.afterChow">
+          <done expr="view.discards >= 3" />
+          <situation name="at" argument="ChowDiscard" />
+          <target rect="move" />
+          <args>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="press" key="true">
+              <word from="view.press" />
+            </arg>
+          </args>
+        </step>
+        <step id="waitKong" text="tutorial.waitKong">
+          <done from="view.canKong" />
+          <situation name="at" argument="AfterChowDiscard" />
+          <target rect="discards" />
+        </step>
+        <step id="kong" input="Target" plate="Above" text="tutorial.kong">
+          <done expr="view.kongs >= 1" />
+          <situation name="at" argument="Kong" />
+          <target rect="move" />
+          <args>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="kong" key="true">
+              <word value="button.ConcealedKong0" />
+            </arg>
+          </args>
+        </step>
+        <step id="declare" input="Target" plate="Above" text="tutorial.declare">
+          <done from="view.declaring" />
+          <situation name="at" argument="Declare" />
+          <target rect="declare" />
+          <args>
+            <arg name="declare" key="true">
+              <word value="button.Declare" />
+            </arg>
+          </args>
+        </step>
+        <!-- All input: the declaration switched off again can be pressed once more; the table takes the scripted move only -->
+        <step id="declareDiscard" text="tutorial.declareDiscard">
+          <done from="view.calling" />
+          <situation name="at" argument="Declare" />
+          <target rect="move" />
+          <args>
+            <arg name="declare" key="true">
+              <word value="button.Declare" />
+            </arg>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="press" key="true">
+              <word from="view.press" />
+            </arg>
+          </args>
+        </step>
+        <step id="waits" confirm="true" text="tutorial.waits">
+          <situation name="at" argument="AfterDeclare" />
+          <target rect="hand" />
+          <args>
+            <arg name="waits">
+              <word from="view.waits" />
+            </arg>
+            <arg name="copies">
+              <integer from="view.waitCopies" />
+            </arg>
+          </args>
+        </step>
+        <step id="waitWin" text="tutorial.waitWin">
+          <done from="view.canWin" />
+          <situation name="at" argument="AfterDeclare" />
+          <target rect="discards" />
+        </step>
+        <step id="win" input="Target" plate="Above" text="tutorial.win">
+          <done from="view.handOver" />
+          <situation name="at" argument="Win" />
+          <target rect="move" />
+          <args>
+            <arg name="from">
+              <word from="view.from" />
+            </arg>
+            <arg name="tile">
+              <word from="view.tile" />
+            </arg>
+            <arg name="win" key="true">
+              <word value="button.ClaimMahjong" />
+            </arg>
+          </args>
+        </step>
+        <step id="score" confirm="true" text="tutorial.score">
+          <situation name="at" argument="End" />
+          <target canvas="HandOver" element="ScoreTable" />
+          <args>
+            <arg name="points">
+              <integer from="view.points" />
+            </arg>
+            <arg name="doubles">
+              <integer from="view.doubles" />
+            </arg>
+            <arg name="score">
+              <integer from="view.score" />
+            </arg>
+          </args>
+        </step>
+        <step id="why" confirm="true" text="tutorial.why">
+          <situation name="at" argument="End" />
+          <target canvas="HandOver" element="Details" />
+        </step>
+        <step id="farewell" confirm="true" text="tutorial.farewell">
+          <situation name="at" argument="End" />
+          <target canvas="HandOver" element="Headline" />
+          <args>
+            <arg name="options" key="true">
+              <word value="options.title" />
+            </arg>
+            <arg name="practice" key="true">
+              <word value="options.practice" />
+            </arg>
+          </args>
+        </step>
+      </steps>
+    </tutorial>
+  </tutorials>
+</Tutorials>

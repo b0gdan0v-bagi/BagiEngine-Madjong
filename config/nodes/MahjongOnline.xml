@@ -4,28 +4,33 @@
   window), hidden here, layer 32 (Setup is 30, Options 31, the pad of OnlineEntry 33). One plate holds all five pages, and a page is the set of elements shown by
   name (UICanvasComponent::SetElementVisible); a hidden element takes no room, so the rows of a page share the plate. As shipped the Menu page is on:
     Menu   OnlineTitleMenu, OnlineMenuHost, OnlineMenuJoin, OnlineMenuRooms, OnlineMenuReturn (only while a session is kept)
-    Host   OnlineTitleHost, OnlineNameRow, OnlineHandsRow, OnlineLevelRow, OnlineHintsRow, OnlineOpenRow, OnlineGap, OnlineButtons with OnlineCreate
+    Host   OnlineTitleHost, OnlineNameRow, OnlineHandsRow, OnlineLevelRow, OnlineHintsRow, OnlineOpenRow, OnlineGap, OnlineButtons with OnlineRules and OnlineCreate, and
+           OnlineRulesLine under the title ({onlineRulesLine}: what the picked rules differ in) while no notice and no status is up, on a canvas higher than 601 units only:
+           on a lower one (a phone on its side) the rows of the Host page keep their touch size only without it
     Join   OnlineTitleJoin, OnlineNameRow, OnlineCodeRow, OnlineGap, OnlineButtons with OnlineEnter
     Lobby  OnlineTitleLobby, OnlineSeatRow0..3 (OnlineSit0..3 beside the seats that can be taken), OnlineGap, OnlineButtons with OnlineStart (the host), OnlineCopy and OnlineLeave
     Rooms  OnlineTitleRooms, OnlineNameRow, OnlineRoomRow0..2 (one button each: the host's name and the facts of the listing, {onlineListRow0..2}; a tap joins), OnlineGap, OnlineButtons with
            OnlineRefresh, OnlineMore ({onlineMore}, the next page, only with more than three rooms), OnlineRoomsHost (an empty list) and OnlineRoomsBack
   and, on any page, at most one line under the title: OnlineNotice ({onlineNotice}, an error), OnlineStatus ({onlineStatus}: connecting, reconnecting, "Looking for rooms..." and the offer of an empty list) or, in the
-  lobby, OnlineWaiting (a guest: {onlineWaiting}, with whether the host allowed hints when the lobby says it) or OnlineHostLine (the host: whether he allowed hints, {onlineHostLine}). The fields are buttons (OnlineName, OnlineCode: action MahjongOnlineField, value name or code) that open the page
+  lobby, OnlineWaiting (a guest: {onlineWaiting}, with the rules of the room and whether the host allowed hints when the lobby says them) or OnlineHostLine (the host: the same two facts, {onlineHostLine}). The fields are buttons (OnlineName, OnlineCode: action MahjongOnlineField, value name or code) that open the page
   OnlineEntry; their text is {onlineName} and {onlineCode}. The seat texts are {onlineSeat0..3}, the title of the lobby and the Return button say {onlineRoom}.
   OnlineCopy (action MahjongOnlineCopy, text {onlineCopy}: "Copy code", then "Copied" or "Cannot copy") and a click on OnlineTitleLobby (same action) put the room code on
   the clipboard; the notice line is not used for it, it carries the host line and the errors. The three buttons of the lobby share OnlineButtons; OnlineCopy has flex 1.5 because its words ("Копия кода") are the longest and the smallest window is 71 px per button.
   OnlineClose (the cross at the right of the title band, as on Setup) only hides the panel. The hands are a UISegmented (action MahjongOnlineHands, value 16 or 8,
   variable onlineHands), the hints a UISegmented of its own (MahjongOnlineHints, value allowed or off, onlineHints: whether the room allows hints and the coach), the level a UIDropdown (MahjongOnlineLevel, onlineLevel, the options OnlineLevel1 .. 10 with the heights of Setup's lists by the height
   variants, so the open list always fits the canvas); all three sit in rows of Setup's shape (caption 112 wide, group 87.5 % of a row of 64).
+  The rules are a UIDropdown beside OnlineCreate (OnlineRules, action MahjongOnlineRules, variable onlineRules; the options OnlineRules0 .. 5 are the preset names in the order of Table/RulePresetWords.h, their heights by
+  the height variants): a row of its own would leave no touch size in the smallest window, where the Host page has its seven already.
   The roomy shape (1280 x 720 units) is the plate of at most 640 high (32 padding + 56 title band + 96 line + 5 x 64 rows of the Host page + 64 OnlineButtons + 8 x 8 spacing,
-  OnlineGap empty so the 8 + 8 round it set the buttons 16 apart from the rows; the lobby needs 560 and leaves the rest empty); the rows share it by flex weights that come out at their maximum heights (title 56,
+  OnlineGap empty so the 8 + 8 round it set the buttons 16 apart from the rows; the Host page's rules line takes 48 of the line's 96; the lobby needs 560 and leaves the rest empty); the rows share it by flex weights that come out at their maximum heights (title 56,
   line 96, rows and buttons 64; the three Menu buttons 80) and stop growing there. A page with fewer rows leaves the lower part of the plate empty: a stack has no
   height of its content. The line is as high as 96 because the longest error is two lines of text in the smallest window. The variant for a canvas of at most 480
   units wide takes the whole safe width, narrows the captions (52) and the Sit here buttons (96) and drops the title's spacer; the variant of at most 360 hides the
   captions (a 480 px window at the user scale 1.5 is 320 x 320 units with 262 of safe width) and the heights of the dropdown options follow the canvas as on Setup.
   With seven rows in 297 units of safe height (the lobby; the Host page has seven with the visibility row, the Rooms page the title, the line, the name, three rooms and the bar) a row is about 29 units, from 21.3 units a control is 32 px. Every text may shrink (AutoFit, down to 12 units). A
   player's name is the one text that can still be cut there: on a seat row about ten wide letters fit beside the seat's number and Sit here; the longest name the
-  server takes (24 bytes) fits whole in the field; so is the host's name on a room row, which wraps to two lines with the facts of the listing. MahjongHudOnlineTest holds the shapes, the touch size and the words of every page on the whole size matrix.
+  server takes (24 bytes) fits whole in the field; so is the host's name on a room row, which wraps to two lines with the facts of the listing; the room rows take a little more flex than a form's row so that two lines still fit in the
+  smallest window with a notice up. MahjongHudOnlineTest holds the shapes, the touch size and the words of every page on the whole size matrix.
   The skin is that of config/CLAUDE.md as on Setup: the plate a card, the title band and the titles in the display font, the rows raised rows of radius 8 (the segmented controls carry no colour of
   their own, so the row shows through), the segments radius 8, the buttons their role's gradient in PT Sans bold; the room rows keep the regular weight (two lines of mixed text do not fit bold in the smallest window).
   Motion (UiPalette.h kMotion*): the canvas fades and rises from 0.96 over 0.18 s and leaves in 0.12 s; _transitionInput stays off: a click in the 0.18 s of the show is eaten, none of the choices here is worth a blind click, and a leaving modal frees the screen at once.
@@ -94,6 +99,11 @@
             <element type="UIElement" name="OnlineHostLine" flex="1.5" maxHeight="96" fontSize="18" visible="false">
               <components>
                 <component type="UITextComponent" text="{onlineHostLine}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+              </components>
+            </element>
+            <element type="UIElement" name="OnlineRulesLine" flex="0.75" maxHeight="48" fontSize="18" visible="false">
+              <components>
+                <component type="UITextComponent" text="{onlineRulesLine}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
               </components>
             </element>
             <element type="UIElement" name="OnlineMenuHost" flex="1" maxHeight="80" fontSize="28" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
@@ -381,19 +391,19 @@
                 </element>
               </children>
             </element>
-            <element type="UIElement" name="OnlineRoomRow0" flex="1" maxHeight="64" fontSize="22" color="@neutral" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <element type="UIElement" name="OnlineRoomRow0" flex="1.125" maxHeight="64" fontSize="22" color="@neutral" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
               <components>
                 <component type="UITextComponent" text="{onlineListRow0}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
                 <component type="UIInputClicker" action="MahjongOnlineJoinListed" value="0"/>
               </components>
             </element>
-            <element type="UIElement" name="OnlineRoomRow1" flex="1" maxHeight="64" fontSize="22" color="@neutral" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <element type="UIElement" name="OnlineRoomRow1" flex="1.125" maxHeight="64" fontSize="22" color="@neutral" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
               <components>
                 <component type="UITextComponent" text="{onlineListRow1}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
                 <component type="UIInputClicker" action="MahjongOnlineJoinListed" value="1"/>
               </components>
             </element>
-            <element type="UIElement" name="OnlineRoomRow2" flex="1" maxHeight="64" fontSize="22" color="@neutral" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <element type="UIElement" name="OnlineRoomRow2" flex="1.125" maxHeight="64" fontSize="22" color="@neutral" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
               <components>
                 <component type="UITextComponent" text="{onlineListRow2}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
                 <component type="UIInputClicker" action="MahjongOnlineJoinListed" value="2"/>
@@ -402,6 +412,49 @@
             <element type="UIElement" name="OnlineGap" height="0" visible="false" />
             <element type="UIStack" name="OnlineButtons" flex="1" maxHeight="64" direction="Horizontal" spacing="8" crossAlign="Stretch" visible="false">
               <children>
+                <element type="UIDropdown" name="OnlineRules" bind="onlineRules" action="MahjongOnlineRules" flex="1.6" optionHeight="56" fontSize="22" visible="false" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="8" fadeWhenDisabled="true"/>
+                  </components>
+                  <children>
+                    <element type="UIElement" name="OnlineRules0" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.classic.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" value="classic"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="OnlineRules1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.classicFlowers.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" value="classic-flowers"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="OnlineRules2" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.hongKong.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" value="hong-kong"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="OnlineRules3" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.noOneSuit.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" value="no-one-suit"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="OnlineRules4" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.noEastFactor.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" value="no-east-factor"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="OnlineRules5" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.noCalling.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" value="no-calling"/>
+                      </components>
+                    </element>
+                  </children>
+                </element>
                 <element type="UIElement" name="OnlineCreate" flex="1" fontSize="28" color="@primary" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
                   <components>
                     <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#online.create}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
@@ -498,6 +551,7 @@
         </variant>
         <variant when="maxHeight:601">
           <overrides>
+            <set element="OnlineRulesLine" visible="false" />
             <set element="OnlineLevel1" height="44" />
             <set element="OnlineLevel2" height="44" />
             <set element="OnlineLevel3" height="44" />
@@ -508,6 +562,12 @@
             <set element="OnlineLevel8" height="44" />
             <set element="OnlineLevel9" height="44" />
             <set element="OnlineLevel10" height="44" />
+            <set element="OnlineRules0" height="44" />
+            <set element="OnlineRules1" height="44" />
+            <set element="OnlineRules2" height="44" />
+            <set element="OnlineRules3" height="44" />
+            <set element="OnlineRules4" height="44" />
+            <set element="OnlineRules5" height="44" />
           </overrides>
         </variant>
         <variant when="maxHeight:472">
@@ -522,6 +582,12 @@
             <set element="OnlineLevel8" height="32" />
             <set element="OnlineLevel9" height="32" />
             <set element="OnlineLevel10" height="32" />
+            <set element="OnlineRules0" height="32" />
+            <set element="OnlineRules1" height="32" />
+            <set element="OnlineRules2" height="32" />
+            <set element="OnlineRules3" height="32" />
+            <set element="OnlineRules4" height="32" />
+            <set element="OnlineRules5" height="32" />
           </overrides>
         </variant>
         <variant when="maxHeight:343">
@@ -537,6 +603,12 @@
             <set element="OnlineLevel8" height="24" />
             <set element="OnlineLevel9" height="24" />
             <set element="OnlineLevel10" height="24" />
+            <set element="OnlineRules0" height="24" />
+            <set element="OnlineRules1" height="24" />
+            <set element="OnlineRules2" height="24" />
+            <set element="OnlineRules3" height="24" />
+            <set element="OnlineRules4" height="24" />
+            <set element="OnlineRules5" height="24" />
           </overrides>
         </variant>
         <variant when="maxHeight:257">
@@ -551,6 +623,12 @@
             <set element="OnlineLevel8" height="20" />
             <set element="OnlineLevel9" height="20" />
             <set element="OnlineLevel10" height="20" />
+            <set element="OnlineRules0" height="20" />
+            <set element="OnlineRules1" height="20" />
+            <set element="OnlineRules2" height="20" />
+            <set element="OnlineRules3" height="20" />
+            <set element="OnlineRules4" height="20" />
+            <set element="OnlineRules5" height="20" />
           </overrides>
         </variant>
         <variant when="maxHeight:214">

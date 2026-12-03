@@ -10,6 +10,7 @@
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 
 /// The analyzer under a rule preset: a hand-written position with `--rules`, and a log under its own rules.
 namespace BECore::Mahjong::Analyzer {
@@ -30,6 +31,15 @@ namespace BECore::Mahjong::Analyzer {
         /// East holds a complete hand it has just drawn and has declared nothing.
         constexpr const char* kCompletePosition = "seat 0\n"
                                                   "hand 1p 2p 3p 4p 5p 6p 4s 5s 6s 7m 8m 9m 5p 5p\n";
+
+        /// East has drawn the tile that completes three chows and a pair beside an open pung: with the pung of 5p the win is worth 2 fan
+        /// (a self-draw and no flower), with the pung of white dragons 3, and `hong-kong` asks 3.
+        constexpr const char* kTwoFanPosition = "seat 0\n"
+                                                "hand 1s 2s 3s 4m 5m 6m 7s 8s 9s 2p 2p\n"
+                                                "meld 0 pung 5p from 1\n";
+        constexpr const char* kThreeFanPosition = "seat 0\n"
+                                                  "hand 1s 2s 3s 4m 5m 6m 7s 8s 9s 2p 2p\n"
+                                                  "meld 0 pung Wd from 1\n";
 
         struct CliRun {
             int code = 0;
@@ -134,6 +144,48 @@ namespace BECore::Mahjong::Analyzer {
         const auto row = eastl::find_if(analysis->rows.begin(), analysis->rows.end(), [](const ActionRow& one) { return one.action == HandAction::MakeDeclareWin(); });
         ASSERT_NE(row, analysis->rows.end());
         EXPECT_EQ(row->ev.mean, static_cast<double>(won));
+    }
+
+    TEST(AnalyzerRulesTest, AWinUnderAMinimumOfFanIsAnActionOnlyWhereTheHandReachesIt) {
+        const MahjongSettings settings = Tests::HongKongSettings();
+        const HandAction win = HandAction::MakeDeclareWin();
+        for (const char* position : {kTwoFanPosition, kThreeFanPosition}) {
+            const std::expected<TableView, String> view = ParsePosition(position, settings);
+            ASSERT_TRUE(view.has_value()) << view.error().c_str();
+            const std::expected<PositionAnalysis, String> analysis = AnalyzePosition(*view, AnalyzerConfig{.worlds = 2}, Tools::SerialWorldLoop);
+            ASSERT_TRUE(analysis.has_value()) << analysis.error().c_str();
+            const auto row = eastl::find_if(analysis->rows.begin(), analysis->rows.end(), [&](const ActionRow& one) { return one.action == win; });
+            if (position == kTwoFanPosition) {
+                EXPECT_EQ(row, analysis->rows.end());
+                continue;
+            }
+            ASSERT_NE(row, analysis->rows.end());
+            // The points of the table, not fan: 3 fan are 8 points from each of the three seats (a discard that waits ties it)
+            EXPECT_EQ(row->ev.mean, 24.0);
+            for (const ActionRow& other : analysis->rows) {
+                EXPECT_LE(other.ev.mean, row->ev.mean);
+            }
+        }
+    }
+
+    TEST(AnalyzerRulesTest, TheTextReportOfAFanTableSaysWhatTheWinNeedsAndTheJsonIsUnchanged) {
+        const CliRun text = RunOn(kThreeFanPosition, {kPositionArg, kFewWorlds, "--rules=hong-kong"});
+        ASSERT_EQ(text.code, kExitOk) << text.err.c_str();
+        EXPECT_TRUE(Has(text.out, TextLineOf("hong-kong") + "fan table: a win needs at least 3 fan; the points are those of the table\nseat 0")) << text.out.c_str();
+
+        const CliRun json = RunOn(kThreeFanPosition, {kPositionArg, kFewWorlds, "--rules=hong-kong", "--json"});
+        ASSERT_EQ(json.code, kExitOk) << json.err.c_str();
+        EXPECT_TRUE(Has(json.out, JsonMemberOf("hong-kong"))) << json.out.c_str();
+        EXPECT_FALSE(Has(json.out, "fan table"));
+        EXPECT_TRUE(Has(json.out, "\"points\":\"this hand\"")) << json.out.c_str();
+
+        // No minimum, no line: the classic's table counts points, and so does a preset of points
+        const CliRun classic = RunOn(kThreeFanPosition, {kPositionArg, kFewWorlds});
+        ASSERT_EQ(classic.code, kExitOk) << classic.err.c_str();
+        EXPECT_FALSE(Has(classic.out, "fan table"));
+        const CliRun houseRules = RunOn(kThreeFanPosition, {kPositionArg, kFewWorlds, "--rules=no-calling"});
+        ASSERT_EQ(houseRules.code, kExitOk) << houseRules.err.c_str();
+        EXPECT_FALSE(Has(houseRules.out, "fan table"));
     }
 
     TEST(AnalyzerRulesTest, APositionTheRulesDoNotAllowIsRefused) {

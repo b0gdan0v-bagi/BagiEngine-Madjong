@@ -52,7 +52,9 @@ namespace BECore::Mahjong {
     bool OnlineClient::Host(StringView url, StringView name, const OnlineRoomOptions& options) {
         const bool handsOk = options.hands == kShortMatchHands || options.hands == kFullMatchHands;
         const bool levelOk = options.level >= kMinLevel && options.level <= kMaxLevel;
-        const bool rulesOk = options.rules.Empty() || FindRulePreset(options.rules.ToStringView()) != nullptr;
+        const StringView rulesName = options.rules.Empty() ? kClassicRulesName : options.rules.ToStringView();
+        const Optional<int> rulesCode = RulesCodeOf(rulesName);
+        const bool rulesOk = rulesCode && FindRulePreset(rulesName) != nullptr;
         if (!handsOk || !levelOk || !rulesOk) {
             SetNoticeForCode(ControlErrors::kInvalidParams);
             return false;
@@ -72,6 +74,7 @@ namespace BECore::Mahjong {
         if (!options.rules.Empty()) {
             writer.Member(kRulesOptionKey, options.rules.ToStringView());
         }
+        writer.Member(kRulesCodeKey, *rulesCode);
         writer.EndObject();
         const bool sent = Report(_client.Host(url, kSeatedGameName, *sanitized, optionsText, options.isPublic));
         if (sent) {
@@ -382,6 +385,7 @@ namespace BECore::Mahjong {
             room.hintsAllowed = options.hintsAllowed;
             room.hands = options.hands;
             room.level = options.level;
+            room.rules = options.rules;
         }
         _rooms.rooms.resize(count);
         _rooms.loaded = true;
@@ -402,6 +406,9 @@ namespace BECore::Mahjong {
         }
         if (const Optional<int64_t> level = GetParamInt(object, kLevelOptionKey); level && *level >= kMinLevel && *level <= kMaxLevel) {
             options.level = static_cast<int>(*level);
+        }
+        if (const Optional<int64_t> code = GetParamInt(object, kRulesCodeKey)) {
+            options.rules = RulesNameOfCode(*code);
         }
         return options;
     }
@@ -491,7 +498,9 @@ namespace BECore::Mahjong {
             seat.away = human && !from.connected;
         }
         _lobby.canStart = _lobbyHost && source.phase == RoomPhase::Lobby;
-        _lobby.hintsAllowed = ReadRoomOptions(source.options).hintsAllowed;
+        const RoomOptions options = ReadRoomOptions(source.options);
+        _lobby.hintsAllowed = options.hintsAllowed;
+        _lobby.rules = options.rules;
         Bump();
     }
 

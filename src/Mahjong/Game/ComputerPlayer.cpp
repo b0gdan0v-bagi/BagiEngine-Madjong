@@ -5,17 +5,49 @@
 
 namespace BECore::Mahjong {
 
+    const LevelProfile& ComputerPlayer::ProfileFor(const TableView& view) noexcept {
+        // First: where the rules do not pay for the plan it is off, and neither the memory nor decide once is read.
+        if (_profile.planWorthMin > 0 && _profile.handPlan != kHandPlanSpeed && !_worth.Pays(view.rules, _profile.planWorthMin)) {
+            if (!_unpaid.has_value()) {
+                _unpaid = _profile;
+                _unpaid->handPlan = kHandPlanSpeed;
+            }
+            return *_unpaid;
+        }
+        if (!_profile.planMemory) {
+            if (_profile.planDecideGap == 0 && _profile.planDecideFrom == 0) {
+                return _profile;
+            }
+            const bool wasRefused = _decision.GetState() == PlanDecision::State::Refused;
+            if (!_decision.Observe(view, _profile)) {
+                return _profile;
+            }
+            if (!wasRefused) {
+                _refused = _profile;
+                _refused.handPlan = kHandPlanSpeed;
+            }
+            return _refused;
+        }
+        if (!_profile.planByHand || !_memory.Observe(view)) {
+            return _profile;
+        }
+        _remembered = _profile;
+        _remembered.planByHand = false;
+        return _remembered;
+    }
+
     HandAction ComputerPlayer::Choose(const TableView& view) {
         ASSERT(!view.legal.empty());
         if (view.legal.empty()) {
             return HandAction::MakePass();
         }
+        const LevelProfile& profile = ProfileFor(view);
         switch (view.phase) {
             case Phase::Claim:
             case Phase::RobKong:
-                return ChooseClaimAction(view, _rng, _profile);
+                return ChooseClaimAction(view, _rng, profile);
             case Phase::Discard:
-                return ChooseTurnAction(view, _rng, _profile);
+                return ChooseTurnAction(view, _rng, profile);
             case Phase::Finished:
                 break;
         }
@@ -29,13 +61,14 @@ namespace BECore::Mahjong {
         }
         SearchHandoff handoff;
         HandAction action = HandAction::MakePass();
+        const LevelProfile& profile = ProfileFor(view);
         switch (view.phase) {
             case Phase::Claim:
             case Phase::RobKong:
-                action = ChooseClaimAction(view, _rng, _profile, &handoff);
+                action = ChooseClaimAction(view, _rng, profile, &handoff);
                 break;
             case Phase::Discard:
-                action = ChooseTurnAction(view, _rng, _profile, &handoff);
+                action = ChooseTurnAction(view, _rng, profile, &handoff);
                 break;
             case Phase::Finished:
                 break;
@@ -120,6 +153,12 @@ namespace BECore::Mahjong {
         return FinishStep(model, begun->actor, *decision.action);
     }
 
+    void ComputerTable::StartHand() noexcept {
+        for (ComputerPlayer& player : _players) {
+            player.StartHand();
+        }
+    }
+
     HandStatus ComputerTable::PlayHand(HandModel& model) {
         while (model.GetPhase() != Phase::Finished) {
             if (const StepResult step = Step(model); !step) {
@@ -139,6 +178,7 @@ namespace BECore::Mahjong {
                 ASSERT(false, "EndHand refused a finished hand of a match that is in a hand");
                 return std::unexpected(HandError::WrongPhase);
             }
+            StartHand();
         }
         return {};
     }

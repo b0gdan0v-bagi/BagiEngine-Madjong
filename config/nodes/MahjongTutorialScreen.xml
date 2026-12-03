@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!--
+  The tutorial on screen, layer 100: over every canvas of the game, since the engine's overlay dims and gates what lies below it. The order of
+  the components is a rule: MahjongTutorialComponent before the overlay (it holds the table by the step the overlay's update left), the overlay
+  before the canvas (the plate lies over the dim). The steps and their words are config/MahjongTutorial.xml and the keys tutorial.*.
+  The frame and the arrow are drawn by the overlay in a colour of their own, not a gold: gold marks belong to the modal screens and the table's
+  marks. The canvas is a Screen canvas with minScale 0.7 (a 56 unit button is 39.2 window units), hidden here; the overlay shows it with an
+  active step and places the plate in the region tutorial.plate. The elements are the engine's screen (engine/assets/ui/tutorial.ui.xml: the
+  region and the names TutorialText, TutorialNext, TutorialSkip are what the overlay finds) in the skin of the game, written here and not as a
+  `source`: a game's assets are not mounted in the tests, which hold the style of every element of the scene. TutorialText shrinks (AutoFit,
+  down to 12 units) instead of being cut.
+-->
+<node name="TutorialScreen" layer="100" contentVersion="6">
+  <components>
+    <component type="MahjongTutorialComponent" />
+    <component type="TutorialOverlayComponent">
+      <frameColor r="120" g="208" b="255" a="255"/>
+    </component>
+    <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.7" useSafeArea="true" visible="false">
+      <elements>
+        <element type="UIElement" name="TutorialPlate" region="tutorial.plate" anchor="Stretch" color="@surface" blocksInput="true" cornerRadius="16" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+          <children>
+            <element type="UIElement" name="TutorialText" anchorMin="0,0" anchorMax="1,1" margin="16,12,16,80" fontSize="22">
+              <components>
+                <component type="UITextComponent" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+              </components>
+            </element>
+            <element type="UIElement" name="TutorialSkip" anchor="BottomLeft" x="12" y="-12" width="44%" height="56" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#tutorial.skip}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                <component type="UIInputClicker" action="TutorialSkip"/>
+              </components>
+            </element>
+            <element type="UIElement" name="TutorialNext" anchor="BottomRight" x="-12" y="-12" width="44%" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <components>
+                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#tutorial.next}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                <component type="UIInputClicker" action="TutorialNext"/>
+              </components>
+            </element>
+          </children>
+        </element>
+      </elements>
+    </component>
+  </components>
+</node>

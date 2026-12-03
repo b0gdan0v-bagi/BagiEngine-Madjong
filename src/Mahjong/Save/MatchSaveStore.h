@@ -52,16 +52,18 @@ namespace BECore::Mahjong {
             return _ready;
         }
 
-        /// False, and one warning, when it was not written. The live copy is left alone.
-        bool SaveMatch(const Vector<MatchLogEvent>& events);
-        /// Parsed only (`ParseMatchSaveText`); whether they replay is for `ReplayMatchLog`.
-        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> LoadMatch() const;
+        /// False, and one warning, when it was not written. The live copy is left alone. @p uploadId is the match's id in the upload, empty
+        /// when it is not uploaded (`MahjongMatchSave::uploadId`).
+        bool SaveMatch(const Vector<MatchLogEvent>& events, StringView uploadId = {});
+        /// Parsed only (`ParseMatchSaveText`); whether they replay is for `ReplayMatchLog`. @p uploadId, when given, is set on success only
+        /// (empty for a slot without one) and is not checked.
+        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> LoadMatch(String* uploadId = nullptr) const;
         /// Deletes both match slots, the live one first: an interrupted clear leaves no live copy without the match it went on from.
         void ClearMatch();
 
         /// `SaveMatch` on the live slot.
-        bool SaveLiveMatch(const Vector<MatchLogEvent>& events);
-        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> LoadLiveMatch() const;
+        bool SaveLiveMatch(const Vector<MatchLogEvent>& events, StringView uploadId = {});
+        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> LoadLiveMatch(String* uploadId = nullptr) const;
         void ClearLiveMatch();
 
         /// A successful save deletes the live copy of the prefs, which is then no newer than this one.
@@ -76,12 +78,15 @@ namespace BECore::Mahjong {
         [[nodiscard]] std::expected<OnlineValues, SaveProblem> LoadOnline() const;
         void ClearOnline();
 
+        bool SaveTutorial(const MahjongTutorialSave& save);
+        [[nodiscard]] std::expected<MahjongTutorialSave, SaveProblem> LoadTutorial() const;
+
     private:
         template <typename State>
         bool Write(StringView slot, const State& state, WriteDurability durability);
 
-        bool WriteMatch(StringView slot, const Vector<MatchLogEvent>& events, WriteDurability durability);
-        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> ReadMatch(StringView slot) const;
+        bool WriteMatch(StringView slot, const Vector<MatchLogEvent>& events, StringView uploadId, WriteDurability durability);
+        [[nodiscard]] std::expected<Vector<MatchLogEvent>, SaveProblem> ReadMatch(StringView slot, String* uploadId) const;
         [[nodiscard]] std::expected<MahjongPrefsSave, SaveProblem> ReadPrefsSlot(StringView slot) const;
 
         SaveGameService _service;

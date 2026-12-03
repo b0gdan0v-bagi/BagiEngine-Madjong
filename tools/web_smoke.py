@@ -15,6 +15,8 @@ upload question: the picture changes because the question leaves. `--stats`, for
 engine's check 9 (the profiler overlay and its trace download). Scenarios 2 and 3 have check numbers of their own.
 
 Scenario 2 (a second page load, the engine's helpers `served`, `launch_browser`, `poll`):
+  (5c) a fresh page offers the tutorial over Setup once the question is answered, and the offer takes every other click: a click on its
+      Skip changes the picture (scenario 3 does the same before its Start);
   (6) a click on Start changes the picture;
   (7) the table stands still (no change for STILL_SECONDS): the computers have played until the person must act;
   (8) a click on the first tile of the person's hand changes the picture (the discarded tile flies out; a game that ignored the click
@@ -29,23 +31,26 @@ Pass is as good: a person who claimed must discard.) Nothing is assumed about th
 
 The coordinates are in pixels from the top left of the canvas at the viewport VIEWPORT (1280x720 is the design size of the table,
 kViewWidth x kViewHeight of Table/TableLayout.h, so one design unit is one pixel; at 640x480 the viewer's hand is cut off at the bottom):
-  PLATE_REGION     the Plate of config/nodes/MahjongSetup.xml: 640 wide (x 320..960), at most 552 high (centred: y 84..636).
-  START_CLICK      the middle of Start: the last item of ButtonRow, the last row of the plate (padding 16, 64 high: y 556..620, middle
-                   588). The row inside the plate is x 336..944 and holds Continue (flex 1.5, hidden at a first start), Online (1.1,
+  PLATE_REGION     the Plate of config/nodes/MahjongSetup.xml: 640 wide (x 320..960), at most 648 high (centred: y 36..684).
+  START_CLICK      the middle of Start: the last item of ButtonRow, the last row of the plate (padding 16, 64 high: y 604..668, middle
+                   636). The row inside the plate is x 336..944 and holds Continue (flex 1.5, hidden at a first start), Online (1.1,
                    there only when MahjongOnlineConfig.xml names a server) and Start (1), 8 apart, so Start is at best x 704..944 (no
                    Online, Continue shown) and at most 658..944 (Online, no Continue) whichever of them are there: x 860 is in it always.
   CONSENT_CLICK    the middle of "Don't send" of the question of the tester upload (config/nodes/MahjongConsent.xml), which a fresh
                    page (an empty IndexedDB) shows over Setup at its first start: a box of 560 x 320 centred (x 360..920, y 200..520),
                    two buttons in its last row (y 440..504), "Don't send" at x 376..636. The answer is saved, so it is asked once per
                    browser profile: scenario 1 and 2 answer it before Start, scenario 3 before Start and not after the reload.
+  OFFER_SKIP_CLICK the middle of Skip of the plate of the tutorial's offer (config/nodes/MahjongTutorialScreen.xml): the plate hangs
+                   under the button `?` of Setup's title row (x 84..644, y 148..368), Skip is at x 96..342, y 300..356. The answer is
+                   saved like the one above.
   CONTINUE_CLICK   the middle of Continue, the first of the row: x 336..582 with Online and 336..696 without, so x 459 is in it always.
   HAND_TILE_CLICK  the middle of the first tile of the viewer's hand (kViewerHandTileW x kViewerHandTileH = 48 x 64, the hand starts
                    at x 72, y 648).
   CLAIM_ANSWER_CLICKS  the buttons of config/nodes/MahjongActions.xml: ActionRow at x 724, y 460, three buttons of 132 x 56 per
                    row, 8 apart.
-`--start-click X,Y`, `--continue-click X,Y`, `--tile-click X,Y` replace them. **When the Setup screen changes (the entry
-mahjong-setup-options changes it), re-check START_CLICK, CONTINUE_CLICK and PLATE_REGION:** take a screenshot at 1280x720 and read
-the middles of the buttons from it.
+`--start-click X,Y`, `--continue-click X,Y`, `--tile-click X,Y`, `--skip-click X,Y` replace them. **When the Setup screen changes,
+re-check START_CLICK, CONTINUE_CLICK, OFFER_SKIP_CLICK and PLATE_REGION:** take a screenshot at 1280x720 and read the middles of the
+buttons from it.
 
 Scenario 3 (a new browser context, so the site's IndexedDB is empty: the saved match of the page):
   (9) Start, the table stands still (the frame that changed the table has flushed it), the page is RELOADED in the same context:
@@ -85,10 +90,11 @@ def load_engine_smoke():
 engine = load_engine_smoke()
 
 VIEWPORT = (1280, 720)
-PLATE_REGION = (320, 84, 640, 552)  # x, y, width, height of the Plate of Setup
-START_CLICK = (860.0, 588.0)
-CONTINUE_CLICK = (459.0, 588.0)
+PLATE_REGION = (320, 36, 640, 648)  # x, y, width, height of the Plate of Setup
+START_CLICK = (860.0, 636.0)
+CONTINUE_CLICK = (459.0, 636.0)
 CONSENT_CLICK = (506.0, 472.0)
+OFFER_SKIP_CLICK = (219.0, 328.0)
 HAND_TILE_CLICK = (95.0, 683.0)
 # The first two rows of the action buttons, three of 132 x 56 per row, left to right; the order puts the second place first (the
 # Pass of a window with one claim: Chow or Pung), then the third, then the first and the second row.
@@ -118,6 +124,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help=f"the middle of Start, in pixels from the top left of the canvas (default: {START_CLICK[0]:g},{START_CLICK[1]:g})")
     parser.add_argument("--consent-click", type=engine.parse_point, default=CONSENT_CLICK, metavar="X,Y",
                         help=f"the middle of Don't send of the upload question (default: {CONSENT_CLICK[0]:g},{CONSENT_CLICK[1]:g})")
+    parser.add_argument("--skip-click", type=engine.parse_point, default=OFFER_SKIP_CLICK, metavar="X,Y",
+                        help=f"the middle of Skip of the tutorial's offer (default: {OFFER_SKIP_CLICK[0]:g},{OFFER_SKIP_CLICK[1]:g})")
     parser.add_argument("--continue-click", type=engine.parse_point, default=CONTINUE_CLICK, metavar="X,Y",
                         help=f"the middle of Continue (default: {CONTINUE_CLICK[0]:g},{CONTINUE_CLICK[1]:g})")
     parser.add_argument("--tile-click", type=engine.parse_point, default=HAND_TILE_CLICK, metavar="X,Y",
@@ -247,12 +255,23 @@ def answer_consent(page, canvas, box, run: TableRun, args: argparse.Namespace, s
     return True
 
 
+def skip_offer(page, canvas, box, run: TableRun, args: argparse.Namespace, sleep) -> bool:
+    """Declines the tutorial that a fresh page offers over Setup; False with the problem noted when the click changed nothing."""
+    if not click_changes_picture(page, canvas, box, args.skip_click, args.settle, CLICK_WINDOW_SECONDS, sleep):
+        run.problems.append("(5c) the picture is the same after the click on Skip of the tutorial's offer "
+                            "(OFFER_SKIP_CLICK may be off: its plate moved, or a fresh page no longer offers it?)")
+        return False
+    run.notes.append("ok: (5c) the offer of the tutorial was skipped")
+    return True
+
+
 def play_table(page, canvas, box, run: TableRun, args: argparse.Namespace) -> None:
     sleep = lambda seconds: page.wait_for_timeout(seconds * 1000)  # noqa: E731
-    if points_outside(box, run, ("consent click", args.consent_click), ("start click", args.start_click), ("tile click", args.tile_click)):
+    if points_outside(box, run, ("consent click", args.consent_click), ("skip click", args.skip_click), ("start click", args.start_click),
+                      ("tile click", args.tile_click)):
         return
 
-    if not answer_consent(page, canvas, box, run, args, sleep):
+    if not answer_consent(page, canvas, box, run, args, sleep) or not skip_offer(page, canvas, box, run, args, sleep):
         return
     if not click_changes_picture(page, canvas, box, args.start_click, args.settle, CLICK_WINDOW_SECONDS, sleep):
         run.problems.append("(6) the picture is the same after the click on Start: the seat choice did not close "
@@ -317,10 +336,10 @@ def points_outside(box, run: TableRun, *points: tuple[str, tuple[float, float]])
 
 def play_reload(page, canvas, box, run: TableRun, args: argparse.Namespace) -> None:
     sleep = lambda seconds: page.wait_for_timeout(seconds * 1000)  # noqa: E731
-    if points_outside(box, run, ("consent click", args.consent_click), ("start click", args.start_click),
+    if points_outside(box, run, ("consent click", args.consent_click), ("skip click", args.skip_click), ("start click", args.start_click),
                       ("continue click", args.continue_click)):
         return
-    if not answer_consent(page, canvas, box, run, args, sleep):
+    if not answer_consent(page, canvas, box, run, args, sleep) or not skip_offer(page, canvas, box, run, args, sleep):
         return
 
     canvas_box = box
@@ -421,7 +440,7 @@ def run_checks() -> int:
 
     # the constants are inside the view they are for (and the 640x480 shot of the engine's default would cut the tile off)
     for name, point in (("START_CLICK", START_CLICK), ("CONTINUE_CLICK", CONTINUE_CLICK), ("CONSENT_CLICK", CONSENT_CLICK),
-                        ("HAND_TILE_CLICK", HAND_TILE_CLICK),
+                        ("OFFER_SKIP_CLICK", OFFER_SKIP_CLICK), ("HAND_TILE_CLICK", HAND_TILE_CLICK),
                         *(("claim answer", p) for p in CLAIM_ANSWER_CLICKS)):
         assert inside(point, VIEWPORT), f"{name} {point} is outside {VIEWPORT}"
     assert not inside(HAND_TILE_CLICK, (640, 480))
@@ -454,6 +473,8 @@ def run_checks() -> int:
     assert argv[:6] == ["--dist", "dist", "--click", format_point(CONSENT_CLICK), "--viewport", "1280x720"], argv
     # Don't send is in the left button of the question's last row, which is over the plate and clear of Start's row
     assert 376 <= CONSENT_CLICK[0] < 636 and 440 <= CONSENT_CLICK[1] < 504
+    assert 96 <= OFFER_SKIP_CLICK[0] < 342 and 300 <= OFFER_SKIP_CLICK[1] < 356
+    assert parsed.skip_click == OFFER_SKIP_CLICK
     assert ["--allow-console", "x"] == argv[argv.index("--allow-console"):][:2] and "--browser-channel" in argv
     options = engine.parse_options(argv)  # what the engine will read from it
     assert options.click == CONSENT_CLICK and options.viewport == (1280, 720) and options.expect_console == ["y"]

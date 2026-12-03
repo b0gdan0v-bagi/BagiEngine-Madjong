@@ -89,6 +89,8 @@ namespace BECore::Mahjong {
         _sink.SetPoster(_poster);
         game.GetUpload().SetSink(&_sink);
         Apply(game);
+        // Only now: the take-over of a saved match reads the consent, the sink and the poster, which are all set above
+        game.ResumeUpload();
         ShowOptionsRows();
         return true;
     }

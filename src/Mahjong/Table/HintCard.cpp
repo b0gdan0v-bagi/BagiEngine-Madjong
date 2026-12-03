@@ -2,6 +2,7 @@
 
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Table/ScoreText.h>
 
 namespace BECore::Mahjong {
@@ -135,6 +136,11 @@ namespace BECore::Mahjong {
                     card.footer.push_back(eastl::move(line));
                 }
             }
+
+            /// How many more lines fit.
+            [[nodiscard]] size_t Free() const noexcept {
+                return room - card.footer.size();
+            }
         };
 
         void EndFooter(HintCard& card, StringView tally) {
@@ -186,6 +192,15 @@ namespace BECore::Mahjong {
             return Tr(strings, "hints.why.tie.keep", {{"n", Num(turn.equalChoices)}, {"keep", Tr(strings, KeepKey(turn.chosen.keep))}});
         }
 
+        /// The line "a win needs at least N fan" for an advice that counts a wait, under a table in fan that asks a minimum; empty
+        /// otherwise (the classic and every table in points).
+        String MinimumLine(const UIStrings& strings, const RuleSet& rules) {
+            if (ScoreUnitOf(rules) != ScoreUnit::Fan || !AsksMinimum(rules)) {
+                return {};
+            }
+            return Tr(strings, "hints.why.minimum", {{"minimumFan", Num(MinimumFanOf(rules))}});
+        }
+
         /// The steps and the unseen tiles that help of a discard option: a waiting hand is ready and counts its winning copies.
         void RateOption(const UIStrings& strings, CardRow& row, int now, const TurnOption& option, bool waiting) {
             if (waiting) {
@@ -195,7 +210,7 @@ namespace BECore::Mahjong {
             }
         }
 
-        void TurnCard(const UIStrings& strings, const TurnExplanation& turn, HintCard& card, Footer& footer) {
+        void TurnCard(const UIStrings& strings, const RuleSet& rules, const TurnExplanation& turn, HintCard& card, Footer& footer) {
             const int now = turn.shantenBefore;
             switch (turn.step) {
                 case TurnStep::DeclareWin:
@@ -226,10 +241,16 @@ namespace BECore::Mahjong {
                 RateOption(strings, other, now, option, option.waitKinds > 0);
                 AddRow(card, eastl::move(other));
             }
-            if (turn.declaredOpponents > 0) {
-                footer.Add(DangerLine(strings, turn.chosen.danger));
+            const String danger = turn.declaredOpponents > 0 ? DangerLine(strings, turn.chosen.danger) : String();
+            const String tie = TieLine(strings, turn);
+            // Before the tie line, but the first to go when the lines do not all fit.
+            String minimum = waiting ? MinimumLine(strings, rules) : String();
+            if (static_cast<size_t>(!danger.empty()) + static_cast<size_t>(!tie.empty()) + static_cast<size_t>(!minimum.empty()) > footer.Free()) {
+                minimum.clear();
             }
-            footer.Add(TieLine(strings, turn));
+            footer.Add(danger);
+            footer.Add(minimum);
+            footer.Add(tie);
         }
 
         void ClaimCard(const UIStrings& strings, const TableView& view, const ClaimExplanation& claim, HintCard& card, Footer& footer) {
@@ -244,6 +265,7 @@ namespace BECore::Mahjong {
                     Rate(strings, pass, now, 0, WaitCopies(claim));
                     AddRow(card, eastl::move(pass));
                     footer.Add(Tr(strings, claim.step == ClaimStep::WaitingPass ? "hints.why.pass.points" : "hints.why.pass.waiting"));
+                    footer.Add(MinimumLine(strings, view.rules));
                     break;
                 }
                 case ClaimStep::WaitingKong:
@@ -259,6 +281,7 @@ namespace BECore::Mahjong {
                         AddRow(card, eastl::move(pass));
                     }
                     footer.Add(Tr(strings, "hints.why.kong.points"));
+                    footer.Add(MinimumLine(strings, view.rules));
                     break;
                 case ClaimStep::Claim:
                     if (claim.chosen.has_value()) {
@@ -316,7 +339,7 @@ namespace BECore::Mahjong {
         Footer footer(card, tally);
         int now = 0;
         if (explained.turn.has_value()) {
-            TurnCard(strings, *explained.turn, card, footer);
+            TurnCard(strings, view.rules, *explained.turn, card, footer);
             now = explained.turn->shantenBefore;
         } else if (explained.claim.has_value()) {
             ClaimCard(strings, view, *explained.claim, card, footer);

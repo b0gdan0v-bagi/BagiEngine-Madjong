@@ -147,6 +147,9 @@ namespace BECore::Mahjong {
         /// The name an earlier run stored; one the field cannot hold changes nothing.
         void SetStoredName(StringView name);
 
+        /// The rule preset the `Host` form offers until the player picks one there; a name no shipped preset has changes nothing.
+        void SetDefaultRules(StringView preset);
+
         /// The room of a session an earlier run kept (empty: none). Dropped when the client's session moves (`SessionRevision()`), because
         /// the game stores what the client keeps.
         void SetStoredRoom(StringView room);
@@ -183,10 +186,11 @@ namespace BECore::Mahjong {
         bool SetHintsAllowed(bool allowed);
         /// Listed on the `Rooms` page of others, or joined by its code only (the default).
         bool SetPublic(bool isPublic);
+        /// The name of a shipped rule preset. The pick is the form's from here on, whatever `SetDefaultRules` says later.
+        bool SetRules(StringView preset);
 
-        /// Sends the form; incomplete fields send nothing and say why in the notice (`bad_name`, `unknown_room`). The form has no choice
-        /// of the rules: @p rules is the preset the host's own game is set to (`OnlineRoomOptions::rules`).
-        bool Create(OnlineClient& client, StringView url, PoolString rules = {});
+        /// Sends the form; incomplete fields send nothing and say why in the notice (`bad_name`, `unknown_room`).
+        bool Create(OnlineClient& client, StringView url);
         bool Enter(OnlineClient& client, StringView url);
         /// `Menu` only, with `CanReturn()`; @p session is the client's own `SessionToKeep()` or the one the game stored.
         bool Resume(OnlineClient& client, const RoomSession& session);
@@ -257,6 +261,8 @@ namespace BECore::Mahjong {
         TextEntry _code{TextEntry::Kind::Code};
         /// The name no longer follows the default of the language.
         bool _nameOwn = false;
+        /// The player picked the rules on the form: they no longer follow the default.
+        bool _rulesOwn = false;
         OnlineRoomOptions _options;
         Vector<String> _pad;
         bool _padValid = false;

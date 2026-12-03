@@ -101,6 +101,10 @@ be_add_game_executable(BagiMahjong
     GAME_ROOT ${CMAKE_CURRENT_SOURCE_DIR}
     MODULES MahjongModule
 )
+if(ENGINE_TARGET_WEB)
+    # The provenance of a generated clip names paths of the machine it was made on: it stays out of the page's content package
+    target_link_options(BagiMahjong PRIVATE "SHELL:--exclude-file \"*.artgen.json\"")
+endif()
 
 # The command-line tools: plain programs with no window, no runtime and no content package. The rules are plain C++ in MahjongModule,
 # the arena and the analyzer in MahjongToolsModule above; a program needs the engine core (BECoreModule) and nothing else.
@@ -148,7 +152,7 @@ if(ENGINE_BUILD_TESTS)
     # Two executables, so that the <p>-apk presets (CMakePresets.json) can leave out what does not test the shipped game, by the ctest
     # label tools (set below on the Python tests and the control smoke too): MahjongToolsTests holds the tests of the tools, the control
     # API's whole matches and the computer player's measurements of seconds; MahjongTests all the rest
-    set(MAHJONG_TOOLS_TESTS_REGEX "/tests/((Arena|Analyzer)[^/]*|CliNumbers|PlaySeeds|ReportText|ComputerWeights|ComputerSearchHeavy|MahjongGameControl)Test\\.cpp$")
+    set(MAHJONG_TOOLS_TESTS_REGEX "/tests/((Arena|Analyzer)[^/]*|CliNumbers|PlaySeeds|ReportText|ComputerWeights|ComputerSearchHeavy|ComputerPlanWorthHeavy|HongKongComputer|MahjongGameControl)Test\\.cpp$")
     set(MAHJONG_TOOLS_TEST_SOURCES ${MAHJONG_TEST_SOURCES})
     list(FILTER MAHJONG_TOOLS_TEST_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_TESTS_REGEX}")
     list(FILTER MAHJONG_TEST_SOURCES EXCLUDE REGEX "${MAHJONG_TOOLS_TESTS_REGEX}")
@@ -190,6 +194,22 @@ if(ENGINE_BUILD_TESTS)
                 set_tests_properties(BagiMahjongControlSmoke PROPERTIES TIMEOUT 150)
             endif()
             set_property(TEST BagiMahjongControlSmoke APPEND PROPERTY LABELS tools)
+        endif()
+        # Plays the guided first hand of the tutorial over the control API (tests/tutorial_smoke.py). About 20 s alone in Debug; its
+        # TIMEOUT leaves room for the other worker folders, and a sanitizer makes each frame several times slower
+        if(Python3_FOUND)
+            add_test(NAME BagiMahjongTutorialSmoke COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial_smoke.py --exe $<TARGET_FILE:BagiMahjong>)
+            set(MAHJONG_TUTORIAL_SMOKE_TIMEOUT 150)
+            if(ENGINE_SANITIZE)
+                set(MAHJONG_TUTORIAL_SMOKE_TIMEOUT 600)
+            endif()
+            set_tests_properties(BagiMahjongTutorialSmoke PROPERTIES
+                SKIP_RETURN_CODE 77
+                TIMEOUT ${MAHJONG_TUTORIAL_SMOKE_TIMEOUT}
+                RESOURCE_LOCK bagi_control_smoke
+                ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}"
+                LABELS "smoke;tools"
+            )
         endif()
         if(MAHJONG_QA_TESTS AND Python3_FOUND)
             # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>

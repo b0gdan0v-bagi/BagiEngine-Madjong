@@ -52,14 +52,20 @@ namespace BECore::Mahjong {
      * before any was accepted both elements stay hidden.
      *
      * **Setup.** The component shows and hides the modal `Setup` every frame after `MahjongGame::IsSetupOpen()`. It changes the pending seats,
-     * levels and hands and their variables; `MahjongStart` gives them to the game (`handsPerMatch` only: every other setting stays) and begins
+     * levels, hands and rules and their variables; `MahjongStart` gives them to the game (of the settings: `handsPerMatch` and what the preset says) and begins
      * a match from a random seed (`StartRandomMatch`); a start the game refuses leaves the panel open and everything as it was. A person's
      * seat keeps its pending level for when it turns computer again. `SetupClose` and Escape apply no pending choice and begin no match.
+     * The pending rule preset is that of the saved match while `CanContinue()`, else that of the game's settings. `MahjongSetRules` takes
+     * the name of a shipped preset only; `MahjongStart` puts it into the settings (`ApplyPreset`) and, once the match began, makes it the
+     * player's choice (`MahjongGame::ChooseRules`). `MahjongSetupRules` opens the rules screen over the panel on the pending preset.
      * `MahjongContinue` is ignored while the panel is closed or `CanContinue()` is false. The language action is accepted only while
      * `Options` is open, and a language the table does not have is refused (the variable shows the language the game really has).
      *
      * **Practice.** `MahjongPractice` (the button `OptionsPractice`, hidden in a room) is taken only while `Options` is open and
      * `MahjongGame::CanPractice()`. While the practice is open `HudMenu` is hidden and `MahjongOptions` and `MahjongReview` are ignored.
+     *
+     * **Tutorial.** While `MahjongGame::IsTutorialOpen()` `HudMenu` is hidden, the score table shows without `HandOverAction`, and
+     * `MahjongNewGame`, `MahjongOptions`, `MahjongNextHand` and `MahjongReview` are ignored.
      *
      * **Options.** `MahjongSetSpeed` takes `slow` | `normal` | `fast` (`TryParseSpeed`); any other text, and the action while the page is
      * closed, is ignored. `MahjongSetTheme` takes a theme id of the table of themes (`MahjongGame::SetTheme`): an id it lacks, and the action
@@ -67,14 +73,15 @@ namespace BECore::Mahjong {
      * The level is not set here: it is a choice of each computer seat on `Setup`.
      *
      * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). One
-     * press is one step on the topmost of: the review, the rules, `Options`, `Setup`, the practice, the score table or the standings, the
-     * hot-seat cover. A screen does what its button does: it closes (the rules from any page, the practice back to the local table), the
-     * score table `NextHand`, the standings `NewGame`. The cover
-     * takes the press and stays, so no hand is shown. So does an end screen while its button cannot be pressed: the score table is held back
-     * (`HandOverHeld`), the consent question lies over it, or in a room the button would send nothing. The component keeps a Back handler on
-     * the stack only while one of these screens is up, as of the last draw. One exception, for Back alone: on `Setup` as the topmost screen
-     * with `MahjongGame::NothingToLose()` the press is not taken (no handler is kept, and one still held from the last draw passes it on),
-     * so the app quits and Back cannot go round between the standings and `Setup`.
+     * press is one step on the topmost of: the review, the rules, `Options`, the offer of the tutorial, `Setup`, the practice, the
+     * tutorial, the score table or the standings, the hot-seat cover. A screen does what its button does: it closes (the rules from any
+     * page, the practice back to the local table), the score table `NextHand`, the standings `NewGame`. The offer and the tutorial are
+     * skipped (`MahjongTutorialComponent::RequestSkip`), applied at its update. The cover takes the press and stays, so no hand is shown.
+     * So does an end screen while its button cannot be pressed: the score table is held back (`HandOverHeld`), the consent question lies
+     * over it, or in a room the button would send nothing. The component keeps a Back handler on the stack only while one of these screens
+     * is up, as of the last draw. One exception, for Back alone: on `Setup` as the topmost screen with `MahjongGame::NothingToLose()` the
+     * press is not taken (no handler is kept, and one still held from the last draw passes it on), so the app quits and Back cannot go
+     * round between the standings and `Setup`.
      *
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
@@ -89,7 +96,8 @@ namespace BECore::Mahjong {
      *
      * **The rules screen.** The page number is this component's (`CurrentRulesPage()`, 0 when the screen opens); `MahjongRulesNext` /
      * `MahjongRulesBack` turn the pages (clamped) and the three rules actions are ignored while the screen is not open. The pages are those
-     * of the rules of the table's match (before any match: of the game's settings). The page is set when the page, the open state, the
+     * of the rules of the table's match (before any match: of the game's settings); opened from `Setup`, until it closes, those of the
+     * game's settings with the pending preset. The page is set when the page, the open state, the
      * version of `UIStrings` or a setting the pages read moved; it changes no state of the table.
      *
      * **The review screen** (`Review` and `ReviewAction`, the same shape): shown exactly while `MahjongGame::IsReviewOpen()`. The page is this
@@ -153,6 +161,10 @@ namespace BECore::Mahjong {
             return _pendingHands;
         }
 
+        /// The name of the rule preset the panel shows and `MahjongStart` would begin a match with; while the panel is not shown, that of
+        /// the game's settings.
+        [[nodiscard]] StringView PendingRules() const noexcept;
+
         static MahjongHudComponent* GetActive() noexcept {
             return s_active;
         }
@@ -202,31 +214,40 @@ namespace BECore::Mahjong {
         /// `SeatLevel<n>` is shown exactly for the pending computer seats.
         void PublishSeatLevels();
         void PublishHandsChoice() const;
+        /// `setupRules` and `setupRulesLine`, in the current language.
+        void PublishRulesChoice();
+        /// What `MahjongSetupRules` does: the rules screen over the panel, on the pending preset.
+        void ReadPendingRules(MahjongGame& game);
         void PublishLanguage(const MahjongGame& game) const;
         void PublishSpeedChoice(const MahjongGame& game) const;
+        void PublishSoundChoice(const MahjongGame& game) const;
         void PublishThemeChoice(const MahjongGame& game) const;
         void PublishEndScreens(const MahjongGame* game);
         void PublishHandOver(const MahjongGame& game);
         void PublishWinningTiles(const Vector<Tile>& tiles);
         void PublishMatchOver(const MahjongGame& game);
-        void ShowHandOver(bool shown);
+        /// @p buttons: whether `HandOverAction` is up with the plate.
+        void ShowHandOver(bool shown, bool buttons);
         void ShowScoreLines(int count);
         void PublishRules(const MahjongGame* game);
         void PublishRulesPage();
         void PublishReview(const MahjongGame* game);
         void PublishReviewPage(const MahjongGame& game, const HandReview& review);
-        /// `HudMenu` (New game, Options) is shown exactly while neither the score table nor the rules are up and neither a review nor the practice is open.
+        /// `HudMenu` (New game, Options) is shown exactly while neither the score table nor the rules are up and no review, practice or tutorial is open.
         void ShowHudMenu();
-        /// Shows or hides `HudMenu` when the practice opened or closed.
-        void PublishPractice(const MahjongGame* game);
+        /// Shows or hides `HudMenu` when the practice or the tutorial opened or closed.
+        void PublishOwnTables(const MahjongGame* game);
 
         SeatSetup _pending = kDefaultSeatSetup;
         SeatLevels _pendingLevels = UniformLevels(kDefaultLevel);
         int _pendingHands = kFullMatchHands;
+        PoolString _pendingRules;                 // the preset's name; empty: the classic, as `MahjongSettings::rulesName`
+        uint64_t _setupRulesStrings = 0;          // the version of the string table `setupRulesLine` is worded in
+        Optional<MahjongSettings> _rulesPreview;  // what the rules screen opened from `Setup` shows; none while it shows the table's
         bool _setupShown = false;
         bool _optionsShown = false;                // the canvas `Options`
         bool _practiceButtonHidden = false;        // `OptionsPractice`, as the file has it: shown
-        bool _practiceShown = false;               // the practice as `HudMenu` last saw it
+        bool _ownTableShown = false;               // the practice or the tutorial as `HudMenu` last saw them
         bool _continueShown = false;               // the button `Continue` of the panel
         const TableSession* _numbersOf = nullptr;  // the session (the local one or a room's display copy) and the version the variables show
         uint64_t _numbersVersion = 0;
@@ -242,6 +263,7 @@ namespace BECore::Mahjong {
         uint64_t _valueReads = 0;
         bool _moveLineShown = false;  // what the elements are set to now
         bool _handOverShown = false;
+        bool _handOverButtonsShown = false;
         bool _matchOverShown = false;
         int _shownLines = 0;                         // the labels `ScoreLine0` .. that are visible
         const TableSession* _endScreenOf = nullptr;  // the session and the version the variables of the end screens show

@@ -20,6 +20,7 @@
       ownDrawsDeclareDepth="0"
       readDanger="0"
       waitingKongByPoints="1"
+      waitsReachMinimum="1"
       weighted="0"
       wShanten="4400"
       wAcceptance="16"
@@ -34,7 +35,13 @@
       weightedValueDepth="1"
       handPlan="0"
       planFromDiscard="0"
-      planByHand="0" />
+      planByHand="0"
+      planMemory="0"
+      planLeaveFrom="0"
+      planLeaveAbove="0"
+      planDecideGap="0"
+      planDecideFrom="0"
+      planWorthMin="0" />
   <!-- Step 5 of the own turn. Higher is better; a later key only decides among discards equal in the ones before it. -->
   <discard>
     <key expr="-candidate.shanten" />

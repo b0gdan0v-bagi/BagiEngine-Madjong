@@ -19,14 +19,17 @@
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineWords.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/CenterPanel.h>
 #include <Mahjong/Table/HudFacts.h>
 #include <Mahjong/Table/MoveText.h>
 #include <Mahjong/Table/ReviewPage.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatPlates.h>
@@ -45,7 +48,10 @@ namespace BECore::Mahjong {
             static constexpr auto MoveLine = "MoveLine"_intern;
             static constexpr auto MatchOver = "MatchOver"_intern;
             static constexpr auto handsChoice = "handsChoice"_intern;
+            static constexpr auto setupRules = "setupRules"_intern;
+            static constexpr auto setupRulesLine = "setupRulesLine"_intern;
             static constexpr auto language = "language"_intern;
+            static constexpr auto soundChoice = "soundChoice"_intern;
             static constexpr auto speedChoice = "speedChoice"_intern;
             static constexpr auto themeChoice = "themeChoice"_intern;
             static constexpr auto Setup = "Setup"_intern;
@@ -102,7 +108,10 @@ namespace BECore::Mahjong {
         constexpr StringView kOptionsBackAction = "MahjongOptionsBack";
         constexpr StringView kPracticeAction = "MahjongPractice";
         constexpr StringView kSetupCloseAction = "MahjongSetupClose";
+        constexpr StringView kSetRulesAction = "MahjongSetRules";
+        constexpr StringView kSetupRulesAction = "MahjongSetupRules";
         constexpr StringView kSetSpeedAction = "MahjongSetSpeed";
+        constexpr StringView kSetSoundAction = "MahjongSetSound";
         constexpr StringView kSetThemeAction = "MahjongSetTheme";
         constexpr StringView kRulesAction = "MahjongRules";
         constexpr StringView kRulesNextAction = "MahjongRulesNext";
@@ -137,7 +146,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, Practice, HandOver, Standings, Cover)
+        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Options, Setup, Practice, Tutorial, HandOver, Standings, Cover)
 
         /// The screen the next Escape or Back goes to, the topmost by the layers of the node files; the online pages are not the HUD's.
         BackScreen TopBackScreen(const MahjongGame& game) {
@@ -150,11 +159,17 @@ namespace BECore::Mahjong {
             if (game.IsOptionsOpen()) {
                 return BackScreen::Options;
             }
+            if (const MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive(); tutorial != nullptr && tutorial->IsOffering()) {
+                return BackScreen::Tutorial;  // the offer lies over `Setup`
+            }
             if (game.IsSetupOpen()) {
                 return BackScreen::Setup;
             }
             if (game.IsPracticeOpen()) {
                 return BackScreen::Practice;  // before the end screens and the cover: those of the local table are not up under it
+            }
+            if (game.IsTutorialOpen()) {
+                return BackScreen::Tutorial;  // before its score table, whose button is hidden
             }
             if (game.GetSession().GetPhase() == SessionPhase::HandOver) {
                 return BackScreen::HandOver;
@@ -298,7 +313,7 @@ namespace BECore::Mahjong {
         PublishEndScreens(game);
         PublishRules(game);
         PublishReview(game);
-        PublishPractice(game);
+        PublishOwnTables(game);
         ApplyValues();
         const bool wantsBack = game != nullptr && TopBackScreen(*game) != BackScreen::None && !LeavesBackToSystem(*game);
         _back.Sync(wantsBack, [this] {
@@ -414,6 +429,37 @@ namespace BECore::Mahjong {
         CoreManager::GetUIVars().Set(Ids::handsChoice, _pendingHands);
     }
 
+    StringView MahjongHudComponent::PendingRules() const noexcept {
+        const MahjongGame* game = MahjongGame::GetActive();
+        if (!_setupShown && game != nullptr) {
+            return RulesNameOf(game->GetSettings());
+        }
+        return _pendingRules.Empty() ? kClassicRulesName : _pendingRules.ToStringView();
+    }
+
+    void MahjongHudComponent::PublishRulesChoice() {
+        const UIStrings& strings = CoreManager::GetUIStrings();
+        _setupRulesStrings = strings.GetVersion();
+        const StringView name = _pendingRules.Empty() ? kClassicRulesName : _pendingRules.ToStringView();
+        UIVars& vars = CoreManager::GetUIVars();
+        vars.Set(Ids::setupRules, name);
+        vars.Set(Ids::setupRulesLine, StringView(RulePresetLine(strings, name)));
+    }
+
+    void MahjongHudComponent::ReadPendingRules(MahjongGame& game) {
+        // Behind another screen the button cannot be pressed: such an event is out of date
+        if (game.IsRulesOpen() || game.IsOptionsOpen() || game.IsOnlineOpen()) {
+            return;
+        }
+        MahjongSettings settings = game.GetSettings();
+        if (const RulePreset* preset = FindRulePreset(PendingRules())) {
+            ApplyPreset(settings, *preset);
+        }
+        _rulesPreview = settings;
+        _rulesPage = 0;
+        game.OpenRules();
+    }
+
     void MahjongHudComponent::PublishLanguage(const MahjongGame& game) const {
         CoreManager::GetUIVars().Set(Ids::language, game.GetLanguage().ToStringView());
     }
@@ -421,6 +467,10 @@ namespace BECore::Mahjong {
     void MahjongHudComponent::PublishSpeedChoice(const MahjongGame& game) const {
         const StringView text = SpeedText(game.GetAnimationSpeed());
         CoreManager::GetUIVars().Set(Ids::speedChoice, text);
+    }
+
+    void MahjongHudComponent::PublishSoundChoice(const MahjongGame& game) const {
+        CoreManager::GetUIVars().Set(Ids::soundChoice, SoundLevelText(game.GetSoundLevel()));
     }
 
     void MahjongHudComponent::PublishThemeChoice(const MahjongGame& game) const {
@@ -435,7 +485,12 @@ namespace BECore::Mahjong {
             PublishSeatKinds();
             _pendingHands = game->GetSettings().handsPerMatch;
             PublishHandsChoice();
+            // While the saved match is on offer the panel shows its rules, as it shows its seats and hands
+            _pendingRules = (game->CanContinue() ? game->GetLocalMatch().GetSettings() : game->GetSettings()).rulesName;
+            PublishRulesChoice();
             PublishLanguage(*game);
+        } else if (open && _setupRulesStrings != CoreManager::GetUIStrings().GetVersion()) {
+            PublishRulesChoice();
         }
         if (open != _setupShown) {
             _setupShown = open;
@@ -463,6 +518,7 @@ namespace BECore::Mahjong {
             // The rows show what the game has now; the hints row is published by the hints component while the page is open
             PublishLanguage(*game);
             PublishSpeedChoice(*game);
+            PublishSoundChoice(*game);
             PublishThemeChoice(*game);
         }
         UICanvasComponent::SetVisibleByName(GetScene(), Ids::Options, open);
@@ -510,7 +566,7 @@ namespace BECore::Mahjong {
         }
         const UIStrings& strings = CoreManager::GetUIStrings();
         const ScoreTable table = FormatScoreTable(strings, settlement, match.Hand().Result().value_or(HandResult{}), totals, SeatWho(session),
-                                                  IsSeat(settlement.winner) ? &match.Hand().GetHand(settlement.winner) : nullptr);
+                                                  IsSeat(settlement.winner) ? &match.Hand().GetHand(settlement.winner) : nullptr, match.GetSettings());
 
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::handOverHeadline, StringView(table.headline));
@@ -576,10 +632,10 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MahjongHudComponent::ShowHandOver(bool shown) {
+    void MahjongHudComponent::ShowHandOver(bool shown, bool buttons) {
         Scene& scene = GetScene();
         UICanvasComponent::SetVisibleByName(scene, Ids::HandOver, shown);
-        UICanvasComponent::SetVisibleByName(scene, Ids::HandOverAction, shown);
+        UICanvasComponent::SetVisibleByName(scene, Ids::HandOverAction, buttons);
         if (!shown) {
             SetNextHandDisabled(false);  // a room's ready check is over with the plate
         }
@@ -590,14 +646,14 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::ShowHudMenu() {
         const MahjongGame* game = MahjongGame::GetActive();
-        const bool covered = game != nullptr && (game->IsReviewOpen() || game->IsPracticeOpen());
+        const bool covered = game != nullptr && (game->IsReviewOpen() || game->IsPracticeOpen() || game->IsTutorialOpen());
         UICanvasComponent::SetVisibleByName(GetScene(), Ids::HudMenu, !_handOverShown && !_rulesShown && !covered);
     }
 
-    void MahjongHudComponent::PublishPractice(const MahjongGame* game) {
-        const bool open = game != nullptr && game->IsPracticeOpen();
-        if (open != _practiceShown) {
-            _practiceShown = open;
+    void MahjongHudComponent::PublishOwnTables(const MahjongGame* game) {
+        const bool open = game != nullptr && (game->IsPracticeOpen() || game->IsTutorialOpen());
+        if (open != _ownTableShown) {
+            _ownTableShown = open;
             ShowHudMenu();
         }
     }
@@ -651,11 +707,13 @@ namespace BECore::Mahjong {
         const bool open = game != nullptr && game->IsRulesOpen();
         if (!open) {
             _rulesPage = 0;
+            _rulesPreview.reset();
         }
         if (open) {
             const uint64_t stringsVersion = CoreManager::GetUIStrings().GetVersion();
             const Match& match = game->GetMatch();
-            const MahjongSettings& settings = match.GetPhase() == MatchPhase::NotStarted ? game->GetSettings() : match.GetSettings();
+            const MahjongSettings& table = match.GetPhase() == MatchPhase::NotStarted ? game->GetSettings() : match.GetSettings();
+            const MahjongSettings& settings = _rulesPreview ? *_rulesPreview : table;
             if (!_rulesShown || _rulesPublishedPage != _rulesPage || _rulesStrings != stringsVersion || !GiveSameRulesPages(_rulesSettings, settings)) {
                 _rulesPublishedPage = _rulesPage;
                 _rulesStrings = stringsVersion;
@@ -783,9 +841,11 @@ namespace BECore::Mahjong {
         // above are published at once
         const MahjongTableComponent* table = MahjongTableComponent::GetActive();
         const bool handOverShown = handOver && (table == nullptr || !table->HandOverHeld()) && !game->IsReviewOpen();
-        if (handOverShown != _handOverShown) {
+        const bool buttonsShown = handOverShown && !game->IsTutorialOpen();  // the tutorial's score table is only read
+        if (handOverShown != _handOverShown || buttonsShown != _handOverButtonsShown) {
             _handOverShown = handOverShown;
-            ShowHandOver(handOverShown);
+            _handOverButtonsShown = buttonsShown;
+            ShowHandOver(handOverShown, buttonsShown);
         }
         if (matchOver != _facts.matchOver) {
             HudFacts facts = _facts;
@@ -828,6 +888,11 @@ namespace BECore::Mahjong {
                 break;
             case BackScreen::Practice:
                 game->ClosePractice();
+                break;
+            case BackScreen::Tutorial:
+                if (MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive()) {
+                    tutorial->RequestSkip();  // applied at its update: the end of a tutorial changes what listens
+                }
                 break;
             case BackScreen::HandOver: {
                 const MahjongTableComponent* table = MahjongTableComponent::GetActive();
@@ -893,6 +958,10 @@ namespace BECore::Mahjong {
             return;
         }
         const StringView action = event.action.ToStringView();
+        // The buttons of these are hidden in the tutorial: nothing leads around its script, not even an event of a control client
+        if (game->IsTutorialOpen() && (action == kNewGameAction || action == kOptionsAction || action == kNextHandAction || action == kReviewAction)) {
+            return;
+        }
         if (action == kNewGameAction) {
             PressNewGame(*game);
             return;
@@ -922,6 +991,7 @@ namespace BECore::Mahjong {
                 game->CloseOptions();
                 if (!game->IsRulesOpen()) {
                     _rulesPage = 0;  // the screen opens on its first page, whatever the order of the events
+                    _rulesPreview.reset();
                 }
                 game->OpenRules();
             }
@@ -933,6 +1003,14 @@ namespace BECore::Mahjong {
             if (game->IsOptionsOpen() && speed) {
                 game->SetAnimationSpeed(*speed);
                 PublishSpeedChoice(*game);
+            }
+            return;
+        }
+        if (action == kSetSoundAction) {
+            const Optional<SoundLevel> level = TryParseSoundLevel(event.value.ToStringView());
+            if (game->IsOptionsOpen() && level) {
+                game->SetSoundLevel(*level);
+                PublishSoundChoice(*game);
             }
             return;
         }
@@ -1004,6 +1082,17 @@ namespace BECore::Mahjong {
             game->ContinueMatch();
             return;
         }
+        if (action == kSetRulesAction) {
+            if (const RulePreset* preset = FindRulePreset(event.value.ToStringView())) {
+                _pendingRules = preset->name;
+                PublishRulesChoice();
+            }
+            return;
+        }
+        if (action == kSetupRulesAction) {
+            ReadPendingRules(*game);
+            return;
+        }
         if (action == kStartAction) {
             // The pending choices become the game's only when the match began with them; a refusal puts the old ones back
             const SeatSetup seatsBefore = game->GetSeats();
@@ -1011,6 +1100,10 @@ namespace BECore::Mahjong {
             const MahjongSettings settingsBefore = game->GetSettings();
             MahjongSettings settings = settingsBefore;
             settings.handsPerMatch = _pendingHands;
+            const RulePreset* rules = FindRulePreset(PendingRules());  // none for settings under a name no shipped preset has: they stay
+            if (rules != nullptr) {
+                ApplyPreset(settings, *rules);
+            }
             game->SetSeats(_pending);
             game->SetLevels(_pendingLevels);
             game->SetSettings(settings);
@@ -1019,6 +1112,8 @@ namespace BECore::Mahjong {
                 game->SetLevels(levelsBefore);
                 game->SetSettings(settingsBefore);
                 LOG_WARNING("MahjongHudComponent: the match did not start, the seat choice stays open");
+            } else if (rules != nullptr) {
+                game->ChooseRules(rules->name.ToStringView());
             }
             return;
         }

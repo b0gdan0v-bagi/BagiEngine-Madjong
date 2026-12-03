@@ -164,6 +164,24 @@ namespace BECore::Mahjong {
             }
         }
 
+        void AddMeldAndBonusCounts(const PlayerHand& hand, ScoreHandFacts& facts) noexcept {
+            for (const Meld& meld : hand.melds) {
+                if (!meld.concealed) {
+                    ++facts.openMelds;
+                }
+            }
+            for (const Tile tile : hand.bonus) {
+                if (!tile.IsBonus()) {
+                    continue;
+                }
+                if (tile.Id() >= kFirstSeasonId) {
+                    ++facts.seasons;
+                } else {
+                    ++facts.flowers;
+                }
+            }
+        }
+
     }  // namespace
 
     void FillScoreHandFacts(const ScoreInput& input, const ScoreRuleTable& table, ScoreHandFacts& hand) {
@@ -185,6 +203,7 @@ namespace BECore::Mahjong {
         hand.sevenPairs = noMeld && IsSevenPairs(concealed);
         hand.thirteenOrphans = noMeld && IsThirteenOrphans(concealed);
         AddHeldTiles(input.hand, hand);
+        AddMeldAndBonusCounts(input.hand, hand);
         // Last: the pair rows of a standing hand read the facts above.
         AddReadings(input, table, hand);
     }

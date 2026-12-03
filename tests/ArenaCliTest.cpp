@@ -122,6 +122,15 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(knobs.config.focus[1].profile.skipDeclarationPercent, 10);
         EXPECT_EQ(knobs.config.focus[2].name, "easy");
         EXPECT_EQ(knobs.config.focus[3].profile.skipAcceptancePercent, 5);
+
+        // The two knobs of a leave probe are two parts with an `=`: both go on the player before them, the next level starts a player.
+        const ArenaArgs leave = ArgsOf({"--focus=7,7:planLeaveFrom=6,planLeaveAbove=2,7:planLeaveFrom=8,planLeaveAbove=1"});
+        ASSERT_EQ(leave.config.focus.size(), size_t{3});
+        EXPECT_EQ(leave.config.focus[0].profile.planLeaveFrom, 0);
+        EXPECT_EQ(leave.config.focus[1].profile.planLeaveFrom, 6);
+        EXPECT_EQ(leave.config.focus[1].profile.planLeaveAbove, 2);
+        EXPECT_EQ(leave.config.focus[2].profile.planLeaveFrom, 8);
+        EXPECT_EQ(leave.config.focus[2].profile.planLeaveAbove, 1);
     }
 
     TEST(ArenaCliTest, HelpWinsWhereverItStands) {

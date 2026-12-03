@@ -151,6 +151,12 @@ namespace BECore::Mahjong::Arena {
             profile.handPlan = kHandPlanSpeed;
             profile.planFromDiscard = 0;
             profile.planByHand = false;
+            profile.planMemory = false;
+            profile.planLeaveFrom = 0;
+            profile.planLeaveAbove = 0;
+            profile.planDecideGap = 0;
+            profile.planDecideFrom = 0;
+            profile.planWorthMin = 0;
             return profile;
         }
 

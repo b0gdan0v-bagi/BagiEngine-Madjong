@@ -406,6 +406,243 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Optional<HandError>(refused.error()), Error(model.Apply(actor, HandAction::MakePass())));
     }
 
+    namespace {
+
+        LevelProfile LevelSevenWithMemory() {
+            LevelProfile profile = kLevel7Profile;
+            profile.planMemory = true;
+            return profile;
+        }
+
+        /// The profile of a seat that remembered the dealt hand as of the plan: the plan whatever the hand.
+        LevelProfile LevelSevenWithThePlanAlways() {
+            LevelProfile profile = kLevel7Profile;
+            profile.planByHand = false;
+            return profile;
+        }
+
+        /// The view of each seat's decision in the hand of `seed`, in play order, by Normal players.
+        Vector<TableView> DecisionViewsOf(uint32_t seed) {
+            Vector<TableView> views;
+            Match match;
+            EXPECT_TRUE(match.Start(MahjongSettings{}, seed).has_value());
+            ComputerTable table(seed);
+            HandModel& hand = match.Hand();
+            while (hand.GetPhase() != Phase::Finished) {
+                const Seat actor = ComputerTable::NextActor(hand);
+                views.push_back(MakeTableView(hand, actor));
+                if (!table.Step(hand)) {
+                    ADD_FAILURE() << "a refused step";
+                    break;
+                }
+            }
+            return views;
+        }
+
+        constexpr uint32_t kFirstScanSeed = 1;
+        constexpr uint32_t kViewScanSeeds = 200;
+
+        /// A view after the seat's first discard on which the plan whatever the hand decides otherwise than level 7 (the stateless rule is
+        /// off there, the seat is no longer on the dealt hand), from a fresh player with the seed `kSeed`.
+        Optional<TableView> LaterViewWherePlanMatters() {
+            for (uint32_t seed = kFirstScanSeed; seed < kFirstScanSeed + kViewScanSeeds; ++seed) {
+                for (const TableView& view : DecisionViewsOf(seed)) {
+                    if (view.own.discardCount == 0 || !view.own.melds.empty() || HandSuitsThePlan(view)) {
+                        continue;
+                    }
+                    if (ComputerPlayer(kSeed, LevelSevenWithThePlanAlways()).Choose(view) != ComputerPlayer(kSeed, kLevel7Profile).Choose(view)) {
+                        return view;
+                    }
+                }
+            }
+            return std::nullopt;
+        }
+
+        TableView EastFirstTurn(const char* hand, const char* drawn) {
+            return MakeTableView(MakeModel(SpecOf(hand, drawn)), kSeat0);
+        }
+
+        constexpr const char* kFourHonours = "1p 2p 3p 5s 6s 7s 3m 4m 5m Sw Nw Rd Gd";
+        constexpr const char* kScatteredHand = "1p 2p 3p 5p 6p 2s 3s 4s 6m 7m Sw 9s 1m";
+
+    }  // namespace
+
+    TEST(ComputerPlayerTest, TheMemoryChangesAFirstViewOnlyOfADealtClassTheStatelessRuleDoesNotPlay) {
+        int moved = 0;
+        for (uint32_t seed = kFirstScanSeed; seed < kFirstScanSeed + kViewScanSeeds; ++seed) {
+            Match match;
+            ASSERT_TRUE(match.Start(MahjongSettings{}, seed).has_value());
+            const TableView view = MakeTableView(match.Hand(), match.Hand().CurrentSeat());
+            const HandAction off = ComputerPlayer(seed, kLevel7Profile).Choose(view);
+            const HandAction on = ComputerPlayer(seed, LevelSevenWithMemory()).Choose(view);
+            if (off == on) {
+                continue;
+            }
+            ++moved;
+            EXPECT_TRUE(DealtHandSuitsThePlan(view) && !HandSuitsThePlan(view)) << "seed " << seed;
+        }
+        EXPECT_GT(moved, 0) << "the memory changed no first turn in the scan";
+    }
+
+    TEST(ComputerPlayerTest, AHandsLaterDecisionsKeepTheFirstAnswerWhateverTheTilesBecome) {
+        const Optional<TableView> later = LaterViewWherePlanMatters();
+        ASSERT_TRUE(later.has_value());
+        const TableView first = EastFirstTurn(kFourHonours, "9m");
+        ASSERT_TRUE(DealtHandSuitsThePlan(first) && !HandSuitsThePlan(first));
+
+        ComputerPlayer remembering(kSeed, LevelSevenWithMemory());
+        ComputerPlayer planned(kSeed, LevelSevenWithThePlanAlways());
+        ASSERT_EQ(remembering.Choose(first), planned.Choose(first));
+        EXPECT_EQ(remembering.PlanMemoryState(), HandPlanMemory::State::RememberedYes);
+        EXPECT_EQ(remembering.Choose(*later), planned.Choose(*later));
+        EXPECT_EQ(remembering.PlanMemoryState(), HandPlanMemory::State::RememberedYes);
+    }
+
+    TEST(ComputerPlayerTest, ARememberedNoPlaysTheStatelessRuleOnALaterViewThatSuitsThePlan) {
+        const TableView first = EastFirstTurn(kScatteredHand, "9m");
+        ASSERT_FALSE(DealtHandSuitsThePlan(first));
+        ComputerPlayer remembering(kSeed, LevelSevenWithMemory());
+        ComputerPlayer stateless(kSeed, kLevel7Profile);
+        ASSERT_EQ(remembering.Choose(first), stateless.Choose(first));
+        EXPECT_EQ(remembering.PlanMemoryState(), HandPlanMemory::State::RememberedNo);
+
+        const TableView suited = EastFirstTurn("1p 2p 3p 5s 6s 7s 3m 4m Ew Ew Sw Rd Gd", "9p");
+        ASSERT_TRUE(HandSuitsThePlan(suited));
+        EXPECT_EQ(remembering.Choose(suited), stateless.Choose(suited)) << "the stateless rule stays in force beside the memory";
+    }
+
+    TEST(ComputerPlayerTest, StartHandReadsTheNextFirstViewAgain) {
+        ComputerPlayer player(kSeed, LevelSevenWithMemory());
+        (void)player.Choose(EastFirstTurn(kFourHonours, "9m"));
+        ASSERT_EQ(player.PlanMemoryState(), HandPlanMemory::State::RememberedYes);
+        player.StartHand();
+        EXPECT_EQ(player.PlanMemoryState(), HandPlanMemory::State::Unread);
+        (void)player.Choose(EastFirstTurn(kScatteredHand, "9m"));
+        EXPECT_EQ(player.PlanMemoryState(), HandPlanMemory::State::RememberedNo);
+    }
+
+    TEST(ComputerPlayerTest, APlayerFirstAskedAfterADiscardPlaysTheStatelessRuleWhateverItsOwnHandIs) {
+        for (uint32_t seed = kFirstScanSeed; seed < kFirstScanSeed + 20; ++seed) {
+            ComputerPlayer remembering(seed, LevelSevenWithMemory());
+            ComputerPlayer stateless(seed, kLevel7Profile);
+            const Vector<TableView> views = DecisionViewsOf(seed);
+            size_t first = 0;
+            while (first < views.size() && views[first].own.discardCount == 0 && views[first].own.melds.empty()) {
+                ++first;
+            }
+            for (size_t index = first; index < views.size(); ++index) {
+                ASSERT_EQ(remembering.Choose(views[index]), stateless.Choose(views[index])) << "seed " << seed << " decision " << index;
+            }
+            if (first < views.size()) {
+                EXPECT_EQ(remembering.PlanMemoryState(), HandPlanMemory::State::Late) << "seed " << seed;
+            }
+        }
+    }
+
+    TEST(ComputerPlayerTest, ATableMadeAgainMidHandPlaysTheStatelessRuleToTheEndOfTheHand) {
+        for (uint32_t seed = kFirstScanSeed; seed < kFirstScanSeed + 10; ++seed) {
+            Match match;
+            ASSERT_TRUE(match.Start(MahjongSettings{}, seed).has_value());
+            HandModel& hand = match.Hand();
+            ComputerTable first(seed, kNormalProfile);
+            const auto everySeatHasDiscarded = [&] {
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    if (hand.GetHand(seat).discardCount == 0) {
+                        return false;
+                    }
+                }
+                return true;
+            };
+            while (hand.GetPhase() != Phase::Finished && !everySeatHasDiscarded()) {
+                ASSERT_TRUE(first.Step(hand).has_value());
+            }
+            if (hand.GetPhase() == Phase::Finished) {
+                continue;
+            }
+            HandModel onHand = hand;
+            HandModel offHand = hand;
+            ComputerTable remembering(seed + 1, LevelSevenWithMemory());
+            ComputerTable stateless(seed + 1, kLevel7Profile);
+            ASSERT_TRUE(remembering.PlayHand(onHand).has_value());
+            ASSERT_TRUE(stateless.PlayHand(offHand).has_value());
+            EXPECT_EQ(Snapshot(onHand), Snapshot(offHand)) << "seed " << seed;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                EXPECT_NE(remembering.PlanMemoryOf(seat), HandPlanMemory::State::RememberedYes) << "seed " << seed << " seat " << seat;
+                EXPECT_NE(remembering.PlanMemoryOf(seat), HandPlanMemory::State::RememberedNo) << "seed " << seed << " seat " << seat;
+            }
+        }
+    }
+
+    TEST(ComputerPlayerTest, TheTableStartsAHandForEverySeatAndPlayMatchDoesAfterEachHand) {
+        constexpr uint32_t kMatchSeed = 5;
+        Match match;
+        ASSERT_TRUE(match.Start(MahjongSettings{}, kMatchSeed).has_value());
+        ComputerTable table(kMatchSeed, LevelSevenWithMemory());
+        ASSERT_TRUE(table.PlayHand(match.Hand()).has_value());
+        int read = 0;
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            read += table.PlanMemoryOf(seat) == HandPlanMemory::State::Unread ? 0 : 1;
+        }
+        EXPECT_GT(read, 0);
+        table.StartHand();
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            EXPECT_EQ(table.PlanMemoryOf(seat), HandPlanMemory::State::Unread);
+        }
+        EXPECT_EQ(table.PlanMemoryOf(kNoSeat), HandPlanMemory::State::Unread);
+    }
+
+    TEST(ComputerPlayerTest, TheTableTellsEachSeatsAnswerOfItsPlanAndStartHandForgetsIt) {
+        // The plan only on a hand that suits it, so a seat may never have an active view; a gap of 1 refuses most of the others.
+        LevelProfile profile = kNormalProfile;
+        profile.handPlan = kHandPlanOneSuit;
+        profile.planByHand = true;
+        profile.planDecideGap = 1;
+        constexpr uint32_t kFirstTableSeed = 1;
+        constexpr uint32_t kTableSeeds = 12;
+        Array<int, 4> seen{};
+        for (uint32_t seed = kFirstTableSeed; seed < kFirstTableSeed + kTableSeeds; ++seed) {
+            Match match;
+            ASSERT_TRUE(match.Start(MahjongSettings{}, seed).has_value());
+            ComputerTable table(seed, profile);
+            ASSERT_TRUE(table.PlayHand(match.Hand()).has_value());
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                ++seen[static_cast<size_t>(table.PlanDecisionOf(seat))];
+            }
+            table.StartHand();
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                EXPECT_EQ(table.PlanDecisionOf(seat), PlanDecision::State::Unread);
+            }
+            EXPECT_EQ(table.PlanDecisionOf(kNoSeat), PlanDecision::State::Unread);
+        }
+        EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Unread)], 0);
+        EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Plays)], 0);
+        EXPECT_GT(seen[static_cast<size_t>(PlanDecision::State::Refused)], 0);
+        EXPECT_EQ(seen[static_cast<size_t>(PlanDecision::State::Late)], 0) << "every seat of a table is asked from the start of the hand";
+    }
+
+    TEST(ComputerPlayerTest, PlayMatchForgetsTheDealAtEachHandAndOneSeedIsOneMatchTwice) {
+        MahjongSettings settings;
+        settings.handsPerMatch = kShortMatchHands;
+        constexpr uint32_t kMatchSeed = 5;
+        const auto played = [&](bool startHands) {
+            Match match;
+            EXPECT_TRUE(match.Start(settings, kMatchSeed).has_value());
+            ComputerTable table(kMatchSeed, LevelSevenWithMemory());
+            if (startHands) {
+                EXPECT_TRUE(table.PlayMatch(match).has_value());
+            } else {
+                while (match.GetPhase() == MatchPhase::InHand) {
+                    EXPECT_TRUE(table.PlayHand(match.Hand()).has_value());
+                    EXPECT_TRUE(match.EndHand().has_value());
+                }
+            }
+            return match.Scores();
+        };
+        const SeatScores forgetting = played(true);
+        EXPECT_EQ(forgetting, played(true)) << "one seed is one match";
+        EXPECT_NE(forgetting, played(false)) << "with the memory kept across hands the match goes otherwise: the call is what makes the memory per hand";
+    }
+
     TEST(ComputerPlayerTest, PlayMatchPlaysEveryHandOfAMatchAndLeavesItFinished) {
         MahjongSettings settings;
         settings.handsPerMatch = kShortMatchHands;

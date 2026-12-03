@@ -68,7 +68,10 @@ namespace BECore::Mahjong {
 
     /// The listed discards with `declareCalling == declaring` that leave a waiting hand (steps 2 and 4 of the turn, and the candidates of
     /// the search), in the order of `view.legal`. With `readDanger` each carries the danger of its tile (`LevelProfile::readDanger`).
-    [[nodiscard]] Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger = false);
+    /// With `waitsReachMinimum` (`LevelProfile::waitsReachMinimum`) a wait is only the tiles whose win the rules accept
+    /// (`WinningTilesReaching`, `WaitReach.h`) and `copies` counts those: a discard that leaves a dead wait is not listed. Without it,
+    /// and wherever no minimum is asked, the wait is the shape's. Every caller of the chooser passes the knob of its profile.
+    [[nodiscard]] Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger = false, bool waitsReachMinimum = false);
 
     /// How good the best discard of a hand of `3n + 2` tiles is: the tile, the shanten and the acceptance of the `3n + 1` tiles left.
     struct DiscardRating {

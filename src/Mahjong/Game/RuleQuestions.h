@@ -1,9 +1,11 @@
 #pragma once
 
 #include <Mahjong/Game/HandModel.h>
+#include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/PlayerHand.h>
 #include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/Score.h>
+#include <Mahjong/Game/ScoreTable.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/Tile.h>
 
@@ -13,7 +15,8 @@ namespace BECore::Mahjong {
      * The questions about a rule set that its score table answers. This is the one place that evaluates the conditions of a win and
      * of claims, so the model and whoever foresees it agree, and the one place that asks the rows what they value, for the computer
      * player, the marks and the rules page. A question knows the winds, the set or the declaration it is about; every other fact of
-     * its formulas is the default one. Rules with no table answer no, or 0. Nothing allocates.
+     * its formulas is the default one. Rules with no table answer no, or 0. Nothing allocates, except `OneSuitPayoffsOf` and
+     * `OneSuitPaysAtLeast`, which score two made-up hands: ask them once per rule set, never per decision.
      */
 
     /// A set of playable tile kinds as one small value: the answer about every kind, asked once and read per tile.
@@ -54,6 +57,51 @@ namespace BECore::Mahjong {
     /// tile of a pung or kong.
     [[nodiscard]] int SetPointsOf(const RuleSet& rules, MeldKind kind, bool concealed, Tile tile) noexcept;
 
+    /// The most fan `CapFanOf` and `FanOfScore` look at: past it a table of fan holds no more than its last entry.
+    inline constexpr int kMostFan = 40;
+
+    /// For a table in fan: the least fan whose points (`TotalsOf` with no points of its own) reach `score` under the setting `limit`;
+    /// `CapFanOf` when none does. A limit hand's fan on the end screen is its score read back through the table.
+    [[nodiscard]] int FanOfScore(const RuleSet& rules, int limit, int score) noexcept;
+
+    /// For a table in fan: the least fan from which the table gives no more under the setting `limit` (a hand of more fan counts as this
+    /// many).
+    [[nodiscard]] int CapFanOf(const RuleSet& rules, int limit = kDefaultLimit) noexcept;
+
+    /// A row of a table in fan, as the rules pages list it.
+    struct FanRow {
+        ScoreGroup group = ScoreGroup::Winner;
+        ScoreKind kind = ScoreKind::Win;
+        /// A limit row: `group` is `Shape` and `fan` is `FanOfScore` of its score.
+        bool limit = false;
+        int fan = 0;
+    };
+
+    /// Whether the limit hand of `kind` is switched on in `limitHands`; false for a kind that is no limit hand.
+    [[nodiscard]] bool IsLimitHandOn(const LimitHandRules& limitHands, ScoreKind kind) noexcept;
+
+    /// For a table in fan: every row worth fan, the groups in their order and the rows in the table's, then the limit rows whose switch
+    /// is on. A row's fan is its `doubles` with the default facts and its `when` is not asked (the page says what a row is worth, not
+    /// when), a limit row's `score` read the same way under the setting `limit`; a row worth nothing is left out. Allocates the result.
+    [[nodiscard]] Vector<FanRow> FanRowsOf(const RuleSet& rules, int limit = kDefaultLimit);
+
+    /// For a table in fan: the least fan whose points reach `play.minimumScore`; 0 where no win is asked to reach one (`AsksMinimum`).
+    [[nodiscard]] int MinimumFanOf(const RuleSet& rules, int limit = kDefaultLimit) noexcept;
+
+    /// What the seats of a won hand pay, in multiples of the points of the table's value for the winner (`Settle` of a made-up hand,
+    /// East's factor taken out).
+    struct PaymentMultiples {
+        /// Each of the other seats after a self-draw
+        int selfDraw = 0;
+        /// The discarder (or the owner of the robbed kong) after a win on a discard
+        int discarder = 0;
+        /// Each of the two other seats after a win on a discard
+        int discardOthers = 0;
+    };
+
+    /// The multiples the payments of `rules` come to, none where they are not whole multiples or the table is no table in fan.
+    [[nodiscard]] Optional<PaymentMultiples> PaymentMultiplesOf(const RuleSet& rules, int limit = kDefaultLimit);
+
     /// Whether a seat that has not declared its calling hand may win by every source, so no win asks for the declaration.
     [[nodiscard]] bool IsCallingOptional(const RuleSet& rules) noexcept;
 
@@ -74,6 +122,40 @@ namespace BECore::Mahjong {
     /// Whether a win of this breakdown reaches the minimum: yes where none is asked (`AsksMinimum`). A limit hand has no points and
     /// no doubles, its `score` alone.
     [[nodiscard]] bool ReachesMinimum(const RuleSet& rules, const ScoreBreakdown& win) noexcept;
+
+    /// What a win of the typical one-suit hand pays, in milli-points (`WinPayoff`): with the lines of the kinds `OneSuitWithHonours`
+    /// and `OneSuitNoHonours` the table writes, and the same hand with those lines taken out. Whether each wins at all
+    /// (`ReachesMinimum`) is told apart, since a minimum may be what the line lifts the hand to. Rules that score nothing
+    /// (`kEmptyRules`) give zeros.
+    struct OneSuitPayoffs {
+        int64_t withLine = 0;
+        int64_t withoutLine = 0;
+        bool withLineWins = false;
+        bool withoutLineWins = false;
+
+        bool operator==(const OneSuitPayoffs&) const noexcept = default;
+    };
+
+    /**
+     * @brief What the one-suit lines of `rules` are worth on a typical hand, the question the one-suit plan of the computer player asks.
+     *
+     * The hand: South, round East, an open pung of North taken on a discard, bamboo 1..9 and 5 5 concealed, won on a discard of 6s,
+     * no bonus tile, no visible copy of the winning kind; the limit is `AssumedLimit`. Under the classic it scores `Win` 20, `Pung` 4
+     * and one double of `OneSuitWithHonours`. Both payoffs go through the table's own totals and payment (a fan table, an East factor
+     * and a rounding are read, never copied). The lines are found by their kind in the scored hand, not by the group they stand in, so a
+     * row a preset moved is still seen; a row under another kind is not. Allocates.
+     */
+    [[nodiscard]] OneSuitPayoffs OneSuitPayoffsOf(const RuleSet& rules);
+
+    /**
+     * @brief Whether playing for one suit pays under `rules`: the typical hand with the line pays at least `minPermille` thousandths of
+     *        what the hand without it pays (`with * 1000 >= minPermille * without`, integers).
+     *
+     * A ratio and not a gain, since points of one table are not points of another. No: where the line changes nothing (a table without
+     * it, a row that is off, rules that score nothing) or the hand with it does not win, whatever `minPermille`. Yes whatever the ratio
+     * where a minimum is asked and the line is what lifts the hand to it. Allocates (`OneSuitPayoffsOf`).
+     */
+    [[nodiscard]] bool OneSuitPaysAtLeast(const RuleSet& rules, int minPermille);
 
     /// Whether a seat may take a discard for a chow; `fromPrevious`: it is the next seat after the discarder.
     [[nodiscard]] bool MayChow(const RuleSet& rules, bool fromPrevious) noexcept;

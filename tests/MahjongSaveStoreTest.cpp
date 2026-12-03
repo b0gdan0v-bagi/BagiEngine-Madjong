@@ -1,3 +1,4 @@
+#include <BECore/Reflection/DataAccessor.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/Game/TableSession.h>
@@ -5,6 +6,7 @@
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <gtest/gtest.h>
 #include <tests/SessionTestSupport.h>
+#include <tests/TutorialTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -73,6 +75,14 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(service.Save(kOnlineSlot, kMahjongSaveSchema, save).has_value());
             }
 
+            /// A slot as a build before `uploadId` wrote it: the state holds the `log` member only.
+            void PutWithoutUploadId(StringView slot, const String& log) {
+                SaveGameService service(_fileSystem);
+                ASSERT_TRUE(service.Initialize(folder));
+                const FunctionRef<void(ISerializer&)> writeOldState = [&log](ISerializer& serializer) { Ser::Save(serializer, log, "log"); };
+                ASSERT_TRUE(service.Save(slot, kMahjongSaveSchema, writeOldState).has_value());
+            }
+
             void PutBytes(const char* name, const String& bytes) const {
                 BECore::Tests::WriteFile(folder / name, bytes);
             }
@@ -127,6 +137,70 @@ namespace BECore::Mahjong::Tests {
         const auto gone = store->LoadMatch();
         ASSERT_FALSE(gone.has_value());
         EXPECT_EQ(gone.error().kind, SaveProblemKind::Missing);
+    }
+
+    TEST_F(MatchSaveStoreTest, TheUploadIdRoundTripsInBothMatchSlots) {
+        constexpr StringView kCheckpointId = "0123456789abcdef0123456789abcdef";
+        constexpr StringView kLiveId = "fedcba9876543210fedcba9876543210";
+        const Vector<MatchLogEvent> events = PlayedEvents();
+        ASSERT_TRUE(store->Open(folder));
+        ASSERT_TRUE(store->SaveMatch(events, kCheckpointId));
+        ASSERT_TRUE(store->SaveLiveMatch(events, kLiveId));
+
+        String checkpointId = "stale";
+        const auto checkpoint = store->LoadMatch(&checkpointId);
+        ASSERT_TRUE(checkpoint.has_value());
+        EXPECT_EQ(*checkpoint, events);
+        EXPECT_EQ(checkpointId, String(kCheckpointId));
+
+        String liveId;
+        const auto live = store->LoadLiveMatch(&liveId);
+        ASSERT_TRUE(live.has_value());
+        EXPECT_EQ(*live, events);
+        EXPECT_EQ(liveId, String(kLiveId)) << "each slot has its own id";
+    }
+
+    TEST_F(MatchSaveStoreTest, AMatchSavedWithNoIdOrByAnOlderBuildReadsAnEmptyId) {
+        const Vector<MatchLogEvent> events = PlayedEvents();
+        ASSERT_TRUE(store->Open(folder));
+        ASSERT_TRUE(store->SaveMatch(events));
+        ASSERT_TRUE(store->SaveLiveMatch(events, "0123456789abcdef0123456789abcdef"));
+        ASSERT_TRUE(store->SaveLiveMatch(events));
+
+        String id = "stale";
+        ASSERT_TRUE(store->LoadMatch(&id).has_value());
+        EXPECT_TRUE(id.empty());
+        id = "stale";
+        ASSERT_TRUE(store->LoadLiveMatch(&id).has_value());
+        EXPECT_TRUE(id.empty()) << "a write without an id replaces the one before";
+
+        const String text = MatchSaveText(events);
+        PutWithoutUploadId(kMatchSlot, text);
+        PutWithoutUploadId(kMatchLiveSlot, text);
+        id = "stale";
+        auto match = store->LoadMatch(&id);
+        ASSERT_TRUE(match.has_value());
+        EXPECT_EQ(*match, events);
+        EXPECT_TRUE(id.empty());
+        id = "stale";
+        auto liveMatch = store->LoadLiveMatch(&id);
+        ASSERT_TRUE(liveMatch.has_value());
+        EXPECT_EQ(*liveMatch, events);
+        EXPECT_TRUE(id.empty());
+
+        const auto withoutOut = store->LoadMatch();
+        ASSERT_TRUE(withoutOut.has_value());
+        EXPECT_EQ(*withoutOut, events);
+    }
+
+    TEST_F(MatchSaveStoreTest, AFailedLoadLeavesTheIdAlone) {
+        ASSERT_TRUE(store->Open(folder));
+        String id = "kept";
+        EXPECT_FALSE(store->LoadMatch(&id).has_value());
+        EXPECT_EQ(id, "kept");
+        PutBytes("match.save", "garbage");
+        EXPECT_FALSE(store->LoadMatch(&id).has_value());
+        EXPECT_EQ(id, "kept");
     }
 
     TEST_F(MatchSaveStoreTest, ThePrefsSurviveTheRoundTripAndAreASlotOfTheirOwn) {
@@ -406,6 +480,42 @@ namespace BECore::Mahjong::Tests {
         const auto off = store->LoadOnline();
         ASSERT_FALSE(off.has_value());
         EXPECT_EQ(off.error().kind, SaveProblemKind::Missing);
+    }
+
+    TEST_F(MatchSaveStoreTest, TheTutorialSlotKeepsTheProgressAndIsASlotOfItsOwn) {
+        ASSERT_TRUE(store->Open(folder));
+        const auto missing = store->LoadTutorial();
+        ASSERT_FALSE(missing.has_value());
+        EXPECT_EQ(missing.error().kind, SaveProblemKind::Missing);
+
+        MahjongTutorialSave save;
+        TutorialRecorderRun run(save.progress);
+        ASSERT_TRUE(run.runner.Start(TutorialStepNames::offer).has_value());
+        ASSERT_TRUE(run.runner.Skip());
+        ASSERT_TRUE(run.runner.Start(TutorialStepNames::firstHand).has_value());
+        run.runner.Stop();
+        ASSERT_TRUE(store->SaveTutorial(save));
+
+        const auto loaded = store->LoadTutorial();
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
+        const TutorialRecord* offer = loaded->progress.Find(TutorialStepNames::offer);
+        const TutorialRecord* hand = loaded->progress.Find(TutorialStepNames::firstHand);
+        ASSERT_TRUE(offer != nullptr && hand != nullptr);
+        EXPECT_EQ(offer->state, TutorialRecordState::Skipped);
+        EXPECT_EQ(hand->state, TutorialRecordState::InProgress);
+        EXPECT_EQ(hand->step, save.progress.Find(TutorialStepNames::firstHand)->step);
+        EXPECT_FALSE(store->LoadPrefs().has_value()) << "no other slot is written";
+        EXPECT_FALSE(store->LoadMatch().has_value());
+
+        PutBytes("tutorial.save", "not a save");
+        const auto broken = store->LoadTutorial();
+        ASSERT_FALSE(broken.has_value());
+        EXPECT_EQ(broken.error().kind, SaveProblemKind::Broken);
+
+        FileSystem fileSystem;
+        MatchSaveStore off{fileSystem};
+        EXPECT_FALSE(off.SaveTutorial(save));
+        EXPECT_FALSE(off.LoadTutorial().has_value());
     }
 
     TEST(MatchSaveDirectoryTest, TheDefaultFolderIsSavesOrTheEnvironmentAndThePersistentOneInTheBrowser) {

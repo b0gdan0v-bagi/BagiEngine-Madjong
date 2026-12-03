@@ -2,6 +2,8 @@
 
 #include <EASTL/algorithm.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/RuleQuestions.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/SeatName.h>
 
 namespace BECore::Mahjong {
@@ -96,9 +98,19 @@ namespace BECore::Mahjong {
             return winner;
         }
 
-        String WinSummary(const UIStrings& strings, const ScoreBreakdown& breakdown, const HandResult& result) {
+        String WinSummary(const UIStrings& strings, const ScoreBreakdown& breakdown, const HandResult& result, const MahjongSettings& settings) {
             const String tile = TileName(strings, result.winningTile);
             const String score = Format("{}", breakdown.score);
+            if (ScoreUnitOf(settings.rules) == ScoreUnit::Fan) {
+                if (breakdown.limitHand) {
+                    return Tr(strings, "handover.summary.fanLimit", {{"tile", tile}, {"fan", Format("{}", FanOfScore(settings.rules, settings.limit, breakdown.score))}, {"score", score}});
+                }
+                const int cap = CapFanOf(settings.rules, settings.limit);
+                if (breakdown.doubles > cap) {
+                    return Tr(strings, "handover.summary.fanCap", {{"tile", tile}, {"fan", Format("{}", breakdown.doubles)}, {"cap", Format("{}", cap)}, {"score", score}});
+                }
+                return Tr(strings, "handover.summary.fan", {{"tile", tile}, {"fan", Format("{}", breakdown.doubles)}, {"score", score}});
+            }
             if (breakdown.limitHand) {
                 return Tr(strings, "handover.summary.limit", {{"tile", tile}, {"score", score}});
             }
@@ -140,7 +152,7 @@ namespace BECore::Mahjong {
         return Tr(strings, Format("score.kind.{}", EnumUtils<ScoreKind>::ToString(kind)).c_str());
     }
 
-    String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit) {
+    String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit, ScoreUnit unit) {
         const String name = ScoreKindName(strings, line.kind);
         if (isLimit) {
             return Tr(strings, "score.limit", {{"name", name}});
@@ -151,6 +163,9 @@ namespace BECore::Mahjong {
         } else if (line.tile.IsValid() && NamesItsTileInBrackets(line.kind)) {
             text = Tr(strings, "score.bracket", {{"name", name}, {"tile", TileName(strings, line.tile)}});
         }
+        if (unit == ScoreUnit::Fan && line.doubles > 0) {
+            return Tr(strings, "score.fan", {{"name", text}, {"fan", Format("{}", line.doubles)}});
+        }
         if (line.doubles > 0) {
             const String multiplier = Format("{}", Multiplier(line.doubles));
             return Tr(strings, "score.doubles", {{"name", text}, {"multiplier", multiplier}});
@@ -159,8 +174,10 @@ namespace BECore::Mahjong {
         return Tr(strings, "score.points", {{"name", text}, {"points", points}});
     }
 
-    ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who, const PlayerHand* winnerHand) {
+    ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who, const PlayerHand* winnerHand,
+                                const MahjongSettings& settings) {
         ScoreTable table;
+        const ScoreUnit unit = ScoreUnitOf(settings.rules);
         const SeatWinds winds = MakeSeatWinds(settlement.east);
         const bool won = settlement.kind == ResultKind::Win && IsSeat(settlement.winner);
         for (size_t column = 0; column < kColumnKeys.size(); ++column) {
@@ -172,7 +189,8 @@ namespace BECore::Mahjong {
             row.wind = WindLetter(strings, winds[seat]);
             row.total = Format("{}", totalsAfter[seat]);
             if (won) {
-                row.hand = Format("{}", settlement.scores[seat]);
+                // Under a table in fan only the winner's number is a score: a loser's is its standing sets, which no payment reads
+                row.hand = unit == ScoreUnit::Fan && seat != settlement.winner ? String(kNoCell) : Format("{}", settlement.scores[seat]);
                 row.change = Format("{:+}", settlement.deltas[seat]);
             } else {
                 row.hand = kNoCell;
@@ -188,11 +206,11 @@ namespace BECore::Mahjong {
         table.winningTiles = WinningTilesOf(result, winnerHand);
         table.headline = WinHeadline(strings, settlement, result, who);
         const ScoreBreakdown& breakdown = settlement.breakdowns[settlement.winner];
-        table.summary = WinSummary(strings, breakdown, result);
+        table.summary = WinSummary(strings, breakdown, result, settings);
         const int count = static_cast<int>(breakdown.lines.size());
         const int shown = count > kMaxScoreLines ? kMaxScoreLines - 1 : count;
         for (int i = 0; i < shown; ++i) {
-            table.lines.push_back(ScoreLineText(strings, breakdown.lines[i], breakdown.limitHand.has_value()));
+            table.lines.push_back(ScoreLineText(strings, breakdown.lines[i], breakdown.limitHand.has_value(), unit));
         }
         if (shown < count) {
             table.lines.push_back(Tr(strings, "handover.more", {{"n", Format("{}", count - shown)}}));
@@ -229,7 +247,7 @@ namespace BECore::Mahjong {
     }
 
     String FormatRulesInForce(const UIStrings& strings, const MahjongSettings& settings) {
-        return Tr(strings, "endscreen.rules", {{"preset", RulesNameOf(settings)}});
+        return Tr(strings, "endscreen.rules", {{"preset", RulePresetName(strings, RulesNameOf(settings))}});
     }
 
     String FormatCoachTally(const UIStrings& strings, const CoachTally& hand, const CoachTally& match) {

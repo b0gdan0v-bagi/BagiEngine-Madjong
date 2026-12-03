@@ -4,19 +4,19 @@ rules: min-60 (hash 46b5129baf9e8cf5)
 +- is 1.96 standard errors over the seeds (a 95 percent interval); the 4 rotations of a seed play one wall, so a seed is one sample
 
 player                                                                                                         hands            wins %           points/hand     drawn %  declared %   avg win score
-easy                                                                                                              16    18.75 +- 12.25        70.00 +- 65.01       81.25       62.50           93.33
-  others (per seat)                                                                                               16              0.00                -23.33       81.25       25.00            0.00
-normal                                                                                                            16    25.00 +- 20.00        67.50 +- 52.70       75.00      100.00           67.50
-  others (per seat)                                                                                               16              0.00                -22.50       75.00       22.92            0.00
-normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1       16    25.00 +- 20.00        67.50 +- 60.61       75.00       81.25           60.00
-  others (per seat)                                                                                               16              0.00                -22.50       75.00       22.92            0.00
+easy                                                                                                              16    18.75 +- 12.25        70.00 +- 65.01       81.25       31.25           93.33
+  others (per seat)                                                                                               16              0.00                -23.33       81.25       27.08            0.00
+normal                                                                                                            16    25.00 +- 20.00        75.00 +- 60.15       75.00       75.00           67.50
+  others (per seat)                                                                                               16              0.00                -25.00       75.00       22.92            0.00
+normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1       16    25.00 +- 20.00        67.50 +- 60.61       75.00       68.75           60.00
+  others (per seat)                                                                                               16              0.00                -22.50       75.00       25.00            0.00
 
 how the hands end
 player                                                                                                             gave win %  self-draw % of wins      standing score  points/lost hand
 easy                                                                                                             0.00 +- 0.00               100.00                0.00              0.00
   others (per seat)                                                                                                      0.00                 0.00               10.00           -124.44
 normal                                                                                                           0.00 +- 0.00                25.00                0.00              0.00
-  others (per seat)                                                                                                      6.25                 0.00               18.33            -90.00
+  others (per seat)                                                                                                      6.25                 0.00               15.83           -100.00
 normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1      0.00 +- 0.00                 0.00                0.00              0.00
   others (per seat)                                                                                                      8.33                 0.00                7.50            -90.00
 gave win %: the hands another seat won on the seat's discard (or by robbing its kong), of all its hands
@@ -24,7 +24,7 @@ lost hand: a hand another seat won; standing score: the seat's mean score over i
 
 paired difference against easy (the same seeds)
 player                                                                                                                points/hand                         wins %
-normal                                                                                                             -2.50 +- 89.24                 +6.25 +- 23.46
+normal                                                                                                             +5.00 +- 56.86                 +6.25 +- 23.46
 normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1        -2.50 +- 89.95                 +6.25 +- 23.46
 
 paired difference against easy (the same seeds), how the hands end
@@ -46,14 +46,13 @@ score lines in the won hands, % of the won hands (normal: 4 wins, others: 0 wins
 line                          normal      others
 Win                           100.00        0.00
 WinTileFromWall                25.00        0.00
-OnlyWinningTile                50.00        0.00
+OnlyWinningTile                75.00        0.00
 Pung                           75.00        0.00
 Kong                           25.00        0.00
 DragonSet                      25.00        0.00
 RoundWindSet                   25.00        0.00
 NoPoints                       25.00        0.00
-FullyConcealed                 25.00        0.00
-ObviouslyLast                  25.00        0.00
+ObviouslyLast                  50.00        0.00
 
 score lines in the won hands, % of the won hands (normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1: 4 wins, others: 0 wins)
 line                      normal:ownDrawsDepth=1,ownDrawsPickWait=1,ownDrawsDiscardWins=1,ownDrawsClaimDepth=1,ownDrawsDeclareDepth=1      others
@@ -69,19 +68,18 @@ rules: min-60 (hash 46b5129baf9e8cf5)
 1 seed: no interval (it needs at least 2 seeds)
 
 player                                                     hands            wins %           points/hand     drawn %  declared %   avg win score
-normal:searchWorlds=2,searchCandidates=2,searchMargin=0        4             25.00                 80.00       75.00      100.00           80.00
-  others (per seat)                                            4              0.00                -26.67       75.00       25.00            0.00
+normal:searchWorlds=2,searchCandidates=2,searchMargin=0        4             25.00                110.00       75.00       50.00          110.00
+  others (per seat)                                            4              0.00                -36.67       75.00       16.67            0.00
 
 how the hands end
 player                                                         gave win %  self-draw % of wins      standing score  points/lost hand
-normal:searchWorlds=2,searchCandidates=2,searchMargin=0              0.00               100.00                0.00              0.00
-  others (per seat)                                                  0.00                 0.00                3.33           -106.67
+normal:searchWorlds=2,searchCandidates=2,searchMargin=0              0.00                 0.00                0.00              0.00
+  others (per seat)                                                  8.33                 0.00                6.67           -146.67
 gave win %: the hands another seat won on the seat's discard (or by robbing its kong), of all its hands
 lost hand: a hand another seat won; standing score: the seat's mean score over its lost hands; points/lost hand: its mean change of points over them
 
 score lines in the won hands, % of the won hands (normal:searchWorlds=2,searchCandidates=2,searchMargin=0: 1 wins, others: 0 wins)
 line                      normal:searchWorlds=2,searchCandidates=2,searchMargin=0      others
 Win                                                                        100.00        0.00
-WinTileFromWall                                                            100.00        0.00
 Kong                                                                       100.00        0.00
 DragonSet                                                                  100.00        0.00

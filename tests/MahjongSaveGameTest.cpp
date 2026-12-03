@@ -571,6 +571,78 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(PathExists(Slot(kMatchFile)));
     }
 
+    TEST_F(MahjongSaveGameTest, TheChosenRulesSurviveARestartAndTheDealtMatchHasThem) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        EXPECT_EQ(game->GetChosenRules(), kClassicRulesName);
+        ASSERT_TRUE(game->ChooseRules("hong-kong"));
+        EXPECT_FALSE(game->ChooseRules("my-house"));
+        EXPECT_EQ(game->GetChosenRules(), "hong-kong") << "a refused name changes nothing";
+        game->FlushSave();
+
+        IntrusivePtr<MahjongGame> second = StartedGame();
+        EXPECT_EQ(second->GetChosenRules(), "hong-kong");
+        EXPECT_EQ(RulesNameOf(second->GetSettings()), "hong-kong");
+        EXPECT_EQ(RulesNameOf(second->GetLocalMatch().GetSettings()), "hong-kong") << "the match dealt behind the panel";
+        EXPECT_TRUE(second->GetLocalMatch().GetSettings().flowers);
+
+        ASSERT_TRUE(second->ChooseRules(kClassicRulesName));
+        second->FlushSave();
+        IntrusivePtr<MahjongGame> third = StartedGame();
+        EXPECT_EQ(third->GetChosenRules(), kClassicRulesName);
+        EXPECT_TRUE(third->GetSettings().rulesName.Empty());
+        EXPECT_FALSE(third->GetSettings().flowers) << "the tiles the earlier rules brought went with them";
+    }
+
+    TEST_F(MahjongSaveGameTest, SavedRulesNoPresetHasAreTheClassicAndTheOtherChoicesApply) {
+        MatchSaveStore store(CoreManager::GetFileSystem());
+        ASSERT_TRUE(store.Open(folder));
+        MahjongPrefsSave prefs = MakePrefs("en", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel::Easy);
+        prefs.rules = "my-house";
+        ASSERT_TRUE(store.SavePrefs(prefs));
+
+        BECore::Tests::LogRecorder recorder;
+        IntrusivePtr<MahjongGame> game = StartedGame();
+        LogEvent::Flush();
+        EXPECT_EQ(recorder.Count(LogLevel::Warning, {"MahjongGame", "my-house"}), 1u);
+        EXPECT_EQ(game->GetChosenRules(), kClassicRulesName);
+        EXPECT_TRUE(game->GetSettings().rulesName.Empty());
+        EXPECT_FALSE(game->HintsOn());
+        EXPECT_EQ(game->GetSettings().handsPerMatch, kShortMatchHands);
+        EXPECT_EQ(game->GetLevels()[0], ComputerLevel::Easy);
+    }
+
+    TEST_F(MahjongSaveGameTest, AResumedMatchKeepsItsOwnRulesWhileTheChoiceStays) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, R"({"seed": 5, "seats": "PCCC", "hands": 8, "rules": "no-calling"})"));
+        ASSERT_TRUE(game->ChooseRules("hong-kong"));
+        game->FlushSave();
+
+        IntrusivePtr<MahjongGame> second = StartedGame();
+        ASSERT_TRUE(second->CanContinue());
+        EXPECT_EQ(RulesNameOf(second->GetLocalMatch().GetSettings()), "no-calling");
+        EXPECT_EQ(second->GetChosenRules(), "hong-kong");
+        EXPECT_EQ(RulesNameOf(second->GetSettings()), "hong-kong") << "the next match plays the choice, not the saved match's rules";
+        ASSERT_TRUE(second->ContinueMatch());
+        ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*second, 1));
+        second->FlushSave();
+        EXPECT_EQ(StartedGame()->GetChosenRules(), "hong-kong");
+    }
+
+    TEST_F(MahjongSaveGameTest, TheRulesOfAControlResetAreNoSavedChoice) {
+        IntrusivePtr<MahjongGame> game = NewGame();
+        ASSERT_TRUE(game->ChooseRules("no-calling"));
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, R"({"seed": 5, "rules": "hong-kong"})"));
+        ASSERT_NO_FATAL_FAILURE(Reset(*game, R"({"seed": 6})"));
+        EXPECT_EQ(RulesNameOf(game->GetLocalMatch().GetSettings()), "hong-kong") << "a reset without rules plays the game's current preset";
+        EXPECT_EQ(game->GetChosenRules(), "no-calling");
+        game->FlushSave();
+
+        IntrusivePtr<MahjongGame> second = StartedGame();
+        EXPECT_EQ(second->GetChosenRules(), "no-calling");
+        ASSERT_NO_FATAL_FAILURE(Reset(*second, R"({"seed": 7})"));
+        EXPECT_EQ(RulesNameOf(second->GetLocalMatch().GetSettings()), "no-calling") << "after a restart it is the restored one";
+    }
+
     TEST_F(MahjongSaveGameTest, TheThemeIsKeptAndAppliedAtEveryStart) {
         const PoolString navy = "navy"_intern;
         const PoolString classic = PoolString::Intern(kDefaultTheme);

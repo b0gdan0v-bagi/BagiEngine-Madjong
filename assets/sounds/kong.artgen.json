@@ -1,0 +1,70 @@
+{
+  "accepted": {
+    "channels": 1,
+    "clip": "assets/sounds/kong.wav",
+    "peakDb": -3.0,
+    "processing": {
+      "fadeInMs": 2.0,
+      "fadeOutMs": 80.0,
+      "maxSeconds": 1.0,
+      "mono": true,
+      "peakDb": -3.0,
+      "sampleRate": 0,
+      "trimDb": -26.0
+    },
+    "sampleRate": 22050,
+    "seconds": 0.9003174603174603,
+    "slowed": "played at half speed: the rate in the WAV header is 22050 and the samples are those of the Accept at 44100 (the owner picked it so by ear)",
+    "source": "D:/AHobbyProjects/BagiEngine-Madjong/artgen/out/four_heavy_mahjong_tiles_slammed_down_together_l_1795725271.flac"
+  },
+  "channels": 2,
+  "date": "2026-12-03T08:47:47+00:00",
+  "duration": 1.0,
+  "generator": {
+    "name": "comfyui",
+    "url": "http://127.0.0.1:8188",
+    "version": "0.45.0"
+  },
+  "generatorFile": "artgen_four_heavy_mahjong_tiles_slammed_down_together_l_00001.flac",
+  "kind": "audio",
+  "models": {
+    "ckpt_name": [
+      "stable-audio-open-1.0.safetensors"
+    ],
+    "clip_name": [
+      "t5_base.safetensors"
+    ]
+  },
+  "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
+  "params": {
+    "cfg": 6.0,
+    "duration": 1.0,
+    "steps": 60
+  },
+  "preset": "mahjong_tile",
+  "presetData": {
+    "negative": "music, voice, speech, hiss, noise, reverb, echo, metal, glass, crowd, ambience, shuffling",
+    "params": {
+      "cfg": 6.0,
+      "duration": 1.0,
+      "steps": 60
+    },
+    "preset": 1,
+    "prompt": "{subject}, close dry foley recording of a real mahjong set, heavy smooth bone tiles on a wooden table covered with felt, quiet room, single isolated sound",
+    "title": "Mahjong foley: bone and bamboo tiles on a felt table",
+    "workflow": "sao_sfx"
+  },
+  "presetHash": "6c16c05519dc7c0676ecf83eb933711d2286aa9dea6805f16305a79ec96622b3",
+  "presetSource": "game",
+  "prompt": "four heavy mahjong tiles slammed down together, loud deep clack, close dry foley recording of a real mahjong set, heavy smooth bone tiles on a wooden table covered with felt, quiet room, single isolated sound",
+  "provenance": 1,
+  "provider": "comfyui",
+  "sampleRate": 44100,
+  "seconds": 1.0216780045351475,
+  "seed": 1795725271,
+  "seedReproduces": true,
+  "size": null,
+  "subject": "four heavy mahjong tiles slammed down together, loud deep clack",
+  "workflow": "sao_sfx",
+  "workflowHash": "28d849466488c4a44563e376a815b40c8ae90d9ced420362841325993b9ccc04"
+}

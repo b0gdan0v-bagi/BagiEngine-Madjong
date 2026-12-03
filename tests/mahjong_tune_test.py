@@ -231,6 +231,11 @@ class SpecTest(unittest.TestCase):
         for name in ("wValueDiscard", "wValueClaim"):
             self.assertEqual(tune.weights_spec(tune.start_weights()).count(f",{name}="), 1)
 
+    def test_a_base_with_knobs_takes_the_weights_after_a_comma(self) -> None:
+        self.assertTrue(tune.weights_spec(tune.start_weights(), "6").startswith("6:weighted=1,wShanten="))
+        self.assertTrue(tune.weights_spec(tune.start_weights(), "6:ownDrawsPickWait=1").startswith("6:ownDrawsPickWait=1,weighted=1,wShanten="))
+        self.assertEqual(tune.weights_spec(tune.start_weights()), tune.weights_spec(tune.start_weights(), "normal"))
+
     def test_the_spec_has_every_weight_once_in_order_and_one_player(self) -> None:
         spec = tune.weights_spec(tune.start_weights())
         self.assertTrue(spec.startswith("normal:weighted=1,"))
@@ -623,6 +628,16 @@ class WeightsSourceTest(unittest.TestCase):
             with self.assertRaises(tune.TuneRefused, msg=count) as caught:
                 tune.weights_of_finished_log(finished_log(self.temp, count, f"log{count}.jsonl"))
             self.assertIn("generations", str(caught.exception))
+
+    def test_a_log_trained_on_another_base_is_refused(self) -> None:
+        log = finished_log(self.temp)
+        lines = log.read_text(encoding="utf-8").splitlines(keepends=True)
+        header = json.loads(lines[0])
+        header["base"] = "6"
+        log.write_text(tune.log_line(header) + "".join(lines[1:]), encoding="utf-8")
+        with self.assertRaises(tune.TuneRefused) as caught:
+            tune.weights_of_finished_log(log)
+        self.assertIn("base", str(caught.exception))
 
     def test_a_log_that_is_not_a_train_log_is_refused(self) -> None:
         log = finished_log(self.temp)
@@ -1109,6 +1124,53 @@ class TrainTest(unittest.TestCase):
         for left, right in zip(sorted(trained), sorted(trained)[1:]):
             self.assertLessEqual(left[1], right[0])  # no overlap
         self.assertEqual(calls[1]["--others"], mean)  # generation 0 plays the start weights as the mean
+
+    def test_a_base_and_a_start_put_every_player_on_the_base_and_start_the_mean_there(self) -> None:
+        start = tuple(value * 2 + 3 for value in self.start)
+        start_text = ",".join(f"{weight.name}={value}" for weight, value in zip(tune.WEIGHTS, start))
+        log = self.temp / "base.jsonl"
+        code, out, err = self.train(log, "--base", "6", "--start", start_text, generations=2)
+        self.assertEqual((code, err), (0, ""), out)
+        header, first, _ = read_records(log)
+        self.assertEqual(header["base"], "6")
+        self.assertEqual(header["startWeights"], tune.weights_dict(start))
+        self.assertEqual(header["startMonitor"]["pairedPoints"]["mean"], 0)
+        self.assertEqual(first["mean"], tune.weights_dict(start))
+        reference = tune.weights_spec(start, "6")
+        for call in self.calls():
+            if "--focus" not in call or call["--focus"] == "normal":
+                continue
+            for player in call["--focus"].split(",6:")[1:]:
+                self.assertTrue(player.startswith("weighted=1,"), call)
+            self.assertTrue(call["--focus"].startswith("6:weighted=1,"), call)
+            if call["--others"] == "normal":
+                self.assertTrue(call["--focus"].startswith(reference + ","), call)  # the monitoring call pairs with the start on the base
+        self.assertIn("against the start", out)
+
+    def test_the_default_base_writes_no_base_and_calls_as_without_the_option(self) -> None:
+        plain, given = self.temp / "plain.jsonl", self.temp / "given.jsonl"
+        self.train(plain, generations=1)
+        plain_calls = self.calls()
+        self.calls_path.unlink()
+        self.train(given, "--base", "normal", generations=1)
+        self.assertNotIn("base", read_records(plain)[0])
+        self.assertEqual(without_wall_seconds(plain), without_wall_seconds(given))
+        self.assertEqual([call["--focus"] for call in self.calls()], [call["--focus"] for call in plain_calls])
+
+    def test_a_resume_without_the_base_of_the_log_is_refused(self) -> None:
+        log = self.temp / "based.jsonl"
+        self.assertEqual(self.train(log, "--base", "6", generations=1)[0], 0)
+        before, calls = log.read_bytes(), self.calls()
+        code, _, err = self.train(log, "--resume", generations=2)
+        self.assertEqual(code, tune.EXIT_REFUSED)
+        self.assertIn("base", err)
+        self.assertEqual(log.read_bytes(), before)
+        self.assertEqual(self.calls(), calls)  # no new arena call
+
+    def test_a_bad_start_is_refused_by_its_own_name(self) -> None:
+        code, _, err = self.train(self.temp / "bad.jsonl", "--start", "wShanten=1", generations=1)
+        self.assertEqual(code, tune.EXIT_REFUSED)
+        self.assertIn("--start lacks", err)
 
     def test_the_classic_writes_no_rules_and_calls_as_without_the_option(self) -> None:
         plain, named, copy = (self.temp / name for name in ("plain.jsonl", "named.jsonl", "copy.jsonl"))

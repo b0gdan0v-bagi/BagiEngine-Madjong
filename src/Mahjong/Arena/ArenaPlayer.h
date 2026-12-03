@@ -20,7 +20,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// One row of `kProfileKnobs` per knob: every field of `LevelProfile` but `rating`.
-    inline constexpr size_t kProfileFieldCount = 29;
+    inline constexpr size_t kProfileFieldCount = 36;
 
     inline constexpr Array<ProfileKnob, kProfileFieldCount> kProfileKnobs{{
         {"skipAcceptancePercent", &LevelProfile::skipAcceptancePercent, nullptr, kPercentBase},
@@ -37,6 +37,7 @@ namespace BECore::Mahjong::Arena {
         {"ownDrawsDeclareDepth", &LevelProfile::ownDrawsDeclareDepth, nullptr, kOwnDrawsMaxDepth},
         {"readDanger", nullptr, &LevelProfile::readDanger, 1},
         {"waitingKongByPoints", nullptr, &LevelProfile::waitingKongByPoints, 1},
+        {"waitsReachMinimum", nullptr, &LevelProfile::waitsReachMinimum, 1},
         {"weighted", nullptr, &LevelProfile::weighted, 1},
         {"wShanten", &LevelProfile::wShanten, nullptr, kWeightMax},
         {"wAcceptance", &LevelProfile::wAcceptance, nullptr, kWeightMax},
@@ -52,6 +53,12 @@ namespace BECore::Mahjong::Arena {
         {"handPlan", &LevelProfile::handPlan, nullptr, kHandPlanMax},
         {"planFromDiscard", &LevelProfile::planFromDiscard, nullptr, kPlanFromDiscardMax},
         {"planByHand", nullptr, &LevelProfile::planByHand, 1},
+        {"planMemory", nullptr, &LevelProfile::planMemory, 1},
+        {"planLeaveFrom", &LevelProfile::planLeaveFrom, nullptr, kPlanFromDiscardMax},
+        {"planLeaveAbove", &LevelProfile::planLeaveAbove, nullptr, kPlanLeaveAboveMax},
+        {"planDecideGap", &LevelProfile::planDecideGap, nullptr, kPlanDecideGapMax},
+        {"planDecideFrom", &LevelProfile::planDecideFrom, nullptr, kPlanFromDiscardMax},
+        {"planWorthMin", &LevelProfile::planWorthMin, nullptr, kPlanWorthMinMax},
     }};
 
     /// The knobs already set, by their index in `kProfileKnobs`.

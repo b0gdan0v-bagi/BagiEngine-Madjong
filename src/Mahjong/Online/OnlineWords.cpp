@@ -1,5 +1,6 @@
 #include "OnlineWords.h"
 
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/Words.h>
 
 namespace BECore::Mahjong {
@@ -19,6 +20,14 @@ namespace BECore::Mahjong {
 
     String OnlineNoticeText(const UIStrings& strings, StringView key, StringView arg) {
         return Tr(strings, key, {{"code", arg}});
+    }
+
+    String OnlineLobbyLine(const UIStrings& strings, StringView rules, StringView text) {
+        if (rules.empty()) {
+            return String(text.data(), text.size());
+        }
+        const String name = RulePresetName(strings, rules);
+        return Tr(strings, kOnlineLobbyRulesKey, {{"rules", StringView(name)}, {"text", text}});
     }
 
     String OnlineSeatText(const UIStrings& strings, BECore::SeatKind kind, StringView name, bool mine, bool connected) {

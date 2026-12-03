@@ -11,10 +11,12 @@
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongOnlineComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
+#include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Online/OnlineWords.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/Words.h>
 
 namespace BECore::Mahjong {
@@ -34,6 +36,8 @@ namespace BECore::Mahjong {
             static constexpr auto onlineLevel = "onlineLevel"_intern;
             static constexpr auto onlineOpen = "onlineOpen"_intern;
             static constexpr auto onlineHints = "onlineHints"_intern;
+            static constexpr auto onlineRules = "onlineRules"_intern;
+            static constexpr auto onlineRulesLine = "onlineRulesLine"_intern;
             static constexpr auto onlineHostLine = "onlineHostLine"_intern;
             static constexpr auto onlineWaiting = "onlineWaiting"_intern;
             static constexpr auto onlineRoom = "onlineRoom"_intern;
@@ -52,6 +56,7 @@ namespace BECore::Mahjong {
         constexpr StringView kHandsAction = "MahjongOnlineHands";
         constexpr StringView kLevelAction = "MahjongOnlineLevel";
         constexpr StringView kHintsAction = "MahjongOnlineHints";
+        constexpr StringView kRulesAction = "MahjongOnlineRules";
         constexpr StringView kCreateAction = "MahjongOnlineCreate";
         constexpr StringView kEnterAction = "MahjongOnlineEnter";
         constexpr StringView kSitAction = "MahjongOnlineSit";
@@ -130,6 +135,8 @@ namespace BECore::Mahjong {
             More,
             RoomsHost,
             RoomsBack,
+            Rules,
+            RulesLine,
             ItemCount
         };
 
@@ -139,7 +146,7 @@ namespace BECore::Mahjong {
             "OnlineSeatRow2",   "OnlineSeatRow3",   "OnlineSit0",      "OnlineSit1",       "OnlineSit2",       "OnlineSit3",           "OnlineGap",      "OnlineButtons",  "OnlineCreate",
             "OnlineEnter",      "OnlineStart",      "OnlineLeave",     "EntryCaptionName", "EntryCaptionCode", "EntryCaptionNickname", "OnlineCopy",     "EntryPaste",     "EntryNote",
             "OnlineTitleRooms", "OnlineMenuRooms",  "OnlineOpenRow",   "OnlineRoomRow0",   "OnlineRoomRow1",   "OnlineRoomRow2",       "OnlineRefresh",  "OnlineMore",     "OnlineRoomsHost",
-            "OnlineRoomsBack",
+            "OnlineRoomsBack",  "OnlineRules",      "OnlineRulesLine",
         };
         static_assert(sizeof(kItemNames) / sizeof(kItemNames[0]) == ItemCount, "one name per item");
 
@@ -175,6 +182,10 @@ namespace BECore::Mahjong {
                 facts.append(kFactSeparator.data(), kFactSeparator.size());
                 facts.append(text.data(), text.size());
             };
+            // Early in the row, so that a long one is cut after the rules
+            if (!room.rules.empty()) {
+                add(RulePresetName(strings, room.rules));
+            }
             if (room.hands) {
                 add(Tr(strings, kRoomHandsKey, {{"n", Format("{}", *room.hands)}}));
             }
@@ -185,6 +196,12 @@ namespace BECore::Mahjong {
                 add(Tr(strings, kRoomHintsKey));
             }
             return Tr(strings, kRoomRowKey, {{"host", StringView(room.host)}, {"facts", StringView(facts)}});
+        }
+
+        /// The rules the `Host` form starts from: what `Setup` shows, the game's own with no HUD.
+        StringView ShownRules(const MahjongGame& game) {
+            const MahjongHudComponent* hud = MahjongHudComponent::GetActive();
+            return hud != nullptr ? hud->PendingRules() : RulesNameOf(game.GetSettings());
         }
 
         /// The kept room of this run, else the one an earlier run stored: what `Return` enters.
@@ -296,6 +313,7 @@ namespace BECore::Mahjong {
             _screens.SetStoredName(stored.name);
         }
         _screens.SetStoredRoom(stored.session.IsValid() ? StringView(stored.session.room) : StringView());
+        _screens.SetDefaultRules(ShownRules(game));
         _screens.Open(game.GetOnline(), game.TakeRoomEndNotice());
         _screens.Refresh(strings);
     }
@@ -463,8 +481,10 @@ namespace BECore::Mahjong {
             if (value == kHintsAllowedValue || value == kHintsOffValue) {
                 _screens.SetHintsAllowed(value == kHintsAllowedValue);
             }
+        } else if (action == kRulesAction) {
+            _screens.SetRules(value);
         } else if (action == kCreateAction) {
-            _screens.Create(client, OnlineServerUrl(), game->GetSettings().rulesName);
+            _screens.Create(client, OnlineServerUrl());
             StoreName(*game);
         } else if (action == kEnterAction) {
             _screens.Enter(client, OnlineServerUrl());
@@ -655,10 +675,17 @@ namespace BECore::Mahjong {
         vars.Set(Ids::onlineLevel, _screens.Options().level);
         vars.Set(Ids::onlineOpen, _screens.Options().isPublic ? kOpenValue : kCodeValue);
         vars.Set(Ids::onlineHints, _screens.Options().hintsAllowed ? kHintsAllowedValue : kHintsOffValue);
+        const StringView formRules = _screens.Options().rules.Empty() ? kClassicRulesName : _screens.Options().rules.ToStringView();
+        vars.Set(Ids::onlineRules, formRules);
+        vars.Set(Ids::onlineRulesLine, StringView(RulePresetLine(strings, formRules)));
+        // A host who did not make the room (the role passed to him) has only what the lobby says
         const OnlineRoomOptions* hosted = client.HostedOptions();
-        vars.Set(Ids::onlineHostLine, StringView(hosted == nullptr ? String() : Tr(strings, hosted->hintsAllowed ? kOnlineLobbyHintsAllowedKey : kOnlineLobbyHintsOffKey)));
+        const Optional<bool> hostHints = hosted != nullptr ? Optional<bool>(hosted->hintsAllowed) : lobby.hintsAllowed;
+        const String hostText = !hostHints ? String() : Tr(strings, *hostHints ? kOnlineLobbyHintsAllowedKey : kOnlineLobbyHintsOffKey);
+        vars.Set(Ids::onlineHostLine, StringView(OnlineLobbyLine(strings, lobby.rules, hostText)));
         const Optional<bool> guestHints = lobby.hintsAllowed;
-        vars.Set(Ids::onlineWaiting, StringView(Tr(strings, !guestHints ? kOnlineWaitHostKey : (*guestHints ? kOnlineWaitHostHintsAllowedKey : kOnlineWaitHostHintsOffKey))));
+        const String guestText = Tr(strings, !guestHints ? kOnlineWaitHostKey : (*guestHints ? kOnlineWaitHostHintsAllowedKey : kOnlineWaitHostHintsOffKey));
+        vars.Set(Ids::onlineWaiting, StringView(OnlineLobbyLine(strings, lobby.rules, guestText)));
         const String& room = _screens.Page() == OnlinePage::Lobby ? (lobby.room.empty() ? client.Room() : lobby.room) : _screens.ReturnRoom();
         vars.Set(Ids::onlineRoom, StringView(room));
         for (size_t seat = 0; seat < kSeatCount; ++seat) {
@@ -697,8 +724,11 @@ namespace BECore::Mahjong {
         SetItem(Notice, notice);
         SetItem(Status, status);
         SetItem(Waiting, lobbyLine && stage == OnlineStage::Lobby && !client.IsHost());
-        // The slot of "Waiting for the host" is free for the host: it says what he decided about hints
-        SetItem(HostLine, lobbyLine && stage == OnlineStage::Lobby && client.IsHost() && client.HostedOptions() != nullptr);
+        // The slot of "Waiting for the host" is free for the host: it says what the room plays and what he decided about hints
+        SetItem(HostLine, lobbyLine && stage == OnlineStage::Lobby && client.IsHost() && (client.HostedOptions() != nullptr || !lobby.rules.empty()));
+        SetItem(Rules, host);
+        // What the picked rules differ in, where a form has no other line to show
+        SetItem(RulesLine, host && !notice && !status);
 
         const bool seats = inLobby && !lobby.room.empty();
         for (size_t seat = 0; seat < kSeatCount; ++seat) {

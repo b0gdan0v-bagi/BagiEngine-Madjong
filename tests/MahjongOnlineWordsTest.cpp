@@ -27,6 +27,9 @@ namespace BECore::Mahjong::Tests {
             if (key == kOnlineUnknownKey.data()) {
                 return {"code"};
             }
+            if (key == kOnlineLobbyRulesKey.data()) {
+                return {"rules", "text"};
+            }
             return {};
         }
 
@@ -183,6 +186,16 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_NE(String(text), key) << language.ToStringView().data() << ": " << key << " has no text";
                 EXPECT_FALSE(text.empty()) << key;
             }
+        });
+    }
+
+    TEST(MahjongOnlineWords, ALineOfTheLobbyNamesTheRulesOnlyWhenTheLobbySaysThem) {
+        UIStrings strings;
+        ASSERT_TRUE(LoadShippedStrings(strings).empty());
+        ForEachLanguage(strings, [&](PoolString language) {
+            const bool russian = language == "ru"_intern;
+            EXPECT_EQ(OnlineLobbyLine(strings, "", "{rules}"), "{rules}");
+            EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", "abc"), (russian ? "Правила: Гонконг. abc" : "Rules: Hong Kong. abc"));
         });
     }
 

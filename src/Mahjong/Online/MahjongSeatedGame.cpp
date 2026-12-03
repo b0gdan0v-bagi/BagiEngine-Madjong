@@ -1,7 +1,6 @@
 #include "MahjongSeatedGame.h"
 
 #include <BECore/Control/ControlParams.h>
-#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/MahjongWireJson.h>
@@ -46,7 +45,7 @@ namespace BECore::Mahjong {
 
     SeatedGameInfo MahjongSeatedGame::Info() {
         // Every member sees these options of the host in the lobby, before the start
-        return SeatedGameInfo{String(kSeatedGameName), kSeatCount, {String(kHandsOptionKey), String(kLevelOptionKey), String(kHintsAllowedKey)}};
+        return SeatedGameInfo{String(kSeatedGameName), kSeatCount, {String(kHandsOptionKey), String(kLevelOptionKey), String(kHintsAllowedKey), String(kRulesCodeKey)}};
     }
 
     int MahjongSeatedGame::GetSeatCount() const {
@@ -102,6 +101,14 @@ namespace BECore::Mahjong {
         if (const std::expected<void, ControlError> read = ReadRulesOption(options, kRulesOptionKey, kRulesOptionKey, settings); !read) {
             return read;
         }
+        // The lobby has shown this number to everyone as the rules of the room: one that names other rules must not be played
+        if (FindParam(options, kRulesCodeKey)) {
+            const Optional<int64_t> code = GetParamInt(options, kRulesCodeKey);
+            const Optional<int> played = RulesCodeOf(RulesNameOf(settings));
+            if (!code || !played || *code != *played) {
+                return InvalidParams(Format("'{}' has to be the code of the rules preset '{}', or absent", kRulesCodeKey, RulesNameOf(settings)));
+            }
+        }
 
         // Every option is read and checked: from here on a failure of the match leaves the previous one in place.
         settings.handsPerMatch = handsPerMatch;
@@ -116,6 +123,7 @@ namespace BECore::Mahjong {
         _hintsAllowed = hintsAllowed;
         _matchSeed = matchSeed;
         _ready = {};
+        _computers = {};
         ++_version;
         return {};
     }
@@ -183,6 +191,11 @@ namespace BECore::Mahjong {
                     return Fail(GameControlErrors::kIllegalAction, Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
                 }
                 _ready = {};
+                for (Optional<ComputerPlayer>& player : _computers) {
+                    if (player) {
+                        player->StartHand();
+                    }
+                }
                 outcome->settlement = *settled;
             } else {
                 _ready[static_cast<size_t>(seat)] = true;
@@ -215,13 +228,26 @@ namespace BECore::Mahjong {
             WriteNextHandAction(action);
             return true;
         }
-        ComputerPlayer player(SeatSeed(MixSeed(_matchSeed, _version), seat), _level);
-        const Optional<HandAction> chosen = player.Decide(_match.Hand(), seat);
+        Optional<ComputerPlayer>& player = _computers[static_cast<size_t>(seat)];
+        if (!player) {
+            player.emplace(SeatSeed(_matchSeed, seat), _level);
+        }
+        // The player is kept for what it remembers of the hand; its rng follows the state alone
+        player->Reseed(SeatSeed(MixSeed(_matchSeed, _version), seat));
+        const Optional<HandAction> chosen = player->Decide(_match.Hand(), seat);
         if (!chosen) {
             return false;
         }
         WriteAction(action, *chosen);
         return true;
+    }
+
+    PlanDecision::State MahjongSeatedGame::PlanDecisionOf(Seat seat) const noexcept {
+        if (!IsSeat(seat)) {
+            return PlanDecision::State::Unread;
+        }
+        const Optional<ComputerPlayer>& player = _computers[static_cast<size_t>(seat)];
+        return player ? player->PlanDecisionState() : PlanDecision::State::Unread;
     }
 
     bool MahjongSeatedGame::IsFinished() const {

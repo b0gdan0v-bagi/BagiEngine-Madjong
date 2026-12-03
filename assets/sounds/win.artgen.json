@@ -1,0 +1,69 @@
+{
+  "accepted": {
+    "channels": 1,
+    "clip": "assets/sounds/win.wav",
+    "peakDb": -3.0,
+    "processing": {
+      "fadeInMs": 2.0,
+      "fadeOutMs": 300.0,
+      "maxSeconds": 2.5,
+      "mono": true,
+      "peakDb": -3.0,
+      "sampleRate": 0,
+      "trimDb": -52.45000076293945
+    },
+    "sampleRate": 44100,
+    "seconds": 1.61702947845805,
+    "source": "D:/AHobbyProjects/BagiEngine-Madjong/artgen/out/a_quick_rising_kalimba_arpeggio_of_five_notes_jo_2702511614.flac"
+  },
+  "channels": 2,
+  "date": "2026-12-03T09:04:10+00:00",
+  "duration": 2.5,
+  "generator": {
+    "name": "comfyui",
+    "url": "http://127.0.0.1:8188",
+    "version": "0.45.0"
+  },
+  "generatorFile": "artgen_a_quick_rising_kalimba_arpeggio_of_five_notes_jo_00001.flac",
+  "kind": "audio",
+  "models": {
+    "ckpt_name": [
+      "stable-audio-open-1.0.safetensors"
+    ],
+    "clip_name": [
+      "t5_base.safetensors"
+    ]
+  },
+  "negative": "voice, speech, drum kit, hiss, noise, distortion, electric guitar, crowd, applause, ambience, long melody",
+  "params": {
+    "cfg": 6.0,
+    "duration": 2.5,
+    "steps": 60
+  },
+  "preset": "mahjong_chime",
+  "presetData": {
+    "negative": "voice, speech, drum kit, hiss, noise, distortion, electric guitar, crowd, applause, ambience, long melody",
+    "params": {
+      "cfg": 6.0,
+      "duration": 2.5,
+      "steps": 60
+    },
+    "preset": 1,
+    "prompt": "{subject}, clean short game interface sound, pleasant, warm, close dry recording, single isolated sound",
+    "title": "Mahjong cue: a short chime",
+    "workflow": "sao_sfx"
+  },
+  "presetHash": "86577fe38e70b664684895de239adbe7e97a9f9628da98b1b4dfc2c2fe9ef159",
+  "presetSource": "game",
+  "prompt": "a quick rising kalimba arpeggio of five notes, joyful, clean short game interface sound, pleasant, warm, close dry recording, single isolated sound",
+  "provenance": 1,
+  "provider": "comfyui",
+  "sampleRate": 44100,
+  "seconds": 2.507755102040816,
+  "seed": 2702511614,
+  "seedReproduces": true,
+  "size": null,
+  "subject": "a quick rising kalimba arpeggio of five notes, joyful",
+  "workflow": "sao_sfx",
+  "workflowHash": "28d849466488c4a44563e376a815b40c8ae90d9ced420362841325993b9ccc04"
+}

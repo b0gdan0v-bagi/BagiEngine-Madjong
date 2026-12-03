@@ -91,16 +91,17 @@ namespace BECore::Mahjong {
         return true;
     }
 
-    bool MatchSaveStore::WriteMatch(StringView slot, const Vector<MatchLogEvent>& events, WriteDurability durability) {
+    bool MatchSaveStore::WriteMatch(StringView slot, const Vector<MatchLogEvent>& events, StringView uploadId, WriteDurability durability) {
         if (!IsOn()) {
             return false;
         }
         MahjongMatchSave state;
         state.log = MatchSaveText(events);
+        state.uploadId = String(uploadId);
         return Write(slot, state, durability);
     }
 
-    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::ReadMatch(StringView slot) const {
+    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::ReadMatch(StringView slot, String* uploadId) const {
         if (!IsOn()) {
             return std::unexpected(SavingIsOff());
         }
@@ -112,17 +113,20 @@ namespace BECore::Mahjong {
         if (!events) {
             return std::unexpected(SaveProblem{SaveProblemKind::Broken, eastl::move(events.error())});
         }
+        if (uploadId != nullptr) {
+            *uploadId = eastl::move(state.uploadId);
+        }
         return eastl::move(*events);
     }
 
-    bool MatchSaveStore::SaveMatch(const Vector<MatchLogEvent>& events) {
+    bool MatchSaveStore::SaveMatch(const Vector<MatchLogEvent>& events, StringView uploadId) {
         BE_PROFILE_SCOPE("MatchSave::SaveMatch");
-        return WriteMatch(kMatchSlot, events, WriteDurability::Synced);
+        return WriteMatch(kMatchSlot, events, uploadId, WriteDurability::Synced);
     }
 
-    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::LoadMatch() const {
+    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::LoadMatch(String* uploadId) const {
         BE_PROFILE_SCOPE("MatchSave::LoadMatch");
-        return ReadMatch(kMatchSlot);
+        return ReadMatch(kMatchSlot, uploadId);
     }
 
     void MatchSaveStore::ClearMatch() {
@@ -132,14 +136,14 @@ namespace BECore::Mahjong {
         }
     }
 
-    bool MatchSaveStore::SaveLiveMatch(const Vector<MatchLogEvent>& events) {
+    bool MatchSaveStore::SaveLiveMatch(const Vector<MatchLogEvent>& events, StringView uploadId) {
         BE_PROFILE_SCOPE("MatchSave::SaveLiveMatch");
-        return WriteMatch(kMatchLiveSlot, events, WriteDurability::Flushed);
+        return WriteMatch(kMatchLiveSlot, events, uploadId, WriteDurability::Flushed);
     }
 
-    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::LoadLiveMatch() const {
+    std::expected<Vector<MatchLogEvent>, SaveProblem> MatchSaveStore::LoadLiveMatch(String* uploadId) const {
         BE_PROFILE_SCOPE("MatchSave::LoadLiveMatch");
-        return ReadMatch(kMatchLiveSlot);
+        return ReadMatch(kMatchLiveSlot, uploadId);
     }
 
     void MatchSaveStore::ClearLiveMatch() {
@@ -202,6 +206,21 @@ namespace BECore::Mahjong {
         if (IsOn()) {
             _service.Delete(kOnlineSlot);
         }
+    }
+
+    bool MatchSaveStore::SaveTutorial(const MahjongTutorialSave& save) {
+        return IsOn() && Write(kTutorialSlot, save, WriteDurability::Synced);
+    }
+
+    std::expected<MahjongTutorialSave, SaveProblem> MatchSaveStore::LoadTutorial() const {
+        if (!IsOn()) {
+            return std::unexpected(SavingIsOff());
+        }
+        MahjongTutorialSave state;  // a failed load may fill it partly, so it is only handed out after a success
+        if (const auto loaded = _service.Load(kTutorialSlot, kMahjongSaveSchema, state); !loaded) {
+            return std::unexpected(ProblemOf(loaded.error()));
+        }
+        return state;
     }
 
 }  // namespace BECore::Mahjong

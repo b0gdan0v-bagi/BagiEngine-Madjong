@@ -923,6 +923,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(ReadPrefs(unknown)->theme, "nope");
     }
 
+    TEST(MahjongSaveTest, ThePrefsCarryTheRulesAndAnOldFileReadsTheClassic) {
+        const MahjongPrefsSave fan = MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel, kDefaultAnimationSpeed, false, kDefaultTheme, "hong-kong");
+        EXPECT_EQ(fan.rules, "hong-kong");
+        EXPECT_EQ(Require(ReadPrefs(fan)).rules, "hong-kong");
+        EXPECT_FALSE(fan == MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel));
+
+        const MahjongPrefsSave older;  // a copy written before the rules were a choice has none
+        EXPECT_EQ(Require(ReadPrefs(older)).rules, String(kClassicRulesName));
+        EXPECT_TRUE(older == MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel)) << "the default argument is the classic";
+
+        MahjongPrefsSave unknown;  // a name no preset has is the game's to judge, not a reason to refuse the slot
+        unknown.rules = "nope";
+        EXPECT_EQ(Require(ReadPrefs(unknown)).rules, "nope");
+    }
+
     TEST(MahjongSaveTest, ThePrefsKeepALevelPerSeat) {
         const SeatLevels mixed{ComputerLevel{5}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{10}};
         const MahjongPrefsSave prefs = MakePrefs("en", true, kPCCC, kFullMatchHands, mixed);

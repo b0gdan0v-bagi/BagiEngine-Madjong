@@ -224,18 +224,18 @@
               <component type="UIInputClicker" action="MahjongPass"/>
             </components>
           </element>
-          <element type="UIElement" name="Declare" visible="false" width="104" height="56" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight" layout="Stack" direction="Horizontal" spacing="8" crossAlign="Center">
+          <element type="UIElement" name="Declare" visible="false" width="104" height="56" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
               <component type="UIInputClicker"/>
               <component type="UIToggleComponent" bind="declareNext" action="MahjongDeclare" onValue="on" offValue="off"/>
             </components>
             <children>
-              <element type="UIElement" name="DeclareCaption" flex="1" height="100%" fontSize="22">
+              <element type="UIElement" name="DeclareCaption" anchor="Top" y="4" width="92%" height="24" fontSize="18">
                 <components>
-                  <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Declare}" verticalAlign="Center" wrap="false" fadeWhenDisabled="true"/>
+                  <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Declare}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12" fadeWhenDisabled="true"/>
                 </components>
               </element>
-              <element type="UIElement" name="DeclareSwitch" height="100%" aspectRatio="1.25">
+              <element type="UIElement" name="DeclareSwitch" anchor="Bottom" width="36" height="36">
                 <components>
                   <component type="UISwitchComponent"/>
                 </components>

@@ -104,6 +104,44 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("normal:searchCandidates=13"), "13"));
     }
 
+    TEST(ArenaPlayerTest, TheMemoryKnobOfLevelSevenChangesNothingElse) {
+        const ArenaPlayer remembering = PlayerOfSpec("7:planMemory=1");
+        LevelProfile expected = kLevel7Profile;
+        expected.planMemory = true;
+        EXPECT_EQ(remembering.profile, expected);
+        EXPECT_EQ(PlayerOfSpec("7:planMemory=0").profile, kLevel7Profile);
+    }
+
+    TEST(ArenaPlayerTest, TheLeaveKnobsOfLevelSevenChangeNothingElseAndKeepTheirRanges) {
+        LevelProfile expected = kLevel7Profile;
+        expected.planLeaveFrom = 6;
+        expected.planLeaveAbove = 2;
+        EXPECT_EQ(PlayerOfSpec("7:planLeaveFrom=6,planLeaveAbove=2").profile, expected);
+        EXPECT_TRUE(Contains(ErrorOf("7:planLeaveFrom=25"), "planLeaveFrom"));
+        EXPECT_TRUE(Contains(ErrorOf("7:planLeaveAbove=7"), "planLeaveAbove"));
+    }
+
+    TEST(ArenaPlayerTest, TheDecideKnobsOfLevelSevenChangeNothingElseAndKeepTheirRanges) {
+        LevelProfile expected = kLevel7Profile;
+        expected.planDecideGap = 2;
+        expected.planDecideFrom = 3;
+        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3").profile, expected);
+        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=0,planDecideFrom=0").profile, kLevel7Profile);
+        EXPECT_TRUE(Contains(ErrorOf("7:planDecideGap=9"), "planDecideGap"));
+        EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
+    }
+
+    TEST(ArenaPlayerTest, TheWorthKnobOfLevelsSixAndSevenSwitchesTheGateOffAndKeepsItsRange) {
+        LevelProfile sixWithoutGate = kLevel6Profile;
+        sixWithoutGate.planWorthMin = 0;
+        EXPECT_EQ(PlayerOfSpec("6:planWorthMin=0").profile, sixWithoutGate);
+        LevelProfile sevenAt = kLevel7Profile;
+        sevenAt.planWorthMin = 1500;
+        EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, sevenAt);
+        EXPECT_EQ(PlayerOfSpec(Format("7:planWorthMin={}", kPlanWorthMinPermille).c_str()).profile, kLevel7Profile);
+        EXPECT_TRUE(Contains(ErrorOf(Format("7:planWorthMin={}", kPlanWorthMinMax + 1).c_str()), "planWorthMin"));
+    }
+
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
         const ArenaPlayer weighted = PlayerOfSpec("normal:weighted=1,wShanten=3000");
         EXPECT_TRUE(weighted.profile.weighted);
@@ -133,7 +171,7 @@ namespace BECore::Mahjong::Arena {
         for (const ComputerLevel level : kAllLevels) {
             const LevelProfile* profile = &ProfileOf(level);
             if (LevelNumber(level) >= 7) {
-                EXPECT_EQ(profile, &kLevel7Profile) << ToStd(LevelText(level));
+                EXPECT_EQ(profile, LevelNumber(level) == 7 ? &kLevel7Profile : &kLevel8Profile) << ToStd(LevelText(level));
                 EXPECT_TRUE(profile->weighted) << ToStd(LevelText(level));
                 continue;
             }
@@ -153,7 +191,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 29, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 36, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -231,6 +269,15 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("normal:skipClaimPercent=5,,skipAcceptancePercent=5"), "no knob=value"));
     }
 
+    TEST(ArenaPlayerTest, TheWaitKnobIsReadAndOffIsThePlayerOfBefore) {
+        EXPECT_TRUE(PlayerOfSpec("normal:waitsReachMinimum=1").profile.waitsReachMinimum);
+        const ArenaPlayer before = PlayerOfSpec("normal:waitsReachMinimum=0");
+        EXPECT_FALSE(before.profile.waitsReachMinimum);
+        LevelProfile expected = kNormalProfile;
+        expected.waitsReachMinimum = false;
+        EXPECT_EQ(before.profile, expected);
+    }
+
     TEST(ArenaPlayerTest, TheKnobsTableCoversEveryFieldOfTheProfile) {
         // Each row sets its own field and no other; between them the rows set every field of `LevelProfile` (a field without a
         // row stops the build in ArenaPlayer.cpp, which names every field).
@@ -257,6 +304,7 @@ namespace BECore::Mahjong::Arena {
                                                       set.ownDrawsDeclareDepth != kNormalProfile.ownDrawsDeclareDepth,
                                                       set.readDanger != kNormalProfile.readDanger,
                                                       set.waitingKongByPoints != kNormalProfile.waitingKongByPoints,
+                                                      set.waitsReachMinimum != kNormalProfile.waitsReachMinimum,
                                                       set.weighted != kNormalProfile.weighted,
                                                       set.wShanten != kNormalProfile.wShanten,
                                                       set.wAcceptance != kNormalProfile.wAcceptance,
@@ -271,7 +319,13 @@ namespace BECore::Mahjong::Arena {
                                                       set.weightedValueDepth != kNormalProfile.weightedValueDepth,
                                                       set.handPlan != kNormalProfile.handPlan,
                                                       set.planFromDiscard != kNormalProfile.planFromDiscard,
-                                                      set.planByHand != kNormalProfile.planByHand};
+                                                      set.planByHand != kNormalProfile.planByHand,
+                                                      set.planMemory != kNormalProfile.planMemory,
+                                                      set.planLeaveFrom != kNormalProfile.planLeaveFrom,
+                                                      set.planLeaveAbove != kNormalProfile.planLeaveAbove,
+                                                      set.planDecideGap != kNormalProfile.planDecideGap,
+                                                      set.planDecideFrom != kNormalProfile.planDecideFrom,
+                                                      set.planWorthMin != kNormalProfile.planWorthMin};
             EXPECT_EQ(std::count(changed, changed + kProfileFieldCount, true), 1) << name;
             for (size_t index = 0; index < kProfileFieldCount; ++index) {
                 moved[index] = moved[index] || changed[index];

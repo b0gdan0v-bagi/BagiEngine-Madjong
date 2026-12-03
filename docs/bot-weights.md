@@ -11,7 +11,7 @@ weights are in level 7 since `mahjong-bot-weights-points` ("By points a hand").
 
 The code is `src/Mahjong/Game/ComputerWeights.{h,cpp}`, called from `ChooseDiscard` (`ComputerTurn.cpp`) and `DecideClaim`
 (`ComputerClaim.cpp`) only when `LevelProfile::weighted` is on; the weights and their defaults are in `ComputerLevel.h`. Levels 7..10
-turn `weighted` on with the judged weights (`kLevel7Profile`); 1..6 do not.
+turn `weighted` on with the judged weights (`kLevel7Profile`, which `kLevel8Profile` of 8..10 copies); 1..6 do not.
 
 ## The policy
 
@@ -486,7 +486,7 @@ How the classic's weights stand under the shipped presets: `docs/rule-effects.md
 
 As this stage left it: **which levels, if any, take the weights**, and whether they become a named level, were the owner's (the verdict
 then was "not stronger", so no constant and no arena player was added, and levels 6..10 stayed `kNormalProfile`). The owner's
-decision came later: level 7 takes them, and 8..10 play it ("By points a hand" below; its cost there is about 270 us a decision, about
+decision came later: level 7 takes them, and 8..10 build on it ("By points a hand" below; its cost there is about 270 us a decision, about
 19 times level 6). Still open from this stage: the hints and the coach explain Normal's order, and a weighted profile is not supported
 there; and **any more tuning, which is a new entry** on ranges of its own.
 
@@ -501,5 +501,38 @@ about one point of wins. Nothing was re-tuned and the spent ranges were not play
 The weights do not touch the plan of the hand, so they were judged next on top of level 6 (the chooser of the one-suit plan by the
 hand) on fresh ranges: **+2.21 and +2.15 +- 0.19 points a hand above level 6**, +9.14 and +8.85 above Normal, +5.62 above level 6
 against random seats, for 0.8 to 0.9 points of wins %; the rule and the table are `docs/bot-search.md`, "Level 7: level 6 with the
-self-play weights". So level 7 (`kLevel7Profile`) is level 6 with these weights, and 8..10 play it. A decision costs about 270 us in
+self-play weights". So level 7 (`kLevel7Profile`) is level 6 with these weights, and 8..10 build on it. A decision costs about 270 us in
 Release (the value terms), against 14 us for level 6. The hints and the coach still explain Normal's order and are never given it.
+
+## Re-tuned over level 6 (`mahjong-bot-weights-retune-plan`, 2026-12-01): no level 8
+
+The weights of level 7 were tuned on tables without the hand plan, so they were tuned again **over level 6** (the one-suit plan by the
+hand): `train` got `--base` and `--start` (`tools/CLAUDE.md`), and the run's design was fixed in the plan of the entry before any
+number. The run: `python3 tools/mahjong_tune.py train --base 6 --start <level 7's weights> --seed 7 --candidates 16 --seeds 1000
+--generations 10 --train-first 300000 --monitor-seeds 250 --log ~/.claude/plans/mahjong-tune/train-l6.jsonl --jobs 0` (five times the
+200 seeds of stage 3, fresh training walls 300000..309999, self-play of the mean): 10 generations, 700 000 hands, 902 s on the Mac of the
+stages above. The monitored curve against the start (level 7) stayed flat: -1.99, +0.80, +0.04, -1.89, -1.89, -1.51, -1.85, -1.85,
+-2.86, -1.54 points a hand, each +- about 3, none significant; the candidates of a generation lay within a few points of the mean. The
+last mean: `wShanten` 5928, `wAcceptance` 8, `wKeep` 3, `wSafe` 1, `wClaimRank` 0, `wClaimValue` 6279, `wClaimMargin` 1212, `wClaimWall`
+2, `wValueDiscard` 1, `wValueClaim` 3.
+
+**The judgment** (the rule of the plan: significant and positive points a hand against level 7 on both fresh ranges, and against three
+random seats not significantly below level 7), `C = 6:weighted=1,<the last mean>`, Release, 250 000 seeds a range:
+
+| Opponents | Range | Paired with level 7: points a hand | Wins % |
+|-----------|-------|------------------------------------|--------|
+| 3 Normal | `--first=7000000` | +0.50 +- 0.11 | +0.49 +- 0.04 |
+| 3 Normal | `--first=8000000` | +0.39 +- 0.11 | +0.50 +- 0.04 |
+| 3 random | `--first=7000000` (50 000 seeds) | **-1.01 +- 0.35** | +1.19 +- 0.09 |
+
+**Fails, on the random row alone:** against Normal seats the gain is significant (both ranges), though half a point, a twentieth of the
+step from Normal to level 7; against random seats the new weights are significantly below level 7. **No level 8**; the levels stay (7 is
+level 6 with the weights of stage 4, 8..10 played it then). What it says: around level 7 the weights sit on a plateau that self-play at this
+budget does not leave; the new weights win half a point of hands more often for little more in points, and against random seats those
+extra wins cost points. Level 7 on the same walls against Normal: +8.80 and +9.10 +- 0.32, a fifth and sixth range in line with its
+judgment.
+
+Decision time, Release (`build/macos-release/bin/BagiMahjongArena
+--focus=7,6:weighted=1,wShanten=5928,wAcceptance=8,wKeep=3,wSafe=1,wClaimRank=0,wClaimValue=6279,wClaimMargin=1212,wClaimWall=2,wValueDiscard=1,wValueClaim=3
+--others=normal --seeds=300 --jobs=1 --time`): the re-tuned player 277.04 us a decision, slowest 3987.83 us; level 7 on the same walls 282.88 us (its
+slowest, 76762.79 us, is a first-call outlier; level 7's own record says 3.2 ms).

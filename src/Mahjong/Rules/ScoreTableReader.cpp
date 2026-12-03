@@ -30,6 +30,7 @@ namespace BECore::Mahjong {
         constexpr const char* kBeforeAttribute = "before";
         constexpr const char* kRawAttribute = "raw";
         constexpr const char* kCapAttribute = "cap";
+        constexpr const char* kUnitAttribute = "unit";
         constexpr const char* kAmountAttribute = "amount";
         constexpr const char* kMayAttribute = "may";
         constexpr const char* kMinimumAskedAttribute = "minimumAsked";
@@ -40,6 +41,8 @@ namespace BECore::Mahjong {
         constexpr StringView kLineAttributes[] = {kKindAttribute, kTileAttribute, kWhenAttribute, kPointsAttribute, kDoublesAttribute, kOffAttribute, kBeforeAttribute};
         constexpr StringView kLimitAttributes[] = {kKindAttribute, kWhenAttribute, kScoreAttribute, kOffAttribute, kBeforeAttribute};
         constexpr StringView kTotalsAttributes[] = {kRawAttribute, kCapAttribute, kScoreAttribute};
+        /// The attributes of `totals` a table with no base need not name: the unit is points then.
+        constexpr StringView kTotalsOptionalAttributes[] = {kUnitAttribute};
         constexpr StringView kPaymentAttributes[] = {kAmountAttribute};
         constexpr StringView kWinAttributes[] = {kMayAttribute, kMinimumAskedAttribute, kMinimumMetAttribute};
         constexpr StringView kClaimAttributes[] = {kChowAttribute, kRobKongAttribute};
@@ -74,11 +77,11 @@ namespace BECore::Mahjong {
             return path.empty() ? String(name) : Format("{}.{}", path, name);
         }
 
-        /// Every attribute of `element` is one of `allowed` and stands once (the XML library takes the first of two without a word).
-        [[nodiscard]] TableStatus CheckAttributes(const pugi::xml_node& element, StringView path, Span<const StringView> allowed) {
+        /// Every attribute of `element` is one of `allowed` or `alsoAllowed` and stands once (the XML library takes the first of two without a word).
+        [[nodiscard]] TableStatus CheckAttributes(const pugi::xml_node& element, StringView path, Span<const StringView> allowed, Span<const StringView> alsoAllowed = {}) {
             for (pugi::xml_attribute attribute = element.first_attribute(); attribute; attribute = attribute.next_attribute()) {
                 const StringView name = attribute.name();
-                if (eastl::find(allowed.begin(), allowed.end(), name) == allowed.end()) {
+                if (eastl::find(allowed.begin(), allowed.end(), name) == allowed.end() && eastl::find(alsoAllowed.begin(), alsoAllowed.end(), name) == alsoAllowed.end()) {
                     return Refuse(Below(path, name), String("unknown attribute"));
                 }
                 for (pugi::xml_attribute earlier = element.first_attribute(); earlier != attribute; earlier = earlier.next_attribute()) {
@@ -252,9 +255,9 @@ namespace BECore::Mahjong {
         }
 
         /// An element whose attributes are formulas of their own: a table with no base names every one, a file over a base those it
-        /// changes.
-        [[nodiscard]] TableStatus CheckFormulaElement(const pugi::xml_node& element, StringView path, bool isRoot, Span<const StringView> attributes) {
-            if (const TableStatus checked = CheckAttributes(element, path, attributes); !checked) {
+        /// changes. The `optional` attributes are never required.
+        [[nodiscard]] TableStatus CheckFormulaElement(const pugi::xml_node& element, StringView path, bool isRoot, Span<const StringView> attributes, Span<const StringView> optional = {}) {
+            if (const TableStatus checked = CheckAttributes(element, path, attributes, optional); !checked) {
                 return checked;
             }
             if (const TableStatus checked = CheckNoElements(element, path); !checked) {
@@ -300,9 +303,30 @@ namespace BECore::Mahjong {
             return ReadFormula(element, kClaimElement, kRobKongAttribute, ScoreScope::Claim, claim.robKong);
         }
 
-        [[nodiscard]] TableStatus ReadTotals(const pugi::xml_node& element, bool isRoot, ScoreTotalFormulas& totals) {
-            if (const TableStatus checked = CheckFormulaElement(element, kTotalsElement, isRoot, kTotalsAttributes); !checked) {
+        /// `unit` of `totals`: kept when the element does not say (a table over a base keeps the base's, one with none is in points).
+        [[nodiscard]] TableStatus ReadUnit(const pugi::xml_node& element, ScoreUnit& unit) {
+            const pugi::xml_attribute attribute = element.attribute(kUnitAttribute);
+            if (!attribute) {
+                return {};
+            }
+            const StringView text = attribute.value();
+            if (text == "points") {
+                unit = ScoreUnit::Points;
+            } else if (text == "fan") {
+                unit = ScoreUnit::Fan;
+            } else {
+                return Refuse(Below(kTotalsElement, kUnitAttribute), Format("'{}' is neither 'points' nor 'fan'", text));
+            }
+            return {};
+        }
+
+        [[nodiscard]] TableStatus ReadTotals(const pugi::xml_node& element, bool isRoot, ScoreRuleTable& table) {
+            ScoreTotalFormulas& totals = table.totals;
+            if (const TableStatus checked = CheckFormulaElement(element, kTotalsElement, isRoot, kTotalsAttributes, kTotalsOptionalAttributes); !checked) {
                 return checked;
+            }
+            if (const TableStatus status = ReadUnit(element, table.unit); !status) {
+                return status;
             }
             if (const TableStatus status = ReadFormula(element, kTotalsElement, kRawAttribute, ScoreScope::Totals, totals.raw); !status) {
                 return status;
@@ -334,7 +358,7 @@ namespace BECore::Mahjong {
 
                 TableStatus status;
                 if (name == kTotalsElement) {
-                    status = ReadTotals(child, isRoot, table.totals);
+                    status = ReadTotals(child, isRoot, table);
                 } else if (name == kPaymentElement) {
                     status = ReadPayment(child, isRoot, table.payment);
                 } else if (name == kWinElement) {
@@ -404,6 +428,9 @@ namespace BECore::Mahjong {
                 AppendFormula(text, kScoreAttribute, row.score.text);
             }
             AppendFormat(text, "{}\n", kTotalsElement);
+            if (table.unit == ScoreUnit::Fan) {
+                AppendFormat(text, "{} fan\n", kUnitAttribute);
+            }
             AppendFormula(text, kRawAttribute, table.totals.raw.text);
             AppendFormula(text, kCapAttribute, table.totals.cap.text);
             AppendFormula(text, kScoreAttribute, table.totals.score.text);

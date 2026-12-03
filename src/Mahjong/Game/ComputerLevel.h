@@ -6,11 +6,11 @@
 
 namespace BECore::Mahjong {
 
-    /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Four real players exist,
-    /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default), the chooser of the one-suit plan by the hand (6, `kLevel6Profile`) and
-    /// that chooser with the self-play weights (7, `kLevel7Profile`); 2..4 lie between Easy and Normal, and 8..10 are placeholders
-    /// that play level 7, the strongest player shown (`docs/bot-search.md`, "Levels"). A number outside 1..10 is a defect; `LevelOf`
-    /// is the checked way in.
+    /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Five real players exist,
+    /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default), the chooser of the one-suit plan by the hand (6, `kLevel6Profile`), that
+    /// chooser with the self-play weights (7, `kLevel7Profile`) and that player deciding once per hand whether to play its plan (8,
+    /// `kLevel8Profile`); 2..4 lie between Easy and Normal, and 9 and 10 are placeholders that play level 8 (`docs/bot-search.md`,
+    /// "Levels"). A number outside 1..10 is a defect; `LevelOf` is the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
@@ -143,6 +143,20 @@ namespace BECore::Mahjong {
     inline constexpr int kHandPlanMax = kHandPlanConcealed;
     /// The largest `LevelProfile::planFromDiscard`, which the arena accepts from the command line.
     inline constexpr int kPlanFromDiscardMax = 24;
+    /// The largest `LevelProfile::planLeaveAbove` the arena accepts from the command line. Not the largest shanten there is (8, a
+    /// scattered hand): a limit of 7 or 8 would keep a plan that has nothing of a hand left.
+    inline constexpr int kPlanLeaveAboveMax = 6;
+    /// The largest `LevelProfile::planDecideGap`: the largest shanten there is.
+    inline constexpr int kPlanDecideGapMax = 8;
+    /// The largest `LevelProfile::planWorthMin` the arena accepts from the command line: ten times what a one-suit hand pays without its line.
+    inline constexpr int kPlanWorthMinMax = 10'000;
+    /// What levels 6..10 ask of the rules before they play the one-suit plan (`LevelProfile::planWorthMin`): the typical one-suit hand
+    /// has to pay at least 1.15 times what it pays without its line (the measurements: `docs/rule-effects.md`).
+    inline constexpr int kPlanWorthMinPermille = 1150;
+    /// When levels 8..10 refuse the plan at their one decision of a hand (`LevelProfile::planDecideGap`, `planDecideFrom`): the pair the
+    /// arena judged (`docs/bot-search.md`, "Decide once (stage 3)").
+    inline constexpr int kLevel8PlanDecideGap = 2;
+    inline constexpr int kLevel8PlanDecideFrom = 3;
 
     /// The weights with which the weighted player is Normal exactly (`docs/bot-weights.md`, "Policy"). Normal ranks by shanten, then
     /// acceptance, then (with `readDanger`) danger, then keep value, so each weight exceeds the largest spread of everything below it:
@@ -238,8 +252,14 @@ namespace BECore::Mahjong {
         /// passes by the expected points of each (`RateWaitingKong`, `ComputerClaim.h`); false = it passes every claim but mahjong.
         /// Draws nothing from the rng. On in every level.
         bool waitingKongByPoints = true;
+        /// A wait counts only the tiles whose win the rules would accept (`WinningTilesReaching`, `WaitReach.h`): steps 2 and 4 of the
+        /// turn list the discards that leave such a tile, and step 2 of a claim window is for a hand with one, so a hand that waits
+        /// only on wins under the minimum plays on as any hand instead of keeping a dead wait. **Inert where no minimum is asked**
+        /// (`AsksMinimum`): nothing is scored and the play is the shape-only one, rng stream included. Off is the shape-only wait of
+        /// before (`docs/rules-hong-kong.md`). Draws nothing from the rng. On in every level.
+        bool waitsReachMinimum = true;
         /// The weighted player (`ComputerWeights.h`): step 5 of the own turn and steps 3 and 4 of a claim window choose by the weights
-        /// below instead of `BestDiscard` and `BestClaims`. On in levels 7..10 (`kLevel7Profile`); **with the default weights the play is Normal's, rng
+        /// below instead of `BestDiscard` and `BestClaims`. On from level 7 up (`kLevel7Profile`); **with the default weights the play is Normal's, rng
         /// stream included**, and off the code path is the unweighted one. Steps 1 to 4 of the turn and 1 and 2 of a window ignore it.
         bool weighted = false;
         /// Weighted discard rating: per step of the shanten of the 13 tiles left below `kShantenCeiling`.
@@ -282,6 +302,45 @@ namespace BECore::Mahjong {
         /// `ComputerPlans.h`), else the play is the one without a plan, rng stream included. Read from the view at each decision, as the
         /// rest of the plan. Unused while `handPlan` is `kHandPlanSpeed`; false = the plan whatever the hand.
         bool planByHand = false;
+        /// The dealt hand is read once, on the seat's first view of the hand, and the one-suit plan stays on for the whole hand when it
+        /// is of a class the plan study found to pay at K = 0 (`DealtHandSuitsThePlan`: 4+ honours, 8+ of a suit, 9+ of a suit and
+        /// honours, a pair of a value tile), whatever the tiles become; the stateless rule `HandSuitsThePlan` stays in force beside it.
+        /// A 14-tile first view (the seat's own first turn, which has the draw in it) is read as the deal: an approximation of the
+        /// study's 13 tiles. `ComputerPlayer::StartHand` forgets the reading; a player first asked mid-hand plays the stateless rule.
+        /// Draws nothing from the rng. Unused without `planByHand`; false = the stateless rule only. Off in every level
+        /// (`docs/bot-search.md`, "The chooser with the memory of the deal").
+        bool planMemory = false;
+        /// Leave a far plan: from this many discards of the seat in the hand on (1..`kPlanFromDiscardMax`; 0 = never leave) the plan
+        /// is off at a decision whose `PlanShantenOfView` is above `planLeaveAbove`, and the profile's own steps play it (a level's
+        /// weights included), rng stream included. Read from the view alone at every decision, the own turn (3n + 2 tiles) and the
+        /// claim window (3n + 1) alike: the shanten of 3n + 2 tiles is that of the best discard, which is what the window reads after
+        /// the seat's discard. The shanten is computed only with the knob on; nothing is drawn from the rng. Unused while `handPlan`
+        /// is `kHandPlanSpeed`. Off in every level (`docs/bot-search.md`, "Where the plan hands end"). It reads the one-suit plan's
+        /// shanten (`PlanShantenOfView`): meant for `handPlan = kHandPlanOneSuit`.
+        int planLeaveFrom = 0;
+        /// The plan shanten (0..`kPlanLeaveAboveMax`) above which the seat leaves its plan once `planLeaveFrom` discards are made.
+        /// Unused while `planLeaveFrom` is 0. The one-suit reading of `planLeaveFrom` holds here too.
+        int planLeaveAbove = 0;
+        /// Decide once (`PlanDecision`, `ComputerPlans.h`): at the first decision of the hand at which the plan is active (`ActiveHandPlan`
+        /// with the leave knobs, own turn and claim window alike) the seat refuses the plan for the whole hand when the plan's shanten
+        /// (`PlanShantenOfView`) is this many steps or more behind that of the whole hand (`PlanLagOfView`; 1..`kPlanDecideGapMax`;
+        /// 0 = off). A refused hand plays as the profile with `handPlan = kHandPlanSpeed`, rng stream included; a yes changes nothing.
+        /// Read from the view of that one decision, then kept until `ComputerPlayer::StartHand`. A player made mid-hand (its first view
+        /// of the hand already shows an own discard or meld) refuses nothing in that hand. Draws nothing from the rng. Unused with
+        /// `planMemory` and while `handPlan` is `kHandPlanSpeed`; reads the one-suit plan's shanten, so meant for `kHandPlanOneSuit`.
+        /// On in levels 8..10 (`kLevel8PlanDecideGap`; `docs/bot-search.md`, "Decide once (stage 3)").
+        int planDecideGap = 0;
+        /// Decide once, as `planDecideGap`: refuse the plan for the hand when the deciding view has this many own discards or more
+        /// (1..`kPlanFromDiscardMax`; 0 = off), so a plan that turns on late is not played. With both knobs either one refuses. A
+        /// plan first active before that discard is played to the end of the hand, one first active later never. On in levels 8..10
+        /// (`kLevel8PlanDecideFrom`).
+        int planDecideFrom = 0;
+        /// The plan is played only where the rules pay for it: the typical one-suit hand has to pay at least this many thousandths of
+        /// what it pays without its one-suit line (`OneSuitPaysAtLeast`, `RuleQuestions.h`; 1..`kPlanWorthMinMax`; 0 = off, the plan is
+        /// played whatever the rules). Asked of `TableView::rules` once per rules (`PlanWorthGate`) and **before every other plan
+        /// knob**: where it does not pay the play is the profile with `handPlan = kHandPlanSpeed`, rng stream included, and the memory
+        /// of the deal and decide once are not read. Unused while `handPlan` is `kHandPlanSpeed`. On in levels 6..10 (`kPlanWorthMinPermille`).
+        int planWorthMin = 0;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
         /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.
@@ -314,9 +373,10 @@ namespace BECore::Mahjong {
     inline constexpr LevelProfile kLevel3Profile{.skipAcceptancePercent = 30, .skipDeclarationPercent = 43, .skipClaimPercent = 18};
     inline constexpr LevelProfile kLevel4Profile{.skipAcceptancePercent = 15, .skipDeclarationPercent = 21, .skipClaimPercent = 9};
 
-    /// Level 6: Normal that plays the one-suit plan from its first discard on a hand that suits it (`HandSuitsThePlan`). Above Normal
-    /// by points a hand on two fresh ranges, for fewer wins (`docs/bot-search.md`, "The chooser by the hand").
-    inline constexpr LevelProfile kLevel6Profile{.handPlan = kHandPlanOneSuit, .planByHand = true};
+    /// Level 6: Normal that plays the one-suit plan from its first discard on a hand that suits it (`HandSuitsThePlan`), where the rules
+    /// pay for the plan (`planWorthMin`; else it is Normal). Above Normal by points a hand on two fresh ranges, for fewer wins
+    /// (`docs/bot-search.md`, "The chooser by the hand").
+    inline constexpr LevelProfile kLevel6Profile{.handPlan = kHandPlanOneSuit, .planByHand = true, .planWorthMin = kPlanWorthMinPermille};
 
     /// Level 7: level 6 that also discards and claims by the weights tuned by self-play (`weighted`, `docs/bot-weights.md`, "The
     /// judged run (stage 4)"; the weights that a plan's steps replace are not read while the plan is active). Above level 6 by points
@@ -337,9 +397,19 @@ namespace BECore::Mahjong {
         return profile;
     }();
 
-    /// The profile of each level 1..10, the order of strength; 8..10 are placeholders that play level 7 (nothing stronger is shown).
+    /// Level 8: level 7 that decides once per hand, at the first decision at which the plan would turn on, whether the hand plays it,
+    /// and refuses a plan that is far behind the whole hand or turns on late (`PlanDecision`, `ComputerPlans.h`). A player made in the
+    /// middle of a hand plays as level 7 to its end (`docs/bot-search.md`, "Level 8: level 7 that decides once").
+    inline constexpr LevelProfile kLevel8Profile = [] {
+        LevelProfile profile = kLevel7Profile;
+        profile.planDecideGap = kLevel8PlanDecideGap;
+        profile.planDecideFrom = kLevel8PlanDecideFrom;
+        return profile;
+    }();
+
+    /// The profile of each level 1..10, the order of strength; 9 and 10 are placeholders that play level 8 (nothing stronger is shown).
     inline constexpr const LevelProfile* kLevelProfiles[kLevelCount] = {
-        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel7Profile, &kLevel7Profile, &kLevel7Profile, &kLevel7Profile,
+        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel7Profile, &kLevel8Profile, &kLevel8Profile, &kLevel8Profile,
     };
 
     /// The profile of `level`. A value outside 1..10 gives Normal's.

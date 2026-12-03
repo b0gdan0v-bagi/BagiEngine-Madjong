@@ -152,6 +152,22 @@ namespace BECore::Mahjong::Tests {
             return keys;
         }
 
+        /// The keys the steps of the tutorial ask for (`config/MahjongTutorial.xml`: a step's `text`, the literal word of an argument with
+        /// `key`)
+        Set<String> KeysOfTheTutorial() {
+            const String xml = WithoutComments(BECore::Tests::ReadFile(GameRoot() / "config" / "MahjongTutorial.xml"));
+            Set<String> keys;
+            for (const String& key : TextValuesIn(xml)) {
+                keys.insert(key);
+            }
+            constexpr StringView kOpen = "<word value=\"";
+            for (size_t open = xml.find(kOpen.data()); open != String::npos; open = xml.find(kOpen.data(), open + 1)) {
+                const size_t begin = open + kOpen.size();
+                keys.insert(xml.substr(begin, xml.find('"', begin) - begin));
+            }
+            return keys;
+        }
+
         /// The keys code builds from an enum value: the families that are walked, not named (`wind.<Wind>`, `wind.letter.<Wind>`, `suit.<suit>`, `score.kind.<ScoreKind>`, `button.<ButtonKind>`,
         /// `hint.<ButtonKind>`).
         Set<String> KeysBuiltFromEnums() {
@@ -309,16 +325,22 @@ namespace BECore::Mahjong::Tests {
         const Set<String> scene = KeysOfTheScene();
         const Set<String> named = KeysNamedInCode();
         const Set<String> walked = KeysBuiltFromEnums();
+        const Set<String> tutorial = KeysOfTheTutorial();
         ASSERT_FALSE(scene.empty());
         ASSERT_FALSE(named.empty());
         ASSERT_FALSE(walked.empty());
+        ASSERT_GT(tutorial.size(), 2u);
 
         Set<String> inTheFile;
         for (const LanguageEntries& language : ReadShippedEntries()) {
             for (const StringEntry& entry : language.entries) {
                 inTheFile.insert(entry.key);
-                EXPECT_TRUE(scene.contains(entry.key) || named.contains(entry.key) || walked.contains(entry.key)) << language.id << ": " << entry.key << " is used by nobody";
+                EXPECT_TRUE(scene.contains(entry.key) || named.contains(entry.key) || walked.contains(entry.key) || tutorial.contains(entry.key))
+                    << language.id << ": " << entry.key << " is used by nobody";
             }
+        }
+        for (const String& key : tutorial) {
+            EXPECT_TRUE(inTheFile.contains(key)) << "the tutorial asks for the key " << key << " and the file has no text for it";
         }
         for (const String& key : walked) {
             EXPECT_TRUE(inTheFile.contains(key)) << "code builds the key " << key << " and the file has no text for it";

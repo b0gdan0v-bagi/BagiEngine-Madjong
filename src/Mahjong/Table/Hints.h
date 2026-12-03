@@ -24,9 +24,9 @@ namespace BECore::Mahjong {
         int unseen = 0;
     };
 
-    /// The tiles that would complete the viewer's hand, in tile id order, each with its `UnseenCopies`. Empty unless the concealed tiles
-    /// are `3n + 1` and the hand is waiting (`WinningTiles(view.own)`, melds counted). Independent of whose turn it is and of the
-    /// declaration.
+    /// The tiles that would complete the viewer's hand **and whose win the rules accept** (`WinningTilesReaching`: under a minimum a tile
+    /// that scores under it is no winning tile, whatever a computer profile says), in tile id order, each with its `UnseenCopies`. Empty
+    /// unless the concealed tiles are `3n + 1` and the hand is waiting, melds counted. Independent of whose turn it is.
     [[nodiscard]] Vector<WaitEntry> WaitingTiles(const TableView& view);
 
     /// `true` for the id of each tile whose discard declares the calling hand: the `Discard` actions of `view.legal` with

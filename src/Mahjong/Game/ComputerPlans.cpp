@@ -1,6 +1,7 @@
 #include "ComputerPlans.h"
 
 #include <EASTL/algorithm.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -184,6 +185,9 @@ namespace BECore::Mahjong {
         if (!IsReachable(view.own.melds, profile.handPlan) || (profile.planByHand && !HandSuitsThePlan(view))) {
             return kHandPlanSpeed;
         }
+        if (profile.planLeaveFrom > 0 && view.own.discardCount >= profile.planLeaveFrom && PlanShantenOfView(view) > profile.planLeaveAbove) {
+            return kHandPlanSpeed;
+        }
         return profile.handPlan;
     }
 
@@ -210,7 +214,33 @@ namespace BECore::Mahjong {
         return count.honours >= kPlanHandHonours || count.longestSuit + count.honours >= kPlanHandSuitAndHonours;
     }
 
-    TileSuit PlanTargetSuit(const TableView& view) {
+    bool DealtHandSuitsThePlan(const TableView& view) noexcept {
+        const SuitHonourCount count = CountSuitsAndHonours(view.own.concealed, view.own.melds);
+        if (count.honours >= kDealtPlanHonours || count.longestSuit >= kDealtPlanLongestSuit || count.longestSuit + count.honours >= kDealtPlanSuitAndHonours) {
+            return true;
+        }
+        const ValueTiles values = ValueTilesOf(view);
+        const TileCounts counts = CountTiles(view.own.concealed);
+        for (uint8_t id = 0; id < kKindCount; ++id) {
+            if (counts[id] >= 2 && values.Contains(Tile{id})) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool HandPlanMemory::Observe(const TableView& view) noexcept {
+        if (_state == State::Unread) {
+            if (view.own.discardCount == 0 && view.own.melds.empty()) {
+                _state = DealtHandSuitsThePlan(view) ? State::RememberedYes : State::RememberedNo;
+            } else {
+                _state = State::Late;
+            }
+        }
+        return _state == State::RememberedYes;
+    }
+
+    TileSuit PlanTargetSuit(const TableView& view) noexcept {
         const TileSuit melded = MeldSuit(view.own.melds);
         if (melded != TileSuit::None) {
             return melded;
@@ -229,6 +259,38 @@ namespace BECore::Mahjong {
             }
         }
         return best;
+    }
+
+    int PlanShantenOfView(const TableView& view) noexcept {
+        return PlanShanten(CountTiles(view.own.concealed), MeldCountOf(view), AimOf(view, kHandPlanOneSuit));
+    }
+
+    int PlanLagOfView(const TableView& view) noexcept {
+        return PlanShantenOfView(view) - Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
+    }
+
+    bool PlanDecision::Observe(const TableView& view, const LevelProfile& profile) noexcept {
+        if (!_asked) {
+            _asked = true;
+            if (view.own.discardCount > 0 || !view.own.melds.empty()) {
+                _state = State::Late;
+            }
+        }
+        if (_state == State::Unread && ActiveHandPlan(view, profile) != kHandPlanSpeed) {
+            const bool tooFar = profile.planDecideGap > 0 && PlanLagOfView(view) >= profile.planDecideGap;
+            const bool tooLate = profile.planDecideFrom > 0 && view.own.discardCount >= profile.planDecideFrom;
+            _state = tooFar || tooLate ? State::Refused : State::Plays;
+        }
+        return _state == State::Refused;
+    }
+
+    bool PlanWorthGate::Pays(const RuleSet& rules, int minPermille) {
+        if (!_rules.has_value() || _minPermille != minPermille || !(*_rules == rules)) {
+            _rules = rules;
+            _minPermille = minPermille;
+            _pays = OneSuitPaysAtLeast(rules, minPermille);
+        }
+        return _pays;
     }
 
     int PungShanten(const TileCounts& counts, int meldCount) noexcept {

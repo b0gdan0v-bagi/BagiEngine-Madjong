@@ -63,6 +63,7 @@ namespace BECore::Mahjong::Tests {
         constexpr SmallControls kSmallControls[] = {
             {"Setup", "with Continue", "phone 780x300 @2.6"},
             {"Setup", "with Continue", "phone 780x300 @2.6 notch"},
+            {"Setup", "with Continue", "phone 915x330 @2.6"},
             {"Setup", "with Continue", "phone 915x330 @2.6 side insets"},
             {"Options", "with the rows of the upload", "phone 780x300 @2.6"},
             {"Options", "with the rows of the upload", "phone 780x300 @2.6 notch"},

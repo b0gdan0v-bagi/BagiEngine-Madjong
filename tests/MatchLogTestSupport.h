@@ -117,4 +117,144 @@ namespace BECore::Mahjong::Tests {
         WebPostResult _answer{WebPostStatus::Pending, 0};
     };
 
+    /**
+     * The store behind the page's post call, as `engine/tools/web/CLAUDE.md` ("Match logs") has it: a piece is 200 when it is the next
+     * of its match (piece 0 first) or the same bytes again, 409 when another body comes for an index it has or an index leaves a gap. It
+     * answers at once, and keeps what it stored so a test reads the file back. A test can lose the answer of one index: the piece is
+     * stored and the post fails, once.
+     */
+    class FakeMatchServer final : public IWebPoster {
+    public:
+        static constexpr int kConflict = 409;
+
+        [[nodiscard]] bool Available() const override {
+            return available;
+        }
+
+        std::expected<WebPostId, String> Start(StringView path, StringView body) override {
+            posts.push_back({String(path.data(), path.size()), String(body.data(), body.size())});
+            _pending = static_cast<WebPostId>(posts.size());
+            _answer = Decide(path, body);
+            return _pending;
+        }
+
+        WebPostResult Poll(WebPostId id) override {
+            EXPECT_EQ(id, _pending) << "only the last post is waited for";
+            return _answer;
+        }
+
+        /// The next post of piece @p index is stored, and its answer is lost (`Failed`), once.
+        void LoseAnswerOf(uint32_t index) {
+            _lost = index;
+        }
+
+        /// The file the store holds for @p matchId: its pieces in order, put together; empty when it has none.
+        [[nodiscard]] String Assembled(StringView matchId) const {
+            String all;
+            if (const Stored* match = Find(matchId)) {
+                for (const String& piece : match->pieces) {
+                    all.append(piece.data(), piece.size());
+                }
+            }
+            return all;
+        }
+
+        [[nodiscard]] size_t PieceCount(StringView matchId) const {
+            const Stored* match = Find(matchId);
+            return match != nullptr ? match->pieces.size() : 0;
+        }
+
+        [[nodiscard]] size_t MatchCount() const {
+            return _matches.size();
+        }
+
+        /// How many of the posts were refused with 409
+        [[nodiscard]] size_t Conflicts() const {
+            return _conflicts;
+        }
+
+        struct Post {
+            String path;
+            String body;
+        };
+
+        bool available = true;
+        Vector<Post> posts;
+
+    private:
+        struct Stored {
+            String id;
+            Vector<String> pieces;
+        };
+
+        static constexpr StringView kRoute = "/matches/";
+
+        [[nodiscard]] const Stored* Find(StringView matchId) const {
+            for (const Stored& match : _matches) {
+                if (StringView(match.id) == matchId) {
+                    return &match;
+                }
+            }
+            return nullptr;
+        }
+
+        WebPostResult Refuse(int status) {
+            if (status == kConflict) {
+                ++_conflicts;
+            }
+            return {WebPostStatus::Done, status};
+        }
+
+        WebPostResult Decide(StringView path, StringView body) {
+            constexpr int kBadRequest = 400;
+            if (path.substr(0, kRoute.size()) != kRoute) {
+                return Refuse(kBadRequest);
+            }
+            const StringView rest = path.substr(kRoute.size());
+            const size_t slash = rest.find('/');
+            if (slash == StringView::npos || !IsValidMatchId(rest.substr(0, slash)) || slash + 1 >= rest.size()) {
+                return Refuse(kBadRequest);
+            }
+            const StringView id = rest.substr(0, slash);
+            size_t index = 0;
+            for (const char digit : rest.substr(slash + 1)) {
+                if (digit < '0' || digit > '9') {
+                    return Refuse(kBadRequest);
+                }
+                index = index * 10 + static_cast<size_t>(digit - '0');
+            }
+            Stored* match = nullptr;
+            for (Stored& stored : _matches) {
+                if (StringView(stored.id) == id) {
+                    match = &stored;
+                }
+            }
+            if (match == nullptr) {
+                if (index != 0) {
+                    return Refuse(kConflict);
+                }
+                _matches.push_back({String(id.data(), id.size()), {}});
+                match = &_matches.back();
+            }
+            if (index < match->pieces.size()) {
+                return StringView(match->pieces[index]) == body ? WebPostResult{WebPostStatus::Done, kStatusOk} : Refuse(kConflict);
+            }
+            if (index > match->pieces.size()) {
+                return Refuse(kConflict);
+            }
+            match->pieces.push_back(String(body.data(), body.size()));
+            if (_lost && *_lost == index) {
+                _lost.reset();
+                return {WebPostStatus::Failed, 0};
+            }
+            return {WebPostStatus::Done, kStatusOk};
+        }
+
+        Vector<Stored> _matches;
+        Optional<uint32_t> _lost;
+        size_t _conflicts = 0;
+        WebPostId _pending = 0;
+        WebPostResult _answer{WebPostStatus::Pending, 0};
+    };
+
 }  // namespace BECore::Mahjong::Tests

@@ -13,6 +13,7 @@
 #include <Games/GameText.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <Mahjong/Online/OnlineWords.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <Mahjong/Table/ActionButtons.h>
@@ -800,12 +801,53 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OnScreen("HandOver", "WinnerRow1"));
     }
 
+    TEST_F(MahjongOnlineTableSceneTest, TheScoreTableOfARoomOfAFanPresetIsInFanFromTheRoomsOwnRules) {
+        // West wins on East's 5p with a pung of red dragons: 3 fan, the minimum of the preset. The local game plays the classic, so
+        // only the room's settings tell the screen that the numbers are fan.
+        ASSERT_NO_FATAL_FAILURE(StartRoom(kShortMatchHands, 3, false, "hong-kong"_intern));
+        const MahjongSettings settings = HongKongSettings();
+        FixedWallSpec spec = QuietSpec();
+        spec.hands[kSeat2] = "5p 5p Rd Rd Rd 4m 5m 6m 7s 8s 9s 2m 2m";
+        spec.live = "5p 9m";
+        HandModel won;
+        ASSERT_TRUE(won.Begin(settings, MakeFixedWall(spec, settings.flowers), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        ASSERT_TRUE(won.Discard(kSeat0, T("5p")).has_value());
+        ASSERT_TRUE(won.Claim(kSeat2, ClaimKind::Mahjong).has_value());
+        while (!won.PendingClaimSeats().empty()) {
+            ASSERT_TRUE(won.Pass(won.PendingClaimSeats()[0]).has_value());
+        }
+        ASSERT_TRUE(won.Result().has_value());
+        const HandSettlement truth = SettleHand(won);
+        ASSERT_EQ(truth.winner, kSeat2);
+        ASSERT_EQ(truth.breakdowns[kSeat2].doubles, 3);
+
+        ASSERT_NE(_world.Game(), nullptr);
+        _world.Game()->GetMatch().Hand() = won;
+        _world.Game()->AnnounceChange();
+        const uint64_t version = _world.Game()->GetStateVersion();
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Stage() == OnlineStage::Game && Table().version == version; }));
+        Frame();
+        Frame();
+        ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
+        ASSERT_TRUE(_game->GetSettings().rulesName.Empty()) << "the local game plays the classic";
+        const Match& match = _game->GetMatch();
+        SeatScores totals = match.Scores();
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            totals[seat] += truth.deltas[seat];
+        }
+        const ScoreTable expected = FormatScoreTable(CoreManager::GetUIStrings(), truth, *won.Result(), totals, SeatWho(_game->GetSession()), &match.Hand().GetHand(kSeat2), match.GetSettings());
+        EXPECT_EQ(Var("handOverSummary"), expected.summary);
+        EXPECT_EQ(Var("handOverSummary"), Format("Winning tile 5 Dots: 3 fan = {} points", truth.scores[kSeat2]));
+        EXPECT_EQ(Var("handOverCell2_2"), Format("{}", truth.scores[kSeat2]));
+        EXPECT_EQ(Var("handOverCell0_2"), "-");
+    }
+
     TEST_F(MahjongOnlineTableSceneTest, TheScoreTableOfARoomNamesTheRoomsRulesAndNotThoseOfTheLocalGame) {
         ASSERT_NO_FATAL_FAILURE(StartRoom(kShortMatchHands, 3, false, "no-calling"_intern));
         ASSERT_TRUE(_game->GetSettings().rulesName.Empty()) << "the local game plays the classic";
         ASSERT_TRUE(PlayToHandOver());
         Frame();
-        EXPECT_EQ(Text("HandOver", "HandRules"), "Rules: no-calling");
+        EXPECT_EQ(Text("HandOver", "HandRules"), "Rules: No calling");
     }
 
     // ----- a room played through the scene -----

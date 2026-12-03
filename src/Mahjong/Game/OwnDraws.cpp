@@ -537,7 +537,7 @@ namespace BECore::Mahjong {
             return {};
         }
         // The order of the ties: the most unseen winning copies, the lowest `KeepValue`, the lowest tile id.
-        Vector<WaitingDiscard> waiting = WaitingDiscards(view, true);
+        Vector<WaitingDiscard> waiting = WaitingDiscards(view, true, false, model.waitsReachMinimum);
         eastl::sort(waiting.begin(), waiting.end(), [](const WaitingDiscard& a, const WaitingDiscard& b) {
             if (a.copies != b.copies) {
                 return a.copies > b.copies;

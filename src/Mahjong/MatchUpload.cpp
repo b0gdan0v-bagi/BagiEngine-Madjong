@@ -4,15 +4,45 @@
 
 namespace BECore::Mahjong {
 
+    namespace {
+
+        /// The echo of a replay: every event it emits goes to `target`.
+        class CallbackSink final : public IMatchLogSink {
+        public:
+            explicit CallbackSink(FunctionRef<void(const MatchLogEvent&)> target) : _target(target) {}
+
+            void OnEvent(const MatchLogEvent& event) override {
+                _target(event);
+            }
+
+        private:
+            FunctionRef<void(const MatchLogEvent&)> _target;
+        };
+
+    }  // namespace
+
+    bool IsValidMatchId(StringView id) {
+        return id.size() == kMatchIdLength && std::all_of(id.begin(), id.end(), [](char digit) { return (digit >= '0' && digit <= '9') || (digit >= 'a' && digit <= 'f'); });
+    }
+
     void MatchUploader::OnEvent(const MatchLogEvent& event) {
         if (_next != nullptr) {
             _next->OnEvent(event);
         }
+        Record(event);
+    }
+
+    void MatchUploader::Record(const MatchLogEvent& event) {
         if (event.kind == MatchLogKind::Start) {
             if (_recording) {
                 Cut(UploadPieceEnd::Abandoned);
             }
-            if (CanRecord()) {
+            if (_resumeId != nullptr) {
+                _matchId = *_resumeId;
+                _recording = true;
+                _index = 0;
+                _buffer.clear();
+            } else if (CanRecord()) {
                 _matchId = _idSource();
                 _recording = !_matchId.empty();
                 _index = 0;
@@ -52,6 +82,33 @@ namespace BECore::Mahjong {
         }
     }
 
+    bool MatchUploader::ResumeMatch(StringView matchId, const Vector<MatchLogEvent>& events) {
+        if (!IsValidMatchId(matchId) || _consent != UploadConsent::Granted || _sink == nullptr || !_idSource || _recording || events.empty() || events.front().kind != MatchLogKind::Start) {
+            return false;
+        }
+        const size_t starts = static_cast<size_t>(std::count_if(events.begin(), events.end(), [](const MatchLogEvent& event) { return event.kind == MatchLogKind::Start; }));
+        if (starts != 1) {
+            return false;
+        }
+        const String id(matchId.data(), matchId.size());
+        Vector<UploadPiece> held;
+        _resumeId = &id;
+        _held = &held;
+        Match scratch;
+        CallbackSink echo([this](const MatchLogEvent& event) { Record(event); });
+        const bool replayed = ReplayMatchLog(events, scratch, &echo).has_value();
+        _resumeId = nullptr;
+        _held = nullptr;
+        if (!replayed || !_recording) {
+            Drop();
+            return false;
+        }
+        for (const UploadPiece& piece : held) {
+            _sink->Send(piece);
+        }
+        return true;
+    }
+
     void MatchUploader::Abandon() {
         if (_recording) {
             Cut(UploadPieceEnd::Abandoned);
@@ -64,6 +121,7 @@ namespace BECore::Mahjong {
 
     void MatchUploader::Drop() {
         _recording = false;
+        _matchId.clear();
         _buffer.clear();
     }
 
@@ -77,8 +135,13 @@ namespace BECore::Mahjong {
         _buffer.clear();
         if (end != UploadPieceEnd::Open) {
             _recording = false;
+            _matchId.clear();
         }
-        _sink->Send(piece);
+        if (_held != nullptr) {
+            _held->push_back(std::move(piece));
+        } else {
+            _sink->Send(piece);
+        }
     }
 
     std::expected<String, String> AssemblePieces(const Vector<UploadPiece>& pieces) {

@@ -2,9 +2,11 @@
 
 #include <BECore/Reflection/TypeTraits.h>
 #include <BECore/Save/SaveGame.h>
+#include <BECore/Tutorial/TutorialProgress.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/Coach.h>
+#include <Mahjong/Table/SoundLevel.h>
 #include <RoomClient/RoomClient.h>
 
 namespace BECore::Mahjong {
@@ -27,20 +29,26 @@ namespace BECore::Mahjong {
     inline constexpr StringView kPrefsSlot = "settings";
     inline constexpr StringView kPrefsLiveSlot = "settings-live";
     inline constexpr StringView kOnlineSlot = "online";
+    inline constexpr StringView kTutorialSlot = "tutorial";
 
     /// A sanity cap on what is parsed, far above a 16-hand match
     inline constexpr size_t kMaxSavedEvents = 50000;
 
     /**
      * @brief The match in progress as the text of `MatchSaveText`: a log, not the table (`src/Mahjong/Save/CLAUDE.md`, "What is stored").
+     *
+     * `uploadId` is the id the match has in the tester upload at the time of the write, so a match continued after a reload goes on under
+     * it; empty when the match is not uploaded and in a file of a build before the field (a new field needs no version). The reader of
+     * the slot does not check it: the game does (`IsValidMatchId`).
      */
     struct MahjongMatchSave {
         BE_CLASS(MahjongMatchSave)
 
         BE_REFLECT_FIELD String log;
+        BE_REFLECT_FIELD String uploadId;
 
         bool operator==(const MahjongMatchSave& other) const {
-            return log == other.log;
+            return log == other.log && uploadId == other.uploadId;
         }
     };
 
@@ -73,10 +81,14 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD String speed = "normal";
         /// An id of `config/UIThemes.xml`; a file without it holds the default. An id the table lacks is left to the game, like `language`
         BE_REFLECT_FIELD String theme = "classic";
+        /// The name of a rule preset (`Rules/RulePresets.h`); a file without it holds the classic. A name this build lacks is left to the game
+        BE_REFLECT_FIELD String rules = "classic";
+        /// `SoundLevelText`; a file without it holds the default
+        BE_REFLECT_FIELD String sound = "full";
 
         bool operator==(const MahjongPrefsSave& other) const {
             return language == other.language && hintsOn == other.hintsOn && coach == other.coach && seats == other.seats && hands == other.hands && level == other.level && levels == other.levels &&
-                   speed == other.speed && theme == other.theme;
+                   speed == other.speed && theme == other.theme && rules == other.rules && sound == other.sound;
         }
     };
 
@@ -99,6 +111,13 @@ namespace BECore::Mahjong {
         }
     };
 
+    /// What the player has done in the tutorials (`config/MahjongTutorial.xml`). A slot of its own: the prefs are compared every frame.
+    struct MahjongTutorialSave {
+        BE_CLASS(MahjongTutorialSave)
+
+        BE_REFLECT_FIELD TutorialProgress progress;
+    };
+
     /// `MahjongOnlineSave`, checked: an empty name and an invalid session mean none.
     struct OnlineValues {
         String name;
@@ -115,6 +134,9 @@ namespace BECore::Mahjong {
         AnimationSpeed speed = kDefaultAnimationSpeed;
         /// Not checked against the table of themes: that is the game's
         String theme = String(kDefaultTheme);
+        /// Not checked against the shipped presets: that is the game's too
+        String rules = String(kClassicRulesName);
+        SoundLevel sound = kDefaultSoundLevel;
     };
 
     /**
@@ -134,10 +156,10 @@ namespace BECore::Mahjong {
 
     /// `coach` implies `hintsOn`.
     [[nodiscard]] MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, const SeatLevels& levels, AnimationSpeed speed = kDefaultAnimationSpeed,
-                                             bool coach = false, StringView theme = kDefaultTheme);
+                                             bool coach = false, StringView theme = kDefaultTheme, StringView rules = kClassicRulesName, SoundLevel sound = kDefaultSoundLevel);
     /// A table of one level.
     [[nodiscard]] MahjongPrefsSave MakePrefs(StringView language, bool hintsOn, const SeatSetup& seats, int handsPerMatch, ComputerLevel level, AnimationSpeed speed = kDefaultAnimationSpeed,
-                                             bool coach = false, StringView theme = kDefaultTheme);
+                                             bool coach = false, StringView theme = kDefaultTheme, StringView rules = kClassicRulesName, SoundLevel sound = kDefaultSoundLevel);
 
     /// The choices of a prefs state (`coach` wins over `hintsOn`), or the first thing wrong; `level` is not read when `levels` is there.
     [[nodiscard]] std::expected<PrefsValues, String> ReadPrefs(const MahjongPrefsSave& prefs);

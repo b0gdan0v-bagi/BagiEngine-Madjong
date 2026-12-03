@@ -5,7 +5,7 @@
 namespace BECore::Mahjong {
 
     bool MahjongGame::CanPractice() const {
-        return !_onlineTable && !_setupOpen && !_onlineOpen;
+        return !_onlineTable && !_setupOpen && !_onlineOpen && !_tutorial.IsOpen();
     }
 
     bool MahjongGame::OpenPractice() {

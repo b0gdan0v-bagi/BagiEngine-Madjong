@@ -61,7 +61,7 @@ Each gtest executable runs as shards `<exe>.Shard<k>`; `MahjongTests` tests what
 
 One case, from `build/<p>` (test data paths are relative): `bin/MahjongTests --gtest_filter=Suite.Case` (or `bin/MahjongToolsTests`; the one without the case passes empty). A leak between cases: `bin/<exe> --gtest_shuffle --gtest_repeat=3` (slow in Debug: background).
 
-`BagiMahjongControlSmoke` (`tests/control_smoke.py`) plays `BagiMahjong --headless --control`, briefly on the real clock, the rest on `--manual-clock`: a check added to the real-clock run is paid in frames (its `TIMEOUT` is already raised for parallel workers). `BagiMahjongCookVerify` runs `--cook-verify` (`config/CLAUDE.md`, "The release cook"). Neither builds the executable: build `--target BagiMahjong MahjongTests MahjongToolsTests` first (missing: skip, exit 77). By hand: `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
+`BagiMahjongControlSmoke` (`tests/control_smoke.py`) plays `BagiMahjong --headless --control`, briefly on the real clock, the rest on `--manual-clock`: a check added to the real-clock run is paid in frames (its `TIMEOUT` is already raised for parallel workers). `BagiMahjongTutorialSmoke` (`tests/tutorial_smoke.py`) plays the tutorial through the same API. `BagiMahjongCookVerify` runs `--cook-verify` (`config/CLAUDE.md`, "The release cook"). None builds the executable: build `--target BagiMahjong MahjongTests MahjongToolsTests` first (missing: skip, exit 77). By hand: `BAGI_ENGINE_DIR=engine python3 tests/control_smoke.py --exe build/macos-debug/bin/BagiMahjong`.
 
 **Sanitizers** (`engine/cmake/CLAUDE.md`, "Sanitizers and fuzzing"). `macos-asan`: ASan + UBSan; a report fails the test. By explicit name or for a QA request only; a full build of its own:
 
@@ -150,11 +150,11 @@ python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-de
 | Preset | `macos-debug` (a Debug build has the editor) |
 | Executable | `build/macos-debug/bin/BagiMahjong`, started with `BAGI_MAHJONG_SAVE_DIR=` set empty |
 | Game root | the repository root |
-| Presets | `artgen/presets/<name>.json`; none yet, so the engine's starters apply |
+| Presets | `artgen/presets/<name>.json`: sounds only (`mahjong_tile`, `mahjong_knock`, `mahjong_chime`); the engine's starters apply beside them |
 | Variants and sets | `artgen/out/` (git-ignored) |
 
 - **No image Accept in this game** (`artgen_accept` of an image, `artgen_accept_set`): show the variants and say why. `tools/make_tiles.py` generates `config/TextureLibrary.xml` whole: an added sprite fails its `--check` (and `make_icons.py --check`) and is dropped on the next run.
-- **Sounds** are accepted as `assets/artgen/<name>.wav`, but the game plays none yet (entry `mahjong-sounds`): only when the person asks.
+- **Sounds** are accepted over the game's clips, `clip: "assets/sounds/<cue>.wav"` (`src/Mahjong/Components/CLAUDE.md`, "The sound"), with a row in `THIRD_PARTY_NOTICES.md`; a name of its own under `assets/artgen/` is played by nothing.
 - `engine/tools/artgen/headless_check.py` needs `--game-root .` here.
 
 ## Format

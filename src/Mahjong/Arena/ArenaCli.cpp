@@ -5,6 +5,7 @@
 #include <Mahjong/Arena/ArenaFlags.h>
 #include <Mahjong/Arena/ArenaLogsReport.h>
 #include <Mahjong/Arena/ArenaMatrixReport.h>
+#include <Mahjong/Arena/ArenaPlanFailuresReport.h>
 #include <Mahjong/Arena/ArenaPlanStudyReport.h>
 #include <Mahjong/Arena/ArenaRuleEffectsReport.h>
 #include <Mahjong/Arena/ArenaTester.h>
@@ -30,6 +31,7 @@ namespace BECore::Mahjong::Arena {
         constexpr StringView kDifferencesOption = "--differences";
         constexpr StringView kTableStatsOption = "--table-stats";
         constexpr StringView kPlanStudyOption = "--plan-study";
+        constexpr StringView kPlanFailuresOption = "--plan-failures";
         constexpr StringView kClassesAtOption = "--classes-at";
         constexpr StringView kJsonOption = "--json";
         constexpr StringView kTraceOption = "--trace";
@@ -181,6 +183,51 @@ namespace BECore::Mahjong::Arena {
             return {};
         }
 
+        String NotWithPlanFailures(StringView option, StringView why) {
+            return Format("{} cannot be used with {}: {}", kPlanFailuresOption, option, why);
+        }
+
+        /// Why the arguments do not go with `--plan-failures`; empty when they do.
+        String PlanFailuresProblem(const ArenaFlags& flags) {
+            if (flags._time) {
+                return NotWithPlanFailures(kTimeOption, "it compares the results of the plan run and its comparator, not their time");
+            }
+            if (flags._json) {
+                return NotWithPlanFailures(kJsonOption, "the report is text only");
+            }
+            if (flags._logs.has_value()) {
+                return NotWithPlanFailures(kLogsOption, "it plays seeds, and the logs are already played");
+            }
+            if (flags._check) {
+                return NotWithPlanFailures(kCheckOption, "it prints one line per log file");
+            }
+            if (flags._differences.has_value()) {
+                return NotWithPlanFailures(kDifferencesOption, "it lists the differences of the log mode");
+            }
+            if (flags._tableStats) {
+                return NotWithPlanFailures(kTableStatsOption, "each is a report of its own");
+            }
+            if (flags._compareRules.has_value()) {
+                return NotWithPlanFailures(kCompareRulesOption, "each is a report of its own");
+            }
+            if (flags._matrix.has_value()) {
+                return NotWithPlanFailures(kMatrixOption, "each is a report of its own");
+            }
+            if (flags._planStudy) {
+                return NotWithPlanFailures(kPlanStudyOption, "each is a report of its own");
+            }
+            if (flags._classesAt.has_value()) {
+                return NotWithPlanFailures(kClassesAtOption, "the classes are those of the report");
+            }
+            return {};
+        }
+
+        PlanFailuresConfig PlanFailuresConfigOf(const ArenaArgs& parsed) {
+            PlanFailuresConfig config;
+            config.arena = parsed.config;
+            return config;
+        }
+
         PlanStudyConfig PlanStudyConfigOf(const ArenaArgs& parsed) {
             PlanStudyConfig config;
             config.arena = parsed.config;
@@ -217,6 +264,9 @@ namespace BECore::Mahjong::Arena {
 
         /// Why the config of the mode that plays the seeds cannot be played; empty when it can.
         String PlayedConfigProblem(const ArenaArgs& parsed) {
+            if (parsed.planFailures) {
+                return ValidatePlanFailuresConfig(PlanFailuresConfigOf(parsed));
+            }
             if (parsed.planStudy) {
                 return ValidatePlanStudyConfig(PlanStudyConfigOf(parsed));
             }
@@ -277,6 +327,15 @@ namespace BECore::Mahjong::Arena {
                 }
                 output.out = FormatCorpusSummary(SummariseLogs(*logs));
                 output.out.append(FormatLogAnalysis(AnalyseLogs(*logs, parsed.config.focus, parsed.config.jobs), parsed.differences));
+                return kExitOk;
+            }
+            if (parsed.planFailures) {
+                const std::expected<PlanFailuresResult, String> failures = RunPlanFailures(PlanFailuresConfigOf(parsed));
+                if (!failures.has_value()) {
+                    output.err = Format("error: {}\n", failures.error().c_str());
+                    return kExitRefusedAction;
+                }
+                output.out = FormatPlanFailuresReport(*failures);
                 return kExitOk;
             }
             if (parsed.planStudy) {
@@ -362,6 +421,12 @@ namespace BECore::Mahjong::Arena {
                       "  {classesAt}=K  with {planStudy}: the hand the classes read: 0 the dealt hand, else the seat's hand after its discard K (up to\n"
                       "                  {maxClassesAt}); above 0 every focus player is the first one apart from handPlan and planFromDiscard, and a plan\n"
                       "                  starts at K or later; default 0\n"
+                      "  {planFailures} instead of the table of players: where the plan hands of one plan player end (docs/bot-search.md, \"Where the plan\n"
+                      "                  hands end\"). {focus} is one player with a one-suit plan (a level, e.g. 7 or 6); it plays the seeds on every seat against\n"
+                      "                  {others}, once as it is and once as its comparator (the same weights, no plan) on the same wall; prints how the plan hands\n"
+                      "                  end, the state when the plan turns on, the course and the ceilings, in points a hand with intervals clustered by seed; with\n"
+                      "                  {first}, {seeds}, {rules} and {jobs} (whole seeds); not with {time}, {json}, {logs}, {check}, {differences},\n"
+                      "                  {tableStats}, {compareRules}, {matrix}, {planStudy} or {classesAt}\n"
                       "  {json}          print the report as one JSON document (the numbers of the text, more digits; the schema is in ArenaReportJson.h,\n"
                       "                  with {compareRules} in ArenaRuleEffectsReport.h, with {matrix} in ArenaMatrixReport.h) instead of the text; not with\n"
                       "                  {logs}, {check}, {differences}, {tableStats} or {time}\n"
@@ -380,10 +445,10 @@ namespace BECore::Mahjong::Arena {
                       FormatArg("rulesDefault", kClassicRulesName), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs),
                       FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption),
                       FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption),
-                      FormatArg("trace", kTraceOption), FormatArg("planStudy", kPlanStudyOption), FormatArg("classesAt", kClassesAtOption), FormatArg("maxClassesAt", kPlanFromDiscardMax),
-                      FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec), FormatArg("firstDefault", kDefaultFirstSeed),
-                      FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction),
-                      FormatArg("bad", kExitBadArguments));
+                      FormatArg("trace", kTraceOption), FormatArg("planStudy", kPlanStudyOption), FormatArg("planFailures", kPlanFailuresOption), FormatArg("classesAt", kClassesAtOption),
+                      FormatArg("maxClassesAt", kPlanFromDiscardMax), FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec),
+                      FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk),
+                      FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args) {
@@ -426,7 +491,13 @@ namespace BECore::Mahjong::Arena {
         parsed.json = flags._json;
         parsed.trace = std::move(flags._trace);
         parsed.planStudy = flags._planStudy;
+        parsed.planFailures = flags._planFailures;
         parsed.classesAt = flags._classesAt.value_or(parsed.classesAt);
+        if (parsed.planFailures) {
+            if (const String problem = PlanFailuresProblem(flags); !problem.empty()) {
+                return std::unexpected(problem);
+            }
+        }
         if (flags._classesAt.has_value() && !parsed.planStudy) {
             return std::unexpected(Format("{} needs {}", kClassesAtOption, kPlanStudyOption));
         }

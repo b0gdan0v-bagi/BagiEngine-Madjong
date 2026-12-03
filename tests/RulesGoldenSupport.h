@@ -152,6 +152,12 @@ namespace BECore::Mahjong::Tests {
         {"no-loose-tile-five-dots", ScoreKind::LooseTileFiveDots},
     }};
 
+    /// The kinds the classic table has rows for: the record knows no later one (the kinds appended after `LooseTileFiveDots` belong to
+    /// presets with a table of their own).
+    [[nodiscard]] inline bool IsClassicKind(ScoreKind kind) {
+        return kind <= ScoreKind::LooseTileFiveDots;
+    }
+
     [[nodiscard]] inline bool IsGoldenLimitKind(ScoreKind kind) {
         return eastl::any_of(kGoldenOneLimitOff.begin(), kGoldenOneLimitOff.end(), [kind](const GoldenLimitSet& limit) { return limit.off == kind; });
     }
