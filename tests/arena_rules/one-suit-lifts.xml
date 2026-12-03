@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A measurement fixture, not a product choice: it ships nowhere and is read only as `--rules=` / `--matrix=...,tests/arena_rules/one-suit-lifts.xml`.
+     The classic under a minimum score of 40. The typical hand of `OneSuitPayoffsOf` scores 50 with the one-suit line and 30
+     without it, so the line is what lifts it to the minimum, as it does under `hong-kong`, but on a table of another scale:
+     a second table on which a question about that lift answers yes (`docs/rule-effects.md`, "Level 8 below level 7 under
+     `hong-kong`"). -->
+<rules name="one-suit-lifts" base="classic">
+  <play minimumScore="40" />
+</rules>
