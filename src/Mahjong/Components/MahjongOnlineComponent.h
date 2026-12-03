@@ -36,7 +36,8 @@ namespace BECore::Mahjong {
      *        feeds the other. Every callback runs on the main thread (scene and clipboard events). The panel as a whole: `src/Mahjong/Online/CLAUDE.md`, "The screens".
      *
      * **Frame.** Every `SceneUpdateEvent` of the active game, whether or not the panel is open, calls `OnlineClient::Update()`, `MahjongGame::SyncOnlineTable()`
-     * (which closes the panel when the room's table goes live) and `OnlineScreens::Sync`, so a room is kept alive and a reconnect runs behind the table.
+     * (which closes the panel when the room's table goes live) and `OnlineScreens::Sync`, so a room is kept alive and a reconnect runs behind the table. While the
+     * own turn time is counted down it also asks the loop for a frame at the next second to show (`OnlineTurnClock::NextChange`).
      *
      * **Open.** `MahjongGame::IsOnlineOpen()` owns the state; this component opens and closes the pages after it. `OnlineClose` hides the panel and leaves the room as it
      * is. `Online` is hidden while `OnlineEntry` is up: the second has a dim of its own.

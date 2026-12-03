@@ -483,6 +483,9 @@
         <string key="online.waitHost.hintsAllowed" text="Waiting for the host. Hints and the coach are allowed"/>
         <string key="online.waitHost.hintsOff" text="Waiting for the host. Hints and the coach are off"/>
         <string key="online.table.ready" text="Ready for the next hand: {n} of {total}"/>
+        <string key="online.table.readyAnd" text="{ready}. {text}"/>
+        <string key="online.table.timeLeft" text="Your time: {n} s"/>
+        <string key="online.table.computerMoved" text="Time ran out: the computer moved for you"/>
         <string key="online.table.hintsAllowed" text="Hints are allowed in this room"/>
         <string key="online.table.hintsAllowedOff" text="Hints are allowed here: turn them on in Options"/>
         <string key="online.table.hintsOff" text="Hints are not allowed in this room"/>
@@ -995,6 +998,9 @@
         <string key="online.waitHost.hintsAllowed" text="Ждём хозяина комнаты. Советы и тренер разрешены"/>
         <string key="online.waitHost.hintsOff" text="Ждём хозяина комнаты. Советы и тренер запрещены"/>
         <string key="online.table.ready" text="Готовы к следующей раздаче: {n} из {total}"/>
+        <string key="online.table.readyAnd" text="{ready}. {text}"/>
+        <string key="online.table.timeLeft" text="Ваше время: {n} с"/>
+        <string key="online.table.computerMoved" text="Время вышло: за вас сходил компьютер"/>
         <string key="online.table.hintsAllowed" text="В комнате разрешены подсказки"/>
         <string key="online.table.hintsAllowedOff" text="Подсказки разрешены: включите их в настройках"/>
         <string key="online.table.hintsOff" text="В комнате подсказки запрещены"/>

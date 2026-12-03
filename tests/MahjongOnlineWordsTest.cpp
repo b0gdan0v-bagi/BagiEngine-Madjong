@@ -33,6 +33,12 @@ namespace BECore::Mahjong::Tests {
             if (key == kOnlineLobbyTurnLimitKey.data()) {
                 return {"n", "text"};
             }
+            if (key == kOnlineTimeLeftKey.data()) {
+                return {"n"};
+            }
+            if (key == kOnlineReadyAndKey.data()) {
+                return {"ready", "text"};
+            }
             return {};
         }
 

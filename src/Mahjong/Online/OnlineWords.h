@@ -102,6 +102,12 @@ namespace BECore::Mahjong {
     /// The same with the room's turn time before it: `{n}` the seconds, `{text}` the line as it reads without.
     inline constexpr StringView kOnlineLobbyTurnLimitKey = "online.lobby.turnLimit";
 
+    /// The own turn time at the table of a limited room: `{n}` the seconds left.
+    inline constexpr StringView kOnlineTimeLeftKey = "online.table.timeLeft";
+    inline constexpr StringView kOnlineComputerMovedKey = "online.table.computerMoved";
+    /// The ready check's count and one of the two lines above in the one row of the end screen: `{ready}` and `{text}`.
+    inline constexpr StringView kOnlineReadyAndKey = "online.table.readyAnd";
+
     inline constexpr StringView kOnlineCopyKey = "online.copy";
     inline constexpr StringView kOnlineCopiedKey = "online.copied";
     inline constexpr StringView kOnlineCopyFailedKey = "online.copyFailed";
@@ -113,27 +119,10 @@ namespace BECore::Mahjong {
 
     /// Every fixed key above; a fixed key added above is added here: `MahjongOnlineWords` fails by name when it is not.
     inline constexpr StringView kFixedOnlineKeys[] = {
-        kOnlineUnknownKey,
-        kOnlineViewFormatKey,
-        kOnlineBadViewKey,
-        kOnlineRulesKey,
-        kOnlineConnectingKey,
-        kOnlineReconnectingKey,
-        kOnlineBrowsingKey,
-        kOnlineNoRoomsKey,
-        kOnlineLobbyHintsAllowedKey,
-        kOnlineWaitHostKey,
-        kOnlineWaitHostHintsAllowedKey,
-        kOnlineWaitHostHintsOffKey,
-        kOnlineLobbyHintsOffKey,
-        kOnlineLobbyRulesKey,
-        kOnlineLobbyTurnLimitKey,
-        kOnlineCopyKey,
-        kOnlineCopiedKey,
-        kOnlineCopyFailedKey,
-        kOnlinePasteKey,
-        kOnlinePasteNotCodeKey,
-        kOnlinePasteEmptyKey,
+        kOnlineUnknownKey,       kOnlineViewFormatKey, kOnlineBadViewKey,           kOnlineRulesKey,    kOnlineConnectingKey,           kOnlineReconnectingKey,
+        kOnlineBrowsingKey,      kOnlineNoRoomsKey,    kOnlineLobbyHintsAllowedKey, kOnlineWaitHostKey, kOnlineWaitHostHintsAllowedKey, kOnlineWaitHostHintsOffKey,
+        kOnlineLobbyHintsOffKey, kOnlineLobbyRulesKey, kOnlineLobbyTurnLimitKey,    kOnlineTimeLeftKey, kOnlineComputerMovedKey,        kOnlineReadyAndKey,
+        kOnlineCopyKey,          kOnlineCopiedKey,     kOnlineCopyFailedKey,        kOnlinePasteKey,    kOnlinePasteNotCodeKey,         kOnlinePasteEmptyKey,
         kOnlinePasteRefusedKey,
     };
 

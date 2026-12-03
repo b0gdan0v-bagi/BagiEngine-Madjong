@@ -3,6 +3,7 @@
 #include <BECore/Clipboard/Clipboard.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Scene/Scene.h>
+#include <BECore/Time/FrameDemand.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
@@ -270,6 +271,9 @@ namespace BECore::Mahjong {
         }
         OnlineClient& client = game->GetOnline();
         client.Update();
+        if (const Optional<RoomTime> next = client.TurnClock().NextChange()) {
+            CoreManager::GetFrameDemand().WakeAt(*next);  // the loop forgets it with each frame
+        }
         game->SyncOnlineTable();  // before Follow: a table that goes live closes the panel
         Follow(*game);
         _screens.Sync(client);

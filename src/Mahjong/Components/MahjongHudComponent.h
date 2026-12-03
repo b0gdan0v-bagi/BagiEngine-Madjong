@@ -92,7 +92,9 @@ namespace BECore::Mahjong {
      * **A room** (`MahjongGame::IsOnlineTable()`): the plates and sentences name the players (`SeatWho`); `newGameWord`, the caption of
      * `NewGame` in `HudMenu` and `MatchOver`, is `hud.leaveRoom` and `MahjongNewGame` leaves the room (`OnlineClient::Leave`, once);
      * `MahjongNextHand` sends the server's `next_hand` (`OnlineClient::Act`) and the button is disabled while none is listed; `handOverCoach`
-     * says how many have read the plate; `lastMove` is the lost connection or the client's own word while there is one.
+     * says how many have read the plate; `lastMove` is the first there is of the lost connection, the countdown of the own turn time, the
+     * client's own word and the word that a computer moved for this player (`OnlineClient::TurnClock()`), else the last move. The countdown
+     * and that word show there while a hand is played, and beside the count in `handOverCoach`. Nothing says another seat's time.
      *
      * **The rules screen.** The page number is this component's (`CurrentRulesPage()`, 0 when the screen opens); `MahjongRulesNext` /
      * `MahjongRulesBack` turn the pages (clamped) and the three rules actions are ignored while the screen is not open. The pages are those
@@ -187,10 +189,13 @@ namespace BECore::Mahjong {
         void PublishNumbers(const MahjongGame* game);
         /// Sets `newGameWord`, the caption of the HUD button and of the standings' button: "New game", in a room "Leave room".
         void PublishNewGameWord(const MahjongGame* game);
-        /// What the line under the discards says in a room instead of the last move: the lost connection, else the client's latest word while the table has not moved; empty if neither.
+        /// What the line under the discards says in a room instead of the last move: the lost connection, else the countdown of a hand being
+        /// played, else the client's latest word while the table has not moved, else that a computer moved in the hand being played; empty if none.
         String RoomLine(const MahjongGame& game, const UIStrings& strings);
         /// "Ready for the next hand: 2 of 4"; empty while nobody has sent `next_hand`.
         static String ReadyText(const UIStrings& strings, const OnlineTable& table);
+        /// The tally row of a room: `ReadyText` and the countdown of the own turn time, else the word that a computer moved.
+        static String RoomTallyText(const UIStrings& strings, const OnlineClient& client);
         /// The client is in the game and the server lists `next_hand` for it now.
         static bool CanSendNextHand(const OnlineClient& client);
         /// Disables (or enables) the button `NextHand`: in a room after the own `next_hand`, while the link is down.
@@ -223,6 +228,10 @@ namespace BECore::Mahjong {
         void PublishThemeChoice(const MahjongGame& game) const;
         void PublishEndScreens(const MahjongGame* game);
         void PublishHandOver(const MahjongGame& game);
+        /// The tally row of a room's score table, under a key of its own: a second of the countdown must not rebuild the table.
+        void PublishRoomTally(const MahjongGame& game);
+        /// `handOverCoach` and its row, which shows while there is a text.
+        void PublishTallyRow(const String& tally);
         void PublishWinningTiles(const Vector<Tile>& tiles);
         void PublishMatchOver(const MahjongGame& game);
         /// @p buttons: whether `HandOverAction` is up with the plate.
@@ -251,6 +260,7 @@ namespace BECore::Mahjong {
         const TableSession* _numbersOf = nullptr;  // the session (the local one or a room's display copy) and the version the variables show
         uint64_t _numbersVersion = 0;
         uint64_t _numbersStrings = 0;  // the version of the string table the variables are worded in
+        uint64_t _numbersClock = 0;    // the version of the room's turn clock the move line shows; 0 outside a room
         bool _numbersPublished = false;
         HudFacts _facts;             // the level `view` of `_context`
         uint64_t _factsVersion = 0;  // grows whenever `_facts` changes: `TableSession::Version()` is a value, not a counter to point at
@@ -270,6 +280,11 @@ namespace BECore::Mahjong {
         uint64_t _endScreenStrings = 0;
         bool _endScreenCoach = false;  // the mode the tally line was published for
         bool _endScreenPublished = false;
+        const TableSession* _roomTallyOf = nullptr;  // the display session and the versions the tally row of a room shows
+        uint64_t _roomTallyVersion = 0;
+        uint64_t _roomTallyStrings = 0;
+        uint64_t _roomTallyClock = 0;
+        bool _roomTallyPublished = false;
         int _rulesPage = 0;  // the page the rules show; 0 whenever they are closed
         bool _rulesShown = false;
         int _rulesPublishedPage = -1;  // the page, the language and the rules the elements show
