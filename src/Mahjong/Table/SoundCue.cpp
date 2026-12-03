@@ -10,16 +10,17 @@ namespace BECore::Mahjong {
             float volume;
         };
 
-        // Indexed by `SoundCue`; a clip that sits louder or softer than its neighbours is trimmed here, not in the file
+        // Indexed by `SoundCue`; a clip that sits louder or softer than its neighbours is trimmed here, not in the file. Every clip peaks at -3 dBFS, and half of that is
+        // already loud beside the quiet of a table (the owner's ear)
         constexpr Array<CueEntry, 8> kCues{{
-            {"assets/sounds/draw.wav", AudioBus::Sfx, 0.5f},
-            {"assets/sounds/discard.wav", AudioBus::Sfx, 0.9f},
-            {"assets/sounds/chow.wav", AudioBus::Sfx, 1.0f},
-            {"assets/sounds/pung.wav", AudioBus::Sfx, 1.0f},
-            {"assets/sounds/kong.wav", AudioBus::Sfx, 1.0f},
-            {"assets/sounds/win.wav", AudioBus::Sfx, 1.0f},
-            {"assets/sounds/drawn_hand.wav", AudioBus::Sfx, 0.9f},
-            {"assets/sounds/click.wav", AudioBus::Ui, 0.5f},
+            {"assets/sounds/draw.wav", AudioBus::Sfx, 0.25f},
+            {"assets/sounds/discard.wav", AudioBus::Sfx, 0.45f},
+            {"assets/sounds/chow.wav", AudioBus::Sfx, 0.5f},
+            {"assets/sounds/pung.wav", AudioBus::Sfx, 0.5f},
+            {"assets/sounds/kong.wav", AudioBus::Sfx, 0.5f},
+            {"assets/sounds/win.wav", AudioBus::Sfx, 0.5f},
+            {"assets/sounds/drawn_hand.wav", AudioBus::Sfx, 0.4f},
+            {"assets/sounds/click.wav", AudioBus::Ui, 0.2f},
         }};
         static_assert(kCues.size() == EnumUtils<SoundCue>::Count(), "a cue needs its row");
 

@@ -1,0 +1,8 @@
+{
+  "preset": 1,
+  "title": "Mahjong cue: a short chime",
+  "workflow": "sao_sfx",
+  "prompt": "{subject}, clean short game interface sound, pleasant, warm, close dry recording, single isolated sound",
+  "negative": "voice, speech, drum kit, hiss, noise, distortion, electric guitar, crowd, applause, ambience, long melody",
+  "params": {"duration": 2.5, "steps": 60, "cfg": 6.0}
+}

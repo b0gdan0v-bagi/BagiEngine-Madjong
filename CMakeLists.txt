@@ -101,6 +101,10 @@ be_add_game_executable(BagiMahjong
     GAME_ROOT ${CMAKE_CURRENT_SOURCE_DIR}
     MODULES MahjongModule
 )
+if(ENGINE_TARGET_WEB)
+    # The provenance of a generated clip names paths of the machine it was made on: it stays out of the page's content package
+    target_link_options(BagiMahjong PRIVATE "SHELL:--exclude-file \"*.artgen.json\"")
+endif()
 
 # The command-line tools: plain programs with no window, no runtime and no content package. The rules are plain C++ in MahjongModule,
 # the arena and the analyzer in MahjongToolsModule above; a program needs the engine core (BECoreModule) and nothing else.
