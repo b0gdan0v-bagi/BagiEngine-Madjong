@@ -4,6 +4,7 @@
 #include <Mahjong/Online/OnlineTable.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
+#include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongOnlineTestSupport.h>
 
@@ -96,7 +97,33 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    class MahjongOnlineHostRulesTest : public MahjongOnlineTableTestBase {};
+    class MahjongOnlineHostRulesTest : public MahjongOnlineTableTestBase {
+    protected:
+        /// `Setup` over a match whose settings have @p preset, then the online panel opened by its button.
+        void OpenPanelOverRules(const char* preset) {
+            ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+            const RulePreset* found = FindRulePreset(preset);
+            ASSERT_NE(found, nullptr) << preset;
+            MahjongSettings settings = _game->GetSettings();
+            ApplyPreset(settings, *found);
+            _game->SetSettings(settings);
+            _game->OpenSetup();
+            Draw();
+            ASSERT_TRUE(ClickElement("Setup", "SetupOnline"));
+            Draw();
+        }
+
+        /// Whether @p element of the panel reads @p english, and @p russian in Russian; the game is left in English.
+        void ExpectWords(const char* element, const char* english, const char* russian) {
+            Frame();
+            EXPECT_EQ(DisplayText(Element("Online", element)), english) << element;
+            ASSERT_TRUE(_game->SetLanguage("ru"_intern));
+            Frame();
+            EXPECT_EQ(DisplayText(Element("Online", element)), russian) << element;
+            ASSERT_TRUE(_game->SetLanguage("en"_intern));
+            Frame();
+        }
+    };
 
     TEST_F(MahjongOnlineHostRulesTest, ARoomHostedFromTheScreensPlaysThePresetOfTheHostsGame) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
@@ -122,6 +149,55 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetMatch().GetSettings().rules, preset->rules);
         EXPECT_EQ(_game->GetMatch().GetSettings().rulesName, preset->name);
         EXPECT_EQ(_game->GetMatch().Hand().GetSettings().rules, preset->rules);
+    }
+
+    TEST_F(MahjongOnlineHostRulesTest, APickInTheHostFormIsTheRoomsAndLeavesTheLocalChoiceAlone) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanelOverRules("no-east-factor"));
+        const String chosen(_game->GetChosenRules());
+        EmitAction("MahjongOnlineHost");
+        Draw();
+        EXPECT_EQ(Var("onlineRules"), "no-east-factor");
+        EXPECT_EQ(Var("onlineRulesLine"), "East pays and gets as the others");
+        EmitAction("MahjongOnlineRules", "no-calling");
+        Draw();
+        EXPECT_EQ(Var("onlineRules"), "no-calling");
+        ExpectWords("OnlineRulesLine", "A win needs no declared ready hand", "Выигрыш без объявленной заявки");
+
+        ASSERT_TRUE(ClickElement("Online", "OnlineCreate"));
+        OnlineClient& client = _game->GetOnline();
+        ASSERT_TRUE(PumpUntil([&] { return client.Stage() == OnlineStage::Lobby && client.Lobby().canStart; }));
+        ExpectWords("OnlineHostLine", "Rules: No calling. Hints and the coach are not allowed in this room", "Правила: Без заявки. В комнате советы и тренер запрещены");
+        ASSERT_TRUE(client.Start());
+        ASSERT_TRUE(PumpUntil([&] { return _game->IsOnlineTable(); }));
+
+        const RulePreset* picked = FindRulePreset("no-calling");
+        ASSERT_NE(picked, nullptr);
+        ASSERT_NE(_world.Game(), nullptr);
+        EXPECT_EQ(_world.Game()->GetMatch().GetSettings().rules, picked->rules);
+        EXPECT_EQ(_game->GetMatch().GetSettings().rulesName, picked->name);
+        EXPECT_EQ(_game->GetSettings().rulesName, "no-east-factor"_intern) << "the settings of this machine's game stay";
+        EXPECT_EQ(_game->GetChosenRules(), StringView(chosen));
+    }
+
+    TEST_F(MahjongOnlineHostRulesTest, AGuestReadsTheRulesOnTheRoomsRowAndInTheLobbyAlsoAsTheHostHeBecomes) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanelOverRules("classic"));
+        _others.push_back(MakeUnique<HubPlayer>(_world));
+        HubPlayer& host = *_others.back();
+        ASSERT_TRUE(host.Client().Host(kUrl, "Hanna", OnlineRoomOptions{kShortMatchHands, kMinLevel, false, true, "no-calling"_intern}));
+        ASSERT_TRUE(PumpUntil([&] { return host.Client().Stage() == OnlineStage::Lobby; }));
+
+        EmitAction("MahjongOnlineRooms");
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Rooms().loaded; }));
+        ExpectWords("OnlineRoomRow0", "Hanna: 3 free, No calling, 8 hands, level 1", "Hanna: своб. 3, Без заявки, 8 раздач, ур. 1");
+        ASSERT_TRUE(ClickElement("Online", "OnlineRoomRow0"));
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().Stage() == OnlineStage::Lobby && !_game->GetOnline().Lobby().room.empty(); }));
+        ExpectWords("OnlineWaiting", "Rules: No calling. Waiting for the host. Hints and the coach are off", "Правила: Без заявки. Ждём хозяина комнаты. Советы и тренер запрещены");
+
+        // The role passes to the guest: he made no room, so what he reads is what the lobby says
+        ASSERT_TRUE(host.Client().Leave());
+        ASSERT_TRUE(PumpUntil([&] { return _game->GetOnline().IsHost(); }));
+        ASSERT_EQ(_game->GetOnline().HostedOptions(), nullptr);
+        ExpectWords("OnlineHostLine", "Rules: No calling. Hints and the coach are not allowed in this room", "Правила: Без заявки. В комнате советы и тренер запрещены");
     }
 
 }  // namespace BECore::Mahjong::Tests

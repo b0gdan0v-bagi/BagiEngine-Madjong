@@ -887,13 +887,13 @@ namespace BECore::Mahjong::Tests {
         // The slot of "Waiting for the host" says what the host decided, in the language of the game
         EXPECT_TRUE(ItemShown(kOnline, "OnlineHostLine"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineWaiting"));
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Hints and the coach are allowed in this room");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Hints and the coach are allowed in this room");
         ASSERT_TRUE(_game->SetLanguage("ru"_intern));
         Frame();
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "В комнате разрешены советы и тренер");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Правила: Классика. В комнате разрешены советы и тренер");
         ASSERT_TRUE(_game->SetLanguage("en"_intern));
         Frame();
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Hints and the coach are allowed in this room");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Hints and the coach are allowed in this room");
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
@@ -1023,10 +1023,10 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement(kOnline, "OnlineCreate"));
         ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }));
         EXPECT_TRUE(ItemShown(kOnline, "OnlineHostLine"));
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Hints and the coach are not allowed in this room");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Rules: Classic. Hints and the coach are not allowed in this room");
         ASSERT_TRUE(_game->SetLanguage("ru"_intern));
         Frame();
-        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "В комнате советы и тренер запрещены");
+        EXPECT_EQ(Text(kOnline, "OnlineHostLine"), "Правила: Классика. В комнате советы и тренер запрещены");
         ASSERT_TRUE(_game->SetLanguage("en"_intern));
         Frame();
 
@@ -1048,7 +1048,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->GetOnline().Lobby().hintsAllowed.has_value());
         EXPECT_TRUE(*_game->GetOnline().Lobby().hintsAllowed);
         Frame();
-        EXPECT_EQ(Text(kOnline, "OnlineWaiting"), "Waiting for the host. Hints and the coach are allowed");
+        EXPECT_EQ(Text(kOnline, "OnlineWaiting"), "Rules: Classic. Waiting for the host. Hints and the coach are allowed");
     }
 
     TEST_F(MahjongOnlineRoomTest, AGuestEntersByTheCodeSeesTheWaitingLineAndTheLobbyPassesTheSizeMatrixInBothLanguages) {
@@ -1064,7 +1064,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ItemShown(kOnline, "OnlineWaiting"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineHostLine")) << "the host's line is the host's: a guest reads the setting on the waiting line";
         EXPECT_FALSE(ItemShown(kOnline, "OnlineStart")) << "only the host starts";
-        EXPECT_EQ(Text(kOnline, "OnlineWaiting"), "Waiting for the host. Hints and the coach are off") << "the lobby carries the host's setting";
+        EXPECT_EQ(Text(kOnline, "OnlineWaiting"), "Rules: Classic. Waiting for the host. Hints and the coach are off") << "the lobby carries the host's setting";
 
         // A seat that was taken meanwhile: the screen has not heard of it yet, the server refuses, and the notice says so once
         HubPlayer cy(_world);
@@ -1253,9 +1253,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ItemShown(kOnline, "OnlineRoomRow0"));
         EXPECT_TRUE(ItemShown(kOnline, "OnlineRoomRow1"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineRoomRow2")) << "the private room is not listed";
-        EXPECT_EQ(Var("onlineListRow0"), "Ann: 3 free, 8 hands, level 3");
-        EXPECT_EQ(Var("onlineListRow1"), "Bo: 3 free, 8 hands, level 3, hints");
-        EXPECT_EQ(Text(kOnline, "OnlineRoomRow1"), "Bo: 3 free, 8 hands, level 3, hints");
+        EXPECT_EQ(Var("onlineListRow0"), "Ann: 3 free, Classic, 8 hands, level 3");
+        EXPECT_EQ(Var("onlineListRow1"), "Bo: 3 free, Classic, 8 hands, level 3, hints");
+        EXPECT_EQ(Text(kOnline, "OnlineRoomRow1"), "Bo: 3 free, Classic, 8 hands, level 3, hints");
         EXPECT_TRUE(ItemShown(kOnline, "OnlineRefresh"));
         EXPECT_TRUE(ItemShown(kOnline, "OnlineRoomsBack"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineMore")) << "one page";
@@ -1292,7 +1292,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Notice(), String(OnlineNoticeText(CoreManager::GetUIStrings(), OnlineErrorKey(RoomErrors::kUnknownRoom)).c_str()));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineRoomRow1"));
         ASSERT_TRUE(ItemShown(kOnline, "OnlineRoomRow0"));
-        EXPECT_EQ(Var("onlineListRow0"), "Stays: 3 free, 8 hands, level 3");
+        EXPECT_EQ(Var("onlineListRow0"), "Stays: 3 free, Classic, 8 hands, level 3");
 
         // Escape: the Menu, the connection closed; once more: the panel closes and Setup is left under it
         PressKeyboard(SDLK_ESCAPE);
@@ -1361,11 +1361,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ItemShown(kOnline, "OnlineRoomRow2"));
         ASSERT_TRUE(ItemShown(kOnline, "OnlineMore"));
         EXPECT_EQ(Text(kOnline, "OnlineMore"), "Page 1/2");
-        EXPECT_EQ(Var("onlineListRow0"), "Ann: 3 free, 8 hands, level 3");
+        EXPECT_EQ(Var("onlineListRow0"), "Ann: 3 free, Classic, 8 hands, level 3");
         ASSERT_TRUE(ClickElement(kOnline, "OnlineMore"));
         Draw();
         EXPECT_EQ(Text(kOnline, "OnlineMore"), "Page 2/2");
-        EXPECT_EQ(Var("onlineListRow0"), "Di: 3 free, 8 hands, level 3");
+        EXPECT_EQ(Var("onlineListRow0"), "Di: 3 free, Classic, 8 hands, level 3");
         EXPECT_FALSE(ItemShown(kOnline, "OnlineRoomRow1"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineRoomRow2"));
         ASSERT_TRUE(ClickElement(kOnline, "OnlineMore"));

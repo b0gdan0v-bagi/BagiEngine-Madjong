@@ -114,7 +114,7 @@ namespace BECore::Mahjong {
         void SetPadRow(size_t row, bool visible);
 
         /// The elements the pages show among themselves (`Item` in the source file).
-        static constexpr size_t kItemCount = 46;
+        static constexpr size_t kItemCount = 48;
 
         OnlineScreens _screens;
         /// Shared with a pending read of the clipboard, which answers nothing once the component cleared `alive`.

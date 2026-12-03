@@ -1,6 +1,7 @@
 #include <Common/Printers.h>
 #include <Mahjong/Online/OnlineScreens.h>
 #include <Mahjong/Online/OnlineWords.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Rooms/RoomErrors.h>
 #include <Rooms/RoomLimits.h>
 #include <gtest/gtest.h>
@@ -913,6 +914,51 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(RunUntil(world, both, [&] { return InStage(host, OnlineStage::Lobby); }));
         ASSERT_TRUE(ListRooms(world, guest, both));
         EXPECT_TRUE(guest.screens.RoomsEmpty());
+    }
+
+    TEST(MahjongOnlineScreens, TheRulesOfTheHostFormFollowTheDefaultUntilThePlayerPicksThere) {
+        MahjongHubWorld world;
+        Person host(world);
+        OnlineScreens& screens = host.screens;
+        EXPECT_TRUE(screens.Options().rules.Empty()) << "the classic";
+        screens.SetDefaultRules("no-calling");
+        EXPECT_EQ(screens.Options().rules, "no-calling"_intern);
+        screens.SetDefaultRules("my-house");
+        EXPECT_EQ(screens.Options().rules, "no-calling"_intern) << "no shipped preset has the name";
+        screens.SetDefaultRules(kClassicRulesName);
+        EXPECT_TRUE(screens.Options().rules.Empty());
+
+        EXPECT_FALSE(screens.SetRules("hong-kong")) << "the panel is closed";
+        screens.Open(host.Client());
+        EXPECT_FALSE(screens.SetRules("hong-kong")) << "the Menu has no options";
+        ASSERT_TRUE(screens.ShowHost());
+        EXPECT_FALSE(screens.SetRules("my-house"));
+        EXPECT_FALSE(screens.SetRules(""));
+        screens.SetDefaultRules("no-calling");
+        EXPECT_EQ(screens.Options().rules, "no-calling"_intern) << "a refused name is no pick";
+
+        const uint64_t version = screens.Version();
+        EXPECT_TRUE(screens.SetRules("hong-kong"));
+        EXPECT_NE(screens.Version(), version);
+        screens.SetDefaultRules("no-east-factor");
+        EXPECT_EQ(screens.Options().rules, "hong-kong"_intern);
+        EXPECT_TRUE(screens.SetRules(kClassicRulesName));
+        screens.SetDefaultRules("no-east-factor");
+        EXPECT_TRUE(screens.Options().rules.Empty()) << "a picked classic is a pick too";
+    }
+
+    TEST(MahjongOnlineScreens, CreateSendsTheRulesOfTheForm) {
+        MahjongHubWorld world;
+        Person host(world);
+        host.screens.Open(host.Client());
+        ASSERT_TRUE(host.screens.ShowHost());
+        ASSERT_TRUE(host.screens.SetRules("no-calling"));
+        host.Fill(OnlineField::Name, "Ann");
+        ASSERT_TRUE(host.screens.Create(host.Client(), kUrl));
+        ASSERT_TRUE(RunUntil(world, {&host}, [&] { return InStage(host, OnlineStage::Lobby); }));
+        EXPECT_EQ(host.Client().Lobby().rules, "no-calling");
+        ASSERT_NE(host.Client().HostedOptions(), nullptr);
+        EXPECT_EQ(host.Client().HostedOptions()->rules, "no-calling"_intern);
     }
 
     TEST(MahjongOnlineScreens, BackLeavesTheListWithNoConnectionAndEveryNewPageGoesBackWhereItCameFrom) {

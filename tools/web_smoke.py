@@ -31,9 +31,9 @@ Pass is as good: a person who claimed must discard.) Nothing is assumed about th
 
 The coordinates are in pixels from the top left of the canvas at the viewport VIEWPORT (1280x720 is the design size of the table,
 kViewWidth x kViewHeight of Table/TableLayout.h, so one design unit is one pixel; at 640x480 the viewer's hand is cut off at the bottom):
-  PLATE_REGION     the Plate of config/nodes/MahjongSetup.xml: 640 wide (x 320..960), at most 552 high (centred: y 84..636).
-  START_CLICK      the middle of Start: the last item of ButtonRow, the last row of the plate (padding 16, 64 high: y 556..620, middle
-                   588). The row inside the plate is x 336..944 and holds Continue (flex 1.5, hidden at a first start), Online (1.1,
+  PLATE_REGION     the Plate of config/nodes/MahjongSetup.xml: 640 wide (x 320..960), at most 648 high (centred: y 36..684).
+  START_CLICK      the middle of Start: the last item of ButtonRow, the last row of the plate (padding 16, 64 high: y 604..668, middle
+                   636). The row inside the plate is x 336..944 and holds Continue (flex 1.5, hidden at a first start), Online (1.1,
                    there only when MahjongOnlineConfig.xml names a server) and Start (1), 8 apart, so Start is at best x 704..944 (no
                    Online, Continue shown) and at most 658..944 (Online, no Continue) whichever of them are there: x 860 is in it always.
   CONSENT_CLICK    the middle of "Don't send" of the question of the tester upload (config/nodes/MahjongConsent.xml), which a fresh
@@ -41,7 +41,7 @@ kViewWidth x kViewHeight of Table/TableLayout.h, so one design unit is one pixel
                    two buttons in its last row (y 440..504), "Don't send" at x 376..636. The answer is saved, so it is asked once per
                    browser profile: scenario 1 and 2 answer it before Start, scenario 3 before Start and not after the reload.
   OFFER_SKIP_CLICK the middle of Skip of the plate of the tutorial's offer (config/nodes/MahjongTutorialScreen.xml): the plate hangs
-                   under the button `?` of Setup's title row (x 84..644, y 196..416), Skip is at x 96..342, y 348..404. The answer is
+                   under the button `?` of Setup's title row (x 84..644, y 148..368), Skip is at x 96..342, y 300..356. The answer is
                    saved like the one above.
   CONTINUE_CLICK   the middle of Continue, the first of the row: x 336..582 with Online and 336..696 without, so x 459 is in it always.
   HAND_TILE_CLICK  the middle of the first tile of the viewer's hand (kViewerHandTileW x kViewerHandTileH = 48 x 64, the hand starts
@@ -90,11 +90,11 @@ def load_engine_smoke():
 engine = load_engine_smoke()
 
 VIEWPORT = (1280, 720)
-PLATE_REGION = (320, 84, 640, 552)  # x, y, width, height of the Plate of Setup
-START_CLICK = (860.0, 588.0)
-CONTINUE_CLICK = (459.0, 588.0)
+PLATE_REGION = (320, 36, 640, 648)  # x, y, width, height of the Plate of Setup
+START_CLICK = (860.0, 636.0)
+CONTINUE_CLICK = (459.0, 636.0)
 CONSENT_CLICK = (506.0, 472.0)
-OFFER_SKIP_CLICK = (219.0, 376.0)
+OFFER_SKIP_CLICK = (219.0, 328.0)
 HAND_TILE_CLICK = (95.0, 683.0)
 # The first two rows of the action buttons, three of 132 x 56 per row, left to right; the order puts the second place first (the
 # Pass of a window with one claim: Chow or Pung), then the third, then the first and the second row.
@@ -473,7 +473,7 @@ def run_checks() -> int:
     assert argv[:6] == ["--dist", "dist", "--click", format_point(CONSENT_CLICK), "--viewport", "1280x720"], argv
     # Don't send is in the left button of the question's last row, which is over the plate and clear of Start's row
     assert 376 <= CONSENT_CLICK[0] < 636 and 440 <= CONSENT_CLICK[1] < 504
-    assert 96 <= OFFER_SKIP_CLICK[0] < 342 and 348 <= OFFER_SKIP_CLICK[1] < 404
+    assert 96 <= OFFER_SKIP_CLICK[0] < 342 and 300 <= OFFER_SKIP_CLICK[1] < 356
     assert parsed.skip_click == OFFER_SKIP_CLICK
     assert ["--allow-console", "x"] == argv[argv.index("--allow-console"):][:2] and "--browser-channel" in argv
     options = engine.parse_options(argv)  # what the engine will read from it

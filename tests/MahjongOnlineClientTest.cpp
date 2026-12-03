@@ -6,6 +6,7 @@
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <Mahjong/Online/OnlineClient.h>
 #include <Mahjong/Online/OnlineSession.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
 #include <gtest/gtest.h>
@@ -50,13 +51,17 @@ namespace BECore::Mahjong::Tests {
             return String(ItemAt(listed, index).Raw());
         }
 
-        String LobbyText(int hostSeat, const Vector<LobbySeat>& seats, RoomPhase phase = RoomPhase::Lobby) {
+        /// Public options from which a client learns no rules.
+        constexpr StringView kOptionsThatSayNoRules[] = {"", R"({"hands":8})", R"({"rulesCode":-1})", R"({"rulesCode":6})", R"({"rulesCode":4294967298})", R"({"rulesCode":true})"};
+
+        String LobbyText(int hostSeat, const Vector<LobbySeat>& seats, RoomPhase phase = RoomPhase::Lobby, StringView options = {}) {
             LobbySnapshot lobby;
             lobby.room = kRoom;
             lobby.game = kSeatedGameName;
             lobby.phase = phase;
             lobby.hostSeat = hostSeat;
             lobby.seats = seats;
+            lobby.options = options;
             return MakeLobbyMessage(lobby);
         }
 
@@ -246,7 +251,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_client->Host(kUrl, "Ann", {8, 1}));
         Link().PushOpened();
         Pump();
-        EXPECT_EQ(Sent<CreateRoomMessage>(0).options, R"({"hands":8,"hintsAllowed":false,"level":1})");
+        EXPECT_EQ(Sent<CreateRoomMessage>(0).options, R"({"hands":8,"hintsAllowed":false,"level":1,"rulesCode":0})");
 
         _client->Disconnect();
         MakeClient();
@@ -255,7 +260,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_client->Host(kUrl, "Ann", variant));
         Link().PushOpened();
         Pump();
-        EXPECT_EQ(Sent<CreateRoomMessage>(0).options, R"({"hands":8,"hintsAllowed":false,"level":1,"rules":"no-calling"})");
+        EXPECT_EQ(Sent<CreateRoomMessage>(0).options, R"({"hands":8,"hintsAllowed":false,"level":1,"rules":"no-calling","rulesCode":5})");
 
         _client->Disconnect();
         MakeClient();
@@ -265,6 +270,62 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_client->Host(kUrl, "Ann", unknown));
         EXPECT_EQ(_transports.Count(), links);
         EXPECT_STREQ(KeyOf(*_client), "online.error.server");
+    }
+
+    TEST_F(MahjongOnlineClientTest, TheLobbyNamesTheRulesOfItsCodeAndSaysNothingOfAnythingElse) {
+        ASSERT_NO_FATAL_FAILURE(EnterAsHost());
+        EXPECT_TRUE(_client->Lobby().rules.empty()) << "a server that sends no options";
+        for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
+            Receive(LobbyText(0, HostAlone(), RoomPhase::Lobby, Format(R"({{"rulesCode":{}}})", code)));
+            EXPECT_EQ(_client->Lobby().rules, kRulesByCode[code]) << code;
+        }
+        for (const StringView options : kOptionsThatSayNoRules) {
+            Receive(LobbyText(0, HostAlone(), RoomPhase::Lobby, R"({"rulesCode":2})"));
+            Receive(LobbyText(0, HostAlone(), RoomPhase::Lobby, options));
+            EXPECT_TRUE(_client->Lobby().rules.empty()) << String(options).c_str();
+        }
+    }
+
+    TEST_F(MahjongOnlineClientTest, TheListNamesTheRulesOfEachRoomByItsCodeAndSaysNothingOfAnythingElse) {
+        constexpr StringView kRoomLetters = "ABCDEFGHJKLMNP";
+        RoomListMessage list;
+        list.game = kSeatedGameName;
+        Vector<StringView> expected;
+        const auto add = [&list, &expected, kRoomLetters](StringView options, StringView rules) {
+            RoomListing listing;
+            listing.room = Format("AAAA{}", kRoomLetters[list.rooms.size()]);
+            listing.host = "Ann";
+            listing.taken = 1;
+            listing.seats = kSeatCount;
+            listing.options = options;
+            list.rooms.push_back(std::move(listing));
+            expected.push_back(rules);
+        };
+        for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
+            add(Format(R"({{"rulesCode":{}}})", code), kRulesByCode[code]);
+        }
+        for (const StringView options : kOptionsThatSayNoRules) {
+            add(options, {});
+        }
+        ASSERT_LE(list.rooms.size(), kRoomLetters.size());
+
+        ASSERT_TRUE(_client->Browse(kUrl));
+        Link().PushOpened();
+        Pump();
+        Receive(MakeRoomListMessage(list));
+        const OnlineRoomList& read = _client->Rooms();
+        ASSERT_EQ(read.rooms.size(), expected.size());
+        for (size_t i = 0; i < expected.size(); ++i) {
+            EXPECT_EQ(read.rooms[i].rules, expected[i]) << i;
+        }
+
+        // a refilled list keeps nothing of the room that stood at a place before
+        list.rooms.resize(1);
+        list.rooms[0].options.clear();
+        ASSERT_TRUE(_client->Browse(kUrl));
+        Receive(MakeRoomListMessage(list));
+        ASSERT_EQ(_client->Rooms().rooms.size(), 1u);
+        EXPECT_TRUE(_client->Rooms().rooms[0].rules.empty());
     }
 
     TEST_F(MahjongOnlineClientTest, TheTableReadsTheRoomsHintsSettingFromTheView) {

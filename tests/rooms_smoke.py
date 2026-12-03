@@ -9,7 +9,8 @@ Scenarios, on the engine's `RoomServer` (computers that move at once, a short re
     room is made with `hintsAllowed` and every seat's view says so;
   * the guest drops mid-hand, a computer plays its seat once the grace has passed, the guest returns with its token and gets
     `joined`, `lobby`, `view`, and plays on to the end of a hand;
-  * four people, nobody empty, play a hand to its end; the room is made without the option and every view says `hintsAllowed` false.
+  * four people, nobody empty, play a hand to its end; the room is made without the option and every view says `hintsAllowed` false;
+    it plays a preset that is not the classic, and every `lobby` says its code.
 Every text every client receives goes through the judge below. The judge is the rule of tests/MahjongRoomsJudge.h, ported: change both
 together (tests/CLAUDE.md). It has a self-check on hand-made texts, because a judge that cannot fail proves nothing.
 
@@ -39,6 +40,7 @@ GAME = "mahjong"
 GAME_OPTIONS = {"hands": 8, "level": 1}
 CLASSIC_RULES = "classic"
 VARIANT_RULES = "no-calling"
+VARIANT_RULES_CODE = 5  # its code on the wire (Online/OnlineWire.h)
 SEAT_COUNT = 4
 GUEST_SEAT = 1
 GUEST_DROP_DISCARDS = 4  # the guest drops on its turn once this many tiles are discarded
@@ -246,7 +248,7 @@ def check_lobby(root: dict[str, Any], offences: Offences) -> None:
     if not check_keys(root, "lobby", {"v", "type", "room", "game", "phase", "host", "seats"}, {"options"}, offences):
         return
     # The public options of the room: only the keys the game names public, each a boolean or an integer
-    if "options" in root and check_keys(root["options"], "lobby.options", set(), {"hands", "level", "hintsAllowed"}, offences):
+    if "options" in root and check_keys(root["options"], "lobby.options", set(), {"hands", "level", "hintsAllowed", "rulesCode"}, offences):
         for key, value in root["options"].items():
             if not isinstance(value, (bool, int)):
                 offend(offences, f"lobby.options.{key}", "is not a boolean or an integer")
@@ -474,6 +476,13 @@ def check_rules(smoke: Any, humans: list[Any], name: str) -> None:
         smoke.check(rules == humans[0].state()["rules"], f"seat {human.seat}: the rules {rules} differ from another seat's")
 
 
+def check_lobby_rules(smoke: Any, humans: list[Any], code: int) -> None:
+    """Every person was told the code of the room's preset in the lobby."""
+    for human in humans:
+        said = [message.get("options", {}).get("rulesCode") for message in human.messages if message.get("type") == "lobby"]
+        smoke.check(bool(said) and all(value == code for value in said), f"seat {human.seat}: the lobbies say the rules codes {said}, the room's is {code}")
+
+
 def close_all(humans: list[Any]) -> None:
     for human in humans:
         human.close()
@@ -541,11 +550,12 @@ def scenario_reconnect(smoke: Any, player: type, port: int) -> None:
 
 
 def scenario_four_people(smoke: Any, player: type, port: int) -> None:
-    humans = open_table(smoke, player, port, SEAT_COUNT, {**GAME_OPTIONS, "rules": VARIANT_RULES})
+    humans = open_table(smoke, player, port, SEAT_COUNT, {**GAME_OPTIONS, "rules": VARIANT_RULES, "rulesCode": VARIANT_RULES_CODE})
     humans[0].send({"type": "start"})
     play(smoke, humans, lambda: all(human.saw_hand_over for human in humans), "the hand of four people did not end")
     check_hints_setting(smoke, humans, False)
     check_rules(smoke, humans, VARIANT_RULES)
+    check_lobby_rules(smoke, humans, VARIANT_RULES_CODE)
     for human in humans:
         result = human.state()["result"] if human.phase() == PHASE_HAND_OVER else None
         if result is not None:

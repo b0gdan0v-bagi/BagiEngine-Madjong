@@ -5,6 +5,7 @@
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Online/TextEntry.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/Words.h>
 #include <Rooms/RoomLimits.h>
 #include <tests/MahjongButtonSupport.h>
@@ -31,11 +32,11 @@ namespace BECore::Mahjong::Tests {
         /// A name on a seat row shares the row with the seat's number and `Sit here`, and in a canvas of 262 units it has about 120 of them: a name longer than this many bytes
         /// of wide letters is cut at the smallest text size (it is the player's text, not a word of the game).
         constexpr size_t kSeatNameBytes = 10;
-        /// A host's name on a room row shares two lines with the listing's facts ("3 free, 16 hands, level 10, hints") in a canvas of 230 units: wider names lose the end of the facts.
+        /// A host's name on a room row shares two lines with the listing's facts ("3 free, Equal East, 16 hands, level 10, hints") in a canvas of 230 units: wider names lose the end of the facts.
         constexpr size_t kListNameBytes = 6;
 
         /// The lines that take the place under the title, one at a time.
-        const char* const kInfoLines[] = {"OnlineNotice", "OnlineStatus", "OnlineWaiting", "OnlineHostLine"};
+        const char* const kInfoLines[] = {"OnlineNotice", "OnlineStatus", "OnlineWaiting", "OnlineHostLine", "OnlineRulesLine"};
 
         /// The widest character of @p candidates by the number of code points of a text of it, which is how a line is measured; here the longest text in a language is wanted,
         /// so the first of the pad.
@@ -47,6 +48,30 @@ namespace BECore::Mahjong::Tests {
                 name += letter;
             }
             return name;
+        }
+
+        /// The offered preset whose name is the longest in the language of @p strings.
+        StringView PresetOfTheLongestName(const UIStrings& strings) {
+            StringView preset;
+            size_t most = 0;
+            for (const RulePresetWords& words : OfferedRulePresets()) {
+                const size_t length = Utf8::CountCodePoints(RulePresetName(strings, words.preset));
+                if (length > most) {
+                    most = length;
+                    preset = words.preset;
+                }
+            }
+            return preset;
+        }
+
+        /// The longest of the lobby lines that say @p keys, each with the rules of the room before it.
+        template <size_t kCount>
+        String LongestLobbyLine(const UIStrings& strings, const StringView (&keys)[kCount]) {
+            Vector<String> lines;
+            for (const StringView key : keys) {
+                lines.push_back(OnlineLobbyLine(strings, PresetOfTheLongestName(strings), Tr(strings, key)));
+            }
+            return LongestText(lines);
         }
 
     }  // namespace
@@ -113,7 +138,8 @@ namespace BECore::Mahjong::Tests {
             vars.Set("onlineStatus"_intern,
                      StringView(LongestText({Tr(strings, kOnlineConnectingKey), Tr(strings, kOnlineReconnectingKey), Tr(strings, kOnlineBrowsingKey), Tr(strings, kOnlineNoRoomsKey)})));
             // A room row: the widest name that is kept whole elsewhere and every fact the listing can carry
-            const String facts = Format("{}, {}, {}, {}", Tr(strings, "online.rooms.free", {{"n", "3"}}), Tr(strings, "online.rooms.hands", {{"n", "16"}}),
+            const StringView preset = PresetOfTheLongestName(strings);
+            const String facts = Format("{}, {}, {}, {}, {}", Tr(strings, "online.rooms.free", {{"n", "3"}}), RulePresetName(strings, preset), Tr(strings, "online.rooms.hands", {{"n", "16"}}),
                                         Tr(strings, "online.rooms.level", {{"n", "10"}}), Tr(strings, "online.rooms.hints"));
             const String row = Tr(strings, "online.rooms.row", {{"host", StringView(RepeatedLetter(strings, kListNameBytes))}, {"facts", StringView(facts)}});
             for (size_t index = 0; index < kListRows; ++index) {
@@ -123,8 +149,16 @@ namespace BECore::Mahjong::Tests {
 
             const String name = RepeatedLetter(strings, kNameBytes);
             const String seatName = RepeatedLetter(strings, kSeatNameBytes);
-            vars.Set("onlineHostLine"_intern, StringView(LongestText({Tr(strings, kOnlineLobbyHintsAllowedKey), Tr(strings, kOnlineLobbyHintsOffKey)})));
-            vars.Set("onlineWaiting"_intern, StringView(LongestText({Tr(strings, kOnlineWaitHostKey), Tr(strings, kOnlineWaitHostHintsAllowedKey), Tr(strings, kOnlineWaitHostHintsOffKey)})));
+            const StringView hostKeys[] = {kOnlineLobbyHintsAllowedKey, kOnlineLobbyHintsOffKey};
+            vars.Set("onlineHostLine"_intern, StringView(LongestLobbyLine(strings, hostKeys)));
+            const StringView guestKeys[] = {kOnlineWaitHostKey, kOnlineWaitHostHintsAllowedKey, kOnlineWaitHostHintsOffKey};
+            vars.Set("onlineWaiting"_intern, StringView(LongestLobbyLine(strings, guestKeys)));
+            Vector<String> ruleLines;
+            for (const RulePresetWords& words : OfferedRulePresets()) {
+                ruleLines.push_back(RulePresetLine(strings, words.preset));
+            }
+            vars.Set("onlineRulesLine"_intern, StringView(LongestText(ruleLines)));
+            vars.Set("onlineRules"_intern, preset);
             Vector<String> seats;
             for (const bool mine : {false, true}) {
                 for (const bool connected : {false, true}) {
@@ -296,6 +330,45 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(option, nullptr) << number;
             EXPECT_EQ(ButtonValue(option), PoolString::Intern(LevelText(computerLevel))) << number;
         }
+    }
+
+    TEST_F(MahjongHudOnlineTest, TheRulesOfTheHostFormAreThePresetsOfTheWordTableInItsOrderWithTheirNamesInEveryLanguage) {
+        ASSERT_NO_FATAL_FAILURE(Prepare());
+        ASSERT_NO_FATAL_FAILURE(SetCanvasShown(kOnline, true));
+        const UIElement* rules = Element(kOnline, "OnlineRules");
+        ASSERT_NE(rules, nullptr);
+        ASSERT_NE(rules->Cast<UIDropdown>(), nullptr);
+        EXPECT_EQ(rules->Cast<UIDropdown>()->action, "MahjongOnlineRules"_intern);
+        const Span<const RulePresetWords> offered = OfferedRulePresets();
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            ASSERT_TRUE(_game->SetLanguage(language));
+            Draw();
+            for (size_t index = 0; index < offered.size(); ++index) {
+                const UIElement* option = Element(kOnline, Format("OnlineRules{}", index).c_str());
+                ASSERT_NE(option, nullptr) << index;
+                EXPECT_EQ(ButtonValue(option), PoolString::Intern(offered[index].preset)) << index;
+                EXPECT_EQ(DisplayText(option), RulePresetName(CoreManager::GetUIStrings(), offered[index].preset)) << index;
+            }
+        });
+        EXPECT_EQ(Element(kOnline, Format("OnlineRules{}", offered.size()).c_str()), nullptr) << "no option beyond the table";
+    }
+
+    TEST_F(MahjongHudOnlineTest, TheOpenListOfTheRulesPassesTheSizeMatrixInEveryLanguage) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuHost"));
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRules"));
+        UIDropdown& dropdown = Require(Require(Element(kOnline, "OnlineRules")).Cast<UIDropdown>());
+        ASSERT_TRUE(dropdown.IsOpen());
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            ExpectPassesTheMatrix(kOnline, EngineTouchMinimum());
+        });
+        Require(Canvas(kOnline)).UpdateLayout(kViewWidth, kViewHeight);
+        for (size_t index = 0; index < OfferedRulePresets().size(); ++index) {
+            EXPECT_GE(Require(Element(kOnline, Format("OnlineRules{}", index).c_str())).rect.h, kMinControlHeight) << index << " at the design size";
+        }
+        dropdown.Close();
     }
 
     TEST_F(MahjongHudOnlineTest, TheCanvasesAsShippedPassTheMatrixWithNoVariablesSet) {

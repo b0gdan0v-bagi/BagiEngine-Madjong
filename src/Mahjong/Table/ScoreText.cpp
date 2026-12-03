@@ -3,6 +3,7 @@
 #include <EASTL/algorithm.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/RuleQuestions.h>
+#include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/SeatName.h>
 
 namespace BECore::Mahjong {
@@ -246,7 +247,7 @@ namespace BECore::Mahjong {
     }
 
     String FormatRulesInForce(const UIStrings& strings, const MahjongSettings& settings) {
-        return Tr(strings, "endscreen.rules", {{"preset", RulesNameOf(settings)}});
+        return Tr(strings, "endscreen.rules", {{"preset", RulePresetName(strings, RulesNameOf(settings))}});
     }
 
     String FormatCoachTally(const UIStrings& strings, const CoachTally& hand, const CoachTally& match) {

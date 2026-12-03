@@ -772,7 +772,12 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongEndScreenTest, BothEndScreensNameTheClassicAndAPresetInTheLanguageOnScreen) {
-        for (const StringView preset : {kClassicRulesName, StringView("no-calling")}) {
+        struct Named {
+            StringView preset;
+            const char* english;
+            const char* russian;
+        };
+        for (const auto& [preset, english, russian] : {Named{kClassicRulesName, "Rules: Classic", "Правила: Классика"}, Named{"no-calling", "Rules: No calling", "Правила: Без заявки"}}) {
             SCOPED_TRACE(preset.data());
             const RulePreset* found = FindRulePreset(preset);
             ASSERT_NE(found, nullptr);
@@ -781,8 +786,6 @@ namespace BECore::Mahjong::Tests {
             _game->SetSettings(settings);
             ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
             ASSERT_NO_FATAL_FAILURE(PlayHandOver());
-            const String english = Format("Rules: {}", preset);
-            const String russian = Format("Правила: {}", preset);
             EXPECT_EQ(Text("HandOver", "HandRules"), english);
             ASSERT_TRUE(_game->SetLanguage("ru"_intern));
             Draw();

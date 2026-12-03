@@ -1,6 +1,7 @@
 #include "OnlineScreens.h"
 
 #include <Mahjong/Online/OnlineWords.h>
+#include <Mahjong/Rules/RulePresets.h>
 
 namespace BECore::Mahjong {
 
@@ -8,6 +9,11 @@ namespace BECore::Mahjong {
 
         bool InRoomStage(OnlineStage stage) {
             return stage == OnlineStage::Lobby || stage == OnlineStage::Game;
+        }
+
+        /// A preset as `OnlineRoomOptions::rules` names it.
+        PoolString RulesOptionOf(const RulePreset& preset) {
+            return preset.name.ToStringView() == kClassicRulesName ? PoolString{} : preset.name;
         }
 
         /// The stages in which the panel shows the room. In `Game` the table is the scene's and the panel is closed; `Browsing` has no room.
@@ -28,6 +34,13 @@ namespace BECore::Mahjong {
         }
         Assign(_name, candidate);
         _nameOwn = true;
+    }
+
+    void OnlineScreens::SetDefaultRules(StringView preset) {
+        const RulePreset* found = FindRulePreset(preset);
+        if (!_rulesOwn && found != nullptr) {
+            Assign(_options.rules, RulesOptionOf(*found));
+        }
     }
 
     void OnlineScreens::SetStoredRoom(StringView room) {
@@ -225,7 +238,17 @@ namespace BECore::Mahjong {
         return true;
     }
 
-    bool OnlineScreens::Create(OnlineClient& client, StringView url, PoolString rules) {
+    bool OnlineScreens::SetRules(StringView preset) {
+        const RulePreset* found = FindRulePreset(preset);
+        if (_page != OnlinePage::Host || found == nullptr) {
+            return false;
+        }
+        _rulesOwn = true;
+        Assign(_options.rules, RulesOptionOf(*found));
+        return true;
+    }
+
+    bool OnlineScreens::Create(OnlineClient& client, StringView url) {
         if (_page != OnlinePage::Host || client.Stage() != OnlineStage::Idle) {
             return false;
         }
@@ -236,7 +259,6 @@ namespace BECore::Mahjong {
         }
         _origin = OnlinePage::Host;
         _inRoom = false;
-        _options.rules = rules;
         const bool sent = client.Host(url, _name.Text(), _options);
         Sync(client);
         return sent;

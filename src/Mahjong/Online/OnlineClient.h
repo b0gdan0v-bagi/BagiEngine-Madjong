@@ -44,6 +44,8 @@ namespace BECore::Mahjong {
         Optional<int> hands;
         Optional<int> level;
         Optional<bool> hintsAllowed;
+        /// The name of the rule preset, a static text (`OnlineWire.h`); empty when the listing does not say.
+        StringView rules;
     };
 
     /// The last list of open rooms, for the `Rooms` page.
@@ -79,6 +81,8 @@ namespace BECore::Mahjong {
         int humans = 0;
         /// From the public options of the lobby; none when it does not say (an older server).
         Optional<bool> hintsAllowed;
+        /// The name of the rule preset from the same options, a static text; empty when the lobby does not say.
+        StringView rules;
     };
 
     /// One thing for a screen to say: a key of `config/UIStrings.xml` (`OnlineWords.h`), the code for the one key that names it, and a
@@ -237,6 +241,8 @@ namespace BECore::Mahjong {
             Optional<bool> hintsAllowed;
             Optional<int> hands;
             Optional<int> level;
+            /// Empty for none
+            StringView rules;
         };
         RoomOptions ReadRoomOptions(StringView text);
         /// Closes a connection that has no room and no request, and brings the lobby and the stage up to date.

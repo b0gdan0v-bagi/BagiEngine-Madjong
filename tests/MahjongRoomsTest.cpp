@@ -9,6 +9,7 @@
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Online/MahjongSeatAnswers.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Rooms/RoomErrors.h>
 #include <Rooms/RoomLimits.h>
 #include <Rooms/RoomProtocol.h>
@@ -995,6 +996,48 @@ namespace BECore::Mahjong::Tests {
         }
         ExpectEveryViewSays(harness, everyone, false);
         ExpectJudgedClean(harness.Judge());
+    }
+
+    TEST(MahjongRoomsRulesTest, AGuestReadsTheRulesOfARoomOnTheListAndInTheLobbyBeforeTheStart) {
+        MahjongHubWorld world;
+        HubPlayer host(world);
+        HubPlayer guest(world);
+        const Array<HubPlayer*, 2> people{&host, &guest};
+        OnlineRoomOptions options{kShortMatchHands, 1};
+        options.rules = "hong-kong"_intern;
+        options.isPublic = true;
+        ASSERT_TRUE(HostHubRoom(world, host, kUrl, options, "Ann", kTickLimit));
+        EXPECT_EQ(host.Client().Lobby().rules, "hong-kong");
+
+        ASSERT_TRUE(guest.Client().Browse(kUrl));
+        ASSERT_TRUE(RunHubUntil(world, people, [&] { return guest.Client().Rooms().loaded; }, kTickLimit));
+        ASSERT_EQ(guest.Client().Rooms().rooms.size(), 1u);
+        EXPECT_EQ(guest.Client().Rooms().rooms.front().rules, "hong-kong");
+
+        ASSERT_TRUE(guest.Client().JoinListed(kUrl, guest.Client().Rooms().rooms.front().code, "Bob"));
+        ASSERT_TRUE(RunHubUntil(world, people, [&] { return InStage(guest, OnlineStage::Lobby); }, kTickLimit));
+        EXPECT_EQ(guest.Client().Lobby().rules, "hong-kong");
+
+        ASSERT_TRUE(host.Client().Start());
+        ASSERT_TRUE(RunHubUntil(world, people, [&] { return InStage(guest, OnlineStage::Game); }, kTickLimit));
+        EXPECT_EQ(guest.Table().rules, FindRulePreset("hong-kong"));
+        ExpectJudgedClean(world.Judge());
+    }
+
+    TEST(MahjongRoomsRulesTest, AHostWhoseCodeSaysOtherRulesCannotStartTheRoom) {
+        for (const char* options :
+             {R"({"hands":8,"level":1,"rules":"classic","rulesCode":2})", R"({"hands":8,"level":1,"rulesCode":2})", R"({"hands":8,"level":1,"rules":"hong-kong","rulesCode":0})"}) {
+            RoomsHarness harness;
+            const Vector<ConnectionId> people = harness.MakeLobby(kPersonSeats, options);
+            harness.Start(people[0]);
+            EXPECT_EQ(harness.Client(people[0]).LastErrorCode(), "invalid_params") << options;
+            ASSERT_NE(harness.Client(people[0]).Last("error"), nullptr) << options;
+            EXPECT_NE(harness.Client(people[0]).Last("error")->GetString("message").find("rulesCode"), String::npos) << options;
+            EXPECT_EQ(harness.Game(), nullptr) << options << ": nothing was started";
+            EXPECT_EQ(harness.Client(people[1]).Count("view"), 0u) << options;
+            ASSERT_NE(harness.Client(people[1]).Last("lobby"), nullptr);
+            EXPECT_EQ(harness.Client(people[1]).Last("lobby")->GetString("phase"), "lobby") << options;
+        }
     }
 
 }  // namespace BECore::Mahjong::Tests
