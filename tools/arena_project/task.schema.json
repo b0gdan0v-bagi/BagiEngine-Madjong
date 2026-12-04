@@ -120,6 +120,198 @@
         "ranges"
       ],
       "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "base": {
+          "description": "the level the sets are drawn around and compared with",
+          "enum": [
+            "8"
+          ],
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "judged": {
+          "description": "the seeds the winner alone is judged on",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "first": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "others": {
+                "description": "the player on the three other seats",
+                "minLength": 1,
+                "type": "string"
+              },
+              "seeds": {
+                "minimum": 2,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "first",
+              "seeds",
+              "others"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "kind": {
+          "const": "sieve"
+        },
+        "portionCells": {
+          "description": "participant x seed pairs of a portion, over the adapter's",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "randomSeed": {
+          "description": "of the rng that draws the sets",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rules": {
+          "description": "a shipped preset's name, or the path of a preset file ending in .xml",
+          "minLength": 1,
+          "type": "string"
+        },
+        "stages": {
+          "description": "the ranking, in order",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "first": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep": {
+                "description": "the best this many go on",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "notBelow": {
+                "const": true,
+                "description": "those not significantly below level 8 go on",
+                "type": "boolean"
+              },
+              "others": {
+                "description": "the player on the three other seats, normal when absent",
+                "minLength": 1,
+                "type": "string"
+              },
+              "seeds": {
+                "minimum": 2,
+                "type": "integer"
+              },
+              "sets": {
+                "additionalProperties": false,
+                "properties": {
+                  "childrenOf": {
+                    "description": "new sets crossed from those this earlier stage kept",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "count": {
+                    "description": "how many children",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "from": {
+                    "description": "the sets those earlier stages kept",
+                    "items": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "sample": {
+                    "description": "new sets around the base",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            },
+            "required": [
+              "name",
+              "sets",
+              "first",
+              "seeds"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "verdict": {
+          "additionalProperties": false,
+          "properties": {
+            "above": {
+              "description": "judged ranges where the winner's difference to level 8 must be above 0",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "metric": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "notBelow": {
+              "description": "judged ranges where that difference must not be below 0",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "metric"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "title",
+        "kind",
+        "rules",
+        "base",
+        "randomSeed",
+        "stages",
+        "judged",
+        "verdict"
+      ],
+      "type": "object"
     }
   ]
 }

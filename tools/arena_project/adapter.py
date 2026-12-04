@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import arena_api
+import sieve
 
 PROGRAMS = {"win32": "build/windows-clang-release/bin/BagiMahjongArena.exe", "darwin": "build/macos-release/bin/BagiMahjongArena"}
 
@@ -33,8 +34,8 @@ def file_of_player(spec: str):
 def player_specs(task: dict):
     """Every player a task names."""
     yield from task.get("players", [])
-    for held in task.get("ranges", []):
-        yield held["others"]
+    for key in ("ranges", "stages", "judged"):  # the other seats; a stage of the sieve may leave them to the kind's default
+        yield from (held["others"] for held in task.get(key, []) if "others" in held)
 
 
 def _member(holder, key: str, where: str):
@@ -112,6 +113,9 @@ class Arena(arena_api.Arena):
             paired = _cells(_member(held, "paired", where), f"{where}paired.", call.seeds) if index else None
             entries.append(arena_api.Entry(own, paired))
         return arena_api.Cells(entries)
+
+    def kinds(self) -> dict:
+        return {"sieve": sieve.Sieve()}
 
     def task_fields(self) -> dict:
         rules = {"type": "string", "minLength": 1, "description": "a shipped preset's name, or the path of a preset file ending in .xml"}

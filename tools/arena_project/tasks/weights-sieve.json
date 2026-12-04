@@ -1,0 +1,25 @@
+{
+  "$schema": "../task.schema.json",
+  "title": "The sieve of weights over level 8",
+  "description": "Weight sets around level 8, ranked on more and more seeds until one is left, which is then judged on seeds the ranking never saw (docs/bot-weights.md, 'The sieve').",
+  "kind": "sieve",
+  "rules": "classic",
+  "base": "8",
+  "randomSeed": 1,
+  "stages": [
+    {"name": "A1", "sets": {"sample": 512}, "first": 100000000, "seeds": 10000, "keep": 128},
+    {"name": "A2", "sets": {"from": ["A1"]}, "first": 101000000, "seeds": 40000, "keep": 32},
+    {"name": "B1", "sets": {"childrenOf": "A2", "count": 512}, "first": 102000000, "seeds": 10000, "keep": 128},
+    {"name": "B2", "sets": {"from": ["B1"]}, "first": 103000000, "seeds": 40000, "keep": 32},
+    {"name": "C1", "sets": {"from": ["A2", "B2"]}, "first": 104000000, "seeds": 200000, "keep": 16},
+    {"name": "C2", "sets": {"from": ["C1"]}, "first": 106000000, "seeds": 800000, "keep": 6},
+    {"name": "random", "sets": {"from": ["C2"]}, "first": 110000000, "seeds": 200000, "others": "random", "notBelow": true},
+    {"name": "D", "sets": {"from": ["random"]}, "first": 112000000, "seeds": 2400000, "keep": 1}
+  ],
+  "judged": [
+    {"name": "decision", "first": 300000000, "seeds": 1000000, "others": "normal"},
+    {"name": "confirmation", "first": 310000000, "seeds": 1000000, "others": "normal"},
+    {"name": "judged random", "first": 320000000, "seeds": 300000, "others": "random"}
+  ],
+  "verdict": {"metric": "points", "above": ["decision", "confirmation"], "notBelow": ["judged random"]}
+}

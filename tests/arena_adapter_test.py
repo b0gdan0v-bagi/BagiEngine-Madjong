@@ -61,6 +61,22 @@ class ArenaTestCase(unittest.TestCase):
     def adapter(self) -> arena_api.Arena:
         return arena_project.load_adapter(REPOSITORY / PROJECT / "adapter.py")
 
+    def checkout(self) -> Path:
+        """This checkout's arena in a temporary folder, with the fake program for the built one."""
+        root = self.temp / "game"
+        shutil.copytree(REPOSITORY / PROJECT, root / PROJECT, ignore=shutil.ignore_patterns("__pycache__"))
+        rules = root / arena_project.RULES_FILE
+        rules.parent.mkdir(parents=True)
+        shutil.copyfile(REPOSITORY / arena_project.RULES_FILE, rules)
+        with (root / PROJECT / "adapter.py").open("a", encoding="utf-8", newline="\n") as adapter:
+            adapter.write("\n\nArena.program = lambda self: Path('fake/arena.py')\n")
+        (root / "fake").mkdir()
+        shutil.copyfile(FAKE_PROGRAM, root / "fake" / "arena.py")
+        (root / "house").mkdir()
+        for name in ("rules.xml", "eight.xml"):
+            (root / "house" / name).write_text("<fake/>\n", encoding="utf-8")
+        return root
+
 
 class ReadTest(ArenaTestCase):
     def test_the_arenas_own_report_gives_the_cells(self):
@@ -120,22 +136,6 @@ class CallTest(ArenaTestCase):
 
 
 class RunTest(ArenaTestCase):
-    def checkout(self) -> Path:
-        """This checkout's arena in a temporary folder, with the fake program for the built one."""
-        root = self.temp / "game"
-        shutil.copytree(REPOSITORY / PROJECT, root / PROJECT, ignore=shutil.ignore_patterns("__pycache__"))
-        rules = root / arena_project.RULES_FILE
-        rules.parent.mkdir(parents=True)
-        shutil.copyfile(REPOSITORY / arena_project.RULES_FILE, rules)
-        with (root / PROJECT / "adapter.py").open("a", encoding="utf-8", newline="\n") as adapter:
-            adapter.write("\n\nArena.program = lambda self: Path('fake/arena.py')\n")
-        (root / "fake").mkdir()
-        shutil.copyfile(FAKE_PROGRAM, root / "fake" / "arena.py")
-        (root / "house").mkdir()
-        for name in ("rules.xml", "eight.xml"):
-            (root / "house" / name).write_text("<fake/>\n", encoding="utf-8")
-        return root
-
     def test_a_comparison_runs_to_its_report_and_verdict(self):
         root = self.checkout()
         task = {"title": "Eight from a file against seven", "kind": "compare", "rules": "house/rules.xml", "portionCells": 2000,

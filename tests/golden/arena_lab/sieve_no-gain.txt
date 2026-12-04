@@ -1,0 +1,338 @@
+call f697caa4373aabc2 normal 100000000 2000
+call 97c6b7e07b3ad0d4 normal 100000000 6153
+call 97c6b7e07b3ad0d4 normal 100006153 3847
+call 9ee2cac2db3d5e5a normal 100000000 6153
+call 9ee2cac2db3d5e5a normal 100006153 3847
+call 686a2e47f9a869d8 normal 100000000 6153
+call 686a2e47f9a869d8 normal 100006153 3847
+call c36edba218faeb1f normal 100000000 6153
+call c36edba218faeb1f normal 100006153 3847
+call c7910c2e4132e96a normal 100000000 6153
+call c7910c2e4132e96a normal 100006153 3847
+call 3e4a145df203108f normal 100000000 6153
+call 3e4a145df203108f normal 100006153 3847
+call 100866faf00bb35d normal 100000000 6153
+call 100866faf00bb35d normal 100006153 3847
+call cb45c48f3bab0a19 normal 100000000 6153
+call cb45c48f3bab0a19 normal 100006153 3847
+call 97c6b7e07b3ad0d4 normal 101000000 6153
+call 97c6b7e07b3ad0d4 normal 101006153 6153
+call 97c6b7e07b3ad0d4 normal 101012306 6153
+call 97c6b7e07b3ad0d4 normal 101018459 6153
+call 97c6b7e07b3ad0d4 normal 101024612 6153
+call 97c6b7e07b3ad0d4 normal 101030765 6153
+call 97c6b7e07b3ad0d4 normal 101036918 3082
+call 9ee2cac2db3d5e5a normal 101000000 6153
+call 9ee2cac2db3d5e5a normal 101006153 6153
+call 9ee2cac2db3d5e5a normal 101012306 6153
+call 9ee2cac2db3d5e5a normal 101018459 6153
+call 9ee2cac2db3d5e5a normal 101024612 6153
+call 9ee2cac2db3d5e5a normal 101030765 6153
+call 9ee2cac2db3d5e5a normal 101036918 3082
+call a46a3e936fb8dd6b normal 102000000 6153
+call a46a3e936fb8dd6b normal 102006153 3847
+call b124b4347296d83f normal 102000000 6153
+call b124b4347296d83f normal 102006153 3847
+call b6af7d7e9c5ceca0 normal 102000000 6153
+call b6af7d7e9c5ceca0 normal 102006153 3847
+call c4efae6a05d2aaf5 normal 102000000 6153
+call c4efae6a05d2aaf5 normal 102006153 3847
+call 2c898aa63c42044b normal 102000000 6153
+call 2c898aa63c42044b normal 102006153 3847
+call 9d6866ac9291a28d normal 102000000 6153
+call 9d6866ac9291a28d normal 102006153 3847
+call 1efa451bc7434849 normal 102000000 6153
+call 1efa451bc7434849 normal 102006153 3847
+call 6ebf92d300c0e06e normal 102000000 6153
+call 6ebf92d300c0e06e normal 102006153 3847
+call a46a3e936fb8dd6b normal 103000000 6153
+call a46a3e936fb8dd6b normal 103006153 6153
+call a46a3e936fb8dd6b normal 103012306 6153
+call a46a3e936fb8dd6b normal 103018459 6153
+call a46a3e936fb8dd6b normal 103024612 6153
+call a46a3e936fb8dd6b normal 103030765 6153
+call a46a3e936fb8dd6b normal 103036918 3082
+call b124b4347296d83f normal 103000000 6153
+call b124b4347296d83f normal 103006153 6153
+call b124b4347296d83f normal 103012306 6153
+call b124b4347296d83f normal 103018459 6153
+call b124b4347296d83f normal 103024612 6153
+call b124b4347296d83f normal 103030765 6153
+call b124b4347296d83f normal 103036918 3082
+call 25d3a687ccc31343 normal 104000000 6153
+call 25d3a687ccc31343 normal 104006153 6153
+call 25d3a687ccc31343 normal 104012306 6153
+call 25d3a687ccc31343 normal 104018459 6153
+call 25d3a687ccc31343 normal 104024612 6153
+call 25d3a687ccc31343 normal 104030765 6153
+call 25d3a687ccc31343 normal 104036918 6153
+call 25d3a687ccc31343 normal 104043071 6153
+call 25d3a687ccc31343 normal 104049224 6153
+call 25d3a687ccc31343 normal 104055377 6153
+call 25d3a687ccc31343 normal 104061530 6153
+call 25d3a687ccc31343 normal 104067683 6153
+call 25d3a687ccc31343 normal 104073836 6153
+call 25d3a687ccc31343 normal 104079989 6153
+call 25d3a687ccc31343 normal 104086142 6153
+call 25d3a687ccc31343 normal 104092295 6153
+call 25d3a687ccc31343 normal 104098448 6153
+call 25d3a687ccc31343 normal 104104601 6153
+call 25d3a687ccc31343 normal 104110754 6153
+call 25d3a687ccc31343 normal 104116907 6153
+call 25d3a687ccc31343 normal 104123060 6153
+call 25d3a687ccc31343 normal 104129213 6153
+call 25d3a687ccc31343 normal 104135366 6153
+call 25d3a687ccc31343 normal 104141519 6153
+call 25d3a687ccc31343 normal 104147672 6153
+call 25d3a687ccc31343 normal 104153825 6153
+call 25d3a687ccc31343 normal 104159978 6153
+call 25d3a687ccc31343 normal 104166131 6153
+call 25d3a687ccc31343 normal 104172284 6153
+call 25d3a687ccc31343 normal 104178437 6153
+call 25d3a687ccc31343 normal 104184590 6153
+call 25d3a687ccc31343 normal 104190743 6153
+call 25d3a687ccc31343 normal 104196896 3104
+call 1d877878b7b356bc normal 106000000 23529
+call 1d877878b7b356bc normal 106023529 23529
+call 1d877878b7b356bc normal 106047058 23529
+call 1d877878b7b356bc normal 106070587 23529
+call 1d877878b7b356bc normal 106094116 23529
+call 1d877878b7b356bc normal 106117645 23529
+call 1d877878b7b356bc normal 106141174 23529
+call 1d877878b7b356bc normal 106164703 23529
+call 1d877878b7b356bc normal 106188232 23529
+call 1d877878b7b356bc normal 106211761 23529
+call 1d877878b7b356bc normal 106235290 23529
+call 1d877878b7b356bc normal 106258819 23529
+call 1d877878b7b356bc normal 106282348 23529
+call 1d877878b7b356bc normal 106305877 23529
+call 1d877878b7b356bc normal 106329406 23529
+call 1d877878b7b356bc normal 106352935 23529
+call 1d877878b7b356bc normal 106376464 23529
+call 1d877878b7b356bc normal 106399993 23529
+call 1d877878b7b356bc normal 106423522 23529
+call 1d877878b7b356bc normal 106447051 23529
+call 1d877878b7b356bc normal 106470580 23529
+call 1d877878b7b356bc normal 106494109 23529
+call 1d877878b7b356bc normal 106517638 23529
+call 1d877878b7b356bc normal 106541167 23529
+call 1d877878b7b356bc normal 106564696 23529
+call 1d877878b7b356bc normal 106588225 23529
+call 1d877878b7b356bc normal 106611754 23529
+call 1d877878b7b356bc normal 106635283 23529
+call 1d877878b7b356bc normal 106658812 23529
+call 1d877878b7b356bc normal 106682341 23529
+call 1d877878b7b356bc normal 106705870 23529
+call 1d877878b7b356bc normal 106729399 23529
+call 1d877878b7b356bc normal 106752928 23529
+call 1d877878b7b356bc normal 106776457 23529
+call 1d877878b7b356bc normal 106799986 14
+call dc9482fd496954ed random 110000000 57142
+call dc9482fd496954ed random 110057142 57142
+call dc9482fd496954ed random 110114284 57142
+call dc9482fd496954ed random 110171426 28574
+call dc9482fd496954ed normal 112000000 57142
+call dc9482fd496954ed normal 112057142 57142
+call dc9482fd496954ed normal 112114284 57142
+call dc9482fd496954ed normal 112171426 57142
+call dc9482fd496954ed normal 112228568 57142
+call dc9482fd496954ed normal 112285710 57142
+call dc9482fd496954ed normal 112342852 57142
+call dc9482fd496954ed normal 112399994 57142
+call dc9482fd496954ed normal 112457136 57142
+call dc9482fd496954ed normal 112514278 57142
+call dc9482fd496954ed normal 112571420 57142
+call dc9482fd496954ed normal 112628562 57142
+call dc9482fd496954ed normal 112685704 57142
+call dc9482fd496954ed normal 112742846 57142
+call dc9482fd496954ed normal 112799988 57142
+call dc9482fd496954ed normal 112857130 57142
+call dc9482fd496954ed normal 112914272 57142
+call dc9482fd496954ed normal 112971414 57142
+call dc9482fd496954ed normal 113028556 57142
+call dc9482fd496954ed normal 113085698 57142
+call dc9482fd496954ed normal 113142840 57142
+call dc9482fd496954ed normal 113199982 57142
+call dc9482fd496954ed normal 113257124 57142
+call dc9482fd496954ed normal 113314266 57142
+call dc9482fd496954ed normal 113371408 57142
+call dc9482fd496954ed normal 113428550 57142
+call dc9482fd496954ed normal 113485692 57142
+call dc9482fd496954ed normal 113542834 57142
+call dc9482fd496954ed normal 113599976 57142
+call dc9482fd496954ed normal 113657118 57142
+call dc9482fd496954ed normal 113714260 57142
+call dc9482fd496954ed normal 113771402 57142
+call dc9482fd496954ed normal 113828544 57142
+call dc9482fd496954ed normal 113885686 57142
+call dc9482fd496954ed normal 113942828 57142
+call dc9482fd496954ed normal 113999970 57142
+call dc9482fd496954ed normal 114057112 57142
+call dc9482fd496954ed normal 114114254 57142
+call dc9482fd496954ed normal 114171396 57142
+call dc9482fd496954ed normal 114228538 57142
+call dc9482fd496954ed normal 114285680 57142
+call dc9482fd496954ed normal 114342822 57142
+call dc9482fd496954ed normal 114399964 36
+call 830d419a57824923 normal 300000000 200000
+call 830d419a57824923 normal 300200000 200000
+call 830d419a57824923 normal 300400000 200000
+call 830d419a57824923 normal 300600000 200000
+call 830d419a57824923 normal 300800000 200000
+call 830d419a57824923 normal 310000000 200000
+call 830d419a57824923 normal 310200000 200000
+call 830d419a57824923 normal 310400000 200000
+call 830d419a57824923 normal 310600000 200000
+call 830d419a57824923 normal 310800000 200000
+call 830d419a57824923 random 320000000 200000
+call 830d419a57824923 random 320200000 100000
+## A1: 512 sets, 10000 seeds from 100000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+| 2 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 11 1 1 0 6470.25 1864.5 1.5 4 2 |
+| 3 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7934.75 8 1 0.75 0 6229 2059.25 0 4 1.25 |
+| 4 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 4.75 1.25 0.25 0 6229 1358 0 4 2 |
+| 5 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7422 4.5 1 1 0 6229 1376.75 0 4 2.25 |
+| 6 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 8 0.75 1 0 6229 1358 0 4 2 |
+| 7 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 9287 10 0.5 1 4.5 6229 1358 0 5 2 |
+| 8 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 8 1 1 0 6229 1429.25 0 4 1.75 |
+| 9 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 6984 11.25 1 0.75 0 7096 1610.5 0 4 2 |
+| 10 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 18 2.5 3.5 0 6229 1358 0 4 2 |
+| 11 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 6.5 1 0.5 0 6321.25 1487.25 0 5 2.75 |
+| 12 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 10 1 1 0 6229 1117.75 29 4 2 |
+| 13 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 6782.25 5.5 4.5 0.25 898.25 6229 1670.25 0 4 4.75 |
+| 14 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 8 1.75 1.25 0 4926.25 2523 1.75 4 2 |
+| 15 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 6735.5 7.5 3.25 1 0 6229 617.75 0 6 2 |
+| 16 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 8158 9 0.5 1 385.5 6475.25 3312.5 1.75 4 2.5 |
+## A2: 128 sets, 40000 seeds from 101000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+| 2 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 11 1 1 0 6470.25 1864.5 1.5 4 2 |
+| 3 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7934.75 8 1 0.75 0 6229 2059.25 0 4 1.25 |
+| 4 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 4.75 1.25 0.25 0 6229 1358 0 4 2 |
+| 5 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7422 4.5 1 1 0 6229 1376.75 0 4 2.25 |
+| 6 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 8 0.75 1 0 6229 1358 0 4 2 |
+| 7 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 9287 10 0.5 1 4.5 6229 1358 0 5 2 |
+| 8 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 8 1 1 0 6229 1429.25 0 4 1.75 |
+| 9 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 6984 11.25 1 0.75 0 7096 1610.5 0 4 2 |
+| 10 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 18 2.5 3.5 0 6229 1358 0 4 2 |
+| 11 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 6.5 1 0.5 0 6321.25 1487.25 0 5 2.75 |
+| 12 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 10 1 1 0 6229 1117.75 29 4 2 |
+| 13 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 6782.25 5.5 4.5 0.25 898.25 6229 1670.25 0 4 4.75 |
+| 14 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 8 1.75 1.25 0 4926.25 2523 1.75 4 2 |
+| 15 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 6735.5 7.5 3.25 1 0 6229 617.75 0 6 2 |
+| 16 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 8158 9 0.5 1 385.5 6475.25 3312.5 1.75 4 2.5 |
+## B1: 512 sets, 10000 seeds from 102000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7488.5 8 1.5 2 0.5 6229 1773.75 0 5.25 2 |
+| 2 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 7.75 1 0.5 136.25 6283.25 1082.75 57.5 4 3 |
+| 3 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7764 6.75 2.25 1.5 0 4212.5 1358 0 5.5 2.25 |
+| 4 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 4.75 1.25 0 0 7292.5 837.5 0 3 2 |
+| 5 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7181.5 8 1 0.75 0 6229 1874.5 0 5.5 1.25 |
+| 6 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 6984 11.25 1 2.5 0 5512.5 1500.75 0 4.75 2.25 |
+| 7 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7698 17 1.5 0.25 0 6322 1358 0 7.5 1.5 |
+| 8 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 6782.25 5.5 4.5 0.25 385.5 8505 1670.25 1.75 2.25 3.25 |
+| 9 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 12276.8 8 0.75 1.75 0 6229 3301.25 0 4.5 2 |
+| 10 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 6723 8 1.5 3.25 0 5769.75 1358 0 4 2.75 |
+| 11 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 6960.5 10 2.5 1.25 0.5 6229 1358 0 4 2 |
+| 12 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 10695.5 8.25 1.75 1.75 0 6229 1358 326.5 3.25 1.75 |
+| 13 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 8200.25 8 1.25 0.75 0 6229 1155.75 0 3.25 1.5 |
+| 14 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7145.25 4.75 1.25 1 0 2661.5 1511.25 0 7.5 2.25 |
+| 15 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7422 5.75 1.25 0.75 0 5539.25 1376.75 0 3.75 2 |
+| 16 | -5.00 +- 0.20, significant | +0.00 +- 0.07 | 7545.25 7 0.75 1 0 5611.75 1504.75 0 4 2 |
+## B2: 128 sets, 40000 seeds from 103000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7488.5 8 1.5 2 0.5 6229 1773.75 0 5.25 2 |
+| 2 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 7.75 1 0.5 136.25 6283.25 1082.75 57.5 4 3 |
+| 3 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7764 6.75 2.25 1.5 0 4212.5 1358 0 5.5 2.25 |
+| 4 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 4.75 1.25 0 0 7292.5 837.5 0 3 2 |
+| 5 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7181.5 8 1 0.75 0 6229 1874.5 0 5.5 1.25 |
+| 6 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 6984 11.25 1 2.5 0 5512.5 1500.75 0 4.75 2.25 |
+| 7 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7698 17 1.5 0.25 0 6322 1358 0 7.5 1.5 |
+| 8 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 6782.25 5.5 4.5 0.25 385.5 8505 1670.25 1.75 2.25 3.25 |
+| 9 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 12276.8 8 0.75 1.75 0 6229 3301.25 0 4.5 2 |
+| 10 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 6723 8 1.5 3.25 0 5769.75 1358 0 4 2.75 |
+| 11 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 6960.5 10 2.5 1.25 0.5 6229 1358 0 4 2 |
+| 12 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 10695.5 8.25 1.75 1.75 0 6229 1358 326.5 3.25 1.75 |
+| 13 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 8200.25 8 1.25 0.75 0 6229 1155.75 0 3.25 1.5 |
+| 14 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7145.25 4.75 1.25 1 0 2661.5 1511.25 0 7.5 2.25 |
+| 15 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7422 5.75 1.25 0.75 0 5539.25 1376.75 0 3.75 2 |
+| 16 | -5.00 +- 0.10, significant | +0.00 +- 0.04 | 7545.25 7 0.75 1 0 5611.75 1504.75 0 4 2 |
+## C1: 64 sets, 200000 seeds from 104000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+| 2 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 11 1 1 0 6470.25 1864.5 1.5 4 2 |
+| 3 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7934.75 8 1 0.75 0 6229 2059.25 0 4 1.25 |
+| 4 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 4.75 1.25 0.25 0 6229 1358 0 4 2 |
+| 5 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7422 4.5 1 1 0 6229 1376.75 0 4 2.25 |
+| 6 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 8 0.75 1 0 6229 1358 0 4 2 |
+| 7 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 9287 10 0.5 1 4.5 6229 1358 0 5 2 |
+| 8 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 8 1 1 0 6229 1429.25 0 4 1.75 |
+| 9 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 6984 11.25 1 0.75 0 7096 1610.5 0 4 2 |
+| 10 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 18 2.5 3.5 0 6229 1358 0 4 2 |
+| 11 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 6.5 1 0.5 0 6321.25 1487.25 0 5 2.75 |
+| 12 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 10 1 1 0 6229 1117.75 29 4 2 |
+| 13 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 6782.25 5.5 4.5 0.25 898.25 6229 1670.25 0 4 4.75 |
+| 14 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 7698 8 1.75 1.25 0 4926.25 2523 1.75 4 2 |
+| 15 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 6735.5 7.5 3.25 1 0 6229 617.75 0 6 2 |
+| 16 | -5.00 +- 0.04, significant | +0.00 +- 0.02 | 8158 9 0.5 1 385.5 6475.25 3312.5 1.75 4 2.5 |
+## C2: 16 sets, 800000 seeds from 106000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+| 2 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 11 1 1 0 6470.25 1864.5 1.5 4 2 |
+| 3 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7934.75 8 1 0.75 0 6229 2059.25 0 4 1.25 |
+| 4 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 4.75 1.25 0.25 0 6229 1358 0 4 2 |
+| 5 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7422 4.5 1 1 0 6229 1376.75 0 4 2.25 |
+| 6 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 8 0.75 1 0 6229 1358 0 4 2 |
+| 7 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 9287 10 0.5 1 4.5 6229 1358 0 5 2 |
+| 8 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 8 1 1 0 6229 1429.25 0 4 1.75 |
+| 9 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 6984 11.25 1 0.75 0 7096 1610.5 0 4 2 |
+| 10 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 18 2.5 3.5 0 6229 1358 0 4 2 |
+| 11 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 6.5 1 0.5 0 6321.25 1487.25 0 5 2.75 |
+| 12 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 10 1 1 0 6229 1117.75 29 4 2 |
+| 13 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 6782.25 5.5 4.5 0.25 898.25 6229 1670.25 0 4 4.75 |
+| 14 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 7698 8 1.75 1.25 0 4926.25 2523 1.75 4 2 |
+| 15 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 6735.5 7.5 3.25 1 0 6229 617.75 0 6 2 |
+| 16 | -5.00 +- 0.02, significant | +0.00 +- 0.02 | 8158 9 0.5 1 385.5 6475.25 3312.5 1.75 4 2.5 |
+## random: 6 sets, 200000 seeds from 110000000, three random seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | +1.00 +- 0.05, significant | +0.00 +- 0.05 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+| 2 | +1.00 +- 0.05, significant | +0.00 +- 0.05 | 7698 11 1 1 0 6470.25 1864.5 1.5 4 2 |
+| 3 | +1.00 +- 0.05, significant | +0.00 +- 0.05 | 7934.75 8 1 0.75 0 6229 2059.25 0 4 1.25 |
+| 4 | +1.00 +- 0.05, significant | +0.00 +- 0.05 | 7698 4.75 1.25 0.25 0 6229 1358 0 4 2 |
+| 5 | +1.00 +- 0.05, significant | +0.00 +- 0.05 | 7422 4.5 1 1 0 6229 1376.75 0 4 2.25 |
+| 6 | +1.00 +- 0.05, significant | +0.00 +- 0.05 | 7698 8 0.75 1 0 6229 1358 0 4 2 |
+## D: 6 sets, 2400000 seeds from 112000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.01, significant | +0.00 +- 0.02 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+| 2 | -5.00 +- 0.01, significant | +0.00 +- 0.02 | 7698 11 1 1 0 6470.25 1864.5 1.5 4 2 |
+| 3 | -5.00 +- 0.01, significant | +0.00 +- 0.02 | 7934.75 8 1 0.75 0 6229 2059.25 0 4 1.25 |
+| 4 | -5.00 +- 0.01, significant | +0.00 +- 0.02 | 7698 4.75 1.25 0.25 0 6229 1358 0 4 2 |
+| 5 | -5.00 +- 0.01, significant | +0.00 +- 0.02 | 7422 4.5 1 1 0 6229 1376.75 0 4 2.25 |
+| 6 | -5.00 +- 0.01, significant | +0.00 +- 0.02 | 7698 8 0.75 1 0 6229 1358 0 4 2 |
+## decision: 1 sets, 1000000 seeds from 300000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.02, significant | +0.00 +- 0.04 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+## confirmation: 1 sets, 1000000 seeds from 310000000, three normal seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | -5.00 +- 0.02, significant | +0.00 +- 0.04 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+## judged random: 1 sets, 300000 seeds from 320000000, three random seats
+| # | points a hand against level 8 | wins % against level 8 | weights: Shanten Acceptance Keep Safe ClaimRank ClaimValue ClaimMargin ClaimWall ValueDiscard ValueClaim |
+|---|---|---|---|
+| 1 | +1.00 +- 0.07, significant | +0.00 +- 0.07 | 7698 8 1.75 1.75 14.25 6229 910.5 0 3 2 |
+## Verdict
+**Level 8 stays**: the winner of the ranking did not pass the rule.
+- decision: -5.00 +- 0.02 points a hand, +0.00 +- 0.04 wins %
+- confirmation: -5.00 +- 0.02 points a hand, +0.00 +- 0.04 wins %
+- judged random: +1.00 +- 0.07 points a hand, +0.00 +- 0.07 wins %
+The winner as an arena player: `8:weighted=1,wShanten=30792,wAcceptance=32,wKeep=7,wSafe=7,wClaimRank=57,wClaimValue=24916,wClaimMargin=3642,wClaimWall=0,wValueDiscard=12,wValueClaim=8`

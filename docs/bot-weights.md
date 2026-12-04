@@ -536,3 +536,26 @@ Decision time, Release (`build/macos-release/bin/BagiMahjongArena
 --focus=7,6:weighted=1,wShanten=5928,wAcceptance=8,wKeep=3,wSafe=1,wClaimRank=0,wClaimValue=6279,wClaimMargin=1212,wClaimWall=2,wValueDiscard=1,wValueClaim=3
 --others=normal --seeds=300 --jobs=1 --time`): the re-tuned player 277.04 us a decision, slowest 3987.83 us; level 7 on the same walls 282.88 us (its
 slowest, 76762.79 us, is a first-call outlier; level 7's own record says 3.2 ms).
+
+## The sieve (`mahjong-bot-weights-deep-run`): one night over level 8
+
+The tuning runs above chose between weight sets on intervals wider than the differences. The task `weights-sieve` of the arena runner
+(`tools/arena_project/tasks/weights-sieve.json`, of the kind `sieve` in `tools/arena_project/sieve.py`) spends the hands where they decide.
+**Everything here was written before the run; its numbers are not in yet.**
+
+| Stage | Sets | Seeds a set | Kept | Three opponents |
+|-------|------|-------------|------|-----------------|
+| A1, A2 | 512 sets around level 8, then the best 128 | 10 000, 40 000 | 128, 32 | Normal |
+| B1, B2 | 512 children of the 32, then the best 128 | 10 000, 40 000 | 128, 32 | Normal |
+| C1, C2 | the 32 of A2 and the 32 of B2, then the best 16 | 200 000, 800 000 | 16, 6 | Normal |
+| random | the 6 | 200 000 | those not significantly below level 8 | random |
+| D | those | 2 400 000 | 1 | Normal |
+
+A set's number is its paired points a hand against level 8 over the seeds of that stage alone; every stage has fresh seeds. The winner of D is
+then judged once on `300 000 000 ..` and `310 000 000 ..` (1 000 000 seeds each, three Normal seats) and `320 000 000 ..` (300 000 seeds, three
+random seats). **The rule:** it is better than level 8 when the points are above 0 and significant on both Normal ranges and not significantly
+below level 8 against random seats; otherwise level 8 stays. A smoke run of one hundredth of the seeds played the first seeds of the ranges from
+200, 210 and 220 million, which is why the judged ranges are not those; a rehearsal (`--scale` below 1) now plays `1 000 000 000` above the
+task's seeds.
+
+The weights are level 8's times 4, which plays the very same hands (the run checks it) and lets a small weight move in finer steps.
