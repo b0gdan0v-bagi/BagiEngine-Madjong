@@ -24,3 +24,12 @@ be_add_native_programs(BagiMahjongArenaNative
     ARGS ${MAHJONG_ARENA_NATIVE_ARGS}
     DEPENDS ${MAHJONG_ARENA_NATIVE_INPUTS}
 )
+
+# prepare.py against fake arena scripts (no build needed); Python 3 standard library only
+if(ENGINE_BUILD_TESTS AND Python3_FOUND)
+    add_test(NAME MahjongArenaNative COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/arena_native_test.py)
+    set_tests_properties(MahjongArenaNative PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS unit)
+    set_property(TEST MahjongArenaNative APPEND PROPERTY LABELS tools)
+elseif(ENGINE_BUILD_TESTS)
+    message(WARNING "Python3 not found, the test MahjongArenaNative is not registered")
+endif()
