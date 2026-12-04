@@ -2339,6 +2339,10 @@ $B/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaPlanSe
 $B/BagiMahjongArena --focus=6,$P,8,$Q --others=normal --first=4000 --seeds=300 --jobs=1 --time     # speed
 ```
 
+**Replayed after the merge** (2026-12-04, the same PC, the Release preset of the merge commit `9ab2ca884`, which brings `main` and the
+faster own-draws value `b88f32fb` into the branch): the check command gave the PC's earlier report byte for byte. No judged, share or
+speed run was played again.
+
 **Three Normal seats,** 19 000 seeds, 76 000 hands a player; the paired columns are the candidate against its reference:
 
 | Run | Machine | Seeds | Reference, points over Normal / wins % | Candidate, points over Normal / wins % | Paired, points a hand | Paired, wins % |
@@ -2420,6 +2424,11 @@ first thinking decision of the hand.
 Release, one thread, 300 seeds from 4000, the Windows PC; the mean is over every decision of the seat, thinking or not (wall clock,
 reported, no bound):
 
+**These times were measured before commit `b88f32fb`,** which came in with the merge after the runs: it makes the own-draws value of
+level 8 3.4 times faster and also changes `HandShape.cpp`, whose win shapes the other players read too. Level 8 took 367 us a decision
+here and takes about 105 us with that commit, a number of the session that made it (`mahjong-arena-speed`), not measured here. No row
+was measured again: do not set a time of this table beside one of the tree after the merge.
+
 | Player | Decisions | Mean, us a decision | Slowest, us |
 |--------|-----------|---------------------|-------------|
 | level 6 | 13 576 | 14 | 52 707 (most likely its first decision, which builds the tables) |
@@ -2427,8 +2436,8 @@ reported, no bound):
 | level 8 | 13 569 | 367 | 3 839 |
 | Q | 13 550 | 55 959 | 350 874 |
 
-A decision of Q costs about 150 times level 8's on average, and its slowest took 0.35 s; P's took 0.42 s. **Not measured:** the browser
-build, a phone, and the room server, which pays the rollouts synchronously.
+In these runs a decision of Q cost about 150 times level 8's on average, and its slowest took 0.35 s; P's took 0.42 s. **Not
+measured:** the browser build, a phone, and the room server, which pays the rollouts synchronously.
 
 ### For the owner: the level mapping
 
