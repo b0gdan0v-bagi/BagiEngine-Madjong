@@ -2,7 +2,9 @@
 
 Namespace `BECore::Mahjong::Arena`, plain C++, no engine services but one (the owner's decision): the profiler's zones and `ScopedTrace`, static and without a `CoreManager`, so a test still drives `Arena/` with no scene. A zone of a decision opens before the arena's clock is read and closes after it (or lies inside the player), so the decision zone's own cost never enters `--time`; the zones inside the player do, and they compile out in the Release build the benchmarks time. The program is `BagiMahjongArena` (`tools/arena/main.cpp` forwards `argv` and supplies the reader of log files); usage and examples: `docs/bot-arena.md`.
 
-**Tools only:** `Arena/`, `Analyzer/` and `ToolsCommon/` are the CMake library `MahjongToolsModule`, which only the three programs and the two test executables link: `BagiMahjong` and `BagiMahjongServer` carry none of it, so the oracles cannot reach the game (the build holds it). A file outside the three folders never includes them.
+**The same `main` makes `BagiMahjongArenaNative`**, the arena with the rule formulas as generated C++, in no default build (`docs/arena-native.md`).
+
+**Tools only:** `Arena/`, `Analyzer/` and `ToolsCommon/` are the CMake library `MahjongToolsModule`, which only the command-line tools and the two test executables link: `BagiMahjong` and `BagiMahjongServer` carry none of it, so the oracles cannot reach the game (the build holds it). A file outside the three folders never includes them.
 
 **Same bytes at any `--jobs`:** every run (arena, matrix, plan study, table stats, rule effects, charts, logs) takes whole seeds or matches into slots of its own and merges them in seed or name order; a failure reports the lowest seed that failed. Every report is fixed width, fixed precision, no locale, so the same result is the same bytes on every platform. **The independent unit of an interval** is the seed (its four seat rotations, or its two hands in the rule effects) in the arena and the charts, the match in the log mode.
 
