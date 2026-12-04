@@ -537,10 +537,11 @@ Decision time, Release (`build/macos-release/bin/BagiMahjongArena
 --others=normal --seeds=300 --jobs=1 --time`): the re-tuned player 277.04 us a decision, slowest 3987.83 us; level 7 on the same walls 282.88 us (its
 slowest, 76762.79 us, is a first-call outlier; level 7's own record says 3.2 ms).
 
-## The sieve (`mahjong-bot-weights-deep-run`): one night over level 8
+## The sieve (`mahjong-bot-weights-deep-run`): one long run over level 8
 
 The tuning runs above chose between weight sets on intervals wider than the differences. The task `weights-sieve` of the arena runner
-(`tools/arena_project/tasks/weights-sieve.json`, of the kind `sieve` in `tools/arena_project/sieve.py`) spends the hands where they decide.
+(`tools/arena_project/tasks/weights-sieve.json`, of the kind `sieve` in `tools/arena_project/sieve.py`; how to run it: `docs/arena-lab.md`)
+spends the hands where they decide.
 **Everything here was written before the run; its numbers are not in yet.**
 
 | Stage | Sets | Seeds a set | Kept | Three opponents |
