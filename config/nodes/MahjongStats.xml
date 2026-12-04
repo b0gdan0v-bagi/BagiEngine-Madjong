@@ -18,7 +18,7 @@
   MahjongStatsSceneTest holds the shapes, the touch size and the words.
   Motion as Options (UiPalette.h kMotion*).
 -->
-<node name="Stats" layer="31" contentVersion="6">
+<node name="Stats" layer="31" contentVersion="7">
   <components>
     <component type="MahjongStatsComponent"/>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">

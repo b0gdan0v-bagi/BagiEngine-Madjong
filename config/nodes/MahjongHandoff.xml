@@ -3,7 +3,7 @@
   The cover of a hot seat: shown by the component exactly while the screen waits for the next person (HandoffPending). A Screen canvas that keeps its buttons touch targets in any window.
   Motion (UiPalette.h kMotion*): fades and rises from 0.96 over 0.18 s, leaves in 0.12 s; _transitionInput stays off (Reveal is not clicked blind). The table draws no hand under the cover, so the fade shows none.
 -->
-<node name="Handoff" layer="20" contentVersion="6">
+<node name="Handoff" layer="20" contentVersion="7">
   <components>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.7" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">
       <elements>

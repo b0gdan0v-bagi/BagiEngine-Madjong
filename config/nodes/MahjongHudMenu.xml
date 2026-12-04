@@ -23,7 +23,7 @@
   maxAspect the L would reach the left seat's tiles in windows where the row is still clear. Known limit: in still smaller windows no free
   ground holds the three, and some button covers the table.
 -->
-<node name="HudMenu" layer="10" contentVersion="6">
+<node name="HudMenu" layer="10" contentVersion="7">
   <components>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true">
       <elements>
