@@ -291,6 +291,16 @@ if(ENGINE_BUILD_TESTS)
         message(WARNING "Python3 not found, the test MahjongTune is not registered")
     endif()
 
+    # tools/arena_project/ under the engine's arena runner, a whole run on a fake arena script (no build needed); standard library only
+    if(Python3_FOUND)
+        add_test(NAME MahjongArenaAdapter COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/arena_adapter_test.py)
+        set_tests_properties(MahjongArenaAdapter PROPERTIES
+            ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}" SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS unit)
+        set_property(TEST MahjongArenaAdapter APPEND PROPERTY LABELS tools)
+    else()
+        message(WARNING "Python3 not found, the test MahjongArenaAdapter is not registered")
+    endif()
+
     # tests/qa: the invariants and the UI checks of the QA tools against real answers and hand-made trees (no game, no build); the runner turns a
     # skip (the engine checkout has no tools/qa) into 77, which a plain unittest run counts as success
     if(MAHJONG_QA_TESTS AND Python3_FOUND)

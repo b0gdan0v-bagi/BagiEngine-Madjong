@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "anyOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "compare"
+        },
+        "players": {
+          "description": "the first is what the others are compared with",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "portionCells": {
+          "description": "participant x seed pairs of a portion, over the adapter's",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "ranges": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "first": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "judged": {
+                "default": false,
+                "description": "gives a verdict, so its seeds must be fresh",
+                "type": "boolean"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "others": {
+                "description": "the player on the three other seats",
+                "minLength": 1,
+                "type": "string"
+              },
+              "seeds": {
+                "minimum": 2,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "first",
+              "seeds",
+              "others"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "rules": {
+          "description": "a shipped preset's name, or the path of a preset file ending in .xml",
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "verdict": {
+          "additionalProperties": false,
+          "properties": {
+            "above": {
+              "description": "ranges where the player's difference to the first must be above 0",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "metric": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "notBelow": {
+              "description": "ranges where that difference must not be below 0",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "player": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "player",
+            "metric"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "title",
+        "kind",
+        "rules",
+        "players",
+        "ranges"
+      ],
+      "type": "object"
+    }
+  ]
+}
