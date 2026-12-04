@@ -206,7 +206,7 @@ namespace BECore::Mahjong::Arena {
         }
         const LevelProfile& baseline = arena.focus.front().profile;
         for (const ArenaPlayer& player : arena.focus) {
-            if (player.random || player.oracle != OracleKind::None) {
+            if (player.random || player.net || player.oracle != OracleKind::None) {
                 return Format("the study plays computer players only, not {}", player.name.c_str());
             }
             if (config.classesAt == 0) {

@@ -142,6 +142,16 @@ namespace BECore::Mahjong::Arena {
         if (spec.empty()) {
             return std::unexpected(Format("empty player spec (use {}, or a level with knobs: easy:skipClaimPercent=20)", LevelAndRandomNamesText()));
         }
+        if (spec.starts_with(kNetPlayerPrefix)) {
+            std::expected<IntrusivePtr<const ArenaNet>, String> net = ArenaNet::Read(spec.substr(kNetPlayerPrefix.size()));
+            if (!net.has_value()) {
+                return std::unexpected(Format("the network of \"{}\": {}", spec, net.error()));
+            }
+            ArenaPlayer player;
+            player.name = Format("{}", spec);
+            player.net = eastl::move(*net);
+            return player;
+        }
         if (const size_t marker = spec.find(kProfileFileMarker); marker != StringView::npos) {
             return ParseFilePlayer(spec, marker);
         }

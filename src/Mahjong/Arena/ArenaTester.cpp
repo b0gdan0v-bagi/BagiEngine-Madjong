@@ -43,8 +43,7 @@ namespace BECore::Mahjong::Arena {
             choice.forced = true;
             return choice;
         }
-        ComputerPlayer player(seed, bot.profile);
-        choice.chosen = player.Choose(view);
+        choice.chosen = bot.net ? ChooseByNet(view, *bot.net) : ComputerPlayer(seed, bot.profile).Choose(view);
         choice.equal = choice.chosen == logged;
         return choice;
     }

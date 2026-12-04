@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Mahjong/Arena/ArenaNet.h>
 #include <Mahjong/Arena/ArenaProfileFile.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/HandModel.h>
@@ -77,11 +78,14 @@ namespace BECore::Mahjong::Arena {
     /// What stands between the level and the path of a player of a profile file, `<level>@<path>.xml`.
     inline constexpr char kProfileFileMarker = '@';
 
+    /// How the spec of a player of a trained network begins; the path of its file runs to the end of the spec.
+    inline constexpr StringView kNetPlayerPrefix = "net:";
+
     /// What an arena-only player knows beyond a computer player's view (`ArenaOracle.h`). `None` is every ordinary player.
     CORE_ENUM(OracleKind, uint8_t, None, Acceptance, Hands, WholeHand, Defence)
 
-    /// Who sits on a seat: the random "seek win" chooser, a computer player of `profile`, or an oracle (plays through `ChooseOracle`,
-    /// on the Normal profile with the spec's knobs). `name` is the spec it was made from, what a report prints.
+    /// Who sits on a seat: the random "seek win" chooser, a computer player of `profile`, a trained network, or an oracle (plays through
+    /// `ChooseOracle`, on the Normal profile with the spec's knobs). `name` is the spec it was made from, what a report prints.
     struct ArenaPlayer {
         bool random = false;
         OracleKind oracle = OracleKind::None;
@@ -89,6 +93,8 @@ namespace BECore::Mahjong::Arena {
         String name = "normal";
         /// The rating of a player of a profile file, which `profile.rating` points into: held here, so every copy keeps it alive.
         IntrusivePtr<const ArenaRating> rating;
+        /// The network that chooses for this player (`ChooseByNet`), whose `profile` is then never asked; shared by its copies.
+        IntrusivePtr<const ArenaNet> net;
     };
 
     /// The grammar is `ArenaUsage()` and `docs/bot-arena.md`. A bad spec is an error text that names the part that is wrong; nothing

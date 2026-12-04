@@ -61,3 +61,5 @@ CMakeLists.txt text eol=lf
 *.zip  binary
 *.save binary
 *.7z   binary
+*.out binary
+*.bin binary

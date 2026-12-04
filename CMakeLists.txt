@@ -124,13 +124,14 @@ function(mahjong_add_tool target source)
 endfunction()
 
 # The bot arena (docs/bot-arena.md), the EV analyzer of one position (docs/ev-analyzer.md) and the charts over many hands: claims
-# against passing (docs/charts-claims.md) and, with --kind=discards, the discard of a turn (docs/charts-discards.md).
+# against passing (docs/charts-claims.md) and, with --kind=discards, the discard of a turn (docs/charts-discards.md), and the rows a network learns from (docs/bot-net.md).
 # Not built for the web, where a plain add_executable would link a second wasm without the content package, or for a phone, where a
 # command-line program has no use.
 if(NOT ENGINE_TARGET_WEB AND NOT ENGINE_TARGET_MOBILE)
     mahjong_add_tool(BagiMahjongArena tools/arena/main.cpp)
     mahjong_add_tool(BagiMahjongAnalyzer tools/analyzer/main.cpp)
     mahjong_add_tool(BagiMahjongCharts tools/charts/main.cpp)
+    mahjong_add_tool(BagiMahjongNet tools/net/main.cpp)
 endif()
 
 # The room server of online play (README.md, "Online play, the server"): the headless program of the engine's server main with MahjongSeatedGame

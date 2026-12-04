@@ -135,7 +135,13 @@ namespace BECore::Mahjong::Arena {
                     if (view.legal.empty()) {
                         return std::unexpected(Format("{}: the computer seat has no legal action", Where(seed, actor)));
                     }
-                    chosen = player.oracle != OracleKind::None ? ChooseOracle(hand, actor, player, computers[actor], worlds) : FinishDecision(computers[actor], computers[actor].Begin(view), worlds);
+                    if (player.net) {
+                        chosen = ChooseByNet(view, *player.net);
+                    } else if (player.oracle != OracleKind::None) {
+                        chosen = ChooseOracle(hand, actor, player, computers[actor], worlds);
+                    } else {
+                        chosen = FinishDecision(computers[actor], computers[actor].Begin(view), worlds);
+                    }
                 }
                 if (timing) {
                     const int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - started).count();
