@@ -150,6 +150,7 @@ namespace BECore::Mahjong {
         chooser.planLeaveAbove = 0;
         chooser.planDecideGap = 0;
         chooser.planDecideFrom = 0;
+        chooser.planDecideUnlessLifted = false;
         chooser.planWorthMin = 0;
         chooser.searchWorlds = 0;
         chooser.searchCandidates = kSearchDefaultCandidates;

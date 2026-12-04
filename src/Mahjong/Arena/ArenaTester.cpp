@@ -69,8 +69,9 @@ namespace BECore::Mahjong::Arena {
             if (bot.oracle != OracleKind::None) {
                 return Format("{} is no bot to compare with: an oracle needs the real hand, a log position is a view", bot.name.c_str());
             }
-            if (bot.profile.planMemory || bot.profile.planDecideGap != 0 || bot.profile.planDecideFrom != 0) {
-                return Format("{} is no bot to compare with: it remembers the hand (planMemory, planDecideGap, planDecideFrom), and a log position is asked of a fresh player", bot.name.c_str());
+            if (bot.profile.planMemory || bot.profile.planDecideGap != 0 || bot.profile.planDecideFrom != 0 || bot.profile.planSearchWorlds != 0) {
+                return Format("{} is no bot to compare with: it remembers the hand (planMemory, planDecideGap, planDecideFrom, planSearchWorlds), and a log position is asked of a fresh player",
+                              bot.name.c_str());
             }
         }
         return {};
