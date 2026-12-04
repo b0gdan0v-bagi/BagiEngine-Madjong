@@ -58,7 +58,7 @@ A match is read as the pairs of its seats. A seat is **counted** (it is in pairs
 
 A computer seat of a room is an opponent with a fixed rating: that of its level under the room's rule preset and match length (`src/Mahjong/Online/ComputerRatings.h`). It is measured, not chosen, and a table of it costs nothing at run time. One scale for all presets was not taken: the same level can beat Normal by another margin under other rules and over more hands ("How far the presets lie from their mean" shows by how much).
 
-**Level 5, Normal, is the anchor** and has the starting rating of an account by definition. Levels 9 and 10 take the row of level 8, whose play is theirs.
+**Level 5, Normal, is the anchor** and has the starting rating of an account by definition.
 
 ### Method
 
@@ -81,7 +81,7 @@ build/macos-release/bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtes
 
 It prints the rows of the two tables below and the rows of `ComputerRatings.cpp`.
 
-**A change of how any level plays (a profile, a weight, the chooser or the code under them), of a rule preset, or a new preset or level means measuring again** and replacing the rows and the tables. A new preset does not compile without its row; a level 9 or 10 that gets a player of its own fails a test.
+**A change of how any level plays (a profile, a weight, the chooser or the code under them), of a rule preset, or a new preset or level means measuring again** and replacing the rows and the tables. Neither a new preset nor a new level compiles without its row.
 
 ### The numbers
 

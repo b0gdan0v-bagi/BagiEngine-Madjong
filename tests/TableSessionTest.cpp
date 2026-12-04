@@ -259,7 +259,7 @@ namespace BECore::Mahjong::Tests {
         table.session.SetLogSink(&log);
 
         const FixedStart state;  // a deal without hands: the wall refuses it
-        const MatchStatus refused = table.session.StartMatch(ShortMatch(), kSeed + 1, kDefaultSeatSetup, UniformLevels(ComputerLevel{9}), state);
+        const MatchStatus refused = table.session.StartMatch(ShortMatch(), kSeed + 1, kDefaultSeatSetup, UniformLevels(ComputerLevel{8}), state);
         ASSERT_FALSE(refused.has_value());
         EXPECT_EQ(refused.error(), MatchError::BadDeal);
         EXPECT_EQ(State(table), before);
@@ -299,7 +299,7 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(table.session.LevelOf(seat), kDefaultLevel) << "before the first start";
         }
-        const SeatLevels levels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{6}, ComputerLevel{10}};
+        const SeatLevels levels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{6}, ComputerLevel{8}};
         ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed, kDefaultSeatSetup, levels).has_value());
         EXPECT_EQ(table.session.Levels(), levels) << "seat 0 is a person: its level is kept";
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -365,7 +365,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(recorded.session.StepComputer().has_value());
             }
         }
-        const SeatLevels levels{ComputerLevel{10}, ComputerLevel{2}, ComputerLevel{5}, ComputerLevel{1}};
+        const SeatLevels levels{ComputerLevel{8}, ComputerLevel{2}, ComputerLevel{5}, ComputerLevel{1}};
         Table table;
         ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed + 5, kAllComputers, ComputerLevel::Easy).has_value());
         const String before = State(table);

@@ -321,7 +321,7 @@ The classic must not move, and under `no-one-suit` a level 6 plays as Normal and
   does not pay.
 - **No table, no line:** `with == 0` or `with == without` is "does not pay".
 - **The rule, in integers:** the plan pays when `with * 1000 >= planWorthMin * without` (`int64`, no float). `planWorthMin` is a
-  permille ratio, `kPlanWorthMinPermille`, carried by levels 6 and 7 (and so by 8 to 10, which build on 7); 0 turns the gate off.
+  permille ratio, `kPlanWorthMinPermille`, carried by levels 6 and 7 (and so by 8, which builds on 7); 0 turns the gate off.
   The rules answer once per rules (`PlanWorthGate` of the computer player), never per decision.
 - **Why a ratio and not "any gain":** the plan is a lottery (`docs/bot-search.md`, "Where the plan hands end": 89 % of its hands are
   lost, the 5.7 % that end on a one-suit line carry +12.96 points a hand over all hands and everything else costs 9.3). It pays when
@@ -787,7 +787,7 @@ more hands and still lose points; the loss is the gap's, and the late turn-on al
 `OneSuitPayoffs::LineLiftsToWin` (`RuleQuestions.h`): the typical hand with its one-suit line wins and its twin without the line does
 not. It reads the score table only: no preset name and no new number. Why not "is a minimum asked": a minimum that both hands meet
 changes nothing about the hand a refusal falls back to (the classic under a minimum of 20 is such a table), and one that neither meets
-leaves the line without a lift. `LevelProfile::planDecideUnlessLifted` is on in levels 8..10: where the answer is yes neither decide
+leaves the line without a lift. `LevelProfile::planDecideUnlessLifted` is on in level 8: where the answer is yes neither decide
 knob is read, so level 8 is level 7 there, and `8:planDecideUnlessLifted=0` is level 8 as it was before. Of the shipped presets only
 `hong-kong` answers yes (`tests/RuleQuestionsTest.cpp`).
 

@@ -6,8 +6,9 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The levels with a number of their own, from the weakest on; a level above them plays as the last one does
+        /// The levels the rows below hold, from the weakest on
         constexpr int kRatedLevels = 8;
+        static_assert(kRatedLevels == kLevelCount, "a new level has to be measured: docs/online-rating.md, \"Computers\"");
         constexpr size_t kLengths = 2;
         constexpr int kAnchor = kAnchorComputerRating;
 
@@ -39,7 +40,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
         const size_t length = hands == kShortMatchHands ? 0 : 1;
-        return kRatings[rulesCode][length][std::min(number, kRatedLevels) - kMinLevel];
+        return kRatings[rulesCode][length][number - kMinLevel];
     }
 
 }  // namespace BECore::Mahjong

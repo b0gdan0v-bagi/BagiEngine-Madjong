@@ -13,7 +13,7 @@
 {"method": "get_state", "expect": {"versionStep": 0}, "note": "a refused call changes nothing"}
 {"method": "reset", "params": {"seats": "PCC"}, "expect": {"error": "invalid_params"}, "note": "a table of three seats"}
 {"method": "get_state", "expect": {"versionStep": 0}, "note": "a refused call changes nothing"}
-{"method": "reset", "params": {"level": 11}, "expect": {"error": "invalid_params"}, "note": "a level outside 1..10"}
+{"method": "reset", "params": {"level": 9}, "expect": {"error": "invalid_params"}, "note": "a level outside 1..8"}
 {"method": "get_state", "expect": {"versionStep": 0}, "note": "a refused call changes nothing"}
 {"method": "set_state", "params": {}, "expect": {"error": "invalid_params"}, "note": "set_state with neither deal nor log"}
 {"method": "get_state", "expect": {"versionStep": 0}, "note": "a refused call changes nothing"}

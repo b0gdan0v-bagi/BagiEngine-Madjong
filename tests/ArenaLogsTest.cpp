@@ -208,7 +208,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(corpus.computerLevels[2], 1);
         EXPECT_EQ(corpus.computerLevels[4], 10);
         EXPECT_EQ(corpus.computerLevels[7], 1);
-        EXPECT_EQ(corpus.computerLevels[1] + corpus.computerLevels[3] + corpus.computerLevels[5] + corpus.computerLevels[6] + corpus.computerLevels[8] + corpus.computerLevels[9], 0);
+        EXPECT_EQ(corpus.computerLevels[1] + corpus.computerLevels[3] + corpus.computerLevels[5] + corpus.computerLevels[6], 0);
 
         EXPECT_EQ(corpus.platforms[static_cast<size_t>(MatchPlatform::Desktop)], 2);
         EXPECT_EQ(corpus.platforms[static_cast<size_t>(MatchPlatform::Web)], 1);
@@ -266,7 +266,7 @@ namespace BECore::Mahjong::Arena {
         corpus.personSeats = 2;
         corpus.computerSeats = 10;
         corpus.setups = {{"CCCC", 1}, {"PCCC", 2}};
-        corpus.computerLevels = {1, 0, 2, 0, 5, 0, 0, 0, 0, 2};
+        corpus.computerLevels = {1, 0, 2, 0, 5, 0, 0, 2};
         corpus.platforms[static_cast<size_t>(MatchPlatform::Desktop)] = 1;
         corpus.platforms[static_cast<size_t>(MatchPlatform::Web)] = 1;
         corpus.platforms[static_cast<size_t>(MatchPlatform::Unknown)] = 1;
@@ -296,9 +296,7 @@ namespace BECore::Mahjong::Arena {
                                                                "5            5\n"
                                                                "6            0\n"
                                                                "7            0\n"
-                                                               "8            0\n"
-                                                               "9            0\n"
-                                                               "10           2\n");
+                                                               "8            2\n");
         EXPECT_NE(FormatCorpusSummary(LogCorpus{}).find("files read        0"), String::npos);
     }
 

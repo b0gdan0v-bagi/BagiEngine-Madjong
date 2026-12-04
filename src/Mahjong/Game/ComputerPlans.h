@@ -10,7 +10,7 @@ namespace BECore::Mahjong {
     /**
      * @file
      * The whole-hand plans (`LevelProfile::handPlan`, `docs/bot-search.md`): a seat aims at one suit with honours, at pungs or at a
-     * concealed hand instead of the fastest win. Levels 6..10 play the one-suit plan on a hand that suits it (`planByHand`); the
+     * concealed hand instead of the fastest win. Levels 6 and up play the one-suit plan on a hand that suits it (`planByHand`); the
      * hints and the coach (`ExplainAdvice`) are never given a plan profile. Everything here is a pure function of the view and the
      * profile: the player keeps no memory unless `LevelProfile::planMemory` (`HandPlanMemory`) or a decide knob (`PlanDecision`) is on,
      * so otherwise the plan (and with `planByHand` whether to play it) is chosen again at each decision, and `rng` only breaks ties

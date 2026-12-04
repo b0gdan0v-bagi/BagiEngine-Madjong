@@ -70,7 +70,7 @@ BONUS_TILES = frozenset([f"{kind}{number}" for kind in "FT" for number in range(
 # Reset forms of the monkey: the four seat setups, the short match and a weak, a middle and the strongest computer
 RESET_SEATS = ("PCCC", "PPCC", "PPPC", "CCCC")
 RESET_HANDS = 8
-RESET_LEVELS = (1, 5, 10)
+RESET_LEVELS = (1, 5, 8)
 RESET_KIND = "reset"
 RESET_METHOD = "reset"
 

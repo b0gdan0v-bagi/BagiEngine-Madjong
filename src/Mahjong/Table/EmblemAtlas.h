@@ -39,7 +39,7 @@ namespace BECore::Mahjong {
         return kPersonEmblemCell;
     }
 
-    /// The cell of the computer of `level` (1..10).
+    /// The cell of the computer of `level`.
     [[nodiscard]] constexpr int ComputerCell(ComputerLevel level) noexcept {
         return kFirstComputerEmblemCell + LevelNumber(level) - kMinLevel;
     }

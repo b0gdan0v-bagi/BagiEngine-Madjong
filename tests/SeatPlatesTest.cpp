@@ -219,7 +219,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(SeatPlatesTest, TheLevelOfAPlateIsTheLevelOfItsSeat) {
-        const SeatLevels levelSets[] = {{{{1}, {4}, {7}, {10}}}, {{{10}, {9}, {2}, {5}}}, UniformLevels(ComputerLevel{3})};
+        const SeatLevels levelSets[] = {{{{1}, {4}, {7}, {8}}}, {{{8}, {6}, {2}, {5}}}, UniformLevels(ComputerLevel{3})};
         for (const SeatLevels& levels : levelSets) {
             for (Seat person = 0; person < kSeatCount; ++person) {
                 SessionTable table;

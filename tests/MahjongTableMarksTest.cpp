@@ -1363,13 +1363,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableMarksTest, EverySeatPlateHasTheEmblemOfItsSeatAPersonOrAComputerOfItsLevel) {
-        _game->SetLevels(SeatLevels{{{3}, {4}, {7}, {10}}});
+        _game->SetLevels(SeatLevels{{{3}, {4}, {7}, {8}}});
         ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, MakeModel(SpecOf(kPlainHand, "9p"), kSeat3)));
         EXPECT_EQ(EmblemCalls().size(), 4u + 1u) << "four pictures and the turn ring of seat 3";
         ASSERT_NO_FATAL_FAILURE(ExpectEmblem(kSeat0, ComputerCell(ComputerLevel{3}), false, false));
         ASSERT_NO_FATAL_FAILURE(ExpectEmblem(kSeat1, PersonCell(), false, false));
         ASSERT_NO_FATAL_FAILURE(ExpectEmblem(kSeat2, ComputerCell(ComputerLevel{7}), false, false));
-        ASSERT_NO_FATAL_FAILURE(ExpectEmblem(kSeat3, ComputerCell(ComputerLevel{10}), true, false));
+        ASSERT_NO_FATAL_FAILURE(ExpectEmblem(kSeat3, ComputerCell(ComputerLevel{8}), true, false));
     }
 
     TEST_F(MahjongTableMarksTest, EveryLevelHasItsOwnPictureOnAComputerPlate) {

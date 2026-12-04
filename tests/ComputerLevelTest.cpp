@@ -129,8 +129,8 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(ComputerLevelTest, TheLevelsAreTheNumbersOneToTenAndTheirTextsRoundTrip) {
-        EXPECT_EQ(kLevelCount, 10);  // a new level needs a look at every table of levels
+    TEST(ComputerLevelTest, TheLevelsAreTheNumbersFromOneToTheTopAndTheirTextsRoundTrip) {
+        EXPECT_EQ(kLevelCount, 8);  // a new level needs a look at every table of levels
         int expected = kMinLevel;
         for (const ComputerLevel level : kAllLevels) {
             EXPECT_EQ(LevelNumber(level), expected);
@@ -144,12 +144,29 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(LevelNumber(ComputerLevel::Normal), 5);
         EXPECT_EQ(ComputerLevel{}, ComputerLevel::Normal);
         EXPECT_FALSE(LevelOf(0).has_value());
-        EXPECT_FALSE(LevelOf(11).has_value());
+        EXPECT_FALSE(LevelOf(kMaxLevel + 1).has_value());
+        EXPECT_FALSE(LevelOf(kRetiredMaxLevel).has_value());
         EXPECT_FALSE(LevelOf(-5).has_value());
     }
 
+    TEST(ComputerLevelTest, DataWrittenBeforeReadsARetiredLevelAsTheTopAndNothingElseNew) {
+        for (const ComputerLevel level : kAllLevels) {
+            EXPECT_EQ(StoredLevelOf(LevelNumber(level)), level);
+            EXPECT_EQ(TryParseStoredLevel(LevelText(level)), level) << ToStd(LevelText(level));
+        }
+        for (const int number : {9, 10}) {
+            EXPECT_EQ(StoredLevelOf(number), ComputerLevel{kMaxLevel}) << number;
+            EXPECT_EQ(TryParseStoredLevel(StringView(BECore::ToString(number))), ComputerLevel{kMaxLevel}) << number;
+        }
+        EXPECT_FALSE(StoredLevelOf(0).has_value());
+        EXPECT_FALSE(StoredLevelOf(11).has_value());
+        for (const char* text : {"0", "11", "09", " 9", "10 ", "easy", ""}) {
+            EXPECT_FALSE(TryParseStoredLevel(text).has_value()) << "'" << text << "'";
+        }
+    }
+
     TEST(ComputerLevelTest, ParsingTakesTheNumbersOnlyAndTheOldNamesOnlyAsNames) {
-        for (const char* text : {"Easy", "easy", "normal", "", "0", "11", "01", "+1", "1 ", " 1", "1.0", "ten", "hard", "5\n"}) {
+        for (const char* text : {"Easy", "easy", "normal", "", "0", "9", "10", "11", "01", "+1", "1 ", " 1", "1.0", "ten", "hard", "5\n"}) {
             EXPECT_FALSE(TryParseLevel(text).has_value()) << "'" << text << "'";
         }
         EXPECT_EQ(TryParseLevelName("easy"), ComputerLevel::Easy);
@@ -192,11 +209,11 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(entry, level);
             }
         }
-        EXPECT_EQ((SeatLevels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}}[3]), ComputerLevel{10});
+        EXPECT_EQ((SeatLevels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{8}}[3]), ComputerLevel{8});
     }
 
     TEST(ComputerLevelTest, EverySeatOfATableHasItsOwnLevel) {
-        const SeatLevels levels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}};
+        const SeatLevels levels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{8}};
         const ComputerTable table(7, levels);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(table.LevelOf(seat), levels[static_cast<size_t>(seat)]) << "seat " << seat;
@@ -222,7 +239,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(ComputerLevelTest, AMixedTablePlaysWhatFourPlayersOfTheirOwnLevelsPlay) {
         for (uint32_t seed = 31; seed < 34; ++seed) {
-            const SeatLevels levels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}};
+            const SeatLevels levels{ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{8}};
             ComputerTable table(seed, levels);
             const Vector<HandAction> played = PlayActions(table, seed);
             ASSERT_FALSE(played.empty()) << "seed " << seed;
@@ -287,8 +304,8 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(&profile, &kLevel6Profile) << "level 6 is the chooser by the hand (docs/bot-search.md, \"Levels\")";
             } else if (LevelNumber(level) == 7) {
                 EXPECT_EQ(&profile, &kLevel7Profile) << "level 7 is the chooser with the self-play weights";
-            } else if (LevelNumber(level) > 7) {
-                EXPECT_EQ(&profile, &kLevel8Profile) << ToStd(LevelText(level)) << ": levels 8..10 are level 7 that decides once";
+            } else if (LevelNumber(level) == 8) {
+                EXPECT_EQ(&profile, &kLevel8Profile) << "level 8 is level 7 that decides once";
             } else if (weaker != nullptr) {
                 // Every knob of a level below Normal gives way no more than the level under it
                 EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));

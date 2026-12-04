@@ -109,7 +109,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, APlayerThatRemembersTheHandIsNoBotToCompareWith) {
-        for (const char* name : {"8", "9", "10", "7:planDecideGap=2", "7:planDecideFrom=4", "7:planMemory=1"}) {
+        for (const char* name : {"8", "7:planDecideGap=2", "7:planDecideFrom=4", "7:planMemory=1", "7:planSearchWorlds=2"}) {
             const String refusal = Format("{} is no bot to compare with: it remembers the hand", name);
             EXPECT_EQ(ValidateTesterBots({PlayerOfSpec(name)}).find(refusal), size_t{0}) << name;
             EXPECT_EQ(ValidateTesterBots({PlayerOfSpec("normal"), PlayerOfSpec(name)}).find(refusal), size_t{0}) << name;

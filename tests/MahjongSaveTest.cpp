@@ -864,9 +864,6 @@ namespace BECore::Mahjong::Tests {
             }
         }
         for (const ComputerLevel level : kAllLevels) {
-            if (LevelNumber(level) > kStoredLevelCeiling) {
-                continue;  // does not come back as written: `ThePrefsOfARetiredLevelReadAsLevelEight`
-            }
             const MahjongPrefsSave prefs = MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, level);
             EXPECT_EQ(prefs.level, String(LevelText(level).data(), LevelText(level).size()));
             const auto read = ReadPrefs(prefs);
@@ -969,8 +966,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(read->levels, mixed);
 
         // A person's seat keeps its level in the text, and the lowest computer seat gives `level`
-        const MahjongPrefsSave personFirst = MakePrefs("en", true, kPCCC, kFullMatchHands, SeatLevels{ComputerLevel{9}, ComputerLevel{3}, ComputerLevel{4}, ComputerLevel{5}});
-        EXPECT_EQ(personFirst.levels, "9,3,4,5");
+        const MahjongPrefsSave personFirst = MakePrefs("en", true, kPCCC, kFullMatchHands, SeatLevels{ComputerLevel{8}, ComputerLevel{3}, ComputerLevel{4}, ComputerLevel{5}});
+        EXPECT_EQ(personFirst.levels, "8,3,4,5");
         EXPECT_EQ(personFirst.level, "3");
 
         // A table of one level leaves `levels` empty, so an old file and a new one of that table are the same state

@@ -36,7 +36,7 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kSeatNameBytes = 10;
         /// As wide as a rating can be.
         constexpr int kWidestRating = kMaxRating;
-        /// A host's name on a room row shares two lines with the listing's facts ("3 free, Equal East, 16 hands, level 10, hints") in a canvas of 230 units: wider names lose the end of the facts.
+        /// A host's name on a room row shares two lines with the listing's facts ("3 free, Equal East, 16 hands, level 8, hints") in a canvas of 230 units: wider names lose the end of the facts.
         constexpr size_t kListNameBytes = 6;
         /// As wide as any the `Host` form offers.
         constexpr int kLongestTurnLimitSeconds = kDefaultTurnLimitSeconds;
@@ -147,7 +147,7 @@ namespace BECore::Mahjong::Tests {
             const StringView preset = PresetOfTheLongestName(strings);
             const String facts = Format("{}, {}, {}, {}, {}, {}", Tr(strings, "online.rooms.free", {{"n", "3"}}), RulePresetName(strings, preset),
                                         Tr(strings, "online.rooms.turnLimit", {{"n", Format("{}", kLongestTurnLimitSeconds)}}), Tr(strings, "online.rooms.hands", {{"n", "16"}}),
-                                        Tr(strings, "online.rooms.level", {{"n", "10"}}), Tr(strings, "online.rooms.hints"));
+                                        Tr(strings, "online.rooms.level", {{"n", "8"}}), Tr(strings, "online.rooms.hints"));
             const String row = Tr(strings, "online.rooms.row", {{"host", StringView(RepeatedLetter(strings, kListNameBytes))}, {"facts", StringView(facts)}});
             for (size_t index = 0; index < kListRows; ++index) {
                 vars.Set(PoolString::Intern(Format("onlineListRow{}", index)), StringView(row));

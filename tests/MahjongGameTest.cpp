@@ -225,7 +225,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(game, nullptr);
         EXPECT_EQ(game->GetLevels(), UniformLevels(ComputerLevel::Normal));
 
-        const SeatLevels mixed{ComputerLevel{1}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{10}};
+        const SeatLevels mixed{ComputerLevel{1}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{8}};
         game->SetLevels(mixed);
         EXPECT_EQ(game->GetLevels(), mixed);
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());

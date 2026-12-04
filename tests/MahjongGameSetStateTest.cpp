@@ -214,7 +214,7 @@ namespace BECore::Mahjong::Tests {
         const int handsPerMatch = game->GetSettings().handsPerMatch;
 
         const String eastNotASeat =
-            JsonWith(DealRequest(MakeSamplePosition().deal, R"({"seats": "CCCC", "levels": [9, 9, 9, 9], "settings": {"handsPerMatch": 16, "limit": 100}})"), "/deal/east", "4");
+            JsonWith(DealRequest(MakeSamplePosition().deal, R"({"seats": "CCCC", "levels": [8, 8, 8, 8], "settings": {"handsPerMatch": 16, "limit": 100}})"), "/deal/east", "4");
         const String fifthCopy = JsonWith(DealRequest(MakeSamplePosition().deal, R"({"seats": "CCPC"})"), "/deal/live", "\"1p 1p 1p\"");
         const Vector<String> requests = {
             "[]",
@@ -225,6 +225,8 @@ namespace BECore::Mahjong::Tests {
             DealRequest(MakeSamplePosition().deal, R"({"handsPlayed": 8, "settings": {"handsPerMatch": 8}})"),
             DealRequest(MakeSamplePosition().deal, R"({"scores": [1, 2, 3]})"),
             DealRequest(MakeSamplePosition().deal, R"({"level": 3, "levels": [1, 2, 3, 4]})"),
+            DealRequest(MakeSamplePosition().deal, R"({"level": 9})"),
+            DealRequest(MakeSamplePosition().deal, R"({"levels": [1, 2, 3, 10]})"),
             DealRequest(MakeSamplePosition().deal, R"({"settings": {"handsPerMatch": 10}})"),
             R"({"deal": {"hands": [[], [], [], []]}})",
             R"({"log": "", "deal": {}})",
@@ -519,7 +521,7 @@ namespace BECore::Mahjong::Tests {
 
         Vector<MatchLogEvent> altered = events;
         MoveTheFirstActionToTheNextSeat(altered);
-        ASSERT_FALSE(SetStateText(*control, LogRequest(TextOf(altered, altered.size()), R"({"seats": "CCCC", "levels": [9, 9, 9, 9]})")).has_value());
+        ASSERT_FALSE(SetStateText(*control, LogRequest(TextOf(altered, altered.size()), R"({"seats": "CCCC", "levels": [8, 8, 8, 8]})")).has_value());
 
         EXPECT_EQ(String(State().Text()), before);
         EXPECT_EQ(game->GetLocalSession().StartCount(), starts);

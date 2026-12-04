@@ -463,7 +463,7 @@ namespace BECore::Mahjong::Tests {
             UIVars& vars = CoreManager::GetUIVars();
             vars.Set("statsCaption0"_intern, StringView(Tr(strings, "stats.recent.head", {{"date", "2026-11-28"}, {"rules", Tr(strings, "preset.classicFlowers.name")}})));
             vars.Set("statsCaption1"_intern, StringView("[-12000]  14000  12000  -6000"));
-            vars.Set("statsCaption2"_intern, StringView(Tr(strings, "stats.recent.levels", {{"levels", "10, 10, 10"}})));
+            vars.Set("statsCaption2"_intern, StringView(Tr(strings, "stats.recent.levels", {{"levels", "8, 8, 8"}})));
             vars.Set("statsValue2"_intern, StringView(Tr(strings, "stats.recent.place", {{"place", "4"}})));
             Draw();
             ExpectFits("recent");

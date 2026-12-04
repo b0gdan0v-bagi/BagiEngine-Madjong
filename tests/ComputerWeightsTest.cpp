@@ -250,7 +250,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerWeightsTest, TheLevelsAreUnchangedWhenOnlyTheSwitchIsOn) {
-        // Level 5 is Normal's profile, 6..10 play a plan and 7..10 are weighted already: the first four are the skip profiles.
+        // Level 5 is Normal's profile, the levels from 6 play a plan and from 7 are weighted already: the first four are the skip profiles.
         for (const LevelProfile* profile : {&kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile}) {
             EXPECT_GT(ExpectSameTurns(Weighted(*profile), *profile, 7).turns, 0);
         }

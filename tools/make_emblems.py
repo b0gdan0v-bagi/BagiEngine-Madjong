@@ -8,8 +8,8 @@ rectangles and a bitmap digit, no third-party picture and no font file.
     python3 tools/make_emblems.py --check    exits 0 when the committed file is what the generator makes now
     python3 tools/make_emblems.py --preview OUT.png   writes a contact sheet at the real size and at four times (OUT outside the repository)
 
-Atlas: COLUMNS x ROWS cells of CELL x CELL pixels, RGBA, transparent outside the pictures. Cell 0 is the person, cells 1..10 the computer of
-level 1..10 (the level numeral is part of the picture), cell 11 the turn ring and cell 12 the calling ring. All cells share one centre.
+Atlas: COLUMNS x ROWS cells of CELL x CELL pixels, RGBA, transparent outside the pictures. Cell 0 is the person, cells 1..8 the computer of
+level 1..8 (the level numeral is part of the picture), cell 9 the turn ring and cell 10 the calling ring. All cells share one centre.
 The emblem is a disc of DISC_RADIUS; the rings lie outside it, the turn ring solid and the calling ring dotted, so both fit together
 round one emblem. The rings are white: the table tints them with palette roles, so no colour of a ring is baked into the picture.
 
@@ -33,7 +33,7 @@ COLUMNS = 4
 ROWS = 4
 ATLAS_W = CELL * COLUMNS
 ATLAS_H = CELL * ROWS
-LEVEL_COUNT = 10
+LEVEL_COUNT = 8
 PERSON_CELL = 0
 TURN_RING_CELL = PERSON_CELL + 1 + LEVEL_COUNT
 CALLING_RING_CELL = TURN_RING_CELL + 1
@@ -65,10 +65,6 @@ COMPUTER_BACK: Color = (52, 78, 120)
 SCREEN: Color = (16, 24, 36)
 DIGIT: Color = (120, 230, 150)
 STAND: Color = (180, 190, 205)
-
-# The 5x7 font of make_tiles has no zero (no tile has one); level 10 needs it.
-make_tiles.FONT.setdefault("0", (".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."))
-
 
 class EmblemCanvas(Canvas):
     """The Canvas of the tiles at the size of an emblem cell: the shapes, the view and the fill are inherited."""
@@ -138,8 +134,7 @@ def draw_computer(canvas: Canvas, level: int) -> None:
     canvas.rrect(14.0, 17.0, 50.0, 43.0, 5.0, SCREEN)
     canvas.rect(29.0, 43.0, 35.0, 47.0, STAND)
     canvas.rrect(23.0, 46.5, 41.0, 49.0, 1.2, STAND)
-    text = str(level)
-    canvas.text(text, CENTER, 30.0, 3.25 if len(text) == 1 else 2.75, DIGIT)
+    canvas.text(str(level), CENTER, 30.0, 3.25, DIGIT)
 
 
 def draw_turn_ring(canvas: Canvas) -> None:
@@ -308,7 +303,7 @@ PREVIEW_SIZES = (36, 144)  # the real size of an emblem on the table (the disc p
 PREVIEW_GAP = 8
 PREVIEW_TURN_TINT: Color = (255, 214, 64)
 PREVIEW_CALLING_TINT: Color = (96, 208, 255)
-PREVIEW_COMBINATIONS = ((PERSON_CELL, True, False), (computer_cell(5), True, True), (computer_cell(10), False, True))
+PREVIEW_COMBINATIONS = ((PERSON_CELL, True, False), (computer_cell(5), True, True), (computer_cell(8), False, True))
 
 
 def tinted(cell: bytes, color: Color) -> bytes:

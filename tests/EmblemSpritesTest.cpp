@@ -48,13 +48,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(EmblemSpritesTest, TheCellsFollowTheOrderOfTheScript) {
-        // tools/make_emblems.py: cell 0 the person, cells 1..10 the computer of level 1..10, then the turn ring and the calling ring
+        // tools/make_emblems.py: cell 0 the person, cells 1..8 the computer of level 1..8, then the turn ring and the calling ring
         EXPECT_EQ(PersonCell(), 0);
         EXPECT_EQ(ComputerCell(ComputerLevel{1}), 1);
         EXPECT_EQ(ComputerCell(ComputerLevel{5}), 5);
-        EXPECT_EQ(ComputerCell(ComputerLevel{10}), 10);
-        EXPECT_EQ(kTurnRingCell, 11);
-        EXPECT_EQ(kCallingRingCell, 12);
+        EXPECT_EQ(ComputerCell(ComputerLevel{8}), 8);
+        EXPECT_EQ(kTurnRingCell, 9);
+        EXPECT_EQ(kCallingRingCell, 10);
         EXPECT_EQ(EmblemRect(kEmblemColumns).x, 0.0f);
         EXPECT_EQ(EmblemRect(kEmblemColumns).y, static_cast<float>(kEmblemCellSize));
         EXPECT_EQ(EmblemRect(1).x, static_cast<float>(kEmblemCellSize));

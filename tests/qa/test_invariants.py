@@ -305,7 +305,7 @@ class MonkeyMovesTest(unittest.TestCase):
         resets = [move for move in self.moves([]) if move.kind == "reset"]
         self.assertEqual(len(resets), 12)
         self.assertEqual({move.params["seats"] for move in resets}, {"PCCC", "PPCC", "PPPC", "CCCC"})
-        self.assertEqual({move.params["level"] for move in resets}, {1, 5, 10})
+        self.assertEqual({move.params["level"] for move in resets}, {1, 5, 8})
         self.assertTrue(all(move.method == "reset" and move.params["hands"] == 8 for move in resets))
         self.assertIn(bagi_qa_checks.Move("reset", "reset", {"seats": "PCCC", "hands": 8, "level": 5}, "reset PCCC level 5"), resets)
 

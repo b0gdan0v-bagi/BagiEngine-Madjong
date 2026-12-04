@@ -6,17 +6,16 @@
 
 namespace BECore::Mahjong {
 
-    /// How well a computer seat plays: a whole number from `kMinLevel` (1, the weakest) to `kMaxLevel` (10). Five real players exist,
+    /// How well a computer seat plays: a whole number from `kMinLevel` (the weakest) to `kMaxLevel` (the strongest). The players are
     /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default), the chooser of the one-suit plan by the hand (6, `kLevel6Profile`), that
     /// chooser with the self-play weights (7, `kLevel7Profile`) and that player deciding once per hand whether to play its plan,
     /// except under rules where the one-suit line lifts a hand to the minimum (8, `kLevel8Profile`); 2..4 lie between Easy and
-    /// Normal, and 9 and 10 are placeholders that play level 8 (`docs/bot-search.md`, "Levels"). A number outside 1..10 is a defect;
-    /// `LevelOf` is the checked way in.
+    /// Normal (`docs/bot-search.md`, "Levels"). A number outside the scale is a defect; `LevelOf` is the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
     struct ComputerLevel {
-        /// 1..10; a level made with no number is Normal
+        /// `kMinLevel`..`kMaxLevel`; a level made with no number is Normal
         uint8_t number = kNormalLevelNumber;
 
         static const ComputerLevel Easy;
@@ -29,7 +28,7 @@ namespace BECore::Mahjong {
     inline constexpr ComputerLevel ComputerLevel::Normal{kNormalLevelNumber};
 
     inline constexpr int kMinLevel = 1;
-    inline constexpr int kMaxLevel = 10;
+    inline constexpr int kMaxLevel = 8;
 
     /// The number of levels.
     inline constexpr int kLevelCount = kMaxLevel - kMinLevel + 1;
@@ -37,12 +36,12 @@ namespace BECore::Mahjong {
     /// The level of a table nobody chose a level for.
     inline constexpr ComputerLevel kDefaultLevel = ComputerLevel::Normal;
 
-    /// The number of a level, 1..10.
+    /// The number of a level, `kMinLevel`..`kMaxLevel`.
     [[nodiscard]] constexpr int LevelNumber(ComputerLevel level) noexcept {
         return level.number;
     }
 
-    /// The level of `number`, or nothing outside 1..10.
+    /// The level of `number`, or nothing outside the scale.
     [[nodiscard]] constexpr Optional<ComputerLevel> LevelOf(int64_t number) noexcept {
         if (number < kMinLevel || number > kMaxLevel) {
             return std::nullopt;
@@ -51,12 +50,12 @@ namespace BECore::Mahjong {
     }
 
     /// Every level, weakest first.
-    inline constexpr ComputerLevel kAllLevels[kLevelCount] = {{1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {10}};
+    inline constexpr ComputerLevel kAllLevels[kLevelCount] = {{1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}};
 
-    /// The text of a level: its number, `1` .. `10` (the value of the `Options` dropdown and of the saved `Setup` choices). A value
-    /// outside 1..10 asserts in debug and answers the text of the default.
+    /// The text of a level: its number (the value of the `Options` dropdown and of the saved `Setup` choices). A value outside the
+    /// scale asserts in debug and answers the text of the default.
     [[nodiscard]] constexpr StringView LevelText(ComputerLevel level) noexcept {
-        constexpr StringView kTexts[kLevelCount] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
+        constexpr StringView kTexts[kLevelCount] = {"1", "2", "3", "4", "5", "6", "7", "8"};
         const int number = LevelNumber(level);
         if (number < kMinLevel || number > kMaxLevel) {
             ASSERT(false, "a value outside ComputerLevel");
@@ -65,7 +64,7 @@ namespace BECore::Mahjong {
         return kTexts[number - kMinLevel];
     }
 
-    /// The level whose `LevelText` is `text`: exactly `1` .. `10` (no sign, no leading zero, no spaces), nothing else.
+    /// The level whose `LevelText` is `text`: exactly the number (no sign, no leading zero, no spaces), nothing else.
     [[nodiscard]] constexpr Optional<ComputerLevel> TryParseLevel(StringView text) noexcept {
         for (const ComputerLevel level : kAllLevels) {
             if (text == LevelText(level)) {
@@ -92,21 +91,17 @@ namespace BECore::Mahjong {
     /// never does.
     inline constexpr int kRetiredMaxLevel = 10;
 
-    /// What a stored number above it reads as.
-    inline constexpr int kStoredLevelCeiling = 8;
-    static_assert(kStoredLevelCeiling <= kMaxLevel && kMaxLevel <= kRetiredMaxLevel);
-
-    /// The texts of the stored numbers above `kStoredLevelCeiling`.
+    /// The texts of the stored numbers above `kMaxLevel`.
     inline constexpr StringView kRetiredLevelTexts[] = {"9", "10"};
-    static_assert(std::size(kRetiredLevelTexts) == kRetiredMaxLevel - kStoredLevelCeiling);
+    static_assert(std::size(kRetiredLevelTexts) == kRetiredMaxLevel - kMaxLevel);
 
-    /// The level of a number read from data written before: `kMinLevel`..`kRetiredMaxLevel`, one above `kStoredLevelCeiling` reading
-    /// as it; nothing outside.
+    /// The level of a number read from data written before: `kMinLevel`..`kRetiredMaxLevel`, one above the scale reading as
+    /// `kMaxLevel`; nothing outside.
     [[nodiscard]] constexpr Optional<ComputerLevel> StoredLevelOf(int64_t number) noexcept {
         if (number < kMinLevel || number > kRetiredMaxLevel) {
             return std::nullopt;
         }
-        return LevelOf(number > kStoredLevelCeiling ? kStoredLevelCeiling : number);
+        return LevelOf(number > kMaxLevel ? kMaxLevel : number);
     }
 
     /// The level of a text read from data written before: a text of `TryParseLevel` or of `kRetiredLevelTexts`, read as
@@ -114,7 +109,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] constexpr Optional<ComputerLevel> TryParseStoredLevel(StringView text) noexcept {
         for (const StringView retired : kRetiredLevelTexts) {
             if (text == retired) {
-                return LevelOf(kStoredLevelCeiling);
+                return LevelOf(kMaxLevel);
             }
         }
         return TryParseLevel(text);
@@ -131,7 +126,7 @@ namespace BECore::Mahjong {
 
     inline constexpr char kLevelsSeparator = ',';
 
-    /// The four levels as a save writes them: `LevelText` of each, seat 0 first ("5,2,6,10").
+    /// The four levels as a save writes them: `LevelText` of each, seat 0 first ("5,2,6,8").
     [[nodiscard]] inline String LevelsText(const SeatLevels& levels) {
         String text;
         for (size_t seat = 0; seat < levels.size(); ++seat) {
@@ -203,7 +198,7 @@ namespace BECore::Mahjong {
     /// The tiles left in the wall at which the wall slope of a claim (`wClaimWall`) is one whole weight: `wClaimWall * liveCount / kWallWeightUnit`.
     inline constexpr int kWallWeightUnit = 100;
 
-    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; levels 6..10 play the one-suit plan by the hand). `kHandPlanSpeed` is
+    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; levels 6 and up play the one-suit plan by the hand). `kHandPlanSpeed` is
     /// no plan: the fastest win, which is Normal's own aim.
     inline constexpr int kHandPlanSpeed = 0;
     inline constexpr int kHandPlanOneSuit = 1;
@@ -219,10 +214,10 @@ namespace BECore::Mahjong {
     inline constexpr int kPlanDecideGapMax = 8;
     /// The largest `LevelProfile::planWorthMin` the arena accepts from the command line: ten times what a one-suit hand pays without its line.
     inline constexpr int kPlanWorthMinMax = 10'000;
-    /// What levels 6..10 ask of the rules before they play the one-suit plan (`LevelProfile::planWorthMin`): the typical one-suit hand
+    /// What levels 6 and up ask of the rules before they play the one-suit plan (`LevelProfile::planWorthMin`): the typical one-suit hand
     /// has to pay at least 1.15 times what it pays without its line (the measurements: `docs/rule-effects.md`).
     inline constexpr int kPlanWorthMinPermille = 1150;
-    /// When levels 8..10 refuse the plan at their one decision of a hand (`LevelProfile::planDecideGap`, `planDecideFrom`): the pair the
+    /// When level 8 refuses the plan at its one decision of a hand (`LevelProfile::planDecideGap`, `planDecideFrom`): the pair the
     /// arena judged (`docs/bot-search.md`, "Decide once (stage 3)").
     inline constexpr int kLevel8PlanDecideGap = 2;
     inline constexpr int kLevel8PlanDecideFrom = 3;
@@ -376,7 +371,7 @@ namespace BECore::Mahjong {
         /// replaces step 5 of the own turn and steps 3 and 4 of a claim window, narrows the kongs of step 3 and of step 2 of a window,
         /// and no search runs; the skip, own-draws, `weighted` and search knobs are not looked at in the replaced steps. Winning,
         /// declaring a waiting hand and keeping its wait stay as without a plan. With `kHandPlanSpeed`, and whenever the plan is not
-        /// active, every decision is the one of the profile without it, rng stream included. Levels 6..10 play the one-suit plan by
+        /// active, every decision is the one of the profile without it, rng stream included. Levels 6 and up play the one-suit plan by
         /// the hand.
         int handPlan = kHandPlanSpeed;
         /// The seat plays without its plan until it has made this many discards in the hand (0..`kPlanFromDiscardMax`). Unused while
@@ -414,24 +409,24 @@ namespace BECore::Mahjong {
         /// of the hand already shows an own discard or meld) refuses nothing in that hand. Draws nothing from the rng. Unused with
         /// `planMemory`, while `handPlan` is `kHandPlanSpeed` and where `planDecideUnlessLifted` holds it back; reads the one-suit
         /// plan's shanten, so meant for `kHandPlanOneSuit`.
-        /// On in levels 8..10 (`kLevel8PlanDecideGap`; `docs/bot-search.md`, "Decide once (stage 3)").
+        /// On in level 8 (`kLevel8PlanDecideGap`; `docs/bot-search.md`, "Decide once (stage 3)").
         int planDecideGap = 0;
         /// Decide once, as `planDecideGap`: refuse the plan for the hand when the deciding view has this many own discards or more
         /// (1..`kPlanFromDiscardMax`; 0 = off), so a plan that turns on late is not played. With both knobs either one refuses. A
-        /// plan first active before that discard is played to the end of the hand, one first active later never. On in levels 8..10
+        /// plan first active before that discard is played to the end of the hand, one first active later never. On in level 8
         /// (`kLevel8PlanDecideFrom`).
         int planDecideFrom = 0;
         /// Neither decide knob is read under rules where the one-suit line is what lifts the typical hand to the minimum
         /// (`OneSuitPayoffs::LineLiftsToWin`, `RuleQuestions.h`): there the seat plays the profile without them, rng stream included,
         /// because the hand a refusal falls back to loses to the plan (`docs/rule-effects.md`, "Level 8 below level 7 under
         /// `hong-kong`"). Asked of `TableView::rules` once per rules (`PlanWorthGate`), whether or not `planWorthMin` is on, and only
-        /// with a decide knob on and without `planMemory`. On in levels 8..10; false = decide once under every rules.
+        /// with a decide knob on and without `planMemory`. On in level 8; false = decide once under every rules.
         bool planDecideUnlessLifted = false;
         /// The plan is played only where the rules pay for it: the typical one-suit hand has to pay at least this many thousandths of
         /// what it pays without its one-suit line (`OneSuitPaysAtLeast`, `RuleQuestions.h`; 1..`kPlanWorthMinMax`; 0 = off, the plan is
         /// played whatever the rules). Asked of `TableView::rules` once per rules (`PlanWorthGate`) and **before every other plan
         /// knob**: where it does not pay the play is the profile with `handPlan = kHandPlanSpeed`, rng stream included, and the memory
-        /// of the deal and decide once are not read. Unused while `handPlan` is `kHandPlanSpeed`. On in levels 6..10 (`kPlanWorthMinPermille`).
+        /// of the deal and decide once are not read. Unused while `handPlan` is `kHandPlanSpeed`. On in levels 6 and up (`kPlanWorthMinPermille`).
         int planWorthMin = 0;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
@@ -501,12 +496,12 @@ namespace BECore::Mahjong {
         return profile;
     }();
 
-    /// The profile of each level 1..10, the order of strength; 9 and 10 are placeholders that play level 8 (nothing stronger is shown).
+    /// The profile of each level, the order of strength.
     inline constexpr const LevelProfile* kLevelProfiles[kLevelCount] = {
-        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel7Profile, &kLevel8Profile, &kLevel8Profile, &kLevel8Profile,
+        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel7Profile, &kLevel8Profile,
     };
 
-    /// The profile of `level`. A value outside 1..10 gives Normal's.
+    /// The profile of `level`. A value outside the scale gives Normal's.
     [[nodiscard]] constexpr const LevelProfile& ProfileOf(ComputerLevel level) noexcept {
         const int number = LevelNumber(level);
         if (number < kMinLevel || number > kMaxLevel) {
@@ -515,7 +510,7 @@ namespace BECore::Mahjong {
         return *kLevelProfiles[number - kMinLevel];
     }
 
-    /// The levels for an error text: "a whole number 1..10".
+    /// The levels for an error text: "a whole number", then the first and the last of the scale.
     [[nodiscard]] inline String LevelRangeText() {
         return Format("a whole number {}..{}", kMinLevel, kMaxLevel);
     }

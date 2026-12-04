@@ -136,7 +136,7 @@ namespace BECore::Mahjong::Tests {
         String state = Base();
         state = With(state, "/seed", "4000000000");
         state = With(state, "/seats", "\"PPCC\"");
-        state = With(state, "/levels", "[1,4,9,10]");
+        state = With(state, "/levels", "[1,4,7,8]");
         state = With(state, "/settings", R"({"handsPerMatch": 8, "flowers": true, "replayDrawnHand": false, "limit": 1000, "startingScore": 1500})");
         state = With(state, "/scores", "[10,-20,30,40]");
         state = With(state, "/handsPlayed", "5");
@@ -146,7 +146,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(read->seed, kGivenSeed);
         EXPECT_EQ(SeatsToLetters(read->seats), "PPCC");
         EXPECT_EQ(LevelNumber(read->levels[1]), 4);
-        EXPECT_EQ(LevelNumber(read->levels[3]), 10);
+        EXPECT_EQ(LevelNumber(read->levels[3]), 8);
         EXPECT_EQ(read->settings.handsPerMatch, kShortMatchHands);
         EXPECT_TRUE(read->settings.flowers);
         EXPECT_FALSE(read->settings.replayDrawnHand);
@@ -262,10 +262,10 @@ namespace BECore::Mahjong::Tests {
         for (const char* seats : {"\"PCC\"", "\"PCCX\"", "4"}) {
             ExpectRefused(With(Base(), "/seats", seats), "seats");
         }
-        for (const char* level : {"0", "11"}) {
+        for (const char* level : {"0", "9", "10"}) {
             ExpectRefused(With(Base(), "/level", level), "'level'");
         }
-        for (const char* levels : {"[1,2,3]", "[1,2,3,11]"}) {
+        for (const char* levels : {"[1,2,3]", "[1,2,3,9]", "[1,2,3,10]"}) {
             ExpectRefused(With(Base(), "/levels", levels), "'levels'");
         }
         ExpectRefused(With(With(Base(), "/level", "3"), "/levels", "[1,2,3,4]"), "together");
@@ -314,6 +314,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(defaultLog->events.empty());
         EXPECT_EQ(defaultLog->events.front().seats, Defaults().seats);
         EXPECT_EQ(defaultLog->events.front().levels, Defaults().levels);
+
+        ExpectRefused(With(LogRequest(text), "/levels", "[3,4,5,9]"), "'levels'");
+        ExpectRefused(With(LogRequest(text), "/level", "10"), "'level'");
     }
 
     TEST_F(MahjongSetStateTest, UntilKeepsTheFirstEvents) {

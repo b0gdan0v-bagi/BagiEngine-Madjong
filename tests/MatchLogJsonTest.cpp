@@ -258,9 +258,6 @@ namespace BECore::Mahjong::Tests {
         MatchLogEvent& start = *begun;
         ASSERT_EQ(start.kind, MatchLogKind::Start);
         for (const ComputerLevel level : kAllLevels) {
-            if (LevelNumber(level) > kStoredLevelCeiling) {
-                continue;  // does not come back as written: `ARetiredLevelOfALogReadsAsLevelEight`
-            }
             start.levels = UniformLevels(level);
             const String line = EventText(start);
             const JsonDoc json(ViewOf(line));

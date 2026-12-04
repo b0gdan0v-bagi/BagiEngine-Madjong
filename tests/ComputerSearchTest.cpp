@@ -780,7 +780,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     // No level may peek: a source of worlds is for the arena's oracle players only, which `BeginTurnSearch`
-    // and `BeginClaimSearch` never give. This holds every level 1..10 (and a search profile, so the check is not vacuous: the levels
+    // and `BeginClaimSearch` never give. This holds every level (and a search profile, so the check is not vacuous: the levels
     // do not search) to a run with no source.
     TEST(ComputerSearchTest, NoLevelMakesARunThatHasASourceOfWorlds) {
         Vector<TableView> views = FindDecisions(true);

@@ -1474,7 +1474,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudTest, ThePanelOpensOnTheLevelsOfTheGameAfterNewGameToo) {
         _game->Start();
-        _game->SetLevels({ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{6}, ComputerLevel{10}});
+        _game->SetLevels({ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{6}, ComputerLevel{8}});
         _game->CloseSetup();
         Draw();
         _game->OpenSetup();
@@ -1485,8 +1485,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(SeatLevelVar(0), "1");
         EXPECT_EQ(SeatLevelVar(1), "3");
         EXPECT_EQ(SeatLevelVar(2), "6");
-        EXPECT_EQ(SeatLevelVar(3), "10");
-        EXPECT_EQ(Text("Setup", "SeatLevel3"), "10") << "the header of the dropdown shows the level";
+        EXPECT_EQ(SeatLevelVar(3), "8");
+        EXPECT_EQ(Text("Setup", "SeatLevel3"), "8") << "the header of the dropdown shows the level";
 
         // A match played, the panel again from "New game": the levels of the game, not those the panel last showed
         ASSERT_TRUE(ClickElement("Setup", "Start"));
@@ -1549,7 +1549,7 @@ namespace BECore::Mahjong::Tests {
         const SeatLevels pending = Hud()->PendingLevels();
         const String var = SeatLevelVar(1);
 
-        for (const char* bad : {"hard", "easy", "normal", "", "0", "11", "-1", "05", " 1", "1 ", "5.0", "99999999999"}) {
+        for (const char* bad : {"hard", "easy", "normal", "", "0", "9", "10", "11", "-1", "05", " 1", "1 ", "5.0", "99999999999"}) {
             EmitAction("MahjongSetSeatLevel1", bad);
             EXPECT_EQ(Hud()->PendingLevels(), pending) << bad;
             EXPECT_EQ(SeatLevelVar(1), var) << bad;
@@ -1575,15 +1575,15 @@ namespace BECore::Mahjong::Tests {
         _game->Start();
         Draw();
 
-        EmitAction("MahjongSetSeatLevel0", "9");  // seat 0 is a person now
+        EmitAction("MahjongSetSeatLevel0", "7");  // seat 0 is a person now
         EmitAction("MahjongSetSeatLevel2", "2");
-        EmitAction("MahjongSetSeatLevel3", "10");
+        EmitAction("MahjongSetSeatLevel3", "8");
         ASSERT_TRUE(ClickElement("Setup", "Seat1Computer"));
-        EXPECT_EQ(Hud()->PendingLevels()[0], ComputerLevel{9}) << "a person's seat keeps its level";
+        EXPECT_EQ(Hud()->PendingLevels()[0], ComputerLevel{7}) << "a person's seat keeps its level";
         ASSERT_TRUE(ClickElement("Setup", "Seat2Person"));
         ASSERT_TRUE(ClickElement("Setup", "Seat0Computer"));
         Draw();
-        EXPECT_EQ(SeatLevelVar(0), "9") << "the seat is a computer again, with the level it had";
+        EXPECT_EQ(SeatLevelVar(0), "7") << "the seat is a computer again, with the level it had";
         EXPECT_TRUE(SeatLevelShown(0));
         EXPECT_EQ(SeatLevelVar(2), "2") << "and a seat that became a person keeps its own";
         EXPECT_FALSE(SeatLevelShown(2));
@@ -1592,11 +1592,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("Setup", "Start"));
         Draw();
 
-        const SeatLevels expected{ComputerLevel{9}, kDefaultLevel, ComputerLevel{2}, ComputerLevel{10}};
+        const SeatLevels expected{ComputerLevel{7}, kDefaultLevel, ComputerLevel{2}, ComputerLevel{8}};
         EXPECT_FALSE(_game->IsSetupOpen());
         EXPECT_EQ(_game->GetLevels(), expected);
         EXPECT_EQ(_game->GetSession().Levels(), expected);
-        EXPECT_EQ(_game->GetSession().LevelOf(0), ComputerLevel{9});
+        EXPECT_EQ(_game->GetSession().LevelOf(0), ComputerLevel{7});
     }
 
     TEST_F(MahjongHudTest, ARefusedStartPutsTheLevelsBackAsItDoesTheSeats) {
@@ -1649,7 +1649,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenSetup();
         Draw();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            EmitAction(Format("MahjongSetSeatLevel{}", seat).c_str(), "10");
+            EmitAction(Format("MahjongSetSeatLevel{}", seat).c_str(), "8");
         }
         ASSERT_TRUE(SetupShown());
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -1662,7 +1662,7 @@ namespace BECore::Mahjong::Tests {
             const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
 
-            // The header text of a dropdown is not among the words above (it is no plain label): it keeps the whole width and shows "10"
+            // The header text of a dropdown is not among the words above (it is no plain label): it keeps the whole width and shows the level
             Vector<String> narrow;
             auto setup = Canvas("Setup");
             ASSERT_TRUE(setup);

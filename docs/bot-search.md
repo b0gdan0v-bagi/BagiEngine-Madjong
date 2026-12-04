@@ -13,7 +13,7 @@ The search player does not beat Normal. At the budget the time rule allowed it i
 wins, wins significantly below Normal's on both ranges); with 4 times and 16 times the worlds it is level with Normal, within
 intervals that are wide. Section "The rule applied" has the arithmetic, section "What the numbers do and do not show" the limits.
 
-**Verdict of the entry `mahjong-search-levels` (the scale 1..10): no level searches.** No search profile inside the time rule is
+**Verdict of the entry `mahjong-search-levels` (whose scale was 1..10): no level searches.** No search profile inside the time rule is
 stronger than Normal, and none is a better ladder for levels 2..4 than the skip knobs. So 1..4 are skip-knob profiles (each step
 significantly above the one below on both ranges), 5 is Normal, and 6..10 are Normal placeholders: the scale of strength ends at 5.
 Section "Levels" has the measurements; the top of the scale is the owner's decision.
@@ -23,8 +23,7 @@ Section "Levels" has the measurements; the top of the scale is the owner's decis
 "The chooser by the hand"); level 7 is that chooser with the self-play weights, +2.2 points a hand above it ("Level 7: level 6
 with the self-play weights"). **Since `mahjong-bot-level-8`** level 8 is level 7 that decides once per hand whether to play its
 plan, +1.3 points a hand above it on the classic ("Level 8: level 7 that decides once"); under rules where the one-suit line lifts a
-hand to the minimum (`hong-kong`), where deciding once lost, it does not decide and is level 7. 9 and 10 are placeholders that play
-level 8.
+hand to the minimum (`hong-kong`), where deciding once lost, it does not decide and is level 7. The scale ends at 8.
 
 ## The design
 
@@ -436,7 +435,7 @@ The Debug times of this page need the Debug arena (`build/macos-debug/bin/BagiMa
 ## What was decided
 
 Outcome B of the plan (the first entry): **no `Hard` level**, the match log and the control API unchanged (a level `hard` is still
-refused). The scale has since become 1..10 (`mahjong-search-levels`, "Levels" below), and still no level searches. The search stays
+refused). The scale has since become one of numbers, now 1..8 (`mahjong-search-levels`, "Levels" below), and still no level searches. The search stays
 in the tree as the three knobs of `LevelProfile` (`searchWorlds`, `searchCandidates`, `searchMargin`), off in every level, which the arena can set from the command line
 (`normal:searchWorlds=8`) for the next experiment. `kSearchWorlds`, `kSearchCandidates` and `kSearchMargin` (`ComputerLevel.h`) are
 the budget that fitted the Debug rule of then and are used by no level. The Hint advice stays Normal. A search seat plays a whole 4-hand match
@@ -459,8 +458,8 @@ The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule 
 
 **Level 6 since 2026-12-01** is the chooser of the one-suit plan by the hand, judged by points a hand on two fresh ranges
 ("Whole-hand plans: the study", "The chooser by the hand"); level 7 is it with the self-play weights ("Level 7: level 6 with the
-self-play weights"); level 8 is level 7 that decides once ("Level 8: level 7 that decides once"), and 9 and 10 play it. The
-tables of this section are the scale as it was then.
+self-play weights"); level 8, the top of the scale, is level 7 that decides once ("Level 8: level 7 that decides once"). The
+tables of this section are the scale as it was then, levels 9 and 10 included.
 
 ### Levels 1..5 against three Normal seats (step 1: the scale today)
 
@@ -2050,8 +2049,8 @@ cell the fresh ranges judged, a neighbour was not).
 ### Level 8: level 7 that decides once (`mahjong-bot-level-8`)
 
 **The profile.** `kLevel8Profile` is `kLevel7Profile`, its gate `planWorthMin` included, with `planDecideGap = 2` and `planDecideFrom = 3`,
-the cell D3 of "Decide once (stage 3)", and with `planDecideUnlessLifted` ("Where it does not decide", below). Levels 8, 9 and 10 play it
-(9 and 10 are placeholders); levels 1..7 did not move. An arena player is new for every hand and is first asked before its first discard,
+the cell D3 of "Decide once (stage 3)", and with `planDecideUnlessLifted` ("Where it does not decide", below). Level 8 plays it;
+levels 1..7 did not move. An arena player is new for every hand and is first asked before its first discard,
 so under rules where level 8 decides, what the arena judged as `7:planDecideGap=2,planDecideFrom=3` is the shipped level 8.
 
 **Where it does not decide** (`mahjong-level-8-hong-kong`). Under `hong-kong` level 8 was below level 7 (the runs below). Both of its
@@ -2445,6 +2444,7 @@ measured:** the browser build, a phone, and the room server, which pays the roll
 
 - **The owner's statement** (2026-12-04, after these numbers; a decision about the scale, not a measured result): level 8 is the maximum,
   every other level is normalised to it, and levels 9 and 10 are to be removed from the game. The removal is not part of this entry.
+  (`mahjong-levels-nine-ten-remove` removed them.)
 - **Q** is the one candidate above level 8: +1.24 and +1.02 points a hand, about a tenth of what level 8 makes over Normal on the same
   walls, for 1.1 points of wins % and the time of "Speed". With level 8 the maximum there is no level above it to take.
 - **P** is above level 6 (+2.40 and +2.06 points a hand, about 1 point more of wins %) at a mean of 55.5 ms against 14 us a decision.

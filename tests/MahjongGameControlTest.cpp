@@ -691,17 +691,17 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameControlTest, ResetSetsALevelPerSeatAndTheStateSaysThemAndTheLowestComputerSeatsOne) {
-        ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 8, \"seats\": \"CCCC\", \"levels\": [2, 6, 10, 1]}"));
-        const SeatLevels want{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{10}, ComputerLevel{1}};
+        ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 8, \"seats\": \"CCCC\", \"levels\": [2, 6, 8, 1]}"));
+        const SeatLevels want{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{8}, ComputerLevel{1}};
         EXPECT_EQ(game->GetLevels(), want);
         EXPECT_EQ(game->GetSession().Levels(), want);
-        EXPECT_EQ(LevelsOf(State().View()), (Array<int, kSeatCount>{2, 6, 10, 1}));
+        EXPECT_EQ(LevelsOf(State().View()), (Array<int, kSeatCount>{2, 6, 8, 1}));
         EXPECT_EQ(IntMember(State().View(), "level"), 2) << "the lowest computer seat is seat 0";
 
         // A person's seat keeps its level (it plays again when the seat becomes a computer); `level` is the first computer seat's
         ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 8, \"seats\": \"PCPC\"}"));
         EXPECT_EQ(game->GetSession().Levels(), want) << "a reset without levels keeps those of the game";
-        EXPECT_EQ(LevelsOf(State().View()), (Array<int, kSeatCount>{2, 6, 10, 1}));
+        EXPECT_EQ(LevelsOf(State().View()), (Array<int, kSeatCount>{2, 6, 8, 1}));
         EXPECT_EQ(IntMember(State().View(), "level"), 6);
         ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 8, \"seats\": \"PPPP\"}"));
         EXPECT_EQ(IntMember(State().View(), "level"), LevelNumber(kDefaultLevel)) << "no computer seat";
@@ -714,13 +714,13 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameControlTest, ABadLevelsNamesTheKey) {
-        for (const char* text : {"{\"levels\": [1, 2, 3]}", "{\"levels\": [1, 2, 3, 11]}", "{\"levels\": \"1234\"}"}) {
+        for (const char* text : {"{\"levels\": [1, 2, 3]}", "{\"levels\": [1, 2, 3, 9]}", "{\"levels\": [1, 2, 3, 10]}", "{\"levels\": \"1234\"}"}) {
             const auto reset = ResetText(*control, text);
             ASSERT_FALSE(reset.has_value()) << text;
             EXPECT_EQ(ErrorCodeOf(reset.error()), "invalid_params") << text;
             const String message = reset.error().message.c_str();
             EXPECT_NE(message.find("'levels'"), String::npos) << message;
-            EXPECT_NE(message.find("1..10"), String::npos) << message;
+            EXPECT_NE(message.find("1..8"), String::npos) << message;
         }
         const auto both = ResetText(*control, "{\"level\": 3, \"levels\": [1, 2, 3, 4]}");
         ASSERT_FALSE(both.has_value());
@@ -730,11 +730,11 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameControlTest, AWholeMatchOfSeatsAtDifferentLevelsEndsLegallyWithAllThePoints) {
-        ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 5, \"seats\": \"CCCC\", \"hands\": 8, \"levels\": [1, 4, 5, 10]}"));
+        ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 5, \"seats\": \"CCCC\", \"hands\": 8, \"levels\": [1, 4, 5, 8]}"));
         int hands = 0;
         for (; hands < kHandLimitPerMatch && Phase() != "match_over"; ++hands) {
             ASSERT_EQ(Phase(), "hand_over");
-            EXPECT_EQ(LevelsOf(State().View()), (Array<int, kSeatCount>{1, 4, 5, 10}));
+            EXPECT_EQ(LevelsOf(State().View()), (Array<int, kSeatCount>{1, 4, 5, 8}));
             Perform(NextHandText());
             EXPECT_EQ(PointsOnTheTable(State().View()), kSeatCount * kExpectedStartingScore);
         }
@@ -743,12 +743,14 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongGameControlTest, ABadLevelNamesTheRange) {
-        const auto reset = ResetText(*control, "{\"level\": \"easy\"}");
-        ASSERT_FALSE(reset.has_value());
-        EXPECT_EQ(ErrorCodeOf(reset.error()), "invalid_params");
-        const String message = reset.error().message.c_str();
-        EXPECT_NE(message.find("'level'"), String::npos) << message;
-        EXPECT_NE(message.find("1..10"), String::npos) << message;
+        for (const char* text : {"{\"level\": \"easy\"}", "{\"level\": 9}", "{\"level\": 10}"}) {
+            const auto reset = ResetText(*control, text);
+            ASSERT_FALSE(reset.has_value()) << text;
+            EXPECT_EQ(ErrorCodeOf(reset.error()), "invalid_params") << text;
+            const String message = reset.error().message.c_str();
+            EXPECT_NE(message.find("'level'"), String::npos) << message;
+            EXPECT_NE(message.find("1..8"), String::npos) << message;
+        }
     }
 
     TEST_F(MahjongGameControlTest, AWholeMatchAtEveryLevelEndsLegallyWithAllThePoints) {

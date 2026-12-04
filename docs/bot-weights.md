@@ -10,8 +10,8 @@ the whole entry in one table). **Read again by points a hand (the owner's criter
 weights are in level 7 since `mahjong-bot-weights-points` ("By points a hand").
 
 The code is `src/Mahjong/Game/ComputerWeights.{h,cpp}`, called from `ChooseDiscard` (`ComputerTurn.cpp`) and `DecideClaim`
-(`ComputerClaim.cpp`) only when `LevelProfile::weighted` is on; the weights and their defaults are in `ComputerLevel.h`. Levels 7..10
-turn `weighted` on with the judged weights (`kLevel7Profile`, which `kLevel8Profile` of 8..10 copies); 1..6 do not.
+(`ComputerClaim.cpp`) only when `LevelProfile::weighted` is on; the weights and their defaults are in `ComputerLevel.h`. Levels 7 and 8
+turn `weighted` on with the judged weights (`kLevel7Profile`, which `kLevel8Profile` copies); 1..6 do not.
 
 ## The policy
 

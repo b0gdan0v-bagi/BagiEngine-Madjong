@@ -38,7 +38,7 @@ namespace BECore::Mahjong::Tests {
             match.date = String(date);
             match.rules = String(rules);
             match.hands = 16;
-            match.levels = SeatLevels{ComputerLevel{5}, ComputerLevel{2}, ComputerLevel{8}, ComputerLevel{10}};
+            match.levels = SeatLevels{ComputerLevel{5}, ComputerLevel{2}, ComputerLevel{8}, ComputerLevel{7}};
             match.person = kSeat0;
             match.scores = scores;
             return match;
@@ -317,7 +317,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(entry.date, String(kDate));
         EXPECT_EQ(entry.rules, String(kClassic));
         EXPECT_EQ(entry.hands, 16);
-        EXPECT_EQ(entry.levels, "5,2,8,10");
+        EXPECT_EQ(entry.levels, "5,2,8,7");
         EXPECT_EQ(entry.seat, kSeat0);
         EXPECT_EQ(entry.place, 2);
         EXPECT_EQ(entry.scores, (Vector<int32_t>{1900, 2400, 1900, 1800}));

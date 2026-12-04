@@ -269,6 +269,10 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf(""), "empty"));
         EXPECT_TRUE(Contains(ErrorOf("Normal"), "\"Normal\""));
         EXPECT_TRUE(Contains(ErrorOf("medium"), "\"medium\""));
+        // A number past the scale, alone, with knobs and under a profile file
+        for (const char* spec : {"9", "10", "9:skipClaimPercent=5", "10@player.xml"}) {
+            EXPECT_TRUE(Contains(ErrorOf(spec), "a level 1..8")) << spec;
+        }
         EXPECT_TRUE(Contains(ErrorOf("hard "), "\"hard \""));
         EXPECT_TRUE(Contains(ErrorOf("random:skipClaimPercent=5"), "random"));
         EXPECT_TRUE(Contains(ErrorOf("normal:"), "no knobs"));

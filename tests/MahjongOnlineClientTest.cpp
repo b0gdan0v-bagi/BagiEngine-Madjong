@@ -449,11 +449,11 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongOnlineClientTest, OptionsOutsideWhatTheGameTakesMakeNoConnection) {
         EXPECT_FALSE(_client->Host(kUrl, "Ann", {9, 5}));
         EXPECT_FALSE(_client->Host(kUrl, "Ann", {8, 0}));
-        EXPECT_FALSE(_client->Host(kUrl, "Ann", {16, 11}));
+        EXPECT_FALSE(_client->Host(kUrl, "Ann", {16, 9}));
         EXPECT_EQ(_transports.Count(), 0u);
         EXPECT_EQ(_client->Notice().serial, 3u);
         EXPECT_STREQ(KeyOf(*_client), "online.error.server");
-        EXPECT_TRUE(_client->Host(kUrl, "Ann", {16, 10}));
+        EXPECT_TRUE(_client->Host(kUrl, "Ann", {16, 8}));
     }
 
     TEST_F(MahjongOnlineClientTest, ACommandThatDoesNotFitTheStateIsANoticeAndOneOutsideItsStageIsNot) {

@@ -63,7 +63,7 @@ IDLE_CHECK_SECONDS = 0.3  # how long the manual clock is watched not moving
 # The score table of a hand the table saw being won waits kWinHoldSeconds (`src/Mahjong/Table/UiPalette.h`) of game time at the normal speed: this is past it
 WIN_HOLD_WAIT_SECONDS = 2.0
 DEFAULT_STEP_SECONDS = 1.0 / 60.0
-EASY_LEVEL = 1    # the levels are 1..10 (ComputerLevel.h); Easy is 1
+EASY_LEVEL = 1    # the levels are 1..8 (ComputerLevel.h); Easy is 1
 NORMAL_LEVEL = 5  # and Normal, the default, is 5
 STATE_KEYS = {"phase", "seat", "seatWind", "roundWind", "east", "level", "levels", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "rules"}
 TURN_KEYS = {"phase", "current", "pendingTile", "yourTurn"}
@@ -379,7 +379,7 @@ def check_set_state_screens(client: BagiControlClient) -> None:
 
 
 def check_level(client: BagiControlClient) -> None:
-    """The level of the computers (1..10, Normal is 5) is a reset option, stays across resets, is in the state, and a bad one changes nothing."""
+    """The level of the computers (1..8, Normal is 5) is a reset option, stays across resets, is in the state, and a bad one changes nothing."""
     check(get_state(client)["level"] == NORMAL_LEVEL, "the level of a match nobody chose a level for is not Normal (5)")
     client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "level": EASY_LEVEL})
     for _ in range(HAND_LIMIT_PER_MATCH):
@@ -396,7 +396,7 @@ def check_level(client: BagiControlClient) -> None:
 
     # A bad level is invalid_params and changes nothing; a reset without the option keeps the level
     version = client.call("get_state")["version"]
-    for bad in ("easy", "normal", "hard", "5", "", 0, 11, 2.5, None):
+    for bad in ("easy", "normal", "hard", "5", "", 0, 9, 10, 2.5, None):
         expect_error("invalid_params", lambda bad=bad: client.call("reset", {"level": bad}), f"the level {bad!r}")
     check(client.call("get_state")["version"] == version, "a refused reset changed the state")
     client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS})
@@ -422,7 +422,7 @@ def check_rules(client: BagiControlClient) -> None:
 def check_seat_levels(client: BagiControlClient) -> None:
     """A level per seat: `levels` is a reset option and in the state (`level` stays, the lowest computer seat's), the match of seats
     at different levels is played to its end, and a bad `levels`, or both keys, is invalid_params and changes nothing."""
-    levels = [2, 6, 10, 1]
+    levels = [2, 6, 8, 1]
     client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "levels": levels})
     for _ in range(HAND_LIMIT_PER_MATCH):
         state = get_state(client)
@@ -438,7 +438,7 @@ def check_seat_levels(client: BagiControlClient) -> None:
 
     # Bad `levels` change nothing; a reset without the option keeps them, also with the seats of a person (its level is kept)
     version = client.call("get_state")["version"]
-    for bad in ([1, 2, 3], [1, 2, 3, 4, 5], [0, 5, 5, 5], [5, 5, 5, 11], ["5", 5, 5, 5], [2.5, 5, 5, 5], 5, "5555", None):
+    for bad in ([1, 2, 3], [1, 2, 3, 4, 5], [0, 5, 5, 5], [5, 5, 5, 9], [10, 5, 5, 5], ["5", 5, 5, 5], [2.5, 5, 5, 5], 5, "5555", None):
         expect_error("invalid_params", lambda bad=bad: client.call("reset", {"levels": bad}), f"levels {bad!r}")
     expect_error("invalid_params", lambda: client.call("reset", {"level": 3, "levels": levels}), "level and levels together")
     check(client.call("get_state")["version"] == version, "a refused reset changed the state")

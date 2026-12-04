@@ -58,23 +58,24 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(level, kDefaultLevel);
         EXPECT_TRUE(ReadLevelOption(Parse("{\"level\":1}"), level));
         EXPECT_EQ(level, LevelOf(1));
-        EXPECT_TRUE(ReadLevelOption(Parse("{\"level\":10}"), level));
-        EXPECT_EQ(level, LevelOf(10));
+        EXPECT_TRUE(ReadLevelOption(Parse("{\"level\":8}"), level));
+        EXPECT_EQ(level, LevelOf(8));
         const String text = Format("'level' has to be {}", LevelRangeText().c_str());
         ExpectRefused(ReadLevelOption(Parse("{\"level\":0}"), level), text.c_str());
-        ExpectRefused(ReadLevelOption(Parse("{\"level\":11}"), level), text.c_str());
+        ExpectRefused(ReadLevelOption(Parse("{\"level\":9}"), level), text.c_str());
+        ExpectRefused(ReadLevelOption(Parse("{\"level\":10}"), level), text.c_str());
         ExpectRefused(ReadLevelOption(Parse("{\"level\":\"5\"}"), level), text.c_str());
         ExpectRefused(ReadLevelOption(Parse("{\"level\":9223372036854775808}"), level), text.c_str());
-        EXPECT_EQ(level, LevelOf(10));
+        EXPECT_EQ(level, LevelOf(8));
     }
 
     TEST(MahjongOptionReadersTest, LevelsAreFourNumbersOrOneForEverySeat) {
         SeatLevels levels = UniformLevels(kDefaultLevel);
         EXPECT_TRUE(ReadLevelOptions(Parse("{}"), levels));
         EXPECT_EQ(levels, UniformLevels(kDefaultLevel));
-        EXPECT_TRUE(ReadLevelOptions(Parse("{\"levels\":[1,2,3,10]}"), levels));
+        EXPECT_TRUE(ReadLevelOptions(Parse("{\"levels\":[1,2,3,8]}"), levels));
         EXPECT_EQ(levels[0], LevelOf(1));
-        EXPECT_EQ(levels[3], LevelOf(10));
+        EXPECT_EQ(levels[3], LevelOf(8));
         EXPECT_TRUE(ReadLevelOptions(Parse("{\"level\":4}"), levels));
         EXPECT_EQ(levels, UniformLevels(*LevelOf(4)));
     }
@@ -83,7 +84,8 @@ namespace BECore::Mahjong::Tests {
         SeatLevels levels = UniformLevels(*LevelOf(3));
         const String listText = Format("'levels' has to be an array of {} integers, each {}", kSeatCount, LevelRangeText().c_str());
         ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3]}"), levels), listText.c_str());
-        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,11]}"), levels), listText.c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,9]}"), levels), listText.c_str());
+        ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,10]}"), levels), listText.c_str());
         ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,\"4\"]}"), levels), listText.c_str());
         ExpectRefused(ReadLevelOptions(Parse("{\"levels\":[1,2,3,9223372036854775808]}"), levels), listText.c_str());
         ExpectRefused(ReadLevelOptions(Parse("{\"levels\":5}"), levels), listText.c_str());
@@ -140,9 +142,10 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOptionReadersTest, ALevelListIsReadWithTheSameRulesAsTheOption) {
-        const Optional<SeatLevels> read = ReadResetLevels(Parse("[1,2,3,10]"));
+        const Optional<SeatLevels> read = ReadResetLevels(Parse("[1,2,3,8]"));
         ASSERT_TRUE(read.has_value());
-        EXPECT_EQ((*read)[3], LevelOf(10));
+        EXPECT_EQ((*read)[3], LevelOf(8));
+        EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3,9]")));
         EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3]")));
         EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3,4,5]")));
         EXPECT_FALSE(ReadResetLevels(Parse("[1,2,3,null]")));

@@ -25,7 +25,7 @@ namespace BECore::Mahjong::Tests {
         /// The widest half of a cell's 95 percent interval that is accepted, in rating points
         constexpr double kWantedHalfRating = 20.0;
 
-        /// The levels that play differently from the anchor; those above the last one play as it does
+        /// Every level but the anchor, in the order of the scale
         constexpr ComputerLevel kMeasuredLevels[] = {{1}, {2}, {3}, {4}, {6}, {7}, {8}};
         constexpr int kLengths[] = {kShortMatchHands, kFullMatchHands};
 

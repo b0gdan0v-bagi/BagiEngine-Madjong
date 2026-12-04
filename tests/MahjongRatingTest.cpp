@@ -163,19 +163,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(ComputerRatingOf(ComputerLevel{kMaxLevel + 1}, 0, kShortMatchHands).has_value());
     }
 
-    TEST(MahjongRatingTest, LevelsNineAndTenAreRatedAsLevelEightWhosePlayTheyAre) {
-        const ComputerLevel eight{8};
-        for (const ComputerLevel level : {ComputerLevel{9}, ComputerLevel{10}}) {
-            // A level that gets a player of its own here has to be measured: docs/online-rating.md, "Computers"
-            EXPECT_TRUE(ProfileOf(level) == ProfileOf(eight)) << "level " << LevelNumber(level);
-            for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
-                for (const int hands : {kShortMatchHands, kFullMatchHands}) {
-                    EXPECT_EQ(ComputerRatingOf(level, code, hands), ComputerRatingOf(eight, code, hands)) << "code " << code << " hands " << hands << " level " << LevelNumber(level);
-                }
-            }
-        }
-    }
-
     TEST(MahjongRatingTest, TheRatingOfAPairShareInvertsTheExpectation) {
         EXPECT_EQ(RatingOfPairShare(0.5, 1734.0), 1734.0);
         EXPECT_NEAR(RatingOfPairShare(10.0 / 11.0, kStartRating), kStartRating + kRatingScale, kStepTolerance);
