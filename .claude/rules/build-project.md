@@ -27,7 +27,7 @@ The presets are the engine's (`CMakePresets.json` includes `engine/CMakePresets.
 |-------|---------|------------|
 | Product | the executable | `BagiMahjong` |
 | Tests | the gtest targets (`--target <tests>`) | `MahjongTests`, `MahjongToolsTests` |
-| Default build | no `--target` | every target, the tools included |
+| Default build | no `--target` | every target, the tools included, but the two of the compiled arena (`docs/arena-native.md`) |
 | Source paths | configure-trigger and reflection search paths | `src tests` |
 | Extra configure triggers | besides the skill's common ones | the submodule pointer `engine` moved (`git status --porcelain -- engine`, or `git diff HEAD -- engine`) |
 | Extra failure hints | | see "Failure hints" |

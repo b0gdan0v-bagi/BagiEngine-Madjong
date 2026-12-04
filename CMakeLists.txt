@@ -132,6 +132,7 @@ if(NOT ENGINE_TARGET_WEB AND NOT ENGINE_TARGET_MOBILE)
     mahjong_add_tool(BagiMahjongAnalyzer tools/analyzer/main.cpp)
     mahjong_add_tool(BagiMahjongCharts tools/charts/main.cpp)
     mahjong_add_tool(BagiMahjongNet tools/net/main.cpp)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/tools/arena_native/arena_native.cmake)
 endif()
 
 # The room server of online play (README.md, "Online play, the server"): the headless program of the engine's server main with MahjongSeatedGame

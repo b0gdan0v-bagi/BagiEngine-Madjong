@@ -1,7 +1,12 @@
 // BagiMahjongArena: plays the computer players with no window and prints a table with intervals (docs/bot-arena.md), or reads a folder of
 // match logs (--logs); --trace=<file> records the run for the profiler. All the work is in src/Mahjong/Arena/ArenaCli; this file only
 // hands over the arguments, reads the log files, names the main thread and writes the streams.
+// It is the main of BagiMahjongArenaNative too, which links the C++ of the rule formulas (tools/arena_native): there --interpreted turns
+// those functions off, and stderr says which way the run went.
+#include <BECore/Application/CommandLine.h>
 #include <BECore/File/File.h>
+#include <BECore/Values/Programs/Native/NativePrograms.h>
+#include <BECore/Values/Programs/Native/NativeProgramsFlags.h>
 #include <Mahjong/Arena/ArenaCli.h>
 #include <cstdio>
 
@@ -59,6 +64,31 @@ namespace {
         return files;
     }
 
+    void ApplyFormulaFlags(BECore::Span<const BECore::StringView> args) {
+        BECore::Vector<BECore::String> arguments;
+        for (const BECore::StringView argument : args) {
+            arguments.emplace_back(argument.data(), argument.size());
+        }
+        BECore::CommandLine line;
+        line.Set(arguments);
+        BECore::ApplyNativeProgramsFlags(line);
+    }
+
+    /// Only a program that links generated formulas says it, and on stderr, so that the report stays byte for byte the interpreter's.
+    /// tools/arena_native/prepare.py reads the line: change both together.
+    void WriteFormulasLine() {
+        if (!BECore::NativePrograms::HasGeneratedCode()) {
+            return;
+        }
+        if (!BECore::NativePrograms::IsEnabled()) {
+            std::fputs("formulas: interpreted (--interpreted)\n", stderr);
+            return;
+        }
+        const BECore::NativeProgramCounts counts = BECore::NativePrograms::Counts();
+        const BECore::String line = BECore::Format("formulas: compiled, {} bound, {} missed\n", counts.bound, counts.missed);
+        std::fwrite(line.data(), 1, line.size(), stderr);
+    }
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -67,9 +97,12 @@ int main(int argc, char** argv) {
     for (int index = 1; index < argc; ++index) {
         args.push_back(argv[index]);
     }
+    // Before the arena loads a formula, so that one with no function is known as a miss
+    ApplyFormulaFlags(args);
     BECore::Mahjong::Arena::ArenaCliOutput output;
     const int code = BECore::Mahjong::Arena::RunArenaCli(args, ReadLogFiles, output);
     std::fwrite(output.out.data(), 1, output.out.size(), stdout);
     std::fwrite(output.err.data(), 1, output.err.size(), stderr);
+    WriteFormulasLine();
     return code;
 }
