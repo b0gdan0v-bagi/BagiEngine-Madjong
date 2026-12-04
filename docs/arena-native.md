@@ -49,16 +49,37 @@ It plays the run's players and rules over `--check-seeds` seeds from 4000 with b
 
 ## What it costs and when it pays
 
-**Not measured on an idle machine yet.** The only preparations timed on the owner's PC (24 threads, `--jobs=12`, below-normal priority) ran beside other builds, at 73 to 100 % load, with ccache off, from a folder where `BagiMahjongArena` was already built:
+With S the seconds of the command and r the time of the native program over that of `BagiMahjongArena` on the same run, preparing pays when the run takes `BagiMahjongArena` more than **S / (1 - r)** seconds.
 
-| Preparation (`--focus=7,8 --others=normal`) | Configure and build | Check, 2000 seeds |
-|----------------------------------------------|---------------------|-------------------|
-| first, the classic | 91 s | 8 s |
-| again for `hong-kong` (nothing to compile) | 116 s | 17 s |
-| a preset file that changes numbers only (nothing compiles) | 107 s | 10 s |
-| a preset file with a changed formula | 258 s | 8 s |
+| Rules | S | r | The run pays above | At `--jobs=12`, about |
+|-------|---|---|--------------------|-----------------------|
+| `classic` | 35 s | 0.70 | 2 minutes of `BagiMahjongArena` | 160 000 seeds |
+| `hong-kong` | 38 s | 0.56 | 1.5 minutes of `BagiMahjongArena` | 50 000 seeds |
 
-They follow the load more than the work, so they are no figure to plan with. The speed of the two programs and the length of a run from which preparing it pays are still to be measured. The rule for the latter: with S the seconds of the command and r the time of the native program over that of `BagiMahjongArena` on the same run, preparing pays when the run takes `BagiMahjongArena` more than S / (1 - r) seconds.
+The seeds are those of one focus player, level 8 against Normal; another player or other rules have another r. On a busy PC S grows far more than the table says: at 73 to 100 % load of other builds the command took 100 to 270 s (approximate), so there take a run of 15 minutes and more as one that pays.
+
+The figures are of the owner's Windows PC (24 hardware threads), `windows-clang-release`, below-normal priority, December 2026.
+
+**The command** (`--focus=7,8 --others=normal`, 12 jobs, 2000 seeds of check, ccache off, a PC that is nearly idle). `BagiMahjongArena` was already built in the folder: a fresh folder builds the engine in Release first, which is not counted here.
+
+| Preparation | Configure and build | Check | Whole command |
+|-------------|---------------------|-------|---------------|
+| the first, `classic` | 30 s | 5 s | 35 s |
+| again for `hong-kong` (nothing compiles) | 27 s | 11 s | 38 s |
+| a preset file that changes numbers only (nothing compiles) | 27 s | 5 s | 32 s |
+| a preset file with a changed formula | 34 s | 5 s | 38 s |
+| a profile player (`7,normal@config/bots/MahjongBotNormal.xml`) | 30 s | 3 s | 33 s |
+
+**The two programs** (`--focus=8 --others=normal --first=4000`, the lowest of the repeats; both programs wrote the same bytes in the `--json` runs). Other processes loaded the PC by 3 to 80 % during the repeats, so take the figures as approximate.
+
+| What | Rules | `BagiMahjongArena` | `BagiMahjongArenaNative` | r |
+|------|-------|--------------------|--------------------------|---|
+| 8000 seeds, `--jobs=12 --json`, 8 repeats | `classic` | 5.7 s | 4.0 s | 0.70 |
+| | `hong-kong` | 13.3 s | 7.5 s | 0.56 |
+| a decision of level 8, 1000 seeds, `--jobs=1 --time`, 5 repeats | `classic` | 102 us | 74 us | 0.73 |
+| | `hong-kong` | 110 us | 64 us | 0.58 |
+| a decision of the other seats (Normal), the same runs | `classic` | 3.6 us | 2.6 us | 0.71 |
+| | `hong-kong` | 11.8 us | 5.7 us | 0.48 |
 
 ## For a tool that calls it
 
