@@ -22,3 +22,90 @@ training wrote, never the best of the checks on the way. Each range is played on
 
 The wins % is reported and decides nothing: the match is scored by points. The seeds from 600 000 000 (the rows of step 1) and from 700 000 000
 (the rounds of step 2) are trained on; the checks while training play the explored seeds from 4000.
+
+**No judged range is played yet.** The training of step 2 was stopped after 31 of its 100 rounds (owner, 2026-12-04: it is work for a night).
+
+## What there is
+
+| Part | Where |
+|------|-------|
+| the input, the network, the rows, the program `BagiMahjongNet` | `src/Mahjong/Arena/ArenaNet*` (tools library only: the game cannot reach it) |
+| the training | `tools/net/` (Python, PyTorch with CUDA); nothing of it is needed to build or play the game |
+| the proof that both compute the same | `tests/ArenaNetTest.cpp` over `tests/golden/net/` |
+
+**The input** is a pure function of the `TableView`: 25 numbers for each of the 34 kinds and 33 for the table (`NetPlane` and `NetScalar` name each).
+Besides what lies on the table they hold what the computer players already compute from it: the shanten and the copies after each discard and claim,
+the danger of a tile, how far a one-suit hand is. Each number becomes yes/no features "at least t", 4971 in all.
+
+**The network** has one part for every decision, not one a kind of decision: 512 neurons, two blocks that add to them through 256 inner ones, and 144
+outputs, one per possible action (a discard, a discard that declares, the kongs, the claims, pass, win). The unlisted ones are left out and the best
+of the rest is played. 3.1 million weights, 6.3 MB.
+
+**In the game it is whole numbers only**, so a seed gives one hand on every platform: a weight is `round(w * 4096)` in 16 bits, a neuron is in
+units of 1/128 cut to 0..2047, the sums are 32 bits and a file whose weights could overflow one is refused. The file: `BMNN`, seven `uint32` (input
+version, numbers, actions, features, neurons, inner ones, blocks), the features as pairs of `uint16` (number, threshold), the first layer's 16-bit
+weights feature by feature with its 32-bit biases, then each layer's weights output by output with its biases. Little endian.
+
+It was trained under the classic rules on single hands. Under other rules it plays legally and means nothing.
+
+## How to run
+
+```bash
+uv venv --python 3.10 build/net-venv
+VIRTUAL_ENV=build/net-venv uv pip install -r tools/net/requirements.txt       # about 2.5 GB
+cmake --build --preset windows-clang-release --target BagiMahjongNet BagiMahjongArena
+P=build/net-venv/Scripts/python
+
+$P tools/net/imitate.py data --out build/net/data --seeds 300000              # 5 minutes, 13 GB
+$P tools/net/imitate.py train --data build/net/data --out build/net/imitation --epochs 8 --batch 8192
+$P tools/net/play.py --start build/net/imitation/net.pt --out build/net/play --rounds 500 \
+   --rate 2e-4 --epochs 4 --value-epochs 4 --trace 0.9 --check-seeds 20000
+```
+
+`play.py` can be stopped at any time and goes on from its last round when it is started again with the same `--out`. `--jobs=12` leaves half of the
+processor free. `progress.html` in its folder shows the run and loads itself again. The run of 2026-12-04 used `--seed-offset 10000000`, which a
+continuation repeats.
+
+The arena plays the result as `net:build/net/play/net.bin`.
+
+## Step 1: level 8 as the teacher
+
+Level 8 sits on all four seats, its choices of 14.2 million decisions (1.2 million hands) are learned in 8 rounds over them. On hands it never saw the
+network picks level 8's action in 90.1 % of the decisions (88.1 % on its own turn, 97.9 % in a claim window). Level 8 draws lots between equal
+discards and remembers one decision of the hand, so 100 % cannot be reached.
+
+## Step 2: learning by playing
+
+A round is 80 000 hands of the network against three level 8 on the CPU, with the network drawing its actions by their chances; then the GPU makes
+the actions more likely that brought more points than a second network expected (PPO; the points of the hand are the reward). Entropy term 0.003, clip
+0.2, the first three rounds teach only the second network.
+
+## Numbers so far (explored seeds 4000 .., no verdict)
+
+Points a hand against three level 8, 20 000 seeds, 80 000 hands; level 8 itself is 0 there:
+
+| Player | Points a hand |
+|--------|---------------|
+| Normal (12 000 hands) | -10.6 +- 2.5 |
+| step 1, 1.9 million decisions, 15 s of training | -1.6 +- 1.1 |
+| step 1, 14.2 million decisions | -0.7 +- 1.0 |
+| step 2, round 10 | +0.3 +- 1.0 |
+| step 2, round 20 | +2.6 +- 1.1 |
+| step 2, round 30 | +2.8 +- 1.1 |
+
+## Where the time goes (RTX 3070, i7-13700K)
+
+- **Imitation is the graphics card's work:** 14.2 million decisions take about 27 s a round over them. A short
+  measurement gave about 800 000 decisions a second on the card and 7 700 on 12 threads of the processor, about a hundred times less.
+- **Playing is the processor's:** a round of step 2 is 35 to 40 s of hands on all 24 threads and 8 to 10 s on the card; with half of the threads, at a low
+  priority and beside other work it was about 125 s and 70 s. Three of the four seats are level 8, so most of that time is level 8 thinking.
+- **A decision** takes about as long as one of level 8 or less (82 us against 131 us, one thread, beside other work).
+- **The rules stay on the processor.** Hands as CUDA kernels would mean the rules written twice, and the engine is branches, which a graphics card is
+  bad at.
+
+## Open
+
+- The night run of step 2 and then the judged ranges, once.
+- The network as the player of the rollouts of the search (`docs/bot-search.md`): not tried.
+- The trained files are not in the repository: no player of the game uses one yet. Which level takes a network that passes the rule, if any, is the
+  owner's decision.

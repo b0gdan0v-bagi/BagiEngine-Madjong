@@ -18,6 +18,7 @@ from torch.nn import functional
 import model
 import rows
 from imitate import masked
+from progress import write_page
 
 PLAY_FIRST = 700_000_000
 # The explored seeds of the project: looked at while training, so no verdict comes from them
@@ -48,7 +49,7 @@ def hand_ends_of(data: np.ndarray) -> np.ndarray:
 def arena_points(args, net: Path, seeds: int, others: str) -> dict:
     """The points a hand of the network taking its best action. Three level 8 against a level 8 share 0, so against them this is the paired
     difference to level 8."""
-    command = [str(rows.program(args.build, "BagiMahjongArena")), f"--focus=net:{net}", f"--others={others}", f"--first={CHECK_FIRST}", f"--seeds={seeds}", "--jobs=0", "--json"]
+    command = [str(rows.program(args.build, "BagiMahjongArena")), f"--focus=net:{net}", f"--others={others}", f"--first={CHECK_FIRST}", f"--seeds={seeds}", f"--jobs={args.jobs}", "--json"]
     report = json.loads(subprocess.run(command, capture_output=True, text=True, check=True, cwd=rows.ROOT).stdout)
     points = report["focus"][0]["pointsPerHand"]
     return {"points": points["mean"], "half": points["half"]}
@@ -147,7 +148,7 @@ class Trainer:
             started = time.time()
             others = args.others[self.round % len(args.others)]
             first = PLAY_FIRST + args.seed_offset + self.round * args.seeds
-            counts = rows.play_rows(args.build, rows_path, player=f"net:{net_path}", others=others, sample=True, first=first, seeds=args.seeds, jobs=0)
+            counts = rows.play_rows(args.build, rows_path, player=f"net:{net_path}", others=others, sample=True, first=first, seeds=args.seeds, jobs=args.jobs)
             played = time.time()
             data = np.array(rows.read_rows(rows_path))
             line = {"round": self.round + 1, "others": others, "hands": counts["hands"], "points": round(counts["points"] / counts["hands"], 2), "play_s": round(played - started, 1)}
@@ -161,6 +162,7 @@ class Trainer:
                 model.export(self.net, args.out / f"net-{self.round}.bin")
             with open(log_path, "a", encoding="utf-8") as log:
                 log.write(json.dumps(line) + "\n")
+            write_page(args.out, args.rounds)
             print(line, flush=True)
         rows_path.unlink(missing_ok=True)
 
@@ -173,6 +175,7 @@ def main() -> None:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--others", nargs="+", default=["8"], help="the opponents, one spec a round in turn")
     parser.add_argument("--rounds", type=int, default=100)
+    parser.add_argument("--jobs", type=int, default=0, help="the threads that play; 0 is one per core")
     parser.add_argument("--seeds", type=int, default=20_000, help="a round plays four hands a seed")
     parser.add_argument("--seed-offset", type=int, default=0, help="another run plays other seeds")
     parser.add_argument("--epochs", type=int, default=3)
