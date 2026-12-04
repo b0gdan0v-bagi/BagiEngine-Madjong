@@ -2159,6 +2159,9 @@ hand (level 6). The code is `ComputerPlanSearch.{h,cpp}`; the knobs are `planSea
 `planSearchFade`, `planSearchKeepChanged`, `planSearchPungs` and `searchMargin` of `LevelProfile`, set by the arena
 (`docs/bot-arena.md`); **no level turns the plan search on**.
 
+**Verdict:** judged on two fresh ranges the search is stronger in points a hand than level 6, and over level 7 than level 8, at far
+more time a decision ("The verdict", "Speed"). The recommendation is that no level takes it ("For the owner: the level mapping").
+
 ### The plan search in a page
 
 **The plans.** Speed (the player with no plan) and one suit; pungs is a third only with `planSearchPungs`. The concealed plan is not in
@@ -2311,25 +2314,131 @@ $A --focus=normal,$P,$Q --others=random --first=80000000 --seeds=3800 --jobs=0  
 3. No range is replayed and no knob changed after a number. There is no pooled reading: a candidate that misses one range does not pass.
 4. A pass moves no level in this entry: which levels take a candidate is the owner's decision.
 
-### The judged runs: incomplete, no verdict yet
+### The judged runs
 
-**Which machine plays which run** (the rule, the ranges, the cells and N are as written above). The two decision runs and P's
-confirmation were played on the Mac of the exploration (Apple M4 Pro, 14 logical cores shared with other sessions, 85 to 108 minutes
-each), the arena of the commit `f20a430`. On 2026-12-03, while P's confirmation ran, the rest moved to the owner's Windows PC: Q's
-confirmation, the run against random seats, and the shares per plan (`ArenaPlanSearchShareTest`, set to P and to 30000 seeds of the
-decision range in the commit `79b42a3`, whose arena sources and config are those of `f20a430`). **Their numbers are not in yet.**
-The speed run (`$A --focus=6,$P,8,$Q --others=normal --first=4000 --seeds=300 --jobs=1 --time`) was started on the Mac, stopped when
-other heavy work began there, and its output discarded: it is still to be run.
+**Which machine played which run** (the rule, the ranges, the cells and N are as written above). The two decision runs and P's
+confirmation: the Mac of the exploration (Apple M4 Pro, 14 logical cores shared with other sessions, 85 to 108 minutes each), the arena of
+the commit `f20a430`. Q's confirmation, the run against random seats, the shares per plan and the speed: the owner's Windows PC (Intel
+i7-13700K), the Release preset `windows-clang-release` of the commit `4b4e2be`, whose arena sources and config are those of `f20a430`
+(2026-12-03 and 04, one run after another). The share run is `ArenaPlanSearchShareTest` with the constants of the commit `79b42a3` (P,
+30 000 seeds from 80 000 000). Before these the PC played the check command below on 50 seeds from 4000 and, by the owner's note, got the
+Mac's digits; the Mac's raw reports are not on the PC, so its rows here are as recorded when they came in.
 
-Three Normal seats, 19 000 seeds, 76 000 hands a player; the paired columns are the candidate against its reference:
+**The commands** of the PC's reports, from the repository root (on macOS the preset is `macos-release`):
+
+```bash
+cmake --preset windows-clang-release
+cmake --build --preset windows-clang-release --target BagiMahjongArena MahjongToolsTests
+B=build/windows-clang-release/bin
+P=normal:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256
+Q=7:planSearchWorlds=64,searchMargin=0,planSearchKeepChanged=50,planSearchDealWorlds=256
+$B/BagiMahjongArena --focus=6,$P,8,$Q --others=normal --first=4000 --seeds=50 --jobs=0             # the check
+$B/BagiMahjongArena --focus=8,$Q --others=normal --first=90000000 --seeds=19000 --jobs=0           # Q, confirmation
+$B/BagiMahjongArena --focus=normal,$P,$Q --others=random --first=80000000 --seeds=3800 --jobs=0    # against random seats
+$B/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaPlanSearchShareTest.DISABLED*'   # shares
+$B/BagiMahjongArena --focus=6,$P,8,$Q --others=normal --first=4000 --seeds=300 --jobs=1 --time     # speed
+```
+
+**Three Normal seats,** 19 000 seeds, 76 000 hands a player; the paired columns are the candidate against its reference:
 
 | Run | Machine | Seeds | Reference, points over Normal / wins % | Candidate, points over Normal / wins % | Paired, points a hand | Paired, wins % |
 |-----|---------|-------|----------------------------------------|----------------------------------------|-----------------------|----------------|
 | P, decision | Mac | 80 000 000 .. 80 018 999 | level 6: +6.43 +- 1.04 / 20.38 | +8.82 +- 1.11 / 21.49 | +2.40 +- 0.98, significant | +1.11 +- 0.23 |
 | P, confirmation | Mac | 90 000 000 .. 90 018 999 | level 6: +7.08 +- 1.06 / 20.51 | +9.14 +- 1.13 / 21.55 | +2.06 +- 1.01, significant | +1.04 +- 0.23 |
 | Q, decision | Mac | 80 000 000 .. 80 018 999 | level 8: +9.48 +- 1.05 / 22.02 | +10.71 +- 1.16 / 20.91 | +1.24 +- 0.97, significant | -1.10 +- 0.22 |
-| Q, confirmation | Windows PC | 90 000 000 .. 90 018 999 | not in yet | | | |
-| against random seats | Windows PC | 80 000 000 .. 80 003 799 | not in yet | | | |
-| shares per plan | Windows PC | 80 000 000 .. 80 029 999 | not in yet | | | |
+| Q, confirmation | Windows PC | 90 000 000 .. 90 018 999 | level 8: +10.39 +- 1.08 / 22.15 | +11.42 +- 1.19 / 21.10 | +1.02 +- 1.00, significant | -1.05 +- 0.22 |
 
-Neither candidate has passed or failed by these rows: P also needs the run against random seats, Q its confirmation.
+In Q's confirmation the seat gives away as many wins as level 8 (paired +0.20 +- 0.25 %) and the hands it loses cost it less (its
+points a lost hand -51.46 against -55.38).
+
+**Against three random seats** (Windows PC, 3800 seeds from 80 000 000, 15 200 hands a player; paired with Normal):
+
+| Player | Wins % | Points a hand | Mean win score | Gave win % | Paired, points a hand | Paired, wins % |
+|--------|--------|---------------|----------------|------------|-----------------------|----------------|
+| Normal | 83.08 +- 0.60 | +158.11 +- 2.49 | 43.55 | 1.76 +- 0.21 | | |
+| P | 75.41 +- 0.66 | +217.96 +- 5.35 | 64.90 | 2.23 +- 0.24 | +59.85 +- 5.19, significant | -7.67 +- 0.70 |
+| Q | 74.80 +- 0.68 | +222.08 +- 5.40 | 66.65 | 2.26 +- 0.24 | +63.97 +- 5.36, significant | -8.28 +- 0.79 |
+
+**Ranges spent by this entry:** `80 000 000 .. 80 029 999` (the decision runs the first 19 000 seeds, the random seats the first 3800,
+the share run all of it) and `90 000 000 .. 90 018 999`. Each judged run was played once and no knob changed after a number; the share
+run below, planned beside them, plays P over the decision range again and 11 000 seeds past it, and judges nothing.
+
+### The verdict
+
+**Both candidates pass the rule.**
+
+| Candidate | Against | Decision | Confirmation | Against random seats, against Normal | By the rule |
+|-----------|---------|----------|--------------|--------------------------------------|-------------|
+| P | level 6 | +2.40 +- 0.98 | +2.06 +- 1.01 | +59.85 +- 5.19 (a gate: not significantly below) | **passes** |
+| Q | level 8 | +1.24 +- 0.97 | +1.02 +- 1.00 | +63.97 +- 5.36 (reported) | **passes** |
+
+So the plan search is stronger than the fixed chooser in points a hand, which the entry asked, and over level 7 it is stronger than
+level 8. Q is the narrow one: on the confirmation the lower end of its interval is +0.02, and the rule has no pooled reading to lean on.
+The judged gains are below the exploration's for P (+2.96) and about the exploration's for Q (+1.07). The price differs: against its
+reference P gains about 1 point of wins %, Q loses about 1; against random seats both win less than Normal for far more points. Only
+the classic rules were measured.
+
+### Where the gain comes from: the shares per plan
+
+P, 30 000 seeds from 80 000 000, every seat in turn against three Normal seats (120 000 hands; Windows PC), each hand paired with
+Normal's and with level 6's on the same seat and wall. "Suits" is `HandSuitsThePlan` on the tiles as dealt; "first" is the plan of the
+first thinking decision of the hand.
+
+| Hands of P | Dealt tiles | Hands | Share | Points against Normal | Points against level 6 |
+|------------|-------------|-------|-------|-----------------------|------------------------|
+| all | any | 120 000 | 100 % | +9.17 +- 0.88 | +2.76 +- 0.78 |
+| all | suit | 16 021 | 13.35 % | +40.53 +- 4.65 | +0.07 +- 2.81 |
+| all | do not | 103 979 | 86.65 % | +4.34 +- 0.78 | +3.17 +- 0.79 |
+| one suit first | any | 35 967 | 29.97 % | +28.61 +- 2.67 | +3.91 +- 1.92 |
+| one suit first | suit | 13 569 | 11.31 % | +47.12 +- 5.37 | -1.25 +- 2.79 |
+| one suit first | do not | 22 398 | 18.66 % | +17.40 +- 2.93 | +7.04 +- 2.58 |
+| speed first | any | 84 026 | 70.02 % | +0.84 +- 0.65 | +2.26 +- 0.77 |
+| speed first | suit | 2 451 | 2.04 % | +4.05 +- 6.26 | +7.39 +- 9.86 |
+| speed first | do not | 81 575 | 67.98 % | +0.75 +- 0.65 | +2.11 +- 0.73 |
+| never thought | any | 7 | 0.01 % | +0.00 | +0.00 |
+| one suit at some decision | any | 43 441 | 36.20 % | +25.18 +- 2.31 | +3.69 +- 1.76 |
+| one suit at some decision | suit | 14 361 | 11.97 % | +45.18 +- 5.16 | -0.87 +- 2.82 |
+| one suit at some decision | do not | 29 080 | 24.23 % | +15.30 +- 2.47 | +5.94 +- 2.24 |
+| one suit never | any | 76 559 | 63.80 % | +0.08 +- 0.59 | +2.23 +- 0.72 |
+| one suit never | suit | 1 660 | 1.38 % | +0.30 +- 4.24 | +8.19 +- 11.70 |
+| one suit never | do not | 74 899 | 62.42 % | +0.08 +- 0.60 | +2.10 +- 0.69 |
+
+- **Over Normal** the points are the one-suit plan's: the hands that chose it at the first thinking, 30 % of all, carry about 8.6 of the
+  9.17.
+- **Over level 6** nothing is gained on the hands dealt into the fixed rule (+0.07 +- 2.81): there the search is level with it. The gain
+  is on the other 87 %: about 1.3 of the 2.76 from the hands among them where the search takes one suit at once (18.66 % of all, +7.04
+  each), about 1.4 from those where it starts in speed (68 %, +2.11 each).
+- In the 64 % of hands that never took one suit P reads level with Normal (its speed plan is Normal, on an rng stream that the search's
+  draws have moved), so its +2.23 there is most likely what level 6 loses when its rule turns the plan on in a hand where the search
+  declines it.
+- No group reads significantly below either reference. The plan groups are the player's own choices, made during the hand they are
+  measured on: they split the total and are not the effect of choosing a plan. The range holds the 19 000 seeds of P's decision run, so
+  this is no third judgment.
+
+### Speed
+
+Release, one thread, 300 seeds from 4000, the Windows PC; the mean is over every decision of the seat, thinking or not (wall clock,
+reported, no bound):
+
+| Player | Decisions | Mean, us a decision | Slowest, us |
+|--------|-----------|---------------------|-------------|
+| level 6 | 13 576 | 14 | 52 707 (most likely its first decision, which builds the tables) |
+| P | 13 613 | 55 484 | 418 946 |
+| level 8 | 13 569 | 367 | 3 839 |
+| Q | 13 550 | 55 959 | 350 874 |
+
+A decision of Q costs about 150 times level 8's on average, and its slowest took 0.35 s; P's took 0.42 s. **Not measured:** the browser
+build, a phone, and the room server, which pays the rollouts synchronously.
+
+### For the owner: the level mapping
+
+**Recommendation: no level takes P or Q; the knobs stay for the arena.** No entry of `kLevelProfiles` changes.
+
+- **The owner's statement** (2026-12-04, after these numbers; a decision about the scale, not a measured result): level 8 is the maximum,
+  every other level is normalised to it, and levels 9 and 10 are to be removed from the game. The removal is not part of this entry.
+- **Q** is the one candidate above level 8: +1.24 and +1.02 points a hand, about a tenth of what level 8 makes over Normal on the same
+  walls, for 1.1 points of wins % and the time of "Speed". With level 8 the maximum there is no level above it to take.
+- **P** is above level 6 (+2.40 and +2.06 points a hand, about 1 point more of wins %) at a mean of 55.5 ms against 14 us a decision.
+  Over Normal it reads below level 8 on both ranges (+8.82 against +9.48, +9.14 against +10.39; the two were not paired), and it was
+  not measured against level 7.
+- The owner confirms this at the gate. Giving a level the search (the entry's second slice) is not started without that.
