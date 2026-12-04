@@ -43,7 +43,7 @@ All from the root of the checkout, with a Python of 3.10 or newer: `python3`, or
 | `arena stop <run>` | ends the run at once; what it has played stays, and `resume` goes on from there |
 | `arena report <run>` | the whole report, markdown; it grows while the run plays |
 | `arena schema` | after a change of the fields of a task: rewrites `tools/arena_project/task.schema.json`, which gives an editor completion in task files |
-| `arena list --json` | the same list for a program (the todo service's page reads it) |
+| `arena list --json` | the same list for a program |
 
 **Starting and watching.** `start` returns at once: the run is a detached process, so closing the console or ending the session that started
 it does not end it. One run of the whole PC plays at a time; another one started meanwhile waits as `queued`, also behind a run that was paused while it
