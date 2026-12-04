@@ -1699,10 +1699,14 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(Require(Require(Element("Setup", Format("SeatLevel{}", seat).c_str())).Cast<UIDropdown>()).IsOpen());
             ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
                 SCOPED_TRACE(language.ToStringView().data());
+                Draw();
                 ExpectPassesTheMatrix("Setup", EngineTouchMinimum());
+                const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Setup")), kButtonAir);
+                EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
             });
             Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
-            EXPECT_NEAR(Require(Element("Setup", Format("Seat{}Level10", seat).c_str())).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
+            EXPECT_NEAR(Require(Element("Setup", Format("Seat{}Level{}", seat, kMaxLevel).c_str())).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
+            EXPECT_EQ(Element("Setup", Format("Seat{}Level{}", seat, kMaxLevel + 1).c_str()), nullptr) << "no option beyond the scale";
             Require(Require(Element("Setup", Format("SeatLevel{}", seat).c_str())).Cast<UIDropdown>()).Close();
         }
     }

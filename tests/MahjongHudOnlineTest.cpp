@@ -29,6 +29,7 @@ namespace BECore::Mahjong::Tests {
         /// The air kept each side of the caption of a pad key, one character in a key of 25 units in the narrowest canvas: the 8 of a word's button would leave a letter no room.
         constexpr float kKeyAir = 4.0f;
         constexpr size_t kListRows = 3;
+        constexpr float kFullOptionHeight = 56.0f;
         /// The longest a name can be, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
         constexpr size_t kNameBytes = RoomLimits::kMaxNameBytes;
         /// A person's seat row holds the seat's number, the name and what is said of it (away, unrated, the rating), and in a canvas of 262 units the text has about 220 of them: a name
@@ -343,6 +344,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(option, nullptr) << number;
             EXPECT_EQ(ButtonValue(option), PoolString::Intern(LevelText(computerLevel))) << number;
         }
+        EXPECT_EQ(Element(kOnline, Format("OnlineLevel{}", kMaxLevel + 1).c_str()), nullptr) << "no option beyond the scale";
     }
 
     TEST_F(MahjongHudOnlineTest, TheRulesOfTheHostFormAreThePresetsOfTheWordTableInItsOrderWithTheirNamesInEveryLanguage) {
@@ -380,6 +382,26 @@ namespace BECore::Mahjong::Tests {
         Require(Canvas(kOnline)).UpdateLayout(kViewWidth, kViewHeight);
         for (size_t index = 0; index < OfferedRulePresets().size(); ++index) {
             EXPECT_GE(Require(Element(kOnline, Format("OnlineRules{}", index).c_str())).rect.h, kMinControlHeight) << index << " at the design size";
+        }
+        dropdown.Close();
+    }
+
+    TEST_F(MahjongHudOnlineTest, TheOpenListOfTheLevelsPassesTheSizeMatrixInEveryLanguage) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuHost"));
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineLevel"));
+        UIDropdown& dropdown = Require(Require(Element(kOnline, "OnlineLevel")).Cast<UIDropdown>());
+        ASSERT_TRUE(dropdown.IsOpen());
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            Draw();
+            ExpectPassesTheMatrix(kOnline, EngineTouchMinimum());
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas(kOnline)), kButtonAir);
+            EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+        });
+        Require(Canvas(kOnline)).UpdateLayout(kViewWidth, kViewHeight);
+        for (const ComputerLevel level : kAllLevels) {
+            EXPECT_NEAR(Require(Element(kOnline, Format("OnlineLevel{}", LevelNumber(level)).c_str())).rect.h, kFullOptionHeight, 0.01f) << LevelNumber(level) << " at the design size";
         }
         dropdown.Close();
     }

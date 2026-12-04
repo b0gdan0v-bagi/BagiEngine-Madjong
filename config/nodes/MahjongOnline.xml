@@ -18,7 +18,7 @@
   the clipboard; the notice line is not used for it, it carries the host line and the errors. The three buttons of the lobby share OnlineButtons; OnlineCopy has flex 1.5 because its words ("Копия кода") are the longest and the smallest window is 71 px per button.
   OnlineClose (the cross at the right of the title band, as on Setup) only hides the panel. The hands are a UISegmented (action MahjongOnlineHands, value 16 or 8,
   variable onlineHands), the hints a UISegmented of its own (MahjongOnlineHints, value allowed or off, onlineHints: whether the room allows hints and the coach), the turn time another
-  (MahjongOnlineTurn, value the seconds of a turn or 0 for no limit, onlineTurn), the level a UIDropdown (MahjongOnlineLevel, onlineLevel, the options OnlineLevel1 .. 10 with the heights of Setup's lists by the height
+  (MahjongOnlineTurn, value the seconds of a turn or 0 for no limit, onlineTurn), the level a UIDropdown (MahjongOnlineLevel, onlineLevel, the options OnlineLevel1 .. 8 with the heights of Setup's lists by the height
   variants, so the open list always fits the canvas); all four sit in rows of Setup's shape (caption 112 wide, group 87.5 % of a row of 64; on a canvas of at most 601 units high the control takes the whole row, which is low there, and so do the Sit here buttons).
   The rules are a UIDropdown beside OnlineCreate (OnlineRules, action MahjongOnlineRules, variable onlineRules; the options OnlineRules0 .. 5 are the preset names in the order of Table/RulePresetWords.h, their heights by
   the height variants): a row of its own would leave no touch size in the smallest window, where the Host page is full.
@@ -244,18 +244,6 @@
                       <components>
                         <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="8" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
                         <component type="UIInputClicker" value="8"/>
-                      </components>
-                    </element>
-                    <element type="UIElement" name="OnlineLevel9" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                      <components>
-                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="9" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                        <component type="UIInputClicker" value="9"/>
-                      </components>
-                    </element>
-                    <element type="UIElement" name="OnlineLevel10" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                      <components>
-                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="10" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                        <component type="UIInputClicker" value="10"/>
                       </components>
                     </element>
                   </children>
@@ -597,16 +585,14 @@
             <set element="OnlineSit1" height="100%" />
             <set element="OnlineSit2" height="100%" />
             <set element="OnlineSit3" height="100%" />
-            <set element="OnlineLevel1" height="44" />
-            <set element="OnlineLevel2" height="44" />
-            <set element="OnlineLevel3" height="44" />
-            <set element="OnlineLevel4" height="44" />
-            <set element="OnlineLevel5" height="44" />
-            <set element="OnlineLevel6" height="44" />
-            <set element="OnlineLevel7" height="44" />
-            <set element="OnlineLevel8" height="44" />
-            <set element="OnlineLevel9" height="44" />
-            <set element="OnlineLevel10" height="44" />
+            <set element="OnlineLevel1" height="52" />
+            <set element="OnlineLevel2" height="52" />
+            <set element="OnlineLevel3" height="52" />
+            <set element="OnlineLevel4" height="52" />
+            <set element="OnlineLevel5" height="52" />
+            <set element="OnlineLevel6" height="52" />
+            <set element="OnlineLevel7" height="52" />
+            <set element="OnlineLevel8" height="52" />
             <set element="OnlineRules0" height="44" />
             <set element="OnlineRules1" height="44" />
             <set element="OnlineRules2" height="44" />
@@ -617,16 +603,14 @@
         </variant>
         <variant when="maxHeight:472">
           <overrides>
-            <set element="OnlineLevel1" height="32" />
-            <set element="OnlineLevel2" height="32" />
-            <set element="OnlineLevel3" height="32" />
-            <set element="OnlineLevel4" height="32" />
-            <set element="OnlineLevel5" height="32" />
-            <set element="OnlineLevel6" height="32" />
-            <set element="OnlineLevel7" height="32" />
-            <set element="OnlineLevel8" height="32" />
-            <set element="OnlineLevel9" height="32" />
-            <set element="OnlineLevel10" height="32" />
+            <set element="OnlineLevel1" height="40" />
+            <set element="OnlineLevel2" height="40" />
+            <set element="OnlineLevel3" height="40" />
+            <set element="OnlineLevel4" height="40" />
+            <set element="OnlineLevel5" height="40" />
+            <set element="OnlineLevel6" height="40" />
+            <set element="OnlineLevel7" height="40" />
+            <set element="OnlineLevel8" height="40" />
             <set element="OnlineRules0" height="32" />
             <set element="OnlineRules1" height="32" />
             <set element="OnlineRules2" height="32" />
@@ -638,16 +622,14 @@
         <variant when="maxHeight:343">
           <overrides>
             <set element="OnlineGap" visible="false" />
-            <set element="OnlineLevel1" height="24" />
-            <set element="OnlineLevel2" height="24" />
-            <set element="OnlineLevel3" height="24" />
-            <set element="OnlineLevel4" height="24" />
-            <set element="OnlineLevel5" height="24" />
-            <set element="OnlineLevel6" height="24" />
-            <set element="OnlineLevel7" height="24" />
-            <set element="OnlineLevel8" height="24" />
-            <set element="OnlineLevel9" height="24" />
-            <set element="OnlineLevel10" height="24" />
+            <set element="OnlineLevel1" height="28" />
+            <set element="OnlineLevel2" height="28" />
+            <set element="OnlineLevel3" height="28" />
+            <set element="OnlineLevel4" height="28" />
+            <set element="OnlineLevel5" height="28" />
+            <set element="OnlineLevel6" height="28" />
+            <set element="OnlineLevel7" height="28" />
+            <set element="OnlineLevel8" height="28" />
             <set element="OnlineRules0" height="24" />
             <set element="OnlineRules1" height="24" />
             <set element="OnlineRules2" height="24" />
@@ -658,16 +640,14 @@
         </variant>
         <variant when="maxHeight:257">
           <overrides>
-            <set element="OnlineLevel1" height="20" />
-            <set element="OnlineLevel2" height="20" />
-            <set element="OnlineLevel3" height="20" />
-            <set element="OnlineLevel4" height="20" />
-            <set element="OnlineLevel5" height="20" />
-            <set element="OnlineLevel6" height="20" />
-            <set element="OnlineLevel7" height="20" />
-            <set element="OnlineLevel8" height="20" />
-            <set element="OnlineLevel9" height="20" />
-            <set element="OnlineLevel10" height="20" />
+            <set element="OnlineLevel1" height="24" />
+            <set element="OnlineLevel2" height="24" />
+            <set element="OnlineLevel3" height="24" />
+            <set element="OnlineLevel4" height="24" />
+            <set element="OnlineLevel5" height="24" />
+            <set element="OnlineLevel6" height="24" />
+            <set element="OnlineLevel7" height="24" />
+            <set element="OnlineLevel8" height="24" />
             <set element="OnlineRules0" height="20" />
             <set element="OnlineRules1" height="20" />
             <set element="OnlineRules2" height="20" />
@@ -678,16 +658,14 @@
         </variant>
         <variant when="maxHeight:214">
           <overrides>
-            <set element="OnlineLevel1" height="16" />
-            <set element="OnlineLevel2" height="16" />
-            <set element="OnlineLevel3" height="16" />
-            <set element="OnlineLevel4" height="16" />
-            <set element="OnlineLevel5" height="16" />
-            <set element="OnlineLevel6" height="16" />
-            <set element="OnlineLevel7" height="16" />
-            <set element="OnlineLevel8" height="16" />
-            <set element="OnlineLevel9" height="16" />
-            <set element="OnlineLevel10" height="16" />
+            <set element="OnlineLevel1" height="20" />
+            <set element="OnlineLevel2" height="20" />
+            <set element="OnlineLevel3" height="20" />
+            <set element="OnlineLevel4" height="20" />
+            <set element="OnlineLevel5" height="20" />
+            <set element="OnlineLevel6" height="20" />
+            <set element="OnlineLevel7" height="20" />
+            <set element="OnlineLevel8" height="20" />
           </overrides>
         </variant>
       </variants>
