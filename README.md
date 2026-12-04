@@ -62,7 +62,7 @@ python3 engine/tools/mobile/android_apk.py run --apk build/android-release/apk/B
 
 `run` takes the connected phone (USB debugging on) or emulator, `--device <serial>` of `adb devices` picks one; `adb install -r <apk>` only installs (`adb` is in the SDK's `platform-tools`). Without a phone: the emulator (`engine/tools/mobile/CLAUDE.md`, "Emulator").
 
-**The key.** The APK is signed with the SDK's debug key unless a key is named. The release key is made once with the JDK's `keytool` (Android Studio's is in `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/`) and signs every released Mahjong APK, built by hand or from Builds. It stays outside the repository; back up the file and its password. A hand build takes the password from `BAGI_KEYSTORE_PASSWORD`, never from a command line:
+**The key.** The APK is signed with the SDK's debug key unless a key is named. The release key is made once with the JDK's `keytool` (Android Studio's is in `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/`) and signs every released Mahjong APK, built by hand or by the CI. It stays outside the repository; back up the file and its password. A hand build takes the password from `BAGI_KEYSTORE_PASSWORD`, never from a command line:
 
 ```bash
 mkdir -p ~/.bagi-keys && keytool -genkeypair -keystore ~/.bagi-keys/mahjong.jks -alias mahjong -keyalg RSA -keysize 4096 -validity 36500
@@ -72,11 +72,11 @@ python3 engine/tools/mobile/android_apk.py build --manifest build/android-releas
     --version-code "$(git rev-list --count HEAD)" --version-name "$(git rev-list --count HEAD)-$(git rev-parse --short=7 HEAD)"
 ```
 
-A phone refuses an update signed with another key or with a lower `--version-code` (Builds numbers by the commit count, so a hand build does too). Uninstalling the app to get around that removes its saves.
+A phone refuses an update signed with another key or with a lower `--version-code` (the CI numbers by the commit count, so a hand build does too). Uninstalling the app to get around that removes its saves.
 
 On the phone saves and match logs are in the app's own storage. There is no online play, no control API and none of the command-line tools.
 
-**From BagiTodo Builds.** The target `mahjong-apk` (`.claude/rules/todo-project.md`, "Build targets") reads from the `.env` of the main checkout (`.env.example`) `BAGI_APK_KEYSTORE`, `BAGI_APK_KEY_ALIAS`, `BAGI_APK_STORE_PASSWORD`, `BAGI_APK_KEY_PASSWORD` (only when it differs from the store's) and, for Publish, `ENGINE_SITE_UPLOAD_TOKEN`; the hand build's `BAGI_KEYSTORE_PASSWORD` plays no part. Build leaves the APK for Install and, unless the branch is a `todo/` one, starts the commit's full test run in the background when there is no result yet. Publish, after the check on a phone, puts the same file on `https://engine.bagiz.dev/mahjong-android/`; it waits for the tests and refuses a red run or a `todo/` branch. The site keeps the newest APK and the two before it. Builds clones the submodule from GitHub, so the engine commit the game records must be pushed first.
+**From the owner's CI.** The pipeline `release` (`pipelines.toml`; `docs/web.md`, "Deploy targets") builds the APK and, after the owner's check on a phone and green tests, puts the same file on `https://engine.bagiz.dev/mahjong-android/`. The scripts read from the `.env` of the main checkout (`.env.example`) `BAGI_APK_KEYSTORE`, `BAGI_APK_KEY_ALIAS`, `BAGI_APK_STORE_PASSWORD`, `BAGI_APK_KEY_PASSWORD` (only when it differs from the store's) and, to publish, `ENGINE_SITE_UPLOAD_TOKEN`; the hand build's `BAGI_KEYSTORE_PASSWORD` plays no part. A `todo/` branch is built and never published. The site keeps the newest APK and the two before it.
 
 ## Online play
 

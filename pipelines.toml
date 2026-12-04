@@ -1,0 +1,125 @@
+# What the owner's CI may build of this repository: graphs of jobs on the owner's Mac and Windows PC. The format and the program
+# that runs it are outside this repository (engine/tools/CLAUDE.md, "pipelines.toml"; docs/web.md, "Deploy targets").
+# A step is one command without a shell. A job runs in a clean worktree at the commit; the key and the tokens stay in the .env of
+# the main checkout, which the scripts find through git.
+version = 1
+
+# What players get: the public page and the APK. Built, tried by the owner while the tests run, and then the same files are published.
+# A todo/ branch gets the two builds only: it is never published.
+[pipelines.release]
+title = "Mahjong: mahjong.bagiz.dev and the APK, after the tests"
+
+[pipelines.release.jobs.web]
+title = "The game for the browser"
+runs-on = ["macos"]
+timeout-minutes = 120
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-web --no-tests"]
+artifacts = { package = "build/web-target/mahjong-web.tar" }
+
+[pipelines.release.jobs.apk]
+title = "The signed APK"
+runs-on = ["macos"]
+timeout-minutes = 120
+steps = ["${python} engine/tools/mobile/apk_target.py --target BagiMahjong --label Mahjong --orientation all --no-tests"]
+artifacts = { apk = "build/android-release/apk/BagiMahjong.apk" }
+
+[pipelines.release.jobs.tests]
+title = "Every test of the commit"
+runs-on = ["macos"]
+branches = ["main"]
+timeout-minutes = 180
+# --wait takes the result of a commit that was tested before
+steps = ["${python} engine/tools/alltests/alltests.py --main-checkout --commit ${sha} --area mahjong --wait --show-output"]
+
+# Needs only what is tried: the owner does not wait for the tests, the publish jobs do
+[pipelines.release.jobs.try]
+title = "Check the APK on the phone"
+needs = ["web", "apk"]
+branches = ["main"]
+gate = "Download the APK, install it and play a hand. Approve: it goes to engine.bagiz.dev/mahjong-android and the page to mahjong.bagiz.dev, for every player, as soon as the tests are green."
+
+# The variables have the names BagiTodo's page Builds gives to the same scripts
+[pipelines.release.jobs.publish-web]
+title = "To mahjong.bagiz.dev"
+needs = ["try", "tests"]
+runs-on = ["macos"]
+branches = ["main"]
+env = { TODO_PUBLISH_FILE = "${artifacts.web.package}", TODO_BUILD_BRANCH = "${branch}", TODO_BUILD_SHA = "${sha}" }
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-web --publish-file"]
+
+[pipelines.release.jobs.publish-apk]
+title = "To the page mahjong-android"
+needs = ["try", "tests"]
+runs-on = ["macos"]
+branches = ["main"]
+env = { TODO_PUBLISH_FILE = "${artifacts.apk.apk}", TODO_BUILD_BRANCH = "${branch}", TODO_BUILD_SHA = "${sha}" }
+steps = ["${python} engine/tools/mobile/apk_target.py --target BagiMahjong --publish mahjong-android --publish-file --area mahjong"]
+
+# The editor in the browser, for the accounts the owner approved. No gate: there is nothing to try before it is on its page.
+[pipelines.editor]
+title = "Mahjong with the editor: engine.bagiz.dev/mahjong, after the tests"
+
+[pipelines.editor.jobs.web]
+title = "The game with the editor for the browser"
+runs-on = ["macos"]
+timeout-minutes = 120
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-editor --no-tests"]
+artifacts = { package = "build/web-target/mahjong-editor.tar" }
+
+[pipelines.editor.jobs.tests]
+title = "Every test of the commit"
+runs-on = ["macos"]
+branches = ["main"]
+timeout-minutes = 180
+steps = ["${python} engine/tools/alltests/alltests.py --main-checkout --commit ${sha} --area mahjong --wait --show-output"]
+
+[pipelines.editor.jobs.publish]
+title = "To the page mahjong"
+needs = ["web", "tests"]
+runs-on = ["macos"]
+branches = ["main"]
+env = { TODO_PUBLISH_FILE = "${artifacts.web.package}", TODO_BUILD_BRANCH = "${branch}", TODO_BUILD_SHA = "${sha}" }
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-editor --publish-file"]
+
+# The game as a program for the desktop, one job per system. On one machine: --job macos or --job windows.
+[pipelines.desktop]
+title = "Mahjong for macOS and Windows"
+
+[pipelines.desktop.params.config]
+default = "release"
+options = ["debug", "release"]
+
+[pipelines.desktop.jobs.macos]
+runs-on = ["macos"]
+timeout-minutes = 90
+steps = [
+    "${python} -m venv engine/.venv",
+    "${python} -m pip --python engine/.venv --quiet --disable-pip-version-check install -r engine/requirements.txt",
+    "${python} engine/tools/export/export.py build --project . --target BagiMahjong --config ${params.config} --out dist/BagiMahjong-macos",
+]
+artifacts = { package = "dist/BagiMahjong-macos" }
+
+[pipelines.desktop.jobs.windows]
+runs-on = ["windows"]
+timeout-minutes = 90
+steps = [
+    "${python} -m venv engine/.venv",
+    "${python} -m pip --python engine/.venv --quiet --disable-pip-version-check install -r engine/requirements.txt",
+    "${python} engine/tools/export/export.py build --project . --target BagiMahjong --config ${params.config} --out dist/BagiMahjong-windows",
+]
+artifacts = { package = "dist/BagiMahjong-windows" }
+
+# Every test on Windows, which nothing runs by itself today.
+[pipelines.windows-tests]
+title = "Every test on Windows"
+
+[pipelines.windows-tests.jobs.tests]
+runs-on = ["windows"]
+timeout-minutes = 180
+steps = [
+    "${python} -m venv engine/.venv",
+    "${python} -m pip --python engine/.venv --quiet --disable-pip-version-check install -r engine/requirements.txt -r engine/tools/control/requirements.txt",
+    "cmake --preset windows-clang-debug",
+    "cmake --build --preset windows-clang-debug",
+    "ctest --preset windows-clang-debug-all",
+]

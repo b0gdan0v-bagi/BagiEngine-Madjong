@@ -108,7 +108,7 @@ The vendored code of the engine: `engine/src/Modules/EABase/`, `dr_libs/`, `fmt/
 
 ## Build targets
 
-For BagiTodo's page Builds (`machines.md`, "Builds"; `Publish`, `keep:` and the refusals: the engine's file, same section). Web rows are targets of `web/targets.json` (`engine/tools/web/DEPLOY.md`): `mahjong-editor` to `engine.bagiz.dev/mahjong`, `mahjong-web` to `mahjong.bagiz.dev` (Railway `bagi-mahjong`, `docs/web.md`); `mahjong-apk` (Mahjong's key `BAGI_APK_*`) to `engine.bagiz.dev/mahjong-android`. Tokens and keys: the main checkout's `.env`. A Publish is a deploy: the loop never runs it.
+For BagiTodo's page Builds (`machines.md`, "Builds"; `Publish`, `keep:` and the refusals: the engine's file, same section). Web rows are targets of `web/targets.json` (`engine/tools/web/DEPLOY.md`): `mahjong-editor` to `engine.bagiz.dev/mahjong`, `mahjong-web` to `mahjong.bagiz.dev` (Railway `bagi-mahjong`, `docs/web.md`); `mahjong-apk` (Mahjong's key `BAGI_APK_*`) to `engine.bagiz.dev/mahjong-android`. Tokens and keys: the main checkout's `.env`. A Publish is a deploy: the loop never runs it. The owner's CI starts the same scripts (`pipelines.toml`): a change of their arguments changes both.
 
 | Target | Repository | Command | Artifact | Publish |
 |--------|------------|---------|----------|---------|
