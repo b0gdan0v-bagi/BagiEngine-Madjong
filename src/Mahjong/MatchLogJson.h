@@ -40,6 +40,7 @@ namespace BECore::Mahjong {
      * wrong-typed member, an unknown `event`, a bad tile, seat letter, wind name or level is an error text that names the member;
      * nothing aborts. **Any `version` outside `kMatchLogOldestVersion..kMatchLogFormatVersion` is refused.** A `start` of an older
      * version is read as if the members added later were absent, and a member that its version does not have is not looked at.
+     * A level number is data written before in every version (`StoredLevelOf`).
      */
 
     /// The `version` of the `start` line that is written.
@@ -52,7 +53,7 @@ namespace BECore::Mahjong {
     inline constexpr int kMatchLogLevelVersion = 2;
     static_assert(kMatchLogLevelVersion >= kMatchLogOldestVersion && kMatchLogLevelVersion <= kMatchLogFormatVersion);
 
-    /// The first `version` whose `level` is a number 1..10 for the whole table.
+    /// The first `version` whose `level` is a number for the whole table.
     inline constexpr int kMatchLogNumberLevelVersion = 3;
     static_assert(kMatchLogNumberLevelVersion > kMatchLogLevelVersion && kMatchLogNumberLevelVersion <= kMatchLogFormatVersion);
 

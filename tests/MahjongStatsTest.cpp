@@ -556,6 +556,19 @@ namespace BECore::Mahjong::Tests {
         refusedOnline("rule sets", [](MahjongOnlineStats& online) { online.totals.resize(kMaxStatsRules + 1); });
     }
 
+    TEST_F(MahjongStatsStoreTest, ARecentMatchAgainstARetiredLevelStillReads) {
+        MahjongStatsSave stats = GoldenStats();
+        stats.recent[0].levels = "5,9,10,2";
+        ASSERT_TRUE(store->SaveStats(stats));
+        const auto loaded = store->LoadStats();
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().detail.c_str();
+        EXPECT_EQ(*loaded, stats);
+        for (const char* never : {"5,9,11,2", "5,9,0,2"}) {
+            stats.recent[0].levels = never;
+            ExpectRefused(stats, "levels");
+        }
+    }
+
     TEST_F(MahjongStatsStoreTest, ALongerRecentListIsCut) {
         MahjongStatsSave stats = GoldenOnlineStats();
         for (Vector<MahjongRecentMatch>* recent : {&stats.recent, &stats.online.recent}) {

@@ -26,6 +26,11 @@ namespace BECore::Mahjong {
     /// `level`: one integer of the levels (`LevelOf`).
     [[nodiscard]] std::expected<void, ControlError> ReadLevelOption(JsonView object, ComputerLevel& level);
 
+    /// `level` of the options a room keeps from `create_room` until its host starts, read as data written before (`StoredLevelOf`):
+    /// an older client may have made the room, and a refusal would leave a room that can never start. The error is
+    /// `ReadLevelOption`'s.
+    [[nodiscard]] std::expected<void, ControlError> ReadRoomLevelOption(JsonView object, ComputerLevel& level);
+
     /// The number of hands of the match, `kShortMatchHands` or `kFullMatchHands`, under `key`; `path` names the member in the error.
     [[nodiscard]] std::expected<void, ControlError> ReadHandsOption(JsonView object, StringView key, StringView path, int& hands);
 

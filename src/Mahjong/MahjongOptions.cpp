@@ -18,6 +18,20 @@ namespace BECore::Mahjong {
             return FindParam(object, key).has_value();
         }
 
+        /// The member `level` through @p levelOf, which says what numbers are levels.
+        std::expected<void, ControlError> ReadLevelMember(JsonView object, FunctionRef<Optional<ComputerLevel>(int64_t)> levelOf, ComputerLevel& level) {
+            if (!Has(object, kKeyLevel)) {
+                return {};
+            }
+            const Optional<int64_t> number = GetParamInt(object, kKeyLevel);
+            const Optional<ComputerLevel> read = number ? levelOf(*number) : std::nullopt;
+            if (!read) {
+                return InvalidParams(Format("'level' has to be {}", LevelRangeText().c_str()));
+            }
+            level = *read;
+            return {};
+        }
+
     }  // namespace
 
     Optional<SeatLevels> ReadResetLevels(JsonView list) {
@@ -62,16 +76,11 @@ namespace BECore::Mahjong {
     }
 
     std::expected<void, ControlError> ReadLevelOption(JsonView object, ComputerLevel& level) {
-        if (!Has(object, kKeyLevel)) {
-            return {};
-        }
-        const Optional<int64_t> number = GetParamInt(object, kKeyLevel);
-        const Optional<ComputerLevel> read = number ? LevelOf(*number) : std::nullopt;
-        if (!read) {
-            return InvalidParams(Format("'level' has to be {}", LevelRangeText().c_str()));
-        }
-        level = *read;
-        return {};
+        return ReadLevelMember(object, LevelOf, level);
+    }
+
+    std::expected<void, ControlError> ReadRoomLevelOption(JsonView object, ComputerLevel& level) {
+        return ReadLevelMember(object, StoredLevelOf, level);
     }
 
     std::expected<void, ControlError> ReadLevelOptions(JsonView object, SeatLevels& levels) {

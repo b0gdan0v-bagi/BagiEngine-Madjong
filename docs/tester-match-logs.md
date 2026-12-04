@@ -40,7 +40,9 @@ in pieces for the sink (`WebUploadSink`, below):
   choice file is read): the pieces already cut are cut again from the saved events as the same bytes and posted again (the store
   answers 200 to a piece it has), so what the reload lost reaches it too. A save with no id (an older build, a match nobody sent), a
   declined or unasked visit: not sent, and the save forgets the id, so a later yes does not rejoin it. A yes given in the middle of
-  the visit records the next match only.
+  the visit records the next match only. One exception: a match saved with a computer of a retired level, 9 or 10, and continued by a
+  newer build is cut again with 8, so not as the same bytes: the store refuses the repeated piece (409) and the rest of that match is
+  not sent. What was sent before stays and still reads.
 - **Pieces.** One piece is cut after each hand (`Open`) and one at the end of the match (`Ended`). A closed tab loses at most the last hand and leaves the match open in the store (the collecting tool treats it as given up after `--idle-hours`).
   A match that is given up (a new match begins, or the game stops with no save holding the match) sends what is left as an `Abandoned`
   piece, which may be empty, so the store learns that the match was given up. A match the save holds is left open when the game stops:

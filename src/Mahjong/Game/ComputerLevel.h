@@ -87,6 +87,39 @@ namespace BECore::Mahjong {
         return std::nullopt;
     }
 
+    /// The largest level number that data written before may hold (a save, the `Setup` choices, the statistics, a match log, the
+    /// options a room keeps). Its readers go through `StoredLevelOf` or `TryParseStoredLevel`, so that no player loses it; new input
+    /// never does.
+    inline constexpr int kRetiredMaxLevel = 10;
+
+    /// What a stored number above it reads as.
+    inline constexpr int kStoredLevelCeiling = 8;
+    static_assert(kStoredLevelCeiling <= kMaxLevel && kMaxLevel <= kRetiredMaxLevel);
+
+    /// The texts of the stored numbers above `kStoredLevelCeiling`.
+    inline constexpr StringView kRetiredLevelTexts[] = {"9", "10"};
+    static_assert(std::size(kRetiredLevelTexts) == kRetiredMaxLevel - kStoredLevelCeiling);
+
+    /// The level of a number read from data written before: `kMinLevel`..`kRetiredMaxLevel`, one above `kStoredLevelCeiling` reading
+    /// as it; nothing outside.
+    [[nodiscard]] constexpr Optional<ComputerLevel> StoredLevelOf(int64_t number) noexcept {
+        if (number < kMinLevel || number > kRetiredMaxLevel) {
+            return std::nullopt;
+        }
+        return LevelOf(number > kStoredLevelCeiling ? kStoredLevelCeiling : number);
+    }
+
+    /// The level of a text read from data written before: a text of `TryParseLevel` or of `kRetiredLevelTexts`, read as
+    /// `StoredLevelOf` reads its number.
+    [[nodiscard]] constexpr Optional<ComputerLevel> TryParseStoredLevel(StringView text) noexcept {
+        for (const StringView retired : kRetiredLevelTexts) {
+            if (text == retired) {
+                return LevelOf(kStoredLevelCeiling);
+            }
+        }
+        return TryParseLevel(text);
+    }
+
     /// The level of each seat of a table, indexed by seat. All four entries are kept, also those of seats a person plays: a seat that
     /// becomes a computer again plays at the level it had. Only the entries of computer seats play.
     using SeatLevels = Array<ComputerLevel, kSeatCount>;
@@ -111,7 +144,8 @@ namespace BECore::Mahjong {
         return text;
     }
 
-    /// The levels of a `LevelsText`, or nothing when it is not exactly four numbers 1..10.
+    /// The levels of a `LevelsText` read from data written before (every caller reads stored text), or nothing when it is not exactly
+    /// four numbers as `TryParseStoredLevel` reads them.
     [[nodiscard]] inline Optional<SeatLevels> ParseLevelsText(StringView text) {
         SeatLevels levels = UniformLevels(kDefaultLevel);
         for (size_t seat = 0; seat < levels.size(); ++seat) {
@@ -120,7 +154,7 @@ namespace BECore::Mahjong {
             if ((end == StringView::npos) != last) {
                 return std::nullopt;
             }
-            const Optional<ComputerLevel> level = TryParseLevel(text.substr(0, end));
+            const Optional<ComputerLevel> level = TryParseStoredLevel(text.substr(0, end));
             if (!level) {
                 return std::nullopt;
             }

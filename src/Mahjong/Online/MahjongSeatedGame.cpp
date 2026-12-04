@@ -86,7 +86,7 @@ namespace BECore::Mahjong {
             return read;
         }
         ComputerLevel level = kDefaultLevel;
-        if (const std::expected<void, ControlError> read = ReadLevelOption(options, level); !read) {
+        if (const std::expected<void, ControlError> read = ReadRoomLevelOption(options, level); !read) {
             return read;
         }
         bool hintsAllowed = false;

@@ -239,9 +239,9 @@ namespace BECore::Mahjong {
             size_t index = 0;
             for (const JsonView item : list->Items()) {
                 const Optional<int64_t> number = item.AsInt64();
-                const Optional<ComputerLevel> level = number ? LevelOf(*number) : std::nullopt;
+                const Optional<ComputerLevel> level = number ? StoredLevelOf(*number) : std::nullopt;
                 if (!level) {
-                    return Fail(key, Format("has to hold integers {}..{}", kMinLevel, kMaxLevel));
+                    return Fail(key, Format("has to hold integers {}..{}", kMinLevel, kRetiredMaxLevel));
                 }
                 levels[index++] = *level;
             }
@@ -492,11 +492,11 @@ namespace BECore::Mahjong {
                 }
                 event.levels = *levels;
             } else if (*version >= kMatchLogNumberLevelVersion) {
-                const auto number = ReadInt(json, "level", kMinLevel, kMaxLevel);
+                const auto number = ReadInt(json, "level", kMinLevel, kRetiredMaxLevel);
                 if (!number) {
                     return std::unexpected(number.error());
                 }
-                event.levels = UniformLevels(*LevelOf(*number));
+                event.levels = UniformLevels(*StoredLevelOf(*number));
             } else if (*version >= kMatchLogLevelVersion) {
                 const auto name = ReadString(json, "level");
                 if (!name) {

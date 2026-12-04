@@ -313,7 +313,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSaveGameTest, ALevelPerSeatIsKeptByTheMatchContinueAndThePrefs) {
-        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel::Easy, ComputerLevel{10}};
+        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel::Easy, ComputerLevel{8}};
         IntrusivePtr<MahjongGame> game = NewGame();
         game->SetSeats(SeatSetup{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer});
         game->SetLevels(mixed);
@@ -336,7 +336,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSaveGameTest, TheLevelsOfAMatchOfPeopleAreKeptByContinueToo) {
-        const SeatLevels mixed{ComputerLevel{3}, ComputerLevel{4}, ComputerLevel{7}, ComputerLevel{9}};
+        const SeatLevels mixed{ComputerLevel{3}, ComputerLevel{4}, ComputerLevel{7}, ComputerLevel{8}};
         IntrusivePtr<MahjongGame> game = NewGame();
         game->SetSeats(SeatSetup{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person});
         game->SetLevels(mixed);
@@ -349,7 +349,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSaveGameTest, ThePrefsKeepALevelPerSeatAndAnOldSlotGivesOneLevel) {
-        const SeatLevels mixed{ComputerLevel{1}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{10}};
+        const SeatLevels mixed{ComputerLevel{1}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{8}};
         IntrusivePtr<MahjongGame> game = NewGame();
         game->SetLevels(mixed);
         game->FlushSave();

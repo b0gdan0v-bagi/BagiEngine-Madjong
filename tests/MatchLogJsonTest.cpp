@@ -258,6 +258,9 @@ namespace BECore::Mahjong::Tests {
         MatchLogEvent& start = *begun;
         ASSERT_EQ(start.kind, MatchLogKind::Start);
         for (const ComputerLevel level : kAllLevels) {
+            if (LevelNumber(level) > kStoredLevelCeiling) {
+                continue;  // does not come back as written: `ARetiredLevelOfALogReadsAsLevelEight`
+            }
             start.levels = UniformLevels(level);
             const String line = EventText(start);
             const JsonDoc json(ViewOf(line));
@@ -270,10 +273,10 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(*back, start);
         }
         // Four different levels, each at its own seat
-        start.levels = {ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}};
+        start.levels = {ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{8}};
         const String line = EventText(start);
         const JsonDoc json(ViewOf(line));
-        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[1,3,5,10]"));
+        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[1,3,5,8]"));
         const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
         EXPECT_EQ(back->levels, start.levels);
@@ -573,6 +576,28 @@ namespace BECore::Mahjong::Tests {
             EXPECT_NE(error.find("level"), String::npos) << bad;
         }
         EXPECT_NE(ErrorOf(Without(line, "/level")).find("level"), String::npos);
+    }
+
+    TEST(MatchLogJsonTest, ARetiredLevelOfALogReadsAsLevelEight) {
+        const Optional<MatchLogEvent> begun = StartEvent(kSeed);
+        ASSERT_TRUE(begun.has_value());
+        const String current = EventText(*begun);
+
+        const auto perSeat = ReadEvent(With(current, "/levels", "[9,10,3,8]"));
+        ASSERT_TRUE(perSeat.has_value()) << perSeat.error().c_str();
+        EXPECT_EQ(perSeat->levels, (SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{3}, ComputerLevel{8}}));
+        for (const char* bad : {"[1,3,5,11]", "[0,3,5,7]", "[1,3,5,\"9\"]"}) {
+            const String error = ErrorOf(With(current, "/levels", bad));
+            EXPECT_NE(error.find("levels"), String::npos) << bad;
+        }
+
+        const String versionThree = With(Without(current, "/levels"), "/version", Num(kMatchLogNumberLevelVersion));
+        for (const char* number : {"9", "10"}) {
+            const auto back = ReadEvent(With(versionThree, "/level", number));
+            ASSERT_TRUE(back.has_value()) << number << ": " << back.error().c_str();
+            EXPECT_EQ(back->levels, UniformLevels(ComputerLevel{8})) << number;
+        }
+        EXPECT_NE(ErrorOf(With(versionThree, "/level", "11")).find("level"), String::npos);
     }
 
     TEST(MatchLogJsonTest, AVersionTwoStartNeedsALevelOfTheTwoNamesAndReadsThemAsOneAndFive) {

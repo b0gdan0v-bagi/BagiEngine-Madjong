@@ -171,7 +171,7 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaLogsTest, TheCorpusCountsTheLogsThatReplay) {
         LogSpec mixed = PersonMatch(kSeedB, MatchPlatform::Web, "e5f6a7b");
         mixed.seats = kAllComputers;
-        mixed.levels = {ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{10}};
+        mixed.levels = {ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{5}, ComputerLevel{8}};
         LogSpec given = PersonMatch(kSeedC, MatchPlatform::Desktop, "a1b2c3d");
         given.stopAfterHands = kGivenUpAfter;
         const Vector<MatchLogEvent> first = PlayLog(PersonMatch(kSeedA, MatchPlatform::Desktop, "a1b2c3d"));
@@ -203,12 +203,12 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(corpus.setups[0], (Pair<String, int>("CCCC", 1)));
         EXPECT_EQ(corpus.setups[1], (Pair<String, int>("PCCC", 3)));
 
-        // Levels: the three person matches are all Normal (5) at three computer seats each; the mixed table is 1, 3, 5, 10.
+        // Levels: the three person matches are all Normal (5) at three computer seats each; the mixed table is 1, 3, 5, 8.
         EXPECT_EQ(corpus.computerLevels[0], 1);
         EXPECT_EQ(corpus.computerLevels[2], 1);
         EXPECT_EQ(corpus.computerLevels[4], 10);
-        EXPECT_EQ(corpus.computerLevels[9], 1);
-        EXPECT_EQ(corpus.computerLevels[1] + corpus.computerLevels[3] + corpus.computerLevels[5] + corpus.computerLevels[6] + corpus.computerLevels[7] + corpus.computerLevels[8], 0);
+        EXPECT_EQ(corpus.computerLevels[7], 1);
+        EXPECT_EQ(corpus.computerLevels[1] + corpus.computerLevels[3] + corpus.computerLevels[5] + corpus.computerLevels[6] + corpus.computerLevels[8] + corpus.computerLevels[9], 0);
 
         EXPECT_EQ(corpus.platforms[static_cast<size_t>(MatchPlatform::Desktop)], 2);
         EXPECT_EQ(corpus.platforms[static_cast<size_t>(MatchPlatform::Web)], 1);

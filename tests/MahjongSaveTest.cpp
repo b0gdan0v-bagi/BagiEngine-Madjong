@@ -584,7 +584,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongSaveTest, TheTextOfAMatchWithMixedLevelsReadsBackWithThemAndResumes) {
         // A person's seat keeps its level too (it plays again when the seat becomes a computer)
-        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel::Easy, ComputerLevel{10}};
+        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel::Easy, ComputerLevel{8}};
         for (const SeatSetup& seats : {kAllComputers, kPCCC, kAllPeople}) {
             const String where = Plain(SeatsToLetters(seats));
             const Recorded recorded(5, seats, mixed, 120);
@@ -663,6 +663,24 @@ namespace BECore::Mahjong::Tests {
         Table resumed;
         ASSERT_TRUE(resumed.session.ResumeMatch(*parsed, kPCCC, (*parsed)[0].levels).has_value());
         EXPECT_EQ(resumed.session.Levels(), UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ(resumed.match.Scores(), recorded.match.Scores());
+    }
+
+    TEST(MahjongSaveTest, AMatchSavedWithARetiredLevelResumesWithLevelEight) {
+        const Recorded recorded(3, kPCCC, SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel::Easy, ComputerLevel{8}}, 120);
+        // The text of a save of a build that offered more levels
+        String old = Plain(MatchSaveText(recorded.log.Events()));
+        const String written = "\"levels\":[8,8,1,8]";
+        const size_t at = old.find(written);
+        ASSERT_NE(at, String::npos) << old;
+        old.replace(at, written.size(), "\"levels\":[9,10,1,8]");
+
+        const auto parsed = ParseMatchSaveText(old);
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        EXPECT_EQ((*parsed)[0].levels, recorded.session.Levels());
+        Table resumed;
+        ASSERT_TRUE(resumed.session.ResumeMatch(*parsed, kPCCC, (*parsed)[0].levels).has_value());
+        EXPECT_EQ(resumed.session.Levels(), recorded.session.Levels());
         EXPECT_EQ(resumed.match.Scores(), recorded.match.Scores());
     }
 
@@ -846,6 +864,9 @@ namespace BECore::Mahjong::Tests {
             }
         }
         for (const ComputerLevel level : kAllLevels) {
+            if (LevelNumber(level) > kStoredLevelCeiling) {
+                continue;  // does not come back as written: `ThePrefsOfARetiredLevelReadAsLevelEight`
+            }
             const MahjongPrefsSave prefs = MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, level);
             EXPECT_EQ(prefs.level, String(LevelText(level).data(), LevelText(level).size()));
             const auto read = ReadPrefs(prefs);
@@ -939,9 +960,9 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSaveTest, ThePrefsKeepALevelPerSeat) {
-        const SeatLevels mixed{ComputerLevel{5}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{10}};
+        const SeatLevels mixed{ComputerLevel{5}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{8}};
         const MahjongPrefsSave prefs = MakePrefs("en", true, kPCCC, kFullMatchHands, mixed);
-        EXPECT_EQ(prefs.levels, "5,2,6,10");
+        EXPECT_EQ(prefs.levels, "5,2,6,8");
         EXPECT_EQ(prefs.level, "2") << "level is the lowest computer seat's, for a reader that knows one";
         const auto read = ReadPrefs(prefs);
         ASSERT_TRUE(read.has_value());
@@ -978,6 +999,19 @@ namespace BECore::Mahjong::Tests {
             const auto refused = ReadPrefs(broken);
             ASSERT_FALSE(refused.has_value()) << bad;
             EXPECT_NE(Plain(refused.error()).find("levels"), String::npos) << bad << ": " << refused.error().c_str();
+        }
+    }
+
+    TEST(MahjongSaveTest, ThePrefsOfARetiredLevelReadAsLevelEight) {
+        MahjongPrefsSave perSeat;
+        perSeat.levels = "5,9,10,2";
+        EXPECT_EQ(Require(ReadPrefs(perSeat)).levels, (SeatLevels{ComputerLevel{5}, ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{2}}));
+        for (const char* number : {"9", "10"}) {
+            MahjongPrefsSave uniform;
+            uniform.level = number;
+            const auto read = ReadPrefs(uniform);
+            ASSERT_TRUE(read.has_value()) << number;
+            EXPECT_EQ(read->levels, UniformLevels(ComputerLevel{8})) << number;
         }
     }
 

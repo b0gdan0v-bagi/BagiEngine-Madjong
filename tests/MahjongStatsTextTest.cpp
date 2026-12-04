@@ -30,7 +30,7 @@ namespace BECore::Mahjong::Tests {
             match.date = Format("2026-11-{:02}", day);
             match.rules = "classic";
             match.hands = 16;
-            match.levels = "5,2,6,10";
+            match.levels = "5,2,6,8";
             match.seat = 1;
             match.place = 3;
             match.scores = {480, 560, 470, 490};
@@ -232,7 +232,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(first.rows[0].caption.find("2026-11-20"), String::npos) << first.rows[0].caption.c_str();
         EXPECT_NE(first.rows[2].value.find('3'), String::npos) << "the place";
         EXPECT_EQ(first.rows[1].caption, "480  [560]  470  490") << "the person's points are marked";
-        EXPECT_NE(first.rows[2].caption.find("5, 6, 10"), String::npos) << "the levels of the computers: " << first.rows[2].caption.c_str();
+        EXPECT_NE(first.rows[2].caption.find("5, 6, 8"), String::npos) << "the levels of the computers: " << first.rows[2].caption.c_str();
         EXPECT_TRUE(first.rows[0].value.empty() && first.rows[1].value.empty());
         const uint64_t version = screen.Version();
         screen.StepFilter(stats, 1);
@@ -372,6 +372,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(PageAt(stats, "", 0).source, Tr(ShippedWords(), "stats.source.local"));
     }
 
+    TEST(MahjongStatsTextTest, ARecentMatchAgainstARetiredLevelShowsLevelEight) {
+        MahjongStatsSave stats = MadeUpStats(1);
+        stats.recent[0].levels = "9,5,10,2";  // the person sits at seat 1
+        const StatsPage page = PageAt(stats, "", kSectionPages);
+        ASSERT_EQ(page.rows.size(), static_cast<size_t>(kStatsRowsPerMatch));
+        EXPECT_EQ(page.rows[2].caption, Tr(ShippedWords(), "stats.recent.levels", {{"levels", "8, 8, 2"}}));
+    }
+
     TEST(MahjongStatsTextTest, ARecentOnlineMatchSaysItWasOnlineWhereALocalOneListsTheLevels) {
         const MahjongStatsSave stats = BothSources(1);
 
@@ -383,7 +391,7 @@ namespace BECore::Mahjong::Tests {
 
         const StatsPage local = PageAt(stats, "", kSectionPages);
         ASSERT_EQ(local.rows.size(), static_cast<size_t>(kStatsRowsPerMatch));
-        EXPECT_EQ(local.rows[2].caption, Tr(ShippedWords(), "stats.recent.levels", {{"levels", "5, 6, 10"}}));
+        EXPECT_EQ(local.rows[2].caption, Tr(ShippedWords(), "stats.recent.levels", {{"levels", "5, 6, 8"}}));
     }
 
     TEST(MahjongStatsTextTest, AnEmptySourceBesideAFilledOneSaysSoAndStillOffersToErase) {

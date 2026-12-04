@@ -2,6 +2,7 @@
 #include <Common/Require.h>
 #include <Mahjong/MahjongStateJson.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
+#include <Mahjong/Online/RatingRule.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/FixedWall.h>
@@ -187,6 +188,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(StartWith(game, kSeed + 1, R"({"hands": 5})").has_value());
         EXPECT_FALSE(StartWith(game, kSeed + 1, R"({"level": 12})").has_value());
         EXPECT_EQ(Everything(game), before);
+    }
+
+    // The hub keeps a room's options from `create_room` to the start, so the room of an older client may name a level above the scale
+    TEST(MahjongSeatedGameStartTest, ARoomOfARetiredLevelIsPlayedAndReportedAsLevelEight) {
+        for (const char* options : {R"({"hands":8,"level":9})", R"({"hands":8,"level":10})"}) {
+            MahjongSeatedGame game;
+            ASSERT_TRUE(StartWith(game, kSeed, options).has_value()) << options;
+            ASSERT_TRUE(StepOnce(game)) << options;
+            String text;
+            JsonWriter writer(text);
+            ASSERT_TRUE(game.WriteMatchResult(writer)) << options;
+            const Optional<RatingMatchResult> result = ReadRatingMatchResult(text);
+            ASSERT_TRUE(result.has_value()) << text.c_str();
+            EXPECT_EQ(result->level, 8) << options;
+        }
     }
 
     TEST(MahjongSeatedGameStartTest, ASecondStartBeginsANewMatchAndTheVersionKeepsGrowing) {

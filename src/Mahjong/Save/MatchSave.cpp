@@ -134,7 +134,7 @@ namespace BECore::Mahjong {
         } else {
             // A copy written before the scale of numbers holds a name (`easy` | `normal`): read as the level of that name
             const StringView levelText(prefs.level.c_str(), prefs.level.size());
-            Optional<ComputerLevel> level = TryParseLevel(levelText);
+            Optional<ComputerLevel> level = TryParseStoredLevel(levelText);
             if (!level) {
                 level = TryParseLevelName(levelText);
             }

@@ -1,3 +1,4 @@
+#include <BECore/Rooms/RoomClientPlayer.h>
 #include <Common/Printers.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Rooms/RoomErrors.h>
@@ -25,6 +26,20 @@ namespace BECore::Mahjong::Tests {
             return options;
         }
 
+        /// The host of another build: the engine's `RoomClient`, which sends the options of a room as they are written
+        struct RawHost : BECore::Tests::RoomClientPlayer {
+            explicit RawHost(MahjongHubWorld& world) {
+                client = MakeUnique<RoomClient>(world.MakeClientSettings(links));
+            }
+
+            ~RawHost() {
+                // The transports of the client use the links
+                client.reset();
+            }
+
+            HubClientLinks links;
+        };
+
         class MahjongOnlineListTest : public ::testing::Test {
         protected:
             /// Steps the world until @p done or the step limit.
@@ -51,6 +66,17 @@ namespace BECore::Mahjong::Tests {
                     return false;
                 }
                 return RunUntil([&] { return !player.Client().Rooms().pending; }, {&player});
+            }
+
+            /// Steps the world and @p host until @p done or the step limit.
+            template <typename Done>
+            bool RunRaw(RawHost& host, Done done) {
+                for (int step = 0; step < kStepLimit && !done(); ++step) {
+                    _world.Advance(kHubTick);
+                    host.client->Poll(_world.Now());
+                    host.TakeEvents();
+                }
+                return done();
             }
 
             static StringView NoticeKey(const HubPlayer& player) {
@@ -87,6 +113,33 @@ namespace BECore::Mahjong::Tests {
         // a guest browsing is in no room: nothing of a room to keep or to show
         EXPECT_FALSE(guest.Client().SessionToKeep().IsValid());
         EXPECT_TRUE(guest.Client().Room().empty());
+        ExpectJudgedClean(_world.Judge());
+    }
+
+    TEST_F(MahjongOnlineListTest, ARoomMadeWithARetiredLevelIsListedAsLevelEightAndStarts) {
+        struct Made {
+            const char* options;
+            Optional<int> listed;
+        };
+        const Made made[] = {{R"({"level":9})", 8}, {R"({"level":10})", 8}, {R"({"level":11})", std::nullopt}};
+        Vector<UniquePtr<RawHost>> hosts;
+        for (const Made& room : made) {
+            RawHost& host = *hosts.emplace_back(MakeUnique<RawHost>(_world));
+            ASSERT_TRUE(host.client->Host(kUrl, kSeatedGameName, "Ann", room.options, true).has_value()) << room.options;
+            ASSERT_TRUE(RunRaw(host, [&] { return host.client->IsInRoom(); })) << room.options;
+        }
+
+        HubPlayer guest(_world);
+        ASSERT_TRUE(BrowseAndLoad(guest));
+        const Vector<OnlineListedRoom>& rooms = guest.Client().Rooms().rooms;
+        ASSERT_EQ(rooms.size(), std::size(made));
+        for (size_t index = 0; index < std::size(made); ++index) {
+            EXPECT_EQ(rooms[index].level, made[index].listed) << made[index].options;
+        }
+
+        RawHost& ten = *hosts[1];
+        ASSERT_TRUE(ten.client->Start().has_value());
+        EXPECT_TRUE(RunRaw(ten, [&] { return ten.client->HasView(); }));
         ExpectJudgedClean(_world.Judge());
     }
 
