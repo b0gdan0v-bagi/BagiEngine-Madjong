@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Bindings/BindingsComponent.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Memory/FrameArena.h>
 #include <BECore/Reflection/XmlDeserializer.h>
@@ -34,6 +35,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/SessionTestSupport.h>
+#include <tests/ShippedBindings.h>
 #include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
 #include <tests/ShippedTableLayout.h>
@@ -535,6 +537,12 @@ namespace BECore::Mahjong::Tests {
             _table = MahjongTableComponent::GetActive();
             ASSERT_NE(_table, nullptr);
             _table->UseLayoutSpec(ShippedTableLayoutSpec());  // `config/` is not mounted, so the table gets no spec of its own
+            // Nor are the scene's bindings, which are handed from the source tree: the close buttons work as in the game
+            BindingsComponent* bindings = Bindings();
+            ASSERT_NE(bindings, nullptr);
+            const IntrusivePtr<const LinkedBindings> linked = LoadShippedBindings();
+            ASSERT_TRUE(linked);
+            bindings->Use(linked);
             // The game's `config/` is not mounted, so the HUD's data is offered from the source tree: `MoveLine` and `MatchOver` show as in the game
             MahjongHudComponent* hud = MahjongHudComponent::GetActive();
             ASSERT_NE(hud, nullptr);
@@ -775,6 +783,20 @@ namespace BECore::Mahjong::Tests {
                 ADD_FAILURE() << "no scene MahjongScene";
             }
             return scene;
+        }
+
+        /// The component that runs the scene's bindings, on the node `BindingsHost`; null when there is none.
+        BindingsComponent* Bindings() const {
+            Scene* scene = TableScene();
+            if (scene == nullptr) {
+                return nullptr;
+            }
+            for (const auto& child : scene->GetRootNode().GetChildren()) {
+                if (child->GetName() == "BindingsHost"_intern) {
+                    return child->GetComponent<BindingsComponent>().Get();
+                }
+            }
+            return nullptr;
         }
 
         /// The canvas on the node `node` of the scene; null when there is none.

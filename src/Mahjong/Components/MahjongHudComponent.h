@@ -39,6 +39,9 @@ namespace BECore::Mahjong {
      *        `MahjongSetup.xml`) show what this component publishes to `CoreManager::GetUIVars()` and emit the actions it answers. What each
      *        screen holds: `src/Mahjong/Components/CLAUDE.md`, "The HUD (`MahjongHudComponent`)".
      *
+     * **Not answered here:** the close buttons `MahjongOptionsBack`, `MahjongRulesClose`, `MahjongReviewClose` and `MahjongSetupClose` call the
+     * game from the scene's bindings (`config/MahjongBindings.xml`); Escape and Back close the same screens here (`TakeEscape`).
+     *
      * **Variables** are set only when `TableSession::Version()`, the game or the version of `UIStrings` (the language) moved, in the current
      * language of the string table. Per screen position of the four seats (0 bottom; the seat there is the viewer's, `BottomSeat`) they are
      * the plate and panel words of `MakeCenterPanel`, and `lastMove`. They carry no tile a seat could not see (the last move is public: a
@@ -97,15 +100,15 @@ namespace BECore::Mahjong {
      * and that word show there while a hand is played, and beside the count in `handOverCoach`. Nothing says another seat's time.
      *
      * **The rules screen.** The page number is this component's (`CurrentRulesPage()`, 0 when the screen opens); `MahjongRulesNext` /
-     * `MahjongRulesBack` turn the pages (clamped) and the three rules actions are ignored while the screen is not open. The pages are those
+     * `MahjongRulesBack` turn the pages (clamped) and are ignored while the screen is not open. The pages are those
      * of the rules of the table's match (before any match: of the game's settings); opened from `Setup`, until it closes, those of the
      * game's settings with the pending preset. The page is set when the page, the open state, the
      * version of `UIStrings` or a setting the pages read moved; it changes no state of the table.
      *
      * **The review screen** (`Review` and `ReviewAction`, the same shape): shown exactly while `MahjongGame::IsReviewOpen()`. The page is this
      * component's (`CurrentReviewPage()`, 0 when the review opens, clamped to the decisions it holds); `FormatReviewPage` is published, the
-     * card through `PublishHintCard`, when the page, the open state, the game's review or the version of `UIStrings` moved. The three review
-     * actions are ignored while the review is closed, and Escape closes it. It reads and changes no state of the table.
+     * card through `PublishHintCard`, when the page, the open state, the game's review or the version of `UIStrings` moved. `MahjongReviewNext` /
+     * `MahjongReviewBack` are ignored while the review is closed, and Escape closes it. It reads and changes no state of the table.
      * **The button `Review`** under the score table (`HandOverAction`) is shown exactly while `MahjongGame::ReviewOffered()`, published with
      * the other words of the plate; `MahjongReview` opens the review unless a screen is up, the plate waits for the flying tile or the game
      * offers none. The review hides `HandOver` and `HandOverAction` and `HudMenu` while it is open; `MahjongNextHand` closes it first.

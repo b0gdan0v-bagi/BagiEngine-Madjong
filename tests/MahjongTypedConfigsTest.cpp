@@ -1,3 +1,5 @@
+#include <BECore/Bindings/BindingData.h>
+#include <BECore/Bindings/BindingsLibrary.h>
 #include <BECore/Config/XmlDocument.h>
 #include <BECore/Cook/ContentCooker.h>
 #include <BECore/Reflection/BinaryDeserializer.h>
@@ -13,6 +15,7 @@
 #include <Mahjong/Table/TutorialFacts.h>
 #include <Mahjong/Table/TutorialScript.h>
 #include <gtest/gtest.h>
+#include <tests/ShippedBindings.h>
 #include <tests/ShippedScene.h>
 
 // What the release cook and the Config Editor make of the game's configs that are reflected types, over the shipped files
@@ -149,6 +152,37 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(cooker, nullptr);
         const String shipped = ReadFile(ShippedFileOf(kOnlineConfigName));
         EXPECT_EQ(SavedByTheEditor<OnlineServerConfig>(*cooker, shipped, [](const OnlineServerConfig&) {}), shipped);
+    }
+
+    TEST(MahjongTypedConfigs, TheCookedBindingsLinkAsTheXmlDoes) {
+        const ContentCooker* cooker = TypedCookerOf(kBindingsConfigName);
+        ASSERT_NE(cooker, nullptr);
+        BinarySerializer cooked;
+        ASSERT_NO_FATAL_FAILURE(CookShippedFile(*cooker, cooked));
+
+        BinaryDeserializer binary;
+        ASSERT_TRUE(binary.LoadFromBuffer(cooked.GetData()));
+        // The game's read of a cooked config passes over its content stamp first
+        ASSERT_TRUE(ReadContentStamp(binary).has_value());
+        const auto linked = ReadBindings(binary, kBindingsConfigName);
+        ASSERT_TRUE(linked.has_value()) << linked.error().front().c_str();
+        const IntrusivePtr<const LinkedBindings> source = LoadShippedBindings();
+        ASSERT_TRUE(source);
+        ASSERT_EQ((*linked)->bindings.size(), source->bindings.size());
+        for (size_t i = 0; i < source->bindings.size(); ++i) {
+            EXPECT_EQ((*linked)->bindings[i].id, source->bindings[i].id) << i;
+        }
+        ASSERT_EQ((*linked)->machines.size(), source->machines.size());
+        for (size_t i = 0; i < source->machines.size(); ++i) {
+            EXPECT_EQ((*linked)->machines[i].id, source->machines[i].id) << i;
+        }
+    }
+
+    TEST(MahjongTypedConfigs, ASaveOfUneditedBindingsChangesNothing) {
+        const ContentCooker* cooker = TypedCookerOf(kBindingsConfigName);
+        ASSERT_NE(cooker, nullptr);
+        const String shipped = ReadFile(ShippedFileOf(kBindingsConfigName));
+        EXPECT_EQ(SavedByTheEditor<BindingsDocument>(*cooker, shipped, [](const BindingsDocument&) {}), shipped);
     }
 
     TEST(MahjongTypedConfigs, TheCookedHudValuesLinkBothValuesToTheViewLevel) {

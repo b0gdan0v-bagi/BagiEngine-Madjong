@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What the scene does in data: events that call methods. The BindingsComponent of the node BindingsHost (config/nodes/MahjongBindingsHost.xml) runs it; the
+  grammar is in engine/src/Modules/BECore/Bindings/CLAUDE.md. The level `game` is the active game (MahjongGame).
+
+  The close buttons of Options, the rules, the review and Setup call the game here. CloseSetup also ends the practice and the tutorial, so its binding asks
+  whether Setup is open: a click that comes after the panel closed must end neither. The other three calls change nothing while their screen is closed.
+-->
+<Bindings>
+  <context game="MahjongGame" />
+  <bindings>
+    <binding id="optionsBack" on="ActionEvent" when="event.action == 'MahjongOptionsBack'" call="game.CloseOptions" />
+    <binding id="rulesClose" on="ActionEvent" when="event.action == 'MahjongRulesClose'" call="game.CloseRules" />
+    <binding id="reviewClose" on="ActionEvent" when="event.action == 'MahjongReviewClose'" call="game.CloseReview" />
+    <binding id="setupClose" on="ActionEvent" when="event.action == 'MahjongSetupClose' &amp;&amp; game.setupOpen" call="game.CloseSetup" />
+  </bindings>
+</Bindings>

@@ -105,9 +105,7 @@ namespace BECore::Mahjong {
         constexpr StringView kNextHandAction = "MahjongNextHand";
         constexpr StringView kSetLanguageAction = "MahjongSetLanguage";
         constexpr StringView kOptionsAction = "MahjongOptions";
-        constexpr StringView kOptionsBackAction = "MahjongOptionsBack";
         constexpr StringView kPracticeAction = "MahjongPractice";
-        constexpr StringView kSetupCloseAction = "MahjongSetupClose";
         constexpr StringView kSetRulesAction = "MahjongSetRules";
         constexpr StringView kSetupRulesAction = "MahjongSetupRules";
         constexpr StringView kSetSpeedAction = "MahjongSetSpeed";
@@ -116,11 +114,9 @@ namespace BECore::Mahjong {
         constexpr StringView kRulesAction = "MahjongRules";
         constexpr StringView kRulesNextAction = "MahjongRulesNext";
         constexpr StringView kRulesBackAction = "MahjongRulesBack";
-        constexpr StringView kRulesCloseAction = "MahjongRulesClose";
         constexpr StringView kReviewAction = "MahjongReview";
         constexpr StringView kReviewNextAction = "MahjongReviewNext";
         constexpr StringView kReviewBackAction = "MahjongReviewBack";
-        constexpr StringView kReviewCloseAction = "MahjongReviewClose";
         constexpr LevelIndex kViewLevel = 0;
 
         StringView KindId(SeatKind kind) {
@@ -1042,10 +1038,6 @@ namespace BECore::Mahjong {
             }
             return;
         }
-        if (action == kOptionsBackAction) {
-            game->CloseOptions();
-            return;
-        }
         if (action == kPracticeAction) {
             // A button of `Options`: out of date while the page is closed
             if (game->IsOptionsOpen() && game->CanPractice()) {
@@ -1099,14 +1091,9 @@ namespace BECore::Mahjong {
             }
             return;
         }
-        if (action == kRulesNextAction || action == kRulesBackAction || action == kRulesCloseAction) {
+        if (action == kRulesNextAction || action == kRulesBackAction) {
             // A click after a control action closed the screen is out of date
-            if (!game->IsRulesOpen()) {
-                return;
-            }
-            if (action == kRulesCloseAction) {
-                game->CloseRules();
-            } else {
+            if (game->IsRulesOpen()) {
                 _rulesPage = eastl::clamp(_rulesPage + (action == kRulesNextAction ? 1 : -1), 0, RulesPageCount() - 1);
             }
             return;
@@ -1123,14 +1110,9 @@ namespace BECore::Mahjong {
             game->OpenReview();
             return;
         }
-        if (action == kReviewNextAction || action == kReviewBackAction || action == kReviewCloseAction) {
+        if (action == kReviewNextAction || action == kReviewBackAction) {
             // A click after a control action closed the screen is out of date
-            if (!game->IsReviewOpen()) {
-                return;
-            }
-            if (action == kReviewCloseAction) {
-                game->CloseReview();
-            } else {
+            if (game->IsReviewOpen()) {
                 _reviewPage = eastl::clamp(_reviewPage + (action == kReviewNextAction ? 1 : -1), 0, ReviewPageCount(*game->GetReview()) - 1);
             }
             return;
@@ -1141,10 +1123,6 @@ namespace BECore::Mahjong {
         }
         // The rest belongs to the panel: a click that reached it while it is not open is out of date
         if (!game->IsSetupOpen()) {
-            return;
-        }
-        if (action == kSetupCloseAction) {
-            game->CloseSetup();
             return;
         }
         if (action == kContinueAction) {

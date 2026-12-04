@@ -1,4 +1,5 @@
 #include <BECore/Application/ApplicationConfig.h>
+#include <BECore/Bindings/BindingData.h>
 #include <BECore/Resource/TextureLibrary.h>
 #include <BECore/Scene/SceneManager.h>
 #include <BECore/Tutorial/TutorialData.h>
@@ -28,6 +29,11 @@ namespace BECore::Mahjong::Tests {
             {"ApplicationConfig", [](IDeserializer& d) { ApplicationConfig{}.Deserialize(d); }},
             {"SceneConfig", [](IDeserializer& d) { New<SceneManager>()->Deserialize(d); }},
             {"TextureLibrary", [](IDeserializer& d) { TextureLibrary{}.Load(d); }},
+            {"MahjongBindings",
+             [](IDeserializer& d) {
+                 const ValueLinkScope scope(kBindingsConfigName);
+                 BindingsDocument{}.Deserialize(d);
+             }},
             {"MahjongHudValues",
              [](IDeserializer& d) {
                  const ValueLinkScope scope(kHudValuesName);

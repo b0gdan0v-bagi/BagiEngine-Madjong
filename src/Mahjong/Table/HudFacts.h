@@ -6,6 +6,9 @@
 
 namespace BECore::Mahjong {
 
+    /// The config (`config/MahjongBindings.xml`) of the scene's bindings: a `BindingsDocument` the engine reads.
+    inline constexpr StringView kBindingsConfigName = "MahjongBindings";
+
     /**
      * @brief What the HUD's data (`config/MahjongHudValues.xml`) reads of the table: the level `view` of its context
      *
