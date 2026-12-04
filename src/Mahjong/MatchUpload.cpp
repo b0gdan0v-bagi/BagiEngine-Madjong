@@ -6,7 +6,7 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The echo of a replay: every event it emits goes to `target`.
+        /// The echo of a replay: every event it emits goes to `target`, which is viewed, not owned, and has to outlive the sink.
         class CallbackSink final : public IMatchLogSink {
         public:
             explicit CallbackSink(FunctionRef<void(const MatchLogEvent&)> target) : _target(target) {}
@@ -95,7 +95,8 @@ namespace BECore::Mahjong {
         _resumeId = &id;
         _held = &held;
         Match scratch;
-        CallbackSink echo([this](const MatchLogEvent& event) { Record(event); });
+        const auto record = [this](const MatchLogEvent& event) { Record(event); };
+        CallbackSink echo(record);
         const bool replayed = ReplayMatchLog(events, scratch, &echo).has_value();
         _resumeId = nullptr;
         _held = nullptr;

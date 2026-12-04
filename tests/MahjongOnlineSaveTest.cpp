@@ -156,7 +156,7 @@ namespace BECore::Mahjong::Tests {
         {
             SaveGameService service(CoreManager::GetFileSystem());
             ASSERT_TRUE(service.Initialize(folder));
-            const FunctionRef<void(ISerializer&)> writeOlder = [&kept](ISerializer& serializer) {
+            const auto writeOlder = [&kept](ISerializer& serializer) {
                 Ser::Save(serializer, kept.name, "name");
                 Ser::Save(serializer, kept.session, "session");
             };

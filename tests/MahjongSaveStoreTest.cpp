@@ -79,7 +79,7 @@ namespace BECore::Mahjong::Tests {
             void PutWithoutUploadId(StringView slot, const String& log) {
                 SaveGameService service(_fileSystem);
                 ASSERT_TRUE(service.Initialize(folder));
-                const FunctionRef<void(ISerializer&)> writeOldState = [&log](ISerializer& serializer) { Ser::Save(serializer, log, "log"); };
+                const auto writeOldState = [&log](ISerializer& serializer) { Ser::Save(serializer, log, "log"); };
                 ASSERT_TRUE(service.Save(slot, kMahjongSaveSchema, writeOldState).has_value());
             }
 
