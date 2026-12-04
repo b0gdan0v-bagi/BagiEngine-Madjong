@@ -31,11 +31,8 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongOnlineRatingSceneTest : public MahjongOnlineTableTestBase {
     protected:
-        void SetUp() override {
-            MahjongOnlineTableTestBase::SetUp();
-            if (HasFatalFailure()) {
-                return;
-            }
+        void BeforeFirstUpdate() override {
+            ASSERT_NO_FATAL_FAILURE(MahjongOnlineTableTestBase::BeforeFirstUpdate());
             _world.KeepRecords();
             ASSERT_TRUE(_game->SetOnlineTickets(MakeUnique<HubPageTickets>(_page)));
             ASSERT_TRUE(_game->SetRatingQuerySource(_world.MakeClientSettings(_ratingLinks), MakeUnique<HubPageTickets>(_ratingPage)));

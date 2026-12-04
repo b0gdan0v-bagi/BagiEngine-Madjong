@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Bindings/BindingsComponent.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Memory/FrameArena.h>
 #include <BECore/Reflection/XmlDeserializer.h>
@@ -34,7 +35,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MahjongButtonSupport.h>
 #include <tests/SessionTestSupport.h>
-#include <tests/ShippedHudValues.h>
+#include <tests/ShippedBindings.h>
 #include <tests/ShippedScene.h>
 #include <tests/ShippedTableLayout.h>
 #include <tests/StringsTestSupport.h>
@@ -535,12 +536,14 @@ namespace BECore::Mahjong::Tests {
             _table = MahjongTableComponent::GetActive();
             ASSERT_NE(_table, nullptr);
             _table->UseLayoutSpec(ShippedTableLayoutSpec());  // `config/` is not mounted, so the table gets no spec of its own
-            // The game's `config/` is not mounted, so the HUD's data is offered from the source tree: `MoveLine` and `MatchOver` show as in the game
-            MahjongHudComponent* hud = MahjongHudComponent::GetActive();
-            ASSERT_NE(hud, nullptr);
-            pugi::xml_document hudValues;
-            ASSERT_TRUE(LoadShippedHudValuesDocument(hudValues));
-            ASSERT_TRUE(hud->OfferHudValues(hudValues.document_element()));
+            // Nor are the scene's bindings, which are handed from the source tree: the close buttons, `MoveLine` and `MatchOver` work as in the game
+            if (HandsBindings()) {
+                BindingsComponent* bindings = Bindings();
+                ASSERT_NE(bindings, nullptr);
+                const IntrusivePtr<const LinkedBindings> linked = LoadShippedBindings();
+                ASSERT_TRUE(linked);
+                bindings->Use(linked);
+            }
             const Vector<uint8_t> pixels(kTextureSide * kTextureSide * 4, 255);
             IntrusivePtr<ITexture> atlas = _renderer->CreateTexture(pixels.data(), kTextureSide, kTextureSide);
             _atlasTexture = atlas.Get();
@@ -552,6 +555,22 @@ namespace BECore::Mahjong::Tests {
             _table->SetTileFlightSeconds(0.0f);
             // The score table is up with the end of a hand but in `MahjongWinHoldTest`, which switches the hold of a won one on
             _table->SetWinHoldSeconds(0.0f);
+            ASSERT_NO_FATAL_FAILURE(BeforeFirstUpdate());
+            UpdateScene();  // a machine of the bindings starts only at an update; a case then looks after a draw alone
+        }
+
+        /// What a fixture has to give the game before the scene first updates (that update makes the online client, which takes its settings then).
+        virtual void BeforeFirstUpdate() {}
+
+        /// False for a fixture of a game that runs without its bindings.
+        virtual bool HandsBindings() const {
+            return true;
+        }
+
+        /// One update of the scene with no game time passing.
+        void UpdateScene() {
+            CoreManager::GetTime().Advance(0.0);
+            _manager->UpdateAll();
         }
 
         void TearDown() override {
@@ -775,6 +794,36 @@ namespace BECore::Mahjong::Tests {
                 ADD_FAILURE() << "no scene MahjongScene";
             }
             return scene;
+        }
+
+        /// The component that runs the scene's bindings, on the node `BindingsHost`; null when there is none.
+        BindingsComponent* Bindings() const {
+            Scene* scene = TableScene();
+            if (scene == nullptr) {
+                return nullptr;
+            }
+            for (const auto& child : scene->GetRootNode().GetChildren()) {
+                if (child->GetName() == "BindingsHost"_intern) {
+                    return child->GetComponent<BindingsComponent>().Get();
+                }
+            }
+            return nullptr;
+        }
+
+        /// Where the machine `id` of the running bindings is; a failure of the test when nothing runs it.
+        BindingMachineStatus MachineOf(const char* id) const {
+            const BindingsComponent* bindings = Bindings();
+            const BindingRunner* runner = bindings != nullptr ? bindings->GetRunner() : nullptr;
+            if (runner != nullptr) {
+                const auto& machines = runner->Bindings().machines;
+                for (size_t i = 0; i < machines.size(); ++i) {
+                    if (machines[i].id == PoolString::Intern(id)) {
+                        return runner->MachineStatus(i);
+                    }
+                }
+            }
+            ADD_FAILURE() << "no running machine " << id;
+            return {};
         }
 
         /// The canvas on the node `node` of the scene; null when there is none.

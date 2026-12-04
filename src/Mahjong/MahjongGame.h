@@ -255,7 +255,7 @@ namespace BECore::Mahjong {
             _practice.Close();
             _tutorial.Close();
         }
-        void CloseSetup() {
+        BE_FUNCTION void CloseSetup() {
             _practice.Close();
             _tutorial.Close();
             _tutorialOfferDue = false;
@@ -280,7 +280,7 @@ namespace BECore::Mahjong {
         void OpenOptions() {
             _optionsOpen = true;
         }
-        void CloseOptions() {
+        BE_FUNCTION void CloseOptions() {
             _optionsOpen = false;
         }
 
@@ -292,7 +292,7 @@ namespace BECore::Mahjong {
         void OpenRules() {
             _rulesOpen = true;
         }
-        void CloseRules() {
+        BE_FUNCTION void CloseRules() {
             _rulesOpen = false;
         }
 
@@ -304,7 +304,7 @@ namespace BECore::Mahjong {
         /// Builds the review of the hand over once and keeps it until `CloseReview()`. Changes nothing, and warns once, when `CanReview()` is
         /// false, the hand holds no decision of a person or the events do not replay. Opening does not touch the match.
         void OpenReview();
-        void CloseReview() {
+        BE_FUNCTION void CloseReview() {
             _review.reset();
         }
         bool IsReviewOpen() const {
@@ -606,7 +606,7 @@ namespace BECore::Mahjong {
         PoolString _chosenRules;  // empty: the classic
         SeatSetup _seats = kDefaultSeatSetup;
         SeatLevels _levels = UniformLevels(kDefaultLevel);
-        bool _setupOpen = false;
+        BE_REFLECT_FIELD BE_FIELD_ATTRS(readonly) bool _setupOpen = false;
         bool _rulesOpen = false;
         Optional<HandReview> _review;
         uint64_t _reviewsBuilt = 0;

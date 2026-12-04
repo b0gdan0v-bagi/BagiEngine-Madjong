@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!--
+  Runs config/MahjongBindings.xml (that file says what it holds). The node cannot be named after the document: a config is named by its file stem. No canvas and
+  nothing drawn, so its layer and its place in the list of references decide nothing.
+-->
+<node name="BindingsHost" layer="0" contentVersion="6">
+  <components>
+    <component type="BindingsComponent" document="MahjongBindings"/>
+  </components>
+</node>

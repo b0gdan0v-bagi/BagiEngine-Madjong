@@ -24,9 +24,10 @@ namespace BECore::Mahjong::Tests {
             BECore::Tests::RemoveDirectory(_folder);
             SetMatchSaveDirectory(_folder);
             TFixture::SetUp();
-            if (this->HasFatalFailure()) {
-                return;
-            }
+        }
+
+        void BeforeFirstUpdate() override {
+            ASSERT_NO_FATAL_FAILURE(TFixture::BeforeFirstUpdate());
             ASSERT_TRUE(this->_game->SetOnlineSettings(ClientSettings()));
         }
 
@@ -70,11 +71,8 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongOnlineTableTestBase : public MahjongHubSceneLayer<MahjongTableTestBase> {
     protected:
-        void SetUp() override {
-            MahjongHubSceneLayer::SetUp();
-            if (HasFatalFailure()) {
-                return;
-            }
+        void BeforeFirstUpdate() override {
+            ASSERT_NO_FATAL_FAILURE(MahjongHubSceneLayer::BeforeFirstUpdate());
             // The game's client runs on the clock of the world, so what it waits for (a backoff, the give-up) passes with the frames
             _game->SetOnlineClock([this] { return _world.Now(); });
         }

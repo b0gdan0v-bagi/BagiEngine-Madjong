@@ -2,7 +2,6 @@
 #include <BECore/UI/UIDropdown.h>
 #include <BECore/UI/UIVars.h>
 #include <Common/JsonEdit.h>
-#include <Common/LogRecorder.h>
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
@@ -169,7 +168,12 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
         }
 
-        /// Whether the plate `MoveLine` is shown (not hidden by the component).
+        /// The transitions the machines of `MoveLine` and `MatchOver` have taken since the document was handed over.
+        uint64_t TransitionsOfTheMachines() const {
+            return MachineOf("moveLine").transitions + MachineOf("standings").transitions;
+        }
+
+        /// Whether the plate `MoveLine` is shown.
         bool MoveLineShown() const {
             const UIElement* line = Element("Hud", "MoveLine");
             return line != nullptr && line->style.visible;
@@ -1101,7 +1105,7 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
-    // ----- the move line as data (`config/MahjongHudValues.xml`) -----
+    // ----- the move line, shown by a machine of the bindings (`config/MahjongBindings.xml`) -----
 
     TEST_F(MahjongHudTest, TheMoveLineFollowsTheFactsOfTheTableThroughAHandAndANewHand) {
         Draw();
@@ -1132,99 +1136,58 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(MoveLineShown(), !Var("lastMove").empty());
     }
 
-    TEST_F(MahjongHudTest, ASteadyFrameReadsNoValueAndMovesNeitherTheVariablesNorTheFacts) {
+    TEST_F(MahjongHudTest, ASteadyFrameAnnouncesNoFactsAndMovesNeitherTheVariablesNorAMachine) {
+        struct Heard : public SubscriptionHolder {
+            int events = 0;
+            Heard() {
+                Subscribe<HudFactsChangedEvent, &Heard::On>(this);
+            }
+            void On(const HudFactsChangedEvent& /*event*/) {
+                ++events;
+            }
+        };
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        Heard heard;
         ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
         Draw();
         ASSERT_TRUE(MoveLineShown());
-        const uint64_t reads = Hud()->ValueReadCount();
+        EXPECT_EQ(heard.events, 1);
+        const uint64_t transitions = TransitionsOfTheMachines();
         const uint64_t varsVersion = CoreManager::GetUIVars().GetVersion();
-        Draw();
-        Draw();
-        Draw();
-        EXPECT_EQ(Hud()->ValueReadCount(), reads) << "a frame where nothing moved reads no value";
+        for (int frame = 0; frame < 3; ++frame) {
+            UpdateScene();
+            Draw();
+        }
+        EXPECT_EQ(heard.events, 1) << "a frame where nothing moved announces nothing";
+        EXPECT_EQ(TransitionsOfTheMachines(), transitions);
         EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), varsVersion);
 
         ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
         Draw();
-        EXPECT_EQ(Hud()->ValueReadCount(), reads) << "a second move leaves the fact true: the values are not read again";
+        EXPECT_EQ(heard.events, 1) << "a second move leaves the facts as they are";
+        EXPECT_EQ(TransitionsOfTheMachines(), transitions);
         EXPECT_TRUE(MoveLineShown());
     }
 
-    TEST_F(MahjongHudTest, ARefusedValuesFileKeepsTheValuesInUseAndLogsOneLinePerErrorNamingFileFieldAndPath) {
-        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-        ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
-        Draw();
-        ASSERT_TRUE(MoveLineShown());
-
-        pugi::xml_document bad;
-        ASSERT_TRUE(bad.load_string(R"(<MahjongHudValues><context view="HudFacts"/><moveLineShown from="view.hasLastMov"/><matchOverShown from="seat.matchOver"/></MahjongHudValues>)"));
-        const HudValuesParse expected = ParseHudValues(bad.document_element(), kHudValuesName);
-        ASSERT_EQ(expected.errors.size(), 2u);
-        LogEvent::Flush();  // a line another test logged is not this recorder's
-        BECore::Tests::LogRecorder recorder;
-        EXPECT_FALSE(Hud()->OfferHudValues(bad.document_element()));
-        LogEvent::Flush();
-        EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent", "MahjongHudValues"}), expected.errors.size());
-        EXPECT_NE(recorder.Find(LogLevel::Error, {"moveLineShown", "view.hasLastMov"}), nullptr);
-        EXPECT_NE(recorder.Find(LogLevel::Error, {"matchOverShown", "seat.matchOver"}), nullptr);
-
-        Draw();
-        EXPECT_TRUE(MoveLineShown()) << "a file with an error is never half used";
-        _game->GetSession().RunComputers();
-        Draw();
-        EXPECT_FALSE(MoveLineShown()) << "the values in use still follow the facts: the hand is over";
-        ASSERT_TRUE(_game->GetSession().NextHand().has_value());
-        ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
-        Draw();
-        EXPECT_TRUE(MoveLineShown());
-        LogEvent::Flush();
-        EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent"}), expected.errors.size()) << "the frames log nothing more";
-
-        pugi::xml_document shipped;
-        ASSERT_TRUE(LoadShippedHudValuesDocument(shipped));
-        EXPECT_TRUE(Hud()->OfferHudValues(shipped.document_element()));
-        Draw();
-        EXPECT_TRUE(MoveLineShown()) << "the good file takes over again";
-        LogEvent::Flush();
-        EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent"}), expected.errors.size());
-    }
-
-    TEST_F(MahjongHudTest, ADocumentThatDeclaresAnotherContextIsRefusedAndTheShippedOneGivesNoError) {
-        pugi::xml_document other;
-        ASSERT_TRUE(other.load_string(R"(<MahjongHudValues><context view="HudFacts" extra="HudFacts"/></MahjongHudValues>)"));
-        LogEvent::Flush();
-        BECore::Tests::LogRecorder recorder;
-        EXPECT_FALSE(Hud()->OfferHudValues(other.document_element()));
-        LogEvent::Flush();
-        EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudValues", "context"}), 1u);
-
-        pugi::xml_document shipped;
-        ASSERT_TRUE(LoadShippedHudValuesDocument(shipped));
-        EXPECT_TRUE(Hud()->OfferHudValues(shipped.document_element()));
-        LogEvent::Flush();
-        EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent"}), 1u) << "the shipped file adds no error line";
-    }
-
-    /// The recorder is a member, so it listens before `SetUp` attaches the HUD (no config of the game is mounted in a test).
-    class MahjongHudNoValuesTest : public MahjongHudTest {
+    class MahjongHudNoBindingsTest : public MahjongHudTest {
     protected:
-        BECore::Tests::LogRecorder _recorder;
+        bool HandsBindings() const override {
+            return false;
+        }
     };
 
-    TEST_F(MahjongHudNoValuesTest, AHudAttachedWithoutTheValuesConfigLogsOneErrorAndNoneInLaterFrames) {
-        ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig(kHudValuesName));
-        const auto errors = [this] {
-            LogEvent::Flush();
-            return _recorder.Count(LogLevel::Error, {"MahjongHudComponent", "MahjongHudValues", "MoveLine", "MatchOver"});
-        };
-        EXPECT_EQ(errors(), 1u);
+    TEST_F(MahjongHudNoBindingsTest, WithoutTheBindingsConfigTheMoveLineAndTheStandingsStayHidden) {
+        ASSERT_FALSE(CoreManager::GetConfigManager().HasConfig(kBindingsConfigName));
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-        Draw();
         ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
+        UpdateScene();
         Draw();
+        ASSERT_FALSE(Var("lastMove").empty());
+        EXPECT_FALSE(MoveLineShown());
+        ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
+        UpdateScene();
         Draw();
-        EXPECT_EQ(errors(), 1u);
+        EXPECT_FALSE(CanvasShown("MatchOver"));
     }
 
     // ----- the name of the selected tile -----
