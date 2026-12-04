@@ -1,3 +1,4 @@
+#include <BECore/Bindings/BindingsComponent.h>
 #include <BECore/Config/ConfigManager.h>
 #include <BECore/FileSystem/FileSystem.h>
 #include <BECore/FileSystem/MountPoints.h>
@@ -5,10 +6,9 @@
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Events/ConfigEvents.h>
-#include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <tests/MahjongTableTestSupport.h>
-#include <tests/ShippedHudValues.h>
+#include <tests/ShippedBindings.h>
 #include <tests/ShippedTableLayout.h>
 
 /**
@@ -20,29 +20,45 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr float kMovedHandX = 0.4f;
+        /// The conditions of the machine `moveLine`, which come first in the file: two into `shown` and two out of it
+        constexpr size_t kMoveLineTransitions = 4;
         /// No zone of the table solves to a tile this wide, so a file that asks for it fails the check
         constexpr int kImpossibleTileW = 500;
         const PoolString kTableLayout = "TableLayout"_intern;
-        const PoolString kHudValues = "MahjongHudValues"_intern;
+        const PoolString kBindings = "MahjongBindings"_intern;
 
         class MahjongConfigReloadTest : public MahjongTableTestBase {
         protected:
             void SetUp() override {
                 ASSERT_NO_FATAL_FAILURE(MahjongTableTestBase::SetUp());
                 BECore::Tests::WriteFile(LayoutFile(), BECore::Tests::ReadFile(ShippedTableLayoutFile()));
-                BECore::Tests::WriteFile(HudValuesFile(), BECore::Tests::ReadFile(ShippedHudValuesFile()));
+                BECore::Tests::WriteFile(BindingsFile(), BECore::Tests::ReadFile(ShippedBindingsFile()));
                 ASSERT_TRUE(_fileSystem.Mount(MountPoints::config, Path(_folder.PathOf("config"))));
                 _configs.Initialize();
                 _table->UseConfigManager(&_configs);
-                MahjongHudComponent::GetActive()->UseConfigManager(&_configs);
+                ASSERT_NE(Bindings(), nullptr);
+                Bindings()->UseConfigs(_configs);
             }
 
             Path LayoutFile() const {
                 return Path(_folder.PathOf("config/TableLayout.xml"));
             }
 
-            Path HudValuesFile() const {
-                return Path(_folder.PathOf("config/MahjongHudValues.xml"));
+            Path BindingsFile() const {
+                return Path(_folder.PathOf("config/MahjongBindings.xml"));
+            }
+
+            /// Writes the shipped bindings with `to` in the place of the first @p count occurrences of `from`; the manager is not told.
+            void WriteBindingsWith(StringView from, StringView to, size_t count) {
+                String text = BECore::Tests::ReadFile(ShippedBindingsFile());
+                size_t at = 0;
+                for (size_t i = 0; i < count; ++i) {
+                    at = text.find(from.data(), at, from.size());
+                    ASSERT_NE(at, String::npos) << "occurrence " << i;
+                    text.replace(at, from.size(), to.data(), to.size());
+                    at += to.size();
+                }
+                BECore::Tests::WriteFile(BindingsFile(), text);
             }
 
             /// A table of computers drawn after one move, so that the move line has a text.
@@ -193,39 +209,54 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FLOAT_EQ(TopHand().x, shipped.x);
         }
 
-        TEST_F(MahjongConfigReloadTest, AValuesFileWithoutTheMoveLineHidesItAtTheNextDrawAndTheShippedTextShowsItAgain) {
+        TEST_F(MahjongConfigReloadTest, AChangedBindingsFileChangesWhenTheMoveLineShowsAtTheNextUpdate) {
             ASSERT_NO_FATAL_FAILURE(StartWithAMove());
 
-            BECore::Tests::WriteFile(HudValuesFile(), R"(<MahjongHudValues><context view="HudFacts"/><matchOverShown from="view.matchOver"/></MahjongHudValues>)");
-            ASSERT_TRUE(_configs.ReloadConfig(kHudValues));
+            // The line now waits for the end of a match: the running machine, which shows it, leaves that state by its polled transition
+            ASSERT_NO_FATAL_FAILURE(WriteBindingsWith("hudFacts.hasLastMove", "hudFacts.matchOver", kMoveLineTransitions));
+            ASSERT_TRUE(_configs.ReloadConfig(kBindings));
+            Draw();
+            EXPECT_TRUE(OnScreen("Hud", "MoveLine")) << "a draw reads no bindings";
+            UpdateScene();
             Draw();
             EXPECT_FALSE(OnScreen("Hud", "MoveLine"));
 
-            BECore::Tests::WriteFile(HudValuesFile(), BECore::Tests::ReadFile(ShippedHudValuesFile()));
-            ASSERT_TRUE(_configs.ReloadConfig(kHudValues));
+            BECore::Tests::WriteFile(BindingsFile(), BECore::Tests::ReadFile(ShippedBindingsFile()));
+            ASSERT_TRUE(_configs.ReloadConfig(kBindings));
+            UpdateScene();
             Draw();
             EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
         }
 
-        TEST_F(MahjongConfigReloadTest, AChangedValuesFileWithABadPathIsLoggedAndTheMoveLineStays) {
+        TEST_F(MahjongConfigReloadTest, ABindingsFileWithABadPathIsLoggedOnceAndTheRunningMachinesGoOn) {
             ASSERT_NO_FATAL_FAILURE(StartWithAMove());
 
-            BECore::Tests::WriteFile(HudValuesFile(), R"(<MahjongHudValues><context view="HudFacts"/><moveLineShown from="view.hasLastMov"/></MahjongHudValues>)");
+            ASSERT_NO_FATAL_FAILURE(WriteBindingsWith("hudFacts.hasLastMove", "hudFacts.lastMov", 1));
+            LogEvent::Flush();  // a line another test logged is not this recorder's
             BECore::Tests::LogRecorder recorder;
-            ASSERT_TRUE(_configs.ReloadConfig(kHudValues)) << "the file parses";
+            ASSERT_TRUE(_configs.ReloadConfig(kBindings)) << "the file parses";
+            UpdateScene();
+            UpdateScene();
             LogEvent::Flush();
-            EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongHudComponent", "view.hasLastMov"}), 1u);
+            EXPECT_EQ(recorder.Count(LogLevel::Error, {"MahjongBindings", "hudFacts.lastMov"}), 1u);
+
             Draw();
             EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
+            _game->GetSession().RunComputers();
+            Draw();
+            EXPECT_FALSE(OnScreen("Hud", "MoveLine")) << "the machines in use still follow the facts: the hand is over";
         }
 
-        TEST_F(MahjongConfigReloadTest, AChangeOfAnotherConfigReadsNoValue) {
+        TEST_F(MahjongConfigReloadTest, AChangeOfAnotherConfigReadsNoBindings) {
             ASSERT_NO_FATAL_FAILURE(StartWithAMove());
-            const uint64_t reads = MahjongHudComponent::GetActive()->ValueReadCount();
+            const BindingRunner* running = Bindings()->GetRunner();
 
             ConfigEvents::ConfigChangedEvent::Emit("SomeOtherConfig"_intern);
-            Draw();
-            EXPECT_EQ(MahjongHudComponent::GetActive()->ValueReadCount(), reads);
+            UpdateScene();
+            EXPECT_EQ(Bindings()->GetRunner(), running);
+            _configs.NotifyConfigChanged(kBindings);
+            UpdateScene();
+            EXPECT_NE(Bindings()->GetRunner(), running) << "a read of the bindings makes a runner of its own";
         }
 
     }  // namespace

@@ -507,6 +507,14 @@ def check_hud(tree: dict[str, Any], state: dict[str, Any]) -> None:
         check(cell is not None and cell["text"] == f"{state['seats'][seat]['wind'][0]} {state['seats'][seat]['score']}", f"the panel cell at position {position} (seat {seat}) is {cell}")
 
 
+def check_bindings(client: BagiControlClient) -> None:
+    """The bindings of the game's own config run in the scene, with both machines of the HUD's elements started."""
+    sets = client.call("bindings_state")["sets"]
+    check(len(sets) == 1 and sets[0]["document"] == "MahjongBindings" and sets[0]["loaded"], f"the scene runs the bindings {sets}")
+    started = {machine["id"]: machine["started"] for machine in sets[0]["machines"]}
+    check(started == {"moveLine": True, "standings": True}, f"the machines of the bindings are {sets[0]['machines']}")
+
+
 def check_screens_follow_the_game(client: BagiControlClient, rng: random.Random) -> None:
     """The seat choice is closed by a reset, the score table is shown exactly while a hand is over, the standings while the match is."""
     check_set_state_screens(client)
@@ -515,6 +523,7 @@ def check_screens_follow_the_game(client: BagiControlClient, rng: random.Random)
     check("Setup" not in shown, "the seat choice is still open after a reset")
     check(shown == set(), f"a table in play shows {sorted(shown)}")
     check_hud(tree, get_state(client))
+    check_bindings(client)
 
     # A hand played by the person: the score table appears with the end of the hand and goes with next_hand
     over = play_one_hand(client, rng)

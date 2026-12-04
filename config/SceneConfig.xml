@@ -15,9 +15,10 @@
       MahjongTableComponent draws the felt, the four hands, the melds, the discards and the wall of the active game, plays the person
       seats and paces the computers. MahjongBurstsComponent (node Bursts) fires the particle bursts of what the table saw happen.
       Its buttons are the canvases below; the component shows and hides them from the legal actions (Table/ActionButtons.h) and answers
-      their actions. MahjongHudComponent publishes the words of the HUD (UIVars), runs the seat choice (the modal canvas Setup) and
-      shows the score table of a finished hand (HandOver) and the standings of a finished match (MatchOver). The close buttons of Options, the rules,
-      the review and Setup are answered in data (config/MahjongBindings.xml, run by the node BindingsHost).
+      their actions. MahjongHudComponent publishes the words of the HUD (UIVars), runs the seat choice (the modal canvas Setup),
+      shows the score table of a finished hand (HandOver) and words the standings of a finished match (MatchOver). In data
+      (config/MahjongBindings.xml, run by the node BindingsHost): the close buttons of Options, the rules, the review and Setup, and when the standings
+      and the line of the last move show.
       The nodes are in config/nodes/, one file per node named Mahjong<Name>; the order of the references below is the draw and input
       order (the engine replaces each reference by the node of its file in the same place).
     -->

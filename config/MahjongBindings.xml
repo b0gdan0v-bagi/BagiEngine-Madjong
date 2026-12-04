@@ -1,17 +1,72 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  What the scene does in data: events that call methods. The BindingsComponent of the node BindingsHost (config/nodes/MahjongBindingsHost.xml) runs it; the
-  grammar is in engine/src/Modules/BECore/Bindings/CLAUDE.md. The level `game` is the active game (MahjongGame).
+  What the scene does in data: events that call methods, and state machines. The BindingsComponent of the node BindingsHost
+  (config/nodes/MahjongBindingsHost.xml) runs it; the grammar is in engine/src/Modules/BECore/Bindings/CLAUDE.md. The level `ui` is the engine's
+  BindingUi, `game` the active game (MahjongGame), `hudFacts` the facts of the table that the HUD keeps (src/Mahjong/Table/HudFacts.h: made from public
+  data only, so nothing here can see a hidden tile).
 
   The close buttons of Options, the rules, the review and Setup call the game here. CloseSetup also ends the practice and the tutorial, so its binding asks
   whether Setup is open: a click that comes after the panel closed must end neither. The other three calls change nothing while their screen is closed.
+
+  moveLine    the element MoveLine (the last move or the line of a room): shown while the facts say there is a text for it
+  standings   the canvas MatchOver (the final standings): shown while the match is over
+
+  Each transition of the two machines is written twice. The one with `on` is taken when the HUD says that the facts moved, which it does in its draw, so the
+  element changes in that frame; it is not looked at when a machine starts. The one without `on` is looked at only in the scene update: it covers a machine
+  that has just started, a component enabled again and a document read again.
 -->
 <Bindings>
-  <context game="MahjongGame" />
+  <context ui="BindingUi" hudFacts="HudFacts" game="MahjongGame" />
   <bindings>
     <binding id="optionsBack" on="ActionEvent" when="event.action == 'MahjongOptionsBack'" call="game.CloseOptions" />
     <binding id="rulesClose" on="ActionEvent" when="event.action == 'MahjongRulesClose'" call="game.CloseRules" />
     <binding id="reviewClose" on="ActionEvent" when="event.action == 'MahjongReviewClose'" call="game.CloseReview" />
     <binding id="setupClose" on="ActionEvent" when="event.action == 'MahjongSetupClose' &amp;&amp; game.setupOpen" call="game.CloseSetup" />
   </bindings>
+  <machines>
+    <machine id="moveLine" initial="hidden">
+      <states>
+        <state id="hidden">
+          <enter>
+            <action call="ui.SetElementVisible" args="'MoveLine', false" />
+          </enter>
+          <transitions>
+            <transition to="shown" on="HudFactsChangedEvent" when="hudFacts.hasLastMove" />
+            <transition to="shown" when="hudFacts.hasLastMove" />
+          </transitions>
+        </state>
+        <state id="shown">
+          <enter>
+            <action call="ui.SetElementVisible" args="'MoveLine', true" />
+          </enter>
+          <transitions>
+            <transition to="hidden" on="HudFactsChangedEvent" when="!hudFacts.hasLastMove" />
+            <transition to="hidden" when="!hudFacts.hasLastMove" />
+          </transitions>
+        </state>
+      </states>
+    </machine>
+    <machine id="standings" initial="hidden">
+      <states>
+        <state id="hidden">
+          <enter>
+            <action call="ui.SetCanvasVisible" args="'MatchOver', false" />
+          </enter>
+          <transitions>
+            <transition to="shown" on="HudFactsChangedEvent" when="hudFacts.matchOver" />
+            <transition to="shown" when="hudFacts.matchOver" />
+          </transitions>
+        </state>
+        <state id="shown">
+          <enter>
+            <action call="ui.SetCanvasVisible" args="'MatchOver', true" />
+          </enter>
+          <transitions>
+            <transition to="hidden" on="HudFactsChangedEvent" when="!hudFacts.matchOver" />
+            <transition to="hidden" when="!hudFacts.matchOver" />
+          </transitions>
+        </state>
+      </states>
+    </machine>
+  </machines>
 </Bindings>

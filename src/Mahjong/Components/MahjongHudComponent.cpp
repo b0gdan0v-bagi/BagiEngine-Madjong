@@ -1,8 +1,7 @@
 #include "MahjongHudComponent.h"
 
-#include <BECore/Config/ConfigManager.h>
+#include <BECore/Bindings/BindingSources.h>
 #include <BECore/GameManager/CoreManager.h>
-#include <BECore/Reflection/IDeserializer.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIImageComponent.h>
@@ -10,7 +9,6 @@
 #include <BECore/UI/UIVars.h>
 #include <CoreSDL/SDLEvents.h>
 #include <EASTL/algorithm.h>
-#include <Events/ConfigEvents.h>
 #include <Events/InputEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongHudComponent.gen.hpp>
@@ -45,8 +43,6 @@ namespace BECore::Mahjong {
             static constexpr auto lastMove = "lastMove"_intern;
             static constexpr auto panelRound = "panelRound"_intern;
             static constexpr auto panelWall = "panelWall"_intern;
-            static constexpr auto MoveLine = "MoveLine"_intern;
-            static constexpr auto MatchOver = "MatchOver"_intern;
             static constexpr auto handsChoice = "handsChoice"_intern;
             static constexpr auto setupRules = "setupRules"_intern;
             static constexpr auto setupRulesLine = "setupRulesLine"_intern;
@@ -117,7 +113,6 @@ namespace BECore::Mahjong {
         constexpr StringView kReviewAction = "MahjongReview";
         constexpr StringView kReviewNextAction = "MahjongReviewNext";
         constexpr StringView kReviewBackAction = "MahjongReviewBack";
-        constexpr LevelIndex kViewLevel = 0;
 
         StringView KindId(SeatKind kind) {
             return kind == SeatKind::Person ? kPersonId : kComputerId;
@@ -204,59 +199,8 @@ namespace BECore::Mahjong {
         SubscribeInScene<InputEvents::ActionEvent, &MahjongHudComponent::OnAction>(this);
         SubscribeInScene<SDLEvents::KeyDownEvent, &MahjongHudComponent::OnKeyDown>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongHudComponent::OnUpdate>(this);
-        Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongHudComponent::OnConfigChanged>(this);
-        ReadHudValuesConfig();
-    }
-
-    ConfigManager& MahjongHudComponent::Configs() const {
-        return _configManager != nullptr ? *_configManager : CoreManager::GetConfigManager();
-    }
-
-    void MahjongHudComponent::OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event) {
-        if (event.name.ToStringView() == kHudValuesName) {
-            ReadHudValuesConfig();
-        }
-    }
-
-    void MahjongHudComponent::ReadHudValuesConfig() {
-        ConfigManager& configs = Configs();
-        if (!configs.HasConfig(kHudValuesName)) {
-            LOG_ERROR("MahjongHudComponent: no config '{}', MoveLine and MatchOver stay hidden", kHudValuesName);
-        } else if (configs.IsBinaryConfig(kHudValuesName)) {
-            // CreateDeserializer returns null when a binary config cannot be opened
-            if (const auto reader = configs.CreateDeserializer(kHudValuesName)) {
-                TakeHudValues(ParseHudValues(*reader, kHudValuesName));
-            } else {
-                LOG_ERROR("MahjongHudComponent: config '{}' cannot be read, MoveLine and MatchOver stay hidden", kHudValuesName);
-            }
-        } else {
-            // Not through a reader: a second `<context>` shows in the XML document only
-            OfferHudValues(configs.GetConfig(kHudValuesName).GetPugiNode());
-        }
-    }
-
-    bool MahjongHudComponent::OfferHudValues(const pugi::xml_node& root) {
-        return TakeHudValues(ParseHudValues(root, kHudValuesName));
-    }
-
-    bool MahjongHudComponent::TakeHudValues(HudValuesParse parse) {
-        // The context holds `_facts` at its level 0, so the document may declare nothing else
-        const ContextDecl& declaration = parse.values.context;
-        if (parse.Ok() && (declaration.Size() != 1 || declaration.Levels()[kViewLevel].type->Hash() != HudFacts::GetStaticTypeMeta().typeHash)) {
-            parse.errors.push_back(Format("Config '{}': context: the HUD's data declares exactly one level, of the type HudFacts", kHudValuesName));
-        }
-        if (!parse.Ok()) {
-            for (const String& error : parse.errors) {
-                LOG_ERROR("MahjongHudComponent: the HUD's data is refused, the last good one stays; with none, MoveLine and MatchOver stay hidden: {}", error);
-            }
-            return false;
-        }
-        _valuesKeyRead = false;
-        _values = std::move(parse.values);
-        _context = Context(_values.context);
-        _context.Set(kViewLevel, _facts, &_factsVersion);
-        _valuesMask = ValueDependencies().Add(_values.moveLineShown).Add(_values.matchOverShown).Mask();
-        return true;
+        // Const: the bindings only read the facts
+        _factsSource = GetBindingSources().Register(kHudFactsSourceName, [this] { return TypedRef::Of(std::as_const(_facts)); });
     }
 
     void MahjongHudComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& /*event*/) {
@@ -326,7 +270,7 @@ namespace BECore::Mahjong {
         PublishRules(game);
         PublishReview(game);
         PublishOwnTables(game);
-        ApplyValues();
+        AnnounceFacts();  // after every publisher that may set a fact, and before the canvases of this frame are drawn
         const bool wantsBack = game != nullptr && TopBackScreen(*game) != BackScreen::None && !LeavesBackToSystem(*game);
         _back.Sync(wantsBack, [this] {
             // Asked again: the handler is that of the last draw, and the press before this one may have opened such a `Setup`
@@ -391,33 +335,14 @@ namespace BECore::Mahjong {
     void MahjongHudComponent::SetFacts(const HudFacts& facts) {
         if (facts != _facts) {
             _facts = facts;
-            ++_factsVersion;
+            _factsMoved = true;
         }
     }
 
-    void MahjongHudComponent::ApplyValues() {
-        const uint64_t key = _context.VersionKey(_valuesMask);
-        if (_valuesKeyRead && key == _valuesKey) {
-            return;
-        }
-        _valuesKey = key;
-        _valuesKeyRead = true;
-        ++_valueReads;
-        ShowMoveLine(_values.moveLineShown.Get(_context));
-        ShowMatchOver(_values.matchOverShown.Get(_context));
-    }
-
-    void MahjongHudComponent::ShowMoveLine(bool show) {
-        if (show != _moveLineShown) {
-            _moveLineShown = show;
-            UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::MoveLine, show);
-        }
-    }
-
-    void MahjongHudComponent::ShowMatchOver(bool show) {
-        if (show != _matchOverShown) {
-            _matchOverShown = show;
-            UICanvasComponent::SetVisibleByName(GetScene(), Ids::MatchOver, show);
+    void MahjongHudComponent::AnnounceFacts() {
+        if (_factsMoved) {
+            _factsMoved = false;
+            HudFactsChangedEvent::Emit();
         }
     }
 

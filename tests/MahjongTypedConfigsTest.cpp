@@ -11,7 +11,6 @@
 #include <Common/Printers.h>
 #include <Common/TempPath.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
-#include <Mahjong/Table/HudValues.h>
 #include <Mahjong/Table/TutorialFacts.h>
 #include <Mahjong/Table/TutorialScript.h>
 #include <gtest/gtest.h>
@@ -27,7 +26,6 @@ namespace BECore::Mahjong::Tests {
         using BECore::Tests::TestTempFolder;
 
         constexpr StringView kEditedAddress = "wss://edited.example.test";
-        constexpr LevelIndex kViewLevel = 0;
 
         Path ShippedFileOf(StringView stem) {
             return ShippedConfigDirectory() / Format("{}.xml", stem).c_str();
@@ -93,15 +91,6 @@ namespace BECore::Mahjong::Tests {
             XmlFieldDiff::PatchChangedFields(current.GetRootNode(), base.GetRootNode(), document.GetRoot().GetPugiNode());
             EXPECT_TRUE(document.SaveToFile(file));
             return ReadFile(file);
-        }
-
-        /// The HUD's data as @p text reads, held to be free of errors
-        HudValuesParse ParseHudText(const String& text) {
-            pugi::xml_document document;
-            EXPECT_TRUE(document.load_string(text.c_str())) << text.c_str();
-            HudValuesParse parse = ParseHudValues(document.document_element(), kHudValuesName);
-            EXPECT_TRUE(parse.Ok()) << (parse.Ok() ? "" : parse.errors.front().c_str());
-            return parse;
         }
 
         OnlineServerConfig ReadAddress(IDeserializer& reader) {
@@ -183,50 +172,6 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(cooker, nullptr);
         const String shipped = ReadFile(ShippedFileOf(kBindingsConfigName));
         EXPECT_EQ(SavedByTheEditor<BindingsDocument>(*cooker, shipped, [](const BindingsDocument&) {}), shipped);
-    }
-
-    TEST(MahjongTypedConfigs, TheCookedHudValuesLinkBothValuesToTheViewLevel) {
-        const ContentCooker* cooker = TypedCookerOf(kHudValuesName);
-        ASSERT_NE(cooker, nullptr);
-        BinarySerializer cooked;
-        ASSERT_NO_FATAL_FAILURE(CookShippedFile(*cooker, cooked));
-
-        BinaryDeserializer binary;
-        ASSERT_TRUE(binary.LoadFromBuffer(cooked.GetData()));
-        const HudValuesParse parse = ParseHudValues(binary, kHudValuesName);
-        ASSERT_TRUE(parse.Ok()) << parse.errors.front().c_str();
-        ASSERT_EQ(parse.values.context.Size(), 1U);
-        for (const Value<bool>* value : {&parse.values.moveLineShown, &parse.values.matchOverShown}) {
-            EXPECT_TRUE(value->IsSlot());
-            EXPECT_EQ(value->Reads(), LevelBit(kViewLevel));
-        }
-    }
-
-    TEST(MahjongTypedConfigs, ASaveOfUneditedHudValuesChangesNothing) {
-        const ContentCooker* cooker = TypedCookerOf(kHudValuesName);
-        ASSERT_NE(cooker, nullptr);
-        const String shipped = ReadFile(ShippedFileOf(kHudValuesName));
-        EXPECT_EQ(SavedByTheEditor<HudValues>(*cooker, shipped, [](const HudValues&) {}), shipped);
-    }
-
-    TEST(MahjongTypedConfigs, AnEditOfALiteralHudValueKeepsTheCommentAndTheReadBesideIt) {
-        const ContentCooker* cooker = TypedCookerOf(kHudValuesName);
-        ASSERT_NE(cooker, nullptr);
-        const String text(R"(<MahjongHudValues>
-  <context view="HudFacts" />
-  <!-- kept -->
-  <moveLineShown value="false" />
-  <matchOverShown from="view.matchOver" />
-</MahjongHudValues>
-)");
-        const String saved = SavedByTheEditor<HudValues>(*cooker, text, [](HudValues& values) { values.moveLineShown = true; });
-
-        EXPECT_NE(saved.find("<!-- kept -->"), String::npos) << saved.c_str();
-        EXPECT_NE(saved.find(R"(<context view="HudFacts" />)"), String::npos) << saved.c_str();
-        EXPECT_NE(saved.find(R"(<matchOverShown from="view.matchOver" />)"), String::npos) << saved.c_str();
-        const HudValuesParse parse = ParseHudText(saved);
-        EXPECT_EQ(parse.values.moveLineShown, Value<bool>(true)) << saved.c_str();
-        EXPECT_TRUE(parse.values.matchOverShown.IsSlot());
     }
 
     TEST(MahjongTypedConfigs, TheCookedTutorialHandIsTheScriptOfTheXml) {

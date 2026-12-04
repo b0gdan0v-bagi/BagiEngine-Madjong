@@ -1,11 +1,13 @@
+#include <BECore/Bindings/BindingSources.h>
 #include <Common/Printers.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/SessionTestSupport.h>
 #include <tests/TutorialTestSupport.h>
 
 /**
- * The scene's bindings (`config/MahjongBindings.xml`, run by the node `BindingsHost`) on the shipped scene: the file itself, and the close
- * buttons it answers. What a stale click of such a button leaves alone is held beside each screen's own cases.
+ * The scene's bindings (`config/MahjongBindings.xml`, run by the node `BindingsHost`) on the shipped scene: the file itself, the close
+ * buttons it answers and the machines over the HUD's facts. What a stale click of such a button leaves alone is held beside each screen's own
+ * cases, what the machines show beside the HUD's and the end screens'.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -51,7 +53,7 @@ namespace BECore::Mahjong::Tests {
     };
 
     // `CheckBindingsFolder` passes over a file that is no bindings document, so a walk that missed the shipped one is as clean as a good one
-    TEST_F(MahjongBindingsTest, TheShippedFolderIsCleanAndTheDocumentHoldsItsBindings) {
+    TEST_F(MahjongBindingsTest, TheShippedFolderIsCleanAndTheDocumentHoldsItsBindingsAndMachines) {
         const Vector<String> problems = CheckBindingsFolder(ShippedConfigDirectory());
         EXPECT_TRUE(problems.empty()) << (problems.empty() ? "" : problems.front().c_str());
 
@@ -62,6 +64,11 @@ namespace BECore::Mahjong::Tests {
             ids.push_back(binding.id);
         }
         EXPECT_EQ(ids, (Vector<PoolString>{"optionsBack"_intern, "rulesClose"_intern, "reviewClose"_intern, "setupClose"_intern}));
+        Vector<PoolString> machines;
+        for (const auto& machine : linked->machines) {
+            machines.push_back(machine.id);
+        }
+        EXPECT_EQ(machines, (Vector<PoolString>{"moveLine"_intern, "standings"_intern}));
     }
 
     TEST_F(MahjongBindingsTest, EachCloseActionClosesItsScreenThroughItsBinding) {
@@ -104,6 +111,34 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsTutorialOpen());
 
         EXPECT_EQ(CallsOf(kSetupClose.binding), 0u);
+    }
+
+    TEST_F(MahjongBindingsTest, AMachineThatMissedTheEventCatchesUpAtTheUpdate) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        Draw();
+        BindingsComponent* bindings = Bindings();
+        ASSERT_NE(bindings, nullptr);
+
+        bindings->SetEnabled(false);
+        ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
+        Draw();
+        ASSERT_FALSE(OnScreen("Hud", "MoveLine"));
+
+        bindings->SetEnabled(true);
+        Draw();
+        EXPECT_FALSE(OnScreen("Hud", "MoveLine")) << "the facts did not move again, so nothing was announced";
+        UpdateScene();
+        Draw();
+        EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
+    }
+
+    TEST_F(MahjongBindingsTest, TheSourceOfTheFactsIsReadOnlyAndGoesWithTheScene) {
+        const TypedRef facts = GetBindingSources().Find(kHudFactsSourceName);
+        ASSERT_TRUE(facts);
+        EXPECT_TRUE(facts.isConst);
+
+        ASSERT_NO_FATAL_FAILURE(MahjongTableTestBase::TearDown());  // the one gtest calls afterwards finds nothing left to take down
+        EXPECT_FALSE(GetBindingSources().Contains(kHudFactsSourceName));
     }
 
 }  // namespace BECore::Mahjong::Tests

@@ -7,10 +7,9 @@
 #include <Common/ConfigFilesCheck.h>
 #include <Common/EngineEnvironment.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
-#include <Mahjong/Table/HudValues.h>
+#include <Mahjong/Table/HudFacts.h>
 #include <Mahjong/Table/TutorialFacts.h>
 #include <Mahjong/Table/TutorialScript.h>
-#include <tests/ShippedHudValues.h>
 #include <tests/ShippedScene.h>
 
 namespace BECore::Mahjong::Tests {
@@ -33,11 +32,6 @@ namespace BECore::Mahjong::Tests {
              [](IDeserializer& d) {
                  const ValueLinkScope scope(kBindingsConfigName);
                  BindingsDocument{}.Deserialize(d);
-             }},
-            {"MahjongHudValues",
-             [](IDeserializer& d) {
-                 const ValueLinkScope scope(kHudValuesName);
-                 HudValues{}.Deserialize(d);
              }},
             {"MahjongOnlineConfig", [](IDeserializer& d) { OnlineServerConfig{}.Deserialize(d); }},
             {"MahjongTutorial",
