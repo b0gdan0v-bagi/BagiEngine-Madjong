@@ -1,7 +1,7 @@
 #include <BECore/Input/InputControl.h>
 #include <BECore/Input/PointerId.h>
 #include <BECore/Scene/Components/ClickableComponent.h>
-#include <BECore/Scene/Components/TransformComponent.h>
+#include <BECore/Scene/NodeBox.h>
 #include <BECore/Scene/SceneNode.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
@@ -71,12 +71,7 @@ namespace BECore::Mahjong::Tests {
             }
             IntrusivePtr<SceneNode> node = scene->GetRootNode().AddChild("PointerShield"_intern);
             node->SetLayer(kShieldLayer);
-            auto transform = New<TransformComponent>();
-            transform->_x = rect.x;
-            transform->_y = rect.y;
-            transform->_width = rect.w;
-            transform->_height = rect.h;
-            node->AddComponent(transform);
+            AddNodeBox(*node, rect);
             auto shield = New<ClickableComponent>();
             shield->_blocksInput = true;
             node->AddComponent(shield);

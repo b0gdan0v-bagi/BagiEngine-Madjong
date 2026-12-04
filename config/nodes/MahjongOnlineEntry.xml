@@ -17,7 +17,7 @@
   The skin is that of Online: the plate a card, EntryValueRow the header band, the keys radius 8 with no shadow (they lie 4 apart), EntryDelete, EntryPaste and EntryDone the buttons of their role.
   Motion (UiPalette.h kMotion*): the canvas fades and rises from 0.96 over 0.18 s and leaves in 0.12 s; _transitionInput stays off: a click in the 0.18 s of the show is eaten, none of the choices here is worth a blind click, and a leaving modal frees the screen at once.
 -->
-<node name="OnlineEntry" layer="33" contentVersion="6">
+<node name="OnlineEntry" layer="33" contentVersion="7">
   <components>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">
       <elements>

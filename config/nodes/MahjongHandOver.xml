@@ -34,7 +34,7 @@
   the totals in the display font: it is too wide for a seat's name in the smallest window; a cell shrinks with AutoFit).
   Motion (UiPalette.h kMotion*): fade only, 0.18 s in and 0.12 s out, no scale: the cover test judges the plate's rect against the hands and the rect is not scaled for layout or input anyway. _transitionInput stays off with HandOverAction's (the plate has no input).
 -->
-<node name="HandOver" layer="25" contentVersion="6">
+<node name="HandOver" layer="25" contentVersion="7">
   <components>
     <component type="UICanvasComponent" space="SceneView" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" visible="false">
       <elements>

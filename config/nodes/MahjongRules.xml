@@ -23,7 +23,7 @@
   centring) so the tiles, however many a page shows, stand in the middle side by side (no gap: 14 tiles and two gaps of 4 would not fit the narrowest window).
   Motion (UiPalette.h kMotion*): the canvas fades and rises from 0.96 over 0.18 s and leaves in 0.12 s; _transitionInput stays off: a click in the 0.18 s of the show is eaten, none of the choices here is worth a blind click, and a leaving modal frees the screen at once.
 -->
-<node name="Rules" layer="35" contentVersion="6">
+<node name="Rules" layer="35" contentVersion="7">
   <components>
     <component type="UICanvasComponent" space="SceneView" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">
       <elements>
