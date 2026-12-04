@@ -112,7 +112,7 @@ namespace BECore::Mahjong::Tests {
     /// A renderer that gives no texture of its own (a backend that fails): the felt is the flat colour then.
     class RefusingRenderer : public TurnRecordingRenderer {
     public:
-        IntrusivePtr<ITexture> CreateTexture(const uint8_t*, uint32_t, uint32_t) override {
+        IntrusivePtr<ITexture> CreateTexture(const uint8_t*, uint32_t, uint32_t, TextureMips) override {
             return {};
         }
     };
