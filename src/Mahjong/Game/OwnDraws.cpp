@@ -1,5 +1,6 @@
 #include "OwnDraws.h"
 
+#include <BECore/Memory/ArenaAllocator.h>
 #include <EASTL/algorithm.h>
 #include <EASTL/sort.h>
 #include <Mahjong/Game/ComputerClaim.h>
@@ -14,15 +15,18 @@ namespace BECore::Mahjong {
         /// The memo key: the concealed counts, the copies drawn on the line per kind, the draws used.
         using StateKey = Array<uint8_t, 2 * kKindCount + 1>;
 
-        /// FNV-1a over the bytes of a key. The tables below are only looked up, never walked, so no answer depends on the hash.
+        /// A key mixed eight bytes at a time. The tables below are only looked up, never walked, so no answer depends on the hash.
         struct BytesHash {
             template <size_t N>
             size_t operator()(const Array<uint8_t, N>& key) const noexcept {
-                constexpr uint64_t kOffsetBasis = 14695981039346656037ull;
-                constexpr uint64_t kPrime = 1099511628211ull;
-                uint64_t hash = kOffsetBasis;
-                for (const uint8_t byte : key) {
-                    hash = (hash ^ byte) * kPrime;
+                constexpr uint64_t kMultiplier = 0x9E3779B97F4A7C15ull;
+                constexpr int kHighBits = 32;
+                uint64_t hash = N;
+                for (size_t at = 0; at < N; at += sizeof(uint64_t)) {
+                    uint64_t word = 0;
+                    std::memcpy(&word, key.data() + at, eastl::min(sizeof(word), N - at));
+                    hash = (hash ^ word) * kMultiplier;
+                    hash ^= hash >> kHighBits;
                 }
                 return static_cast<size_t>(hash);
             }
@@ -39,11 +43,11 @@ namespace BECore::Mahjong {
             /// `NotWinningValue` of the hand as it stands.
             Optional<int64_t> notWinning;
             /// `WinningTiles` of the hand (3n + 1 tiles).
-            Optional<Vector<Tile>> winning;
+            Optional<ArenaVector<Tile>> winning;
             /// `ImprovingTiles` of the hand (3n + 1 tiles).
-            Optional<Vector<Tile>> improving;
+            Optional<ArenaVector<Tile>> improving;
             /// For a hand of 3n + 2 tiles: the kinds whose discard leaves the lowest shanten, in the order of the ids.
-            Optional<Vector<uint8_t>> lowestDiscards;
+            Optional<ArenaVector<uint8_t>> lowestDiscards;
         };
 
         /// The value of a state per unit of the probability of reaching it. All sums, so two values add and a value scales by a chance.
@@ -82,7 +86,8 @@ namespace BECore::Mahjong {
             int drawnTotal = 0;
         };
 
-        /// The search of one call. Holds the view and the memo; nothing outlives the call.
+        /// The search of one call. Holds the view and the memo, in the scratch memory of the thread; nothing outlives the call. Two of
+        /// them end in the reverse order they were made, as locals do.
         class Evaluator {
         public:
             Evaluator(const TableView& view, int depth, bool discardWins, int extraDraws = 0)
@@ -97,7 +102,8 @@ namespace BECore::Mahjong {
                     _alive.push_back(Alive(i, declared));
                 }
                 for (uint8_t id = 0; id < kKindCount; ++id) {
-                    _unseenTotal += UnseenCopies(view, Tile{id});
+                    _unseen[id] = UnseenCopies(view, Tile{id});
+                    _unseenTotal += _unseen[id];
                     _openCopies[id] = view.visible[id] - _root[id];
                 }
                 for (const Meld& meld : view.own.melds) {
@@ -105,6 +111,11 @@ namespace BECore::Mahjong {
                         _openCopies[meld.first.Id()] -= kCopiesPerTile;
                     }
                 }
+                _input.hand = view.own;
+                _input.seatWind = view.seatWind;
+                _input.roundWind = view.roundWind;
+                _input.rules = view.rules;
+                _input.limit = AssumedLimit(view.rules);
             }
 
             /// The value of the hand `counts` (3n + 1 tiles, after a discard) with nothing drawn yet, as declared when it waits.
@@ -119,7 +130,7 @@ namespace BECore::Mahjong {
             /// later declaration is one more own discard in `callingAtDiscardCount` (`WinScore`) and the horizon is one round shorter.
             Value StartUndeclared(const TileCounts& counts) {
                 const Line root;
-                if (_draws < 1 || UnseenTotal(root) <= 0 || WinningOf(counts).empty()) {
+                if (_draws < 1 || UnseenTotal(root) <= 0 || WinningOf(counts, _facts[counts]).empty()) {
                     return Start(counts);
                 }
                 const int64_t total = UnseenTotal(root);
@@ -136,7 +147,7 @@ namespace BECore::Mahjong {
         private:
             /// The copies of kind `id` still unseen once the draws of the line are taken out.
             [[nodiscard]] int Unseen(const Line& line, uint8_t id) const {
-                const int unseen = UnseenCopies(_view, Tile{id}) - line.drawn[id];
+                const int unseen = _unseen[id] - line.drawn[id];
                 return unseen > 0 ? unseen : 0;
             }
 
@@ -144,39 +155,50 @@ namespace BECore::Mahjong {
                 return _unseenTotal - line.drawnTotal;
             }
 
-            [[nodiscard]] int64_t NotWinningOf(const TileCounts& counts) {
-                Optional<int64_t>& slot = _facts[counts].notWinning;
-                if (!slot.has_value()) {
-                    slot = NotWinningValue(StandingScore(counts), _east, _view.rules);
-                }
-                return *slot;
+            /// What a hand standing at `score` is worth when another seat wins. A few scores come back all the time, and the value is a
+            /// whole table settled three times.
+            [[nodiscard]] int64_t NotWinningAt(int score) {
+                return KeptPay(_notWinningPays, score, [&] { return NotWinningValue(score, _east, _view.rules); });
             }
 
-            [[nodiscard]] const Vector<Tile>& WinningOf(const TileCounts& counts) {
-                Optional<Vector<Tile>>& slot = _facts[counts].winning;
-                if (!slot.has_value()) {
-                    slot = WinningTiles(counts, _meldCount, _meldTiles);
-                }
-                return *slot;
+            /// What a win of `score` pays, kept as in `NotWinningAt`.
+            [[nodiscard]] int64_t WinPayAt(int score, WinSource source) {
+                return KeptPay(source == WinSource::SelfDraw ? _drawPays : _discardPays, score, [&] { return WinPayoff(score, _east, source, _view.rules); });
             }
 
-            [[nodiscard]] const Vector<Tile>& ImprovingOf(const TileCounts& counts) {
-                Optional<Vector<Tile>>& slot = _facts[counts].improving;
-                if (!slot.has_value()) {
+            // `facts` is the entry of `counts` in `_facts`.
+
+            [[nodiscard]] int64_t NotWinningOf(const TileCounts& counts, HandFacts& facts) {
+                if (!facts.notWinning.has_value()) {
+                    facts.notWinning = NotWinningAt(StandingScore(counts));
+                }
+                return *facts.notWinning;
+            }
+
+            [[nodiscard]] const ArenaVector<Tile>& WinningOf(const TileCounts& counts, HandFacts& facts) {
+                if (!facts.winning.has_value()) {
+                    const Vector<Tile> winning = WinningTiles(counts, _meldCount, _meldTiles);
+                    facts.winning.emplace(winning.begin(), winning.end());
+                }
+                return *facts.winning;
+            }
+
+            [[nodiscard]] const ArenaVector<Tile>& ImprovingOf(const TileCounts& counts, HandFacts& facts) {
+                if (!facts.improving.has_value()) {
                     const FixedVector<Tile, kKindCount> improving = FixedImprovingTiles(counts, _meldCount);
-                    slot.emplace(improving.begin(), improving.end());
+                    facts.improving.emplace(improving.begin(), improving.end());
                 }
-                return *slot;
+                return *facts.improving;
             }
 
             /// The kinds whose discard from `hand` (3n + 2 tiles) leaves the lowest shanten.
-            [[nodiscard]] const Vector<uint8_t>& LowestDiscardsOf(const TileCounts& hand) {
-                Optional<Vector<uint8_t>>& slot = _facts[hand].lowestDiscards;
+            [[nodiscard]] const ArenaVector<uint8_t>& LowestDiscardsOf(const TileCounts& hand) {
+                Optional<ArenaVector<uint8_t>>& slot = _facts[hand].lowestDiscards;
                 if (slot.has_value()) {
                     return *slot;
                 }
                 const ShantenHand held(hand, _meldCount);
-                Vector<uint8_t> lowest;
+                FixedVector<uint8_t, kWinningHandTiles> lowest;
                 int lowestShanten = 0;
                 for (uint8_t discard = 0; discard < kKindCount; ++discard) {
                     if (hand[discard] == 0) {
@@ -191,62 +213,54 @@ namespace BECore::Mahjong {
                         lowest.push_back(discard);
                     }
                 }
-                slot = eastl::move(lowest);
+                slot.emplace(lowest.begin(), lowest.end());
                 return *slot;
             }
 
-            [[nodiscard]] PlayerHand HandOf(const TileCounts& counts) const {
-                PlayerHand hand;
-                hand.melds = _view.own.melds;
-                hand.bonus = _view.own.bonus;
-                hand.callingDeclared = _view.own.callingDeclared;
-                hand.callingAtDiscardCount = _view.own.callingAtDiscardCount;
-                hand.discardCount = _view.own.discardCount;
+            /// Makes `counts` the concealed tiles of `_input`, sorted.
+            void HoldInInput(const TileCounts& counts) {
+                Vector<Tile>& concealed = _input.hand.concealed;
+                concealed.clear();
                 for (uint8_t id = 0; id < kKindCount; ++id) {
                     for (int copy = 0; copy < counts[id]; ++copy) {
-                        hand.concealed.push_back(Tile{id});
+                        concealed.push_back(Tile{id});
                     }
                 }
-                return hand;
-            }
-
-            [[nodiscard]] ScoreInput InputOf(PlayerHand hand) const {
-                ScoreInput input;
-                input.hand = eastl::move(hand);
-                input.seatWind = _view.seatWind;
-                input.roundWind = _view.roundWind;
-                input.rules = _view.rules;
-                input.limit = AssumedLimit(_view.rules);
-                return input;
             }
 
             /// The score of the hand `counts` as it stands (it does not win).
-            [[nodiscard]] int StandingScore(const TileCounts& counts) const {
-                return ScoreSeat(InputOf(HandOf(counts))).score;
+            [[nodiscard]] int StandingScore(const TileCounts& counts) {
+                BE_PROFILE_SCOPE("OwnDraws::StandingScore");
+                HoldInInput(counts);
+                _input.hand.callingDeclared = _view.own.callingDeclared;
+                _input.hand.callingAtDiscardCount = _view.own.callingAtDiscardCount;
+                _input.won = false;
+                // Nothing of the win scored before: a formula of the rules may read the facts of a win in any hand.
+                _input.result = HandResult{};
+                _input.visibleWinningTileCopies = 0;
+                return ScoreSeat(_input).score;
             }
 
             /// The breakdown of the hand `counts` that wins with `tile` (a self-draw, or the discard of another seat), declared with the
             /// discard number `used` of the line.
-            [[nodiscard]] ScoreBreakdown WinScore(const TileCounts& counts, const TileCounts& drawn, int used, Tile tile, WinSource source) const {
+            [[nodiscard]] ScoreBreakdown WinScore(const TileCounts& counts, const TileCounts& drawn, int used, Tile tile, WinSource source) {
+                BE_PROFILE_SCOPE("OwnDraws::WinScore");
                 const uint8_t id = tile.Id();
-                PlayerHand hand = HandOf(counts);
-                hand.AddConcealed(tile);
-                hand.callingDeclared = true;
-                if (!_view.own.callingDeclared) {
-                    hand.callingAtDiscardCount = _view.own.discardCount + used;
-                }
-                ScoreInput input = InputOf(eastl::move(hand));
-                input.won = true;
-                input.result.kind = ResultKind::Win;
-                input.result.winner = _view.seat;
-                input.result.winningTile = tile;
-                input.result.source = source;
+                HoldInInput(counts);
+                _input.hand.AddConcealed(tile);
+                _input.hand.callingDeclared = true;
+                _input.hand.callingAtDiscardCount = _view.own.callingDeclared ? _view.own.callingAtDiscardCount : _view.own.discardCount + used;
+                _input.won = true;
+                _input.result.kind = ResultKind::Win;
+                _input.result.winner = _view.seat;
+                _input.result.winningTile = tile;
+                _input.result.source = source;
                 // The score does not depend on whose discard it is; any other seat will do.
-                input.result.from = source == WinSource::SelfDraw ? _view.seat : NextSeat(_view.seat);
+                _input.result.from = source == WinSource::SelfDraw ? _view.seat : NextSeat(_view.seat);
                 // The copies lying open: the pile and the open melds as the view shows them, and what the line has discarded (the root
                 // hand and the draws of the line, less the hand now).
-                input.visibleWinningTileCopies = _openCopies[id] + _root[id] + drawn[id] - counts[id];
-                return ScoreSeat(input);
+                _input.visibleWinningTileCopies = _openCopies[id] + _root[id] + drawn[id] - counts[id];
+                return ScoreSeat(_input);
             }
 
             /// The unseen winning copies of a hand that waits and the mean score and payoff of a win with one of them, by what the win is
@@ -258,7 +272,7 @@ namespace BECore::Mahjong {
                 int64_t meanPay = 0;
             };
 
-            [[nodiscard]] WinKinds MeanWin(const TileCounts& counts, const Line& line, int used, const Vector<Tile>& winning, WinSource source) const {
+            [[nodiscard]] WinKinds MeanWin(const TileCounts& counts, const Line& line, int used, const ArenaVector<Tile>& winning, WinSource source) {
                 int64_t scoreSum = 0;
                 int64_t paySum = 0;
                 WinKinds kinds;
@@ -274,7 +288,7 @@ namespace BECore::Mahjong {
                         }
                         kinds.copies += unseen;
                         scoreSum += unseen * static_cast<int64_t>(win.score);
-                        paySum += unseen * WinPayoff(win.score, _east, source, _view.rules);
+                        paySum += unseen * WinPayAt(win.score, source);
                     }
                 }
                 kinds.meanScore = kinds.copies > 0 ? RoundedDiv(scoreSum, kinds.copies) : 0;
@@ -287,7 +301,7 @@ namespace BECore::Mahjong {
             /// hand, worth `notWinning`) or a drawn hand. With `discardWins` each round also starts with the three discards of the
             /// others, which win with `DiscardRoundChance(p)` (scored as a win on a discard) before the seat draws; the first
             /// `_extraDraws` draws (a kong's loose tile) come with no discard before them.
-            [[nodiscard]] Value Waiting(const TileCounts& counts, const Line& line, int used, const Vector<Tile>& winning, int64_t notWinning) const {
+            [[nodiscard]] Value Waiting(const TileCounts& counts, const Line& line, int used, const ArenaVector<Tile>& winning, int64_t notWinning) {
                 const WinKinds drawKinds = MeanWin(counts, line, used, winning, WinSource::SelfDraw);
                 const int64_t total = UnseenTotal(line);
                 const auto shareOf = [total](int64_t copies) -> int64_t { return (copies > 0 && total > 0) ? RoundedDiv(copies * kOwnDrawsProbBase, total) : 0; };
@@ -360,7 +374,7 @@ namespace BECore::Mahjong {
                         continue;
                     }
                     --hand[discard];
-                    if (!WinningOf(hand).empty()) {
+                    if (!WinningOf(hand, _facts[hand]).empty()) {
                         const Value value = Evaluate(hand, nowDrawn, used + 1);
                         if (!any || value.Expected() > best.Expected()) {
                             best = value;
@@ -385,16 +399,17 @@ namespace BECore::Mahjong {
                     return found->second;
                 }
 
-                const int64_t notWinning = NotWinningOf(counts);
+                HandFacts& facts = _facts[counts];
+                const int64_t notWinning = NotWinningOf(counts, facts);
                 Value value;
                 // Another seat won between the last draw and this one: the standing hand pays.
                 value.rest = used > 0 ? ProbTimes(_alive[used - 1] - _alive[used], notWinning) : 0;
                 if (used < _draws) {
-                    const Vector<Tile>& winning = WinningOf(counts);
+                    const ArenaVector<Tile>& winning = WinningOf(counts, facts);
                     if (!winning.empty()) {
                         Add(value, Waiting(counts, line, used, winning, notWinning));
                     } else if (used < _depth && UnseenTotal(line) > 0) {
-                        Add(value, Expand(counts, line, used));
+                        Add(value, Expand(counts, line, used, ImprovingOf(counts, facts)));
                     } else {
                         // The search stops here: no win from now on, another seat wins or the hand is drawn.
                         value.rest += ProbTimes(_alive[used] - _alive[_draws], notWinning);
@@ -405,11 +420,11 @@ namespace BECore::Mahjong {
             }
 
             /// The draw after `used` draws of a hand that does not wait: the improving kinds branch, the rest leaves the hand as it is.
-            [[nodiscard]] Value Expand(const TileCounts& counts, const Line& line, int used) {
+            [[nodiscard]] Value Expand(const TileCounts& counts, const Line& line, int used, const ArenaVector<Tile>& improving) {
                 const int64_t total = UnseenTotal(line);
                 Value value;
                 int64_t branched = 0;
-                for (const Tile tile : ImprovingOf(counts)) {
+                for (const Tile tile : improving) {
                     const int unseen = Unseen(line, tile.Id());
                     if (unseen > 0) {
                         const int64_t chance = RoundedDiv(unseen * kOwnDrawsProbBase, total);
@@ -420,6 +435,24 @@ namespace BECore::Mahjong {
                 const int64_t unchanged = eastl::max<int64_t>(0, kOwnDrawsProbBase - branched);
                 Add(value, Scaled(Evaluate(counts, line, used + 1), unchanged));
                 return value;
+            }
+
+            /// A payment by the score it is of.
+            struct ScorePay {
+                int score = 0;
+                int64_t pay = 0;
+            };
+
+            /// The payment of `score` in `kept`, made by `make` the first time.
+            template <class Make>
+            static int64_t KeptPay(Vector<ScorePay>& kept, int score, Make&& make) {
+                for (const ScorePay& entry : kept) {
+                    if (entry.score == score) {
+                        return entry.pay;
+                    }
+                }
+                kept.push_back({score, make()});
+                return kept.back().pay;
             }
 
             const TableView& _view;
@@ -434,11 +467,19 @@ namespace BECore::Mahjong {
             /// The draws the seat has left at the start: the wall's hard limit.
             int _draws = 0;
             Vector<int64_t> _alive;
+            Array<int, kKindCount> _unseen{};
             int _unseenTotal = 0;
             Array<int, kKindCount> _openCopies{};
-            HashMap<StateKey, Value, BytesHash> _memo;
+            /// The hand being scored: the melds, the winds and the rules stay, each score writes the rest.
+            ScoreInput _input;
+            Vector<ScorePay> _notWinningPays;
+            Vector<ScorePay> _drawPays;
+            Vector<ScorePay> _discardPays;
+            /// Before the tables below: what they hold is given back at once when the search ends.
+            ScratchScope _scratch;
+            ArenaHashMap<StateKey, Value, BytesHash> _memo;
             /// A node table: the lists of a hand stay where they are while the search below adds hands.
-            HashMap<TileCounts, HandFacts, BytesHash> _facts;
+            ArenaHashMap<TileCounts, HandFacts, BytesHash> _facts;
         };
 
         DiscardValue MakeDiscardValue(Tile tile, const Value& value) {
@@ -477,6 +518,7 @@ namespace BECore::Mahjong {
             if (model.depth < 1 || !IsOwnDiscardTurn(view)) {
                 return {};
             }
+            BE_PROFILE_SCOPE("OwnDraws::Discards");
             Array<bool, kKindCount> listed{};
             for (const HandAction& action : view.legal) {
                 if (action.kind == ActionKind::Discard && !action.declareCalling && action.tile.IsPlayable()) {
@@ -571,6 +613,7 @@ namespace BECore::Mahjong {
         if (!anyClaim) {
             return {};
         }
+        BE_PROFILE_SCOPE("OwnDraws::Claims");
         struct Ranked {
             ClaimValue claim;
             int order = 0;

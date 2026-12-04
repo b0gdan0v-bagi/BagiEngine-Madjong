@@ -2,6 +2,7 @@
 #include <Mahjong/Game/Tile.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/ShantenReference.h>
 
 /**
  * The hand shape. Pure logic: no engine services. Hands are written in the tile notation of `Tile.h`; waits are written as the
@@ -52,6 +53,37 @@ namespace BECore::Mahjong::Tests {
         }
 
         constexpr const char* kPlainWin = "1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd Rd";
+
+        /// A winning shape by the definition: every split tried, no table.
+        bool IsWinningByDefinition(const TileCounts& counts, int meldCount) {
+            return !Decompose(counts, kSetsInHand - meldCount).empty() || (meldCount == 0 && (IsSevenPairs(counts) || IsThirteenOrphans(counts)));
+        }
+
+        /// The winning tiles of a hand by trying every kind that has a copy left.
+        Vector<Tile> WinningTilesByDefinition(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
+            Vector<Tile> tiles;
+            for (uint8_t id = 0; id < kKindCount; ++id) {
+                TileCounts probe = counts;
+                ++probe[id];
+                if (counts[id] + meldTiles[id] < kCopiesPerTile && IsWinningByDefinition(probe, meldCount)) {
+                    tiles.push_back(Tile{id});
+                }
+            }
+            return tiles;
+        }
+
+        /// Checks the waits of a hand of 3n + 1 tiles and the shape of the hand with each kind added; returns whether it waits.
+        bool ExpectAsByDefinition(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
+            const Vector<Tile> expected = WinningTilesByDefinition(counts, meldCount, meldTiles);
+            EXPECT_EQ(WinningTiles(counts, meldCount, meldTiles), expected);
+            EXPECT_EQ(IsWaiting(counts, meldCount, meldTiles), !expected.empty());
+            for (uint8_t id = 0; id < kKindCount; ++id) {
+                TileCounts probe = counts;
+                ++probe[id];
+                EXPECT_EQ(IsWinningShape(probe, meldCount), IsWinningByDefinition(probe, meldCount)) << "with " << ToString(Tile{id}).data();
+            }
+            return !expected.empty();
+        }
 
     }  // namespace
 
@@ -329,6 +361,62 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_EQ(waits.size(), 1u);
         EXPECT_EQ(waits[0], Tile::Suited(TileSuit::Bamboo, 3));
+    }
+
+    TEST(HandShapeTest, RandomHandsWaitAndWinAsByDefinition) {
+        constexpr int kHands = 4000;
+        HandMaker maker(20261204);
+        MahjongRng rng(7);
+        int waiting = 0;
+        for (int i = 0; i < kHands && !HasFailure(); ++i) {
+            const int meldCount = i % (kSetsInHand + 1);
+            SCOPED_TRACE(testing::Message() << "hand " << i << ", " << meldCount << " melds");
+            TileCounts meldTiles{};
+            const TileCounts counts = maker.Make(kWinningHandTiles - 1 - meldCount * kTilesPerSet);
+            for (int meld = 0; meld < meldCount; ++meld) {
+                const auto id = static_cast<uint8_t>(rng.Below(kKindCount));
+                if (counts[id] + meldTiles[id] + kTilesPerSet <= kCopiesPerTile) {
+                    meldTiles[id] += kTilesPerSet;
+                }
+            }
+            waiting += ExpectAsByDefinition(counts, meldCount, meldTiles) ? 1 : 0;
+        }
+        EXPECT_GT(waiting, kHands / 20) << "too few waiting hands to say anything";
+    }
+
+    TEST(HandShapeTest, PairsAndOrphansWaitAsByDefinition) {
+        constexpr int kHands = 500;
+        MahjongRng rng(11);
+        int waiting = 0;
+        for (int i = 0; i < kHands && !HasFailure(); ++i) {
+            SCOPED_TRACE(testing::Message() << "hand " << i);
+            TileCounts pairs{};
+            // Six pairs of one suit or of the honours, and a single tile of any kind.
+            const bool honours = i % 2 == 0;
+            const int base = honours ? kSuitCount * kRanksPerSuit : static_cast<int>(rng.Below(kSuitCount)) * kRanksPerSuit;
+            const uint32_t kinds = honours ? static_cast<uint32_t>(kKindCount - base) : kRanksPerSuit;
+            for (int placed = 0; placed < kPairsInSevenPairs - 1;) {
+                uint8_t& count = pairs[base + rng.Below(kinds)];
+                placed += count == 0 ? 1 : 0;
+                count = kTilesInPair;
+            }
+            ++pairs[rng.Below(kKindCount)];
+            waiting += ExpectAsByDefinition(pairs, 0, TileCounts{}) ? 1 : 0;
+
+            // The thirteen orphans with one of them replaced by any kind.
+            TileCounts orphans{};
+            Vector<uint8_t> ids;
+            for (uint8_t id = 0; id < kKindCount; ++id) {
+                if (Tile{id}.IsTerminal() || Tile{id}.IsHonour()) {
+                    orphans[id] = 1;
+                    ids.push_back(id);
+                }
+            }
+            --orphans[ids[rng.Below(static_cast<uint32_t>(ids.size()))]];
+            ++orphans[rng.Below(kKindCount)];
+            waiting += ExpectAsByDefinition(orphans, 0, TileCounts{}) ? 1 : 0;
+        }
+        EXPECT_GT(waiting, kHands / 5);
     }
 
 }  // namespace BECore::Mahjong::Tests

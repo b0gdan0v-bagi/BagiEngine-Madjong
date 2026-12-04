@@ -247,6 +247,8 @@ python3 engine/tools/perf/perf.py --trace arena-decision           # the same fo
 | `Arena::ClaimWindow` | one decision on another seat's tile: a claim or a robbed kong |
 | `Computer::TableView` | making the view of a seat (`MakeTableView`) |
 | `Computer::DecideClaim` | the claim choice (`DecideClaim`) |
+| `OwnDraws::Discards`, `OwnDraws::Claims` | the value of the discards of a turn and of the claims of a window from the seat's own draws (levels 7 and 8) |
+| `OwnDraws::StandingScore`, `OwnDraws::WinScore` | one hand scored inside them, as it stands or as a win |
 | `Search::*`, `SearchRun::*` | a search player: the sampled worlds and the rollouts |
 
 Inside a rollout the turn choice has no zone of its own: it is self time of `Search::Rollout`. The times of a traced run carry the
