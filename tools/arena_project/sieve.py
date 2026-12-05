@@ -145,24 +145,29 @@ def number(cell: arena_api.Cell) -> str:
     return f"{cell.mean:+.2f} +- {cell.half:.2f}"
 
 
+def table_rows(sets, entries):
+    """The rows of a table of the best sets, best first: the place, the weights, the cell of the points and the texts of points and wins."""
+    by_weights = dict(zip(sets, entries))
+    for place, weights in enumerate(best(sets, entries, TABLE_ROWS), 1):
+        points = points_of(by_weights[weights])
+        yield place, weights, points, number(points), number(by_weights[weights].paired["wins"])
+
+
 def stage_section(held: arena_api.Range, sets, entries) -> list:
     heading = f"weights: {' '.join(name[1:] for name in WEIGHT_NAMES)}"
     lines = [f"## {held.name}: {len(sets)} sets, {points_of(entries[0]).seeds} seeds from {held.first}, three {held.others} seats", "",
              f"| # | points a hand against level {BASE} | wins % against level {BASE} | {heading} |", "|---|---|---|---|"]
-    by_weights = dict(zip(sets, entries))
-    for place, weights in enumerate(best(sets, entries, TABLE_ROWS), 1):
-        points, wins = points_of(by_weights[weights]), by_weights[weights].paired["wins"]
+    for place, weights, points, points_text, wins_text in table_rows(sets, entries):
         mark = ", significant" if above(points) or below(points) else ""
-        lines.append(f"| {place} | {number(points)}{mark} | {number(wins)} | {weights_text(weights)} |")
+        lines.append(f"| {place} | {points_text}{mark} | {wins_text} | {weights_text(weights)} |")
     return lines
 
 
 def ranking(held: arena_api.Range, sets, entries) -> arena_api.Table:
     """The standing of the stage being played: the sets that have seeds so far."""
     columns = ["#", f"points a hand against level {BASE}", f"wins % against level {BASE}", "seeds", "weights"]  # in the order of `WEIGHT_NAMES`
-    by_weights = dict(zip(sets, entries))
-    rows = [[place, number(points_of(by_weights[weights])), number(by_weights[weights].paired["wins"]), points_of(by_weights[weights]).seeds,
-             weights_text(weights)] for place, weights in enumerate(best(sets, entries, TABLE_ROWS), 1)]
+    rows = [[place, points_text, wins_text, points.seeds, weights_text(weights)]
+            for place, weights, points, points_text, wins_text in table_rows(sets, entries)]
     return arena_api.Table(f"{held.name}: the best of {len(sets)} sets so far, three {held.others} seats", columns, rows)
 
 

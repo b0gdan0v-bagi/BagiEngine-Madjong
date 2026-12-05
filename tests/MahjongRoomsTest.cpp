@@ -647,6 +647,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/last/scores", "[1,2,3]"), 0), "record.data.last.scores"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(deleted), "/account", R"("x")"), 0), "'account'"));
         EXPECT_TRUE(Says(JudgeRoomMessage(R"({"v":1,"type":"error","code":"bad_ticket","message":"bt1.abc.def"})", -1), "holds a ticket"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(R"(["bt1.abc.def"])", -1), "holds a ticket"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(R"({"v":1,"message":"bt1.abc.def"})", -1), "holds a ticket"));
     }
 
     TEST(MahjongRoomsJudgeTest, TheLogCountsTextsAndKeepsTheOffences) {

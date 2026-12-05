@@ -346,10 +346,10 @@ def judge_room_message(text: str, seat: int) -> Offences:
     except ValueError:
         return [*offences, "message: is not a JSON object"]
     if not isinstance(root, dict):
-        return ["message: is not a JSON object"]
+        return [*offences, "message: is not a JSON object"]
     name = root.get("type")
     if not isinstance(name, str):
-        return ["message: has no type"]
+        return [*offences, "message: has no type"]
     if name == "view":
         check_view(root, seat, offences)
     elif name == "lobby":
@@ -487,6 +487,8 @@ def self_check_judge(smoke: Any) -> None:
     check(not judged('{"v":1,"type":"account_deleted"}', -1), "the judge refuses an honest account_deleted")
     cannot_miss("an id in account_deleted", '{"v":1,"type":"account_deleted","account":"x"}', -1, "'account'")
     cannot_miss("a ticket in an error", '{"v":1,"type":"error","code":"bad_ticket","message":"bt1.abc.def"}', -1, "holds a ticket")
+    cannot_miss("a ticket in a text that is no object", '["bt1.abc.def"]', -1, "holds a ticket")
+    cannot_miss("a ticket in an object without a type", '{"v":1,"message":"bt1.abc.def"}', -1, "holds a ticket")
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
