@@ -5,6 +5,9 @@
 
 namespace BECore::Mahjong {
 
+    // The network gives no numbers a choice could be explained by, and the advice is the default level's
+    static_assert(!ProfileOf(kDefaultLevel).classicNet);
+
     namespace {
 
         /// The winning tiles `tiles` with their unseen copies.

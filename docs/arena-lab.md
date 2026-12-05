@@ -75,8 +75,9 @@ preset's name (`classic`, `hong-kong`, ..., `docs/bot-arena.md`, "Rules") or the
 optional: the participant x seed pairs of a portion, when the adapter's own size does not fit.
 
 **A player** is written as the arena's `--focus` takes one (`docs/bot-arena.md`, "Build and run"): `random`, a level `1` .. `8`, a level with
-knobs (`8:planMemory=1`), a level under a profile file (`8@<path>.xml`, "A bot profile in data") or a trained network (`net:<path>`,
-`docs/bot-net.md`). A path is relative to the root of the checkout, holds no comma, and the run copies the file. Each player of a list is a
+knobs (`7:planMemory=1`), a level under a profile file (`7@<path>.xml`, "A bot profile in data") or a trained network (`net:<path>`,
+`docs/bot-net.md`). Level 8 takes knobs or a file only with `classicNet=0` among them. A path is relative to the root of the checkout,
+holds no comma, and the run copies the file. Each player of a list is a
 whole one: a part with knobs only, which `--focus` would put on the player before it, is refused when the run reads the answer.
 
 **A range** is seeds: `first` and `seeds`. `others` is the player on the three other seats. A `judged` range gives a verdict, so its seeds must

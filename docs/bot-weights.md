@@ -541,7 +541,8 @@ slowest, 76762.79 us, is a first-call outlier; level 7's own record says 3.2 ms)
 
 The tuning runs above chose between weight sets on intervals wider than the differences. The task `weights-sieve` of the arena runner
 (`tools/arena_project/tasks/weights-sieve.json`, of the kind `sieve` in `tools/arena_project/sieve.py`; how to run it: `docs/arena-lab.md`)
-spends the hands where they decide.
+spends the hands where they decide. "Level 8" here is level 8 as it plays by its knobs, `8:classicNet=0` (what the kind `sieve`
+hands the arena): under the classic rules level 8 of the game is now the trained network (`docs/bot-net.md`).
 **Everything here was written before the run; its numbers are not in yet.**
 
 | Stage | Sets | Seeds a set | Kept | Three opponents |

@@ -384,7 +384,7 @@ namespace BECore::Mahjong::Arena {
                       "                  oracle-hands, oracle-whole, oracle-defence; knobs the same way: oracle-hands:searchWorlds=8), or a level with a bot\n"
                       "                  profile file over it (normal@config/bots/MahjongBotNormal.xml: knobs and discard orders written as data,\n"
                       "                  docs/bot-arena.md; the path ends the player, knobs go into the file), or net:FILE, a trained network\n"
-                      "                  (docs/bot-net.md). A player with the knob classicNet on is level 8 as it stands: other knobs or a file over it\n"
+                      "                  (docs/bot-net.md). Level 8 has the knob classicNet on and takes it only as it stands: other knobs or a file over it\n"
                       "                  need classicNet=0; default {focusDefault}\n"
                       "  {others}=SPEC   the player on the three other seats; default {othersDefault}\n"
                       "  {rules}=NAME    the rules every hand is played under: a shipped preset ({presets}) or the path of a preset\n"

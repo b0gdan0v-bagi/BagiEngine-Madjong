@@ -1,27 +1,29 @@
 #include <Mahjong/Game/ComputerNetShipped.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/MahjongWireJson.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/HandTestSupport.h>
 #include <tests/HintsTestSupport.h>
+#include <tests/MahjongOnlineTestSupport.h>
 #include <tests/MatchTestSupport.h>
+#include <tests/SessionTestSupport.h>
 
-/// A computer player with `LevelProfile::classicNet`: the shipped network under the classic rules, its other knobs under every other
-/// rules.
+/// Level 8, the one level with `LevelProfile::classicNet`: the shipped network under the classic rules, its other knobs under every
+/// other rules; at a table of one machine and in a room.
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
         constexpr uint32_t kSeed = 4000;
+        constexpr ComputerLevel kEight{8};
+        /// The final scores of whole short classic matches of four level 8 computers: the shipped network plays in whole numbers, so
+        /// they are those of every platform.
+        constexpr Array<uint32_t, 3> kGoldenSeeds = {1, 2, 3};
+        constexpr Array<SeatScores, 3> kGoldenScores = {SeatScores{1820, 2130, 1860, 2190}, SeatScores{1720, 2170, 2110, 2000}, SeatScores{2130, 1410, 2190, 2270}};
         /// Rules under which level 8 decides once and the network is not used.
         constexpr StringView kOtherRules = "no-east-factor";
-
-        constexpr LevelProfile NetProfile() {
-            LevelProfile profile = kLevel8Profile;
-            profile.classicNet = true;
-            return profile;
-        }
 
         MahjongSettings SettingsUnder(const RulePreset& preset) {
             MahjongSettings settings = SettingsOf(0);
@@ -62,14 +64,72 @@ namespace BECore::Mahjong::Tests {
             return views;
         }
 
+        SeatScores FinalScoresOfAShortMatch(uint32_t seed) {
+            Match match;
+            EXPECT_TRUE(match.Start(ShortMatch(), seed).has_value());
+            ComputerTable table(seed, kEight);
+            while (match.GetPhase() == MatchPhase::InHand) {
+                for (int step = 0; match.Hand().GetPhase() != Phase::Finished; ++step) {
+                    if (!table.Step(match.Hand()).has_value() || step >= kHandStepLimit) {
+                        ADD_FAILURE() << "seed " << seed << " step " << step << ": a refused action, or a hand that does not end";
+                        return match.Scores();
+                    }
+                }
+                EXPECT_TRUE(match.EndHand().has_value());
+                table.StartHand();
+            }
+            EXPECT_EQ(match.GetPhase(), MatchPhase::Finished);
+            return match.Scores();
+        }
+
     }  // namespace
+
+    TEST(ComputerNetLevelTest, ASessionAtLevelEightUnderTheClassicRulesAppliesTheNetworksChoices) {
+        const ComputerNet* const net = ShippedNet();
+        ASSERT_NE(net, nullptr);
+        SessionTable table;
+        ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed, kAllComputers, kEight).has_value());
+        for (int hand = 0; hand < 2; ++hand) {
+            for (int step = 0; table.session.GetPhase() == SessionPhase::Playing; ++step) {
+                ASSERT_LT(step, kSessionActionLimit);
+                const HandAction expected = ChooseByNet(MakeTableView(table.match.Hand(), table.session.Actor()), *net);
+                const StepResult applied = table.session.StepComputer();
+                ASSERT_TRUE(applied.has_value()) << "hand " << hand << " step " << step;
+                ASSERT_EQ(*applied, expected) << "hand " << hand << " step " << step;
+            }
+            ASSERT_TRUE(table.session.NextHand().has_value());
+        }
+    }
+
+    TEST(ComputerNetLevelTest, ARoomAtLevelEightUnderTheClassicRulesAnswersWithTheNetworksChoices) {
+        const ComputerNet* const net = ShippedNet();
+        ASSERT_NE(net, nullptr);
+        MahjongSeatedGame game = StartedGame(kSeed, R"({"hands":8,"level":8})");
+        int answers = 0;
+        ASSERT_TRUE(PlayToHandOver(game, [&](const MahjongSeatedGame& seen) {
+            for (int seat = 0; seat < kSeatCount; ++seat) {
+                if (const Optional<String> answer = ComputerActionText(seen, seat)) {
+                    const HandAction expected = ChooseByNet(MakeTableView(seen.GetMatch().Hand(), static_cast<Seat>(seat)), *net);
+                    EXPECT_EQ(*answer, WriteToText([&](JsonWriter& writer) { WriteAction(writer, expected); })) << "seat " << seat << " after " << answers;
+                    ++answers;
+                }
+            }
+        }));
+        EXPECT_GT(answers, 0);
+    }
+
+    TEST(ComputerNetLevelTest, WholeClassicMatchesOfFourLevelEightComputersEndWithTheRecordedScores) {
+        for (size_t index = 0; index < kGoldenSeeds.size(); ++index) {
+            EXPECT_EQ(FinalScoresOfAShortMatch(kGoldenSeeds[index]), kGoldenScores[index]) << "seed " << kGoldenSeeds[index];
+        }
+    }
 
     TEST(ComputerNetLevelTest, UnderTheClassicRulesEveryChoiceOfAWholeHandIsTheNetworks) {
         const ComputerNet* const net = ShippedNet();
         ASSERT_NE(net, nullptr);
         Match match;
         ASSERT_TRUE(match.Start(SettingsOf(0), kSeed).has_value());
-        ComputerTable table(kSeed, NetProfile());
+        ComputerTable table(kSeed, kEight);
         Array<ComputerPlayer, kSeatCount> without{ComputerPlayer(kSeed, kLevel8WithoutNet), ComputerPlayer(kSeed, kLevel8WithoutNet), ComputerPlayer(kSeed, kLevel8WithoutNet),
                                                   ComputerPlayer(kSeed, kLevel8WithoutNet)};
         int others = 0;
@@ -101,7 +161,7 @@ namespace BECore::Mahjong::Tests {
             ++others;
             SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
             EXPECT_TRUE(preset.rules != ClassicRules());
-            EXPECT_EQ(PlayHandUnder(NetProfile(), preset), PlayHandUnder(kLevel8WithoutNet, preset));
+            EXPECT_EQ(PlayHandUnder(ProfileOf(kEight), preset), PlayHandUnder(kLevel8WithoutNet, preset));
         }
         EXPECT_GT(others, 0);
     }
@@ -111,9 +171,9 @@ namespace BECore::Mahjong::Tests {
         const Vector<TableView> other = ViewsOfHand(PresetNamed(kOtherRules));
         ASSERT_FALSE(classic.empty());
         ASSERT_FALSE(other.empty());
-        LevelProfile remembering = NetProfile();
+        LevelProfile remembering = kLevel8Profile;
         remembering.planMemory = true;
-        for (const LevelProfile& profile : {NetProfile(), remembering}) {
+        for (const LevelProfile& profile : {ProfileOf(kEight), remembering}) {
             ComputerPlayer asked(kSeed, profile);
             for (const TableView& view : classic) {
                 (void)asked.Choose(view);
@@ -137,9 +197,9 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerNetLevelTest, AClassicViewBeginsNoSearch) {
-        LevelProfile searching = NetProfile();
+        LevelProfile searching = kLevel8Profile;
         searching.searchWorlds = 1;
-        LevelProfile planSearching = NetProfile();
+        LevelProfile planSearching = kLevel8Profile;
         planSearching.planSearchWorlds = 1;
         int searches = 0;
         int planSearches = 0;
@@ -166,9 +226,9 @@ namespace BECore::Mahjong::Tests {
         const HandModel model = SwappedOthersModel(false);
         const HandModel swapped = SwappedOthersModel(true);
         ASSERT_FALSE(model.GetHand(kSeat1) == swapped.GetHand(kSeat1));
-        const Optional<HandAction> chosen = ComputerPlayer(kSeed, NetProfile()).Decide(model, kSeat0);
+        const Optional<HandAction> chosen = ComputerPlayer(kSeed, ProfileOf(kEight)).Decide(model, kSeat0);
         ASSERT_TRUE(chosen.has_value());
-        EXPECT_EQ(ComputerPlayer(kSeed, NetProfile()).Decide(swapped, kSeat0), chosen);
+        EXPECT_EQ(ComputerPlayer(kSeed, ProfileOf(kEight)).Decide(swapped, kSeat0), chosen);
     }
 
 }  // namespace BECore::Mahjong::Tests

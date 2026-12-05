@@ -297,7 +297,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(profile.ownDrawsDeclareDepth, 0) << ToStd(LevelText(level));
             EXPECT_FALSE(profile.readDanger) << ToStd(LevelText(level)) << ": the danger tie-break is off in every level (until the arena says otherwise)";
             EXPECT_FALSE(profile.planMemory) << ToStd(LevelText(level)) << ": the memory of the deal is off in every level (until the owner chooses one)";
-            EXPECT_FALSE(profile.classicNet) << ToStd(LevelText(level)) << ": no level plays the network";
+            EXPECT_EQ(profile.classicNet, LevelNumber(level) == 8) << ToStd(LevelText(level)) << ": the network is level 8's alone";
             EXPECT_TRUE(profile.waitsReachMinimum) << ToStd(LevelText(level)) << ": a wait counts the tiles the rules accept in every level (inert where no minimum is asked)";
             if (LevelNumber(level) == LevelNumber(ComputerLevel::Normal)) {
                 EXPECT_EQ(&profile, &kNormalProfile);
@@ -306,7 +306,7 @@ namespace BECore::Mahjong::Tests {
             } else if (LevelNumber(level) == 7) {
                 EXPECT_EQ(&profile, &kLevel7Profile) << "level 7 is the chooser with the self-play weights";
             } else if (LevelNumber(level) == 8) {
-                EXPECT_EQ(&profile, &kLevel8Profile) << "level 8 is level 7 that decides once";
+                EXPECT_EQ(&profile, &kLevel8Profile) << "level 8 is the network under the classic rules, level 7 that decides once under every other";
             } else if (weaker != nullptr) {
                 // Every knob of a level below Normal gives way no more than the level under it
                 EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));
@@ -336,13 +336,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(unweighted, kLevel6Profile);
     }
 
-    TEST(ComputerLevelTest, Level8IsLevel7WithTheTwoDecideKnobsAndTheQuestionThatHoldsThemBackOnly) {
+    TEST(ComputerLevelTest, Level8IsLevel7WithTheClassicNetworkTheTwoDecideKnobsAndTheQuestionThatHoldsThemBackOnly) {
         LevelProfile undecided = kLevel8Profile;
         undecided.planDecideGap = 0;
         undecided.planDecideFrom = 0;
         undecided.planDecideUnlessLifted = false;
         undecided.classicNet = false;
         EXPECT_EQ(undecided, kLevel7Profile);
+        EXPECT_TRUE(kLevel8Profile.classicNet);
         EXPECT_GT(kLevel8Profile.planDecideGap, 0);
         EXPECT_GT(kLevel8Profile.planDecideFrom, 0);
         EXPECT_TRUE(kLevel8Profile.planDecideUnlessLifted);

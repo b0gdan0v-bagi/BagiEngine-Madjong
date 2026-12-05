@@ -1,11 +1,13 @@
 # The trained network
 
 The entry `mahjong-bot-neural-net`: a small neural network trained on the owner's graphics card, first to repeat the choices of level 8, then by
-playing. It is an arena player (`net:FILE`) and an experiment: no level, hint or control command reaches it.
+playing. The network that came out is level 8 of the game under the classic rules ("Level 8 in the game"); any network file is also an
+arena player (`net:FILE`).
 
 ## The rule (written before any judged hand)
 
-The teacher and the ruler is **level 8**, the strongest level (owner, 2026-12-04). The player that is judged is the file the last round of the
+The teacher and the ruler is **level 8** as it played then, the strongest level (owner, 2026-12-04): level 7 that decides once, which the
+arena now names `8:classicNet=0`; **where this page speaks of training, judging or timing against level 8, it is that player.** The player that is judged is the file the last round of the
 training wrote, never the best of the checks on the way. Each range is played once:
 
 | Range | First seed | Seeds | The three others |
@@ -15,7 +17,7 @@ training wrote, never the best of the checks on the way. Each range is played on
 | normal | 920 000 000 | 50 000 | Normal |
 | random | 930 000 000 | 50 000 | random |
 
-- **Stronger than level 8:** the paired points a hand against level 8 (`--focus=8,net:FILE`) are above 0 and significant on *decision* and on
+- **Stronger than level 8:** the paired points a hand against level 8 (`--focus=8:classicNet=0,net:FILE`) are above 0 and significant on *decision* and on
   *confirmation*, and not significantly below 0 on *normal* and on *random*.
 - **As strong:** not that, and not significantly below 0 on any of the four.
 - **Weaker:** the rest.
@@ -56,8 +58,8 @@ cmake --build --preset windows-clang-release --target BagiMahjongNet BagiMahjong
 B=build/windows-clang-release/bin
 N=path/to/final.bin                                    # the judged 16-bit file, kept outside the repository
 $B/BagiMahjongNet --player=net:$N --pack --out=build/net/final-packed.bin
-$B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8 --first=940000000 --seeds=200000 --jobs=12 --json
-$B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8 --first=950000000 --seeds=200000 --jobs=12 --json
+$B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8:classicNet=0 --first=940000000 --seeds=200000 --jobs=12 --json
+$B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8:classicNet=0 --first=950000000 --seeds=200000 --jobs=12 --json
 ```
 
 ### The verdict (2026-12-05): 8 bits keep the strength
@@ -77,7 +79,7 @@ each on 12 threads at a low priority.
 | Part | Where |
 |------|-------|
 | the input and the network | `src/Mahjong/Game/ComputerNet*` (compiled into the game and the room server) |
-| the knob that gives a computer player the network | `LevelProfile::classicNet`, off in every level |
+| the knob that gives a computer player the network | `LevelProfile::classicNet`, on in level 8 ("Level 8 in the game") |
 | the network the programs carry | `data/level8-classic.bin`, `tools/embed_file.py`, `src/Mahjong/Game/ComputerNetShipped*` |
 | the rows, the program `BagiMahjongNet`, the arena player | `src/Mahjong/Arena/ArenaNet*`, `ArenaPlayer` (tools library only) |
 | the training | `tools/net/` (Python, PyTorch with CUDA); nothing of it is needed to build or play the game |
@@ -119,6 +121,26 @@ not parse are one error in the log and no network.
 It was trained under the classic rules on single hands. Under other rules it plays legally and means nothing, so a player with the knob
 `classicNet` plays it under the classic rules only (`ComputerPlayer`; a decision is the profiler zone `ComputerNet::Decide`).
 
+## Level 8 in the game
+
+The owner's decision of 2026-12-05: **under the classic rules level 8 is the shipped network.** `kLevel8Profile` has the knob
+`LevelProfile::classicNet`, so the table of one machine, an online room, the arena and every tool that names level 8 play it. No other
+level does, and no hint, coach or review: their advice is the default level's, which keeps the knob off (`ComputerExplain.h`).
+
+- **When:** the rules of the view equal `ClassicRules()`, the whole rule set. Every shipped preset but `classic` differs in a rule,
+  `classic-flowers` too, and there level 8 is level 7 that decides once (`docs/bot-search.md`, "Level 8"). A change of the classic
+  preset itself keeps the network on rules it was not trained on: judge it again then.
+- **Flowers over the classic:** the tile set alone (`MahjongSettings::flowers`, as the control `reset` can turn it on) leaves the rules
+  the classic's, so the network plays there, with tiles its training never saw: legally, and nothing was measured.
+- **What it reads** is the `TableView` alone: it draws nothing from the seat's rng and remembers nothing of the hand, so a match resumed
+  under the classic goes on with the level 8 it began with, and a seat of a room that turns computer in the middle of a hand too.
+- **A broken file** (`ShippedNet()` null) leaves level 8 its knobs under the classic too, with one error in the log.
+- **Profiler zones:** `ComputerNet::LoadShipped` is the one parse of the run, at the first decision that asks; `ComputerNet::Decide`
+  is one decision.
+
+The tools that mean the teacher or the old ruler say `8:classicNet=0`: the default player of `BagiMahjongNet`, `tools/net/` and the
+kind `sieve` of the arena runner.
+
 ## How to run
 
 ```bash
@@ -141,19 +163,19 @@ The arena plays the result as `net:build/net/play/net.bin`; `BagiMahjongNet --pa
 
 ## Step 1: level 8 as the teacher
 
-Level 8 sits on all four seats, its choices of 14.2 million decisions (1.2 million hands) are learned in 8 rounds over them. On hands it never saw the
+Level 8 (`8:classicNet=0`) sits on all four seats, its choices of 14.2 million decisions (1.2 million hands) are learned in 8 rounds over them. On hands it never saw the
 network picks level 8's action in 90.1 % of the decisions (88.1 % on its own turn, 97.9 % in a claim window). Level 8 draws lots between equal
 discards and remembers one decision of the hand, so 100 % cannot be reached.
 
 ## Step 2: learning by playing
 
-A round is 80 000 hands of the network against three level 8 on the CPU, with the network drawing its actions by their chances; then the GPU makes
+A round is 80 000 hands of the network against three `8:classicNet=0` on the CPU, with the network drawing its actions by their chances; then the GPU makes
 the actions more likely that brought more points than a second network expected (PPO; the points of the hand are the reward). Entropy term 0.003, clip
 0.2, the first three rounds teach only the second network.
 
 ## Numbers so far (explored seeds 4000 .., no verdict)
 
-Points a hand against three level 8, 20 000 seeds, 80 000 hands; level 8 itself is 0 there:
+Points a hand against three `8:classicNet=0`, 20 000 seeds, 80 000 hands; that player itself is 0 there:
 
 | Player | Points a hand |
 |--------|---------------|
@@ -187,5 +209,5 @@ the four judged ranges after it took 13 min. The training before round 32 was th
 ## Open
 
 - The network as the player of the rollouts of the search (`docs/bot-search.md`): not tried.
-- No player of the game uses the shipped network yet. The owner's decision of 2026-12-05: the network becomes level 8 under the classic rules, in
-  the form "Eight bits" chose.
+- The steps of the scale were set below the level 8 that plays by knobs; under the classic rules the last step is now another player
+  (the entry `mahjong-bot-levels-elo`).

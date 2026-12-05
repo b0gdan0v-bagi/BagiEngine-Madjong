@@ -76,13 +76,11 @@ namespace BECore::Mahjong::Arena {
 
         /// Why the player of `spec` is refused for keeping the network, if it is: it has to be level 8 as it stands.
         Optional<String> RefusalOfNetKnob(StringView spec, const LevelProfile& profile) {
-            LevelProfile shipped = kLevel8Profile;
-            shipped.classicNet = true;
-            if (!profile.classicNet || profile == shipped) {
+            if (!profile.classicNet || profile == kLevel8Profile) {
                 return std::nullopt;
             }
-            return Format("\"{}\": a player with classicNet on is the network under the classic rules, where nothing else of its profile is read, so it has to be level 8 as it "
-                          "stands; a player of other knobs sets classicNet=0 (as 8:classicNet=0)",
+            return Format("\"{}\": a player with classicNet on (level 8 has it) is the network under the classic rules, where nothing else of its profile is read, so it has to be "
+                          "level 8 as it stands; a player of other knobs sets classicNet=0 (as 8:classicNet=0)",
                           spec);
         }
 

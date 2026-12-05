@@ -58,7 +58,9 @@ With S the seconds of the command and r the time of the native program over that
 
 The seeds are those of one focus player, level 8 against Normal; another player or other rules have another r. On a busy PC S grows far more than the table says: at 73 to 100 % load of other builds the command took 100 to 270 s (approximate), so there take a run of 15 minutes and more as one that pays.
 
-The figures are of the owner's Windows PC (24 hardware threads), `windows-clang-release`, below-normal priority, December 2026.
+The figures are of the owner's Windows PC (24 hardware threads), `windows-clang-release`, below-normal priority, December 2026. The
+"level 8" of this section is the player `8:classicNet=0` under the classic rules, measured before level 8 took the trained network
+there (`docs/bot-net.md`); the network's player was not measured here.
 
 **The command** (`--focus=7,8 --others=normal`, 12 jobs, 2000 seeds of check, ccache off, a PC that is nearly idle). `BagiMahjongArena` was already built in the folder: a fresh folder builds the engine in Release first, which is not counted here.
 

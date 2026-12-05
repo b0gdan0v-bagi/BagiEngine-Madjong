@@ -1,6 +1,6 @@
 # BagiEngine-Madjong
 
-Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..8) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop, and a Debug web page through a bridge on the same machine). The tile art is drawn by a script of this repository.
+Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..8; the strongest is a small neural network under the classic rules, `docs/bot-net.md`) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop, and a Debug web page through a bridge on the same machine). The tile art is drawn by a script of this repository.
 
 ## Principles
 

@@ -9,7 +9,8 @@ view but is tuned for none of the presets, and its measured constants are the cl
 does to a table that Normal plays, not how people who adapt to it would play.
 The sixth preset, `hong-kong` (fan, a table of its own, a minimum), changes the scoring itself, so it is measured on its own page,
 `docs/rules-hong-kong.md` ("The computer players under the preset"); here it is only in part four of "Levels 6 and 7 read the rules"
-and in the two sections of level 8.
+and in the two sections of level 8. Those two were measured before 2026-12-05: their level 8 is the player `8:classicNet=0`, since
+level 8 now plays the trained network under the classic rules (`docs/bot-net.md`, "Level 8 in the game").
 
 | Preset | What differs from the classic | Hash measured |
 |--------|-------------------------------|---------------|
@@ -788,20 +789,22 @@ more hands and still lose points; the loss is the gap's, and the late turn-on al
 not. It reads the score table only: no preset name and no new number. Why not "is a minimum asked": a minimum that both hands meet
 changes nothing about the hand a refusal falls back to (the classic under a minimum of 20 is such a table), and one that neither meets
 leaves the line without a lift. `LevelProfile::planDecideUnlessLifted` is on in level 8: where the answer is yes neither decide
-knob is read, so level 8 is level 7 there, and `8:planDecideUnlessLifted=0` is level 8 as it was before. Of the shipped presets only
+knob is read, so level 8 is level 7 there, and `8:classicNet=0,planDecideUnlessLifted=0` is level 8 as it was before. Of the shipped presets only
 `hong-kong` answers yes (`tests/RuleQuestionsTest.cpp`).
 
 ### The judgment: the runs and the rule of the verdict, fixed before any of them
 
 ```bash
 # J. the judgment, each fresh range played once
-A --rules=hong-kong --focus=7,8,8:planDecideUnlessLifted=0 --others=normal --first=71000000 --seeds=20000 --jobs=0
-A --rules=hong-kong --focus=7,8,8:planDecideUnlessLifted=0 --others=normal --first=72000000 --seeds=20000 --jobs=0
+A --rules=hong-kong --focus=7,8,8:classicNet=0,planDecideUnlessLifted=0 --others=normal --first=71000000 --seeds=20000 --jobs=0
+A --rules=hong-kong --focus=7,8,8:classicNet=0,planDecideUnlessLifted=0 --others=normal --first=72000000 --seeds=20000 --jobs=0
 # U. nothing moves elsewhere (exploration range, decides nothing about strength)
-A --matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers --focus=8:planDecideUnlessLifted=0,8 --others=normal --first=4000 --seeds=5000 --jobs=0 --json
+A --matrix=classic,no-one-suit,no-east-factor,no-calling,classic-flowers --focus=8:classicNet=0,planDecideUnlessLifted=0,8:classicNet=0 --others=normal --first=4000 --seeds=5000 --jobs=0 --json
 # R. the second table where the line lifts, reported only
-A --rules=tests/arena_rules/one-suit-lifts.xml --focus=7,8,8:planDecideUnlessLifted=0 --others=normal --first=71000000 --seeds=20000 --jobs=0
+A --rules=tests/arena_rules/one-suit-lifts.xml --focus=7,8,8:classicNet=0,planDecideUnlessLifted=0 --others=normal --first=71000000 --seeds=20000 --jobs=0
 ```
+
+The commands are written as the arena takes them now; the text and the tables below name the players as they were typed then.
 
 The criterion is points a hand; wins % is reported. J: on **each** range the paired row of `8` against `7` is not negative with an
 interval that excludes 0, and with neither knob read it has to be exactly `+0.00 +- 0.00` in points and wins (else a defect of the

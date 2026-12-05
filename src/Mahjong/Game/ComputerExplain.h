@@ -104,6 +104,9 @@ namespace BECore::Mahjong {
      * `RateClaims`, `WaitingDiscards`), so the numbers are the chooser's and there is no second rule: a new rule of the chooser has to be
      * reflected in `TurnStep` / `ClaimStep` and here. Dispatches on `view.phase` as `ComputerPlayer::Choose` does; nullopt when
      * `view.legal` is empty or the phase is `Finished`. Sees only the view, so it cannot peek.
+     *
+     * **It never explains the network:** `LevelProfile::classicNet` is not looked at, so for a profile with it on this is not what the
+     * player chooses under the classic rules; the default level has to keep the knob off.
      */
     [[nodiscard]] Optional<Explanation> ExplainAdvice(const TableView& view, const LevelProfile& profile = ProfileOf(kDefaultLevel));
 

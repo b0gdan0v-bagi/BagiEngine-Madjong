@@ -24,6 +24,9 @@ Section "Levels" has the measurements; the top of the scale is the owner's decis
 with the self-play weights"). **Since `mahjong-bot-level-8`** level 8 is level 7 that decides once per hand whether to play its
 plan, +1.3 points a hand above it on the classic ("Level 8: level 7 that decides once"); under rules where the one-suit line lifts a
 hand to the minimum (`hong-kong`), where deciding once lost, it does not decide and is level 7. The scale ends at 8.
+**Since 2026-12-05** level 8 is that player outside the classic rules only: under them it is the trained network (`docs/bot-net.md`,
+"Level 8 in the game"). **A measurement made before then that names level 8 means the player `8:classicNet=0`**, and a command of
+this page that types `8` under the classic rules plays that player only when it is typed so.
 
 ## The design
 
@@ -458,8 +461,9 @@ The weights tuned by self-play (`docs/bot-weights.md`) were judged by this rule 
 
 **Level 6 since 2026-12-01** is the chooser of the one-suit plan by the hand, judged by points a hand on two fresh ranges
 ("Whole-hand plans: the study", "The chooser by the hand"); level 7 is it with the self-play weights ("Level 7: level 6 with the
-self-play weights"); level 8, the top of the scale, is level 7 that decides once ("Level 8: level 7 that decides once"). The
-tables of this section are the scale as it was then, levels 9 and 10 included.
+self-play weights"); level 8, the top of the scale, is the trained network under the classic rules (`docs/bot-net.md`, "Level 8 in
+the game") and level 7 that decides once under every other ("Level 8: level 7 that decides once"). The tables of this section are
+the scale as it was then, levels 9 and 10 included.
 
 ### Levels 1..5 against three Normal seats (step 1: the scale today)
 
@@ -2048,6 +2052,10 @@ cell the fresh ranges judged, a neighbour was not).
 
 ### Level 8: level 7 that decides once (`mahjong-bot-level-8`)
 
+**Since 2026-12-05** `kLevel8Profile` also has `classicNet` on: under the classic rules the trained network plays level 8
+(`docs/bot-net.md`, "Level 8 in the game"), and what this section describes is level 8 under every other rules. Everything measured
+and typed here as `8` is the player `8:classicNet=0`.
+
 **The profile.** `kLevel8Profile` is `kLevel7Profile`, its gate `planWorthMin` included, with `planDecideGap = 2` and `planDecideFrom = 3`,
 the cell D3 of "Decide once (stage 3)", and with `planDecideUnlessLifted` ("Where it does not decide", below). Level 8 plays it;
 levels 1..7 did not move. An arena player is new for every hand and is first asked before its first discard,
@@ -2058,7 +2066,7 @@ refusals lose there, `planDecideGap = 2` alone -1.32 +- 0.06 and `planDecideFrom
 (seeds 4000 .. 63999), because the hands they refuse do better with the plan than without it. So the seat asks the rules whether the
 one-suit line is what lifts the typical hand to the minimum (`OneSuitPayoffs::LineLiftsToWin`), and where it is, reads neither knob and
 plays level 7. On two fresh ranges, 71 000 000 .. 71 019 999 and 72 000 000 .. 72 019 999, level 8 against level 7 under `hong-kong` is
-exactly `+0.00 +- 0.00` in points and wins, where the level 8 of before (`8:planDecideUnlessLifted=0`) is -1.51 +- 0.11 and -1.74 +- 0.12;
+exactly `+0.00 +- 0.00` in points and wins, where the level 8 of before (`8:classicNet=0,planDecideUnlessLifted=0`) is -1.51 +- 0.11 and -1.74 +- 0.12;
 under the other shipped presets nothing moved. The commands, the tables and the rule fixed before them: `docs/rule-effects.md`, "Level 8
 below level 7 under `hong-kong`".
 

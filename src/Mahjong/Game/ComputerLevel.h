@@ -8,9 +8,10 @@ namespace BECore::Mahjong {
 
     /// How well a computer seat plays: a whole number from `kMinLevel` (the weakest) to `kMaxLevel` (the strongest). The players are
     /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default), the chooser of the one-suit plan by the hand (6, `kLevel6Profile`), that
-    /// chooser with the self-play weights (7, `kLevel7Profile`) and that player deciding once per hand whether to play its plan,
-    /// except under rules where the one-suit line lifts a hand to the minimum (8, `kLevel8Profile`); 2..4 lie between Easy and
-    /// Normal (`docs/bot-search.md`, "Levels"). A number outside the scale is a defect; `LevelOf` is the checked way in.
+    /// chooser with the self-play weights (7, `kLevel7Profile`) and the strongest one (8, `kLevel8Profile`): the shipped network under
+    /// the classic rules, and under every other rules level 7 deciding once per hand whether to play its plan, except where the
+    /// one-suit line lifts a hand to the minimum. 2..4 lie between Easy and Normal (`docs/bot-search.md`, "Levels"). A number outside
+    /// the scale is a defect; `LevelOf` is the checked way in.
     inline constexpr uint8_t kEasyLevelNumber = 1;
     inline constexpr uint8_t kNormalLevelNumber = 5;
 
@@ -432,7 +433,7 @@ namespace BECore::Mahjong {
         /// over `ShippedNet`, `ComputerNetShipped.h`), **read before every other knob**: no other one is looked at, nothing is drawn
         /// from the rng, and neither the memory of the deal, the decision about the plan nor the evidence of a search is touched.
         /// Under every other rules, and when the shipped bytes do not parse, the play is the profile with it off, rng stream
-        /// included. Off in every level (`docs/bot-net.md`).
+        /// included. On in level 8 alone (`docs/bot-net.md`, "Level 8 in the game").
         bool classicNet = false;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
@@ -490,15 +491,18 @@ namespace BECore::Mahjong {
         return profile;
     }();
 
-    /// Level 8: level 7 that decides once per hand, at the first decision at which the plan would turn on, whether the hand plays it,
-    /// and refuses a plan that is far behind the whole hand or turns on late (`PlanDecision`, `ComputerPlans.h`). Under rules where
-    /// the one-suit line lifts a hand to the minimum it does not decide and is level 7 (`planDecideUnlessLifted`). A player made in
-    /// the middle of a hand plays as level 7 to its end (`docs/bot-search.md`, "Level 8: level 7 that decides once").
+    /// Level 8: under the classic rules the shipped network (`classicNet`, `docs/bot-net.md`, "Level 8 in the game"), which reads
+    /// nothing else of this profile. Under every other rules level 7 that decides once per hand, at the first decision at which the
+    /// plan would turn on, whether the hand plays it, and refuses a plan that is far behind the whole hand or turns on late
+    /// (`PlanDecision`, `ComputerPlans.h`). Under rules where the one-suit line lifts a hand to the minimum it does not decide and is
+    /// level 7 (`planDecideUnlessLifted`). A player made in the middle of a hand it would have decided about plays as level 7 to its
+    /// end (`docs/bot-search.md`, "Level 8: level 7 that decides once").
     inline constexpr LevelProfile kLevel8Profile = [] {
         LevelProfile profile = kLevel7Profile;
         profile.planDecideGap = kLevel8PlanDecideGap;
         profile.planDecideFrom = kLevel8PlanDecideFrom;
         profile.planDecideUnlessLifted = true;
+        profile.classicNet = true;
         return profile;
     }();
 

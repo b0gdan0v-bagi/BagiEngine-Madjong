@@ -147,11 +147,10 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, APlayerThatKeepsTheNetworkIsLevelEightAsItStandsOrIsRefused) {
-        LevelProfile shipped = kLevel8Profile;
-        shipped.classicNet = true;
-        EXPECT_EQ(PlayerOfSpec("8:classicNet=1").profile, shipped);
+        EXPECT_EQ(PlayerOfSpec("8").profile, kLevel8Profile);
+        EXPECT_EQ(PlayerOfSpec("8:classicNet=1").profile, kLevel8Profile);
         EXPECT_EQ(PlayerOfSpec("8:classicNet=0").profile, kLevel8WithoutNet);
-        for (const char* spec : {"7:classicNet=1", "normal:classicNet=1", "8:classicNet=1,planMemory=1", "8:classicNet=1,planDecideFrom=0", "oracle-defence:classicNet=1"}) {
+        for (const char* spec : {"7:classicNet=1", "normal:classicNet=1", "8:planMemory=1", "8:classicNet=1,planDecideFrom=0", "oracle-defence:classicNet=1"}) {
             const String error = ErrorOf(spec);
             EXPECT_TRUE(Contains(error, spec)) << error;
             EXPECT_TRUE(Contains(error, "classicNet=0")) << error;
