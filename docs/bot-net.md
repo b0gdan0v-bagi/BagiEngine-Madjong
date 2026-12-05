@@ -251,6 +251,27 @@ the four judged ranges after it took 13 min. The training before round 32 was th
 - **The rules stay on the processor.** Hands as CUDA kernels would mean the rules written twice, and the engine is branches, which a graphics card is
   bad at.
 
+## Self-play (2026-12-05, research, no verdict)
+
+The entry `mahjong-bot-net-self-play`: the judged network went on for rounds 501 to 600 against three copies of itself (`--others
+net:<out>/net.bin`, the network as it stands after the last round), with the arguments of the night, 12 threads, 2 h. Explored seeds 4000 ..,
+20 000 seeds, 80 000 hands each:
+
+| | Hands nobody wins | Declared % | Won hand | Lost hand | Gives a win % |
+|---|---|---|---|---|---|
+| four level 8 | 0.53 % | 52.9 | 50.7 | -77.0 | 18.7 |
+| four networks, round 500 | 1.03 % | 50.1 | 53.2 | -80.7 | 19.1 |
+| four networks, round 600 | 0.76 % | 50.5 | 52.0 | -79.3 | 19.3 |
+
+- **Nothing was gained:** the checks against three level 8 stayed between +2.8 and +4.4 (round 500: +3.6), and round 500 against three
+  of round 600 is -0.3 +- 1.3.
+- **Nothing was lost either:** the known failure of pure self-play, forgetting how to beat a player unlike itself, did not show in 100
+  rounds.
+- The style moved a little back towards level 8 (fewer hands nobody wins, smaller won hands). The points of the rounds rose from -3.6 to
+  about -2.5: the drawing player loses to its own best choices, and less so as the entropy fell from 0.361 to 0.350.
+
+Self-play at this rate is no shortcut; the schedule of the rate and a mix of opponents are the next tries.
+
 ## Open
 
 - The time of a decision and of the load on a phone: not measured ("The time of a decision").
