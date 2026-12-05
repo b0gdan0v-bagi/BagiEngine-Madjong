@@ -16,7 +16,7 @@
 
 ## The rating
 
-`Rating` (the formula), `ComputerRatings`, `RatingRecord` (the one reader and writer of an account's record) and `RatingRule` (the engine's record rule over them; the contract: `engine/.claude/rules/rooms-records.md`). What counts and why: `docs/online-rating.md`. The rule runs on the storage's thread, so it reads constants only and loads nothing there (a rule preset by its code, never its file). `MahjongSeatedGame::WriteMatchResult` gives it `RatingMatchResult`, which goes to no client: no view carries a rating, which reaches a client in the engine's own messages.
+`Rating` (the formula), `ComputerRatings`, `RatingRecord` (the one reader and writer of an account's record) and `RatingRule` (the engine's record rule over them; the contract: `engine/.claude/rules/rooms-records.md`). What counts and why: `docs/online-rating.md`. The rule runs on the storage's thread, so it reads constants only and loads nothing there (a rule preset by its code, never its file). `MahjongSeatedGame::WriteMatchResult` gives it `RatingMatchResult`, which goes to no client: no view carries a rating, which reaches a client in the engine's own messages. `PointRating` is the formula by points; the room does not use it yet (`docs/rating-by-points.md`).
 
 ## The client model
 
