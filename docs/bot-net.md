@@ -23,7 +23,19 @@ training wrote, never the best of the checks on the way. Each range is played on
 The wins % is reported and decides nothing: the match is scored by points. The seeds from 600 000 000 (the rows of step 1) and from 700 000 000
 (the rounds of step 2) are trained on; the checks while training play the explored seeds from 4000.
 
-**No judged range is played yet.** The training of step 2 was stopped after 31 of its 100 rounds (owner, 2026-12-04: it is work for a night).
+## The verdict (2026-12-05): stronger than level 8
+
+`final.bin` of round 500 of step 2, each range played once. The paired points a hand against level 8, with the half of the 95 % interval:
+
+| Range | Hands of each | Points a hand | Significant | Wins %, paired |
+|-------|---------------|---------------|-------------|----------------|
+| decision | 400 000 | +4.42 +- 0.60 | yes | -1.8 |
+| confirmation | 400 000 | +3.69 +- 0.60 | yes | -1.9 |
+| normal | 200 000 | +2.90 +- 0.90 | yes | -1.7 |
+| random | 200 000 | +17.5 +- 1.7 | yes | -5.1 |
+
+The network wins less often than level 8 and wins bigger hands: 55.3 points a won hand against 50.9 on *decision*, and it gives a win 1.5 %
+of the hands more often. The match is scored by points, so the rule decides: **stronger than level 8.**
 
 ## What there is
 
@@ -92,6 +104,16 @@ Points a hand against three level 8, 20 000 seeds, 80 000 hands; level 8 itself 
 | step 2, round 10 | +0.3 +- 1.0 |
 | step 2, round 20 | +2.6 +- 1.1 |
 | step 2, round 30 | +2.8 +- 1.1 |
+| step 2, round 100 | +5.4 +- 1.3 |
+| step 2, round 200 | +5.5 +- 1.3 |
+| step 2, round 300 | +4.5 +- 1.3 |
+| step 2, round 400 | +4.0 +- 1.3 |
+| step 2, round 500 (the judged file) | +3.6 +- 1.3 |
+
+The checks peaked near round 200 and fell slowly after; the length was fixed before the run, so round 500 is judged.
+
+**The night of 2026-12-05:** rounds 32 to 500 on all 24 threads with the card, 6 h 14 min (about 48 s a round with a check every 10th), no stop;
+the four judged ranges after it took 13 min. The training before round 32 was the run of 2026-12-04.
 
 ## Where the time goes (RTX 3070, i7-13700K)
 
@@ -105,7 +127,6 @@ Points a hand against three level 8, 20 000 seeds, 80 000 hands; level 8 itself 
 
 ## Open
 
-- The night run of step 2 and then the judged ranges, once.
 - The network as the player of the rollouts of the search (`docs/bot-search.md`): not tried.
 - The trained files are not in the repository: no player of the game uses one yet. Which level takes a network that passes the rule, if any, is the
   owner's decision.
