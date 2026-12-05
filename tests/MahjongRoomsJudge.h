@@ -36,7 +36,9 @@ namespace BECore::Mahjong::Tests {
         using KeySet = Set<String>;
 
         constexpr int kJudgedSeatCount = 4;
-        constexpr int kJudgedRecordFormat = 1;
+        constexpr int kJudgedRecordFormat = 2;
+        /// A server keeps a record of the format before it until the account's next rated match; it has no `matchHalves`
+        constexpr int kJudgedRetiredRecordFormat = 1;
         /// What every ticket starts with
         constexpr StringView kJudgedTicketPrefix = "bt1.";
 
@@ -316,11 +318,19 @@ namespace BECore::Mahjong::Tests {
 
         inline void CheckRecordData(JsonView data, Offences& offences) {
             const String where = "record.data";
-            if (!CheckKeys(data, where, {"format", "last", "matches", "rating"}, {}, offences)) {
+            if (!CheckKeys(data, where, {"format", "last", "matches", "rating"}, {"matchHalves"}, offences)) {
                 return;
             }
-            if (Member(data, "format").AsInt64() != kJudgedRecordFormat) {
+            const Optional<int64_t> format = Member(data, "format").AsInt64();
+            if (format != kJudgedRecordFormat && format != kJudgedRetiredRecordFormat) {
                 Offend(offences, "record.data.format", "is not the format of the record");
+            }
+            const bool hasHalves = data.Find("matchHalves").has_value();
+            if (hasHalves != (format == kJudgedRecordFormat)) {
+                Offend(offences, "record.data.matchHalves", "is there or missing against the format");
+            }
+            if (hasHalves) {
+                CheckNumber(data, "matchHalves", where, offences);
             }
             CheckNumber(data, "matches", where, offences);
             CheckNumber(data, "rating", where, offences);

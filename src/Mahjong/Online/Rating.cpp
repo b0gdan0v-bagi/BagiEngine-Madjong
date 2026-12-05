@@ -53,7 +53,7 @@ namespace BECore::Mahjong {
             if (!result.rated) {
                 continue;
             }
-            const int k = seat.ratedMatches < kNewAccountMatches ? kNewAccountK : kSettledAccountK;
+            const int k = seat.matchHalves < 2 * kNewAccountMatches ? kNewAccountK : kSettledAccountK;
             result.step = k * surplus / kPairsOfSeat;
             // `lround` takes a half away from zero, so a gain and a loss of the same size round alike
             result.rating = std::clamp(seat.rating + static_cast<int>(std::lround(result.step)), kMinRating, kMaxRating);

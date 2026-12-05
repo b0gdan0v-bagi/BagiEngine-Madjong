@@ -250,6 +250,19 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(again.page.requests, 1);
     }
 
+    TEST_F(MahjongOnlineRatingTest, ARetiredRecordIsNoRatedMatchYetOfTheClientAndTheRoomStillShowsItsNumber) {
+        StoreHubRecord(_world, kTestAccount, RetiredHubRecord());
+        SignedPlayer& ann = AddPlayer(kTestAccount);
+        ASSERT_NO_FATAL_FAILURE(HostRoom(ann));
+
+        ASSERT_TRUE(RunUntil([&] { return ann.Client().Lobby().seats[0].rating.has_value(); }));
+        Settle();
+
+        EXPECT_EQ(ann.Client().Lobby().seats[0].rating, Optional<int>(1900));
+        EXPECT_FALSE(ann.Client().OwnRecord().has_value());
+        EXPECT_FALSE(ann.Client().MatchRating().has_value());
+    }
+
     TEST_F(MahjongOnlineRatingTest, TheRatingOfAMatchReachesItsPlayersAndAReturnAfterIt) {
         SignedPlayer& ann = AddPlayer(kTestAccount);
         ASSERT_NO_FATAL_FAILURE(HostRoom(ann));
@@ -349,6 +362,19 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ann.Reaches(OnlineRatingState::Rated));
         EXPECT_TRUE(ann.query.Record() == later);
         EXPECT_EQ(ann.page.requests, 2);
+        ExpectJudgedClean(world.Judge());
+    }
+
+    TEST(MahjongOnlineRatingQueryTest, ARetiredRecordIsNoRatedMatchYet) {
+        MahjongHubWorld world;
+        world.KeepRecords();
+        StoreHubRecord(world, kTestAccount, RetiredHubRecord());
+        Asker ann(world, kTestAccount);
+
+        ann.query.Start(kUrl);
+
+        ASSERT_TRUE(ann.Reaches(OnlineRatingState::NoMatches));
+        EXPECT_TRUE(ann.query.Record() == RatingRecord{});
         ExpectJudgedClean(world.Judge());
     }
 

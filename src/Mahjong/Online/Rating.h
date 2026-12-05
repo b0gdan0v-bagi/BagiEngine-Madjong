@@ -42,8 +42,8 @@ namespace BECore::Mahjong {
         bool moves = false;
         /// The rating before the match
         int rating = kStartRating;
-        /// The rated matches the account had before this one
-        int ratedMatches = 0;
+        /// The rated matches the account had before this one, counted in halves of a full match (`MatchHalvesOf`)
+        int matchHalves = 0;
         RatingStanding standing;
     };
 

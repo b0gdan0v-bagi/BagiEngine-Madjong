@@ -1,7 +1,9 @@
 #include <Mahjong/Online/ComputerRatings.h>
 #include <Mahjong/Online/OnlineWire.h>
+#include <Mahjong/Online/PointRating.h>
 #include <Mahjong/Online/RatingRecord.h>
 #include <Mahjong/Online/RatingRule.h>
+#include <cmath>
 #include <gtest/gtest.h>
 #include <tests/MahjongOnlineTestSupport.h>
 
@@ -16,6 +18,8 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kLevelThreeOptions = R"({"hands":8,"level":3})";
         constexpr const char* kNextHand = R"({"type":"next_hand"})";
         constexpr const char* kUnreadable = R"({"format":2,"rating":1900})";
+        /// A record of the format before the rating by points, whole
+        constexpr const char* kRetired = R"({"format":1,"last":{"change":-8,"scores":[3000,2200,1800,-1000]},"matches":30,"rating":1900})";
         constexpr const char* kMatchId = "0123456789abcdef0123456789abcdef";
         constexpr SeatScores kPlaces = {3000, 2200, 1800, 1000};
         constexpr Array<bool, kSeatCount> kNobody{};
@@ -76,6 +80,9 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(seated.number, before.number);
         }
 
+        /// The match as the formula reads it, for the match of `Decided`
+        constexpr PointRatingMatch kRoomMatch{kShortMatchHands, kClassicRatingUnit};
+
         RatingSeat AccountSeat(int points, bool deserted = false) {
             return RatingSeat{true, true, kStartRating, 0, {deserted, points}};
         }
@@ -131,11 +138,11 @@ namespace BECore::Mahjong::Tests {
     // ----- the record -----
 
     TEST(MahjongRatingRecordTest, ARecordIsThisTextAndReadsBack) {
-        const RatingRecord record{1524, 3, -8, {3000, 2200, 1800, -1000}};
+        const RatingRecord record{1524, 3, -8, {3000, 2200, 1800, -1000}, 5};
 
         const SeatedRecord seated = MakeSeatedRecord(record);
 
-        EXPECT_EQ(seated.data, R"({"format":1,"last":{"change":-8,"scores":[3000,2200,1800,-1000]},"matches":3,"rating":1524})");
+        EXPECT_EQ(seated.data, R"({"format":2,"last":{"change":-8,"scores":[3000,2200,1800,-1000]},"matchHalves":5,"matches":3,"rating":1524})");
         EXPECT_EQ(seated.number, Optional<int64_t>(1524));
         const Optional<RatingRecord> read = ReadRatingRecord(seated.data);
         ASSERT_TRUE(read.has_value());
@@ -148,20 +155,41 @@ namespace BECore::Mahjong::Tests {
             "{",
             "[]",
             "{}",
+            R"({"format":3,"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":2,"matches":1,"rating":1500})",
+            R"({"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":2,"matches":1,"rating":1500})",
             R"({"format":2,"last":{"change":0,"scores":[0,0,0,0]},"matches":1,"rating":1500})",
-            R"({"last":{"change":0,"scores":[0,0,0,0]},"matches":1,"rating":1500})",
-            R"({"format":1,"matches":1,"rating":1500})",
-            R"({"format":1,"last":{"change":0,"scores":[0,0,0]},"matches":1,"rating":1500})",
-            R"({"format":1,"last":{"change":0,"scores":[0,0,0,"0"]},"matches":1,"rating":1500})",
-            R"({"format":1,"last":{"change":0,"scores":[0,0,0,3000000000]},"matches":1,"rating":1500})",
-            R"({"format":1,"last":{"change":100000,"scores":[0,0,0,0]},"matches":1,"rating":1500})",
-            R"({"format":1,"last":{"change":0,"scores":[0,0,0,0]},"matches":-1,"rating":1500})",
-            R"({"format":1,"last":{"change":0,"scores":[0,0,0,0]},"matches":1,"rating":99})",
-            R"({"format":1,"last":{"change":0,"scores":[0,0,0,0]},"matches":1,"rating":10000})",
-            R"({"format":1,"last":{"change":0,"scores":[0,0,0,0]},"matches":1,"rating":1500.5})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":-1,"matches":1,"rating":1500})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":2000000001,"matches":1,"rating":1500})",
+            R"({"format":2,"matchHalves":2,"matches":1,"rating":1500})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0]},"matchHalves":2,"matches":1,"rating":1500})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,"0"]},"matchHalves":2,"matches":1,"rating":1500})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,3000000000]},"matchHalves":2,"matches":1,"rating":1500})",
+            R"({"format":2,"last":{"change":100000,"scores":[0,0,0,0]},"matchHalves":2,"matches":1,"rating":1500})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":2,"matches":-1,"rating":1500})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":2,"matches":1,"rating":99})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":2,"matches":1,"rating":10000})",
+            R"({"format":2,"last":{"change":0,"scores":[0,0,0,0]},"matchHalves":2,"matches":1,"rating":1500.5})",
+            kRetired,
         };
         for (const char* text : kRefused) {
             EXPECT_FALSE(ReadRatingRecord(text).has_value()) << text;
+        }
+    }
+
+    TEST(MahjongRatingRecordTest, OnlyAWholeRecordOfTheFormerFormatIsRetired) {
+        EXPECT_TRUE(IsRetiredRatingRecord(kRetired));
+        EXPECT_FALSE(IsRetiredRatingRecord(MakeSeatedRecord(RatingRecord{}).data));
+        constexpr const char* kNotRetired[] = {
+            "",
+            "{",
+            "{}",
+            kUnreadable,
+            R"({"format":1,"matches":1,"rating":1500})",
+            R"({"format":1,"last":{"change":0,"scores":[0,0,0,0]},"matches":1,"rating":99})",
+            R"({"format":3,"last":{"change":0,"scores":[0,0,0,0]},"matches":1,"rating":1500})",
+        };
+        for (const char* text : kNotRetired) {
+            EXPECT_FALSE(IsRetiredRatingRecord(text)) << text;
         }
     }
 
@@ -186,13 +214,36 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Computer(), Computer(), Computer()), records));
 
-        const RatingChanges expected = RateMatch({AccountSeat(3000), ComputerSeat(2200), ComputerSeat(1800), ComputerSeat(1000)});
+        const RatingChanges expected = RateMatchByPoints({AccountSeat(3000), ComputerSeat(2200), ComputerSeat(1800), ComputerSeat(1000)}, kRoomMatch);
         const RatingRecord record = RecordOf(records[0]);
-        EXPECT_TRUE(record == (RatingRecord{expected[0].rating, 1, expected[0].change, kPlaces}));
+        EXPECT_TRUE(record == (RatingRecord{expected[0].rating, 1, expected[0].change, kPlaces, MatchHalvesOf(kShortMatchHands)}));
         EXPECT_GT(record.lastChange, 0);
         for (int seat = 1; seat < kSeatCount; ++seat) {
             ExpectUntouched(records[static_cast<size_t>(seat)]);
         }
+    }
+
+    TEST(MahjongRatingRuleTest, AccountsAreRatedByTheirPointsAndAShortMatchCountsAHalf) {
+        Records records;
+
+        ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Person('b'), Person('c'), Person('d')), records));
+
+        // Over 8 hands at 8 points a hand to a level: the pairs of the first show 938, 1406 and 2344 (the last held to 1500), k 0.10, half
+        const Array<int, kSeatCount> changes = {64, 16, -16, -64};
+        for (size_t seat = 0; seat < records.size(); ++seat) {
+            EXPECT_TRUE(RecordOf(records[seat]) == (RatingRecord{1500 + changes[seat], 1, changes[seat], kPlaces, 1})) << "seat " << seat;
+        }
+    }
+
+    TEST(MahjongRatingRuleTest, AFullMatchCountsTwoHalves) {
+        Records records;
+        RatingMatchResult result = Decided();
+        result.hands = kFullMatchHands;
+
+        ASSERT_TRUE(Rate(MatchOf(result, Person('a'), Person('b'), Computer(), Computer()), records));
+
+        EXPECT_EQ(RecordOf(records[0]).matchHalves, 2);
+        EXPECT_EQ(RecordOf(records[1]).matchHalves, 2);
     }
 
     TEST(MahjongRatingRuleTest, AGuestIsInNoPairAndGetsNoRecord) {
@@ -200,25 +251,49 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Guest(), Person('b'), Guest(SeatedSeatEnd::Left)), records));
 
-        EXPECT_EQ(RecordOf(records[0]).rating, 1508);
-        EXPECT_EQ(RecordOf(records[2]).rating, 1492);
+        EXPECT_EQ(RecordOf(records[0]).rating, 1523);
+        EXPECT_EQ(RecordOf(records[2]).rating, 1477);
         ExpectUntouched(records[1]);
         ExpectUntouched(records[3]);
     }
 
     TEST(MahjongRatingRuleTest, ARecordIsCountedOnFromWhatItHolds) {
         Records records;
-        records[0] = MakeSeatedRecord(RatingRecord{1600, kNewAccountMatches, 12, {}});
+        records[0] = MakeSeatedRecord(RatingRecord{1600, 2 * kNewAccountMatches, 12, {}, 4 * kNewAccountMatches});
 
         ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Person('b'), Guest(), Guest()), records));
 
         RatingSeat settled = AccountSeat(3000);
         settled.rating = 1600;
-        settled.ratedMatches = kNewAccountMatches;
+        settled.matchHalves = 4 * kNewAccountMatches;
         RatingSeat guest;
-        const RatingChanges expected = RateMatch({settled, AccountSeat(2200), guest, guest});
-        EXPECT_TRUE(RecordOf(records[0]) == (RatingRecord{expected[0].rating, kNewAccountMatches + 1, expected[0].change, kPlaces}));
-        EXPECT_TRUE(RecordOf(records[1]) == (RatingRecord{expected[1].rating, 1, expected[1].change, kPlaces}));
+        const RatingChanges expected = RateMatchByPoints({settled, AccountSeat(2200), guest, guest}, kRoomMatch);
+        EXPECT_TRUE(RecordOf(records[0]) == (RatingRecord{expected[0].rating, 2 * kNewAccountMatches + 1, expected[0].change, kPlaces, 4 * kNewAccountMatches + 1}));
+        EXPECT_TRUE(RecordOf(records[1]) == (RatingRecord{expected[1].rating, 1, expected[1].change, kPlaces, 1}));
+        // k 0.02 for the settled one: 0.02 * 0.5 * (937.5 - 100) / 3
+        EXPECT_EQ(expected[0].change, 3);
+    }
+
+    TEST(MahjongRatingRuleTest, ARetiredRecordIsNeverPlayedAndIsWrittenOver) {
+        Records records;
+        records[0] = SeatedRecord{kRetired, 1900};
+        Records fresh;
+
+        ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Person('b'), Person('c'), Person('d')), records));
+        ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Person('b'), Person('c'), Person('d')), fresh));
+
+        EXPECT_EQ(records[0].data, fresh[0].data);
+        EXPECT_EQ(records[0].number, fresh[0].number);
+        EXPECT_EQ(RecordOf(records[0]).matches, 1);
+    }
+
+    TEST(MahjongRatingRuleTest, ARetiredRecordOfASeatWithNoCountedPairStaysAsItCame) {
+        Records records;
+        records[0] = SeatedRecord{kRetired, 1900};
+
+        ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Guest(), Guest(), Guest()), records));
+
+        ExpectUntouched(records[0], SeatedRecord{kRetired, 1900});
     }
 
     TEST(MahjongRatingRuleTest, ARecordThatCannotBeReadIsLeftByteForByteAndIsNotCounted) {
@@ -236,7 +311,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongRatingRuleTest, ASeatWithNoCountedPairKeepsItsRecordAsItCame) {
         Records records;
-        records[0] = MakeSeatedRecord(RatingRecord{1600, 4, 12, {1, 2, 3, 4}});
+        records[0] = MakeSeatedRecord(RatingRecord{1600, 4, 12, {1, 2, 3, 4}, 8});
         const SeatedRecord before = records[0];
 
         ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Guest(), Guest(), Guest()), records));
@@ -253,9 +328,9 @@ namespace BECore::Mahjong::Tests {
 
             ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a', end), Person('b'), Person('c'), Person('d')), records));
 
-            EXPECT_EQ(RecordOf(records[0]).lastChange, 24);
-            EXPECT_EQ(RecordOf(records[1]).lastChange, 8);
-            EXPECT_EQ(RecordOf(records[3]).lastChange, -24);
+            EXPECT_EQ(RecordOf(records[0]).lastChange, 64);
+            EXPECT_EQ(RecordOf(records[1]).lastChange, 16);
+            EXPECT_EQ(RecordOf(records[3]).lastChange, -64);
         }
     }
 
@@ -267,10 +342,11 @@ namespace BECore::Mahjong::Tests {
 
             ASSERT_TRUE(Rate(MatchOf(result, Person('a', end), Person('b'), Computer(), Computer()), records));
 
-            const RatingChanges expected = RateMatch({AccountSeat(3000, true), AccountSeat(2200), ComputerSeat(1800), ComputerSeat(1000)});
+            const RatingChanges expected = RateMatchByPoints({AccountSeat(3000, true), AccountSeat(2200), ComputerSeat(1800), ComputerSeat(1000)}, kRoomMatch);
             EXPECT_EQ(RecordOf(records[0]).lastChange, expected[0].change);
             EXPECT_EQ(RecordOf(records[1]).lastChange, expected[1].change);
-            EXPECT_LT(RecordOf(records[0]).lastChange, 0);
+            // Three pairs of the loss, k 0.10, half a match
+            EXPECT_EQ(RecordOf(records[0]).lastChange, -50);
         }
     }
 
@@ -281,8 +357,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(Rate(MatchOf(result, Person('a'), Person('b'), Person('c'), Person('d')), records));
 
-        EXPECT_EQ(RecordOf(records[0]).lastChange, 24);
-        EXPECT_EQ(RecordOf(records[3]).lastChange, -24);
+        EXPECT_EQ(RecordOf(records[0]).lastChange, 64);
+        EXPECT_EQ(RecordOf(records[3]).lastChange, -64);
     }
 
     TEST(MahjongRatingRuleTest, WhoLeftAMatchThatWasNotDecidedIsBelowTheComputersToo) {
@@ -293,12 +369,24 @@ namespace BECore::Mahjong::Tests {
 
             ASSERT_TRUE(Rate(MatchOf(result, Person('a', end), Person('b', SeatedSeatEnd::Left), Computer(), Computer()), records));
 
-            const RatingChanges expected = RateMatch({AccountSeat(3000, true), AccountSeat(2200, true), ComputerSeat(1800), ComputerSeat(1000)});
+            const RatingChanges expected = RateMatchByPoints({AccountSeat(3000, true), AccountSeat(2200, true), ComputerSeat(1800), ComputerSeat(1000)}, kRoomMatch);
             EXPECT_EQ(RecordOf(records[0]).lastChange, expected[0].change);
             EXPECT_EQ(RecordOf(records[1]).lastChange, expected[1].change);
-            EXPECT_EQ(expected[0].change, expected[1].change);
-            EXPECT_LT(expected[0].change, 0);
+            EXPECT_EQ(expected[0].change, -50);
+            EXPECT_EQ(expected[1].change, -50);
         }
+    }
+
+    TEST(MahjongRatingRuleTest, TwoDesertersAtOneTableLoseTheFullLossAgainstEachOther) {
+        RatingMatchResult result = Decided({1500, 1400, 1000, 900});
+        result.decided = false;
+        Records records;
+
+        ASSERT_TRUE(Rate(MatchOf(result, Person('a', SeatedSeatEnd::Left), Person('b', SeatedSeatEnd::Left), Guest(), Guest()), records));
+
+        // One counted pair of three: 0.10 * 0.5 * -1000 / 3
+        EXPECT_EQ(RecordOf(records[0]).lastChange, -17);
+        EXPECT_EQ(RecordOf(records[1]).lastChange, -17);
     }
 
     TEST(MahjongRatingRuleTest, WhoIsAtTheTableOfAMatchThatWasNotDecidedIsNotCounted) {
@@ -310,7 +398,7 @@ namespace BECore::Mahjong::Tests {
 
         ExpectUntouched(records[0]);
         RatingSeat absent;
-        const RatingChanges expected = RateMatch({absent, AccountSeat(2200, true), ComputerSeat(1800), absent});
+        const RatingChanges expected = RateMatchByPoints({absent, AccountSeat(2200, true), ComputerSeat(1800), absent}, kRoomMatch);
         EXPECT_EQ(RecordOf(records[1]).lastChange, expected[1].change);
     }
 
@@ -331,9 +419,11 @@ namespace BECore::Mahjong::Tests {
             wrong.level = level;
             results.push_back(TextOf(wrong));
         }
-        RatingMatchResult shorter = Decided();
-        shorter.hands = 4;
-        results.push_back(TextOf(shorter));
+        for (const int hands : {4, 12, 20}) {
+            RatingMatchResult otherLength = Decided();
+            otherLength.hands = hands;
+            results.push_back(TextOf(otherLength));
+        }
         results.push_back(R"({"computerPlayed":[false,false,false],"decided":true,"hands":8,"level":3,"rules":"classic","scores":[1,2,3,4]})");
         results.push_back(R"({"computerPlayed":[0,0,0,0],"decided":true,"hands":8,"level":3,"rules":"classic","scores":[1,2,3,4]})");
         results.push_back(R"({"computerPlayed":[false,false,false,false],"hands":8,"level":3,"rules":"classic","scores":[1,2,3,4]})");

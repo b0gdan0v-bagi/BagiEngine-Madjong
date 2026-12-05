@@ -48,7 +48,8 @@ CLASSIC_RULES = "classic"
 VARIANT_RULES = "no-calling"
 VARIANT_RULES_CODE = 5  # its code on the wire (Online/OnlineWire.h)
 SEAT_COUNT = 4
-RECORD_FORMAT = 1  # of the record of a rating (Online/RatingRecord.h)
+RECORD_FORMAT = 2  # of the record of a rating (Online/RatingRecord.h)
+RETIRED_RECORD_FORMAT = 1  # what a server keeps until the account's next rated match: no matchHalves
 TICKET_PREFIX = "bt1."
 # The accounts of the rated scenario, which the judge looks for in every text
 TEST_ACCOUNTS = ("00112233445566778899aabbccddeeff", "a1b2c3d4e5f60718293a4b5c6d7e8f90")
@@ -287,10 +288,13 @@ def check_lobby_seat(seat: Any, offences: Offences) -> None:
 
 def check_record_data(data: Any, offences: Offences) -> None:
     where = "record.data"
-    if not check_keys(data, where, {"format", "last", "matches", "rating"}, set(), offences):
+    if not check_keys(data, where, {"format", "last", "matches", "rating"}, {"matchHalves"}, offences):
         return
-    if not is_int(data["format"]) or data["format"] != RECORD_FORMAT:
+    if not is_int(data["format"]) or data["format"] not in (RECORD_FORMAT, RETIRED_RECORD_FORMAT):
         offend(offences, "record.data.format", "is not the format of the record")
+    if ("matchHalves" in data) != (data["format"] == RECORD_FORMAT):
+        offend(offences, "record.data.matchHalves", "is there or missing against the format")
+    check_number(data, "matchHalves", where, offences)
     check_number(data, "matches", where, offences)
     check_number(data, "rating", where, offences)
     last = data["last"]
@@ -475,12 +479,16 @@ def self_check_judge(smoke: Any) -> None:
     check(not judged(rated, 0), f"the judge refuses an honest lobby of a rated seat: {judged(rated, 0)}")
     cannot_miss("a number that is text", mutated(rated, lambda m: m["seats"][0].update(number="1524")), 0, "lobby.seats[].number")
     cannot_miss("a computer with a number", mutated(rated, lambda m: m["seats"][0].update(kind="computer")), 0, "no human")
-    record = {"v": 1, "type": "record", "game": GAME, "number": 1508, "data": {"format": RECORD_FORMAT, "last": {"change": 8, "scores": [2000] * SEAT_COUNT}, "matches": 1, "rating": 1508}}
+    record = {"v": 1, "type": "record", "game": GAME, "number": 1508, "data": {"format": RECORD_FORMAT, "last": {"change": 8, "scores": [2000] * SEAT_COUNT}, "matchHalves": 1, "matches": 1, "rating": 1508}}
     check(not judged(record, 0), f"the judge refuses an honest record: {judged(record, 0)}")
     check(not judged('{"v":1,"type":"record","game":"mahjong"}', -1), "the judge refuses an honest record of nothing")
     cannot_miss("another key in a record", mutated(record, lambda m: m["data"].update(history=[])), 0, "'history'")
     cannot_miss("a name in the last match", mutated(record, lambda m: m["data"]["last"].update(names=[])), 0, "'names'")
-    cannot_miss("a record of another format", mutated(record, lambda m: m["data"].update(format=2)), 0, "record.data.format")
+    retired = mutated(record, lambda m: (m["data"].update(format=RETIRED_RECORD_FORMAT), m["data"].pop("matchHalves")))
+    check(not judged(retired, 0), f"the judge refuses an honest record of the retired format: {judged(retired, 0)}")
+    cannot_miss("a record of another format", mutated(record, lambda m: m["data"].update(format=3)), 0, "record.data.format")
+    cannot_miss("a record of the new format without its halves", mutated(record, lambda m: m["data"].pop("matchHalves")), 0, "record.data.matchHalves")
+    cannot_miss("a retired record with halves", mutated(record, lambda m: m["data"].update(format=RETIRED_RECORD_FORMAT)), 0, "record.data.matchHalves")
     cannot_miss("a number that is not the rating", mutated(record, lambda m: m.update(number=1500)), 0, "record.number")
     cannot_miss("a number without data", mutated(record, lambda m: m.pop("data")), 0, "without the other")
     cannot_miss("scores of three", mutated(record, lambda m: m["data"]["last"].update(scores=[1, 2, 3])), 0, "record.data.last.scores")

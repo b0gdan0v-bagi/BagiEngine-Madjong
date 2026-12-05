@@ -83,7 +83,8 @@ namespace BECore::Mahjong {
         if (StringView(message.game) != kSeatedGameName) {
             return;
         }
-        if (message.record.data.empty()) {
+        // A retired record is an account with no rated match by the rating of today
+        if (message.record.data.empty() || IsRetiredRatingRecord(message.record.data)) {
             Finish(OnlineRatingState::NoMatches);
             return;
         }

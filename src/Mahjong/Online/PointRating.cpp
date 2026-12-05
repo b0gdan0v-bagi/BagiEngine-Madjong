@@ -31,11 +31,10 @@ namespace BECore::Mahjong {
     }
 
     double PairCorrection(const RatingSeat& seat, const RatingSeat& other, const PointRatingMatch& match, const PointRatingTuning& tuning) {
-        if (seat.standing.deserted) {
-            return -tuning.maxCorrection;
-        }
         const double expected = static_cast<double>(seat.rating) - static_cast<double>(other.rating);
-        return std::clamp(SeenDifference(seat.standing.points, other.standing.points, match) - expected, -tuning.maxCorrection, tuning.maxCorrection);
+        const double stayed = std::clamp(SeenDifference(seat.standing.points, other.standing.points, match) - expected, -tuning.maxCorrection, tuning.maxCorrection);
+        // With a cap wider than the loss a plain `-deserterLoss` would be better than finishing for a seat that lost by more
+        return seat.standing.deserted ? std::min(-tuning.deserterLoss, stayed) : stayed;
     }
 
     RatingChanges RateMatchByPoints(const RatingSeats& seats, const PointRatingMatch& match, const PointRatingTuning& tuning) {
@@ -59,7 +58,7 @@ namespace BECore::Mahjong {
             if (!result.rated) {
                 continue;
             }
-            const double k = seat.ratedMatches < tuning.newAccountMatches ? tuning.newAccountK : tuning.settledK;
+            const double k = seat.matchHalves < tuning.newAccountMatches * kHalvesPerFullMatch ? tuning.newAccountK : tuning.settledK;
             result.step = k * weight * corrections / kPairsOfSeat;
             // `lround` takes a half away from zero, so a gain and a loss of the same size round alike
             result.rating = std::clamp(seat.rating + static_cast<int>(std::lround(result.step)), kMinRating, kMaxRating);

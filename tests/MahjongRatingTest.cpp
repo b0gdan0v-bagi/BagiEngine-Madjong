@@ -99,9 +99,9 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongRatingTest, AnAccountMovesSlowerAfterItsFirstRatedMatches) {
         RatingSeats seats = {Account(kStartRating, 3000), Computer(kStartRating, 1000), Guest(0), Guest(0)};
 
-        seats[0].ratedMatches = kNewAccountMatches - 1;
+        seats[0].matchHalves = 2 * kNewAccountMatches - 1;
         EXPECT_EQ(RateMatch(seats)[0].change, 8);
-        seats[0].ratedMatches = kNewAccountMatches;
+        seats[0].matchHalves = 2 * kNewAccountMatches;
         EXPECT_EQ(RateMatch(seats)[0].change, 4);
     }
 
@@ -124,7 +124,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongRatingTest, AWinOverFarWeakerComputersIsWorthNothing) {
         RatingSeats seats = {Account(2500, 3000), Computer(kStartRating, 1000), Computer(kStartRating, 1000), Computer(kStartRating, 1000)};
-        seats[0].ratedMatches = kNewAccountMatches;
+        seats[0].matchHalves = 2 * kNewAccountMatches;
 
         const RatingChange change = RateMatch(seats)[0];
         EXPECT_TRUE(change.rated);

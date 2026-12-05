@@ -197,7 +197,7 @@ namespace BECore::Mahjong::Tests {
         /// The unrounded step of a settled account in slot 0 rated `rating`, the mean over the matches of the pool
         Tools::MeanInterval StepAt(const Samples& pool, RatingSeats chairs, int rating, const PointRatingMatch& match, const PointRatingTuning& tuning) {
             chairs[kOwn].rating = rating;
-            chairs[kOwn].ratedMatches = tuning.newAccountMatches;
+            chairs[kOwn].matchHalves = tuning.newAccountMatches * kHalvesPerFullMatch;
             return OverSeeds(pool, [&](const Sample& sample) { return RateMatchByPoints(Seated(chairs, sample), match, tuning)[kOwn].step; });
         }
 
@@ -265,7 +265,7 @@ namespace BECore::Mahjong::Tests {
                 for (size_t slot = 0; slot < chairs.size(); ++slot) {
                     if (changes[slot].rated) {
                         chairs[slot].rating = changes[slot].rating;
-                        ++chairs[slot].ratedMatches;
+                        chairs[slot].matchHalves += MatchHalvesOf(match.hands);
                     }
                     after[slot] = chairs[slot].rating;
                 }
