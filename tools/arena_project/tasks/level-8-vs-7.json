@@ -1,10 +1,10 @@
 {
   "$schema": "../task.schema.json",
-  "title": "Level 8 against level 7",
-  "description": "An example of a comparison: the two levels on the explored seeds, three Normal seats. No verdict, so nothing is reserved.",
+  "title": "Level 8 without its network against level 7",
+  "description": "An example of a comparison: what deciding once adds to level 7, on the explored seeds, three Normal seats. No verdict, so nothing is reserved.",
   "kind": "compare",
   "rules": "classic",
-  "players": ["7", "8"],
+  "players": ["7", "8:classicNet=0"],
   "ranges": [
     {"name": "explored", "first": 4000, "seeds": 1000, "judged": false, "others": "normal"}
   ]

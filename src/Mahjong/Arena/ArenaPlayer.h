@@ -21,7 +21,7 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// One row of `kProfileKnobs` per knob: every field of `LevelProfile` but `rating`.
-    inline constexpr size_t kProfileFieldCount = 42;
+    inline constexpr size_t kProfileFieldCount = 43;
 
     inline constexpr Array<ProfileKnob, kProfileFieldCount> kProfileKnobs{{
         {"skipAcceptancePercent", &LevelProfile::skipAcceptancePercent, nullptr, kPercentBase},
@@ -66,6 +66,7 @@ namespace BECore::Mahjong::Arena {
         {"planDecideFrom", &LevelProfile::planDecideFrom, nullptr, kPlanFromDiscardMax},
         {"planDecideUnlessLifted", nullptr, &LevelProfile::planDecideUnlessLifted, 1},
         {"planWorthMin", &LevelProfile::planWorthMin, nullptr, kPlanWorthMinMax},
+        {"classicNet", nullptr, &LevelProfile::classicNet, 1},
     }};
 
     /// The knobs already set, by their index in `kProfileKnobs`.
@@ -98,7 +99,8 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// The grammar is `ArenaUsage()` and `docs/bot-arena.md`. A bad spec is an error text that names the part that is wrong; nothing
-    /// is thrown.
+    /// is thrown. A player with `LevelProfile::classicNet` on has to be level 8 as it stands: under the classic rules nothing else of
+    /// its profile would be read, so a run would not measure what its spec says.
     [[nodiscard]] std::expected<ArenaPlayer, String> ParseArenaPlayer(StringView spec);
 
     [[nodiscard]] inline const String& PlayerName(const ArenaPlayer& player) noexcept {

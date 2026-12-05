@@ -8,17 +8,25 @@
 #include <tests/SessionTestSupport.h>
 
 /// Level 8 where the answer of its one decision per hand is lost (a match resumed in the middle of a hand), and where it is not yet
-/// given (a seat first asked before its first discard).
+/// given (a seat first asked before its first discard), where the network of the classic rules is not used.
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
         constexpr ComputerLevel kSeven{7};
         constexpr ComputerLevel kEight{8};
+        /// Rules under which level 8 decides once and the network of the classic rules is not used.
+        constexpr StringView kDecidingRules = "no-east-factor";
+
+        MahjongSettings DecidingSettings() {
+            MahjongSettings settings;
+            ApplyPreset(settings, PresetNamed(kDecidingRules));
+            return settings;
+        }
 
         /// A table of level 8 and a table of level 7 of this seed play the first hand alike up to `kCutActions`, where every seat has
         /// discarded, and otherwise later in it; their resumed hand differs again in the one after.
-        constexpr uint32_t kResumeSeed = 25;
+        constexpr uint32_t kResumeSeed = 3;
         constexpr int kCutActions = 8;
 
         /// South's tiles that suit the one-suit plan, with a plan hand as near to a win as the whole hand, and two steps or more behind it.
@@ -47,8 +55,8 @@ namespace BECore::Mahjong::Tests {
         SessionTable seven;
         MatchLog log;
         eight.session.SetLogSink(&log);
-        ASSERT_TRUE(eight.session.StartMatch(MahjongSettings{}, kResumeSeed, kAllComputers, kEight).has_value());
-        ASSERT_TRUE(seven.session.StartMatch(MahjongSettings{}, kResumeSeed, kAllComputers, kSeven).has_value());
+        ASSERT_TRUE(eight.session.StartMatch(DecidingSettings(), kResumeSeed, kAllComputers, kEight).has_value());
+        ASSERT_TRUE(seven.session.StartMatch(DecidingSettings(), kResumeSeed, kAllComputers, kSeven).has_value());
 
         Acted played;
         Acted playedBySeven;
@@ -88,6 +96,7 @@ namespace BECore::Mahjong::Tests {
             // East has discarded and South, which has not, answers.
             TableView view = MakeTableView(SouthWindowModel(far ? kPlanFar : kPlanNear, "5p"), kSeat1);
             ASSERT_EQ(view.own.discardCount, 0);
+            view.rules = PresetNamed(kDecidingRules).rules;
             ASSERT_EQ(ActiveHandPlan(view, ProfileOf(kEight)), kHandPlanOneSuit);
             ASSERT_EQ(PlanLagOfView(view) >= kLevel8PlanDecideGap, far);
             ComputerPlayer player(kSessionSeed, kEight);

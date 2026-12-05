@@ -76,7 +76,8 @@ each on 12 threads at a low priority.
 
 | Part | Where |
 |------|-------|
-| the input and the network | `src/Mahjong/Game/ComputerNet*` (compiled into the game and the room server; no level uses it) |
+| the input and the network | `src/Mahjong/Game/ComputerNet*` (compiled into the game and the room server) |
+| the knob that gives a computer player the network | `LevelProfile::classicNet`, off in every level |
 | the network the programs carry | `data/level8-classic.bin`, `tools/embed_file.py`, `src/Mahjong/Game/ComputerNetShipped*` |
 | the rows, the program `BagiMahjongNet`, the arena player | `src/Mahjong/Arena/ArenaNet*`, `ArenaPlayer` (tools library only) |
 | the training | `tools/net/` (Python, PyTorch with CUDA); nothing of it is needed to build or play the game |
@@ -115,7 +116,8 @@ build runs `tools/embed_file.py`, which writes them into a source of the build f
 `ShippedNet()` parses them at the first ask and keeps that network for the whole run (the profiler zone `ComputerNet::LoadShipped`); bytes that do
 not parse are one error in the log and no network.
 
-It was trained under the classic rules on single hands. Under other rules it plays legally and means nothing.
+It was trained under the classic rules on single hands. Under other rules it plays legally and means nothing, so a player with the knob
+`classicNet` plays it under the classic rules only (`ComputerPlayer`; a decision is the profiler zone `ComputerNet::Decide`).
 
 ## How to run
 

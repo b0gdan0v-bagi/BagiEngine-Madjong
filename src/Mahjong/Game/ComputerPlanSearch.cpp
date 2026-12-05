@@ -160,6 +160,7 @@ namespace BECore::Mahjong {
         chooser.planSearchFade = 0;
         chooser.planSearchKeepChanged = 0;
         chooser.planSearchPungs = false;
+        chooser.classicNet = false;
         return chooser;
     }
 

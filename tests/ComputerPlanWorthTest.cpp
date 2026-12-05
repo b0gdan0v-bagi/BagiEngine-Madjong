@@ -113,7 +113,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(refusedHongKong.has_value());
 
         // The question does not wait for the gate of the plan to ask the rules.
-        for (const LevelProfile& level : {kLevel8Profile, WithoutWorth(kLevel8Profile)}) {
+        for (const LevelProfile& level : {kLevel8WithoutNet, WithoutWorth(kLevel8WithoutNet)}) {
             ComputerPlayer player(kTieSeeds[0], level);
             EXPECT_EQ(player.Choose(hongKong), *plansHongKong);
             EXPECT_EQ(player.PlanDecisionState(), PlanDecision::State::Unread);
@@ -123,7 +123,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(player.Choose(hongKong), *plansHongKong);
         }
 
-        LevelProfile always = kLevel8Profile;
+        LevelProfile always = kLevel8WithoutNet;
         always.planDecideUnlessLifted = false;
         ComputerPlayer player(kTieSeeds[0], always);
         EXPECT_EQ(player.Choose(hongKong), *refusedHongKong);

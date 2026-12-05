@@ -297,6 +297,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(profile.ownDrawsDeclareDepth, 0) << ToStd(LevelText(level));
             EXPECT_FALSE(profile.readDanger) << ToStd(LevelText(level)) << ": the danger tie-break is off in every level (until the arena says otherwise)";
             EXPECT_FALSE(profile.planMemory) << ToStd(LevelText(level)) << ": the memory of the deal is off in every level (until the owner chooses one)";
+            EXPECT_FALSE(profile.classicNet) << ToStd(LevelText(level)) << ": no level plays the network";
             EXPECT_TRUE(profile.waitsReachMinimum) << ToStd(LevelText(level)) << ": a wait counts the tiles the rules accept in every level (inert where no minimum is asked)";
             if (LevelNumber(level) == LevelNumber(ComputerLevel::Normal)) {
                 EXPECT_EQ(&profile, &kNormalProfile);
@@ -340,6 +341,7 @@ namespace BECore::Mahjong::Tests {
         undecided.planDecideGap = 0;
         undecided.planDecideFrom = 0;
         undecided.planDecideUnlessLifted = false;
+        undecided.classicNet = false;
         EXPECT_EQ(undecided, kLevel7Profile);
         EXPECT_GT(kLevel8Profile.planDecideGap, 0);
         EXPECT_GT(kLevel8Profile.planDecideFrom, 0);

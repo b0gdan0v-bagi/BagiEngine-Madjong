@@ -129,9 +129,9 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(PlayerOfSpec("7:planDecideGap=0,planDecideFrom=0").profile, kLevel7Profile);
         EXPECT_TRUE(Contains(ErrorOf("7:planDecideGap=9"), "planDecideGap"));
         EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
-        LevelProfile always = kLevel8Profile;
+        LevelProfile always = kLevel8WithoutNet;
         always.planDecideUnlessLifted = false;
-        EXPECT_EQ(PlayerOfSpec("8:planDecideUnlessLifted=0").profile, always);
+        EXPECT_EQ(PlayerOfSpec("8:classicNet=0,planDecideUnlessLifted=0").profile, always);
         EXPECT_TRUE(Contains(ErrorOf("8:planDecideUnlessLifted=2"), "planDecideUnlessLifted"));
     }
 
@@ -144,6 +144,18 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, sevenAt);
         EXPECT_EQ(PlayerOfSpec(Format("7:planWorthMin={}", kPlanWorthMinPermille).c_str()).profile, kLevel7Profile);
         EXPECT_TRUE(Contains(ErrorOf(Format("7:planWorthMin={}", kPlanWorthMinMax + 1).c_str()), "planWorthMin"));
+    }
+
+    TEST(ArenaPlayerTest, APlayerThatKeepsTheNetworkIsLevelEightAsItStandsOrIsRefused) {
+        LevelProfile shipped = kLevel8Profile;
+        shipped.classicNet = true;
+        EXPECT_EQ(PlayerOfSpec("8:classicNet=1").profile, shipped);
+        EXPECT_EQ(PlayerOfSpec("8:classicNet=0").profile, kLevel8WithoutNet);
+        for (const char* spec : {"7:classicNet=1", "normal:classicNet=1", "8:classicNet=1,planMemory=1", "8:classicNet=1,planDecideFrom=0", "oracle-defence:classicNet=1"}) {
+            const String error = ErrorOf(spec);
+            EXPECT_TRUE(Contains(error, spec)) << error;
+            EXPECT_TRUE(Contains(error, "classicNet=0")) << error;
+        }
     }
 
     TEST(ArenaPlayerTest, TheWeightKnobsAreSetFromTheSpec) {
@@ -195,7 +207,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
-        static_assert(kProfileFieldCount == 42, "an oracle is no LevelProfile field");
+        static_assert(kProfileFieldCount == 43, "an oracle is no LevelProfile field");
         for (const auto& [spec, kind] : {Pair<const char*, OracleKind>{"oracle-acceptance", OracleKind::Acceptance}, {"oracle-defence", OracleKind::Defence}}) {
             const ArenaPlayer player = PlayerOfSpec(spec);
             EXPECT_EQ(player.oracle, kind) << spec;
@@ -306,10 +318,12 @@ namespace BECore::Mahjong::Arena {
             ASSERT_NE(knob.percent == nullptr, knob.flag == nullptr) << knob.name.data() << ": exactly one member";
             const String name(knob.name.data(), knob.name.size());
             // Normal has every percent, the worlds, the margin and the depth at 0, the candidates at their default and the take-value flag on (the pick-wait and
-            // danger flags off): the other value is the largest value, and for a flag the opposite of Normal's.
+            // danger flags off): the other value is the largest value, and for a flag the opposite of Normal's. The row is read alone, since a spec
+            // takes `classicNet` over level 8 only.
             const int other = knob.percent != nullptr ? knob.maxValue : (kNormalProfile.*knob.flag ? 0 : 1);
-            const ArenaPlayer player = PlayerOfSpec(Format("normal:{}={}", name, other));
-            const LevelProfile& set = player.profile;
+            LevelProfile set = kNormalProfile;
+            KnobsSet read{};
+            ASSERT_FALSE(SetProfileKnob(knob.name, Format("{}", other), set, read).has_value()) << name;
             const bool changed[kProfileFieldCount] = {set.skipAcceptancePercent != kNormalProfile.skipAcceptancePercent,
                                                       set.skipDeclarationPercent != kNormalProfile.skipDeclarationPercent,
                                                       set.skipClaimPercent != kNormalProfile.skipClaimPercent,
@@ -351,14 +365,17 @@ namespace BECore::Mahjong::Arena {
                                                       set.planDecideGap != kNormalProfile.planDecideGap,
                                                       set.planDecideFrom != kNormalProfile.planDecideFrom,
                                                       set.planDecideUnlessLifted != kNormalProfile.planDecideUnlessLifted,
-                                                      set.planWorthMin != kNormalProfile.planWorthMin};
+                                                      set.planWorthMin != kNormalProfile.planWorthMin,
+                                                      set.classicNet != kNormalProfile.classicNet};
             EXPECT_EQ(std::count(changed, changed + kProfileFieldCount, true), 1) << name;
             for (size_t index = 0; index < kProfileFieldCount; ++index) {
                 moved[index] = moved[index] || changed[index];
             }
             // The largest value is accepted, one above it is refused.
-            EXPECT_FALSE(ParseArenaPlayer(Format("normal:{}={}", name, knob.maxValue + 1)).has_value()) << name;
-            EXPECT_TRUE(ParseArenaPlayer(Format("normal:{}={}", name, knob.maxValue)).has_value()) << name;
+            LevelProfile bound = kNormalProfile;
+            KnobsSet above{};
+            EXPECT_TRUE(SetProfileKnob(knob.name, Format("{}", knob.maxValue + 1), bound, above).has_value()) << name;
+            EXPECT_FALSE(SetProfileKnob(knob.name, Format("{}", knob.maxValue), bound, above).has_value()) << name;
         }
         EXPECT_EQ(static_cast<size_t>(std::count(moved.begin(), moved.end(), true)), kProfileFieldCount);
     }

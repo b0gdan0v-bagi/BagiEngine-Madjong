@@ -17,7 +17,7 @@ from torch.nn import functional
 
 import model
 import rows
-from imitate import masked
+from imitate import PLAIN_LEVEL_EIGHT, masked
 from progress import write_page
 
 PLAY_FIRST = 700_000_000
@@ -47,8 +47,8 @@ def hand_ends_of(data: np.ndarray) -> np.ndarray:
 
 
 def arena_points(args, net: Path, seeds: int, others: str) -> dict:
-    """The points a hand of the network taking its best action. Three level 8 against a level 8 share 0, so against them this is the paired
-    difference to level 8."""
+    """The points a hand of the network taking its best action. Three level 8 without the network against one more share 0, so against them
+    this is the paired difference to it."""
     command = [str(rows.program(args.build, "BagiMahjongArena")), f"--focus=net:{net}", f"--others={others}", f"--first={CHECK_FIRST}", f"--seeds={seeds}", f"--jobs={args.jobs}", "--json"]
     report = json.loads(subprocess.run(command, capture_output=True, text=True, check=True, cwd=rows.ROOT).stdout)
     points = report["focus"][0]["pointsPerHand"]
@@ -158,7 +158,7 @@ class Trainer:
             model.export(self.net, net_path)
             self.save()
             if self.round % args.check_every == 0:
-                line["check"] = arena_points(args, net_path, args.check_seeds, "8")
+                line["check"] = arena_points(args, net_path, args.check_seeds, PLAIN_LEVEL_EIGHT)
                 model.export(self.net, args.out / f"net-{self.round}.bin")
             with open(log_path, "a", encoding="utf-8") as log:
                 log.write(json.dumps(line) + "\n")
@@ -173,7 +173,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--build", default="windows-clang-release")
     parser.add_argument("--device", default="cuda")
-    parser.add_argument("--others", nargs="+", default=["8"], help="the opponents, one spec a round in turn")
+    parser.add_argument("--others", nargs="+", default=[PLAIN_LEVEL_EIGHT], help="the opponents, one spec a round in turn")
     parser.add_argument("--rounds", type=int, default=100)
     parser.add_argument("--jobs", type=int, default=0, help="the threads that play; 0 is one per core")
     parser.add_argument("--seeds", type=int, default=20_000, help="a round plays four hands a seed")

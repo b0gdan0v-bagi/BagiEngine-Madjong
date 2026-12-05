@@ -298,6 +298,15 @@ namespace BECore::Mahjong::Tests {
         return preset != nullptr ? *preset : kFallback;
     }
 
+    /// The profile without the shipped network: under the classic rules too it plays by its other knobs.
+    constexpr LevelProfile WithoutNet(LevelProfile profile) {
+        profile.classicNet = false;
+        return profile;
+    }
+
+    /// Level 8 as it plays where the network is not used, under the classic rules too: level 7 that decides once.
+    inline constexpr LevelProfile kLevel8WithoutNet = WithoutNet(kLevel8Profile);
+
     /// The profile without the gate of its plan: `planWorthMin` off, so the rules are never asked.
     inline LevelProfile WithoutWorth(LevelProfile profile) {
         profile.planWorthMin = 0;

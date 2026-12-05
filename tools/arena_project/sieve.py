@@ -18,7 +18,9 @@ WEIGHT_NAMES = ("wShanten", "wAcceptance", "wKeep", "wSafe", "wClaimRank", "wCla
 WEIGHT_MAX = 65535  # `kWeightMax` of ComputerLevel.h
 
 BASE = "8"
-# `kLevel7Profile` of ComputerLevel.h, which level 8 plays by; the twin call of a run checks it against the arena's own level.
+# The player that plays as `BASE` in every call: the level without the network of the classic rules, which reads no weight.
+BASE_PLAYER = f"{BASE}:classicNet=0"
+# `kLevel7Profile` of ComputerLevel.h, which that player plays by; the twin call of a run checks it against the arena's own level.
 LEVEL_WEIGHTS = (7698, 8, 1, 1, 0, 6229, 1358, 0, 4, 2)
 SCALE = 4
 CENTRE = tuple(weight * SCALE for weight in LEVEL_WEIGHTS)
@@ -92,7 +94,7 @@ SETS_A_CALL = 64  # a Windows command line holds about 200 specs
 def spec_of(weights) -> str:
     """The arena player of a set, as `weights_spec` of tools/mahjong_tune.py writes it."""
     knobs = ",".join(f"{name}={value}" for name, value in zip(WEIGHT_NAMES, weights))
-    return f"{BASE}:weighted=1,{knobs}"
+    return f"{BASE_PLAYER},weighted=1,{knobs}"
 
 
 def portions(first: int, seeds: int, players: int, portion_cells: int) -> list:
@@ -193,7 +195,7 @@ def check_twin(context, name: str, metric: str) -> None:
     """The level against its own weights times `SCALE`, on the first seeds of the range `name`: the same hands, or every set would be
     drawn around another player. A metric of the verdict the arena does not give fails here too, before any judged seed is played."""
     held = context.range(name)
-    twin = context.play((BASE, spec_of(CENTRE)), held.first, min(TWIN_SEEDS, held.seeds), held.others, held.fields)
+    twin = context.play((BASE_PLAYER, spec_of(CENTRE)), held.first, min(TWIN_SEEDS, held.seeds), held.others, held.fields)
     paired = twin[1].paired
     if metric not in paired:
         raise arena_api.ArenaError(f"verdict.metric: the program gives no '{metric}', only {', '.join(paired) or 'nothing'}")
@@ -209,7 +211,7 @@ def play_range(context, name: str, sets) -> tuple:
     entries = []
     for at in range(0, len(sets), SETS_A_CALL):
         group = sets[at:at + SETS_A_CALL]
-        players = (BASE, *map(spec_of, group))
+        players = (BASE_PLAYER, *map(spec_of, group))
         answers, pooled = [], []
         for first, seeds in portions(held.first, held.seeds, len(players), context.portion_cells):
             answers.append(context.play(players, first, seeds, held.others, held.fields))
@@ -287,7 +289,7 @@ class Sieve(arena_api.Kind):
         verdict = _object({"metric": _NAME,
                            "above": {**_NAMES, "description": f"judged ranges where the winner's difference to level {BASE} must be above 0"},
                            "notBelow": {**_NAMES, "description": "judged ranges where that difference must not be below 0"}}, ["metric"])
-        return {"properties": {"base": {"type": "string", "enum": [BASE], "description": "the level the sets are drawn around and compared with"},
+        return {"properties": {"base": {"type": "string", "enum": [BASE], "description": "the level the sets are drawn around and compared with, played without the network"},
                                "randomSeed": {"type": "integer", "minimum": 0, "description": "of the rng that draws the sets"},
                                "stages": {"type": "array", "items": stage, "minItems": 1, "description": "the ranking, in order"},
                                "judged": {"type": "array", "items": judged, "minItems": 1, "description": "the seeds the winner alone is judged on"},

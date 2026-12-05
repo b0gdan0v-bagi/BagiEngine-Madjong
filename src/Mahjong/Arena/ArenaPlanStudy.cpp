@@ -209,6 +209,9 @@ namespace BECore::Mahjong::Arena {
             if (player.random || player.net || player.oracle != OracleKind::None) {
                 return Format("the study plays computer players only, not {}", player.name.c_str());
             }
+            if (player.profile.classicNet) {
+                return Format("the study plays computer players of knobs, and {} is the network under the classic rules (classicNet): set classicNet=0", player.name.c_str());
+            }
             if (config.classesAt == 0) {
                 continue;
             }

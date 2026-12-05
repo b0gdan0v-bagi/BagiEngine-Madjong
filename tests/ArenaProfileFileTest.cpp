@@ -177,6 +177,17 @@ namespace BECore::Mahjong::Arena {
         EXPECT_NE(parsed.config.others.profile.rating, nullptr);
     }
 
+    TEST(ArenaProfileFileTest, AFileOverAPlayerThatKeepsTheNetworkIsRefused) {
+        const BECore::Tests::TestTempFolder folder("ArenaProfile");
+        const String knob = folder.Write("knob.xml", R"(<botProfile><knobs classicNet="1"/></botProfile>)");
+        const String order = folder.Write("order.xml", R"(<botProfile><knobs classicNet="1"/><wait><key expr="wait.copies"/></wait></botProfile>)");
+        for (const String& spec : {Format("7@{}", knob), Format("8@{}", order)}) {
+            const String error = PlayerError(spec);
+            EXPECT_TRUE(Contains(error, spec)) << error.c_str();
+            EXPECT_TRUE(Contains(error, "classicNet=0")) << error.c_str();
+        }
+    }
+
     TEST(ArenaProfileFileTest, OnlyALevelTakesAFileAndThePathEndsThePlayer) {
         const String path = ShippedProfilePath();
         for (const char* head : {"random", "oracle-hands", "hard", "11", "normal:readDanger=1", ""}) {

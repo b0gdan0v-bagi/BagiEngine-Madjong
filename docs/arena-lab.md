@@ -98,7 +98,7 @@ The players on the same seeds, each range in turn. `players` are at least two, t
   "title": "A profile file against level 8",
   "kind": "compare",
   "rules": "classic",
-  "players": ["8", "8@config/bots/MahjongBotNormal.xml"],
+  "players": ["8:classicNet=0", "8@config/bots/MahjongBotNormal.xml"],
   "ranges": [
     {"name": "decision", "first": 140000000, "seeds": 100000, "judged": true, "others": "normal"},
     {"name": "random", "first": 141000000, "seeds": 50000, "judged": true, "others": "random"}

@@ -14,7 +14,7 @@ namespace BECore::Mahjong::Arena {
                                           planSearchKeepChanged, planSearchPungs, ownDrawsDepth, ownDrawsPickWait, ownDrawsDiscardWins, ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger,
                                           waitingKongByPoints, waitsReachMinimum, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank, wClaimValue, wClaimMargin, wClaimWall, wValueDiscard,
                                           wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom, planLeaveAbove, planDecideGap, planDecideFrom,
-                                          planDecideUnlessLifted, planWorthMin, rating] = kNormalProfile;
+                                          planDecideUnlessLifted, planWorthMin, classicNet, rating] = kNormalProfile;
             return true;
         }
         static_assert(ProfileHasKnownFields());
@@ -74,6 +74,18 @@ namespace BECore::Mahjong::Arena {
             return nullptr;
         }
 
+        /// Why the player of `spec` is refused for keeping the network, if it is: it has to be level 8 as it stands.
+        Optional<String> RefusalOfNetKnob(StringView spec, const LevelProfile& profile) {
+            LevelProfile shipped = kLevel8Profile;
+            shipped.classicNet = true;
+            if (!profile.classicNet || profile == shipped) {
+                return std::nullopt;
+            }
+            return Format("\"{}\": a player with classicNet on is the network under the classic rules, where nothing else of its profile is read, so it has to be level 8 as it "
+                          "stands; a player of other knobs sets classicNet=0 (as 8:classicNet=0)",
+                          spec);
+        }
+
         /// One `name=value` of a spec.
         Optional<String> ApplyKnob(StringView part, LevelProfile& profile, KnobsSet& set) {
             const size_t equals = part.find('=');
@@ -108,6 +120,9 @@ namespace BECore::Mahjong::Arena {
             player.name = Format("{}", spec);
             player.profile = file->profile;
             player.rating = eastl::move(file->rating);
+            if (const Optional<String> refusal = RefusalOfNetKnob(spec, player.profile)) {
+                return std::unexpected(*refusal);
+            }
             return player;
         }
 
@@ -222,6 +237,9 @@ namespace BECore::Mahjong::Arena {
         }
         if (IsSearchOracle(player.oracle) && (player.profile.searchWorlds < 1 || player.profile.searchCandidates < kSearchMinCandidates)) {
             return std::unexpected(Format("\"{}\" would be plain Normal: a search oracle needs searchWorlds of at least 1 and searchCandidates of at least {}", spec, kSearchMinCandidates));
+        }
+        if (const Optional<String> refusal = RefusalOfNetKnob(spec, player.profile)) {
+            return std::unexpected(*refusal);
         }
         return player;
     }

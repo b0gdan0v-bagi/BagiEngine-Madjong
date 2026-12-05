@@ -28,6 +28,9 @@ namespace BECore::Mahjong {
      * `Game/CLAUDE.md`, "Computer player"); the constructor that takes a `LevelProfile` plays by those numbers (tests and the arena
      * play profiles that are no level, e.g. a search seat) and reports `Level()` Normal.
      *
+     * With `LevelProfile::classicNet` on the shipped network answers every view of the classic rules, and what follows here is
+     * neither read nor changed by such a view.
+     *
      * With `LevelProfile::planSearchWorlds` above 0 the plan search chooses its plan (`ComputerPlanSearch.h`) and the player also keeps
      * the evidence of the hand (`PlanSearchState`), forgotten by `StartHand` and changed only by `Absorb`.
      *
@@ -108,6 +111,9 @@ namespace BECore::Mahjong {
         [[nodiscard]] Optional<HandAction> Decide(const HandModel& model, Seat seat);
 
     private:
+        /// The shipped network's answer where `LevelProfile::classicNet` gives the decision to it, else nothing.
+        [[nodiscard]] Optional<HandAction> NetAction(const TableView& view) const;
+
         /// The profile the decision at `view` is made by: the player's own; where the rules do not pay for the plan (`planWorthMin`,
         /// `PlanWorthGate`, asked first) a copy with `handPlan = kHandPlanSpeed`; while the memory of the deal says the plan is on, a copy
         /// of it with `planByHand` off (the plan whenever it is reachable); once the seat refused its plan (`PlanDecision`, only

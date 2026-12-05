@@ -25,10 +25,11 @@ namespace BECore::Mahjong::Tests {
         constexpr int kProbeEvery = 25;
         constexpr size_t kFullCompareEvery = 16;
         constexpr int kLowLevel = 1;
-        constexpr const char* kLevelSevenOptions = R"({"hands":8,"level":7})";
-        constexpr const char* kLevelEightOptions = R"({"hands":8,"level":8})";
+        // Rules under which level 8 decides once and the network of the classic rules is not used.
+        constexpr const char* kLevelSevenOptions = R"({"hands":8,"level":7,"rules":"no-east-factor"})";
+        constexpr const char* kLevelEightOptions = R"({"hands":8,"level":8,"rules":"no-east-factor"})";
         /// In the first hand of a level 8 room of this seed some seats play their plan and some refuse it.
-        constexpr uint64_t kDecidingSeed = 25;
+        constexpr uint64_t kDecidingSeed = 11;
         constexpr const char* kPass = R"({"type":"pass"})";
         constexpr const char* kNextHand = R"({"type":"next_hand"})";
 

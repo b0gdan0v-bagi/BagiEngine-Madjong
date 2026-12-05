@@ -1,9 +1,23 @@
 #include "ComputerPlayer.h"
 
 #include <Mahjong/Game/ComputerClaim.h>
+#include <Mahjong/Game/ComputerNetShipped.h>
 #include <Mahjong/Game/ComputerTurn.h>
 
 namespace BECore::Mahjong {
+
+    Optional<HandAction> ComputerPlayer::NetAction(const TableView& view) const {
+        // The rules first: a player under other rules never parses the network
+        if (!_profile.classicNet || view.rules != ClassicRules()) {
+            return std::nullopt;
+        }
+        const ComputerNet* const net = ShippedNet();
+        if (net == nullptr) {
+            return std::nullopt;
+        }
+        BE_PROFILE_SCOPE("ComputerNet::Decide");
+        return ChooseByNet(view, *net);
+    }
 
     const LevelProfile& ComputerPlayer::ProfileFor(const TableView& view) noexcept {
         // First: where the rules do not pay for the plan it is off, and neither the memory nor decide once is read.
@@ -54,6 +68,9 @@ namespace BECore::Mahjong {
         if (view.legal.empty()) {
             return HandAction::MakePass();
         }
+        if (const Optional<HandAction> action = NetAction(view)) {
+            return *action;
+        }
         if (_profile.planSearchWorlds > 0) {
             PlayerDecision decision = BeginWithPlanSearch(view);
             if (!decision.planRun) {
@@ -82,6 +99,9 @@ namespace BECore::Mahjong {
         ASSERT(!view.legal.empty());
         if (view.legal.empty()) {
             return {HandAction::MakePass(), std::nullopt};
+        }
+        if (const Optional<HandAction> action = NetAction(view)) {
+            return {action, std::nullopt};
         }
         if (_profile.planSearchWorlds > 0) {
             return BeginWithPlanSearch(view);

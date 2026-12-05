@@ -549,6 +549,7 @@ namespace BECore::Mahjong::Tests {
     TEST(ComputerPlansTest, OnlyLevelsAboveNormalHaveAPlanAndTheirsIsChosenByTheHand) {
         for (const ComputerLevel level : kAllLevels) {
             const LevelProfile& profile = ProfileOf(level);
+            EXPECT_FALSE(profile.classicNet) << ToStd(LevelText(level));
             if (LevelNumber(level) <= LevelNumber(ComputerLevel::Normal)) {
                 EXPECT_EQ(profile.handPlan, kHandPlanSpeed) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planLeaveFrom, 0) << ToStd(LevelText(level));

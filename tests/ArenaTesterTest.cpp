@@ -114,7 +114,7 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(ValidateTesterBots({PlayerOfSpec(name)}).find(refusal), size_t{0}) << name;
             EXPECT_EQ(ValidateTesterBots({PlayerOfSpec("normal"), PlayerOfSpec(name)}).find(refusal), size_t{0}) << name;
         }
-        EXPECT_TRUE(ValidateTesterBots({PlayerOfSpec("7"), PlayerOfSpec("8:planDecideGap=0,planDecideFrom=0")}).empty());
+        EXPECT_TRUE(ValidateTesterBots({PlayerOfSpec("7"), PlayerOfSpec("8:classicNet=0,planDecideGap=0,planDecideFrom=0")}).empty());
     }
 
     TEST(ArenaTesterTest, ADecisionWithOneLegalActionIsForcedAndNotAsked) {

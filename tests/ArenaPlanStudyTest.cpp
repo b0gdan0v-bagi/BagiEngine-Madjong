@@ -226,6 +226,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal"})), "at least 2"));
         EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal", "random"})), "random"));
         EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal", "oracle-hands"})), "oracle-hands"));
+        EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal", "8:classicNet=1"})), "classicNet=0"));
         EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal", "normal:handPlan=1"}, -1)), "-1"));
         EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal", "normal:handPlan=1"}, kPlanFromDiscardMax + 1)), "25"));
         EXPECT_TRUE(Contains(ErrorOf(ConfigOf({"normal", "easy"}, 3)), "easy"));

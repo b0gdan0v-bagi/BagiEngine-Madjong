@@ -21,6 +21,8 @@ TRAIN_FIRST = 600_000_000
 CHECK_FIRST = 690_000_000
 TEST_FIRST = 691_000_000
 HELD_OUT_SEEDS = 5000
+# Level 8 without the network, by whose play the network learnt
+PLAIN_LEVEL_EIGHT = "8:classicNet=0"
 
 
 def make_data(args) -> None:
@@ -117,7 +119,7 @@ def main() -> None:
     data = commands.add_parser("data")
     data.add_argument("--out", type=Path, required=True)
     data.add_argument("--build", default="windows-clang-release")
-    data.add_argument("--teacher", default="8")
+    data.add_argument("--teacher", default=PLAIN_LEVEL_EIGHT)
     data.add_argument("--seeds", type=int, default=100_000)
     data.set_defaults(run=make_data)
     learn = commands.add_parser("train")

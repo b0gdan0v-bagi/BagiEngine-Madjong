@@ -128,7 +128,7 @@
           "type": "string"
         },
         "base": {
-          "description": "the level the sets are drawn around and compared with",
+          "description": "the level the sets are drawn around and compared with, played without the network",
           "enum": [
             "8"
           ],

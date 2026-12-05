@@ -428,6 +428,12 @@ namespace BECore::Mahjong {
         /// knob**: where it does not pay the play is the profile with `handPlan = kHandPlanSpeed`, rng stream included, and the memory
         /// of the deal and decide once are not read. Unused while `handPlan` is `kHandPlanSpeed`. On in levels 6 and up (`kPlanWorthMinPermille`).
         int planWorthMin = 0;
+        /// Under the classic rules (`TableView::rules == ClassicRules()`) every answer is that of the shipped network (`ChooseByNet`
+        /// over `ShippedNet`, `ComputerNetShipped.h`), **read before every other knob**: no other one is looked at, nothing is drawn
+        /// from the rng, and neither the memory of the deal, the decision about the plan nor the evidence of a search is touched.
+        /// Under every other rules, and when the shipped bytes do not parse, the play is the profile with it off, rng stream
+        /// included. Off in every level (`docs/bot-net.md`).
+        bool classicNet = false;
         /// Orders of discards written as data (`BotRating.h`), not a knob: steps 2, 4 and 5 of the own turn choose by its keys instead
         /// of the C++ order; null, or an order with no key, is the C++ one. A knob that replaces a step still replaces it: the
         /// `skipAcceptancePercent` roll, `ownDrawsDepth`, `weighted` and an active plan in step 5, `ownDrawsPickWait` in steps 2 and 4.

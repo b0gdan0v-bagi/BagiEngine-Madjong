@@ -155,7 +155,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(ComputerPlanSearchHeavyTest, APlanSearchSeatPlaysWholeMatchesLegallyOverALevelAndUnderOtherRules) {
-        LevelProfile overLevel = kLevel8Profile;
+        LevelProfile overLevel = kLevel8WithoutNet;
         overLevel.planSearchWorlds = 1;
         int searched = 0;
         EXPECT_FALSE(MatchAtATable(ComputerTable(kMatchSeed, kNormalProfile, kSeat0, overLevel), ShortMatch(), kMatchSeed, searched).empty());

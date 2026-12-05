@@ -47,8 +47,14 @@ JUDGED_FIRST = 300000000
 WINDOWS_COMMAND_LINE = 32767
 
 
+def as_the_script_named_it(text: str) -> str:
+    """`text` with the level's player as the replaced script wrote it, by the level's number: the golden knows no other name, and the
+    values of `value_of` are drawn from it."""
+    return sieve.BASE if text == sieve.BASE_PLAYER else text.replace(f"{sieve.BASE_PLAYER},", f"{sieve.BASE}:")
+
+
 def weights_of(spec: str) -> tuple:
-    return tuple(int(part.split("=")[1]) for part in spec.split(",")[1:])
+    return tuple(int(part.split("=")[1]) for part in as_the_script_named_it(spec).split(",")[1:])
 
 
 def value_of(spec: str, others: str, first: int, seeds: int, worse: bool = False, random_points: float = 1.0) -> tuple:
@@ -58,7 +64,7 @@ def value_of(spec: str, others: str, first: int, seeds: int, worse: bool = False
     if weights == sieve.CENTRE:
         return 0.0, 0.0, 0.0, 0.0
     half = 20 / math.sqrt(seeds)
-    noise = random.Random(hashlib.sha256(f"{spec} {first}".encode()).hexdigest()).gauss(0, half / 2)
+    noise = random.Random(hashlib.sha256(f"{as_the_script_named_it(spec)} {first}".encode()).hexdigest()).gauss(0, half / 2)
     points = 5 - 10 * abs(math.log((weights[1] + 1) / BEST_ACCEPTANCE)) + noise
     if others == "random":
         points, half = random_points, 0.1
@@ -69,8 +75,9 @@ def value_of(spec: str, others: str, first: int, seeds: int, worse: bool = False
 
 def golden_text(calls: list, report: str) -> str:
     """What the golden holds of a run: the arena's calls in order, the players by their hash, and the report from its first stage on."""
-    lines = [f"call {hashlib.sha256(','.join(players).encode()).hexdigest()[:16]} {others} {first} {seeds}" for players, others, first, seeds in calls]
-    held = report.splitlines()
+    lines = [f"call {hashlib.sha256(','.join(map(as_the_script_named_it, players)).encode()).hexdigest()[:16]} {others} {first} {seeds}"
+             for players, others, first, seeds in calls]
+    held = as_the_script_named_it(report).splitlines()
     start = next(index for index, line in enumerate(held) if line.startswith("## "))
     lines += [line for line in held[start:] if line and not line.startswith("Arena time:")]
     return "\n".join(lines) + "\n"
@@ -155,6 +162,9 @@ class SieveRunTest(RunTestCase):
         """The calls and the report of a whole run, held to the golden of the scenario."""
         arena = FakeArena(**SCENARIOS[name])
         report = self.execute(self.new_run(), arena)
+        for players, *_ in arena.calls:  # the level without its network, and the sets over it
+            self.assertEqual(players[0], "8:classicNet=0")
+            self.assertEqual([spec for spec in players[1:] if not spec.startswith("8:classicNet=0,weighted=1,")], [])
         expected = (GOLDEN_DIR / f"sieve_{name}.txt").read_text(encoding="utf-8")
         self.assertEqual(golden_text(arena.calls, report).splitlines(), expected.splitlines())
         return arena.calls, report
@@ -164,7 +174,7 @@ class SieveRunTest(RunTestCase):
         spec = re.search(r"The winner as an arena player: `(.*)`", report).group(1)
         self.assertLess(abs(math.log((weights_of(spec)[1] + 1) / BEST_ACCEPTANCE)), 0.3)
         self.assertIn("**The winner is better than level 8.**", report)
-        self.assertEqual({players for players, _, first, _ in calls if first >= JUDGED_FIRST}, {("8", spec)})
+        self.assertEqual({players for players, _, first, _ in calls if first >= JUDGED_FIRST}, {(sieve.BASE_PLAYER, spec)})
 
     def test_no_gain_leaves_level_8(self):
         _, report = self.run_scenario("no-gain")
@@ -289,7 +299,7 @@ class WeightsTest(unittest.TestCase):
     def test_the_weights_are_those_of_the_tuner(self):
         self.assertEqual(sieve.WEIGHT_NAMES, tuple(weight.name for weight in tune.WEIGHTS))
         self.assertEqual({weight.maximum for weight in tune.WEIGHTS}, {sieve.WEIGHT_MAX})
-        self.assertEqual(sieve.spec_of(sieve.CENTRE), tune.weights_spec(sieve.CENTRE, sieve.BASE))
+        self.assertEqual(sieve.spec_of(sieve.CENTRE), tune.weights_spec(sieve.CENTRE, sieve.BASE_PLAYER))
 
     def test_the_weights_of_level_8_are_those_of_the_game(self):
         header = (REPOSITORY / "src" / "Mahjong" / "Game" / "ComputerLevel.h").read_text(encoding="utf-8")

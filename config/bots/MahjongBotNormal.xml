@@ -47,7 +47,8 @@
       planDecideGap="0"
       planDecideFrom="0"
       planDecideUnlessLifted="0"
-      planWorthMin="0" />
+      planWorthMin="0"
+      classicNet="0" />
   <!-- Step 5 of the own turn. Higher is better; a later key only decides among discards equal in the ones before it. -->
   <discard>
     <key expr="-candidate.shanten" />

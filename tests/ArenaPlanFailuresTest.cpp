@@ -130,6 +130,11 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(comparator.profile.weighted);
     }
 
+    TEST(ArenaPlanFailuresTest, AFocusThatKeepsTheNetworkIsRefusedNamingTheKnob) {
+        const String net = ValidatePlanFailuresConfig(ConfigOf("8:classicNet=1"));
+        EXPECT_NE(net.find("classicNet=0"), String::npos) << net.c_str();
+    }
+
     TEST(ArenaPlanFailuresTest, AFocusThatDecidesOnceIsRefusedNamingTheKnob) {
         const String gap = ValidatePlanFailuresConfig(ConfigOf("7:planDecideGap=2"));
         EXPECT_NE(gap.find("planDecideGap"), String::npos) << gap.c_str();

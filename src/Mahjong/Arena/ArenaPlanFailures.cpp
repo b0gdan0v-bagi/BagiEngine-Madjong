@@ -135,6 +135,9 @@ namespace BECore::Mahjong::Arena {
         if (focus.random || focus.net || focus.oracle != OracleKind::None) {
             return Format("the plan failures follow a computer player, not {}", focus.name.c_str());
         }
+        if (focus.profile.classicNet) {
+            return Format("the plan failures follow a computer player of knobs, and {} is the network under the classic rules (classicNet): set classicNet=0", focus.name.c_str());
+        }
         if (focus.profile.planSearchWorlds > 0) {
             return Format("{} chooses its plan by rollouts (planSearchWorlds), which the view alone does not tell: the plan hands would be missed", focus.name.c_str());
         }

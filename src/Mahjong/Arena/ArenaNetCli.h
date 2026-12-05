@@ -5,8 +5,8 @@
 
 namespace BECore::Mahjong::Arena {
 
-    /// The player and the opponents when they are left out: the teacher of `docs/bot-net.md`.
-    inline constexpr StringView kDefaultNetPlayer = "8";
+    /// The player and the opponents when they are left out: the teacher of `docs/bot-net.md`, level 8 without the network.
+    inline constexpr StringView kDefaultNetPlayer = "8:classicNet=0";
 
     struct NetArgs {
         NetRowsConfig config;

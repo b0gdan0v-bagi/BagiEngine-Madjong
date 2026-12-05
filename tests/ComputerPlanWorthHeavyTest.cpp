@@ -9,7 +9,7 @@
 
 /// Whole tables of levels 6 to 8 where the rules pay for the one-suit plan and where they do not (`LevelProfile::planWorthMin`),
 /// of level 8 where the line lifts a hand to the minimum and where it does not (`LevelProfile::planDecideUnlessLifted`), and the
-/// golden of level 8.
+/// golden of level 8. Level 8 is held without the network of the classic rules (`LevelProfile::classicNet`) throughout.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -97,7 +97,7 @@ namespace BECore::Mahjong::Tests {
         for (const char* name : kPayingPresets) {
             SCOPED_TRACE(name);
             const RulePreset& preset = PresetNamed(name);
-            for (const LevelProfile& level : {kLevel6Profile, kLevel7Profile, kLevel8Profile}) {
+            for (const LevelProfile& level : {kLevel6Profile, kLevel7Profile, kLevel8WithoutNet}) {
                 EXPECT_TRUE(PlaysAsReference(level, WithoutWorth(level), preset));
             }
             // The plan is in what is compared: it changes the play.
@@ -109,25 +109,25 @@ namespace BECore::Mahjong::Tests {
         const RulePreset& preset = PresetNamed("no-one-suit");
         EXPECT_TRUE(PlaysAsReference(kLevel6Profile, kNormalProfile, preset));
         EXPECT_TRUE(PlaysAsReference(kLevel7Profile, WithoutPlan(kLevel7Profile), preset));
-        EXPECT_TRUE(PlaysAsReference(kLevel8Profile, WithoutPlan(kLevel7Profile), preset));
+        EXPECT_TRUE(PlaysAsReference(kLevel8WithoutNet, WithoutPlan(kLevel7Profile), preset));
         for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
             EXPECT_FALSE(PlayTable(kLevel7Profile, preset, seed).anyPlanState);
-            EXPECT_FALSE(PlayTable(kLevel8Profile, preset, seed).anyPlanState);
+            EXPECT_FALSE(PlayTable(kLevel8WithoutNet, preset, seed).anyPlanState);
         }
         // What the knob turns off is a plan that would have been played.
         EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel6Profile), kNormalProfile, preset));
         EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel7Profile), WithoutPlan(kLevel7Profile), preset));
-        EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel8Profile), WithoutPlan(kLevel7Profile), preset));
+        EXPECT_TRUE(PlaysOtherwise(WithoutWorth(kLevel8WithoutNet), WithoutPlan(kLevel7Profile), preset));
     }
 
     TEST(ComputerPlanWorthHeavyTest, WhereTheOneSuitLineLiftsAHandToTheMinimumLevelEightPlaysAsLevelSeven) {
         const RulePreset& preset = PresetNamed("hong-kong");
-        EXPECT_TRUE(PlaysAsReference(kLevel8Profile, kLevel7Profile, preset));
+        EXPECT_TRUE(PlaysAsReference(kLevel8WithoutNet, kLevel7Profile, preset));
         for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
-            EXPECT_FALSE(PlayTable(kLevel8Profile, preset, seed).anyPlanState) << "seed " << seed;
+            EXPECT_FALSE(PlayTable(kLevel8WithoutNet, preset, seed).anyPlanState) << "seed " << seed;
         }
         // What the question holds back is a refusal that would have been made.
-        EXPECT_TRUE(PlaysOtherwise(AlwaysDeciding(kLevel8Profile), kLevel7Profile, preset));
+        EXPECT_TRUE(PlaysOtherwise(AlwaysDeciding(kLevel8WithoutNet), kLevel7Profile, preset));
     }
 
     TEST(ComputerPlanWorthHeavyTest, UnderEveryOtherShippedPresetLevelEightDecidesOnceAsIfItDidNotAsk) {
@@ -136,7 +136,7 @@ namespace BECore::Mahjong::Tests {
                 continue;
             }
             SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
-            EXPECT_TRUE(PlaysAsReference(kLevel8Profile, AlwaysDeciding(kLevel8Profile), preset));
+            EXPECT_TRUE(PlaysAsReference(kLevel8WithoutNet, AlwaysDeciding(kLevel8WithoutNet), preset));
         }
     }
 
@@ -147,7 +147,7 @@ namespace BECore::Mahjong::Tests {
         byHand.planDecideFrom = 3;
         for (size_t index = 0; index < kGoldenSeeds.size(); ++index) {
             const uint32_t seed = kGoldenSeeds[index];
-            const Played eight = PlayTable(ProfileOf(kEight), preset, seed);
+            const Played eight = PlayTable(WithoutNet(ProfileOf(kEight)), preset, seed);
             ASSERT_FALSE(eight.scores.empty()) << "seed " << seed;
             EXPECT_EQ(eight.scores.back(), kLevelEightScores[index]) << "seed " << seed;
             EXPECT_TRUE(eight == PlayTable(byHand, preset, seed)) << "seed " << seed;

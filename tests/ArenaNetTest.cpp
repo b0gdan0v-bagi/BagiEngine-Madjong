@@ -26,7 +26,7 @@ namespace BECore::Mahjong::Arena {
             config.count = kFewSeeds;
             config.player = PlayerOfSpec(TinyNetSpec());
             config.others = PlayerOfSpec("easy");
-            config.teacher = PlayerOfSpec("8");
+            config.teacher = PlayerOfSpec("8:classicNet=0");
             config.sample = true;
             return config;
         }

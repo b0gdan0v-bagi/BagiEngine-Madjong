@@ -155,6 +155,7 @@ namespace BECore::Mahjong::Tests {
         knobs.planLeaveFrom = 3;
         knobs.planLeaveAbove = 1;
         knobs.planMemory = true;
+        knobs.classicNet = true;
         EXPECT_EQ(PlanChooser(knobs, kHandPlanSpeed), kNormalProfile);
         LevelProfile oneSuit = kNormalProfile;
         oneSuit.handPlan = kHandPlanOneSuit;
