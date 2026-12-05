@@ -1,15 +1,14 @@
 #include <Common/Printers.h>
-#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Online/ComputerRatings.h>
 #include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/Rating.h>
-#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
 #include <Mahjong/ToolsCommon/MeanInterval.h>
 #include <Mahjong/ToolsCommon/PlaySeeds.h>
 #include <cmath>
 #include <cstdio>
 #include <gtest/gtest.h>
+#include <tests/ArenaRatedMatchSupport.h>
 
 /// The ratings the computer players have as opponents in a rated room (`Online/ComputerRatings`), measured on whole matches:
 /// `docs/online-rating.md`, "Computers". The measurements are disabled and run by hand in a Release build,
@@ -48,28 +47,6 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             return won;
-        }
-
-        /// The settings a room of this preset and length starts its match with
-        MahjongSettings RoomSettings(const RulePreset& preset, int hands) {
-            MahjongSettings settings;
-            ApplyPreset(settings, preset);
-            settings.handsPerMatch = hands;
-            return settings;
-        }
-
-        /// A whole match of four computers, the table seeded as the match is
-        String PlayRatedMatch(const MahjongSettings& settings, uint32_t seed, const SeatLevels& levels, SeatScores& scores) {
-            Match match;
-            if (const MatchStatus started = match.Start(settings, seed); !started) {
-                return Format("seed {}: the match did not start", seed);
-            }
-            ComputerTable table(seed, levels);
-            if (const HandStatus played = table.PlayMatch(match); !played) {
-                return Format("seed {}: a computer's action was refused", seed);
-            }
-            scores = match.Scores();
-            return {};
         }
 
         /// The pair share of `level` over the four matches of a seed, in which it sits once on each seat against three of the anchor
