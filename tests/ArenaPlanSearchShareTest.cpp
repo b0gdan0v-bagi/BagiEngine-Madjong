@@ -38,8 +38,7 @@ namespace BECore::Mahjong::Arena {
 
         /// `HandSuitsThePlan` of a hand as it is dealt.
         bool DealtSuits(const PlayerHand& hand) {
-            const SuitHonourCount count = CountSuitsAndHonours(hand.concealed, hand.melds);
-            return count.honours >= kPlanHandHonours || count.longestSuit + count.honours >= kPlanHandSuitAndHonours;
+            return CountSuitsThePlan(CountSuitsAndHonours(hand.concealed, hand.melds));
         }
 
         String PlaySeed(uint32_t seed, const ArenaPlayer& focus, const ArenaPlayer& levelSix, SeedHands& out) {

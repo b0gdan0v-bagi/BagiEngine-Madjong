@@ -41,12 +41,18 @@ namespace BECore::Mahjong {
         int honours = 0;
     };
 
+    /// The rule of the one-suit plan over a count: at least `kPlanHandHonours` honours, or at least `kPlanHandSuitAndHonours`
+    /// tiles of the longest suit and honours together.
+    [[nodiscard]] constexpr bool CountSuitsThePlan(const SuitHonourCount& count) noexcept {
+        return count.honours >= kPlanHandHonours || count.longestSuit + count.honours >= kPlanHandSuitAndHonours;
+    }
+
     /// `concealed` holds no bonus tiles (a hand never keeps one).
     [[nodiscard]] SuitHonourCount CountSuitsAndHonours(const Vector<Tile>& concealed, const Vector<Meld>& melds) noexcept;
 
-    /// Whether the seat's own tiles (concealed and melded) suit the one-suit plan: at least `kPlanHandHonours` honours, or at
-    /// least `kPlanHandSuitAndHonours` tiles of the longest suit and honours together (`CountSuitsAndHonours`). The classes the
-    /// plan study found the one-suit plan to gain points in, on the dealt hand and after the third discard alike.
+    /// Whether the seat's own tiles (concealed and melded) suit the one-suit plan: `CountSuitsThePlan` of their
+    /// `CountSuitsAndHonours`. The classes the plan study found the one-suit plan to gain points in, on the dealt hand and after
+    /// the third discard alike.
     [[nodiscard]] bool HandSuitsThePlan(const TableView& view) noexcept;
 
     /// The classes of the dealt hand the plan study found the one-suit plan pays in points in at K = 0 and not at K = 3: from this many

@@ -210,8 +210,7 @@ namespace BECore::Mahjong {
     }
 
     bool HandSuitsThePlan(const TableView& view) noexcept {
-        const SuitHonourCount count = CountSuitsAndHonours(view.own.concealed, view.own.melds);
-        return count.honours >= kPlanHandHonours || count.longestSuit + count.honours >= kPlanHandSuitAndHonours;
+        return CountSuitsThePlan(CountSuitsAndHonours(view.own.concealed, view.own.melds));
     }
 
     bool DealtHandSuitsThePlan(const TableView& view) noexcept {
