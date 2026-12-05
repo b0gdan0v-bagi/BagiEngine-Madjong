@@ -2,7 +2,7 @@
 
 The rating of an account is an Elo over the pairs of the four seats of a match.
 
-**A rating by points is proposed to replace it and is not live:** one scale for computers and people, read from the points of a match and not only from the order. Everything on this page is what a room does today; the proposed formula and how it is measured on matches of computers are in `docs/rating-by-points.md`.
+**A rating by points is proposed to replace it and is not live:** one scale for computers and people, read from the points of a match and not only from the order. Everything on this page is what a room does today; the proposed formula, what it measured on matches of computers and the questions that wait for the owner are in `docs/rating-by-points.md`.
 
 ## The formula
 

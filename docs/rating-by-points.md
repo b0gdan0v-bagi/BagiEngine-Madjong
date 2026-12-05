@@ -1,10 +1,63 @@
 # The rating by points
 
-A proposed rating of online players read from the points of a match, to replace the Elo by places of `docs/online-rating.md`. **The measurement below has not been run to its end yet: this page holds no number, no verdict and no answer.**
+A proposed rating of online players read from the points of a match, to replace the Elo by places of `docs/online-rating.md`. **No room uses it**: the live rating is `docs/online-rating.md`. It was measured on matches of computers on 2026-12-05; what the numbers say and what waits for the owner's answer is first, the formula, the method and the full tables follow.
+
+## For the owner
+
+The formula was measured on whole matches of **today's** computer levels. Nothing in the game changed and the code keeps your constants: `k` 0.10 over the first 20 matches, then 0.03, cap 1000. On the scale level 8 is 2000 and 100 is one level (8 points a hand, classic). The **number** of a level is where its points against three level-8 computers put it; an account that plays like level N and starts at 1500 should come to that number.
+
+**Classic, an account against three level-8 computers** (cells with two values: 16 hands / 8 hands)
+
+| plays like level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | reading fixed before the run |
+|---|---|---|---|---|---|---|---|---|---|
+| number of the level (16 hands) | 1074 | 1367 | 1577 | 1724 | 1879 | 1939 | 1950 | 2000 | |
+| **settles at it?** settled rating less the number | +34 / +98 | +46 / +98 | +46 / +75 | +59 / +53 | +29 / +51 | +11 / +21 | +1 / +4 | -2 / -27 | within 25: **not met** for levels 1..5 (and 8 at 8 hands) |
+| **after how many?** the mean is within one level from match | 20 / 219 | 6 / 137 | 1 / 1 | 7 / 17 | 13 / 39 | 17 / 65 | 18 / 75 | 20 / 107 | by 40: met at 16 hands, **not met** at 8 for 1, 2, 6..8 |
+| **how far it wanders** once settled (sd) | 48 / 42 | 55 / 48 | 58 / 51 | 62 / 55 | 62 / 55 | 66 / 59 | 68 / 57 | 69 / 59 | at most 50: **not met**, but for 1 (and 2 at 8 hands) |
+| what one match says (sd, in **levels**) | 4.7 / 6.6 | 5.1 / 7.1 | 5.4 / 7.6 | 5.7 / 7.9 | 5.7 / 8.1 | 6.9 / 9.5 | 7.0 / 9.6 | 6.7 / 9.9 | your guess was 3 to 4 |
+| **farming:** most gained over the number by choosing the computers | +200 / +184 | +208 / +196 | +310 / +299 | +345 / +314 | +355 / +340 | +513 / +438 | +530 / +461 | +563 / +480 | a mixed table over 20% off is a defect: **17 of 51** and **18 of 51** |
+
+- **One match moves** a new account by 30..38 (median; 19 of 20 by at most 77..100, one level), later by 7..11 (at most 22..30); at 8 hands 17..21 (42..50), later 4..6 (12..15). After 160 matches of 16 hands 75..91% of accounts are within one level of their number.
+- "Settled" is matches 161..320. At 8 hands level 8 is still climbing there (it rests at exactly 2000, by symmetry); levels 1..7 rest +86, +97, +83, +68, +72, +46, +28 above.
+- **Mixed tables are the largest defect.** Three level-1 computers lift a strong account far above its number (level 8 comes to 2563). At every other classic table of 16 hands the miss is at most 200 rating (-31..+35% of the difference of the numbers); against three level-2 computers at most +150. Four accounts with no computer, starting together, keep a mean of 1500 whatever their strength; their settled differences are 73..135% of those of the numbers.
+
+**Other presets** (16 hands; `U` = points a hand worth 100 rating, provisional; farming measured only at three level-1 or level-5 computers)
+
+| rules | `U` | numbers of levels 1..8 | one match, levels | settled less number | settled sd | within one level from match, slowest | farming, up to |
+|---|---|---|---|---|---|---|---|
+| classic | 8 | 1074 1367 1577 1724 1879 1939 1950 2000 | 4.7..7.0 | -2..+59 | 48..69 | 20 | +563 |
+| classic-flowers | 14.6 | 1074 1367 1586 1743 1865 1967 1983 2000 | 5.7..7.7 | -10..+37 | 60..80 | 27 | +629 |
+| hong-kong | 0.86 | 1074 1106 1160 1176 1214 1963 2000 2000 | 8.1..11.9 | -3..+89 | 74..99 | 93 | +208 |
+| no-one-suit | 5.7 | 1074 1366 1606 1786 1931 1931 2000 2000 | 4.6..6.9 | -1..+25 | 49..71 | 20 | +753 |
+| no-east-factor | 4.9 | 1074 1377 1575 1727 1862 1952 1985 2000 | 4.5..7.0 | -7..+43 | 47..71 | 22 | +517 |
+| no-calling | 3.9 | 1074 1248 1433 1588 1748 1927 1939 2000 | 10.4..13.4 | -25..+102 | 88..106 | 232 | +92 |
+
+Equal numbers are the same players under those rules, as the code means them ("The full tables"). At 8 hands every preset settles further off (up to +167 under `hong-kong`, +213 under `no-calling`) and later. **A short match needs no computer table of its own:** the numbers from 8 and 16 hands differ by at most 20 rating for every level and preset, never beyond the interval of the difference.
+
+**The constants** (one moved at a time; classic, accounts 1, 3, 5, 8; figures of 16 hands unless said)
+
+| constant | verdict | why |
+|---|---|---|
+| first `k` 0.10 | keep | 0.05 misses match 40 (levels 1 and 8: 55, 54); 0.15 saves a few matches but a new account's large change grows to 1.1..1.5 levels |
+| first 20 matches | keep | 10 misses match 40 (44); 30 brings nobody within one level sooner, only within half a level |
+| settled `k` 0.03 | **recommended: 0.02** | sd 40..56 instead of 48..69, a settled match moves at most 14..20 (19 of 20). Cost: within half a level later (levels 1, 8: match 94, 62 instead of 70, 48); at 8 hands level 8 is within one level from 150 instead of 107 |
+| cap 1000 | **recommended: 1500, a deserter's loss staying at 1000** | the cap is what lifts settled ratings: levels 1, 3, 5, 8 +6, +30, +16, -1 instead of +34, +46, +29, -2. Without a cap -18..+16, but sd 57..87. Cost of 1500: sd 53..77, and a new account's large change 91..136 instead of 77..100 |
+
+No row meets both the 25 and the 50. The two recommendations together were **not measured**; scaling one row by the other suggests an sd of about 44..63.
+
+**Open questions**
+
+1. **The two constants:** take 0.02 and 1500 (the deserter's loss then needs a constant of its own), or keep 0.03 and 1000. Recommended: take them, and measure the pair before the rating goes live.
+2. **A short match counts half.** Keep: one 8-hand match spreads about 1.4 times as wide as a 16-hand one, so half is about what it is worth (counted whole: sd 58..81, level 1 still needs 82 matches). But count the first 20 in full matches (a short one as half): today whoever plays only short ones gets half the fast start. This was not measured.
+3. **Two deserters at one table** get the full cap against each other. Keep: leaving is never better than finishing. With 0.10 / 0.03 and 1000 a leaver of a full match with three counted seats loses 100 as a new account, 30 later (no deserter is in the measurement).
+4. **The margin is divided by the match's 8 or 16 hands,** not by the hands dealt. Keep: classic deals 16.1..16.3 in 16; `hong-kong` 20.6..22.1, and its `U` and numbers are in the same unit.
+5. **`U` of the other presets** is provisional (today's level 1), one a preset, read from 16 hands (8 hands would give the same within about 2%). Keep until the new level 1 sets it.
+6. **Farming weak computers.** Recommended: measure the mixed tables again on the new levels before the rating goes live, and lean less on skipping the calling declaration to make the new low levels weak. A likely cause, not a proven one: today's level 1 passes up 85% of its chances to declare, and three level-2 computers (64%) give at most +150 where three level-1 give +563. Where a win needs no declaration, strong accounts gain far less at three level-1 computers (`hong-kong` at most +208, `no-calling` +21), but those presets differ in other ways too. If the gain stays above a level, limit what computers far below an account count for.
+7. **`hong-kong` and `no-calling`** are noisier and slower. Recommended: accept for now; `hong-kong`'s uneven scale has its own entry (`mahjong-levels-hong-kong-scale`).
 
 ## The formula
 
-`src/Mahjong/Online/PointRating.h`; the numbers are the named constants there. **No room uses it**: the live rating is `docs/online-rating.md`.
+`src/Mahjong/Online/PointRating.h`; the numbers are the named constants there.
 
 **The scale** is one for computers and people: level 8 under the classic rules is 2000 by definition and one level is 100, so level 1 is meant to be 1300 and level 3 the 1500 an account starts with. `U` is the number of points a hand, against three equal opponents, that is worth 100 rating; under the classic rules it is 8. (The even levels of that scale do not exist yet: today's levels sit where they are measured.)
 
@@ -71,4 +124,654 @@ build/macos-release/bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtes
 
 A case run alone plays the matches it needs. It plays on 12 threads.
 
+**The run of the tables below:** 2026-12-05, the Release build of commit `50526c18` (`windows-clang-release`) on an i7-13700K under Windows, 12 threads at below-normal priority, all three cases in one process, exit 0. It took 11228 s (3 h 7 min): 2 h 47 min the first case, 20 min the mixed tables and four accounts, seconds the sweep, whose matches the first case had played. That is well past the 2 hours of "Fixed before the run"; the seeds were **not** cut, the run was let finish at the full sizes. No row was added after it.
+
 **What is not evidence.** Level 8 against three level 8 under the classic rules is exact by symmetry (the four rotations of a seed are one match), so its row says how fast an account gets there and how far it wanders, not whether the formula puts it right. The same holds for every table of one level.
+
+## The full tables
+
+As the run printed them. Its first line: numbers: seeds from 13000000, 2000 a cell; matches the accounts are drawn from: seeds from 14000000, 1000 a cell; four matches a seed; 2000 histories of 320 matches.
+
+**Rows that are equal are the same players.** Under `hong-kong` level 8 plays as level 7 (the one-suit line lifts a hand to the minimum there, so level 8 never refuses its plan: `src/Mahjong/Game/CLAUDE.md`, "Computer player"). Under `no-one-suit` the one-suit plan never pays: level 6 plays as Normal (5) and level 8 as level 7. Their matches are the same seed for seed, and 7 against three of 8 is a table of four equal players there, so its margin is exactly 0. Level 1 has the number 1074 over 16 hands under every preset by the definition of the provisional `U`.
+
+### `U`
+
+| rules | level 1, margin a hand, 16 hands | U | U if read from 8 hands |
+|-------|----------------------------------|---|------------------------|
+| classic | -74.10 | 8.00 | 8.00 |
+| classic-flowers | -135.35 | 14.61 | 14.91 |
+| hong-kong | -7.97 | 0.86 | 0.86 |
+| no-one-suit | -52.75 | 5.70 | 5.78 |
+| no-east-factor | -45.64 | 4.93 | 4.97 |
+| no-calling | -36.12 | 3.90 | 3.91 |
+
+### The numbers of the levels
+
+| rules | hands | level | margin a hand | +- | a dealt hand | number | +- | hands won, % | hands dealt | drawn and replayed, % | sd of a match, levels |
+|-------|-------|-------|---------------|----|--------------|--------|----|--------------|-------------|-----------------------|-------------------------|
+| classic | 8 | 1 | -73.32 | 1.26 | -71.92 | 1083 | 16 | 9.3 | 8.16 | 1.9 | 6.57 |
+| classic | 8 | 2 | -50.78 | 1.29 | -50.17 | 1365 | 16 | 17.0 | 8.10 | 1.2 | 7.12 |
+| classic | 8 | 3 | -33.96 | 1.39 | -33.64 | 1575 | 17 | 22.2 | 8.08 | 1.0 | 7.61 |
+| classic | 8 | 4 | -21.23 | 1.46 | -21.06 | 1735 | 18 | 26.5 | 8.06 | 0.8 | 7.90 |
+| classic | 8 | 5 | -10.41 | 1.64 | -10.34 | 1870 | 20 | 30.1 | 8.06 | 0.7 | 8.14 |
+| classic | 8 | 6 | -6.36 | 1.94 | -6.29 | 1920 | 24 | 24.9 | 8.08 | 1.0 | 9.48 |
+| classic | 8 | 7 | -5.62 | 2.00 | -5.56 | 1930 | 25 | 23.8 | 8.09 | 1.1 | 9.59 |
+| classic | 8 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.7 | 8.09 | 1.1 | 9.87 |
+| classic | 8 | 8:classicNet=0 | -2.30 | 1.87 | -2.28 | 1971 | 23 | 26.8 | 8.07 | 0.9 | 9.23 |
+| classic | 16 | 1 | -74.10 | 0.91 | -72.74 | 1074 | 11 | 9.2 | 16.30 | 1.8 | 4.67 |
+| classic | 16 | 2 | -50.62 | 0.97 | -50.00 | 1367 | 12 | 17.0 | 16.20 | 1.2 | 5.14 |
+| classic | 16 | 3 | -33.84 | 1.00 | -33.52 | 1577 | 13 | 22.2 | 16.15 | 0.9 | 5.43 |
+| classic | 16 | 4 | -22.08 | 1.09 | -21.90 | 1724 | 14 | 26.4 | 16.13 | 0.8 | 5.66 |
+| classic | 16 | 5 | -9.65 | 1.27 | -9.59 | 1879 | 16 | 30.2 | 16.11 | 0.7 | 5.74 |
+| classic | 16 | 6 | -4.91 | 1.55 | -4.86 | 1939 | 19 | 25.1 | 16.16 | 1.0 | 6.88 |
+| classic | 16 | 7 | -4.04 | 1.59 | -3.99 | 1950 | 20 | 23.9 | 16.17 | 1.1 | 6.97 |
+| classic | 16 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.7 | 16.17 | 1.0 | 6.70 |
+| classic | 16 | 8:classicNet=0 | -1.85 | 1.53 | -1.84 | 1977 | 19 | 26.7 | 16.14 | 0.9 | 6.78 |
+| classic-flowers | 8 | 1 | -136.63 | 2.76 | -135.42 | 1065 | 19 | 8.0 | 8.07 | 0.9 | 8.11 |
+| classic-flowers | 8 | 2 | -92.69 | 2.96 | -92.16 | 1366 | 20 | 15.3 | 8.05 | 0.6 | 9.10 |
+| classic-flowers | 8 | 3 | -57.72 | 3.10 | -57.44 | 1605 | 21 | 20.5 | 8.04 | 0.5 | 9.70 |
+| classic-flowers | 8 | 4 | -39.97 | 3.02 | -39.82 | 1726 | 21 | 24.2 | 8.03 | 0.4 | 9.85 |
+| classic-flowers | 8 | 5 | -20.85 | 3.14 | -20.78 | 1857 | 21 | 27.4 | 8.03 | 0.3 | 9.99 |
+| classic-flowers | 8 | 6 | -5.29 | 3.12 | -5.26 | 1964 | 21 | 22.9 | 8.04 | 0.4 | 10.93 |
+| classic-flowers | 8 | 7 | -3.08 | 2.45 | -3.06 | 1979 | 17 | 22.3 | 8.04 | 0.5 | 10.99 |
+| classic-flowers | 8 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 8.03 | 0.3 | 10.94 |
+| classic-flowers | 16 | 1 | -135.35 | 1.97 | -134.07 | 1074 | 14 | 8.1 | 16.15 | 0.9 | 5.67 |
+| classic-flowers | 16 | 2 | -92.48 | 2.09 | -91.89 | 1367 | 14 | 15.4 | 16.10 | 0.6 | 6.25 |
+| classic-flowers | 16 | 3 | -60.48 | 2.20 | -60.19 | 1586 | 15 | 20.1 | 16.08 | 0.5 | 6.74 |
+| classic-flowers | 16 | 4 | -37.54 | 2.23 | -37.40 | 1743 | 15 | 24.3 | 16.06 | 0.4 | 6.87 |
+| classic-flowers | 16 | 5 | -19.70 | 2.34 | -19.64 | 1865 | 16 | 27.6 | 16.05 | 0.3 | 7.07 |
+| classic-flowers | 16 | 6 | -4.77 | 2.44 | -4.75 | 1967 | 17 | 23.0 | 16.07 | 0.4 | 7.67 |
+| classic-flowers | 16 | 7 | -2.51 | 2.03 | -2.50 | 1983 | 14 | 22.4 | 16.08 | 0.5 | 7.67 |
+| classic-flowers | 16 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 16.07 | 0.4 | 7.53 |
+| hong-kong | 8 | 1 | -7.92 | 0.24 | -5.75 | 1080 | 28 | 11.7 | 11.01 | 27.3 | 12.17 |
+| hong-kong | 8 | 2 | -7.69 | 0.22 | -5.63 | 1106 | 26 | 12.2 | 10.93 | 26.8 | 11.43 |
+| hong-kong | 8 | 3 | -7.07 | 0.23 | -5.21 | 1178 | 26 | 13.0 | 10.86 | 26.3 | 11.67 |
+| hong-kong | 8 | 4 | -6.92 | 0.23 | -5.12 | 1195 | 27 | 13.6 | 10.81 | 26.0 | 11.76 |
+| hong-kong | 8 | 5 | -6.90 | 0.23 | -5.12 | 1198 | 27 | 13.7 | 10.77 | 25.7 | 11.54 |
+| hong-kong | 8 | 6 | -0.23 | 0.22 | -0.18 | 1973 | 25 | 18.6 | 10.41 | 23.2 | 16.15 |
+| hong-kong | 8 | 7 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 19.3 | 10.36 | 22.8 | 16.48 |
+| hong-kong | 8 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 19.3 | 10.36 | 22.8 | 16.48 |
+| hong-kong | 16 | 1 | -7.97 | 0.17 | -5.78 | 1074 | 19 | 11.6 | 22.05 | 27.4 | 8.34 |
+| hong-kong | 16 | 2 | -7.69 | 0.16 | -5.62 | 1106 | 19 | 12.1 | 21.91 | 27.0 | 8.10 |
+| hong-kong | 16 | 3 | -7.22 | 0.16 | -5.31 | 1160 | 19 | 12.9 | 21.77 | 26.5 | 8.16 |
+| hong-kong | 16 | 4 | -7.09 | 0.17 | -5.25 | 1176 | 20 | 13.4 | 21.61 | 25.9 | 8.36 |
+| hong-kong | 16 | 5 | -6.77 | 0.17 | -5.03 | 1214 | 19 | 13.7 | 21.53 | 25.7 | 8.22 |
+| hong-kong | 16 | 6 | -0.32 | 0.18 | -0.25 | 1963 | 21 | 18.6 | 20.76 | 22.9 | 11.44 |
+| hong-kong | 16 | 7 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 19.4 | 20.64 | 22.5 | 11.94 |
+| hong-kong | 16 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 19.4 | 20.64 | 22.5 | 11.94 |
+| no-one-suit | 8 | 1 | -52.98 | 0.86 | -52.69 | 1070 | 15 | 6.9 | 8.04 | 0.6 | 6.50 |
+| no-one-suit | 8 | 2 | -35.43 | 1.00 | -35.30 | 1378 | 18 | 13.6 | 8.03 | 0.4 | 7.82 |
+| no-one-suit | 8 | 3 | -22.49 | 1.01 | -22.42 | 1605 | 18 | 18.2 | 8.02 | 0.3 | 8.53 |
+| no-one-suit | 8 | 4 | -11.85 | 1.10 | -11.82 | 1792 | 19 | 22.0 | 8.02 | 0.2 | 9.12 |
+| no-one-suit | 8 | 5 | -3.63 | 1.11 | -3.62 | 1936 | 19 | 25.2 | 8.02 | 0.2 | 9.36 |
+| no-one-suit | 8 | 6 | -3.63 | 1.11 | -3.62 | 1936 | 19 | 25.2 | 8.02 | 0.2 | 9.36 |
+| no-one-suit | 8 | 7 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 8.02 | 0.2 | 9.67 |
+| no-one-suit | 8 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 8.02 | 0.2 | 9.67 |
+| no-one-suit | 16 | 1 | -52.75 | 0.61 | -52.43 | 1074 | 11 | 7.2 | 16.10 | 0.6 | 4.57 |
+| no-one-suit | 16 | 2 | -36.11 | 0.69 | -35.96 | 1366 | 12 | 13.6 | 16.07 | 0.4 | 5.47 |
+| no-one-suit | 16 | 3 | -22.46 | 0.76 | -22.38 | 1606 | 13 | 18.1 | 16.05 | 0.3 | 6.12 |
+| no-one-suit | 16 | 4 | -12.17 | 0.79 | -12.14 | 1786 | 14 | 22.0 | 16.04 | 0.3 | 6.46 |
+| no-one-suit | 16 | 5 | -3.92 | 0.81 | -3.91 | 1931 | 14 | 25.1 | 16.04 | 0.2 | 6.72 |
+| no-one-suit | 16 | 6 | -3.92 | 0.81 | -3.91 | 1931 | 14 | 25.1 | 16.04 | 0.2 | 6.72 |
+| no-one-suit | 16 | 7 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 16.05 | 0.3 | 6.87 |
+| no-one-suit | 16 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 16.05 | 0.3 | 6.87 |
+| no-east-factor | 8 | 1 | -45.57 | 0.73 | -45.09 | 1075 | 15 | 8.1 | 8.09 | 1.1 | 6.21 |
+| no-east-factor | 8 | 2 | -30.81 | 0.79 | -30.58 | 1375 | 16 | 15.5 | 8.06 | 0.7 | 7.12 |
+| no-east-factor | 8 | 3 | -21.23 | 0.81 | -21.12 | 1569 | 17 | 20.3 | 8.04 | 0.5 | 7.42 |
+| no-east-factor | 8 | 4 | -13.07 | 0.84 | -13.01 | 1735 | 17 | 24.5 | 8.04 | 0.5 | 7.78 |
+| no-east-factor | 8 | 5 | -6.99 | 0.87 | -6.96 | 1858 | 18 | 27.8 | 8.04 | 0.5 | 7.89 |
+| no-east-factor | 8 | 6 | -2.25 | 0.97 | -2.24 | 1954 | 20 | 23.1 | 8.05 | 0.6 | 9.82 |
+| no-east-factor | 8 | 7 | -1.59 | 0.76 | -1.58 | 1968 | 16 | 22.1 | 8.05 | 0.6 | 9.71 |
+| no-east-factor | 8 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 8.04 | 0.5 | 9.42 |
+| no-east-factor | 16 | 1 | -45.64 | 0.54 | -45.14 | 1074 | 11 | 8.2 | 16.18 | 1.1 | 4.50 |
+| no-east-factor | 16 | 2 | -30.71 | 0.59 | -30.51 | 1377 | 12 | 15.7 | 16.11 | 0.7 | 5.05 |
+| no-east-factor | 16 | 3 | -20.92 | 0.61 | -20.80 | 1575 | 12 | 20.4 | 16.09 | 0.6 | 5.35 |
+| no-east-factor | 16 | 4 | -13.45 | 0.61 | -13.39 | 1727 | 12 | 24.4 | 16.07 | 0.4 | 5.51 |
+| no-east-factor | 16 | 5 | -6.79 | 0.63 | -6.76 | 1862 | 13 | 27.9 | 16.06 | 0.4 | 5.64 |
+| no-east-factor | 16 | 6 | -2.39 | 0.73 | -2.37 | 1952 | 15 | 23.1 | 16.08 | 0.5 | 6.87 |
+| no-east-factor | 16 | 7 | -0.72 | 0.66 | -0.72 | 1985 | 13 | 22.3 | 16.10 | 0.6 | 7.01 |
+| no-east-factor | 16 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 16.08 | 0.5 | 6.68 |
+| no-calling | 8 | 1 | -35.80 | 1.25 | -35.56 | 1082 | 32 | 18.7 | 8.05 | 0.7 | 14.34 |
+| no-calling | 8 | 2 | -29.32 | 1.30 | -29.15 | 1248 | 33 | 21.2 | 8.05 | 0.6 | 14.64 |
+| no-calling | 8 | 3 | -22.45 | 1.32 | -22.33 | 1424 | 34 | 23.3 | 8.04 | 0.5 | 15.32 |
+| no-calling | 8 | 4 | -16.74 | 1.35 | -16.65 | 1571 | 35 | 25.6 | 8.04 | 0.5 | 15.60 |
+| no-calling | 8 | 5 | -10.34 | 1.37 | -10.30 | 1735 | 35 | 28.0 | 8.03 | 0.4 | 15.44 |
+| no-calling | 8 | 6 | -3.50 | 1.51 | -3.48 | 1910 | 39 | 23.1 | 8.05 | 0.6 | 18.86 |
+| no-calling | 8 | 7 | -1.82 | 1.23 | -1.81 | 1953 | 31 | 22.2 | 8.05 | 0.6 | 19.12 |
+| no-calling | 8 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 8.04 | 0.6 | 18.94 |
+| no-calling | 16 | 1 | -36.12 | 0.95 | -35.87 | 1074 | 24 | 18.7 | 16.11 | 0.7 | 10.39 |
+| no-calling | 16 | 2 | -29.33 | 0.91 | -29.16 | 1248 | 23 | 21.3 | 16.09 | 0.6 | 10.41 |
+| no-calling | 16 | 3 | -22.12 | 0.96 | -22.01 | 1433 | 25 | 23.4 | 16.08 | 0.5 | 10.91 |
+| no-calling | 16 | 4 | -16.06 | 0.97 | -15.99 | 1588 | 25 | 25.7 | 16.07 | 0.4 | 11.04 |
+| no-calling | 16 | 5 | -9.84 | 0.98 | -9.80 | 1748 | 25 | 27.9 | 16.06 | 0.4 | 10.92 |
+| no-calling | 16 | 6 | -2.85 | 1.14 | -2.84 | 1927 | 29 | 23.3 | 16.09 | 0.5 | 13.37 |
+| no-calling | 16 | 7 | -2.40 | 0.97 | -2.38 | 1939 | 25 | 22.1 | 16.10 | 0.6 | 13.20 |
+| no-calling | 16 | 8 | +0.00 | 0.00 | +0.00 | 2000 | 0 | 24.9 | 16.08 | 0.5 | 12.94 |
+
+### 8 hands against 16
+
+| rules | level | margin a hand, 8 hands | 16 hands | number, 8 hands | 16 hands | 8 less 16 | +- |
+|-------|-------|------------------------|----------|-----------------|----------|-----------|----|
+| classic | 1 | -73.32 | -74.10 | 1083 | 1074 | +10 | 19 |
+| classic | 2 | -50.78 | -50.62 | 1365 | 1367 | -2 | 20 |
+| classic | 3 | -33.96 | -33.84 | 1575 | 1577 | -1 | 21 |
+| classic | 4 | -21.23 | -22.08 | 1735 | 1724 | +11 | 23 |
+| classic | 5 | -10.41 | -9.65 | 1870 | 1879 | -10 | 26 |
+| classic | 6 | -6.36 | -4.91 | 1920 | 1939 | -18 | 31 |
+| classic | 7 | -5.62 | -4.04 | 1930 | 1950 | -20 | 32 |
+| classic | 8 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+| classic | 8:classicNet=0 | -2.30 | -1.85 | 1971 | 1977 | -6 | 30 |
+| classic-flowers | 1 | -136.63 | -135.35 | 1065 | 1074 | -9 | 23 |
+| classic-flowers | 2 | -92.69 | -92.48 | 1366 | 1367 | -1 | 25 |
+| classic-flowers | 3 | -57.72 | -60.48 | 1605 | 1586 | +19 | 26 |
+| classic-flowers | 4 | -39.97 | -37.54 | 1726 | 1743 | -17 | 26 |
+| classic-flowers | 5 | -20.85 | -19.70 | 1857 | 1865 | -8 | 27 |
+| classic-flowers | 6 | -5.29 | -4.77 | 1964 | 1967 | -4 | 27 |
+| classic-flowers | 7 | -3.08 | -2.51 | 1979 | 1983 | -4 | 22 |
+| classic-flowers | 8 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+| hong-kong | 1 | -7.92 | -7.97 | 1080 | 1074 | +6 | 34 |
+| hong-kong | 2 | -7.69 | -7.69 | 1106 | 1106 | +1 | 32 |
+| hong-kong | 3 | -7.07 | -7.22 | 1178 | 1160 | +17 | 33 |
+| hong-kong | 4 | -6.92 | -7.09 | 1195 | 1176 | +20 | 33 |
+| hong-kong | 5 | -6.90 | -6.77 | 1198 | 1214 | -15 | 33 |
+| hong-kong | 6 | -0.23 | -0.32 | 1973 | 1963 | +11 | 33 |
+| hong-kong | 7 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+| hong-kong | 8 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+| no-one-suit | 1 | -52.98 | -52.75 | 1070 | 1074 | -4 | 19 |
+| no-one-suit | 2 | -35.43 | -36.11 | 1378 | 1366 | +12 | 21 |
+| no-one-suit | 3 | -22.49 | -22.46 | 1605 | 1606 | -0 | 22 |
+| no-one-suit | 4 | -11.85 | -12.17 | 1792 | 1786 | +6 | 24 |
+| no-one-suit | 5 | -3.63 | -3.92 | 1936 | 1931 | +5 | 24 |
+| no-one-suit | 6 | -3.63 | -3.92 | 1936 | 1931 | +5 | 24 |
+| no-one-suit | 7 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+| no-one-suit | 8 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+| no-east-factor | 1 | -45.57 | -45.64 | 1075 | 1074 | +1 | 19 |
+| no-east-factor | 2 | -30.81 | -30.71 | 1375 | 1377 | -2 | 20 |
+| no-east-factor | 3 | -21.23 | -20.92 | 1569 | 1575 | -6 | 21 |
+| no-east-factor | 4 | -13.07 | -13.45 | 1735 | 1727 | +8 | 21 |
+| no-east-factor | 5 | -6.99 | -6.79 | 1858 | 1862 | -4 | 22 |
+| no-east-factor | 6 | -2.25 | -2.39 | 1954 | 1952 | +3 | 25 |
+| no-east-factor | 7 | -1.59 | -0.72 | 1968 | 1985 | -17 | 20 |
+| no-east-factor | 8 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+| no-calling | 1 | -35.80 | -36.12 | 1082 | 1074 | +8 | 40 |
+| no-calling | 2 | -29.32 | -29.33 | 1248 | 1248 | +0 | 41 |
+| no-calling | 3 | -22.45 | -22.12 | 1424 | 1433 | -9 | 42 |
+| no-calling | 4 | -16.74 | -16.06 | 1571 | 1588 | -17 | 43 |
+| no-calling | 5 | -10.34 | -9.84 | 1735 | 1748 | -13 | 43 |
+| no-calling | 6 | -3.50 | -2.85 | 1910 | 1927 | -17 | 48 |
+| no-calling | 7 | -1.82 | -2.40 | 1953 | 1939 | +15 | 40 |
+| no-calling | 8 | +0.00 | +0.00 | 2000 | 2000 | +0 | 0 |
+
+### Convergence: where an account comes to rest and how it gets there
+
+| rules | hands | like | number | fixed point | +- | mean (sd) after 5 | 10 | 20 | 40 | 80 | 160 | 320 |
+|-------|-------|------|--------|-------------|----|-------------------|----|----|----|----|-----|-----|
+| classic | 8 | 1 | 1083 | 1169 | 17 | 1439 (42) | 1390 (54) | 1316 (66) | 1285 (58) | 1242 (48) | 1198 (43) | 1173 (41) |
+| classic | 8 | 2 | 1365 | 1462 | 20 | 1494 (49) | 1489 (65) | 1478 (75) | 1473 (67) | 1468 (56) | 1464 (49) | 1463 (47) |
+| classic | 8 | 3 | 1575 | 1658 | 21 | 1527 (51) | 1550 (67) | 1583 (80) | 1598 (71) | 1620 (60) | 1641 (52) | 1656 (52) |
+| classic | 8 | 4 | 1735 | 1803 | 23 | 1551 (52) | 1595 (66) | 1656 (82) | 1685 (73) | 1728 (61) | 1771 (54) | 1798 (54) |
+| classic | 8 | 5 | 1870 | 1942 | 25 | 1573 (51) | 1637 (67) | 1730 (83) | 1773 (74) | 1832 (63) | 1897 (56) | 1935 (53) |
+| classic | 8 | 6 | 1920 | 1966 | 28 | 1573 (52) | 1636 (70) | 1734 (86) | 1780 (76) | 1843 (66) | 1913 (58) | 1957 (59) |
+| classic | 8 | 7 | 1930 | 1958 | 29 | 1573 (53) | 1635 (69) | 1731 (86) | 1776 (77) | 1837 (66) | 1906 (57) | 1950 (56) |
+| classic | 8 | 8 | 2000 | 2000 | 0 | 1580 (52) | 1648 (71) | 1750 (87) | 1797 (79) | 1867 (66) | 1944 (58) | 1990 (58) |
+| classic | 8 | 8:classicNet=0 | 1971 | 2003 | 29 | 1580 (52) | 1649 (70) | 1753 (85) | 1802 (76) | 1870 (66) | 1944 (58) | 1995 (57) |
+| classic | 16 | 1 | 1074 | 1106 | 15 | 1359 (67) | 1271 (80) | 1173 (88) | 1145 (65) | 1120 (50) | 1110 (48) | 1106 (48) |
+| classic | 16 | 2 | 1367 | 1413 | 16 | 1470 (78) | 1448 (93) | 1428 (100) | 1421 (74) | 1416 (58) | 1412 (54) | 1412 (55) |
+| classic | 16 | 3 | 1577 | 1623 | 17 | 1540 (85) | 1569 (100) | 1598 (108) | 1609 (80) | 1617 (60) | 1623 (57) | 1623 (58) |
+| classic | 16 | 4 | 1724 | 1783 | 18 | 1596 (83) | 1665 (101) | 1733 (110) | 1753 (82) | 1773 (64) | 1782 (60) | 1782 (61) |
+| classic | 16 | 5 | 1879 | 1909 | 21 | 1643 (82) | 1739 (100) | 1837 (109) | 1867 (82) | 1894 (65) | 1907 (62) | 1909 (62) |
+| classic | 16 | 6 | 1939 | 1950 | 23 | 1652 (86) | 1755 (105) | 1866 (117) | 1898 (89) | 1932 (72) | 1947 (67) | 1952 (67) |
+| classic | 16 | 7 | 1950 | 1952 | 25 | 1652 (89) | 1756 (109) | 1866 (118) | 1900 (91) | 1932 (72) | 1946 (67) | 1953 (67) |
+| classic | 16 | 8 | 2000 | 2000 | 0 | 1666 (87) | 1779 (109) | 1902 (124) | 1939 (96) | 1975 (74) | 1996 (69) | 1999 (69) |
+| classic | 16 | 8:classicNet=0 | 1977 | 1985 | 24 | 1663 (86) | 1774 (109) | 1893 (121) | 1930 (91) | 1964 (73) | 1980 (68) | 1988 (67) |
+| classic-flowers | 8 | 1 | 1065 | 1172 | 23 | 1450 (50) | 1406 (67) | 1338 (82) | 1308 (73) | 1262 (63) | 1212 (53) | 1181 (52) |
+| classic-flowers | 8 | 2 | 1366 | 1414 | 26 | 1489 (55) | 1478 (74) | 1457 (89) | 1448 (80) | 1436 (68) | 1425 (60) | 1418 (57) |
+| classic-flowers | 8 | 3 | 1605 | 1611 | 26 | 1518 (57) | 1533 (74) | 1552 (92) | 1562 (84) | 1576 (73) | 1596 (62) | 1608 (60) |
+| classic-flowers | 8 | 4 | 1726 | 1756 | 27 | 1540 (57) | 1571 (73) | 1619 (93) | 1641 (85) | 1677 (72) | 1721 (64) | 1749 (62) |
+| classic-flowers | 8 | 5 | 1857 | 1861 | 28 | 1553 (56) | 1598 (75) | 1668 (92) | 1701 (83) | 1753 (73) | 1812 (64) | 1849 (63) |
+| classic-flowers | 8 | 6 | 1964 | 1973 | 28 | 1568 (57) | 1623 (78) | 1713 (97) | 1755 (89) | 1822 (78) | 1901 (69) | 1956 (67) |
+| classic-flowers | 8 | 7 | 1979 | 1995 | 22 | 1569 (58) | 1630 (78) | 1724 (98) | 1768 (89) | 1837 (79) | 1920 (69) | 1977 (66) |
+| classic-flowers | 8 | 8 | 2000 | 2000 | 0 | 1572 (60) | 1634 (79) | 1729 (97) | 1774 (88) | 1843 (76) | 1925 (68) | 1981 (66) |
+| classic-flowers | 16 | 1 | 1074 | 1110 | 18 | 1368 (82) | 1283 (99) | 1184 (107) | 1155 (81) | 1125 (63) | 1113 (60) | 1112 (60) |
+| classic-flowers | 16 | 2 | 1367 | 1396 | 20 | 1466 (91) | 1447 (109) | 1415 (121) | 1409 (92) | 1399 (71) | 1395 (65) | 1397 (69) |
+| classic-flowers | 16 | 3 | 1586 | 1601 | 21 | 1534 (97) | 1557 (117) | 1580 (129) | 1588 (99) | 1594 (73) | 1601 (69) | 1601 (71) |
+| classic-flowers | 16 | 4 | 1743 | 1755 | 21 | 1585 (99) | 1640 (121) | 1703 (134) | 1721 (104) | 1742 (78) | 1753 (76) | 1755 (75) |
+| classic-flowers | 16 | 5 | 1865 | 1875 | 22 | 1623 (98) | 1705 (121) | 1794 (130) | 1823 (99) | 1856 (76) | 1873 (74) | 1876 (74) |
+| classic-flowers | 16 | 6 | 1967 | 1958 | 23 | 1643 (98) | 1738 (122) | 1855 (136) | 1891 (105) | 1930 (84) | 1952 (78) | 1958 (78) |
+| classic-flowers | 16 | 7 | 1983 | 1979 | 20 | 1650 (99) | 1751 (119) | 1872 (139) | 1908 (108) | 1949 (85) | 1974 (80) | 1982 (80) |
+| classic-flowers | 16 | 8 | 2000 | 2000 | 0 | 1655 (99) | 1763 (122) | 1894 (138) | 1931 (107) | 1969 (83) | 1993 (79) | 2000 (80) |
+| hong-kong | 8 | 1 | 1080 | 1213 | 30 | 1465 (56) | 1432 (76) | 1376 (95) | 1351 (88) | 1312 (76) | 1265 (68) | 1226 (65) |
+| hong-kong | 8 | 2 | 1106 | 1244 | 33 | 1470 (58) | 1440 (76) | 1395 (98) | 1373 (89) | 1338 (78) | 1292 (70) | 1258 (65) |
+| hong-kong | 8 | 3 | 1178 | 1316 | 35 | 1479 (60) | 1460 (78) | 1425 (98) | 1409 (91) | 1383 (79) | 1351 (68) | 1324 (63) |
+| hong-kong | 8 | 4 | 1195 | 1324 | 31 | 1477 (56) | 1457 (72) | 1425 (95) | 1408 (88) | 1386 (76) | 1357 (67) | 1333 (65) |
+| hong-kong | 8 | 5 | 1198 | 1352 | 33 | 1481 (58) | 1464 (76) | 1437 (96) | 1424 (88) | 1404 (79) | 1376 (69) | 1357 (66) |
+| hong-kong | 8 | 6 | 1973 | 1960 | 31 | 1551 (67) | 1599 (87) | 1677 (113) | 1714 (105) | 1775 (94) | 1856 (87) | 1929 (81) |
+| hong-kong | 8 | 7 | 2000 | 2000 | 0 | 1556 (65) | 1606 (87) | 1691 (112) | 1732 (106) | 1798 (95) | 1885 (87) | 1964 (78) |
+| hong-kong | 8 | 8 | 2000 | 2000 | 0 | 1556 (65) | 1606 (87) | 1691 (112) | 1732 (106) | 1798 (95) | 1885 (87) | 1964 (78) |
+| hong-kong | 16 | 1 | 1074 | 1153 | 23 | 1401 (95) | 1328 (116) | 1244 (130) | 1214 (104) | 1180 (83) | 1156 (75) | 1150 (74) |
+| hong-kong | 16 | 2 | 1106 | 1173 | 24 | 1406 (95) | 1339 (118) | 1255 (130) | 1229 (103) | 1200 (82) | 1177 (74) | 1173 (74) |
+| hong-kong | 16 | 3 | 1160 | 1230 | 26 | 1421 (98) | 1364 (125) | 1298 (140) | 1276 (109) | 1249 (85) | 1236 (80) | 1232 (77) |
+| hong-kong | 16 | 4 | 1176 | 1263 | 24 | 1432 (96) | 1379 (119) | 1322 (130) | 1301 (103) | 1279 (80) | 1265 (74) | 1264 (75) |
+| hong-kong | 16 | 5 | 1214 | 1278 | 24 | 1438 (97) | 1393 (116) | 1332 (131) | 1314 (104) | 1291 (82) | 1278 (74) | 1277 (75) |
+| hong-kong | 16 | 6 | 1963 | 1971 | 28 | 1620 (114) | 1710 (141) | 1829 (167) | 1870 (138) | 1919 (109) | 1955 (98) | 1970 (99) |
+| hong-kong | 16 | 7 | 2000 | 2000 | 0 | 1626 (117) | 1725 (146) | 1849 (172) | 1891 (140) | 1947 (108) | 1984 (99) | 1999 (100) |
+| hong-kong | 16 | 8 | 2000 | 2000 | 0 | 1626 (117) | 1725 (146) | 1849 (172) | 1891 (140) | 1947 (108) | 1984 (99) | 1999 (100) |
+| no-one-suit | 8 | 1 | 1070 | 1131 | 18 | 1437 (45) | 1383 (60) | 1303 (70) | 1269 (61) | 1219 (52) | 1168 (45) | 1137 (42) |
+| no-one-suit | 8 | 2 | 1378 | 1410 | 21 | 1481 (52) | 1470 (66) | 1451 (83) | 1444 (73) | 1434 (62) | 1420 (53) | 1414 (52) |
+| no-one-suit | 8 | 3 | 1605 | 1630 | 25 | 1520 (55) | 1539 (70) | 1563 (88) | 1576 (80) | 1593 (69) | 1613 (58) | 1628 (56) |
+| no-one-suit | 8 | 4 | 1792 | 1801 | 26 | 1546 (55) | 1586 (72) | 1650 (91) | 1677 (82) | 1719 (70) | 1766 (61) | 1795 (60) |
+| no-one-suit | 8 | 5 | 1936 | 1958 | 25 | 1569 (55) | 1628 (74) | 1722 (92) | 1764 (83) | 1828 (71) | 1901 (65) | 1949 (61) |
+| no-one-suit | 8 | 6 | 1936 | 1958 | 25 | 1569 (55) | 1628 (74) | 1722 (92) | 1764 (83) | 1828 (71) | 1901 (65) | 1949 (61) |
+| no-one-suit | 8 | 7 | 2000 | 2000 | 0 | 1575 (55) | 1640 (72) | 1743 (91) | 1789 (83) | 1858 (70) | 1939 (64) | 1988 (60) |
+| no-one-suit | 8 | 8 | 2000 | 2000 | 0 | 1575 (55) | 1640 (72) | 1743 (91) | 1789 (83) | 1858 (70) | 1939 (64) | 1988 (60) |
+| no-one-suit | 16 | 1 | 1074 | 1098 | 14 | 1357 (69) | 1260 (85) | 1164 (88) | 1138 (66) | 1113 (53) | 1101 (48) | 1099 (49) |
+| no-one-suit | 16 | 2 | 1366 | 1381 | 16 | 1457 (81) | 1426 (98) | 1398 (104) | 1392 (79) | 1386 (62) | 1383 (60) | 1382 (57) |
+| no-one-suit | 16 | 3 | 1606 | 1620 | 18 | 1540 (85) | 1565 (103) | 1593 (112) | 1602 (82) | 1614 (65) | 1618 (63) | 1620 (64) |
+| no-one-suit | 16 | 4 | 1786 | 1798 | 19 | 1601 (92) | 1669 (112) | 1742 (125) | 1763 (91) | 1785 (71) | 1796 (68) | 1799 (69) |
+| no-one-suit | 16 | 5 | 1931 | 1947 | 19 | 1651 (91) | 1751 (112) | 1863 (126) | 1896 (95) | 1928 (75) | 1944 (71) | 1947 (70) |
+| no-one-suit | 16 | 6 | 1931 | 1947 | 19 | 1651 (91) | 1751 (112) | 1863 (126) | 1896 (95) | 1928 (75) | 1944 (71) | 1947 (70) |
+| no-one-suit | 16 | 7 | 2000 | 2000 | 0 | 1663 (90) | 1772 (112) | 1904 (127) | 1941 (95) | 1977 (76) | 1998 (73) | 2000 (71) |
+| no-one-suit | 16 | 8 | 2000 | 2000 | 0 | 1663 (90) | 1772 (112) | 1904 (127) | 1941 (95) | 1977 (76) | 1998 (73) | 2000 (71) |
+| no-east-factor | 8 | 1 | 1075 | 1163 | 17 | 1438 (42) | 1389 (55) | 1315 (68) | 1283 (59) | 1239 (48) | 1192 (41) | 1168 (41) |
+| no-east-factor | 8 | 2 | 1375 | 1442 | 21 | 1490 (51) | 1482 (65) | 1469 (80) | 1464 (70) | 1457 (59) | 1449 (52) | 1443 (50) |
+| no-east-factor | 8 | 3 | 1569 | 1633 | 21 | 1522 (52) | 1542 (68) | 1567 (81) | 1581 (72) | 1601 (58) | 1620 (54) | 1631 (52) |
+| no-east-factor | 8 | 4 | 1735 | 1805 | 23 | 1551 (54) | 1592 (68) | 1655 (84) | 1685 (74) | 1730 (64) | 1775 (55) | 1800 (54) |
+| no-east-factor | 8 | 5 | 1858 | 1925 | 24 | 1568 (54) | 1626 (69) | 1718 (85) | 1758 (76) | 1817 (65) | 1882 (58) | 1917 (56) |
+| no-east-factor | 8 | 6 | 1954 | 1947 | 23 | 1570 (56) | 1628 (72) | 1721 (90) | 1763 (80) | 1826 (68) | 1895 (60) | 1940 (60) |
+| no-east-factor | 8 | 7 | 1968 | 1961 | 19 | 1575 (53) | 1636 (70) | 1733 (90) | 1776 (80) | 1840 (69) | 1911 (59) | 1953 (59) |
+| no-east-factor | 8 | 8 | 2000 | 2000 | 0 | 1580 (52) | 1647 (69) | 1751 (87) | 1797 (79) | 1866 (69) | 1944 (61) | 1991 (58) |
+| no-east-factor | 16 | 1 | 1074 | 1116 | 13 | 1361 (63) | 1272 (79) | 1175 (84) | 1150 (62) | 1129 (48) | 1119 (47) | 1116 (45) |
+| no-east-factor | 16 | 2 | 1377 | 1392 | 15 | 1461 (77) | 1434 (89) | 1410 (97) | 1404 (73) | 1397 (58) | 1392 (54) | 1393 (55) |
+| no-east-factor | 16 | 3 | 1575 | 1617 | 17 | 1544 (83) | 1567 (99) | 1595 (107) | 1604 (80) | 1614 (62) | 1619 (58) | 1617 (60) |
+| no-east-factor | 16 | 4 | 1727 | 1760 | 17 | 1593 (84) | 1650 (105) | 1716 (110) | 1733 (82) | 1751 (63) | 1760 (62) | 1760 (63) |
+| no-east-factor | 16 | 5 | 1862 | 1890 | 18 | 1637 (83) | 1726 (103) | 1822 (112) | 1849 (83) | 1875 (66) | 1890 (62) | 1888 (61) |
+| no-east-factor | 16 | 6 | 1952 | 1963 | 19 | 1657 (89) | 1758 (110) | 1876 (124) | 1912 (91) | 1945 (72) | 1958 (69) | 1964 (69) |
+| no-east-factor | 16 | 7 | 1985 | 1978 | 18 | 1659 (90) | 1767 (112) | 1887 (123) | 1923 (95) | 1958 (73) | 1977 (70) | 1980 (70) |
+| no-east-factor | 16 | 8 | 2000 | 2000 | 0 | 1671 (85) | 1785 (110) | 1911 (123) | 1945 (92) | 1979 (72) | 1998 (67) | 2002 (68) |
+| no-calling | 8 | 1 | 1082 | 1263 | 39 | 1472 (65) | 1445 (88) | 1405 (113) | 1386 (105) | 1356 (97) | 1316 (83) | 1279 (77) |
+| no-calling | 8 | 2 | 1248 | 1382 | 39 | 1484 (64) | 1470 (86) | 1451 (108) | 1443 (102) | 1429 (92) | 1408 (80) | 1395 (77) |
+| no-calling | 8 | 3 | 1424 | 1581 | 41 | 1508 (66) | 1516 (88) | 1528 (115) | 1535 (109) | 1547 (98) | 1561 (87) | 1575 (82) |
+| no-calling | 8 | 4 | 1571 | 1738 | 44 | 1526 (68) | 1547 (92) | 1586 (116) | 1605 (110) | 1640 (98) | 1683 (88) | 1719 (84) |
+| no-calling | 8 | 5 | 1735 | 1905 | 46 | 1541 (66) | 1580 (88) | 1648 (116) | 1679 (109) | 1734 (100) | 1807 (89) | 1872 (85) |
+| no-calling | 8 | 6 | 1910 | 1905 | 44 | 1542 (66) | 1579 (89) | 1642 (117) | 1674 (108) | 1729 (100) | 1802 (91) | 1871 (87) |
+| no-calling | 8 | 7 | 1953 | 1935 | 34 | 1546 (66) | 1586 (88) | 1652 (116) | 1686 (107) | 1742 (98) | 1821 (90) | 1898 (86) |
+| no-calling | 8 | 8 | 2000 | 2000 | 0 | 1553 (65) | 1598 (88) | 1676 (115) | 1716 (108) | 1782 (98) | 1871 (91) | 1956 (89) |
+| no-calling | 16 | 1 | 1074 | 1174 | 29 | 1418 (111) | 1352 (133) | 1265 (156) | 1236 (127) | 1202 (101) | 1179 (92) | 1176 (89) |
+| no-calling | 16 | 2 | 1248 | 1319 | 31 | 1450 (112) | 1415 (140) | 1368 (155) | 1355 (125) | 1336 (102) | 1321 (92) | 1319 (88) |
+| no-calling | 16 | 3 | 1433 | 1501 | 32 | 1498 (114) | 1494 (145) | 1496 (163) | 1497 (133) | 1502 (107) | 1500 (93) | 1500 (94) |
+| no-calling | 16 | 4 | 1588 | 1682 | 33 | 1546 (118) | 1577 (147) | 1621 (167) | 1641 (138) | 1662 (107) | 1678 (99) | 1683 (98) |
+| no-calling | 16 | 5 | 1748 | 1815 | 33 | 1572 (114) | 1629 (143) | 1709 (166) | 1741 (137) | 1778 (108) | 1807 (99) | 1814 (97) |
+| no-calling | 16 | 6 | 1927 | 1909 | 37 | 1600 (121) | 1670 (150) | 1770 (178) | 1809 (147) | 1853 (119) | 1894 (108) | 1907 (103) |
+| no-calling | 16 | 7 | 1939 | 1953 | 31 | 1610 (121) | 1692 (151) | 1794 (180) | 1839 (150) | 1894 (119) | 1938 (108) | 1955 (105) |
+| no-calling | 16 | 8 | 2000 | 2000 | 0 | 1621 (118) | 1714 (148) | 1827 (170) | 1876 (141) | 1937 (118) | 1987 (103) | 2001 (105) |
+
+### Convergence: the settled ratings, the cap and the changes
+
+| rules | hands | like | settled bias | settled sd | mean within 100 from match | within 50 from | histories within 100 at 40, % | at 160, % | pairs at the cap, matches 1..20, % | 161..320, % | change, 1..20: median / 95% | 161..320 |
+|-------|-------|------|--------------|------------|----------------------------|----------------|-------------------------------|-----------|------------------------------------|-------------|-----------------------------|----------|
+| classic | 8 | 1 | +98 | 42 | 219 | never | 3 | 38 | 23.9 | 22.9 | 17 / 42 | 4 / 12 |
+| classic | 8 | 2 | +98 | 48 | 137 | never | 45 | 51 | 24.6 | 24.5 | 18 / 46 | 5 / 14 |
+| classic | 8 | 3 | +75 | 51 | 1 | 5 | 82 | 75 | 26.3 | 25.3 | 19 / 50 | 6 / 15 |
+| classic | 8 | 4 | +53 | 55 | 17 | 40 | 74 | 87 | 28.4 | 26.2 | 19 / 50 | 6 / 15 |
+| classic | 8 | 5 | +51 | 55 | 39 | 70 | 52 | 90 | 29.9 | 26.1 | 21 / 50 | 6 / 15 |
+| classic | 8 | 6 | +21 | 59 | 65 | 103 | 30 | 91 | 32.9 | 29.8 | 21 / 50 | 6 / 15 |
+| classic | 8 | 7 | +4 | 57 | 75 | 121 | 24 | 89 | 33.2 | 30.0 | 21 / 50 | 6 / 15 |
+| classic | 8 | 8 | -27 | 59 | 107 | 173 | 10 | 78 | 33.9 | 29.7 | 21 / 50 | 6 / 15 |
+| classic | 8 | 8:classicNet=0 | +5 | 58 | 81 | 128 | 18 | 88 | 34.0 | 29.9 | 21 / 50 | 7 / 15 |
+| classic | 16 | 1 | +34 | 48 | 20 | 70 | 67 | 91 | 16.4 | 14.5 | 30 / 77 | 7 / 22 |
+| classic | 16 | 2 | +46 | 55 | 6 | 73 | 71 | 84 | 14.8 | 14.5 | 30 / 81 | 9 / 24 |
+| classic | 16 | 3 | +46 | 58 | 1 | 4 | 75 | 83 | 15.5 | 15.0 | 31 / 86 | 9 / 25 |
+| classic | 16 | 4 | +59 | 62 | 7 | 11 | 76 | 75 | 17.0 | 15.5 | 34 / 93 | 10 / 26 |
+| classic | 16 | 5 | +29 | 62 | 13 | 19 | 77 | 86 | 17.3 | 14.9 | 36 / 96 | 10 / 27 |
+| classic | 16 | 6 | +11 | 66 | 17 | 33 | 68 | 86 | 21.2 | 19.3 | 36 / 100 | 11 / 29 |
+| classic | 16 | 7 | +1 | 68 | 18 | 40 | 64 | 87 | 22.1 | 19.9 | 37 / 100 | 11 / 29 |
+| classic | 16 | 8 | -2 | 69 | 20 | 48 | 60 | 86 | 23.1 | 20.5 | 38 / 100 | 11 / 30 |
+| classic | 16 | 8:classicNet=0 | +8 | 68 | 19 | 38 | 66 | 86 | 21.6 | 18.6 | 37 / 100 | 11 / 29 |
+| classic-flowers | 8 | 1 | +127 | 52 | never | never | 2 | 18 | 33.6 | 33.4 | 20 / 49 | 5 / 15 |
+| classic-flowers | 8 | 2 | +54 | 58 | 16 | never | 58 | 75 | 34.9 | 35.0 | 20 / 50 | 6 / 15 |
+| classic-flowers | 8 | 3 | -2 | 60 | 2 | 27 | 70 | 89 | 36.8 | 36.3 | 21 / 50 | 6 / 15 |
+| classic-flowers | 8 | 4 | +12 | 63 | 27 | 80 | 54 | 87 | 37.2 | 36.4 | 22 / 50 | 7 / 15 |
+| classic-flowers | 8 | 5 | -23 | 64 | 84 | 153 | 25 | 79 | 38.6 | 36.5 | 22 / 50 | 7 / 15 |
+| classic-flowers | 8 | 6 | -29 | 69 | 116 | 181 | 11 | 70 | 41.7 | 39.3 | 24 / 50 | 7 / 15 |
+| classic-flowers | 8 | 7 | -23 | 68 | 114 | 174 | 11 | 71 | 42.6 | 39.4 | 24 / 50 | 7 / 15 |
+| classic-flowers | 8 | 8 | -41 | 68 | 130 | 205 | 8 | 63 | 41.6 | 38.7 | 24 / 50 | 7 / 15 |
+| classic-flowers | 16 | 1 | +37 | 60 | 27 | 82 | 58 | 83 | 22.0 | 20.7 | 35 / 86 | 9 / 25 |
+| classic-flowers | 16 | 2 | +29 | 67 | 5 | 20 | 68 | 85 | 22.6 | 22.4 | 37 / 91 | 11 / 27 |
+| classic-flowers | 16 | 3 | +16 | 72 | 1 | 6 | 69 | 84 | 24.5 | 23.8 | 39 / 97 | 12 / 29 |
+| classic-flowers | 16 | 4 | +10 | 75 | 11 | 18 | 65 | 82 | 25.8 | 24.6 | 41 / 100 | 12 / 30 |
+| classic-flowers | 16 | 5 | +8 | 73 | 16 | 34 | 65 | 82 | 25.8 | 23.8 | 41 / 100 | 12 / 29 |
+| classic-flowers | 16 | 6 | -10 | 78 | 27 | 65 | 53 | 79 | 28.5 | 26.3 | 43 / 100 | 13 / 30 |
+| classic-flowers | 16 | 7 | -5 | 80 | 26 | 61 | 54 | 80 | 30.0 | 27.2 | 44 / 100 | 13 / 30 |
+| classic-flowers | 16 | 8 | -2 | 79 | 23 | 56 | 55 | 80 | 29.6 | 26.6 | 43 / 100 | 13 / 30 |
+| hong-kong | 8 | 1 | +161 | 67 | never | never | 3 | 10 | 45.7 | 45.6 | 20 / 50 | 6 / 15 |
+| hong-kong | 8 | 2 | +165 | 68 | never | never | 3 | 11 | 46.9 | 47.3 | 20 / 50 | 6 / 15 |
+| hong-kong | 8 | 3 | +157 | 66 | never | never | 7 | 14 | 46.8 | 47.1 | 20 / 50 | 6 / 15 |
+| hong-kong | 8 | 4 | +146 | 66 | never | never | 10 | 18 | 45.0 | 45.5 | 19 / 50 | 6 / 15 |
+| hong-kong | 8 | 5 | +167 | 67 | never | never | 8 | 13 | 45.9 | 45.9 | 20 / 50 | 6 / 15 |
+| hong-kong | 8 | 6 | -73 | 86 | 184 | 291 | 6 | 41 | 54.4 | 52.8 | 26 / 50 | 8 / 15 |
+| hong-kong | 8 | 7 | -68 | 87 | 179 | 275 | 6 | 43 | 54.2 | 52.1 | 27 / 50 | 8 / 15 |
+| hong-kong | 8 | 8 | -68 | 87 | 179 | 275 | 6 | 43 | 54.2 | 52.1 | 27 / 50 | 8 / 15 |
+| hong-kong | 16 | 1 | +80 | 75 | 91 | never | 33 | 58 | 33.4 | 33.2 | 37 / 99 | 11 / 29 |
+| hong-kong | 16 | 2 | +69 | 74 | 69 | never | 38 | 63 | 33.8 | 33.2 | 38 / 97 | 11 / 28 |
+| hong-kong | 16 | 3 | +72 | 79 | 63 | never | 41 | 61 | 34.9 | 35.2 | 38 / 100 | 11 / 30 |
+| hong-kong | 16 | 4 | +89 | 75 | 93 | never | 39 | 55 | 33.3 | 33.1 | 36 / 98 | 11 / 29 |
+| hong-kong | 16 | 5 | +63 | 75 | 41 | never | 48 | 68 | 33.1 | 33.1 | 37 / 98 | 11 / 29 |
+| hong-kong | 16 | 6 | +6 | 99 | 36 | 73 | 45 | 69 | 44.1 | 42.3 | 50 / 100 | 15 / 30 |
+| hong-kong | 16 | 7 | -3 | 98 | 45 | 82 | 42 | 70 | 44.0 | 41.8 | 52 / 100 | 15 / 30 |
+| hong-kong | 16 | 8 | -3 | 98 | 45 | 82 | 42 | 70 | 44.0 | 41.8 | 52 / 100 | 15 / 30 |
+| no-one-suit | 8 | 1 | +78 | 44 | 155 | never | 4 | 52 | 27.0 | 25.3 | 20 / 43 | 5 / 13 |
+| no-one-suit | 8 | 2 | +38 | 51 | 6 | 105 | 66 | 86 | 28.7 | 28.6 | 20 / 47 | 6 / 14 |
+| no-one-suit | 8 | 3 | +16 | 57 | 2 | 17 | 76 | 92 | 31.7 | 31.1 | 21 / 50 | 6 / 15 |
+| no-one-suit | 8 | 4 | -8 | 61 | 52 | 111 | 43 | 87 | 34.1 | 32.8 | 22 / 50 | 7 / 15 |
+| no-one-suit | 8 | 5 | -6 | 63 | 86 | 137 | 20 | 82 | 36.2 | 33.6 | 23 / 50 | 7 / 15 |
+| no-one-suit | 8 | 6 | -6 | 63 | 86 | 137 | 20 | 82 | 36.2 | 33.6 | 23 / 50 | 7 / 15 |
+| no-one-suit | 8 | 7 | -31 | 64 | 113 | 181 | 9 | 72 | 36.9 | 33.5 | 22 / 50 | 7 / 15 |
+| no-one-suit | 8 | 8 | -31 | 64 | 113 | 181 | 9 | 72 | 36.9 | 33.5 | 22 / 50 | 7 / 15 |
+| no-one-suit | 16 | 1 | +25 | 49 | 19 | 57 | 70 | 92 | 15.4 | 13.6 | 32 / 77 | 8 / 22 |
+| no-one-suit | 16 | 2 | +16 | 58 | 4 | 14 | 77 | 89 | 16.4 | 16.2 | 32 / 83 | 9 / 25 |
+| no-one-suit | 16 | 3 | +14 | 63 | 1 | 9 | 77 | 89 | 17.9 | 17.6 | 33 / 91 | 10 / 27 |
+| no-one-suit | 16 | 4 | +11 | 68 | 12 | 19 | 70 | 86 | 20.9 | 19.8 | 38 / 99 | 11 / 29 |
+| no-one-suit | 16 | 5 | +17 | 70 | 16 | 30 | 68 | 84 | 23.0 | 19.9 | 41 / 100 | 12 / 29 |
+| no-one-suit | 16 | 6 | +17 | 70 | 16 | 30 | 68 | 84 | 23.0 | 19.9 | 41 / 100 | 12 / 29 |
+| no-one-suit | 16 | 7 | -1 | 71 | 20 | 46 | 62 | 84 | 23.5 | 20.6 | 40 / 100 | 12 / 30 |
+| no-one-suit | 16 | 8 | -1 | 71 | 20 | 46 | 62 | 84 | 23.5 | 20.6 | 40 / 100 | 12 / 30 |
+| no-east-factor | 8 | 1 | +101 | 42 | 238 | never | 3 | 35 | 23.6 | 22.2 | 18 / 42 | 4 / 12 |
+| no-east-factor | 8 | 2 | +71 | 50 | 15 | never | 57 | 69 | 24.9 | 25.1 | 18 / 47 | 5 / 14 |
+| no-east-factor | 8 | 3 | +58 | 51 | 1 | 5 | 82 | 82 | 27.1 | 26.4 | 19 / 49 | 6 / 14 |
+| no-east-factor | 8 | 4 | +56 | 55 | 17 | 40 | 72 | 86 | 28.9 | 27.1 | 21 / 50 | 6 / 15 |
+| no-east-factor | 8 | 5 | +46 | 57 | 41 | 73 | 49 | 88 | 31.7 | 28.1 | 22 / 50 | 7 / 15 |
+| no-east-factor | 8 | 6 | -31 | 61 | 104 | 177 | 13 | 75 | 34.2 | 31.2 | 22 / 50 | 7 / 15 |
+| no-east-factor | 8 | 7 | -30 | 60 | 105 | 171 | 12 | 76 | 33.8 | 31.0 | 21 / 50 | 7 / 15 |
+| no-east-factor | 8 | 8 | -28 | 61 | 108 | 171 | 10 | 77 | 34.5 | 31.5 | 22 / 50 | 7 / 15 |
+| no-east-factor | 16 | 1 | +43 | 47 | 22 | 107 | 65 | 88 | 13.9 | 12.2 | 29 / 73 | 7 / 21 |
+| no-east-factor | 16 | 2 | +15 | 54 | 3 | 13 | 79 | 93 | 14.0 | 14.0 | 29 / 80 | 9 / 24 |
+| no-east-factor | 16 | 3 | +43 | 58 | 1 | 3 | 77 | 83 | 15.1 | 14.6 | 32 / 87 | 10 / 25 |
+| no-east-factor | 16 | 4 | +32 | 61 | 8 | 14 | 78 | 84 | 16.4 | 15.2 | 34 / 92 | 10 / 26 |
+| no-east-factor | 16 | 5 | +28 | 61 | 13 | 19 | 76 | 86 | 17.6 | 14.9 | 35 / 95 | 10 / 27 |
+| no-east-factor | 16 | 6 | +10 | 68 | 18 | 34 | 67 | 85 | 21.4 | 18.5 | 38 / 100 | 11 / 29 |
+| no-east-factor | 16 | 7 | -7 | 71 | 20 | 50 | 60 | 84 | 22.4 | 19.9 | 39 / 100 | 12 / 30 |
+| no-east-factor | 16 | 8 | +1 | 68 | 19 | 46 | 63 | 86 | 21.6 | 18.3 | 38 / 100 | 11 / 29 |
+| no-calling | 8 | 1 | +213 | 81 | never | never | 3 | 5 | 52.9 | 53.0 | 26 / 50 | 7 / 15 |
+| no-calling | 8 | 2 | +151 | 79 | never | never | 17 | 22 | 52.6 | 52.9 | 25 / 50 | 7 / 15 |
+| no-calling | 8 | 3 | +145 | 83 | 1 | never | 45 | 34 | 55.1 | 55.0 | 26 / 50 | 8 / 15 |
+| no-calling | 8 | 4 | +134 | 85 | 1 | 4 | 63 | 44 | 55.5 | 55.0 | 26 / 50 | 8 / 15 |
+| no-calling | 8 | 5 | +110 | 88 | 18 | 44 | 57 | 59 | 56.8 | 55.2 | 27 / 50 | 8 / 15 |
+| no-calling | 8 | 6 | -68 | 91 | 172 | 285 | 11 | 46 | 58.1 | 56.7 | 26 / 50 | 8 / 15 |
+| no-calling | 8 | 7 | -88 | 89 | 211 | never | 6 | 36 | 57.6 | 56.5 | 26 / 50 | 8 / 15 |
+| no-calling | 8 | 8 | -80 | 91 | 199 | 305 | 5 | 37 | 57.2 | 56.0 | 27 / 50 | 8 / 15 |
+| no-calling | 16 | 1 | +102 | 88 | 232 | never | 30 | 46 | 42.2 | 41.9 | 47 / 100 | 13 / 30 |
+| no-calling | 16 | 2 | +72 | 90 | 52 | never | 43 | 58 | 42.1 | 41.9 | 45 / 100 | 13 / 30 |
+| no-calling | 16 | 3 | +70 | 94 | 1 | never | 50 | 60 | 43.7 | 43.3 | 46 / 100 | 14 / 30 |
+| no-calling | 16 | 4 | +94 | 96 | 1 | 4 | 52 | 51 | 44.4 | 43.4 | 48 / 100 | 14 / 30 |
+| no-calling | 16 | 5 | +65 | 98 | 12 | 19 | 56 | 62 | 44.7 | 43.4 | 48 / 100 | 15 / 30 |
+| no-calling | 16 | 6 | -25 | 103 | 54 | 113 | 37 | 62 | 48.3 | 47.3 | 51 / 100 | 16 / 30 |
+| no-calling | 16 | 7 | +9 | 106 | 40 | 75 | 42 | 65 | 47.7 | 46.5 | 52 / 100 | 16 / 30 |
+| no-calling | 16 | 8 | -6 | 103 | 53 | 95 | 38 | 67 | 47.1 | 45.4 | 51 / 100 | 16 / 30 |
+
+### Mixed tables, classic
+
+classic, 8 hands: the fixed point less the account's number, +- (of the difference of the two numbers)
+
+| like \ three computers of | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|----|----|----|----|----|----|----|----|----|
+| 1 | -0 +-0 (-) | -50 +-27 (+18%) | +22 +-28 (-4%) | +112 +-28 (-17%) | +184 +-29 (-23%) | +96 +-34 (-11%) | +54 +-34 (-6%) | +86 +-23 (-9%) |
+| 2 | +196 +-33 (+69%) | -0 +-0 (-) | +9 +-29 (-4%) | +61 +-29 (-17%) | +118 +-30 (-23%) | +72 +-35 (-13%) | +61 +-36 (-11%) | +97 +-26 (-15%) |
+| 3 | +299 +-34 (+61%) | +31 +-31 (+15%) | -0 +-0 (-) | +38 +-30 (-24%) | +68 +-32 (-23%) | +60 +-36 (-17%) | +54 +-37 (-15%) | +83 +-27 (-20%) |
+| 4 | +314 +-35 (+48%) | +46 +-33 (+12%) | -15 +-32 (-9%) | +0 +-0 (-) | +25 +-32 (-18%) | +37 +-37 (-20%) | +67 +-39 (-35%) | +68 +-29 (-26%) |
+| 5 | +340 +-37 (+43%) | +27 +-35 (+5%) | -16 +-34 (-5%) | -23 +-33 (-17%) | +0 +-0 (-) | +34 +-38 (-) | +27 +-40 (-) | +72 +-32 (-55%) |
+| 6 | +438 +-46 (+52%) | +54 +-40 (+10%) | -19 +-38 (-6%) | -34 +-37 (-18%) | -16 +-38 (-) | -0 +-0 (-) | +13 +-41 (-) | +46 +-37 (-) |
+| 7 | +461 +-47 (+54%) | +80 +-41 (+14%) | +7 +-38 (+2%) | +1 +-39 (+0%) | +5 +-39 (-) | -32 +-41 (-) | +0 +-0 (-) | +28 +-38 (-) |
+| 8 | +480 +-40 (+52%) | +78 +-34 (+12%) | -9 +-31 (-2%) | -50 +-29 (-19%) | -59 +-30 (-46%) | -36 +-34 (-) | +7 +-36 (-) | +0 +-0 (-) |
+
+classic, 16 hands: the fixed point less the account's number, +- (of the difference of the two numbers)
+
+| like \ three computers of | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|----|----|----|----|----|----|----|----|----|
+| 1 | +0 +-0 (-) | -52 +-21 (+18%) | +11 +-20 (-2%) | +91 +-20 (-14%) | +200 +-22 (-25%) | +48 +-26 (-5%) | +34 +-27 (-4%) | +32 +-19 (-3%) |
+| 2 | +208 +-25 (+71%) | -0 +-0 (-) | +4 +-22 (-2%) | +47 +-22 (-13%) | +110 +-23 (-22%) | +32 +-28 (-6%) | +26 +-28 (-4%) | +46 +-20 (-7%) |
+| 3 | +310 +-25 (+62%) | +20 +-23 (+10%) | +0 +-0 (-) | +12 +-23 (-8%) | +68 +-24 (-22%) | +24 +-28 (-7%) | +26 +-29 (-7%) | +46 +-21 (-11%) |
+| 4 | +345 +-27 (+53%) | +41 +-24 (+12%) | -4 +-24 (-3%) | -0 +-0 (-) | +48 +-25 (-31%) | +36 +-29 (-17%) | +38 +-30 (-17%) | +59 +-23 (-21%) |
+| 5 | +355 +-28 (+44%) | +27 +-26 (+5%) | -21 +-26 (-7%) | -44 +-25 (-29%) | -0 +-0 (-) | +1 +-30 (-) | +6 +-31 (-) | +30 +-26 (-25%) |
+| 6 | +513 +-37 (+59%) | +110 +-32 (+19%) | +5 +-30 (+1%) | -20 +-30 (-9%) | +8 +-30 (-) | +0 +-0 (-) | +8 +-34 (-) | +12 +-30 (-) |
+| 7 | +530 +-37 (+61%) | +116 +-33 (+20%) | +19 +-31 (+5%) | -6 +-30 (-3%) | +10 +-31 (-) | -14 +-33 (-) | +0 +-0 (-) | +2 +-32 (-) |
+| 8 | +563 +-32 (+61%) | +150 +-27 (+24%) | +26 +-24 (+6%) | -11 +-23 (-4%) | -10 +-24 (-8%) | +9 +-29 (-) | -9 +-30 (-) | +0 +-0 (-) |
+
+| rules | hands | like | computers | number | their mean number | fixed point | miss | +- | of the difference |
+|-------|-------|------|-----------|--------|-------------------|-------------|------|----|-------------------|
+| classic | 8 | 3 | 1,5,8 | 1575 | 1651 | 1597 | +22 | 29 | - |
+| classic | 8 | 3 | 3,5,7 | 1575 | 1792 | 1617 | +41 | 33 | -19% |
+| classic | 8 | 3 | 1,1,8 | 1575 | 1389 | 1664 | +89 | 32 | +48% |
+| classic | 8 | 6 | 1,5,8 | 1920 | 1651 | 1929 | +9 | 38 | +3% |
+| classic | 8 | 6 | 3,5,7 | 1920 | 1792 | 1922 | +2 | 40 | +1% |
+| classic | 8 | 6 | 1,1,8 | 1920 | 1389 | 2056 | +135 | 39 | +25% |
+| classic | 16 | 3 | 1,5,8 | 1577 | 1651 | 1567 | -10 | 22 | - |
+| classic | 16 | 3 | 3,5,7 | 1577 | 1802 | 1613 | +36 | 25 | -16% |
+| classic | 16 | 3 | 1,1,8 | 1577 | 1383 | 1645 | +68 | 23 | +35% |
+| classic | 16 | 6 | 1,5,8 | 1939 | 1651 | 1965 | +27 | 30 | +9% |
+| classic | 16 | 6 | 3,5,7 | 1939 | 1802 | 1946 | +8 | 31 | +6% |
+| classic | 16 | 6 | 1,1,8 | 1939 | 1383 | 2112 | +173 | 32 | +31% |
+
+### Mixed tables, the other presets
+
+| rules | hands | like | computers | number | their mean number | fixed point | miss | +- | of the difference |
+|-------|-------|------|-----------|--------|-------------------|-------------|------|----|-------------------|
+| classic-flowers | 16 | 1 | 1,1,1 | 1074 | 1074 | 1074 | +0 | 0 | - |
+| classic-flowers | 16 | 1 | 5,5,5 | 1074 | 1865 | 1213 | +139 | 26 | -18% |
+| classic-flowers | 16 | 3 | 1,1,1 | 1586 | 1074 | 2000 | +414 | 35 | +81% |
+| classic-flowers | 16 | 3 | 5,5,5 | 1586 | 1865 | 1619 | +32 | 28 | -12% |
+| classic-flowers | 16 | 5 | 1,1,1 | 1865 | 1074 | 2341 | +476 | 35 | +60% |
+| classic-flowers | 16 | 5 | 5,5,5 | 1865 | 1865 | 1865 | -0 | 0 | - |
+| classic-flowers | 16 | 8 | 1,1,1 | 2000 | 1074 | 2629 | +629 | 36 | +68% |
+| classic-flowers | 16 | 8 | 5,5,5 | 2000 | 1865 | 2001 | +1 | 27 | +1% |
+| hong-kong | 16 | 1 | 1,1,1 | 1074 | 1074 | 1074 | +0 | 0 | - |
+| hong-kong | 16 | 1 | 5,5,5 | 1074 | 1214 | 1095 | +21 | 32 | -15% |
+| hong-kong | 16 | 3 | 1,1,1 | 1160 | 1074 | 1159 | -2 | 32 | - |
+| hong-kong | 16 | 3 | 5,5,5 | 1160 | 1214 | 1163 | +2 | 32 | - |
+| hong-kong | 16 | 5 | 1,1,1 | 1214 | 1074 | 1183 | -30 | 33 | -22% |
+| hong-kong | 16 | 5 | 5,5,5 | 1214 | 1214 | 1214 | +0 | 0 | - |
+| hong-kong | 16 | 8 | 1,1,1 | 2000 | 1074 | 2208 | +208 | 38 | +22% |
+| hong-kong | 16 | 8 | 5,5,5 | 2000 | 1214 | 2130 | +130 | 39 | +17% |
+| no-one-suit | 16 | 1 | 1,1,1 | 1074 | 1074 | 1074 | +0 | 0 | - |
+| no-one-suit | 16 | 1 | 5,5,5 | 1074 | 1931 | 1096 | +22 | 22 | -3% |
+| no-one-suit | 16 | 3 | 1,1,1 | 1606 | 1074 | 2206 | +600 | 31 | +113% |
+| no-one-suit | 16 | 3 | 5,5,5 | 1606 | 1931 | 1606 | +1 | 27 | -0% |
+| no-one-suit | 16 | 5 | 1,1,1 | 1931 | 1074 | 2684 | +753 | 33 | +88% |
+| no-one-suit | 16 | 5 | 5,5,5 | 1931 | 1931 | 1931 | -0 | 0 | - |
+| no-one-suit | 16 | 8 | 1,1,1 | 2000 | 1074 | 2704 | +704 | 31 | +76% |
+| no-one-suit | 16 | 8 | 5,5,5 | 2000 | 1931 | 1980 | -20 | 24 | - |
+| no-east-factor | 16 | 1 | 1,1,1 | 1074 | 1074 | 1074 | +0 | 0 | - |
+| no-east-factor | 16 | 1 | 5,5,5 | 1074 | 1862 | 1196 | +122 | 20 | -15% |
+| no-east-factor | 16 | 3 | 1,1,1 | 1575 | 1074 | 1923 | +347 | 25 | +69% |
+| no-east-factor | 16 | 3 | 5,5,5 | 1575 | 1862 | 1609 | +33 | 23 | -12% |
+| no-east-factor | 16 | 5 | 1,1,1 | 1862 | 1074 | 2250 | +388 | 25 | +49% |
+| no-east-factor | 16 | 5 | 5,5,5 | 1862 | 1862 | 1862 | -0 | 0 | - |
+| no-east-factor | 16 | 8 | 1,1,1 | 2000 | 1074 | 2517 | +517 | 29 | +56% |
+| no-east-factor | 16 | 8 | 5,5,5 | 2000 | 1862 | 1987 | -13 | 22 | -10% |
+| no-calling | 16 | 1 | 1,1,1 | 1074 | 1074 | 1074 | +0 | 0 | - |
+| no-calling | 16 | 1 | 5,5,5 | 1074 | 1748 | 1166 | +92 | 44 | -14% |
+| no-calling | 16 | 3 | 1,1,1 | 1433 | 1074 | 1445 | +12 | 47 | +3% |
+| no-calling | 16 | 3 | 5,5,5 | 1433 | 1748 | 1461 | +29 | 44 | -9% |
+| no-calling | 16 | 5 | 1,1,1 | 1748 | 1074 | 1769 | +21 | 47 | +3% |
+| no-calling | 16 | 5 | 5,5,5 | 1748 | 1748 | 1748 | +0 | 0 | - |
+| no-calling | 16 | 8 | 1,1,1 | 2000 | 1074 | 2017 | +17 | 47 | +2% |
+| no-calling | 16 | 8 | 5,5,5 | 2000 | 1748 | 1946 | -54 | 42 | -21% |
+
+### Farming
+
+| rules | hands | like | most above its number | at computers | of the difference | most below | at computers | of the difference |
+|-------|-------|------|-----------------------|--------------|-------------------|------------|--------------|-------------------|
+| classic | 8 | 1 | +184 | 5,5,5 | -23% | -50 | 2,2,2 | +18% |
+| classic | 8 | 2 | +196 | 1,1,1 | +69% | -0 | 2,2,2 | - |
+| classic | 8 | 3 | +299 | 1,1,1 | +61% | -0 | 3,3,3 | - |
+| classic | 8 | 4 | +314 | 1,1,1 | +48% | -15 | 3,3,3 | -9% |
+| classic | 8 | 5 | +340 | 1,1,1 | +43% | -23 | 4,4,4 | -17% |
+| classic | 8 | 6 | +438 | 1,1,1 | +52% | -34 | 4,4,4 | -18% |
+| classic | 8 | 7 | +461 | 1,1,1 | +54% | -32 | 6,6,6 | - |
+| classic | 8 | 8 | +480 | 1,1,1 | +52% | -59 | 5,5,5 | -46% |
+| classic | 16 | 1 | +200 | 5,5,5 | -25% | -52 | 2,2,2 | +18% |
+| classic | 16 | 2 | +208 | 1,1,1 | +71% | -0 | 2,2,2 | - |
+| classic | 16 | 3 | +310 | 1,1,1 | +62% | -10 | 1,5,8 | - |
+| classic | 16 | 4 | +345 | 1,1,1 | +53% | -4 | 3,3,3 | -3% |
+| classic | 16 | 5 | +355 | 1,1,1 | +44% | -44 | 4,4,4 | -29% |
+| classic | 16 | 6 | +513 | 1,1,1 | +59% | -20 | 4,4,4 | -9% |
+| classic | 16 | 7 | +530 | 1,1,1 | +61% | -14 | 6,6,6 | - |
+| classic | 16 | 8 | +563 | 1,1,1 | +61% | -11 | 4,4,4 | -4% |
+| classic-flowers | 16 | 1 | +139 | 5,5,5 | -18% | +0 | 1,1,1 | - |
+| classic-flowers | 16 | 3 | +414 | 1,1,1 | +81% | +32 | 5,5,5 | -12% |
+| classic-flowers | 16 | 5 | +476 | 1,1,1 | +60% | -0 | 5,5,5 | - |
+| classic-flowers | 16 | 8 | +629 | 1,1,1 | +68% | +1 | 5,5,5 | +1% |
+| hong-kong | 16 | 1 | +21 | 5,5,5 | -15% | +0 | 1,1,1 | - |
+| hong-kong | 16 | 3 | +2 | 5,5,5 | - | -2 | 1,1,1 | - |
+| hong-kong | 16 | 5 | +0 | 5,5,5 | - | -30 | 1,1,1 | -22% |
+| hong-kong | 16 | 8 | +208 | 1,1,1 | +22% | +130 | 5,5,5 | +17% |
+| no-one-suit | 16 | 1 | +22 | 5,5,5 | -3% | +0 | 1,1,1 | - |
+| no-one-suit | 16 | 3 | +600 | 1,1,1 | +113% | +1 | 5,5,5 | -0% |
+| no-one-suit | 16 | 5 | +753 | 1,1,1 | +88% | -0 | 5,5,5 | - |
+| no-one-suit | 16 | 8 | +704 | 1,1,1 | +76% | -20 | 5,5,5 | - |
+| no-east-factor | 16 | 1 | +122 | 5,5,5 | -15% | +0 | 1,1,1 | - |
+| no-east-factor | 16 | 3 | +347 | 1,1,1 | +69% | +33 | 5,5,5 | -12% |
+| no-east-factor | 16 | 5 | +388 | 1,1,1 | +49% | -0 | 5,5,5 | - |
+| no-east-factor | 16 | 8 | +517 | 1,1,1 | +56% | -13 | 5,5,5 | -10% |
+| no-calling | 16 | 1 | +92 | 5,5,5 | -14% | +0 | 1,1,1 | - |
+| no-calling | 16 | 3 | +29 | 5,5,5 | -9% | +12 | 1,1,1 | +3% |
+| no-calling | 16 | 5 | +21 | 1,1,1 | +3% | +0 | 5,5,5 | - |
+| no-calling | 16 | 8 | +17 | 1,1,1 | +2% | -54 | 5,5,5 | -21% |
+
+### Mixed tables off by more than 20 percent
+
+| rules | hands | tables with a difference of a level or more | off by more than 20% | lowest miss of those, % | highest |
+|-------|-------|---------------------------------------------|----------------------|-------------------------|---------|
+| classic | 8 | 51 | 18 | -55 | +69 |
+| classic | 16 | 51 | 17 | -31 | +71 |
+| classic-flowers | 16 | 6 | 3 | -18 | +81 |
+| hong-kong | 16 | 4 | 2 | -22 | +22 |
+| no-one-suit | 16 | 5 | 3 | -3 | +113 |
+| no-east-factor | 16 | 6 | 3 | -15 | +69 |
+| no-calling | 16 | 6 | 1 | -21 | +3 |
+
+### Four accounts
+
+The four rotations keep the order round the table, so two accounts of one level differ by who sits before and after each of them (a chow is claimed from the previous seat only).
+
+| hands | table | like | number less the table's mean number | margin at this table | +- | 75 margin / U | settled rating less the table's mean | sd | of 75 margin / U | of the numbers |
+|-------|-------|------|-------------------------------------|----------------------|----|---------------|--------------------------------------|----|------------------|----------------|
+| 8 | 1,3,5,8 | 1 | -549 | -53.72 | 1.38 | -504 | -457 | 33 | 91% | 83% |
+| 8 | 1,3,5,8 | 3 | -57 | -12.81 | 1.98 | -120 | -98 | 45 | 81% | - |
+| 8 | 1,3,5,8 | 5 | +238 | +19.48 | 2.11 | +183 | +197 | 48 | 108% | 83% |
+| 8 | 1,3,5,8 | 8 | +368 | +47.04 | 2.66 | +441 | +358 | 55 | 81% | 97% |
+| 8 | 5,6,7,8 | 5 | -60 | -7.44 | 2.21 | -70 | -25 | 47 | 36% | - |
+| 8 | 5,6,7,8 | 6 | -10 | -1.58 | 2.60 | -15 | -23 | 49 | - | - |
+| 8 | 5,6,7,8 | 7 | -0 | +0.38 | 2.52 | +4 | -12 | 47 | - | - |
+| 8 | 5,6,7,8 | 8 | +70 | +8.64 | 2.54 | +81 | +60 | 48 | 74% | - |
+| 8 | 1,1,8,8 | 1 | -458 | -59.38 | 1.95 | -557 | -473 | 39 | 85% | 103% |
+| 8 | 1,1,8,8 | 1 | -458 | -64.90 | 1.80 | -608 | -519 | 39 | 85% | 113% |
+| 8 | 1,1,8,8 | 8 | +458 | +53.21 | 3.03 | +499 | +432 | 60 | 87% | 94% |
+| 8 | 1,1,8,8 | 8 | +458 | +71.07 | 3.41 | +666 | +560 | 63 | 84% | 122% |
+| 16 | 1,3,5,8 | 1 | -559 | -54.03 | 1.05 | -507 | -488 | 38 | 96% | 87% |
+| 16 | 1,3,5,8 | 3 | -56 | -11.89 | 1.32 | -112 | -101 | 50 | 90% | - |
+| 16 | 1,3,5,8 | 5 | +247 | +18.25 | 1.54 | +171 | +181 | 55 | 106% | 73% |
+| 16 | 1,3,5,8 | 8 | +367 | +47.67 | 1.94 | +447 | +408 | 66 | 91% | 111% |
+| 16 | 5,6,7,8 | 5 | -63 | -7.14 | 1.58 | -67 | -45 | 54 | 67% | - |
+| 16 | 5,6,7,8 | 6 | -3 | -3.65 | 1.71 | -34 | -33 | 56 | - | - |
+| 16 | 5,6,7,8 | 7 | +8 | +1.92 | 1.85 | +18 | +6 | 58 | - | - |
+| 16 | 5,6,7,8 | 8 | +58 | +8.86 | 1.89 | +83 | +72 | 59 | 86% | - |
+| 16 | 1,1,8,8 | 1 | -463 | -60.79 | 1.31 | -570 | -534 | 45 | 94% | 115% |
+| 16 | 1,1,8,8 | 1 | -463 | -65.36 | 1.29 | -613 | -575 | 44 | 94% | 124% |
+| 16 | 1,1,8,8 | 8 | +463 | +54.74 | 2.10 | +513 | +485 | 71 | 94% | 105% |
+| 16 | 1,1,8,8 | 8 | +463 | +71.41 | 2.41 | +669 | +625 | 76 | 93% | 135% |
+
+- 8 hands, 1,3,5,8: the mean rating of the table over matches 161..320 is 1500
+- 8 hands, 5,6,7,8: the mean rating of the table over matches 161..320 is 1500
+- 8 hands, 1,1,8,8: the mean rating of the table over matches 161..320 is 1500
+- 16 hands, 1,3,5,8: the mean rating of the table over matches 161..320 is 1500
+- 16 hands, 5,6,7,8: the mean rating of the table over matches 161..320 is 1500
+- 16 hands, 1,1,8,8: the mean rating of the table over matches 161..320 is 1500
+
+### The numbers of the formula, one moved at a time
+
+| numbers | hands | like | fixed point less the number | settled bias | settled sd | mean within 100 from match | within 50 from | within 100 at 40, % | at 160, % | at the cap, 1..20, % | 161..320, % | change, 1..20: median / 95% | 161..320 |
+|---------|-------|------|-----------------------------|--------------|------------|----------------------------|----------------|---------------------|-----------|----------------------|-------------|-----------------------------|----------|
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 8 | 1 | +86 | +98 | 42 | 219 | never | 3 | 38 | 23.9 | 22.9 | 17 / 42 | 4 / 12 |
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 8 | 3 | +83 | +75 | 51 | 1 | 5 | 82 | 75 | 26.3 | 25.3 | 19 / 50 | 6 / 15 |
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 8 | 5 | +72 | +51 | 55 | 39 | 70 | 52 | 90 | 29.9 | 26.1 | 21 / 50 | 6 / 15 |
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 8 | 8 | +0 | -27 | 59 | 107 | 173 | 10 | 78 | 33.9 | 29.7 | 21 / 50 | 6 / 15 |
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 16 | 1 | +32 | +34 | 48 | 20 | 70 | 67 | 91 | 16.4 | 14.5 | 30 / 77 | 7 / 22 |
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 16 | 3 | +46 | +46 | 58 | 1 | 4 | 75 | 83 | 15.5 | 15.0 | 31 / 86 | 9 / 25 |
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 16 | 5 | +30 | +29 | 62 | 13 | 19 | 77 | 86 | 17.3 | 14.9 | 36 / 96 | 10 / 27 |
+| proposed: k 0.10 / 0.03, 20 matches, cap 1000 | 16 | 8 | +0 | -2 | 69 | 20 | 48 | 60 | 86 | 23.1 | 20.5 | 38 / 100 | 11 / 30 |
+| first k 0.05 | 8 | 1 | +86 | +105 | 42 | 251 | never | 0 | 24 | 24.4 | 22.9 | 9 / 21 | 4 / 12 |
+| first k 0.05 | 8 | 3 | +83 | +72 | 51 | 1 | 10 | 96 | 80 | 26.5 | 25.3 | 9 / 25 | 6 / 15 |
+| first k 0.05 | 8 | 5 | +72 | +42 | 56 | 73 | 104 | 7 | 94 | 31.0 | 26.2 | 11 / 25 | 6 / 15 |
+| first k 0.05 | 8 | 8 | +0 | -39 | 59 | 140 | 206 | 0 | 64 | 35.1 | 29.7 | 11 / 25 | 6 / 15 |
+| first k 0.05 | 16 | 1 | +32 | +34 | 48 | 55 | 107 | 27 | 90 | 17.2 | 14.5 | 16 / 39 | 7 / 22 |
+| first k 0.05 | 16 | 3 | +46 | +46 | 58 | 1 | 7 | 88 | 84 | 15.4 | 15.0 | 15 / 43 | 9 / 25 |
+| first k 0.05 | 16 | 5 | +30 | +29 | 62 | 32 | 50 | 65 | 87 | 18.5 | 14.9 | 18 / 49 | 10 / 27 |
+| first k 0.05 | 16 | 8 | +0 | -3 | 69 | 54 | 84 | 29 | 85 | 24.4 | 20.5 | 20 / 50 | 11 / 30 |
+| first k 0.15 | 8 | 1 | +86 | +94 | 42 | 180 | never | 21 | 47 | 23.7 | 22.9 | 25 / 62 | 4 / 12 |
+| first k 0.15 | 8 | 3 | +83 | +77 | 52 | 1 | 4 | 69 | 72 | 26.3 | 25.3 | 28 / 75 | 6 / 15 |
+| first k 0.15 | 8 | 5 | +72 | +58 | 55 | 17 | 36 | 66 | 84 | 29.2 | 26.1 | 31 / 75 | 6 / 15 |
+| first k 0.15 | 8 | 8 | +0 | -19 | 59 | 74 | 137 | 33 | 84 | 33.2 | 29.6 | 32 / 75 | 6 / 15 |
+| first k 0.15 | 16 | 1 | +32 | +33 | 48 | 14 | 33 | 73 | 91 | 16.1 | 14.5 | 43 / 114 | 7 / 22 |
+| first k 0.15 | 16 | 3 | +46 | +47 | 58 | 1 | 2 | 68 | 83 | 15.6 | 15.0 | 48 / 131 | 9 / 25 |
+| first k 0.15 | 16 | 5 | +30 | +30 | 62 | 9 | 13 | 72 | 86 | 16.9 | 14.9 | 53 / 142 | 10 / 27 |
+| first k 0.15 | 16 | 8 | +0 | -1 | 69 | 13 | 19 | 60 | 86 | 22.7 | 20.5 | 57 / 150 | 11 / 30 |
+| settled k 0.02 | 8 | 1 | +86 | +113 | 37 | 318 | never | 2 | 19 | 23.9 | 22.8 | 17 / 42 | 3 / 8 |
+| settled k 0.02 | 8 | 3 | +83 | +67 | 45 | 1 | 5 | 83 | 83 | 26.3 | 25.3 | 19 / 50 | 4 / 10 |
+| settled k 0.02 | 8 | 5 | +72 | +28 | 49 | 49 | 95 | 46 | 95 | 29.9 | 26.2 | 21 / 50 | 4 / 10 |
+| settled k 0.02 | 8 | 8 | +0 | -56 | 52 | 150 | 250 | 8 | 54 | 33.9 | 29.7 | 21 / 50 | 4 / 10 |
+| settled k 0.02 | 16 | 1 | +32 | +35 | 40 | 20 | 94 | 61 | 93 | 16.4 | 14.5 | 30 / 77 | 5 / 14 |
+| settled k 0.02 | 16 | 3 | +46 | +46 | 48 | 1 | 4 | 74 | 88 | 15.5 | 14.9 | 31 / 86 | 6 / 17 |
+| settled k 0.02 | 16 | 5 | +30 | +28 | 50 | 13 | 19 | 75 | 92 | 17.3 | 14.8 | 36 / 96 | 7 / 18 |
+| settled k 0.02 | 16 | 8 | +0 | -5 | 56 | 20 | 62 | 56 | 92 | 23.1 | 20.5 | 38 / 100 | 7 / 20 |
+| settled k 0.05 | 8 | 1 | +86 | +88 | 53 | 137 | never | 7 | 53 | 23.9 | 22.9 | 17 / 42 | 7 / 21 |
+| settled k 0.05 | 8 | 3 | +83 | +80 | 66 | 1 | 5 | 79 | 66 | 26.3 | 25.3 | 19 / 50 | 9 / 24 |
+| settled k 0.05 | 8 | 5 | +72 | +67 | 69 | 32 | 50 | 64 | 72 | 29.9 | 26.2 | 21 / 50 | 10 / 25 |
+| settled k 0.05 | 8 | 8 | +0 | -7 | 74 | 73 | 112 | 18 | 81 | 33.9 | 29.7 | 21 / 50 | 11 / 25 |
+| settled k 0.05 | 16 | 1 | +32 | +33 | 63 | 20 | 50 | 72 | 84 | 16.4 | 14.6 | 30 / 77 | 13 / 36 |
+| settled k 0.05 | 16 | 3 | +46 | +47 | 75 | 1 | 4 | 73 | 75 | 15.5 | 15.1 | 31 / 86 | 16 / 42 |
+| settled k 0.05 | 16 | 5 | +30 | +30 | 80 | 13 | 19 | 76 | 76 | 17.3 | 15.0 | 36 / 96 | 17 / 45 |
+| settled k 0.05 | 16 | 8 | +0 | -1 | 89 | 20 | 37 | 63 | 74 | 23.1 | 20.6 | 38 / 100 | 19 / 50 |
+| first 10 matches | 8 | 1 | +86 | +103 | 42 | 239 | never | 0 | 29 | 24.0 | 22.9 | 8 / 37 | 4 / 12 |
+| first 10 matches | 8 | 3 | +83 | +73 | 51 | 1 | 5 | 91 | 78 | 26.4 | 25.3 | 9 / 43 | 6 / 15 |
+| first 10 matches | 8 | 5 | +72 | +45 | 56 | 63 | 93 | 22 | 92 | 30.2 | 26.2 | 10 / 49 | 6 / 15 |
+| first 10 matches | 8 | 8 | +0 | -35 | 59 | 129 | 196 | 1 | 69 | 34.2 | 29.7 | 11 / 50 | 6 / 15 |
+| first 10 matches | 16 | 1 | +32 | +34 | 48 | 44 | 94 | 44 | 90 | 16.5 | 14.5 | 15 / 69 | 7 / 22 |
+| first 10 matches | 16 | 3 | +46 | +46 | 58 | 1 | 4 | 83 | 84 | 15.5 | 15.0 | 16 / 75 | 9 / 25 |
+| first 10 matches | 16 | 5 | +30 | +29 | 62 | 21 | 40 | 74 | 87 | 17.4 | 14.9 | 17 / 88 | 10 / 27 |
+| first 10 matches | 16 | 8 | +0 | -2 | 69 | 44 | 74 | 45 | 85 | 23.3 | 20.5 | 19 / 96 | 11 / 30 |
+| first 30 matches | 8 | 1 | +86 | +95 | 42 | 191 | never | 14 | 44 | 23.9 | 22.9 | 17 / 42 | 4 / 12 |
+| first 30 matches | 8 | 3 | +83 | +77 | 52 | 1 | 5 | 74 | 72 | 26.3 | 25.3 | 19 / 50 | 6 / 15 |
+| first 30 matches | 8 | 5 | +72 | +56 | 55 | 26 | 46 | 65 | 85 | 29.9 | 26.1 | 21 / 50 | 6 / 15 |
+| first 30 matches | 8 | 8 | +0 | -21 | 59 | 85 | 147 | 25 | 83 | 33.9 | 29.7 | 21 / 50 | 6 / 15 |
+| first 30 matches | 16 | 1 | +32 | +34 | 48 | 20 | 44 | 72 | 91 | 16.4 | 14.5 | 30 / 77 | 7 / 22 |
+| first 30 matches | 16 | 3 | +46 | +47 | 58 | 1 | 4 | 69 | 83 | 15.5 | 15.0 | 31 / 86 | 9 / 25 |
+| first 30 matches | 16 | 5 | +30 | +30 | 62 | 13 | 19 | 68 | 86 | 17.3 | 14.9 | 36 / 96 | 10 / 27 |
+| first 30 matches | 16 | 8 | +0 | -1 | 69 | 20 | 28 | 61 | 86 | 23.1 | 20.5 | 38 / 100 | 11 / 30 |
+| cap 600 | 8 | 1 | +118 | +145 | 36 | never | never | 0 | 3 | 43.5 | 43.9 | 13 / 30 | 3 / 9 |
+| cap 600 | 8 | 3 | +96 | +76 | 44 | 1 | 7 | 92 | 81 | 48.9 | 47.3 | 14 / 30 | 4 / 9 |
+| cap 600 | 8 | 5 | +84 | +31 | 50 | 73 | 114 | 18 | 96 | 53.9 | 48.3 | 16 / 30 | 5 / 9 |
+| cap 600 | 8 | 8 | +0 | -63 | 51 | 172 | 265 | 0 | 43 | 55.9 | 50.0 | 16 / 30 | 5 / 9 |
+| cap 600 | 16 | 1 | +62 | +65 | 41 | 66 | never | 32 | 77 | 36.3 | 35.1 | 24 / 57 | 6 / 16 |
+| cap 600 | 16 | 3 | +63 | +62 | 50 | 1 | 4 | 79 | 79 | 37.1 | 36.2 | 25 / 60 | 8 / 18 |
+| cap 600 | 16 | 5 | +45 | +42 | 53 | 18 | 33 | 78 | 89 | 41.9 | 35.7 | 29 / 60 | 8 / 18 |
+| cap 600 | 16 | 8 | +0 | -5 | 57 | 45 | 84 | 45 | 91 | 46.2 | 40.7 | 31 / 60 | 9 / 18 |
+| cap 1500 | 8 | 1 | +49 | +57 | 47 | 97 | never | 19 | 72 | 12.3 | 11.0 | 20 / 52 | 5 / 15 |
+| cap 1500 | 8 | 3 | +65 | +61 | 57 | 1 | 5 | 77 | 78 | 11.8 | 11.6 | 21 / 64 | 6 / 19 |
+| cap 1500 | 8 | 5 | +58 | +47 | 61 | 28 | 57 | 60 | 85 | 13.7 | 11.9 | 24 / 71 | 7 / 20 |
+| cap 1500 | 8 | 8 | +0 | -14 | 67 | 81 | 132 | 24 | 81 | 18.0 | 16.4 | 24 / 75 | 7 / 22 |
+| cap 1500 | 16 | 1 | +5 | +6 | 53 | 16 | 28 | 79 | 94 | 6.8 | 5.3 | 33 / 91 | 8 / 25 |
+| cap 1500 | 16 | 3 | +29 | +30 | 63 | 1 | 4 | 75 | 86 | 5.1 | 5.1 | 34 / 100 | 10 / 30 |
+| cap 1500 | 16 | 5 | +16 | +16 | 67 | 13 | 19 | 75 | 85 | 5.4 | 5.2 | 38 / 114 | 11 / 31 |
+| cap 1500 | 16 | 8 | +0 | -1 | 77 | 17 | 35 | 61 | 82 | 9.6 | 8.1 | 41 / 136 | 12 / 37 |
+| no cap | 8 | 1 | -30 | -24 | 58 | 32 | 64 | 57 | 90 | 0.0 | 0.0 | 22 / 75 | 6 / 21 |
+| no cap | 8 | 3 | +18 | +15 | 67 | 1 | 7 | 71 | 85 | 0.0 | 0.0 | 23 / 78 | 7 / 23 |
+| no cap | 8 | 5 | +11 | +6 | 72 | 33 | 75 | 50 | 82 | 0.0 | 0.0 | 26 / 86 | 7 / 25 |
+| no cap | 8 | 8 | +0 | -8 | 88 | 60 | 105 | 33 | 73 | 0.0 | 0.0 | 27 / 107 | 8 / 30 |
+| no cap | 16 | 1 | -20 | -18 | 57 | 13 | 18 | 81 | 91 | 0.0 | 0.0 | 33 / 108 | 9 / 28 |
+| no cap | 16 | 3 | +15 | +16 | 67 | 1 | 4 | 74 | 86 | 0.0 | 0.0 | 35 / 110 | 10 / 33 |
+| no cap | 16 | 5 | +3 | +2 | 71 | 13 | 20 | 72 | 83 | 0.0 | 0.0 | 39 / 122 | 11 / 35 |
+| no cap | 16 | 8 | +0 | -1 | 87 | 16 | 27 | 57 | 76 | 0.0 | 0.0 | 43 / 154 | 12 / 42 |
+| a short match counted whole | 8 | 1 | +86 | +86 | 58 | 82 | never | 38 | 58 | 23.6 | 23.0 | 33 / 83 | 8 / 25 |
+| a short match counted whole | 8 | 3 | +83 | +82 | 72 | 1 | 3 | 61 | 63 | 26.3 | 25.4 | 38 / 100 | 11 / 29 |
+| a short match counted whole | 8 | 5 | +72 | +71 | 76 | 13 | 18 | 64 | 65 | 28.8 | 26.2 | 41 / 100 | 12 / 30 |
+| a short match counted whole | 8 | 8 | +0 | -2 | 81 | 30 | 63 | 49 | 79 | 32.7 | 29.7 | 42 / 100 | 13 / 30 |
