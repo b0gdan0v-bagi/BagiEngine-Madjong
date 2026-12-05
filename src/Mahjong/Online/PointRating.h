@@ -20,8 +20,8 @@ namespace BECore::Mahjong {
     /// `PointRatingMatch::unit` of the classic rules
     inline constexpr double kClassicRatingUnit = 8.0;
 
-    /// The part of the mean correction of its pairs an account moves by over a match of `kFullMatchHands`: more over its first rated
-    /// matches, so that it gets near its place soon
+    /// The part of the sum of its pairs' corrections over three that an account moves by over a match of `kFullMatchHands`: more over
+    /// its first rated matches, so that it gets near its place soon
     inline constexpr double kNewAccountPointK = 0.10;
     inline constexpr double kSettledAccountPointK = 0.03;
     /// The most one pair can say a rating is off by, either way: one wild match must not throw an account across the scale

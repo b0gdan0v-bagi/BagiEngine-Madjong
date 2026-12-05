@@ -40,14 +40,14 @@ Equal numbers are the same players under those rules, as the code means them ("T
 |---|---|---|
 | first `k` 0.10 | keep | 0.05 misses match 40 (levels 1 and 8: 55, 54); 0.15 saves a few matches but a new account's large change grows to 1.1..1.5 levels |
 | first 20 matches | keep | 10 misses match 40 (44); 30 brings nobody within one level sooner, only within half a level |
-| settled `k` 0.03 | **recommended: 0.02** | sd 40..56 instead of 48..69, a settled match moves at most 14..20 (19 of 20). Cost: within half a level later (levels 1, 8: match 94, 62 instead of 70, 48); at 8 hands level 8 is within one level from 150 instead of 107 |
+| settled `k` 0.03 | **recommended: 0.02** | sd 40..56 instead of 48..69, a settled match moves at most 14..20 (19 of 20). Cost: within half a level later (levels 1, 8: match 94, 62 instead of 70, 48); at 8 hands levels 1, 8 are within one level from 318, 150 instead of 219, 107, settle +113, -56 off instead of +98, -27, and at match 160 level 8 is within one level in 54% of histories instead of 78% |
 | cap 1000 | **recommended: 1500, a deserter's loss staying at 1000** | the cap is what lifts settled ratings: levels 1, 3, 5, 8 +6, +30, +16, -1 instead of +34, +46, +29, -2. Without a cap -18..+16, but sd 57..87. Cost of 1500: sd 53..77, and a new account's large change 91..136 instead of 77..100 |
 
 No row meets both the 25 and the 50. The two recommendations together were **not measured**; scaling one row by the other suggests an sd of about 44..63.
 
 **Open questions**
 
-1. **The two constants:** take 0.02 and 1500 (the deserter's loss then needs a constant of its own), or keep 0.03 and 1000. Recommended: take them, and measure the pair before the rating goes live.
+1. **The two constants:** take 0.02 and 1500 (the deserter's loss then needs a constant of its own), or keep 0.03 and 1000. The mixed tables, farming, the defect count and the four accounts were measured only at cap 1000; a larger cap can move them, either way. Recommended: take them, and measure the pair, the mixed tables included, before the rating goes live.
 2. **A short match counts half.** Keep: one 8-hand match spreads about 1.4 times as wide as a 16-hand one, so half is about what it is worth (counted whole: sd 58..81, level 1 still needs 82 matches). But count the first 20 in full matches (a short one as half): today whoever plays only short ones gets half the fast start. This was not measured.
 3. **Two deserters at one table** get the full cap against each other. Keep: leaving is never better than finishing. With 0.10 / 0.03 and 1000 a leaver of a full match with three counted seats loses 100 as a new account, 30 later (no deserter is in the measurement).
 4. **The margin is divided by the match's 8 or 16 hands,** not by the hands dealt. Keep: classic deals 16.1..16.3 in 16; `hong-kong` 20.6..22.1, and its `U` and numbers are in the same unit.
