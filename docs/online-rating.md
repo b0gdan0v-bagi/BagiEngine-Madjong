@@ -71,21 +71,27 @@ What the number is not: it is measured against three level-5 computers only, ove
 
 ### The command
 
-A Release build; every core is used, and the same seeds give the same numbers on any number of threads:
+Two disabled cases of `tests/ArenaMatchRatingsTest.cpp`, run in a Release build; the same seeds give the same numbers on any number of threads:
 
 ```bash
-cmake --preset macos-release
+cmake --preset macos-release                    # windows-clang-release on Windows
 cmake --build --preset macos-release --target MahjongToolsTests
-build/macos-release/bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaMatchRatingsTest.DISABLED_*'
+T='build/macos-release/bin/MahjongToolsTests --gtest_also_run_disabled_tests'
+# the whole table, every core
+$T --gtest_filter=ArenaMatchRatingsTest.DISABLED_TheRatingOfEveryLevelAgainstNormalUnderEveryPresetAndLength
+# level 8 under the classic rules alone, both lengths, 12 threads
+$T --gtest_filter=ArenaMatchRatingsTest.DISABLED_TheRatingOfLevelEightAgainstNormalUnderTheClassicRules
 ```
 
-It prints the rows of the two tables below and the rows of `ComputerRatings.cpp`.
+The filter `'ArenaMatchRatingsTest.DISABLED_*'` runs both. The whole table prints the rows of the two tables below and the rows of `ComputerRatings.cpp`; level 8 alone prints its two rows of the first.
 
 **A change of how any level plays (a profile, a weight, the chooser or the code under them), of a rule preset, or a new preset or level means measuring again** and replacing the rows and the tables. Neither a new preset nor a new level compiles without its row.
 
 ### The numbers
 
-Measured on 2026-12-03 with the command above: seeds from 7000000, **1000 seeds a cell** (4000 matches), no cell needed more; 336000 matches in all, about 25 minutes on a loaded 14-core machine.
+Measured on 2026-12-03 as the whole table: seeds from 7000000, **1000 seeds a cell** (4000 matches), no cell needed more; 336000 matches in all, about 25 minutes on a loaded 14-core machine.
+
+**The two rows of level 8 under the classic rules are of 2026-12-05,** when level 8 there became the shipped network (`docs/bot-net.md`, "Level 8 in the game"): the command of level 8 alone, the same seeds, 8000 matches, 13 s on an i7-13700K under Windows. That run also played the ten other cells of level 8, through a temporary loop over the presets, and got their rows of 2026-12-03.
 
 | rules | hands | level | seeds | pair share | +- | rating | 95% interval |
 |-------|-------|-------|-------|------------|----|--------|--------------|
@@ -95,14 +101,14 @@ Measured on 2026-12-03 with the command above: seeds from 7000000, **1000 seeds 
 | classic | 8 | 4 | 1000 | 0.4389 | 0.0110 | 1457 | 1450 .. 1465 |
 | classic | 8 | 6 | 1000 | 0.5153 | 0.0109 | 1511 | 1503 .. 1518 |
 | classic | 8 | 7 | 1000 | 0.5209 | 0.0115 | 1515 | 1507 .. 1523 |
-| classic | 8 | 8 | 1000 | 0.5287 | 0.0111 | 1520 | 1512 .. 1528 |
+| classic | 8 | 8 | 1000 | 0.5350 | 0.0114 | 1524 | 1516 .. 1532 |
 | classic | 16 | 1 | 1000 | 0.0874 | 0.0063 | 1092 | 1078 .. 1106 |
 | classic | 16 | 2 | 1000 | 0.2069 | 0.0090 | 1267 | 1257 .. 1276 |
 | classic | 16 | 3 | 1000 | 0.3192 | 0.0107 | 1368 | 1360 .. 1377 |
 | classic | 16 | 4 | 1000 | 0.4214 | 0.0109 | 1445 | 1437 .. 1453 |
 | classic | 16 | 6 | 1000 | 0.5245 | 0.0114 | 1517 | 1509 .. 1525 |
 | classic | 16 | 7 | 1000 | 0.5382 | 0.0122 | 1527 | 1518 .. 1535 |
-| classic | 16 | 8 | 1000 | 0.5585 | 0.0116 | 1541 | 1533 .. 1549 |
+| classic | 16 | 8 | 1000 | 0.5656 | 0.0121 | 1546 | 1537 .. 1554 |
 | classic-flowers | 8 | 1 | 1000 | 0.2228 | 0.0092 | 1283 | 1274 .. 1292 |
 | classic-flowers | 8 | 2 | 1000 | 0.3257 | 0.0107 | 1374 | 1365 .. 1382 |
 | classic-flowers | 8 | 3 | 1000 | 0.3977 | 0.0105 | 1428 | 1420 .. 1435 |
@@ -177,6 +183,7 @@ Measured on 2026-12-03 with the command above: seeds from 7000000, **1000 seeds 
 How to read them:
 
 - **No measured level is below the one under it,** under any preset and length. The intervals of neighbours often overlap among 6, 7 and 8, and among 1..4 under `hong-kong`.
+- **Classic level 8, the shipped network, rates barely above the level 8 that plays by knobs** (1520 and 1541 under the classic rules on 2026-12-03, the intervals overlap), though it takes significantly more points a hand from that player: it wins less often and bigger hands, and a rating reads places only.
 - **A rating of exactly the anchor with no interval** is a level that plays as Normal under that preset: level 6 under `no-one-suit`, where the one-suit plan never pays.
 - **7 and 8 are one number** where 8 plays as 7 (`hong-kong`, `no-one-suit`: `src/Mahjong/Game/CLAUDE.md`, "Computer player").
 - **`hong-kong` stretches the scale elsewhere:** levels 1..4 are close to Normal and 6..8 far above it.
@@ -193,14 +200,14 @@ For one scale for all presets, the mean column would be the number, and a preset
 | 8 | 4 | 1467 | -10 (no-east-factor) | +23 (hong-kong) |
 | 8 | 6 | 1535 | -35 (no-one-suit) | +125 (hong-kong) |
 | 8 | 7 | 1541 | -31 (no-one-suit) | +131 (hong-kong) |
-| 8 | 8 | 1545 | -35 (no-one-suit) | +126 (hong-kong) |
+| 8 | 8 | 1546 | -36 (no-one-suit) | +126 (hong-kong) |
 | 16 | 1 | 1210 | -135 (no-east-factor) | +241 (hong-kong) |
 | 16 | 2 | 1325 | -67 (no-east-factor) | +131 (hong-kong) |
 | 16 | 3 | 1401 | -36 (no-east-factor) | +74 (hong-kong) |
 | 16 | 4 | 1457 | -15 (no-east-factor) | +31 (hong-kong) |
 | 16 | 6 | 1555 | -55 (no-one-suit) | +194 (hong-kong) |
 | 16 | 7 | 1566 | -43 (no-one-suit) | +194 (hong-kong) |
-| 16 | 8 | 1575 | -52 (no-one-suit) | +185 (hong-kong) |
+| 16 | 8 | 1576 | -53 (no-one-suit) | +184 (hong-kong) |
 
 ## Known limits
 

@@ -137,9 +137,44 @@ level does, and no hint, coach or review: their advice is the default level's, w
 - **A broken file** (`ShippedNet()` null) leaves level 8 its knobs under the classic too, with one error in the log.
 - **Profiler zones:** `ComputerNet::LoadShipped` is the one parse of the run, at the first decision that asks; `ComputerNet::Decide`
   is one decision.
+- **Its rating** as a computer of an online room is measured like every level's (`docs/online-rating.md`, "Computers").
 
 The tools that mean the teacher or the old ruler say `8:classicNet=0`: the default player of `BagiMahjongNet`, `tools/net/` and the
 kind `sieve` of the arena runner.
+
+### The shipped player, checked (2026-12-05)
+
+Explored seeds, no verdict: the strength was judged on the ranges of "Eight bits". The runs, on an i7-13700K under Windows at a low priority:
+
+```bash
+B=build/windows-clang-release/bin
+N=path/to/final.bin
+$B/BagiMahjongNet --player=net:$N --pack --out=build/net/final-packed.bin       # byte for byte data/level8-classic.bin
+# 1. the shipped level 8 against the judged packed file
+$B/BagiMahjongArena --focus=net:build/net/final-packed.bin,8 --others=8:classicNet=0 --first=4000 --seeds=2000 --jobs=12 --json
+# 2. its lead over the old level 8
+$B/BagiMahjongArena --focus=8:classicNet=0,8 --others=8:classicNet=0 --first=4000 --seeds=20000 --jobs=12 --json
+# 3. outside the classic, with --rules=hong-kong and with --rules=classic-flowers
+$B/BagiMahjongArena --rules=hong-kong --focus=8:classicNet=0,8 --others=8:classicNet=0 --first=4000 --seeds=2000 --jobs=12 --json
+# 4. the time of a decision
+$B/BagiMahjongArena --focus=8,8:classicNet=0 --others=8:classicNet=0 --first=4000 --seeds=1000 --jobs=1 --time
+```
+
+| Run | Hands of each | Result, paired |
+|-----|---------------|----------------|
+| 1 | 8 000 | 0.00 +- 0.00 in points a hand and in wins %: the same player |
+| 2 | 80 000 | +3.49 +- 1.34 points a hand, wins -2.11 +- 0.26 %, wins of others on its discard +1.37 +- 0.30 %, all significant; 54.8 points a won hand against 50.7. It agrees with the packed file's own points on the judged ranges (+4.23 and +4.44) |
+| 3 | 8 000 | 0.00 +- 0.00 in points a hand and in wins % under `hong-kong` and under `classic-flowers` |
+
+**The time of a decision** on this PC, one thread (run 4: 47 000 decisions of each):
+
+| Player | A decision, mean |
+|--------|------------------|
+| level 8, the network | 79 us |
+| `8:classicNet=0` | 104 us |
+
+The one parse of the file is about 12 ms: the slowest decision of level 8 in a short run of the same program in which it is the second focus
+player (the run's first decision, whoever takes it, costs some 50 ms more once).
 
 ## How to run
 

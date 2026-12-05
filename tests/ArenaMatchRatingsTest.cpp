@@ -12,8 +12,9 @@
 #include <gtest/gtest.h>
 
 /// The ratings the computer players have as opponents in a rated room (`Online/ComputerRatings`), measured on whole matches:
-/// `docs/online-rating.md`, "Computers". The measurement is disabled: it plays hundreds of thousands of matches, run by hand in a
-/// Release build: `MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter='ArenaMatchRatingsTest.DISABLED_*'`.
+/// `docs/online-rating.md`, "Computers". The measurements are disabled and run by hand in a Release build,
+/// `MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter=<suite>.<case>`: the whole table plays hundreds of thousands of
+/// matches, classic level 8 alone a few thousand.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -28,6 +29,8 @@ namespace BECore::Mahjong::Tests {
         /// Every level but the anchor, in the order of the scale
         constexpr ComputerLevel kMeasuredLevels[] = {{1}, {2}, {3}, {4}, {6}, {7}, {8}};
         constexpr int kLengths[] = {kShortMatchHands, kFullMatchHands};
+        /// The threads of the measurement of level 8 alone, which leaves the other cores of a shared machine free
+        constexpr int kLevelEightJobs = 12;
 
         constexpr int kPairsOfSeat = kSeatCount - 1;
 
@@ -92,12 +95,12 @@ namespace BECore::Mahjong::Tests {
             double high = 0.0;
         };
 
-        String MeasureCell(const MahjongSettings& settings, ComputerLevel level, Cell& cell) {
+        String MeasureCell(const MahjongSettings& settings, ComputerLevel level, int jobs, Cell& cell) {
             Vector<double> shares;
             for (;;) {
                 const size_t from = shares.size();
                 shares.resize(from + kSeedStep);
-                String error = Tools::PlaySeeds(kSeedStep, Tools::ResolveJobs(0), [&] {
+                String error = Tools::PlaySeeds(kSeedStep, jobs, [&] {
                     return [&](int index) {
                         const size_t slot = from + static_cast<size_t>(index);
                         return PlaySeedShare(settings, level, kFirstSeed + static_cast<uint32_t>(slot), shares[slot]);
@@ -114,6 +117,18 @@ namespace BECore::Mahjong::Tests {
                     return {};
                 }
             }
+        }
+
+        void PrintTableHead() {
+            PrintLine("\n| rules | hands | level | seeds | pair share | +- | rating | 95% interval |");
+            PrintLine("|-------|-------|-------|-------|------------|----|--------|--------------|");
+        }
+
+        /// A row of that table, printed at once: a run is long
+        void PrintCellRow(StringView rules, int hands, ComputerLevel level, const Cell& cell) {
+            PrintLine("| {} | {} | {} | {} | {:.4f} | {:.4f} | {:.0f} | {:.0f} .. {:.0f} |", rules, hands, level.number, cell.share.n, cell.share.mean, cell.share.half, cell.rating, cell.low,
+                      cell.high);
+            std::fflush(stdout);
         }
 
         /// The cells by preset code, length and measured level
@@ -188,24 +203,34 @@ namespace BECore::Mahjong::Tests {
     TEST(ArenaMatchRatingsTest, DISABLED_TheRatingOfEveryLevelAgainstNormalUnderEveryPresetAndLength) {
         Cells cells;
         PrintLine("seeds from {}, four matches a seed, anchor level {} at {}", kFirstSeed, kAnchorComputerLevel.number, kAnchorComputerRating);
-        PrintLine("\n| rules | hands | level | seeds | pair share | +- | rating | 95% interval |");
-        PrintLine("|-------|-------|-------|-------|------------|----|--------|--------------|");
+        PrintTableHead();
         for (size_t code = 0; code < std::size(kRulesByCode); ++code) {
             const RulePreset* preset = FindRulePreset(kRulesByCode[code]);
             ASSERT_NE(preset, nullptr) << ToStd(kRulesByCode[code]);
             for (size_t length = 0; length < std::size(kLengths); ++length) {
                 for (size_t measured = 0; measured < std::size(kMeasuredLevels); ++measured) {
                     Cell& cell = cells[code][length][measured];
-                    const String error = MeasureCell(RoomSettings(*preset, kLengths[length]), kMeasuredLevels[measured], cell);
+                    const String error = MeasureCell(RoomSettings(*preset, kLengths[length]), kMeasuredLevels[measured], Tools::ResolveJobs(0), cell);
                     ASSERT_TRUE(error.empty()) << error;
-                    PrintLine("| {} | {} | {} | {} | {:.4f} | {:.4f} | {:.0f} | {:.0f} .. {:.0f} |", kRulesByCode[code], kLengths[length], kMeasuredLevels[measured].number, cell.share.n,
-                              cell.share.mean, cell.share.half, cell.rating, cell.low, cell.high);
-                    std::fflush(stdout);
+                    PrintCellRow(kRulesByCode[code], kLengths[length], kMeasuredLevels[measured], cell);
                 }
             }
         }
         PrintSpread(cells);
         PrintSourceRows(cells);
+    }
+
+    TEST(ArenaMatchRatingsTest, DISABLED_TheRatingOfLevelEightAgainstNormalUnderTheClassicRules) {
+        const RulePreset* preset = FindRulePreset(kClassicRulesName);
+        ASSERT_NE(preset, nullptr);
+        PrintLine("seeds from {}, four matches a seed, anchor level {} at {}", kFirstSeed, kAnchorComputerLevel.number, kAnchorComputerRating);
+        PrintTableHead();
+        for (const int hands : kLengths) {
+            Cell cell;
+            const String error = MeasureCell(RoomSettings(*preset, hands), ComputerLevel{kMaxLevel}, kLevelEightJobs, cell);
+            ASSERT_TRUE(error.empty()) << error;
+            PrintCellRow(kClassicRulesName, hands, ComputerLevel{kMaxLevel}, cell);
+        }
     }
 
 }  // namespace BECore::Mahjong::Tests

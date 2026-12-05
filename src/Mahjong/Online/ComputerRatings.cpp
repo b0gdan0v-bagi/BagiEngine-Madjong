@@ -15,7 +15,7 @@ namespace BECore::Mahjong {
         /// By preset code (`kRulesByCode`), then length (short, full), then level. The rows the measurement prints, pasted whole
         constexpr int kRatings[][kLengths][kRatedLevels] = {
             // classic
-            {{1199, 1323, 1408, 1457, kAnchor, 1511, 1515, 1520}, {1092, 1267, 1368, 1445, kAnchor, 1517, 1527, 1541}},
+            {{1199, 1323, 1408, 1457, kAnchor, 1511, 1515, 1524}, {1092, 1267, 1368, 1445, kAnchor, 1517, 1527, 1546}},
             // classic-flowers
             {{1283, 1374, 1428, 1472, kAnchor, 1524, 1524, 1526}, {1214, 1328, 1407, 1462, kAnchor, 1531, 1539, 1542}},
             // hong-kong
