@@ -23,6 +23,8 @@ namespace BECore::Mahjong {
     /// The part of the sum of its pairs' corrections over three that an account moves by over a match of `kFullMatchHands`: more over
     /// its first rated matches, so that it gets near its place soon
     inline constexpr double kNewAccountPointK = 0.10;
+    /// The rated matches, in full matches, that `kNewAccountPointK` holds for
+    inline constexpr int kNewAccountMatches = 20;
     inline constexpr double kSettledAccountPointK = 0.02;
     /// The most one pair can say a rating is off by, either way: one wild match must not throw an account across the scale
     inline constexpr double kMaxPairCorrection = 1500.0;

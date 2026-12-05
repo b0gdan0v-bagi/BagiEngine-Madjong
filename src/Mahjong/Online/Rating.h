@@ -6,8 +6,8 @@
 namespace BECore::Mahjong {
 
     /*
-     * The rating of online players: an Elo over the pairs of the four seats of one match. Pure over plain numbers: what a seat of a room
-     * is to it (counted, deserted) is the caller's to say. The formula and the reasons of its numbers: docs/online-rating.md.
+     * The seats of a rated match and what a match did to them, over plain numbers: what a seat of a room is to the rating (counted,
+     * deserted) is the caller's to say. The formula is `PointRating.h`; the reasons of its numbers: docs/online-rating.md.
      */
 
     /// What an account with no rated match has
@@ -15,22 +15,11 @@ namespace BECore::Mahjong {
     inline constexpr int kMinRating = 100;
     inline constexpr int kMaxRating = 9999;
 
-    /// An account moves faster over its first `kNewAccountMatches` rated matches, so that it gets near its place soon
-    inline constexpr int kNewAccountK = 48;
-    inline constexpr int kSettledAccountK = 24;
-    inline constexpr int kNewAccountMatches = 20;
-
-    /// The logistic scale of Elo: a difference of this much is odds of ten to one in a pair
-    inline constexpr double kRatingScale = 400.0;
-
-    /// A share of 0 or 1 has no finite rating: `RatingOfPairShare` holds the share this far from both
-    inline constexpr double kPairShareMargin = 0.001;
-
     /// How a seat came out of a match
     struct RatingStanding {
-        /// Below every seat that did not desert, whatever the points; two deserters draw
+        /// Left the match: it is read below what it would have got by staying, whatever the points
         bool deserted = false;
-        /// The final score, read only between two seats that did not desert
+        /// The final score
         int points = 0;
     };
 
@@ -61,11 +50,5 @@ namespace BECore::Mahjong {
 
     using RatingSeats = Array<RatingSeat, kSeatCount>;
     using RatingChanges = Array<RatingChange, kSeatCount>;
-
-    /// The change of every seat of one match, all from the ratings before it
-    [[nodiscard]] RatingChanges RateMatch(const RatingSeats& seats);
-
-    /// The rating at which a player is expected to take `share` of its pairs against opponents rated `opponentRating`
-    [[nodiscard]] double RatingOfPairShare(double share, double opponentRating);
 
 }  // namespace BECore::Mahjong

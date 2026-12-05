@@ -1,24 +1,28 @@
 #pragma once
 
 #include <Mahjong/Game/ComputerLevel.h>
-#include <Mahjong/Online/Rating.h>
+#include <Mahjong/Online/PointRating.h>
 
 namespace BECore::Mahjong {
 
     /*
-     * The ratings the computer players have as opponents in a rated room. Measured, not chosen: whole matches of one seat of a level
-     * against three of Normal (`tests/ArenaMatchRatingsTest.cpp`; the method, the command and the numbers: docs/online-rating.md,
-     * "Computers"). A change of how any level plays, or of a preset, means measuring again.
+     * What the computer players are as opponents in a rated room, on the one scale of computers and people: a level is worth a number,
+     * and a preset has the unit that turns its points into rating. Both are inputs of `RateMatchByPoints` (docs/rating-by-points.md,
+     * docs/online-rating.md).
      */
 
-    /// The anchor of the table: what it is worth is given, every other level is measured against it. **The table is the one of the
-    /// levels before the scale of even steps** (`docs/bot-levels.md`): the number is that of the old Normal, and the rows are the old
-    /// levels' until the rating by points replaces them (`docs/rating-by-points.md`).
-    inline constexpr ComputerLevel kAnchorComputerLevel{5};
-    inline constexpr int kAnchorComputerRating = kStartRating;
+    /// The rating of a computer of `level`: level 8 is the anchor `kPointAnchorRating` and one level is `kRatingPerLevel` (1300 for
+    /// level 1 to 2000), the same under every preset and for both lengths of a match. None for a number that is no level
+    [[nodiscard]] constexpr Optional<int> ComputerRatingOf(ComputerLevel level) noexcept {
+        const int number = LevelNumber(level);
+        if (number < kMinLevel || number > kMaxLevel) {
+            return std::nullopt;
+        }
+        return kPointAnchorRating + kRatingPerLevel * (number - kPointAnchorLevel.number);
+    }
 
-    /// The rating of a computer of `level` under the preset of `rulesCode` (its index in `kRulesByCode`) over a match of `hands`
-    /// (`kShortMatchHands` or `kFullMatchHands`). None for a level, a code or a length that was not measured. Allocates nothing
-    [[nodiscard]] Optional<int> ComputerRatingOf(ComputerLevel level, int rulesCode, int hands) noexcept;
+    /// `PointRatingMatch::unit` under the preset of `rulesCode` (its index in `kRulesByCode`): the points a hand that are worth one level.
+    /// None for a code that is none. Allocates nothing
+    [[nodiscard]] Optional<double> RatingUnitOf(int rulesCode) noexcept;
 
 }  // namespace BECore::Mahjong

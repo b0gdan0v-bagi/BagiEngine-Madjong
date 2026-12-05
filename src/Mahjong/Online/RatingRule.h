@@ -9,7 +9,7 @@
 namespace BECore::Mahjong {
 
     /*
-     * What a match in a room does to the ratings: the record rule of the engine (`Games/SeatedRecords.h`) over `RateMatch`, and what the
+     * What a match in a room does to the ratings: the record rule of the engine (`Games/SeatedRecords.h`) over `RateMatchByPoints`, and what the
      * game tells it of a match. What counts for a seat and why: docs/online-rating.md, "What counts".
      */
 

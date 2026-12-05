@@ -101,7 +101,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(_game->SetLanguage(language));
                 Frame();
                 const UIStrings& strings = CoreManager::GetUIStrings();
-                const RatingRecord widest{kMaxRating, 1, -kNewAccountK, {}};
+                const RatingRecord widest{kMaxRating, 1, -150, {}};
                 const String tally = CoachTallyText(strings, CoachTally{}, CoachTally{999, 999}, "coach.tally.short", "coach.tally.short");
                 CoreManager::GetUIVars().Set("matchOverCoach"_intern, StringView(OnlineMatchOverLine(strings, widest, tally)));
                 Draw();

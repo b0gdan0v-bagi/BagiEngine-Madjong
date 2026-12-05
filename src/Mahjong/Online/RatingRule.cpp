@@ -66,8 +66,9 @@ namespace BECore::Mahjong {
             if (result->hands != kShortMatchHands && result->hands != kFullMatchHands) {
                 return false;
             }
-            const Optional<int> computerRating = ComputerRatingOf(*level, *code, result->hands);
-            if (!computerRating) {
+            const Optional<int> computerRating = ComputerRatingOf(*level);
+            const Optional<double> unit = RatingUnitOf(*code);
+            if (!computerRating || !unit) {
                 return false;
             }
 
@@ -104,7 +105,7 @@ namespace BECore::Mahjong {
                 seat.standing.deserted = !present && (!result->decided || result->computerPlayed[index]);
             }
 
-            const RatingChanges changes = RateMatchByPoints(seats, PointRatingMatch{result->hands, kClassicRatingUnit});
+            const RatingChanges changes = RateMatchByPoints(seats, PointRatingMatch{result->hands, *unit});
             for (size_t index = 0; index < seats.size(); ++index) {
                 if (!changes[index].rated) {
                     continue;

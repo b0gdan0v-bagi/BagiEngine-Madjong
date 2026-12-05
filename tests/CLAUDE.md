@@ -46,7 +46,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 - **No peeking** is proved by `ComputerView`, `ArenaTester`, `AnalyzerRun`, `HudFacts`, `TutorialSteps`.
 - **`TableLayout`:** properties, not pixels (tile sizes are read from the layout); the exact numbers are the named goldens `TheLandscapeTableKeepsTheNumbersOfItsDesign`, one per other shape.
 - **`MahjongSceneFiles`:** `kSceneNodes` is the one table of nodes and the contract of the table canvases. `MahjongTableAlloc` runs in `macos-profile` only.
-- **`MahjongRating`** is the rating of online players as numbers (`../src/Mahjong/Online/Rating.h`, `ComputerRatings.h`): no room, no scene. **`ArenaMatchRatings`** holds the disabled measurement that makes the numbers of `ComputerRatings`, run by hand in Release (`../docs/online-rating.md`, "Computers").
+- **`MahjongRating`** is the table of the computers' ratings and the units of the presets (`../src/Mahjong/Online/ComputerRatings.h`). **`ArenaMatchRatings`** is the live check of a whole rated match that `ArenaRatedMatchSupport.h` plays.
 - **`MahjongPointRating`** is the rating by points as numbers (`../src/Mahjong/Online/PointRating.h`), the formula of the room's rule. **`ArenaPointRating`** holds the disabled measurement of it on whole matches (long, run by hand in Release: `../docs/rating-by-points.md`) and a few cheap live cases of its method.
 - **`MahjongRatingRule`** holds the record of a rating, what counts of a match (`SeatedMatch`es made by hand) and what `MahjongSeatedGame` tells the rule.
 - **`MahjongRatingHub`** plays rated rooms to their records: `MahjongHubWorld::KeepRecords` turns accounts and records on, its people are `RoomClient`s.

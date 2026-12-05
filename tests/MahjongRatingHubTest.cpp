@@ -122,13 +122,13 @@ namespace BECore::Mahjong::Tests {
         }
 
         RatingSeat Computer(int points) {
-            const Optional<int> rating = ComputerRatingOf(*LevelOf(kMinLevel), *RulesCodeOf(kClassicRulesName), kShortMatchHands);
+            const Optional<int> rating = ComputerRatingOf(*LevelOf(kMinLevel));
             EXPECT_TRUE(rating.has_value());
             return RatingSeat{true, false, rating.value_or(kStartRating), 0, {false, points}};
         }
 
         RatingChanges Rated(const RatingSeats& seats) {
-            return RateMatchByPoints(seats, PointRatingMatch{kShortMatchHands, kClassicRatingUnit});
+            return RateMatchByPoints(seats, PointRatingMatch{kShortMatchHands, *RatingUnitOf(*RulesCodeOf(kClassicRulesName))});
         }
 
         /// The first record of an account that `RateMatchByPoints` moved so

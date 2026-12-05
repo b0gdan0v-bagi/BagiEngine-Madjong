@@ -81,14 +81,14 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The match as the formula reads it, for the match of `Decided`
-        constexpr PointRatingMatch kRoomMatch{kShortMatchHands, kClassicRatingUnit};
+        const PointRatingMatch kRoomMatch{kShortMatchHands, *RatingUnitOf(*RulesCodeOf(kClassicRulesName))};
 
         RatingSeat AccountSeat(int points, bool deserted = false) {
             return RatingSeat{true, true, kStartRating, 0, {deserted, points}};
         }
 
         RatingSeat ComputerSeat(int points) {
-            const Optional<int> rating = ComputerRatingOf(*LevelOf(kLevel), *RulesCodeOf(kClassicRulesName), kShortMatchHands);
+            const Optional<int> rating = ComputerRatingOf(*LevelOf(kLevel));
             EXPECT_TRUE(rating.has_value());
             return RatingSeat{true, false, rating.value_or(kStartRating), 0, {false, points}};
         }
