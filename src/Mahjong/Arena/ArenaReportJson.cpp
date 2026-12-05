@@ -1,6 +1,7 @@
 #include "ArenaReportJson.h"
 
 #include <Mahjong/Arena/ArenaJsonNumbers.h>
+#include <Mahjong/Arena/ArenaReport.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/ToolsCommon/RulesOption.h>
 
@@ -59,7 +60,7 @@ namespace BECore::Mahjong::Arena {
             writer.EndObject();
         }
 
-        void WriteFocus(JsonWriter& writer, const FocusResult& focus, const FocusResult& baseline, bool isBaseline) {
+        void WriteFocus(JsonWriter& writer, const FocusResult& focus, const FocusResult& baseline, bool isBaseline, Optional<double> ratingUnit) {
             writer.BeginObject();
             WriteRounded(writer, "avgWinScore", AverageOf(focus.focus.winScore, focus.focus.wins));
             WriteRounded(writer, "declaredPercent", PercentOf(focus.focus.declared, focus.focus.hands));
@@ -78,6 +79,10 @@ namespace BECore::Mahjong::Arena {
             }
             writer.Key("pointsPerHand");
             WriteInterval(writer, MetricInterval(focus, SeedMetric::PointsPerHand));
+            if (ratingUnit) {
+                writer.Key("rating");
+                WriteInterval(writer, RatingOfPoints(MetricInterval(focus, SeedMetric::PointsPerHand), *ratingUnit));
+            }
             writer.Key("winPercent");
             WriteInterval(writer, MetricInterval(focus, SeedMetric::WinPercent));
             writer.EndObject();
@@ -88,10 +93,11 @@ namespace BECore::Mahjong::Arena {
     void WriteArenaReport(JsonWriter& writer, const ArenaResult& result) {
         writer.BeginObject();
         writer.Member("first", result.first);
+        const Optional<double> ratingUnit = ArenaRatingUnit(result);
         writer.Key("focus");
         writer.BeginArray();
         for (size_t index = 0; index < result.focus.size(); ++index) {
-            WriteFocus(writer, result.focus[index], result.focus.front(), index == 0);
+            WriteFocus(writer, result.focus[index], result.focus.front(), index == 0, ratingUnit);
         }
         writer.EndArray();
         writer.Member("format", kArenaReportJsonFormat);

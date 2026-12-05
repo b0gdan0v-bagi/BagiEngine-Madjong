@@ -508,6 +508,19 @@ Normal's 19 (the paired row, `significant`) and wins 7.33 % of its hands against
 (22.18 against 23.60) and what a lost hand costs it (-68.15 against -69.65 points) are close to Normal's: the standing score differs by
 half a point of about nine.
 
+## The rating of a player
+
+Only with `--others=8` under the classic rules (the default `--rules`) the report prints one more table, "rating of the points a hand", after "how the hands end":
+what each focus player's points a hand stand for on the scale of the rated room, `2000 + 100 * points/hand / U`, with the main table's interval scaled
+the same way. `U` is `RatingUnitOf` of the classic (`docs/rating-by-points.md`): the points a hand against three equal opponents that are worth one level,
+so level 8 among level 8 seats is 2000 and a player of another level comes out near the number `ComputerRatingOf` gives its level. In `--json` it is the
+member `rating` of a focus entry, an interval like `pointsPerHand`, and only in the same runs; the version of the document does not change.
+
+Any other `--others` (`8:classicNet=0`, `normal`, `old5`, a file player, `random`, an oracle) and any other rules get no table and no member, because
+the points of such a run are not the points the unit was measured on. **The number counts the hands dealt**: the room's formula divides a match's points
+by its 8 or 16 hands, a match deals a little more (about 16.2 of 16 under the classic), so a rating here sits slightly closer to 2000 than the
+room's for the same play. Read it for the order and the size of a gap, not for a rating to the unit; with fewer than a few hundred seeds its interval is wide.
+
 ## A bot profile in data
 
 The order in which the computer player prefers its discards can be written in a file and measured with no rebuild. A player is

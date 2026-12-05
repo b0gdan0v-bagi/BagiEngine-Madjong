@@ -23,7 +23,8 @@ namespace BECore::Mahjong::Arena {
      * plain), `ends` (the table "how the hands end": `gaveWinPercent` and `standingScore` as intervals, `selfDrawPercentOfWins` and
      * `pointsPerLostHand` plain, and `others` with the same four plain) and `paired`: `null` for the first focus player, else
      * `{against, pointsPerHand, winPercent, gaveWinPercent, standingScore}`, each `{mean, half, hasInterval, significant}` (the two paired
-     * tables). The score-line tables and the timing are not in it.
+     * tables), and, only when `ArenaRatingUnit` is set, `rating` (an interval like `pointsPerHand`: the table "rating"). The score-line tables and
+     * the timing are not in it.
      *
      * Every number is rounded to `kArenaReportJsonPrecision` digits, never a negative zero, and every number is finite (a ratio without
      * hands is 0, an interval without seeds has `half` 0). The bytes are a function of `result` alone, so the same result is the same
