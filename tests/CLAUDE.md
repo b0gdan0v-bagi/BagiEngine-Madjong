@@ -13,6 +13,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `ComputerTestSupport.h` | the shared positions of the computer player (waits, the open pung of 5p, the window South answers), the rng's position, weights, a shipped preset by name (`PresetNamed`), a profile without its plan's gate (`WithoutWorth`). **`SameTableView` is the one comparison of views** |
 | `ComputerSearchTestSupport.h`, `ComputerThinkingHold.h` | the search tests' share; `ScopedHold` parks every search task |
 | `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`) |
+| `ArenaRatedMatchSupport.h` | a whole match of computers as a rated room plays it (its settings, the play), for the measurements of the ratings |
 | `OwnDrawsTestSupport.h` | views made by hand (no model) and rated discards |
 | `HongKongWaitSupport.h` | the positions of `HongKongWaitTest` and `HongKongHintsTest`: hand-made views of a seat that waits under `hong-kong` |
 | `HintsTestSupport.h` | hints, coach, calling marks without a scene; `SwappedOthersModel` proves no peeking |
@@ -46,6 +47,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 - **`TableLayout`:** properties, not pixels (tile sizes are read from the layout); the exact numbers are the named goldens `TheLandscapeTableKeepsTheNumbersOfItsDesign`, one per other shape.
 - **`MahjongSceneFiles`:** `kSceneNodes` is the one table of nodes and the contract of the table canvases. `MahjongTableAlloc` runs in `macos-profile` only.
 - **`MahjongRating`** is the rating of online players as numbers (`../src/Mahjong/Online/Rating.h`, `ComputerRatings.h`): no room, no scene. **`ArenaMatchRatings`** holds the disabled measurement that makes the numbers of `ComputerRatings`, run by hand in Release (`../docs/online-rating.md`, "Computers").
+- **`MahjongPointRating`** is the rating by points as numbers (`../src/Mahjong/Online/PointRating.h`), which no room uses yet. **`ArenaPointRating`** holds the disabled measurement of it on whole matches (long, run by hand in Release: `../docs/rating-by-points.md`) and a few cheap live cases of its method.
 - **`MahjongRatingRule`** holds the record of a rating, what counts of a match (`SeatedMatch`es made by hand) and what `MahjongSeatedGame` tells the rule.
 - **`MahjongRatingHub`** plays rated rooms to their records: `MahjongHubWorld::KeepRecords` turns accounts and records on, its people are `RoomClient`s.
 - **`MahjongOnlineRating`** is the client's side of accounts and ratings; `HubPage` and `HubPageTickets` of `MahjongHubTransport.h` stand for the web page that gives tickets.

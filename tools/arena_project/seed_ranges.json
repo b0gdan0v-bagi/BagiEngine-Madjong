@@ -33,6 +33,8 @@
     {"first": 10000000, "seeds": 250000, "judged": true, "what": "bot-search.md, 'The chooser with the memory of the deal': judged"},
     {"first": 11000000, "seeds": 250000, "judged": true, "what": "bot-search.md, 'Decide once (stage 3)': judged"},
     {"first": 12000000, "seeds": 250000, "judged": true, "what": "bot-search.md, 'Decide once (stage 3)': judged"},
+    {"first": 13000000, "seeds": 2000, "judged": false, "what": "rating-by-points.md, 'Fixed before the run': the matches the numbers of the levels are read from"},
+    {"first": 14000000, "seeds": 1000, "judged": false, "what": "rating-by-points.md, 'Fixed before the run': the matches the accounts are simulated from"},
     {"first": 20000000, "seeds": 20000, "judged": true, "what": "rule-effects.md, 'Levels 1, 6 and 7 under each preset': range 1"},
     {"first": 20261201, "seeds": 400, "judged": false, "what": "rules-in-data.md, 'The proof': the seeds of the corpus and of its checks"},
     {"first": 21000000, "seeds": 20000, "judged": true, "what": "rule-effects.md, 'Levels 1, 6 and 7 under each preset': range 2"},
