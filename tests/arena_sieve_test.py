@@ -295,6 +295,21 @@ class PlanTest(adapter_test.ArenaTestCase):
         self.assertEqual([path.as_posix() for path in self.adapter().files(task)], ["profiles/calm.xml", "nets/one.net"])
 
 
+class TablesTest(unittest.TestCase):
+    def test_the_live_table_gives_the_rows_of_the_report(self):
+        def entry(points: float, wins: float) -> arena_api.Entry:
+            return arena_api.Entry({}, {"points": arena_api.Cell(points, 1.0, 100), "wins": arena_api.Cell(wins, 0.5, 100)})
+
+        held = arena_api.Range("A1", 0, 100, False, "normal")
+        sets = [(weight,) * len(sieve.WEIGHT_NAMES) for weight in (4, 8, 12)]
+        entries = [entry(-2.0, 0.25), entry(3.0, -0.75), entry(0.5, 1.5)]
+        reported = [[cell.strip() for cell in line.replace(", significant", "").strip("|").split("|")]
+                    for line in sieve.stage_section(held, sets, entries) if re.match(r"\| \d", line)]
+        live = [[str(place), points, wins, weights] for place, points, wins, _, weights in sieve.ranking(held, sets, entries).rows]
+        self.assertEqual(live, reported)
+        self.assertEqual([row[-1] for row in live], [sieve.weights_text(sets[index]) for index in (1, 2, 0)])
+
+
 class WeightsTest(unittest.TestCase):
     def test_the_weights_are_those_of_the_tuner(self):
         self.assertEqual(sieve.WEIGHT_NAMES, tuple(weight.name for weight in tune.WEIGHTS))

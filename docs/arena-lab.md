@@ -132,7 +132,8 @@ The players on the same seeds, each range in turn. `players` are at least two, t
 
 Many weight sets of the weighted player around a level (`docs/bot-weights.md`), ranked in stages, the better part on more seeds, until one is
 left; that one is judged on seeds the ranking never saw. `tasks/weights-sieve.json` is the long run of `docs/bot-weights.md`, "The sieve":
-about 70 million participant x seed pairs, the better part of a day on half of a desktop.
+about 70 million participant x seed pairs (`arena list` estimates the time of the run from the speed the latest run measured,
+"Rehearsals").
 
 | Field | Meaning |
 |-------|---------|
