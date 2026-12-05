@@ -133,3 +133,23 @@ Rule (h), read as follows before the old numbers of stretch B were looked at: ea
 ### What was not tried
 
 Bases other than `normal` and `6` (the weights of old 7 are never weakened); `takeValueClaimsAtEqualShanten=0` on any level above 2; a declaration skip above 45 (the rule forbids it); a combination of a smaller acceptance and a larger claim skip on the middle levels beyond the rows above; the half interval of a step (the arena prints the intervals of `x`, not of a difference). No judged seed and no seed of 4000 on was played.
+
+## The judged run
+
+Played in WP 4 once per range, as written in "The rule", (g), after the profiles of "Scouting" were in the code (the commit of WP 3 and the Release `BagiMahjongArena` of it): `BagiMahjongArena.exe --rules=classic --focus=1,2,3,4,5,6,7 --others=8 --first=960000000 --seeds=50000 --jobs=12 --json` (below-normal priority; the same with `--first=970000000`), the numbers `1`..`7` being the new levels of the code. Each range is 50 000 seeds, four rotations each, so 200 000 hands for each level; the decision range took 490 s and the confirmation range 478 s (the estimate of "The speed and the estimates" was 20 minutes in all). Nothing was changed, dropped or added after the numbers were seen. `x` is points a hand against three level-8 seats with the half of its 95 % interval, `win` the percent of hands won, `s(N) = x(N+1) - x(N)` with `x(8) = 0`; the window of (c) is 6.4..9.6.
+
+| New level | Target | x on 960 000 000 (+-) | win (%) | s | x on 970 000 000 (+-) | win (%) | s |
+|-----------|--------|-----------------------|---------|---|-----------------------|---------|---|
+| 7 | -8 | -7.68 (0.84) | 24.3 | 7.68 | -8.35 (0.85) | 24.2 | 8.35 |
+| 6 | -16 | -14.80 (0.73) | 28.5 | 7.12 | -16.35 (0.74) | 28.2 | 7.99 |
+| 5 | -24 | -22.48 (0.72) | 26.1 | 7.69 | -23.85 (0.73) | 26.0 | 7.50 |
+| 4 | -32 | -30.60 (0.73) | 23.4 | 8.12 | -31.37 (0.73) | 23.4 | 7.52 |
+| 3 | -40 | -38.59 (0.73) | 20.7 | 7.99 | -39.76 (0.73) | 20.5 | 8.39 |
+| 2 | -48 | -47.89 (0.73) | 17.9 | 9.30 | -47.73 (0.73) | 17.9 | 7.97 |
+| 1 | -56 | -56.29 (0.72) | 14.4 | 8.40 | -55.34 (0.72) | 14.6 | 7.62 |
+
+(`s` on a row is the step from that level to the next stronger one, as in "Scouting".)
+
+**Verdict by rule (c): all seven steps are in 6.4..9.6 on both judged ranges, so the seven profiles are in even steps and the work of WP 1 and 2 stands; rule (e) does not apply and the spare pair 980 000 000 / 990 000 000 stays unplayed and unlisted.** The steps lie between 7.12 and 9.30 (the mean of all fourteen is 7.97). Marginal steps (inside the window by less than the root of the sum of the squares of the two halves, about 1.0 to 1.1): on 960 000 000 the step of level 2 to 3 (9.30, 0.30 from the edge) and of level 6 to 7 (7.12, 0.72 from the edge); on 970 000 000 none. Each level's `x` is within 1.6 points of its target on both ranges, and the order of the levels is the order of strength by `x`. The win rate of level 7 (24.3 %) is below level 6's (28.5 %) as in the scouting, where old 6 won 25.1 % of hands: the points, not the win rate, are the scale.
+
+The old -> new table of "The old number and the new one" is **confirmed, not changed**: it was made from the old levels' `x` on scouting seeds, which the judged run does not touch, and the new levels' `x` here agree with the scouting (the `x` of every level differs from its value on scouting stretch B by 1.0 point or less on both ranges).
