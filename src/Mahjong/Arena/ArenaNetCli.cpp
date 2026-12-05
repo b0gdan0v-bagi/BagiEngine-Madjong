@@ -2,8 +2,8 @@
 
 #include <BECore/File/File.h>
 #include <Generated/ArenaNetFlags.gen.hpp>
-#include <Mahjong/Arena/ArenaNet.h>
 #include <Mahjong/Arena/ArenaNetFlags.h>
+#include <Mahjong/Game/ComputerNet.h>
 #include <Mahjong/ToolsCommon/CliFlags.h>
 #include <Mahjong/ToolsCommon/CliNumbers.h>
 
@@ -26,7 +26,7 @@ namespace BECore::Mahjong::Arena {
         }
 
         /// Writes the output of the network for every row of a file, `int32_t` after `int32_t`: what `tools/net` compares its own with.
-        std::expected<int64_t, String> EvaluateRows(const ArenaNet& net, StringView rowsPath, File& out) {
+        std::expected<int64_t, String> EvaluateRows(const ComputerNet& net, StringView rowsPath, File& out) {
             const std::expected<Vector<uint8_t>, String> rows = ReadFileBytes(rowsPath);
             if (!rows.has_value()) {
                 return std::unexpected(rows.error());

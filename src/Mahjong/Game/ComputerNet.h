@@ -1,9 +1,9 @@
 #pragma once
 
 #include <BECore/RefCounted/RefCounted.h>
-#include <Mahjong/Arena/ArenaNetInput.h>
+#include <Mahjong/Game/ComputerNetInput.h>
 
-namespace BECore::Mahjong::Arena {
+namespace BECore::Mahjong {
 
     /// What the network says of every action, in units of `1 / kNetOutputOne`: the higher, the better.
     using NetOutput = Array<int32_t, kNetActionCount>;
@@ -31,12 +31,12 @@ namespace BECore::Mahjong::Arena {
      * file and the arithmetic are written down in `docs/bot-net.md`; `tools/net/model.py` is the same in Python and a test holds the two
      * together bit for bit.
      */
-    class ArenaNet : public RefCountedAtomic {
+    class ComputerNet : public RefCountedAtomic {
     public:
         /// The network of the bytes of a file. A wrong size, a feature of no input and weights that could overflow the sums are refused.
-        [[nodiscard]] static std::expected<IntrusivePtr<const ArenaNet>, String> Parse(Span<const uint8_t> bytes);
+        [[nodiscard]] static std::expected<IntrusivePtr<const ComputerNet>, String> Parse(Span<const uint8_t> bytes);
         /// `Parse` of the file at `path`; every error names the path.
-        [[nodiscard]] static std::expected<IntrusivePtr<const ArenaNet>, String> Read(StringView path);
+        [[nodiscard]] static std::expected<IntrusivePtr<const ComputerNet>, String> Read(StringView path);
 
         /// Writes nothing shared, so every thread may ask.
         [[nodiscard]] NetOutput Evaluate(const NetInput& input) const;
@@ -76,6 +76,6 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// The listed action the network thinks best, the first listed of equal ones. Draws nothing.
-    [[nodiscard]] HandAction ChooseByNet(const TableView& view, const ArenaNet& net);
+    [[nodiscard]] HandAction ChooseByNet(const TableView& view, const ComputerNet& net);
 
-}  // namespace BECore::Mahjong::Arena
+}  // namespace BECore::Mahjong

@@ -41,9 +41,10 @@ of the hands more often. The match is scored by points, so the rule decides: **s
 
 | Part | Where |
 |------|-------|
-| the input, the network, the rows, the program `BagiMahjongNet` | `src/Mahjong/Arena/ArenaNet*` (tools library only: the game cannot reach it) |
+| the input and the network | `src/Mahjong/Game/ComputerNet*` (compiled into the game and the room server; no level uses it) |
+| the rows, the program `BagiMahjongNet`, the arena player | `src/Mahjong/Arena/ArenaNet*`, `ArenaPlayer` (tools library only) |
 | the training | `tools/net/` (Python, PyTorch with CUDA); nothing of it is needed to build or play the game |
-| the proof that both compute the same | `tests/ArenaNetTest.cpp` over `tests/golden/net/` |
+| the proof that both compute the same | `tests/ComputerNetTest.cpp` over `tests/golden/net/` |
 
 **The input** is a pure function of the `TableView`: 25 numbers for each of the 34 kinds and 33 for the table (`NetPlane` and `NetScalar` name each).
 Besides what lies on the table they hold what the computer players already compute from it: the shanten and the copies after each discard and claim,

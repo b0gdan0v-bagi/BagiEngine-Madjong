@@ -1,8 +1,8 @@
-#include "ArenaNet.h"
+#include "ComputerNet.h"
 
 #include <BECore/File/File.h>
 
-namespace BECore::Mahjong::Arena {
+namespace BECore::Mahjong {
 
     namespace {
 
@@ -25,7 +25,7 @@ namespace BECore::Mahjong::Arena {
 
     }  // namespace
 
-    struct ArenaNet::Reader {
+    struct ComputerNet::Reader {
         Span<const uint8_t> bytes;
         size_t at = 0;
         bool failed = false;
@@ -62,7 +62,7 @@ namespace BECore::Mahjong::Arena {
         }
     };
 
-    void ArenaNet::Layer::Apply(const int16_t* in, int32_t* out, int shift) const {
+    void ComputerNet::Layer::Apply(const int16_t* in, int32_t* out, int shift) const {
         const int16_t* row = weights.data();
         for (uint32_t output = 0; output < outputs; ++output, row += inputs) {
             int32_t sum = biases[output];
@@ -73,7 +73,7 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
-    std::expected<IntrusivePtr<const ArenaNet>, String> ArenaNet::Parse(Span<const uint8_t> bytes) {
+    std::expected<IntrusivePtr<const ComputerNet>, String> ComputerNet::Parse(Span<const uint8_t> bytes) {
         if (bytes.size() < kNetFileMagic.size() || std::memcmp(bytes.data(), kNetFileMagic.data(), kNetFileMagic.size()) != 0) {
             return std::unexpected(Format("no network file: it does not begin with {}", kNetFileMagic));
         }
@@ -92,7 +92,7 @@ namespace BECore::Mahjong::Arena {
         if (features == 0 || features > kNetMaxFeatures || width == 0 || width > kNetMaxWidth || inner == 0 || inner > kNetMaxWidth || blocks > kNetMaxBlocks) {
             return std::unexpected(Format("{} features, {} neurons, {} inner ones and {} blocks are outside the bounds", features, width, inner, blocks));
         }
-        IntrusivePtr<ArenaNet> net(new ArenaNet);
+        IntrusivePtr<ComputerNet> net(new ComputerNet);
         net->_width = width;
         const Vector<uint16_t> pairs = reader.Numbers<uint16_t>(static_cast<size_t>(features) * 2);
         for (size_t pair = 0; pair < pairs.size(); pair += 2) {
@@ -119,22 +119,22 @@ namespace BECore::Mahjong::Arena {
         if (reader.failed || reader.at != bytes.size()) {
             return std::unexpected(Format("the file is cut, too long or has weights that overflow ({} bytes)", bytes.size()));
         }
-        return IntrusivePtr<const ArenaNet>(net.Get());
+        return IntrusivePtr<const ComputerNet>(net.Get());
     }
 
-    std::expected<IntrusivePtr<const ArenaNet>, String> ArenaNet::Read(StringView path) {
+    std::expected<IntrusivePtr<const ComputerNet>, String> ComputerNet::Read(StringView path) {
         const std::expected<Vector<uint8_t>, String> bytes = ReadFileBytes(path);
         if (!bytes.has_value()) {
             return std::unexpected(Format("\"{}\": {}", path, bytes.error()));
         }
-        std::expected<IntrusivePtr<const ArenaNet>, String> net = Parse(*bytes);
+        std::expected<IntrusivePtr<const ComputerNet>, String> net = Parse(*bytes);
         if (!net.has_value()) {
             return std::unexpected(Format("\"{}\": {}", path, net.error()));
         }
         return net;
     }
 
-    NetOutput ArenaNet::Evaluate(const NetInput& input) const {
+    NetOutput ComputerNet::Evaluate(const NetInput& input) const {
         Sums sums;
         Neurons neurons;
         Neurons inner;
@@ -167,7 +167,7 @@ namespace BECore::Mahjong::Arena {
         return output;
     }
 
-    HandAction ChooseByNet(const TableView& view, const ArenaNet& net) {
+    HandAction ChooseByNet(const TableView& view, const ComputerNet& net) {
         ASSERT(!view.legal.empty());
         if (view.legal.size() == 1) {
             return view.legal.front();
@@ -185,4 +185,4 @@ namespace BECore::Mahjong::Arena {
         return *best;
     }
 
-}  // namespace BECore::Mahjong::Arena
+}  // namespace BECore::Mahjong

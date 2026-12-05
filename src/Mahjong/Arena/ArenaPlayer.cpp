@@ -143,7 +143,7 @@ namespace BECore::Mahjong::Arena {
             return std::unexpected(Format("empty player spec (use {}, or a level with knobs: easy:skipClaimPercent=20)", LevelAndRandomNamesText()));
         }
         if (spec.starts_with(kNetPlayerPrefix)) {
-            std::expected<IntrusivePtr<const ArenaNet>, String> net = ArenaNet::Read(spec.substr(kNetPlayerPrefix.size()));
+            std::expected<IntrusivePtr<const ComputerNet>, String> net = ComputerNet::Read(spec.substr(kNetPlayerPrefix.size()));
             if (!net.has_value()) {
                 return std::unexpected(Format("the network of \"{}\": {}", spec, net.error()));
             }

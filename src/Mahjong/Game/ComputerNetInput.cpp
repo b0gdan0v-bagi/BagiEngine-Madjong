@@ -1,10 +1,10 @@
-#include "ArenaNetInput.h"
+#include "ComputerNetInput.h"
 
 #include <Mahjong/Game/ComputerClaim.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/DiscardDanger.h>
 
-namespace BECore::Mahjong::Arena {
+namespace BECore::Mahjong {
 
     namespace {
 
@@ -189,4 +189,4 @@ namespace BECore::Mahjong::Arena {
         return kNetMahjong;
     }
 
-}  // namespace BECore::Mahjong::Arena
+}  // namespace BECore::Mahjong

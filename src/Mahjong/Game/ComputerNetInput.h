@@ -2,7 +2,7 @@
 
 #include <Mahjong/Game/ComputerView.h>
 
-namespace BECore::Mahjong::Arena {
+namespace BECore::Mahjong {
 
     /// The planes of the network's input: one number per playable kind each. The order is a contract: `docs/bot-net.md` describes every
     /// plane, a model file and a file of rows name the count, so a change here makes the old files unreadable (`kNetInputVersion`).
@@ -77,4 +77,4 @@ namespace BECore::Mahjong::Arena {
     /// The output of the network that stands for `action`, an element of `view.legal`: every two listed actions differ in it.
     [[nodiscard]] int NetActionIndex(const TableView& view, const HandAction& action) noexcept;
 
-}  // namespace BECore::Mahjong::Arena
+}  // namespace BECore::Mahjong

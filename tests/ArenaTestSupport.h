@@ -29,6 +29,11 @@ namespace BECore::Mahjong::Tests {
         return player.value_or(Arena::ArenaPlayer{});
     }
 
+    /// A file of the network's goldens, `tests/golden/net/<file>` (`tools/net/golden.py` writes them).
+    inline String GoldenNetPath(StringView file) {
+        return String((Path(__FILE__).Parent() / "golden" / "net" / file).View());
+    }
+
     /// The shipped bot profile of Normal (`config/bots/MahjongBotNormal.xml`).
     inline String ShippedProfilePath() {
         return String((ShippedConfigDirectory() / "bots" / "MahjongBotNormal.xml").View());

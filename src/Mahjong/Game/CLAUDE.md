@@ -16,6 +16,7 @@ Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test 
 | `RuleQuestions` | the one place that evaluates the conditions of a win and of claims ("HandModel") and asks the rows what they value ("Computer player"), what they give a set (the rules page) and what a one-suit hand is worth (the plan) |
 | `WaitReach` | the waits the rules accept under a minimum ("Computer player") |
 | `Computer*`, `DiscardDanger`, `OwnDraws*`, `ComputerWeights`, `ComputerPlans`, `ComputerPlanSearch` | the computer player and its knobs (below); `ComputerWeights` (`docs/bot-weights.md`; levels 7..8) and `ComputerPlans` (`docs/bot-search.md`; levels 6..8) are never used by the hints |
+| `ComputerNet`, `ComputerNetInput` | the trained network (`docs/bot-net.md`; in no level). **Its input is made from the view alone**; the order of `NetPlane` / `NetScalar` and the action indexes are the contract with `tools/net/` and every file (`kNetInputVersion`). Whole numbers only, so one seed is one hand on every platform; `Parse` refuses weights that could overflow a sum, so the sums need no check; `tools/net/model.py` is the same arithmetic |
 | `BotFacts`, `BotRating` | discard orders of the computer player written as data, and what their formulas read ("Computer player", "Data orders") |
 | `TableSession`, `MatchLog` | who acts next; the log of a match (below) |
 
@@ -56,7 +57,7 @@ Each is one place to change, a row of the classic table by its kind unless named
 
 ## Match
 
-One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` and `RuleSet.h` (`IsPlayable`; `minimumScore` at most the `LimitCap`): every save, log and `set_state` starts through it, so no sum of points leaves an `int` (`static_assert` in `Match.cpp`). `ApplySettlement` is for tests. After the match, `East()` / `Winds()` describe the hand that would come next. A start from a `FixedStart` has no draw for East; the seed seeds the next hands.
+One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` and `RuleSet.h` (`IsPlayable`; `minimumScore` at most the `LimitCap`): every save, log and `set_state` starts through it, so no sum of points leaves an `int` (`static_assert` in `Match.cpp`).
 
 ## Computer player
 
@@ -84,9 +85,7 @@ A client of an online room draws a table it does not play: `HandModel::ForDispla
 
 The one object every front end drives, so "who acts next" exists once. `Version()` grows on every visible change, never on a refused call. A match started through the non-const `GetMatch()` has no computers. The move observer is told of an accepted `PerformPerson` only, never of computers, `Reveal`, `NextHand`, `ResumeMatch`. **The two halves:** `BeginComputerStep()` draws the player's rng on the caller's thread and gives a job of copies only; `FinishComputerStep(job)` changes nothing when `Version()` or `StartCount()` is no longer the job's. **A computer script** (`SetComputerScript`: a hand written in advance) is asked before the player; its answer draws no rng.
 
-**Hot seat:** one person is always the `Viewer()`; none: `kNoSeat` (spectator); two or more: the person who acted last. `HandoffPending()` while the person to act is not the viewer; `Reveal()` fixes it.
-
-**Resume:** `ResumeMatch` checks the log on a scratch `Match` first (nothing changes on a `ReplayError`), then replays it. The computers' random state is not restored.
+Who the viewer of a hot seat is and what `ResumeMatch` restores: the comments of `TableSession.h`.
 
 ## Match log
 

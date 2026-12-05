@@ -1,7 +1,7 @@
 #include "ArenaNetRows.h"
 
 #include <Mahjong/Arena/ArenaHand.h>
-#include <Mahjong/Arena/ArenaNet.h>
+#include <Mahjong/Game/ComputerNet.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/ToolsCommon/PlaySeeds.h>

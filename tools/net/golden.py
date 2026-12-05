@@ -1,4 +1,4 @@
-"""Writes tests/golden/net/: a tiny network with random weights and the outputs this arithmetic gives it, which ArenaNetTest holds the game's to.
+"""Writes tests/golden/net/: a tiny network with random weights and the outputs this arithmetic gives it, which ComputerNetTest holds the game's to.
 
     python tools/net/golden.py
 

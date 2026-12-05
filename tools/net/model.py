@@ -1,6 +1,6 @@
 """The network: in PyTorch for the training, as a file of whole numbers for the game, and the game's arithmetic in numpy.
 
-src/Mahjong/Arena/ArenaNet.{h,cpp} reads the file and computes the same; docs/bot-net.md says both."""
+src/Mahjong/Game/ComputerNet.{h,cpp} reads the file and computes the same; docs/bot-net.md says both."""
 
 import struct
 from pathlib import Path
@@ -21,7 +21,7 @@ NEURON_LIMIT = NEURON_MAX / (1 << NEURON_BITS)
 _COPIES = [1, 2, 3, 4]
 _SETS = [1, 2, 3]
 _WAYS = [*range(1, 25), *range(26, 61, 2)]
-# The thresholds of each plane and scalar, in the order of NetPlane and NetScalar (ArenaNetInput.h)
+# The thresholds of each plane and scalar, in the order of NetPlane and NetScalar (ComputerNetInput.h)
 PLANE_THRESHOLDS = [
     _COPIES, _SETS, _COPIES, _COPIES,
     *[_SETS, _COPIES, _COPIES, _COPIES] * 3,
@@ -102,7 +102,7 @@ def export(net: Net, path: Path) -> None:
 
 
 class WholeNet:
-    """A file of `export` with the arithmetic of ArenaNet::Evaluate, whole numbers alone."""
+    """A file of `export` with the arithmetic of ComputerNet::Evaluate, whole numbers alone."""
 
     def __init__(self, path: Path):
         data = path.read_bytes()

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <BECore/Utils/FunctionRef.h>
-#include <Mahjong/Arena/ArenaNetInput.h>
 #include <Mahjong/Arena/ArenaPlayer.h>
 #include <Mahjong/Arena/ArenaRun.h>
+#include <Mahjong/Game/ComputerNetInput.h>
 
 /**
  * The decisions of played hands as rows of bytes, what the network learns from (`docs/bot-net.md`, "The rows"; the reader is

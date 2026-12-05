@@ -1,8 +1,8 @@
 #pragma once
 
-#include <Mahjong/Arena/ArenaNet.h>
 #include <Mahjong/Arena/ArenaProfileFile.h>
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerNet.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/OwnDraws.h>
@@ -94,7 +94,7 @@ namespace BECore::Mahjong::Arena {
         /// The rating of a player of a profile file, which `profile.rating` points into: held here, so every copy keeps it alive.
         IntrusivePtr<const ArenaRating> rating;
         /// The network that chooses for this player (`ChooseByNet`), whose `profile` is then never asked; shared by its copies.
-        IntrusivePtr<const ArenaNet> net;
+        IntrusivePtr<const ComputerNet> net;
     };
 
     /// The grammar is `ArenaUsage()` and `docs/bot-arena.md`. A bad spec is an error text that names the part that is wrong; nothing
