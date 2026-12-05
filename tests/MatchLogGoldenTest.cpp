@@ -13,9 +13,9 @@
 /**
  * The bytes of the match log against logs the old writer (the nlohmann DOM, keys sorted, compact) wrote: `tests/golden/match_*.jsonl` are real
  * files of `logs/matches/` (a game's build id and version, never a name), one small log of every format version 1 to 7 and two of version 5
- * that hold every claim, an upgraded kong, a win and settlements. `match_v8.jsonl` is the version 7 file with what version 8 adds. No file of
- * the old writer holds a `drawn` settlement, a `nickname` or a `state`, nor a short one an `end`: the literals at the end stand for them. The
- * breakdowns of a settlement are not read back, so the settlements compared whole are those a replay echoes (`WithBreakdowns`).
+ * that hold every claim, an upgraded kong, a win and settlements. `match_v8.jsonl` is the version 7 file with what version 8 adds, `match_v9.jsonl` the version 8 file with levels of the scale of even
+ * steps (6, 1, 3, 8: a 6 that no conversion of an old number gives). No file of the old writer holds a `drawn` settlement, a `nickname` or a `state`, nor a short one an `end`: the literals at the end
+ * stand for them. The breakdowns of a settlement are not read back, so the settlements compared whole are those a replay echoes (`WithBreakdowns`).
  */
 namespace BECore::Mahjong::Tests {
 
@@ -29,13 +29,13 @@ namespace BECore::Mahjong::Tests {
         };
 
         constexpr Fixture kFixtures[] = {
-            {"match_v1.jsonl", 1}, {"match_v2.jsonl", 2}, {"match_v3.jsonl", 3}, {"match_v4.jsonl", 4},        {"match_v5.jsonl", 5},
-            {"match_v6.jsonl", 6}, {"match_v7.jsonl", 7}, {"match_v8.jsonl", 8}, {"match_v5_claims.jsonl", 5}, {"match_v5_kong_win.jsonl", 5},
+            {"match_v1.jsonl", 1}, {"match_v2.jsonl", 2}, {"match_v3.jsonl", 3}, {"match_v4.jsonl", 4},        {"match_v5.jsonl", 5},          {"match_v6.jsonl", 6},
+            {"match_v7.jsonl", 7}, {"match_v8.jsonl", 8}, {"match_v9.jsonl", 9}, {"match_v5_claims.jsonl", 5}, {"match_v5_kong_win.jsonl", 5},
         };
 
         /// The logs the current writer has to reproduce byte for byte, apart from what a newer version adds to their first line
         /// (`AsCurrentVersion`).
-        constexpr const char* kByteFixtures[] = {"match_v7.jsonl", "match_v8.jsonl", "match_v5_claims.jsonl", "match_v5_kong_win.jsonl"};
+        constexpr const char* kByteFixtures[] = {"match_v7.jsonl", "match_v8.jsonl", "match_v9.jsonl", "match_v5_claims.jsonl", "match_v5_kong_win.jsonl"};
 
         /// What the writer adds to the `settings` of a start older than version 8, before `startingScore`: every such match was classic.
         constexpr const char* kClassicRulesMember = R"("rules":{"hash":"c54865f1b66b5faf","name":"classic"},)";
@@ -77,13 +77,34 @@ namespace BECore::Mahjong::Tests {
             return events ? *events : Vector<MatchLogEvent>();
         }
 
-        /// The first line of an older log as the current writer writes it: with the current `version` and the members it always writes
-        /// (`nickname` and `state` are only added when there is one).
+        /// The `levels` member of a first line of a version before the scale, converted: the numbers it holds are old ones.
+        String WithConvertedLevels(String line) {
+            const StringView key = "\"levels\":[";
+            const size_t open = line.find(key.data(), 0, key.size());
+            EXPECT_NE(open, String::npos) << line.c_str();
+            const size_t close = line.find(']', open);
+            String converted;
+            for (size_t at = open + key.size(); at < close; ++at) {
+                if (line[at] == ',') {
+                    converted.push_back(',');
+                    continue;
+                }
+                const size_t end = std::min(line.find_first_of(",]", at), close);
+                const int number = std::atoi(String(line.substr(at, end - at)).c_str());
+                converted += Format("{}", LevelNumber(*LevelFromOldNumber(number)));
+                at = end - 1;
+            }
+            line.replace(open + key.size(), close - open - key.size(), converted);
+            return line;
+        }
+
+        /// The first line of an older log as the current writer writes it: with the current `version`, the levels of the scale and the
+        /// members it always writes (`nickname` and `state` are only added when there is one).
         String AsCurrentVersion(const String& line, int version) {
             if (version == kMatchLogFormatVersion) {
                 return line;
             }
-            String current = line;
+            String current = version < kMatchLogScaleVersion ? WithConvertedLevels(line) : line;
             if (version < kMatchLogRulesVersion) {
                 const size_t before = current.find("\"startingScore\":");
                 EXPECT_NE(before, String::npos) << line.c_str();
@@ -158,10 +179,12 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MatchLogGoldenTest, TheLevelsOfEveryVersionAreRead) {
         EXPECT_EQ(EventsOf(FixtureText("match_v1.jsonl")).front().levels, UniformLevels(ComputerLevel{7})) << "no level: the old Normal, converted";
         EXPECT_EQ(EventsOf(FixtureText("match_v2.jsonl")).front().levels, UniformLevels(ComputerLevel{7})) << "the name normal, converted";
-        EXPECT_EQ(EventsOf(FixtureText("match_v3.jsonl")).front().levels, UniformLevels(ComputerLevel{4})) << "one number";
-        EXPECT_EQ(EventsOf(FixtureText("match_v4.jsonl")).front().levels, UniformLevels(ComputerLevel{5})) << "four numbers";
-        const SeatLevels mixed{ComputerLevel{5}, ComputerLevel{1}, ComputerLevel{1}, ComputerLevel{1}};
-        EXPECT_EQ(EventsOf(FixtureText("match_v5.jsonl")).front().levels, mixed);
+        EXPECT_EQ(EventsOf(FixtureText("match_v3.jsonl")).front().levels, UniformLevels(ComputerLevel{5})) << "one number: old 4";
+        EXPECT_EQ(EventsOf(FixtureText("match_v4.jsonl")).front().levels, UniformLevels(ComputerLevel{7})) << "four numbers: old 5";
+        const SeatLevels mixed{ComputerLevel{7}, ComputerLevel{1}, ComputerLevel{1}, ComputerLevel{1}};
+        EXPECT_EQ(EventsOf(FixtureText("match_v5.jsonl")).front().levels, mixed) << "old 5 is 7, old 1 stays 1";
+        const SeatLevels scale{ComputerLevel{6}, ComputerLevel{1}, ComputerLevel{3}, ComputerLevel{8}};
+        EXPECT_EQ(EventsOf(FixtureText("match_v9.jsonl")).front().levels, scale) << "version 9: the levels of the scale, not converted";
     }
 
     TEST_F(MatchLogGoldenTest, TheFixturesAreCanonical) {
@@ -244,13 +267,13 @@ namespace BECore::Mahjong::Tests {
         /// documents (`python3 -c 'import json,sys; print(json.dumps(json.loads(sys.stdin.read()), sort_keys=True, separators=(",", ":"), ensure_ascii=False))'`),
         /// not by this writer.
         constexpr const char* kNicknameStart =
-            R"json({"build":"a\"b\\c","event":"start","gameVersion":"0.1.0","levels":[5,1,8,3],"nickname":"Tëster","platform":"web","seats":"PCCC","seed":4000000001,"settings":{"flowers":false,"handsPerMatch":16,"limit":500,"replayDrawnHand":true,"rules":{"hash":"c54865f1b66b5faf","name":"classic"},"startingScore":2000},"version":8})json";
+            R"json({"build":"a\"b\\c","event":"start","gameVersion":"0.1.0","levels":[6,1,8,3],"nickname":"Tëster","platform":"web","seats":"PCCC","seed":4000000001,"settings":{"flowers":false,"handsPerMatch":16,"limit":500,"replayDrawnHand":true,"rules":{"hash":"c54865f1b66b5faf","name":"classic"},"startingScore":2000},"version":9})json";
 
         constexpr const char* kStateStart =
-            R"json({"build":"a1b2c3d","event":"start","gameVersion":"0.1.0","levels":[5,1,8,3],"platform":"desktop","seats":"PCCC","seed":4000000001,"settings":{"flowers":false,"handsPerMatch":16,"limit":500,"replayDrawnHand":true,"rules":{"hash":"c54865f1b66b5faf","name":"classic"},"startingScore":2000},"state":{"deal":{"east":2,"hands":[["1p","2p","3p","4p","5p","6p","7p","8p","9p","1s","2s","3s","4s"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","5s","6s","7s","8s"],["1p","2p","3p","4p","5p","6p","7p","8p","9p","9s","Ew","Ew","Ew"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","Sw","Sw","Sw","Ww"]],"live":["Ww","Nw","Gd","Rd"],"loose":["Wd","Wd"]},"handsPlayed":3,"scores":[2100,1900,-50,2050]},"version":8})json";
+            R"json({"build":"a1b2c3d","event":"start","gameVersion":"0.1.0","levels":[6,1,8,3],"platform":"desktop","seats":"PCCC","seed":4000000001,"settings":{"flowers":false,"handsPerMatch":16,"limit":500,"replayDrawnHand":true,"rules":{"hash":"c54865f1b66b5faf","name":"classic"},"startingScore":2000},"state":{"deal":{"east":2,"hands":[["1p","2p","3p","4p","5p","6p","7p","8p","9p","1s","2s","3s","4s"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","5s","6s","7s","8s"],["1p","2p","3p","4p","5p","6p","7p","8p","9p","9s","Ew","Ew","Ew"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","Sw","Sw","Sw","Ww"]],"live":["Ww","Nw","Gd","Rd"],"loose":["Wd","Wd"]},"handsPlayed":3,"scores":[2100,1900,-50,2050]},"version":9})json";
 
         constexpr const char* kStateStartAfterDeal =
-            R"json({"build":"a1b2c3d","event":"start","gameVersion":"0.1.0","levels":[5,1,8,3],"platform":"desktop","seats":"PCCC","seed":4000000001,"settings":{"flowers":false,"handsPerMatch":16,"limit":500,"replayDrawnHand":true,"rules":{"hash":"c54865f1b66b5faf","name":"classic"},"startingScore":2000},"state":{"deal":{"east":2,"hands":[["1p","2p","3p","4p","5p","6p","7p","8p","9p","1s","2s","3s","4s"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","5s","6s","7s","8s"],["1p","2p","3p","4p","5p","6p","7p","8p","9p","9s","Ew","Ew","Ew"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","Sw","Sw","Sw","Ww"]],"live":["Ww","Nw","Gd","Rd"],"liveAfterDeal":70,"loose":["Wd","Wd"]},"handsPlayed":3,"scores":[2100,1900,-50,2050]},"version":8})json";
+            R"json({"build":"a1b2c3d","event":"start","gameVersion":"0.1.0","levels":[6,1,8,3],"platform":"desktop","seats":"PCCC","seed":4000000001,"settings":{"flowers":false,"handsPerMatch":16,"limit":500,"replayDrawnHand":true,"rules":{"hash":"c54865f1b66b5faf","name":"classic"},"startingScore":2000},"state":{"deal":{"east":2,"hands":[["1p","2p","3p","4p","5p","6p","7p","8p","9p","1s","2s","3s","4s"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","5s","6s","7s","8s"],["1p","2p","3p","4p","5p","6p","7p","8p","9p","9s","Ew","Ew","Ew"],["1m","2m","3m","4m","5m","6m","7m","8m","9m","Sw","Sw","Sw","Ww"]],"live":["Ww","Nw","Gd","Rd"],"liveAfterDeal":70,"loose":["Wd","Wd"]},"handsPlayed":3,"scores":[2100,1900,-50,2050]},"version":9})json";
 
         /// A drawn hand as the save writes it (no `seats`): the winner is an explicit `null`.
         constexpr const char* kDrawnSettlement = R"json({"deltas":[0,0,0,0],"east":1,"event":"settlement","kind":"drawn","roundWind":"East","scores":[2000,2000,2000,2000],"winner":null})json";

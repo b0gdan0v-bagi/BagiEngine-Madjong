@@ -104,17 +104,8 @@ namespace BECore::Mahjong {
     inline constexpr StringView kRetiredLevelTexts[] = {"9", "10"};
     static_assert(std::size(kRetiredLevelTexts) == kRetiredMaxLevel - kMaxLevel);
 
-    /// The level of a number read from data written before: `kMinLevel`..`kRetiredMaxLevel`, one above the scale reading as
-    /// `kMaxLevel`; nothing outside.
-    [[nodiscard]] constexpr Optional<ComputerLevel> StoredLevelOf(int64_t number) noexcept {
-        if (number < kMinLevel || number > kRetiredMaxLevel) {
-            return std::nullopt;
-        }
-        return LevelOf(number > kMaxLevel ? kMaxLevel : number);
-    }
-
-    /// The level of a text read from data written before: a text of `TryParseLevel` or of `kRetiredLevelTexts`, read as
-    /// `StoredLevelOf` reads its number.
+    /// The level of a text of the statistics, which keep the numbers they were written with and are shown as stored (never
+    /// converted): a text of `TryParseLevel`, or of `kRetiredLevelTexts` (shown as 8).
     [[nodiscard]] constexpr Optional<ComputerLevel> TryParseStoredLevel(StringView text) noexcept {
         for (const StringView retired : kRetiredLevelTexts) {
             if (text == retired) {
@@ -122,6 +113,18 @@ namespace BECore::Mahjong {
             }
         }
         return TryParseLevel(text);
+    }
+
+    /// The level that a text written before the scale converts to (`LevelFromOldNumber`, `TryParseLevelName`): the number 1..10 or the
+    /// name `easy` / `normal`. Only the readers of data of a version before the scale call it (`ReadPrefs` of such a file).
+    [[nodiscard]] constexpr Optional<ComputerLevel> TryParseOldLevel(StringView text) noexcept {
+        constexpr StringView kTexts[kRetiredMaxLevel] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
+        for (int number = kMinLevel; number <= kRetiredMaxLevel; ++number) {
+            if (text == kTexts[number - kMinLevel]) {
+                return LevelFromOldNumber(number);
+            }
+        }
+        return TryParseLevelName(text);
     }
 
     /// The level of each seat of a table, indexed by seat. All four entries are kept, also those of seats a person plays: a seat that
@@ -134,6 +137,26 @@ namespace BECore::Mahjong {
     }
 
     inline constexpr char kLevelsSeparator = ',';
+
+    /// Four texts separated by `kLevelsSeparator`, each read by @p parseOne; nothing when one is wrong or the count is not four.
+    template <typename ParseOne>
+    [[nodiscard]] inline Optional<SeatLevels> ParseSeatLevelTexts(StringView text, ParseOne parseOne) {
+        SeatLevels levels = UniformLevels(kDefaultLevel);
+        for (size_t seat = 0; seat < levels.size(); ++seat) {
+            const bool last = seat + 1 == levels.size();
+            const size_t end = text.find(kLevelsSeparator);
+            if ((end == StringView::npos) != last) {
+                return std::nullopt;
+            }
+            const Optional<ComputerLevel> level = parseOne(text.substr(0, end));
+            if (!level) {
+                return std::nullopt;
+            }
+            levels[seat] = *level;
+            text = last ? StringView() : text.substr(end + 1);
+        }
+        return levels;
+    }
 
     /// The four levels as a save writes them: `LevelText` of each, seat 0 first ("5,2,6,8").
     [[nodiscard]] inline String LevelsText(const SeatLevels& levels) {
@@ -148,24 +171,14 @@ namespace BECore::Mahjong {
         return text;
     }
 
-    /// The levels of a `LevelsText` read from data written before (every caller reads stored text), or nothing when it is not exactly
-    /// four numbers as `TryParseStoredLevel` reads them.
+    /// The levels of a `LevelsText` of the statistics, shown as stored: four numbers as `TryParseStoredLevel` reads them, or nothing.
     [[nodiscard]] inline Optional<SeatLevels> ParseLevelsText(StringView text) {
-        SeatLevels levels = UniformLevels(kDefaultLevel);
-        for (size_t seat = 0; seat < levels.size(); ++seat) {
-            const bool last = seat + 1 == levels.size();
-            const size_t end = text.find(kLevelsSeparator);
-            if ((end == StringView::npos) != last) {
-                return std::nullopt;
-            }
-            const Optional<ComputerLevel> level = TryParseStoredLevel(text.substr(0, end));
-            if (!level) {
-                return std::nullopt;
-            }
-            levels[seat] = *level;
-            text = last ? StringView() : text.substr(end + 1);
-        }
-        return levels;
+        return ParseSeatLevelTexts(text, TryParseStoredLevel);
+    }
+
+    /// The levels of a `LevelsText` written before the scale: four texts as `TryParseOldLevel` reads them, converted, or nothing.
+    [[nodiscard]] inline Optional<SeatLevels> ParseOldLevelsText(StringView text) {
+        return ParseSeatLevelTexts(text, TryParseOldLevel);
     }
 
     /// The base of a percentage: a roll is one `MahjongRng::Below(kPercentBase)` against the percent.

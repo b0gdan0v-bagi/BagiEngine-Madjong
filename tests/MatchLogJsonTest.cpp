@@ -308,7 +308,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(ignored->levels, UniformLevels(kLoggedLevel));
     }
 
-    TEST(MatchLogJsonTest, AStartNeedsFourLevelsOneToTen) {
+    TEST(MatchLogJsonTest, AStartNeedsFourLevelsOneToEight) {
         const Optional<MatchLogEvent> begun = StartEvent(kSeed);
         ASSERT_TRUE(begun.has_value());
         const MatchLogEvent& start = *begun;
@@ -565,7 +565,7 @@ namespace BECore::Mahjong::Tests {
             R"({"event":"start","version":3,"seed":41,"settings":{"handsPerMatch":4,"flowers":false,"replayDrawnHand":true,"limit":500,"startingScore":2000},"seats":"PCCC","level":3})";
         const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
-        EXPECT_EQ(back->levels, UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ(back->levels, UniformLevels(ComputerLevel{4})) << "old 3";
         EXPECT_EQ(back->seed, 41u);
         EXPECT_EQ(back->seats, (SeatSetup{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer}));
 
@@ -577,14 +577,39 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(ErrorOf(Without(line, "/level")).find("level"), String::npos);
     }
 
-    TEST(MatchLogJsonTest, ARetiredLevelOfALogReadsAsLevelEight) {
+    TEST(MatchLogJsonTest, TheLevelsOfALogBeforeTheScaleAreConvertedByTheTableAndThoseOfTheScaleAreNot) {
         const Optional<MatchLogEvent> begun = StartEvent(kSeed);
         ASSERT_TRUE(begun.has_value());
         const String current = EventText(*begun);
 
+        // Every old number of every version that has `levels`, converted by the one table
+        for (int version = kMatchLogSeatLevelsVersion; version < kMatchLogScaleVersion; ++version) {
+            const String before = With(current, "/version", Num(version));
+            const auto mixed = ReadEvent(With(before, "/levels", "[5,2,6,8]"));
+            ASSERT_TRUE(mixed.has_value()) << version << ": " << mixed.error().c_str();
+            EXPECT_EQ(mixed->levels, (SeatLevels{ComputerLevel{7}, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel{8}})) << version;
+            const auto all = ReadEvent(With(before, "/levels", "[1,3,4,7]"));
+            ASSERT_TRUE(all.has_value()) << version;
+            EXPECT_EQ(all->levels, (SeatLevels{ComputerLevel{1}, ComputerLevel{4}, ComputerLevel{5}, ComputerLevel{7}})) << version;
+        }
+
+        // The same text at the version of the scale is read as it stands, and a number the scale lacks is refused
+        const auto scale = ReadEvent(With(current, "/levels", "[5,2,6,8]"));
+        ASSERT_TRUE(scale.has_value()) << scale.error().c_str();
+        EXPECT_EQ(scale->levels, (SeatLevels{ComputerLevel{5}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{8}}));
+        for (const char* retired : {"[9,3,3,3]", "[3,3,3,10]"}) {
+            EXPECT_NE(ErrorOf(With(current, "/levels", retired)).find("levels"), String::npos) << retired;
+        }
+    }
+
+    TEST(MatchLogJsonTest, ARetiredLevelOfALogBeforeTheScaleReadsAsLevelEight) {
+        const Optional<MatchLogEvent> begun = StartEvent(kSeed);
+        ASSERT_TRUE(begun.has_value());
+        const String current = With(EventText(*begun), "/version", Num(kMatchLogScaleVersion - 1));
+
         const auto perSeat = ReadEvent(With(current, "/levels", "[9,10,3,8]"));
         ASSERT_TRUE(perSeat.has_value()) << perSeat.error().c_str();
-        EXPECT_EQ(perSeat->levels, (SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{3}, ComputerLevel{8}}));
+        EXPECT_EQ(perSeat->levels, (SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{4}, ComputerLevel{8}}));
         for (const char* bad : {"[1,3,5,11]", "[0,3,5,7]", "[1,3,5,\"9\"]"}) {
             const String error = ErrorOf(With(current, "/levels", bad));
             EXPECT_NE(error.find("levels"), String::npos) << bad;

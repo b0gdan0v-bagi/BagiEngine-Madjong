@@ -16,7 +16,12 @@ namespace BECore::Mahjong {
     inline constexpr StringView kMahjongSaveGame = "Mahjong";
 
     /// Bumped when a field changes meaning; a new field needs none
-    inline constexpr uint32_t kMahjongSaveVersion = 1;
+    inline constexpr uint32_t kMahjongSaveVersion = 2;
+
+    /// The first version whose `level` and `levels` of the choices are levels of the scale of even steps (`docs/bot-levels.md`); a file
+    /// of an earlier one holds the numbers (or names) of the levels before it, which `MatchSaveStore` converts when it loads the slot.
+    /// The saved match holds levels in its log (`kMatchLogScaleVersion`), `stats` keeps its text: neither depends on this.
+    inline constexpr uint32_t kMahjongSaveScaleVersion = 2;
 
     /// The oldest version still read
     inline constexpr uint32_t kMahjongSaveMinVersion = 1;
@@ -76,10 +81,9 @@ namespace BECore::Mahjong {
         /// Four letters as in the control `reset`: P a person, C a computer
         BE_REFLECT_FIELD String seats = "PCCC";
         BE_REFLECT_FIELD int32_t hands = kFullMatchHands;
-        /// `LevelText`; an older file holds `easy` or `normal` (`TryParseLevelName`), or a number above the scale
-        /// (`TryParseStoredLevel`)
+        /// `LevelText`: a level of the scale (`kMahjongSaveScaleVersion`), converted from the old number or name when the slot is loaded
         BE_REFLECT_FIELD String level = "3";
-        /// `LevelsText`, read by `ParseLevelsText`. Empty means all four seats are at `level` (an older file); when set it wins and
+        /// `LevelsText`, read as levels of the scale. Empty means all four seats are at `level` (an older file); when set it wins and
         /// `level` is the lowest computer seat's.
         BE_REFLECT_FIELD String levels;
         /// `SpeedText`; a file without it holds the default
@@ -171,7 +175,13 @@ namespace BECore::Mahjong {
                                              bool coach = false, StringView theme = kDefaultTheme, StringView rules = kClassicRulesName, SoundLevel sound = kDefaultSoundLevel);
 
     /// The choices of a prefs state (`coach` wins over `hintsOn`), or the first thing wrong; `level` is not read when `levels` is there.
+    /// Both are levels of the scale: a state of a file before `kMahjongSaveScaleVersion` goes through `ConvertPrefsToScale` first.
     [[nodiscard]] std::expected<PrefsValues, String> ReadPrefs(const MahjongPrefsSave& prefs);
+
+    /// The `level` and `levels` of a state read from a file of a version before `kMahjongSaveScaleVersion`, written as levels of the
+    /// scale (`TryParseOldLevel`: a number 1..10 or `easy` / `normal`). **Called once, on that state only**: a text it cannot read
+    /// stays, and `ReadPrefs` refuses it.
+    void ConvertPrefsToScale(MahjongPrefsSave& prefs);
 
     /// An invalid @p session keeps no room.
     [[nodiscard]] MahjongOnlineSave MakeOnlineSave(StringView name, const RoomSession& session, int turnLimitSeconds = kDefaultTurnLimitSeconds);

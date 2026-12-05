@@ -524,9 +524,9 @@ namespace BECore::Mahjong::Tests {
             return Plain(text).find(part) != String::npos;
         }
 
-        /// The levels stored data is read in, as the refusal of a stored level has to name them.
-        String StoredLevelRange() {
-            return Format("{}..{}", kMinLevel, kRetiredMaxLevel);
+        /// The levels the choices are read in, as the refusal of a level has to name them.
+        String LevelRange() {
+            return Format("{}..{}", kMinLevel, kMaxLevel);
         }
 
         /// The text of the full match log (all five kinds with the breakdowns), for the size to be compared with.
@@ -644,15 +644,15 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSaveTest, AMatchSavedBeforeTheLevelOfEachSeatStillResumes) {
-        // The text of a version 3 save: its `start` has one `level`, the rest is as written now
-        const Recorded recorded(3, kPCCC, ComputerLevel{3}, 120);
+        // The text of a version 3 save: its `start` has one `level` (old 3, which is level 4 now), the rest is as written now
+        const Recorded recorded(3, kPCCC, ComputerLevel{4}, 120);
         const String current = Plain(MatchSaveText(recorded.log.Events()));
         const size_t firstBreak = current.find('\n');
         ASSERT_NE(firstBreak, String::npos);
         const String startLine = current.substr(0, firstBreak);
         const String writtenVersion = Format("\"version\":{}", kMatchLogFormatVersion);
         const String oldVersion = Format("\"version\":{}", kMatchLogNumberLevelVersion);
-        const String writtenLevels = "\"levels\":[3,3,3,3]";
+        const String writtenLevels = "\"levels\":[4,4,4,4]";
         const String oldLevel = "\"level\":3";
         ASSERT_NE(startLine.find(writtenVersion), String::npos) << startLine;
         ASSERT_NE(startLine.find(writtenLevels), String::npos) << startLine;
@@ -663,22 +663,35 @@ namespace BECore::Mahjong::Tests {
 
         const auto parsed = ParseMatchSaveText(oldText);
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
-        EXPECT_EQ((*parsed)[0].levels, UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ((*parsed)[0].levels, UniformLevels(ComputerLevel{4}));
         EXPECT_TRUE(*parsed == WithoutHandsAndEnd(recorded.log.Events()));
         Table resumed;
         ASSERT_TRUE(resumed.session.ResumeMatch(*parsed, kPCCC, (*parsed)[0].levels).has_value());
-        EXPECT_EQ(resumed.session.Levels(), UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ(resumed.session.Levels(), UniformLevels(ComputerLevel{4}));
         EXPECT_EQ(resumed.match.Scores(), recorded.match.Scores());
     }
 
+    namespace {
+
+        /// The text of a save of a build before the scale of even steps: its `start` of version 8 with the old numbers in `levels`.
+        String SavedBeforeTheScale(const Recorded& recorded, const char* now, const char* before) {
+            String old = Plain(MatchSaveText(recorded.log.Events()));
+            const String written = Format("\"levels\":[{}]", now);
+            const size_t at = old.find(written.c_str());
+            EXPECT_NE(at, String::npos) << old.c_str();
+            old.replace(at, written.size(), Format("\"levels\":[{}]", before).c_str());
+            const String versionNow = Format("\"version\":{}", kMatchLogFormatVersion);
+            const size_t versionAt = old.find(versionNow.c_str());
+            EXPECT_NE(versionAt, String::npos);
+            old.replace(versionAt, versionNow.size(), "\"version\":8");
+            return old;
+        }
+
+    }  // namespace
+
     TEST(MahjongSaveTest, AMatchSavedWithARetiredLevelResumesWithLevelEight) {
         const Recorded recorded(3, kPCCC, SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{1}, ComputerLevel{8}}, 120);
-        // The text of a save of a build that offered more levels
-        String old = Plain(MatchSaveText(recorded.log.Events()));
-        const String written = "\"levels\":[8,8,1,8]";
-        const size_t at = old.find(written);
-        ASSERT_NE(at, String::npos) << old;
-        old.replace(at, written.size(), "\"levels\":[9,10,1,8]");
+        const String old = SavedBeforeTheScale(recorded, "8,8,1,8", "9,10,1,8");
 
         const auto parsed = ParseMatchSaveText(old);
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
@@ -689,14 +702,35 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(resumed.match.Scores(), recorded.match.Scores());
     }
 
+    TEST(MahjongSaveTest, AMatchSavedBeforeTheScaleWithAMixedTableResumesAtTheConvertedLevelsAndIsWrittenAsTheNewOnes) {
+        const SeatLevels converted{ComputerLevel{7}, ComputerLevel{2}, ComputerLevel{4}, ComputerLevel{5}};
+        const Recorded recorded(3, kPCCC, converted, 120);
+        const String old = SavedBeforeTheScale(recorded, "7,2,4,5", "5,2,3,4");
+
+        const auto parsed = ParseMatchSaveText(old);
+        ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
+        EXPECT_EQ((*parsed)[0].levels, converted);
+        Table resumed;
+        ASSERT_TRUE(resumed.session.ResumeMatch(*parsed, kPCCC, (*parsed)[0].levels).has_value());
+        EXPECT_EQ(resumed.session.Levels(), converted);
+        EXPECT_EQ(resumed.match.Scores(), recorded.match.Scores());
+
+        // written again it is a version of the scale, and read back it converts nothing
+        const auto again = ParseMatchSaveText(Plain(MatchSaveText(*parsed)));
+        ASSERT_TRUE(again.has_value()) << again.error().c_str();
+        EXPECT_EQ((*again)[0].levels, converted);
+        EXPECT_NE(Plain(MatchSaveText(*parsed)).find(Format("\"version\":{}", kMatchLogFormatVersion).c_str()), String::npos);
+    }
+
     TEST(MahjongSaveTest, AMatchSavedBeforeTheOriginStillResumesAndItsOriginIsUnknown) {
-        // The text of a version 4 save: its `start` has no `platform`, `build` and `gameVersion`
-        Recorded recorded(3, kPCCC, ComputerLevel{3}, 120);
+        // The text of a version 4 save: its `start` has no `platform`, `build` and `gameVersion`, and the old number 3 for level 4
+        Recorded recorded(3, kPCCC, ComputerLevel{4}, 120);
         const String current = Plain(MatchSaveText(recorded.log.Events()));
         const size_t firstBreak = current.find('\n');
         ASSERT_NE(firstBreak, String::npos);
         String startLine = current.substr(0, firstBreak);
         startLine = JsonWith(StringView(startLine.c_str(), startLine.size()), "/version", "4");
+        startLine = JsonWith(StringView(startLine.c_str(), startLine.size()), "/levels", "[3,3,3,3]");
         for (const char* member : {"platform", "build", "gameVersion"}) {
             ASSERT_TRUE(Contains(startLine, Format("\"{}\":", member).c_str())) << member;
             startLine = JsonWithout(StringView(startLine.c_str(), startLine.size()), Format("/{}", member));
@@ -875,10 +909,12 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(read.has_value()) << ToStd(LevelText(level));
             EXPECT_EQ(read->levels, UniformLevels(level)) << ToStd(LevelText(level));
         }
-        // A copy written before the scale of numbers holds the name of a level
-        for (const auto& [name, level] : {Pair<const char*, ComputerLevel>{"easy", ComputerLevel{1}}, Pair<const char*, ComputerLevel>{"normal", ComputerLevel{7}}}) {
+        // A copy written before the scale holds the old numbers or names: converted by `ConvertPrefsToScale` when the slot is loaded, never by `ReadPrefs`
+        for (const auto& [name, level] : {Pair<const char*, ComputerLevel>{"easy", ComputerLevel{1}}, Pair<const char*, ComputerLevel>{"normal", ComputerLevel{7}}, {"9", ComputerLevel{8}}}) {
             MahjongPrefsSave prefs;
             prefs.level = name;
+            EXPECT_FALSE(ReadPrefs(prefs).has_value()) << name;
+            ConvertPrefsToScale(prefs);
             const auto read = ReadPrefs(prefs);
             ASSERT_TRUE(read.has_value()) << name;
             EXPECT_EQ(read->levels, UniformLevels(level)) << name;
@@ -902,7 +938,9 @@ namespace BECore::Mahjong::Tests {
         refused("level capital", [](MahjongPrefsSave& prefs) { prefs.level = "Easy"; }, "level");
         refused("level 0", [](MahjongPrefsSave& prefs) { prefs.level = "0"; }, "level");
         refused("level 11", [](MahjongPrefsSave& prefs) { prefs.level = "11"; }, "level");
-        refused("level 11 range", [](MahjongPrefsSave& prefs) { prefs.level = "11"; }, StoredLevelRange().c_str());
+        refused("level 9", [](MahjongPrefsSave& prefs) { prefs.level = "9"; }, "level");
+        refused("levels 9", [](MahjongPrefsSave& prefs) { prefs.levels = "9,1,1,1"; }, "levels");
+        refused("level 11 range", [](MahjongPrefsSave& prefs) { prefs.level = "11"; }, LevelRange().c_str());
         refused("level 05", [](MahjongPrefsSave& prefs) { prefs.level = "05"; }, "level");
         refused("hands 12", [](MahjongPrefsSave& prefs) { prefs.hands = 12; }, "hands");
         refused("hands 0", [](MahjongPrefsSave& prefs) { prefs.hands = 0; }, "hands");
@@ -1002,17 +1040,21 @@ namespace BECore::Mahjong::Tests {
             const auto refused = ReadPrefs(broken);
             ASSERT_FALSE(refused.has_value()) << bad;
             EXPECT_NE(Plain(refused.error()).find("levels"), String::npos) << bad << ": " << refused.error().c_str();
-            EXPECT_TRUE(Contains(refused.error(), StoredLevelRange().c_str())) << bad << ": " << refused.error().c_str();
+            EXPECT_TRUE(Contains(refused.error(), LevelRange().c_str())) << bad << ": " << refused.error().c_str();
         }
     }
 
-    TEST(MahjongSaveTest, ThePrefsOfARetiredLevelReadAsLevelEight) {
+    TEST(MahjongSaveTest, ThePrefsOfARetiredLevelAreConvertedToLevelEightAndReadAsSuch) {
         MahjongPrefsSave perSeat;
         perSeat.levels = "5,9,10,2";
-        EXPECT_EQ(Require(ReadPrefs(perSeat)).levels, (SeatLevels{ComputerLevel{5}, ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{2}}));
+        EXPECT_FALSE(ReadPrefs(perSeat).has_value()) << "the reader takes levels of the scale only";
+        ConvertPrefsToScale(perSeat);
+        EXPECT_EQ(perSeat.levels, "7,8,8,2");
+        EXPECT_EQ(Require(ReadPrefs(perSeat)).levels, (SeatLevels{ComputerLevel{7}, ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{2}}));
         for (const char* number : {"9", "10"}) {
             MahjongPrefsSave uniform;
             uniform.level = number;
+            ConvertPrefsToScale(uniform);
             const auto read = ReadPrefs(uniform);
             ASSERT_TRUE(read.has_value()) << number;
             EXPECT_EQ(read->levels, UniformLevels(ComputerLevel{8})) << number;

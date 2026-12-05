@@ -109,6 +109,16 @@ namespace BECore::Mahjong {
         return prefs;
     }
 
+    void ConvertPrefsToScale(MahjongPrefsSave& prefs) {
+        if (const Optional<SeatLevels> levels = ParseOldLevelsText(StringView(prefs.levels.c_str(), prefs.levels.size()))) {
+            prefs.levels = LevelsText(*levels);
+        }
+        if (const Optional<ComputerLevel> level = TryParseOldLevel(StringView(prefs.level.c_str(), prefs.level.size()))) {
+            const StringView text = LevelText(*level);
+            prefs.level.assign(text.data(), text.size());
+        }
+    }
+
     std::expected<PrefsValues, String> ReadPrefs(const MahjongPrefsSave& prefs) {
         PrefsValues values;
         if (prefs.language.empty()) {
@@ -126,20 +136,15 @@ namespace BECore::Mahjong {
         }
         values.handsPerMatch = prefs.hands;
         if (!prefs.levels.empty()) {  // one level per seat: it wins over `level`
-            const Optional<SeatLevels> levels = ParseLevelsText(StringView(prefs.levels.c_str(), prefs.levels.size()));
+            const Optional<SeatLevels> levels = ParseSeatLevelTexts(StringView(prefs.levels.c_str(), prefs.levels.size()), TryParseLevel);
             if (!levels) {
-                return std::unexpected(Format("the levels '{}' are not four numbers {}..{} separated by commas", prefs.levels, kMinLevel, kRetiredMaxLevel));
+                return std::unexpected(Format("the levels '{}' are not four numbers {}..{} separated by commas", prefs.levels, kMinLevel, kMaxLevel));
             }
             values.levels = *levels;
         } else {
-            // A copy written before the scale of numbers holds a name (`easy` | `normal`): read as the level of that name
-            const StringView levelText(prefs.level.c_str(), prefs.level.size());
-            Optional<ComputerLevel> level = TryParseStoredLevel(levelText);
+            const Optional<ComputerLevel> level = TryParseLevel(StringView(prefs.level.c_str(), prefs.level.size()));
             if (!level) {
-                level = TryParseLevelName(levelText);
-            }
-            if (!level) {
-                return std::unexpected(Format("the level '{}' is not a whole number {}..{}", prefs.level, kMinLevel, kRetiredMaxLevel));
+                return std::unexpected(Format("the level '{}' is not a whole number {}..{}", prefs.level, kMinLevel, kMaxLevel));
             }
             values.levels = UniformLevels(*level);
         }

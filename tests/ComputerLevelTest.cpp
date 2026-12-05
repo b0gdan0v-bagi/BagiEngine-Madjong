@@ -148,19 +148,33 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(LevelOf(-5).has_value());
     }
 
-    TEST(ComputerLevelTest, DataWrittenBeforeReadsARetiredLevelAsTheTopAndNothingElseNew) {
+    TEST(ComputerLevelTest, TheStatisticsShowARetiredLevelAsTheTopAndEveryOtherNumberAsStored) {
         for (const ComputerLevel level : kAllLevels) {
-            EXPECT_EQ(StoredLevelOf(LevelNumber(level)), level);
             EXPECT_EQ(TryParseStoredLevel(LevelText(level)), level) << ToStd(LevelText(level));
         }
         for (const int number : {9, 10}) {
-            EXPECT_EQ(StoredLevelOf(number), ComputerLevel{kMaxLevel}) << number;
             EXPECT_EQ(TryParseStoredLevel(StringView(BECore::ToString(number))), ComputerLevel{kMaxLevel}) << number;
         }
-        EXPECT_FALSE(StoredLevelOf(0).has_value());
-        EXPECT_FALSE(StoredLevelOf(11).has_value());
         for (const char* text : {"0", "11", "09", " 9", "10 ", "easy", ""}) {
             EXPECT_FALSE(TryParseStoredLevel(text).has_value()) << "'" << text << "'";
+        }
+        EXPECT_EQ(ParseLevelsText("5,5,5,5"), UniformLevels(ComputerLevel{5})) << "the statistics' text is never converted";
+    }
+
+    TEST(ComputerLevelTest, ATextWrittenBeforeTheScaleIsConvertedByTheTableAndTheNames) {
+        for (int old = kMinLevel; old <= kRetiredMaxLevel; ++old) {
+            EXPECT_EQ(TryParseOldLevel(StringView(BECore::ToString(old))), LevelFromOldNumber(old)) << old;
+        }
+        EXPECT_EQ(TryParseOldLevel("easy"), ComputerLevel{1});
+        EXPECT_EQ(TryParseOldLevel("normal"), ComputerLevel{7});
+        for (const char* text : {"0", "11", "09", " 9", "10 ", "Easy", "hard", ""}) {
+            EXPECT_FALSE(TryParseOldLevel(text).has_value()) << "'" << text << "'";
+        }
+        const SeatLevels converted{ComputerLevel{7}, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel{8}};
+        EXPECT_EQ(ParseOldLevelsText("5,2,6,8"), converted);
+        EXPECT_EQ(ParseOldLevelsText("easy,10,3,4"), (SeatLevels{ComputerLevel{1}, ComputerLevel{8}, ComputerLevel{4}, ComputerLevel{5}}));
+        for (const char* text : {"", "5,2,6", "5,2,6,8,1", "5,2,6,", "5,2,6,11", "5, 2,6,8"}) {
+            EXPECT_FALSE(ParseOldLevelsText(text).has_value()) << "'" << text << "'";
         }
     }
 

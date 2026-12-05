@@ -191,18 +191,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Everything(game), before);
     }
 
-    // The hub keeps a room's options from `create_room` to the start, so the room of an older client may name a level above the scale
-    TEST(MahjongSeatedGameStartTest, ARoomOfARetiredLevelIsPlayedAndReportedAsLevelEight) {
-        for (const char* options : {R"({"hands":8,"level":9})", R"({"hands":8,"level":10})"}) {
+    // Server and clients are deployed together, so a room option is a level of the scale: a retired number is refused, not converted
+    TEST(MahjongSeatedGameStartTest, ALevelAboveTheScaleIsRefusedAndTheScaleIsPlayedAsItStands) {
+        for (const char* options : {R"({"hands":8,"level":9})", R"({"hands":8,"level":10})", R"({"hands":8,"level":0})"}) {
             MahjongSeatedGame game;
-            ASSERT_TRUE(StartWith(game, kSeed, options).has_value()) << options;
-            ASSERT_TRUE(StepOnce(game)) << options;
+            EXPECT_FALSE(StartWith(game, kSeed, options).has_value()) << options;
+        }
+        for (const int level : {1, 6, 8}) {
+            MahjongSeatedGame game;
+            ASSERT_TRUE(StartWith(game, kSeed, Format(R"({{"hands":8,"level":{}}})", level).c_str()).has_value()) << level;
+            ASSERT_TRUE(StepOnce(game)) << level;
             String text;
             JsonWriter writer(text);
-            ASSERT_TRUE(game.WriteMatchResult(writer)) << options;
+            ASSERT_TRUE(game.WriteMatchResult(writer)) << level;
             const Optional<RatingMatchResult> result = ReadRatingMatchResult(text);
             ASSERT_TRUE(result.has_value()) << text.c_str();
-            EXPECT_EQ(result->level, 8) << options;
+            EXPECT_EQ(result->level, level);
         }
     }
 

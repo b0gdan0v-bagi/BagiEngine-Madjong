@@ -83,6 +83,13 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(service.Save(slot, kMahjongSaveSchema, writeOldState).has_value());
             }
 
+            /// A prefs slot as a build of the given save version wrote it (`kMahjongSaveScaleVersion` is the first of the new levels).
+            void PutPrefsOfVersion(StringView slot, uint32_t version, const MahjongPrefsSave& prefs) {
+                SaveGameService service(_fileSystem);
+                ASSERT_TRUE(service.Initialize(folder));
+                ASSERT_TRUE(service.Save(slot, SaveSchema{kMahjongSaveGame, version, kMahjongSaveMinVersion}, prefs).has_value());
+            }
+
             void PutBytes(const char* name, const String& bytes) const {
                 BECore::Tests::WriteFile(folder / name, bytes);
             }
@@ -238,6 +245,64 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(*loaded, SomePrefs());
         EXPECT_FALSE(store->LoadMatch().has_value());  // the match slot is not the prefs slot
         EXPECT_TRUE(BECore::Tests::PathExists(folder / "settings.save"));
+    }
+
+    TEST_F(MatchSaveStoreTest, TheLevelsOfAPrefsSlotOfAnEarlierVersionAreConvertedOnceAndWrittenAsTheNewOnes) {
+        ASSERT_TRUE(store->Open(folder));
+        MahjongPrefsSave old = SomePrefs();
+        old.level = "2";
+        old.levels = "5,2,6,8";
+        PutPrefsOfVersion(kPrefsSlot, kMahjongSaveScaleVersion - 1, old);
+
+        const auto loaded = store->LoadPrefs();
+        ASSERT_TRUE(loaded.has_value());
+        EXPECT_EQ(loaded->levels, "7,2,7,8") << "old 5, 2, 6 and 8";
+        EXPECT_EQ(loaded->level, "2");
+        const auto values = ReadPrefs(*loaded);
+        ASSERT_TRUE(values.has_value()) << values.error().c_str();
+        EXPECT_EQ(values->levels, (SeatLevels{ComputerLevel{7}, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel{8}}));
+
+        // what the game writes next is the new text, and reading it back converts nothing a second time
+        ASSERT_TRUE(store->SavePrefs(*loaded));
+        const auto again = store->LoadPrefs();
+        ASSERT_TRUE(again.has_value());
+        EXPECT_EQ(*again, *loaded);
+    }
+
+    TEST_F(MatchSaveStoreTest, AnOldChoiceOfOneLevelAndTheNamesOfTheOldestFilesAreConvertedInBothPrefsSlots) {
+        ASSERT_TRUE(store->Open(folder));
+        for (const auto& [text, expected] : {Pair<const char*, const char*>{"3", "4"}, {"4", "5"}, {"5", "7"}, {"easy", "1"}, {"normal", "7"}, {"9", "8"}, {"10", "8"}}) {
+            MahjongPrefsSave old = SomePrefs();
+            old.level = text;
+            PutPrefsOfVersion(kPrefsSlot, 1, old);
+            PutPrefsOfVersion(kPrefsLiveSlot, 1, old);
+            const auto loaded = store->LoadPrefs();
+            ASSERT_TRUE(loaded.has_value()) << text;
+            EXPECT_EQ(loaded->level, expected) << text;
+            const auto live = store->LoadLivePrefs();
+            ASSERT_TRUE(live.has_value()) << text;
+            EXPECT_EQ(live->level, expected) << text;
+            EXPECT_TRUE(loaded->levels.empty());
+        }
+    }
+
+    TEST_F(MatchSaveStoreTest, APrefsSlotOfTheScaleIsNotConvertedAndAnUnreadableTextIsLeftToBeRefused) {
+        ASSERT_TRUE(store->Open(folder));
+        MahjongPrefsSave current = SomePrefs();
+        current.level = "5";
+        current.levels = "5,2,6,8";
+        PutPrefsOfVersion(kPrefsSlot, kMahjongSaveScaleVersion, current);
+        const auto loaded = store->LoadPrefs();
+        ASSERT_TRUE(loaded.has_value());
+        EXPECT_EQ(*loaded, current) << "levels of the scale stay as they are";
+
+        MahjongPrefsSave broken = SomePrefs();
+        broken.level = "hard";
+        PutPrefsOfVersion(kPrefsSlot, 1, broken);
+        const auto unread = store->LoadPrefs();
+        ASSERT_TRUE(unread.has_value());
+        EXPECT_EQ(unread->level, "hard");
+        EXPECT_FALSE(ReadPrefs(*unread).has_value());
     }
 
     TEST_F(MatchSaveStoreTest, ASlotThatIsNotThereIsMissing) {
