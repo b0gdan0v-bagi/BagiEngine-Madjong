@@ -318,8 +318,14 @@ if(ENGINE_BUILD_TESTS)
         set_tests_properties(MahjongArenaSieve PROPERTIES
             ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}" SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS unit)
         set_property(TEST MahjongArenaSieve APPEND PROPERTY LABELS tools)
+
+        # the pipeline of pipelines.toml that starts such a run from the owner's CI; it starts none
+        add_test(NAME MahjongArenaPipeline COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/arena_pipeline_test.py)
+        set_tests_properties(MahjongArenaPipeline PROPERTIES
+            ENVIRONMENT "BAGI_ENGINE_DIR=${BAGI_ENGINE_DIR}" SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS unit)
+        set_property(TEST MahjongArenaPipeline APPEND PROPERTY LABELS tools)
     else()
-        message(WARNING "Python3 not found, the tests MahjongArenaAdapter and MahjongArenaSieve are not registered")
+        message(WARNING "Python3 not found, the tests MahjongArenaAdapter, MahjongArenaSieve and MahjongArenaPipeline are not registered")
     endif()
 
     # tests/qa: the invariants and the UI checks of the QA tools against real answers and hand-made trees (no game, no build); the runner turns a

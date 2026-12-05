@@ -59,6 +59,26 @@ happened, `journal.jsonl` every portion played with its numbers. After `start` a
 of the program, the adapter and the files the task names, so a branch switch, a rebuild or an edit does not reach it. A finished run's folder
 may be deleted; the list of the seeds it played stays beside the runs.
 
+## From build.bagiz.dev
+
+The pipeline `arena` of `pipelines.toml` starts and watches a run from the page; its parameter `task` names the task file, and it runs on
+the Windows PC. The job builds the release arena in a clean worktree of the branch's last commit and then starts the same detached run as
+`arena start` does (`arena list` shows it), which reads nothing of the checkout afterwards.
+
+**A run from the page is a real run.** The page has no rehearsal: `weights-sieve` started there claims its judged seeds for good. The
+default task reserves nothing. Rehearse from the console ("Rehearsals").
+
+The page shows the run's progress, stage, speed, time left, tables, log and report. **Pause** takes effect after the portion in flight,
+**Resume** goes on, **Processor** sets the threads, and **Stop** makes the job `canceled`; "Run the failed jobs again" then goes on with the
+same run without a new build, also after a reboot. The site controls a run it started: a pause set from the console is lifted, and a stop
+from the console cancels the job. A run started in a console is not shown there.
+
+**Load.** The pipeline's `cpu` gives the build and the run half of the processor, the default while the owner works on the PC. The run gets
+its threads right after its start (its first portion may take more). Its `priority` is `low`: it yields to builds.
+
+A new task file needs its name in the `options` of `task` (`tests/arena_pipeline_test.py` fails without it). The machine needs this
+repository in its `machine.toml` and the CI's daemon: `BagiEngineSite/docs/ci.md`, "Долгий прогон" and "Демон".
+
 ## Rehearsals
 
 `--scale s` below 1 plays `s` of every range's seeds (2 at least), `1 000 000 000` above the real ones. Nothing is checked against the

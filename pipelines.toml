@@ -123,3 +123,27 @@ steps = [
     "cmake --build --preset windows-clang-debug",
     "ctest --preset windows-clang-debug-all",
 ]
+
+# A long run of the bot arena (docs/arena-lab.md, "From build.bagiz.dev"). A run started from the page is a real one: it plays the
+# task's own seeds and claims the judged ones for good, so the default task reserves nothing. tests/arena_pipeline_test.py holds
+# the options to the task files and the tool to the rules block.
+[pipelines.arena]
+title = "Mahjong: a long run of the bot arena"
+priority = "low"
+cpu = 50
+
+[pipelines.arena.params.task]
+title = "Task (a run from this page is a real run: judged seeds are claimed for good)"
+default = "level-8-vs-7"
+options = ["level-8-vs-7", "weights-sieve"]
+
+[pipelines.arena.jobs.play]
+runs-on = ["windows"]
+timeout-minutes = 90
+steps = [
+    "${python} -m venv engine/.venv",
+    "${python} -m pip --python engine/.venv --quiet --disable-pip-version-check install -r engine/requirements.txt",
+    "cmake --preset windows-clang-release",
+    "cmake --build --preset windows-clang-release --target BagiMahjongArena",
+]
+long-run = { tool = "${python} engine/tools/arena/arena.py --root .", task = "${params.task}" }
