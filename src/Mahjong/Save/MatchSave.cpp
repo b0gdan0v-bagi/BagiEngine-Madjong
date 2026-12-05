@@ -128,7 +128,7 @@ namespace BECore::Mahjong {
         if (!prefs.levels.empty()) {  // one level per seat: it wins over `level`
             const Optional<SeatLevels> levels = ParseLevelsText(StringView(prefs.levels.c_str(), prefs.levels.size()));
             if (!levels) {
-                return std::unexpected(Format("the levels '{}' are not four numbers {}..{} separated by commas", prefs.levels, kMinLevel, kMaxLevel));
+                return std::unexpected(Format("the levels '{}' are not four numbers {}..{} separated by commas", prefs.levels, kMinLevel, kRetiredMaxLevel));
             }
             values.levels = *levels;
         } else {
@@ -139,7 +139,7 @@ namespace BECore::Mahjong {
                 level = TryParseLevelName(levelText);
             }
             if (!level) {
-                return std::unexpected(Format("the level '{}' is not {}", prefs.level, LevelRangeText()));
+                return std::unexpected(Format("the level '{}' is not a whole number {}..{}", prefs.level, kMinLevel, kRetiredMaxLevel));
             }
             values.levels = UniformLevels(*level);
         }

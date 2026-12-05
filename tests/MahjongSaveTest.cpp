@@ -524,6 +524,11 @@ namespace BECore::Mahjong::Tests {
             return Plain(text).find(part) != String::npos;
         }
 
+        /// The levels stored data is read in, as the refusal of a stored level has to name them.
+        String StoredLevelRange() {
+            return Format("{}..{}", kMinLevel, kRetiredMaxLevel);
+        }
+
         /// The text of the full match log (all five kinds with the breakdowns), for the size to be compared with.
         size_t FullLogSize(const Vector<MatchLogEvent>& events) {
             size_t size = 0;
@@ -897,6 +902,7 @@ namespace BECore::Mahjong::Tests {
         refused("level capital", [](MahjongPrefsSave& prefs) { prefs.level = "Easy"; }, "level");
         refused("level 0", [](MahjongPrefsSave& prefs) { prefs.level = "0"; }, "level");
         refused("level 11", [](MahjongPrefsSave& prefs) { prefs.level = "11"; }, "level");
+        refused("level 11 range", [](MahjongPrefsSave& prefs) { prefs.level = "11"; }, StoredLevelRange().c_str());
         refused("level 05", [](MahjongPrefsSave& prefs) { prefs.level = "05"; }, "level");
         refused("hands 12", [](MahjongPrefsSave& prefs) { prefs.hands = 12; }, "hands");
         refused("hands 0", [](MahjongPrefsSave& prefs) { prefs.hands = 0; }, "hands");
@@ -996,6 +1002,7 @@ namespace BECore::Mahjong::Tests {
             const auto refused = ReadPrefs(broken);
             ASSERT_FALSE(refused.has_value()) << bad;
             EXPECT_NE(Plain(refused.error()).find("levels"), String::npos) << bad << ": " << refused.error().c_str();
+            EXPECT_TRUE(Contains(refused.error(), StoredLevelRange().c_str())) << bad << ": " << refused.error().c_str();
         }
     }
 
