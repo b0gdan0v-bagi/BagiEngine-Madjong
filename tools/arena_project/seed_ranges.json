@@ -35,6 +35,8 @@
     {"first": 12000000, "seeds": 250000, "judged": true, "what": "bot-search.md, 'Decide once (stage 3)': judged"},
     {"first": 13000000, "seeds": 2000, "judged": false, "what": "rating-by-points.md, 'Fixed before the run': the matches the numbers of the levels are read from"},
     {"first": 14000000, "seeds": 1000, "judged": false, "what": "rating-by-points.md, 'Fixed before the run': the matches the accounts are simulated from"},
+    {"first": 15000000, "seeds": 40000, "judged": false, "what": "bot-levels.md, 'Scouting': stretch A, where the profiles of the new levels were tuned"},
+    {"first": 16000000, "seeds": 100000, "judged": false, "what": "bot-levels.md, 'Scouting': stretch B, where the chosen profiles were confirmed"},
     {"first": 20000000, "seeds": 20000, "judged": true, "what": "rule-effects.md, 'Levels 1, 6 and 7 under each preset': range 1"},
     {"first": 20261201, "seeds": 400, "judged": false, "what": "rules-in-data.md, 'The proof': the seeds of the corpus and of its checks"},
     {"first": 21000000, "seeds": 20000, "judged": true, "what": "rule-effects.md, 'Levels 1, 6 and 7 under each preset': range 2"},
@@ -62,6 +64,8 @@
     {"first": 920000000, "seeds": 50000, "judged": true, "what": "bot-net.md, 'The rule': the range against Normal, played once on 2026-12-05 (mahjong-bot-net-night-run)"},
     {"first": 930000000, "seeds": 50000, "judged": true, "what": "bot-net.md, 'The rule': the range against random seats, played once on 2026-12-05 (mahjong-bot-net-night-run)"},
     {"first": 940000000, "seeds": 200000, "judged": true, "what": "bot-net.md, 'Eight bits': the packed decision range, played once on 2026-12-05 (mahjong-bot-net-level8)"},
-    {"first": 950000000, "seeds": 200000, "judged": true, "what": "bot-net.md, 'Eight bits': the packed confirmation range, played once on 2026-12-05 (mahjong-bot-net-level8)"}
+    {"first": 950000000, "seeds": 200000, "judged": true, "what": "bot-net.md, 'Eight bits': the packed confirmation range, played once on 2026-12-05 (mahjong-bot-net-level8)"},
+    {"first": 960000000, "seeds": 50000, "judged": true, "what": "bot-levels.md, 'The rule': the decision range of the seven steps of the levels (mahjong-bot-levels-elo)"},
+    {"first": 970000000, "seeds": 50000, "judged": true, "what": "bot-levels.md, 'The rule': the confirmation range of the seven steps of the levels (mahjong-bot-levels-elo)"}
   ]
 }
