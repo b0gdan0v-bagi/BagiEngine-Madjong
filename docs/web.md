@@ -10,7 +10,9 @@ python3 engine/tools/web/package.py build/web-release/bin dist --game BagiMahjon
 python3 engine/tools/web/serve.py --root dist                                  # http://localhost:8080
 ```
 
-Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`. In a worker folder, which has no SDK of its own, the same presets exist as `-local` ones in the git-ignored `CMakeUserPresets.json`.
+Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`. A worker folder, which has no SDK of its own, builds them as `-local` presets of its git-ignored `CMakeUserPresets.json`: `toolchainFile` names the main checkout's SDK, and an `EM_CACHE` of the worker's own keeps the build from writing into it.
+
+The wasm carries the network of level 8, `data/level8-classic.bin` (`docs/bot-net.md`): about 3.2 MB of it, which gzip shrinks by little.
 
 ## Browser smoke
 

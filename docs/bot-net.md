@@ -166,15 +166,24 @@ $B/BagiMahjongArena --focus=8,8:classicNet=0 --others=8:classicNet=0 --first=400
 | 2 | 80 000 | +3.49 +- 1.34 points a hand, wins -2.11 +- 0.26 %, wins of others on its discard +1.37 +- 0.30 %, all significant; 54.8 points a won hand against 50.7. It agrees with the packed file's own points on the judged ranges (+4.23 and +4.44) |
 | 3 | 8 000 | 0.00 +- 0.00 in points a hand and in wins % under `hong-kong` and under `classic-flowers` |
 
-**The time of a decision** on this PC, one thread (run 4: 47 000 decisions of each):
+### The time of a decision (2026-12-05)
 
-| Player | A decision, mean |
-|--------|------------------|
-| level 8, the network | 79 us |
-| `8:classicNet=0` | 104 us |
+One i7-13700K under Windows:
 
-The one parse of the file is about 12 ms: the slowest decision of level 8 in a short run of the same program in which it is the second focus
-player (the run's first decision, whoever takes it, costs some 50 ms more once).
+| Where | A decision of the network | The one load |
+|-------|---------------------------|--------------|
+| the arena, native Release, one thread (run 4: 47 000 decisions) | mean 79 us; `8:classicNet=0` 104 us | about 12 ms |
+| a page of `web-release-stats` in headless Chromium 159, a table of four level 8 computers under the classic rules (118 decisions) | median 0.32 ms, mean 0.35, p95 0.63, largest 0.86; the first one after the load of a fresh page 0.8 to 1.7 ms | 13 to 19 ms (6 fresh pages) |
+| a phone | not measured | not measured |
+
+- **The load on the PC** is the slowest decision of level 8 in a short `--time` run in which it is the second focus player (the run's first
+  decision, whoever takes it, costs some 50 ms more once).
+- **The browser's numbers** are the durations of the two profiler zones in the traces the page saved (`docs/web.md`, "Profiling in the
+  browser"). The page has no control API, so the table was chosen by clicks on `Setup`. A saved trace holds the zones of its last few seconds
+  only: the load is in one saved right after `Start`.
+- **On a phone** (the owner's): the build `android-release-stats`, the same table, the overlay by three fingers, `Save trace` right after
+  `Start` for `ComputerNet::LoadShipped` and during play for `ComputerNet::Decide` (`engine/src/Modules/BECore/Profiler/HowToProfile.md`,
+  "The stats build: Release and the browser").
 
 ## How to run
 
@@ -237,12 +246,14 @@ the four judged ranges after it took 13 min. The training before round 32 was th
   measurement gave about 800 000 decisions a second on the card and 7 700 on 12 threads of the processor, about a hundred times less.
 - **Playing is the processor's:** a round of step 2 is 35 to 40 s of hands on all 24 threads and 8 to 10 s on the card; with half of the threads, at a low
   priority and beside other work it was about 125 s and 70 s. Three of the four seats are level 8, so most of that time is level 8 thinking.
-- **A decision** takes about as long as one of level 8 or less (82 us against 131 us, one thread, beside other work).
+- **A decision** takes about as long as one of level 8 or less (82 us against 131 us, one thread, beside other work; the shipped player:
+  "The time of a decision").
 - **The rules stay on the processor.** Hands as CUDA kernels would mean the rules written twice, and the engine is branches, which a graphics card is
   bad at.
 
 ## Open
 
+- The time of a decision and of the load on a phone: not measured ("The time of a decision").
 - The network as the player of the rollouts of the search (`docs/bot-search.md`): not tried.
 - The steps of the scale were set below the level 8 that plays by knobs; under the classic rules the last step is now another player
   (the entry `mahjong-bot-levels-elo`).
