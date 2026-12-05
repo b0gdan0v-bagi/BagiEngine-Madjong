@@ -46,6 +46,19 @@ endif()
 if(NOT MAHJONG_RULE_PRESET_WRITTEN STREQUAL MAHJONG_RULE_PRESET_SOURCE)
     file(WRITE ${MAHJONG_RULE_PRESET_HEADER} "${MAHJONG_RULE_PRESET_SOURCE}")
 endif()
+# The network of the computer player (data/level8-classic.bin, docs/bot-net.md) goes into MahjongModule as bytes, for the same reason as
+# the presets. Its source is written by the build, not by the configure: CMake is slow at turning megabytes into text
+set(MAHJONG_NET_FILE "${CMAKE_CURRENT_SOURCE_DIR}/data/level8-classic.bin")
+set(MAHJONG_NET_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_file.py")
+set(MAHJONG_NET_SOURCE "${CMAKE_BINARY_DIR}/Generated/MahjongShippedNet.cpp")
+add_custom_command(
+    OUTPUT ${MAHJONG_NET_SOURCE}
+    COMMAND ${Python3_EXECUTABLE} ${MAHJONG_NET_SCRIPT} ${MAHJONG_NET_FILE} ${MAHJONG_NET_SOURCE}
+        --include Mahjong/Game/ComputerNetShipped.h --namespace BECore::Mahjong --name ShippedNet
+    DEPENDS ${MAHJONG_NET_FILE} ${MAHJONG_NET_SCRIPT}
+    COMMENT "Embedding data/level8-classic.bin"
+    VERBATIM
+)
 # The debug panel of the editor (src/Mahjong/Editor) is an IPanelModel drawn by the panel interpreter, both of which an editor build
 # has in RuntimeModule
 if(BE_EDITOR_ENABLED)
@@ -66,6 +79,8 @@ list(FILTER MAHJONG_TOOLS_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
 set(MAHJONG_GAME_SOURCES ${MAHJONG_ALL_SOURCES})
 list(FILTER MAHJONG_GAME_SOURCES EXCLUDE REGEX "${MAHJONG_TOOLS_REGEX}")
 set_property(TARGET MahjongModule PROPERTY SOURCES ${MAHJONG_GAME_SOURCES})
+# After the line above, which replaces the module's sources
+target_sources(MahjongModule PRIVATE ${MAHJONG_NET_SOURCE})
 
 if(NOT ENGINE_TARGET_WEB AND NOT ENGINE_TARGET_MOBILE)
     # What be_add_module does for a module (engine/cmake/BagiEngine.cmake); the include roots and the engine come through MahjongModule

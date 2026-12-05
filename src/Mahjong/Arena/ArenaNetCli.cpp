@@ -71,10 +71,11 @@ namespace BECore::Mahjong::Arena {
     String NetUsage() {
         return Format("usage: BagiMahjongNet --out=FILE [options]\n"
                       "\n"
-                      "Plays hands and writes the decisions of a player as rows of bytes, what a network learns from (docs/bot-net.md).\n"
+                      "Plays hands and writes the decisions of a player as rows of bytes, what a network learns from; --evaluate and --pack\n"
+                      "play nothing (docs/bot-net.md).\n"
                       "\n"
                       "options:\n"
-                      "  --out=FILE      where the rows go; needed\n"
+                      "  --out=FILE      the file written: the rows, the outputs of --evaluate or the network of --pack; needed\n"
                       "  --player=SPEC   whose decisions are written: a player of BagiMahjongArena, no random and no oracle; default {player}\n"
                       "  --others=SPEC   the three other seats; default {player}\n"
                       "  --teacher=SPEC  a player that answers every written decision too, without playing\n"

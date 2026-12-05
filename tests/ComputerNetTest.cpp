@@ -1,5 +1,6 @@
 #include <Common/TestFiles.h>
 #include <Mahjong/Game/ComputerNet.h>
+#include <Mahjong/Game/ComputerNetShipped.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
 #include <tests/HintsTestSupport.h>
@@ -153,6 +154,47 @@ namespace BECore::Mahjong {
         }
     }
 
+    TEST(ComputerNetTest, ANetworkWhoseRoundedWeightsCouldOverflowASumIsNotPacked) {
+        Vector<uint8_t> bytes = BECore::Tests::ReadFileBytes(GoldenNetPath("tiny.bin"));
+        const WeightRows last = ShapeOf(bytes).layers.back();
+        // The file ends with the last layer: its weights output by output, then their biases
+        const size_t bias = bytes.size() - sizeof(int32_t);
+        const size_t row = bytes.size() - last.biases * sizeof(int32_t) - last.length * sizeof(int16_t);
+        for (size_t place = 0; place < last.length; ++place) {
+            SetNumberAt(bytes, row + place * sizeof(int16_t), int16_t{0});
+        }
+        // The step of this row is 3: 255 is kept as it is and 2 goes up to 3
+        SetNumberAt(bytes, row, int16_t{255});
+        SetNumberAt(bytes, row + sizeof(int16_t), int16_t{2});
+        // The bias that, with every input at its largest, fills the half of 32 bits a sum may take
+        const int32_t full = std::numeric_limits<int32_t>::max() / 2 - (255 + 2) * kNetNeuronMax;
+        SetNumberAt(bytes, bias, full + 1);
+        ASSERT_FALSE(ComputerNet::Parse(bytes).has_value()) << "the bound is not met exactly";
+        SetNumberAt(bytes, bias, full);
+        std::expected<IntrusivePtr<const ComputerNet>, String> net = ComputerNet::Parse(bytes);
+        ASSERT_TRUE(net.has_value()) << net.error().c_str();
+        EXPECT_FALSE((*net)->Pack().has_value());
+
+        // Room for the one that the rounding adds
+        SetNumberAt(bytes, bias, full - kNetNeuronMax);
+        net = ComputerNet::Parse(bytes);
+        ASSERT_TRUE(net.has_value()) << net.error().c_str();
+        const std::expected<Vector<uint8_t>, String> packed = (*net)->Pack();
+        EXPECT_TRUE(packed.has_value()) << packed.error().c_str();
+    }
+
+    TEST(ComputerNetTest, TheShippedNetworkIsTheFileOfTheRepositoryAndIsParsedOnce) {
+        const Vector<uint8_t> file = BECore::Tests::ReadFileBytes(Path(__FILE__).Parent().Parent() / "data" / "level8-classic.bin");
+        const Span<const uint8_t> compiled = ShippedNetBytes();
+        ASSERT_EQ(compiled.size(), file.size());
+        EXPECT_EQ(std::memcmp(compiled.data(), file.data(), file.size()), 0);
+        ASSERT_GE(compiled.size(), kNetPackedMagic.size());
+        EXPECT_EQ(std::memcmp(compiled.data(), kNetPackedMagic.data(), kNetPackedMagic.size()), 0);
+        const ComputerNet* net = ShippedNet();
+        ASSERT_NE(net, nullptr);
+        EXPECT_EQ(ShippedNet(), net);
+    }
+
     TEST(ComputerNetTest, AFileThatIsNoNetworkOfThisGameIsRefused) {
         const Vector<uint8_t> good = BECore::Tests::ReadFileBytes(GoldenNetPath("tiny.bin"));
         ASSERT_TRUE(ComputerNet::Parse(good).has_value());
@@ -178,22 +220,22 @@ namespace BECore::Mahjong {
     TEST(ComputerNetTest, APackedFileThatIsNoNetworkIsRefused) {
         const Vector<uint8_t> good = BECore::Tests::ReadFileBytes(GoldenNetPath("tiny.packed.bin"));
         ASSERT_TRUE(ComputerNet::Parse(good).has_value());
-        const size_t step = ShapeOf(good).weights;
+        const size_t firstRow = ShapeOf(good).weights;
 
         Vector<uint8_t> changed = good;
         changed.pop_back();
         EXPECT_FALSE(ComputerNet::Parse(changed).has_value()) << "a cut file";
-        changed.resize(step + 1);
+        changed.resize(firstRow + 1);
         EXPECT_FALSE(ComputerNet::Parse(changed).has_value()) << "cut inside the weights";
         changed = good;
         changed.push_back(0);
         EXPECT_FALSE(ComputerNet::Parse(changed).has_value()) << "a byte too many";
         changed = good;
-        SetNumberAt(changed, step, uint16_t{0});
+        SetNumberAt(changed, firstRow, uint16_t{0});
         EXPECT_FALSE(ComputerNet::Parse(changed).has_value()) << "a step of 0";
         changed = good;
-        SetNumberAt(changed, step, std::numeric_limits<uint16_t>::max());
-        SetNumberAt(changed, step + sizeof(uint16_t), int8_t{1});
+        SetNumberAt(changed, firstRow, std::numeric_limits<uint16_t>::max());
+        SetNumberAt(changed, firstRow + sizeof(uint16_t), int8_t{1});
         EXPECT_FALSE(ComputerNet::Parse(changed).has_value()) << "a weight outside 16 bits";
     }
 

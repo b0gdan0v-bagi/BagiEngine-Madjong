@@ -196,7 +196,7 @@ namespace BECore::Mahjong {
         }
         net->_last = reader.ReadLayer(width, actions);
         if (reader.failed || reader.at != bytes.size()) {
-            return std::unexpected(Format("the file is cut, too long, has a step of 0 or has weights that overflow ({} bytes)", bytes.size()));
+            return std::unexpected(Format("the file is cut, too long, has a step of 0, a weight outside 16 bits or weights that overflow a sum ({} bytes)", bytes.size()));
         }
         return IntrusivePtr<const ComputerNet>(net.Get());
     }

@@ -77,6 +77,7 @@ each on 12 threads at a low priority.
 | Part | Where |
 |------|-------|
 | the input and the network | `src/Mahjong/Game/ComputerNet*` (compiled into the game and the room server; no level uses it) |
+| the network the programs carry | `data/level8-classic.bin`, `tools/embed_file.py`, `src/Mahjong/Game/ComputerNetShipped*` |
 | the rows, the program `BagiMahjongNet`, the arena player | `src/Mahjong/Arena/ArenaNet*`, `ArenaPlayer` (tools library only) |
 | the training | `tools/net/` (Python, PyTorch with CUDA); nothing of it is needed to build or play the game |
 | the proof that both compute the same | `tests/ComputerNetTest.cpp` over `tests/golden/net/` |
@@ -101,6 +102,18 @@ weights; the biases stay 32-bit, in their places. The step of a row is `max(1, c
 The reader multiplies back to 16-bit weights, so the arithmetic and its bounds are those above; a step of 0 and a product outside 16 bits are
 refused. The weights are rounded, so it is another player ("Eight bits"). `tools/net/model.py` reads and writes `BMNN` only; `golden.py` packs the
 golden network with a packer of its own, which the game's is held to.
+
+**The shipped file** is `data/level8-classic.bin`, the only network file ever committed: the judged `final.bin` of round 500 in the packed form
+("Eight bits"), made by
+
+```bash
+build/windows-clang-release/bin/BagiMahjongNet --player=net:path/to/final.bin --pack --out=data/level8-classic.bin
+```
+
+**It reaches the programs as bytes of `MahjongModule`**, so a page, an APK, a tool and the room server need no content root and no download: the
+build runs `tools/embed_file.py`, which writes them into a source of the build folder (a change of the file or the script is enough, no configure).
+`ShippedNet()` parses them at the first ask and keeps that network for the whole run (the profiler zone `ComputerNet::LoadShipped`); bytes that do
+not parse are one error in the log and no network.
 
 It was trained under the classic rules on single hands. Under other rules it plays legally and means nothing.
 
@@ -172,5 +185,5 @@ the four judged ranges after it took 13 min. The training before round 32 was th
 ## Open
 
 - The network as the player of the rollouts of the search (`docs/bot-search.md`): not tried.
-- No trained file is in the repository and no player of the game uses one yet. The owner's decision of 2026-12-05: the network becomes level 8 under
-  the classic rules, in the form "Eight bits" chose.
+- No player of the game uses the shipped network yet. The owner's decision of 2026-12-05: the network becomes level 8 under the classic rules, in
+  the form "Eight bits" chose.
