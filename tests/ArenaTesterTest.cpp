@@ -24,11 +24,15 @@ namespace BECore::Mahjong::Arena {
         constexpr int64_t kPinnedDecisions = 90;
         constexpr int64_t kPinnedEqual = 82;
 
-        LogSpec PersonsAt(SeatSetup seats, ComputerLevel level, uint32_t seed = kSeedA) {
+        /// A match whose seats play at `level`, or Normal with none.
+        LogSpec PersonsAt(SeatSetup seats, Optional<ComputerLevel> level = std::nullopt, uint32_t seed = kSeedA) {
             LogSpec spec;
             spec.seed = seed;
             spec.seats = seats;
-            spec.levels = UniformLevels(level);
+            if (level) {
+                spec.levels = UniformLevels(*level);
+                spec.profiles.reset();
+            }
             return spec;
         }
 
@@ -118,7 +122,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, ADecisionWithOneLegalActionIsForcedAndNotAsked) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst));
         const Vector<Analyzer::LogPosition> positions = PersonPositions(events);
         ASSERT_FALSE(positions.empty());
         TableView view = positions.front().view;
@@ -134,7 +138,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, EveryDecisionWithAChoiceIsCountedOnceAndNothingElse) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst));
         int64_t choices = 0;
         int64_t discards = 0;
         for (const Analyzer::LogPosition& position : PersonPositions(events)) {
@@ -152,7 +156,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, APersonPlayedByNormalAgreesWithNormalWhereTheTieBreakDoesNotMatter) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst));
         const ArenaPlayer normal = PlayerOfSpec("normal");
         int64_t fixed = 0;
         for (const Analyzer::LogPosition& position : PersonPositions(events)) {
@@ -178,7 +182,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, APersonPlayedByALowerLevelShowsDifferencesThatNameTheDecision) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Easy));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel{1}));
         const TesterMatch match = Analysed(events, {PlayerOfSpec("normal")});
         ASSERT_FALSE(match.differences.empty());
         EXPECT_EQ(static_cast<int64_t>(match.differences.size()), Total(match, 0) - Equal(match, 0));
@@ -202,7 +206,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, TheFirstBotIsTheReferenceOfTheDifferences) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Easy));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel{1}));
         const TesterMatch normalFirst = Analysed(events, {PlayerOfSpec("normal"), PlayerOfSpec("easy")});
         const TesterMatch easyFirst = Analysed(events, {PlayerOfSpec("easy"), PlayerOfSpec("normal")});
         EXPECT_EQ(static_cast<int64_t>(normalFirst.differences.size()), Total(normalFirst, 0) - Equal(normalFirst, 0));
@@ -214,7 +218,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaTesterTest, TwoPersonsAtOneTableAreBothAnalysed) {
         const SeatSetup twoPersons{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
-        const Vector<MatchLogEvent> both = PlayLog(PersonsAt(twoPersons, ComputerLevel::Easy));
+        const Vector<MatchLogEvent> both = PlayLog(PersonsAt(twoPersons, ComputerLevel{1}));
         int64_t choices = 0;
         int64_t second = 0;
         for (const Analyzer::LogPosition& position : PersonPositions(both)) {
@@ -234,7 +238,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, ALogWithNoPersonGivesNoDecisionsAndNoError) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kAllComputers, ComputerLevel::Normal));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kAllComputers));
         const std::expected<TesterMatch, String> match = AnalyzeTesterMatch(kLogName, events, {PlayerOfSpec("normal"), PlayerOfSpec("easy")});
         ASSERT_TRUE(match.has_value());
         ASSERT_EQ(match->bots.size(), 2U);
@@ -244,7 +248,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, ALogThatCannotBeTurnedIntoPositionsIsAnErrorThatNamesIt) {
-        Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
+        Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst));
         for (MatchLogEvent& event : events) {
             if (event.kind == MatchLogKind::Action) {
                 event.action = HandAction::MakeDeclareWin();
@@ -257,7 +261,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, TwoPositionsWithTheSameViewAndDifferentHiddenTilesGiveTheSameChoice) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal, kSeedB));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, std::nullopt, kSeedB));
         // The model at the first decision of the person: the log up to its action, replayed.
         size_t first = 0;
         while (first < events.size() && !(events[first].kind == MatchLogKind::Action && events[first].by == SeatKind::Person)) {
@@ -286,7 +290,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, TheSameLogTwiceGivesTheSameNumbers) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Easy));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel{1}));
         const Vector<ArenaPlayer> bots{PlayerOfSpec("normal"), PlayerOfSpec("easy:skipClaimPercent=20"), PlayerOfSpec("7")};
         const TesterMatch one = Analysed(events, bots);
         const TesterMatch two = Analysed(events, bots);
@@ -343,7 +347,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaTesterTest, AMatchOfTheKnownPlayersHasPinnedNumbers) {
-        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst, ComputerLevel::Normal));
+        const Vector<MatchLogEvent> events = PlayLog(PersonsAt(kLogPersonFirst));
         const TesterMatch match = Analysed(events, {PlayerOfSpec("normal")});
         EXPECT_EQ(Total(match, 0), kPinnedDecisions);
         EXPECT_EQ(Equal(match, 0), kPinnedEqual);

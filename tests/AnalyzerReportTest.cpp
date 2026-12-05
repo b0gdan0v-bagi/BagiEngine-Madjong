@@ -152,7 +152,7 @@ namespace BECore::Mahjong::Analyzer {
     TEST(AnalyzerReportTest, TheTextOfAClaimPositionIsTheGoldenText) {
         const String text = FormatAnalysisReport(ClaimView(), ClaimAnalysis(), LogLabel());
         const String golden = "EV of every legal action, in points at the end of the hand\n"
-                              "The opponents are Normal players (level 5) and the seat itself plays Normal after the chosen action.\n"
+                              "The opponents are Normal players and the seat itself plays Normal after the chosen action.\n"
                               "Hidden tiles are sampled uniformly from the tiles the seat cannot see (the approximations of ComputerWorld.h).\n"
                               "The points are those of this hand only (a drawn hand pays 0), against Normal bots: like a poker chart against a known pool, not an equilibrium.\n"
                               "worlds: asked 100, played 98, dropped 2; seed 7; Normal's choice seed 1\n"
@@ -233,7 +233,7 @@ namespace BECore::Mahjong::Analyzer {
 
     TEST(AnalyzerReportTest, TheHeaderStatesEveryApproximation) {
         const String text = FormatAnalysisReport(ClaimView(), ClaimAnalysis(), PositionLabel{});
-        EXPECT_TRUE(Has(text, "opponents are Normal players (level 5)"));
+        EXPECT_TRUE(Has(text, "opponents are Normal players"));
         EXPECT_TRUE(Has(text, "the seat itself plays Normal after the chosen action"));
         EXPECT_TRUE(Has(text, "sampled uniformly"));
         EXPECT_TRUE(Has(text, "this hand only (a drawn hand pays 0)"));
@@ -249,7 +249,7 @@ namespace BECore::Mahjong::Analyzer {
         const String line = FormatAnalysisJson(ClaimView(), ClaimAnalysis(), LogLabel());
         EXPECT_EQ(std::count(line.begin(), line.end(), '\n'), 0);
         const String golden =
-            R"({"actionIndex":17,"actions":[{"action":{"claim":"chow","first":"3s","type":"claim"},"best":true,"ev":3.5,"half":0.7,"logged":false,"normal":false,"text":"claim chow 3s-4s-5s","vsBest":null,"vsNormal":{"half":0.9,"mean":2.27,"significant":true}},{"action":{"type":"pass"},"best":false,"ev":1.23,"half":0.5,"logged":false,"normal":true,"text":"pass","vsBest":{"half":0.8,"mean":-2.27,"significant":true},"vsNormal":null},{"action":{"claim":"pung","type":"claim"},"best":false,"ev":1.23,"half":0.61,"logged":true,"normal":false,"text":"claim pung","vsBest":{"half":1.5,"mean":-2.27,"significant":true},"vsNormal":{"half":0.4,"mean":0.0,"significant":false}},{"action":{"claim":"kong","type":"claim"},"best":false,"ev":0.5,"half":null,"logged":false,"normal":false,"text":"claim kong","vsBest":{"half":null,"mean":-3.0,"significant":false},"vsNormal":{"half":null,"mean":-0.73,"significant":false}},{"action":{"claim":"mahjong","type":"claim"},"best":false,"ev":-1.0,"half":0.3,"logged":false,"normal":false,"text":"claim mahjong","vsBest":{"half":0.6,"mean":-4.5,"significant":true},"vsNormal":{"half":0.5,"mean":-2.23,"significant":true}}],"hand":3,"hiddenTiles":"uniform","intervalZ":1.96,"liveTiles":70,"logged":{"claim":"pung","type":"claim"},"normalSeed":1,"opponentLevel":5,"opponents":"normal","own":"3s 4s 5p 5p 7s 8s 2m 3m 4m Nw","pending":"5p","phase":"Claim","points":"this hand","roundWind":"South","seat":2,"seatAfterAction":"normal","seatWind":"West","seed":7,"source":"logs/matches/a.jsonl","version":1,"worldsAsked":100,"worldsDropped":2,"worldsPlayed":98})";
+            R"({"actionIndex":17,"actions":[{"action":{"claim":"chow","first":"3s","type":"claim"},"best":true,"ev":3.5,"half":0.7,"logged":false,"normal":false,"text":"claim chow 3s-4s-5s","vsBest":null,"vsNormal":{"half":0.9,"mean":2.27,"significant":true}},{"action":{"type":"pass"},"best":false,"ev":1.23,"half":0.5,"logged":false,"normal":true,"text":"pass","vsBest":{"half":0.8,"mean":-2.27,"significant":true},"vsNormal":null},{"action":{"claim":"pung","type":"claim"},"best":false,"ev":1.23,"half":0.61,"logged":true,"normal":false,"text":"claim pung","vsBest":{"half":1.5,"mean":-2.27,"significant":true},"vsNormal":{"half":0.4,"mean":0.0,"significant":false}},{"action":{"claim":"kong","type":"claim"},"best":false,"ev":0.5,"half":null,"logged":false,"normal":false,"text":"claim kong","vsBest":{"half":null,"mean":-3.0,"significant":false},"vsNormal":{"half":null,"mean":-0.73,"significant":false}},{"action":{"claim":"mahjong","type":"claim"},"best":false,"ev":-1.0,"half":0.3,"logged":false,"normal":false,"text":"claim mahjong","vsBest":{"half":0.6,"mean":-4.5,"significant":true},"vsNormal":{"half":0.5,"mean":-2.23,"significant":true}}],"hand":3,"hiddenTiles":"uniform","intervalZ":1.96,"liveTiles":70,"logged":{"claim":"pung","type":"claim"},"normalSeed":1,"opponents":"normal","own":"3s 4s 5p 5p 7s 8s 2m 3m 4m Nw","pending":"5p","phase":"Claim","points":"this hand","roundWind":"South","seat":2,"seatAfterAction":"normal","seatWind":"West","seed":7,"source":"logs/matches/a.jsonl","version":1,"worldsAsked":100,"worldsDropped":2,"worldsPlayed":98})";
         EXPECT_EQ(line, golden);
         Tests::ExpectCanonical(StringView(line.c_str(), line.size()));
     }

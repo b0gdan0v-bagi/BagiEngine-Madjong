@@ -189,8 +189,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Str(Required(state, "seatWind")), "East");
         EXPECT_EQ(Str(Required(state, "roundWind")), "East");
         EXPECT_EQ(IntMember(state, "east"), kSeat0);
-        EXPECT_EQ(IntMember(state, "level"), LevelNumber(ComputerLevel::Normal)) << "the level of the match, Normal until a reset says otherwise";
-        EXPECT_EQ(LevelsOf(state), (Array<int, kSeatCount>{5, 5, 5, 5})) << "a level per seat";
+        EXPECT_EQ(IntMember(state, "level"), LevelNumber(kDefaultLevel)) << "the level of the match, the default until a reset says otherwise";
+        EXPECT_EQ(LevelsOf(state), (Array<int, kSeatCount>{3, 3, 3, 3})) << "a level per seat";
         EXPECT_EQ(IntMember(state, "handsPlayed"), 0);
         EXPECT_EQ(IntMember(state, "handsTotal"), kFullMatchHands);
         EXPECT_EQ(UIntMember(state, "version"), control->GetStateVersion());
@@ -651,8 +651,8 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(String(State().Text()), state) << text;
             EXPECT_EQ(game->GetSeats(), seats) << text;
             EXPECT_EQ(game->GetSettings().handsPerMatch, kFullMatchHands) << text;
-            EXPECT_EQ(game->GetLevels(), UniformLevels(ComputerLevel::Normal)) << text;
-            EXPECT_EQ(game->GetSession().Levels(), UniformLevels(ComputerLevel::Normal)) << text;
+            EXPECT_EQ(game->GetLevels(), UniformLevels(kDefaultLevel)) << text;
+            EXPECT_EQ(game->GetSession().Levels(), UniformLevels(kDefaultLevel)) << text;
         }
         // The limits of a seed are accepted.
         EXPECT_TRUE(ResetText(*control, "{\"seed\": 0}").has_value());

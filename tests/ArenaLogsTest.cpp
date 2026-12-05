@@ -203,10 +203,10 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(corpus.setups[0], (Pair<String, int>("CCCC", 1)));
         EXPECT_EQ(corpus.setups[1], (Pair<String, int>("PCCC", 3)));
 
-        // Levels: the three person matches are all Normal (5) at three computer seats each; the mixed table is 1, 3, 5, 8.
+        // Levels: the three person matches log the default (3) at three computer seats each; the mixed table is 1, 3, 5, 8.
         EXPECT_EQ(corpus.computerLevels[0], 1);
-        EXPECT_EQ(corpus.computerLevels[2], 1);
-        EXPECT_EQ(corpus.computerLevels[4], 10);
+        EXPECT_EQ(corpus.computerLevels[2], 10);
+        EXPECT_EQ(corpus.computerLevels[4], 1);
         EXPECT_EQ(corpus.computerLevels[7], 1);
         EXPECT_EQ(corpus.computerLevels[1] + corpus.computerLevels[3] + corpus.computerLevels[5] + corpus.computerLevels[6], 0);
 

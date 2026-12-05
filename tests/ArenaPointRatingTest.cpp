@@ -402,8 +402,8 @@ namespace BECore::Mahjong::Tests {
                 if (code == kClassicCode) {
                     return kClassicRatingUnit;
                 }
-                const double own = Margin(code, kFullMatchHands, {ComputerLevel::Easy}).mean;
-                const double classic = Margin(kClassicCode, kFullMatchHands, {ComputerLevel::Easy}).mean;
+                const double own = Margin(code, kFullMatchHands, {ComputerLevel{1}}).mean;
+                const double classic = Margin(kClassicCode, kFullMatchHands, {ComputerLevel{1}}).mean;
                 EXPECT_GT(own / classic, 0.0) << "code " << code;
                 return kClassicRatingUnit * own / classic;
             }
@@ -501,9 +501,9 @@ namespace BECore::Mahjong::Tests {
             PrintLine("\n| rules | level 1, margin a hand, 16 hands | U | U if read from 8 hands |");
             PrintLine("|-------|----------------------------------|---|------------------------|");
             for (int code = 0; code < kPresets; ++code) {
-                const double own = lab.Margin(code, kShortMatchHands, {ComputerLevel::Easy}).mean;
-                const double classic = lab.Margin(kClassicCode, kShortMatchHands, {ComputerLevel::Easy}).mean;
-                PrintLine("| {} | {:+.2f} | {:.2f} | {:.2f} |", kRulesByCode[code], lab.Margin(code, kFullMatchHands, {ComputerLevel::Easy}).mean, lab.Unit(code), kClassicRatingUnit * own / classic);
+                const double own = lab.Margin(code, kShortMatchHands, {ComputerLevel{1}}).mean;
+                const double classic = lab.Margin(kClassicCode, kShortMatchHands, {ComputerLevel{1}}).mean;
+                PrintLine("| {} | {:+.2f} | {:.2f} | {:.2f} |", kRulesByCode[code], lab.Margin(code, kFullMatchHands, {ComputerLevel{1}}).mean, lab.Unit(code), kClassicRatingUnit * own / classic);
             }
             std::fflush(stdout);
         }
@@ -866,7 +866,7 @@ namespace BECore::Mahjong::Tests {
         const RulePreset* preset = FindRulePreset(kClassicRulesName);
         ASSERT_NE(preset, nullptr);
         Samples samples;
-        const String error = PlaySamples(RoomSettings(*preset, kRoundsPerMatch), Against({ComputerLevel::Normal}, ComputerLevel::Normal), kNumberFirstSeed, 1, samples);
+        const String error = PlaySamples(RoomSettings(*preset, kRoundsPerMatch), Against({ComputerLevel{6}}, ComputerLevel{6}), kNumberFirstSeed, 1, samples);
         ASSERT_TRUE(error.empty()) << error;
         ASSERT_EQ(samples.size(), size_t{kSeatCount});
 

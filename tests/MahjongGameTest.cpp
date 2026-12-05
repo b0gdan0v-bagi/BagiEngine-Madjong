@@ -198,11 +198,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(game->GetSeats(), seats);
     }
 
-    TEST_F(MahjongGameTest, TheLevelIsNormalByDefaultAndKeptAcrossResetAndStartMatch) {
+    TEST_F(MahjongGameTest, TheLevelIsTheDefaultAndKeptAcrossResetAndStartMatch) {
         MahjongGame* game = MahjongGame::GetActive();
         ASSERT_NE(game, nullptr);
-        EXPECT_EQ(game->GetLevels()[0], ComputerLevel::Normal);
-        EXPECT_EQ(game->GetSession().Levels(), UniformLevels(ComputerLevel::Normal));
+        EXPECT_EQ(game->GetLevels()[0], kDefaultLevel);
+        EXPECT_EQ(game->GetSession().Levels(), UniformLevels(kDefaultLevel));
 
         for (const ComputerLevel level : kAllLevels) {
             game->SetLevel(level);
@@ -223,7 +223,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongGameTest, ALevelPerSeatReachesTheSessionAndSetLevelSetsAllFour) {
         MahjongGame* game = MahjongGame::GetActive();
         ASSERT_NE(game, nullptr);
-        EXPECT_EQ(game->GetLevels(), UniformLevels(ComputerLevel::Normal));
+        EXPECT_EQ(game->GetLevels(), UniformLevels(kDefaultLevel));
 
         const SeatLevels mixed{ComputerLevel{1}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{8}};
         game->SetLevels(mixed);
@@ -242,17 +242,17 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongGameTest, ARefusedStartLeavesTheLevelOfTheMatchInPlay) {
         MahjongGame* game = MahjongGame::GetActive();
         ASSERT_NE(game, nullptr);
-        game->SetLevel(ComputerLevel::Easy);
+        game->SetLevel(ComputerLevel{1});
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
 
         MahjongSettings settings;
         settings.handsPerMatch = kUnplayableHandsPerMatch;
         game->SetSettings(settings);
-        game->SetLevel(ComputerLevel::Normal);
+        game->SetLevel(ComputerLevel{6});
         ASSERT_FALSE(game->StartMatch(kSeed).has_value());
 
-        EXPECT_EQ(game->GetSession().Levels(), UniformLevels(ComputerLevel::Easy)) << "the match in play keeps the level it was started with";
-        EXPECT_EQ(game->GetLevels()[0], ComputerLevel::Normal) << "the setting is the next match's";
+        EXPECT_EQ(game->GetSession().Levels(), UniformLevels(ComputerLevel{1})) << "the match in play keeps the level it was started with";
+        EXPECT_EQ(game->GetLevels()[0], ComputerLevel{6}) << "the setting is the next match's";
     }
 
     TEST_F(MahjongGameTest, TheLanguageIsEnglishAfterTheStart) {

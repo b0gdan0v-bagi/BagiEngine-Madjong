@@ -54,6 +54,12 @@ namespace BECore::Mahjong {
         /// For tests: what the computer of `seat` decided of its plan this hand (`ComputerPlayer::PlanDecisionState`); `Unread` for a
         /// seat no computer has played yet and for a number that is no seat.
         [[nodiscard]] PlanDecision::State PlanDecisionOf(Seat seat) const noexcept;
+        /// For tests: the computers made from now on play by `profile` (a player that is no level of the scale, such as the weighted
+        /// profile level 8 plays outside the classic rules), not by the level of the options; null: by the level again. Computers
+        /// already made keep theirs.
+        void SetComputerProfile(const LevelProfile* profile) noexcept {
+            _computerProfile = profile;
+        }
 
     private:
         /// `nextHand` stands for the ready check.
@@ -71,6 +77,7 @@ namespace BECore::Mahjong {
 
         Match _match;
         ComputerLevel _level = kDefaultLevel;
+        const LevelProfile* _computerProfile = nullptr;
         bool _hintsAllowed = false;
         uint32_t _matchSeed = 0;
         uint64_t _version = 0;

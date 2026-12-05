@@ -148,17 +148,17 @@ namespace BECore::Mahjong::Tests {
                 for (const ComputerLevel level : kAllLevels) {
                     EXPECT_TRUE(ComputerRatingOf(level, code, hands).has_value()) << "code " << code << " hands " << hands << " level " << LevelNumber(level);
                 }
-                EXPECT_EQ(ComputerRatingOf(ComputerLevel::Normal, code, hands), kStartRating) << "code " << code << " hands " << hands;
+                EXPECT_EQ(ComputerRatingOf(kAnchorComputerLevel, code, hands), kStartRating) << "code " << code << " hands " << hands;
             }
         }
     }
 
     TEST(MahjongRatingTest, WhatWasNotMeasuredHasNoRating) {
         constexpr int kPresets = static_cast<int>(std::size(kRulesByCode));
-        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, -1, kShortMatchHands).has_value());
-        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, kPresets, kShortMatchHands).has_value());
-        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, 0, kShortMatchHands + kRoundsPerMatch).has_value());
-        EXPECT_FALSE(ComputerRatingOf(ComputerLevel::Normal, 0, 0).has_value());
+        EXPECT_FALSE(ComputerRatingOf(kAnchorComputerLevel, -1, kShortMatchHands).has_value());
+        EXPECT_FALSE(ComputerRatingOf(kAnchorComputerLevel, kPresets, kShortMatchHands).has_value());
+        EXPECT_FALSE(ComputerRatingOf(kAnchorComputerLevel, 0, kShortMatchHands + kRoundsPerMatch).has_value());
+        EXPECT_FALSE(ComputerRatingOf(kAnchorComputerLevel, 0, 0).has_value());
         EXPECT_FALSE(ComputerRatingOf(ComputerLevel{0}, 0, kShortMatchHands).has_value());
         EXPECT_FALSE(ComputerRatingOf(ComputerLevel{kMaxLevel + 1}, 0, kShortMatchHands).has_value());
     }

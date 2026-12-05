@@ -158,12 +158,12 @@ namespace BECore::Mahjong::Tests {
     }  // namespace
 
     TEST(ComputerMatchTest, WholeMatchesByFourComputerPlayersNeverMakeAnIllegalMoveAndKeepEveryInvariant) {
-        for (const ComputerLevel level : {ComputerLevel::Normal, ComputerLevel::Easy}) {
+        for (const ComputerLevel level : {ComputerLevel{6}, ComputerLevel{1}}) {
             MatchTotals totals;
             int steps = 0;
             int matches = 0;
             for (int index = 0; index < kMatchCount; ++index) {
-                if (level != ComputerLevel::Normal && std::find(std::begin(kLevelSubset), std::end(kLevelSubset), index) == std::end(kLevelSubset)) {
+                if (level != ComputerLevel{6} && std::find(std::begin(kLevelSubset), std::end(kLevelSubset), index) == std::end(kLevelSubset)) {
                     continue;
                 }
                 ++matches;
@@ -198,8 +198,8 @@ namespace BECore::Mahjong::Tests {
         for (const int index : kLevelSubset) {
             PlayedMatch normal;
             PlayedMatch easy;
-            ASSERT_NO_FATAL_FAILURE(PlayWithTheTable(index, ComputerLevel::Normal, normal));
-            ASSERT_NO_FATAL_FAILURE(PlayWithTheTable(index, ComputerLevel::Easy, easy));
+            ASSERT_NO_FATAL_FAILURE(PlayWithTheTable(index, ComputerLevel{6}, normal));
+            ASSERT_NO_FATAL_FAILURE(PlayWithTheTable(index, ComputerLevel{1}, easy));
             EXPECT_NE(easy.scores, normal.scores) << WhereOf(index);
         }
     }

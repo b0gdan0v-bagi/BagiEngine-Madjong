@@ -648,10 +648,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(DecisionsOf(game), kNoDecisions);
     }
 
-    TEST(MahjongSeatedGameComputerTest, ASeatThatTurnsComputerInTheMiddleOfAHandPlaysLevelSevenToItsEnd) {
+    TEST(MahjongSeatedGameComputerTest, ASeatThatTurnsComputerInTheMiddleOfAHandPlaysTheWeightedProfileToItsEnd) {
         MahjongSeatedGame persons = StartedGame(kDecidingSeed, kLevelSevenOptions);
         MahjongSeatedGame eight = StartedGame(kDecidingSeed, kLevelEightOptions);
-        MahjongSeatedGame seven = StartedGame(kDecidingSeed, kLevelSevenOptions);
+        MahjongSeatedGame seven = StartedGame(kDecidingSeed, kLevelEightOptions);
+        seven.SetComputerProfile(&kLevel7Profile);
         while (!EverySeatHasDiscarded(persons)) {
             ASSERT_TRUE(PhaseIs(persons, SessionPhase::Playing));
             const int seat = FirstSeatWithAction(persons);
@@ -675,7 +676,8 @@ namespace BECore::Mahjong::Tests {
 
         // As computers from the deal the two levels part in this hand, so what is equal above says something.
         MahjongSeatedGame fromTheDeal = StartedGame(kDecidingSeed, kLevelEightOptions);
-        MahjongSeatedGame fromTheDealBySeven = StartedGame(kDecidingSeed, kLevelSevenOptions);
+        MahjongSeatedGame fromTheDealBySeven = StartedGame(kDecidingSeed, kLevelEightOptions);
+        fromTheDealBySeven.SetComputerProfile(&kLevel7Profile);
         ASSERT_TRUE(PlayToHandOver(fromTheDeal));
         ASSERT_TRUE(PlayToHandOver(fromTheDealBySeven));
         EXPECT_NE(Everything(fromTheDeal), Everything(fromTheDealBySeven));

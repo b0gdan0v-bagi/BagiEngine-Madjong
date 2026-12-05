@@ -79,6 +79,9 @@ namespace BECore::Mahjong::Arena {
     /// What stands between the level and the path of a player of a profile file, `<level>@<path>.xml`.
     inline constexpr char kProfileFileMarker = '@';
 
+    /// How the spec of a player of the levels before the scale of even steps begins: `old1`..`old7` (`kOldProfiles`).
+    inline constexpr StringView kOldPlayerPrefix = "old";
+
     /// How the spec of a player of a trained network begins; the path of its file runs to the end of the spec.
     inline constexpr StringView kNetPlayerPrefix = "net:";
 

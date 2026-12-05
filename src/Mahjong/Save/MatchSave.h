@@ -78,7 +78,7 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int32_t hands = kFullMatchHands;
         /// `LevelText`; an older file holds `easy` or `normal` (`TryParseLevelName`), or a number above the scale
         /// (`TryParseStoredLevel`)
-        BE_REFLECT_FIELD String level = "5";
+        BE_REFLECT_FIELD String level = "3";
         /// `LevelsText`, read by `ParseLevelsText`. Empty means all four seats are at `level` (an older file); when set it wins and
         /// `level` is the lowest computer seat's.
         BE_REFLECT_FIELD String levels;

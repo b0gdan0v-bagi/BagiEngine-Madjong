@@ -30,7 +30,7 @@ namespace BECore::Mahjong::Tests {
             MatchLog log;
             session.SetLogSink(&log);
             const SeatSetup computers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
-            EXPECT_TRUE(session.StartMatch(MahjongSettings{}, kLogSeed, computers, ComputerLevel::Easy).has_value());
+            EXPECT_TRUE(session.StartMatch(MahjongSettings{}, kLogSeed, computers, ComputerLevel{1}).has_value());
             session.RunComputers();
             EXPECT_TRUE(session.NextHand().has_value());
             String text;
@@ -79,7 +79,7 @@ namespace BECore::Mahjong::Tests {
             static SetStateDefaults Defaults() {
                 SetStateDefaults defaults;
                 defaults.seats = {SeatKind::Computer, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
-                defaults.levels = UniformLevels(ComputerLevel::Easy);
+                defaults.levels = UniformLevels(ComputerLevel{1});
                 defaults.settings.limit = 300;
                 defaults.seed = kDefaultSeed;
                 return defaults;

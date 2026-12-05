@@ -28,7 +28,7 @@ namespace BECore::Mahjong::Tests {
         constexpr SeatSetup kPPCC{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer};
         constexpr SeatSetup kCCCP{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Person};
         constexpr SeatSetup kSetups[] = {kPCCC, kPPCC, kAllComputers, kCCCP};
-        constexpr ComputerLevel kLevels[] = {ComputerLevel::Normal, ComputerLevel::Easy};
+        constexpr ComputerLevel kLevels[] = {ComputerLevel{6}, ComputerLevel{1}};
 
         /// A match, its session and a log on it, and the chooser of the people at the table.
         struct Table {
@@ -207,7 +207,7 @@ namespace BECore::Mahjong::Tests {
             Table table;
 
             Busy() {
-                table.Start(9, kPCCC, ComputerLevel::Easy);
+                table.Start(9, kPCCC, ComputerLevel{1});
                 if (::testing::Test::HasFatalFailure()) {
                     return;
                 }
@@ -233,7 +233,7 @@ namespace BECore::Mahjong::Tests {
         /// The log of a whole match of four computers, with its `Hand` and `End` events.
         Vector<MatchLogEvent> WholeLog(uint32_t seed = 3) {
             Table table;
-            table.Start(seed, kAllComputers, ComputerLevel::Normal);
+            table.Start(seed, kAllComputers, ComputerLevel{6});
             if (::testing::Test::HasFatalFailure()) {
                 return {};
             }
@@ -274,11 +274,11 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSaveTest, TheSinkOfAResumedSessionGetsTheWholeLog) {
         for (const uint32_t seed : kSeeds) {
             for (const SeatSetup& seats : {kPCCC, kAllComputers}) {
-                const Vector<Checkpoint> points = RecordMatch(seed, seats, ComputerLevel::Normal);
+                const Vector<Checkpoint> points = RecordMatch(seed, seats, ComputerLevel{6});
                 for (const Checkpoint& point : points) {
-                    const String where = Label(point, seats, ComputerLevel::Normal);
+                    const String where = Label(point, seats, ComputerLevel{6});
                     Table resumed;
-                    ASSERT_TRUE(resumed.session.ResumeMatch(WithoutHandsAndEnd(point.full), seats, ComputerLevel::Normal).has_value()) << where;
+                    ASSERT_TRUE(resumed.session.ResumeMatch(WithoutHandsAndEnd(point.full), seats, ComputerLevel{6}).has_value()) << where;
                     // Exactly what the live session logged: the Hand and End events the log lacked come from the match.
                     EXPECT_TRUE(resumed.log.Events() == point.full) << where << ": " << resumed.log.Events().size() << " events, " << point.full.size() << " expected";
                     Match replayed;
@@ -294,7 +294,7 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSaveTest, AResumedTablePlaysOnToTheEndOfTheMatch) {
         for (const uint32_t seed : kSeeds) {
             for (const SeatSetup& seats : kSetups) {
-                const ComputerLevel level = seed % 2 == 0 ? ComputerLevel::Normal : ComputerLevel::Easy;
+                const ComputerLevel level = seed % 2 == 0 ? ComputerLevel{6} : ComputerLevel{1};
                 const Vector<Checkpoint> points = RecordMatch(seed, seats, level);
                 for (const Checkpoint& point : points) {
                     const String where = Label(point, seats, level);
@@ -318,11 +318,11 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongSaveTest, TheViewerAndTheCoverFollowTheSeatsOfTheResumedTable) {
         for (const uint32_t seed : kSeeds) {
             for (const SeatSetup& seats : kSetups) {
-                const Vector<Checkpoint> points = RecordMatch(seed, seats, ComputerLevel::Normal);
+                const Vector<Checkpoint> points = RecordMatch(seed, seats, ComputerLevel{6});
                 for (const Checkpoint& point : points) {
-                    const String where = Label(point, seats, ComputerLevel::Normal);
+                    const String where = Label(point, seats, ComputerLevel{6});
                     Table resumed;
-                    ASSERT_TRUE(resumed.session.ResumeMatch(WithoutHandsAndEnd(point.full), seats, ComputerLevel::Normal).has_value()) << where;
+                    ASSERT_TRUE(resumed.session.ResumeMatch(WithoutHandsAndEnd(point.full), seats, ComputerLevel{6}).has_value()) << where;
                     const int persons = resumed.session.PersonCount();
                     if (persons == 1) {
                         Seat only = kNoSeat;
@@ -354,10 +354,10 @@ namespace BECore::Mahjong::Tests {
         const Vector<MatchLogEvent> cut(log.begin(), log.begin() + static_cast<ptrdiff_t>(IndexOf(log, MatchLogKind::Settlement)));
         const uint64_t before = busy.table.session.Version();
         const size_t logged = busy.table.log.Events().size();
-        ASSERT_TRUE(busy.table.session.ResumeMatch(WithoutHandsAndEnd(cut), kAllComputers, ComputerLevel::Normal).has_value());
+        ASSERT_TRUE(busy.table.session.ResumeMatch(WithoutHandsAndEnd(cut), kAllComputers, ComputerLevel{6}).has_value());
         EXPECT_GT(busy.table.session.Version(), before);
         EXPECT_EQ(busy.table.session.Seats(), kAllComputers);
-        EXPECT_EQ(busy.table.session.Levels(), UniformLevels(ComputerLevel::Normal));
+        EXPECT_EQ(busy.table.session.Levels(), UniformLevels(ComputerLevel{6}));
         EXPECT_EQ(busy.table.session.Viewer(), kNoSeat);
         EXPECT_EQ(busy.table.session.GetPhase(), SessionPhase::HandOver);
         ASSERT_GT(busy.table.log.Events().size(), logged) << "the resumed log reached the sink, from its Start";
@@ -443,7 +443,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(HasFatalFailure()) << refused.name;
             const String before = busy.State();
             const size_t logged = busy.table.log.Events().size();
-            const ReplayStatus status = busy.table.session.ResumeMatch(refused.events, kAllComputers, ComputerLevel::Normal);
+            const ReplayStatus status = busy.table.session.ResumeMatch(refused.events, kAllComputers, ComputerLevel{6});
             ASSERT_FALSE(status.has_value()) << refused.name;
             EXPECT_EQ(status.error().index, refused.index) << refused.name;
             EXPECT_EQ(Name(status.error().problem), Name(refused.problem)) << refused.name;
@@ -558,7 +558,7 @@ namespace BECore::Mahjong::Tests {
             ComputerLevel level;
             int steps;
         };
-        for (const Played& played : {Played{3, kAllComputers, ComputerLevel::Normal, kAllSteps}, Played{11, kPCCC, ComputerLevel::Easy, kAllSteps}, Played{5, kPPCC, ComputerLevel::Normal, 400}}) {
+        for (const Played& played : {Played{3, kAllComputers, ComputerLevel{6}, kAllSteps}, Played{11, kPCCC, ComputerLevel{1}, kAllSteps}, Played{5, kPPCC, ComputerLevel{6}, 400}}) {
             const String where = Format("seed {} {}", played.seed, Plain(SeatsToLetters(played.seats)));
             const Recorded recorded(played.seed, played.seats, played.level, played.steps);
             const Vector<MatchLogEvent>& all = recorded.log.Events();
@@ -589,7 +589,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongSaveTest, TheTextOfAMatchWithMixedLevelsReadsBackWithThemAndResumes) {
         // A person's seat keeps its level too (it plays again when the seat becomes a computer)
-        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel::Easy, ComputerLevel{8}};
+        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{1}, ComputerLevel{8}};
         for (const SeatSetup& seats : {kAllComputers, kPCCC, kAllPeople}) {
             const String where = Plain(SeatsToLetters(seats));
             const Recorded recorded(5, seats, mixed, 120);
@@ -615,7 +615,7 @@ namespace BECore::Mahjong::Tests {
             MatchRecorder recorder;
             recorder.SetNext(&log);
             session.SetLogSink(&recorder);
-            ASSERT_TRUE(session.StartMatch(ShortMatch(), 17, kPCCC, UniformLevels(ComputerLevel::Normal), state).has_value()) << where;
+            ASSERT_TRUE(session.StartMatch(ShortMatch(), 17, kPCCC, UniformLevels(ComputerLevel{6}), state).has_value()) << where;
             MahjongRng rng(17);
             for (int step = 0; step < steps && session.GetPhase() != SessionPhase::MatchOver; ++step) {
                 if (session.GetPhase() == SessionPhase::HandOver) {
@@ -672,7 +672,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSaveTest, AMatchSavedWithARetiredLevelResumesWithLevelEight) {
-        const Recorded recorded(3, kPCCC, SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel::Easy, ComputerLevel{8}}, 120);
+        const Recorded recorded(3, kPCCC, SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{1}, ComputerLevel{8}}, 120);
         // The text of a save of a build that offered more levels
         String old = Plain(MatchSaveText(recorded.log.Events()));
         const String written = "\"levels\":[8,8,1,8]";
@@ -713,7 +713,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSaveTest, TheSavedTextIsCanonicalAndItsSettlementsHaveNoBreakdowns) {
-        const Recorded recorded(7, kAllComputers, ComputerLevel::Normal, kAllSteps);
+        const Recorded recorded(7, kAllComputers, ComputerLevel{6}, kAllSteps);
         const String text = Plain(MatchSaveText(recorded.log.Events()));
         ExpectCanonical(StringView(text.c_str(), text.size()));
 
@@ -734,7 +734,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongSaveTest, ATextThatIsNoSavedMatchIsRefusedWithItsLine) {
-        const Recorded recorded(3, kAllComputers, ComputerLevel::Normal, 60);
+        const Recorded recorded(3, kAllComputers, ComputerLevel{6}, 60);
         const String text = Plain(MatchSaveText(recorded.log.Events()));
         const size_t firstBreak = text.find('\n');
         ASSERT_NE(firstBreak, String::npos);
@@ -799,7 +799,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(recorder.Finished());
         EXPECT_FALSE(recorder.IsRecording());
 
-        const Recorded first(3, kAllComputers, ComputerLevel::Normal, kAllSteps);
+        const Recorded first(3, kAllComputers, ComputerLevel{6}, kAllSteps);
         const Vector<MatchLogEvent>& all = first.log.Events();
         ASSERT_GT(all.size(), 2u);
         for (const MatchLogEvent& event : all) {
@@ -876,7 +876,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(read->levels, UniformLevels(level)) << ToStd(LevelText(level));
         }
         // A copy written before the scale of numbers holds the name of a level
-        for (const auto& [name, level] : {Pair<const char*, ComputerLevel>{"easy", ComputerLevel::Easy}, Pair<const char*, ComputerLevel>{"normal", ComputerLevel::Normal}}) {
+        for (const auto& [name, level] : {Pair<const char*, ComputerLevel>{"easy", ComputerLevel{1}}, Pair<const char*, ComputerLevel>{"normal", ComputerLevel{7}}}) {
             MahjongPrefsSave prefs;
             prefs.level = name;
             const auto read = ReadPrefs(prefs);
@@ -884,7 +884,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(read->levels, UniformLevels(level)) << name;
         }
         const MahjongPrefsSave defaults;
-        EXPECT_EQ(defaults.level, "5");
+        EXPECT_EQ(defaults.level, "3");
         EXPECT_TRUE(ReadPrefs(defaults).has_value());
         EXPECT_TRUE(defaults == MakePrefs("en", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel));
         EXPECT_FALSE(defaults == MakePrefs("ru", true, kDefaultSeatSetup, kFullMatchHands, kDefaultLevel));
@@ -1024,7 +1024,7 @@ namespace BECore::Mahjong::Tests {
         for (const int steps : {0, 33, 170, kAllSteps}) {
             for (const SeatSetup& seats : {kPCCC, kPPCC}) {
                 const String where = Format("{} steps {}", steps, Plain(SeatsToLetters(seats)));
-                const Recorded recorded(13, seats, ComputerLevel::Easy, steps);
+                const Recorded recorded(13, seats, ComputerLevel{1}, steps);
                 const String text = MatchSaveText(recorded.recorder.Events());
                 const auto parsed = ParseMatchSaveText(StringView(text.c_str(), text.size()));
                 ASSERT_TRUE(parsed.has_value()) << where;

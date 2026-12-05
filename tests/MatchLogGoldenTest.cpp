@@ -156,11 +156,11 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MatchLogGoldenTest, TheLevelsOfEveryVersionAreRead) {
-        EXPECT_EQ(EventsOf(FixtureText("match_v1.jsonl")).front().levels, UniformLevels(ComputerLevel::Normal)) << "no level: Normal";
-        EXPECT_EQ(EventsOf(FixtureText("match_v2.jsonl")).front().levels, UniformLevels(ComputerLevel::Normal)) << "the name normal";
+        EXPECT_EQ(EventsOf(FixtureText("match_v1.jsonl")).front().levels, UniformLevels(ComputerLevel{7})) << "no level: the old Normal, converted";
+        EXPECT_EQ(EventsOf(FixtureText("match_v2.jsonl")).front().levels, UniformLevels(ComputerLevel{7})) << "the name normal, converted";
         EXPECT_EQ(EventsOf(FixtureText("match_v3.jsonl")).front().levels, UniformLevels(ComputerLevel{4})) << "one number";
-        EXPECT_EQ(EventsOf(FixtureText("match_v4.jsonl")).front().levels, UniformLevels(ComputerLevel::Normal)) << "four numbers";
-        const SeatLevels mixed{ComputerLevel::Normal, ComputerLevel::Easy, ComputerLevel::Easy, ComputerLevel::Easy};
+        EXPECT_EQ(EventsOf(FixtureText("match_v4.jsonl")).front().levels, UniformLevels(ComputerLevel{5})) << "four numbers";
+        const SeatLevels mixed{ComputerLevel{5}, ComputerLevel{1}, ComputerLevel{1}, ComputerLevel{1}};
         EXPECT_EQ(EventsOf(FixtureText("match_v5.jsonl")).front().levels, mixed);
     }
 

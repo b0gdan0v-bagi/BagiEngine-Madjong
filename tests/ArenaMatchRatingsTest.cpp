@@ -166,7 +166,7 @@ namespace BECore::Mahjong::Tests {
         const RulePreset* preset = FindRulePreset(kClassicRulesName);
         ASSERT_NE(preset, nullptr);
         SeatScores scores{};
-        const String error = PlayRatedMatch(RoomSettings(*preset, kShortMatchHands), kFirstSeed, {ComputerLevel::Easy, kAnchorComputerLevel, kAnchorComputerLevel, kAnchorComputerLevel}, scores);
+        const String error = PlayRatedMatch(RoomSettings(*preset, kShortMatchHands), kFirstSeed, {ComputerLevel{1}, kAnchorComputerLevel, kAnchorComputerLevel, kAnchorComputerLevel}, scores);
         ASSERT_TRUE(error.empty()) << error;
 
         double won = 0.0;

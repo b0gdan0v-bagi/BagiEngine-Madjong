@@ -441,16 +441,16 @@ namespace BECore::Mahjong::Arena {
                       "\n"
                       "interval: the four rotations of a seed share one wall, so the seed is the sample; a number is the mean over the seeds and\n"
                       "+- is 1.96 standard errors (normal approximation, fine from about 100 seeds). Read the paired rows for a difference.\n",
-                      FormatArg("levels", Format("1..{}, easy = 1, normal = {}", kMaxLevel, LevelNumber(ComputerLevel::Normal)).c_str()), FormatArg("focus", kFocusOption),
-                      FormatArg("flagForm", Tools::kFlagFormNote), FormatArg("others", kOthersOption), FormatArg("rules", kRulesOption), FormatArg("compareRules", kCompareRulesOption),
-                      FormatArg("matrix", kMatrixOption), FormatArg("presets", ShippedRulePresetNames().c_str()), FormatArg("extension", Tools::kRulesFileExtension),
-                      FormatArg("rulesDefault", kClassicRulesName), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption), FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs),
-                      FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption), FormatArg("check", kCheckOption),
-                      FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption), FormatArg("json", kJsonOption),
-                      FormatArg("trace", kTraceOption), FormatArg("planStudy", kPlanStudyOption), FormatArg("planFailures", kPlanFailuresOption), FormatArg("classesAt", kClassesAtOption),
-                      FormatArg("maxClassesAt", kPlanFromDiscardMax), FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec), FormatArg("othersDefault", kDefaultOthersSpec),
-                      FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds), FormatArg("ok", kExitOk),
-                      FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
+                      FormatArg("levels", Format("1..{} (the scale of even steps), normal (Normal, no level of it), easy and old1..old{} (the levels before it)", kMaxLevel, kOldProfileCount).c_str()),
+                      FormatArg("focus", kFocusOption), FormatArg("flagForm", Tools::kFlagFormNote), FormatArg("others", kOthersOption), FormatArg("rules", kRulesOption),
+                      FormatArg("compareRules", kCompareRulesOption), FormatArg("matrix", kMatrixOption), FormatArg("presets", ShippedRulePresetNames().c_str()),
+                      FormatArg("extension", Tools::kRulesFileExtension), FormatArg("rulesDefault", kClassicRulesName), FormatArg("first", kFirstOption), FormatArg("seeds", kSeedsOption),
+                      FormatArg("jobs", kJobsOption), FormatArg("maxJobs", kMaxJobs), FormatArg("jobsDefault", kDefaultJobs), FormatArg("time", kTimeOption), FormatArg("logs", kLogsOption),
+                      FormatArg("check", kCheckOption), FormatArg("differences", kDifferencesOption), FormatArg("differencesDefault", kDefaultDifferences), FormatArg("tableStats", kTableStatsOption),
+                      FormatArg("json", kJsonOption), FormatArg("trace", kTraceOption), FormatArg("planStudy", kPlanStudyOption), FormatArg("planFailures", kPlanFailuresOption),
+                      FormatArg("classesAt", kClassesAtOption), FormatArg("maxClassesAt", kPlanFromDiscardMax), FormatArg("help", kHelpOption), FormatArg("focusDefault", kDefaultFocusSpec),
+                      FormatArg("othersDefault", kDefaultOthersSpec), FormatArg("firstDefault", kDefaultFirstSeed), FormatArg("seedsDefault", kDefaultSeedCount), FormatArg("maxSeeds", kMaxSeeds),
+                      FormatArg("ok", kExitOk), FormatArg("refused", kExitRefusedAction), FormatArg("bad", kExitBadArguments));
     }
 
     std::expected<ArenaArgs, String> ParseArenaArgs(Span<const StringView> args) {

@@ -235,7 +235,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(ReopenPanel());
         ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
         EXPECT_EQ(Var("onlineHands"), "16");
-        EXPECT_EQ(Var("onlineLevel"), "5");
+        EXPECT_EQ(Var("onlineLevel"), "3");
         Act("MahjongOnlineHands", "8");
         Act("MahjongOnlineLevel", "7");
         Act("MahjongOnlineHands", "12");  // not offered

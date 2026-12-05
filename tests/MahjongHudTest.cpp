@@ -2277,12 +2277,12 @@ namespace BECore::Mahjong::Tests {
         EmitAction("MahjongReview");
         Draw();
         ASSERT_TRUE(_game->IsReviewOpen());
-        const int hands = _game->GetMatch().HandsPlayed();
+        const size_t settled = _game->GetMatch().History().size();
         EmitAction("MahjongNextHand");
         Draw();
         EXPECT_FALSE(_game->IsReviewOpen());
         EXPECT_FALSE(Require(Canvas("Review")).TakesInput());
-        EXPECT_EQ(_game->GetMatch().HandsPlayed(), hands + 1) << "the hand was settled and the next one dealt";
+        EXPECT_EQ(_game->GetMatch().History().size(), settled + 1) << "the hand was settled and the next one dealt";
         EXPECT_FALSE(Require(Canvas("HandOverAction")).TakesInput());
     }
 

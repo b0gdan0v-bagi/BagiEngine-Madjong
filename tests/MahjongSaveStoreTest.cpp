@@ -26,7 +26,7 @@ namespace BECore::Mahjong::Tests {
             session.SetLogSink(&recorder);
             MahjongSettings settings;
             settings.handsPerMatch = kShortMatchHands;
-            EXPECT_TRUE(session.StartMatch(settings, kSeed, kAllComputers, ComputerLevel::Easy).has_value());
+            EXPECT_TRUE(session.StartMatch(settings, kSeed, kAllComputers, ComputerLevel{1}).has_value());
             session.RunComputers();
             EXPECT_TRUE(session.NextHand().has_value());
             for (int step = 0; step < 5; ++step) {
@@ -36,7 +36,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         MahjongPrefsSave SomePrefs() {
-            return MakePrefs("ru", false, SeatSetup{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer}, kShortMatchHands, ComputerLevel::Easy);
+            return MakePrefs("ru", false, SeatSetup{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer}, kShortMatchHands, ComputerLevel{1});
         }
 
         RoomSession SomeSession() {
@@ -130,7 +130,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ((*loaded)[index].kind, events[index].kind) << index;
         }
         EXPECT_EQ(loaded->front().seed, kSeed);
-        EXPECT_EQ(loaded->front().levels, UniformLevels(ComputerLevel::Easy));
+        EXPECT_EQ(loaded->front().levels, UniformLevels(ComputerLevel{1}));
 
         store->ClearMatch();
         EXPECT_FALSE(BECore::Tests::PathExists(folder / "match.save"));

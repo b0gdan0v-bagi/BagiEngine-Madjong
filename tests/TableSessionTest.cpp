@@ -252,7 +252,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableSessionTest, AStartFromAPositionTheMatchRefusesChangesNothing) {
         Table table;
-        ASSERT_NO_FATAL_FAILURE(table.StartAt(ComputerLevel::Easy));
+        ASSERT_NO_FATAL_FAILURE(table.StartAt(ComputerLevel{1}));
         const String before = State(table);
         const uint64_t starts = table.session.StartCount();
         MatchLog log;
@@ -268,9 +268,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(log.Events().empty());
     }
 
-    TEST(TableSessionTest, TheLevelIsNormalByDefaultAndAStartKeepsTheOneItGets) {
+    TEST(TableSessionTest, TheLevelIsTheDefaultAndAStartKeepsTheOneItGets) {
         Table table;
-        EXPECT_EQ(table.session.Levels(), UniformLevels(ComputerLevel::Normal)) << "before the first start";
+        EXPECT_EQ(table.session.Levels(), UniformLevels(kDefaultLevel)) << "before the first start";
         ASSERT_NO_FATAL_FAILURE(table.Start(kDefaultSeatSetup));
         EXPECT_EQ(table.session.Levels(), UniformLevels(kDefaultLevel)) << "a start with no level";
         for (const ComputerLevel level : kAllLevels) {
@@ -283,14 +283,14 @@ namespace BECore::Mahjong::Tests {
 
     TEST(TableSessionTest, ARefusedStartKeepsTheOldLevelAndTheMatch) {
         Table table;
-        ASSERT_NO_FATAL_FAILURE(table.StartAt(ComputerLevel::Easy));
+        ASSERT_NO_FATAL_FAILURE(table.StartAt(ComputerLevel{1}));
         const String before = State(table);
         MahjongSettings bad;
         bad.handsPerMatch = kUnplayableHandsPerMatch;
-        const MatchStatus refused = table.session.StartMatch(bad, kSeed + 1, kAllComputers, ComputerLevel::Normal);
+        const MatchStatus refused = table.session.StartMatch(bad, kSeed + 1, kAllComputers, ComputerLevel{6});
         ASSERT_FALSE(refused.has_value());
         EXPECT_EQ(refused.error(), MatchError::BadSettings);
-        EXPECT_EQ(table.session.Levels(), UniformLevels(ComputerLevel::Easy));
+        EXPECT_EQ(table.session.Levels(), UniformLevels(ComputerLevel{1}));
         EXPECT_EQ(State(table), before);
     }
 
@@ -323,7 +323,7 @@ namespace BECore::Mahjong::Tests {
         const String before = State(table);
         MahjongSettings bad;
         bad.handsPerMatch = kUnplayableHandsPerMatch;
-        const MatchStatus refused = table.session.StartMatch(bad, kSeed + 1, kDefaultSeatSetup, UniformLevels(ComputerLevel::Easy));
+        const MatchStatus refused = table.session.StartMatch(bad, kSeed + 1, kDefaultSeatSetup, UniformLevels(ComputerLevel{1}));
         ASSERT_FALSE(refused.has_value());
         EXPECT_EQ(refused.error(), MatchError::BadSettings);
         EXPECT_EQ(table.session.Levels(), (SeatLevels{ComputerLevel{2}, ComputerLevel{4}, ComputerLevel{6}, ComputerLevel{8}}));
@@ -333,7 +333,7 @@ namespace BECore::Mahjong::Tests {
     TEST(TableSessionTest, ASeatPlaysAtItsOwnLevelWhateverTheOthersPlay) {
         // A table whose seat 0 is Easy and the rest Normal plays like the session of that table: step by step, the session's actions
         // are those of a `ComputerTable` made with the same seed and levels.
-        const SeatLevels levels{ComputerLevel::Easy, ComputerLevel::Normal, ComputerLevel::Normal, ComputerLevel::Normal};
+        const SeatLevels levels{ComputerLevel{1}, ComputerLevel{6}, ComputerLevel{6}, ComputerLevel{6}};
         Table table;
         ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed, kAllComputers, levels).has_value());
         Match reference;
@@ -359,7 +359,7 @@ namespace BECore::Mahjong::Tests {
         {
             Table recorded;
             recorded.session.SetLogSink(&log);
-            ASSERT_TRUE(recorded.session.StartMatch(ShortMatch(), kSeed, kAllComputers, ComputerLevel::Normal).has_value());
+            ASSERT_TRUE(recorded.session.StartMatch(ShortMatch(), kSeed, kAllComputers, ComputerLevel{6}).has_value());
             constexpr int kRecordedSteps = 20;  // far fewer than a hand takes
             for (int actions = 0; actions < kRecordedSteps; ++actions) {
                 ASSERT_TRUE(recorded.session.StepComputer().has_value());
@@ -367,13 +367,13 @@ namespace BECore::Mahjong::Tests {
         }
         const SeatLevels levels{ComputerLevel{8}, ComputerLevel{2}, ComputerLevel{5}, ComputerLevel{1}};
         Table table;
-        ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed + 5, kAllComputers, ComputerLevel::Easy).has_value());
+        ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSeed + 5, kAllComputers, ComputerLevel{1}).has_value());
         const String before = State(table);
         Vector<MatchLogEvent> broken = log.Events();
         broken[0].settings.handsPerMatch = kUnplayableHandsPerMatch;
         const ReplayStatus refused = table.session.ResumeMatch(broken, kAllComputers, levels);
         ASSERT_FALSE(refused.has_value());
-        EXPECT_EQ(table.session.Levels(), UniformLevels(ComputerLevel::Easy));
+        EXPECT_EQ(table.session.Levels(), UniformLevels(ComputerLevel{1}));
         EXPECT_EQ(State(table), before);
 
         ASSERT_TRUE(table.session.ResumeMatch(log.Events(), kDefaultSeatSetup, levels).has_value());
@@ -387,46 +387,46 @@ namespace BECore::Mahjong::Tests {
         {
             Table recorded;
             recorded.session.SetLogSink(&log);
-            ASSERT_TRUE(recorded.session.StartMatch(ShortMatch(), kSeed, kAllComputers, ComputerLevel::Normal).has_value());
+            ASSERT_TRUE(recorded.session.StartMatch(ShortMatch(), kSeed, kAllComputers, ComputerLevel{6}).has_value());
         }
         Table table;
-        ASSERT_NO_FATAL_FAILURE(table.StartAt(ComputerLevel::Easy));
+        ASSERT_NO_FATAL_FAILURE(table.StartAt(ComputerLevel{1}));
         const uint64_t starts = table.session.StartCount();
 
         Vector<MatchLogEvent> broken = log.Events();
         broken[0].settings.handsPerMatch = kUnplayableHandsPerMatch;
-        ASSERT_FALSE(table.session.ResumeMatch(broken, kAllComputers, ComputerLevel::Easy).has_value());
+        ASSERT_FALSE(table.session.ResumeMatch(broken, kAllComputers, ComputerLevel{1}).has_value());
         EXPECT_EQ(table.session.StartCount(), starts);
 
         // The same hands played and the same history, yet another table: a front end keyed on StartCount() must see it.
         const int handsPlayed = table.match.HandsPlayed();
         const size_t history = table.match.History().size();
-        ASSERT_TRUE(table.session.ResumeMatch(log.Events(), kAllComputers, ComputerLevel::Easy).has_value());
+        ASSERT_TRUE(table.session.ResumeMatch(log.Events(), kAllComputers, ComputerLevel{1}).has_value());
         EXPECT_EQ(table.match.HandsPlayed(), handsPlayed);
         EXPECT_EQ(table.match.History().size(), history);
         EXPECT_EQ(table.session.StartCount(), starts + 1);
     }
 
-    TEST(TableSessionTest, TheExplicitNormalLevelPlaysLikeTheDefaultActionByAction) {
+    TEST(TableSessionTest, TheExplicitDefaultLevelPlaysLikeTheDefaultActionByAction) {
         Table byDefault;
-        Table explicitNormal;
+        Table explicitDefault;
         ASSERT_NO_FATAL_FAILURE(byDefault.Start(kAllComputers, kSeed, ShortMatch()));
-        ASSERT_NO_FATAL_FAILURE(explicitNormal.StartAt(ComputerLevel::Normal));
+        ASSERT_NO_FATAL_FAILURE(explicitDefault.StartAt(kDefaultLevel));
         for (int actions = 0; byDefault.session.GetPhase() != SessionPhase::MatchOver; ++actions) {
             ASSERT_LT(actions, kActionLimitPerMatch);
-            ASSERT_EQ(State(byDefault), State(explicitNormal)) << "action " << actions;
+            ASSERT_EQ(State(byDefault), State(explicitDefault)) << "action " << actions;
             if (byDefault.session.GetPhase() == SessionPhase::HandOver) {
                 ASSERT_TRUE(byDefault.session.NextHand().has_value());
-                ASSERT_TRUE(explicitNormal.session.NextHand().has_value());
+                ASSERT_TRUE(explicitDefault.session.NextHand().has_value());
             } else {
                 const StepResult a = byDefault.session.StepComputer();
-                const StepResult b = explicitNormal.session.StepComputer();
+                const StepResult b = explicitDefault.session.StepComputer();
                 ASSERT_TRUE(a.has_value());
                 ASSERT_TRUE(b.has_value());
                 ASSERT_EQ(*a, *b) << "action " << actions;
             }
         }
-        EXPECT_EQ(State(byDefault), State(explicitNormal));
+        EXPECT_EQ(State(byDefault), State(explicitDefault));
     }
 
     TEST(TableSessionTest, EveryLevelPlaysAWholeMatchLegallyAndTheLogSaysTheLevelAndReplays) {
@@ -1165,7 +1165,7 @@ namespace BECore::Mahjong::Tests {
                 match.ShowRemote(source.match.GetSettings(), MatchPhase::InHand, source.match.HandsPlayed(), source.match.East(), source.match.Scores(),
                                  HandModel::ForDisplay(source.match.Hand().Capture()));
                 names = {String("Ann"), String("Bob"), String("Cy"), String("Di")};
-                session.ShowRemote(seats, UniformLevels(ComputerLevel::Easy), names, viewer, actor, newTable);
+                session.ShowRemote(seats, UniformLevels(ComputerLevel{1}), names, viewer, actor, newTable);
             }
         };
 
@@ -1184,7 +1184,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(remote.session.StartCount(), 1U);
         EXPECT_EQ(remote.session.Viewer(), kSeat2);
         EXPECT_EQ(remote.session.Seats(), kAllPeople);
-        EXPECT_EQ(remote.session.LevelOf(kSeat1), ComputerLevel::Easy);
+        EXPECT_EQ(remote.session.LevelOf(kSeat1), ComputerLevel{1});
         EXPECT_EQ(remote.session.NameOf(kSeat1), "Bob");
         EXPECT_TRUE(remote.session.NameOf(kNoSeat).empty());
         EXPECT_EQ(remote.session.GetPhase(), SessionPhase::Playing);

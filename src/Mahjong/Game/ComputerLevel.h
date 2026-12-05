@@ -6,27 +6,21 @@
 
 namespace BECore::Mahjong {
 
-    /// How well a computer seat plays: a whole number from `kMinLevel` (the weakest) to `kMaxLevel` (the strongest). The players are
-    /// `Easy` (1, `kEasyProfile`), `Normal` (5, the default), the chooser of the one-suit plan by the hand (6, `kLevel6Profile`), that
-    /// chooser with the self-play weights (7, `kLevel7Profile`) and the strongest one (8, `kLevel8Profile`): the shipped network under
-    /// the classic rules, and under every other rules level 7 deciding once per hand whether to play its plan, except where the
-    /// one-suit line lifts a hand to the minimum. 2..4 lie between Easy and Normal (`docs/bot-search.md`, "Levels"). A number outside
-    /// the scale is a defect; `LevelOf` is the checked way in.
-    inline constexpr uint8_t kEasyLevelNumber = 1;
-    inline constexpr uint8_t kNormalLevelNumber = 5;
+    /// The number of the level a person or a room starts a table with (`kDefaultLevel`).
+    inline constexpr uint8_t kDefaultLevelNumber = 3;
 
+    /// How well a computer seat plays: a whole number from `kMinLevel` (the weakest) to `kMaxLevel` (the strongest). The scale is
+    /// in even steps: each level plays 8 points a hand worse than the next one against three level-8 seats (`docs/bot-levels.md`, the
+    /// rule and the profiles `kScale1Profile`..`kScale7Profile`; 8 is `kLevel8Profile`, the shipped network under the classic rules).
+    /// **Normal (`kNormalProfile`) is no level of it**: the hints, the coach, the analyzer and the tutorial play it, and so does a
+    /// computer made with no level (`ComputerPlayer(seed)`). The levels before the scale (`kOldProfiles`) are players of the arena
+    /// only. A number outside the scale is a defect; `LevelOf` is the checked way in.
     struct ComputerLevel {
-        /// `kMinLevel`..`kMaxLevel`; a level made with no number is Normal
-        uint8_t number = kNormalLevelNumber;
-
-        static const ComputerLevel Easy;
-        static const ComputerLevel Normal;
+        /// `kMinLevel`..`kMaxLevel`; a level made with no number is the default level
+        uint8_t number = kDefaultLevelNumber;
 
         constexpr bool operator==(const ComputerLevel&) const = default;
     };
-
-    inline constexpr ComputerLevel ComputerLevel::Easy{kEasyLevelNumber};
-    inline constexpr ComputerLevel ComputerLevel::Normal{kNormalLevelNumber};
 
     inline constexpr int kMinLevel = 1;
     inline constexpr int kMaxLevel = 8;
@@ -34,8 +28,9 @@ namespace BECore::Mahjong {
     /// The number of levels.
     inline constexpr int kLevelCount = kMaxLevel - kMinLevel + 1;
 
-    /// The level of a table nobody chose a level for.
-    inline constexpr ComputerLevel kDefaultLevel = ComputerLevel::Normal;
+    /// The level a person or a room starts a table with (a fresh `Setup`, a room with no choice, a table nobody chose a level for).
+    /// A computer that has to play as before is pinned to `kNormalProfile` instead.
+    inline constexpr ComputerLevel kDefaultLevel{kDefaultLevelNumber};
 
     /// The number of a level, `kMinLevel`..`kMaxLevel`.
     [[nodiscard]] constexpr int LevelNumber(ComputerLevel level) noexcept {
@@ -75,22 +70,35 @@ namespace BECore::Mahjong {
         return std::nullopt;
     }
 
-    /// The level of the old name `easy` (1) or `normal` (5), lowercase. Read where such names were written (the saved `Setup` choices,
-    /// a version 2 match log) and accepted by the arena; never written.
+    /// The largest level number that data written before the scale of even steps may hold (a save, the `Setup` choices, the
+    /// statistics, a match log, the options a room keeps): the numbers of the levels of before, 1..8, and the retired 9 and 10.
+    inline constexpr int kRetiredMaxLevel = 10;
+
+    /// The level of the scale that plays as the old level of that number did, by its measured strength (`docs/bot-levels.md`, "The old
+    /// number and the new one"): the table of every reader of a number written before the scale; 9 and 10 (retired) are 8. **Read
+    /// once**: what is written back is the new number.
+    inline constexpr uint8_t kLevelOfOldNumber[kRetiredMaxLevel] = {1, 2, 4, 5, 7, 7, 7, 8, 8, 8};
+
+    /// The level that an old number (`kMinLevel`..`kRetiredMaxLevel`) is converted to; nothing outside.
+    [[nodiscard]] constexpr Optional<ComputerLevel> LevelFromOldNumber(int64_t number) noexcept {
+        if (number < kMinLevel || number > kRetiredMaxLevel) {
+            return std::nullopt;
+        }
+        return ComputerLevel{kLevelOfOldNumber[number - kMinLevel]};
+    }
+
+    /// The level of the old name `easy` (old 1) or `normal` (old 5), lowercase, converted as `LevelFromOldNumber` does. Read where
+    /// such names were written (the saved `Setup` choices, a version 2 match log) and accepted by the arena as the old players; never
+    /// written.
     [[nodiscard]] constexpr Optional<ComputerLevel> TryParseLevelName(StringView text) noexcept {
         if (text == "easy") {
-            return ComputerLevel::Easy;
+            return LevelFromOldNumber(1);
         }
         if (text == "normal") {
-            return ComputerLevel::Normal;
+            return LevelFromOldNumber(5);
         }
         return std::nullopt;
     }
-
-    /// The largest level number that data written before may hold (a save, the `Setup` choices, the statistics, a match log, the
-    /// options a room keeps). Its readers go through `StoredLevelOf` or `TryParseStoredLevel`, so that no player loses it; new input
-    /// never does.
-    inline constexpr int kRetiredMaxLevel = 10;
 
     /// The texts of the stored numbers above `kMaxLevel`.
     inline constexpr StringView kRetiredLevelTexts[] = {"9", "10"};
@@ -199,7 +207,7 @@ namespace BECore::Mahjong {
     /// The tiles left in the wall at which the wall slope of a claim (`wClaimWall`) is one whole weight: `wClaimWall * liveCount / kWallWeightUnit`.
     inline constexpr int kWallWeightUnit = 100;
 
-    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; levels 6 and up play the one-suit plan by the hand). `kHandPlanSpeed` is
+    /// The values of `LevelProfile::handPlan` (`ComputerPlans.h`; `kLevel6Profile` and what is built on it, level 7 of the scale and level 8, play the one-suit plan by the hand). `kHandPlanSpeed` is
     /// no plan: the fastest win, which is Normal's own aim.
     inline constexpr int kHandPlanSpeed = 0;
     inline constexpr int kHandPlanOneSuit = 1;
@@ -215,7 +223,7 @@ namespace BECore::Mahjong {
     inline constexpr int kPlanDecideGapMax = 8;
     /// The largest `LevelProfile::planWorthMin` the arena accepts from the command line: ten times what a one-suit hand pays without its line.
     inline constexpr int kPlanWorthMinMax = 10'000;
-    /// What levels 6 and up ask of the rules before they play the one-suit plan (`LevelProfile::planWorthMin`): the typical one-suit hand
+    /// What `kLevel6Profile` and what is built on it ask of the rules before they play the one-suit plan (`LevelProfile::planWorthMin`): the typical one-suit hand
     /// has to pay at least 1.15 times what it pays without its line (the measurements: `docs/rule-effects.md`).
     inline constexpr int kPlanWorthMinPermille = 1150;
     /// When level 8 refuses the plan at its one decision of a hand (`LevelProfile::planDecideGap`, `planDecideFrom`): the pair the
@@ -340,7 +348,7 @@ namespace BECore::Mahjong {
         /// before (`docs/rules-hong-kong.md`). Draws nothing from the rng. On in every level.
         bool waitsReachMinimum = true;
         /// The weighted player (`ComputerWeights.h`): step 5 of the own turn and steps 3 and 4 of a claim window choose by the weights
-        /// below instead of `BestDiscard` and `BestClaims`. On from level 7 up (`kLevel7Profile`); **with the default weights the play is Normal's, rng
+        /// below instead of `BestDiscard` and `BestClaims`. On in `kLevel7Profile` (the base of level 8); **with the default weights the play is Normal's, rng
         /// stream included**, and off the code path is the unweighted one. Steps 1 to 4 of the turn and 1 and 2 of a window ignore it.
         bool weighted = false;
         /// Weighted discard rating: per step of the shanten of the 13 tiles left below `kShantenCeiling`.
@@ -372,7 +380,7 @@ namespace BECore::Mahjong {
         /// replaces step 5 of the own turn and steps 3 and 4 of a claim window, narrows the kongs of step 3 and of step 2 of a window,
         /// and no search runs; the skip, own-draws, `weighted` and search knobs are not looked at in the replaced steps. Winning,
         /// declaring a waiting hand and keeping its wait stay as without a plan. With `kHandPlanSpeed`, and whenever the plan is not
-        /// active, every decision is the one of the profile without it, rng stream included. Levels 6 and up play the one-suit plan by
+        /// active, every decision is the one of the profile without it, rng stream included. `kLevel6Profile` and what is built on it play the one-suit plan by
         /// the hand.
         int handPlan = kHandPlanSpeed;
         /// The seat plays without its plan until it has made this many discards in the hand (0..`kPlanFromDiscardMax`). Unused while
@@ -427,7 +435,7 @@ namespace BECore::Mahjong {
         /// what it pays without its one-suit line (`OneSuitPaysAtLeast`, `RuleQuestions.h`; 1..`kPlanWorthMinMax`; 0 = off, the plan is
         /// played whatever the rules). Asked of `TableView::rules` once per rules (`PlanWorthGate`) and **before every other plan
         /// knob**: where it does not pay the play is the profile with `handPlan = kHandPlanSpeed`, rng stream included, and the memory
-        /// of the deal and decide once are not read. Unused while `handPlan` is `kHandPlanSpeed`. On in levels 6 and up (`kPlanWorthMinPermille`).
+        /// of the deal and decide once are not read. Unused while `handPlan` is `kHandPlanSpeed`. On in `kLevel6Profile` and what is built on it (`kPlanWorthMinPermille`).
         int planWorthMin = 0;
         /// Under the classic rules (`TableView::rules == ClassicRules()`) every answer is that of the shipped network (`ChooseByNet`
         /// over `ShippedNet`, `ComputerNetShipped.h`), **read before every other knob**: no other one is looked at, nothing is drawn
@@ -448,7 +456,7 @@ namespace BECore::Mahjong {
     /// The Normal player: the defaults of `LevelProfile`.
     inline constexpr LevelProfile kNormalProfile{};
 
-    /// What Easy (level 1) plays by.
+    /// What the old level 1 (`easy`) plays by: a player of the arena only (`kOldProfiles`).
     inline constexpr LevelProfile kEasyProfile{
         .skipAcceptancePercent = 60,
         .skipDeclarationPercent = 85,
@@ -456,8 +464,8 @@ namespace BECore::Mahjong {
         .takeValueClaimsAtEqualShanten = false,
     };
 
-    /// Levels 2..4 take Easy's percentages by 3/4, 1/2 and 1/4 (rounded) and pass value claims up to level 2; the arena orders
-    /// 1 < 2 < 3 < 4 < 5 (`docs/bot-search.md`, "Levels").
+    /// The old levels 2..4 take Easy's percentages by 3/4, 1/2 and 1/4 (rounded) and pass value claims up to old level 2
+    /// (`docs/bot-search.md`, "Levels"): players of the arena only (`kOldProfiles`).
     inline constexpr LevelProfile kLevel2Profile{
         .skipAcceptancePercent = 45,
         .skipDeclarationPercent = 64,
@@ -467,14 +475,15 @@ namespace BECore::Mahjong {
     inline constexpr LevelProfile kLevel3Profile{.skipAcceptancePercent = 30, .skipDeclarationPercent = 43, .skipClaimPercent = 18};
     inline constexpr LevelProfile kLevel4Profile{.skipAcceptancePercent = 15, .skipDeclarationPercent = 21, .skipClaimPercent = 9};
 
-    /// Level 6: Normal that plays the one-suit plan from its first discard on a hand that suits it (`HandSuitsThePlan`), where the rules
-    /// pay for the plan (`planWorthMin`; else it is Normal). Above Normal by points a hand on two fresh ranges, for fewer wins
-    /// (`docs/bot-search.md`, "The chooser by the hand").
+    /// The old level 6: Normal that plays the one-suit plan from its first discard on a hand that suits it (`HandSuitsThePlan`), where the
+    /// rules pay for the plan (`planWorthMin`; else it is Normal). Above Normal by points a hand on two fresh ranges, for fewer wins
+    /// (`docs/bot-search.md`, "The chooser by the hand"). The base of level 7 of the scale.
     inline constexpr LevelProfile kLevel6Profile{.handPlan = kHandPlanOneSuit, .planByHand = true, .planWorthMin = kPlanWorthMinPermille};
 
-    /// Level 7: level 6 that also discards and claims by the weights tuned by self-play (`weighted`, `docs/bot-weights.md`, "The
-    /// judged run (stage 4)"; the weights that a plan's steps replace are not read while the plan is active). Above level 6 by points
-    /// a hand on two fresh ranges (`docs/bot-search.md`, "Level 7: level 6 with the self-play weights").
+    /// The old level 7: `kLevel6Profile` that also discards and claims by the weights tuned by self-play (`weighted`,
+    /// `docs/bot-weights.md`, "The judged run (stage 4)"; the weights that a plan's steps replace are not read while the plan is
+    /// active). Above the old level 6 by points a hand on two fresh ranges (`docs/bot-search.md`, "Level 7: level 6 with the
+    /// self-play weights"). The base of level 8.
     inline constexpr LevelProfile kLevel7Profile = [] {
         LevelProfile profile = kLevel6Profile;
         profile.weighted = true;
@@ -492,11 +501,11 @@ namespace BECore::Mahjong {
     }();
 
     /// Level 8: under the classic rules the shipped network (`classicNet`, `docs/bot-net.md`, "Level 8 in the game"), which reads
-    /// nothing else of this profile. Under every other rules level 7 that decides once per hand, at the first decision at which the
+    /// nothing else of this profile. Under every other rules `kLevel7Profile` that decides once per hand, at the first decision at which the
     /// plan would turn on, whether the hand plays it, and refuses a plan that is far behind the whole hand or turns on late
     /// (`PlanDecision`, `ComputerPlans.h`). Under rules where the one-suit line lifts a hand to the minimum it does not decide and is
-    /// level 7 (`planDecideUnlessLifted`). A player made in the middle of a hand it would have decided about plays as level 7 to its
-    /// end (`docs/bot-search.md`, "Level 8: level 7 that decides once").
+    /// `kLevel7Profile` (`planDecideUnlessLifted`). A player made in the middle of a hand it would have decided about plays as that to
+    /// its end (`docs/bot-search.md`, "Level 8: level 7 that decides once").
     inline constexpr LevelProfile kLevel8Profile = [] {
         LevelProfile profile = kLevel7Profile;
         profile.planDecideGap = kLevel8PlanDecideGap;
@@ -506,9 +515,48 @@ namespace BECore::Mahjong {
         return profile;
     }();
 
+    /// The levels 1..7 of the scale: each plays 8 points a hand worse than the next one against three level-8 seats, as measured on the
+    /// seeds of `docs/bot-levels.md` ("Scouting"; "The rule" is what a set of profiles has to pass). Only the four knobs of the rule are
+    /// turned; **a declaration skip is at most `kScaleMaxDeclarationSkip`** (the owner's point 6: a level that passes most of its
+    /// declarations is farmable at a mixed table) and no level below 8 has the network.
+    inline constexpr int kScaleMaxDeclarationSkip = 45;
+
+    /// Level 7: the old level 6 (`kLevel6Profile`, the chooser by the hand) that skips one acceptance choice in ten.
+    inline constexpr LevelProfile kScale7Profile = [] {
+        LevelProfile profile = kLevel6Profile;
+        profile.skipAcceptancePercent = 10;
+        return profile;
+    }();
+    /// Level 6: Normal that skips 18 acceptance choices in a hundred.
+    inline constexpr LevelProfile kScale6Profile{.skipAcceptancePercent = 18};
+    inline constexpr LevelProfile kScale5Profile{.skipAcceptancePercent = 17, .skipDeclarationPercent = 23, .skipClaimPercent = 10};
+    inline constexpr LevelProfile kScale4Profile{.skipAcceptancePercent = 26, .skipDeclarationPercent = 37, .skipClaimPercent = 16};
+    inline constexpr LevelProfile kScale3Profile{.skipAcceptancePercent = 39, .skipDeclarationPercent = 45, .skipClaimPercent = 24};
+    /// Levels 2 and 1 pass value claims too.
+    inline constexpr LevelProfile kScale2Profile{
+        .skipAcceptancePercent = 60,
+        .skipDeclarationPercent = 45,
+        .skipClaimPercent = 35,
+        .takeValueClaimsAtEqualShanten = false,
+    };
+    inline constexpr LevelProfile kScale1Profile{
+        .skipAcceptancePercent = 90,
+        .skipDeclarationPercent = 45,
+        .skipClaimPercent = 45,
+        .takeValueClaimsAtEqualShanten = false,
+    };
+
     /// The profile of each level, the order of strength.
     inline constexpr const LevelProfile* kLevelProfiles[kLevelCount] = {
-        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel7Profile, &kLevel8Profile,
+        &kScale1Profile, &kScale2Profile, &kScale3Profile, &kScale4Profile, &kScale5Profile, &kScale6Profile, &kScale7Profile, &kLevel8Profile,
+    };
+
+    /// The players of the levels before the scale of even steps (`docs/bot-levels.md`, "Today's levels"), the old 1..7 (old 8 is level 8
+    /// as it stands): where records of `docs/bot-search.md` name a number, this is what that number played. Players of the arena
+    /// (`old1`..`old7`) and of nothing else.
+    inline constexpr int kOldProfileCount = 7;
+    inline constexpr const LevelProfile* kOldProfiles[kOldProfileCount] = {
+        &kEasyProfile, &kLevel2Profile, &kLevel3Profile, &kLevel4Profile, &kNormalProfile, &kLevel6Profile, &kLevel7Profile,
     };
 
     /// The profile of `level`. A value outside the scale gives Normal's.

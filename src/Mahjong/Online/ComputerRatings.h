@@ -11,8 +11,10 @@ namespace BECore::Mahjong {
      * "Computers"). A change of how any level plays, or of a preset, means measuring again.
      */
 
-    /// Normal is the anchor of the scale: what it is worth is given, every other level is measured against it
-    inline constexpr ComputerLevel kAnchorComputerLevel = ComputerLevel::Normal;
+    /// The anchor of the table: what it is worth is given, every other level is measured against it. **The table is the one of the
+    /// levels before the scale of even steps** (`docs/bot-levels.md`): the number is that of the old Normal, and the rows are the old
+    /// levels' until the rating by points replaces them (`docs/rating-by-points.md`).
+    inline constexpr ComputerLevel kAnchorComputerLevel{5};
     inline constexpr int kAnchorComputerRating = kStartRating;
 
     /// The rating of a computer of `level` under the preset of `rulesCode` (its index in `kRulesByCode`) over a match of `hands`

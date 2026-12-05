@@ -504,7 +504,7 @@ namespace BECore::Mahjong {
                 }
                 const StringView levelName = *name;
                 if (levelName == kMatchLogRetiredLevelName) {
-                    event.levels = UniformLevels(ComputerLevel::Normal);
+                    event.levels = UniformLevels(*LevelFromOldNumber(5));
                     return event;
                 }
                 const Optional<ComputerLevel> level = TryParseLevelName(levelName);
@@ -512,6 +512,8 @@ namespace BECore::Mahjong {
                     return Fail("level", Format("has to be easy or normal in version {}: \"{}\"", kMatchLogLevelVersion, *name));
                 }
                 event.levels = UniformLevels(*level);
+            } else {
+                event.levels = UniformLevels(*LevelFromOldNumber(5));
             }
             return event;
         }

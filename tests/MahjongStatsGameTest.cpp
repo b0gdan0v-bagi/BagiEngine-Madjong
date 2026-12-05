@@ -304,7 +304,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(recent.date, kDate);
         EXPECT_EQ(recent.rules, "classic");
         EXPECT_EQ(recent.hands, static_cast<int>(match.History().size()));
-        EXPECT_EQ(recent.levels, "5,5,5,5");
+        EXPECT_EQ(recent.levels, "3,3,3,3");
         EXPECT_EQ(recent.seat, kSeat0);
         EXPECT_EQ(recent.place, place);
         EXPECT_EQ(recent.scores, Vector<int32_t>(match.Scores().begin(), match.Scores().end()));

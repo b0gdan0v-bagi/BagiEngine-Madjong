@@ -54,7 +54,7 @@ namespace BECore::Mahjong::Analyzer {
      *  "rules": {"hash", "name"} as a log writes them, the member left out under the classic,
      *  "seat", "seatWind", "roundWind", "phase", "own": "1p 2p ...", "pending": "5p" | null, "liveTiles",
      *  "worldsAsked", "worldsPlayed", "worldsDropped", "seed", "normalSeed", "intervalZ",
-     *  "opponents": "normal", "opponentLevel": 5, "seatAfterAction": "normal", "hiddenTiles": "uniform", "points": "this hand",
+     *  "opponents": "normal", "seatAfterAction": "normal", "hiddenTiles": "uniform", "points": "this hand",
      *  "actions": [{"action": WriteAction, "text", "ev", "half", "vsBest": {"mean", "half", "significant"} | null,
      *                "vsNormal": {...} | null, "best", "normal", "logged"} ...]}
      * ```

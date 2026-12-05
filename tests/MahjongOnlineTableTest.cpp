@@ -274,11 +274,23 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(done.has_value()) << action << ": " << (done ? "" : done.error().message.c_str());
         }
 
+        /// The finished first hand of the first seed from `kSeed` on that one of the weakest computers wins (a drawn hand has no breakdown to carry).
+        String PlayedHandOverView() {
+            String view;
+            for (uint64_t seed = kSeed; seed < kSeed + 40; ++seed) {
+                MahjongSeatedGame game = StartedGame(seed, kShortMatchOptions);
+                EXPECT_TRUE(PhaseIs(game, SessionPhase::Playing));
+                EXPECT_TRUE(PlayToHandOver(game));
+                view = ViewTextOf(game, 0);
+                if (view.find("\"kind\":\"win\"") != String::npos) {
+                    break;
+                }
+            }
+            return view;
+        }
+
         String PlayRichHandOverView() {
-            MahjongSeatedGame game = StartedGame(kSeed, kShortMatchOptions);
-            EXPECT_TRUE(PhaseIs(game, SessionPhase::Playing));
-            EXPECT_TRUE(PlayToHandOver(game));
-            String view = ViewTextOf(game, 0);
+            String view = PlayedHandOverView();
             view = PushAt(view, "seats/1/melds", kPungMeld);
             view = PushAt(view, "result/seats/0/melds", kPungMeld);
             view = PushAt(view, "result/seats/3/bonus", "\"F1\"");
@@ -479,7 +491,7 @@ namespace BECore::Mahjong::Tests {
         view = SetAt(view, "seats/0/extra", "\"x\"");
         view = SetAt(view, "seats/1/melds/0/extra", "true");
         view = SetAt(view, "result/extra", "1");
-        view = SetAt(view, "result/seats/0/breakdown", "{}");
+        view = SetAt(view, "result/seats/0/breakdown/extra", "{}");
         OnlineTable table;
         const auto read = ReadTexts(view, ActionsWithEverything(), table);
         EXPECT_TRUE(read.has_value()) << (read ? "" : TextOf(read.error()));

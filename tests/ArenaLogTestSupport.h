@@ -17,9 +17,12 @@ namespace BECore::Mahjong::Tests {
     struct LogSpec {
         uint32_t seed = 41;
         SeatSetup seats = kAllComputers;
-        /// The level of every seat; a seat that is a person plays at its level through a `ComputerPlayer` seeded like the seat of a
-        /// computer table (`SeatSeed`).
+        /// The level of every seat as the log says it.
         SeatLevels levels = UniformLevels(kDefaultLevel);
+        /// What each seat plays by, a seat that is a person through a `ComputerPlayer` seeded like the seat of a computer table
+        /// (`SeatSeed`). **Normal at every seat unless a test says otherwise** (`kNormalProfile` is no level of the scale, and what the
+        /// tests of the arena and the analyzer pin was played by it); `reset()` plays each seat at its `levels`.
+        Optional<SeatProfiles> profiles = SeatProfiles{&kNormalProfile, &kNormalProfile, &kNormalProfile, &kNormalProfile};
         MatchLogOrigin origin;
         int hands = kShortMatchHands;
         /// Stop once this many hands are settled (0 = play to the end): a match given up. A match of that many hands is over, not given up.
@@ -43,10 +46,14 @@ namespace BECore::Mahjong::Tests {
         session.SetLogOrigin(spec.origin);
         MatchLog log;
         session.SetLogSink(&log);
-        EXPECT_TRUE(session.StartMatch(settings, spec.seed, spec.seats, spec.levels).has_value());
+        EXPECT_TRUE((spec.profiles ? session.StartMatch(settings, spec.seed, spec.seats, spec.levels, *spec.profiles) : session.StartMatch(settings, spec.seed, spec.seats, spec.levels)).has_value());
         Vector<ComputerPlayer> people;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            people.emplace_back(SeatSeed(spec.seed, seat), spec.levels[static_cast<size_t>(seat)]);
+            if (spec.profiles) {
+                people.emplace_back(SeatSeed(spec.seed, seat), *(*spec.profiles)[static_cast<size_t>(seat)]);
+            } else {
+                people.emplace_back(SeatSeed(spec.seed, seat), spec.levels[static_cast<size_t>(seat)]);
+            }
         }
         int settled = 0;
         for (int steps = 0; session.GetPhase() != SessionPhase::MatchOver && steps < kLogStepLimit; ++steps) {
