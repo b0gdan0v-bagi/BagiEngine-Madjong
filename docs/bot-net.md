@@ -60,6 +60,18 @@ $B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8 --f
 $B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8 --first=950000000 --seeds=200000 --jobs=12 --json
 ```
 
+### The verdict (2026-12-05): 8 bits keep the strength
+
+Each range played once, 800 000 hands of each player against three level 8, with the halves of the 95 % intervals:
+
+| Range | Points a hand, packed minus 16-bit | Lower end | Wins %, paired | Own points a hand (+- 0.4), 16-bit / packed | Wins %, 16-bit / packed |
+|-------|------------------------------------|-----------|----------------|---------------------------------------------|-------------------------|
+| packed decision | -0.09 +- 0.16 | -0.25 | -0.02 +- 0.03 | +4.32 / +4.23 | 23.04 / 23.02 |
+| packed confirmation | -0.10 +- 0.16 | -0.26 | -0.01 +- 0.03 | +4.54 / +4.44 | 23.10 / 23.09 |
+
+Both lower ends are above -0.5, so by the rule **the packed form is the one shipped**: 3 185 154 bytes against 6 315 020. The two ranges took 22 minutes
+each on 12 threads at a low priority.
+
 ## What there is
 
 | Part | Where |
@@ -110,7 +122,7 @@ $P tools/net/play.py --start build/net/imitation/net.pt --out build/net/play --r
 processor free. `progress.html` in its folder shows the run and loads itself again. The run of 2026-12-04 used `--seed-offset 10000000`, which a
 continuation repeats.
 
-The arena plays the result as `net:build/net/play/net.bin`.
+The arena plays the result as `net:build/net/play/net.bin`; `BagiMahjongNet --pack` makes its 8-bit form ("Eight bits").
 
 ## Step 1: level 8 as the teacher
 
@@ -160,5 +172,5 @@ the four judged ranges after it took 13 min. The training before round 32 was th
 ## Open
 
 - The network as the player of the rollouts of the search (`docs/bot-search.md`): not tried.
-- The trained files are not in the repository: no player of the game uses one yet. Which level takes a network that passes the rule, if any, is the
-  owner's decision.
+- No trained file is in the repository and no player of the game uses one yet. The owner's decision of 2026-12-05: the network becomes level 8 under
+  the classic rules, in the form "Eight bits" chose.

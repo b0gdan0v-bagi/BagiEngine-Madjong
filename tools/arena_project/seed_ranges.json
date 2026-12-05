@@ -57,6 +57,8 @@
     {"first": 900000000, "seeds": 100000, "judged": true, "what": "bot-net.md, 'The rule': the decision range, played once on 2026-12-05 (mahjong-bot-net-night-run)"},
     {"first": 910000000, "seeds": 100000, "judged": true, "what": "bot-net.md, 'The rule': the confirmation range, played once on 2026-12-05 (mahjong-bot-net-night-run)"},
     {"first": 920000000, "seeds": 50000, "judged": true, "what": "bot-net.md, 'The rule': the range against Normal, played once on 2026-12-05 (mahjong-bot-net-night-run)"},
-    {"first": 930000000, "seeds": 50000, "judged": true, "what": "bot-net.md, 'The rule': the range against random seats, played once on 2026-12-05 (mahjong-bot-net-night-run)"}
+    {"first": 930000000, "seeds": 50000, "judged": true, "what": "bot-net.md, 'The rule': the range against random seats, played once on 2026-12-05 (mahjong-bot-net-night-run)"},
+    {"first": 940000000, "seeds": 200000, "judged": true, "what": "bot-net.md, 'Eight bits': the packed decision range, played once on 2026-12-05 (mahjong-bot-net-level8)"},
+    {"first": 950000000, "seeds": 200000, "judged": true, "what": "bot-net.md, 'Eight bits': the packed confirmation range, played once on 2026-12-05 (mahjong-bot-net-level8)"}
   ]
 }
