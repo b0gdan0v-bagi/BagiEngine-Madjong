@@ -13,6 +13,7 @@ namespace BECore::Mahjong::Arena {
 
         constexpr StringView kOutOption = "--out";
         constexpr StringView kEvaluateOption = "--evaluate";
+        constexpr StringView kPackOption = "--pack";
         constexpr StringView kPlayerOption = "--player";
         constexpr StringView kOthersOption = "--others";
         constexpr StringView kTeacherOption = "--teacher";
@@ -52,6 +53,19 @@ namespace BECore::Mahjong::Arena {
             return kExitRefusedAction;
         }
 
+        /// Writes nothing when the network cannot be packed.
+        int WritePacked(const ComputerNet& net, StringView path, ArenaCliOutput& output) {
+            const std::expected<Vector<uint8_t>, String> bytes = net.Pack();
+            if (!bytes.has_value()) {
+                return Failed(output, bytes.error());
+            }
+            if (const std::expected<void, String> written = WriteFileAtomically(path, Span<const uint8_t>(bytes->data(), bytes->size())); !written.has_value()) {
+                return Failed(output, written.error());
+            }
+            output.out = Format("bytes {}\n", bytes->size());
+            return kExitOk;
+        }
+
     }  // namespace
 
     String NetUsage() {
@@ -70,6 +84,7 @@ namespace BECore::Mahjong::Arena {
                       "  --seeds=COUNT   the number of seeds (at most {maxSeeds}); default {seeds}\n"
                       "  --jobs=N        N threads (1 to {maxJobs}; 0 is one per core); the same bytes whatever N is; default {jobs}\n"
                       "  --evaluate=FILE plays nothing: writes the outputs of the network of --player for the rows of FILE\n"
+                      "  --pack          plays nothing: writes the network of --player in the packed 8-bit form (docs/bot-net.md, \"Eight bits\")\n"
                       "  --help          this text\n"
                       "\n"
                       "exit code: {ok} done, {refused} a hand was refused by the rules or a file could not be read or written, {bad} bad arguments.\n",
@@ -115,8 +130,12 @@ namespace BECore::Mahjong::Arena {
         parsed.config.count = flags._seeds;
         parsed.config.jobs = Tools::ResolveJobs(flags._jobs);
         parsed.evaluate = flags._evaluate;
-        if (parsed.evaluate.has_value() && !parsed.config.player.net) {
-            return std::unexpected(Format("{} asks a network: give it in {}=net:FILE", kEvaluateOption, kPlayerOption));
+        parsed.pack = flags._pack;
+        if (parsed.evaluate.has_value() && parsed.pack) {
+            return std::unexpected(Format("{} and {} are two runs: give one of them", kEvaluateOption, kPackOption));
+        }
+        if ((parsed.evaluate.has_value() || parsed.pack) && !parsed.config.player.net) {
+            return std::unexpected(Format("{} asks a network: give it in {}=net:FILE", parsed.pack ? kPackOption : kEvaluateOption, kPlayerOption));
         }
         if (String problem = ValidateNetRowsConfig(parsed.config); !problem.empty()) {
             return std::unexpected(eastl::move(problem));
@@ -133,6 +152,9 @@ namespace BECore::Mahjong::Arena {
         if (parsed->help) {
             output.out = NetUsage();
             return kExitOk;
+        }
+        if (parsed->pack) {
+            return WritePacked(*parsed->config.player.net, parsed->out, output);
         }
         std::expected<File, String> file = File::Open(parsed->out, FileMode::Write);
         if (!file.has_value()) {

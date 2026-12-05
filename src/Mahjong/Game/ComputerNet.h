@@ -18,6 +18,8 @@ namespace BECore::Mahjong {
     inline constexpr int32_t kNetNeuronMax = 2047;
 
     inline constexpr StringView kNetFileMagic = "BMNN";
+    /// The packed form of a file: 8-bit weights with a step per row.
+    inline constexpr StringView kNetPackedMagic = "BMN8";
     /// The bounds of a file: more is no network of this game.
     inline constexpr uint32_t kNetMaxFeatures = 16384;
     inline constexpr uint32_t kNetMaxWidth = 4096;
@@ -33,10 +35,15 @@ namespace BECore::Mahjong {
      */
     class ComputerNet : public RefCountedAtomic {
     public:
-        /// The network of the bytes of a file. A wrong size, a feature of no input and weights that could overflow the sums are refused.
+        /// The network of the bytes of a file of either form. A wrong size, a feature of no input, a packed row with a step of 0 or a
+        /// weight outside 16 bits and weights that could overflow the sums are refused.
         [[nodiscard]] static std::expected<IntrusivePtr<const ComputerNet>, String> Parse(Span<const uint8_t> bytes);
         /// `Parse` of the file at `path`; every error names the path.
         [[nodiscard]] static std::expected<IntrusivePtr<const ComputerNet>, String> Read(StringView path);
+
+        /// The bytes of this network in the packed form, the same on every platform. Its weights are rounded, so it is another player;
+        /// an error when the rounded weights could overflow the sums: bytes that are given always parse.
+        [[nodiscard]] std::expected<Vector<uint8_t>, String> Pack() const;
 
         /// Writes nothing shared, so every thread may ask.
         [[nodiscard]] NetOutput Evaluate(const NetInput& input) const;
@@ -65,8 +72,10 @@ namespace BECore::Mahjong {
         };
 
         struct Reader;
+        struct Writer;
 
         uint32_t _width = 0;
+        uint32_t _inner = 0;
         Vector<Feature> _features;
         /// Per feature, its `_width` weights.
         Vector<int16_t> _featureWeights;

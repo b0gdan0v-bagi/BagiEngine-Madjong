@@ -37,6 +37,29 @@ The wins % is reported and decides nothing: the match is scored by points. The s
 The network wins less often than level 8 and wins bigger hands: 55.3 points a won hand against 50.9 on *decision*, and it gives a win 1.5 %
 of the hands more often. The match is scored by points, so the rule decides: **stronger than level 8.**
 
+## Eight bits (the rule written before any judged hand)
+
+The judged file is 6.3 MB; its packed form (`BMN8`, "What there is") is about half. Before a form is shipped anywhere, the packed file is judged
+against the 16-bit one. Both players are `final.bin` of the night, as it is and packed by `--pack`, against three level 8. Each range is played once:
+
+| Range | First seed | Seeds | The three others |
+|-------|-----------|-------|------------------|
+| packed decision | 940 000 000 | 200 000 | level 8 |
+| packed confirmation | 950 000 000 | 200 000 | level 8 |
+
+**8 bits keep the strength** when on both ranges the lower end of the 95 % interval of the paired points a hand, packed minus 16-bit
+(`--focus=net:16,net:packed`), is above -0.5. Then the packed form is the one shipped; else the 16-bit one. Each range is played once, with this one
+packing: no other scheme is tried after the numbers are seen. The wins % is reported and decides nothing.
+
+```bash
+cmake --build --preset windows-clang-release --target BagiMahjongNet BagiMahjongArena
+B=build/windows-clang-release/bin
+N=path/to/final.bin                                    # the judged 16-bit file, kept outside the repository
+$B/BagiMahjongNet --player=net:$N --pack --out=build/net/final-packed.bin
+$B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8 --first=940000000 --seeds=200000 --jobs=12 --json
+$B/BagiMahjongArena --focus=net:$N,net:build/net/final-packed.bin --others=8 --first=950000000 --seeds=200000 --jobs=12 --json
+```
+
 ## What there is
 
 | Part | Where |
@@ -58,6 +81,14 @@ of the rest is played. 3.1 million weights, 6.3 MB.
 units of 1/128 cut to 0..2047, the sums are 32 bits and a file whose weights could overflow one is refused. The file: `BMNN`, seven `uint32` (input
 version, numbers, actions, features, neurons, inner ones, blocks), the features as pairs of `uint16` (number, threshold), the first layer's 16-bit
 weights feature by feature with its 32-bit biases, then each layer's weights output by output with its biases. Little endian.
+
+**The packed form** `BMN8` (`BagiMahjongNet --pack`) is the same network in about half the bytes: the magic, the same seven numbers and features,
+then every weight row (of the first layer the weights of one feature, of each later layer the weights of one output) as a `uint16` step and `int8`
+weights; the biases stay 32-bit, in their places. The step of a row is `max(1, ceil(largest magnitude of the row / 127))`; a stored weight is
+`w / step` rounded half away from zero in whole numbers, its magnitude held to `min(127, 32767 / step)` so that times the step it fits 16 bits.
+The reader multiplies back to 16-bit weights, so the arithmetic and its bounds are those above; a step of 0 and a product outside 16 bits are
+refused. The weights are rounded, so it is another player ("Eight bits"). `tools/net/model.py` reads and writes `BMNN` only; `golden.py` packs the
+golden network with a packer of its own, which the game's is held to.
 
 It was trained under the classic rules on single hands. Under other rules it plays legally and means nothing.
 

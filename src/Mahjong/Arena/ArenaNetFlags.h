@@ -11,6 +11,7 @@ namespace BECore::Mahjong::Arena {
 
         BE_REFLECT_FIELD Optional<String> _out;
         BE_REFLECT_FIELD Optional<String> _evaluate;
+        BE_REFLECT_FIELD bool _pack = false;
         BE_REFLECT_FIELD String _player{kDefaultNetPlayer};
         BE_REFLECT_FIELD String _others{kDefaultNetPlayer};
         BE_REFLECT_FIELD Optional<String> _teacher;

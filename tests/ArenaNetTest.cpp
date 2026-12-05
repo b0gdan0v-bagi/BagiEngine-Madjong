@@ -110,8 +110,24 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(refused({"--out=x", "--teacher=oracle-defence"}));
         EXPECT_TRUE(refused({"--out=x", "--sample"})) << "a level has no chances";
         EXPECT_TRUE(refused({"--out=x", "--evaluate=y"})) << "no network to ask";
+        EXPECT_TRUE(refused({"--out=x", "--pack"})) << "no network to pack";
+        const String netOption = Format("--player={}", TinyNetSpec());
+        EXPECT_FALSE(refused({"--out=x", netOption, "--pack"}));
+        EXPECT_TRUE(refused({"--out=x", netOption, "--pack", "--evaluate=y"})) << "two runs at once";
         EXPECT_TRUE(refused({"--out=x", "--seeds=0"}));
         EXPECT_FALSE(ParseArenaPlayer("net:no/such/file.bin").has_value());
+    }
+
+    TEST(ArenaNetTest, TheProgramWritesThePackedNetwork) {
+        const BECore::Tests::TestTempFolder folder("ArenaNetPack");
+        // A folder that is not there yet
+        const String path = folder.PathOf("packed/tiny.bin");
+        const String outOption = Format("--out={}", path);
+        const String netOption = Format("--player={}", TinyNetSpec());
+        const Vector<StringView> pack{StringView(outOption), StringView(netOption), "--pack"};
+        ArenaCliOutput output;
+        ASSERT_EQ(RunNetCli(pack, output), kExitOk) << output.err.c_str();
+        EXPECT_EQ(BECore::Tests::ReadFileBytes(path), BECore::Tests::ReadFileBytes(GoldenNetPath("tiny.packed.bin")));
     }
 
     TEST(ArenaNetTest, TheProgramGivesTheOutputsOfTheRowsItWrote) {
