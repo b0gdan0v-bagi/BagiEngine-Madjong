@@ -41,6 +41,7 @@ hand to the minimum (`hong-kong`), where deciding once lost, it does not decide 
 **Since 2026-12-05** level 8 is that player outside the classic rules only: under them it is the trained network (`docs/bot-net.md`,
 "Level 8 in the game"). **A measurement made before then that names level 8 means the player `8:classicNet=0`**, and a command of
 this page that types `8` under the classic rules plays that player only when it is typed so.
+**Since `mahjong-bot-net-rollouts` (2026-12-06):** the network's own rollouts in the search (`N`) are weaker than the network alone (-4.8 and -5.3 points a hand on two fresh ranges) and the search with Normal's rollouts at the same time is stronger than `N`; no level, hint or analyzer plays it (section "The network in the rollouts", subsection "What the record says").
 
 ## The design
 
@@ -2473,3 +2474,185 @@ measured:** the browser build, a phone, and the room server, which pays the roll
   Over Normal it reads below level 8 on both ranges (+8.82 against +9.48, +9.14 against +10.39; the two were not paired), and it was
   not measured against level 7.
 - The owner confirms this at the gate. Giving a level the search (the entry's second slice) is not started without that.
+
+## The network in the rollouts (`mahjong-bot-net-rollouts`)
+
+The search of this page plays its rollouts with Normal's choosers. The entry asks whether the trained network of level 8 (`docs/bot-net.md`)
+in their place makes a search stronger. The code is a seam of `SearchRun` (`UseRolloutNet`, `RankByNet`: no level, no hint, no
+`TableSession` sets it) and the arena player `netsearch:<base>:<rollouts>:<worlds>:<candidates>:<margin>:<path>` (`docs/bot-arena.md`, "The
+search with the network's rollouts"). In this section `N` is `netsearch:net:net:2:3:30:data/level8-classic.bin` (the network proposes the
+best 3 actions and plays the rollouts of 2 worlds), `E` is `netsearch:net:normal:<W_e>:3:30:data/level8-classic.bin` (the same proposal, the
+rollouts played by Normal's choosers, as many worlds as cost the same time as N), and `R` is the search of this page over Normal,
+`normal:searchWorlds=2,searchCandidates=3,searchMargin=30`. The network file is level 8's own, so "the network alone" is level 8 (`8`).
+
+### The price
+
+Written before any strength number is read; the points and wins of these runs are explored seeds (4000 ..) and are neither recorded nor
+used for a decision.
+
+The tree is `e7fd6449` (the arena of the entry), Release (`windows-clang-release`), one i7-13700K, Windows 11, the machine otherwise idle,
+2026-12-06. Every run is `--focus=<rows> --others=8 --first=4000 --seeds=40 --jobs=1 --time` (the three others are level 8; one thread,
+because the mean per decision of the table is one thread's and the worlds of a decision run serially). Each row was run twice and the lower
+mean is kept (the two runs differ by up to 2 %). A decision is every decision the player took, searched or not; it includes its worlds.
+
+| Player | Decisions | Mean, us a decision | Slowest, us |
+|--------|-----------|---------------------|-------------|
+| `8`, the network alone | 1891 | 105 (70 without the one load of the file: 35 us of the mean are its 65 ms) | 65 410 (the load) |
+| `R`, the search with Normal's rollouts, 2 x 3 | 1954 | 692 | 2137 |
+| `netsearch:normal:net:2:3:30:<file>` (explored only: Normal proposes, the network plays the rollouts) | 1920 | 11 542 | 41 418 |
+| `netsearch:net:normal:2:3:30:<file>` (the network proposes, Normal rolls out) | 1875 | 902 | 2710 |
+| `N`, `netsearch:net:net:2:3:30:<file>` | 1927 | 13 098 | 46 017 |
+| `netsearch:net:normal:4:3:30:<file>` | 1893 | 1737 | 60 858 (the load) |
+| `netsearch:net:normal:8:3:30:<file>` | 1873 | 3331 | 8632 |
+| `netsearch:net:normal:16:3:30:<file>` | 1884 | 6567 | 19 951 |
+| `netsearch:net:normal:31:3:30:<file>` = `E` | 1891 | 12 690 | 73 108 (the load) |
+| `netsearch:net:normal:32:3:30:<file>` | 1891 | 13 181 | 26 186 |
+| `netsearch:net:normal:64:3:30:<file>` | 1884 | 26 130 | 62 928 |
+| `netsearch:net:normal:128:3:30:<file>` | 1877 | 52 201 | 109 458 |
+
+- **The ratio at the same budget** (2 worlds x 3 candidates): `N` costs 18.9 times `R` and 14.5 times the same proposal with Normal's rollouts;
+  the explored player over Normal costs 16.7 times `R`. A world of `N` is about 16 times a world of `E` (a world is 3 rollouts, one a candidate;
+  Normal's cost about 410 us a world, the slope of the rows 4 .. 128, the network's about 6.5 ms).
+- **`W_e = 31`**: the largest W whose mean is at most `N`'s (12 690 against 13 098 us; 32 worlds read 13 181, 0.6 % over, inside the
+  2 % that two runs of one row differ by, so the grid's 32 is not `W_e` and 31 is the integer the rule asks for). At equal time `E` has
+  15.5 times the worlds of `N`.
+- **The speed of one hand over many cores:** the run `--focus=8,N,E --others=8 --first=4000 --jobs=24` took 24 s for 200 seeds and 114 s
+  for 1000 seeds (0.114 s a seed, the three focus players together: 4 rotations of each). **`S` = 50 000**: the largest multiple of 500
+  that costs at most 2 hours is 63 000 seeds (0.114 s a seed), above the cap of 50 000, which costs 95 minutes a range. Even 2000 seeds cost
+  under 4 minutes, so the fall-back (`N` and `E` at 1 world) does not apply and the budget stays 2 x 3, margin 30.
+- **Estimate of the judged runs** (WP 6 of the plan): two ranges of 50 000 seeds, about 95 minutes each, one after the other.
+
+```bash
+export PATH="$PWD/engine/.venv/Scripts:$PATH"
+cmake --build --preset windows-clang-release --target BagiMahjongArena --parallel 24
+B=build/windows-clang-release/bin/BagiMahjongArena.exe; F=data/level8-classic.bin
+$B --focus="8,normal:searchWorlds=2,searchCandidates=3,searchMargin=30,netsearch:normal:net:2:3:30:$F,netsearch:net:normal:2:3:30:$F,netsearch:net:net:2:3:30:$F" --others=8 --first=4000 --seeds=40 --jobs=1 --time
+$B --focus="netsearch:net:normal:4:3:30:$F,netsearch:net:normal:8:3:30:$F,netsearch:net:normal:16:3:30:$F,netsearch:net:normal:32:3:30:$F,netsearch:net:normal:64:3:30:$F,netsearch:net:normal:128:3:30:$F" --others=8 --first=4000 --seeds=40 --jobs=1 --time
+$B --focus="netsearch:net:normal:31:3:30:$F" --others=8 --first=4000 --seeds=40 --jobs=1 --time
+$B --focus="8,netsearch:net:net:2:3:30:$F,netsearch:net:normal:31:3:30:$F" --others=8 --first=4000 --seeds=1000 --jobs=24
+```
+
+### The rule (written before any judged hand)
+
+Committed before one hand of a judged range is played; no knob, range or verdict word below changes after a number of them is seen. The
+price above fixed the budget (2 worlds x 3 candidates, margin 30, no fall-back to 1 world), `W_e` and the size of the ranges `S`.
+
+**The players**, the network file being `data/level8-classic.bin` (level 8's own, byte for byte):
+
+- `8`, the reference: the network alone.
+- `N` = `netsearch:net:net:2:3:30:data/level8-classic.bin`: the network proposes its best 3 actions, its own rollouts judge them (2 worlds).
+- `E` = `netsearch:net:normal:31:3:30:data/level8-classic.bin`: the same proposal, Normal's rollouts, 31 worlds (`W_e`: the same mean time a
+  decision as `N`, "The price").
+- The ruler: three level 8 (`--others=8`), the classic rules (the default of the arena). The search over Normal's choosers with the
+  network's rollouts (`netsearch:normal:net:...`) is **explored only**, in no verdict: it starts a whole level below the network, so it
+  cannot answer the judged question; it answers the entry's literal one, whether the network's rollouts lift the search over Normal.
+
+**The ranges**, `S` = 50 000 seeds each, each played once, as it stands (in `tools/arena_project/seed_ranges.json` as judged):
+
+| Range | First seed | Seeds |
+|-------|-----------|-------|
+| decision | 1 000 000 000 | 50 000 |
+| confirmation | 1 010 000 000 | 50 000 |
+
+**The run** of each range, one a range, one after the other:
+
+```bash
+B=build/windows-clang-release/bin/BagiMahjongArena.exe; F=data/level8-classic.bin
+$B --focus="8,netsearch:net:net:2:3:30:$F,netsearch:net:normal:31:3:30:$F" --others=8 --first=1000000000 --seeds=50000 --jobs=24
+$B --focus="8,netsearch:net:net:2:3:30:$F,netsearch:net:normal:31:3:30:$F" --others=8 --first=1010000000 --seeds=50000 --jobs=24
+```
+
+The rows of the report are read against the first focus player, `8` (paired: the same seeds and walls); the points a hand over the three
+level 8 seats are the main table, the rating column of the report (`--others=8`) is read beside them.
+
+**Verdict of `N`**, on the paired points a hand of `N` minus `8`, with the half of its 95 % interval (`h`):
+
+- **Stronger than the network alone:** the difference is above 0 by more than `h` on both ranges.
+- **As strong:** not that, and not below 0 by more than `h` on either range.
+- **Weaker:** the rest.
+
+**Verdict of the rollouts at equal time**, the difference of the paired rows on each range, `(N minus 8) - (E minus 8)`, with the half of
+its interval the two halves added in quadrature (wider than a paired one, never narrower):
+
+- **The network's rollouts are better at equal time:** the difference is above 0 by more than that half on both ranges.
+- **Worse:** below 0 by more than it on both ranges.
+- **No better:** the rest.
+
+The wins % is reported and decides nothing: the match is scored by points. Reported with the verdicts, whichever way they fall: the time a
+decision of `N`, `E` and `8` ("The price") and the wall time of each run; the record is written also when the search gains nothing.
+**Explored, decides nothing** (played after this commit, on the explored seeds from 4000):
+`--focus=normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30,netsearch:normal:net:2:4:30:<file> --others=normal --first=4000`,
+as many seeds as 90 minutes allow and at least 500.
+
+### The judged runs and the verdicts
+
+Played once each on 2026-12-06 with the command of the rule, on the tree `e7fd6449` (no source changed after it), Release, 24 threads,
+the machine otherwise idle; the text reports are kept outside the repository (`.../mahjong-bot-net-rollouts-runs/decision.txt` and
+`confirmation.txt` of the worker's plans folder), each with an empty error file. The decision range took 5804 s (96.7 minutes), the
+confirmation 5823 s (97.1), the estimate of "The price" being 95. 50 000 seeds a range, 200 000 hands a player. Points a hand are over the
+three level 8 seats; `+-` is the half of the 95 % interval; "paired" is against the first focus player `8` over the same seeds and walls.
+
+| Range | Player | Wins % | Points a hand | Rating | Paired points a hand | Paired wins % |
+|-------|--------|--------|---------------|--------|----------------------|---------------|
+| decision, 1 000 000 000 | `8` | 24.73 +- 0.02 | 0.00 | 2000.00 | | |
+| | `N` | 23.44 +- 0.12 | -4.82 +- 0.62 | 1938.98 +- 7.80 | -4.82 +- 0.62 (below) | -1.29 +- 0.12 (below) |
+| | `E` | 24.73 +- 0.05 | +0.69 +- 0.27 | 2008.73 +- 3.41 | +0.69 +- 0.27 (above) | -0.01 +- 0.04 |
+| confirmation, 1 010 000 000 | `8` | 24.71 +- 0.02 | 0.00 | 2000.00 | | |
+| | `N` | 23.42 +- 0.12 | -5.29 +- 0.60 | 1932.98 +- 7.58 | -5.29 +- 0.60 (below) | -1.29 +- 0.12 (below) |
+| | `E` | 24.72 +- 0.05 | +0.71 +- 0.27 | 2009.02 +- 3.38 | +0.71 +- 0.27 (above) | +0.01 +- 0.04 |
+
+Both reports have the three players as typed, 50 000 seeds, no `error` line. `N` also gives more of its hands away on its own discard than
+`8` (+0.30 +- 0.13 and +0.41 +- 0.13 points of "gave win %", significant) and its standing score over its lost hands is 0.23 +- 0.07 lower on
+both ranges: the loss is not only in the wins.
+
+- **Verdict of `N`: weaker than the network alone.** The paired difference is below 0 by far more than its interval on both ranges (-4.82 and
+  -5.29 points a hand, intervals 0.62 and 0.60); the wins % agree (-1.29 on both). In the scale of the arena that is 61 and 67 rating points
+  under level 8 (one level is 100).
+- **Verdict of the rollouts at equal time: worse.** `(N - 8) - (E - 8)` is -5.51 +- 0.68 on the decision range and -6.00 +- 0.66 on the
+  confirmation (the half-interval of the two added in quadrature), below 0 on both beyond it. At the time a decision of `N` takes (12 to
+  13 ms against `8`'s 35 to 70 us), the search with Normal's rollouts is the stronger player by a margin that has nothing to do with the
+  noise.
+- **`E` is outside the rule's verdict, and above `8` on both ranges** (+0.69 and +0.71 points a hand, paired, significant; the wins % are the
+  network's own). It is the same proposal and Normal's rollouts with 31 worlds, at about 180 times the network's time a decision: a fact
+  about the search over the network (`mahjong-bot-net-rollouts` did not ask for it, and the rule gave it no verdict word), not a level the
+  game can afford; a hint or a level that plays it is a new entry with a time budget ("Left for the owner" of the plan).
+
+### The exploration over Normal (decides nothing)
+
+The question of the entry taken literally: does the network's rollout lift the search over Normal's choosers? Played once on 2026-12-06, after
+the rule's commit, on the explored seeds 4000 .. 78 999 (75 000 seeds, 300 000 hands a player), 5320 s on 24 threads, `--others=normal`:
+`--focus=normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30,netsearch:normal:net:2:4:30:data/level8-classic.bin`.
+
+| Player (rollouts by) | Wins % | Paired points a hand against `normal` | Paired wins % |
+|----------------------|--------|---------------------------------------|---------------|
+| `normal` | 24.96 +- 0.01 | | |
+| the search over Normal, 2 x 4, margin 30 (Normal's rollouts) | 23.77 +- 0.11 | -2.37 +- 0.39 (below) | -1.19 +- 0.11 |
+| the same, the rollouts by the network (`netsearch:normal:net:2:4:30`) | 23.67 +- 0.12 | -2.93 +- 0.40 (below) | -1.28 +- 0.12 |
+
+Both searches are below Normal, as the page's budget table says of this budget. The network's rollouts do not lift it: the two rows differ by
+-0.56 points a hand, within the 0.56 of their intervals added in quadrature (the two are paired with Normal, not with each other), at about
+17 times the time a decision ("The price"). No verdict word is given to this row.
+
+### What the record says
+
+**The network in the rollouts does not make the search stronger: at 2 worlds a candidate it is weaker than the network alone, by 4.8 and 5.3
+points a hand on two fresh ranges, and, at the time it costs, the search with Normal's rollouts is 5.5 and 6.0 points a hand better.**
+The same proposal judged by Normal's rollouts (`E`) is above the network alone by 0.7 points a hand on both ranges; over Normal's own
+proposal the network's rollouts add nothing the interval can tell from 0. Nothing here is used in the game: no level, hint or analyzer
+plays a network rollout, and the build of the game is unchanged (the entry changed `Game/` by the seam only, which no level sets).
+
+What the numbers do not show:
+
+- **The budget is one point.** 2 worlds x 3 candidates, margin 30, fixed before any number from the page's own plateau for Normal's
+  rollouts. A world of the network costs about 16 times a world of Normal's rollouts ("The price"), so a larger
+  budget is paid for dearly; nothing says the gap closes there, and the runs do not say it does not.
+- **The sample of the opponents' hands is the search's own approximation** (`ComputerWorld`: a whole hand consistent with what the seat sees,
+  drawn at random); a rollout by the network plays that hand with its own best choice on all four seats, a table the network was not trained
+  on (it was trained under the classic rules, on single hands, first by imitating level 8, then by playing, `docs/bot-net.md`). That the sampled
+  table is not a table it knows is a reason the runs do not test, and not one they exclude.
+- **The reason of the loss is not measured.** The rows give the points and how the hands end (`N` gives more wins away, its lost hands are
+  slightly worse); they do not say whether the cause is noise at 2 worlds, a bias of the network's rollouts against the actions it did not
+  rank first, or the margin 30 letting a noisy advantage override the network's own choice.
+- **`E` against the network alone is a small gain at a large price** (+0.7 points a hand for about 180 times the time); the rule gave no verdict
+  word to it, the ranges were not sized for it, and no run here asks whether a smaller `E` keeps it.
+- The ranges are the classic rules, level 8 on the other three seats; the other presets and other opponents were not played.

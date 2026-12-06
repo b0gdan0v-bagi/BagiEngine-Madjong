@@ -82,6 +82,7 @@ each on 12 threads at a low priority.
 | the knob that gives a computer player the network | `LevelProfile::classicNet`, on in level 8 ("Level 8 in the game") |
 | the network the programs carry | `data/level8-classic.bin`, `tools/embed_file.py`, `src/Mahjong/Game/ComputerNetShipped*` |
 | the rows, the program `BagiMahjongNet`, the arena player | `src/Mahjong/Arena/ArenaNet*`, `ArenaPlayer` (tools library only) |
+| the network's other use in the arena: the rollouts of a search | the player `netsearch:` (`ArenaNetSearch`, `docs/bot-arena.md`, "The search with the network's rollouts"); `RankByNet` and `SearchRun::UseRolloutNet` in `Game/`, set by the arena only; the record (weaker than the network alone, 2026-12-06): `docs/bot-search.md`, "The network in the rollouts" |
 | the training | `tools/net/` (Python, PyTorch with CUDA); nothing of it is needed to build or play the game |
 | the proof that both compute the same | `tests/ComputerNetTest.cpp` over `tests/golden/net/` |
 

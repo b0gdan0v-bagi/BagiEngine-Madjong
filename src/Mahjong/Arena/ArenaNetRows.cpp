@@ -154,9 +154,9 @@ namespace BECore::Mahjong::Arena {
             return {};
         }
 
-        /// Plays no search and no oracle: a row needs an answer at once.
+        /// Plays no search and no oracle: a row needs an answer at once (and the `netsearch` player searches).
         bool AnswersAtOnce(const ArenaPlayer& player) {
-            return !player.random && player.oracle == OracleKind::None;
+            return !player.random && player.oracle == OracleKind::None && !player.netSearch.has_value();
         }
 
     }  // namespace

@@ -84,6 +84,83 @@ namespace BECore::Mahjong::Arena {
                           spec);
         }
 
+        /// The parts of a `netsearch:` spec before its path, in the order they are written.
+        constexpr Array<StringView, 5> kNetSearchParts = {{"base", "rollouts", "worlds", "candidates", "margin"}};
+
+        /// `value` as the whole number of the part `part` of `spec`, within `low..high`.
+        std::expected<int, String> NetSearchNumber(StringView spec, StringView part, StringView value, int low, int high) {
+            const Optional<int> number = Tools::ParseWhole<int>(value);
+            if (!number.has_value()) {
+                return std::unexpected(Format("\"{}\": the {} \"{}\" is no whole number", spec, part, value));
+            }
+            if (*number < low || *number > high) {
+                return std::unexpected(Format("\"{}\": the {} {} is outside {}..{}", spec, part, value, low, high));
+            }
+            return *number;
+        }
+
+        /// The player of `netsearch:<base>:<rollouts>:<worlds>:<candidates>:<margin>:<path>`.
+        std::expected<ArenaPlayer, String> ParseNetSearchPlayer(StringView spec) {
+            StringView rest = spec.substr(kNetSearchPrefix.size());
+            Array<StringView, kNetSearchParts.size()> fields;
+            for (size_t i = 0; i < fields.size(); ++i) {
+                const size_t colon = rest.find(':');
+                if (colon == StringView::npos) {
+                    return std::unexpected(Format("\"{}\": a netsearch player is netsearch:<base>:<rollouts>:<worlds>:<candidates>:<margin>:<path>, and the {} is missing", spec,
+                                                  i + 1 < fields.size() ? kNetSearchParts[i + 1] : StringView("path")));
+                }
+                fields[i] = rest.substr(0, colon);
+                rest = rest.substr(colon + 1);
+            }
+            NetSearch search;
+            if (fields[0] == "net") {
+                search.base = NetSearchBase::Net;
+            } else if (fields[0] == "normal") {
+                search.base = NetSearchBase::Normal;
+            } else {
+                return std::unexpected(Format("\"{}\": the base \"{}\" is neither net (the network proposes and is the baseline) nor normal (Normal's search proposes)", spec, fields[0]));
+            }
+            if (fields[1] == "net") {
+                search.netRollouts = true;
+            } else if (fields[1] == "normal") {
+                search.netRollouts = false;
+            } else {
+                return std::unexpected(Format("\"{}\": the rollouts \"{}\" is neither net nor normal (who plays the hands out)", spec, fields[1]));
+            }
+            if (search.base == NetSearchBase::Normal && !search.netRollouts) {
+                return std::unexpected(
+                    Format("\"{}\": normal:normal is the plain search over Normal (a level with the knobs searchWorlds, searchCandidates and searchMargin, as normal:searchWorlds=2), "
+                           "not a netsearch player",
+                           spec));
+            }
+            std::expected<int, String> worlds = NetSearchNumber(spec, kNetSearchParts[2], fields[2], 1, kSearchMaxWorlds);
+            std::expected<int, String> candidates = worlds ? NetSearchNumber(spec, kNetSearchParts[3], fields[3], kSearchMinCandidates, kSearchMaxCandidates) : worlds;
+            std::expected<int, String> margin = candidates ? NetSearchNumber(spec, kNetSearchParts[4], fields[4], 0, kSearchMaxMargin) : candidates;
+            if (!margin.has_value()) {
+                return std::unexpected(!worlds ? worlds.error() : (!candidates ? candidates.error() : margin.error()));
+            }
+            search.worlds = *worlds;
+            search.candidates = *candidates;
+            search.margin = *margin;
+            if (rest.empty()) {
+                return std::unexpected(Format("\"{}\": the path of the network file is missing (it runs to the end of the spec)", spec));
+            }
+            std::expected<IntrusivePtr<const ComputerNet>, String> net = ComputerNet::Read(rest);
+            if (!net.has_value()) {
+                return std::unexpected(Format("the network of \"{}\": {}", spec, net.error()));
+            }
+            search.net = eastl::move(*net);
+            ArenaPlayer player;
+            player.name = Format("{}", spec);
+            if (search.base == NetSearchBase::Normal) {
+                player.profile.searchWorlds = search.worlds;
+                player.profile.searchCandidates = search.candidates;
+                player.profile.searchMargin = search.margin;
+            }
+            player.netSearch = eastl::move(search);
+            return player;
+        }
+
         /// One `name=value` of a spec.
         Optional<String> ApplyKnob(StringView part, LevelProfile& profile, KnobsSet& set) {
             const size_t equals = part.find('=');
@@ -180,6 +257,9 @@ namespace BECore::Mahjong::Arena {
             player.name = Format("{}", spec);
             player.net = eastl::move(*net);
             return player;
+        }
+        if (spec.starts_with(kNetSearchPrefix)) {
+            return ParseNetSearchPlayer(spec);
         }
         if (const size_t marker = spec.find(kProfileFileMarker); marker != StringView::npos) {
             return ParseFilePlayer(spec, marker);

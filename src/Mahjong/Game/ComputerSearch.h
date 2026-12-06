@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Mahjong/Game/ComputerLevel.h>
+#include <Mahjong/Game/ComputerNet.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
@@ -92,6 +93,16 @@ namespace BECore::Mahjong {
         /// Whether the run takes its worlds from a `WorldSource`. False for every run a level's player makes.
         [[nodiscard]] bool HasWorldSource() const noexcept;
 
+        /// Makes every rollout of the run (each candidate, each world) a hand played out by `ChooseByNet(net)` on all four seats
+        /// instead of by four Normal players; a network draws nothing, so the rollouts' seeds go unused. A no-op returning false on a
+        /// run that was stepped or finished or given a null network; true when taken. Must be called before the first step,
+        /// `PlayWorld` or `RunWorlds`; a copy of the run keeps the network. **Only the arena's `netsearch` player sets it**
+        /// (`../Arena/CLAUDE.md`); no level, `ComputerPlayer` or `TableSession` makes a run that has one.
+        bool UseRolloutNet(IntrusivePtr<const ComputerNet> net);
+
+        /// Whether the rollouts are played by a network. False for every run a level's player makes.
+        [[nodiscard]] bool HasRolloutNet() const noexcept;
+
         /// The number of worlds the run plays (`searchWorlds`).
         [[nodiscard]] int WorldCount() const noexcept;
 
@@ -108,8 +119,8 @@ namespace BECore::Mahjong {
         void RunWorlds(const WorldLoop& loop);
 
         /// The answer: the best candidate when its advantage clears the margin, else the baseline (also when no world could be sampled).
-        /// Valid when `Done()`. It takes the front candidate for Normal's choice: a run made by `BeginSearchOver` has no such baseline,
-        /// so its reader ignores `Result()` and reads `Values()`.
+        /// Valid when `Done()`. It takes the front candidate for the baseline: a run made by `BeginSearchOver` has none of its own, so
+        /// its reader reads `Values()`, or lists its baseline first and gives a margin.
         [[nodiscard]] HandAction Result() const;
 
         /// The candidates in the order the values are listed in (the order `BeginSearchOver` was given).
@@ -136,7 +147,7 @@ namespace BECore::Mahjong {
 
         friend Optional<SearchRun> BeginTurnSearch(const TableView& view, MahjongRng& rng, const LevelProfile& profile);
         friend Optional<SearchRun> BeginClaimSearch(const TableView& view, MahjongRng& rng, const LevelProfile& profile);
-        friend Optional<SearchRun> BeginSearchOver(const TableView& view, Vector<HandAction> actions, uint32_t baseSeed, int worlds);
+        friend Optional<SearchRun> BeginSearchOver(const TableView& view, Vector<HandAction> actions, uint32_t baseSeed, int worlds, int margin);
 
         SearchRun(const TableView& view, Vector<HandAction> candidates, uint32_t base, const LevelProfile& profile);
 
@@ -156,6 +167,8 @@ namespace BECore::Mahjong {
         int _worldIndex = 0;
         int _candidateIndex = 0;
         IntrusivePtr<const SharedSource> _source;
+        /// Shared by the copies of the run, which only read it (`ComputerNet::Evaluate` writes nothing).
+        IntrusivePtr<const ComputerNet> _rolloutNet;
         Optional<HandModel> _sampled;
         uint32_t _tableSeed = 0;
         Vector<int> _row;
@@ -189,9 +202,10 @@ namespace BECore::Mahjong {
      * The worlds, their rollout seeds and the rollouts are those of `BeginTurnSearch` for the same base seed, so a value here is the
      * value that search would have computed. Draws from no rng; asks for no Normal baseline and no second candidate, and does not check
      * that the actions are listed (an action the model refuses drops its world, as in any run). `nullopt` for a view with no legal
-     * action, an empty list or fewer than one world. The margin is 0; read `Values()` after `RunWorlds` (or the steps), not `Result()`.
+     * action, an empty list or fewer than one world. The analyzer reads `Values()` after `RunWorlds` (or the steps); a caller that
+     * wants `Result()` gives a `margin` (tenths of a standard error, as `searchMargin`; 0 by default) and lists its baseline first.
      */
-    [[nodiscard]] Optional<SearchRun> BeginSearchOver(const TableView& view, Vector<HandAction> actions, uint32_t baseSeed, int worlds);
+    [[nodiscard]] Optional<SearchRun> BeginSearchOver(const TableView& view, Vector<HandAction> actions, uint32_t baseSeed, int worlds, int margin = 0);
 
     /// Where a chooser puts a search it did not run (`ChooseTurnAction` / `ChooseClaimAction` with a non-null handoff): the run that
     /// `SearchTurnAction` / `SearchClaimAction` would have stepped to its end. Empty when the decision is not a search; the chooser's

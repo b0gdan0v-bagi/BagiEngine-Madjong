@@ -85,11 +85,35 @@ namespace BECore::Mahjong::Arena {
     /// How the spec of a player of a trained network begins; the path of its file runs to the end of the spec.
     inline constexpr StringView kNetPlayerPrefix = "net:";
 
+    /// How the spec of a player of the network's search begins: `netsearch:<base>:<rollouts>:<worlds>:<candidates>:<margin>:<path>`. The
+    /// path runs to the end of the spec (no comma after it: `--focus` splits on commas).
+    inline constexpr StringView kNetSearchPrefix = "netsearch:";
+
+    /// Who proposes the candidates of a `netsearch` player and is its baseline: `Normal`, the search of the game over Normal's
+    /// choosers (`BeginTurnSearch` / `BeginClaimSearch` with the three knobs), or `Net`, the network's own best action and its next
+    /// best ones (`RankByNet`).
+    enum class NetSearchBase : uint8_t { Normal, Net };
+
+    /// What a `netsearch:` spec says (`docs/bot-arena.md`, "The search with the network's rollouts (arena only)"). The knobs are
+    /// within their bounds: `1..kSearchMaxWorlds` worlds, `kSearchMinCandidates..kSearchMaxCandidates` candidates, a margin of
+    /// `0..kSearchMaxMargin` (tenths of a standard error).
+    struct NetSearch {
+        NetSearchBase base = NetSearchBase::Net;
+        /// Whether the rollouts are played by `net` (else by Normal's choosers; never with `base` `Normal`).
+        bool netRollouts = true;
+        int worlds = 0;
+        int candidates = 0;
+        int margin = 0;
+        /// The network of the spec's file, shared by the copies of the player.
+        IntrusivePtr<const ComputerNet> net;
+    };
+
     /// What an arena-only player knows beyond a computer player's view (`ArenaOracle.h`). `None` is every ordinary player.
     CORE_ENUM(OracleKind, uint8_t, None, Acceptance, Hands, WholeHand, Defence)
 
     /// Who sits on a seat: the random "seek win" chooser, a computer player of `profile`, a trained network, or an oracle (plays through
-    /// `ChooseOracle`, on the Normal profile with the spec's knobs). `name` is the spec it was made from, what a report prints.
+    /// `ChooseOracle`, on the Normal profile with the spec's knobs), or a search with a network's rollouts (`netSearch`). `name` is the
+    /// spec it was made from, what a report prints.
     struct ArenaPlayer {
         bool random = false;
         OracleKind oracle = OracleKind::None;
@@ -99,6 +123,9 @@ namespace BECore::Mahjong::Arena {
         IntrusivePtr<const ArenaRating> rating;
         /// The network that chooses for this player (`ChooseByNet`), whose `profile` is then never asked; shared by its copies.
         IntrusivePtr<const ComputerNet> net;
+        /// A `netsearch:` player: with `base` `Normal` its `profile` holds the search knobs and plays through `ComputerPlayer`, with
+        /// `base` `Net` it plays through `ChooseNetSearch` (`ArenaNetSearch.h`) and its `profile` is never asked.
+        Optional<NetSearch> netSearch;
     };
 
     /// The grammar is `ArenaUsage()` and `docs/bot-arena.md`. A bad spec is an error text that names the part that is wrong; nothing

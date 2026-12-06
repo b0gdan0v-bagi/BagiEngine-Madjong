@@ -1,6 +1,7 @@
 #include "ComputerNet.h"
 
 #include <BECore/File/File.h>
+#include <EASTL/sort.h>
 
 namespace BECore::Mahjong {
 
@@ -287,6 +288,30 @@ namespace BECore::Mahjong {
             }
         }
         return *best;
+    }
+
+    Vector<HandAction> RankByNet(const TableView& view, const ComputerNet& net) {
+        ASSERT(!view.legal.empty());
+        if (view.legal.size() == 1) {
+            return view.legal;
+        }
+        const NetOutput output = net.Evaluate(MakeNetInput(view));
+        struct Ranked {
+            int32_t value = 0;
+            size_t listed = 0;
+        };
+        Vector<Ranked> ranked;
+        ranked.reserve(view.legal.size());
+        for (size_t i = 0; i < view.legal.size(); ++i) {
+            ranked.push_back({output[static_cast<size_t>(NetActionIndex(view, view.legal[i]))], i});
+        }
+        eastl::sort(ranked.begin(), ranked.end(), [](const Ranked& a, const Ranked& b) { return a.value != b.value ? a.value > b.value : a.listed < b.listed; });
+        Vector<HandAction> actions;
+        actions.reserve(ranked.size());
+        for (const Ranked& entry : ranked) {
+            actions.push_back(view.legal[entry.listed]);
+        }
+        return actions;
     }
 
 }  // namespace BECore::Mahjong

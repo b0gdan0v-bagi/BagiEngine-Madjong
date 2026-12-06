@@ -602,4 +602,87 @@ namespace BECore::Mahjong::Arena {
         }
     }
 
+    // ----- netsearch: the search with a network's rollouts -----
+
+    namespace {
+
+        String NetSearchSpec(StringView head) {
+            return Format("{}{}:{}", kNetSearchPrefix, head, GoldenNetPath("tiny.bin"));
+        }
+
+    }  // namespace
+
+    TEST(ArenaPlayerTest, ANetSearchPlayerReadsItsPartsTheNetworkAndKeepsTheSpecAsItsName) {
+        const String spec = NetSearchSpec("net:net:2:3:30");
+        const ArenaPlayer player = PlayerOfSpec(spec);
+        ASSERT_TRUE(player.netSearch.has_value());
+        EXPECT_EQ(player.name, spec);
+        EXPECT_EQ(player.netSearch->base, NetSearchBase::Net);
+        EXPECT_TRUE(player.netSearch->netRollouts);
+        EXPECT_EQ(player.netSearch->worlds, 2);
+        EXPECT_EQ(player.netSearch->candidates, 3);
+        EXPECT_EQ(player.netSearch->margin, 30);
+        EXPECT_NE(player.netSearch->net, nullptr);
+        EXPECT_EQ(player.net, nullptr) << "it is no `net:` player";
+        EXPECT_FALSE(player.random);
+        EXPECT_EQ(player.oracle, OracleKind::None);
+
+        const ArenaPlayer normalRollouts = PlayerOfSpec(NetSearchSpec("net:normal:4:2:0"));
+        EXPECT_EQ(normalRollouts.netSearch->base, NetSearchBase::Net);
+        EXPECT_FALSE(normalRollouts.netSearch->netRollouts);
+        EXPECT_EQ(normalRollouts.netSearch->margin, 0);
+
+        // The search over Normal's choosers keeps its knobs in the profile a `ComputerPlayer` plays by.
+        const ArenaPlayer overNormal = PlayerOfSpec(NetSearchSpec("normal:net:5:4:20"));
+        EXPECT_EQ(overNormal.netSearch->base, NetSearchBase::Normal);
+        EXPECT_TRUE(overNormal.netSearch->netRollouts);
+        LevelProfile expected = kNormalProfile;
+        expected.searchWorlds = 5;
+        expected.searchCandidates = 4;
+        expected.searchMargin = 20;
+        EXPECT_EQ(overNormal.profile, expected);
+
+        // The largest of each knob is accepted, the path runs to the end (a drive letter has a colon) and is no knob.
+        const ArenaPlayer widest = PlayerOfSpec(NetSearchSpec(Format("net:net:{}:{}:{}", kSearchMaxWorlds, kSearchMaxCandidates, kSearchMaxMargin).c_str()));
+        EXPECT_EQ(widest.netSearch->worlds, kSearchMaxWorlds);
+        EXPECT_EQ(widest.netSearch->candidates, kSearchMaxCandidates);
+        EXPECT_EQ(widest.netSearch->margin, kSearchMaxMargin);
+        const ArenaPlayer smallest = PlayerOfSpec(NetSearchSpec("net:net:1:2:0"));
+        EXPECT_EQ(smallest.netSearch->worlds, 1);
+        EXPECT_EQ(smallest.netSearch->candidates, kSearchMinCandidates);
+    }
+
+    TEST(ArenaPlayerTest, ANetSearchPlayerRefusesEachBadPartByItsName) {
+        const auto refused = [&](StringView head, const char* part) {
+            const String error = ErrorOf(NetSearchSpec(head));
+            EXPECT_TRUE(Contains(error, part)) << ToStd(head);
+            EXPECT_TRUE(Contains(error, Format("{}{}", kNetSearchPrefix, head).c_str())) << "it names the spec: " << error.c_str();
+        };
+        refused("fast:net:2:3:30", "base");
+        refused(":net:2:3:30", "base");
+        refused("net:slow:2:3:30", "rollouts");
+        refused("net::2:3:30", "rollouts");
+        refused("normal:normal:2:3:30", "normal:normal");
+        refused("net:net:0:3:30", "worlds");
+        refused(Format("net:net:{}:3:30", kSearchMaxWorlds + 1).c_str(), "worlds");
+        refused("net:net:two:3:30", "worlds");
+        refused("net:net:-1:3:30", "worlds");
+        refused("net:net:2:1:30", "candidates");
+        refused(Format("net:net:2:{}:30", kSearchMaxCandidates + 1).c_str(), "candidates");
+        refused("net:net:2:3:101", "margin");
+        refused("net:net:2:3:x", "margin");
+        refused("net:net:2:3:-5", "margin");
+        // A part is missing: the path is the rest, so the parts before it have to be there.
+        EXPECT_TRUE(Contains(ErrorOf(Format("{}net:net:2:3", kNetSearchPrefix).c_str()), "margin"));
+        EXPECT_TRUE(Contains(ErrorOf(Format("{}net", kNetSearchPrefix).c_str()), "rollouts"));
+        EXPECT_TRUE(Contains(ErrorOf(Format("{}net:net:2:3:30:", kNetSearchPrefix).c_str()), "path"));
+        EXPECT_TRUE(Contains(ErrorOf(Format("{}net:net:2:3:30", kNetSearchPrefix).c_str()), "path"));
+        const String noFile = ErrorOf(Format("{}net:net:2:3:30:no/such/network.bin", kNetSearchPrefix).c_str());
+        EXPECT_TRUE(Contains(noFile, "no/such/network.bin")) << noFile.c_str();
+        EXPECT_TRUE(Contains(noFile, "network"));
+        // It is no `net:` player, and a spec that only looks like one stays what it is.
+        EXPECT_FALSE(ParseArenaPlayer(Format("netsearch{}", GoldenNetPath("tiny.bin")).c_str()).has_value());
+        EXPECT_FALSE(ParseArenaPlayer("netsearch").has_value());
+    }
+
 }  // namespace BECore::Mahjong::Arena

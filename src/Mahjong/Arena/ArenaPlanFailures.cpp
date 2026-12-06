@@ -132,7 +132,7 @@ namespace BECore::Mahjong::Arena {
             return Format("the plan failures follow one focus player, not {}", arena.focus.size());
         }
         const ArenaPlayer& focus = arena.focus.front();
-        if (focus.random || focus.net || focus.oracle != OracleKind::None) {
+        if (focus.random || focus.net || focus.netSearch.has_value() || focus.oracle != OracleKind::None) {
             return Format("the plan failures follow a computer player, not {}", focus.name.c_str());
         }
         if (focus.profile.classicNet) {

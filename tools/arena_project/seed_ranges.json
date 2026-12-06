@@ -66,6 +66,8 @@
     {"first": 940000000, "seeds": 200000, "judged": true, "what": "bot-net.md, 'Eight bits': the packed decision range, played once on 2026-12-05 (mahjong-bot-net-level8)"},
     {"first": 950000000, "seeds": 200000, "judged": true, "what": "bot-net.md, 'Eight bits': the packed confirmation range, played once on 2026-12-05 (mahjong-bot-net-level8)"},
     {"first": 960000000, "seeds": 50000, "judged": true, "what": "bot-levels.md, 'The rule': the decision range of the seven steps of the levels (mahjong-bot-levels-elo)"},
-    {"first": 970000000, "seeds": 50000, "judged": true, "what": "bot-levels.md, 'The rule': the confirmation range of the seven steps of the levels (mahjong-bot-levels-elo)"}
+    {"first": 970000000, "seeds": 50000, "judged": true, "what": "bot-levels.md, 'The rule': the confirmation range of the seven steps of the levels (mahjong-bot-levels-elo)"},
+    {"first": 1000000000, "seeds": 50000, "judged": true, "what": "bot-search.md, 'The network in the rollouts': the decision range, played once on 2026-12-06 (mahjong-bot-net-rollouts)"},
+    {"first": 1010000000, "seeds": 50000, "judged": true, "what": "bot-search.md, 'The network in the rollouts': the confirmation range, played once on 2026-12-06 (mahjong-bot-net-rollouts)"}
   ]
 }

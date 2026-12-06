@@ -31,7 +31,7 @@ build/macos-release/bin/BagiMahjongArena --help
 
 Each preset builds into its own `build/<preset>/bin/`, so the Release arena and the Debug `MahjongTests` live side by side. Run the arena in Release: a Debug
 build is much slower. The program is not part of `ctest`; the library it is made of (`src/Mahjong/Arena/`) is tested by
-`ArenaPlayerTest`, `ArenaProfileFileTest`, `ArenaProfileEqualityTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, `ArenaMatrixTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files, `ArenaPlanClassesTest`, `ArenaPlanStudyTest`, `ArenaPlanFailuresTest` and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
+`ArenaPlayerTest`, `ArenaProfileFileTest`, `ArenaProfileEqualityTest`, `ArenaRunTest`, `ArenaStatsTest`, `ArenaReportJsonTest`, `ArenaTableTest`, `ArenaCliTest`, `ArenaCliTraceTest`, `ArenaOracleTest`, `ArenaMatrixTest`, the `ArenaRuleEffects*Test` files, the `ArenaCharts*Test` files, `ArenaPlanClassesTest`, `ArenaPlanStudyTest`, `ArenaPlanFailuresTest`, `ArenaNetSearchTest` and, for the log mode, `ArenaLogsTest`, `ArenaLogsReportTest` and `ArenaTesterTest` in `MahjongToolsTests`.
 
 The weights of the weighted player are tuned by self-play with `python3 tools/mahjong_tune.py train`, which drives this program through `--json` (the method, its budget and the pilot: `docs/bot-weights.md`), and `judge` plays the three judged calls of the final weights once (the verdict of the old rule, "not stronger than Normal", is in "The judged run (stage 4)" there; read by points a hand, the owner's criterion since 2026-12-01, they pass and are level 7: "By points a hand" there, and `docs/bot-search.md`, "Level 7: level 6 with the self-play weights").
 
@@ -703,6 +703,32 @@ They are not levels: an oracle is an `ArenaPlayer` kind, not a `LevelProfile` fi
 hint can name one, and `Game/` knows none of them (the one seam, a source of worlds in `SearchRun`, is pinned by a test that no level uses
 it). The arena pairs every focus player against the first one, so an oracle is read against Normal when Normal is the first; the record
 and the reading rules are in `docs/bot-search.md`.
+
+## The search with the network's rollouts (arena only)
+
+`netsearch:<base>:<rollouts>:<worlds>:<candidates>:<margin>:<path>` is the search of the game with a trained network (`docs/bot-net.md`)
+in the place of Normal's choosers, to ask whether the network's rollouts make a search stronger (`docs/bot-search.md`, "The network in the
+rollouts"). `<path>` is the network file and runs to the end of the spec (a drive letter's colon is fine, a comma is not: `--focus` splits
+on commas, so nothing may follow it); the other five parts are each named in the error of a bad one.
+
+- `<base>` is who proposes the candidates and is the baseline. `net`: the network's own best action is the baseline and its best
+  `<candidates>` actions (`RankByNet`) the candidates. `normal`: the search of the game over Normal's choosers (`<worlds>`, `<candidates>`
+  and `<margin>` are the knobs `searchWorlds`, `searchCandidates`, `searchMargin` of a Normal player).
+- `<rollouts>` is who plays the hands out in every world: `net` (the file's network on all four seats, `SearchRun::UseRolloutNet`) or
+  `normal`. `normal:normal` is refused: it is the plain `normal:searchWorlds=...`.
+- `<worlds>` is 1..`kSearchMaxWorlds`, `<candidates>` `kSearchMinCandidates`..`kSearchMaxCandidates`, `<margin>` 0..`kSearchMaxMargin` (tenths
+  of a standard error, as `searchMargin`). The name of the player in a report is its spec.
+- **The classic rules only**, the ones the network was trained under: any other rules are refused when the arguments are read (also by
+  `--compare-rules`, `--matrix` and `--rules`). A decision with a win listed or one legal action is the network's answer at once and is
+  never searched, as the game's search never looks at them.
+- **It is slow**: a decision at the same budget costs 15 to 19 times that of the search with Normal's rollouts
+  (the numbers: `docs/bot-search.md`). Mind `--seeds` before a long run.
+- It is one player among the others: in `--focus` and in `--others`, the same bytes at any `--jobs`. The modes that read a profile or a
+  player's own view refuse it by name, as they refuse `net:`: the plan study, the plan failures, the log mode's bots (`--focus` of `--logs`)
+  and the net rows of `BagiMahjongNet`.
+
+Like the oracles it is an `ArenaPlayer` kind, never a level: `Game/` has only the seam (`SearchRun::UseRolloutNet`), which no level,
+`ComputerPlayer` or `TableSession` sets, a test pins it.
 
 ## The danger tie-break (`readDanger`)
 
