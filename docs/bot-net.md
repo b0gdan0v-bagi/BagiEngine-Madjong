@@ -130,7 +130,7 @@ level does, and no hint, coach or review: their advice is Normal's (`kNormalProf
 as points a hand against three of these networks (`--others=8`), 8 points a hand each step.
 
 - **When:** the rules of the view equal `ClassicRules()`, the whole rule set. Every shipped preset but `classic` differs in a rule,
-  `classic-flowers` too, and there level 8 is level 7 that decides once (`docs/bot-search.md`, "Level 8"). A change of the classic
+  `classic-flowers` too, and there level 8 is the old level 7 (`kLevel7Profile`: the chooser plus the self-play weights) that decides once (`docs/bot-search.md`, "Level 8"). A change of the classic
   preset itself keeps the network on rules it was not trained on: judge it again then.
 - **Flowers over the classic:** the tile set alone (`MahjongSettings::flowers`, as the control `reset` can turn it on) leaves the rules
   the classic's, so the network plays there, with tiles its training never saw: legally, and nothing was measured.

@@ -367,9 +367,10 @@ namespace BECore::Mahjong {
 
     private:
         /// `StartMatch` with the table of `levels`, or of `profile` when it is not null; from `state` when that is not null.
-        std::expected<void, ReplayError> ResumeWith(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile);
         MatchStatus StartWith(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile, const SeatProfiles* profiles,
                               const FixedStart* state);
+        /// `ResumeMatch` over the table that `StartWith` would make for `levels` or `profile`.
+        std::expected<void, ReplayError> ResumeWith(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile);
         /// The job of the actor's step, or why there is none (the errors of `StepComputer`).
         [[nodiscard]] std::expected<ComputerStepJob, HandError> MakeComputerJob();
         /// Applies the done `job`, then logs, covers and bumps the version.
