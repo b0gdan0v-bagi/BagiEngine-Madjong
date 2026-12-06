@@ -23,6 +23,11 @@ namespace BECore::Mahjong {
             return match.unit > 0.0 ? match.unit : kClassicRatingUnit;
         }
 
+        /// A computer so far below the seat that the points against it say little: the pair is left out
+        bool IsFarBelow(const RatingSeat& seat, const RatingSeat& other, const PointRatingTuning& tuning) {
+            return tuning.farOpponentGap > 0.0 && !other.moves && static_cast<double>(seat.rating - other.rating) >= tuning.farOpponentGap;
+        }
+
     }  // namespace
 
     double SeenDifference(int points, int otherPoints, const PointRatingMatch& match) {
@@ -49,7 +54,7 @@ namespace BECore::Mahjong {
             }
             double corrections = 0.0;
             for (size_t other = 0; other < seats.size(); ++other) {
-                if (other == index || !seats[other].counted) {
+                if (other == index || !seats[other].counted || IsFarBelow(seat, seats[other], tuning)) {
                     continue;
                 }
                 result.rated = true;

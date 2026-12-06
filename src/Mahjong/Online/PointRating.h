@@ -32,6 +32,11 @@ namespace BECore::Mahjong {
     /// What a pair costs a seat that left, at the least: a constant of its own, so that the cap can be wider than the loss
     inline constexpr double kDeserterLoss = 1000.0;
 
+    /// How far below an account a computer's rating must be for the pair not to count at all (`PointRatingTuning::farOpponentGap`): the
+    /// points against a computer that weak are how an account farms the rating. The smallest of 300..600 that took the farming figure
+    /// to 100 or less without moving the unmixed tables (`docs/rating-by-points.md`, "Computers far below an account count for less")
+    inline constexpr double kFarComputerGap = 300.0;
+
     /// A full match is two halves and a short one is one: the first rated matches are counted in them, so that a short match counts
     /// half towards the fast start as it does in the step
     inline constexpr int kHalvesPerFullMatch = 2;
@@ -51,6 +56,9 @@ namespace BECore::Mahjong {
         double maxCorrection = kMaxPairCorrection;
         /// What a deserter gets against a counted seat at the least, downwards; finite and not negative
         double deserterLoss = kDeserterLoss;
+        /// A pair of an account against a computer rated this much or more below it does not count (it is in no pair, and a seat left
+        /// with no counted opponent has no change and no rated match). 0 is no limit; never negative
+        double farOpponentGap = kFarComputerGap;
     };
 
     /// What the formula reads of the match itself
@@ -67,7 +75,8 @@ namespace BECore::Mahjong {
 
     /// What the pair with `other` says the rating of `seat` is off by: the seen difference less the difference of their ratings, held
     /// within `tuning.maxCorrection`. A deserter gets the smaller of `-tuning.deserterLoss` and what it would get had it stayed, so
-    /// that leaving is never better than finishing, whatever the cap. Of `counted` and `moves` nothing is read
+    /// that leaving is never better than finishing, whatever the cap. Of `counted` and `moves` nothing is read, and of
+    /// `tuning.farOpponentGap` neither: that is `RateMatchByPoints`'s to say, which pair is in
     [[nodiscard]] double PairCorrection(const RatingSeat& seat, const RatingSeat& other, const PointRatingMatch& match, const PointRatingTuning& tuning = {});
 
     /// The change of every seat of one match, all from the ratings before it. Allocates nothing

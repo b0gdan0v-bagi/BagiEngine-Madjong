@@ -108,7 +108,7 @@ Written before the first match of the measurement was played; nothing was added 
 
 ## The method and the command
 
-`tests/ArenaPointRatingTest.cpp`, three disabled cases, run in a Release build; the same seeds give the same numbers on any number of threads:
+`tests/ArenaPointRatingTest.cpp`, disabled cases (the first three of the first measurement, the two last of the second; the first measurement's variants differ from the second's, see "The pair measured on the new levels"), run in a Release build; the same seeds give the same numbers on any number of threads:
 
 ```bash
 cmake --preset macos-release                    # windows-clang-release on Windows
@@ -121,6 +121,8 @@ build/macos-release/bin/MahjongToolsTests --gtest_also_run_disabled_tests --gtes
 | `DISABLED_TheNumberOfEveryLevelAndHowAnAccountComesToIt` | `U`, the numbers, the two lengths, the convergence |
 | `DISABLED_MixedTablesAndFourAccounts` | the mixed tables, farming, the defects, the four accounts |
 | `DISABLED_TheNumbersOfTheFormulaOneMovedAtATime` | the sweep |
+| `DISABLED_TheUnitOfEveryPreset` | `U` of every preset (the second run; the first table of the first case, by itself 9 minutes) |
+| `DISABLED_TheLimitOnFarComputers` | the limit on computers far below an account (WP 9; 13 minutes) |
 
 A case run alone plays the matches it needs. It plays on 12 threads.
 
@@ -1275,3 +1277,118 @@ The first row of each group is the owner's pair; the last row is counted at 8 ha
 | the pair, a short match counted whole in the first 20 | 8 | 3 | +55 | +51 | 50 | 1 | 1 | 73 | 83 | 12.5 | 12.4 | 22 / 62 | 4 / 12 |
 | the pair, a short match counted whole in the first 20 | 8 | 5 | +63 | +44 | 51 | 12 | 22 | 71 | 90 | 13.1 | 12.2 | 22 / 67 | 4 / 13 |
 | the pair, a short match counted whole in the first 20 | 8 | 8 | +0 | -37 | 58 | 113 | 195 | 20 | 70 | 18.4 | 16.8 | 24 / 75 | 5 / 15 |
+
+## Computers far below an account count for less
+
+The owner's point 6: if the gain stays above a level, limit what computers far below an account count for. **It does** ("What the run says"): the classic farming figure of the pair on the new levels is **+238 at 16 hands and +170 at 8 hands** (level 8 at three level-1 computers; the figure is the most any account gains over its number by the table it chooses, and "above a level" is above 100). **So the limit is needed.** This paragraph was written before any variant of the limit was played.
+
+### Fixed before the run of the limit
+
+**The rule:** in a match, a pair of an account against a **computer** (a seat that does not move) whose rating is `G` or more below the account's own **does not count**: it is in no pair, so it adds nothing to the sum of the corrections (the divisor is still 3), and an account with no counted opponent left has no change and no rated match (the existing contract). A deserter and a stayer are treated alike, their weights unchanged. People are never limited, only computers. `PointRatingTuning::farOpponentGap`, `G`; the room uses the default; 0 is no limit.
+
+**The values:** `G` in {300, 400, 500, 600}, and 0 (no limit) as the baseline, which are the numbers of "What the run says" played again.
+
+**The cases** (`ArenaPointRatingTest.DISABLED_TheLimitOnFarComputers`, the same seeds, tables, computers at their table value and the same matches as the second run; the other tuning is the pair, `k` 0.02 / cap 1500 / loss 1000, nothing else moved): the classic grid of every level against three computers of every level at both lengths, the six mixed tables of accounts 3 and 6, and the accounts 1, 3, 5, 8 against three level-8 computers at both lengths (the settled bias, the sd and when the mean is within 100). The other presets and the four accounts are not played again: four accounts have no computer in a pair, and the unit of a preset does not depend on the limit.
+
+**The reading, fixed here:** a value of `G` is **good** when (a) the classic farming figure is 100 or less at both lengths, and (b) at the unmixed tables (the three level-8 computers) the settled bias of each of the accounts 1, 3, 5, 8 at each length is within 25 rating of what the run without a limit found (16 hands: +16, +13, +28, -3; 8 hands: +75, +53, +53, -19). **The rule takes the smallest good value** of the four. If none is good, the numbers are reported and the owner decides the mechanism; no other rule is tried.
+
+**Not measured:** the other presets under the limit; real people's play; a limit measured in levels of the computer rather than in rating.
+
+### What the run of the limit says
+
+**The run.** 2026-12-06, the Release build of the working copy of WP 9, 24 threads at normal priority, `ArenaPointRatingTest.DISABLED_TheLimitOnFarComputers` alone, exit 0, 762 s (12.7 minutes; the matches of the grids were played again). The row of `G` = 0 repeats the second run to the digit (+170 and +238, 13 and 9 defect tables, the same settled biases), so the matches and the method are the same.
+
+**By the reading fixed before the run the smallest good value is `G` = 300:** the farming figure falls from +170 / +238 (8 / 16 hands) to **+75 / +81**, and no settled bias at the three level-8 computers moves by more than 7 rating (the reading allowed 25). 400, 500 and 600 are good too (+75 / +81, +79 / +81, +89 / +93). **`kFarComputerGap` is 300** (`PointRating.h`; the room and `PointRatingTuning{}` use it).
+
+What it costs, which the reading did not ask about and the owner may weigh:
+
+- **More tables are off by more than 20 percent of the difference of their numbers:** 21 of 53 at 8 hands and 14 of 54 at 16 hands at `G` 300, against 13 and 9 without a limit; 500 gives 13 and 6, 600 gives 11 and 5. An account that stands `G` or more above all three computers of a table no longer moves there, so three weak computers hold a strong account at their best rating plus `G`, under its number: the opposite error to farming (the lowest misses are -57 percent of the difference at 300, -29 at 500).
+- **An account that plays like level 8 at three level-8 computers wanders more at 16 hands: sd 78 instead of 63 at 300** (68 at 400, 65 at 500, 63 at 600); an account at 2000 sometimes drifts 300 above them, and the pairs against them stop counting until it falls back. The settled bias does not move.
+- **What is most gained over its number** by an account of any level is under 100 with all four values: +75 / +81 at 300 and 400, +79 / +81 at 500, +89 / +93 at 600. The largest cell is no longer level 8 at three level-1 computers: it is level 1 at three level-6 computers at 16 hands (+81, a miss of the grid, not farming) and level 6 at the table 1,1,8 at 8 hands (+75).
+
+The reading chose 300 and it is kept. **If the owner would rather have fewer defect tables and a quieter top, 500 is the next value that does not move the unmixed tables (+79 / +81, 13 and 6 defect tables, sd 65): the constant is one line.**
+
+| limit G | hands | farming figure | at account | at computers | tables of a level or more | off by more than 20% | lowest, % | highest |
+|---------|-------|----------------|------------|--------------|---------------------------|----------------------|-----------|---------|
+| 0 | 8 | +170 | 8 | 1,1,1 | 53 | 13 | -41 | +49 |
+| 0 | 16 | +238 | 8 | 1,1,1 | 54 | 9 | -20 | +39 |
+| 300 | 8 | +75 | 6 | 1,1,8 | 53 | 21 | -57 | +49 |
+| 300 | 16 | +81 | 1 | 6,6,6 | 54 | 14 | -57 | +39 |
+| 400 | 8 | +75 | 6 | 1,1,8 | 53 | 17 | -43 | +49 |
+| 400 | 16 | +81 | 1 | 6,6,6 | 54 | 11 | -43 | +39 |
+| 500 | 8 | +79 | 5 | 1,1,1 | 53 | 13 | -41 | +49 |
+| 500 | 16 | +81 | 1 | 6,6,6 | 54 | 6 | -29 | +39 |
+| 600 | 8 | +89 | 6 | 1,1,1 | 53 | 11 | -41 | +49 |
+| 600 | 16 | +93 | 6 | 1,1,1 | 54 | 5 | -20 | +39 |
+
+The most an account of each level gains over its number (the grid and the six mixed tables):
+
+| limit G | hands | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---------|-------|---|---|---|---|---|---|---|---|
+| 0 | 8 | +72 | +50 | +72 | +66 | +79 | +89 | +149 | +170 |
+| 0 | 16 | +81 | +56 | +49 | +80 | +78 | +100 | +192 | +238 |
+| 300 | 8 | +72 | +50 | +72 | +61 | +63 | +75 | +46 | +0 |
+| 300 | 16 | +81 | +56 | +49 | +32 | +28 | +40 | +18 | +6 |
+| 400 | 8 | +72 | +50 | +72 | +66 | +63 | +75 | +46 | +0 |
+| 400 | 16 | +81 | +56 | +49 | +80 | +28 | +40 | +23 | +15 |
+| 500 | 8 | +72 | +50 | +72 | +66 | +79 | +75 | +46 | +0 |
+| 500 | 16 | +81 | +56 | +49 | +80 | +78 | +61 | +47 | +21 |
+| 600 | 8 | +72 | +50 | +72 | +66 | +79 | +89 | +69 | +22 |
+| 600 | 16 | +81 | +56 | +49 | +80 | +78 | +93 | +92 | +62 |
+
+At three level-8 computers, accounts 1, 3, 5, 8: the settled bias, its sd, the first match after which the mean is within 100 of the number, the share of histories within 100 at match 40:
+
+| limit G | hands | like | settled bias | sd | within 100 from match | at 40, % |
+|---------|-------|------|--------------|----|-----------------------|----------|
+| 0 | 8 | 1 | +75 | 47 | 32 | 53 |
+| 0 | 8 | 3 | +53 | 52 | 1 | 62 |
+| 0 | 8 | 5 | +53 | 53 | 12 | 64 |
+| 0 | 8 | 8 | -19 | 59 | 39 | 46 |
+| 0 | 16 | 1 | +16 | 48 | 8 | 75 |
+| 0 | 16 | 3 | +13 | 52 | 1 | 72 |
+| 0 | 16 | 5 | +28 | 55 | 7 | 72 |
+| 0 | 16 | 8 | -3 | 63 | 17 | 56 |
+| 300 | 8 | 1 | +75 | 47 | 32 | 53 |
+| 300 | 8 | 3 | +53 | 52 | 1 | 62 |
+| 300 | 8 | 5 | +53 | 53 | 12 | 64 |
+| 300 | 8 | 8 | -18 | 61 | 39 | 46 |
+| 300 | 16 | 1 | +16 | 48 | 8 | 75 |
+| 300 | 16 | 3 | +13 | 52 | 1 | 72 |
+| 300 | 16 | 5 | +28 | 55 | 7 | 72 |
+| 300 | 16 | 8 | +4 | 78 | 17 | 56 |
+| 400 | 8 | 1 | +75 | 47 | 32 | 53 |
+| 400 | 8 | 3 | +53 | 52 | 1 | 62 |
+| 400 | 8 | 5 | +53 | 53 | 12 | 64 |
+| 400 | 8 | 8 | -19 | 59 | 39 | 46 |
+| 400 | 16 | 1 | +16 | 48 | 8 | 75 |
+| 400 | 16 | 3 | +13 | 52 | 1 | 72 |
+| 400 | 16 | 5 | +28 | 55 | 7 | 72 |
+| 400 | 16 | 8 | -1 | 68 | 17 | 56 |
+| 500 | 8 | 1 | +75 | 47 | 32 | 53 |
+| 500 | 8 | 3 | +53 | 52 | 1 | 62 |
+| 500 | 8 | 5 | +53 | 53 | 12 | 64 |
+| 500 | 8 | 8 | -19 | 59 | 39 | 46 |
+| 500 | 16 | 1 | +16 | 48 | 8 | 75 |
+| 500 | 16 | 3 | +13 | 52 | 1 | 72 |
+| 500 | 16 | 5 | +28 | 55 | 7 | 72 |
+| 500 | 16 | 8 | -2 | 65 | 17 | 56 |
+| 600 | 8 | 1 | +75 | 47 | 32 | 53 |
+| 600 | 8 | 3 | +53 | 52 | 1 | 62 |
+| 600 | 8 | 5 | +53 | 53 | 12 | 64 |
+| 600 | 8 | 8 | -19 | 59 | 39 | 46 |
+| 600 | 16 | 1 | +16 | 48 | 8 | 75 |
+| 600 | 16 | 3 | +13 | 52 | 1 | 72 |
+| 600 | 16 | 5 | +28 | 55 | 7 | 72 |
+| 600 | 16 | 8 | -3 | 63 | 17 | 56 |
+
+The verdict by the reading fixed before the run:
+
+| limit G | farming at 8 hands | at 16 hands | the largest move of a settled bias | verdict |
+|---------|--------------------|-------------|------------------------------------|---------|
+| 0 | +170 | +238 | 0 | the run of the pair |
+| 300 | +75 | +81 | 7 | good |
+| 400 | +75 | +81 | 1 | good |
+| 500 | +79 | +81 | 1 | good |
+| 600 | +89 | +93 | 0 | good |
+
+the smallest good value: 300

@@ -69,6 +69,21 @@ namespace BECore::Mahjong::Tests {
         constexpr int kPairsOfSeat = kSeatCount - 1;
         constexpr double kPercentOfOne = 100.0;
 
+        /// The owner's pair with no limit on far computers: what the second run of the pair was measured with, whatever the default of
+        /// the room has become since
+        PointRatingTuning Pair() {
+            PointRatingTuning tuning;
+            tuning.farOpponentGap = 0.0;
+            return tuning;
+        }
+
+        /// The pair with computers `gap` or more below an account left out of its pairs
+        PointRatingTuning Limited(double gap) {
+            PointRatingTuning tuning = Pair();
+            tuning.farOpponentGap = gap;
+            return tuning;
+        }
+
         /// Who plays at a measured table, by slot. The slots are played rotated over the four seats, so each sits once on each
         struct Lineup {
             SeatLevels slots;
@@ -562,8 +577,8 @@ namespace BECore::Mahjong::Tests {
                         SettledRow row;
                         row.head = Format("| {} | {} | {} |", kRulesByCode[code], hands, SubjectName(subject));
                         row.number = lab.Number(code, hands, subject);
-                        row.fixed = FixedPointOf(pool, chairs, match, {});
-                        row.settling = SettlingOf(PlayHistories(pool, chairs, match, {}), row.number);
+                        row.fixed = FixedPointOf(pool, chairs, match, Pair());
+                        row.settling = SettlingOf(PlayHistories(pool, chairs, match, Pair()), row.number);
                         String text = Format("{} {:.0f} | {:.0f} | {:.0f} |", row.head, row.number, row.fixed.rating, row.fixed.half);
                         for (const Tools::MeanInterval& at : row.settling.at) {
                             AppendFormat(text, " {:.0f} ({:.0f}) |", at.mean, at.sd);
@@ -592,9 +607,9 @@ namespace BECore::Mahjong::Tests {
             Optional<double> percent;
         };
 
-        Miss MissAt(Lab& lab, int code, int hands, const Subject& subject, const Lineup& lineup) {
+        Miss MissAt(Lab& lab, int code, int hands, const Subject& subject, const Lineup& lineup, const PointRatingTuning& tuning = Pair()) {
             Miss result{code, hands, subject, lineup};
-            const FixedPoint fixed = FixedPointOf(lab.Pool(code, hands, lineup), Lab::AccountAgainst(lineup), lab.MatchOf(code, hands), {});
+            const FixedPoint fixed = FixedPointOf(lab.Pool(code, hands, lineup), Lab::AccountAgainst(lineup), lab.MatchOf(code, hands), tuning);
             double opponentsHalf = 0.0;
             bool itself = true;
             for (size_t slot = 1; slot < lineup.slots.size(); ++slot) {
@@ -630,25 +645,49 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The classic grid of one length: every level as the account, against three computers of every level
-        void MeasureGrid(Lab& lab, int hands, Vector<Miss>& misses) {
-            PrintLine("\nclassic, {} hands: the fixed point less the account's number, +- (of the difference of the two numbers)", hands);
-            String head = "| like \\ three computers of |";
-            String rule = "|----|";
-            for (const ComputerLevel others : kAllLevels) {
-                AppendFormat(head, " {} |", others.number);
-                rule += "----|";
+        void MeasureGrid(Lab& lab, int hands, const PointRatingTuning& tuning, bool print, Vector<Miss>& misses) {
+            if (print) {
+                PrintLine("\nclassic, {} hands: the fixed point less the account's number, +- (of the difference of the two numbers)", hands);
+                String head = "| like \\ three computers of |";
+                String rule = "|----|";
+                for (const ComputerLevel others : kAllLevels) {
+                    AppendFormat(head, " {} |", others.number);
+                    rule += "----|";
+                }
+                PrintLine("{}", head);
+                PrintLine("{}", rule);
             }
-            PrintLine("{}", head);
-            PrintLine("{}", rule);
             for (const ComputerLevel own : kAllLevels) {
                 String row = Format("| {} |", own.number);
                 for (const ComputerLevel others : kAllLevels) {
-                    const Miss miss = MissAt(lab, kClassicCode, hands, {own}, Against({own}, others));
+                    const Miss miss = MissAt(lab, kClassicCode, hands, {own}, Against({own}, others), tuning);
                     AppendFormat(row, " {:+.0f} +-{:.0f} ({}) |", miss.miss, miss.half, PercentText(miss.percent));
                     misses.push_back(miss);
                 }
-                PrintLine("{}", row);
-                std::fflush(stdout);
+                if (print) {
+                    PrintLine("{}", row);
+                    std::fflush(stdout);
+                }
+            }
+        }
+
+        /// The mixed tables of accounts 3 and 6 after the grid
+        void MeasureMixedAccounts(Lab& lab, const PointRatingTuning& tuning, bool print, Vector<Miss>& misses) {
+            constexpr ComputerLevel kMixedAccounts[] = {{3}, {6}};
+            constexpr Array<ComputerLevel, kPairsOfSeat> kMixedComputers[] = {{{{1}, {5}, {8}}}, {{{3}, {5}, {7}}}, {{{1}, {1}, {8}}}};
+            if (print) {
+                PrintMissHead();
+            }
+            for (const int hands : kBothLengths) {
+                for (const ComputerLevel own : kMixedAccounts) {
+                    for (const Array<ComputerLevel, kPairsOfSeat>& others : kMixedComputers) {
+                        const Miss miss = MissAt(lab, kClassicCode, hands, {own}, {{own, others[0], others[1], others[2]}, false}, tuning);
+                        if (print) {
+                            PrintMissRow(miss);
+                        }
+                        misses.push_back(miss);
+                    }
+                }
             }
         }
 
@@ -689,8 +728,8 @@ namespace BECore::Mahjong::Tests {
                     }
                 }
                 if (most != nullptr) {
-                    PrintLine("classic farming, {} hands: the most any account gains over its number is {:+.0f} (level {} at computers {}): {} than {:.0f}", hands, most->miss,
-                              SubjectName(most->subject), OpponentsName(most->lineup), most->miss > kFarmingLimit ? "above" : "not above", kFarmingLimit);
+                    PrintLine("classic farming, {} hands: the most any account gains over its number is {:+.0f} (level {} at computers {}): {} {:.0f}", hands, most->miss, SubjectName(most->subject),
+                              OpponentsName(most->lineup), most->miss > kFarmingLimit ? "above" : "not above", kFarmingLimit);
                 }
             }
             std::fflush(stdout);
@@ -722,20 +761,9 @@ namespace BECore::Mahjong::Tests {
         void MeasureMixedTables(Lab& lab) {
             Vector<Miss> misses;
             for (const int hands : kBothLengths) {
-                MeasureGrid(lab, hands, misses);
+                MeasureGrid(lab, hands, Pair(), true, misses);
             }
-            constexpr ComputerLevel kMixedAccounts[] = {{3}, {6}};
-            constexpr Array<ComputerLevel, kPairsOfSeat> kMixedComputers[] = {{{{1}, {5}, {8}}}, {{{3}, {5}, {7}}}, {{{1}, {1}, {8}}}};
-            PrintMissHead();
-            for (const int hands : kBothLengths) {
-                for (const ComputerLevel own : kMixedAccounts) {
-                    for (const Array<ComputerLevel, kPairsOfSeat>& others : kMixedComputers) {
-                        const Miss miss = MissAt(lab, kClassicCode, hands, {own}, {{own, others[0], others[1], others[2]}, false});
-                        PrintMissRow(miss);
-                        misses.push_back(miss);
-                    }
-                }
-            }
+            MeasureMixedAccounts(lab, Pair(), true, misses);
             constexpr ComputerLevel kOtherAccounts[] = {{1}, {3}, {5}, {8}};
             constexpr ComputerLevel kOtherComputers[] = {{1}, {5}};
             PrintMissHead();
@@ -769,7 +797,7 @@ namespace BECore::Mahjong::Tests {
                 for (const SeatLevels& levels : kTables) {
                     const Samples& pool = lab.Pool(kClassicCode, hands, {levels, false});
                     const RatingSeats chairs = {AccountChair(), AccountChair(), AccountChair(), AccountChair()};
-                    const Vector<History> histories = PlayHistories(pool, chairs, lab.MatchOf(kClassicCode, hands), {});
+                    const Vector<History> histories = PlayHistories(pool, chairs, lab.MatchOf(kClassicCode, hands), Pair());
                     const String name = Format("{},{},{},{}", levels[0].number, levels[1].number, levels[2].number, levels[3].number);
                     double meanNumber = 0.0;
                     for (const ComputerLevel level : levels) {
@@ -819,7 +847,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         Vector<Variant> Variants() {
-            const PointRatingTuning pair;
+            const PointRatingTuning pair = Pair();
             const auto with = [&](double settledK, double cap) {
                 PointRatingTuning tuning = pair;
                 tuning.settledK = settledK;
@@ -859,6 +887,118 @@ namespace BECore::Mahjong::Tests {
                     }
                 }
             }
+        }
+
+        /// How much the unmixed tables may move under a limit, the reading of "Computers far below an account count for less"
+        constexpr double kUnmixedBiasMove = 25.0;
+
+        /// What a value of the limit came to, to be read against the unlimited one
+        struct LimitOutcome {
+            double gap = 0.0;
+            /// The farming figure at each length of `kBothLengths`
+            Array<double, std::size(kBothLengths)> farming{};
+            /// The settled bias of the accounts 1, 3, 5, 8 at each length against three level-8 computers
+            Array<double, 2 * 4> bias{};
+        };
+
+        /// The limit on computers far below an account: for each value, the classic farming figure, the defect tables and the settled
+        /// bias at the unmixed tables, from the same matches as the run of the pair
+        void MeasureLimit(Lab& lab) {
+            constexpr double kGaps[] = {0.0, 300.0, 400.0, 500.0, 600.0};
+            constexpr ComputerLevel kAccounts[] = {{1}, {3}, {5}, {8}};
+            Vector<LimitOutcome> outcomes;
+            PrintLine("\n| limit G | hands | farming figure | at account | at computers | tables of a level or more | off by more than 20% | lowest, % | highest |");
+            PrintLine("|---------|-------|----------------|------------|--------------|---------------------------|----------------------|-----------|---------|");
+            Vector<String> perLevel;
+            Vector<String> unmixed;
+            for (const double gap : kGaps) {
+                const PointRatingTuning tuning = Limited(gap);
+                Vector<Miss> misses;
+                for (const int hands : kBothLengths) {
+                    MeasureGrid(lab, hands, tuning, false, misses);
+                }
+                MeasureMixedAccounts(lab, tuning, false, misses);
+                LimitOutcome outcome;
+                outcome.gap = gap;
+                for (size_t length = 0; length < std::size(kBothLengths); ++length) {
+                    const int hands = kBothLengths[length];
+                    const Miss* most = nullptr;
+                    Vector<double> percents;
+                    int off = 0;
+                    String levels = Format("| {:.0f} | {} |", gap, hands);
+                    for (const ComputerLevel own : kAllLevels) {
+                        double above = -1e9;
+                        for (const Miss& miss : misses) {
+                            if (miss.hands == hands && miss.subject.level == own) {
+                                above = std::max(above, miss.miss);
+                            }
+                        }
+                        AppendFormat(levels, " {:+.0f} |", above);
+                    }
+                    perLevel.push_back(levels);
+                    for (const Miss& miss : misses) {
+                        if (miss.hands != hands) {
+                            continue;
+                        }
+                        most = most == nullptr || miss.miss > most->miss ? &miss : most;
+                        if (miss.percent) {
+                            percents.push_back(*miss.percent);
+                            off += std::abs(*miss.percent) > kDefectPercent ? 1 : 0;
+                        }
+                    }
+                    outcome.farming[length] = most->miss;
+                    eastl::sort(percents.begin(), percents.end());
+                    PrintLine("| {:.0f} | {} | {:+.0f} | {} | {} | {} | {} | {:+.0f} | {:+.0f} |", gap, hands, most->miss, SubjectName(most->subject), OpponentsName(most->lineup), percents.size(),
+                              off, percents.front(), percents.back());
+                    std::fflush(stdout);
+                    for (size_t account = 0; account < std::size(kAccounts); ++account) {
+                        const Lineup lineup = Against({kAccounts[account]}, kTop);
+                        const Samples& pool = lab.Pool(kClassicCode, hands, lineup);
+                        const RatingSeats chairs = Lab::AccountAgainst(lineup);
+                        const PointRatingMatch match = lab.MatchOf(kClassicCode, hands);
+                        const double number = lab.Number(kClassicCode, hands, {kAccounts[account]});
+                        const Settling s = SettlingOf(PlayHistories(pool, chairs, match, tuning), number);
+                        outcome.bias[length * std::size(kAccounts) + account] = s.bias;
+                        unmixed.push_back(Format("| {:.0f} | {} | {} | {:+.0f} | {:.0f} | {} | {:.0f} |", gap, hands, kAccounts[account].number, s.bias, s.sd, MatchText(s.nearFrom), s.nearEarly));
+                    }
+                }
+                outcomes.push_back(outcome);
+            }
+            PrintLine("\nthe most an account of each level gains over its number, over the tables of the grid and the mixed ones");
+            PrintLine("| limit G | hands | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |");
+            PrintLine("|---------|-------|---|---|---|---|---|---|---|---|");
+            for (const String& row : perLevel) {
+                PrintLine("{}", row);
+            }
+            PrintLine("\nat three level-8 computers: the settled bias, its sd, the first match after which the mean is within 100 of the number, % of histories within 100 at match 40");
+            PrintLine("| limit G | hands | like | settled bias | sd | within 100 from match | at 40, % |");
+            PrintLine("|---------|-------|------|--------------|----|-----------------------|----------|");
+            for (const String& row : unmixed) {
+                PrintLine("{}", row);
+            }
+            PrintLine("\n| limit G | farming at 8 hands | at 16 hands | the largest move of a settled bias | verdict |");
+            PrintLine("|---------|--------------------|-------------|------------------------------------|---------|");
+            Optional<double> chosen;
+            for (const LimitOutcome& outcome : outcomes) {
+                double move = 0.0;
+                for (size_t cell = 0; cell < outcome.bias.size(); ++cell) {
+                    move = std::max(move, std::abs(outcome.bias[cell] - outcomes.front().bias[cell]));
+                }
+                const bool good = outcome.gap > 0.0 && outcome.farming[0] <= kFarmingLimit && outcome.farming[1] <= kFarmingLimit && move <= kUnmixedBiasMove;
+                if (good && !chosen) {
+                    chosen = outcome.gap;
+                }
+                PrintLine("| {:.0f} | {:+.0f} | {:+.0f} | {:.0f} | {} |", outcome.gap, outcome.farming[0], outcome.farming[1], move,
+                          outcome.gap == 0.0 ? "the run of the pair"
+                          : good             ? "good"
+                                             : "not good");
+            }
+            if (chosen) {
+                PrintLine("\nthe smallest good value: {:.0f}", *chosen);
+            } else {
+                PrintLine("\nno value is good");
+            }
+            std::fflush(stdout);
         }
 
         /// A pool made by hand, of two seeds: slot 0 stands 6 points a hand above the mean of its table in half the matches of a full
@@ -914,8 +1054,8 @@ namespace BECore::Mahjong::Tests {
         const RatingSeats chairs = {AccountChair(), ComputerChair(2000.0), ComputerChair(2000.0), ComputerChair(2000.0)};
 
         // 2000 - 100 * 3 / U
-        EXPECT_NEAR(FixedPointOf(pool, chairs, {kFullMatchHands, 8.0}, {}).rating, 1962.5, 1e-6);
-        EXPECT_NEAR(FixedPointOf(pool, chairs, {kFullMatchHands, 4.0}, {}).rating, 1925.0, 1e-6);
+        EXPECT_NEAR(FixedPointOf(pool, chairs, {kFullMatchHands, 8.0}, Pair()).rating, 1962.5, 1e-6);
+        EXPECT_NEAR(FixedPointOf(pool, chairs, {kFullMatchHands, 4.0}, Pair()).rating, 1925.0, 1e-6);
     }
 
     TEST_F(ArenaPointRatingTest, OneSeedIsOneHistory) {
@@ -923,9 +1063,9 @@ namespace BECore::Mahjong::Tests {
         const RatingSeats chairs = {AccountChair(), ComputerChair(2000.0), ComputerChair(2000.0), ComputerChair(2000.0)};
         const PointRatingMatch match{kFullMatchHands, kClassicRatingUnit};
 
-        const History first = PlayHistory(pool, chairs, match, {}, 7);
-        const History again = PlayHistory(pool, chairs, match, {}, 7);
-        const History another = PlayHistory(pool, chairs, match, {}, 8);
+        const History first = PlayHistory(pool, chairs, match, Pair(), 7);
+        const History again = PlayHistory(pool, chairs, match, Pair(), 7);
+        const History another = PlayHistory(pool, chairs, match, Pair(), 8);
 
         ASSERT_EQ(first.ratings.size(), size_t{kHistoryMatches});
         EXPECT_TRUE(first.ratings == again.ratings);
@@ -983,6 +1123,10 @@ namespace BECore::Mahjong::Tests {
     TEST_F(ArenaPointRatingTest, DISABLED_MixedTablesAndFourAccounts) {
         MeasureMixedTables(TheLab());
         MeasureFourAccounts(TheLab());
+    }
+
+    TEST_F(ArenaPointRatingTest, DISABLED_TheLimitOnFarComputers) {
+        MeasureLimit(TheLab());
     }
 
     TEST_F(ArenaPointRatingTest, DISABLED_TheNumbersOfTheFormulaOneMovedAtATime) {

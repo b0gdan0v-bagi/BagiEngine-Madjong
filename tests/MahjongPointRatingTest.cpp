@@ -30,6 +30,12 @@ namespace BECore::Mahjong::Tests {
             return seat;
         }
 
+        PointRatingTuning Limit(double gap) {
+            PointRatingTuning tuning;
+            tuning.farOpponentGap = gap;
+            return tuning;
+        }
+
         /// After twenty full matches
         RatingSeat Settled(RatingSeat seat) {
             seat.matchHalves = 40;
@@ -181,6 +187,51 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(RateMatchByPoints({Deserter(seats[0]), seats[1], seats[2], seats[3]}, kFull)[0].rated);
     }
 
+    TEST(MahjongPointRatingTest, AComputerFarBelowAnAccountIsInNoPairButOneNearIs) {
+        const PointRatingTuning limit = Limit(600.0);
+        // Three accounts of 1800 and a computer 600 below, who took the most points
+        const RatingSeats far = {Account(1800, 2200), Account(1800, 2000), Account(1800, 1800), Computer(1200, 2600)};
+        RatingSeats without = far;
+        without[3].counted = false;
+
+        const RatingChanges limited = RateMatchByPoints(far, kFull, limit);
+        const RatingChanges alone = RateMatchByPoints(without, kFull, limit);
+
+        for (size_t seat = 0; seat < 3; ++seat) {
+            EXPECT_TRUE(limited[seat].rated) << "seat " << seat;
+            EXPECT_NEAR(limited[seat].step, alone[seat].step, kStepTolerance) << "seat " << seat;
+            EXPECT_NE(limited[seat].step, RateMatchByPoints(far, kFull, Limit(0.0))[seat].step) << "seat " << seat;
+        }
+        // 200 below counts: the same as no limit at all
+        RatingSeats near = far;
+        near[3].rating = 1600;
+        for (size_t seat = 0; seat < 3; ++seat) {
+            EXPECT_NEAR(RateMatchByPoints(near, kFull, limit)[seat].step, RateMatchByPoints(near, kFull, Limit(0.0))[seat].step, kStepTolerance) << "seat " << seat;
+        }
+    }
+
+    TEST(MahjongPointRatingTest, TheLimitIsForComputersAndComesAtTheGapExactly) {
+        const RatingSeats seats = {Account(2000, 3000), Account(1300, 2000), Computer(1300, 2000), Computer(1300, 1000)};
+
+        // A person is never left out, however far below: seat 0 has the pair with seat 1 and no other
+        const RatingChange atTheGap = RateMatchByPoints(seats, kFull, Limit(700.0))[0];
+        EXPECT_TRUE(atTheGap.rated);
+        EXPECT_NEAR(atTheGap.step, RateMatchByPoints({seats[0], seats[1], Guest(0), Guest(0)}, kFull)[0].step, kStepTolerance);
+        // One rating short of the gap the computers count
+        EXPECT_NEAR(RateMatchByPoints(seats, kFull, Limit(701.0))[0].step, RateMatchByPoints(seats, kFull, Limit(0.0))[0].step, kStepTolerance);
+    }
+
+    TEST(MahjongPointRatingTest, ASeatWhoseOpponentsAreAllFarBelowHasNoRatedMatch) {
+        const RatingSeats seats = {Account(2000, 3000), Computer(1300, 2000), Computer(1300, 2000), Computer(1300, 1000)};
+
+        const RatingChange change = RateMatchByPoints(seats, kFull, Limit(600.0))[0];
+
+        EXPECT_FALSE(change.rated);
+        EXPECT_EQ(change.change, 0);
+        EXPECT_EQ(change.rating, 2000);
+        EXPECT_FALSE(RateMatchByPoints({Deserter(seats[0]), seats[1], seats[2], seats[3]}, kFull, Limit(600.0))[0].rated);
+    }
+
     TEST(MahjongPointRatingTest, TheRatingStopsAtItsBounds) {
         RatingSeats seats = {Account(9995, 90000), Computer(9999, 0), Computer(9999, 0), Computer(9999, 0)};
         EXPECT_EQ(RateMatchByPoints(seats, kFull)[0].rating, 9999);
@@ -248,40 +299,51 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(stayer.change, -3);
     }
 
-    TEST(MahjongPointRatingTest, LeavingIsNeverBetterThanFinishing) {
-        constexpr int kMatches = 5000;
-        constexpr uint32_t kRatings = 3000;
-        constexpr uint32_t kPoints = 6000;
-        MahjongRng rng(20261205);
-        int strictlyWorse = 0;
-        int besideADeserter = 0;
-        for (int match = 0; match < kMatches; ++match) {
-            RatingSeats seats;
-            for (RatingSeat& seat : seats) {
-                seat = Account(500 + static_cast<int>(rng.Below(kRatings)), static_cast<int>(rng.Below(kPoints)) - 1000);
-                seat.matchHalves = static_cast<int>(rng.Below(80));
-                seat.moves = rng.Below(4) != 0;
-                seat.counted = seat.moves || rng.Below(3) != 0;
+    namespace {
+
+        /// Over many random matches an account that leaves never ends above the one that finished, under `tuning`
+        void ExpectLeavingNeverBetter(const PointRatingTuning& tuning) {
+            constexpr int kMatches = 5000;
+            constexpr uint32_t kRatings = 3000;
+            constexpr uint32_t kPoints = 6000;
+            MahjongRng rng(20261205);
+            int strictlyWorse = 0;
+            int besideADeserter = 0;
+            for (int match = 0; match < kMatches; ++match) {
+                RatingSeats seats;
+                for (RatingSeat& seat : seats) {
+                    seat = Account(500 + static_cast<int>(rng.Below(kRatings)), static_cast<int>(rng.Below(kPoints)) - 1000);
+                    seat.matchHalves = static_cast<int>(rng.Below(80));
+                    seat.moves = rng.Below(4) != 0;
+                    seat.counted = seat.moves || rng.Below(3) != 0;
+                }
+                const size_t leaver = rng.Below(kSeatCount);
+                seats[leaver].counted = true;
+                seats[leaver].moves = true;
+                const size_t second = (leaver + 1 + rng.Below(kSeatCount - 1)) % kSeatCount;
+                seats[second].standing.deserted = match % 2 == 1 && seats[second].moves;
+                const PointRatingMatch length = match % 4 < 2 ? kFull : kShort;
+
+                const RatingChange finished = RateMatchByPoints(seats, length, tuning)[leaver];
+                seats[leaver] = Deserter(seats[leaver]);
+                const RatingChange left = RateMatchByPoints(seats, length, tuning)[leaver];
+
+                ASSERT_EQ(left.rated, finished.rated) << "match " << match;
+                ASSERT_LE(left.step, finished.step) << "match " << match;
+                ASSERT_LE(left.rating, finished.rating) << "match " << match;
+                strictlyWorse += left.rating < finished.rating ? 1 : 0;
+                besideADeserter += seats[second].standing.deserted && left.rating < finished.rating ? 1 : 0;
             }
-            const size_t leaver = rng.Below(kSeatCount);
-            seats[leaver].counted = true;
-            seats[leaver].moves = true;
-            const size_t second = (leaver + 1 + rng.Below(kSeatCount - 1)) % kSeatCount;
-            seats[second].standing.deserted = match % 2 == 1 && seats[second].moves;
-            const PointRatingMatch length = match % 4 < 2 ? kFull : kShort;
-
-            const RatingChange finished = RateMatchByPoints(seats, length)[leaver];
-            seats[leaver] = Deserter(seats[leaver]);
-            const RatingChange left = RateMatchByPoints(seats, length)[leaver];
-
-            ASSERT_EQ(left.rated, finished.rated) << "match " << match;
-            ASSERT_LE(left.step, finished.step) << "match " << match;
-            ASSERT_LE(left.rating, finished.rating) << "match " << match;
-            strictlyWorse += left.rating < finished.rating ? 1 : 0;
-            besideADeserter += seats[second].standing.deserted && left.rating < finished.rating ? 1 : 0;
+            EXPECT_GT(strictlyWorse, kMatches / 2);
+            EXPECT_GT(besideADeserter, 0);
         }
-        EXPECT_GT(strictlyWorse, kMatches / 2);
-        EXPECT_GT(besideADeserter, 0);
+
+    }  // namespace
+
+    TEST(MahjongPointRatingTest, LeavingIsNeverBetterThanFinishing) {
+        for (const double gap : {0.0, 300.0}) {
+            ExpectLeavingNeverBetter(Limit(gap));
+        }
     }
 
 }  // namespace BECore::Mahjong::Tests
