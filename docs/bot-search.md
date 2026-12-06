@@ -7,6 +7,20 @@ chooser), `ComputerWorld.{h,cpp}` (the sample of a hand) and `HandModel::Capture
 search is a set of knobs of `LevelProfile` (`searchWorlds`, `searchCandidates`, `searchMargin`) that the arena can set
 (`normal:searchWorlds=2`); no level of the scale turns it on.
 
+**The level numbers of this page are the old ones.** Since `mahjong-bot-levels-elo` the levels 1..8 of the game and of the arena are in even steps (`docs/bot-levels.md`), and a number below is what the player was called when it was measured. The records keep their numbers; to repeat a command of this page, where it says a level number type `old1`..`old7` (today's 1..7 as they were; `easy` is `old1`), and `normal` and `8:classicNet=0` as before. Level 8 and the game's default (level 3 now) are not changed by this: only the numbers 1..7 moved.
+
+| Old number | Player in the arena now | New level |
+|------------|-------------------------|-----------|
+| 1 (`easy`) | `old1` | 1 |
+| 2 | `old2` | 2 |
+| 3 | `old3` | 4 |
+| 4 | `old4` | 5 |
+| 5 (Normal) | `old5`, `normal` | 7 (Normal itself is no level: the hints, the coach, the analyzer and the tutorial play it) |
+| 6 | `old6` | 7 |
+| 7 | `old7` | 7 |
+| 8 | `8` | 8 |
+| 9, 10 (retired, played as 8) | | 8 |
+
 **VERDICT: no switch**
 
 The search player does not beat Normal. At the budget the time rule allowed it is slightly worse (-3 points a hand, -1.5 points of

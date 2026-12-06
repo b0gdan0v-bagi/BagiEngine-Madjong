@@ -1,10 +1,10 @@
 # The rating by points
 
-A proposed rating of online players read from the points of a match, to replace the Elo by places of `docs/online-rating.md`. **No room uses it yet**: the live rating is `docs/online-rating.md`. It was measured on matches of computers on 2026-12-05 (the levels before the even steps; the measurement on the new levels, with the owner's pair, is the last section); what the numbers say and what waits for the owner's answer is first, the formula, the method and the full tables follow.
+The record of the measurement of the rating of online players, which **every room uses since the entry `mahjong-bot-levels-elo`** (slice 2): `docs/online-rating.md` says what the rating does and why, in a page; this one is how it was measured. There are two measurements. **The first, of slice 1 (2026-12-05), is every table up to "The pair measured on the new levels"**: whole matches of the levels as they were before the even steps, with the first proposal's constants (settled `k` 0.03, cap 1000), a rating that no room used; its "For the owner" below is what the owner was told and what was decided of it. **The second (2026-12-06) is "The pair measured on the new levels" and what follows**: the levels 1..8 of `docs/bot-levels.md` and the owner's pair, which is what the room runs, and the limit on far weaker computers.
 
-## For the owner
+## For the owner (the first measurement, slice 1)
 
-The formula was measured on whole matches of **today's** computer levels. Nothing in the game changed and the code keeps your constants: `k` 0.10 over the first 20 matches, then 0.03, cap 1000. On the scale level 8 is 2000 and 100 is one level (8 points a hand, classic). The **number** of a level is where its points against three level-8 computers put it; an account that plays like level N and starts at 1500 should come to that number.
+The formula was measured on whole matches of **the computer levels as they were before the even steps** (the numbers below are those levels'; the second measurement redoes them on the new ones). The code kept the first proposal's constants: `k` 0.10 over the first 20 matches, then 0.03, cap 1000 (**the owner's answers below changed them: 0.02, 1500, a deserter's loss 1000**). On the scale level 8 is 2000 and 100 is one level (8 points a hand, classic). The **number** of a level is where its points against three level-8 computers put it; an account that plays like level N and starts at 1500 should come to that number.
 
 **Classic, an account against three level-8 computers** (cells with two values: 16 hands / 8 hands)
 
@@ -21,7 +21,7 @@ The formula was measured on whole matches of **today's** computer levels. Nothin
 - "Settled" is matches 161..320. At 8 hands level 8 is still climbing there (it rests at exactly 2000, by symmetry); levels 1..7 rest +86, +97, +83, +68, +72, +46, +28 above.
 - **Mixed tables are the largest defect.** Three level-1 computers lift a strong account far above its number (level 8 comes to 2563). At every other classic table of 16 hands the miss is at most 200 rating (-31..+35% of the difference of the numbers); against three level-2 computers at most +150. Four accounts with no computer, starting together, keep a mean of 1500 whatever their strength; their settled differences are 73..135% of those of the numbers.
 
-**Other presets** (16 hands; `U` = points a hand worth 100 rating, provisional; farming measured only at three level-1 or level-5 computers)
+**Other presets** (16 hands; `U` = points a hand worth 100 rating, provisional then, the second measurement sets it; farming measured only at three level-1 or level-5 computers)
 
 | rules | `U` | numbers of levels 1..8 | one match, levels | settled less number | settled sd | within one level from match, slowest | farming, up to |
 |---|---|---|---|---|---|---|---|
@@ -45,15 +45,17 @@ Equal numbers are the same players under those rules, as the code means them ("T
 
 No row meets both the 25 and the 50. The two recommendations together were **not measured**; scaling one row by the other suggests an sd of about 44..63.
 
-**Open questions**
+**Decided (2026-12-05)** by the owner, to the seven open questions of this section, and where each is now:
 
-1. **The two constants:** take 0.02 and 1500 (the deserter's loss then needs a constant of its own), or keep 0.03 and 1000. The mixed tables, farming, the defect count and the four accounts were measured only at cap 1000; a larger cap can move them, either way. Recommended: take them, and measure the pair, the mixed tables included, before the rating goes live.
-2. **A short match counts half.** Keep: one 8-hand match spreads about 1.4 times as wide as a 16-hand one, so half is about what it is worth (counted whole: sd 58..81, level 1 still needs 82 matches). But count the first 20 in full matches (a short one as half): today whoever plays only short ones gets half the fast start. This was not measured.
-3. **Two deserters at one table** get the full cap against each other. Keep: leaving is never better than finishing. With 0.10 / 0.03 and 1000 a leaver of a full match with three counted seats loses 100 as a new account, 30 later (no deserter is in the measurement).
-4. **The margin is divided by the match's 8 or 16 hands,** not by the hands dealt. Keep: classic deals 16.1..16.3 in 16; `hong-kong` 20.6..22.1, and its `U` and numbers are in the same unit.
-5. **`U` of the other presets** is provisional (today's level 1), one a preset, read from 16 hands (8 hands would give the same within about 2%). Keep until the new level 1 sets it.
-6. **Farming weak computers.** Recommended: measure the mixed tables again on the new levels before the rating goes live, and lean less on skipping the calling declaration to make the new low levels weak. A likely cause, not a proven one: today's level 1 passes up 85% of its chances to declare, and three level-2 computers (64%) give at most +150 where three level-1 give +563. Where a win needs no declaration, strong accounts gain far less at three level-1 computers (`hong-kong` at most +208, `no-calling` +21), but those presets differ in other ways too. If the gain stays above a level, limit what computers far below an account count for.
-7. **`hong-kong` and `no-calling`** are noisier and slower. Recommended: accept for now; `hong-kong`'s uneven scale has its own entry (`mahjong-levels-hong-kong-scale`).
+1. **The two constants:** settled `k` **0.02**, cap **1500**, **a deserter's loss a constant of its own, 1000**; first `k` 0.10 over the first 20 matches. The pair was measured, the mixed tables included, before the rating went live: "The pair measured on the new levels".
+2. **A short match counts half**, and the first 20 matches are **counted in full-match units** (a short one is half: 40 short matches); the record carries the count (`matchHalves`, `docs/online-rating.md`, "The record"). Measured in the second measurement, question (3).
+3. **Two deserters at one table** keep the full loss against each other; the loss is the smaller of -1000 and what staying would have given, so that leaving is never better than finishing with a cap above the loss.
+4. **The margin stays divided by the match's 8 or 16 hands**, not by the hands dealt.
+5. **`U` of the other presets** stayed provisional until the new level 1 set it: classic 7.90, `classic-flowers` 14.07, `hong-kong` 1.21, `no-one-suit` 5.42, `no-east-factor` 4.77, `no-calling` 6.08 (second measurement, question (5); `RatingUnitOf`).
+6. **Farming:** the mixed tables were measured again on the new levels (+238 / +170, above a level) and the declaration skip of the new low levels is capped at 45 (`docs/bot-levels.md`, rule (f)); **a computer rated 300 or more below an account is in no pair** (`kFarComputerGap`, "Computers far below an account count for less").
+7. **`hong-kong` and `no-calling`** are noisier and slower: accepted, written as it is (`docs/online-rating.md`, "What is not promised"; the scale of `hong-kong` has its own entry, `mahjong-levels-hong-kong-scale`).
+
+The questions as they were put, with the recommendations of the first measurement, are in the history of this file; the reasons for each constant are in `docs/online-rating.md`, "The formula".
 
 ## The formula
 
@@ -64,11 +66,11 @@ No row meets both the 25 and the 50. The two recommendations together were **not
 Which seats are counted, which move and which deserted is what it is today (`docs/online-rating.md`, "What counts"). For an account seat `i`, over every other counted seat `j`:
 
 1. `seen = 100 * 3/4 * (points_i - points_j) / hands / U`, `hands` being the `handsPerMatch` of the match. The 3/4: against three equal opponents, what a seat stands above one of them is 4/3 of what it stands above the mean of the table.
-2. `correction = clamp(seen - (R_i - R_j), -cap, +cap)`, `cap` = 1000.
+2. `correction = clamp(seen - (R_i - R_j), -cap, +cap)`, `cap` = 1000 in the first proposal, **1500 in the room**.
 3. `step = k * (hands / 16) * sum(correction) / 3`. The divisor is 3 whatever the number of counted pairs.
-4. `change = round(step)`, a half away from zero, the rating held in 100..9999. `k` is 0.10 over the first 20 rated matches, then 0.03. All changes of a match come from the ratings before it.
+4. `change = round(step)`, a half away from zero, the rating held in 100..9999. `k` is 0.10 over the first 20 rated matches (in full-match units, `docs/online-rating.md`), then 0.03 in the first proposal and **0.02 in the room**. All changes of a match come from the ratings before it.
 
-**A deserter** gets `correction = -cap` against every other counted seat, another deserter too, whatever points and ratings: leaving is never better than finishing. A seat that stayed is read by its real points against everybody, deserters too.
+**A deserter** gets `correction = -cap` against every other counted seat in the first proposal, another deserter too, whatever points and ratings: leaving is never better than finishing. **In the room it is the smaller of -1000 and what staying would have given** (a cap of 1500 above the loss). A seat that stayed is read by its real points against everybody, deserters too.
 
 **Where an account comes to rest.** Without the cap, the mean of a seat's three `seen` is `100 x / U` for its margin `x` a hand over the mean of the table. So against three computers rated `C` an account stays where it is on average at `C + 100 x / U`: against three level-8 computers, at the number of whoever has its margin. The cap, other tables and the spread of single matches are what the measurement is about.
 

@@ -153,3 +153,21 @@ Played in WP 4 once per range, as written in "The rule", (g), after the profiles
 **Verdict by rule (c): all seven steps are in 6.4..9.6 on both judged ranges, so the seven profiles are in even steps and the work of WP 1 and 2 stands; rule (e) does not apply and the spare pair 980 000 000 / 990 000 000 stays unplayed and unlisted.** The steps lie between 7.12 and 9.30 (the mean of all fourteen is 7.97). Marginal steps (inside the window by less than the root of the sum of the squares of the two halves, about 1.0 to 1.1): on 960 000 000 the step of level 2 to 3 (9.30, 0.30 from the edge) and of level 6 to 7 (7.12, 0.72 from the edge); on 970 000 000 none. Each level's `x` is within 1.6 points of its target on both ranges, and the order of the levels is the order of strength by `x`. The win rate of level 7 (24.3 %) is below level 6's (28.5 %) as in the scouting, where old 6 won 25.1 % of hands: the points, not the win rate, are the scale.
 
 The old -> new table of "The old number and the new one" is **confirmed, not changed**: it was made from the old levels' `x` on scouting seeds, which the judged run does not touch, and the new levels' `x` here agree with the scouting (the `x` of every level differs from its value on scouting stretch B by 1.0 point or less on both ranges).
+
+
+## What it was measured at
+
+The figures of the judged run in one table, for a reader who does not need the long ones above (points a hand against three level-8 networks, the classic rules, 50 000 seeds a range, each range played once; `s` is the step to the next stronger level, the window of rule (c) is 6.4..9.6). The profiles are in "The chosen profiles and their confirmation", the old numbers in "The old number and the new one", the rating that stands on them in `docs/online-rating.md`.
+
+| Level | Target | x on 960 000 000 | s | x on 970 000 000 | s |
+|-------|--------|------------------|---|------------------|---|
+| 8 | 0 | 0 | | 0 | |
+| 7 | -8 | -7.68 | 7.68 | -8.35 | 8.35 |
+| 6 | -16 | -14.80 | 7.12 | -16.35 | 7.99 |
+| 5 | -24 | -22.48 | 7.69 | -23.85 | 7.50 |
+| 4 | -32 | -30.60 | 8.12 | -31.37 | 7.52 |
+| 3 | -40 | -38.59 | 7.99 | -39.76 | 8.39 |
+| 2 | -48 | -47.89 | 9.30 | -47.73 | 7.97 |
+| 1 | -56 | -56.29 | 8.40 | -55.34 | 7.62 |
+
+All fourteen steps are in the window (the mean 7.97); the half interval of every `x` is 0.72..0.85. The default level of a new game is 3; **Normal is no level**, the hints, the coach, the analyzer and the tutorial play it as before. Old numbers convert 1 to 1, 2 to 2, 3 to 4, 4 to 5, 5, 6 and 7 to 7, 8..10 to 8.

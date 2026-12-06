@@ -1,6 +1,6 @@
 # BagiEngine-Madjong
 
-Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..8; the strongest is a small neural network under the classic rules, `docs/bot-net.md`) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop, and a Debug web page through a bridge on the same machine). The tile art is drawn by a script of this repository.
+Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..8 in even steps of about 8 points a hand, a new game starts at 3; the strongest is a small neural network under the classic rules, `docs/bot-net.md`, `docs/bot-levels.md`) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop, and a Debug web page through a bridge on the same machine). The tile art is drawn by a script of this repository.
 
 ## Principles
 
@@ -91,6 +91,8 @@ build/macos-debug/bin/BagiMahjong                                   # twice: Hos
 ctest --preset macos-debug -R BagiMahjongRoomSmoke                  # starts it, plays hands with four clients, a reconnect
 docker build -f engine/tools/rooms/Dockerfile --build-arg SERVER_TARGET=BagiMahjongServer -t bagi-mahjong-server .
 ```
+
+**The rating** of a signed-in player is read from the points of a match on one scale with the computers: level 8 is 2000, one level is 100, a new account starts at 1500 (level 3), so "1700 plays like level 5" (`docs/online-rating.md`; the measurement: `docs/rating-by-points.md`). **The room server and the web page are redeployed together:** the level number of a room option and the rating record (`format` 2) mean the new scale on both sides, and an account's old record counts as never played until its next rated match.
 
 Hosting (Railway, the settings, the proxy): `engine/tools/rooms/README.md`, "Hosting the room server". The server runs the rules, so a change in `src/Mahjong/Game/` needs a new image together with the client. The kept room and the name are saved in `saves/` (the token is a secret in a plain file).
 

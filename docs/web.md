@@ -220,7 +220,7 @@ Written down, not run; the owner's steps. `BagiMahjongServer` keeps ratings only
 
 **What a player reads in the page:** in a room's lobby the rating after the name of every seat that has one, and `unrated` on the own seat of a visitor who is not signed in; on the standings of a rated match the own new rating and its change; in `Statistics`, turned to `Online`, a first page `Rating`, asked of the server when it shows, which says in a sentence what is missing (a sign-in, a rated match, a server that keeps ratings, a connection).
 
-**What is kept per account** is one record under an opaque account id, with no name, email or address: `rating` (also the one number the others in a room see), `matches` (how many were rated), `last` (the change of the last rated match and its final points by seat) and `format` (`docs/online-rating.md`, "The record"). No history of matches or of ratings. What else the database holds, and what the privacy page of the web page tells a player: `engine/tools/web/ACCESS.md`, "What a room server keeps".
+**What is kept per account** is one record under an opaque account id, with no name, email or address: `rating` (also the one number the others in a room see; read from the points of a match, level 8 is 2000 and one level 100: `docs/online-rating.md`), `matches` (how many were rated), `matchHalves` (the same in halves of a full match), `last` (the change of the last rated match and its final points by seat) and `format` (2; a `format` 1 record of the Elo by places counts as never played, `docs/online-rating.md`, "The record"). No history of matches or of ratings. What else the database holds, and what the privacy page of the web page tells a player: `engine/tools/web/ACCESS.md`, "What a room server keeps".
 
 **The variables** are set with `railway variables`, never in git or a partial:
 
@@ -234,4 +234,4 @@ The page's service takes its two secrets only together and with sign-in on (`eng
 
 **Deletion** is a request by mail: how a player finds their account id is in `engine/tools/web/ACCESS.md`, "What a room server keeps"; then run the server's executable with the database's variable set, `--delete-account <32 hex>` (in the running container, `/app/room-server --delete-account <32 hex>`). A match running at that moment may write a record again: repeat it after the match.
 
-**Deploy the server and the web page together**, from one commit ("The room server on Railway"): the page's tickets, the record's format and what the client shows of it belong to one version. A redeploy ends the running matches and rates nobody for them.
+**Deploy the server and the web page together**, from one commit ("The room server on Railway"): the page's tickets, the level number of a room option, the record's format and what the client shows of it belong to one version. A redeploy ends the running matches and rates nobody for them.
