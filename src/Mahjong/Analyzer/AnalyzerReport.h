@@ -7,7 +7,7 @@
 namespace BECore::Mahjong::Analyzer {
 
     /// Grows when a field changes meaning or goes; a new field does not change it.
-    inline constexpr int kAnalysisJsonVersion = 1;
+    inline constexpr int kAnalysisJsonVersion = 2;
 
     /// Digits after the point of every number, text and JSON.
     inline constexpr int kReportPrecision = 2;

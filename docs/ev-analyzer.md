@@ -149,7 +149,7 @@ claim pung                  -3.48      4.45     -27.12      5.95     -27.12     
 
 ## The JSON
 
-`--json` prints one object per position, on one line (JSON lines). `version` is `kAnalysisJsonVersion` (1); it grows when a field changes meaning or goes, not when one is added. Fields: the label (`source`,
+`--json` prints one object per position, on one line (JSON lines). `version` is `kAnalysisJsonVersion` (2); it grows when a field changes meaning or goes, not when one is added (2: `opponentLevel` went). Fields: the label (`source`,
 `hand`, `actionIndex`, `logged`: null when not from a log), the position (`seat`, `seatWind`, `roundWind`, `phase`, `own` in notation,
 `pending`, `liveTiles`), `rules` (only for rules other than the classic: "Rules"), the run (`worldsAsked`, `worldsPlayed`, `worldsDropped`, `seed`, `normalSeed`, `intervalZ`) and the facts of the header
 (`opponents`, `seatAfterAction`, `hiddenTiles`, `points`), and `actions`, in the order of the text: `{action, text, ev, half,
