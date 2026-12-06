@@ -130,18 +130,24 @@ namespace BECore::Mahjong {
     inline constexpr StringView kOnlinePasteNotCodeKey = "online.paste.notCode";
     inline constexpr StringView kOnlinePasteEmptyKey = "online.paste.empty";
     inline constexpr StringView kOnlinePasteRefusedKey = "online.paste.refused";
+    /// The caption under the level of the `Host` form: what a computer of that level is rated.
+    inline constexpr StringView kOnlineHostLevelRatingKey = "online.host.levelRating";
 
     /// Every fixed key above; a fixed key added above is added here: `MahjongOnlineWords` fails by name when it is not.
     inline constexpr StringView kFixedOnlineKeys[] = {
-        kOnlineUnknownKey,       kOnlineViewFormatKey,  kOnlineBadViewKey,           kOnlineRulesKey,    kOnlineConnectingKey,           kOnlineReconnectingKey,
-        kOnlineBrowsingKey,      kOnlineNoRoomsKey,     kOnlineLobbyHintsAllowedKey, kOnlineWaitHostKey, kOnlineWaitHostHintsAllowedKey, kOnlineWaitHostHintsOffKey,
-        kOnlineLobbyHintsOffKey, kOnlineLobbyRulesKey,  kOnlineLobbyTurnLimitKey,    kOnlineTimeLeftKey, kOnlineComputerMovedKey,        kOnlineReadyAndKey,
-        kOnlineCopyKey,          kOnlineCopiedKey,      kOnlineCopyFailedKey,        kOnlinePasteKey,    kOnlinePasteNotCodeKey,         kOnlinePasteEmptyKey,
-        kOnlinePasteRefusedKey,  kOnlineMatchRatingKey, kOnlineMatchRatingAndKey,
+        kOnlineUnknownKey,       kOnlineViewFormatKey,  kOnlineBadViewKey,           kOnlineRulesKey,           kOnlineConnectingKey,           kOnlineReconnectingKey,
+        kOnlineBrowsingKey,      kOnlineNoRoomsKey,     kOnlineLobbyHintsAllowedKey, kOnlineWaitHostKey,        kOnlineWaitHostHintsAllowedKey, kOnlineWaitHostHintsOffKey,
+        kOnlineLobbyHintsOffKey, kOnlineLobbyRulesKey,  kOnlineLobbyTurnLimitKey,    kOnlineTimeLeftKey,        kOnlineComputerMovedKey,        kOnlineReadyAndKey,
+        kOnlineCopyKey,          kOnlineCopiedKey,      kOnlineCopyFailedKey,        kOnlinePasteKey,           kOnlinePasteNotCodeKey,         kOnlinePasteEmptyKey,
+        kOnlinePasteRefusedKey,  kOnlineMatchRatingKey, kOnlineMatchRatingAndKey,    kOnlineHostLevelRatingKey,
     };
 
     /// Only `online.error.unknown` has a placeholder, filled with @p arg.
     [[nodiscard]] String OnlineNoticeText(const UIStrings& strings, StringView key, StringView arg = {});
+
+    /// "Level 3 plays like a rating of 1500": what a computer of @p level is rated in a room (`ComputerRatingOf`), for the form that hosts
+    /// one. Empty for a number that is no level.
+    [[nodiscard]] String OnlineLevelRatingText(const UIStrings& strings, int level);
 
     /// @p text, a line of the lobby, with the room's rules and then its turn time before it: @p rules is the preset's name, empty when the
     /// lobby does not say; @p turnLimitSeconds is 0 for a room without a limit. A part the room has not leaves no trace.

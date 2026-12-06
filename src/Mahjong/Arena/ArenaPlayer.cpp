@@ -38,7 +38,7 @@ namespace BECore::Mahjong::Arena {
         }
 
         String LevelAndRandomNamesText() {
-            return Format("a level {}..{}, easy (1), normal ({}) or random", kMinLevel, kMaxLevel, LevelNumber(ComputerLevel::Normal));
+            return Format("a level {}..{}, normal (Normal, no level of the scale), easy or old1..old{} (the levels before the scale) or random", kMinLevel, kMaxLevel, kOldProfileCount);
         }
 
         struct OracleSpec {
@@ -93,24 +93,40 @@ namespace BECore::Mahjong::Arena {
             return SetProfileKnob(part.substr(0, equals), part.substr(equals + 1), profile, set);
         }
 
-        Optional<ComputerLevel> LevelOfHead(StringView head) {
-            const Optional<ComputerLevel> level = TryParseLevel(head);
-            return level.has_value() ? level : TryParseLevelName(head);
+        /// The profile a head of a spec names: a level of the scale, `normal` (Normal, which is none of them), `easy` or `old<N>` (a
+        /// level before the scale, `kOldProfiles`); null for any other text.
+        const LevelProfile* ProfileOfHead(StringView head) {
+            if (const Optional<ComputerLevel> level = TryParseLevel(head)) {
+                return &ProfileOf(*level);
+            }
+            if (head == "normal") {
+                return &kNormalProfile;
+            }
+            if (head == "easy") {
+                return kOldProfiles[0];
+            }
+            if (head.starts_with(kOldPlayerPrefix) && head.size() == kOldPlayerPrefix.size() + 1) {
+                const int number = head.back() - '0';
+                if (number >= 1 && number <= kOldProfileCount) {
+                    return kOldProfiles[number - 1];
+                }
+            }
+            return nullptr;
         }
 
         /// The player of `<level>@<path>.xml`; `marker` is the place of the first `@` of `spec`, so the path may hold more of them.
         std::expected<ArenaPlayer, String> ParseFilePlayer(StringView spec, size_t marker) {
-            const Optional<ComputerLevel> level = LevelOfHead(spec.substr(0, marker));
-            if (!level.has_value()) {
-                return std::unexpected(Format("\"{}\": a profile file goes over a level {}..{}, easy or normal, as <level>@<path>{} with the knobs written in the file; \"{}\" is none", spec,
-                                              kMinLevel, kMaxLevel, kProfileFileExtension, spec.substr(0, marker)));
+            const LevelProfile* const base = ProfileOfHead(spec.substr(0, marker));
+            if (base == nullptr) {
+                return std::unexpected(Format("\"{}\": a profile file goes over a level {}..{}, normal, easy or old1..old{}, as <level>@<path>{} with the knobs written in the file; \"{}\" is none",
+                                              spec, kMinLevel, kMaxLevel, kOldProfileCount, kProfileFileExtension, spec.substr(0, marker)));
             }
             const StringView path = spec.substr(marker + 1);
             if (!path.ends_with(kProfileFileExtension)) {
                 return std::unexpected(
                     Format("\"{}\": the path after the '{}' runs to the end of the spec and ends in {} (knobs are written in the file)", spec, kProfileFileMarker, kProfileFileExtension));
             }
-            std::expected<ArenaProfile, String> file = ReadArenaProfile(path, ProfileOf(*level));
+            std::expected<ArenaProfile, String> file = ReadArenaProfile(path, *base);
             if (!file.has_value()) {
                 return std::unexpected(file.error());
             }
@@ -193,11 +209,11 @@ namespace BECore::Mahjong::Arena {
                 player.profile.searchMargin = kSearchMargin;
             }
         } else {
-            const Optional<ComputerLevel> level = LevelOfHead(head);
-            if (!level.has_value()) {
+            const LevelProfile* const base = ProfileOfHead(head);
+            if (base == nullptr) {
                 return std::unexpected(Format("unknown player \"{}\" in \"{}\" (use {}, all lowercase, or an oracle: {})", head, spec, LevelAndRandomNamesText(), kOracleNamesText));
             }
-            player.profile = ProfileOf(*level);
+            player.profile = *base;
         }
         if (colon == StringView::npos) {
             return player;

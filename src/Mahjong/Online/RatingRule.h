@@ -9,7 +9,7 @@
 namespace BECore::Mahjong {
 
     /*
-     * What a match in a room does to the ratings: the record rule of the engine (`Games/SeatedRecords.h`) over `RateMatch`, and what the
+     * What a match in a room does to the ratings: the record rule of the engine (`Games/SeatedRecords.h`) over `RateMatchByPoints`, and what the
      * game tells it of a match. What counts for a seat and why: docs/online-rating.md, "What counts".
      */
 
@@ -19,7 +19,7 @@ namespace BECore::Mahjong {
         String rules;
         int hands = kFullMatchHands;
         /// The level number of every computer seat
-        int level = kNormalLevelNumber;
+        int level = kDefaultLevelNumber;
         /// The final scores are fixed: the match is over, or nothing but the ready check after its last hand is left
         bool decided = false;
         /// The final scores of a decided match, else the scores so far

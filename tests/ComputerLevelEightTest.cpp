@@ -13,7 +13,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr ComputerLevel kSeven{7};
         constexpr ComputerLevel kEight{8};
         /// Rules under which level 8 decides once and the network of the classic rules is not used.
         constexpr StringView kDecidingRules = "no-east-factor";
@@ -50,13 +49,13 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(ComputerLevelEightTest, AMatchResumedInTheMiddleOfAHandPlaysItAsLevelSevenAndDecidesAgainInTheNext) {
+    TEST(ComputerLevelEightTest, AMatchResumedInTheMiddleOfAHandPlaysItAsTheWeightedProfileAndDecidesAgainInTheNext) {
         SessionTable eight;
         SessionTable seven;
         MatchLog log;
         eight.session.SetLogSink(&log);
         ASSERT_TRUE(eight.session.StartMatch(DecidingSettings(), kResumeSeed, kAllComputers, kEight).has_value());
-        ASSERT_TRUE(seven.session.StartMatch(DecidingSettings(), kResumeSeed, kAllComputers, kSeven).has_value());
+        ASSERT_TRUE(seven.session.StartMatch(DecidingSettings(), kResumeSeed, kAllComputers, kLevel7Profile).has_value());
 
         Acted played;
         Acted playedBySeven;
@@ -74,7 +73,7 @@ namespace BECore::Mahjong::Tests {
         SessionTable resumed;
         SessionTable resumedBySeven;
         ASSERT_TRUE(resumed.session.ResumeMatch(cut, kAllComputers, kEight).has_value());
-        ASSERT_TRUE(resumedBySeven.session.ResumeMatch(cut, kAllComputers, kSeven).has_value());
+        ASSERT_TRUE(resumedBySeven.session.ResumeMatch(cut, kAllComputers, UniformLevels(kEight), kLevel7Profile).has_value());
         Acted rest;
         Acted restBySeven;
         ASSERT_TRUE(Play(resumed, rest));

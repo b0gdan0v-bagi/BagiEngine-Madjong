@@ -300,7 +300,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(second->NothingToLose()) << "the panel offers the saved match";
         EXPECT_EQ(State(*second), State(*game));
         EXPECT_EQ(ListedText(*second), ListedText(*game));
-        EXPECT_EQ(second->GetLevels()[0], ComputerLevel::Easy);
+        EXPECT_EQ(second->GetLevels()[0], ComputerLevel{1});
         EXPECT_EQ(second->GetSettings().handsPerMatch, kShortMatchHands);
 
         const uint64_t version = second->GetSession().Version();
@@ -313,7 +313,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongSaveGameTest, ALevelPerSeatIsKeptByTheMatchContinueAndThePrefs) {
-        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel::Easy, ComputerLevel{8}};
+        const SeatLevels mixed{ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{1}, ComputerLevel{8}};
         IntrusivePtr<MahjongGame> game = NewGame();
         game->SetSeats(SeatSetup{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer});
         game->SetLevels(mixed);
@@ -323,7 +323,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(game->StartMatch(kSeed).has_value());
         ASSERT_NO_FATAL_FAILURE(PlayFirstActions(*game, kPersonActions));
         // The panel's choices move on after the match began: the resumed match's own levels win
-        game->SetLevels(UniformLevels(ComputerLevel::Normal));
+        game->SetLevels(UniformLevels(ComputerLevel{6}));
         game->FlushSave();
 
         IntrusivePtr<MahjongGame> second = StartedGame();
@@ -368,7 +368,7 @@ namespace BECore::Mahjong::Tests {
         MatchSaveStore store(CoreManager::GetFileSystem());
         ASSERT_TRUE(store.Open(folder));
         for (const char* bad : {"5,5,5", "5,5,5,11", "a"}) {
-            MahjongPrefsSave prefs = MakePrefs("ru", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel::Easy);
+            MahjongPrefsSave prefs = MakePrefs("ru", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel{1});
             prefs.levels = bad;
             ASSERT_TRUE(store.SavePrefs(prefs));
             IntrusivePtr<MahjongGame> game = StartedGame();
@@ -384,7 +384,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Reset(*game, "{\"seed\": 5, \"seats\": \"PCCC\", \"hands\": 8, \"level\": 1}"));
         // The choices of the game moved on after the match began (a client set them): the prefs slot says so
         game->SetSeats(SeatSetup{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Person});
-        game->SetLevel(ComputerLevel::Normal);
+        game->SetLevel(ComputerLevel{6});
         MahjongSettings settings = game->GetSettings();
         settings.handsPerMatch = kFullMatchHands;
         game->SetSettings(settings);
@@ -393,9 +393,9 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<MahjongGame> second = StartedGame();
         ASSERT_TRUE(second->CanContinue());
         EXPECT_EQ(second->GetSeats(), (SeatSetup{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer})) << "the panel shows the match behind it";
-        EXPECT_EQ(second->GetLevels()[0], ComputerLevel::Easy);
+        EXPECT_EQ(second->GetLevels()[0], ComputerLevel{1});
         EXPECT_EQ(second->GetSettings().handsPerMatch, kShortMatchHands);
-        EXPECT_EQ(second->GetSession().Levels(), UniformLevels(ComputerLevel::Easy));
+        EXPECT_EQ(second->GetSession().Levels(), UniformLevels(ComputerLevel{1}));
     }
 
     TEST_F(MahjongSaveGameTest, AClaimWindowIsResumedAsItWas) {
@@ -554,7 +554,7 @@ namespace BECore::Mahjong::Tests {
         settings.flowers = true;  // a rule that only the control reset sets: not a choice of Setup
         settings.limit = 300;
         game->SetSettings(settings);
-        game->SetLevel(ComputerLevel::Easy);
+        game->SetLevel(ComputerLevel{1});
         game->SetAnimationSpeed(AnimationSpeed::Slow);
         game->FlushSave();
         CoreManager::GetUIStrings().SetLanguage("en"_intern);
@@ -566,7 +566,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(second->GetSettings().handsPerMatch, kShortMatchHands);
         EXPECT_FALSE(second->GetSettings().flowers);
         EXPECT_EQ(second->GetSettings().limit, MahjongSettings{}.limit);
-        EXPECT_EQ(second->GetLevels()[0], ComputerLevel::Easy);
+        EXPECT_EQ(second->GetLevels()[0], ComputerLevel{1});
         EXPECT_EQ(second->GetAnimationSpeed(), AnimationSpeed::Slow);
         EXPECT_FALSE(PathExists(Slot(kMatchFile)));
     }
@@ -596,7 +596,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongSaveGameTest, SavedRulesNoPresetHasAreTheClassicAndTheOtherChoicesApply) {
         MatchSaveStore store(CoreManager::GetFileSystem());
         ASSERT_TRUE(store.Open(folder));
-        MahjongPrefsSave prefs = MakePrefs("en", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel::Easy);
+        MahjongPrefsSave prefs = MakePrefs("en", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel{1});
         prefs.rules = "my-house";
         ASSERT_TRUE(store.SavePrefs(prefs));
 
@@ -608,7 +608,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(game->GetSettings().rulesName.Empty());
         EXPECT_FALSE(game->HintsOn());
         EXPECT_EQ(game->GetSettings().handsPerMatch, kShortMatchHands);
-        EXPECT_EQ(game->GetLevels()[0], ComputerLevel::Easy);
+        EXPECT_EQ(game->GetLevels()[0], ComputerLevel{1});
     }
 
     TEST_F(MahjongSaveGameTest, AResumedMatchKeepsItsOwnRulesWhileTheChoiceStays) {
@@ -692,7 +692,7 @@ namespace BECore::Mahjong::Tests {
         // A slot that names a theme the table lacks leaves the default and the other choices are still read
         MatchSaveStore store(CoreManager::GetFileSystem());
         ASSERT_TRUE(store.Open(folder));
-        MahjongPrefsSave prefs = MakePrefs("ru", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel::Easy, kDefaultAnimationSpeed, false, "nope");
+        MahjongPrefsSave prefs = MakePrefs("ru", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel{1}, kDefaultAnimationSpeed, false, "nope");
         ASSERT_TRUE(store.SavePrefs(prefs));
         CoreManager::GetUIThemes().SetTheme(PoolString::Intern(kDefaultTheme));
         IntrusivePtr<MahjongGame> second = StartedGame();
@@ -726,13 +726,13 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(store.Open(folder));
 
         // A language the table does not have is ignored, the rest is applied
-        MahjongPrefsSave unknown = MakePrefs("xx", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel::Easy);
+        MahjongPrefsSave unknown = MakePrefs("xx", false, kDefaultSeatSetup, kShortMatchHands, ComputerLevel{1});
         ASSERT_TRUE(store.SavePrefs(unknown));
         IntrusivePtr<MahjongGame> game = StartedGame();
         EXPECT_EQ(game->GetLanguage(), PoolString::Intern(kDefaultLanguage));
         EXPECT_FALSE(game->HintsOn());
         EXPECT_EQ(game->GetSettings().handsPerMatch, kShortMatchHands);
-        EXPECT_EQ(game->GetLevels()[0], ComputerLevel::Easy);
+        EXPECT_EQ(game->GetLevels()[0], ComputerLevel{1});
 
         // Hands that are not 16 or 8 are refused: the game keeps 16
         MahjongPrefsSave odd = unknown;

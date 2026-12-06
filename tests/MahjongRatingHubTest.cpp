@@ -1,5 +1,6 @@
 #include <BECore/Rooms/RoomClientPlayer.h>
 #include <Mahjong/Online/ComputerRatings.h>
+#include <Mahjong/Online/PointRating.h>
 #include <Mahjong/Online/RatingRecord.h>
 #include <Rooms/RoomErrors.h>
 #include <gtest/gtest.h>
@@ -121,14 +122,18 @@ namespace BECore::Mahjong::Tests {
         }
 
         RatingSeat Computer(int points) {
-            const Optional<int> rating = ComputerRatingOf(*LevelOf(kMinLevel), *RulesCodeOf(kClassicRulesName), kShortMatchHands);
+            const Optional<int> rating = ComputerRatingOf(*LevelOf(kMinLevel));
             EXPECT_TRUE(rating.has_value());
             return RatingSeat{true, false, rating.value_or(kStartRating), 0, {false, points}};
         }
 
-        /// The first record of an account that `RateMatch` moved so
+        RatingChanges Rated(const RatingSeats& seats) {
+            return RateMatchByPoints(seats, PointRatingMatch{kShortMatchHands, *RatingUnitOf(*RulesCodeOf(kClassicRulesName))});
+        }
+
+        /// The first record of an account that `RateMatchByPoints` moved so
         RatingRecord FirstRecord(const RatingChange& change, const SeatScores& scores) {
-            return RatingRecord{change.rating, 1, change.change, scores};
+            return RatingRecord{change.rating, 1, change.change, scores, MatchHalvesOf(kShortMatchHands)};
         }
 
         void ExpectRecord(const SeatedRecord& seated, const RatingRecord& expected) {
@@ -149,7 +154,7 @@ namespace BECore::Mahjong::Tests {
         Settle();
 
         const SeatScores scores = _world.Game()->GetMatch().Scores();
-        const RatingChanges changes = RateMatch({NewAccount(scores[0]), NewAccount(scores[1]), Computer(scores[2]), Computer(scores[3])});
+        const RatingChanges changes = Rated({NewAccount(scores[0]), NewAccount(scores[1]), Computer(scores[2]), Computer(scores[3])});
         ASSERT_EQ(ann.client->GetSeat(), 0);
         ASSERT_EQ(bob.client->GetSeat(), 1);
         EXPECT_EQ(ann.Records(), 1u);
@@ -172,6 +177,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(again.client->GetLobby().seats[0].number, Optional<int64_t>(changes[0].rating));
     }
 
+    TEST_F(MahjongRatingHubTest, ARetiredRecordShowsItsOldNumberUntilTheFirstMatchWritesTheNewOne) {
+        StoreHubRecord(_world, kTestAccount, RetiredHubRecord());
+        RatedPlayer& ann = Host(kTestAccount);
+        const auto shown = [&] { return !ann.client->GetLobby().seats.empty() && ann.client->GetLobby().seats[0].number.has_value(); };
+        ASSERT_TRUE(StepUntil(shown));
+        EXPECT_EQ(ann.client->GetLobby().seats[0].number, Optional<int64_t>(1900)) << "the store's number is the engine's, the rule is not asked";
+        RatedPlayer& bob = Join(ann, kOtherTestAccount);
+        ASSERT_NO_FATAL_FAILURE(Start(ann));
+        ASSERT_TRUE(StepUntil([&] { return ann.Records() > 0 && bob.Records() > 0; }));
+        Settle();
+
+        const SeatScores scores = _world.Game()->GetMatch().Scores();
+        const RatingChanges changes = Rated({NewAccount(scores[0]), NewAccount(scores[1]), Computer(scores[2]), Computer(scores[3])});
+        ExpectRecord(Stored(kTestAccount), FirstRecord(changes[0], scores));
+        ExpectRecord(ann.client->GetRecord().record, FirstRecord(changes[0], scores));
+    }
+
     TEST_F(MahjongRatingHubTest, WhoLeavesAMatchInTheMiddleTakesTheLossOfADeserter) {
         RatedPlayer& ann = Host(kTestAccount);
         RatedPlayer& bob = Join(ann, kOtherTestAccount);
@@ -183,7 +205,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(StepUntil([&] { return ann.Records() > 0; }));
 
         const SeatScores scores = _world.Game()->GetMatch().Scores();
-        const RatingChanges changes = RateMatch({NewAccount(scores[0]), NewAccount(scores[1], true), Computer(scores[2]), Computer(scores[3])});
+        const RatingChanges changes = Rated({NewAccount(scores[0]), NewAccount(scores[1], true), Computer(scores[2]), Computer(scores[3])});
         ExpectRecord(Stored(kOtherTestAccount), FirstRecord(changes[1], scores));
         ExpectRecord(Stored(kTestAccount), FirstRecord(changes[0], scores));
         EXPECT_LT(changes[1].change, 0);
@@ -205,9 +227,9 @@ namespace BECore::Mahjong::Tests {
         // The better placed of the two leaves, so that a deserter's loss would differ from the loss or gain of its place
         const size_t leaver = scores[0] >= scores[1] ? 0 : 1;
         RatingSeats seats = {NewAccount(scores[0]), NewAccount(scores[1]), Computer(scores[2]), Computer(scores[3])};
-        const RatingChanges byPlace = RateMatch(seats);
+        const RatingChanges byPlace = Rated(seats);
         seats[leaver].standing.deserted = true;
-        ASSERT_NE(RateMatch(seats)[leaver].change, byPlace[leaver].change);
+        ASSERT_NE(Rated(seats)[leaver].change, byPlace[leaver].change);
 
         RatedPlayer& gone = leaver == 0 ? ann : bob;
         RatedPlayer& stays = leaver == 0 ? bob : ann;
@@ -230,7 +252,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_world.Game(), nullptr) << "a room nobody is in is closed";
         ASSERT_TRUE(StepUntil([&] { return !Stored(kTestAccount).data.empty(); }));
 
-        const RatingChanges changes = RateMatch({NewAccount(scores[0], true), Computer(scores[1]), Computer(scores[2]), Computer(scores[3])});
+        const RatingChanges changes = Rated({NewAccount(scores[0], true), Computer(scores[1]), Computer(scores[2]), Computer(scores[3])});
         ExpectRecord(Stored(kTestAccount), FirstRecord(changes[0], scores));
         EXPECT_LT(changes[0].rating, kStartRating);
     }
@@ -247,7 +269,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ann.client->Leave().has_value());
         ASSERT_TRUE(StepUntil([&] { return !Stored(kTestAccount).data.empty(); }));
 
-        const RatingChanges changes = RateMatch({NewAccount(scores[0], true), RatingSeat{}, Computer(scores[2]), Computer(scores[3])});
+        const RatingChanges changes = Rated({NewAccount(scores[0], true), RatingSeat{}, Computer(scores[2]), Computer(scores[3])});
         ExpectRecord(Stored(kTestAccount), FirstRecord(changes[0], scores));
         EXPECT_EQ(guest.Records(), 0u);
     }

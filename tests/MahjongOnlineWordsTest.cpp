@@ -45,6 +45,9 @@ namespace BECore::Mahjong::Tests {
             if (key == kOnlineMatchRatingAndKey.data()) {
                 return {"rating", "tally"};
             }
+            if (key == kOnlineHostLevelRatingKey.data()) {
+                return {"n", "rating"};
+            }
             return {};
         }
 
@@ -221,6 +224,24 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", 0, "abc"), (russian ? "Правила: Гонконг. abc" : "Rules: Hong Kong. abc"));
             EXPECT_EQ(OnlineLobbyLine(strings, "", 30, "abc"), (russian ? "Ход: 30 с. abc" : "Turn: 30 s. abc"));
             EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", 45, "abc"), (russian ? "Правила: Гонконг. Ход: 45 с. abc" : "Rules: Hong Kong. Turn: 45 s. abc"));
+        });
+    }
+
+    TEST(MahjongOnlineWords, TheCaptionOfALevelNamesWhatAComputerOfItIsRatedInBothLanguages) {
+        UIStrings strings;
+        ASSERT_TRUE(LoadShippedStrings(strings).empty());
+        ForEachLanguage(strings, [&](PoolString language) {
+            const bool russian = language == "ru"_intern;
+            EXPECT_EQ(OnlineLevelRatingText(strings, 1), russian ? "Уровень 1 играет как рейтинг 1300" : "Level 1 plays like a rating of 1300");
+            EXPECT_EQ(OnlineLevelRatingText(strings, 3), russian ? "Уровень 3 играет как рейтинг 1500" : "Level 3 plays like a rating of 1500");
+            EXPECT_EQ(OnlineLevelRatingText(strings, 8), russian ? "Уровень 8 играет как рейтинг 2000" : "Level 8 plays like a rating of 2000");
+            for (int level = kMinLevel; level <= kMaxLevel; ++level) {
+                const String caption = OnlineLevelRatingText(strings, level);
+                EXPECT_FALSE(caption.empty()) << level;
+                EXPECT_EQ(caption.find('{'), String::npos) << caption.c_str() << ": a placeholder is left";
+            }
+            EXPECT_TRUE(OnlineLevelRatingText(strings, kMinLevel - 1).empty());
+            EXPECT_TRUE(OnlineLevelRatingText(strings, kMaxLevel + 1).empty());
         });
     }
 

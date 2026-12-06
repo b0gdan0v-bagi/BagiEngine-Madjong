@@ -24,9 +24,10 @@ namespace BECore::Mahjong {
      *
      * `Choose` dispatches on the phase: `ChooseTurnAction` on the own turn, `ChooseClaimAction` in a claim window or a robbed-kong
      * window. The player owns a `MahjongRng` that only breaks ties, so one seed gives the same play on every platform. It never sees
-     * a `HandModel` except through `Decide`, which makes the view first. It plays by `ProfileOf(level)` (default Normal:
-     * `Game/CLAUDE.md`, "Computer player"); the constructor that takes a `LevelProfile` plays by those numbers (tests and the arena
-     * play profiles that are no level, e.g. a search seat) and reports `Level()` Normal.
+     * a `HandModel` except through `Decide`, which makes the view first. It plays by `ProfileOf(level)`; made with no level it plays
+     * Normal (`kNormalProfile`, which is no level of the scale: `Game/CLAUDE.md`, "Computer player"), as the constructor that takes a
+     * `LevelProfile` plays by those numbers (tests and the arena play profiles that are no level, e.g. a search seat). Those two
+     * have no level of their own and report `Level()` as `kDefaultLevel`, which nothing in play reads.
      *
      * With `LevelProfile::classicNet` on the shipped network answers every view of the classic rules, and what follows here is
      * neither read nor changed by such a view.
@@ -43,7 +44,9 @@ namespace BECore::Mahjong {
      */
     class ComputerPlayer {
     public:
-        explicit ComputerPlayer(uint32_t seed, ComputerLevel level = kDefaultLevel) : _rng(seed), _level(level), _profile(ProfileOf(level)) {}
+        /// A Normal player: what the hints, the coach, the analyzer and the tutorial play by.
+        explicit ComputerPlayer(uint32_t seed) : ComputerPlayer(seed, kNormalProfile) {}
+        ComputerPlayer(uint32_t seed, ComputerLevel level) : _rng(seed), _level(level), _profile(ProfileOf(level)) {}
         ComputerPlayer(uint32_t seed, const LevelProfile& profile) : _rng(seed), _profile(profile) {}
 
         [[nodiscard]] ComputerLevel Level() const noexcept {
@@ -146,6 +149,10 @@ namespace BECore::Mahjong {
     /// What `ComputerTable::Step` did: the action it applied (an element of the actor's `LegalActions`), or why the model refused it.
     using StepResult = std::expected<HandAction, HandError>;
 
+    /// The profile each seat plays by, indexed by seat (never null): what a table of seats that play no level of the scale is made by
+    /// (the seam of the tests and of the tutorial).
+    using SeatProfiles = Array<const LevelProfile*, kSeatCount>;
+
     /**
      * @brief Four computer players at one table: they play a hand, or a whole match, with no person.
      *
@@ -157,12 +164,16 @@ namespace BECore::Mahjong {
      */
     class ComputerTable {
     public:
+        /// Every seat plays Normal (`ComputerPlayer(seed)`).
+        explicit ComputerTable(uint32_t seed) : ComputerTable(seed, kNormalProfile) {}
         /// Every seat plays at `level`.
-        explicit ComputerTable(uint32_t seed, ComputerLevel level = kDefaultLevel);
+        ComputerTable(uint32_t seed, ComputerLevel level);
         /// Seat `i` plays at `levels[i]`.
         ComputerTable(uint32_t seed, const SeatLevels& levels);
-        /// Every seat plays by `profile` (and `LevelOf` answers Normal for each); the seat seeds are those of the level constructors.
+        /// Every seat plays by `profile` (and `LevelOf` answers `kDefaultLevel` for each); the seat seeds are those of the level constructors.
         ComputerTable(uint32_t seed, const LevelProfile& profile);
+        /// Seat `i` plays by `*profiles[i]` (`LevelOf` answers `kDefaultLevel` for each); the seat seeds are those of the level constructors.
+        ComputerTable(uint32_t seed, const SeatProfiles& profiles);
         /// Seat `seat` plays by `own` and every other seat by `others` (all four by `others` for a number that is no seat); the seat
         /// seeds are those of the level constructors.
         ComputerTable(uint32_t seed, const LevelProfile& others, Seat seat, const LevelProfile& own);

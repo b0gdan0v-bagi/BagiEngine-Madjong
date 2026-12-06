@@ -24,13 +24,15 @@ namespace BECore::Mahjong::Tests {
         constexpr size_t kOtherTiles = 13;
         constexpr int kBadSeat = 7;
         constexpr const char* kBadTile = "9z";
+        /// The level of the matches of this file: the level that a log of the first two versions reads as (old Normal).
+        constexpr ComputerLevel kLoggedLevel{7};
 
         /// Starts a short match of four computers on `seed`; `log` hears it from its first event.
         void StartLoggedMatch(TableSession& session, MatchLog& log, uint32_t seed) {
             session.SetLogSink(&log);
             MahjongSettings settings;
             settings.handsPerMatch = kShortMatchHands;
-            EXPECT_TRUE(session.StartMatch(settings, seed, kAllComputers).has_value());
+            EXPECT_TRUE(session.StartMatch(settings, seed, kAllComputers, kLoggedLevel).has_value());
         }
 
         /// The whole log of the match `StartLoggedMatch` starts.
@@ -240,7 +242,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(IsInt(Member(json, "version"), kMatchLogFormatVersion));
         EXPECT_TRUE(IsInt(Member(json, "seed"), kSeed));
         EXPECT_TRUE(IsText(Member(json, "seats"), "CCCC"));
-        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[5,5,5,5]"));
+        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[7,7,7,7]"));
         EXPECT_TRUE(IsText(Member(json, "platform"), "unknown")) << "a session that was told no origin says so";
         EXPECT_TRUE(IsText(Member(json, "build"), ""));
         EXPECT_TRUE(IsText(Member(json, "gameVersion"), ""));
@@ -283,7 +285,7 @@ namespace BECore::Mahjong::Tests {
         TableSession session(match);
         MatchLog log;
         session.SetLogSink(&log);
-        const SeatLevels mixed{ComputerLevel::Easy, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel::Normal};
+        const SeatLevels mixed{ComputerLevel{1}, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel{6}};
         ASSERT_TRUE(session.StartMatch(MahjongSettings{}, kSeed, kAllComputers, mixed).has_value());
         const auto parsed = ParseLog(LogText(log.Events()));
         ASSERT_TRUE(parsed.has_value()) << parsed.error().c_str();
@@ -297,16 +299,16 @@ namespace BECore::Mahjong::Tests {
         const String line = Without(With(EventText(start), "/version", Num(kMatchLogOldestVersion)), "/levels");
         const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
-        EXPECT_EQ(back->levels, UniformLevels(ComputerLevel::Normal));
+        EXPECT_EQ(back->levels, UniformLevels(kLoggedLevel));
         EXPECT_EQ(*back, start);
 
         // A version 1 line does not look at a `level` it should not have.
         const auto ignored = ReadEvent(With(line, "/level", "\"hard\""));
         ASSERT_TRUE(ignored.has_value()) << ignored.error().c_str();
-        EXPECT_EQ(ignored->levels, UniformLevels(ComputerLevel::Normal));
+        EXPECT_EQ(ignored->levels, UniformLevels(kLoggedLevel));
     }
 
-    TEST(MatchLogJsonTest, AStartNeedsFourLevelsOneToTen) {
+    TEST(MatchLogJsonTest, AStartNeedsFourLevelsOneToEight) {
         const Optional<MatchLogEvent> begun = StartEvent(kSeed);
         ASSERT_TRUE(begun.has_value());
         const MatchLogEvent& start = *begun;
@@ -344,7 +346,7 @@ namespace BECore::Mahjong::Tests {
         MatchLog log;
         session.SetLogSink(&log);
         session.SetLogOrigin({MatchPlatform::Web, "a1b2c3d", "0.1.0"});
-        const SeatLevels levels{ComputerLevel::Normal, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel::Easy};
+        const SeatLevels levels{ComputerLevel{6}, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel{1}};
         ASSERT_TRUE(session.StartMatch(MahjongSettings{}, kSeed, kDefaultSeatSetup, levels).has_value());
         const String line = EventText(At(log.Events(), 0));
         const JsonDoc json(ViewOf(line));
@@ -354,7 +356,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(IsInt(Member(json, "version"), kMatchLogFormatVersion));
         EXPECT_FALSE(Has(json, "nickname")) << "no nickname typed, no member";
         EXPECT_TRUE(IsText(Member(json, "seats"), "PCCC"));
-        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[5,2,7,1]"));
+        EXPECT_TRUE(IsRaw(Member(json, "levels"), "[6,2,7,1]"));
         EXPECT_TRUE(IsText(Member(json, "platform"), "web"));
         EXPECT_TRUE(IsText(Member(json, "build"), "a1b2c3d"));
         EXPECT_TRUE(IsText(Member(json, "gameVersion"), "0.1.0"));
@@ -563,7 +565,7 @@ namespace BECore::Mahjong::Tests {
             R"({"event":"start","version":3,"seed":41,"settings":{"handsPerMatch":4,"flowers":false,"replayDrawnHand":true,"limit":500,"startingScore":2000},"seats":"PCCC","level":3})";
         const auto back = ReadEvent(line);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
-        EXPECT_EQ(back->levels, UniformLevels(ComputerLevel{3}));
+        EXPECT_EQ(back->levels, UniformLevels(ComputerLevel{4})) << "old 3";
         EXPECT_EQ(back->seed, 41u);
         EXPECT_EQ(back->seats, (SeatSetup{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer}));
 
@@ -575,14 +577,39 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NE(ErrorOf(Without(line, "/level")).find("level"), String::npos);
     }
 
-    TEST(MatchLogJsonTest, ARetiredLevelOfALogReadsAsLevelEight) {
+    TEST(MatchLogJsonTest, TheLevelsOfALogBeforeTheScaleAreConvertedByTheTableAndThoseOfTheScaleAreNot) {
         const Optional<MatchLogEvent> begun = StartEvent(kSeed);
         ASSERT_TRUE(begun.has_value());
         const String current = EventText(*begun);
 
+        // Every old number of every version that has `levels`, converted by the one table
+        for (int version = kMatchLogSeatLevelsVersion; version < kMatchLogScaleVersion; ++version) {
+            const String before = With(current, "/version", Num(version));
+            const auto mixed = ReadEvent(With(before, "/levels", "[5,2,6,8]"));
+            ASSERT_TRUE(mixed.has_value()) << version << ": " << mixed.error().c_str();
+            EXPECT_EQ(mixed->levels, (SeatLevels{ComputerLevel{7}, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel{8}})) << version;
+            const auto all = ReadEvent(With(before, "/levels", "[1,3,4,7]"));
+            ASSERT_TRUE(all.has_value()) << version;
+            EXPECT_EQ(all->levels, (SeatLevels{ComputerLevel{1}, ComputerLevel{4}, ComputerLevel{5}, ComputerLevel{7}})) << version;
+        }
+
+        // The same text at the version of the scale is read as it stands, and a number the scale lacks is refused
+        const auto scale = ReadEvent(With(current, "/levels", "[5,2,6,8]"));
+        ASSERT_TRUE(scale.has_value()) << scale.error().c_str();
+        EXPECT_EQ(scale->levels, (SeatLevels{ComputerLevel{5}, ComputerLevel{2}, ComputerLevel{6}, ComputerLevel{8}}));
+        for (const char* retired : {"[9,3,3,3]", "[3,3,3,10]"}) {
+            EXPECT_NE(ErrorOf(With(current, "/levels", retired)).find("levels"), String::npos) << retired;
+        }
+    }
+
+    TEST(MatchLogJsonTest, ARetiredLevelOfALogBeforeTheScaleReadsAsLevelEight) {
+        const Optional<MatchLogEvent> begun = StartEvent(kSeed);
+        ASSERT_TRUE(begun.has_value());
+        const String current = With(EventText(*begun), "/version", Num(kMatchLogScaleVersion - 1));
+
         const auto perSeat = ReadEvent(With(current, "/levels", "[9,10,3,8]"));
         ASSERT_TRUE(perSeat.has_value()) << perSeat.error().c_str();
-        EXPECT_EQ(perSeat->levels, (SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{3}, ComputerLevel{8}}));
+        EXPECT_EQ(perSeat->levels, (SeatLevels{ComputerLevel{8}, ComputerLevel{8}, ComputerLevel{4}, ComputerLevel{8}}));
         for (const char* bad : {"[1,3,5,11]", "[0,3,5,7]", "[1,3,5,\"9\"]"}) {
             const String error = ErrorOf(With(current, "/levels", bad));
             EXPECT_NE(error.find("levels"), String::npos) << bad;
@@ -602,7 +629,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(begun.has_value());
         const MatchLogEvent& start = *begun;
         const String versionTwo = With(Without(EventText(start), "/levels"), "/version", Num(kMatchLogLevelVersion));
-        for (const auto& [name, level] : {Pair<const char*, ComputerLevel>{"easy", ComputerLevel::Easy}, Pair<const char*, ComputerLevel>{"normal", ComputerLevel::Normal}}) {
+        for (const auto& [name, level] : {Pair<const char*, ComputerLevel>{"easy", ComputerLevel{1}}, Pair<const char*, ComputerLevel>{"normal", ComputerLevel{7}}}) {
             const auto back = ReadEvent(With(versionTwo, "/level", Quoted(name)));
             ASSERT_TRUE(back.has_value()) << back.error().c_str();
             EXPECT_EQ(back->levels, UniformLevels(level)) << name;
@@ -625,11 +652,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(events.empty());
         const MatchLogEvent& start = events.front();
         ASSERT_EQ(start.kind, MatchLogKind::Start);
-        ASSERT_EQ(start.levels, UniformLevels(ComputerLevel::Normal));
+        ASSERT_EQ(start.levels, UniformLevels(kLoggedLevel));
         const String hard = With(With(Without(EventText(start), "/levels"), "/level", Quoted(kMatchLogRetiredLevelName)), "/version", Num(kMatchLogLevelVersion));
         const auto back = ReadEvent(hard);
         ASSERT_TRUE(back.has_value()) << back.error().c_str();
-        EXPECT_EQ(back->levels, UniformLevels(ComputerLevel::Normal));
+        EXPECT_EQ(back->levels, UniformLevels(kLoggedLevel));
         EXPECT_EQ(*back, start);
 
         // The whole file, with its first line written as an old game wrote it, reads back as the same log and replays.

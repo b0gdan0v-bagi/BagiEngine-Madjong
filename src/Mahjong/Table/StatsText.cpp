@@ -4,6 +4,7 @@
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/ScoreTable.h>
+#include <Mahjong/Online/PointRating.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/ScoreText.h>
@@ -200,6 +201,8 @@ namespace BECore::Mahjong {
             AddRow(strings, page, "stats.row.rating", Number(rating.rating));
             AddRow(strings, page, "stats.row.ratedMatches", Number(rating.matches));
             AddRow(strings, page, "stats.row.lastChange", Format("{:+}", rating.lastChange));
+            page.scale = Tr(strings, "stats.rating.scale",
+                            {{"start", Number(kStartRating)}, {"anchor", Number(kPointAnchorRating)}, {"level", Number(kPointAnchorLevel.number)}, {"step", Number(kRatingPerLevel)}});
         }
 
         StringView TitleKey(StatsSection section) noexcept {

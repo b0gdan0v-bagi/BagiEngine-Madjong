@@ -63,8 +63,8 @@ IDLE_CHECK_SECONDS = 0.3  # how long the manual clock is watched not moving
 # The score table of a hand the table saw being won waits kWinHoldSeconds (`src/Mahjong/Table/UiPalette.h`) of game time at the normal speed: this is past it
 WIN_HOLD_WAIT_SECONDS = 2.0
 DEFAULT_STEP_SECONDS = 1.0 / 60.0
-EASY_LEVEL = 1    # the levels are 1..8 (ComputerLevel.h); Easy is 1
-NORMAL_LEVEL = 5  # and Normal, the default, is 5
+EASY_LEVEL = 1    # the levels are 1..8 (ComputerLevel.h), in even steps; the weakest is 1
+DEFAULT_LEVEL = 3  # and a match nobody chose a level for is at level 3
 STATE_KEYS = {"phase", "seat", "seatWind", "roundWind", "east", "level", "levels", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "rules"}
 TURN_KEYS = {"phase", "current", "pendingTile", "yourTurn"}
 SEAT_KEYS = {"kind", "wind", "score", "concealedCount", "melds", "concealedKongs", "bonus", "discardCount", "calling"}
@@ -379,8 +379,8 @@ def check_set_state_screens(client: BagiControlClient) -> None:
 
 
 def check_level(client: BagiControlClient) -> None:
-    """The level of the computers (1..8, Normal is 5) is a reset option, stays across resets, is in the state, and a bad one changes nothing."""
-    check(get_state(client)["level"] == NORMAL_LEVEL, "the level of a match nobody chose a level for is not Normal (5)")
+    """The level of the computers (1..8, the default is 3) is a reset option, stays across resets, is in the state, and a bad one changes nothing."""
+    check(get_state(client)["level"] == DEFAULT_LEVEL, "the level of a match nobody chose a level for is not the default (3)")
     client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "level": EASY_LEVEL})
     for _ in range(HAND_LIMIT_PER_MATCH):
         state = get_state(client)
@@ -401,8 +401,8 @@ def check_level(client: BagiControlClient) -> None:
     check(client.call("get_state")["version"] == version, "a refused reset changed the state")
     client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS})
     check(get_state(client)["level"] == EASY_LEVEL, "a reset without a level did not keep the level")
-    client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "level": NORMAL_LEVEL})
-    check(get_state(client)["level"] == NORMAL_LEVEL, "the level did not go back to Normal (5)")
+    client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "level": DEFAULT_LEVEL})
+    check(get_state(client)["level"] == DEFAULT_LEVEL, "the level did not go back to the default level")
 
 
 def check_rules(client: BagiControlClient) -> None:
@@ -448,9 +448,9 @@ def check_seat_levels(client: BagiControlClient) -> None:
     check(state["level"] == levels[1], f"level {state['level']} with seat 0 a person, not that of seat 1 {levels[1]}")
 
     # `level` sets all four
-    client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "level": NORMAL_LEVEL})
+    client.call("reset", {"seed": SEED, "seats": "CCCC", "hands": SHORT_MATCH_HANDS, "level": DEFAULT_LEVEL})
     state = get_state(client)
-    check(state["levels"] == [NORMAL_LEVEL] * SEAT_COUNT and state["level"] == NORMAL_LEVEL, "level did not set all four levels")
+    check(state["levels"] == [DEFAULT_LEVEL] * SEAT_COUNT and state["level"] == DEFAULT_LEVEL, "level did not set all four levels")
 
 
 def check_state_is_pushed(client: BagiControlClient) -> None:

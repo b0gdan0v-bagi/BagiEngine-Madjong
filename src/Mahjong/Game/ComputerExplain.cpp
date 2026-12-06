@@ -5,8 +5,8 @@
 
 namespace BECore::Mahjong {
 
-    // The network gives no numbers a choice could be explained by, and the advice is the default level's
-    static_assert(!ProfileOf(kDefaultLevel).classicNet);
+    // The network gives no numbers a choice could be explained by, and the advice is Normal's
+    static_assert(!kNormalProfile.classicNet);
 
     namespace {
 

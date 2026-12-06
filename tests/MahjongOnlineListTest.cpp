@@ -116,12 +116,13 @@ namespace BECore::Mahjong::Tests {
         ExpectJudgedClean(_world.Judge());
     }
 
-    TEST_F(MahjongOnlineListTest, ARoomMadeWithARetiredLevelIsListedAsLevelEightAndStarts) {
+    // Server and client are deployed together: a level above the scale is no level, a room of one never starts, and a level of the scale is listed as it is
+    TEST_F(MahjongOnlineListTest, ARoomMadeWithALevelAboveTheScaleIsListedWithNoLevelAndDoesNotStart) {
         struct Made {
             const char* options;
             Optional<int> listed;
         };
-        const Made made[] = {{R"({"level":9})", 8}, {R"({"level":10})", 8}, {R"({"level":11})", std::nullopt}};
+        const Made made[] = {{R"({"level":9})", std::nullopt}, {R"({"level":10})", std::nullopt}, {R"({"level":6})", 6}};
         Vector<UniquePtr<RawHost>> hosts;
         for (const Made& room : made) {
             RawHost& host = *hosts.emplace_back(MakeUnique<RawHost>(_world));
@@ -137,9 +138,12 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(rooms[index].level, made[index].listed) << made[index].options;
         }
 
+        RawHost& ok = *hosts[2];
+        ASSERT_TRUE(ok.client->Start().has_value());
+        EXPECT_TRUE(RunRaw(ok, [&] { return ok.client->HasView(); }));
         RawHost& ten = *hosts[1];
         ASSERT_TRUE(ten.client->Start().has_value());
-        EXPECT_TRUE(RunRaw(ten, [&] { return ten.client->HasView(); }));
+        EXPECT_FALSE(RunRaw(ten, [&] { return ten.client->HasView(); }));
         ExpectJudgedClean(_world.Judge());
     }
 

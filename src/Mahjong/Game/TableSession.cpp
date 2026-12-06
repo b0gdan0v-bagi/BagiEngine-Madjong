@@ -31,24 +31,35 @@ namespace BECore::Mahjong {
     }
 
     MatchStatus TableSession::StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const LevelProfile& profile) {
-        return StartWith(settings, seed, seats, UniformLevels(kDefaultLevel), &profile, nullptr);
+        return StartWith(settings, seed, seats, UniformLevels(kDefaultLevel), &profile, nullptr, nullptr);
+    }
+
+    MatchStatus TableSession::StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const LevelProfile& profile, const FixedStart& state) {
+        return StartWith(settings, seed, seats, UniformLevels(kDefaultLevel), &profile, nullptr, &state);
+    }
+
+    MatchStatus TableSession::StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const SeatProfiles& profiles) {
+        return StartWith(settings, seed, seats, levels, nullptr, &profiles, nullptr);
     }
 
     MatchStatus TableSession::StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels) {
-        return StartWith(settings, seed, seats, levels, nullptr, nullptr);
+        return StartWith(settings, seed, seats, levels, nullptr, nullptr, nullptr);
     }
 
     MatchStatus TableSession::StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const FixedStart& state) {
-        return StartWith(settings, seed, seats, levels, nullptr, &state);
+        return StartWith(settings, seed, seats, levels, nullptr, nullptr, &state);
     }
 
-    MatchStatus TableSession::StartWith(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile, const FixedStart* state) {
+    MatchStatus TableSession::StartWith(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile, const SeatProfiles* profiles,
+                                        const FixedStart* state) {
         BE_PROFILE_SCOPE("TableSession::StartMatch");
         const MatchStatus started = state != nullptr ? _match.Start(settings, seed, *state) : _match.Start(settings, seed);
         if (!started) {
             return started;
         }
-        if (profile != nullptr) {
+        if (profiles != nullptr) {
+            _table.emplace(seed, *profiles);
+        } else if (profile != nullptr) {
             _table.emplace(seed, *profile);
         } else {
             _table.emplace(seed, levels);
@@ -82,6 +93,14 @@ namespace BECore::Mahjong {
     }
 
     ReplayStatus TableSession::ResumeMatch(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels) {
+        return ResumeWith(events, seats, levels, nullptr);
+    }
+
+    ReplayStatus TableSession::ResumeMatch(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile& profile) {
+        return ResumeWith(events, seats, levels, &profile);
+    }
+
+    ReplayStatus TableSession::ResumeWith(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile) {
         BE_PROFILE_SCOPE("TableSession::ResumeMatch");
         Match scratch;
         if (ReplayStatus checked = ReplayMatchLog(events, scratch); !checked) {
@@ -96,7 +115,11 @@ namespace BECore::Mahjong {
         if (!replayed) {
             return replayed;
         }
-        _table.emplace(seed, levels);
+        if (profile != nullptr) {
+            _table.emplace(seed, *profile);
+        } else {
+            _table.emplace(seed, levels);
+        }
         _seed = seed;
         _seats = seats;
         _levels = levels;

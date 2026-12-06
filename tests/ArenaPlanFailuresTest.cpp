@@ -21,7 +21,7 @@ namespace BECore::Mahjong::Arena {
 
         constexpr uint32_t kFirstSeed = Tests::kStrengthFirstSeed;
         constexpr int kSeeds = 12;
-        constexpr const char* kLevelSeven = "7";
+        constexpr const char* kLevelSeven = "old7";
 
         PlanFailuresConfig ConfigOf(const char* focus, int count = kSeeds, int jobs = 1) {
             PlanFailuresConfig config;
@@ -57,13 +57,13 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaPlanFailuresTest, AConfigIsRefusedUnlessItFollowsOneComputerPlayerOfTheOneSuitPlan) {
         EXPECT_TRUE(ValidatePlanFailuresConfig(ConfigOf(kLevelSeven)).empty());
-        EXPECT_TRUE(ValidatePlanFailuresConfig(ConfigOf("6")).empty());
+        EXPECT_TRUE(ValidatePlanFailuresConfig(ConfigOf("old6")).empty());
 
         PlanFailuresConfig two = ConfigOf(kLevelSeven);
-        two.arena.focus.push_back(PlayerOfSpec("6"));
+        two.arena.focus.push_back(PlayerOfSpec("old6"));
         EXPECT_FALSE(ValidatePlanFailuresConfig(two).empty());
 
-        for (const char* spec : {"normal", "random", "oracle-acceptance", "7:planMemory=1", "normal:handPlan=2"}) {
+        for (const char* spec : {"normal", "random", "oracle-acceptance", "old7:planMemory=1", "normal:handPlan=2"}) {
             const PlanFailuresConfig config = ConfigOf(spec);
             EXPECT_FALSE(ValidatePlanFailuresConfig(config).empty()) << spec;
             EXPECT_FALSE(RunPlanFailures(config).has_value()) << spec;
@@ -78,9 +78,9 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlanFailuresTest, AFocusWithAPlanSearchIsRefusedNamingTheKnob) {
-        const String error = ValidatePlanFailuresConfig(ConfigOf("7:planSearchWorlds=2"));
+        const String error = ValidatePlanFailuresConfig(ConfigOf("old7:planSearchWorlds=2"));
         EXPECT_NE(error.find("planSearchWorlds"), String::npos) << error.c_str();
-        EXPECT_FALSE(RunPlanFailures(ConfigOf("7:planSearchWorlds=2")).has_value());
+        EXPECT_FALSE(RunPlanFailures(ConfigOf("old7:planSearchWorlds=2")).has_value());
     }
 
     TEST(ArenaPlanFailuresTest, TheComparatorIsTheFocusPlayerWithoutItsPlanAndWithTheSameWeights) {
@@ -107,18 +107,18 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlanFailuresTest, TheComparatorOfAPlayerThatLeavesItsPlanLeavesNothing) {
-        const ArenaPlayer focus = PlayerOfSpec("7:planLeaveFrom=6,planLeaveAbove=2");
+        const ArenaPlayer focus = PlayerOfSpec("old7:planLeaveFrom=6,planLeaveAbove=2");
         ASSERT_EQ(focus.profile.planLeaveFrom, 6);
         const ArenaPlayer comparator = ComparatorOf(focus);
         EXPECT_EQ(comparator.profile.planLeaveFrom, 0);
         EXPECT_EQ(comparator.profile.planLeaveAbove, 0);
         EXPECT_EQ(comparator.profile.handPlan, kHandPlanSpeed);
         EXPECT_TRUE(comparator.profile.weighted);
-        EXPECT_TRUE(ValidatePlanFailuresConfig(ConfigOf("7:planLeaveFrom=6,planLeaveAbove=2")).empty());
+        EXPECT_TRUE(ValidatePlanFailuresConfig(ConfigOf("old7:planLeaveFrom=6,planLeaveAbove=2")).empty());
     }
 
     TEST(ArenaPlanFailuresTest, TheComparatorOfAPlayerThatDecidesOnceDecidesNothing) {
-        const ArenaPlayer focus = PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3,planDecideUnlessLifted=1");
+        const ArenaPlayer focus = PlayerOfSpec("old7:planDecideGap=2,planDecideFrom=3,planDecideUnlessLifted=1");
         ASSERT_EQ(focus.profile.planDecideGap, 2);
         ASSERT_EQ(focus.profile.planDecideFrom, 3);
         ASSERT_TRUE(focus.profile.planDecideUnlessLifted);
@@ -136,11 +136,11 @@ namespace BECore::Mahjong::Arena {
     }
 
     TEST(ArenaPlanFailuresTest, AFocusThatDecidesOnceIsRefusedNamingTheKnob) {
-        const String gap = ValidatePlanFailuresConfig(ConfigOf("7:planDecideGap=2"));
+        const String gap = ValidatePlanFailuresConfig(ConfigOf("old7:planDecideGap=2"));
         EXPECT_NE(gap.find("planDecideGap"), String::npos) << gap.c_str();
-        const String from = ValidatePlanFailuresConfig(ConfigOf("7:planDecideFrom=3"));
+        const String from = ValidatePlanFailuresConfig(ConfigOf("old7:planDecideFrom=3"));
         EXPECT_NE(from.find("planDecideFrom"), String::npos) << from.c_str();
-        EXPECT_FALSE(RunPlanFailures(ConfigOf("7:planDecideGap=2,planDecideFrom=3")).has_value());
+        EXPECT_FALSE(RunPlanFailures(ConfigOf("old7:planDecideGap=2,planDecideFrom=3")).has_value());
     }
 
     TEST(ArenaPlanFailuresTest, TheTracesAreTheSameAtOneAndAtThreeThreads) {
@@ -189,7 +189,7 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(gated.neverActiveDifferent, 0);
 
         // The same player with the gate off still follows its plan there: the gate is what the trace reads.
-        PlanFailuresConfig ungated = ConfigOf("7:planWorthMin=0", kMany, 3);
+        PlanFailuresConfig ungated = ConfigOf("old7:planWorthMin=0", kMany, 3);
         ApplyPreset(ungated.arena.settings, *noOneSuit);
         int64_t planHands = 0;
         for (const PlanHandTrace& trace : Failures(ungated).traces) {
@@ -249,7 +249,7 @@ namespace BECore::Mahjong::Arena {
 
     TEST(ArenaPlanFailuresTest, ARefusedHandIsTheComparatorsHandAndAKeptHandIsLevelSevensHand) {
         constexpr int kHands = 30;
-        for (const char* spec : {"7:planDecideGap=2", "7:planDecideFrom=3", "7:planDecideGap=2,planDecideFrom=3"}) {
+        for (const char* spec : {"old7:planDecideGap=2", "old7:planDecideFrom=3", "old7:planDecideGap=2,planDecideFrom=3"}) {
             const ArenaPlayer cell = PlayerOfSpec(spec);
             ArenaPlayer levelSeven = cell;
             levelSeven.profile.planDecideGap = 0;

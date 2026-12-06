@@ -69,9 +69,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(kNormalProfile.searchCandidates, kSearchDefaultCandidates);
         EXPECT_EQ(kNormalProfile.searchMargin, 0);
         EXPECT_GE(kSearchDefaultCandidates, kSearchMinCandidates);
-        // A player made from a profile reports Normal as its level (it is no level), and so does a table.
-        EXPECT_EQ(ComputerPlayer(kRngSeed, SearchProfile()).Level(), ComputerLevel::Normal);
-        EXPECT_EQ(ComputerTable(kRngSeed, SearchProfile()).LevelOf(kSeat0), ComputerLevel::Normal);
+        // A player made from a profile reports the default level as its level (it is no level), and so does a table.
+        EXPECT_EQ(ComputerPlayer(kRngSeed, SearchProfile()).Level(), kDefaultLevel);
+        EXPECT_EQ(ComputerTable(kRngSeed, SearchProfile()).LevelOf(kSeat0), kDefaultLevel);
     }
 
     TEST(ComputerSearchTest, WithTheKnobOffNothingIsDrawnAndTheAnswerIsNormals) {

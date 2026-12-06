@@ -7,7 +7,8 @@
 #include <tests/HandTestSupport.h>
 #include <tests/MatchTestSupport.h>
 
-/// The golden of the Normal player: the final scores of four whole matches; a profile knob at 0 draws nothing from the rng.
+/// The levels, the Normal player that is none of them, and the players before the scale. The golden of the Normal player: the final
+/// scores of four whole matches; a profile knob at 0 draws nothing from the rng.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -140,28 +141,40 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(TryParseLevel(text), level) << ToStd(text);
             ++expected;
         }
-        EXPECT_EQ(LevelNumber(ComputerLevel::Easy), 1);
-        EXPECT_EQ(LevelNumber(ComputerLevel::Normal), 5);
-        EXPECT_EQ(ComputerLevel{}, ComputerLevel::Normal);
+        EXPECT_EQ(ComputerLevel{}, kDefaultLevel);
         EXPECT_FALSE(LevelOf(0).has_value());
         EXPECT_FALSE(LevelOf(kMaxLevel + 1).has_value());
         EXPECT_FALSE(LevelOf(kRetiredMaxLevel).has_value());
         EXPECT_FALSE(LevelOf(-5).has_value());
     }
 
-    TEST(ComputerLevelTest, DataWrittenBeforeReadsARetiredLevelAsTheTopAndNothingElseNew) {
+    TEST(ComputerLevelTest, TheStatisticsShowARetiredLevelAsTheTopAndEveryOtherNumberAsStored) {
         for (const ComputerLevel level : kAllLevels) {
-            EXPECT_EQ(StoredLevelOf(LevelNumber(level)), level);
             EXPECT_EQ(TryParseStoredLevel(LevelText(level)), level) << ToStd(LevelText(level));
         }
         for (const int number : {9, 10}) {
-            EXPECT_EQ(StoredLevelOf(number), ComputerLevel{kMaxLevel}) << number;
             EXPECT_EQ(TryParseStoredLevel(StringView(BECore::ToString(number))), ComputerLevel{kMaxLevel}) << number;
         }
-        EXPECT_FALSE(StoredLevelOf(0).has_value());
-        EXPECT_FALSE(StoredLevelOf(11).has_value());
         for (const char* text : {"0", "11", "09", " 9", "10 ", "easy", ""}) {
             EXPECT_FALSE(TryParseStoredLevel(text).has_value()) << "'" << text << "'";
+        }
+        EXPECT_EQ(ParseLevelsText("5,5,5,5"), UniformLevels(ComputerLevel{5})) << "the statistics' text is never converted";
+    }
+
+    TEST(ComputerLevelTest, ATextWrittenBeforeTheScaleIsConvertedByTheTableAndTheNames) {
+        for (int old = kMinLevel; old <= kRetiredMaxLevel; ++old) {
+            EXPECT_EQ(TryParseOldLevel(StringView(BECore::ToString(old))), LevelFromOldNumber(old)) << old;
+        }
+        EXPECT_EQ(TryParseOldLevel("easy"), ComputerLevel{1});
+        EXPECT_EQ(TryParseOldLevel("normal"), ComputerLevel{7});
+        for (const char* text : {"0", "11", "09", " 9", "10 ", "Easy", "hard", ""}) {
+            EXPECT_FALSE(TryParseOldLevel(text).has_value()) << "'" << text << "'";
+        }
+        const SeatLevels converted{ComputerLevel{7}, ComputerLevel{2}, ComputerLevel{7}, ComputerLevel{8}};
+        EXPECT_EQ(ParseOldLevelsText("5,2,6,8"), converted);
+        EXPECT_EQ(ParseOldLevelsText("easy,10,3,4"), (SeatLevels{ComputerLevel{1}, ComputerLevel{8}, ComputerLevel{4}, ComputerLevel{5}}));
+        for (const char* text : {"", "5,2,6", "5,2,6,8,1", "5,2,6,", "5,2,6,11", "5, 2,6,8"}) {
+            EXPECT_FALSE(ParseOldLevelsText(text).has_value()) << "'" << text << "'";
         }
     }
 
@@ -169,15 +182,30 @@ namespace BECore::Mahjong::Tests {
         for (const char* text : {"Easy", "easy", "normal", "", "0", "9", "10", "11", "01", "+1", "1 ", " 1", "1.0", "ten", "hard", "5\n"}) {
             EXPECT_FALSE(TryParseLevel(text).has_value()) << "'" << text << "'";
         }
-        EXPECT_EQ(TryParseLevelName("easy"), ComputerLevel::Easy);
-        EXPECT_EQ(TryParseLevelName("normal"), ComputerLevel::Normal);
+        EXPECT_EQ(TryParseLevelName("easy"), ComputerLevel{1}) << "old 1";
+        EXPECT_EQ(TryParseLevelName("normal"), ComputerLevel{7}) << "old 5, converted";
         for (const char* text : {"Easy", "EASY", "", "hard", "Hard", "medium", "Normal", "norma", "normall", "1", "5", "easy\n"}) {
             EXPECT_FALSE(TryParseLevelName(text).has_value()) << "'" << text << "'";
         }
     }
 
-    TEST(ComputerLevelTest, TheDefaultIsNormal) {
-        EXPECT_EQ(kDefaultLevel, ComputerLevel::Normal);
+    TEST(ComputerLevelTest, TheDefaultIsLevel3) {
+        EXPECT_EQ(kDefaultLevel, ComputerLevel{3});
+        EXPECT_EQ(LevelNumber(kDefaultLevel), kDefaultLevelNumber);
+    }
+
+    // The table of the conversion of the numbers written before the scale is the one of `docs/bot-levels.md` ("The old number and the
+    // new one").
+    TEST(ComputerLevelTest, AnOldNumberIsConvertedByTheTableOfTheDocument) {
+        constexpr int kExpected[] = {1, 2, 4, 5, 7, 7, 7, 8, 8, 8};
+        for (int old = kMinLevel; old <= kRetiredMaxLevel; ++old) {
+            EXPECT_EQ(LevelFromOldNumber(old), ComputerLevel{static_cast<uint8_t>(kExpected[old - kMinLevel])}) << "old " << old;
+        }
+        EXPECT_FALSE(LevelFromOldNumber(0).has_value());
+        EXPECT_FALSE(LevelFromOldNumber(kRetiredMaxLevel + 1).has_value());
+        for (int old = kMinLevel + 1; old <= kRetiredMaxLevel; ++old) {
+            EXPECT_GE(LevelNumber(*LevelFromOldNumber(old)), LevelNumber(*LevelFromOldNumber(old - 1))) << "the conversion never turns a stronger level into a weaker one";
+        }
     }
 
     TEST(ComputerLevelTest, TheTableReportsItsLevelAndGivesEverySeatTheLevel) {
@@ -189,7 +217,7 @@ namespace BECore::Mahjong::Tests {
         }
         // The seat seeds do not depend on the level, so a table of a level plays exactly what four players of that level seeded
         // `SeatSeed(seed, seat)` play: every seat has the level of the table (a seat at another level would play other actions). The
-        // actions of Easy and Normal differ.
+        // actions of the lowest level and of level 6 differ.
         Vector<Vector<HandAction>> byLevel;
         for (const ComputerLevel level : kAllLevels) {
             ComputerTable table(31, level);
@@ -198,7 +226,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(PlayActionsByPlayers(31, UniformLevels(level)), played) << ToStd(LevelText(level));
             byLevel.push_back(played);
         }
-        EXPECT_NE(byLevel[LevelNumber(ComputerLevel::Easy) - kMinLevel], byLevel[LevelNumber(ComputerLevel::Normal) - kMinLevel]);
+        EXPECT_NE(byLevel[LevelNumber(ComputerLevel{1}) - kMinLevel], byLevel[LevelNumber(ComputerLevel{6}) - kMinLevel]);
     }
 
     TEST(ComputerLevelTest, SeatLevelsHoldFourLevelsAndUniformLevelsRepeatsOne) {
@@ -220,10 +248,10 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_EQ(table.LevelOf(kNoSeat), kDefaultLevel) << "a number that is no seat";
         EXPECT_EQ(table.LevelOf(kSeatCount), kDefaultLevel);
-        // A table made by a profile reports Normal at every seat.
+        // A table made by a profile has no level of its own: it reports the default at every seat.
         const ComputerTable byProfile(7, kEasyProfile);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            EXPECT_EQ(byProfile.LevelOf(seat), ComputerLevel::Normal) << "seat " << seat;
+            EXPECT_EQ(byProfile.LevelOf(seat), kDefaultLevel) << "seat " << seat;
         }
     }
 
@@ -247,17 +275,17 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    // The level of a seat is the level of that seat's player and no other: with one seat at Easy and three at Normal, the table plays
-    // as the table of four Normal seats until the first action that differs, and that action is the Easy seat's (up to then the state
-    // and every random stream are the same, so another seat's choice cannot differ).
-    TEST(ComputerLevelTest, AnEasySeatIsTheFirstToPlayOtherwiseThanANormalTable) {
+    // The level of a seat is the level of that seat's player and no other: with one seat at level 1 and three at level 6, the table plays
+    // as the table of four level 6 seats until the first action that differs, and that action is the level 1 seat's (up to then the
+    // state and every random stream are the same, so another seat's choice cannot differ).
+    TEST(ComputerLevelTest, ALowSeatIsTheFirstToPlayOtherwiseThanAUniformTable) {
         constexpr uint32_t kSeed = 31;
-        ComputerTable normal(kSeed, ComputerLevel::Normal);
+        ComputerTable normal(kSeed, ComputerLevel{6});
         const Vector<Pair<Seat, HandAction>> expected = PlayActed(normal, kSeed);
         ASSERT_FALSE(expected.empty());
         for (Seat easySeat = 0; easySeat < kSeatCount; ++easySeat) {
-            SeatLevels levels = UniformLevels(ComputerLevel::Normal);
-            levels[static_cast<size_t>(easySeat)] = ComputerLevel::Easy;
+            SeatLevels levels = UniformLevels(ComputerLevel{6});
+            levels[static_cast<size_t>(easySeat)] = ComputerLevel{1};
             ComputerTable mixed(kSeed, levels);
             const Vector<Pair<Seat, HandAction>> played = PlayActed(mixed, kSeed);
             size_t first = 0;
@@ -271,18 +299,34 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(ComputerLevelTest, TheProfilesGoFromEasyToNormalAndTheChooserAboveIt) {
+    TEST(ComputerLevelTest, TheProfilesOfTheScaleGoDownInStrengthAndNoLevelIsNormal) {
         EXPECT_EQ(kNormalProfile.skipAcceptancePercent, 0);
         EXPECT_EQ(kNormalProfile.skipDeclarationPercent, 0);
         EXPECT_EQ(kNormalProfile.skipClaimPercent, 0);
         EXPECT_TRUE(kNormalProfile.takeValueClaimsAtEqualShanten);
-        EXPECT_EQ(&ProfileOf(ComputerLevel::Normal), &kNormalProfile);
-        EXPECT_EQ(&ProfileOf(ComputerLevel::Easy), &kEasyProfile);
-        EXPECT_GT(kEasyProfile.skipAcceptancePercent, 0);
-        EXPECT_GT(kEasyProfile.skipDeclarationPercent, 0);
-        EXPECT_GT(kEasyProfile.skipClaimPercent, 0);
-        EXPECT_FALSE(kEasyProfile.takeValueClaimsAtEqualShanten);
-        const LevelProfile* weaker = nullptr;
+        EXPECT_EQ(&ProfileOf(ComputerLevel{8}), &kLevel8Profile);
+        int skippedAbove = 0;
+        for (int number = kMaxLevel - 1; number >= kMinLevel; --number) {
+            const ComputerLevel level{static_cast<uint8_t>(number)};
+            const LevelProfile& profile = ProfileOf(level);
+            EXPECT_NE(profile, kNormalProfile) << ToStd(LevelText(level)) << ": Normal is no level of the scale";
+            EXPECT_LE(profile.skipDeclarationPercent, kScaleMaxDeclarationSkip) << ToStd(LevelText(level));
+            EXPECT_FALSE(profile.classicNet) << ToStd(LevelText(level)) << ": the network is level 8's alone";
+            const int skipped = profile.skipAcceptancePercent + profile.skipDeclarationPercent + profile.skipClaimPercent;
+            EXPECT_GT(skipped, skippedAbove) << ToStd(LevelText(level)) << ": a lower level gives way more than the one above it";
+            skippedAbove = skipped;
+        }
+        // Level 7 is the old level 6 and level 6 is Normal, each with a skip of acceptance choices; levels 2 and 1 pass value claims too.
+        LevelProfile seven = ProfileOf(ComputerLevel{7});
+        seven.skipAcceptancePercent = 0;
+        EXPECT_EQ(seven, kLevel6Profile);
+        LevelProfile six = ProfileOf(ComputerLevel{6});
+        six.skipAcceptancePercent = 0;
+        EXPECT_EQ(six, kNormalProfile);
+        for (int number = kMinLevel; number < kMaxLevel; ++number) {
+            const LevelProfile& profile = ProfileOf(ComputerLevel{static_cast<uint8_t>(number)});
+            EXPECT_EQ(profile.takeValueClaimsAtEqualShanten, number > 2) << number;
+        }
         for (const ComputerLevel level : kAllLevels) {
             const LevelProfile& profile = ProfileOf(level);
             for (const int percent : {profile.skipAcceptancePercent, profile.skipDeclarationPercent, profile.skipClaimPercent}) {
@@ -299,28 +343,24 @@ namespace BECore::Mahjong::Tests {
             EXPECT_FALSE(profile.planMemory) << ToStd(LevelText(level)) << ": the memory of the deal is off in every level (until the owner chooses one)";
             EXPECT_EQ(profile.classicNet, LevelNumber(level) == 8) << ToStd(LevelText(level)) << ": the network is level 8's alone";
             EXPECT_TRUE(profile.waitsReachMinimum) << ToStd(LevelText(level)) << ": a wait counts the tiles the rules accept in every level (inert where no minimum is asked)";
-            if (LevelNumber(level) == LevelNumber(ComputerLevel::Normal)) {
-                EXPECT_EQ(&profile, &kNormalProfile);
-            } else if (LevelNumber(level) == 6) {
-                EXPECT_EQ(&profile, &kLevel6Profile) << "level 6 is the chooser by the hand (docs/bot-search.md, \"Levels\")";
-            } else if (LevelNumber(level) == 7) {
-                EXPECT_EQ(&profile, &kLevel7Profile) << "level 7 is the chooser with the self-play weights";
-            } else if (LevelNumber(level) == 8) {
-                EXPECT_EQ(&profile, &kLevel8Profile) << "level 8 is the network under the classic rules, level 7 that decides once under every other";
-            } else if (weaker != nullptr) {
-                // Every knob of a level below Normal gives way no more than the level under it
-                EXPECT_LE(profile.skipAcceptancePercent, weaker->skipAcceptancePercent) << ToStd(LevelText(level));
-                EXPECT_LE(profile.skipDeclarationPercent, weaker->skipDeclarationPercent) << ToStd(LevelText(level));
-                EXPECT_LE(profile.skipClaimPercent, weaker->skipClaimPercent) << ToStd(LevelText(level));
-                EXPECT_GE(profile.takeValueClaimsAtEqualShanten, weaker->takeValueClaimsAtEqualShanten) << ToStd(LevelText(level));
-                // ... and a step is a step: the declaration skip (the biggest knob) is strictly lower than the level under it
-                EXPECT_LT(profile.skipDeclarationPercent, weaker->skipDeclarationPercent) << ToStd(LevelText(level));
-            }
-            weaker = &profile;
         }
     }
 
-    TEST(ComputerLevelTest, Level7IsLevel6WithTheWeightsOnly) {
+    // The levels before the scale are the old profiles as the records of docs/bot-search.md know them.
+    TEST(ComputerLevelTest, TheOldPlayersAreTheProfilesOfBeforeTheScale) {
+        const LevelProfile easy{.skipAcceptancePercent = 60, .skipDeclarationPercent = 85, .skipClaimPercent = 35, .takeValueClaimsAtEqualShanten = false};
+        const LevelProfile two{.skipAcceptancePercent = 45, .skipDeclarationPercent = 64, .skipClaimPercent = 26, .takeValueClaimsAtEqualShanten = false};
+        const LevelProfile three{.skipAcceptancePercent = 30, .skipDeclarationPercent = 43, .skipClaimPercent = 18};
+        const LevelProfile four{.skipAcceptancePercent = 15, .skipDeclarationPercent = 21, .skipClaimPercent = 9};
+        const LevelProfile* const expected[kOldProfileCount] = {&easy, &two, &three, &four, &kNormalProfile, &kLevel6Profile, &kLevel7Profile};
+        for (int old = 0; old < kOldProfileCount; ++old) {
+            EXPECT_EQ(*kOldProfiles[old], *expected[old]) << "old " << old + 1;
+        }
+        EXPECT_EQ(kLevel6Profile.handPlan, kHandPlanOneSuit);
+        EXPECT_TRUE(kLevel7Profile.weighted);
+    }
+
+    TEST(ComputerLevelTest, TheWeightedProfileIsTheChooserByTheHandWithTheWeightsOnly) {
         LevelProfile unweighted = kLevel7Profile;
         unweighted.weighted = false;
         unweighted.wShanten = kNormalWeightShanten;
@@ -336,7 +376,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(unweighted, kLevel6Profile);
     }
 
-    TEST(ComputerLevelTest, Level8IsLevel7WithTheClassicNetworkTheTwoDecideKnobsAndTheQuestionThatHoldsThemBackOnly) {
+    TEST(ComputerLevelTest, Level8IsTheWeightedProfileWithTheClassicNetworkTheTwoDecideKnobsAndTheQuestionThatHoldsThemBackOnly) {
         LevelProfile undecided = kLevel8Profile;
         undecided.planDecideGap = 0;
         undecided.planDecideFrom = 0;
@@ -356,14 +396,20 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(ComputerLevelTest, ExplicitNormalPlaysLikeTheDefaultOnSixWholeHands) {
+    // What the hints, the coach, the analyzer and the tutorial play by is Normal, whatever level a person starts a table with.
+    TEST(ComputerLevelTest, AComputerMadeWithNoLevelIsNormalAndNotTheDefaultLevel) {
+        bool differs = false;
         for (uint32_t seed = 900; seed < 903; ++seed) {
             ComputerTable byDefault(seed);
-            ComputerTable explicitNormal(seed, ComputerLevel::Normal);
+            ComputerTable byProfile(seed, kNormalProfile);
             const Vector<HandAction> expected = PlayActions(byDefault, seed);
             ASSERT_FALSE(expected.empty()) << "seed " << seed;
-            EXPECT_EQ(PlayActions(explicitNormal, seed), expected) << "seed " << seed;
+            EXPECT_EQ(PlayActions(byProfile, seed), expected) << "seed " << seed;
+            ComputerTable atDefaultLevel(seed, kDefaultLevel);
+            differs = differs || PlayActions(atDefaultLevel, seed) != expected;
         }
+        EXPECT_TRUE(differs) << "the default level plays otherwise than Normal";
+        EXPECT_EQ(ComputerPlayer(1).Level(), kDefaultLevel) << "no level of its own";
     }
 
     TEST(ComputerLevelTest, NormalKeepsTheGoldenScoresOfSeeds700To703) {
@@ -371,7 +417,7 @@ namespace BECore::Mahjong::Tests {
             const uint32_t seed = kFirstGoldenSeed + static_cast<uint32_t>(index);
             Match match;
             ASSERT_TRUE(match.Start(SettingsOf(0), seed).has_value());
-            ComputerTable table(seed, ComputerLevel::Normal);
+            ComputerTable table(seed, kNormalProfile);
             ASSERT_TRUE(table.PlayMatch(match).has_value());
             EXPECT_EQ(match.Scores(), kGoldenScores[index]) << "seed " << seed;
         }

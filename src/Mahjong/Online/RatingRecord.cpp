@@ -13,31 +13,43 @@ namespace BECore::Mahjong {
         constexpr StringView kLastKey = "last";
         constexpr StringView kChangeKey = "change";
         constexpr StringView kScoresKey = "scores";
+        constexpr StringView kMatchHalvesKey = "matchHalves";
         constexpr StringView kMatchesKey = "matches";
         constexpr StringView kRatingKey = "rating";
 
         constexpr int kMaxChange = kMaxRating - kMinRating;
 
+        /// The record of `format`: the retired one has no `matchHalves`, which then reads 0
+        Optional<RatingRecord> ReadFormat(StringView data, int format) {
+            JsonTape tape;
+            if (!tape.Parse(data)) {
+                return std::nullopt;
+            }
+            const JsonView root(tape, 0);
+            const Optional<JsonView> last = FindParam(root, kLastKey);
+            if (!last || ReadIntWithin(root, kFormatKey, format, format) == std::nullopt) {
+                return std::nullopt;
+            }
+            const Optional<int> rating = ReadIntWithin(root, kRatingKey, kMinRating, kMaxRating);
+            const Optional<int> matches = ReadIntWithin(root, kMatchesKey, 0, kMaxRatedMatches);
+            const Optional<int> change = ReadIntWithin(*last, kChangeKey, -kMaxChange, kMaxChange);
+            const Optional<SeatScores> scores = ReadSeatScores(*last, kScoresKey);
+            const bool retired = format == kRetiredRatingRecordFormat;
+            const Optional<int> halves = retired ? Optional<int>(0) : ReadIntWithin(root, kMatchHalvesKey, 0, kMaxMatchHalves);
+            if (!rating || !matches || !change || !scores || !halves) {
+                return std::nullopt;
+            }
+            return RatingRecord{*rating, *matches, *change, *scores, *halves};
+        }
+
     }  // namespace
 
     Optional<RatingRecord> ReadRatingRecord(StringView data) {
-        JsonTape tape;
-        if (!tape.Parse(data)) {
-            return std::nullopt;
-        }
-        const JsonView root(tape, 0);
-        const Optional<JsonView> last = FindParam(root, kLastKey);
-        if (!last || ReadIntWithin(root, kFormatKey, kRatingRecordFormat, kRatingRecordFormat) == std::nullopt) {
-            return std::nullopt;
-        }
-        const Optional<int> rating = ReadIntWithin(root, kRatingKey, kMinRating, kMaxRating);
-        const Optional<int> matches = ReadIntWithin(root, kMatchesKey, 0, kMaxRatedMatches);
-        const Optional<int> change = ReadIntWithin(*last, kChangeKey, -kMaxChange, kMaxChange);
-        const Optional<SeatScores> scores = ReadSeatScores(*last, kScoresKey);
-        if (!rating || !matches || !change || !scores) {
-            return std::nullopt;
-        }
-        return RatingRecord{*rating, *matches, *change, *scores};
+        return ReadFormat(data, kRatingRecordFormat);
+    }
+
+    bool IsRetiredRatingRecord(StringView data) {
+        return ReadFormat(data, kRetiredRatingRecordFormat).has_value();
     }
 
     String WriteRatingRecord(const RatingRecord& record) {
@@ -51,6 +63,7 @@ namespace BECore::Mahjong {
         writer.Key(kScoresKey);
         WriteSeatScores(writer, record.lastScores);
         writer.EndObject();
+        writer.Member(kMatchHalvesKey, record.matchHalves);
         writer.Member(kMatchesKey, record.matches);
         writer.Member(kRatingKey, record.rating);
         writer.EndObject();

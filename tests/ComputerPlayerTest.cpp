@@ -100,13 +100,13 @@ namespace BECore::Mahjong::Tests {
 
     // ----- The level -----
 
-    TEST(ComputerPlayerTest, ThePlayerAndTheTableReportTheirLevelAndTheDefaultIsNormal) {
-        EXPECT_EQ(ComputerPlayer(kSeed).Level(), ComputerLevel::Normal);
-        EXPECT_EQ(ComputerTable(kSeed).LevelOf(kSeat0), ComputerLevel::Normal);
-        EXPECT_EQ(ComputerPlayer(kSeed, ComputerLevel::Easy).Level(), ComputerLevel::Easy);
-        EXPECT_EQ(ComputerPlayer(kSeed, ComputerLevel::Normal).Level(), ComputerLevel::Normal);
-        EXPECT_EQ(ComputerTable(kSeed, ComputerLevel::Easy).LevelOf(kSeat0), ComputerLevel::Easy);
-        EXPECT_EQ(ComputerTable(kSeed, ComputerLevel::Normal).LevelOf(kSeat0), ComputerLevel::Normal);
+    TEST(ComputerPlayerTest, ThePlayerAndTheTableReportTheirLevelAndOneMadeWithNoLevelHasNone) {
+        EXPECT_EQ(ComputerPlayer(kSeed).Level(), kDefaultLevel);
+        EXPECT_EQ(ComputerTable(kSeed).LevelOf(kSeat0), kDefaultLevel);
+        EXPECT_EQ(ComputerPlayer(kSeed, ComputerLevel{1}).Level(), ComputerLevel{1});
+        EXPECT_EQ(ComputerPlayer(kSeed, ComputerLevel{6}).Level(), ComputerLevel{6});
+        EXPECT_EQ(ComputerTable(kSeed, ComputerLevel{1}).LevelOf(kSeat0), ComputerLevel{1});
+        EXPECT_EQ(ComputerTable(kSeed, ComputerLevel{6}).LevelOf(kSeat0), ComputerLevel{6});
     }
 
     // ----- Decide and Choose -----

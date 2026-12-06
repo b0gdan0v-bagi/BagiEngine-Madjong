@@ -40,16 +40,19 @@ namespace BECore::Mahjong {
      * wrong-typed member, an unknown `event`, a bad tile, seat letter, wind name or level is an error text that names the member;
      * nothing aborts. **Any `version` outside `kMatchLogOldestVersion..kMatchLogFormatVersion` is refused.** A `start` of an older
      * version is read as if the members added later were absent, and a member that its version does not have is not looked at.
-     * A level number is data written before in every version (`StoredLevelOf`).
+     * **The levels:** a `start` of a version before `kMatchLogScaleVersion` holds the numbers of the levels before the scale of even steps
+     * (1..10; the names `easy` and `normal` of version 2, no level at all and `hard` read as old 1, old 5 and old 5), and they are
+     * converted when parsed (`LevelFromOldNumber`, once: a line is read from its text and never written back old); a later one holds
+     * levels of the scale, and one above `kMaxLevel` is refused.
      */
 
     /// The `version` of the `start` line that is written.
-    inline constexpr int kMatchLogFormatVersion = 8;
+    inline constexpr int kMatchLogFormatVersion = 9;
 
     /// The oldest `version` that is still read.
     inline constexpr int kMatchLogOldestVersion = 1;
 
-    /// The first `version` whose `start` line has `level` (a name); an older one has none and reads as `Normal`.
+    /// The first `version` whose `start` line has `level` (a name); an older one has none and reads as the old level 5 (converted: `LevelFromOldNumber`).
     inline constexpr int kMatchLogLevelVersion = 2;
     static_assert(kMatchLogLevelVersion >= kMatchLogOldestVersion && kMatchLogLevelVersion <= kMatchLogFormatVersion);
 
@@ -79,7 +82,11 @@ namespace BECore::Mahjong {
     inline constexpr int kMatchLogRulesVersion = 8;
     static_assert(kMatchLogRulesVersion > kMatchLogStateVersion && kMatchLogRulesVersion <= kMatchLogFormatVersion);
 
-    /// A level name that files of version 2 hold and no level has now: read as `Normal`, not refused.
+    /// The first `version` whose levels are those of the scale of even steps (`docs/bot-levels.md`); an older line's are converted.
+    inline constexpr int kMatchLogScaleVersion = 9;
+    static_assert(kMatchLogScaleVersion > kMatchLogRulesVersion && kMatchLogScaleVersion <= kMatchLogFormatVersion);
+
+    /// A level name that files of version 2 hold and no level has now: read as the old level 5 (converted), not refused.
     inline constexpr StringView kMatchLogRetiredLevelName = "hard";
 
     /// The `platform` text of a `start`: `desktop`, `web` or `unknown`.

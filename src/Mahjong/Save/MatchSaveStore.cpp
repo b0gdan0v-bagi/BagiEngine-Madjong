@@ -169,8 +169,12 @@ namespace BECore::Mahjong {
             return std::unexpected(SavingIsOff());
         }
         MahjongPrefsSave state;
-        if (const auto loaded = _service.Load(slot, kMahjongSaveSchema, state); !loaded) {
+        const auto loaded = _service.Load(slot, kMahjongSaveSchema, state);
+        if (!loaded) {
             return std::unexpected(ProblemOf(loaded.error()));
+        }
+        if (loaded->version < kMahjongSaveScaleVersion) {
+            ConvertPrefsToScale(state);
         }
         return state;
     }

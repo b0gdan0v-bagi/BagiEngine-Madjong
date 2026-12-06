@@ -1,5 +1,7 @@
 #include "ArenaReport.h"
 
+#include <Mahjong/Online/ComputerRatings.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/ToolsCommon/ReportText.h>
 #include <Mahjong/ToolsCommon/RulesOption.h>
 
@@ -126,6 +128,24 @@ namespace BECore::Mahjong::Arena {
             text.append("lost hand: a hand another seat won; standing score: the seat's mean score over its lost hands; points/lost hand: its mean change of points over them\n");
         }
 
+        /// The table "rating": what each focus player's points a hand against the level-8 seats stand for on the scale of the rated room.
+        /// The arena counts the hands dealt and the room's formula the hands of the match (8 or 16), so a number here sits a little
+        /// closer to 2000 than the room's would.
+        void AddRatingTable(String& text, const ArenaResult& result, int nameWidth, double unit) {
+            text.append(Format("\nrating of the points a hand (2000 + 100 * points/hand / {}; level 8 is 2000, one level is 100)\n", Plain(unit)));
+            size_t start = text.size();
+            AddLeft(text, "player", nameWidth);
+            AddRight(text, "rating", kWinsCellWidth);
+            EndLine(text, start);
+            for (const FocusResult& focus : result.focus) {
+                start = text.size();
+                AddLeft(text, focus.player.name, nameWidth);
+                AddRight(text, WithInterval(RatingOfPoints(MetricInterval(focus, SeedMetric::PointsPerHand), unit)), kWinsCellWidth);
+                EndLine(text, start);
+            }
+            text.append("rating: counted over the hands dealt (a match of 16 hands deals about 16.2), where the room divides by the 16: a rating here is a little closer to 2000 than the room's\n");
+        }
+
         void AddPairedCell(String& text, const MeanInterval& interval, int cellWidth) {
             AddRight(text, SignedWithInterval(interval), cellWidth);
             AddRight(text, IsSignificant(interval) ? Format("{}", kSignificantWord) : String(), kSignificantWidth);
@@ -232,6 +252,27 @@ namespace BECore::Mahjong::Arena {
         return Format("+- is {} standard errors over the seeds (a 95 percent interval); the {} rotations of a seed play one wall, so a seed is one sample", kIntervalZ, kSeatCount);
     }
 
+    Optional<double> ArenaRatingUnit(const ArenaResult& result) {
+        if (Tools::ReportsRules(result.settings)) {
+            return std::nullopt;
+        }
+        const ArenaPlayer& others = result.others;
+        if (others.random || others.oracle != OracleKind::None || others.net || !(others.profile == kLevel8Profile)) {
+            return std::nullopt;
+        }
+        const Optional<int> code = RulesCodeOf(kClassicRulesName);
+        return code ? RatingUnitOf(*code) : std::nullopt;
+    }
+
+    Tools::MeanInterval RatingOfPoints(const Tools::MeanInterval& points, double unit) {
+        const double scale = static_cast<double>(kRatingPerLevel) / unit;
+        Tools::MeanInterval rating = points;
+        rating.mean = static_cast<double>(kPointAnchorRating) + scale * points.mean;
+        rating.sd = scale * points.sd;
+        rating.half = scale * points.half;
+        return rating;
+    }
+
     String FormatArenaReport(const ArenaResult& result, const ArenaReportOptions& options) {
         String text;
         const int nameWidth = NameWidth(result);
@@ -239,6 +280,9 @@ namespace BECore::Mahjong::Arena {
         text.append("\n");
         AddMainTable(text, result, nameWidth);
         AddStyleTable(text, result, nameWidth);
+        if (const Optional<double> unit = ArenaRatingUnit(result)) {
+            AddRatingTable(text, result, nameWidth, *unit);
+        }
         if (result.focus.size() > 1) {
             AddPairedTable(text, result, nameWidth);
             AddStylePairedTable(text, result, nameWidth);

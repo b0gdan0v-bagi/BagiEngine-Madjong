@@ -244,16 +244,25 @@ namespace BECore::Mahjong::Tests {
     };
 
     /// Puts @p record where the store of @p world keeps what it has of @p account; the world has to keep records.
-    inline void StoreHubRecord(MahjongHubWorld& world, StringView account, const RatingRecord& record) {
+    inline void StoreHubRecord(MahjongHubWorld& world, StringView account, const SeatedRecord& record) {
         SeatedMatch match;
         match.id = BECore::Tests::MakeTestNonce();  // a store applies a match once by its id
         match.seats.resize(kSeatCount);
         match.seats[0] = SeatedMatchSeat{true, String(account)};
         const SeatedRecordRule rule = [&record](const SeatedMatch&, Span<SeatedRecord> records) {
-            records[0] = MakeSeatedRecord(record);
+            records[0] = record;
             return true;
         };
         EXPECT_TRUE(world.Records().ApplyMatch(kSeatedGameName, match, rule).has_value());
+    }
+
+    inline void StoreHubRecord(MahjongHubWorld& world, StringView account, const RatingRecord& record) {
+        StoreHubRecord(world, account, MakeSeatedRecord(record));
+    }
+
+    /// What a server of the rating before the rating by points kept of an account, whole, with its number
+    inline SeatedRecord RetiredHubRecord() {
+        return SeatedRecord{R"({"format":1,"last":{"change":-8,"scores":[3000,2200,1800,-1000]},"matches":30,"rating":1900})", 1900};
     }
 
     /// One person of a test: an `OnlineClient` on the transports of a world, and the way it plays (the first action it is offered, once

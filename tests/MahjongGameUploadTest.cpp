@@ -368,7 +368,7 @@ namespace BECore::Mahjong::Tests {
         // The next match the person begins is recorded again
         ASSERT_TRUE(game->StartMatch(kOtherSeed).has_value());
         ASSERT_NO_FATAL_FAILURE(PlayMatch());
-        ASSERT_EQ(sink.pieces.size(), static_cast<size_t>(kShortMatchHands) + 1);
+        ASSERT_EQ(sink.pieces.size(), game->GetMatch().History().size() + 1) << "a piece for each settled hand and one for the end";
         const auto assembled = AssemblePieces(sink.pieces);
         ASSERT_TRUE(assembled.has_value()) << assembled.error().c_str();
         ASSERT_TRUE(ExpectReplays(*assembled));

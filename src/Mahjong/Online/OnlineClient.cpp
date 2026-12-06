@@ -585,9 +585,8 @@ namespace BECore::Mahjong {
         if (const Optional<int64_t> hands = GetParamInt(object, kHandsOptionKey); hands && (*hands == kShortMatchHands || *hands == kFullMatchHands)) {
             options.hands = static_cast<int>(*hands);
         }
-        // A room made by an older client: shown as the level its match is played with
         if (const Optional<int64_t> number = GetParamInt(object, kLevelOptionKey)) {
-            if (const Optional<ComputerLevel> level = StoredLevelOf(*number)) {
+            if (const Optional<ComputerLevel> level = LevelOf(*number)) {
                 options.level = LevelNumber(*level);
             }
         }

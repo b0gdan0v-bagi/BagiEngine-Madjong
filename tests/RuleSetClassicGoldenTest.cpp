@@ -18,19 +18,20 @@ namespace BECore::Mahjong::Tests {
 
         struct GoldenMatch {
             uint32_t seed;
-            SeatLevels levels;
+            /// The players of the match: Normal and the Easy of before the scale of even steps, which the hashes were made with.
+            SeatProfiles profiles;
             bool flowers;
             /// Not part of the proof, which is the hash: it says at a glance whether the play itself moved.
             SeatScores scores;
             uint64_t hash;
         };
 
-        constexpr ComputerLevel kEasy = ComputerLevel::Easy;
-        constexpr ComputerLevel kNormal = ComputerLevel::Normal;
+        constexpr const LevelProfile* kEasy = &kEasyProfile;
+        constexpr const LevelProfile* kNormal = &kNormalProfile;
 
         constexpr GoldenMatch kMatches[] = {
-            {2101, UniformLevels(kNormal), false, {2270, 1870, 2000, 1860}, 15732622403817755058ULL},
-            {2102, UniformLevels(kEasy), false, {2000, 1310, 1820, 2870}, 7844219453988369239ULL},
+            {2101, {kNormal, kNormal, kNormal, kNormal}, false, {2270, 1870, 2000, 1860}, 15732622403817755058ULL},
+            {2102, {kEasy, kEasy, kEasy, kEasy}, false, {2000, 1310, 1820, 2870}, 7844219453988369239ULL},
             {2103, {kNormal, kEasy, kNormal, kEasy}, true, {1920, 1310, 4400, 370}, 6031260522662102898ULL},
         };
 
@@ -67,7 +68,7 @@ namespace BECore::Mahjong::Tests {
             TableSession session(match);
             MatchLog log;
             session.SetLogSink(&log);
-            ASSERT_TRUE(session.StartMatch(settings, golden.seed, kAllComputers, golden.levels).has_value()) << "seed " << golden.seed;
+            ASSERT_TRUE(session.StartMatch(settings, golden.seed, kAllComputers, UniformLevels(kDefaultLevel), golden.profiles).has_value()) << "seed " << golden.seed;
             ASSERT_TRUE(PlayOutMatch(session)) << "seed " << golden.seed;
 
             EXPECT_EQ(match.Scores(), golden.scores) << "seed " << golden.seed << ": " << match.Scores()[0] << ", " << match.Scores()[1] << ", " << match.Scores()[2] << ", " << match.Scores()[3];

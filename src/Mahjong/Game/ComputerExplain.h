@@ -97,8 +97,8 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief The advice `ComputerPlayer(kAdviceSeed, profile).Choose(view)` gives, with the numbers it was chosen by (`profile`: the
-     *        default level's, the advice player; a test passes another).
+     * @brief The advice `ComputerPlayer(kAdviceSeed, profile).Choose(view)` gives, with the numbers it was chosen by (`profile`: Normal's,
+     *        the advice player; a test passes another).
      *
      * Built only from the public rating functions of the chooser (`DecideTurn` / `DecideClaim`, `RateDiscards`, `RateKong`,
      * `RateClaims`, `WaitingDiscards`), so the numbers are the chooser's and there is no second rule: a new rule of the chooser has to be
@@ -106,8 +106,8 @@ namespace BECore::Mahjong {
      * `view.legal` is empty or the phase is `Finished`. Sees only the view, so it cannot peek.
      *
      * **It never explains the network:** `LevelProfile::classicNet` is not looked at, so for a profile with it on this is not what the
-     * player chooses under the classic rules; the default level has to keep the knob off.
+     * player chooses under the classic rules; Normal has to keep the knob off.
      */
-    [[nodiscard]] Optional<Explanation> ExplainAdvice(const TableView& view, const LevelProfile& profile = ProfileOf(kDefaultLevel));
+    [[nodiscard]] Optional<Explanation> ExplainAdvice(const TableView& view, const LevelProfile& profile = kNormalProfile);
 
 }  // namespace BECore::Mahjong

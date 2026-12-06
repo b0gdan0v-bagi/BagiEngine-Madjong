@@ -628,9 +628,11 @@ namespace BECore::Mahjong::Tests {
         const String joined = R"({"v":1,"type":"joined","room":"ABCDE","player":1,"token":"x","seat":0,"host":true,"account":true})";
         const String lobby =
             R"({"v":1,"type":"lobby","room":"ABCDE","game":"mahjong","phase":"lobby","host":0,"seats":[{"seat":0,"kind":"human","name":"Ann","connected":true,"account":true,"number":1524}]})";
-        const String record = R"({"v":1,"type":"record","game":"mahjong","number":1508,"data":{"format":1,"last":{"change":8,"scores":[2000,2000,2000,2000]},"matches":1,"rating":1508}})";
+        const String record =
+            R"({"v":1,"type":"record","game":"mahjong","number":1508,"data":{"format":2,"last":{"change":8,"scores":[2000,2000,2000,2000]},"matchHalves":1,"matches":1,"rating":1508}})";
+        const String retired = R"({"v":1,"type":"record","game":"mahjong","number":1508,"data":{"format":1,"last":{"change":8,"scores":[2000,2000,2000,2000]},"matches":1,"rating":1508}})";
         const String deleted = R"({"v":1,"type":"account_deleted"})";
-        for (const String& honest : {joined, lobby, record, deleted, String(R"({"v":1,"type":"record","game":"mahjong"})")}) {
+        for (const String& honest : {joined, lobby, record, retired, deleted, String(R"({"v":1,"type":"record","game":"mahjong"})")}) {
             const Vector<String> offences = JudgeRoomMessage(honest, 0);
             EXPECT_TRUE(offences.empty()) << honest.c_str() << ": " << (offences.empty() ? "" : offences.front().c_str());
         }
@@ -641,7 +643,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(lobby), "/seats/0/kind", R"("computer")"), 0), "no human"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/history", "[]"), 0), "'history'"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/last/names", "[]"), 0), "'names'"));
-        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/format", "2"), 0), "record.data.format"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/format", "3"), 0), "record.data.format"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/format", "1"), 0), "record.data.matchHalves"));
+        EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(record), "/data/matchHalves"), 0), "record.data.matchHalves"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/number", "1500"), 0), "record.number"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWithout(Viewed(record), "/number"), 0), "without the other"));
         EXPECT_TRUE(Says(JudgeRoomMessage(JsonWith(Viewed(record), "/data/last/scores", "[1,2,3]"), 0), "record.data.last.scores"));

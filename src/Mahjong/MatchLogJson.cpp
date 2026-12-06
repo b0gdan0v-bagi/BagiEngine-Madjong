@@ -230,7 +230,9 @@ namespace BECore::Mahjong {
             return scores;
         }
 
-        std::expected<SeatLevels, String> ReadSeatLevels(JsonView object, StringView key) {
+        /// The `levels` of a `start`: of a version before `kMatchLogScaleVersion` they are old numbers (1..10), converted once as
+        /// `LevelFromOldNumber` says; of a later one levels of the scale, `kMinLevel`..`kMaxLevel`.
+        std::expected<SeatLevels, String> ReadSeatLevels(JsonView object, StringView key, bool oldNumbers) {
             const auto list = ReadArray(object, key, kSeatCount);
             if (!list) {
                 return std::unexpected(list.error());
@@ -239,9 +241,9 @@ namespace BECore::Mahjong {
             size_t index = 0;
             for (const JsonView item : list->Items()) {
                 const Optional<int64_t> number = item.AsInt64();
-                const Optional<ComputerLevel> level = number ? StoredLevelOf(*number) : std::nullopt;
+                const Optional<ComputerLevel> level = !number ? std::nullopt : oldNumbers ? LevelFromOldNumber(*number) : LevelOf(*number);
                 if (!level) {
-                    return Fail(key, Format("has to hold integers {}..{}", kMinLevel, kRetiredMaxLevel));
+                    return Fail(key, Format("has to hold integers {}..{}", kMinLevel, oldNumbers ? kRetiredMaxLevel : kMaxLevel));
                 }
                 levels[index++] = *level;
             }
@@ -486,7 +488,7 @@ namespace BECore::Mahjong {
                 }
             }
             if (*version >= kMatchLogSeatLevelsVersion) {
-                const auto levels = ReadSeatLevels(json, "levels");
+                const auto levels = ReadSeatLevels(json, "levels", *version < kMatchLogScaleVersion);
                 if (!levels) {
                     return std::unexpected(levels.error());
                 }
@@ -496,7 +498,7 @@ namespace BECore::Mahjong {
                 if (!number) {
                     return std::unexpected(number.error());
                 }
-                event.levels = UniformLevels(*StoredLevelOf(*number));
+                event.levels = UniformLevels(*LevelFromOldNumber(*number));
             } else if (*version >= kMatchLogLevelVersion) {
                 const auto name = ReadString(json, "level");
                 if (!name) {
@@ -504,7 +506,7 @@ namespace BECore::Mahjong {
                 }
                 const StringView levelName = *name;
                 if (levelName == kMatchLogRetiredLevelName) {
-                    event.levels = UniformLevels(ComputerLevel::Normal);
+                    event.levels = UniformLevels(*LevelFromOldNumber(5));
                     return event;
                 }
                 const Optional<ComputerLevel> level = TryParseLevelName(levelName);
@@ -512,6 +514,8 @@ namespace BECore::Mahjong {
                     return Fail("level", Format("has to be easy or normal in version {}: \"{}\"", kMatchLogLevelVersion, *name));
                 }
                 event.levels = UniformLevels(*level);
+            } else {
+                event.levels = UniformLevels(*LevelFromOldNumber(5));
             }
             return event;
         }

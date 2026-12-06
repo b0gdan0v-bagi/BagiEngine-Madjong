@@ -513,8 +513,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(kong.honours, 8) << "a kong is four tiles";
     }
 
-    TEST(ComputerPlansTest, LevelSixPlaysTheOneSuitPlanOnAHandThatSuitsItAndNormalOnAnyOther) {
-        const LevelProfile& six = ProfileOf(ComputerLevel{6});
+    TEST(ComputerPlansTest, TheOldLevelSixPlaysTheOneSuitPlanOnAHandThatSuitsItAndNormalOnAnyOther) {
+        const LevelProfile& six = kLevel6Profile;
         const TableView honours = FirstTurn("1p 2p 3p 5s 6s 7s 3m 4m Ew Ew Sw Rd Gd", "9p");
         EXPECT_EQ(ActiveHandPlan(honours, six), kHandPlanOneSuit);
         EXPECT_EQ(TurnOf(honours, six).action, TurnOf(honours, PlanProfile(kHandPlanOneSuit)).action);
@@ -546,11 +546,11 @@ namespace BECore::Mahjong::Tests {
         ForEachDecision([&](const TableView& view) { EXPECT_TRUE(PlaysAsNormal(view, noPlan)); });
     }
 
-    TEST(ComputerPlansTest, OnlyLevelsAboveNormalHaveAPlanAndTheirsIsChosenByTheHand) {
+    TEST(ComputerPlansTest, OnlyLevelsSevenAndEightHaveAPlanAndTheirsIsChosenByTheHand) {
         for (const ComputerLevel level : kAllLevels) {
             const LevelProfile& profile = ProfileOf(level);
             EXPECT_EQ(profile.classicNet, LevelNumber(level) == kMaxLevel) << ToStd(LevelText(level));
-            if (LevelNumber(level) <= LevelNumber(ComputerLevel::Normal)) {
+            if (LevelNumber(level) <= LevelNumber(ComputerLevel{6})) {
                 EXPECT_EQ(profile.handPlan, kHandPlanSpeed) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planLeaveFrom, 0) << ToStd(LevelText(level));
                 EXPECT_EQ(profile.planLeaveAbove, 0) << ToStd(LevelText(level));

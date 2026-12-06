@@ -58,7 +58,7 @@ namespace BECore::Mahjong {
             CoachNote note = MakeNote(before, turn.action, taken);
             note.stepsBefore = turn.shantenBefore;
             const TileCounts counts = CountTiles(before.own.concealed);
-            const LevelProfile& profile = ProfileOf(kDefaultLevel);
+            const LevelProfile& profile = kNormalProfile;
             const auto rate = [&](Tile tile) -> Optional<DiscardOption> {
                 const Vector<DiscardOption> rated = RateDiscards(counts, MeldCountOf(before), before, profile.readDanger);
                 const DiscardOption* option = FindOption(rated, tile);
@@ -138,7 +138,7 @@ namespace BECore::Mahjong {
                 note.takenSide = WaitingSide(copies);
             }
             if (taken.kind == ActionKind::Claim && taken.claim != ClaimKind::Mahjong) {
-                for (const RatedClaim& option : RateClaims(before, claim.shantenBefore, ProfileOf(kDefaultLevel))) {
+                for (const RatedClaim& option : RateClaims(before, claim.shantenBefore, kNormalProfile)) {
                     if (option.action == taken) {
                         note.takenSide = RatedSide(option.after);
                     }

@@ -467,6 +467,7 @@
         <string key="stats.rating.unreachable" text="The server cannot be reached. Open this screen again to retry"/>
         <string key="stats.rating.noRatings" text="This server keeps no ratings"/>
         <string key="stats.rating.noMatches" text="No rated match yet"/>
+        <string key="stats.rating.scale" text="{start} at the start; {anchor} plays like level {level}; one level is {step}"/>
         <string key="stats.reset" text="Reset"/>
         <string key="stats.back" text="Back"/>
         <string key="stats.confirm.question" text="Erase all statistics on this device, local and online?"/>
@@ -518,6 +519,7 @@
         <string key="online.name.default" text="Player"/>
         <string key="online.title" text="Play online"/>
         <string key="online.host" text="Host a room"/>
+        <string key="online.host.levelRating" text="Level {n} plays like a rating of {rating}"/>
         <string key="online.join" text="Join a room"/>
         <string key="online.return" text="Return to room {onlineRoom}"/>
         <string key="online.field.name" text="Name"/>
@@ -1042,6 +1044,7 @@
         <string key="stats.rating.unreachable" text="Сервер недоступен. Откройте этот экран ещё раз"/>
         <string key="stats.rating.noRatings" text="Этот сервер не ведёт рейтинг"/>
         <string key="stats.rating.noMatches" text="Рейтинговых матчей ещё не было"/>
+        <string key="stats.rating.scale" text="Старт {start}; {anchor} играет как уровень {level}; один уровень — {step}"/>
         <string key="stats.reset" text="Очистить"/>
         <string key="stats.back" text="Назад"/>
         <string key="stats.confirm.question" text="Стереть всю статистику на этом устройстве, локальную и онлайн?"/>
@@ -1093,6 +1096,7 @@
         <string key="online.name.default" text="Игрок"/>
         <string key="online.title" text="Игра по сети"/>
         <string key="online.host" text="Создать комнату"/>
+        <string key="online.host.levelRating" text="Уровень {n} играет как рейтинг {rating}"/>
         <string key="online.join" text="Войти в комнату"/>
         <string key="online.return" text="Вернуться в комнату {onlineRoom}"/>
         <string key="online.field.name" text="Имя"/>

@@ -173,7 +173,7 @@ namespace BECore::Mahjong::Analyzer {
 
         void AddHeader(String& text, const PositionAnalysis& analysis) {
             text.append("EV of every legal action, in points at the end of the hand\n");
-            text.append(Format("The opponents are Normal players (level {}) and the seat itself plays Normal after the chosen action.\n", LevelNumber(ComputerLevel::Normal)));
+            text.append("The opponents are Normal players and the seat itself plays Normal after the chosen action.\n");
             text.append("Hidden tiles are sampled uniformly from the tiles the seat cannot see (the approximations of ComputerWorld.h).\n");
             text.append("The points are those of this hand only (a drawn hand pays 0), against Normal bots: like a poker chart against a known pool, not an equilibrium.\n");
             text.append(Format("worlds: asked {}, played {}, dropped {}; seed {}; Normal's choice seed {}\n", analysis.worldsAsked, analysis.worldsPlayed, analysis.worldsDropped, analysis.config.seed,
@@ -380,7 +380,6 @@ namespace BECore::Mahjong::Analyzer {
             writer.Null();
         }
         writer.Member("normalSeed", analysis.config.normalSeed);
-        writer.Member("opponentLevel", LevelNumber(ComputerLevel::Normal));
         writer.Member("opponents", kOpponentsKind);
         writer.Member("own", TilesText(view.own.concealed).c_str());
         writer.Key("pending");

@@ -10,7 +10,7 @@ namespace BECore::Mahjong {
     }
 
     bool TutorialTable::Open(const TutorialScript& script) {
-        if (!_session.StartMatch(TutorialSettings(), kTutorialSeed, kDefaultSeatSetup, UniformLevels(kDefaultLevel), script.start)) {
+        if (!_session.StartMatch(TutorialSettings(), kTutorialSeed, kDefaultSeatSetup, kNormalProfile, script.start)) {
             return false;
         }
         static_assert(kDefaultSeatSetup[kTutorialPerson] == SeatKind::Person);

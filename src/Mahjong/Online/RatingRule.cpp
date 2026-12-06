@@ -4,6 +4,7 @@
 #include <Mahjong/MahjongWireJson.h>
 #include <Mahjong/Online/ComputerRatings.h>
 #include <Mahjong/Online/OnlineWire.h>
+#include <Mahjong/Online/PointRating.h>
 #include <Mahjong/Online/RatingJson.h>
 #include <Mahjong/Online/RatingRecord.h>
 
@@ -61,8 +62,13 @@ namespace BECore::Mahjong {
             if (!level || !code) {
                 return false;
             }
-            const Optional<int> computerRating = ComputerRatingOf(*level, *code, result->hands);
-            if (!computerRating) {
+            // The two lengths a room plays
+            if (result->hands != kShortMatchHands && result->hands != kFullMatchHands) {
+                return false;
+            }
+            const Optional<int> computerRating = ComputerRatingOf(*level);
+            const Optional<double> unit = RatingUnitOf(*code);
+            if (!computerRating || !unit) {
                 return false;
             }
 
@@ -82,7 +88,8 @@ namespace BECore::Mahjong {
                 if (who.account.empty() || (present && !result->decided)) {
                     continue;
                 }
-                if (!records[index].data.empty()) {
+                // A retired record is an account that never played by the rating by points: the new record is written over it
+                if (!records[index].data.empty() && !IsRetiredRatingRecord(records[index].data)) {
                     const Optional<RatingRecord> read = ReadRatingRecord(records[index].data);
                     // Left as it is: writing over a record this program cannot read would lose it
                     if (!read) {
@@ -93,12 +100,12 @@ namespace BECore::Mahjong {
                 seat.counted = true;
                 seat.moves = true;
                 seat.rating = held[index].rating;
-                seat.ratedMatches = held[index].matches;
+                seat.matchHalves = held[index].matchHalves;
                 // Who is gone keeps its place only when it could not have changed it and no computer finished the last hand for it
                 seat.standing.deserted = !present && (!result->decided || result->computerPlayed[index]);
             }
 
-            const RatingChanges changes = RateMatch(seats);
+            const RatingChanges changes = RateMatchByPoints(seats, PointRatingMatch{result->hands, *unit});
             for (size_t index = 0; index < seats.size(); ++index) {
                 if (!changes[index].rated) {
                     continue;
@@ -106,6 +113,7 @@ namespace BECore::Mahjong {
                 RatingRecord record = held[index];
                 record.rating = changes[index].rating;
                 record.matches = std::min(record.matches + 1, kMaxRatedMatches);
+                record.matchHalves = std::min(record.matchHalves + MatchHalvesOf(result->hands), kMaxMatchHalves);
                 record.lastChange = changes[index].change;
                 record.lastScores = result->scores;
                 records[index] = MakeSeatedRecord(record);

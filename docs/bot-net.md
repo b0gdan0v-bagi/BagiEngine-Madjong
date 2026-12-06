@@ -125,10 +125,12 @@ It was trained under the classic rules on single hands. Under other rules it pla
 
 The owner's decision of 2026-12-05: **under the classic rules level 8 is the shipped network.** `kLevel8Profile` has the knob
 `LevelProfile::classicNet`, so the table of one machine, an online room, the arena and every tool that names level 8 play it. No other
-level does, and no hint, coach or review: their advice is the default level's, which keeps the knob off (`ComputerExplain.h`).
+level does, and no hint, coach or review: their advice is Normal's (`kNormalProfile`, no level of the scale), which keeps the knob off
+(`ComputerExplain.h`). **Level 8 is the anchor of the scale of even steps** (`docs/bot-levels.md`): the levels 1..7 were tuned and judged
+as points a hand against three of these networks (`--others=8`), 8 points a hand each step.
 
 - **When:** the rules of the view equal `ClassicRules()`, the whole rule set. Every shipped preset but `classic` differs in a rule,
-  `classic-flowers` too, and there level 8 is level 7 that decides once (`docs/bot-search.md`, "Level 8"). A change of the classic
+  `classic-flowers` too, and there level 8 is the old level 7 (`kLevel7Profile`: the chooser plus the self-play weights) that decides once (`docs/bot-search.md`, "Level 8"). A change of the classic
   preset itself keeps the network on rules it was not trained on: judge it again then.
 - **Flowers over the classic:** the tile set alone (`MahjongSettings::flowers`, as the control `reset` can turn it on) leaves the rules
   the classic's, so the network plays there, with tiles its training never saw: legally, and nothing was measured.
@@ -137,7 +139,8 @@ level does, and no hint, coach or review: their advice is the default level's, w
 - **A broken file** (`ShippedNet()` null) leaves level 8 its knobs under the classic too, with one error in the log.
 - **Profiler zones:** `ComputerNet::LoadShipped` is the one parse of the run, at the first decision that asks; `ComputerNet::Decide`
   is one decision.
-- **Its rating** as a computer of an online room is measured like every level's (`docs/online-rating.md`, "Computers").
+- **Its rating** as a computer of an online room is 2000 by definition: the anchor of the rating by points, level N is worth 1300 + 100 (N - 1)
+  (`docs/online-rating.md`, "The computers").
 
 The tools that mean the teacher or the old ruler say `8:classicNet=0`: the default player of `BagiMahjongNet`, `tools/net/` and the
 kind `sieve` of the arena runner.

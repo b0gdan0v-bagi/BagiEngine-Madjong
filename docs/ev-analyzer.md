@@ -10,7 +10,7 @@ The charts of many decisions, one table per class of position instead of one pos
 ## What it is for, and its limit
 
 The idea is the poker chart: a table of what each action is worth in this spot. The limit is that the chart is against a **known
-pool**, not against an equilibrium. The opponents are three Normal computer players (level 5), the seat itself plays Normal after the
+pool**, not against an equilibrium. The opponents are three Normal computer players (the pinned Normal, no level of the scale), the seat itself plays Normal after the
 action it is asked about, and the tiles it cannot see are drawn uniformly at random. So a number says "against this table", never "the
 best move in mahjong". A person and a stronger bot would leave different numbers, and a defence the Normal bots do not make is not
 priced: a discard that is safe only against a careful table looks the same as a risky one against Normal bots.
@@ -149,17 +149,17 @@ claim pung                  -3.48      4.45     -27.12      5.95     -27.12     
 
 ## The JSON
 
-`--json` prints one object per position, on one line (JSON lines). `version` is `kAnalysisJsonVersion` (1); it grows when a field changes meaning or goes, not when one is added. Fields: the label (`source`,
+`--json` prints one object per position, on one line (JSON lines). `version` is `kAnalysisJsonVersion` (2); it grows when a field changes meaning or goes, not when one is added (2: `opponentLevel` went). Fields: the label (`source`,
 `hand`, `actionIndex`, `logged`: null when not from a log), the position (`seat`, `seatWind`, `roundWind`, `phase`, `own` in notation,
 `pending`, `liveTiles`), `rules` (only for rules other than the classic: "Rules"), the run (`worldsAsked`, `worldsPlayed`, `worldsDropped`, `seed`, `normalSeed`, `intervalZ`) and the facts of the header
-(`opponents`, `opponentLevel`, `seatAfterAction`, `hiddenTiles`, `points`), and `actions`, in the order of the text: `{action, text, ev, half,
+(`opponents`, `seatAfterAction`, `hiddenTiles`, `points`), and `actions`, in the order of the text: `{action, text, ev, half,
 vsBest: {mean, half, significant} | null, vsNormal: {...} | null, best, normal, logged}`. `action` is the object of the control API
 (`WriteAction` of `MahjongWireJson.h`, `ActionFromJson` reads it back). Every number is rounded to 0.01 before it is stored. A `--seat` run prints a decision with a
 single legal action as `{"skipped": "single legal action", ...}`. A reader (a chart, a hand review, a coach) builds on these fields.
 
 ## The approximations
 
-- The opponents are Normal players (level 5) and the seat itself plays Normal after the chosen action, its later plays included: the value
+- The opponents are Normal players (the pinned profile, no level) and the seat itself plays Normal after the chosen action, its later plays included: the value
   of "discard 5p" is the value of discarding 5p **and then playing like Normal**.
 - The hidden tiles are sampled uniformly (the approximations of `ComputerWorld.h`: the opponents' hands are not conditioned on what
   their discards say beyond what the world sampler keeps).

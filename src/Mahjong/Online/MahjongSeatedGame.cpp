@@ -86,7 +86,7 @@ namespace BECore::Mahjong {
             return read;
         }
         ComputerLevel level = kDefaultLevel;
-        if (const std::expected<void, ControlError> read = ReadRoomLevelOption(options, level); !read) {
+        if (const std::expected<void, ControlError> read = ReadLevelOption(options, level); !read) {
             return read;
         }
         bool hintsAllowed = false;
@@ -236,7 +236,11 @@ namespace BECore::Mahjong {
         }
         Optional<ComputerPlayer>& player = _computers[static_cast<size_t>(seat)];
         if (!player) {
-            player.emplace(SeatSeed(_matchSeed, seat), _level);
+            if (_computerProfile != nullptr) {
+                player.emplace(SeatSeed(_matchSeed, seat), *_computerProfile);
+            } else {
+                player.emplace(SeatSeed(_matchSeed, seat), _level);
+            }
         }
         // The player is kept for what it remembers of the hand; its rng follows the state alone
         player->Reseed(SeatSeed(MixSeed(_matchSeed, _version), seat));

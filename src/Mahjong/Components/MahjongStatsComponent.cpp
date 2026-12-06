@@ -28,6 +28,7 @@ namespace BECore::Mahjong {
             static constexpr auto statsFilter = "statsFilter"_intern;
             static constexpr auto statsPager = "statsPager"_intern;
             static constexpr auto statsNote = "statsNote"_intern;
+            static constexpr auto statsScale = "statsScale"_intern;
             static constexpr auto statsPreviousSign = "statsPreviousSign"_intern;
             static constexpr auto statsNextSign = "statsNextSign"_intern;
             static constexpr auto StatsSource = "StatsSource"_intern;
@@ -38,6 +39,7 @@ namespace BECore::Mahjong {
             static constexpr auto StatsPager = "StatsPager"_intern;
             static constexpr auto StatsPageNext = "StatsPageNext"_intern;
             static constexpr auto StatsNote = "StatsNote"_intern;
+            static constexpr auto StatsScale = "StatsScale"_intern;
             static constexpr auto StatsTiles = "StatsTiles"_intern;
             static constexpr auto StatsConfirm = "StatsConfirm"_intern;
             static constexpr auto StatsReset = "StatsReset"_intern;
@@ -193,6 +195,7 @@ namespace BECore::Mahjong {
         vars.Set(Ids::statsFilter, StringView(page.filter));
         vars.Set(Ids::statsPager, StringView(page.pager));
         vars.Set(Ids::statsNote, StringView(page.note));
+        vars.Set(Ids::statsScale, StringView(page.scale));
         vars.Set(Ids::statsPreviousSign, kPreviousSign);
         vars.Set(Ids::statsNextSign, kNextSign);
         for (int i = 0; i < kStatsRows; ++i) {
@@ -220,6 +223,7 @@ namespace BECore::Mahjong {
             canvas.SetElementVisible(IndexedName(kValueElement, i), has && !page.rows[static_cast<size_t>(i)].value.empty());  // else the caption takes its room
         }
         canvas.SetElementVisible(Ids::StatsNote, !asked && !page.note.empty());
+        canvas.SetElementVisible(Ids::StatsScale, !asked && !page.scale.empty());
         canvas.SetElementVisible(Ids::StatsTiles, !asked && !page.tiles.empty());
         for (int i = 0; i < kMaxWinningTiles; ++i) {
             const PoolString name = IndexedName(kTileElement, i);

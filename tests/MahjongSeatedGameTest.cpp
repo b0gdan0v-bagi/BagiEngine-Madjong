@@ -191,18 +191,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Everything(game), before);
     }
 
-    // The hub keeps a room's options from `create_room` to the start, so the room of an older client may name a level above the scale
-    TEST(MahjongSeatedGameStartTest, ARoomOfARetiredLevelIsPlayedAndReportedAsLevelEight) {
-        for (const char* options : {R"({"hands":8,"level":9})", R"({"hands":8,"level":10})"}) {
+    // Server and clients are deployed together, so a room option is a level of the scale: a retired number is refused, not converted
+    TEST(MahjongSeatedGameStartTest, ALevelAboveTheScaleIsRefusedAndTheScaleIsPlayedAsItStands) {
+        for (const char* options : {R"({"hands":8,"level":9})", R"({"hands":8,"level":10})", R"({"hands":8,"level":0})"}) {
             MahjongSeatedGame game;
-            ASSERT_TRUE(StartWith(game, kSeed, options).has_value()) << options;
-            ASSERT_TRUE(StepOnce(game)) << options;
+            EXPECT_FALSE(StartWith(game, kSeed, options).has_value()) << options;
+        }
+        for (const int level : {1, 6, 8}) {
+            MahjongSeatedGame game;
+            ASSERT_TRUE(StartWith(game, kSeed, Format(R"({{"hands":8,"level":{}}})", level).c_str()).has_value()) << level;
+            ASSERT_TRUE(StepOnce(game)) << level;
             String text;
             JsonWriter writer(text);
-            ASSERT_TRUE(game.WriteMatchResult(writer)) << options;
+            ASSERT_TRUE(game.WriteMatchResult(writer)) << level;
             const Optional<RatingMatchResult> result = ReadRatingMatchResult(text);
             ASSERT_TRUE(result.has_value()) << text.c_str();
-            EXPECT_EQ(result->level, 8) << options;
+            EXPECT_EQ(result->level, level);
         }
     }
 
@@ -648,10 +652,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(DecisionsOf(game), kNoDecisions);
     }
 
-    TEST(MahjongSeatedGameComputerTest, ASeatThatTurnsComputerInTheMiddleOfAHandPlaysLevelSevenToItsEnd) {
+    TEST(MahjongSeatedGameComputerTest, ASeatThatTurnsComputerInTheMiddleOfAHandPlaysTheWeightedProfileToItsEnd) {
         MahjongSeatedGame persons = StartedGame(kDecidingSeed, kLevelSevenOptions);
         MahjongSeatedGame eight = StartedGame(kDecidingSeed, kLevelEightOptions);
-        MahjongSeatedGame seven = StartedGame(kDecidingSeed, kLevelSevenOptions);
+        MahjongSeatedGame seven = StartedGame(kDecidingSeed, kLevelEightOptions);
+        seven.SetComputerProfile(&kLevel7Profile);
         while (!EverySeatHasDiscarded(persons)) {
             ASSERT_TRUE(PhaseIs(persons, SessionPhase::Playing));
             const int seat = FirstSeatWithAction(persons);
@@ -675,7 +680,8 @@ namespace BECore::Mahjong::Tests {
 
         // As computers from the deal the two levels part in this hand, so what is equal above says something.
         MahjongSeatedGame fromTheDeal = StartedGame(kDecidingSeed, kLevelEightOptions);
-        MahjongSeatedGame fromTheDealBySeven = StartedGame(kDecidingSeed, kLevelSevenOptions);
+        MahjongSeatedGame fromTheDealBySeven = StartedGame(kDecidingSeed, kLevelEightOptions);
+        fromTheDealBySeven.SetComputerProfile(&kLevel7Profile);
         ASSERT_TRUE(PlayToHandOver(fromTheDeal));
         ASSERT_TRUE(PlayToHandOver(fromTheDealBySeven));
         EXPECT_NE(Everything(fromTheDeal), Everything(fromTheDealBySeven));

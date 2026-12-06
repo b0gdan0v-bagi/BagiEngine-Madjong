@@ -7,7 +7,7 @@
   (MahjongStatsPagePrev / Next) and ButtonRow: StatsReset asks (MahjongStatsReset), Back (MahjongStatsBack) leaves, and while the question
   is up takes it down. A button that has nothing to do is disabled, not hidden, so no row jumps.
   The page is one raised panel: the rows StatsRow0.. (a caption and its value; kStatsRows of them), the sentence StatsNote of a page with
-  nothing to count, the pictures StatsTile0.. of the best hand (kMaxWinningTiles; the stack wraps them into a second line where one is too
+  nothing to count, StatsScale (how the rating counts) under the rows of a rating that has numbers, the pictures StatsTile0.. of the best hand (kMaxWinningTiles; the stack wraps them into a second line where one is too
   narrow) and the question StatsConfirm. The component shows what the page has and hides the rest, which then takes no room. Under the
   question FilterRow and the pager keep their rows and hide what is in them.
   The roomy plate is the sum of its rows (32 padding + 48 title + 56 filter + 272 page + 56 pager + 64 ButtonRow + 5 x 8 spacing; BackGap
@@ -143,6 +143,11 @@
                       </components>
                     </element>
                   </children>
+                </element>
+                <element type="UIElement" name="StatsScale" flex="1" maxHeight="48" fontSize="18" visible="false">
+                  <components>
+                    <component type="UITextComponent" text="{statsScale}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                  </components>
                 </element>
                 <element type="UIElement" name="StatsNote" flex="1" fontSize="22" visible="false">
                   <components>

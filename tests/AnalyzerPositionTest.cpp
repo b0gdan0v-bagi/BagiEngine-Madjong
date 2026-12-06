@@ -543,7 +543,8 @@ namespace BECore::Mahjong::Tests {
                 LogSpec spec;
                 spec.seed = seed;
                 spec.seats = seats;
-                spec.levels = UniformLevels(ComputerLevel::Easy);
+                spec.levels = UniformLevels(ComputerLevel{1});
+                spec.profiles = SeatProfiles{&kEasyProfile, &kEasyProfile, &kEasyProfile, &kEasyProfile};
                 compared += ExpectTheSamePositionsAsPerSeat(PlayLog(spec));
             }
         }

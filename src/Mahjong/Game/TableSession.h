@@ -207,10 +207,15 @@ namespace BECore::Mahjong {
         /// nothing changes (the version and the levels too), unless `IsPlayable(settings)`.
         MatchStatus StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels);
         MatchStatus StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, ComputerLevel level = kDefaultLevel);
-        /// `StartMatch` where every computer seat plays by `profile` (a profile that is no level, e.g. a search seat; the seam of the
-        /// tests). `Levels()` and the log's `Start` event report `kDefaultLevel`, and a saved match does not keep the profile: a match
-        /// resumed from a save plays by its levels.
+        /// `StartMatch` where every computer seat plays by `profile` (a profile that is no level, e.g. a search seat, or Normal, which
+        /// is none of the scale; the seam of the tests and of the tutorial). `Levels()` and the log's `Start` event report
+        /// `kDefaultLevel`, and a saved match does not keep the profile: a match resumed from a save plays by its levels.
         MatchStatus StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const LevelProfile& profile);
+        /// `StartMatch` where computer seat `i` plays by `*profiles[i]` and the session reports `levels` (`Levels()`, the log's `Start` event):
+        /// for a test that needs the play of a player that is no level to be told as one (as above).
+        MatchStatus StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const SeatProfiles& profiles);
+        /// `StartMatch` from a position (below) with every computer seat playing by `profile` (as above).
+        MatchStatus StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const LevelProfile& profile, const FixedStart& state);
         /// `StartMatch` from a position (`Match::Start(settings, seed, state)`): the first hand is the deal of `state`, which the `Hand`
         /// event the sink gets shows, and the `Start` event carries as its `state`. `BadSettings` or `BadDeal`, and nothing changes (the version and the start count too).
         MatchStatus StartMatch(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const FixedStart& state);
@@ -230,6 +235,9 @@ namespace BECore::Mahjong {
          */
         std::expected<void, ReplayError> ResumeMatch(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels);
         std::expected<void, ReplayError> ResumeMatch(const Vector<MatchLogEvent>& events, const SeatSetup& seats, ComputerLevel level);
+        /// `ResumeMatch` where every computer seat plays by `profile`, a player that is no level of the scale (the seam of the tests, as
+        /// `StartMatch` with a profile); `Levels()` is `levels`.
+        std::expected<void, ReplayError> ResumeMatch(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile& profile);
 
         /**
          * @brief Shows a table that is played elsewhere (the session goes into remote mode, see the class comment); the match has been
@@ -359,7 +367,10 @@ namespace BECore::Mahjong {
 
     private:
         /// `StartMatch` with the table of `levels`, or of `profile` when it is not null; from `state` when that is not null.
-        MatchStatus StartWith(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile, const FixedStart* state);
+        MatchStatus StartWith(const MahjongSettings& settings, uint32_t seed, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile, const SeatProfiles* profiles,
+                              const FixedStart* state);
+        /// `ResumeMatch` over the table that `StartWith` would make for `levels` or `profile`.
+        std::expected<void, ReplayError> ResumeWith(const Vector<MatchLogEvent>& events, const SeatSetup& seats, const SeatLevels& levels, const LevelProfile* profile);
         /// The job of the actor's step, or why there is none (the errors of `StepComputer`).
         [[nodiscard]] std::expected<ComputerStepJob, HandError> MakeComputerJob();
         /// Applies the done `job`, then logs, covers and bumps the version.

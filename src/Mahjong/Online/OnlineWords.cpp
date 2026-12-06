@@ -1,5 +1,6 @@
 #include "OnlineWords.h"
 
+#include <Mahjong/Online/ComputerRatings.h>
 #include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/Words.h>
 
@@ -20,6 +21,14 @@ namespace BECore::Mahjong {
 
     String OnlineNoticeText(const UIStrings& strings, StringView key, StringView arg) {
         return Tr(strings, key, {{"code", arg}});
+    }
+
+    String OnlineLevelRatingText(const UIStrings& strings, int level) {
+        const Optional<ComputerLevel> known = LevelOf(level);
+        if (!known) {
+            return String();
+        }
+        return Tr(strings, kOnlineHostLevelRatingKey, {{"n", Format("{}", level)}, {"rating", Format("{}", *ComputerRatingOf(*known))}});
     }
 
     String OnlineLobbyLine(const UIStrings& strings, StringView rules, int turnLimitSeconds, StringView text) {

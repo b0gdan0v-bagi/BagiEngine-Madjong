@@ -36,7 +36,7 @@ Real games by the level of the computers met (the logged results of the people's
 A table whose computers are not all at one level is `mixed`; a hand not finished is not counted; the match is the unit of the intervals
 level     matches   seat-hands            wins %           points/hand           drawn %        declared %   avg win score
 1               2           22    19.23 +- 37.69       25.43 +- 132.59    24.79 +- 26.80    34.19 +- 23.45           52.00
-5               2            9     6.25 +- 12.25       -53.12 +- 52.68      0.00 +- 0.00    18.75 +- 36.75           40.00
+6               2            9     6.25 +- 12.25       -53.12 +- 52.68      0.00 +- 0.00    18.75 +- 36.75           40.00
 mixed           1            8             25.00                 23.75              0.00             37.50           75.00
 
 Differences from normal: 141 in all, 2 listed (log order)
@@ -46,11 +46,21 @@ Differences from normal: 141 in all, 2 listed (log order)
     --log=a.jsonl --hand=2 --action=3
 )GOLDEN";
 
+        /// What a seat of the corpus plays by: the level 6 of these logs is Normal and the level 1 is the Easy of before the scale (the pinned
+        /// text below was made by them); any other level plays as itself.
+        const LevelProfile* PlayedBy(ComputerLevel level) {
+            if (level == ComputerLevel{6}) {
+                return &kNormalProfile;
+            }
+            return level == ComputerLevel{1} ? &kEasyProfile : &ProfileOf(level);
+        }
+
         LogSpec Played(uint32_t seed, SeatSetup seats, const SeatLevels& levels, int stopAfterHands = 0) {
             LogSpec spec;
             spec.seed = seed;
             spec.seats = seats;
             spec.levels = levels;
+            spec.profiles = SeatProfiles{PlayedBy(levels[0]), PlayedBy(levels[1]), PlayedBy(levels[2]), PlayedBy(levels[3])};
             spec.stopAfterHands = stopAfterHands;
             return spec;
         }
@@ -58,12 +68,12 @@ Differences from normal: 141 in all, 2 listed (log order)
         /// The known corpus: a Normal person among Normal computers, one among Easy ones, one among Easy and Normal computers (mixed), a
         /// match given up after a hand, and a version 4 log (no origin) of an Easy table.
         Vector<LogFile> KnownCorpus() {
-            const SeatLevels mixed{ComputerLevel::Normal, ComputerLevel::Easy, ComputerLevel::Normal, ComputerLevel::Normal};
-            return {{"d.jsonl", LogText(PlayLog(Played(kSeedA, kLogPersonFirst, UniformLevels(ComputerLevel::Normal), 1)))},
-                    {"a.jsonl", LogText(PlayLog(Played(kSeedA, kLogPersonFirst, UniformLevels(ComputerLevel::Normal))))},
+            const SeatLevels mixed{ComputerLevel{6}, ComputerLevel{1}, ComputerLevel{6}, ComputerLevel{6}};
+            return {{"d.jsonl", LogText(PlayLog(Played(kSeedA, kLogPersonFirst, UniformLevels(ComputerLevel{6}), 1)))},
+                    {"a.jsonl", LogText(PlayLog(Played(kSeedA, kLogPersonFirst, UniformLevels(ComputerLevel{6}))))},
                     {"c.jsonl", LogText(PlayLog(Played(kSeedC, kLogPersonFirst, mixed)))},
-                    {"e.jsonl", LogTextVersionFour(PlayLog(Played(kSeedD, kLogPersonFirst, UniformLevels(ComputerLevel::Easy))))},
-                    {"b.jsonl", LogText(PlayLog(Played(kSeedB, kLogPersonFirst, UniformLevels(ComputerLevel::Easy))))}};
+                    {"e.jsonl", LogTextVersionFour(PlayLog(Played(kSeedD, kLogPersonFirst, UniformLevels(ComputerLevel{1}))))},
+                    {"b.jsonl", LogText(PlayLog(Played(kSeedB, kLogPersonFirst, UniformLevels(ComputerLevel{1}))))}};
         }
 
         Vector<CheckedLog> Checked(const Vector<LogFile>& files) {
@@ -117,11 +127,11 @@ Differences from normal: 141 in all, 2 listed (log order)
 
     TEST(ArenaLogsReportTest, TheNumbersOfAMatchAreTheSettlementsOfThePeoplesSeats) {
         for (const uint32_t seed : {kSeedA, kSeedB, kSeedC}) {
-            const Vector<MatchLogEvent> events = PlayLog(Played(seed, kLogPersonFirst, UniformLevels(ComputerLevel::Normal)));
+            const Vector<MatchLogEvent> events = PlayLog(Played(seed, kLogPersonFirst, UniformLevels(ComputerLevel{6})));
             const RealMatch real = RealGameOfMatch(events);
             const ArenaTally expected = Oracle(events);
             EXPECT_TRUE(real.counted) << seed;
-            EXPECT_EQ(real.group, static_cast<size_t>(LevelNumber(ComputerLevel::Normal) - kMinLevel));
+            EXPECT_EQ(real.group, static_cast<size_t>(LevelNumber(ComputerLevel{6}) - kMinLevel));
             EXPECT_EQ(real.tally.hands, CountEvents(events, MatchLogKind::Settlement)) << seed;
             EXPECT_EQ(real.tally.wins, expected.wins) << seed;
             EXPECT_EQ(real.tally.points, expected.points) << seed;
@@ -132,7 +142,7 @@ Differences from normal: 141 in all, 2 listed (log order)
     }
 
     TEST(ArenaLogsReportTest, TwoPersonsAreTwoSeatHandsOfAHand) {
-        const Vector<MatchLogEvent> events = PlayLog(Played(kSeedA, SeatSetup{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer}, UniformLevels(ComputerLevel::Normal)));
+        const Vector<MatchLogEvent> events = PlayLog(Played(kSeedA, SeatSetup{SeatKind::Person, SeatKind::Person, SeatKind::Computer, SeatKind::Computer}, UniformLevels(ComputerLevel{6})));
         const RealMatch real = RealGameOfMatch(events);
         EXPECT_EQ(real.tally.hands, 2 * CountEvents(events, MatchLogKind::Settlement));
         EXPECT_EQ(real.tally.points, Oracle(events).points);
@@ -140,7 +150,7 @@ Differences from normal: 141 in all, 2 listed (log order)
 
     TEST(ArenaLogsReportTest, AHandThatIsNotFinishedIsNotCounted) {
         // Given up after one hand: the second hand was dealt and played in part and has no settlement.
-        const Vector<MatchLogEvent> events = PlayLog(Played(kSeedA, kLogPersonFirst, UniformLevels(ComputerLevel::Normal), 1));
+        const Vector<MatchLogEvent> events = PlayLog(Played(kSeedA, kLogPersonFirst, UniformLevels(ComputerLevel{6}), 1));
         ASSERT_GT(CountEvents(events, MatchLogKind::Hand), 1);
         const RealMatch real = RealGameOfMatch(events);
         EXPECT_EQ(real.tally.hands, 1);
@@ -156,17 +166,17 @@ Differences from normal: 141 in all, 2 listed (log order)
     }
 
     TEST(ArenaLogsReportTest, ATableNeedsAPersonAndAComputer) {
-        EXPECT_FALSE(RealGameOfMatch(PlayLog(Played(kSeedA, kAllComputers, UniformLevels(ComputerLevel::Normal)))).counted);
+        EXPECT_FALSE(RealGameOfMatch(PlayLog(Played(kSeedA, kAllComputers, UniformLevels(ComputerLevel{6})))).counted);
         const SeatSetup people{SeatKind::Person, SeatKind::Person, SeatKind::Person, SeatKind::Person};
-        EXPECT_FALSE(RealGameOfMatch(PlayLog(Played(kSeedA, people, UniformLevels(ComputerLevel::Normal)))).counted);
+        EXPECT_FALSE(RealGameOfMatch(PlayLog(Played(kSeedA, people, UniformLevels(ComputerLevel{6})))).counted);
         EXPECT_FALSE(RealGameOfMatch({}).counted);
     }
 
     TEST(ArenaLogsReportTest, TheGroupIsTheLevelOfTheComputersOrMixed) {
         // The level of a person's seat is not the computers' level: only the computer seats decide.
-        SeatLevels levels = UniformLevels(ComputerLevel::Easy);
+        SeatLevels levels = UniformLevels(ComputerLevel{1});
         levels[0] = ComputerLevel{kLevelThree};
-        EXPECT_EQ(RealGameOfMatch(PlayLog(Played(kSeedA, kLogPersonFirst, levels))).group, static_cast<size_t>(LevelNumber(ComputerLevel::Easy) - kMinLevel));
+        EXPECT_EQ(RealGameOfMatch(PlayLog(Played(kSeedA, kLogPersonFirst, levels))).group, static_cast<size_t>(LevelNumber(ComputerLevel{1}) - kMinLevel));
         levels[2] = ComputerLevel{kLevelThree};
         EXPECT_EQ(RealGameOfMatch(PlayLog(Played(kSeedA, kLogPersonFirst, levels))).group, kMixedGroup);
         levels = UniformLevels(ComputerLevel{kMaxLevel});
@@ -194,8 +204,8 @@ Differences from normal: 141 in all, 2 listed (log order)
         EXPECT_TRUE(analysis.notAnalysed.empty());
         EXPECT_EQ(analysis.tester.matches, 5);
         EXPECT_GT(At(analysis.tester.bots, 0).decisions[kTesterBothRow], 0);
-        EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel::Normal) - kMinLevel)].matches, 2);
-        EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel::Easy) - kMinLevel)].matches, 2);
+        EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel{6}) - kMinLevel)].matches, 2);
+        EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel{1}) - kMinLevel)].matches, 2);
         EXPECT_EQ(analysis.realGame[kMixedGroup].matches, 1);
         // The pooled counts are the oracle's over the matches of the group.
         ArenaTally easy;
@@ -209,7 +219,7 @@ Differences from normal: 141 in all, 2 listed (log order)
                 }
             }
         }
-        const ArenaTally& pooled = analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel::Easy) - kMinLevel)].tally;
+        const ArenaTally& pooled = analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel{1}) - kMinLevel)].tally;
         EXPECT_EQ(pooled.hands, easy.hands);
         EXPECT_EQ(pooled.wins, easy.wins);
         EXPECT_EQ(pooled.points, easy.points);
@@ -249,7 +259,7 @@ Differences from normal: 141 in all, 2 listed (log order)
         ASSERT_EQ(analysis.notAnalysed.size(), size_t{1});
         EXPECT_EQ(String(analysis.notAnalysed[0].c_str()).rfind("a.jsonl", 0), size_t{0});
         EXPECT_EQ(analysis.tester.matches, 4);
-        EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel::Normal) - kMinLevel)].matches, 2);
+        EXPECT_EQ(analysis.realGame[static_cast<size_t>(LevelNumber(ComputerLevel{6}) - kMinLevel)].matches, 2);
         const String text = FormatLogAnalysis(analysis, kShownDifferences);
         EXPECT_TRUE(Contains(text, "matches analysed 4, not analysed 1\n  a.jsonl")) << text.c_str();
     }

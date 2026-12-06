@@ -233,16 +233,16 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MatchLogTest, TheStartsOfTwoLevelsAreUnequal) {
-        const MatchLogEvent normal = At(Play(kSeed, ComputerLevel::Normal).events, 0);
-        const MatchLogEvent easy = At(Play(kSeed, ComputerLevel::Easy).events, 0);
+        const MatchLogEvent normal = At(Play(kSeed, ComputerLevel{6}).events, 0);
+        const MatchLogEvent easy = At(Play(kSeed, ComputerLevel{1}).events, 0);
         EXPECT_FALSE(normal == easy);
         MatchLogEvent same = normal;
         EXPECT_TRUE(normal == same);
-        same.levels = UniformLevels(ComputerLevel::Easy);
+        same.levels = UniformLevels(ComputerLevel{1});
         EXPECT_FALSE(normal == same);
         // One seat of four is enough to differ
         same = normal;
-        same.levels[2] = ComputerLevel::Easy;
+        same.levels[2] = ComputerLevel{1};
         EXPECT_FALSE(normal == same);
     }
 

@@ -40,16 +40,35 @@ namespace BECore::Mahjong::Arena {
     TEST(ArenaPlayerTest, TheLevelsAndRandomAreRead) {
         EXPECT_TRUE(PlayerOfSpec("random").random);
         EXPECT_EQ(PlayerOfSpec("random").name, "random");
-        for (const char* level : {"easy", "normal"}) {
+        for (const char* level : {"easy", "normal", "old1", "old7"}) {
             const ArenaPlayer player = PlayerOfSpec(level);
             EXPECT_FALSE(player.random);
             EXPECT_EQ(player.name, level);
             EXPECT_EQ(PlayerName(player), level);
         }
-        EXPECT_EQ(PlayerOfSpec("easy").profile, ProfileOf(ComputerLevel::Easy));
-        EXPECT_EQ(PlayerOfSpec("normal").profile, ProfileOf(ComputerLevel::Normal));
-        EXPECT_FALSE(ParseArenaPlayer("hard").has_value());
+        EXPECT_EQ(PlayerOfSpec("easy").profile, kEasyProfile);
         EXPECT_EQ(PlayerOfSpec("normal").profile, kNormalProfile);
+        EXPECT_FALSE(ParseArenaPlayer("hard").has_value());
+        for (const ComputerLevel level : kAllLevels) {
+            EXPECT_EQ(PlayerOfSpec(String(LevelText(level)).c_str()).profile, ProfileOf(level)) << "the numbers are the levels of the scale: " << ToStd(LevelText(level));
+        }
+    }
+
+    TEST(ArenaPlayerTest, TheOldLevelsAreTheirOwnPlayersAndNoNumberReachesThem) {
+        EXPECT_EQ(PlayerOfSpec("old1").profile, kEasyProfile);
+        EXPECT_EQ(PlayerOfSpec("old5").profile, kNormalProfile);
+        EXPECT_EQ(PlayerOfSpec("old6").profile, kLevel6Profile);
+        EXPECT_EQ(PlayerOfSpec("old7").profile, kLevel7Profile);
+        for (int old = 1; old <= kOldProfileCount; ++old) {
+            EXPECT_EQ(PlayerOfSpec(Format("old{}", old).c_str()).profile, *kOldProfiles[old - 1]) << old;
+        }
+        LevelProfile tuned = kLevel2Profile;
+        tuned.skipClaimPercent = 3;
+        EXPECT_EQ(PlayerOfSpec("old2:skipClaimPercent=3").profile, tuned) << "knobs go on an old player as on a level";
+        for (const char* bad : {"old", "old0", "old8", "old10", "old1x", "Old1", "old:skipClaimPercent=3"}) {
+            EXPECT_FALSE(ParseArenaPlayer(bad).has_value()) << bad;
+        }
+        EXPECT_NE(PlayerOfSpec("1").profile, PlayerOfSpec("old1").profile);
     }
 
     TEST(ArenaPlayerTest, TwoProfilesThatDifferInOneFieldAreNotEqual) {
@@ -104,46 +123,46 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("normal:searchCandidates=13"), "13"));
     }
 
-    TEST(ArenaPlayerTest, TheMemoryKnobOfLevelSevenChangesNothingElse) {
-        const ArenaPlayer remembering = PlayerOfSpec("7:planMemory=1");
+    TEST(ArenaPlayerTest, TheMemoryKnobOfOldLevelSevenChangesNothingElse) {
+        const ArenaPlayer remembering = PlayerOfSpec("old7:planMemory=1");
         LevelProfile expected = kLevel7Profile;
         expected.planMemory = true;
         EXPECT_EQ(remembering.profile, expected);
-        EXPECT_EQ(PlayerOfSpec("7:planMemory=0").profile, kLevel7Profile);
+        EXPECT_EQ(PlayerOfSpec("old7:planMemory=0").profile, kLevel7Profile);
     }
 
-    TEST(ArenaPlayerTest, TheLeaveKnobsOfLevelSevenChangeNothingElseAndKeepTheirRanges) {
+    TEST(ArenaPlayerTest, TheLeaveKnobsOfOldLevelSevenChangeNothingElseAndKeepTheirRanges) {
         LevelProfile expected = kLevel7Profile;
         expected.planLeaveFrom = 6;
         expected.planLeaveAbove = 2;
-        EXPECT_EQ(PlayerOfSpec("7:planLeaveFrom=6,planLeaveAbove=2").profile, expected);
-        EXPECT_TRUE(Contains(ErrorOf("7:planLeaveFrom=25"), "planLeaveFrom"));
-        EXPECT_TRUE(Contains(ErrorOf("7:planLeaveAbove=7"), "planLeaveAbove"));
+        EXPECT_EQ(PlayerOfSpec("old7:planLeaveFrom=6,planLeaveAbove=2").profile, expected);
+        EXPECT_TRUE(Contains(ErrorOf("old7:planLeaveFrom=25"), "planLeaveFrom"));
+        EXPECT_TRUE(Contains(ErrorOf("old7:planLeaveAbove=7"), "planLeaveAbove"));
     }
 
-    TEST(ArenaPlayerTest, TheDecideKnobsOfLevelSevenChangeNothingElseAndKeepTheirRanges) {
+    TEST(ArenaPlayerTest, TheDecideKnobsOfOldLevelSevenChangeNothingElseAndKeepTheirRanges) {
         LevelProfile expected = kLevel7Profile;
         expected.planDecideGap = 2;
         expected.planDecideFrom = 3;
-        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=2,planDecideFrom=3").profile, expected);
-        EXPECT_EQ(PlayerOfSpec("7:planDecideGap=0,planDecideFrom=0").profile, kLevel7Profile);
-        EXPECT_TRUE(Contains(ErrorOf("7:planDecideGap=9"), "planDecideGap"));
-        EXPECT_TRUE(Contains(ErrorOf("7:planDecideFrom=25"), "planDecideFrom"));
+        EXPECT_EQ(PlayerOfSpec("old7:planDecideGap=2,planDecideFrom=3").profile, expected);
+        EXPECT_EQ(PlayerOfSpec("old7:planDecideGap=0,planDecideFrom=0").profile, kLevel7Profile);
+        EXPECT_TRUE(Contains(ErrorOf("old7:planDecideGap=9"), "planDecideGap"));
+        EXPECT_TRUE(Contains(ErrorOf("old7:planDecideFrom=25"), "planDecideFrom"));
         LevelProfile always = kLevel8WithoutNet;
         always.planDecideUnlessLifted = false;
         EXPECT_EQ(PlayerOfSpec("8:classicNet=0,planDecideUnlessLifted=0").profile, always);
         EXPECT_TRUE(Contains(ErrorOf("8:planDecideUnlessLifted=2"), "planDecideUnlessLifted"));
     }
 
-    TEST(ArenaPlayerTest, TheWorthKnobOfLevelsSixAndSevenSwitchesTheGateOffAndKeepsItsRange) {
+    TEST(ArenaPlayerTest, TheWorthKnobOfOldLevelsSixAndSevenSwitchesTheGateOffAndKeepsItsRange) {
         LevelProfile sixWithoutGate = kLevel6Profile;
         sixWithoutGate.planWorthMin = 0;
-        EXPECT_EQ(PlayerOfSpec("6:planWorthMin=0").profile, sixWithoutGate);
+        EXPECT_EQ(PlayerOfSpec("old6:planWorthMin=0").profile, sixWithoutGate);
         LevelProfile sevenAt = kLevel7Profile;
         sevenAt.planWorthMin = 1500;
-        EXPECT_EQ(PlayerOfSpec("7:planWorthMin=1500").profile, sevenAt);
-        EXPECT_EQ(PlayerOfSpec(Format("7:planWorthMin={}", kPlanWorthMinPermille).c_str()).profile, kLevel7Profile);
-        EXPECT_TRUE(Contains(ErrorOf(Format("7:planWorthMin={}", kPlanWorthMinMax + 1).c_str()), "planWorthMin"));
+        EXPECT_EQ(PlayerOfSpec("old7:planWorthMin=1500").profile, sevenAt);
+        EXPECT_EQ(PlayerOfSpec(Format("old7:planWorthMin={}", kPlanWorthMinPermille).c_str()).profile, kLevel7Profile);
+        EXPECT_TRUE(Contains(ErrorOf(Format("old7:planWorthMin={}", kPlanWorthMinMax + 1).c_str()), "planWorthMin"));
     }
 
     TEST(ArenaPlayerTest, APlayerThatKeepsTheNetworkIsLevelEightAsItStandsOrIsRefused) {
@@ -182,12 +201,12 @@ namespace BECore::Mahjong::Arena {
         EXPECT_TRUE(Contains(ErrorOf("normal:weighted=2"), "weighted"));
     }
 
-    TEST(ArenaPlayerTest, LevelsUpToSixHaveTheNormalWeightsAndAreNotWeightedAndSevenUpPlayTheTunedWeights) {
+    TEST(ArenaPlayerTest, LevelsUpToSevenHaveTheNormalWeightsAndAreNotWeightedAndEightAndTheOldSevenPlayTheTunedWeights) {
         for (const ComputerLevel level : kAllLevels) {
             const LevelProfile* profile = &ProfileOf(level);
-            if (LevelNumber(level) >= 7) {
-                EXPECT_EQ(profile, LevelNumber(level) == 7 ? &kLevel7Profile : &kLevel8Profile) << ToStd(LevelText(level));
-                EXPECT_TRUE(profile->weighted) << ToStd(LevelText(level));
+            if (LevelNumber(level) == kMaxLevel) {
+                EXPECT_EQ(profile, &kLevel8Profile);
+                EXPECT_TRUE(profile->weighted);
                 continue;
             }
             EXPECT_FALSE(profile->weighted);
@@ -203,6 +222,8 @@ namespace BECore::Mahjong::Arena {
             EXPECT_EQ(profile->wValueClaim, kNormalWeightValueClaim);
             EXPECT_EQ(profile->weightedValueDepth, kWeightedValueDepth);
         }
+        EXPECT_EQ(PlayerOfSpec("old7").profile, kLevel7Profile);
+        EXPECT_TRUE(kLevel7Profile.weighted);
     }
 
     TEST(ArenaPlayerTest, TheOraclesAreReadOnTheNormalProfile) {
@@ -543,7 +564,7 @@ namespace BECore::Mahjong::Arena {
             const Seat east = static_cast<Seat>(seed % kSeatCount);
             HandModel hand;
             ASSERT_TRUE(hand.Begin(settings, MakeWall(wallRng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
-            ComputerTable table(seed, ComputerLevel::Easy);
+            ComputerTable table(seed, kEasyProfile);
             ASSERT_TRUE(table.PlayHand(hand).has_value());
             const HandSettlement settlement = SettleHand(hand);
             const std::expected<HandRecord, String> record = PlayArenaHand(seed, MahjongSettings{}, players);
