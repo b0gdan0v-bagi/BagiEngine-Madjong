@@ -721,8 +721,8 @@ on commas, so nothing may follow it); the other five parts are each named in the
 - **The classic rules only**, the ones the network was trained under: any other rules are refused when the arguments are read (also by
   `--compare-rules`, `--matrix` and `--rules`). A decision with a win listed or one legal action is the network's answer at once and is
   never searched, as the game's search never looks at them.
-- **It is slow**: a rollout by the network costs about 20 times a Normal one, so a decision at the same budget is about that much slower
-  than the search with Normal's rollouts (the numbers: `docs/bot-search.md`). Mind `--seeds` before a long run.
+- **It is slow**: a decision at the same budget costs 15 to 19 times that of the search with Normal's rollouts
+  (the numbers: `docs/bot-search.md`). Mind `--seeds` before a long run.
 - It is one player among the others: in `--focus` and in `--others`, the same bytes at any `--jobs`. The modes that read a profile or a
   player's own view refuse it by name, as they refuse `net:`: the plan study, the plan failures, the log mode's bots (`--focus` of `--logs`)
   and the net rows of `BagiMahjongNet`.

@@ -2473,3 +2473,60 @@ measured:** the browser build, a phone, and the room server, which pays the roll
   Over Normal it reads below level 8 on both ranges (+8.82 against +9.48, +9.14 against +10.39; the two were not paired), and it was
   not measured against level 7.
 - The owner confirms this at the gate. Giving a level the search (the entry's second slice) is not started without that.
+
+## The network in the rollouts (`mahjong-bot-net-rollouts`)
+
+The search of this page plays its rollouts with Normal's choosers. The entry asks whether the trained network of level 8 (`docs/bot-net.md`)
+in their place makes a search stronger. The code is a seam of `SearchRun` (`UseRolloutNet`, `RankByNet`: no level, no hint, no
+`TableSession` sets it) and the arena player `netsearch:<base>:<rollouts>:<worlds>:<candidates>:<margin>:<path>` (`docs/bot-arena.md`, "The
+search with the network's rollouts"). In this section `N` is `netsearch:net:net:2:3:30:data/level8-classic.bin` (the network proposes the
+best 3 actions and plays the rollouts of 2 worlds), `E` is `netsearch:net:normal:<W_e>:3:30:data/level8-classic.bin` (the same proposal, the
+rollouts played by Normal's choosers, as many worlds as cost the same time as N), and `R` is the search of this page over Normal,
+`normal:searchWorlds=2,searchCandidates=3,searchMargin=30`. The network file is level 8's own, so "the network alone" is level 8 (`8`).
+
+### The price
+
+Written before any strength number is read; the points and wins of these runs are explored seeds (4000 ..) and are neither recorded nor
+used for a decision.
+
+The tree is `e7fd6449` (the arena of the entry), Release (`windows-clang-release`), one i7-13700K, Windows 11, the machine otherwise idle,
+2026-12-06. Every run is `--focus=<rows> --others=8 --first=4000 --seeds=40 --jobs=1 --time` (the three others are level 8; one thread,
+because the mean per decision of the table is one thread's and the worlds of a decision run serially). Each row was run twice and the lower
+mean is kept (the two runs differ by up to 2 %). A decision is every decision the player took, searched or not; it includes its worlds.
+
+| Player | Decisions | Mean, us a decision | Slowest, us |
+|--------|-----------|---------------------|-------------|
+| `8`, the network alone | 1891 | 105 (70 without the one load of the file: 35 us of the mean are its 65 ms) | 65 410 (the load) |
+| `R`, the search with Normal's rollouts, 2 x 3 | 1954 | 692 | 2137 |
+| `netsearch:normal:net:2:3:30:<file>` (explored only: Normal proposes, the network plays the rollouts) | 1920 | 11 542 | 41 418 |
+| `netsearch:net:normal:2:3:30:<file>` (the network proposes, Normal rolls out) | 1875 | 902 | 2710 |
+| `N`, `netsearch:net:net:2:3:30:<file>` | 1927 | 13 098 | 46 017 |
+| `netsearch:net:normal:4:3:30:<file>` | 1893 | 1737 | 60 858 (the load) |
+| `netsearch:net:normal:8:3:30:<file>` | 1873 | 3331 | 8632 |
+| `netsearch:net:normal:16:3:30:<file>` | 1884 | 6567 | 19 951 |
+| `netsearch:net:normal:31:3:30:<file>` = `E` | 1891 | 12 690 | 73 108 (the load) |
+| `netsearch:net:normal:32:3:30:<file>` | 1891 | 13 181 | 26 186 |
+| `netsearch:net:normal:64:3:30:<file>` | 1884 | 26 130 | 62 928 |
+| `netsearch:net:normal:128:3:30:<file>` | 1877 | 52 201 | 109 458 |
+
+- **The ratio at the same budget** (2 worlds x 3 candidates): `N` costs 18.9 times `R` and 14.5 times the same proposal with Normal's rollouts;
+  the explored player over Normal costs 16.7 times `R`. A world of `N` is about 16 times a world of `E` (a world is 3 rollouts, one a candidate;
+  Normal's cost about 410 us a world, the slope of the rows 4 .. 128, the network's about 6.5 ms).
+- **`W_e = 31`**: the largest W whose mean is at most `N`'s (12 690 against 13 098 us; 32 worlds read 13 181, 0.6 % over, inside the
+  2 % that two runs of one row differ by, so the grid's 32 is not `W_e` and 31 is the integer the rule asks for). At equal time `E` has
+  15.5 times the worlds of `N`.
+- **The speed of one hand over many cores:** the run `--focus=8,N,E --others=8 --first=4000 --jobs=24` took 24 s for 200 seeds and 114 s
+  for 1000 seeds (0.114 s a seed, the three focus players together: 4 rotations of each). **`S` = 50 000**: the largest multiple of 500
+  that costs at most 2 hours is 63 000 seeds (0.114 s a seed), above the cap of 50 000, which costs 95 minutes a range. Even 2000 seeds cost
+  under 4 minutes, so the fall-back (`N` and `E` at 1 world) does not apply and the budget stays 2 x 3, margin 30.
+- **Estimate of the judged runs** (WP 6 of the plan): two ranges of 50 000 seeds, about 95 minutes each, one after the other.
+
+```bash
+export PATH="$PWD/engine/.venv/Scripts:$PATH"
+cmake --build --preset windows-clang-release --target BagiMahjongArena --parallel 24
+B=build/windows-clang-release/bin/BagiMahjongArena.exe; F=data/level8-classic.bin
+$B --focus="8,normal:searchWorlds=2,searchCandidates=3,searchMargin=30,netsearch:normal:net:2:3:30:$F,netsearch:net:normal:2:3:30:$F,netsearch:net:net:2:3:30:$F" --others=8 --first=4000 --seeds=40 --jobs=1 --time
+$B --focus="netsearch:net:normal:4:3:30:$F,netsearch:net:normal:8:3:30:$F,netsearch:net:normal:16:3:30:$F,netsearch:net:normal:32:3:30:$F,netsearch:net:normal:64:3:30:$F,netsearch:net:normal:128:3:30:$F" --others=8 --first=4000 --seeds=40 --jobs=1 --time
+$B --focus="netsearch:net:normal:31:3:30:$F" --others=8 --first=4000 --seeds=40 --jobs=1 --time
+$B --focus="8,netsearch:net:net:2:3:30:$F,netsearch:net:normal:31:3:30:$F" --others=8 --first=4000 --seeds=1000 --jobs=24
+```
