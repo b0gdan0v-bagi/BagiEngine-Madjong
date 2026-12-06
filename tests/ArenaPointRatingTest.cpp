@@ -1,6 +1,7 @@
 #include <Common/Printers.h>
 #include <EASTL/sort.h>
 #include <Mahjong/Game/MahjongRng.h>
+#include <Mahjong/Online/ComputerRatings.h>
 #include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Online/PointRating.h>
 #include <Mahjong/ToolsCommon/MeanInterval.h>
@@ -11,7 +12,8 @@
 #include <tests/ArenaRatedMatchSupport.h>
 
 /// The rating by points (`Online/PointRating`) measured on whole matches of computers: docs/rating-by-points.md holds what was fixed
-/// before the first run, the command and the numbers. The measurements are disabled and run by hand in a Release build,
+/// before each run, the command and the numbers. The computers sit at the rating the room gives them (`ComputerRatingOf`) and the unit
+/// of a preset is read from its level 1 (`UnitOfLevelOne`). The measurements are disabled and run by hand in a Release build,
 /// `MahjongToolsTests --gtest_also_run_disabled_tests --gtest_filter=ArenaPointRatingTest.DISABLED_*`; the same seeds give the same
 /// numbers on any number of threads.
 namespace BECore::Mahjong::Tests {
@@ -24,8 +26,8 @@ namespace BECore::Mahjong::Tests {
         constexpr int kNumberSeeds = 2000;
         constexpr uint32_t kPoolFirstSeed = 14000000;
         constexpr int kPoolSeeds = 1000;
-        /// Leaves half the cores of a shared machine free
-        constexpr int kJobs = 12;
+        /// All the threads of the measuring PC (the owner allowed the whole CPU for the second run); the numbers do not depend on it
+        constexpr int kJobs = 24;
 
         constexpr int kHistories = 2000;
         constexpr int kHistoryMatches = 320;
@@ -50,14 +52,17 @@ namespace BECore::Mahjong::Tests {
         constexpr double kDefectPercent = 20.0;
         /// A settled difference of four accounts is read as a percent only of an expected one of at least half a level
         constexpr double kLeastApart = kRatingPerLevel / 2.0;
-        /// A cap that no pair of a match reaches
-        constexpr double kNoCap = 1e6;
+        /// The farming figure that "stays above a level" means: a level is `kRatingPerLevel`
+        constexpr double kFarmingLimit = kRatingPerLevel;
         /// The slope of the mean step at a fixed point is taken this far to either side
         constexpr int kSlopeSpan = 50;
 
-        constexpr int kLengths[] = {kShortMatchHands, kFullMatchHands};
+        constexpr int kBothLengths[] = {kShortMatchHands, kFullMatchHands};
+        constexpr int kFullLength[] = {kFullMatchHands};
         constexpr int kPresets = static_cast<int>(std::size(kRulesByCode));
         constexpr int kClassicCode = 0;
+        /// The seeds of the check that a table of equal levels shares out nothing, in the case of the units
+        constexpr int kEqualTableSeeds = 50;
         constexpr ComputerLevel kTop = kPointAnchorLevel;
         /// The slot the numbers and a single account are read from
         constexpr size_t kOwn = 0;
@@ -89,7 +94,18 @@ namespace BECore::Mahjong::Tests {
             return Format("{},{},{}", lineup.slots[1].number, lineup.slots[2].number, lineup.slots[3].number);
         }
 
-        /// The levels of today, and under the classic rules level 8 without the network beside them
+        /// Both lengths under the classic rules; under the other presets only the full match (8 hands is left out of the second run)
+        Span<const int> LengthsOf(int code) {
+            return code == kClassicCode ? Span<const int>(kBothLengths) : Span<const int>(kFullLength);
+        }
+
+        /// The points a hand against three level-8 computers that are worth one level, read from the margin of level 1 (`kMinLevel`)
+        /// that stands for the whole span of the scale: `number(1) = 2000 - 100 * (8 - 1)`
+        double UnitOfLevelOne(double marginOfLevelOne) {
+            return -marginOfLevelOne / static_cast<double>(kPointAnchorLevel.number - kMinLevel);
+        }
+
+        /// The levels 1..8, and under the classic rules level 8 without the network beside them
         Vector<Subject> SubjectsOf(int code) {
             Vector<Subject> subjects;
             for (const ComputerLevel level : kAllLevels) {
@@ -241,8 +257,9 @@ namespace BECore::Mahjong::Tests {
             int cappedSettled = 0;
         };
 
-        /// `kHistoryMatches` matches drawn from the pool one after another, the accounts among `chairs` rated by each
-        History PlayHistory(const Samples& pool, RatingSeats chairs, const PointRatingMatch& match, const PointRatingTuning& tuning, uint32_t seed) {
+        /// `kHistoryMatches` matches drawn from the pool one after another, the accounts among `chairs` rated by each. `countedWhole`: a
+        /// match counts as a full one towards the first `tuning.newAccountMatches` (the rule counts a short one as half)
+        History PlayHistory(const Samples& pool, RatingSeats chairs, const PointRatingMatch& match, const PointRatingTuning& tuning, uint32_t seed, bool countedWhole = false) {
             MahjongRng rng(seed);
             History history;
             history.ratings.reserve(kHistoryMatches);
@@ -265,7 +282,7 @@ namespace BECore::Mahjong::Tests {
                 for (size_t slot = 0; slot < chairs.size(); ++slot) {
                     if (changes[slot].rated) {
                         chairs[slot].rating = changes[slot].rating;
-                        chairs[slot].matchHalves += MatchHalvesOf(match.hands);
+                        chairs[slot].matchHalves += countedWhole ? kHalvesPerFullMatch : MatchHalvesOf(match.hands);
                     }
                     after[slot] = chairs[slot].rating;
                 }
@@ -275,11 +292,11 @@ namespace BECore::Mahjong::Tests {
             return history;
         }
 
-        Vector<History> PlayHistories(const Samples& pool, const RatingSeats& chairs, const PointRatingMatch& match, const PointRatingTuning& tuning) {
+        Vector<History> PlayHistories(const Samples& pool, const RatingSeats& chairs, const PointRatingMatch& match, const PointRatingTuning& tuning, bool countedWhole = false) {
             Vector<History> histories(kHistories);
             const String error = Tools::PlaySeeds(kHistories, kJobs, [&] {
                 return [&](int index) {
-                    histories[static_cast<size_t>(index)] = PlayHistory(pool, chairs, match, tuning, kFirstHistorySeed + static_cast<uint32_t>(index));
+                    histories[static_cast<size_t>(index)] = PlayHistory(pool, chairs, match, tuning, kFirstHistorySeed + static_cast<uint32_t>(index), countedWhole);
                     return String();
                 };
             });
@@ -396,16 +413,11 @@ namespace BECore::Mahjong::Tests {
                 return MarginOverSeeds(Numbers(code, hands, Against(subject, kTop)), kOwn, hands);
             }
 
-            /// `PointRatingMatch::unit` of a preset: the classic one by definition, elsewhere provisional, the share of it that level 1's
-            /// margin over a full match is of its classic margin
+            /// `PointRatingMatch::unit` of a preset, read from level 1 over a full match, the classic's too
             double Unit(int code) {
-                if (code == kClassicCode) {
-                    return kClassicRatingUnit;
-                }
-                const double own = Margin(code, kFullMatchHands, {ComputerLevel{1}}).mean;
-                const double classic = Margin(kClassicCode, kFullMatchHands, {ComputerLevel{1}}).mean;
-                EXPECT_GT(own / classic, 0.0) << "code " << code;
-                return kClassicRatingUnit * own / classic;
+                const double unit = UnitOfLevelOne(Margin(code, kFullMatchHands, {ComputerLevel{kMinLevel}}).mean);
+                EXPECT_GT(unit, 0.0) << "code " << code;
+                return unit;
             }
 
             PointRatingMatch MatchOf(int code, int hands) {
@@ -427,11 +439,11 @@ namespace BECore::Mahjong::Tests {
                 return kRatingPerLevel * Margin(code, hands, subject).half / Unit(code);
             }
 
-            /// One account in slot 0 against the computers of `lineup`, each rated its number
-            RatingSeats AccountAgainst(int code, int hands, const Lineup& lineup) {
+            /// One account in slot 0 against the computers of `lineup`, each rated what a room rates it (not its measured number)
+            static RatingSeats AccountAgainst(const Lineup& lineup) {
                 RatingSeats chairs = {AccountChair(), RatingSeat{}, RatingSeat{}, RatingSeat{}};
                 for (size_t slot = 1; slot < chairs.size(); ++slot) {
-                    chairs[slot] = ComputerChair(Number(code, hands, {lineup.slots[slot]}));
+                    chairs[slot] = ComputerChair(*ComputerRatingOf(lineup.slots[slot]));
                 }
                 return chairs;
             }
@@ -480,11 +492,11 @@ namespace BECore::Mahjong::Tests {
             std::fflush(stdout);
         }
 
-        /// What the numbers of the two lengths differ by: whether one table of computers could serve both
+        /// What the numbers of the two lengths differ by under the classic rules: whether one table of computers could serve both
         void PrintLengths(Lab& lab) {
             PrintLine("\n| rules | level | margin a hand, 8 hands | 16 hands | number, 8 hands | 16 hands | 8 less 16 | +- |");
             PrintLine("|-------|-------|------------------------|----------|-----------------|----------|-----------|----|");
-            for (int code = 0; code < kPresets; ++code) {
+            for (const int code : {kClassicCode}) {
                 for (const Subject& subject : SubjectsOf(code)) {
                     const double shortNumber = lab.Number(code, kShortMatchHands, subject);
                     const double fullNumber = lab.Number(code, kFullMatchHands, subject);
@@ -497,13 +509,18 @@ namespace BECore::Mahjong::Tests {
             std::fflush(stdout);
         }
 
+        /// `U` of every preset, and the lines that `RatingUnitOf` takes
         void PrintUnits(Lab& lab) {
-            PrintLine("\n| rules | level 1, margin a hand, 16 hands | U | U if read from 8 hands |");
-            PrintLine("|-------|----------------------------------|---|------------------------|");
+            PrintLine("\n| rules | level 1, margin a hand, 16 hands | +- | U | U / classic |");
+            PrintLine("|-------|----------------------------------|----|---|-------------|");
+            const double classic = lab.Unit(kClassicCode);
             for (int code = 0; code < kPresets; ++code) {
-                const double own = lab.Margin(code, kShortMatchHands, {ComputerLevel{1}}).mean;
-                const double classic = lab.Margin(kClassicCode, kShortMatchHands, {ComputerLevel{1}}).mean;
-                PrintLine("| {} | {:+.2f} | {:.2f} | {:.2f} |", kRulesByCode[code], lab.Margin(code, kFullMatchHands, {ComputerLevel{1}}).mean, lab.Unit(code), kClassicRatingUnit * own / classic);
+                const Tools::MeanInterval level = lab.Margin(code, kFullMatchHands, {ComputerLevel{kMinLevel}});
+                PrintLine("| {} | {:+.2f} | {:.2f} | {:.3f} | {:.3f} |", kRulesByCode[code], level.mean, level.half, lab.Unit(code), lab.Unit(code) / classic);
+            }
+            PrintLine("\nfor `kUnits` of ComputerRatings.cpp:");
+            for (int code = 0; code < kPresets; ++code) {
+                PrintLine("    {:.2f},  // {}", lab.Unit(code), kRulesByCode[code]);
             }
             std::fflush(stdout);
         }
@@ -536,11 +553,11 @@ namespace BECore::Mahjong::Tests {
             PrintLine("|-------|-------|------|--------|-------------|----|-------------------|----|----|----|----|-----|-----|");
             Vector<SettledRow> rows;
             for (int code = 0; code < kPresets; ++code) {
-                for (const int hands : kLengths) {
+                for (const int hands : LengthsOf(code)) {
                     for (const Subject& subject : SubjectsOf(code)) {
                         const Lineup lineup = Against(subject, kTop);
                         const Samples& pool = lab.Pool(code, hands, lineup);
-                        const RatingSeats chairs = lab.AccountAgainst(code, hands, lineup);
+                        const RatingSeats chairs = Lab::AccountAgainst(lineup);
                         const PointRatingMatch match = lab.MatchOf(code, hands);
                         SettledRow row;
                         row.head = Format("| {} | {} | {} |", kRulesByCode[code], hands, SubjectName(subject));
@@ -577,7 +594,7 @@ namespace BECore::Mahjong::Tests {
 
         Miss MissAt(Lab& lab, int code, int hands, const Subject& subject, const Lineup& lineup) {
             Miss result{code, hands, subject, lineup};
-            const FixedPoint fixed = FixedPointOf(lab.Pool(code, hands, lineup), lab.AccountAgainst(code, hands, lineup), lab.MatchOf(code, hands), {});
+            const FixedPoint fixed = FixedPointOf(lab.Pool(code, hands, lineup), Lab::AccountAgainst(lineup), lab.MatchOf(code, hands), {});
             double opponentsHalf = 0.0;
             bool itself = true;
             for (size_t slot = 1; slot < lineup.slots.size(); ++slot) {
@@ -640,7 +657,7 @@ namespace BECore::Mahjong::Tests {
             PrintLine("\n| rules | hands | like | most above its number | at computers | of the difference | most below | at computers | of the difference |");
             PrintLine("|-------|-------|------|-----------------------|--------------|-------------------|------------|--------------|-------------------|");
             for (int code = 0; code < kPresets; ++code) {
-                for (const int hands : kLengths) {
+                for (const int hands : LengthsOf(code)) {
                     for (const ComputerLevel own : kAllLevels) {
                         const Miss* most = nullptr;
                         const Miss* least = nullptr;
@@ -661,12 +678,30 @@ namespace BECore::Mahjong::Tests {
             std::fflush(stdout);
         }
 
+        /// The reading for the farming figure: the most any account of the classic gains over its number by the table it chooses, per length
+        void PrintClassicFarming(const Vector<Miss>& misses) {
+            PrintLine("");
+            for (const int hands : kBothLengths) {
+                const Miss* most = nullptr;
+                for (const Miss& miss : misses) {
+                    if (miss.code == kClassicCode && miss.hands == hands && (most == nullptr || miss.miss > most->miss)) {
+                        most = &miss;
+                    }
+                }
+                if (most != nullptr) {
+                    PrintLine("classic farming, {} hands: the most any account gains over its number is {:+.0f} (level {} at computers {}): {} than {:.0f}", hands, most->miss,
+                              SubjectName(most->subject), OpponentsName(most->lineup), most->miss > kFarmingLimit ? "above" : "not above", kFarmingLimit);
+                }
+            }
+            std::fflush(stdout);
+        }
+
         /// The tables that are off by more than `kDefectPercent` of the difference, counted per rules and length
         void PrintDefects(const Vector<Miss>& misses) {
             PrintLine("\n| rules | hands | tables with a difference of a level or more | off by more than 20% | lowest miss of those, % | highest |");
             PrintLine("|-------|-------|---------------------------------------------|----------------------|-------------------------|---------|");
             for (int code = 0; code < kPresets; ++code) {
-                for (const int hands : kLengths) {
+                for (const int hands : LengthsOf(code)) {
                     Vector<double> percents;
                     int off = 0;
                     for (const Miss& miss : misses) {
@@ -686,13 +721,13 @@ namespace BECore::Mahjong::Tests {
 
         void MeasureMixedTables(Lab& lab) {
             Vector<Miss> misses;
-            for (const int hands : kLengths) {
+            for (const int hands : kBothLengths) {
                 MeasureGrid(lab, hands, misses);
             }
             constexpr ComputerLevel kMixedAccounts[] = {{3}, {6}};
             constexpr Array<ComputerLevel, kPairsOfSeat> kMixedComputers[] = {{{{1}, {5}, {8}}}, {{{3}, {5}, {7}}}, {{{1}, {1}, {8}}}};
             PrintMissHead();
-            for (const int hands : kLengths) {
+            for (const int hands : kBothLengths) {
                 for (const ComputerLevel own : kMixedAccounts) {
                     for (const Array<ComputerLevel, kPairsOfSeat>& others : kMixedComputers) {
                         const Miss miss = MissAt(lab, kClassicCode, hands, {own}, {{own, others[0], others[1], others[2]}, false});
@@ -714,6 +749,7 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             PrintFarming(misses);
+            PrintClassicFarming(misses);
             PrintDefects(misses);
         }
 
@@ -729,7 +765,7 @@ namespace BECore::Mahjong::Tests {
             PrintLine("|-------|-------|------|-------------------------------------|----------------------|----|---------------|--------------------------------------|----|------------------|-------"
                       "---------|");
             Vector<String> means;
-            for (const int hands : kLengths) {
+            for (const int hands : kBothLengths) {
                 for (const SeatLevels& levels : kTables) {
                     const Samples& pool = lab.Pool(kClassicCode, hands, {levels, false});
                     const RatingSeats chairs = {AccountChair(), AccountChair(), AccountChair(), AccountChair()};
@@ -758,7 +794,7 @@ namespace BECore::Mahjong::Tests {
                         }
                         const Tools::MeanInterval settled = Tools::MeanCi(apart);
                         const Tools::MeanInterval margin = MarginOverSeeds(pool, slot, hands);
-                        const double expected = kRatingPerLevel * margin.mean * kPairsOfSeat / kSeatCount / kClassicRatingUnit;
+                        const double expected = kRatingPerLevel * margin.mean * kPairsOfSeat / kSeatCount / lab.Unit(kClassicCode);
                         const double numbered = lab.Number(kClassicCode, hands, {levels[slot]}) - meanNumber;
                         PrintLine("| {} | {} | {} | {:+.0f} | {:+.2f} | {:.2f} | {:+.0f} | {:+.0f} | {:.0f} | {} | {} |", hands, name, levels[slot].number, numbered, margin.mean, margin.half,
                                   expected, settled.mean, settled.sd, ShareText(settled.mean, expected, kLeastApart), ShareText(settled.mean, numbered, kLeastDifference));
@@ -774,36 +810,27 @@ namespace BECore::Mahjong::Tests {
             std::fflush(stdout);
         }
 
-        /// One tuning of the sweep: the proposal with one number moved
+        /// One tuning of the sweep, the pair of the room beside the others of the settled `k` and the cap
         struct Variant {
             StringView name;
             PointRatingTuning tuning;
-            /// Read for the short match only
-            bool shortOnly = false;
+            /// A short match counts as a full one towards the first matches; read for the short match only
+            bool countedWhole = false;
         };
 
         Vector<Variant> Variants() {
-            const PointRatingTuning proposal;
-            const auto with = [&](auto member, auto value) {
-                PointRatingTuning tuning = proposal;
-                tuning.*member = value;
+            const PointRatingTuning pair;
+            const auto with = [&](double settledK, double cap) {
+                PointRatingTuning tuning = pair;
+                tuning.settledK = settledK;
+                tuning.maxCorrection = cap;
                 return tuning;
             };
-            // A short match counted as a whole one is both `k` doubled, since it weighs half
-            PointRatingTuning whole = proposal;
-            whole.newAccountK *= 2;
-            whole.settledK *= 2;
-            return {{"proposed: k 0.10 / 0.03, 20 matches, cap 1000", proposal},
-                    {"first k 0.05", with(&PointRatingTuning::newAccountK, 0.05)},
-                    {"first k 0.15", with(&PointRatingTuning::newAccountK, 0.15)},
-                    {"settled k 0.02", with(&PointRatingTuning::settledK, 0.02)},
-                    {"settled k 0.05", with(&PointRatingTuning::settledK, 0.05)},
-                    {"first 10 matches", with(&PointRatingTuning::newAccountMatches, 10)},
-                    {"first 30 matches", with(&PointRatingTuning::newAccountMatches, 30)},
-                    {"cap 600", with(&PointRatingTuning::maxCorrection, 600.0)},
-                    {"cap 1500", with(&PointRatingTuning::maxCorrection, 1500.0)},
-                    {"no cap", with(&PointRatingTuning::maxCorrection, kNoCap)},
-                    {"a short match counted whole", whole, true}};
+            return {{"the pair: k 0.02, cap 1500", pair},
+                    {"k 0.03, cap 1500", with(0.03, 1500.0)},
+                    {"k 0.02, cap 1000", with(0.02, 1000.0)},
+                    {"k 0.03, cap 1000 (slice 1)", with(0.03, 1000.0)},
+                    {"the pair, a short match counted whole in the first 20", pair, true}};
         }
 
         void MeasureVariants(Lab& lab) {
@@ -813,18 +840,18 @@ namespace BECore::Mahjong::Tests {
             PrintLine("|---------|-------|------|-----------------------------|--------------|------------|----------------------------|----------------|---------------------|-----------|"
                       "----------------------|-------------|-----------------------------|----------|");
             for (const Variant& variant : Variants()) {
-                for (const int hands : kLengths) {
-                    if (variant.shortOnly && hands != kShortMatchHands) {
+                for (const int hands : kBothLengths) {
+                    if (variant.countedWhole && hands != kShortMatchHands) {
                         continue;
                     }
                     for (const ComputerLevel level : kAccounts) {
                         const Lineup lineup = Against({level}, kTop);
                         const Samples& pool = lab.Pool(kClassicCode, hands, lineup);
-                        const RatingSeats chairs = lab.AccountAgainst(kClassicCode, hands, lineup);
+                        const RatingSeats chairs = Lab::AccountAgainst(lineup);
                         const PointRatingMatch match = lab.MatchOf(kClassicCode, hands);
                         const double number = lab.Number(kClassicCode, hands, {level});
                         const FixedPoint fixed = FixedPointOf(pool, chairs, match, variant.tuning);
-                        const Settling s = SettlingOf(PlayHistories(pool, chairs, match, variant.tuning), number);
+                        const Settling s = SettlingOf(PlayHistories(pool, chairs, match, variant.tuning, variant.countedWhole), number);
                         PrintLine("| {} | {} | {} | {:+.0f} | {:+.0f} | {:.0f} | {} | {} | {:.0f} | {:.0f} | {:.1f} | {:.1f} | {} / {} | {} / {} |", variant.name, hands, level.number,
                                   fixed.rating - number, s.bias, s.sd, MatchText(s.nearFrom), MatchText(s.closeFrom), s.nearEarly, s.nearLate, s.cappedFirst, s.cappedSettled, s.changeFirst,
                                   s.changeFirstHigh, s.changeSettled, s.changeSettledHigh);
@@ -912,7 +939,7 @@ namespace BECore::Mahjong::Tests {
         PrintUnits(lab);
         PrintNumberHead();
         for (int code = 0; code < kPresets; ++code) {
-            for (const int hands : kLengths) {
+            for (const int hands : LengthsOf(code)) {
                 for (const Subject& subject : SubjectsOf(code)) {
                     PrintNumberRow(lab, code, hands, subject);
                 }
@@ -920,6 +947,37 @@ namespace BECore::Mahjong::Tests {
         }
         PrintLengths(lab);
         MeasureConvergence(lab);
+    }
+
+    TEST_F(ArenaPointRatingTest, DISABLED_TheUnitOfEveryPreset) {
+        Lab& lab = TheLab();
+        PrintLine("units: level 1 against three of level 8, 16 hands, seeds from {}, {} seeds; four matches a seed", kNumberFirstSeed, kNumberSeeds);
+        PrintUnits(lab);
+        // Level 8 against level 8 is the anchor: the four rotations of a table of equals share out nothing under every preset
+        for (int code = 0; code < kPresets; ++code) {
+            const RulePreset* preset = FindRulePreset(kRulesByCode[code]);
+            ASSERT_NE(preset, nullptr);
+            Samples samples;
+            const String error = PlaySamples(RoomSettings(*preset, kFullMatchHands), Against({kTop}, kTop), kNumberFirstSeed, kEqualTableSeeds, samples);
+            ASSERT_TRUE(error.empty()) << error;
+            EXPECT_EQ(MarginOverSeeds(samples, kOwn, kFullMatchHands).mean, 0.0) << Format("{}", kRulesByCode[code]);
+        }
+    }
+
+    TEST_F(ArenaPointRatingTest, TheUnitIsTheMarginOfLevelOneOverTheSpanOfTheScale) {
+        // Level 1 stands 7 levels below level 8: 56 points a hand are 700 rating at 8 a hand a level
+        EXPECT_NEAR(UnitOfLevelOne(-56.0), 8.0, 1e-9);
+        EXPECT_NEAR(UnitOfLevelOne(-7.0), 1.0, 1e-9);
+    }
+
+    TEST_F(ArenaPointRatingTest, TheComputersOfAMeasuredTableSitWhereARoomRatesThem) {
+        const RatingSeats chairs = Lab::AccountAgainst({{ComputerLevel{3}, ComputerLevel{1}, ComputerLevel{5}, ComputerLevel{8}}, false});
+        EXPECT_EQ(chairs[0].rating, kStartRating);
+        EXPECT_EQ(chairs[1].rating, 1300);
+        EXPECT_EQ(chairs[2].rating, 1700);
+        EXPECT_EQ(chairs[3].rating, 2000);
+        EXPECT_TRUE(chairs[0].moves);
+        EXPECT_FALSE(chairs[1].moves);
     }
 
     TEST_F(ArenaPointRatingTest, DISABLED_MixedTablesAndFourAccounts) {

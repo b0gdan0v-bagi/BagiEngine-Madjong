@@ -27,13 +27,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(ComputerRatingOf(ComputerLevel{kMaxLevel + 1}).has_value());
     }
 
-    TEST(MahjongRatingTest, EveryPresetOfARoomHasAnUnitAboveZeroAndTheClassicsIsEight) {
+    TEST(MahjongRatingTest, EveryPresetOfARoomHasAnUnitAboveZeroAndTheClassicsIsTheNamedOne) {
         for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
             const Optional<double> unit = RatingUnitOf(code);
             ASSERT_TRUE(unit.has_value()) << "code " << code;
             EXPECT_GT(*unit, 0.0) << ToStd(kRulesByCode[code]);
         }
-        EXPECT_EQ(RatingUnitOf(*RulesCodeOf(kClassicRulesName)), 8.0);
+        EXPECT_EQ(RatingUnitOf(*RulesCodeOf(kClassicRulesName)), kClassicRatingUnit);
     }
 
     TEST(MahjongRatingTest, ACodeThatIsNoPresetHasNoUnit) {

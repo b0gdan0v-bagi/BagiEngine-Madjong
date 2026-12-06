@@ -228,8 +228,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Person('b'), Person('c'), Person('d')), records));
 
-        // Over 8 hands at 8 points a hand to a level: the pairs of the first show 938, 1406 and 2344 (the last held to 1500), k 0.10, half
-        const Array<int, kSeatCount> changes = {64, 16, -16, -64};
+        // Over 8 hands at 7.90 points a hand to a level: the pairs of the first show 950, 1424 and 2374 (the last held to 1500), k 0.10, half
+        const Array<int, kSeatCount> changes = {65, 16, -16, -65};
         for (size_t seat = 0; seat < records.size(); ++seat) {
             EXPECT_TRUE(RecordOf(records[seat]) == (RatingRecord{1500 + changes[seat], 1, changes[seat], kPlaces, 1})) << "seat " << seat;
         }
@@ -251,8 +251,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a'), Guest(), Person('b'), Guest(SeatedSeatEnd::Left)), records));
 
-        EXPECT_EQ(RecordOf(records[0]).rating, 1523);
-        EXPECT_EQ(RecordOf(records[2]).rating, 1477);
+        EXPECT_EQ(RecordOf(records[0]).rating, 1524);
+        EXPECT_EQ(RecordOf(records[2]).rating, 1476);
         ExpectUntouched(records[1]);
         ExpectUntouched(records[3]);
     }
@@ -328,9 +328,9 @@ namespace BECore::Mahjong::Tests {
 
             ASSERT_TRUE(Rate(MatchOf(Decided(), Person('a', end), Person('b'), Person('c'), Person('d')), records));
 
-            EXPECT_EQ(RecordOf(records[0]).lastChange, 64);
+            EXPECT_EQ(RecordOf(records[0]).lastChange, 65);
             EXPECT_EQ(RecordOf(records[1]).lastChange, 16);
-            EXPECT_EQ(RecordOf(records[3]).lastChange, -64);
+            EXPECT_EQ(RecordOf(records[3]).lastChange, -65);
         }
     }
 
@@ -357,8 +357,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(Rate(MatchOf(result, Person('a'), Person('b'), Person('c'), Person('d')), records));
 
-        EXPECT_EQ(RecordOf(records[0]).lastChange, 64);
-        EXPECT_EQ(RecordOf(records[3]).lastChange, -64);
+        EXPECT_EQ(RecordOf(records[0]).lastChange, 65);
+        EXPECT_EQ(RecordOf(records[3]).lastChange, -65);
     }
 
     TEST(MahjongRatingRuleTest, WhoLeftAMatchThatWasNotDecidedIsBelowTheComputersToo) {

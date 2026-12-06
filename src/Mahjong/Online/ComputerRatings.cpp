@@ -6,15 +6,16 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// By preset code (`kRulesByCode`). **Provisional**, except the classic's: the units of `docs/rating-by-points.md` ("Other presets")
-        /// that were read from the levels before the even steps. They are replaced by the measurement on the new levels
+        /// By preset code (`kRulesByCode`): the points a hand that are worth one level, `|x(1)| / 7` of the new level 1 against three
+        /// level-8 computers over 16 hands (`docs/rating-by-points.md`, "The pair measured on the new levels", `ArenaPointRatingTest`
+        /// `DISABLED_TheUnitOfEveryPreset`, seeds 13000000, 2000)
         constexpr double kUnits[] = {
             kClassicRatingUnit,  // classic
-            14.6,                // classic-flowers
-            0.86,                // hong-kong
-            5.7,                 // no-one-suit
-            4.9,                 // no-east-factor
-            3.9,                 // no-calling
+            14.07,               // classic-flowers
+            1.21,                // hong-kong
+            5.42,                // no-one-suit
+            4.77,                // no-east-factor
+            6.08,                // no-calling
         };
         static_assert(std::size(kUnits) == std::size(kRulesByCode), "a new preset needs its unit: docs/rating-by-points.md");
 

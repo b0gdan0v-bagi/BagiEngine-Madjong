@@ -17,8 +17,9 @@ namespace BECore::Mahjong {
     inline constexpr int kPointAnchorRating = 2000;
     /// The even step of the scale, one level of the computer
     inline constexpr int kRatingPerLevel = 100;
-    /// `PointRatingMatch::unit` of the classic rules
-    inline constexpr double kClassicRatingUnit = 8.0;
+    /// `PointRatingMatch::unit` of the classic rules: 7.90 points a hand are one level, read from level 1 against three level-8
+    /// computers (`docs/rating-by-points.md`, "The pair measured on the new levels")
+    inline constexpr double kClassicRatingUnit = 7.90;
 
     /// The part of the sum of its pairs' corrections over three that an account moves by over a match of `kFullMatchHands`: more over
     /// its first rated matches, so that it gets near its place soon
