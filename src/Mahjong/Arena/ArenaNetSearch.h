@@ -10,6 +10,10 @@
  */
 namespace BECore::Mahjong::Arena {
 
+    /// Why `player` cannot play a hand under `settings`, if it cannot: a `netsearch` player plays the classic rules only, which the
+    /// network was trained under. Empty for every other player and for the classic rules.
+    [[nodiscard]] Optional<String> NetSearchRulesRefusal(const ArenaPlayer& player, const MahjongSettings& settings);
+
     /**
      * @brief The action of a `base=net` player (`NetSearchBase::Net`) of `spec`: the network's own best action is the baseline, its best
      *        `candidates` actions the candidates, each played in `worlds` sampled worlds with the rollouts of `spec`, and a candidate

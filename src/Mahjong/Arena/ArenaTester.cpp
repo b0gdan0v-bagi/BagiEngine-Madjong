@@ -37,6 +37,7 @@ namespace BECore::Mahjong::Arena {
     TesterChoice AnalyzeTesterDecision(const TableView& view, const HandAction& logged, const ArenaPlayer& bot, uint32_t seed) {
         ASSERT(!bot.random);
         ASSERT(bot.oracle == OracleKind::None);
+        ASSERT(!bot.netSearch.has_value());
         TesterChoice choice;
         choice.phase = TesterPhaseOf(view.phase);
         if (view.legal.size() < 2 || bot.random) {
@@ -68,6 +69,9 @@ namespace BECore::Mahjong::Arena {
             }
             if (bot.oracle != OracleKind::None) {
                 return Format("{} is no bot to compare with: an oracle needs the real hand, a log position is a view", bot.name.c_str());
+            }
+            if (bot.netSearch.has_value()) {
+                return Format("{} is no bot to compare with: the search with a network's rollouts is the arena's, and a log position is asked of a fresh player at once", bot.name.c_str());
             }
             if (bot.profile.planMemory || bot.profile.planDecideGap != 0 || bot.profile.planDecideFrom != 0 || bot.profile.planSearchWorlds != 0) {
                 return Format("{} is no bot to compare with: it remembers the hand (planMemory, planDecideGap, planDecideFrom, planSearchWorlds), and a log position is asked of a fresh player",

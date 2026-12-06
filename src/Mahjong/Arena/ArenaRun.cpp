@@ -1,5 +1,6 @@
 #include "ArenaRun.h"
 
+#include <Mahjong/Arena/ArenaNetSearch.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/ToolsCommon/PlaySeeds.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
@@ -154,6 +155,14 @@ namespace BECore::Mahjong::Arena {
         const uint64_t last = static_cast<uint64_t>(config.first) + static_cast<uint64_t>(config.count) - 1;
         if (last > std::numeric_limits<uint32_t>::max()) {
             return Format("the seeds {} .. {} run past the largest seed", config.first, last);
+        }
+        for (const ArenaPlayer& player : config.focus) {
+            if (const Optional<String> refusal = NetSearchRulesRefusal(player, config.settings)) {
+                return *refusal;
+            }
+        }
+        if (const Optional<String> refusal = NetSearchRulesRefusal(config.others, config.settings)) {
+            return *refusal;
         }
         if (config.jobs < 1 || config.jobs > kMaxJobs) {
             return Format("the number of threads is {}, it must be from 1 to {}", config.jobs, kMaxJobs);

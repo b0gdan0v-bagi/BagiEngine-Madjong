@@ -1,7 +1,13 @@
 #include <Mahjong/Arena/ArenaCli.h>
+#include <Mahjong/Arena/ArenaMatrix.h>
+#include <Mahjong/Arena/ArenaNetRows.h>
 #include <Mahjong/Arena/ArenaNetSearch.h>
+#include <Mahjong/Arena/ArenaPlanFailures.h>
+#include <Mahjong/Arena/ArenaPlanStudy.h>
 #include <Mahjong/Arena/ArenaReport.h>
+#include <Mahjong/Arena/ArenaRuleEffects.h>
 #include <Mahjong/Arena/ArenaRun.h>
+#include <Mahjong/Arena/ArenaTester.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
@@ -143,6 +149,97 @@ namespace BECore::Mahjong::Arena {
         EXPECT_GT(atOnce, 0);
         EXPECT_GT(wins, 0);
         EXPECT_GT(searched, 0);
+    }
+
+    // ----- the modes that read a profile or a player's own view refuse it by name -----
+
+    namespace {
+
+        ::testing::AssertionResult Names(const String& problem, const String& spec) {
+            return !problem.empty() && problem.find(spec) != String::npos ? ::testing::AssertionSuccess()
+                                                                          : ::testing::AssertionFailure() << "\"" << problem.c_str() << "\" does not name " << spec.c_str();
+        }
+
+    }  // namespace
+
+    TEST(ArenaNetSearchTest, TheStudiesTheTesterAndTheRowsRefuseItByName) {
+        const String spec = NetSearchSpec("net", "net", 1, 2, 0);
+        const ArenaPlayer player = PlayerOfSpec(spec);
+
+        PlanStudyConfig study;
+        study.arena = ConfigOf({String("normal"), String("normal:handPlan=1")}, 1);
+        EXPECT_TRUE(ValidatePlanStudyConfig(study).empty());
+        study.arena.focus.push_back(player);
+        EXPECT_TRUE(Names(ValidatePlanStudyConfig(study), spec));
+
+        PlanFailuresConfig failures;
+        failures.arena = ConfigOf({String("7")}, 1);
+        EXPECT_TRUE(ValidatePlanFailuresConfig(failures).empty());
+        failures.arena.focus.front() = player;
+        EXPECT_TRUE(Names(ValidatePlanFailuresConfig(failures), spec));
+        failures.arena = ConfigOf({String("7")}, 1);
+        failures.arena.others = player;
+        EXPECT_TRUE(ValidatePlanFailuresConfig(failures).empty()) << "the three other seats may play it";
+
+        EXPECT_TRUE(ValidateTesterBots({PlayerOfSpec("normal")}).empty());
+        EXPECT_TRUE(Names(ValidateTesterBots({PlayerOfSpec("normal"), player}), spec));
+
+        NetRowsConfig rows;
+        rows.first = kFirstSeed;
+        rows.count = 1;
+        rows.player = PlayerOfSpec(Format("{}{}", kNetPlayerPrefix, GoldenNetPath("tiny.bin")));
+        rows.others = PlayerOfSpec("easy");
+        EXPECT_TRUE(ValidateNetRowsConfig(rows).empty());
+        NetRowsConfig withOthers = rows;
+        withOthers.others = player;
+        EXPECT_TRUE(Names(ValidateNetRowsConfig(withOthers), spec));
+        NetRowsConfig withTeacher = rows;
+        withTeacher.teacher = player;
+        EXPECT_TRUE(Names(ValidateNetRowsConfig(withTeacher), spec));
+        NetRowsConfig asPlayer = rows;
+        asPlayer.player = player;
+        EXPECT_TRUE(Names(ValidateNetRowsConfig(asPlayer), spec));
+    }
+
+    TEST(ArenaNetSearchTest, EveryModeThatPlaysUnderOtherRulesRefusesItBeforeAHandIsPlayed) {
+        const String spec = NetSearchSpec("normal", "net", 1, 2, 0);
+        ArenaConfig config = ConfigOf({String("normal"), spec}, 1);
+        EXPECT_TRUE(ValidateArenaConfig(config).empty());
+        config.settings = HongKongSettings();
+        EXPECT_TRUE(Names(ValidateArenaConfig(config), spec)) << "a focus player";
+        ArenaConfig others = ConfigOf({String("normal")}, 1);
+        others.others = PlayerOfSpec(spec);
+        EXPECT_TRUE(ValidateArenaConfig(others).empty());
+        others.settings = HongKongSettings();
+        EXPECT_TRUE(Names(ValidateArenaConfig(others), spec)) << "the three other seats";
+
+        RuleEffectsConfig effects;
+        effects.first = kFirstSeed;
+        effects.count = 1;
+        effects.player = PlayerOfSpec(spec);
+        effects.settingsB = HongKongSettings();
+        EXPECT_TRUE(Names(ValidateRuleEffectsConfig(effects), spec));
+
+        MatrixConfig matrix;
+        matrix.arena = ConfigOf({String("normal"), spec}, 1);
+        matrix.rules = {MahjongSettings{}};
+        EXPECT_TRUE(ValidateMatrixConfig(matrix).empty()) << "the classic row alone is a classic run";
+        matrix.rules.push_back(HongKongSettings());
+        EXPECT_TRUE(Names(ValidateMatrixConfig(matrix), spec));
+
+        // On the command line the refusal is a bad argument, not a refused action of a running hand.
+        const String focus = Format("--focus={}", spec);
+        const Vector<StringView> args = {StringView(focus), StringView("--rules=hong-kong")};
+        const std::expected<ArenaArgs, String> parsed = ParseArenaArgs(Span<const StringView>(args.data(), args.size()));
+        ASSERT_FALSE(parsed.has_value());
+        EXPECT_TRUE(Names(parsed.error(), spec));
+    }
+
+    TEST(ArenaNetSearchTest, TheUsageNamesTheGrammarOfThePlayer) {
+        const String usage = ArenaUsage();
+        EXPECT_NE(usage.find("netsearch:"), String::npos);
+        EXPECT_NE(usage.find("<base>"), String::npos);
+        EXPECT_NE(usage.find("docs/bot-arena.md"), String::npos);
     }
 
 }  // namespace BECore::Mahjong::Arena

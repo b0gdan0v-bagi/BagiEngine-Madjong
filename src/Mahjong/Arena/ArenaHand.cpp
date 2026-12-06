@@ -91,8 +91,8 @@ namespace BECore::Mahjong::Arena {
     std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
         BE_PROFILE_SCOPE("Arena::Hand");
         for (const ArenaPlayer& player : players) {
-            if (player.netSearch.has_value() && settings.rules != ClassicRules()) {
-                return std::unexpected(Format("seed {}: {} plays only the classic rules, which the network was trained under; these are {}", seed, player.name, RulesNameOf(settings)));
+            if (const Optional<String> refusal = NetSearchRulesRefusal(player, settings)) {
+                return std::unexpected(Format("seed {}: {}", seed, *refusal));
             }
         }
         ArenaDeal deal = MakeArenaDeal(seed, settings);

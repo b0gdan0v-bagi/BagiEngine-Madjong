@@ -12,7 +12,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `HandTestSupport.h` | seats, tiles from notation (`T("5p")`), seeded hands, the quiet table (`QuietSpec`), the limit hand (`LimitHandSpec`, `AboutToWinTheLimit`), random play (`PlayHand`), score totals. A failing case never crashes: it reads through `Require` / `At` / `Back` of `<Common/Require.h>` |
 | `ComputerTestSupport.h` | the shared positions of the computer player (waits, the open pung of 5p, the window South answers), the rng's position, weights, a shipped preset by name (`PresetNamed`), a profile without its plan's gate (`WithoutWorth`). **`SameTableView` is the one comparison of views** |
 | `ComputerSearchTestSupport.h`, `ComputerThinkingHold.h` | the search tests' share; `ScopedHold` parks every search task |
-| `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`) |
+| `ArenaTestSupport.h` | arena players and the one strength reference of Normal (`kStrength...`); `GoldenNetPath` is the tiny network of `ArenaNetSearchTest` (the player `netsearch:`) and of the rollout-net cases of `ComputerSearchTest` |
 | `ArenaRatedMatchSupport.h` | a whole match of computers as a rated room plays it (its settings, the play), for the measurements of the ratings |
 | `OwnDrawsTestSupport.h` | views made by hand (no model) and rated discards |
 | `HongKongWaitSupport.h` | the positions of `HongKongWaitTest` and `HongKongHintsTest`: hand-made views of a seat that waits under `hong-kong` |
