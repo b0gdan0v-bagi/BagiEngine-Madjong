@@ -2530,3 +2530,55 @@ $B --focus="netsearch:net:normal:4:3:30:$F,netsearch:net:normal:8:3:30:$F,netsea
 $B --focus="netsearch:net:normal:31:3:30:$F" --others=8 --first=4000 --seeds=40 --jobs=1 --time
 $B --focus="8,netsearch:net:net:2:3:30:$F,netsearch:net:normal:31:3:30:$F" --others=8 --first=4000 --seeds=1000 --jobs=24
 ```
+
+### The rule (written before any judged hand)
+
+Committed before one hand of a judged range is played; no knob, range or verdict word below changes after a number of them is seen. The
+price above fixed the budget (2 worlds x 3 candidates, margin 30, no fall-back to 1 world), `W_e` and the size of the ranges `S`.
+
+**The players**, the network file being `data/level8-classic.bin` (level 8's own, byte for byte):
+
+- `8`, the reference: the network alone.
+- `N` = `netsearch:net:net:2:3:30:data/level8-classic.bin`: the network proposes its best 3 actions, its own rollouts judge them (2 worlds).
+- `E` = `netsearch:net:normal:31:3:30:data/level8-classic.bin`: the same proposal, Normal's rollouts, 31 worlds (`W_e`: the same mean time a
+  decision as `N`, "The price").
+- The ruler: three level 8 (`--others=8`), the classic rules (the default of the arena). The search over Normal's choosers with the
+  network's rollouts (`netsearch:normal:net:...`) is **explored only**, in no verdict: it starts a whole level below the network, so it
+  cannot answer the judged question; it answers the entry's literal one, whether the network's rollouts lift the search over Normal.
+
+**The ranges**, `S` = 50 000 seeds each, each played once, as it stands (in `tools/arena_project/seed_ranges.json` as judged):
+
+| Range | First seed | Seeds |
+|-------|-----------|-------|
+| decision | 1 000 000 000 | 50 000 |
+| confirmation | 1 010 000 000 | 50 000 |
+
+**The run** of each range, one a range, one after the other:
+
+```bash
+B=build/windows-clang-release/bin/BagiMahjongArena.exe; F=data/level8-classic.bin
+$B --focus="8,netsearch:net:net:2:3:30:$F,netsearch:net:normal:31:3:30:$F" --others=8 --first=1000000000 --seeds=50000 --jobs=24
+$B --focus="8,netsearch:net:net:2:3:30:$F,netsearch:net:normal:31:3:30:$F" --others=8 --first=1010000000 --seeds=50000 --jobs=24
+```
+
+The rows of the report are read against the first focus player, `8` (paired: the same seeds and walls); the points a hand over the three
+level 8 seats are the main table, the rating column of the report (`--others=8`) is read beside them.
+
+**Verdict of `N`**, on the paired points a hand of `N` minus `8`, with the half of its 95 % interval (`h`):
+
+- **Stronger than the network alone:** the difference is above 0 by more than `h` on both ranges.
+- **As strong:** not that, and not below 0 by more than `h` on either range.
+- **Weaker:** the rest.
+
+**Verdict of the rollouts at equal time**, the difference of the paired rows on each range, `(N minus 8) - (E minus 8)`, with the half of
+its interval the two halves added in quadrature (wider than a paired one, never narrower):
+
+- **The network's rollouts are better at equal time:** the difference is above 0 by more than that half on both ranges.
+- **Worse:** below 0 by more than it on both ranges.
+- **No better:** the rest.
+
+The wins % is reported and decides nothing: the match is scored by points. Reported with the verdicts, whichever way they fall: the time a
+decision of `N`, `E` and `8` ("The price") and the wall time of each run; the record is written also when the search gains nothing.
+**Explored, decides nothing** (played after this commit, on the explored seeds from 4000):
+`--focus=normal,normal:searchWorlds=2,searchCandidates=4,searchMargin=30,netsearch:normal:net:2:4:30:<file> --others=normal --first=4000`,
+as many seeds as 90 minutes allow and at least 500.
