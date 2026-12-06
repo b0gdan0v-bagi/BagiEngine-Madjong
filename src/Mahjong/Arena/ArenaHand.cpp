@@ -1,8 +1,8 @@
 #include "ArenaHand.h"
 
+#include <Mahjong/Arena/ArenaNetSearch.h>
 #include <Mahjong/Arena/ArenaOracle.h>
 #include <Mahjong/Game/ScoreHand.h>
-#include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -59,19 +59,9 @@ namespace BECore::Mahjong::Arena {
             return decide();
         }
 
-        template <typename TRun>
-        HandAction PlayRun(TRun& run, const WorldLoop* worlds) {
-            if (worlds != nullptr) {
-                run.RunWorlds(*worlds);
-            } else {
-                run.RunWorlds(Tools::SerialWorldLoop);
-            }
-            return run.Result();
-        }
-
     }  // namespace
 
-    HandAction FinishDecision(ComputerPlayer& player, PlayerDecision decision, const WorldLoop* worlds, WorldSource source) {
+    HandAction FinishDecision(ComputerPlayer& player, PlayerDecision decision, const WorldLoop* worlds, WorldSource source, IntrusivePtr<const ComputerNet> rolloutNet) {
         if (decision.action.has_value()) {
             return *decision.action;
         }
@@ -85,6 +75,10 @@ namespace BECore::Mahjong::Arena {
             [[maybe_unused]] const bool taken = decision.run->UseWorldSource(eastl::move(source));
             ASSERT(taken, "a run did not take its source of worlds");
         }
+        if (rolloutNet != nullptr) {
+            [[maybe_unused]] const bool taken = decision.run->UseRolloutNet(eastl::move(rolloutNet));
+            ASSERT(taken, "a run did not take its network of rollouts");
+        }
         return PlayRun(*decision.run, worlds);
     }
 
@@ -96,6 +90,11 @@ namespace BECore::Mahjong::Arena {
 
     std::expected<HandRecord, String> PlayArenaHand(uint32_t seed, const MahjongSettings& settings, const ArenaPlayers& players, bool timing, const WorldLoop* worlds, const HandObserver* observer) {
         BE_PROFILE_SCOPE("Arena::Hand");
+        for (const ArenaPlayer& player : players) {
+            if (player.netSearch.has_value() && settings.rules != ClassicRules()) {
+                return std::unexpected(Format("seed {}: {} plays only the classic rules, which the network was trained under; these are {}", seed, player.name, RulesNameOf(settings)));
+            }
+        }
         ArenaDeal deal = MakeArenaDeal(seed, settings);
         HandModel hand;
         if (!hand.Begin(settings, eastl::move(deal.wall), MakeSeatWinds(deal.east), kArenaRoundWind).has_value()) {
@@ -106,6 +105,8 @@ namespace BECore::Mahjong::Arena {
         Array<ComputerPlayer, kSeatCount> computers{ComputerPlayer(SeatSeed(seed, 0), players[0].profile), ComputerPlayer(SeatSeed(seed, 1), players[1].profile),
                                                     ComputerPlayer(SeatSeed(seed, 2), players[2].profile), ComputerPlayer(SeatSeed(seed, 3), players[3].profile)};
         MahjongRng randomRng(seed * kRandomSeatSeedFactor + kRandomSeatSeedOffset);
+        // The base seeds of the seats of `base=net` searches, apart from the seats' computer players, which such a seat never asks.
+        Array<MahjongRng, kSeatCount> netSearchRngs{MahjongRng(SeatSeed(seed, 0)), MahjongRng(SeatSeed(seed, 1)), MahjongRng(SeatSeed(seed, 2)), MahjongRng(SeatSeed(seed, 3))};
 
         HandRecord record;
         int steps = 0;
@@ -137,6 +138,11 @@ namespace BECore::Mahjong::Arena {
                     }
                     if (player.net) {
                         chosen = ChooseByNet(view, *player.net);
+                    } else if (player.netSearch.has_value()) {
+                        const NetSearch& search = *player.netSearch;
+                        chosen = search.base == NetSearchBase::Net
+                                     ? ChooseNetSearch(view, search, netSearchRngs[actor], worlds)
+                                     : FinishDecision(computers[actor], computers[actor].Begin(view), worlds, {}, search.netRollouts ? search.net : IntrusivePtr<const ComputerNet>());
                     } else if (player.oracle != OracleKind::None) {
                         chosen = ChooseOracle(hand, actor, player, computers[actor], worlds);
                     } else {

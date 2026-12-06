@@ -8,6 +8,7 @@
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Game/Wall.h>
+#include <Mahjong/ToolsCommon/WorldThreads.h>
 
 namespace BECore::Mahjong::Arena {
 
@@ -97,9 +98,22 @@ namespace BECore::Mahjong::Arena {
      *        `worlds` (null: one world after another on the calling thread, which gives the same answer) and its `Result()`. The
      *        caller applies the action, so `player` absorbs the decision here.
      *
-     * With a non-empty `source` a search run takes its worlds from it first (an oracle's: `MakeTrueWorlds`).
+     * With a non-empty `source` a search run takes its worlds from it first (an oracle's: `MakeTrueWorlds`); with a `rolloutNet` it
+     * plays its rollouts by that network (`SearchRun::UseRolloutNet`: a `netsearch` player's).
      */
-    [[nodiscard]] HandAction FinishDecision(ComputerPlayer& player, PlayerDecision decision, const WorldLoop* worlds, WorldSource source = {});
+    [[nodiscard]] HandAction FinishDecision(ComputerPlayer& player, PlayerDecision decision, const WorldLoop* worlds, WorldSource source = {}, IntrusivePtr<const ComputerNet> rolloutNet = {});
+
+    /// A run (a `SearchRun` or a `PlanRun`) played to its end: its worlds through `worlds` (null: one after another on the calling
+    /// thread, the same answer) and its `Result()`.
+    template <typename TRun>
+    [[nodiscard]] HandAction PlayRun(TRun& run, const WorldLoop* worlds) {
+        if (worlds != nullptr) {
+            run.RunWorlds(*worlds);
+        } else {
+            run.RunWorlds(Tools::SerialWorldLoop);
+        }
+        return run.Result();
+    }
 
     /// The most actions one hand may take before it counts as stuck.
     inline constexpr int kArenaStepLimit = 2000;
