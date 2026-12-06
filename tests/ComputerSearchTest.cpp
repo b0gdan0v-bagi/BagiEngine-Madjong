@@ -8,6 +8,7 @@
 #include <Mahjong/Game/Shanten.h>
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
+#include <tests/ArenaTestSupport.h>
 #include <tests/ComputerSearchTestSupport.h>
 
 /// The search cases of seconds each in Debug are in `ComputerSearchHeavyTest.cpp`.
@@ -805,6 +806,164 @@ namespace BECore::Mahjong::Tests {
             }
         }
         EXPECT_GT(searched, 0);
+    }
+
+    // ----- the rollouts played by a network (the arena's `netsearch` player uses it) -----
+
+    namespace {
+
+        IntrusivePtr<const ComputerNet> TinyNet() {
+            std::expected<IntrusivePtr<const ComputerNet>, String> net = ComputerNet::Read(GoldenNetPath("tiny.bin"));
+            EXPECT_TRUE(net.has_value()) << (net.has_value() ? "" : net.error().c_str());
+            return net.has_value() ? *net : IntrusivePtr<const ComputerNet>();
+        }
+
+        /// A run of the decision `view` with the base seed of `kRngSeed`, rollouts by `net` when it is not null.
+        Optional<SearchRun> RunOfDecision(const TableView& view, int worlds, const IntrusivePtr<const ComputerNet>& net) {
+            MahjongRng rng(kRngSeed);
+            Optional<SearchRun> run = Begin(view, rng, SearchProfile(worlds, kCandidates));
+            EXPECT_TRUE(run.has_value());
+            if (run.has_value() && net != nullptr) {
+                EXPECT_TRUE(run->UseRolloutNet(net));
+            }
+            return run;
+        }
+
+    }  // namespace
+
+    TEST(ComputerSearchTest, ARunWithARolloutNetIsTheSteppedRunsWhateverTheOrderAndTheThreadsAndPlaysTheNetworkNotNormal) {
+        constexpr int kNetWorlds = 4;
+        const IntrusivePtr<const ComputerNet> net = TinyNet();
+        ASSERT_NE(net, nullptr);
+        int differing = 0;
+        for (const bool turn : {true, false}) {
+            const Vector<TableView> views = FindDecisions(turn);
+            ASSERT_FALSE(views.empty());
+            for (const TableView& view : views) {
+                Optional<SearchRun> stepped = RunOfDecision(view, kNetWorlds, net);
+                Optional<SearchRun> serial = RunOfDecision(view, kNetWorlds, net);
+                Optional<SearchRun> backwards = RunOfDecision(view, kNetWorlds, net);
+                Optional<SearchRun> threaded = RunOfDecision(view, kNetWorlds, net);
+                Optional<SearchRun> normal = RunOfDecision(view, kNetWorlds, IntrusivePtr<const ComputerNet>());
+                ASSERT_TRUE(stepped.has_value() && serial.has_value() && backwards.has_value() && threaded.has_value() && normal.has_value());
+                EXPECT_TRUE(stepped->HasRolloutNet());
+                EXPECT_FALSE(normal->HasRolloutNet());
+                StepToEnd(*stepped, "stepped with a network");
+                serial->RunWorlds(Tools::SerialWorldLoop);
+                backwards->RunWorlds(ReversedWorldLoop);
+                threaded->RunWorlds(ThreadLoop(4));
+                normal->RunWorlds(Tools::SerialWorldLoop);
+                for (const SearchRun* run : {&*serial, &*backwards, &*threaded}) {
+                    EXPECT_EQ(run->Values(), stepped->Values()) << (turn ? "turn" : "window");
+                    EXPECT_EQ(run->DroppedWorlds(), stepped->DroppedWorlds());
+                    EXPECT_EQ(run->Result(), stepped->Result());
+                }
+                EXPECT_EQ(stepped->DroppedWorlds(), normal->DroppedWorlds()) << "the same worlds are sampled";
+                differing += stepped->Values() != normal->Values() ? 1 : 0;
+            }
+        }
+        EXPECT_GT(differing, 0) << "the rollouts are the network's, not Normal's";
+    }
+
+    TEST(ComputerSearchTest, ARolloutNetIsRefusedOnAStartedRunAFinishedRunAndNoNetworkAndACopyKeepsIt) {
+        const IntrusivePtr<const ComputerNet> net = TinyNet();
+        ASSERT_NE(net, nullptr);
+        const TableView view = MakeTableView(TurnModel(), kSeat0);
+        const LevelProfile profile = SearchProfile(3, kCandidates);
+        const auto begin = [&] {
+            MahjongRng rng(kRngSeed);
+            return BeginTurnSearch(view, rng, profile);
+        };
+
+        Optional<SearchRun> fresh = begin();
+        ASSERT_TRUE(fresh.has_value());
+        EXPECT_FALSE(fresh->UseRolloutNet(IntrusivePtr<const ComputerNet>()));
+        EXPECT_FALSE(fresh->HasRolloutNet());
+
+        Optional<SearchRun> stepped = begin();
+        ASSERT_TRUE(stepped.has_value());
+        stepped->Step();
+        EXPECT_FALSE(stepped->UseRolloutNet(net));
+        EXPECT_FALSE(stepped->HasRolloutNet());
+
+        Optional<SearchRun> finished = begin();
+        ASSERT_TRUE(finished.has_value());
+        finished->RunWorlds(Tools::SerialWorldLoop);
+        ASSERT_TRUE(finished->Done());
+        EXPECT_FALSE(finished->UseRolloutNet(net));
+        EXPECT_FALSE(finished->HasRolloutNet());
+
+        Optional<SearchRun> taken = begin();
+        ASSERT_TRUE(taken.has_value());
+        ASSERT_TRUE(taken->UseRolloutNet(net));
+        SearchRun copy = *taken;
+        EXPECT_TRUE(copy.HasRolloutNet());
+        SearchRun survivor = *taken;
+        taken.reset();
+        EXPECT_TRUE(survivor.HasRolloutNet());
+        copy.RunWorlds(Tools::SerialWorldLoop);
+        survivor.RunWorlds(Tools::SerialWorldLoop);
+        EXPECT_EQ(survivor.Values(), copy.Values());
+        EXPECT_NE(copy.Values(), finished->Values());
+    }
+
+    // No level may play the rollouts by a network: the seam is the arena's, which `BeginTurnSearch` and `BeginClaimSearch` never give.
+    TEST(ComputerSearchTest, NoLevelMakesARunThatHasARolloutNet) {
+        Vector<TableView> views = FindDecisions(true);
+        for (const TableView& view : FindDecisions(false)) {
+            views.push_back(view);
+        }
+        ASSERT_FALSE(views.empty());
+        for (const ComputerLevel level : kAllLevels) {
+            for (size_t i = 0; i < views.size(); ++i) {
+                ComputerPlayer player(kRngSeed + static_cast<uint32_t>(i), level);
+                PlayerDecision decision = player.Begin(views[i]);
+                EXPECT_FALSE(decision.run.has_value() && decision.run->HasRolloutNet()) << ToStd(LevelText(level)) << " view " << i;
+            }
+        }
+        int searched = 0;
+        for (size_t i = 0; i < views.size(); ++i) {
+            ComputerPlayer player(kRngSeed + static_cast<uint32_t>(i), SearchProfile());
+            PlayerDecision decision = player.Begin(views[i]);
+            if (decision.run.has_value()) {
+                ++searched;
+                EXPECT_FALSE(decision.run->HasRolloutNet()) << "search profile, view " << i;
+            }
+        }
+        EXPECT_GT(searched, 0);
+    }
+
+    TEST(ComputerSearchTest, TheMarginOfASearchOverKeepsTheFirstActionWhenTheAdvantageIsUnderIt) {
+        constexpr int kMarginWorlds = 4;
+        int moved = 0;
+        for (const bool turn : {true, false}) {
+            for (const TableView& view : FindDecisions(turn)) {
+                const LevelProfile profile = SearchProfile(kMarginWorlds, kCandidates, 0);
+                MahjongRng rng(kRngSeed);
+                Optional<SearchRun> search = Begin(view, rng, profile);
+                ASSERT_TRUE(search.has_value());
+                const uint32_t base = BaseSeedOf(MahjongRng(kRngSeed));
+                const auto result = [&](int margin) {
+                    Optional<SearchRun> run = BeginSearchOver(view, search->Candidates(), base, kMarginWorlds, margin);
+                    EXPECT_TRUE(run.has_value());
+                    run->RunWorlds(Tools::SerialWorldLoop);
+                    return run->Result();
+                };
+                search->RunWorlds(Tools::SerialWorldLoop);
+                EXPECT_EQ(result(0), search->Result()) << "the default margin is the search's own, 0";
+                EXPECT_EQ(result(kHugeMargin), search->Candidates().front());
+                // The search with the same margin answers the same as a search over its list.
+                LevelProfile margined = profile;
+                margined.searchMargin = kSearchMaxMargin;
+                MahjongRng again(kRngSeed);
+                Optional<SearchRun> withMargin = Begin(view, again, margined);
+                ASSERT_TRUE(withMargin.has_value());
+                withMargin->RunWorlds(Tools::SerialWorldLoop);
+                EXPECT_EQ(result(kSearchMaxMargin), withMargin->Result());
+                moved += result(0) != search->Candidates().front() ? 1 : 0;
+            }
+        }
+        EXPECT_GT(moved, 0) << "a margin of 0 leaves the baseline for a better candidate somewhere, or the cases prove nothing";
     }
 
     // ----- no peeking -----

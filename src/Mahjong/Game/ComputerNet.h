@@ -87,4 +87,7 @@ namespace BECore::Mahjong {
     /// The listed action the network thinks best, the first listed of equal ones. Draws nothing.
     [[nodiscard]] HandAction ChooseByNet(const TableView& view, const ComputerNet& net);
 
+    /// The listed actions, the one the network thinks best first (`ChooseByNet`'s answer), equal ones in listed order. Draws nothing.
+    [[nodiscard]] Vector<HandAction> RankByNet(const TableView& view, const ComputerNet& net);
+
 }  // namespace BECore::Mahjong

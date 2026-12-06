@@ -293,4 +293,76 @@ namespace BECore::Mahjong {
         }
     }
 
+    TEST(ComputerNetTest, RankByNetListsTheActionsBestFirstAndItsFrontIsWhatChooseByNetTakes) {
+        const std::expected<IntrusivePtr<const ComputerNet>, String> loaded = ComputerNet::Read(GoldenNetPath("tiny.bin"));
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().c_str();
+        const ComputerNet& net = **loaded;
+        int ranked = 0;
+        const Arena::HandObserver observer = [&](const HandModel& hand, Seat actor) {
+            if (!IsSeat(actor)) {
+                return;
+            }
+            const TableView view = MakeTableView(hand, actor);
+            const Vector<HandAction> order = RankByNet(view, net);
+            ASSERT_EQ(order.size(), view.legal.size());
+            EXPECT_EQ(order.front(), ChooseByNet(view, net));
+            if (view.legal.size() < 2) {
+                return;
+            }
+            ++ranked;
+            const NetOutput output = net.Evaluate(MakeNetInput(view));
+            const auto listedAt = [&](const HandAction& action) { return eastl::find(view.legal.begin(), view.legal.end(), action) - view.legal.begin(); };
+            for (size_t i = 1; i < order.size(); ++i) {
+                const int32_t before = output[static_cast<size_t>(NetActionIndex(view, order[i - 1]))];
+                const int32_t after = output[static_cast<size_t>(NetActionIndex(view, order[i]))];
+                EXPECT_GE(before, after);
+                if (before == after) {
+                    EXPECT_LT(listedAt(order[i - 1]), listedAt(order[i])) << "equal ones keep the listed order";
+                }
+            }
+            for (const HandAction& action : view.legal) {
+                EXPECT_EQ(eastl::count(order.begin(), order.end(), action), 1) << "every listed action once";
+            }
+        };
+        for (int seed = 0; seed < kPlayedSeeds; ++seed) {
+            ASSERT_TRUE(Arena::PlayArenaHand(kFirstSeed + static_cast<uint32_t>(seed), MahjongSettings{}, FourNormalPlayers(), false, nullptr, &observer).has_value());
+        }
+        EXPECT_GT(ranked, 0);
+    }
+
+    TEST(ComputerNetTest, RankByNetKeepsTheListedOrderOfActionsTheNetworkRatesEqual) {
+        // The last layer wiped: every output is 0, so every listed action ties.
+        Vector<uint8_t> bytes = BECore::Tests::ReadFileBytes(GoldenNetPath("tiny.bin"));
+        const WeightRows last = ShapeOf(bytes).layers.back();
+        const size_t from = bytes.size() - last.biases * sizeof(int32_t) - last.rows * last.length * sizeof(int16_t);
+        std::memset(bytes.data() + from, 0, bytes.size() - from);
+        const std::expected<IntrusivePtr<const ComputerNet>, String> net = ComputerNet::Parse(bytes);
+        ASSERT_TRUE(net.has_value()) << net.error().c_str();
+        int ranked = 0;
+        const Arena::HandObserver observer = [&](const HandModel& hand, Seat actor) {
+            if (!IsSeat(actor)) {
+                return;
+            }
+            const TableView view = MakeTableView(hand, actor);
+            EXPECT_EQ(RankByNet(view, **net), view.legal);
+            EXPECT_EQ(ChooseByNet(view, **net), view.legal.front());
+            ranked += view.legal.size() > 1 ? 1 : 0;
+        };
+        for (int seed = 0; seed < kPlayedSeeds; ++seed) {
+            ASSERT_TRUE(Arena::PlayArenaHand(kFirstSeed + static_cast<uint32_t>(seed), MahjongSettings{}, FourNormalPlayers(), false, nullptr, &observer).has_value());
+        }
+        EXPECT_GT(ranked, 0);
+    }
+
+    TEST(ComputerNetTest, RankByNetOfOneLegalActionIsThatAction) {
+        const std::expected<IntrusivePtr<const ComputerNet>, String> loaded = ComputerNet::Read(GoldenNetPath("tiny.bin"));
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().c_str();
+        TableView view = ChowAndPungWindow();
+        ASSERT_GT(view.legal.size(), 1U);
+        view.legal.resize(1);
+        const Vector<HandAction> order = RankByNet(view, **loaded);
+        ASSERT_EQ(order.size(), 1U);
+        EXPECT_EQ(order.front(), view.legal.front());
+    }
+
 }  // namespace BECore::Mahjong

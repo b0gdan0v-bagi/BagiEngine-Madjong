@@ -110,17 +110,42 @@ namespace BECore::Mahjong {
             return SampledWorld{eastl::move(*sampled), DerivedSeed(base, index + kRolloutSeedOffset)};
         }
 
-        /// The points of `seat` when `action` is applied in `world` and four Normal players play the hand out with `tableSeed`; nullopt
-        /// when the model refuses a step (a defect of the sample, not a result).
-        Optional<int> Rollout(const HandModel& world, Seat seat, const HandAction& action, uint32_t tableSeed) {
+        /// The most actions a rollout by a network may take before it counts as stuck (the arena's `kArenaStepLimit`).
+        constexpr int kRolloutNetStepLimit = 2000;
+
+        /// Plays `model` to its end with `net` choosing for every seat; false when the model refuses an action, a seat has nothing to
+        /// choose from or the hand does not end.
+        bool PlayHandByNet(HandModel& model, const ComputerNet& net) {
+            for (int steps = 0; model.GetPhase() != Phase::Finished; ++steps) {
+                const Seat actor = ComputerTable::NextActor(model);
+                if (steps >= kRolloutNetStepLimit || !IsSeat(actor)) {
+                    return false;
+                }
+                const TableView view = MakeTableView(model, actor);
+                if (view.legal.empty() || !model.Apply(actor, ChooseByNet(view, net)).has_value()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// The points of `seat` when `action` is applied in `world` and the hand is played out, by four Normal players with `tableSeed`
+        /// or, with `net`, by the network on every seat; nullopt when the model refuses a step (a defect of the sample, not a result).
+        Optional<int> Rollout(const HandModel& world, Seat seat, const HandAction& action, uint32_t tableSeed, const ComputerNet* net) {
             BE_PROFILE_SCOPE("Search::Rollout");
             HandModel model = world;
             if (!model.Apply(seat, action).has_value()) {
                 return std::nullopt;
             }
-            ComputerTable table(tableSeed, kNormalProfile);
-            if (!table.PlayHand(model).has_value()) {
-                return std::nullopt;
+            if (net != nullptr) {
+                if (!PlayHandByNet(model, *net)) {
+                    return std::nullopt;
+                }
+            } else {
+                ComputerTable table(tableSeed, kNormalProfile);
+                if (!table.PlayHand(model).has_value()) {
+                    return std::nullopt;
+                }
             }
             return SettleHand(model).deltas[seat];
         }
@@ -260,7 +285,7 @@ namespace BECore::Mahjong {
             _tableSeed = sampled->tableSeed;
             _row.clear();
         }
-        const Optional<int> value = Rollout(*_sampled, _view.seat, _candidates[static_cast<size_t>(_candidateIndex)], _tableSeed);
+        const Optional<int> value = Rollout(*_sampled, _view.seat, _candidates[static_cast<size_t>(_candidateIndex)], _tableSeed, _rolloutNet.Get());
         if (!value.has_value()) {
             // A defect of the sample: the world is dropped with its partial row, as a whole.
             NextWorld();
@@ -295,6 +320,18 @@ namespace BECore::Mahjong {
         return _source != nullptr;
     }
 
+    bool SearchRun::UseRolloutNet(IntrusivePtr<const ComputerNet> net) {
+        if (net == nullptr || !Untouched() || Done()) {
+            return false;
+        }
+        _rolloutNet = eastl::move(net);
+        return true;
+    }
+
+    bool SearchRun::HasRolloutNet() const noexcept {
+        return _rolloutNet != nullptr;
+    }
+
     const WorldSource* SearchRun::Source() const noexcept {
         return _source != nullptr ? &_source->source : nullptr;
     }
@@ -311,7 +348,7 @@ namespace BECore::Mahjong {
         }
         world.values.reserve(_candidates.size());
         for (const HandAction& candidate : _candidates) {
-            const Optional<int> value = Rollout(sampled->model, _view.seat, candidate, sampled->tableSeed);
+            const Optional<int> value = Rollout(sampled->model, _view.seat, candidate, sampled->tableSeed, _rolloutNet.Get());
             if (!value.has_value()) {
                 // A defect of the sample: the world is dropped with its partial row, as `Step()` drops it.
                 world.values.clear();
@@ -408,13 +445,13 @@ namespace BECore::Mahjong {
         return SearchRun(view, eastl::move(candidates), rng.Below(kSearchBaseSeedRange), profile);
     }
 
-    Optional<SearchRun> BeginSearchOver(const TableView& view, Vector<HandAction> actions, uint32_t baseSeed, int worlds) {
+    Optional<SearchRun> BeginSearchOver(const TableView& view, Vector<HandAction> actions, uint32_t baseSeed, int worlds, int margin) {
         if (view.legal.empty() || actions.empty() || worlds < 1) {
             return std::nullopt;
         }
         LevelProfile profile = kNormalProfile;
         profile.searchWorlds = worlds;
-        profile.searchMargin = 0;
+        profile.searchMargin = margin;
         return SearchRun(view, eastl::move(actions), baseSeed, profile);
     }
 
