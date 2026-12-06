@@ -202,7 +202,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
         EXPECT_TRUE(ItemShown(kOnline, "OnlineTitleHost"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineTitleMenu"));
-        for (const char* name : {"OnlineNameRow", "OnlineHandsRow", "OnlineLevelRow", "OnlineHintsRow", "OnlineTurnRow", "OnlineButtons", "OnlineCreate"}) {
+        for (const char* name : {"OnlineNameRow", "OnlineHandsRow", "OnlineLevelRow", "OnlineLevelRatingLine", "OnlineHintsRow", "OnlineTurnRow", "OnlineButtons", "OnlineCreate"}) {
             EXPECT_TRUE(ItemShown(kOnline, name)) << name;
         }
         for (const char* name : {"OnlineCodeRow", "OnlineEnter", "OnlineStart", "OnlineLeave", "OnlineSeatRow0"}) {
@@ -223,6 +223,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(ItemShown(kOnline, "OnlineHandsRow"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineHintsRow"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineTurnRow"));
+        EXPECT_FALSE(ItemShown(kOnline, "OnlineLevelRatingLine"));
         EXPECT_EQ(Var("onlineCode"), "");
         EXPECT_EQ(Var("onlineName"), "Player");
 
@@ -242,6 +243,8 @@ namespace BECore::Mahjong::Tests {
         Act("MahjongOnlineLevel", "11");
         EXPECT_EQ(Var("onlineHands"), "8");
         EXPECT_EQ(Var("onlineLevel"), "7");
+        EXPECT_EQ(Var("onlineLevelRating"), "Level 7 plays like a rating of 1900") << "the caption follows the level";
+        EXPECT_TRUE(ItemShown(kOnline, "OnlineLevelRatingLine"));
         EXPECT_TRUE(Require(Element(kOnline, "OnlineHands8")).selected);
 
         EXPECT_EQ(Var("onlineHints"), "off") << "hints are not allowed unless the host says so";

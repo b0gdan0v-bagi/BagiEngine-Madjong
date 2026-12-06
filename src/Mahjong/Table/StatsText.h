@@ -104,6 +104,8 @@ namespace BECore::Mahjong {
         Vector<StatsRow> rows;
         /// The sentence of a page that has nothing to count, then without rows
         String note;
+        /// How the rating counts, under the rows of a rating that has numbers
+        String scale;
         /// The best hand, at most `kMaxWinningTiles`
         Vector<Tile> tiles;
         String pager;

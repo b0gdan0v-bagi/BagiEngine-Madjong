@@ -166,6 +166,11 @@ namespace BECore::Mahjong::Tests {
                 ruleLines.push_back(RulePresetLine(strings, words.preset));
             }
             vars.Set("onlineRulesLine"_intern, StringView(LongestText(ruleLines)));
+            Vector<String> levelCaptions;
+            for (int level = kMinLevel; level <= kMaxLevel; ++level) {
+                levelCaptions.push_back(OnlineLevelRatingText(strings, level));
+            }
+            vars.Set("onlineLevelRating"_intern, StringView(LongestText(levelCaptions)));
             vars.Set("onlineRules"_intern, preset);
             Vector<String> people;
             for (const bool mine : {false, true}) {

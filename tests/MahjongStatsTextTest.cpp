@@ -440,6 +440,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(page.title, Tr(ShippedWords(), "stats.title.rating"));
         EXPECT_EQ(ValuesOf(page), (Vector<String>{"1523", "12", "+7"}));
         EXPECT_TRUE(page.note.empty());
+        EXPECT_EQ(page.scale, "1500 at the start; 2000 plays like level 8; one level is 100");
         EXPECT_EQ(page.filter, Tr(ShippedWords(), "stats.filter.all"));
         EXPECT_FALSE(page.canFilter);
         EXPECT_FALSE(page.canReset);
@@ -481,6 +482,13 @@ namespace BECore::Mahjong::Tests {
             }
             const StatsPage rated = FormatStatsPage(strings, stats, screen, StatsRating{OnlineRatingState::Rated, 1523, 12, 7});
             ASSERT_EQ(rated.rows.size(), 3u);
+            ExpectWords(rated.scale);
+            EXPECT_EQ(rated.scale.find('{'), String::npos) << rated.scale.c_str();
+            for (const OnlineRatingState state : EnumUtils<OnlineRatingState>::Values()) {
+                if (state != OnlineRatingState::Rated) {
+                    EXPECT_TRUE(FormatStatsPage(strings, stats, screen, StatsRating{state, 1523, 12, 7}).scale.empty()) << "the scale goes with numbers";
+                }
+            }
             for (const StatsRow& row : rated.rows) {
                 ExpectWords(row.caption);
             }

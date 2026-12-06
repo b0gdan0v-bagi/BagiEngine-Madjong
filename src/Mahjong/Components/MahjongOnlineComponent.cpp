@@ -35,6 +35,7 @@ namespace BECore::Mahjong {
             static constexpr auto onlineCopy = "onlineCopy"_intern;
             static constexpr auto onlineHands = "onlineHands"_intern;
             static constexpr auto onlineLevel = "onlineLevel"_intern;
+            static constexpr auto onlineLevelRating = "onlineLevelRating"_intern;
             static constexpr auto onlineOpen = "onlineOpen"_intern;
             static constexpr auto onlineHints = "onlineHints"_intern;
             static constexpr auto onlineTurn = "onlineTurn"_intern;
@@ -142,16 +143,21 @@ namespace BECore::Mahjong {
             Rules,
             RulesLine,
             TurnRow,
+            LevelRatingLine,
             ItemCount
         };
 
         constexpr const char* kItemNames[] = {
-            "OnlineTitleMenu",  "OnlineTitleHost",  "OnlineTitleJoin", "OnlineTitleLobby", "OnlineNotice",     "OnlineStatus",         "OnlineWaiting",  "OnlineHostLine", "OnlineMenuHost",
-            "OnlineMenuJoin",   "OnlineMenuReturn", "OnlineNameRow",   "OnlineCodeRow",    "OnlineHandsRow",   "OnlineLevelRow",       "OnlineHintsRow", "OnlineSeatRow0", "OnlineSeatRow1",
-            "OnlineSeatRow2",   "OnlineSeatRow3",   "OnlineSit0",      "OnlineSit1",       "OnlineSit2",       "OnlineSit3",           "OnlineGap",      "OnlineButtons",  "OnlineCreate",
-            "OnlineEnter",      "OnlineStart",      "OnlineLeave",     "EntryCaptionName", "EntryCaptionCode", "EntryCaptionNickname", "OnlineCopy",     "EntryPaste",     "EntryNote",
-            "OnlineTitleRooms", "OnlineMenuRooms",  "OnlineOpenRow",   "OnlineRoomRow0",   "OnlineRoomRow1",   "OnlineRoomRow2",       "OnlineRefresh",  "OnlineMore",     "OnlineRoomsHost",
-            "OnlineRoomsBack",  "OnlineRules",      "OnlineRulesLine", "OnlineTurnRow",
+            "OnlineTitleMenu",  "OnlineTitleHost",  "OnlineTitleJoin",      "OnlineTitleLobby", "OnlineNotice",
+            "OnlineStatus",     "OnlineWaiting",    "OnlineHostLine",       "OnlineMenuHost",   "OnlineMenuJoin",
+            "OnlineMenuReturn", "OnlineNameRow",    "OnlineCodeRow",        "OnlineHandsRow",   "OnlineLevelRow",
+            "OnlineHintsRow",   "OnlineSeatRow0",   "OnlineSeatRow1",       "OnlineSeatRow2",   "OnlineSeatRow3",
+            "OnlineSit0",       "OnlineSit1",       "OnlineSit2",           "OnlineSit3",       "OnlineGap",
+            "OnlineButtons",    "OnlineCreate",     "OnlineEnter",          "OnlineStart",      "OnlineLeave",
+            "EntryCaptionName", "EntryCaptionCode", "EntryCaptionNickname", "OnlineCopy",       "EntryPaste",
+            "EntryNote",        "OnlineTitleRooms", "OnlineMenuRooms",      "OnlineOpenRow",    "OnlineRoomRow0",
+            "OnlineRoomRow1",   "OnlineRoomRow2",   "OnlineRefresh",        "OnlineMore",       "OnlineRoomsHost",
+            "OnlineRoomsBack",  "OnlineRules",      "OnlineRulesLine",      "OnlineTurnRow",    "OnlineLevelRatingLine",
         };
         static_assert(sizeof(kItemNames) / sizeof(kItemNames[0]) == ItemCount, "one name per item");
 
@@ -690,6 +696,7 @@ namespace BECore::Mahjong {
         vars.Set(Ids::onlineCopy, StringView(Tr(strings, CopyKeyOf(_screens.CopyState()))));
         vars.Set(Ids::onlineHands, _screens.Options().hands);
         vars.Set(Ids::onlineLevel, _screens.Options().level);
+        vars.Set(Ids::onlineLevelRating, StringView(OnlineLevelRatingText(strings, _screens.Options().level)));
         vars.Set(Ids::onlineOpen, _screens.Options().isPublic ? kOpenValue : kCodeValue);
         vars.Set(Ids::onlineHints, _screens.Options().hintsAllowed ? kHintsAllowedValue : kHintsOffValue);
         vars.Set(Ids::onlineTurn, _screens.Options().turnLimitSeconds);
@@ -732,6 +739,7 @@ namespace BECore::Mahjong {
         SetItem(CodeRow, join);
         SetItem(HandsRow, host);
         SetItem(LevelRow, host);
+        SetItem(LevelRatingLine, host);
         SetItem(HintsRow, host);
         SetItem(OpenRow, host);
         SetItem(TurnRow, host);

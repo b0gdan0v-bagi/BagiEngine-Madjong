@@ -4,9 +4,10 @@
   window), hidden here, layer 32 (Setup is 30, Options 31, the pad of OnlineEntry 33). One plate holds all five pages, and a page is the set of elements shown by
   name (UICanvasComponent::SetElementVisible); a hidden element takes no room, so the rows of a page share the plate. As shipped the Menu page is on:
     Menu   OnlineTitleMenu, OnlineMenuHost, OnlineMenuJoin, OnlineMenuRooms, OnlineMenuReturn (only while a session is kept)
-    Host   OnlineTitleHost, OnlineNameRow, OnlineHandsRow, OnlineLevelRow, OnlineHintsRow, OnlineTurnRow, OnlineOpenRow, OnlineGap, OnlineButtons with OnlineRules and OnlineCreate, and
-           OnlineRulesLine under the title ({onlineRulesLine}: what the picked rules differ in) while no notice and no status is up, on a canvas higher than 601 units only:
-           on a lower one (a phone on its side) the rows of the Host page keep their touch size only without it
+    Host   OnlineTitleHost, OnlineNameRow, OnlineHandsRow, OnlineLevelRow, OnlineLevelRatingLine, OnlineHintsRow, OnlineTurnRow, OnlineOpenRow, OnlineGap, OnlineButtons with OnlineRules and OnlineCreate, and
+           OnlineRulesLine under the title ({onlineRulesLine}: what the picked rules differ in) while no notice and no status is up, and OnlineLevelRatingLine under the level
+           row ({onlineLevelRating}: what a computer of that level is rated), on a canvas higher than 601 units only: on a lower one (a phone on its side) the rows of the Host page keep
+           their touch size only without them
     Join   OnlineTitleJoin, OnlineNameRow, OnlineCodeRow, OnlineGap, OnlineButtons with OnlineEnter
     Lobby  OnlineTitleLobby, OnlineSeatRow0..3 (OnlineSit0..3 beside the seats that can be taken), OnlineGap, OnlineButtons with OnlineStart (the host), OnlineCopy and OnlineLeave
     Rooms  OnlineTitleRooms, OnlineNameRow, OnlineRoomRow0..2 (one button each: the host's name and the facts of the listing, {onlineListRow0..2}; a tap joins), OnlineGap, OnlineButtons with
@@ -22,8 +23,9 @@
   variants, so the open list always fits the canvas); all four sit in rows of Setup's shape (caption 112 wide, group 87.5 % of a row of 64; on a canvas of at most 601 units high the control takes the whole row, which is low there, and so do the Sit here buttons).
   The rules are a UIDropdown beside OnlineCreate (OnlineRules, action MahjongOnlineRules, variable onlineRules; the options OnlineRules0 .. 5 are the preset names in the order of Table/RulePresetWords.h, their heights by
   the height variants): a row of its own would leave no touch size in the smallest window, where the Host page is full.
-  The roomy shape (1280 x 720 units) is the plate of at most 688 high (32 padding + 56 title band + 96 line + 6 x 64 rows of the Host page + 64 OnlineButtons + 9 x 4 spacing + 8
-  OnlineGap, which with the 4 + 4 round it sets the buttons 16 apart from the rows; the Host page's rules line takes 48 of the line's 96; the lobby needs 540 and leaves the rest empty); the rows share it by flex weights that come out at their maximum heights (title 56,
+  The roomy shape (1280 x 720 units) is the plate of at most 732 high (32 padding + 56 title band + 96 line + 6 x 64 rows of the Host page + 24 OnlineLevelRatingLine + 64 OnlineButtons + 10 x 4 spacing + 8
+  OnlineGap, which with the 4 + 4 round it sets the buttons 16 apart from the rows; the Host page's rules line takes 48 of the line's 96, so the sum of the maxima is 704; the lobby needs 540 and leaves the rest empty;
+  the 732 is for a small window held at the floor scale, whose canvas is taller than 720 units and whose rows keep their touch size only with the caption's room); the rows share it by flex weights that come out at their maximum heights (title 56,
   line 96, rows and buttons 64; the three Menu buttons 80) and stop growing there. A page with fewer rows leaves the lower part of the plate empty: a stack has no
   height of its content. The line is as high as 96 because the longest error is two lines of text in the smallest window; the two lobby lines weigh more, as the longest of them with the rules and the turn time is three. The variant for a canvas of at most 480
   units wide takes the whole safe width, narrows the captions (52) and the Sit here buttons (96) and drops the title's spacer; the variant of at most 360 hides the
@@ -42,7 +44,7 @@
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">
       <elements>
         <element type="UIElement" name="OnlineDim" anchor="Stretch" ignoreSafeArea="true" color="@scrim" blocksInput="true" />
-        <element type="UIStack" name="OnlinePlate" anchor="Center" width="94%" maxWidth="640" height="100%" maxHeight="688" direction="Vertical" spacing="4" padding="16" crossAlign="Stretch" color="@surface" blocksInput="true" cornerRadius="16" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+        <element type="UIStack" name="OnlinePlate" anchor="Center" width="94%" maxWidth="640" height="100%" maxHeight="732" direction="Vertical" spacing="4" padding="16" crossAlign="Stretch" color="@surface" blocksInput="true" cornerRadius="16" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
           <children>
             <element type="UIStack" name="OnlineTitleRow" flex="1" maxHeight="56" direction="Horizontal" spacing="0" crossAlign="Stretch" color="@header" cornerRadius="12" gradientDirection="Vertical" gradientColor="@headerDeep" highlight="@highlight">
               <children>
@@ -249,6 +251,11 @@
                   </children>
                 </element>
               </children>
+            </element>
+            <element type="UIElement" name="OnlineLevelRatingLine" flex="0.4" maxHeight="24" fontSize="18" visible="false">
+              <components>
+                <component type="UITextComponent" text="{onlineLevelRating}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              </components>
             </element>
             <element type="UIStack" name="OnlineHintsRow" flex="1" maxHeight="64" direction="Horizontal" spacing="8" padding="4,0,4,0" crossAlign="Center" color="@surfaceRaised" visible="false" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep">
               <children>
@@ -569,6 +576,11 @@
             <set element="OnlineSeatCaption1" visible="false" />
             <set element="OnlineSeatCaption2" visible="false" />
             <set element="OnlineSeatCaption3" visible="false" />
+          </overrides>
+        </variant>
+        <variant when="maxHeight:703">
+          <overrides>
+            <set element="OnlineLevelRatingLine" visible="false" />
           </overrides>
         </variant>
         <variant when="maxHeight:601">
