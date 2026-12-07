@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of the kind `sieve` of the mahjong arena (tools/arena_project/sieve.py) and of its task `weights-sieve`.
+"""Tests of the kind `sieve` of the mahjong arena (tools/arena_project/sieve.py), on a task of their own.
 
     python3 tests/arena_sieve_test.py
 
@@ -7,9 +7,9 @@ Whole runs of the engine's runner in a temporary checkout, the arena answering i
 one (`value_of`). The engine, the temporary BAGI_ARENA_HOME and the checkout are those of arena_adapter_test.py. No build, no seed
 register of this PC. Registered as the ctest entry MahjongArenaSieve.
 
-tests/golden/arena_lab/ holds, for each of `SCENARIOS`, the calls and the report's stages, tables and verdict of the script the kind
-replaced (tools/mahjong_sieve.py at commit f16f33bf, never in main), run over the same `value_of`: the kind has to ask and say the
-same. Nothing here writes it; only a deliberate change of the method replaces it.
+tests/golden/arena_lab/ holds that task (sieve_task.json) and, for each of `SCENARIOS`, the calls and the report's stages, tables
+and verdict of the script the kind replaced (tools/mahjong_sieve.py at commit f16f33bf, never in main), run over the same `value_of`:
+the kind has to ask and say the same. Nothing here writes them; only a deliberate change of the method replaces them.
 """
 
 import hashlib
@@ -29,6 +29,7 @@ import arena_api
 import arena_host
 import arena_project
 import arena_run
+import arena_seeds
 import arena_tasks
 
 REPOSITORY = adapter_test.REPOSITORY
@@ -43,10 +44,6 @@ GOLDEN_DIR = REPOSITORY / "tests" / "golden" / "arena_lab"
 PORTION_CELLS = 400000  # the cells of a call of the script the golden was made with
 SCENARIOS = {"better-set": {}, "no-gain": {"worse": True}, "below-random": {"random_points": -1.0}}
 BEST_ACCEPTANCE = 65  # of the best set of `value_of`, plus 1: about twice the level's
-JUDGED_FIRST = 330000000  # of the shipped task
-# The judged ranges the golden was made on. The real run of 2026-12-06 spent them (seed_ranges.json) and the shipped task moved on, so the
-# runs of this file put them back on the task and take them out of the temporary checkout's list.
-GOLDEN_JUDGED_FIRST = {"decision": 300000000, "confirmation": 310000000, "judged random": 320000000}
 WINDOWS_COMMAND_LINE = 32767
 
 
@@ -128,8 +125,8 @@ class FakeArena:
         return arena_host.Finished(0, json.dumps(document).encode("utf-8"), b"")
 
 
-def shipped_task() -> dict:
-    return json.loads((REPOSITORY / adapter_test.PROJECT / "tasks" / f"{TASK}.json").read_text(encoding="utf-8"))
+def sieve_task() -> dict:
+    return json.loads((GOLDEN_DIR / "sieve_task.json").read_text(encoding="utf-8"))
 
 
 def stage(task: dict, name: str) -> dict:
@@ -137,21 +134,19 @@ def stage(task: dict, name: str) -> dict:
 
 
 class RunTestCase(adapter_test.ArenaTestCase):
-    """The shipped task, in calls of the golden's size and on its judged ranges, in a temporary checkout."""
+    """The task, in calls of the golden's size, in a temporary checkout."""
 
     def setUp(self):
         super().setUp()
         self.root = self.checkout()
-        task = shipped_task()
-        judged = [{**held, "first": GOLDEN_JUDGED_FIRST[held["name"]]} for held in task["judged"]]
-        self.task = {**task, "judged": judged, "portionCells": PORTION_CELLS}
-        listed = self.root / adapter_test.PROJECT / "seed_ranges.json"
-        ranges = json.loads(listed.read_text(encoding="utf-8"))
-        ranges["ranges"] = [held for held in ranges["ranges"] if held["first"] not in GOLDEN_JUDGED_FIRST.values()]
-        listed.write_text(json.dumps(ranges), encoding="utf-8")
+        self.task = {**sieve_task(), "portionCells": PORTION_CELLS}
+        # The game's list holds the golden's judged ranges as spent, so the runner would refuse every run here.
+        unplayed = mock.patch.object(arena_seeds.Register, "played_by_game", return_value=[])
+        unplayed.start()
+        self.addCleanup(unplayed.stop)
 
     def write_task(self, task: dict) -> arena_tasks.Catalog:
-        """Over the checkout's own copy: beside it, a second task would declare the same judged seeds."""
+        """Under one name: two tasks of the checkout must not declare the same judged seeds."""
         (self.root / adapter_test.PROJECT / "tasks" / f"{TASK}.json").write_text(json.dumps(task), encoding="utf-8")
         return arena_tasks.open_catalog(arena_project.load_project(self.root))
 
@@ -183,7 +178,8 @@ class SieveRunTest(RunTestCase):
         spec = re.search(r"The winner as an arena player: `(.*)`", report).group(1)
         self.assertLess(abs(math.log((weights_of(spec)[1] + 1) / BEST_ACCEPTANCE)), 0.3)
         self.assertIn("**The winner is better than level 8.**", report)
-        self.assertEqual({players for players, _, first, _ in calls if first >= min(GOLDEN_JUDGED_FIRST.values())}, {(sieve.BASE_PLAYER, spec)})
+        judged_from = min(held["first"] for held in self.task["judged"])
+        self.assertEqual({players for players, _, first, _ in calls if first >= judged_from}, {(sieve.BASE_PLAYER, spec)})
 
     def test_no_gain_leaves_level_8(self):
         _, report = self.run_scenario("no-gain")
@@ -263,7 +259,7 @@ class CheckTest(RunTestCase):
                  ("base: must be one of", lambda task: task.update(base="7")),
                  ("notBelow: must be true", put("A1", notBelow=False))]
         for words, change in cases:
-            task = shipped_task()
+            task = sieve_task()
             change(task)
             with self.subTest(words), self.assertRaises(arena_tasks.InvalidTask) as refused:
                 arena_tasks.load_task(self.write_task(task), TASK)
@@ -271,8 +267,8 @@ class CheckTest(RunTestCase):
 
 
 class PlanTest(adapter_test.ArenaTestCase):
-    def test_every_portion_of_the_shipped_plan_fits_the_arena_and_a_windows_command_line(self):
-        adapter, task = self.adapter(), shipped_task()
+    def test_every_portion_of_the_plan_fits_the_arena_and_a_windows_command_line(self):
+        adapter, task = self.adapter(), sieve_task()
         for held in adapter.kinds()[task["kind"]].ranges(task):
             for players in range(2, sieve.SETS_A_CALL + 2):
                 for cells in (adapter.portion_cells, PORTION_CELLS, 10 * sieve.MAX_CELLS):
@@ -291,13 +287,12 @@ class PlanTest(adapter_test.ArenaTestCase):
         at_the_limit = sieve.portions(0, 2 * (sieve.MAX_CELLS // 2 - 1) + 1, 2, 10 * sieve.MAX_CELLS)
         self.assertLessEqual(2 * at_the_limit[-1][1], sieve.MAX_CELLS)
 
-    def test_the_stages_of_the_shipped_task_share_no_seed_and_only_the_judged_ranges_are_judged(self):
-        task = shipped_task()
+    def test_the_stages_of_a_task_share_no_seed_and_only_the_judged_ranges_are_judged(self):
+        task = sieve_task()
         ranges = sorted(self.adapter().kinds()[task["kind"]].ranges(task), key=lambda held: held.first)
         for held, following in zip(ranges, ranges[1:]):
             self.assertLessEqual(held.first + held.seeds, following.first, following.name)
         self.assertEqual([held.name for held in ranges if held.judged], [held["name"] for held in task["judged"]])
-        self.assertEqual(min(held.first for held in ranges if held.judged), JUDGED_FIRST)
 
     def test_a_run_copies_the_files_the_other_seats_of_a_sieve_name(self):
         task = {"rules": "classic", "stages": [{"others": "normal@profiles/calm.xml"}, {}], "judged": [{"others": "net:nets/one.net"}]}
