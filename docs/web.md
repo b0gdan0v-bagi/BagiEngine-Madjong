@@ -75,6 +75,7 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 - `editor` builds `mahjong-editor` and puts it on `engine.bagiz.dev/mahjong` once the tests are green. It has no gate: the start is the yes.
 - `desktop` packs the game for macOS and Windows, `windows-tests` runs every test on the Windows PC.
 - `arena` starts a long run of the bot arena on the Windows PC; a run from the page is a real one (`docs/arena-lab.md`, "From build.bagiz.dev").
+- `artgen` orders art or sounds from the machine labelled `comfyui` and gates on the person's picks; the block is printed by `artgen.py pipeline --game-root . --title Mahjong` (`artgen/CLAUDE.md`).
 - On a `todo/` branch only the builds run. A red test run publishes nothing; a commit that was tested before is not tested again.
 - **The machine needs** the SDK in the main checkout at the commit the engine records, else every build installs about 2 GB; `python3.14`; for `mahjong-web` access to Railway ("Deploy to Railway").
 - The room server (`bagi-mahjong-rooms`) is in no pipeline: it is deployed by hand ("The room server on Railway"). When the rules or the protocol changed, it goes up together with the page.

@@ -147,3 +147,37 @@ steps = [
     "cmake --build --preset windows-clang-release --target BagiMahjongArena",
 ]
 long-run = { tool = "${python} engine/tools/arena/arena.py --root .", task = "${params.task}" }
+
+# Art and sounds from the GPU machine (engine/tools/artgen/ci/CLAUDE.md). The block is what `artgen.py pipeline --game-root . --title Mahjong`
+# prints from artgen/presets/; tests/artgen_pipeline_test.py fails when a preset is added or removed until it is printed again.
+[pipelines.artgen]
+title = "Mahjong: generate art or sounds on the GPU, pick the good ones"
+priority = "low"
+pictures-days = 30
+
+[pipelines.artgen.params.preset]
+title = "Preset (the game's ComfyUI presets)"
+default = "mahjong_chime"
+options = ["mahjong_chime", "mahjong_knock", "mahjong_tile"]
+
+[pipelines.artgen.params.subject]
+title = "Subject (free text: what to draw or to sound)"
+default = ""
+
+[pipelines.artgen.params.count]
+title = "How many (1 to 16)"
+default = "4"
+options = ["1", "2", "4", "8", "16"]
+
+[pipelines.artgen.jobs.generate]
+title = "Generate on ComfyUI"
+runs-on = ["comfyui"]
+timeout-minutes = 120
+env = { ARTGEN_SUBJECT = "${params.subject}" }
+steps = ["${python} engine/tools/artgen/ci_generate.py --game-root . --preset ${params.preset} --count ${params.count}"]
+artifacts = { art = { path = "artgen/out/ci", kind = "images" } }
+
+[pipelines.artgen.jobs.pick]
+title = "Pick the good ones"
+needs = ["generate"]
+gate = "Mark the good ones. Approve ends the picking."
