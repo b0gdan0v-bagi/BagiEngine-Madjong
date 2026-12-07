@@ -540,7 +540,7 @@ slowest, 76762.79 us, is a first-call outlier; level 7's own record says 3.2 ms)
 ## The sieve (`mahjong-bot-weights-deep-run`): one long run over level 8
 
 The tuning runs above chose between weight sets on intervals wider than the differences. The task `weights-sieve` of the arena runner
-(`tools/arena_project/tasks/weights-sieve.json`, of the kind `sieve` in `tools/arena_project/sieve.py`; how to run it: `docs/arena-lab.md`)
+(of the kind `sieve` in `tools/arena_project/sieve.py`; removed after its run, how to write one again: `docs/arena-lab.md`, "`sieve`")
 spends the hands where they decide. "Level 8" here is level 8 as it plays by its knobs, `8:classicNet=0` (what the kind `sieve`
 hands the arena): under the classic rules level 8 of the game is now the trained network (`docs/bot-net.md`).
 Everything down to "The run" was written before the run.
@@ -586,5 +586,6 @@ level 8, three at 0), which the random stage was there to catch. The gain is hal
 network is 3.7..4.4 above `8:classicNet=0`: **the game's levels are not changed** (the owner, 2026-12-07). The set was ranked under the classic
 rules only; where level 8 plays by its knobs (the other presets) it is untried.
 
-The judged ranges of the task are now `330 000 000 ..`, `340 000 000 ..` and `350 000 000 ..` (the same sizes): those of this run are spent
-(`seed_ranges.json`), and a next run is another task with fresh judged seeds. `tests/arena_sieve_test.py` still plays its golden on the old ones.
+The judged ranges set aside for a next run are `330 000 000 ..`, `340 000 000 ..` and `350 000 000 ..` (the same sizes, never played): those
+of this run are spent (`seed_ranges.json`), and a next run is another task with fresh judged seeds. `tests/arena_sieve_test.py` plays its golden
+on its own copy of the task, on the old ones.

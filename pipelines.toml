@@ -134,8 +134,8 @@ cpu = 50
 
 [pipelines.arena.params.task]
 title = "Task (a run from this page is a real run: judged seeds are claimed for good)"
-default = "level-8-vs-7"
-options = ["level-8-vs-7", "weights-sieve"]
+default = "levels-scale"
+options = ["levels-scale", "net-vs-netsearch"]
 
 [pipelines.arena.jobs.play]
 runs-on = ["windows"]

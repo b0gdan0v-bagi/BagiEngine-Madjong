@@ -175,6 +175,13 @@ class CheckoutTest(ArenaTestCase):
             with self.subTest(name):
                 self.assertEqual([problem for problem in checked.problems if not problem.startswith(NOT_BUILT)], [])
 
+    def test_every_file_a_shipped_task_names_is_in_the_repository(self):
+        adapter = self.adapter()
+        for held in sorted((REPOSITORY / PROJECT / "tasks").glob("*.json")):
+            for named in adapter.files(json.loads(held.read_text(encoding="utf-8"))):
+                with self.subTest(task=held.stem, file=named.as_posix()):
+                    self.assertTrue((REPOSITORY / named).is_file())
+
     def test_the_seed_list_reads_and_keeps_the_networks_judged_ranges(self):
         played = arena_tasks.register_of(arena_project.load_project(REPOSITORY)).played_by_game()
         kept = [(held.first, held.seeds) for held in played if held.judged and NET_ENTRY in held.what]
