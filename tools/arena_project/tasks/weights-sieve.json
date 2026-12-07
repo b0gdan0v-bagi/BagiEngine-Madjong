@@ -17,9 +17,9 @@
     {"name": "D", "sets": {"from": ["random"]}, "first": 112000000, "seeds": 2400000, "keep": 1}
   ],
   "judged": [
-    {"name": "decision", "first": 300000000, "seeds": 1000000, "others": "normal"},
-    {"name": "confirmation", "first": 310000000, "seeds": 1000000, "others": "normal"},
-    {"name": "judged random", "first": 320000000, "seeds": 300000, "others": "random"}
+    {"name": "decision", "first": 330000000, "seeds": 1000000, "others": "normal"},
+    {"name": "confirmation", "first": 340000000, "seeds": 1000000, "others": "normal"},
+    {"name": "judged random", "first": 350000000, "seeds": 300000, "others": "random"}
   ],
   "verdict": {"metric": "points", "above": ["decision", "confirmation"], "notBelow": ["judged random"]}
 }

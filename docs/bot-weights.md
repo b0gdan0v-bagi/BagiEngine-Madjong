@@ -543,7 +543,7 @@ The tuning runs above chose between weight sets on intervals wider than the diff
 (`tools/arena_project/tasks/weights-sieve.json`, of the kind `sieve` in `tools/arena_project/sieve.py`; how to run it: `docs/arena-lab.md`)
 spends the hands where they decide. "Level 8" here is level 8 as it plays by its knobs, `8:classicNet=0` (what the kind `sieve`
 hands the arena): under the classic rules level 8 of the game is now the trained network (`docs/bot-net.md`).
-**Everything here was written before the run; its numbers are not in yet.**
+Everything down to "The run" was written before the run.
 
 | Stage | Sets | Seeds a set | Kept | Three opponents |
 |-------|------|-------------|------|-----------------|
@@ -561,3 +561,30 @@ below level 8 against random seats; otherwise level 8 stays. A smoke run of one 
 task's seeds.
 
 The weights are level 8's times 4, which plays the very same hands (the run checks it) and lets a small weight move in finer steps.
+
+### The run (2026-12-06)
+
+Played once, after the entry had been cancelled (the network had become level 8 of the classic rules), from build.bagiz.dev on the owner's
+Windows PC: the commit `e9dc22b6`, 12 threads, 9.9 hours, about 815 plays a second. The whole report is the run's `report.md`
+(`weights-sieve-20261206-093711`).
+
+**The verdict: the winner is better than level 8 by the rule.** Paired points a hand against `8:classicNet=0`, 95 % intervals:
+
+| Range | Seeds | Opponents | Points a hand | Wins % |
+|-------|-------|-----------|---------------|--------|
+| decision, `300 000 000 ..` | 1 000 000 | Normal | +0.48 +- 0.05 | +0.23 +- 0.02 |
+| confirmation, `310 000 000 ..` | 1 000 000 | Normal | +0.45 +- 0.05 | +0.22 +- 0.02 |
+| judged random, `320 000 000 ..` | 300 000 | random | +0.28 +- 0.09 | +0.34 +- 0.03 |
+
+The winner as an arena player: `8:classicNet=0,weighted=1,wShanten=20735,wAcceptance=32,wKeep=18,wSafe=8,wClaimRank=3120,wClaimValue=21882,wClaimMargin=9907,wClaimWall=0,wValueDiscard=6,wValueClaim=9`.
+Divided by 4, against level 8's own: Shanten 5184 (7698), Keep 4.5 (1), Safe 2 (1), ClaimRank 780 (0), ClaimValue 5471 (6229), ClaimMargin
+2477 (1358), ValueDiscard 1.5 (4), ValueClaim 2.25 (2); Acceptance 8 and ClaimWall 0 as they were.
+
+What it says. Stage D ranked the last six within +0.39..+0.45 +- 0.03, so the winner stands on a plateau of good sets rather than alone; its
+judged numbers equal its number in D, so the ranking did not flatter it. Against random seats the six were split (three significantly above
+level 8, three at 0), which the random stage was there to catch. The gain is half a point a hand where a step between levels is 8 and the
+network is 3.7..4.4 above `8:classicNet=0`: **the game's levels are not changed** (the owner, 2026-12-07). The set was ranked under the classic
+rules only; where level 8 plays by its knobs (the other presets) it is untried.
+
+The judged ranges of the task are now `330 000 000 ..`, `340 000 000 ..` and `350 000 000 ..` (the same sizes): those of this run are spent
+(`seed_ranges.json`), and a next run is another task with fresh judged seeds. `tests/arena_sieve_test.py` still plays its golden on the old ones.

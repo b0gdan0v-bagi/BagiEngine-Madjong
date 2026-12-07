@@ -43,7 +43,10 @@ GOLDEN_DIR = REPOSITORY / "tests" / "golden" / "arena_lab"
 PORTION_CELLS = 400000  # the cells of a call of the script the golden was made with
 SCENARIOS = {"better-set": {}, "no-gain": {"worse": True}, "below-random": {"random_points": -1.0}}
 BEST_ACCEPTANCE = 65  # of the best set of `value_of`, plus 1: about twice the level's
-JUDGED_FIRST = 300000000
+JUDGED_FIRST = 330000000  # of the shipped task
+# The judged ranges the golden was made on. The real run of 2026-12-06 spent them (seed_ranges.json) and the shipped task moved on, so the
+# runs of this file put them back on the task and take them out of the temporary checkout's list.
+GOLDEN_JUDGED_FIRST = {"decision": 300000000, "confirmation": 310000000, "judged random": 320000000}
 WINDOWS_COMMAND_LINE = 32767
 
 
@@ -134,12 +137,18 @@ def stage(task: dict, name: str) -> dict:
 
 
 class RunTestCase(adapter_test.ArenaTestCase):
-    """The shipped task, in calls of the golden's size, in a temporary checkout."""
+    """The shipped task, in calls of the golden's size and on its judged ranges, in a temporary checkout."""
 
     def setUp(self):
         super().setUp()
         self.root = self.checkout()
-        self.task = {**shipped_task(), "portionCells": PORTION_CELLS}
+        task = shipped_task()
+        judged = [{**held, "first": GOLDEN_JUDGED_FIRST[held["name"]]} for held in task["judged"]]
+        self.task = {**task, "judged": judged, "portionCells": PORTION_CELLS}
+        listed = self.root / adapter_test.PROJECT / "seed_ranges.json"
+        ranges = json.loads(listed.read_text(encoding="utf-8"))
+        ranges["ranges"] = [held for held in ranges["ranges"] if held["first"] not in GOLDEN_JUDGED_FIRST.values()]
+        listed.write_text(json.dumps(ranges), encoding="utf-8")
 
     def write_task(self, task: dict) -> arena_tasks.Catalog:
         """Over the checkout's own copy: beside it, a second task would declare the same judged seeds."""
@@ -174,7 +183,7 @@ class SieveRunTest(RunTestCase):
         spec = re.search(r"The winner as an arena player: `(.*)`", report).group(1)
         self.assertLess(abs(math.log((weights_of(spec)[1] + 1) / BEST_ACCEPTANCE)), 0.3)
         self.assertIn("**The winner is better than level 8.**", report)
-        self.assertEqual({players for players, _, first, _ in calls if first >= JUDGED_FIRST}, {(sieve.BASE_PLAYER, spec)})
+        self.assertEqual({players for players, _, first, _ in calls if first >= min(GOLDEN_JUDGED_FIRST.values())}, {(sieve.BASE_PLAYER, spec)})
 
     def test_no_gain_leaves_level_8(self):
         _, report = self.run_scenario("no-gain")
