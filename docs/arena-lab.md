@@ -42,6 +42,7 @@ All from the root of the checkout, with a Python of 3.10 or newer: `python3`, or
 | `arena resume <run>` | goes on: a paused run, or one that stopped, failed or whose process is gone |
 | `arena stop <run>` | ends the run at once; what it has played stays, and `resume` goes on from there |
 | `arena report <run>` | the whole report, markdown; it grows while the run plays |
+| `arena pack <run>` | writes the result pack and prints its folder ("Taking a run to another machine") |
 | `arena schema` | after a change of the fields of a task: rewrites `tools/arena_project/task.schema.json`, which gives an editor completion in task files |
 | `arena list --json` | the same list for a program |
 
@@ -54,10 +55,43 @@ off (a stop, a killed process, a reboot) is played again. A run whose process en
 **Half of the processor while somebody works on the PC.** A new run leaves only two processors free. Right after `start`, give it half of them
 (`arena threads <run> 12` on a PC of 24). The portions run at a low priority anyway.
 
-**Where the runs live:** `~/.claude/arena/mahjong/<run>/` (`BAGI_ARENA_HOME` moves `~/.claude/arena`). `report.md` is the report, `log.txt` what
+**Where the runs live:** `~/.bagi-ci/arena/mahjong/<run>/` (`BAGI_ARENA_HOME` moves `~/.bagi-ci/arena`). `report.md` is the report, `log.txt` what
 happened, `journal.jsonl` every portion played with its numbers. After `start` a run reads **nothing of the checkout**: it has its own copies
 of the program, the adapter and the files the task names, so a branch switch, a rebuild or an edit does not reach it. A finished run's folder
 may be deleted; the list of the seeds it played stays beside the runs.
+
+**Runs of an older engine** are in `~/.claude/arena`. Move that folder by hand, whole, since the list of the played seeds is in it:
+
+```bash
+mkdir -p ~/.bagi-ci && mv ~/.claude/arena ~/.bagi-ci/arena                            # macOS, Git Bash
+```
+
+```powershell
+mkdir -Force $HOME\.bagi-ci; Move-Item $HOME\.claude\arena $HOME\.bagi-ci\arena       # PowerShell
+```
+
+Do it with no run live (`stop` it first), with `~/.bagi-ci/arena` not there yet (else the folder lands inside it) and before the first
+`start` with the newer runner, which would not know the seeds already played. A moved run can be resumed. Afterwards start no run from a
+checkout whose engine still uses the old folder.
+
+## Taking a run to another machine
+
+A run's folder is more than a person wants to carry: it has a copy of the program, and its journal and log grow as long as it plays. On the
+PC that played it, `arena pack <run>` writes the **result pack** into `<run>/pack/` and prints that folder:
+
+- `report.md`, `run.json` and `task.json`;
+- `journal.jsonl.gz` and `log.txt.gz`;
+- `seed_ranges.json`: the seeds of the portions in the journal, judged and not (empty for a rehearsal).
+
+A run that still plays can be packed too, a run started from build.bagiz.dev like any other; each call writes the pack anew.
+
+**On a Mac:** copy that folder over by any means. Its files are read as they are (`gunzip -k journal.jsonl.gz log.txt.gz` first for the two
+packed ones), without a build. A pack is for reading: no command of the runner takes it back. The report of a run started from the page is
+also on its page.
+
+**The seeds are not carried over.** The register of the played seeds belongs to the PC that played: a Mac has none of the Windows PC's, and
+nothing reads the pack's `seed_ranges.json`. The judged ranges of a real run still go into `tools/arena_project/seed_ranges.json` by hand,
+in git ("Judged seeds"); the pack's file lists them in the same format.
 
 ## From build.bagiz.dev
 
@@ -185,7 +219,7 @@ Who holds seeds:
 - **The game's list**, `tools/arena_project/seed_ranges.json`, in git: every range a page of `docs/` records as played, `judged` for one a
   verdict was or will be made on. It holds against every task. **Add a range here when a doc records it** - after a real run of this runner
   too, since the next list is of one PC only. A range on this list under `judged` can be played by no task.
-- **The register of this PC**, `~/.claude/arena/mahjong/seeds.json`: what real runs have played here, by the task's content. The same task may
+- **The register of this PC**, `~/.bagi-ci/arena/mahjong/seeds.json`: what real runs have played here, by the task's content. The same task may
   be run again on its own judged seeds; a changed one (anything but `$schema`, `title`, `description` and `portionCells`) is another task
   and needs fresh ones.
 - **The other task files**: the ranges they declare.
