@@ -65,8 +65,12 @@ The pipeline `arena` of `pipelines.toml` starts and watches a run from the page;
 the Windows PC. The job builds the release arena in a clean worktree of the branch's last commit and then starts the same detached run as
 `arena start` does (`arena list` shows it), which reads nothing of the checkout afterwards.
 
-**A run from the page is a real run.** The page has no rehearsal: `weights-sieve` started there claims its judged seeds for good. The
-default task reserves nothing. Rehearse from the console ("Rehearsals").
+It offers two tasks: `levels-scale` (the default; the classic levels against level 8, to see whether the steps of `docs/bot-levels.md` are
+still even) and `net-vs-netsearch` (level 8 against the search with its network's rollouts, `docs/bot-search.md`, "The network in the
+rollouts"; hours). Each task's `description` says what it measures and how long it takes.
+
+**A run from the page is a real run.** The page has no rehearsal: a task with judged ranges started there claims them for good. Neither of
+the two has one. Rehearse from the console ("Rehearsals").
 
 The page shows the run's progress, stage, speed, time left, tables, log and report. **Pause** takes effect after the portion in flight,
 **Resume** goes on, **Processor** sets the threads, and **Stop** makes the job `canceled`; "Run the failed jobs again" then goes on with the
@@ -95,9 +99,10 @@ preset's name (`classic`, `hong-kong`, ..., `docs/bot-arena.md`, "Rules") or the
 optional: the participant x seed pairs of a portion, when the adapter's own size does not fit.
 
 **A player** is written as the arena's `--focus` takes one (`docs/bot-arena.md`, "Build and run"): `random`, a level `1` .. `8`, a level with
-knobs (`7:planMemory=1`), a level under a profile file (`7@<path>.xml`, "A bot profile in data") or a trained network (`net:<path>`,
-`docs/bot-net.md`). Level 8 takes knobs or a file only with `classicNet=0` among them. A path is relative to the root of the checkout,
-holds no comma, and the run copies the file. Each player of a list is a
+knobs (`7:planMemory=1`), a level under a profile file (`7@<path>.xml`, "A bot profile in data"), a trained network (`net:<path>`,
+`docs/bot-net.md`) or the search with a network (`netsearch:<base>:<rollouts>:<worlds>:<candidates>:<margin>:<path>`, `docs/bot-arena.md`,
+"The search with the network's rollouts"). Level 8 takes knobs or a file only with `classicNet=0` among them. A path is relative to the root
+of the checkout, holds no comma, and the run copies the file. Each player of a list is a
 whole one: a part with knobs only, which `--focus` would put on the player before it, is refused when the run reads the answer.
 
 **A range** is seeds: `first` and `seeds`. `others` is the player on the three other seats. A `judged` range gives a verdict, so its seeds must
@@ -111,7 +116,7 @@ needs it not wholly below 0.
 
 The players on the same seeds, each range in turn. `players` are at least two, the first is what the others are compared with. `ranges` have
 `name`, `first`, `seeds`, `others` (all required) and `judged`. `verdict` is optional: `player` (not the first), `metric`, and `above` /
-`notBelow`, names of judged ranges. Without it the run gives tables only. `tasks/level-8-vs-7.json` is a small one that reserves nothing.
+`notBelow`, names of judged ranges. Without it the run gives tables only. `tasks/levels-scale.json` is one that reserves nothing.
 
 ```json
 {
@@ -131,9 +136,10 @@ The players on the same seeds, each range in turn. `players` are at least two, t
 ### `sieve`
 
 Many weight sets of the weighted player around a level (`docs/bot-weights.md`), ranked in stages, the better part on more seeds, until one is
-left; that one is judged on seeds the ranking never saw. `tasks/weights-sieve.json` is the long run of `docs/bot-weights.md`, "The sieve":
-about 70 million participant x seed pairs (`arena list` estimates the time of the run from the speed the latest run measured,
-"Rehearsals").
+left; that one is judged on seeds the ranking never saw. The long run of `docs/bot-weights.md`, "The sieve", was a task of this kind, about
+70 million participant x seed pairs, played once and removed. `tests/golden/arena_lab/sieve_task.json` holds its stages: a new task is written
+from it into `tools/arena_project/tasks/` with fresh judged ranges and the `$schema` of the examples, and its name goes into the pipeline's
+`options` ("From build.bagiz.dev").
 
 | Field | Meaning |
 |-------|---------|
@@ -172,6 +178,8 @@ same arena give the same sets.
 
 A player tuned or picked on some seeds would pass a verdict on them by its luck there. So a task cannot start, and a run does not play, where
 its ranges overlap seeds held by another and **either of the two is judged**. Seeds no verdict rests on may be looked at any number of times.
+The judged ranges from 12 000, 30 000 and 60 000 (1000 seeds each) lie inside the exploration range from 4000, so a task that explores there
+steps over them.
 Who holds seeds:
 
 - **The game's list**, `tools/arena_project/seed_ranges.json`, in git: every range a page of `docs/` records as played, `judged` for one a

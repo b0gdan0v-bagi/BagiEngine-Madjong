@@ -128,11 +128,15 @@ class CallTest(ArenaTestCase):
                          ["--focus=7,8:planMemory=1", "--others=normal", "--first=5000", "--seeds=250", "--jobs=6", "--rules=hong-kong", "--json"])
 
     def test_a_run_copies_every_file_a_task_names_by_path(self):
-        task = {"rules": "house/rules.xml", "players": ["8", "8@profiles/a@b.xml", "net:nets/one.net"],
-                "ranges": [{"others": "normal@profiles/calm.xml"}, {"others": "net:nets/one.net"}]}
+        task = {"rules": "house/rules.xml",
+                "players": ["8", "8@profiles/a@b.xml", "net:nets/one.net", "netsearch:net:net:2:3:30:nets/one.net",
+                            "netsearch:normal:net:2:3:30:C:/nets/at@two.net"],
+                "ranges": [{"others": "normal@profiles/calm.xml"}, {"others": "net:nets/one.net"},
+                           {"others": "netsearch:net:net:2:3:30:nets/three.net"}]}
         self.assertEqual([path.as_posix() for path in self.adapter().files(task)],
-                         ["house/rules.xml", "profiles/a@b.xml", "nets/one.net", "profiles/calm.xml"])
-        self.assertEqual(self.adapter().files({"rules": "classic", "players": ["7", "8:planMemory=1"], "ranges": [{"others": "random"}]}), [])
+                         ["house/rules.xml", "profiles/a@b.xml", "nets/one.net", "C:/nets/at@two.net", "profiles/calm.xml", "nets/three.net"])
+        no_file = ["7", "8:planMemory=1", "netsearch:net:net:2:3:30", "netsearch:net:net:2:3:30:", "netsearch:net@two.net"]
+        self.assertEqual(self.adapter().files({"rules": "classic", "players": no_file, "ranges": [{"others": "random"}]}), [])
 
 
 class RunTest(ArenaTestCase):
@@ -170,6 +174,13 @@ class CheckoutTest(ArenaTestCase):
         for name, checked in arena_tasks.check_tasks(catalog, names).items():
             with self.subTest(name):
                 self.assertEqual([problem for problem in checked.problems if not problem.startswith(NOT_BUILT)], [])
+
+    def test_every_file_a_shipped_task_names_is_in_the_repository(self):
+        adapter = self.adapter()
+        for held in sorted((REPOSITORY / PROJECT / "tasks").glob("*.json")):
+            for named in adapter.files(json.loads(held.read_text(encoding="utf-8"))):
+                with self.subTest(task=held.stem, file=named.as_posix()):
+                    self.assertTrue((REPOSITORY / named).is_file())
 
     def test_the_seed_list_reads_and_keeps_the_networks_judged_ranges(self):
         played = arena_tasks.register_of(arena_project.load_project(REPOSITORY)).played_by_game()

@@ -1,7 +1,7 @@
 {
-  "$schema": "../task.schema.json",
+  "$schema": "../../../tools/arena_project/task.schema.json",
   "title": "The sieve of weights over level 8",
-  "description": "Weight sets around level 8, ranked on more and more seeds until one is left, which is then judged on seeds the ranking never saw (docs/bot-weights.md, 'The sieve').",
+  "description": "The task of tests/arena_sieve_test.py: the sieve of docs/bot-weights.md, on the judged ranges its goldens were made on, which the game has spent since.",
   "kind": "sieve",
   "rules": "classic",
   "base": "8",
@@ -17,9 +17,9 @@
     {"name": "D", "sets": {"from": ["random"]}, "first": 112000000, "seeds": 2400000, "keep": 1}
   ],
   "judged": [
-    {"name": "decision", "first": 330000000, "seeds": 1000000, "others": "normal"},
-    {"name": "confirmation", "first": 340000000, "seeds": 1000000, "others": "normal"},
-    {"name": "judged random", "first": 350000000, "seeds": 300000, "others": "random"}
+    {"name": "decision", "first": 300000000, "seeds": 1000000, "others": "normal"},
+    {"name": "confirmation", "first": 310000000, "seeds": 1000000, "others": "normal"},
+    {"name": "judged random", "first": 320000000, "seeds": 300000, "others": "random"}
   ],
   "verdict": {"metric": "points", "above": ["decision", "confirmation"], "notBelow": ["judged random"]}
 }

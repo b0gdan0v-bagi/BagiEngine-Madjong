@@ -1,0 +1,13 @@
+{
+  "$schema": "../task.schema.json",
+  "title": "The scale of the classic levels",
+  "description": "Is each step between the levels still about 8 points a hand (docs/bot-levels.md)? A step is the difference of two neighbouring rows of 'points vs 8'. Three tables, because the judged seeds of older records lie between their ranges: weigh them by their seeds (8 : 17 : 29). Exploration seeds, nothing is reserved. About 18 minutes at 12 threads on a PC that does nothing else; the estimate shown before a start comes from the speed of the latest run and may be far off.",
+  "kind": "compare",
+  "rules": "classic",
+  "players": ["8", "7", "6", "5", "4", "3", "2", "1", "8:classicNet=0", "normal"],
+  "ranges": [
+    {"name": "explored 4000", "first": 4000, "seeds": 8000, "judged": false, "others": "8"},
+    {"name": "explored 13000", "first": 13000, "seeds": 17000, "judged": false, "others": "8"},
+    {"name": "explored 31000", "first": 31000, "seeds": 29000, "judged": false, "others": "8"}
+  ]
+}

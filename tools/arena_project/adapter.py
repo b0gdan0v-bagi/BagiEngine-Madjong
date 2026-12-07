@@ -19,6 +19,8 @@ CLASSIC_RULES = "classic"  # the arena's default, which its document does not na
 RULES_FILE_EXTENSION = ".xml"  # of a `rules` value that is a preset file, not a shipped preset's name
 PROFILE_MARKER = "@"  # of a player `<level>@<path>.xml`; the path runs to the end of the spec
 NET_PREFIX = "net:"  # of a player that is a network file
+NET_SEARCH_PREFIX = "netsearch:"  # of a player that searches with a network (docs/bot-arena.md)
+NET_SEARCH_COLONS = 6  # before the path of such a player, which runs to the end of the spec
 # The runner's metric and the member of the arena's document; higher is better for both.
 METRICS = (("points", "pointsPerHand"), ("wins", "winPercent"))
 
@@ -27,6 +29,10 @@ def file_of_player(spec: str):
     """The file the arena reads for the player `spec`, or None."""
     if spec.startswith(NET_PREFIX):
         return spec[len(NET_PREFIX):]
+    if spec.startswith(NET_SEARCH_PREFIX):
+        parts = spec.split(":", NET_SEARCH_COLONS)
+        # A spec cut short names no file: the program refuses it in its own words.
+        return (parts[NET_SEARCH_COLONS] or None) if len(parts) > NET_SEARCH_COLONS else None
     _, marker, path = spec.partition(PROFILE_MARKER)
     return path if marker else None
 
