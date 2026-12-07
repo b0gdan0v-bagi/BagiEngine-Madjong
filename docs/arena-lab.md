@@ -85,9 +85,15 @@ PC that played it, `arena pack <run>` writes the **result pack** into `<run>/pac
 
 A run that still plays can be packed too, a run started from build.bagiz.dev like any other; each call writes the pack anew.
 
-**On a Mac:** copy that folder over by any means. Its files are read as they are (`gunzip -k journal.jsonl.gz log.txt.gz` first for the two
-packed ones), without a build. A pack is for reading: no command of the runner takes it back. The report of a run started from the page is
-also on its page.
+**A run from the page packs itself.** When it is done or stopped (Stop on the page or on the PC), the CI's runner calls `pack <run>`, zips
+the folder into `<run>.zip` and keeps it as a file of the job, also of a `canceled` one; a failed run has none. The zip lies on the owner's
+Google Drive in `bagi-ci/<repository>/<launch>/<node>/`, or on the server when the PC is not signed in to Drive. The run's page
+downloads it either way. Reaching that Drive folder otherwise needs `bagi-ci drive login` with the same Google account and the same client:
+`drive.file` shows a client only its own files (`BagiEngineSite/docs/ci.md`, "Долгий прогон" and "Google Drive").
+
+**On a Mac:** download the zip from the run's page and unzip it; a pack of a console run is copied over by any means. Its files are read
+as they are (`gunzip -k journal.jsonl.gz log.txt.gz` first for the two packed ones), without a build. A pack is for reading: no command of
+the runner takes it back.
 
 **The seeds are not carried over.** The register of the played seeds belongs to the PC that played: a Mac has none of the Windows PC's, and
 nothing reads the pack's `seed_ranges.json`. The judged ranges of a real run still go into `tools/arena_project/seed_ranges.json` by hand,
@@ -107,7 +113,8 @@ rollouts"; hours). Each task's `description` says what it measures and how long 
 the two has one. Rehearse from the console ("Rehearsals").
 
 The page shows the run's progress, stage, speed, time left, tables, log and report. **Pause** takes effect after the portion in flight,
-**Resume** goes on, **Processor** sets the threads, and **Stop** makes the job `canceled`; "Run the failed jobs again" then goes on with the
+**Resume** goes on, **Processor** sets the threads, and **Stop** makes the job `canceled` (its result pack still comes: "Taking a run to
+another machine"); "Run the failed jobs again" then goes on with the
 same run without a new build, also after a reboot. The site controls a run it started: a pause set from the console is lifted, and a stop
 from the console cancels the job. A run started in a console is not shown there.
 
