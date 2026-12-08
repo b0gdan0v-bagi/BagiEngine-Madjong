@@ -96,7 +96,7 @@ namespace BECore::Mahjong::Tests {
                 rollouts += run.StepsTotal();
                 for (const Vector<int>& row : run.Values()) {
                     for (const int value : row) {
-                        checksum = (checksum ^ static_cast<uint64_t>(value)) * StringUtils::hashPrime;
+                        checksum = (checksum ^ static_cast<uint64_t>(value)) * StringUtils::kHashPrime;
                     }
                 }
             }

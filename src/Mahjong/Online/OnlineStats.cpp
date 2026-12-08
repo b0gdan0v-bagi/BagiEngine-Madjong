@@ -11,7 +11,7 @@ namespace BECore::Mahjong {
         public:
             void Add(uint8_t byte) noexcept {
                 _hash ^= byte;
-                _hash *= StringUtils::hashPrime;
+                _hash *= StringUtils::kHashPrime;
             }
 
             void Add(Tile tile) noexcept {
@@ -44,11 +44,11 @@ namespace BECore::Mahjong {
 
             /// Never the 0 that stands for no hand.
             [[nodiscard]] uint64_t Key() const noexcept {
-                return _hash != 0 ? _hash : StringUtils::hashOffset;
+                return _hash != 0 ? _hash : StringUtils::kHashOffset;
             }
 
         private:
-            uint64_t _hash = StringUtils::hashOffset;
+            uint64_t _hash = StringUtils::kHashOffset;
         };
 
     }  // namespace
