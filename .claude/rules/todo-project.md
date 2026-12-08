@@ -13,11 +13,11 @@ For the `todo-*` skills and agents (terms: `todo-loop`, "Areas and the repositor
 | Area | `<area>` (todo store) | `<R>` (git repository) | `<base>` |
 |------|-----------------------|------------------------|----------|
 | game | `mahjong` | `.` | `main` |
-| engine | `engine` | `engine` | `games/mahjong` (the `branch` of `.gitmodules`) |
+| engine | `engine` | `engine` | `mahjong/<user>/<pc>` (the game branch of the engine; `python3 engine/tools/todo/worker.py names`) |
 
-`<engine>` is `engine`: `python3 engine/tools/todo/todo.py <command>` from this root for both areas; `TODO_API_URL`, `TODO_API_TOKEN` (this checkout's own) from the git-ignored `.env` (`.env.example`). No push, no pull.
+`<engine>` is `engine`: `python3 engine/tools/todo/todo.py <command>` from this root for both areas; `TODO_API_URL`, `TODO_API_TOKEN` (this checkout's own) from the git-ignored `.env` (`.env.example`). No push, no pull of the store (git pushes are the owner's: `engine-and-todo.md`).
 
-**The root:** the main checkout (holds the base branches), or a worker `../BagiEngine-Madjong.workers/w<k>`; claim `origin` `BagiEngine-Madjong@<host>`. **The store's docs:** `engine/tools/todo/CLAUDE.md` ("The loader", "Settings", "Commands", "The data", "Workers"); BagiTodo's `docs/reference/` `workers.md`, `data.md`, `skills.md`. An engine branch `todo/<id>` is cut in `engine/` from `games/mahjong`.
+**The root:** the main checkout (holds the base branches), or a worker `../BagiEngine-Madjong.workers/w<k>`; claim `origin` `BagiEngine-Madjong@<host>`. **The store's docs:** `engine/tools/todo/CLAUDE.md` ("The loader", "Settings", "Commands", "The data", "Workers"); BagiTodo's `docs/reference/` `workers.md`, `data.md`, `skills.md`. An engine branch `todo/<user>/<pc>/<id>` is cut in `engine/` from the game branch.
 
 ## Read first
 
@@ -64,11 +64,11 @@ On, for both areas, with the game's set: `.claude/rules/qa-project.md`, `## Scre
 
 ## Changelog and version
 
-On for an entry of the area `engine` when `engine/tools/changelog/changelog.py` exists on `games/mahjong` (`todo-merge` looks once); none for `mahjong`. `<changelog>` is `python3 engine/tools/changelog/changelog.py`. A developer never writes a fragment. `todo-merge` follows the same section of the engine's file with `<engine>` = `<R>` = `engine`.
+On for an entry of the area `engine` when `engine/tools/changelog/changelog.py` exists on the game branch (`todo-merge` looks once); none for `mahjong`. `<changelog>` is `python3 engine/tools/changelog/changelog.py`. A developer never writes a fragment. `todo-merge` follows the same section of the engine's file with `<engine>` = `<R>` = `engine`.
 
 ## Shared submodule
 
-`engine/` is the area `engine` (`<R>` and `<S>` `engine`, base `games/mahjong`).
+`engine/` is the area `engine` (`<R>` and `<S>` `engine`, base the game branch).
 
 - The game's clean checks use `--ignore-submodules=all`; workers: `Workers`.
 - A game entry built on an engine entry is paired (`todo-loop`, "Paired"); one whose premise is missing in the engine is `skip: needs engine change`.
