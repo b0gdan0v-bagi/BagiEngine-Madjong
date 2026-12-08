@@ -320,52 +320,15 @@ namespace BECore::Mahjong::Tests {
     };
 
     /**
-     * A `RecordingRenderer` that records a turned tile the way it records an upright one: `DrawTransformedTexture` / `DrawTransformedRect`
-     * with a transform that is not the identity arrive as `DrawKind::Texture` / `DrawKind::Rect` (source, tint, texture, color as in the plain
-     * call) whose `rect` is the bounding box of the turned quad in output pixels, that is the screen rectangle of the slot; the unturned
-     * rectangle and the transform go to `turned`, under the index of the call. An identity transform goes to the base class, as the engine does.
-     * The engine's helper stays as it is (it records a turned draw as geometry, which says nothing about a slot).
+     * A `RecordingRenderer` that records a turned tile the way it records an upright one: a turned or mirrored quad (`DrawTransformedTexture` /
+     * `DrawTransformedRect` with a transform that is not the identity) arrives as `DrawKind::Texture` / `DrawKind::Rect` (source, tint, texture,
+     * color as for an upright quad) whose `rect` is the bounding box of the turned quad, that is the screen rectangle of the slot; the unturned
+     * rectangle and the transform, in the units of the call, go to `turned`, under the index of the call. An upright quad goes to the base class.
+     * The engine's helper stays as it is (it records a turned draw as geometry, which says nothing about a slot). The quads reach `DrawQuadNow`
+     * only while batching is off, the default of `RecordingRenderer`.
      */
     class TurnRecordingRenderer : public RecordingRenderer {
     public:
-        void DrawTransformedTexture(ITexture& texture, const Rect* srcRect, float dstX, float dstY, float dstW, float dstH, const Color& tint, const DrawTransform& transform) override {
-            if (transform.IsIdentity()) {
-                RecordingRenderer::DrawTransformedTexture(texture, srcRect, dstX, dstY, dstW, dstH, tint, transform);
-                return;
-            }
-            if (IsClipEmpty()) {
-                return;
-            }
-            DrawCall call;
-            call.kind = DrawKind::Texture;
-            call.rect = BoundingBox(Rect{dstX, dstY, dstW, dstH}, transform);
-            call.color = tint;
-            call.texture = &texture;
-            if (srcRect) {
-                call.source = *srcRect;
-            }
-            call.clip = GetClipRect();
-            call.blend = GetBlendMode();
-            Record(std::move(call), Rect{dstX, dstY, dstW, dstH}, transform);
-        }
-
-        void DrawTransformedRect(float x, float y, float w, float h, const Color& color, const DrawTransform& transform) override {
-            if (transform.IsIdentity()) {
-                RecordingRenderer::DrawTransformedRect(x, y, w, h, color, transform);
-                return;
-            }
-            if (IsClipEmpty()) {
-                return;
-            }
-            DrawCall call;
-            call.kind = DrawKind::Rect;
-            call.rect = BoundingBox(Rect{x, y, w, h}, transform);
-            call.color = color;
-            call.clip = GetClipRect();
-            call.blend = GetBlendMode();
-            Record(std::move(call), Rect{x, y, w, h}, transform);
-        }
-
         void ClearCalls() {
             RecordingRenderer::ClearCalls();
             turned.clear();
@@ -382,6 +345,26 @@ namespace BECore::Mahjong::Tests {
         }
 
         Vector<TurnedDraw> turned;
+
+    protected:
+        void DrawQuadNow(const RenderQuad& quad) override {
+            if (!quad.IsTransformed()) {
+                RecordingRenderer::DrawQuadNow(quad);
+                return;
+            }
+            const DrawTransform transform{quad.rotation, quad.unitPivot.x, quad.unitPivot.y, quad.flipX, quad.flipY};
+            DrawCall call;
+            call.kind = quad.texture ? DrawKind::Texture : DrawKind::Rect;
+            call.rect = BoundingBox(quad.unitRect, transform);
+            call.color = quad.color;
+            call.texture = quad.texture;
+            if (quad.source) {
+                call.source = *quad.source;
+            }
+            call.clip = GetClipRect();
+            call.blend = GetBlendMode();
+            Record(std::move(call), quad.unitRect, transform);
+        }
 
     private:
         void Record(DrawCall&& call, const Rect& upright, const DrawTransform& transform) {
