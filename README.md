@@ -43,7 +43,7 @@ There `python3` is `engine/.venv/Scripts/python.exe`.
 - **One command per product:** `python3 engine/tools/dev/dev.py run game` (also `tests`, `server`, `web`, `arena`, `analyzer`; `chain online-local` starts the room server and two games; `info` lists all), described in `dev.json`; the VS Code panel **Bagi Dev** (`engine/tools/vscode/bagi-dev`) has the same buttons and switches build flags as `<preset>-dev` presets in `CMakeUserPresets.json` (`engine/tools/dev/CLAUDE.md`).
 - **Bot arena** (Release, `docs/bot-arena.md`): measures the computer players over thousands of seeds.
 - **EV analyzer** (Release, `docs/ev-analyzer.md`): the expected points of every legal action of one position.
-- **Browser** (Emscripten, `docs/web.md`): build, smoke, deploy. Saves (choices, `Continue`, the room session) are kept in the site's IndexedDB, none in a private window; no match log file there, and no control API in a Release page (a Debug page dials a bridge, `docs/web.md`). In the page, finished matches (moves and score, an optional nickname) are sent to the service when the tester says yes; it can be switched off in Options (`docs/tester-match-logs.md`).
+- **Browser** (Emscripten; "Web page" below). Saves (choices, `Continue`, the room session) are kept in the site's IndexedDB, none in a private window; no match log file there, and no control API in a Release page (a Debug page dials a bridge, `docs/web.md`). In the page, finished matches (moves and score, an optional nickname) are sent to the service when the tester says yes; it can be switched off in Options (`docs/tester-match-logs.md`).
 - **Tile art:** `python3 tools/make_tiles.py` (`--check` tells whether the committed atlas is up to date).
 - **Release content** (binary configs; written down, not run, the owner's step): `cmake --preset macos-release`, then `cmake --build --preset macos-release --target BagiMahjongCook`. Ship `build/macos-release/cooked/BagiMahjong/layer0/config` in place of `engine/config` and `layer1/config` in place of `config/`. Cook with the build that ships, and again after every change of a config or of the engine (what is cooked: `config/CLAUDE.md`, "The release cook").
 
@@ -77,6 +77,12 @@ A phone refuses an update signed with another key or with a lower `--version-cod
 On the phone saves and match logs are in the app's own storage. There is no online play, no control API and none of the command-line tools.
 
 **From the owner's CI.** The pipeline `release` (`pipelines.toml`; `docs/web.md`, "Deploy targets") builds the APK and, after the owner's check on a phone and green tests, puts the same file on `https://engine.bagiz.dev/mahjong-android/`. The scripts read from the `.env` of the main checkout (`.env.example`) `BAGI_APK_KEYSTORE`, `BAGI_APK_KEY_ALIAS`, `BAGI_APK_STORE_PASSWORD`, `BAGI_APK_KEY_PASSWORD` (only when it differs from the store's) and, to publish, `ENGINE_SITE_UPLOAD_TOKEN`; the hand build's `BAGI_KEYSTORE_PASSWORD` plays no part. A `todo/` branch is built and never published. The site keeps the newest APK and the two before it.
+
+## Web page
+
+- **Built** by the pipeline `release` (`pipelines.toml`), or by hand with the commands of `docs/web.md`.
+- **Checked:** the CI's job runs the engine's browser smoke with the options of `web/targets.json` before it hands the page on. By hand, the same: `python3.14 engine/tools/web/web_target.py --target mahjong-web --no-tests --smoke` (it needs the Playwright venv of `docs/web.md`, "Browser smoke"). `tools/web_smoke.py` is the longer check that plays a move and `Continue`.
+- **Deployed** by the same pipeline: after the owner's gate and green tests the tar that passed goes to `mahjong.bagiz.dev`. A hand deploy with `build_and_deploy.py` (`docs/web.md`, "Deploy targets") runs no smoke. A deploy is the owner's.
 
 ## Online play
 

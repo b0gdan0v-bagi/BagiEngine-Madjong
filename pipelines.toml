@@ -13,7 +13,9 @@ title = "Mahjong: mahjong.bagiz.dev and the APK, after the tests"
 title = "The game for the browser"
 runs-on = ["macos"]
 timeout-minutes = 120
-steps = ["${python} engine/tools/web/web_target.py --target mahjong-web --no-tests"]
+# The page passes the browser smoke (the Playwright venv of the main checkout) before its tar is handed on:
+# the gate and publish-web only get a page that started
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-web --no-tests --smoke"]
 artifacts = { package = "build/web-target/mahjong-web.tar" }
 
 [pipelines.release.jobs.apk]
