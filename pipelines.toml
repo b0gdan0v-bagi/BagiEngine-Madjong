@@ -20,7 +20,7 @@ artifacts = { package = "build/web-target/mahjong-web.tar" }
 title = "The signed APK"
 runs-on = ["macos"]
 timeout-minutes = 120
-steps = ["${python} engine/tools/mobile/apk_target.py --target BagiMahjong --label Mahjong --orientation all --no-tests"]
+steps = ["${python} engine/tools/mobile/apk_target.py --target BagiMahjong --area mahjong --label Mahjong --orientation all --no-tests"]
 artifacts = { apk = "build/android-release/apk/BagiMahjong.apk" }
 
 [pipelines.release.jobs.tests]
@@ -38,7 +38,7 @@ needs = ["web", "apk"]
 branches = ["main"]
 gate = "Download the APK, install it and play a hand. Approve: it goes to engine.bagiz.dev/mahjong-android and the page to mahjong.bagiz.dev, for every player, as soon as the tests are green."
 
-# The variables have the names BagiTodo's page Builds gives to the same scripts
+# The variables the publish scripts read (TODO_PUBLISH_FILE, the branch and the commit of the build)
 [pipelines.release.jobs.publish-web]
 title = "To mahjong.bagiz.dev"
 needs = ["try", "tests"]
