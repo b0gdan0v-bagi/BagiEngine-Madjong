@@ -80,8 +80,6 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 - **The machine needs** the SDK in the main checkout at the commit the engine records, else every build installs about 2 GB; `python3.14`; for `mahjong-web` access to Railway ("Deploy to Railway").
 - The room server (`bagi-mahjong-rooms`) is in no pipeline: it is deployed by hand ("The room server on Railway"). When the rules or the protocol changed, it goes up together with the page.
 
-The rows of `.claude/rules/todo-project.md`, "Build targets", start the same scripts from BagiTodo's page Builds until that page goes.
-
 **By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
 
 - The target is read from the `web/targets.json` of the working copy, but the build is not of the working copy: it is of `origin/main` (the game and the engine commit it records, both pushed), in the checkout `~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout`.
