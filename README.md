@@ -81,7 +81,7 @@ On the phone saves and match logs are in the app's own storage. There is no onli
 ## Web page
 
 - **Built** by the pipeline `release` (`pipelines.toml`), or by hand with the commands of `docs/web.md`.
-- **Checked:** the CI's job runs the engine's browser smoke with the options of `web/targets.json` before it hands the page on. By hand, the same: `python3.14 engine/tools/web/web_target.py --target mahjong-web --no-tests --smoke` (it needs the Playwright venv of `docs/web.md`, "Browser smoke"). `tools/web_smoke.py` is the longer check that plays a move and `Continue`.
+- **Checked:** the CI's job runs the engine's browser smoke with the options of `web/targets.json` before it hands the page on. By hand, the same: `python3.14 engine/tools/web/web_target.py --target mahjong-web --no-tests --smoke` (it installs the engine's Playwright venv of the machine when it is missing: `docs/web.md`, "Browser smoke"). `tools/web_smoke.py` is the longer check that plays a move and `Continue`.
 - **Deployed** by the same pipeline: after the owner's gate and green tests the tar that passed goes to `mahjong.bagiz.dev`. A hand deploy with `build_and_deploy.py` (`docs/web.md`, "Deploy targets") runs no smoke. A deploy is the owner's.
 
 ## Online play

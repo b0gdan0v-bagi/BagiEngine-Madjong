@@ -22,13 +22,13 @@ An older browser cannot compile the `.wasm`: the page shows its panel "The game 
 
 ## Browser smoke
 
-`tools/web_smoke.py` (the engine's smoke, then `Start` and a tile click on a 1280x720 page, then a reload that must bring `Continue`) needs Playwright in a venv:
+`tools/web_smoke.py` (the engine's smoke, then `Start` and a tile click on a 1280x720 page, then a reload that must bring `Continue`) needs Playwright: the engine's venv of the machine (`engine/CI/scripts/setup_web_venv.py`, outside every checkout, its Playwright version and Chromium pinned by the engine):
 
 ```bash
-python3.14 -m venv build/web-venv && build/web-venv/bin/python -m pip install playwright
-build/web-venv/bin/python -m playwright install chromium                       # or --browser-channel chrome with the installed Chrome
-build/web-venv/bin/python tools/web_smoke.py --dist dist --expect-console "Initialized with \d+ worker threads"
-build/web-venv/bin/python tools/web_smoke.py --dist dist-single --expect-console "single-thread mode"
+python3 engine/CI/scripts/setup_web_venv.py                                     # once per machine; the CI's web job runs it when it is missing
+PY=$(python3 engine/CI/scripts/setup_web_venv.py --python)
+$PY tools/web_smoke.py --dist dist --expect-console "Initialized with \d+ worker threads"
+$PY tools/web_smoke.py --dist dist-single --expect-console "single-thread mode"
 ```
 
 Scenario 3 starts a match in a fresh browser context (an empty site storage), waits until the table stands still, reloads the page and requires the `Setup` plate to show `Continue` (a picture of the plate differs from the first load's), then clicks `Continue` and requires the picture to change. The click points are for 1280x720 and are tied to `Setup` (`--start-click`, `--continue-click`); `python3 tools/web_smoke.py --check` runs the judging without a browser.
@@ -46,7 +46,7 @@ Without a browser it tests the same code paths: `cmake -S . -B build/webcheck -G
 ```bash
 cmake --preset web-release-stats && cmake --build --preset web-release-stats --target BagiMahjong
 python3 engine/tools/web/package.py build/web-release-stats/bin dist-stats --game BagiMahjong --app web/app.json
-build/web-venv/bin/python tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
+$PY tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
 ```
 
 `--stats` adds the engine's check 9 to the smoke, once and not in the two game scenarios: the profiler overlay is drawn and the trace download gives a valid file. A worker builds with a `-local` preset (`web-release-stats-local`, as above) and packages that preset's folder, `build/web-release-stats-local/bin`.
@@ -85,7 +85,7 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 - `arena` starts a long run of the bot arena on the Windows PC; a run from the page is a real one (`docs/arena-lab.md`, "From build.bagiz.dev").
 - `artgen` orders art or sounds from the machine labelled `comfyui` and gates on the person's picks; the block is printed by `artgen.py pipeline --game-root . --title Mahjong` (`artgen/CLAUDE.md`).
 - On a `todo/` branch only the builds run. A red test run publishes nothing; a commit that was tested before is not tested again.
-- **The machine needs** `python3.14`; the SDK of the machine (the top of this file; the first build installs it when it is missing); for `mahjong-web` the venv `build/web-venv` of the main checkout with the Chromium that its Playwright version asks for (`playwright install chromium` of "Browser smoke", again after an upgrade of Playwright; the job names no browser channel, so an installed Chrome does not count) and access to Railway ("Deploy to Railway").
+- **The machine needs** `python3.14`; the SDK of the machine (the top of this file; the first build installs it when it is missing); for `mahjong-web` the engine's Playwright venv of the machine, which the job installs itself when it is missing (`engine/CI/scripts/setup_web_venv.py`, "Browser smoke"; the job names no browser channel, so an installed Chrome does not count) and access to Railway ("Deploy to Railway").
 - The room server (`bagi-mahjong-rooms`) is in no pipeline: it is deployed by hand ("The room server on Railway"). When the rules or the protocol changed, it goes up together with the page.
 
 **By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). It runs no browser smoke. The rest of this section is about this way only.
@@ -107,10 +107,10 @@ export EM_CACHE="$PWD/build/emcache-web" EMSDK_PYTHON="$(command -v python3.14)"
 cmake --preset web-editor-local && cmake --build --preset web-editor-local --target BagiMahjong
 python3 engine/tools/web/package.py build/web-editor-local/bin build/web-editor-dist --game BagiMahjong --app web/app.json
 python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
-build/web-venv/bin/python engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
+$PY engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
 ```
 
-In that smoke check 3 says `cannot judge` (the editor's picture moves), so it exits 1; the other checks pass (since engine 0.31.21 the saves check waits for the module to run). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; that file looks for Playwright in `engine/build/web-venv`, so put the game's venv on its `PATH`.
+In that smoke check 3 says `cannot judge` (the editor's picture moves), so it exits 1; the other checks pass (since engine 0.31.21 the saves check waits for the module to run). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; without Playwright of its own it starts again under the engine's venv of the machine (`engine/CI/scripts/setup_web_venv.py`).
 
 **Works** (the worker's build, headless Chromium, a 1600x900 window; no real browser window yet):
 - The page starts in the editor with the reload notice. The hierarchy lists every node of `MahjongScene` in order. The inspector draws the canvas fields and the element tree; the game's components have no fields, only their checkbox, and a canvas's `variants` are not shown (the engine's limit). An edit in the inspector or by `scene_set` shows in the viewport at once.
@@ -128,7 +128,7 @@ In that smoke check 3 says `cannot judge` (the editor's picture moves), so it ex
 cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
 python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
 cmake --build --preset macos-debug --target BagiMahjong                                       # the editor
-PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
+BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
 # in another terminal; the editor runs a game of its own, so keep it off saves/ and logs/
 BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= build/macos-debug/bin/BagiMahjong --editor --attach=ws://127.0.0.1:8765
 ```

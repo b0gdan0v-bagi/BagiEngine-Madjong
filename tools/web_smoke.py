@@ -7,7 +7,7 @@
     python tools/web_smoke.py --dist dist --tile-click 5,5      # deliberately wrong: has to exit 1
     python tools/web_smoke.py --check                           # the browser-free helpers; no Playwright, no build
 
-Standard library plus Playwright (a venv in build/web-venv, engine/tools/web/CLAUDE.md, "The browser smoke"). It imports
+Standard library plus Playwright (the machine's venv of engine/CI/scripts/setup_web_venv.py, engine/tools/web/tests/CLAUDE.md). It imports
 engine/tools/web/tests/web_smoke.py by path (that file is not edited) and uses its parts.
 
 Scenario 1: the engine's checks 1 to 8 (`main([...])` of the engine's script) with the click of check 3 on Don't send of the
