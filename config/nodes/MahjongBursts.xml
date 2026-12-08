@@ -8,7 +8,7 @@
   table, and so does the confetti of a won match, over the standings; both under Setup. A child inherits no layer.
   The colours are written here, as particles take no theme token, so they have to read on every theme.
 -->
-<node name="Bursts" layer="4" contentVersion="7">
+<node name="Bursts" layer="4" contentVersion="8">
   <components>
     <component type="MahjongBurstsComponent"/>
   </components>

@@ -14,7 +14,7 @@
   seats' winds and points are in the node CenterPanel, the seats' names in SeatPlates). MahjongHudTest holds the worst texts and checks that
   each label lies in its region and that no tile of any game lies under it.
 -->
-<node name="Hud" layer="10" contentVersion="7">
+<node name="Hud" layer="10" contentVersion="8">
   <components>
     <component type="MahjongHudComponent" />
     <component type="UICanvasComponent" space="SceneView">

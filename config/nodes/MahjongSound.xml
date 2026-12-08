@@ -3,7 +3,7 @@
   The sound of the game: MahjongSoundComponent plays the clips of assets/sounds/ (Table/SoundCue.cpp) for what happens on the table and for the
   buttons, and applies the level of the Options page. No canvas and nothing drawn, so its layer and its place in the list of references decide nothing.
 -->
-<node name="Sound" layer="0" contentVersion="7">
+<node name="Sound" layer="0" contentVersion="8">
   <components>
     <component type="MahjongSoundComponent" />
   </components>

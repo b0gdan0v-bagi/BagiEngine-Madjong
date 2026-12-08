@@ -23,7 +23,7 @@
   there is no bar for a bigger row) and the near-square narrow window with side insets (610 x 600: 31.6 px, clear of the hand, because
   the row of ActionsCompact would lie on the tiles). MahjongTouchSizeTest names them in ActionsMayBeSmall.
 -->
-<node name="Actions" layer="10" contentVersion="7">
+<node name="Actions" layer="10" contentVersion="8">
   <components>
     <component type="UICanvasComponent" space="SceneView">
       <elements>

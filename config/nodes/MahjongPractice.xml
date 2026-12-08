@@ -12,7 +12,7 @@
   next position, so PracticeCardTitle takes the whole top line. Layer 11, as the card of the coach, which is never up with it.
   MahjongPracticeTest holds the words on the size matrix, the card on the ring and the panel clear of every tile.
 -->
-<node name="Practice" layer="11" contentVersion="7">
+<node name="Practice" layer="11" contentVersion="8">
   <components>
     <component type="MahjongPracticeComponent" />
     <component type="UICanvasComponent" space="SceneView">

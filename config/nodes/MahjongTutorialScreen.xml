@@ -10,7 +10,7 @@
   `source`: a game's assets are not mounted in the tests, which hold the style of every element of the scene. TutorialText shrinks (AutoFit,
   down to 12 units) instead of being cut.
 -->
-<node name="TutorialScreen" layer="100" contentVersion="7">
+<node name="TutorialScreen" layer="100" contentVersion="8">
   <components>
     <component type="MahjongTutorialComponent" />
     <component type="TutorialOverlayComponent">

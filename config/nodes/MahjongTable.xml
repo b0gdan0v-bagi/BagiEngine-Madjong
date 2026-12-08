@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<node name="Table" contentVersion="7">
+<node name="Table" contentVersion="8">
   <components>
     <component type="MahjongTableComponent" />
   </components>
