@@ -14,6 +14,12 @@ Open `localhost` or an https address: the threaded page needs cross-origin isola
 
 The wasm carries the network of level 8, `data/level8-classic.bin` (`docs/bot-net.md`): about 3.2 MB of it, which gzip shrinks by little.
 
+## Which browsers
+
+The page needs Chrome 91 (or Edge of the same version), Firefox 89 or Safari 16.4; on iPhone and iPad every browser runs Safari's engine, so there the iOS version counts, 16.4. These are the first versions with WebAssembly SIMD, not versions the page was tested on. The `.wasm` uses SIMD because the engine puts Box2D, whose solver is SIMD, into every page, this game's too although it uses no physics: the threaded page, the single-thread one and the editor page alike. It is SIMD that sets the floor: WebGL 2 and the threaded page's cross-origin isolation exist in older versions.
+
+An older browser cannot compile the `.wasm`: the page shows its panel "The game stopped" with the compile error under it, and a reload does not help. This is read from the page's code, not tried in an old browser.
+
 ## Browser smoke
 
 `tools/web_smoke.py` (the engine's smoke, then `Start` and a tile click on a 1280x720 page, then a reload that must bring `Continue`) needs Playwright in a venv:
