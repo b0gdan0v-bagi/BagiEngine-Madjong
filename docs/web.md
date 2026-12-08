@@ -1,6 +1,6 @@
 # The game in a browser
 
-The game also builds as a web page (Emscripten, WebGL). The SDK is installed once into the submodule (about 2 GB); use Python 3.14 for it, the Homebrew 3.15 and 3.12 give an empty `platform.mac_ver()` on this Mac:
+The game also builds as a web page (Emscripten, WebGL). The SDK is installed once per machine into `~/.cache/bagi-emsdk/<version>` (Windows: `%LOCALAPPDATA%\bagi-emsdk\<version>`; about 2 GB), where the web presets of every checkout and worker find it:
 
 ```bash
 python3.14 engine/CI/scripts/setup_emsdk.py
@@ -10,7 +10,7 @@ python3 engine/tools/web/package.py build/web-release/bin dist --game BagiMahjon
 python3 engine/tools/web/serve.py --root dist                                  # http://localhost:8080
 ```
 
-Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`. A worker folder, which has no SDK of its own, builds them as `-local` presets of its git-ignored `CMakeUserPresets.json`: `toolchainFile` names the main checkout's SDK, and an `EM_CACHE` of the worker's own keeps the build from writing into it.
+Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`.
 
 The wasm carries the network of level 8, `data/level8-classic.bin` (`docs/bot-net.md`): about 3.2 MB of it, which gzip shrinks by little.
 
@@ -26,6 +26,8 @@ build/web-venv/bin/python tools/web_smoke.py --dist dist-single --expect-console
 ```
 
 Scenario 3 starts a match in a fresh browser context (an empty site storage), waits until the table stands still, reloads the page and requires the `Setup` plate to show `Continue` (a picture of the plate differs from the first load's), then clicks `Continue` and requires the picture to change. The click points are for 1280x720 and are tied to `Setup` (`--start-click`, `--continue-click`); `python3 tools/web_smoke.py --check` runs the judging without a browser.
+
+**The CI's smoke** is the engine's checks alone (`engine/tools/web/tests/web_smoke.py`), run by `web_target.py --smoke` with the `smoke` options of `mahjong-web` in `web/targets.json`; `tools/web_smoke.py` is not part of it. It makes no click: the middle of a fresh page is the text of the upload question, so the click check would call the page deaf. It proves that the page starts, draws, logs no error, has its icons, posts a match log and keeps saves, not that it takes input.
 
 ## The web-like desktop build
 
@@ -71,22 +73,22 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 
 **From the owner's CI**, the usual one: `pipelines.toml` in the root. A run is of the last commit of a local branch, so nothing has to be pushed first.
 
-- `release` builds the public page (`mahjong-web`) and the signed APK, with every test of the commit beside them. The gate `Check the APK on the phone` needs only the builds; after it and green tests the same two files go to `mahjong.bagiz.dev` and to the page `mahjong-android` of the engine's site.
+- `release` builds the public page (`mahjong-web`) and the signed APK, with every test of the commit beside them. The page's job leaves its tar only after the browser smoke ("Browser smoke"): a failed or skipped smoke leaves none, so nothing is tried or published. The gate `Check the APK on the phone` needs only the builds; after it and green tests the same two files go to `mahjong.bagiz.dev` and to the page `mahjong-android` of the engine's site.
 - `editor` builds `mahjong-editor` and puts it on `engine.bagiz.dev/mahjong` once the tests are green. It has no gate: the start is the yes.
 - `desktop` packs the game for macOS and Windows, `windows-tests` runs every test on the Windows PC.
 - `arena` starts a long run of the bot arena on the Windows PC; a run from the page is a real one (`docs/arena-lab.md`, "From build.bagiz.dev").
 - `artgen` orders art or sounds from the machine labelled `comfyui` and gates on the person's picks; the block is printed by `artgen.py pipeline --game-root . --title Mahjong` (`artgen/CLAUDE.md`).
 - On a `todo/` branch only the builds run. A red test run publishes nothing; a commit that was tested before is not tested again.
-- **The machine needs** the SDK in the main checkout at the commit the engine records, else every build installs about 2 GB; `python3.14`; for `mahjong-web` access to Railway ("Deploy to Railway").
+- **The machine needs** `python3.14`; the SDK of the machine (the top of this file; the first build installs it when it is missing); for `mahjong-web` the venv `build/web-venv` of the main checkout with the Chromium that its Playwright version asks for (`playwright install chromium` of "Browser smoke", again after an upgrade of Playwright; the job names no browser channel, so an installed Chrome does not count) and access to Railway ("Deploy to Railway").
 - The room server (`bagi-mahjong-rooms`) is in no pipeline: it is deployed by hand ("The room server on Railway"). When the rules or the protocol changed, it goes up together with the page.
 
-**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
+**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). It runs no browser smoke. The rest of this section is about this way only.
 
 - The target is read from the `web/targets.json` of the working copy, but the build is not of the working copy: it is of `origin/main` (the game and the engine commit it records, both pushed), in the checkout `~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout`.
 - The gate is the full test run of that commit (area `mahjong`): a commit with no green one gets the run started by the deploy itself, and `--skip-alltests` is refused.
 - Both targets share the checkout, so one runs at a time: a second run is refused.
 - With `--dry-run` added nothing runs, so it works in a worker folder too; for `mahjong-web` it still wants `railway` on `PATH`.
-- **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14 as at the top of this file. It installs the SDK into the deploy checkout and links the main checkout's `engine/.venv` there, and with the tests it may take over an hour.
+- **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14. It installs the SDK when the machine has none, links the main checkout's `engine/.venv` into the deploy checkout, and with the tests it may take over an hour.
 - **A trap, until the engine fixes it:** the linked `engine/.venv` is untracked in the submodule of that checkout, so the gate refuses with `has uncommitted changes (... engine)`. Once per machine, add the line `/.venv` to the file that `git -C ~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout/engine rev-parse --git-path info/exclude` names, then run again.
 
 ## The editor page on this machine

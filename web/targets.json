@@ -14,7 +14,12 @@
       "preset": "web-release",
       "service": "bagi-mahjong",
       "address": "mahjong.bagiz.dev",
-      "area": "mahjong"
+      "area": "mahjong",
+      "smoke": {
+        "expect": ["Initialized with \\d+ worker threads"],
+        "allow": [],
+        "click": false
+      }
     }
   }
 }
