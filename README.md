@@ -1,6 +1,6 @@
 # BagiEngine-Madjong
 
-Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, branch `games/mahjong`). Play alone against three computers (levels 1..8 in even steps of about 8 points a hand, a new game starts at 3; the strongest is a small neural network under the classic rules, `docs/bot-net.md`, `docs/bot-levels.md`) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop, and a Debug web page through a bridge on the same machine). The tile art is drawn by a script of this repository.
+Classic Chinese mahjong for four seats on the [BagiEngine](https://github.com/b0gdan0v-bagi/BagiEngine) (the submodule `engine/`, game branch `mahjong/<user>/<pc>`). Play alone against three computers (levels 1..8 in even steps of about 8 points a hand, a new game starts at 3; the strongest is a small neural network under the classic rules, `docs/bot-net.md`, `docs/bot-levels.md`) or hot seat at one screen, on desktop, in a browser or on an Android phone; external clients play through the control API (`engine/tools/control`; desktop, and a Debug web page through a bridge on the same machine). The tile art is drawn by a script of this repository.
 
 ## Principles
 
@@ -115,7 +115,7 @@ The next thing of others that ships (a library, font, picture or sound; an accep
 | `mobile/config/` | the settings of the phone build over the engine's |
 | `tests/` | gtest cases and the control API smoke |
 | `tools/`, `docs/`, `web/`, `CI/` | tile art and screenshots, the docs above, the web app, setup and the VS Code workspace |
-| `engine/` | the engine; changes go to its branch `games/mahjong`, then the pointer moves here |
+| `engine/` | the engine; changes go to its game branch `mahjong/<user>/<pc>`, pushed before the game, then the pointer moves here |
 
 Known problems and ideas live in the todo store, not in git. The contracts of the code: `CLAUDE.md` and the nested ones.
 
