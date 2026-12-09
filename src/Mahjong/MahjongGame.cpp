@@ -371,7 +371,7 @@ namespace BECore::Mahjong {
         CloseOnline();
     }
 
-    void MahjongGame::LeaveOnlineTable(bool openSetup) {
+    void MahjongGame::LeaveOnlineTable(bool openHome) {
         _tableKey = TableKey{};
         _tracker.Reset();
         if (!_onlineTable) {
@@ -379,8 +379,8 @@ namespace BECore::Mahjong {
         }
         _onlineTable = false;
         SyncRoomCoach(true);
-        if (openSetup) {
-            OpenSetup();
+        if (openHome) {
+            OpenHome();
             // A room that ended with a word of the client (not one the player asked for: `Leave` makes none) says it on the online panel
             const OnlineNotice& notice = _online->Notice();
             if (notice.serial != _noticeAtTable && !notice.key.empty()) {

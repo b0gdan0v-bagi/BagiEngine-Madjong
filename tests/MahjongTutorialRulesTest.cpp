@@ -33,9 +33,11 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(_game->GetChosenRules(), kChosen) << after;
             }
 
-            void ExpectTheChoiceOnSetupAndInTheNextMatch(const char* after) {
-                ExpectBackAtSetup(after);
+            void ExpectTheChoiceOnTheFormAndInTheNextMatch(const char* after) {
+                ExpectBackAtHome(after);
                 EXPECT_EQ(_game->GetChosenRules(), kChosen) << after;
+                Frame();
+                ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
                 EXPECT_EQ(PendingRules(), kChosen) << after;
                 SettleTransitions();
                 ASSERT_TRUE(ClickElement("Setup", "Start")) << after;
@@ -57,14 +59,14 @@ namespace BECore::Mahjong::Tests {
 
         Walk();
 
-        ASSERT_NO_FATAL_FAILURE(ExpectTheChoiceOnSetupAndInTheNextMatch("the hand played out"));
+        ASSERT_NO_FATAL_FAILURE(ExpectTheChoiceOnTheFormAndInTheNextMatch("the hand played out"));
     }
 
     TEST_F(MahjongTutorialRulesTest, TheReplayByTheButtonOfSetupIsTheClassicAndLeavesTheChoice) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
         Frame(kFewFrames);
-        ExpectBackAtSetup("the offer declined");
+        ExpectBackAtHome("the offer declined");
         ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         SettleTransitions();
         EmitAction("MahjongSetRules", "classic-flowers");  // a pick that no `Start` has applied
@@ -77,7 +79,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
         Frame(kFewFrames);
 
-        ASSERT_NO_FATAL_FAILURE(ExpectTheChoiceOnSetupAndInTheNextMatch("the replay skipped"));
+        ASSERT_NO_FATAL_FAILURE(ExpectTheChoiceOnTheFormAndInTheNextMatch("the replay skipped"));
     }
 
 }  // namespace BECore::Mahjong::Tests

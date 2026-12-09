@@ -6,7 +6,7 @@ over the control API as a player does (ctest entry BagiMahjongTutorialSmoke).
 
 The first start offers the tutorial; `ui_click` on Next accepts it, and every step is then done by `click_at` on the `target` that
 `tutorial_state` gives, or by Next. The steps have to come in the order of config/MahjongTutorial.xml, the tutorial has to end completed with
-`Setup` open, and the log has to be clean. The hand is replayed by `tutorial_start` and left by `tutorial_skip`; a restart on the same save
+Home open, and the log has to be clean. The hand is replayed by `tutorial_start` and left by `tutorial_skip`; a restart on the same save
 folder offers nothing. Saves and match logs go to temporary folders.
 Exit code: 0 passed, 1 failed, 77 skipped (the executable does not exist; ctest reads 77 as "skipped").
 """
@@ -66,10 +66,6 @@ def canvas_is_open(session: GameSession, node: str) -> bool:
     return next(canvas for canvas in tree["canvases"] if canvas["node"] == node)["visible"]
 
 
-def setup_is_open(session: GameSession) -> bool:
-    return canvas_is_open(session, "Setup")
-
-
 def home_is_open(session: GameSession) -> bool:
     return canvas_is_open(session, "Home")
 
@@ -123,16 +119,16 @@ def play_first_start(session: GameSession) -> None:
     check(seen == steps_of(GUIDED_HAND), f"the steps came as {seen}")
     state = settle(session)
     check(record_of(state, GUIDED_HAND) == "completed" and record_of(state, OFFER) == "completed", f"the tutorial is not completed: {state['tutorials']}")
-    check(setup_is_open(session), "the seat choice is not open after the tutorial")
+    check(home_is_open(session) and not canvas_is_open(session, "Setup"), "Home is not open after the tutorial")
 
     session.call("tutorial_start", {"id": GUIDED_HAND, "replay": True})
     state = settle(session)
     check(state.get("step") == steps_of(GUIDED_HAND)[0], f"a replay does not begin at the first step: {state}")
-    check(not setup_is_open(session), "the replay is under the seat choice")
+    check(not home_is_open(session), "the replay is under Home")
     session.call("tutorial_skip")
     state = settle(session)
     check(state["phase"] == "idle" and record_of(state, GUIDED_HAND) == "skipped", f"after a skip: {state}")
-    check(setup_is_open(session), "the seat choice is not open after a skip")
+    check(home_is_open(session), "Home is not open after a skip")
 
 
 def play_restart(session: GameSession) -> None:

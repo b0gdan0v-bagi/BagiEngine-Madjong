@@ -189,10 +189,11 @@ namespace BECore::Mahjong::Tests {
             return ids;
         }
 
-        void ExpectBackAtSetup(const char* after) {
+        void ExpectBackAtHome(const char* after) {
             EXPECT_EQ(State().phase, "idle") << after;
             EXPECT_FALSE(_game->IsTutorialOpen()) << after;
             EXPECT_TRUE(_game->IsSetupOpen()) << after;
+            EXPECT_TRUE(_game->IsHomeOpen()) << after;
             EXPECT_FALSE(CanvasShown("TutorialScreen")) << after;
         }
 

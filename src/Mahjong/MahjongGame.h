@@ -145,7 +145,7 @@ namespace BECore::Mahjong {
 
         /// Whether the table shows a room's game (a table in the `Game` stage, or frozen in `Reconnecting`). It is the state of the last
         /// `SyncOnlineTable()`, so it moves at one place of the frame. While it holds the control API answers `no_active_model`; when it
-        /// ends `Setup` opens over the local game as it was.
+        /// ends Home opens over the local game as it was.
         bool IsOnlineTable() const {
             return _onlineTable;
         }
@@ -338,8 +338,8 @@ namespace BECore::Mahjong {
             return _reviewsBuilt;
         }
 
-        /// Whether the online panel (`Online/OnlineScreens.h`) is open over `Setup`. `CloseSetup()` does not close it, so closing the panel
-        /// gives the player `Setup` and its `Continue` offer back; `Start()` and `Stop()` close it.
+        /// Whether the online panel (`Online/OnlineScreens.h`) is open over the menu. `CloseSetup()` does not close it, so closing the panel
+        /// gives the player Home (or the form) and its `Continue` offer back; `Start()` and `Stop()` close it.
         bool IsOnlineOpen() const {
             return _onlineOpen;
         }
@@ -399,12 +399,12 @@ namespace BECore::Mahjong {
         bool SetPracticeFromLogs(bool fromLogs);
         [[nodiscard]] bool PracticeFromLogs() const;
 
-        /// Puts the hand of `script` on the tutorial's table (`TutorialTable.h`), again from its deal when one is open, and closes `Setup`,
+        /// Puts the hand of `script` on the tutorial's table (`TutorialTable.h`), again from its deal when one is open, and closes the root menu,
         /// `Options`, the rules, the review, the practice and the online panel; `CanContinue()` and `NothingToLose()` keep what they know.
         /// False, and nothing changes, in a room and for a position the match refuses. `OpenSetup()` and `CloseSetup()` end it, so every new
         /// match, `Continue`, accepted control action and room's table do, and so do `Start()` and `Stop()`.
         bool OpenTutorial(const TutorialScript& script);
-        /// Ends an open tutorial and opens `Setup` over the local game as it was; nothing with none open.
+        /// Ends an open tutorial and opens Home over the local game as it was; nothing with none open.
         void EndTutorial();
         [[nodiscard]] bool IsTutorialOpen() const {
             return _tutorial.IsOpen();
@@ -605,12 +605,12 @@ namespace BECore::Mahjong {
         [[nodiscard]] String StatsDate();
         /// Marks the slot to be written.
         void FollowOnlineSession();
-        /// The panels over the table close; what is known of the `Setup` under them (the offer of `Continue`, `NothingToLose()`) stays.
+        /// The panels over the table close; what is known of the menu under them (the offer of `Continue`, `NothingToLose()`) stays.
         void EnterOnlineTable();
         /// The room's ledger is enabled exactly while `CoachActive()`, dropped with @p restart.
         void SyncRoomCoach(bool restart);
-        /// The display pair is forgotten; with @p openSetup `Setup` opens over the local game.
-        void LeaveOnlineTable(bool openSetup);
+        /// The display pair is forgotten; with @p openHome Home opens over the local game.
+        void LeaveOnlineTable(bool openHome);
         /// False (one warning unless nothing is saved or it is finished) when the saved match cannot be put on the table.
         bool ResumeSavedMatch();
         /// The id the saved match was uploaded under, while it is not yet taken on: empty when none, or once a new match has begun.

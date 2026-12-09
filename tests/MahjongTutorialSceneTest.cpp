@@ -67,7 +67,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
         Frame(kFewFrames);
-        ExpectBackAtSetup("a declined offer");
+        ExpectBackAtHome("a declined offer");
         EXPECT_EQ(RecordOf("offer"), "Skipped");
         EXPECT_FALSE(_game->IsTutorialOfferDue());
         _game->CloseSetup();
@@ -76,7 +76,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(State().phase, "idle");
     }
 
-    TEST_F(MahjongTutorialSceneTest, LearnOnHomeBeginsTheGuidedHandAndItsEndStillGivesSetupBack) {
+    TEST_F(MahjongTutorialSceneTest, LearnOnHomeBeginsTheGuidedHandAndItsEndGivesHomeBack) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         ASSERT_TRUE(ClickPlateButton("TutorialSkip"));  // the offer is answered, so `Learn` is a plain button
         Frame(kFewFrames);
@@ -92,19 +92,19 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
         Frame(kFewFrames);
-        ExpectBackAtSetup("a skipped guided hand");
+        ExpectBackAtHome("a skipped guided hand");
     }
 
-    TEST_F(MahjongTutorialSceneTest, EscapeDeclinesTheOfferAtTheNextUpdateAndSetupStays) {
+    TEST_F(MahjongTutorialSceneTest, EscapeDeclinesTheOfferAtTheNextUpdateAndHomeStays) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
         EXPECT_EQ(State().step, "offer") << "not inside the press";
         Frame(kFewFrames);
-        ExpectBackAtSetup("Escape on the offer");
+        ExpectBackAtHome("Escape on the offer");
         EXPECT_EQ(RecordOf("offer"), "Skipped");
     }
 
-    TEST_F(MahjongTutorialSceneTest, ClosingSetupUnderTheOfferStopsIt) {
+    TEST_F(MahjongTutorialSceneTest, ClosingHomeUnderTheOfferStopsIt) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         _game->CloseSetup();
         Frame(kFewFrames);
@@ -128,7 +128,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(CanvasShown("TutorialScreen"));
     }
 
-    TEST_F(MahjongTutorialSceneTest, EveryStepIsReachedInOrderByItsTargetOrNextAndTheEndGivesSetupBack) {
+    TEST_F(MahjongTutorialSceneTest, EveryStepIsReachedInOrderByItsTargetOrNextAndTheEndGivesHomeBack) {
         ASSERT_NO_FATAL_FAILURE(BeginByTheOffer());
         const Vector<String> seen = Walk();
         Frame(kFewFrames);
@@ -136,11 +136,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(steps.empty());
         EXPECT_EQ(seen, steps);
         EXPECT_EQ(RecordOf("firstHand"), "Completed");
-        ExpectBackAtSetup("the last step");
+        ExpectBackAtHome("the last step");
 
         // The question mark plays it again, whatever is known of it
         SettleTransitions();
-        ASSERT_TRUE(ClickElement("Setup", "SetupTutorial"));
+        ASSERT_TRUE(ClickElement("Home", "HomeLearn"));
         ASSERT_NO_FATAL_FAILURE(FramesUntilActive("welcome"));
         EXPECT_TRUE(_game->IsTutorialOpen());
         EXPECT_EQ(_game->GetTutorialTable().MovesDone(), 0U);
@@ -187,21 +187,21 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsTutorialOpen());
         ASSERT_TRUE(BECore::Tests::CallControlText(_control, ++_lastId, "tutorial_skip").IsOk());
         Frame(kFewFrames);
-        ExpectBackAtSetup("a skip by a tool");
+        ExpectBackAtHome("a skip by a tool");
     }
 
-    TEST_F(MahjongTutorialSceneContinueTest, ASkipInTheMiddleOfTheHandReturnsToSetupWithItsContinue) {
+    TEST_F(MahjongTutorialSceneContinueTest, ASkipInTheMiddleOfTheHandReturnsToHomeWithItsContinue) {
         ASSERT_TRUE(_game->CanContinue());
         ASSERT_NO_FATAL_FAILURE(BeginByTheOffer());
         Walk("pung");
         ASSERT_EQ(State().step, "pung");
         ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
         Frame(kFewFrames);
-        ExpectBackAtSetup("Skip");
+        ExpectBackAtHome("Skip");
         EXPECT_TRUE(_game->CanContinue());
         EXPECT_EQ(RecordOf("firstHand"), "Skipped");
         SettleTransitions();
-        const UIElement* proceed = Element("Setup", "Continue");
+        const UIElement* proceed = Element("Home", "HomeContinue");
         ASSERT_NE(proceed, nullptr);
         EXPECT_TRUE(proceed->style.visible);
     }
