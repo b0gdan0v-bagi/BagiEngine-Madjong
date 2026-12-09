@@ -538,84 +538,111 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Require(Element("Setup", "SeatsCaptionRow")).rect.IsEmpty()) << "the captions of the groups give their room to the rows here";
     }
 
-    TEST_F(MahjongTouchSizeTest, TheHomeScreenKeepsTwoButtonsToARowInsideThePlateAndEveryButtonIsATouchTargetInEveryWindow) {
+    TEST_F(MahjongTouchSizeTest, TheHomeScreenKeepsTwoSmallButtonsToARowInsideTheMenuAndEveryButtonIsATouchTargetInEveryWindow) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         _game->OpenHome();
         Draw();
-        // The row of a saved match, as the HUD shows it while there is one (`MahjongHomeTest` does it with a real save)
-        ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, true));
         auto home = Canvas("Home");
         ASSERT_TRUE(home);
         EXPECT_EQ(home->GetLayout().params.space, CanvasSpace::Screen);
-        EXPECT_GE(home->GetLayout().params.minScale, 0.6f) << "a floor keeps a 64 unit control above 32 px";
+        EXPECT_GE(home->GetLayout().params.minScale, 0.6f) << "a floor keeps a 56 unit control above 33 px";
         const float minTouch = EngineTouchMinimum();
 
-        const char* const rows[] = {"HomeContinue", "PlayRow", "OnlineRow", "PracticeRow", "RulesRow"};
-        const char* const pairs[][2] = {{"HomePlay", "HomeSetup"}, {"HomeOnline", "HomeLearn"}, {"HomePractice", "HomeStats"}, {"HomeRules", "HomeOptions"}};
-        ForEachMatrixWindow([&](const MatrixWindow& window) {
-            for (const float userScale : {1.0f, 1.5f}) {
-                const String label = Format("{} x{}", window.label.c_str(), userScale).c_str();
-                const UICanvasResolved resolved = LayOutInWindow(*home, window, home->_scaleMode, userScale);
-                const UIElement* plate = Element("Home", "Plate");
-                ASSERT_NE(plate, nullptr);
-                ASSERT_FALSE(plate->rect.IsEmpty()) << label;
-                const Rect& safe = resolved.contentBounds;
-                EXPECT_GE(plate->rect.x, safe.x - 0.01f) << label;
-                EXPECT_GE(plate->rect.y, safe.y - 0.01f) << label;
-                EXPECT_LE(plate->rect.x + plate->rect.w, safe.x + safe.w + 0.01f) << label;
-                EXPECT_LE(plate->rect.y + plate->rect.h, safe.y + safe.h + 0.01f) << label;
+        const char* const pairs[][2] = {{"HomeSetup", "HomeOnline"}, {"HomeLearn", "HomePractice"}, {"HomeStats", "HomeRules"}};
+        // The state of a saved match is what the HUD shows while there is one (`MahjongHomeTest` does it with a real save)
+        for (const bool saved : {false, true}) {
+            ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomePlay"_intern, !saved));
+            ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, saved));
+            ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomePlaySmall"_intern, saved));
+            const char* const large = saved ? "HomeContinue" : "HomePlay";
+            ForEachMatrixWindow([&](const MatrixWindow& window) {
+                for (const float userScale : {1.0f, 1.5f}) {
+                    const String label = Format("{} x{}{}", window.label.c_str(), userScale, saved ? " saved" : "").c_str();
+                    const UICanvasResolved resolved = LayOutInWindow(*home, window, home->_scaleMode, userScale);
+                    const UIElement* menu = Element("Home", "Menu");
+                    ASSERT_NE(menu, nullptr);
+                    ASSERT_FALSE(menu->rect.IsEmpty()) << label;
+                    const Rect& safe = resolved.contentBounds;
+                    EXPECT_GE(menu->rect.x, safe.x - 0.01f) << label;
+                    EXPECT_GE(menu->rect.y, safe.y - 0.01f) << label;
+                    EXPECT_LE(menu->rect.x + menu->rect.w, safe.x + safe.w + 0.01f) << label;
+                    EXPECT_LE(menu->rect.y + menu->rect.h, safe.y + safe.h + 0.01f) << label;
 
-                const UIElement* previous = nullptr;
-                for (const char* name : rows) {
-                    const UIElement* row = Element("Home", name);
-                    ASSERT_NE(row, nullptr) << name;
-                    ASSERT_FALSE(row->rect.IsEmpty()) << label << " " << name << ": no row is dropped";
-                    EXPECT_GE(row->rect.y, plate->rect.y - 0.01f) << label << " " << name;
-                    EXPECT_LE(row->rect.y + row->rect.h, plate->rect.y + plate->rect.h + 0.01f) << label << " " << name;
-                    if (previous != nullptr) {
-                        EXPECT_GE(row->rect.y, previous->rect.y + previous->rect.h - 0.01f) << label << " " << name << " overlaps the row above";
+                    // The rows of the column, top to bottom: none dropped, none over another
+                    Vector<const char*> rows;
+                    rows.push_back(large);
+                    if (saved) {
+                        rows.push_back("HomePlaySmall");
                     }
-                    previous = row;
-                }
-                const UIElement* resume = Element("Home", "HomeContinue");
-                ASSERT_NE(resume, nullptr);
-                EXPECT_GE(resume->rect.h * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " HomeContinue";
-                for (const auto& pair : pairs) {
-                    const UIElement* left = Element("Home", pair[0]);
-                    const UIElement* right = Element("Home", pair[1]);
-                    ASSERT_TRUE(left != nullptr && right != nullptr) << pair[0];
-                    for (const UIElement* button : {left, right}) {
-                        EXPECT_GE(std::min(button->rect.w, button->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << button->name.ToStringView().data();
-                        EXPECT_GE(button->rect.x, plate->rect.x - 0.01f) << label << " " << button->name.ToStringView().data();
-                        EXPECT_LE(button->rect.x + button->rect.w, plate->rect.x + plate->rect.w + 0.01f) << label << " " << button->name.ToStringView().data();
+                    for (const char* row : {"SetupRow", "LearnRow", "StatsRow", "HomeOptions"}) {
+                        rows.push_back(row);
                     }
-                    EXPECT_LE(left->rect.x + left->rect.w, right->rect.x + 0.01f) << label << " " << pair[0] << " and " << pair[1] << " do not overlap";
-                    EXPECT_NEAR(left->rect.y, right->rect.y, 0.01f) << label << ": one row";
+                    const UIElement* previous = nullptr;
+                    for (const char* name : rows) {
+                        const UIElement* row = Element("Home", name);
+                        ASSERT_NE(row, nullptr) << name;
+                        ASSERT_FALSE(row->rect.IsEmpty()) << label << " " << name << ": no row is dropped";
+                        EXPECT_GE(row->rect.y, menu->rect.y - 0.01f) << label << " " << name;
+                        EXPECT_LE(row->rect.y + row->rect.h, menu->rect.y + menu->rect.h + 0.01f) << label << " " << name;
+                        if (previous != nullptr) {
+                            EXPECT_GE(row->rect.y, previous->rect.y + previous->rect.h - 0.01f) << label << " " << name << " overlaps the row above";
+                        }
+                        previous = row;
+                    }
+                    EXPECT_TRUE(Require(Element("Home", saved ? "HomePlay" : "HomeContinue")).rect.IsEmpty()) << label << ": the other large button is hidden";
+                    EXPECT_EQ(Require(Element("Home", "HomePlaySmall")).rect.IsEmpty(), !saved) << label;
+
+                    Vector<const UIElement*> buttons{Element("Home", large), Element("Home", "HomeOptions")};
+                    if (saved) {
+                        buttons.push_back(Element("Home", "HomePlaySmall"));
+                    }
+                    for (const auto& pair : pairs) {
+                        const UIElement* left = Element("Home", pair[0]);
+                        const UIElement* right = Element("Home", pair[1]);
+                        ASSERT_TRUE(left != nullptr && right != nullptr) << pair[0];
+                        ASSERT_FALSE(left->rect.IsEmpty() || right->rect.IsEmpty()) << label << " " << pair[0] << " and " << pair[1];
+                        buttons.push_back(left);
+                        buttons.push_back(right);
+                        EXPECT_LE(left->rect.x + left->rect.w, right->rect.x + 0.01f) << label << " " << pair[0] << " and " << pair[1] << " do not overlap";
+                        EXPECT_NEAR(left->rect.y, right->rect.y, 0.01f) << label << ": one row";
+                    }
+                    for (const UIElement* button : buttons) {
+                        ASSERT_NE(button, nullptr);
+                        const char* name = button->name.ToStringView().data();
+                        EXPECT_GE(std::min(button->rect.w, button->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name;
+                        EXPECT_GE(button->rect.x, menu->rect.x - 0.01f) << label << " " << name;
+                        EXPECT_LE(button->rect.x + button->rect.w, menu->rect.x + menu->rect.w + 0.01f) << label << " " << name;
+                    }
                 }
-            }
-        });
+            });
+        }
     }
 
-    TEST_F(MahjongTouchSizeTest, TheHomeScreenWithoutContinueGivesItsRoomToTheRowsAndIsMainsAnatomyWhereThereIsRoom) {
+    TEST_F(MahjongTouchSizeTest, TheHomeScreenPutsTheTableMotifBesideTheMenuInLandscapeAndOverItInPortraitAndTheLargeButtonIsTheLargerOne) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        Scene* scene = TableScene();
-        ASSERT_NE(scene, nullptr);
         _game->OpenHome();
         Draw();
         auto home = Canvas("Home");
         ASSERT_TRUE(home);
-        LayOutInWindow(*home, DesignWindow());
-        EXPECT_TRUE(Require(Element("Home", "HomeContinue")).rect.IsEmpty()) << "hidden: no room";
-        const Rect without = Require(Element("Home", "PlayRow")).rect;
-        EXPECT_GT(without.h, 64.0f) << "the rows share the plate between four";
-        UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, true);
-        LayOutInWindow(*home, DesignWindow());
-        const Rect with = Require(Element("Home", "PlayRow")).rect;
-        EXPECT_NEAR(with.h, 64.0f, 0.01f);
-        EXPECT_NEAR(Require(Element("Home", "TitleRow")).rect.h, 56.0f, 0.01f);
-        EXPECT_NEAR(Require(Element("Home", "Plate")).rect.h, 448.0f, 0.01f);
+
+        LayOutInWindow(*home, DesignWindowOf(TableShape::Landscape));
+        const Rect stage = Require(Element("Home", "Stage")).rect;
+        const Rect menu = Require(Element("Home", "Menu")).rect;
+        EXPECT_LE(stage.x + stage.w, menu.x + 0.01f) << "the motif is left of the menu";
+        EXPECT_FALSE(Require(Element("Home", "TitleRow")).rect.IsEmpty());
+        const Rect motif = Require(Element("Home", "StageMotif")).rect;
+        EXPECT_NEAR(motif.w, motif.h, 0.01f) << "the motif is square";
+        EXPECT_LE(motif.h, stage.h + 0.01f);
+        EXPECT_GE(Require(Element("Home", "HomePlay")).rect.h, 88.0f) << "the large button is large where there is room";
+        EXPECT_GT(Require(Element("Home", "HomePlay")).rect.h, Require(Element("Home", "HomeOptions")).rect.h);
+
+        LayOutInWindow(*home, DesignWindowOf(TableShape::Portrait));
+        const Rect stageUp = Require(Element("Home", "Stage")).rect;
+        const Rect menuDown = Require(Element("Home", "Menu")).rect;
+        EXPECT_LE(stageUp.y + stageUp.h, menuDown.y + 0.01f) << "the motif is over the menu";
+        EXPECT_GT(stageUp.h, 0.0f);
     }
 
     TEST_F(MahjongTouchSizeTest, TheButtonsOfThePageOptionsAreOneRowAndRulesGivesWayToThePagesOfTheRules) {

@@ -1,33 +1,37 @@
 <?xml version="1.0"?>
 <!--
-  The home screen, the root of the menus: a modal Screen canvas like Setup (ScaleWithScreen, minScale 0.6), hidden here, layer 29 (over the score
-  table and the standings, under Setup 30, Options and Stats 31, Online 32 and Rules 35, so each of those opens over it). MahjongHudComponent shows it
-  exactly while MahjongGame::IsSetupOpen() && IsHomeOpen(); Setup is shown while IsSetupOpen() && !IsHomeOpen(), and the two never show together. Its
-  Dim covers the whole window, bars and the New game button of HudMenu included.
-  The rows are two buttons each: HomePlay (MahjongPlay: a match now with the kept choices, the quick start) with HomeSetup (MahjongHomeSetup: opens the
-  form Setup), HomeOnline (MahjongOnline, hidden by MahjongOnlineComponent where the build has no server address) with HomeLearn (MahjongTutorial: the
-  guided hand), HomePractice (MahjongPractice) with HomeStats (MahjongStats), HomeRules (MahjongRules) with HomeOptions (MahjongOptions). HomeContinue
-  (MahjongContinue; the saved match is the table behind the panel, MahjongGame::CanContinue()) is a row of its own over them, hidden here and shown by
-  MahjongHudComponent exactly while there is a match to continue; a hidden element takes no room, so the rows below it keep the plate and are higher
-  without it. HomePlay is the primary button (the one with the glow), as wide as HomeSetup. The text of HomeSetup alone may wrap onto two lines: in a 480 px window at the user scale 1.5 half a row is 111 units, which Настроить партию does not fill on one line at the smallest size.
+  The home screen, the root of the menus: a screen of its own, not a modal plate. A Screen canvas (ScaleWithScreen, minScale 0.6, modal), hidden here, layer 29
+  (over the score table, the HUD and the standings, under Setup 30, Options and Stats 31, Online 32 and Rules 35, so each of those opens over it).
+  MahjongHudComponent shows it exactly while MahjongGame::IsSetupOpen() && IsHomeOpen(); Setup is shown while IsSetupOpen() && !IsHomeOpen(), and the two
+  never show together.
+  Backdrop is the first element: opaque (two roles that every theme makes opaque), the whole window with the bars, blocking input, so nothing of the
+  table behind is seen or clicked. The felt tokens are the table's palette, which the style test does not let a scene file name, so the gradient is the
+  surface roles.
+  Layout is one vertical stack over the safe area: TitleRow (the heading) and Body. Body is a row in landscape (Stage left, Menu right) and a column
+  in portrait (Stage over Menu, the variant orientation:portrait). Stage holds the still motif StageMotif, a table with a lip, a top and two rings;
+  it is the place of a 3D table and the picture where there is none. It is square, and a radius that is no corner of the skin cannot be a disc.
+  Menu is a column that a window can shrink (rows share its height by flex weights, 1.6 for the large slot and 1 for a small row, its height is 480 at
+  most): the large slot is HomePlay (MahjongPlay, the quick start) or, while there is a match to continue (MahjongGame::CanContinue()), HomeContinue,
+  both with the glow; then the small buttons, in rows of two, HomeSetup (MahjongHomeSetup, opens the form Setup) with HomeOnline (MahjongOnline, hidden
+  by MahjongOnlineComponent where the build has no server address, so HomeSetup takes the row), HomeLearn (MahjongTutorial) with HomePractice, HomeStats
+  with HomeRules, and HomeOptions alone. While HomeContinue is shown HomePlay is hidden and HomePlaySmall, a small twin of it, leads the small buttons.
+  MahjongHudComponent shows and hides these three together; a hidden element takes no room. The words of the buttons are those of the pages they
+  open (setup.continue, setup.online, options.practice, options.statistics, hud.rules, options.title).
   This is the root, so it has none of the anatomy of the other modals that belongs to a screen one leaves: no close cross (Escape closes the root, as
-  it does Setup) and no main button last, 64 high and 16 below the rows; HomePlay stands in the second row. The words of the other buttons are
-  those of the pages they open (setup.continue, setup.online, options.practice, options.statistics, hud.rules, options.title).
-  The roomy shape (a canvas of 1280 x 720 units) is the plate of the safe area at most 448 high (32 padding + 56 title band + 5 x 64 rows +
-  5 x 8 spacing), the title and the rows sharing its height by flex weights (0.875 / 1) that come out at 56 / 64 while HomeContinue is shown (the rows are about 82 high without it) and stop growing at 56 for the title.
-  The plate takes the whole safe width in a canvas of at most 480 units wide. The shape gives way where the canvas is short: the title goes (at
-  most 472 units high) and the rows share what is left, and every text may shrink (AutoFit, down to 12 units) instead of being cut.
-  MahjongTouchSizeTest and MahjongCanvasDensityTest hold the touch size and the words on the whole size matrix and on the small phones.
+  it does Setup) and no main button last. The text sizes are the scale of the skin (28 for the heading and the large slot, 22 for the small buttons).
+  The shape gives way where the canvas is small: the title goes (at most 640 units high), in portrait the table motif goes too (at most 480 high) and in
+  a narrow landscape one (at most 640 wide), the menu rows shrink and every text may shrink (AutoFit, down to 12 units) instead of being cut. MahjongTouchSizeTest and MahjongCanvasDensityTest hold the touch size and the words on the whole size matrix
+  and on the small phones.
   Motion (UiPalette.h kMotion*): the canvas fades and rises from 0.96 over 0.18 s and leaves in 0.12 s; _transitionInput stays off: a click in the 0.18 s of the show is eaten, none of the choices here is worth a blind click, and a leaving modal frees the screen at once.
 -->
 <node name="Home" layer="29" contentVersion="8">
   <components>
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">
       <elements>
-        <element type="UIElement" name="Dim" anchor="Stretch" ignoreSafeArea="true" color="@scrim" blocksInput="true" />
-        <element type="UIStack" name="Plate" anchor="Center" width="94%" maxWidth="640" height="100%" maxHeight="448" direction="Vertical" spacing="8" padding="16" crossAlign="Stretch" color="@surface" blocksInput="true" cornerRadius="16" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+        <element type="UIElement" name="Backdrop" anchor="Stretch" ignoreSafeArea="true" color="@surface" gradientDirection="Vertical" gradientColor="@surfaceDeep" blocksInput="true" />
+        <element type="UIStack" name="Layout" anchor="Stretch" direction="Vertical" spacing="8" padding="16" crossAlign="Stretch">
           <children>
-            <element type="UIStack" name="TitleRow" flex="0.875" maxHeight="56" direction="Horizontal" spacing="0" crossAlign="Stretch" color="@header" cornerRadius="12" gradientDirection="Vertical" gradientColor="@headerDeep" highlight="@highlight">
+            <element type="UIStack" name="TitleRow" height="72" direction="Horizontal" spacing="0" crossAlign="Stretch">
               <children>
                 <element type="UIElement" name="Title" flex="1" fontSize="28">
                   <components>
@@ -36,73 +40,97 @@
                 </element>
               </children>
             </element>
-            <element type="UIElement" name="HomeContinue" flex="1" fontSize="28" color="@secondary" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-              <components>
-                <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#setup.continue}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                <component type="UIInputClicker" action="MahjongContinue"/>
-              </components>
-            </element>
-            <element type="UIStack" name="PlayRow" flex="1" direction="Horizontal" spacing="8" crossAlign="Stretch">
+            <element type="UIStack" name="Body" flex="1" direction="Horizontal" spacing="24" crossAlign="Center">
               <children>
-                <element type="UIElement" name="HomePlay" flex="1" fontSize="28" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight" glow="0,0,12,0,@glowPrimary">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#home.play}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongPlay"/>
-                  </components>
+                <element type="UIElement" name="Stage" flex="1" height="100%">
+                  <children>
+                    <element type="UIElement" name="StageMotif" anchor="Center" width="100%" height="100%" aspectRatio="1" color="@header" cornerRadius="16" shadow="0,8,16,0,@shadow" highlight="@highlight">
+                      <children>
+                        <element type="UIElement" name="TableTop" anchor="Stretch" margin="12" color="@surfaceRaised" gradientDirection="Vertical" gradientColor="@surfaceRaisedDeep" cornerRadius="12" borderWidth="2" borderColor="@frame">
+                          <children>
+                            <element type="UIElement" name="TableRing" anchor="Center" width="64%" height="64%" aspectRatio="1" cornerRadius="12" borderWidth="2" borderColor="@frameLight" />
+                            <element type="UIElement" name="TableCentre" anchor="Center" width="24%" height="24%" aspectRatio="1" color="@header" cornerRadius="12" borderWidth="2" borderColor="@frame" />
+                          </children>
+                        </element>
+                      </children>
+                    </element>
+                  </children>
                 </element>
-                <element type="UIElement" name="HomeSetup" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#home.setup}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongHomeSetup"/>
-                  </components>
-                </element>
-              </children>
-            </element>
-            <element type="UIStack" name="OnlineRow" flex="1" direction="Horizontal" spacing="8" crossAlign="Stretch">
-              <children>
-                <element type="UIElement" name="HomeOnline" flex="1" fontSize="28" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#setup.online}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongOnline"/>
-                  </components>
-                </element>
-                <element type="UIElement" name="HomeLearn" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#home.learn}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongTutorial"/>
-                  </components>
-                </element>
-              </children>
-            </element>
-            <element type="UIStack" name="PracticeRow" flex="1" direction="Horizontal" spacing="8" crossAlign="Stretch">
-              <children>
-                <element type="UIElement" name="HomePractice" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.practice}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongPractice"/>
-                  </components>
-                </element>
-                <element type="UIElement" name="HomeStats" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.statistics}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongStats"/>
-                  </components>
-                </element>
-              </children>
-            </element>
-            <element type="UIStack" name="RulesRow" flex="1" direction="Horizontal" spacing="8" crossAlign="Stretch">
-              <children>
-                <element type="UIElement" name="HomeRules" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#hud.rules}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongRules"/>
-                  </components>
-                </element>
-                <element type="UIElement" name="HomeOptions" flex="1" fontSize="28" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
-                  <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.title}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongOptions"/>
-                  </components>
+                <element type="UIStack" name="Menu" width="40%" maxWidth="420" height="100%" maxHeight="480" direction="Vertical" spacing="8" crossAlign="Stretch">
+                  <children>
+                    <element type="UIElement" name="HomePlay" flex="1.6" fontSize="28" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight" glow="0,0,12,0,@glowPrimary">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#home.play}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" action="MahjongPlay"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="HomeContinue" flex="1.6" fontSize="28" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight" glow="0,0,12,0,@glowPrimary" visible="false">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#setup.continue}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" action="MahjongContinue"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="HomePlaySmall" flex="1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight" visible="false">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#home.play}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" action="MahjongPlay"/>
+                      </components>
+                    </element>
+                    <element type="UIStack" name="SetupRow" flex="1" direction="Horizontal" spacing="8" crossAlign="Stretch">
+                      <children>
+                        <element type="UIElement" name="HomeSetup" flex="1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#home.setup}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongHomeSetup"/>
+                          </components>
+                        </element>
+                        <element type="UIElement" name="HomeOnline" flex="1" fontSize="22" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#setup.online}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongOnline"/>
+                          </components>
+                        </element>
+                      </children>
+                    </element>
+                    <element type="UIStack" name="LearnRow" flex="1" direction="Horizontal" spacing="8" crossAlign="Stretch">
+                      <children>
+                        <element type="UIElement" name="HomeLearn" flex="1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#home.learn}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongTutorial"/>
+                          </components>
+                        </element>
+                        <element type="UIElement" name="HomePractice" flex="1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.practice}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongPractice"/>
+                          </components>
+                        </element>
+                      </children>
+                    </element>
+                    <element type="UIStack" name="StatsRow" flex="1" direction="Horizontal" spacing="8" crossAlign="Stretch">
+                      <children>
+                        <element type="UIElement" name="HomeStats" flex="1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.statistics}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongStats"/>
+                          </components>
+                        </element>
+                        <element type="UIElement" name="HomeRules" flex="1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#hud.rules}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" action="MahjongRules"/>
+                          </components>
+                        </element>
+                      </children>
+                    </element>
+                    <element type="UIElement" name="HomeOptions" flex="1" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#options.title}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" action="MahjongOptions"/>
+                      </components>
+                    </element>
+                  </children>
                 </element>
               </children>
             </element>
@@ -110,12 +138,26 @@
         </element>
       </elements>
       <variants>
-        <variant when="maxWidth:480">
+        <variant when="orientation:portrait">
           <overrides>
-            <set element="Plate" width="100%" />
+            <set element="Body" direction="Vertical" spacing="16" />
+            <set element="Stage" width="100%" height="0" />
+            <set element="Menu" width="100%" height="64%" />
           </overrides>
         </variant>
-        <variant when="maxHeight:472">
+        <variant when="orientation:portrait;maxHeight:480">
+          <overrides>
+            <set element="Stage" visible="false" />
+            <set element="Menu" height="100%" />
+          </overrides>
+        </variant>
+        <variant when="orientation:landscape;maxWidth:640">
+          <overrides>
+            <set element="Stage" visible="false" />
+            <set element="Menu" width="100%" />
+          </overrides>
+        </variant>
+        <variant when="maxHeight:640">
           <overrides>
             <set element="TitleRow" visible="false" />
           </overrides>
