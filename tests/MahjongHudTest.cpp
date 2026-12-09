@@ -697,10 +697,12 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenHome();
         Draw();
-        // The row of a saved match, as the HUD shows it while there is one (`MahjongHomeTest` does it with a real save)
+        // The buttons of a saved match, as the HUD shows them while there is one (`MahjongHomeTest` does it with a real save)
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
         ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, true));
+        ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomePlaySmall"_intern, true));
+        ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomePlay"_intern, false));
         ASSERT_TRUE(CanvasShown("Home"));
 
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {

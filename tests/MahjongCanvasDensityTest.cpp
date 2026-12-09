@@ -282,7 +282,10 @@ namespace BECore::Mahjong::Tests {
 
         _game->OpenHome();
         Frame();
-        Require(Canvas("Home")).SetElementVisible("HomeContinue"_intern, true);  // the row of a saved match
+        // The buttons of a saved match
+        Require(Canvas("Home")).SetElementVisible("HomeContinue"_intern, true);
+        Require(Canvas("Home")).SetElementVisible("HomePlaySmall"_intern, true);
+        Require(Canvas("Home")).SetElementVisible("HomePlay"_intern, false);
         ExpectFitsThePhones("Home", "with Continue");
 
         _game->OpenSetup();

@@ -49,7 +49,8 @@ namespace BECore::Mahjong {
      * two itself.
      *
      * **Home.** The root menu has two pages (`MahjongGame::IsHomeOpen()`): the component shows `Home` exactly while the menu is up on it, and
-     * its `HomeContinue` while `CanContinue()`. `MahjongPlay` begins a match at once with the game's seats, levels and hands and the chosen
+     * `HomeContinue` and `HomePlaySmall` while `CanContinue()` and `HomePlay` while not (one large primary button; `HomePlaySmall` is the small
+     * twin of `HomePlay`, the same action). `MahjongPlay` begins a match at once with the game's seats, levels and hands and the chosen
      * rules (`ChooseRules` puts the preset into the settings; a refusal puts the old settings back and leaves Home up); it takes nothing of the
      * form's pending choices. `MahjongHomeSetup` opens the form. `MahjongContinue` is taken on both pages; every other action of the form is ignored
      * on Home, and `MahjongPlay` and `MahjongHomeSetup` while a page lies over Home or the form is up. `MahjongRules` from Home opens the rules
@@ -186,7 +187,7 @@ namespace BECore::Mahjong {
         void PressNextHand(MahjongGame& game);
         void LeaveRoom(MahjongGame& game);
         void SendNextHand(MahjongGame& game);
-        /// Shows `Home` exactly while the root menu is on its page Home, and its `Continue` while a saved match is on offer.
+        /// Shows `Home` exactly while the root menu is on its page Home, and `Continue` (with the small `Play`, instead of the large one) while a saved match is on offer.
         void PublishHome(const MahjongGame* game);
         /// What the button `Play` of Home does: a match now with the game's seats, levels, hands and the chosen rules.
         void PressPlay(MahjongGame& game);
@@ -237,7 +238,7 @@ namespace BECore::Mahjong {
         Optional<MahjongSettings> _rulesPreview;  // what the rules screen opened from `Setup` shows; none while it shows the table's
         bool _setupShown = false;
         bool _homeShown = false;
-        bool _homeContinueShown = false;           // the button `HomeContinue`
+        bool _homeContinueShown = false;           // the buttons `HomeContinue` and `HomePlaySmall` shown, `HomePlay` hidden
         bool _optionsShown = false;                // the canvas `Options`
         bool _practiceButtonHidden = false;        // `OptionsPractice`, as the file has it: shown
         bool _ownTableShown = false;               // the practice or the tutorial as `HudMenu` last saw them
