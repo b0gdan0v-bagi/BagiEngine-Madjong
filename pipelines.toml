@@ -33,12 +33,22 @@ timeout-minutes = 180
 # --wait takes the result of a commit that was tested before
 steps = ["${python} engine/tools/alltests/alltests.py --main-checkout --commit ${sha} --area mahjong --wait --show-output"]
 
+# The same tar on the owner-only page mahjong-preview of engine.bagiz.dev, which the gate opens; it does not wait for the tests
+# (web_target.py). The page everybody sees is still published only by publish-web, behind the tests and the gate.
+[pipelines.release.jobs.preview]
+title = "To the page mahjong-preview"
+needs = ["web"]
+runs-on = ["macos"]
+branches = ["main"]
+env = { TODO_PUBLISH_FILE = "${artifacts.web.package}", TODO_BUILD_BRANCH = "${branch}", TODO_BUILD_SHA = "${sha}" }
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-preview --publish-file"]
+
 # Needs only what is tried: the owner does not wait for the tests, the publish jobs do
 [pipelines.release.jobs.try]
-title = "Check the APK on the phone"
-needs = ["web", "apk"]
+title = "Check the page and the APK"
+needs = ["preview", "apk"]
 branches = ["main"]
-gate = "Download the APK, install it and play a hand. Approve: it goes to engine.bagiz.dev/mahjong-android and the page to mahjong.bagiz.dev, for every player, as soon as the tests are green."
+gate = { ask = "Open the preview page mahjong-preview (engine.bagiz.dev), download the APK, install it and play a hand each. Online play is not tried in the preview: the room server lets in only mahjong.bagiz.dev. Approve: the page goes to mahjong.bagiz.dev and the APK to engine.bagiz.dev/mahjong-android, for every player, as soon as the tests are green.", files = ["apk.apk"] }
 
 # The variables the publish scripts read (TODO_PUBLISH_FILE, the branch and the commit of the build)
 [pipelines.release.jobs.publish-web]
