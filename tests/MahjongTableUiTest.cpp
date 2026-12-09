@@ -237,6 +237,70 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_renderer->calls[0].texture, felt);
     }
 
+    namespace {
+
+        /// The renderer backend's side of a reset, subscribed after the table, so the channel (last subscribed first) calls it **before** the
+        /// table's drop: the felt is still held when its first phase runs. Makes its textures only in the second phase, as the real backend
+        /// does, and notes what the table held at each phase.
+        class EarlyCalledBackend : public SubscriptionHolder {
+        public:
+            EarlyCalledBackend(TurnRecordingRenderer& renderer, const IntrusivePtr<const ITexture>& watched) : _renderer(renderer), _watched(watched) {
+                Subscribe<RenderEvents::DeviceResetEvent, &EarlyCalledBackend::OnReset>(this);
+                Subscribe<RenderEvents::DeviceRestoredEvent, &EarlyCalledBackend::OnRestored>(this);
+            }
+
+            int refsInFirstPhase = 0;
+            int refsInSecondPhase = 0;
+            uint32_t madeInFirstPhase = 0;
+            IntrusivePtr<ITexture> remade;
+
+        private:
+            void OnReset(const RenderEvents::DeviceResetEvent&) {
+                refsInFirstPhase = _watched->GetRefCount();
+                madeInFirstPhase = _renderer.texturesCreated;
+            }
+
+            void OnRestored(const RenderEvents::DeviceRestoredEvent&) {
+                refsInSecondPhase = _watched->GetRefCount();
+                const uint8_t pixel[4] = {1, 2, 3, 255};
+                remade = _renderer.CreateTexture(pixel, 1, 1);
+            }
+
+            TurnRecordingRenderer& _renderer;
+            const IntrusivePtr<const ITexture>& _watched;
+        };
+
+    }  // namespace
+
+    TEST_F(MahjongTableUiTest, ADeviceResetDropsTheFeltWhateverTheOrderOfTheListeners) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        ASSERT_EQ(_renderer->calls[0].kind, DrawKind::Texture);
+        const IntrusivePtr<const ITexture> lost(_renderer->calls[0].texture);
+        const uint32_t before = _renderer->texturesCreated;
+        EarlyCalledBackend backend(*_renderer, lost);
+
+        RenderEvents::DeviceResetEvent::Emit(false);
+
+        EXPECT_EQ(backend.refsInFirstPhase, 2) << "the backend ran first, while the table still held the felt";
+        EXPECT_EQ(backend.madeInFirstPhase, before) << "no texture is made in the first phase";
+
+        RenderEvents::DeviceRestoredEvent::Emit(false);
+        EXPECT_EQ(backend.refsInSecondPhase, 1) << "the felt is gone before the backend remakes its textures: no live texture is freed after that";
+        EXPECT_EQ(_renderer->texturesCreated, before + 1) << "the table makes nothing in the second phase, the next draw does";
+        ASSERT_TRUE(backend.remade);
+
+        Draw();
+
+        EXPECT_EQ(_renderer->texturesCreated, before + 2);
+        ASSERT_EQ(_renderer->calls[0].kind, DrawKind::Texture);
+        const ITexture* felt = _renderer->calls[0].texture;
+        EXPECT_NE(felt, lost.Get());
+        EXPECT_NE(felt, backend.remade.Get());
+        EXPECT_FLOAT_EQ(felt->GetWidth(), static_cast<float>(kFeltTextureWidth));
+        EXPECT_EQ(backend.remade->GetRefCount(), 1) << "the backend's texture is still its own";
+    }
+
     TEST_F(MahjongTableUiTest, AResetOfTheRenderTargetsAloneKeepsTheFelt) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
