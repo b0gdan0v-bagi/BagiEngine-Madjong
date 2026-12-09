@@ -4,7 +4,6 @@
 #include <BECore/Scene/Components/TransformComponent.h>
 #include <BECore/Scene/SceneNode.h>
 #include <BECore/Scene/Spatial/MeshRendererComponent.h>
-#include <BECore/Scene/Spatial/ModelRendererComponent.h>
 #include <BECore/Time/FrameDemand.h>
 #include <Common/AllocCheck.h>
 #include <Common/TempPath.h>
@@ -27,9 +26,9 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/UploadPrefs.h>
 #include <cmath>
-#include <numbers>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
+#include <tests/MahjongHomeStageTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
@@ -1318,34 +1317,15 @@ namespace BECore::Mahjong::Tests {
             MahjongHomeAllocTest::TearDown();
         }
 
-        static IntrusivePtr<SceneNode> FindNodeBelow(SceneNode& from, PoolString name) {
-            for (const auto& child : from.GetChildren()) {
-                if (child->GetName() == name) {
-                    return child;
-                }
-                if (IntrusivePtr<SceneNode> found = FindNodeBelow(*child, name)) {
-                    return found;
-                }
-            }
-            return {};
-        }
-
         IntrusivePtr<SceneNode> StageNode(const char* name) const {
             Scene* scene = TableScene();
             return scene != nullptr ? FindNodeBelow(scene->GetRootNode(), PoolString::Intern(name)) : IntrusivePtr<SceneNode>();
         }
 
         void OpenHomeOverTheStage() {
-            for (const char* name : {"HomeBackdrop3D", "TableModel"}) {
-                const IntrusivePtr<SceneNode> node = StageNode(name);
-                ASSERT_TRUE(node) << name;
-                if (auto mesh = node->GetComponent<MeshRendererComponent>()) {
-                    mesh->SetEnabled(false);
-                }
-                if (auto model = node->GetComponent<ModelRendererComponent>()) {
-                    model->SetEnabled(false);
-                }
-            }
+            Scene* scene = TableScene();
+            ASSERT_NE(scene, nullptr);
+            KeepTheStage3DAsleep(*scene);
             // The decorative loop is held only on demand; the tests' default pacing (always) never holds it
             CoreManager::GetFrameDemand().Reset();
             CoreManager::GetFrameDemand().Configure({.mode = FramePacingMode::OnDemand});
@@ -1359,10 +1339,18 @@ namespace BECore::Mahjong::Tests {
 
         /// The yaw of `TableTurn` in degrees, as the node holds it
         float YawNow() const {
-            const IntrusivePtr<SceneNode> node = StageNode("TableTurn");
-            EXPECT_TRUE(node);
-            const Quat& turn = Require(node ? node->GetComponent<TransformComponent>().Get() : nullptr).GetRotation();
-            return 2.0f * std::atan2(turn.y, turn.w) * 180.0f / std::numbers::pi_v<float>;
+            return YawDegreesOf(TransformOf("TableTurn").GetRotation());
+        }
+
+        /// The scale of `TablePitch`: the entrance's
+        float ScaleNow() const {
+            return TransformOf("TablePitch").GetScale().x;
+        }
+
+        TransformComponent& TransformOf(const char* name) const {
+            const IntrusivePtr<SceneNode> node = StageNode(name);
+            EXPECT_TRUE(node) << name;
+            return Require(node ? node->GetComponent<TransformComponent>().Get() : nullptr);
         }
 
         void RunFrames(float seconds) {
@@ -1412,6 +1400,40 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_renderer->calls.empty()) << "a drag";
         EXPECT_GT(std::abs(YawNow() - draggedYaw), 1.0f) << "the drag turned the table";
         stage->EndDrag();
+    }
+
+    /// The entrance runs 0.7 s; the frames before the measured ones (the two that switch the stage on, Home's own show, the warm-up) and the measured ones end inside it, so
+    /// every measured frame moves the table's scale
+    TEST_F(MahjongHomeStageAllocTest, HomeWhileTheTableEntersAllocatesNothingInTheWholeFrame) {
+        constexpr int kShowFrames = 12;
+        constexpr int kEnteringFrames = 24;
+        static_assert((2 + kShowFrames + kEnteringFrames) * kStepSeconds < kEntranceSeconds);
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOverTheStage());
+        ASSERT_LT(ScaleNow(), 1.0f) << "the entrance began with the stage";
+        for (int frame = 0; frame < kShowFrames; ++frame) {
+            SteadyFrame();  // Home's own show and the lists getting their capacity
+        }
+        const float scale = ScaleNow();
+        ExpectNoAllocationsInFrames(kEnteringFrames, "the entrance");
+        EXPECT_GT(ScaleNow(), scale) << "a case that moves nothing proves nothing";
+        EXPECT_LT(ScaleNow(), 1.0f) << "the entrance was still running in the last measured frame";
+    }
+
+    /// A theme switched while Home is up: the backdrop's tint is written once at the next update, the frames after it allocate nothing
+    TEST_F(MahjongHomeStageAllocTest, HomeAfterASwitchOfTheThemeAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOverTheStage());
+        RunFrames(kEntranceSeconds + 0.2f);
+        const IntrusivePtr<SceneNode> backdrop = StageNode("HomeBackdrop3D");
+        ASSERT_TRUE(backdrop);
+        const Color before = Require(backdrop->GetComponent<MeshRendererComponent>().Get())._material.tint;
+        ASSERT_TRUE(_game->SetTheme("navy"_intern));
+        for (int frame = 0; frame < kWarmUpFrames; ++frame) {
+            SteadyFrame();  // the update that follows the switch writes the tint, the draw after it shows it
+        }
+        const Color after = Require(backdrop->GetComponent<MeshRendererComponent>().Get())._material.tint;
+        EXPECT_FALSE(SameColor(after, before)) << "the tint followed the theme: a case that writes nothing proves nothing";
+        EXPECT_TRUE(SameColor(after, MakeTablePalette(CoreManager::GetUIThemes()).stageBackdrop));
+        ExpectSteadyScreen("Home", "HomePlay");
     }
 
     /// A burst of the table: an emitter fills its lists at the burst, so the frames after the first one of a burst cost nothing while it
