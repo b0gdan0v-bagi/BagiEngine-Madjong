@@ -12,6 +12,7 @@
 #include <Mahjong/Table/HomeStage.h>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <limits>
 #include <numbers>
 #include <tests/AtlasTestSupport.h>
 #include <tests/ComputerTestSupport.h>
@@ -28,9 +29,9 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr float kPixelTolerance = 0.5f;
-        /// The fit is exact at the table's centre depth; the tilt brings the front of the rim nearer, so it is a few percent larger there, and the share
+        /// The fit is exact at the table's centre depth; the tilt brings the front of the rim nearer, so it is a few percent larger there (most at the lowest pitch a drag allows), and the share
         /// `kStageFill` leaves room for that: the rim stays inside the smaller side of the stage.
-        constexpr float kPerspectiveSlack = 1.06f;
+        constexpr float kPerspectiveSlack = 1.08f;
         constexpr int kCircleSamples = 32;
 
         struct Window {
@@ -71,11 +72,12 @@ namespace BECore::Mahjong::Tests {
             return {(ndc.x * 0.5f + 0.5f) * window.width, (0.5f - ndc.y * 0.5f) * window.height};
         }
 
-        /// A point of the table (model units, the table's own axes) in the camera's space: scaled, tilted by `TablePitch`, placed by `TableFit`.
-        Vec3 TablePoint(const StageFit& fit, const Vec3& point) {
-            const float pitch = kStagePitchDegrees * std::numbers::pi_v<float> / 180.0f;
-            const Vec3 scaled = point * fit.scale;
-            return {fit.x + scaled.x, fit.y + scaled.y * std::cos(pitch) - scaled.z * std::sin(pitch), -kStageTableDepth + scaled.y * std::sin(pitch) + scaled.z * std::cos(pitch)};
+        /// A point of the table (model units, the table's own axes) in the camera's space: turned by `TableTurn`, tilted by `TablePitch`, scaled and
+        /// placed by `TableFit`, as the node file's chain does.
+        Vec3 TablePoint(const StageFit& fit, const Vec3& point, const TurnState& turn = {}) {
+            const TurnRotations rotations = RotationsOf(turn);
+            const Vec3 scaled = rotations.pitch.Rotate(rotations.turn.Rotate(point)) * fit.scale;
+            return {fit.x + scaled.x, fit.y + scaled.y, -kStageTableDepth + scaled.z};
         }
 
         float CircleRadiusPixels(const Rect& stage) {
@@ -110,18 +112,25 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(MahjongHomeStageRulesTest, TheTiltedTableStaysInsideTheCircleOfTheFit) {
+    TEST(MahjongHomeStageRulesTest, TheTiltedTableStaysInsideTheCircleOfTheFitAtEveryPitchAndYaw) {
         for (const Window& window : kWindows) {
             for (const StageFractions& fractions : kStages) {
                 const Rect stage = StageIn(window, fractions);
                 const StageFit fit = FitTableToStage(stage, window.width, window.height);
                 const Vec2 centre = Project(TablePoint(fit, {0.0f, 0.0f, 0.0f}), window);
-                for (int sample = 0; sample < kCircleSamples; ++sample) {
-                    const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(sample) / static_cast<float>(kCircleSamples);
-                    const Vec2 point = Project(TablePoint(fit, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}), window);
-                    const float reach = std::hypot(point.x - centre.x, point.y - centre.y);
-                    EXPECT_LE(reach, CircleRadiusPixels(stage) * kPerspectiveSlack) << window.width << "x" << window.height << " sample " << sample;
-                    EXPECT_LT(reach, std::min(stage.w, stage.h) * 0.5f);
+                for (const float pitch : {kStagePitchMinDegrees, kStagePitchDegrees, kStagePitchMaxDegrees}) {
+                    for (const float yaw : {0.0f, 90.0f, 200.0f}) {
+                        TurnState turn;
+                        turn.pitchDegrees = pitch;
+                        turn.yawDegrees = yaw;
+                        for (int sample = 0; sample < kCircleSamples; ++sample) {
+                            const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(sample) / static_cast<float>(kCircleSamples);
+                            const Vec2 point = Project(TablePoint(fit, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}, turn), window);
+                            const float reach = std::hypot(point.x - centre.x, point.y - centre.y);
+                            EXPECT_LE(reach, CircleRadiusPixels(stage) * kPerspectiveSlack) << window.width << "x" << window.height << " pitch " << pitch << " sample " << sample;
+                            EXPECT_LT(reach, std::min(stage.w, stage.h) * 0.5f);
+                        }
+                    }
                 }
             }
         }
@@ -162,6 +171,140 @@ namespace BECore::Mahjong::Tests {
         const float farthest = std::max(std::abs(bounds.min.x), std::abs(bounds.max.x));
         const float deepest = std::max(std::abs(bounds.min.z), std::abs(bounds.max.z));
         EXPECT_NEAR(std::hypot(farthest, deepest), kTableRadius, 1e-3f);
+    }
+
+    namespace {
+
+        constexpr float kOutputHeight = 720.0f;
+        constexpr float kFrameSeconds = 1.0f / 32.0f;
+
+        /// Steps the turn for @p seconds in frames of `kFrameSeconds`.
+        TurnState StepFor(TurnState state, float seconds, bool dragging, bool autoTurnAllowed) {
+            for (float left = seconds; left > 0.0f; left -= kFrameSeconds) {
+                state = StepTurn(state, kFrameSeconds, dragging, autoTurnAllowed);
+            }
+            return state;
+        }
+
+        /// A drag of @p frames frames in which the finger moves @p dxPerFrame pixels each.
+        TurnState Drag(TurnState state, int frames, float dxPerFrame, float dyPerFrame = 0.0f) {
+            for (int frame = 0; frame < frames; ++frame) {
+                state = StepTurn(DragTurn(state, dxPerFrame, dyPerFrame, kOutputHeight), kFrameSeconds, true, true);
+            }
+            return state;
+        }
+
+    }  // namespace
+
+    TEST(MahjongHomeStageRulesTest, ADragTurnsTheYawByItsPixelsOfTheOutputHeightAndClampsTheTilt) {
+        const TurnState turned = DragTurn({}, kOutputHeight * 0.25f, 0.0f, kOutputHeight);
+        EXPECT_NEAR(turned.yawDegrees, kDragYawDegreesPerOutputHeight * 0.25f, 1e-3f);
+        EXPECT_EQ(turned.pitchDegrees, kStagePitchDegrees);
+        // The same drag on another output height is the same share of it
+        EXPECT_NEAR(DragTurn({}, 540.0f * 0.25f, 0.0f, 540.0f).yawDegrees, turned.yawDegrees, 1e-3f);
+
+        const TurnState up = DragTurn({}, 0.0f, -kOutputHeight * 10.0f, kOutputHeight);
+        EXPECT_EQ(up.pitchDegrees, kStagePitchMinDegrees);
+        const TurnState down = DragTurn({}, 0.0f, kOutputHeight * 10.0f, kOutputHeight);
+        EXPECT_EQ(down.pitchDegrees, kStagePitchMaxDegrees);
+        EXPECT_EQ(DragTurn({}, 10.0f, 10.0f, 0.0f), TurnState());
+        EXPECT_EQ(DragTurn({}, std::numeric_limits<float>::quiet_NaN(), 10.0f, kOutputHeight), TurnState());
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheYawStaysWithinOneTurnWhateverTheDrag) {
+        TurnState state;
+        for (const float dx : {-3000.0f, 5000.0f, -17.0f, 720.0f, 0.0f}) {
+            state = DragTurn(state, dx, 0.0f, kOutputHeight);
+            EXPECT_GE(state.yawDegrees, 0.0f);
+            EXPECT_LT(state.yawDegrees, 360.0f);
+        }
+        state = StepFor(state, 600.0f, false, true);
+        EXPECT_GE(state.yawDegrees, 0.0f);
+        EXPECT_LT(state.yawDegrees, 360.0f);
+    }
+
+    TEST(MahjongHomeStageRulesTest, AHugeStepMovesByTheClampOnly) {
+        TurnState rested;
+        rested.secondsSinceTouch = kAutoTurnPauseSeconds;
+        const TurnState step = StepTurn(rested, 1000.0f, false, true);
+        EXPECT_NEAR(step.yawDegrees, kAutoTurnDegreesPerSecond * kMaxTurnStepSeconds, 1e-4f);
+        TurnState flung;
+        flung.flingDegreesPerSecond = 300.0f;
+        EXPECT_NEAR(StepTurn(flung, 1000.0f, false, false).yawDegrees, 300.0f * kMaxTurnStepSeconds, 1e-3f);
+        EXPECT_EQ(StepTurn(rested, 0.0f, false, true), rested);
+        EXPECT_EQ(StepTurn(rested, -1.0f, false, true), rested);
+        EXPECT_EQ(StepTurn(rested, std::numeric_limits<float>::quiet_NaN(), false, true), rested);
+    }
+
+    TEST(MahjongHomeStageRulesTest, AHeldAutoTurnAdvancesNoYaw) {
+        TurnState state;
+        state.secondsSinceTouch = kAutoTurnPauseSeconds;
+        EXPECT_EQ(StepFor(state, 20.0f, false, false).yawDegrees, 0.0f);
+        EXPECT_GT(StepFor(state, 20.0f, false, true).yawDegrees, 0.0f);
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheAutoTurnWaitsItsPauseAfterATouchAndThenTurnsAtItsRate) {
+        const TurnState touched = DragTurn({}, 0.0f, 0.0f, kOutputHeight);
+        const TurnState inPause = StepFor(touched, kAutoTurnPauseSeconds - 0.25f, false, true);
+        EXPECT_EQ(inPause.yawDegrees, 0.0f);
+        const TurnState turning = StepFor(inPause, 8.0f, false, true);
+        EXPECT_NEAR(turning.yawDegrees, kAutoTurnDegreesPerSecond * (8.0f - (0.25f)), kAutoTurnDegreesPerSecond * 2.0f * kFrameSeconds);
+        // A touch again, held without moving, stops it
+        const TurnState held = StepFor(turning, 5.0f, true, true);
+        EXPECT_NEAR(held.yawDegrees, turning.yawDegrees, 1e-3f);
+        EXPECT_EQ(held.secondsSinceTouch, 0.0f);
+    }
+
+    TEST(MahjongHomeStageRulesTest, ADragThatLetsGoFlingsAndTheFlingDecaysToNothing) {
+        const TurnState dragging = Drag({}, 12, 20.0f);
+        const float released = dragging.yawDegrees;
+        EXPECT_GT(dragging.flingDegreesPerSecond, 0.0f);
+        EXPECT_LE(dragging.flingDegreesPerSecond, kFlingMaxDegreesPerSecond);
+        EXPECT_EQ(TurnActivityOf(dragging, false, true), TurnActivity::Easing);
+        const TurnState later = StepFor(dragging, 0.5f, false, false);
+        EXPECT_GT(later.yawDegrees, released) << "it goes on after the finger left";
+        const TurnState ended = StepFor(later, 10.0f, false, false);
+        EXPECT_EQ(ended.flingDegreesPerSecond, 0.0f);
+        EXPECT_EQ(StepFor(ended, 1.0f, false, false).yawDegrees, ended.yawDegrees) << "no tail";
+        // A finger that stopped before it let go leaves no fling
+        const TurnState stopped = StepFor(dragging, 1.0f, true, true);
+        EXPECT_LT(std::abs(stopped.flingDegreesPerSecond), kFlingStopDegreesPerSecond);
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheTiltEasesBackToRestExactlyAndTheActivityNamesWhatIsLeft) {
+        const TurnState tilted = Drag({}, 4, 0.0f, 120.0f);
+        ASSERT_NE(tilted.pitchDegrees, kStagePitchDegrees);
+        EXPECT_EQ(TurnActivityOf(tilted, true, true), TurnActivity::Easing);
+        EXPECT_EQ(TurnActivityOf(tilted, false, false), TurnActivity::Easing) << "an ease is no decorative loop: it runs when the loop is held too";
+        TurnState state = tilted;
+        float last = std::abs(state.pitchDegrees - kStagePitchDegrees);
+        int frames = 0;
+        while (TurnActivityOf(state, false, false) != TurnActivity::None) {
+            state = StepTurn(state, kFrameSeconds, false, false);
+            const float now = std::abs(state.pitchDegrees - kStagePitchDegrees);
+            EXPECT_LE(now, last) << "it only comes closer";
+            last = now;
+            ASSERT_LT(++frames, 32 * 30) << "the ease and the fling end";
+        }
+        EXPECT_EQ(state.pitchDegrees, kStagePitchDegrees);
+        EXPECT_EQ(state.flingDegreesPerSecond, 0.0f);
+        EXPECT_EQ(TurnActivityOf(state, false, true), TurnActivity::AutoTurn);
+        EXPECT_EQ(TurnActivityOf(state, true, true), TurnActivity::Easing);
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheRotationsAreThePitchAboutXAndTheTurnAboutY) {
+        TurnState state;
+        state.yawDegrees = 90.0f;
+        state.pitchDegrees = 40.0f;
+        const TurnRotations rotations = RotationsOf(state);
+        const Vec3 x = rotations.pitch.Rotate({1.0f, 0.0f, 0.0f});
+        EXPECT_NEAR(x.x, 1.0f, 1e-5f);
+        EXPECT_NEAR(x.y, 0.0f, 1e-5f);
+        const Vec3 y = rotations.turn.Rotate({0.0f, 1.0f, 0.0f});
+        EXPECT_NEAR(y.y, 1.0f, 1e-5f);
+        const Vec3 near = rotations.turn.Rotate({0.0f, 0.0f, 1.0f});
+        EXPECT_NEAR(near.x, 1.0f, 1e-5f) << "a positive yaw turns the near edge to the right";
+        EXPECT_EQ(RotationsOf({}).pitch.w, Quat::FromAxisAngle({1.0f, 0.0f, 0.0f}, kStagePitchDegrees * std::numbers::pi_v<float> / 180.0f).w);
     }
 
     namespace {
