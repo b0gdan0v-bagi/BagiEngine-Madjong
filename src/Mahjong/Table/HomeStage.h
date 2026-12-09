@@ -3,6 +3,7 @@
 #include <BECore/Math/Quat.h>
 #include <BECore/Math/Rect.h>
 #include <BECore/Math/Vec2.h>
+#include <BECore/Math/Vec3.h>
 #include <BECore/Types/Types.h>
 #include <BECore/Utils/EnumUtils.h>
 
@@ -60,6 +61,53 @@ namespace BECore::Mahjong {
     /// side, for an output of @p outputWidth x @p outputHeight pixels. The pitch turns the table about its centre, whose x and y are
     /// the circle's, so the circle's horizontal edge is where the fit says.
     [[nodiscard]] StageFit FitTableToStage(const Rect& stage, float outputWidth, float outputHeight) noexcept;
+
+    /// The entrance: when the stage comes on the table grows from `kEntranceScaleFrom` of its fit to the whole of it and swings `kEntranceYawDegrees`
+    /// into its rest yaw, over `kEntranceSeconds` and an ease out. It only shrinks the table, so the circle stays inside the fit's at every moment, and it
+    /// ends exactly at the rest pose (no tail), so a steady frame afterwards writes nothing.
+    inline constexpr float kEntranceSeconds = 0.7f;
+    inline constexpr float kEntranceScaleFrom = 0.82f;
+    inline constexpr float kEntranceYawDegrees = 50.0f;
+
+    /// The entrance at @p seconds since the stage came on: the factor on the fit's scale and the yaw added to the table's own.
+    struct Entrance {
+        float scale = 1.0f;
+        float yawDegrees = 0.0f;
+
+        bool operator==(const Entrance&) const = default;
+    };
+
+    /// `{kEntranceScaleFrom, kEntranceYawDegrees}` at 0 (and for a time before it or not a number), `{1, 0}` from `kEntranceSeconds` on; both move
+    /// monotonically between.
+    [[nodiscard]] Entrance EntranceAt(float seconds) noexcept;
+
+    /// Whether the entrance still moves things at @p seconds: what the stage asks the loop for frames for (`Interactive`) and no longer.
+    [[nodiscard]] constexpr bool EntranceActive(float seconds) noexcept {
+        return !(seconds >= kEntranceSeconds);
+    }
+
+    /// The shadow of the table on its own felt: the sun's shadow map covers a box around the table, so the table's own fit sizes it. A surface outside
+    /// the box is lit, so the backdrop far behind takes no shadow.
+    inline constexpr uint32_t kStageShadowResolution = 1024;
+    /// The box is a little larger than the table's bounding circle (a tilted rim and a wall's top reach past it).
+    inline constexpr float kStageShadowMargin = 1.15f;
+    /// The bias in texels of the map (`radius / resolution` of them), the engine's `DirectionalShadow` asks it to follow the box.
+    inline constexpr float kStageShadowBiasTexels = 5.0f;
+    /// The box of a hidden table (an invalid fit): the smallest that is still a valid one.
+    inline constexpr float kStageShadowHiddenRadius = 0.1f;
+
+    /// Where the sun node stands and how large its shadow box is: the sphere of @p radius around @p center holds the table.
+    struct StageShadow {
+        Vec3 center;
+        float radius = kStageShadowHiddenRadius;
+        float bias = 0.0f;
+
+        bool operator==(const StageShadow&) const = default;
+    };
+
+    /// The box that holds the table at @p fit (the centre is the table's place, the radius `kTableRadius * scale * kStageShadowMargin`) and the bias that
+    /// follows it; an invalid fit gives the hidden box at the table's depth.
+    [[nodiscard]] StageShadow ShadowFor(const StageFit& fit) noexcept;
 
     /// The width and height of the backdrop plane at `kStageBackdropDepth` that cover the whole frustum for an output of the given size;
     /// zero for an empty output.

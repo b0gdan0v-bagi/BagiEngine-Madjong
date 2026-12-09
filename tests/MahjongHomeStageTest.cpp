@@ -16,6 +16,7 @@
 #include <Mahjong/Table/HomeStage.h>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <limits>
 #include <numbers>
 #include <tests/AtlasTestSupport.h>
 #include <tests/ComputerTestSupport.h>
@@ -137,6 +138,82 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheEntranceStartsSmallAndSwungEndsExactlyAtRestAndMovesMonotonically) {
+        EXPECT_EQ(EntranceAt(0.0f), (Entrance{kEntranceScaleFrom, kEntranceYawDegrees}));
+        EXPECT_EQ(EntranceAt(-1.0f), EntranceAt(0.0f));
+        EXPECT_EQ(EntranceAt(std::numeric_limits<float>::quiet_NaN()), EntranceAt(0.0f));
+        for (const float seconds : {kEntranceSeconds, kEntranceSeconds + 0.001f, 5.0f, 1000.0f}) {
+            EXPECT_EQ(EntranceAt(seconds), (Entrance{1.0f, 0.0f})) << seconds;
+            EXPECT_FALSE(EntranceActive(seconds)) << seconds;
+        }
+        Entrance before = EntranceAt(0.0f);
+        constexpr int kSteps = 200;
+        for (int step = 1; step <= kSteps; ++step) {
+            const float seconds = kEntranceSeconds * static_cast<float>(step) / static_cast<float>(kSteps);
+            const Entrance now = EntranceAt(seconds);
+            EXPECT_GE(now.scale, before.scale) << seconds;
+            EXPECT_LE(now.yawDegrees, before.yawDegrees) << seconds;
+            EXPECT_LE(now.scale, 1.0f) << "the entrance only shrinks the table: its circle stays inside the fit";
+            EXPECT_GE(now.yawDegrees, 0.0f) << seconds;
+            before = now;
+        }
+        EXPECT_TRUE(EntranceActive(0.0f));
+        EXPECT_TRUE(EntranceActive(kEntranceSeconds * 0.5f));
+        EXPECT_GT(EntranceAt(kEntranceSeconds * 0.1f).scale, kEntranceScaleFrom) << "an ease out: the first moments already move";
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheTableStaysInsideTheStageAtEveryMomentOfTheEntrance) {
+        for (const Window& window : kWindows) {
+            for (const StageFractions& fractions : kStages) {
+                const Rect stage = StageIn(window, fractions);
+                const StageFit fit = FitTableToStage(stage, window.width, window.height);
+                const Vec2 centre = Project(TablePoint(fit, {0.0f, 0.0f, 0.0f}), window);
+                for (int step = 0; step <= 20; ++step) {
+                    const Entrance entrance = EntranceAt(kEntranceSeconds * static_cast<float>(step) / 20.0f);
+                    StageFit shown = fit;
+                    shown.scale *= entrance.scale;
+                    for (const float pitch : {kStagePitchMinDegrees, kStagePitchDegrees, kStagePitchMaxDegrees}) {
+                        TurnState turn;
+                        turn.pitchDegrees = pitch;
+                        turn.yawDegrees = entrance.yawDegrees;
+                        for (int sample = 0; sample < kCircleSamples; ++sample) {
+                            const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(sample) / static_cast<float>(kCircleSamples);
+                            const Vec2 point = Project(TablePoint(shown, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}, turn), window);
+                            const float reach = std::hypot(point.x - centre.x, point.y - centre.y);
+                            EXPECT_LE(reach, CircleRadiusPixels(stage) * kPerspectiveSlack) << window.width << "x" << window.height << " step " << step << " pitch " << pitch;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheShadowBoxHoldsTheTableAtItsPlaceInEveryWindowAndStage) {
+        for (const Window& window : kWindows) {
+            for (const StageFractions& fractions : kStages) {
+                const StageFit fit = FitTableToStage(StageIn(window, fractions), window.width, window.height);
+                ASSERT_TRUE(fit.valid);
+                const StageShadow shadow = ShadowFor(fit);
+                EXPECT_EQ(shadow.center, Vec3(fit.x, fit.y, -kStageTableDepth));
+                EXPECT_GE(shadow.radius, kTableRadius * fit.scale) << window.width << "x" << window.height;
+                EXPECT_GT(shadow.bias, 0.0f);
+                EXPECT_FLOAT_EQ(shadow.bias, shadow.radius / static_cast<float>(kStageShadowResolution) * kStageShadowBiasTexels);
+            }
+        }
+        const StageFit small = FitTableToStage({0.0f, 0.0f, 100.0f, 100.0f}, 1280.0f, 720.0f);
+        const StageFit large = FitTableToStage({0.0f, 0.0f, 600.0f, 600.0f}, 1280.0f, 720.0f);
+        EXPECT_LT(ShadowFor(small).radius, ShadowFor(large).radius);
+        EXPECT_LT(ShadowFor(small).bias, ShadowFor(large).bias) << "the bias follows the box";
+    }
+
+    TEST(MahjongHomeStageRulesTest, AnInvalidFitGivesTheSmallestHarmlessShadowBox) {
+        const StageShadow shadow = ShadowFor(StageFit{});
+        EXPECT_EQ(shadow.radius, kStageShadowHiddenRadius);
+        EXPECT_GT(shadow.radius, 0.0f);
+        EXPECT_GT(shadow.bias, 0.0f);
+        EXPECT_EQ(shadow.center, Vec3(0.0f, 0.0f, -kStageTableDepth));
     }
 
     TEST(MahjongHomeStageRulesTest, AnEmptyRectOrOutputGivesNoFit) {

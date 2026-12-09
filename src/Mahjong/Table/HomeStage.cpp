@@ -52,6 +52,31 @@ namespace BECore::Mahjong {
         return fit;
     }
 
+    Entrance EntranceAt(float seconds) noexcept {
+        if (!(seconds > 0.0f)) {
+            return {kEntranceScaleFrom, kEntranceYawDegrees};
+        }
+        if (!EntranceActive(seconds)) {
+            return {};
+        }
+        // A cubic ease out: the slope is zero at the end, so the table settles into the rest pose with no jolt
+        const float left = 1.0f - seconds / kEntranceSeconds;
+        const float eased = 1.0f - left * left * left;
+        return {kEntranceScaleFrom + (1.0f - kEntranceScaleFrom) * eased, kEntranceYawDegrees * (1.0f - eased)};
+    }
+
+    StageShadow ShadowFor(const StageFit& fit) noexcept {
+        StageShadow shadow;
+        if (fit.valid) {
+            shadow.center = {fit.x, fit.y, -kStageTableDepth};
+            shadow.radius = kTableRadius * fit.scale * kStageShadowMargin;
+        } else {
+            shadow.center = {0.0f, 0.0f, -kStageTableDepth};
+        }
+        shadow.bias = shadow.radius / static_cast<float>(kStageShadowResolution) * kStageShadowBiasTexels;
+        return shadow;
+    }
+
     Vec2 BackdropSizeFor(float outputWidth, float outputHeight) noexcept {
         if (!IsPositive(outputWidth) || !IsPositive(outputHeight)) {
             return {};
