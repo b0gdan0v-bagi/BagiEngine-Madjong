@@ -1,11 +1,17 @@
 #include <BECore/Clipboard/FakeClipboard.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
 #include <BECore/Scene/Components/ParticleEmitterComponent.h>
+#include <BECore/Scene/Components/TransformComponent.h>
 #include <BECore/Scene/SceneNode.h>
+#include <BECore/Scene/Spatial/MeshRendererComponent.h>
+#include <BECore/Scene/Spatial/ModelRendererComponent.h>
+#include <BECore/Time/FrameDemand.h>
 #include <Common/AllocCheck.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
+#include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
+#include <Mahjong/Components/MahjongHomeStageComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
@@ -14,11 +20,14 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Table/Coach.h>
+#include <Mahjong/Table/HomeStage.h>
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/UploadPrefs.h>
+#include <cmath>
+#include <numbers>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
@@ -1296,6 +1305,107 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeStats"));
         ASSERT_TRUE(_game->IsStatsOpen());
         ExpectSteadyScreen("Stats", "Title");
+    }
+
+    /// Home over the 3D table that turns: the stage is forced on (the renderer of the tests has no GPU device) with the 3D components asleep, as
+    /// `MahjongHomeStageTest` keeps them, since the engine logs an error at each 3D draw without a device
+    class MahjongHomeStageAllocTest : public MahjongHomeAllocTest {
+    protected:
+        void TearDown() override {
+            CoreManager::GetFrameDemand().SetLowPower(false);
+            CoreManager::GetFrameDemand().Reset();
+            SetHomeStageForced(std::nullopt);
+            MahjongHomeAllocTest::TearDown();
+        }
+
+        static IntrusivePtr<SceneNode> FindNodeBelow(SceneNode& from, PoolString name) {
+            for (const auto& child : from.GetChildren()) {
+                if (child->GetName() == name) {
+                    return child;
+                }
+                if (IntrusivePtr<SceneNode> found = FindNodeBelow(*child, name)) {
+                    return found;
+                }
+            }
+            return {};
+        }
+
+        IntrusivePtr<SceneNode> StageNode(const char* name) const {
+            Scene* scene = TableScene();
+            return scene != nullptr ? FindNodeBelow(scene->GetRootNode(), PoolString::Intern(name)) : IntrusivePtr<SceneNode>();
+        }
+
+        void OpenHomeOverTheStage() {
+            for (const char* name : {"HomeBackdrop3D", "TableModel"}) {
+                const IntrusivePtr<SceneNode> node = StageNode(name);
+                ASSERT_TRUE(node) << name;
+                if (auto mesh = node->GetComponent<MeshRendererComponent>()) {
+                    mesh->SetEnabled(false);
+                }
+                if (auto model = node->GetComponent<ModelRendererComponent>()) {
+                    model->SetEnabled(false);
+                }
+            }
+            SetHomeStageForced(true);
+            ASSERT_NO_FATAL_FAILURE(OpenHome());
+            SteadyFrame();  // the update that follows the draw switches the stage on
+            SteadyFrame();
+            const IntrusivePtr<SceneNode> root = StageNode("HomeStage3D");
+            ASSERT_TRUE(root && root->IsVisible()) << "the stage is on";
+        }
+
+        /// The yaw of `TableTurn` in degrees, as the node holds it
+        float YawNow() const {
+            const IntrusivePtr<SceneNode> node = StageNode("TableTurn");
+            EXPECT_TRUE(node);
+            const Quat& turn = Require(node ? node->GetComponent<TransformComponent>().Get() : nullptr).GetRotation();
+            return 2.0f * std::atan2(turn.y, turn.w) * 180.0f / std::numbers::pi_v<float>;
+        }
+
+        void RunFrames(float seconds) {
+            for (int frames = static_cast<int>(seconds / kStepSeconds); frames > 0; --frames) {
+                SteadyFrame();
+            }
+        }
+    };
+
+    TEST_F(MahjongHomeStageAllocTest, HomeWithTheTurningTableAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOverTheStage());
+        MahjongHomeStageComponent* stage = MahjongHomeStageComponent::GetActive();
+        ASSERT_NE(stage, nullptr);
+
+        // At rest first: with the decorative loop held (low power, or the idle limit) the table stands, and a steady frame costs what a still Home's does
+        CoreManager::GetFrameDemand().SetLowPower(true);
+        RunFrames(kAutoTurnPauseSeconds + 1.0f);
+        const float restYaw = YawNow();
+        ExpectSteadyScreen("Home", "HomePlay");
+        EXPECT_EQ(YawNow(), restYaw) << "a held loop turns nothing";
+        CoreManager::GetFrameDemand().SetLowPower(false);
+
+        // By itself: past the pause after the last touch the table turns in every measured frame
+        RunFrames(kAutoTurnPauseSeconds + 1.0f);
+        const float turningYaw = YawNow();
+        ExpectSteadyScreen("Home", "HomePlay");
+        EXPECT_GT(std::abs(YawNow() - turningYaw), 1.0f) << "a case that turns nothing proves nothing";
+
+        // A drag held: each frame moves the yaw and writes the pose
+        stage->BeginDrag();
+        for (int frame = 0; frame < kWarmUpFrames; ++frame) {
+            stage->DragBy(1.0f, 0.0f);
+            SteadyFrame();
+        }
+        const float draggedYaw = YawNow();
+        AllocTracker::ResetZoneStats();
+        const uint64_t before = AllocTracker::GetThreadCounters().count;
+        for (int frame = 0; frame < kMeasuredFrames; ++frame) {
+            stage->DragBy(1.0f, 0.0f);
+            SteadyFrame();
+        }
+        const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
+        const String rows = allocations == 0 ? String() : AllocationRows();
+        EXPECT_EQ(allocations, 0u) << "a drag" << rows.c_str();
+        EXPECT_GT(std::abs(YawNow() - draggedYaw), 1.0f) << "the drag turned the table";
+        stage->EndDrag();
     }
 
     /// A burst of the table: an emitter fills its lists at the burst, so the frames after the first one of a burst cost nothing while it
