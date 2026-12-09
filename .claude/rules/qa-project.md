@@ -57,7 +57,6 @@ python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/m
 PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" python3 <the session's script>
 ```
 
-- Worker: `export EM_CACHE="$PWD/build/emcache-web" EMSDK_PYTHON="$(command -v python3.14)"`, preset `web-debug-local`, package `build/web-debug-local/bin`.
 - `bagi_qa.py` takes the same `PATH` and absolute `BAGI_WEB_DIST`.
 - Exit 77 / `SKIPPED:`: the charter is skipped.
 - No `set_window` (`--window` / `--density` in `extra`), no `--editor`; fresh storage each launch (the tester question over `Home`).

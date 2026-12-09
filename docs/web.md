@@ -18,7 +18,7 @@ The wasm carries the network of level 8, `data/level8-classic.bin` (`docs/bot-ne
 
 The page needs Chrome 91 (or Edge of the same version), Firefox 89 or Safari 16.4; on iPhone and iPad every browser runs Safari's engine, so there the iOS version counts, 16.4. These are the first versions with WebAssembly SIMD, not versions the page was tested on. The `.wasm` uses SIMD because the engine puts Box2D, whose solver is SIMD, into every page, this game's too although it uses no physics: the threaded page, the single-thread one and the editor page alike. It is SIMD that sets the floor: WebGL 2 and the threaded page's cross-origin isolation exist in older versions.
 
-An older browser cannot compile the `.wasm`: the page shows its panel "The game stopped" with the compile error under it, and a reload does not help. This is read from the page's code, not tried in an old browser.
+A browser that has WebGL 2 and, on the threaded page, cross-origin isolation, but no SIMD cannot compile the `.wasm`: the page shows its panel "The game stopped" with the compile error under it, and a reload does not help. A still older browser stops earlier, at the page's own panel "WebGL 2 is not available" or "This page needs cross-origin isolation", before the module loads (`engine/web/shell.html`). This is read from the page's code, not tried in an old browser.
 
 ## Browser smoke
 
@@ -49,7 +49,7 @@ python3 engine/tools/web/package.py build/web-release-stats/bin dist-stats --gam
 $PY tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
 ```
 
-`--stats` adds the engine's check 9 to the smoke, once and not in the two game scenarios: the profiler overlay is drawn and the trace download gives a valid file. A worker builds with a `-local` preset (`web-release-stats-local`, as above) and packages that preset's folder, `build/web-release-stats-local/bin`.
+`--stats` adds the engine's check 9 to the smoke, once and not in the two game scenarios: the profiler overlay is drawn and the trace download gives a valid file. A worker folder builds the same preset and packages `build/web-release-stats/bin`.
 
 The chords of the overlay and of the trace download, and the tool that summarises a saved trace: `engine/src/Modules/BECore/Profiler/HowToProfile.md`, "The stats build: Release and the browser" (its commands are run from `engine/`).
 
@@ -99,13 +99,12 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 
 ## The editor page on this machine
 
-In a checkout with its own SDK, `build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). A worker folder builds the `-local` preset and packages it:
+`build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). The plain preset does it in any folder, a worker's too:
 
 ```bash
-python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # an own SDK: into build/web-editor-dist
-export EM_CACHE="$PWD/build/emcache-web" EMSDK_PYTHON="$(command -v python3.14)"                # a worker: its own Emscripten cache
-cmake --preset web-editor-local && cmake --build --preset web-editor-local --target BagiMahjong
-python3 engine/tools/web/package.py build/web-editor-local/bin build/web-editor-dist --game BagiMahjong --app web/app.json
+python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # into build/web-editor-dist
+cmake --preset web-editor && cmake --build --preset web-editor --target BagiMahjong
+python3 engine/tools/web/package.py build/web-editor/bin build/web-editor-dist --game BagiMahjong --app web/app.json
 python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
 $PY engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
 ```
@@ -122,7 +121,7 @@ In that smoke check 3 says `cannot judge` (the editor's picture moves), so it ex
 **Does not work** (what a Save writes was checked on the desktop editor with `--content-overlay`, since a page's files cannot be read):
 - A Save writes the running game's state into `SceneConfig.xml`, also with nothing edited: what the components changed (a canvas's or an element's visibility, tile pictures) becomes an override on the `<node ref>`, and a changed element brings the canvas's whole element list with it (entries `editor-play-in-editor` and `prefab-overrides-reflection`; `config/CLAUDE.md`, "Files").
 
-**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one. A worker adds `-DCMAKE_TOOLCHAIN_FILE=<the toolchain file of web-editor-local>` to the configure, since `web-debug` has no `-local` preset, and exports the two variables above.
+**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one.
 
 ```bash
 cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
