@@ -126,6 +126,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(SetupShown());
     }
 
+    TEST_F(MahjongHomeTest, TheGameStartsOnHomeOverADealtTableThatNothingIsLostWithout) {
+        _game->Start();
+        Draw();
+
+        EXPECT_TRUE(HomeShown());
+        EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(_game->IsSetupOpen());
+        EXPECT_FALSE(_game->CanContinue());
+        EXPECT_FALSE(Visible("Home", "HomeContinue"));
+        EXPECT_TRUE(_game->NothingToLose()) << "the table dealt behind it has not been played";
+    }
+
     TEST_F(MahjongHomeTest, ContinueIsShownOnHomeExactlyWhileASavedMatchIsOnOfferAndTakesTheSavedMatch) {
         ASSERT_NO_FATAL_FAILURE(StartWithASavedMatch());
         _game->OpenHome();

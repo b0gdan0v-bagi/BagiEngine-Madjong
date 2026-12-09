@@ -84,7 +84,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongSetupCloseTest, TheCrossOfTheStartPanelGoesBackToTheTableDealtBehindIt) {
         _game->Start();
         Draw();
-        ASSERT_TRUE(SetupShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         const GameFacts before = FactsOfTheGame();
 
         ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
@@ -237,22 +237,26 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongSetupCloseTest, OnTheFirstPanelOfAVisitBackQuitsWhileEscapeLeavesItAndAfterThatBackIsThePanelsAgain) {
         _game->Start();
         Draw();
-        ASSERT_TRUE(SetupShown());
+        ASSERT_TRUE(HomeShown());
         const QuitCounter counter;
 
         EXPECT_EQ(BackHandlers(), 0u);
         EXPECT_FALSE(PressBack());
         Draw();
         EXPECT_EQ(counter.quits, 1);
-        ASSERT_TRUE(SetupShown());
+        ASSERT_TRUE(HomeShown());
+
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
+        EXPECT_EQ(BackHandlers(), 0u) << "the form has nothing to lose either";
+        EXPECT_FALSE(PressBack());
+        EXPECT_EQ(counter.quits, 2);
 
         PressKey(SDLK_ESCAPE);
         Draw();
         ASSERT_FALSE(SetupShown());
         ASSERT_TRUE(HomeShown());
-        EXPECT_EQ(BackHandlers(), 0u) << "Home has nothing to lose either";
         EXPECT_FALSE(PressBack());
-        EXPECT_EQ(counter.quits, 2);
+        EXPECT_EQ(counter.quits, 3);
 
         PressKey(SDLK_ESCAPE);
         Draw();
@@ -263,10 +267,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(PressBack());
         Draw();
         EXPECT_FALSE(SetupShown());
-        EXPECT_EQ(counter.quits, 2);
+        EXPECT_EQ(counter.quits, 3);
     }
 
-    TEST_F(MahjongSetupCloseTest, TheOnlinePanelOverTheFirstSeatChoiceTakesOneBackAndTheNextQuits) {
+    TEST_F(MahjongSetupCloseTest, TheOnlinePanelOverTheFirstHomeTakesOneBackAndTheNextQuits) {
         _game->Start();
         _game->OpenOnline();
         Draw();
@@ -275,7 +279,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(PressBack());
         Draw();
         EXPECT_FALSE(_game->IsOnlineOpen());
-        ASSERT_TRUE(SetupShown());
+        ASSERT_TRUE(HomeShown());
         EXPECT_EQ(counter.quits, 0);
 
         EXPECT_FALSE(PressBack());

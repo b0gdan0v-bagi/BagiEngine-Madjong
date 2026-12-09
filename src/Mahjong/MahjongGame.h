@@ -58,8 +58,8 @@ namespace BECore::Mahjong {
         }
 #endif
 
-        /// Applies the saved choices of `Setup` and opens the panel over a match: the saved one when it replays (`CanContinue()`), else a
-        /// random one that is not saved (the panel's `Start` begins the one that is). Writes no save. From here to `Stop()` entering the
+        /// Applies the saved choices of `Setup` and opens Home over a match: the saved one when it replays (`CanContinue()`), else a
+        /// random one that is not saved (`Play` of Home and the form's `Start` begin the one that is). Writes no save. From here to `Stop()` entering the
         /// background syncs the saves as `Stop()` does.
         void Start() override;
         /// Closes the online panel, ends the save on entering the background and gives up the match being recorded for upload (an
@@ -76,11 +76,11 @@ namespace BECore::Mahjong {
         /// so a frame hook can call it (one write for a burst of computer steps). `src/Mahjong/Save/CLAUDE.md`.
         void FlushSave();
 
-        /// Whether `Start()` put a saved match on the table behind `Setup`. Cleared by `ContinueMatch()`, any new match and the panel closing.
+        /// Whether `Start()` put a saved match on the table behind Home. Cleared by `ContinueMatch()`, any new match and the panel closing.
         bool CanContinue() const {
             return _canContinue;
         }
-        /// Closes `Setup` (and the rules) and plays the saved match on. Ignored, false, when `CanContinue()` is not true.
+        /// Closes Home or `Setup` (and the rules) and plays the saved match on. Ignored, false, when `CanContinue()` is not true.
         bool ContinueMatch();
 
         /// Whether what the game saves is there at the next visit: false with saving off for any reason (no folder, a browser that does
@@ -284,9 +284,9 @@ namespace BECore::Mahjong {
             _dealtUnseen = false;  // and sees the table, which can be played from here
         }
 
-        /// Whether leaving the app from `Setup` loses nothing: no room's table, and the local match is not in a hand or is still the one
-        /// `Start()` dealt behind a panel that has not been closed since. The system Back is not taken on such a `Setup`, so it quits;
-        /// Escape closes the panel as on any other.
+        /// Whether leaving the app from Home or `Setup` loses nothing: no room's table, and the local match is not in a hand or is still the one
+        /// `Start()` dealt behind a menu that has not been closed since. The system Back is not taken on such a menu, so it quits;
+        /// Escape closes the menu as on any other.
         [[nodiscard]] bool NothingToLose() const {
             return !_onlineTable && (_dealtUnseen || _match.GetPhase() != MatchPhase::InHand);
         }
@@ -422,8 +422,8 @@ namespace BECore::Mahjong {
         [[nodiscard]] TutorialProgress& GetTutorialProgress() {
             return _tutorialProgress;
         }
-        /// Whether the guided hand is to be offered over the `Setup` that `Start()` opened: only with saves that are remembered (else the
-        /// offer would return at every visit), until the offer is answered or the guided hand begun, and never once that `Setup` closed.
+        /// Whether the guided hand is to be offered over the Home that `Start()` opened: only with saves that are remembered (else the
+        /// offer would return at every visit), until the offer is answered or the guided hand begun, and never once the root menu closed. It is made over Home only, not over the form.
         [[nodiscard]] bool IsTutorialOfferDue() const;
 
         /// The numbers of the matches of one person against computers on this machine and, apart from them, of online matches as this

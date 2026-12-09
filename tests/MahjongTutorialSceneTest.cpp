@@ -3,7 +3,7 @@
 #include <tests/MahjongTutorialSceneSupport.h>
 
 /**
- * The tutorial on the screen of the shipped scene (`Components/CLAUDE.md`, "The tutorial"): the offer over `Setup`, the guided hand
+ * The tutorial on the screen of the shipped scene (`Components/CLAUDE.md`, "The tutorial"): the offer over Home, the guided hand
  * walked by the pointer through the engine's overlay, and the ways out of it.
  */
 namespace BECore::Mahjong::Tests {
@@ -24,23 +24,23 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST_F(MahjongTutorialSceneTest, AFirstStartOffersItOverSetupAndPointsAtTheQuestionMark) {
+    TEST_F(MahjongTutorialSceneTest, AFirstStartOffersItOverHomeAndPointsAtItsLearnButton) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         const Shown shown = State();
         EXPECT_EQ(shown.tutorial, "offer");
         EXPECT_TRUE(CanvasShown("TutorialScreen"));
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
         ASSERT_TRUE(shown.target.has_value());
-        const UIElement* button = Element("Setup", "SetupTutorial");
+        const UIElement* button = Element("Home", "HomeLearn");
         ASSERT_NE(button, nullptr);
         EXPECT_NEAR(shown.target->x, button->rect.x, 1.0f);
         EXPECT_NEAR(shown.target->y, button->rect.y, 1.0f);
         EXPECT_NEAR(shown.target->w, button->rect.w, 1.0f);
 
         // The offer takes its button, its target and nothing else
-        const UIElement* start = Element("Setup", "Start");
-        ASSERT_NE(start, nullptr);
-        Click(start->rect.x + start->rect.w * 0.5f, start->rect.y + start->rect.h * 0.5f);
+        const UIElement* play = Element("Home", "HomePlay");
+        ASSERT_NE(play, nullptr);
+        Click(play->rect.x + play->rect.w * 0.5f, play->rect.y + play->rect.h * 0.5f);
         Frame(kFewFrames);
         EXPECT_EQ(State().step, "offer");
         EXPECT_TRUE(_game->IsSetupOpen());
@@ -55,7 +55,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(RecordOf("offer"), "Completed");
     }
 
-    TEST_F(MahjongTutorialSceneTest, TheQuestionMarkAcceptsTheOffer) {
+    TEST_F(MahjongTutorialSceneTest, TheLearnButtonAcceptsTheOffer) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         ASSERT_TRUE(ClickTarget(State()));
         ASSERT_NO_FATAL_FAILURE(FramesUntilActive("welcome"));
@@ -71,19 +71,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(RecordOf("offer"), "Skipped");
         EXPECT_FALSE(_game->IsTutorialOfferDue());
         _game->CloseSetup();
-        _game->OpenSetup();
+        _game->OpenHome();
         Frame(kFewFrames);
         EXPECT_EQ(State().phase, "idle");
     }
 
     TEST_F(MahjongTutorialSceneTest, LearnOnHomeBeginsTheGuidedHandAndItsEndStillGivesSetupBack) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
-        ASSERT_TRUE(ClickPlateButton("TutorialSkip"));  // the offer is answered: Home shows `Learn` bare
-        Frame(kFewFrames);
-        _game->OpenHome();
+        ASSERT_TRUE(ClickPlateButton("TutorialSkip"));  // the offer is answered, so `Learn` is a plain button
         Frame(kFewFrames);
         ASSERT_TRUE(HomeShown());
-        SettleTransitions();
 
         ASSERT_TRUE(ClickElement("Home", "HomeLearn"));
         ASSERT_NO_FATAL_FAILURE(FramesUntilActive("welcome"));
@@ -113,9 +110,22 @@ namespace BECore::Mahjong::Tests {
         Frame(kFewFrames);
         EXPECT_EQ(State().phase, "idle");
         EXPECT_FALSE(CanvasShown("TutorialScreen"));
+        _game->OpenHome();
+        Frame(kFewFrames);
+        EXPECT_EQ(State().phase, "idle") << "the offer is for the first Home only";
+    }
+
+    TEST_F(MahjongTutorialSceneTest, TheFormStopsTheOfferAndHomeShowsItAgain) {
+        ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         _game->OpenSetup();
         Frame(kFewFrames);
-        EXPECT_EQ(State().phase, "idle") << "the offer is for the first Setup only";
+        EXPECT_EQ(State().phase, "idle") << "the offer is made over Home, never over the form";
+        EXPECT_FALSE(CanvasShown("TutorialScreen"));
+        EXPECT_TRUE(_game->IsTutorialOfferDue()) << "nothing answered it";
+
+        _game->OpenHome();
+        ASSERT_NO_FATAL_FAILURE(FramesUntilActive("offer"));
+        EXPECT_TRUE(CanvasShown("TutorialScreen"));
     }
 
     TEST_F(MahjongTutorialSceneTest, EveryStepIsReachedInOrderByItsTargetOrNextAndTheEndGivesSetupBack) {

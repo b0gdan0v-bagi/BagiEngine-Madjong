@@ -51,8 +51,8 @@ STARTING_SCORE = 2000
 STEP_LIMIT_PER_HAND = 2000  # a hand has far fewer decisions of one person
 HAND_LIMIT_PER_MATCH = 100  # 8 counted hands; a drawn hand is dealt again
 TABLE_COLORS = 500  # a table of 150 tiles with antialiased marks and text shows thousands; flat felt, or felt and plain boxes, far fewer
-SCENE_CANVASES = {"Hints", "HintsButton", "Actions", "ActionsCompact", "Hud", "SeatPlates", "CenterPanel", "HudMenu", "Handoff", "HandOver", "HandOverAction", "MatchOver", "Setup", "Rules", "RulesAction"}
-COMING_AND_GOING_SCREENS = ("Setup", "Handoff", "HandOver", "HandOverAction", "MatchOver", "Rules", "RulesAction")
+SCENE_CANVASES = {"Hints", "HintsButton", "Actions", "ActionsCompact", "Hud", "SeatPlates", "CenterPanel", "HudMenu", "Handoff", "HandOver", "HandOverAction", "MatchOver", "Home", "Setup", "Rules", "RulesAction"}
+COMING_AND_GOING_SCREENS = ("Home", "Setup", "Handoff", "HandOver", "HandOverAction", "MatchOver", "Rules", "RulesAction")
 HAND_OVER_SCREENS = {"HandOver", "HandOverAction"}  # the score table and its Next hand button are shown together
 RULES_SCREENS = {"Rules", "RulesAction"}  # the pages of the rules and their bar are shown together
 SETTLE_FRAMES = 2  # frames after a change of the game before the canvases show it
@@ -764,12 +764,12 @@ def skip_offer(client: BagiControlClient) -> bool:
 
 
 def setup_screen(client: BagiControlClient) -> tuple[bool, bool]:
-    """Whether the seat choice is shown and whether its Continue button is, after a few frames in which the scene reads the game."""
+    """Whether Home is shown and whether its Continue button is, after a few frames in which the scene reads the game."""
     client.call("step", {"frames": SETTLE_FRAMES})
     tree = client.call("ui_tree")
-    canvas = next(canvas for canvas in tree["canvases"] if canvas["node"] == "Setup")
-    proceed = find_ui_element({"canvases": [canvas]}, "Continue")
-    check(proceed is not None, "the seat choice has no Continue button in the file")
+    canvas = next(canvas for canvas in tree["canvases"] if canvas["node"] == "Home")
+    proceed = find_ui_element({"canvases": [canvas]}, "HomeContinue")
+    check(proceed is not None, "Home has no Continue button in the file")
     return canvas["visible"], proceed["visible"]
 
 
@@ -794,7 +794,7 @@ def run_save_continues_the_match(client: BagiControlClient, headless: bool) -> N
     check(open_panel and can_continue, f"after a restart the seat choice is {'open' if open_panel else 'closed'} and Continue is {'shown' if can_continue else 'hidden'}")
     check(without_version(get_state(client)) == RESTART_STATE["state"], "the table behind the seat choice is not the saved one")
 
-    clicked = client.call("ui_click", {"name": "Continue"})
+    clicked = client.call("ui_click", {"name": "HomeContinue"})
     check(clicked["consumed"] and clicked["action"] == "MahjongContinue", f"the click on Continue was not taken: {clicked}")
     open_panel, _ = setup_screen(client)  # the tree keeps the last layout of a hidden canvas, so its Continue button says nothing now
     check(not open_panel, "Continue left the seat choice on the screen")
@@ -829,11 +829,11 @@ def run_save_ignores_a_broken_save(client: BagiControlClient, headless: bool) ->
     check(match_save_path().is_file(), "the broken save was removed")
     state = get_state(client)
     check_state_shape(state)
-    clicked = client.call("ui_click", {"name": "Start"})
-    check(clicked["consumed"] and clicked["action"] == "MahjongStart", f"the click on Start was not taken: {clicked}")
+    clicked = client.call("ui_click", {"name": "HomePlay"})
+    check(clicked["consumed"] and clicked["action"] == "MahjongPlay", f"the click on Play was not taken: {clicked}")
     open_panel, _ = setup_screen(client)
-    check(not open_panel, "Start left the seat choice on the screen")
-    check(get_state(client)["handsPlayed"] == 0, "Start did not begin a match")
+    check(not open_panel, "Play left Home on the screen")
+    check(get_state(client)["handsPlayed"] == 0, "Play did not begin a match")
     check_state_shape(get_state(client))  # the seats are those of the last match, computers only: its first hand has been played
     client.call("step", {"frames": RESTART_STEP_FRAMES})
     check(match_save_path().read_bytes() != b"this is not a save of Mahjong", "the new match did not replace the broken save")

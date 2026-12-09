@@ -866,6 +866,14 @@ namespace BECore::Mahjong::Tests {
             return CanvasShown("Home");
         }
 
+        /// The form `Setup` reached the way a player does: `Set up match` on Home, which must be up and drawn.
+        void OpenFormFromHome() {
+            ASSERT_TRUE(HomeShown());
+            ASSERT_TRUE(ClickElement("Home", "HomeSetup"));
+            Draw();
+            ASSERT_TRUE(SetupShown());
+        }
+
         bool OptionsShown() const {
             return CanvasShown("Options");
         }

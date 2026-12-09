@@ -158,7 +158,7 @@ namespace BECore::Mahjong {
                 return BackScreen::Options;
             }
             if (const MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive(); tutorial != nullptr && tutorial->IsOffering()) {
-                return BackScreen::Tutorial;  // the offer lies over `Setup`
+                return BackScreen::Tutorial;  // the offer lies over Home
             }
             if (game.IsSetupOpen()) {
                 return game.IsHomeOpen() ? BackScreen::Home : BackScreen::Setup;

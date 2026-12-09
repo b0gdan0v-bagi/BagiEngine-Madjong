@@ -65,6 +65,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
         Frame(kFewFrames);
         ExpectBackAtSetup("the offer declined");
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         SettleTransitions();
         EmitAction("MahjongSetRules", "classic-flowers");  // a pick that no `Start` has applied
         Frame();

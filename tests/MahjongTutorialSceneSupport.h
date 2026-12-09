@@ -114,7 +114,7 @@ namespace BECore::Mahjong::Tests {
         /// The offer, shown at the first frames of a fresh game
         void ShowTheOffer() {
             ASSERT_NO_FATAL_FAILURE(FramesUntilActive("offer"));
-            SettleTransitions();  // `Setup` under it has come in
+            SettleTransitions();  // Home under it has come in
             Frame();
         }
 

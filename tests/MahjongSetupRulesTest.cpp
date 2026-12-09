@@ -197,6 +197,7 @@ namespace BECore::Mahjong::Tests {
         }
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(_game->CanContinue());
         EXPECT_EQ(PendingRules(), "no-calling");
         EXPECT_EQ(Shown("SetupRules"), "No calling");

@@ -61,9 +61,17 @@ def record_of(state: dict[str, Any], tutorial: str) -> str:
     return next(entry["state"] for entry in state["tutorials"] if entry["id"] == tutorial)
 
 
-def setup_is_open(session: GameSession) -> bool:
+def canvas_is_open(session: GameSession, node: str) -> bool:
     tree = session.call("ui_tree")
-    return next(canvas for canvas in tree["canvases"] if canvas["node"] == "Setup")["visible"]
+    return next(canvas for canvas in tree["canvases"] if canvas["node"] == node)["visible"]
+
+
+def setup_is_open(session: GameSession) -> bool:
+    return canvas_is_open(session, "Setup")
+
+
+def home_is_open(session: GameSession) -> bool:
+    return canvas_is_open(session, "Home")
 
 
 def press_next(session: GameSession) -> None:
@@ -106,7 +114,7 @@ def play_first_start(session: GameSession) -> None:
     state = settle(session)
     check(state["attached"] and state.get("tutorial") == OFFER and state["phase"] == "active", f"a first start offers no tutorial: {state}")
     check("target" in state, "the offer points at nothing")
-    check(setup_is_open(session), "the offer is not over the seat choice")
+    check(home_is_open(session), "the offer is not over Home")
     press_next(session)
     state = settle(session)
     check(state.get("tutorial") == GUIDED_HAND, f"Next did not begin the guided hand: {state}")
@@ -131,7 +139,7 @@ def play_restart(session: GameSession) -> None:
     state = settle(session)
     check(state["attached"] and state["phase"] == "idle", f"a restart offers a tutorial again: {state}")
     check(record_of(state, OFFER) == "completed", f"the answer to the offer was not saved: {state['tutorials']}")
-    check(setup_is_open(session), "the seat choice is not open at the start")
+    check(home_is_open(session), "Home is not open at the start")
 
 
 def main() -> int:

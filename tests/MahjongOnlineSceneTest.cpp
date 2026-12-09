@@ -1192,8 +1192,8 @@ namespace BECore::Mahjong::Tests {
 
         // The first screen again: the Online button, the Menu offers Return to the room of the slot
         Draw();
-        ASSERT_TRUE(_game->IsSetupOpen());
-        ASSERT_TRUE(ClickElement("Setup", "SetupOnline"));
+        ASSERT_TRUE(_game->IsHomeOpen());
+        ASSERT_TRUE(ClickElement("Home", "HomeOnline"));
         Draw();
         ASSERT_EQ(Screens().Page(), OnlinePage::Menu);
         EXPECT_TRUE(ItemShown(kOnline, "OnlineMenuReturn"));

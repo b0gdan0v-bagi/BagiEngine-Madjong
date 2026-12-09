@@ -178,7 +178,7 @@ namespace BECore::Mahjong {
         if (!resumed) {
             BeginRandomMatch(false);
         }
-        OpenSetup();
+        OpenHome();
         _canContinue = resumed;
         _dealtUnseen = !resumed;                   // after the deal, whose start closes the panel and so clears it
         _tutorialOfferDue = SavesAreRemembered();  // likewise
