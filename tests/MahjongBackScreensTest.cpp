@@ -6,7 +6,7 @@
 /**
  * Escape and the system Back on the screens of a hand, on the rules and on the practice (`Components/CLAUDE.md`, "Back is Escape"): the rules
  * and the practice close, the score table and the standings do what their button does, the hot-seat cover takes the press and stays. Those cases run once with each of the two.
- * `Setup` over a finished match is where the two part: Escape closes it, Back is left to the system and quits.
+ * `Setup` and Home over a finished match are where the two part: Escape leaves them, Back is left to the system and quits.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -143,7 +143,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_quits.quits, 1);
     }
 
-    TEST_P(MahjongBackScreensTest, TheRulesOverTheSeatChoiceCloseFirstAndThePanelAtTheNextPress) {
+    TEST_P(MahjongBackScreensTest, TheRulesOverTheSeatChoiceCloseFirstThenThePanelThenHome) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kDefaultSeatSetup));
         _game->OpenSetup();
         _game->OpenRules();
@@ -155,8 +155,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(SetupShown());
 
         Press();
-        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsSetupOpen());
         EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(HomeShown());
+
+        Press();
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
     }
 
     TEST_P(MahjongBackScreensTest, TheScoreTableSettlesTheHandAsItsButtonDoesUpToTheStandings) {
@@ -213,12 +218,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsSetupOpen());
         EXPECT_TRUE(SetupShown());
 
-        if (GetParam() == PressWay::Back) {
-            ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
-            Draw();
-        } else {
-            Press();
-        }
+        // Back is left to the system on a form or on Home over a finished match, so the cross and Escape leave them in both cases
+        ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
+        Draw();
+        EXPECT_TRUE(HomeShown());
+        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
+        Draw();
         EXPECT_FALSE(_game->IsSetupOpen());
         EXPECT_TRUE(CanvasShown("MatchOver"));
         EXPECT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
@@ -251,6 +256,8 @@ namespace BECore::Mahjong::Tests {
 
         _game->OpenSetup();
         Draw();
+        Press();
+        EXPECT_TRUE(HomeShown());
         Press();
         EXPECT_FALSE(_game->IsSetupOpen()) << "the panel lies over the cover";
         EXPECT_TRUE(CoverShown());
@@ -331,6 +338,20 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(_quits.quits, 1);
         EXPECT_TRUE(SetupShown());
+    }
+
+    TEST_F(MahjongBackQuitsTest, BackOnHomeOverAFinishedMatchQuitsWithHomeUp) {
+        ASSERT_NO_FATAL_FAILURE(BackFromTheStandings());
+        Draw();
+        ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
+        Draw();
+        ASSERT_TRUE(HomeShown());
+        EXPECT_EQ(BackHandlers(), 0u);
+
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        Draw();
+        EXPECT_EQ(_quits.quits, 1);
+        EXPECT_TRUE(HomeShown());
     }
 
     TEST_F(MahjongBackQuitsTest, ASecondBackBeforeAFrameQuitsToo) {

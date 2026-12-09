@@ -542,10 +542,10 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
-        // The home screen is not shown by the HUD yet, so the test shows it, and the row of a saved match
-        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, "Home"_intern, true));
-        ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, true));
+        _game->OpenHome();
         Draw();
+        // The row of a saved match, as the HUD shows it while there is one (`MahjongHomeTest` does it with a real save)
+        ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, true));
         auto home = Canvas("Home");
         ASSERT_TRUE(home);
         EXPECT_EQ(home->GetLayout().params.space, CanvasSpace::Screen);
@@ -602,7 +602,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
-        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, "Home"_intern, true));
+        _game->OpenHome();
         Draw();
         auto home = Canvas("Home");
         ASSERT_TRUE(home);

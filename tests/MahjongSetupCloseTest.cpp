@@ -5,10 +5,10 @@
 #include <tests/MahjongTableTestSupport.h>
 
 /**
- * Closing a panel over the table without applying anything: the cross of `Setup` (its place in the title band too), the Escape key and the
- * system Back, on `Setup` and on `Options`. The choices the game keeps and the match on the table stay as they were. On the bare table, and
- * on the first `Setup` of a visit with no saved match, Back is nobody's and the app quits. The screens of a hand, the rules and `Setup` over
- * a finished match: `MahjongBackScreensTest.cpp`.
+ * Leaving a panel over the table without applying anything: the cross of the form `Setup` (its place in the title band too), the Escape key and
+ * the system Back, which lead from the form to Home, and from Home (and from `Options`) back to the table. The choices the game keeps and the match
+ * on the table stay as they were. On the bare table, and on the first `Setup` or Home of a visit with no saved match, Back is nobody's and the app
+ * quits. The screens of a hand, the rules and `Setup` over a finished match: `MahjongBackScreensTest.cpp`; Home's own buttons: `MahjongHomeTest.cpp`.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -51,7 +51,7 @@ namespace BECore::Mahjong::Tests {
         }
     };
 
-    TEST_F(MahjongSetupCloseTest, TheCrossClosesThePanelAndLeavesTheGameAndItsChoicesAsTheyWere) {
+    TEST_F(MahjongSetupCloseTest, TheCrossLeadsBackToHomeAndLeavesTheGameAndItsChoicesAsTheyWere) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenSetup();
         Draw();
@@ -67,9 +67,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
         Draw();
 
-        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsSetupOpen()) << "the root menu stays up";
+        EXPECT_TRUE(_game->IsHomeOpen());
         EXPECT_FALSE(SetupShown());
-        EXPECT_FALSE(_game->IsTablePaused());
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(_game->IsTablePaused());
         EXPECT_EQ(FactsOfTheGame(), before) << "no match began and nothing the panel offered was applied";
 
         // The next visit starts from the choices of the game, not from the abandoned ones
@@ -89,7 +91,11 @@ namespace BECore::Mahjong::Tests {
         Draw();
 
         EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(HomeShown());
         EXPECT_EQ(FactsOfTheGame(), before);
+        PressKey(SDLK_ESCAPE);
+        Draw();
+        EXPECT_FALSE(HomeShown());
         EXPECT_TRUE(OnScreen("HudMenu", "NewGame")) << "the way back to the panel is there";
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
@@ -99,7 +105,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(SetupShown());
     }
 
-    TEST_F(MahjongSetupCloseTest, EscapeDoesTheSameAsTheCross) {
+    TEST_F(MahjongSetupCloseTest, EscapeDoesTheSameAsTheCrossAndOnHomeItClosesTheRootMenu) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenSetup();
         Draw();
@@ -110,8 +116,17 @@ namespace BECore::Mahjong::Tests {
         PressKey(SDLK_ESCAPE);
         Draw();
 
-        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsHomeOpen());
         EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(HomeShown());
+        EXPECT_EQ(FactsOfTheGame(), before);
+
+        PressKey(SDLK_ESCAPE);
+        Draw();
+
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_FALSE(_game->IsTablePaused());
         EXPECT_EQ(FactsOfTheGame(), before);
     }
 
@@ -152,7 +167,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsSetupOpen());
     }
 
-    TEST_F(MahjongSetupCloseTest, BackDoesTheSameAsTheCross) {
+    TEST_F(MahjongSetupCloseTest, BackDoesTheSameAsTheCrossAndOnHomeItClosesTheRootMenu) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenSetup();
         Draw();
@@ -164,13 +179,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(PressBack());
         Draw();
 
-        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsHomeOpen());
         EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(HomeShown());
         EXPECT_EQ(FactsOfTheGame(), before);
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
         EXPECT_EQ(counter.quits, 0);
     }
 
-    TEST_F(MahjongSetupCloseTest, BackClosesThePageOptionsOverThePanelFirstAndThePanelAtTheNextPress) {
+    TEST_F(MahjongSetupCloseTest, BackClosesThePageOptionsOverThePanelFirstThenThePanelThenHome) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenSetup();
         _game->OpenOptions();
@@ -183,12 +205,17 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_FALSE(_game->IsOptionsOpen());
         EXPECT_FALSE(OptionsShown());
-        EXPECT_TRUE(_game->IsSetupOpen()) << "one press, one step";
+        EXPECT_TRUE(SetupShown()) << "one press, one step";
+
+        EXPECT_TRUE(PressBack());
+        Draw();
+        EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(HomeShown());
 
         EXPECT_TRUE(PressBack());
         Draw();
         EXPECT_FALSE(_game->IsSetupOpen());
-        EXPECT_FALSE(SetupShown());
+        EXPECT_FALSE(HomeShown());
         EXPECT_EQ(counter.quits, 0);
     }
 
@@ -197,7 +224,9 @@ namespace BECore::Mahjong::Tests {
         _game->OpenSetup();
         Draw();
         ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
+        PressKey(SDLK_ESCAPE);
         Draw();
+        ASSERT_FALSE(_game->IsSetupOpen());
         const QuitCounter counter;
 
         EXPECT_EQ(BackHandlers(), 0u);
@@ -205,7 +234,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(counter.quits, 1);
     }
 
-    TEST_F(MahjongSetupCloseTest, OnTheFirstPanelOfAVisitBackQuitsWhileEscapeClosesItAndAfterThatBackIsThePanelsAgain) {
+    TEST_F(MahjongSetupCloseTest, OnTheFirstPanelOfAVisitBackQuitsWhileEscapeLeavesItAndAfterThatBackIsThePanelsAgain) {
         _game->Start();
         Draw();
         ASSERT_TRUE(SetupShown());
@@ -220,13 +249,21 @@ namespace BECore::Mahjong::Tests {
         PressKey(SDLK_ESCAPE);
         Draw();
         ASSERT_FALSE(SetupShown());
+        ASSERT_TRUE(HomeShown());
+        EXPECT_EQ(BackHandlers(), 0u) << "Home has nothing to lose either";
+        EXPECT_FALSE(PressBack());
+        EXPECT_EQ(counter.quits, 2);
+
+        PressKey(SDLK_ESCAPE);
+        Draw();
+        ASSERT_FALSE(HomeShown());
 
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
         EXPECT_TRUE(PressBack());
         Draw();
         EXPECT_FALSE(SetupShown());
-        EXPECT_EQ(counter.quits, 1);
+        EXPECT_EQ(counter.quits, 2);
     }
 
     TEST_F(MahjongSetupCloseTest, TheOnlinePanelOverTheFirstSeatChoiceTakesOneBackAndTheNextQuits) {

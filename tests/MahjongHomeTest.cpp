@@ -1,0 +1,413 @@
+#include <BECore/Lifecycle/AppLifecycle.h>
+#include <Common/TempPath.h>
+#include <CoreSDL/SDLEvents.h>
+#include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Rules/RulePresets.h>
+#include <Mahjong/Table/RulesText.h>
+#include <tests/MahjongButtonSupport.h>
+#include <tests/MahjongControlTestSupport.h>
+#include <tests/MahjongTableTestSupport.h>
+
+/**
+ * The home screen on the shipped scene (`Components/MahjongHudComponent.h`): what shows it, what each button does, how the form `Setup` and the
+ * pages over it lead back to it, and Escape and Back on it. The sizes of the screen: `MahjongHudTest.cpp` and `MahjongTouchSizeTest.cpp`; the
+ * state of the game it rests on: `MahjongHomeGameTest.cpp`.
+ */
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        void PressEscape() {
+            SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
+        }
+
+        size_t BackHandlers() {
+            return CoreManager::GetLifecycle().GetBackHandlerCount();
+        }
+
+        /// The rules of `name` put into the game's settings, as a match started with them has them.
+        MahjongSettings WithPreset(const MahjongGame& game, StringView name) {
+            MahjongSettings settings = game.GetSettings();
+            const RulePreset* preset = FindRulePreset(name);
+            if (preset == nullptr) {
+                ADD_FAILURE() << "no preset " << String(name).c_str();
+                return settings;
+            }
+            ApplyPreset(settings, *preset);
+            return settings;
+        }
+
+        String FirstRulesLine(const MahjongSettings& settings, int page) {
+            const RulesPage text = FormatRulesPage(CoreManager::GetUIStrings(), settings, page);
+            return text.lines.empty() ? String() : text.lines.front();
+        }
+
+    }  // namespace
+
+    /// A game on a save folder of its own, so that a test can have a match to continue.
+    class MahjongHomeTest : public MahjongTableTestBase {
+    protected:
+        void SetUp() override {
+            _folder = TestTempDirectory("BagiMahjongHomeTest");
+            BECore::Tests::RemoveDirectory(_folder);
+            SetMatchSaveDirectory(_folder);
+            MahjongTableTestBase::SetUp();
+        }
+
+        void TearDown() override {
+            MahjongTableTestBase::TearDown();  // the game stops: its last flush still goes to the folder
+            SetMatchSaveDirectory(Path());
+            BECore::Tests::RemoveDirectory(_folder);
+            EXPECT_EQ(BackHandlers(), 0u) << "a scene torn down leaves no Back handler, whatever it showed";
+        }
+
+        /// A saved match is on offer: a game of its own wrote it, and this one starts on the folder.
+        void StartWithASavedMatch() {
+            {
+                IntrusivePtr<MahjongGame> saver = New<MahjongGame>();
+                ASSERT_TRUE(ResetText(*saver->AsControllable(), R"({"seed": 5, "seats": "PCCC", "hands": 8})").has_value());
+                saver->FlushSave();
+            }
+            _game->Start();
+            Draw();
+            ASSERT_TRUE(_game->CanContinue());
+        }
+
+        /// The root menu on its page Home, drawn, with the match of `Start(seats)` behind it.
+        void OpenHomeOver(const SeatSetup& seats) {
+            ASSERT_NO_FATAL_FAILURE(Start(seats));
+            _game->OpenHome();
+            Draw();
+            ASSERT_TRUE(HomeShown());
+        }
+
+        void Press(const char* node, const char* element) {
+            SettleTransitions();
+            ASSERT_TRUE(ClickElement(node, element)) << node << " " << element;
+            Draw();
+        }
+
+        static MahjongHudComponent& Hud() {
+            return Require(MahjongHudComponent::GetActive());
+        }
+
+        /// Whether the button is not hidden by the component (a hidden canvas keeps the rects of its last layout, so `OnScreen` says nothing there).
+        bool Visible(const char* node, const char* element) const {
+            const UIElement* found = Element(node, element);
+            return found != nullptr && found->style.visible;
+        }
+
+    private:
+        Path _folder;
+    };
+
+    TEST_F(MahjongHomeTest, HomeIsShownAndTheFormIsNotWhileTheRootMenuIsOnItsHomePage) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(_game->IsTablePaused());
+        EXPECT_FALSE(Visible("Home", "HomeContinue")) << "nothing to continue";
+        for (const char* name : {"HomePlay", "HomeSetup", "HomeOnline", "HomeLearn", "HomePractice", "HomeStats", "HomeRules", "HomeOptions"}) {
+            EXPECT_TRUE(OnScreen("Home", name)) << name;
+        }
+
+        _game->OpenSetup();
+        Draw();
+        EXPECT_TRUE(SetupShown());
+        EXPECT_FALSE(HomeShown());
+
+        _game->OpenHome();
+        Draw();
+        EXPECT_TRUE(HomeShown());
+        EXPECT_FALSE(SetupShown());
+
+        _game->CloseSetup();
+        Draw();
+        EXPECT_FALSE(HomeShown());
+        EXPECT_FALSE(SetupShown());
+    }
+
+    TEST_F(MahjongHomeTest, ContinueIsShownOnHomeExactlyWhileASavedMatchIsOnOfferAndTakesTheSavedMatch) {
+        ASSERT_NO_FATAL_FAILURE(StartWithASavedMatch());
+        _game->OpenHome();
+        Draw();
+        ASSERT_TRUE(HomeShown());
+        EXPECT_TRUE(OnScreen("Home", "HomeContinue"));
+        EXPECT_EQ(DisplayText(Element("Home", "HomeContinue")), "Continue");
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeContinue"));
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_FALSE(_game->CanContinue());
+        EXPECT_EQ(_game->GetLocalMatch().GetPhase(), MatchPhase::InHand) << "the saved match is on the table";
+
+        _game->OpenHome();
+        Draw();
+        EXPECT_FALSE(Visible("Home", "HomeContinue")) << "the offer is used up";
+    }
+
+    TEST_F(MahjongHomeTest, PlayStartsAMatchWithTheKeptSeatsLevelsHandsAndRulesAndChangesNoOtherChoice) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        const SeatSetup seats{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
+        _game->SetSeats(seats);
+        SeatLevels levels = UniformLevels(kDefaultLevel);
+        levels[2] = ComputerLevel{kMinLevel};
+        _game->SetLevels(levels);
+        MahjongSettings settings = _game->GetSettings();
+        settings.handsPerMatch = kShortMatchHands;
+        _game->SetSettings(settings);
+        ASSERT_TRUE(_game->ChooseRules("hong-kong"));
+        _game->OpenHome();
+        Draw();
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomePlay"));
+
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts + 1);
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_EQ(_game->GetSeats(), seats);
+        EXPECT_EQ(_game->GetLevels(), levels);
+        EXPECT_EQ(_game->GetSettings().handsPerMatch, kShortMatchHands);
+        EXPECT_EQ(_game->GetLocalMatch().GetSettings().handsPerMatch, kShortMatchHands);
+        EXPECT_EQ(String(_game->GetLocalMatch().GetSettings().rulesName.ToStringView()), "hong-kong");
+        EXPECT_EQ(_game->GetChosenRules(), "hong-kong");
+        EXPECT_EQ(_game->GetLocalSession().PersonCount(), 1);
+    }
+
+    TEST_F(MahjongHomeTest, PlayIgnoresWhatTheFormHoldsPendingAndWithTwoKeptPeopleItDealsAMatchOfTwo) {
+        ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
+        _game->OpenSetup();
+        Draw();
+        ASSERT_NO_FATAL_FAILURE(Press("Setup", "Seat1Computer"));
+        ASSERT_NO_FATAL_FAILURE(Press("Setup", "Hands8"));
+        ASSERT_NE(Hud().PendingSeats(), kTwoPeople);
+        ASSERT_NO_FATAL_FAILURE(Press("Setup", "SetupClose"));
+        ASSERT_TRUE(HomeShown());
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomePlay"));
+
+        EXPECT_EQ(_game->GetSeats(), kTwoPeople) << "the form's pending choices were never applied";
+        EXPECT_EQ(_game->GetLocalMatch().GetSettings().handsPerMatch, kFullMatchHands);
+        EXPECT_EQ(_game->GetLocalSession().PersonCount(), 2);
+    }
+
+    TEST_F(MahjongHomeTest, ANewPlayerPlaysOnePersonAgainstThreeComputersWithTheClassicRules) {
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        const IntrusivePtr<MahjongGame> fresh = New<MahjongGame>();
+        EXPECT_EQ(fresh->GetSeats(), kDefaultSeatSetup);
+        EXPECT_EQ(fresh->GetChosenRules(), kClassicRulesName);
+        _game->SetSeats(fresh->GetSeats());
+        _game->OpenHome();
+        Draw();
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomePlay"));
+        EXPECT_EQ(_game->GetLocalSession().PersonCount(), 1);
+        EXPECT_TRUE(_game->GetLocalMatch().GetSettings().rulesName.Empty());
+    }
+
+    TEST_F(MahjongHomeTest, APlayThatTheGameRefusesLeavesHomeAndTheSettingsAsTheyWere) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenHome();
+        MahjongSettings broken = _game->GetSettings();
+        broken.handsPerMatch = 3;  // not a multiple of the rounds of a match
+        _game->SetSettings(broken);
+        Draw();
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomePlay"));
+
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts);
+        EXPECT_TRUE(HomeShown());
+        EXPECT_EQ(_game->GetSettings().handsPerMatch, 3);
+    }
+
+    TEST_F(MahjongHomeTest, SetUpMatchShowsTheFormWithTheGamesChoicesAndItsCrossAndEscapeGoBackToHomeWithTheOfferOfContinue) {
+        ASSERT_NO_FATAL_FAILURE(StartWithASavedMatch());
+        _game->OpenHome();
+        Draw();
+        const SeatSetup seats = _game->GetSeats();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeSetup"));
+        EXPECT_TRUE(SetupShown());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_EQ(Hud().PendingSeats(), seats);
+        EXPECT_TRUE(Visible("Setup", "Continue"));
+
+        ASSERT_NO_FATAL_FAILURE(Press("Setup", "SetupClose"));
+        EXPECT_TRUE(HomeShown());
+        EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(_game->CanContinue());
+        EXPECT_TRUE(Visible("Home", "HomeContinue"));
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeSetup"));
+        PressEscape();
+        Draw();
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(_game->CanContinue());
+        EXPECT_TRUE(Visible("Home", "HomeContinue"));
+    }
+
+    TEST_F(MahjongHomeTest, TheFormStillBeginsTheMatchOfItsPendingChoicesFromHome) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeSetup"));
+        ASSERT_NO_FATAL_FAILURE(Press("Setup", "Hands8"));
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Setup", "Start"));
+
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts + 1);
+        EXPECT_EQ(_game->GetLocalMatch().GetSettings().handsPerMatch, kShortMatchHands);
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(SetupShown());
+        EXPECT_FALSE(HomeShown());
+    }
+
+    TEST_F(MahjongHomeTest, OptionsOpensOverHomeAndItsBackLandsOnHome) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeOptions"));
+        EXPECT_TRUE(_game->IsOptionsOpen());
+        EXPECT_TRUE(OptionsShown());
+        EXPECT_TRUE(_game->IsHomeOpen());
+
+        ASSERT_NO_FATAL_FAILURE(Press("Options", "Back"));
+        EXPECT_FALSE(_game->IsOptionsOpen());
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongHomeTest, RulesOpenOverHomeOnTheChosenRulesAndEscapeLandsOnHomeAndDropsThePreview) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        ASSERT_TRUE(_game->ChooseRules("hong-kong"));
+        const MahjongSettings chosen = WithPreset(*_game, "hong-kong");
+        const MahjongSettings table = _game->GetLocalMatch().GetSettings();
+        ASSERT_NE(FirstRulesLine(chosen, 0), FirstRulesLine(table, 0)) << "the test needs a page that differs";
+        _game->OpenHome();
+        Draw();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeRules"));
+        ASSERT_TRUE(_game->IsRulesOpen());
+        EXPECT_TRUE(_game->IsHomeOpen());
+        EXPECT_EQ(Var("rulesLine0"), FirstRulesLine(chosen, 0)) << "Home shows the rules of the player's choice, not those of the match behind it";
+
+        PressEscape();
+        Draw();
+        EXPECT_FALSE(_game->IsRulesOpen());
+        EXPECT_TRUE(HomeShown());
+
+        // The preview is gone: the rules opened from `Options` are the table's
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeOptions"));
+        ASSERT_NO_FATAL_FAILURE(Press("Options", "OptionsRules"));
+        ASSERT_TRUE(_game->IsRulesOpen());
+        EXPECT_EQ(Var("rulesLine0"), FirstRulesLine(table, 0));
+    }
+
+    TEST_F(MahjongHomeTest, PracticeOpensFromHomeAndItsEndLandsOnHome) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomePractice"));
+        ASSERT_TRUE(_game->IsPracticeOpen());
+        EXPECT_FALSE(HomeShown());
+
+        PressEscape();
+        Draw();
+        EXPECT_FALSE(_game->IsPracticeOpen());
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongHomeTest, TheFormsActionsAreIgnoredWhileHomeIsUpAndHomesWhileItIsNot) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        const SeatSetup pendingSeats = Hud().PendingSeats();
+        const int pendingHands = Hud().PendingHands();
+        const String pendingRules = String(Hud().PendingRules());
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+
+        EmitAction("MahjongSetSeat2", "computer");
+        EmitAction("MahjongSetSeatLevel1", "3");
+        EmitAction("MahjongSetHands", "8");
+        EmitAction("MahjongSetRules", "hong-kong");
+        EmitAction("MahjongSetupRules");
+        EmitAction("MahjongStart");
+        Draw();
+
+        EXPECT_EQ(Hud().PendingSeats(), pendingSeats);
+        EXPECT_EQ(Hud().PendingHands(), pendingHands);
+        EXPECT_EQ(String(Hud().PendingRules()), pendingRules);
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts);
+        EXPECT_FALSE(_game->IsRulesOpen());
+        EXPECT_TRUE(HomeShown());
+
+        _game->OpenSetup();
+        Draw();
+        EmitAction("MahjongPlay");
+        EmitAction("MahjongHomeSetup");
+        Draw();
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts) << "Play is Home's";
+        EXPECT_TRUE(SetupShown());
+
+        _game->CloseSetup();
+        Draw();
+        EmitAction("MahjongPlay");
+        EmitAction("MahjongHomeSetup");
+        Draw();
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts) << "nothing happens with the root menu closed";
+        EXPECT_FALSE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongHomeTest, ThePagesOverHomeHideItsButtonsFromTheActions) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        _game->OpenOptions();
+        Draw();
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+
+        EmitAction("MahjongPlay");
+        EmitAction("MahjongHomeSetup");
+        Draw();
+
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts);
+        EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(_game->IsOptionsOpen());
+        EXPECT_TRUE(_game->IsHomeOpen());
+    }
+
+    TEST_F(MahjongHomeTest, EscapeOnHomeClosesTheRootMenuOverTheTableAndLeavesTheMatchAsItWas) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        const uint64_t version = _game->GetLocalSession().Version();
+
+        PressEscape();
+        Draw();
+
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_FALSE(_game->IsTablePaused());
+        EXPECT_EQ(_game->GetLocalSession().Version(), version);
+    }
+
+    TEST_F(MahjongHomeTest, BackOnHomeIsTheSystemsWhereNothingIsLostAndTheHomesWhereAHandIsInPlay) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        ASSERT_FALSE(_game->NothingToLose()) << "a hand is in play";
+        const QuitCounter counter;
+
+        EXPECT_EQ(BackHandlers(), 1u);
+        EXPECT_TRUE(CoreManager::GetLifecycle().HandleBack());
+        Draw();
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_EQ(counter.quits, 0);
+
+        _game->CloseSetup();
+        _game->Start();
+        Draw();
+        _game->OpenHome();
+        Draw();
+        ASSERT_TRUE(_game->NothingToLose()) << "the table dealt behind the menu has not been seen";
+        EXPECT_EQ(BackHandlers(), 0u);
+        EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
+        EXPECT_EQ(counter.quits, 1);
+        EXPECT_TRUE(HomeShown());
+
+        PressEscape();
+        Draw();
+        EXPECT_FALSE(HomeShown()) << "Escape closes it anyway";
+    }
+
+}  // namespace BECore::Mahjong::Tests

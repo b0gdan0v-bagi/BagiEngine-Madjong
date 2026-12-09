@@ -5,8 +5,9 @@
   BindingUi, `game` the active game (MahjongGame), `hudFacts` the facts of the table that the HUD keeps (src/Mahjong/Table/HudFacts.h: made from public
   data only, so nothing here can see a hidden tile).
 
-  The close buttons of Options, the rules, the review and Setup call the game here. CloseSetup also ends the practice and the tutorial, so its binding asks
-  whether Setup is open: a click that comes after the panel closed must end neither. The other three calls change nothing while their screen is closed.
+  The close buttons of Options, the rules, the review and Setup call the game here. The cross of the form Setup goes back to Home (OpenHome, which also ends
+  the practice and the tutorial), so its binding asks whether the form is open: a click that comes after the form closed must end neither, and the root
+  menu closes only by Escape on Home or by a match starting. The other three calls change nothing while their screen is closed.
 
   moveLine    the element MoveLine (the last move or the line of a room): shown while the facts say there is a text for it
   standings   the canvas MatchOver (the final standings): shown while the match is over
@@ -21,7 +22,7 @@
     <binding id="optionsBack" on="ActionEvent" when="event.action == 'MahjongOptionsBack'" call="game.CloseOptions" />
     <binding id="rulesClose" on="ActionEvent" when="event.action == 'MahjongRulesClose'" call="game.CloseRules" />
     <binding id="reviewClose" on="ActionEvent" when="event.action == 'MahjongReviewClose'" call="game.CloseReview" />
-    <binding id="setupClose" on="ActionEvent" when="event.action == 'MahjongSetupClose' &amp;&amp; game.setupOpen" call="game.CloseSetup" />
+    <binding id="setupClose" on="ActionEvent" when="event.action == 'MahjongSetupClose' &amp;&amp; game.setupOpen &amp;&amp; !game.homeOpen" call="game.OpenHome" />
   </bindings>
   <machines>
     <machine id="moveLine" initial="hidden">

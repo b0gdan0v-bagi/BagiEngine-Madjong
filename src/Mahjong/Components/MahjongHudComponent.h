@@ -31,8 +31,8 @@ namespace BECore::Mahjong {
     struct HandReview;
 
     /**
-     * @brief The words and numbers of the HUD, and the seat choice of a new game: the canvases `Hud` and `Setup` (`config/nodes/MahjongHud.xml`,
-     *        `MahjongSetup.xml`) show what this component publishes to `CoreManager::GetUIVars()` and emit the actions it answers. What each
+     * @brief The words and numbers of the HUD, the home screen and the seat choice of a new game: the canvases `Hud`, `Home` and `Setup`
+     *        (`config/nodes/MahjongHud.xml`, `MahjongHome.xml`, `MahjongSetup.xml`) show what this component publishes to `CoreManager::GetUIVars()` and emit the actions it answers. What each
      *        screen holds: `src/Mahjong/Components/CLAUDE.md`, "The HUD (`MahjongHudComponent`)".
      *
      * **Not answered here:** the close buttons `MahjongOptionsBack`, `MahjongRulesClose`, `MahjongReviewClose` and `MahjongSetupClose` call the
@@ -48,18 +48,25 @@ namespace BECore::Mahjong {
      * `hudFacts` for as long as it lives, and emits `HudFactsChangedEvent` in a draw in which they moved; it decides no visibility of these
      * two itself.
      *
-     * **Setup.** The component shows and hides the modal `Setup` every frame after `MahjongGame::IsSetupOpen()`. It changes the pending seats,
+     * **Home.** The root menu has two pages (`MahjongGame::IsHomeOpen()`): the component shows `Home` exactly while the menu is up on it, and
+     * its `HomeContinue` while `CanContinue()`. `MahjongPlay` begins a match at once with the game's seats, levels and hands and the chosen
+     * rules (`ChooseRules` puts the preset into the settings; a refusal puts the old settings back and leaves Home up); it takes nothing of the
+     * form's pending choices. `MahjongHomeSetup` opens the form. `MahjongContinue` is taken on both pages; every other action of the form is ignored
+     * on Home, and `MahjongPlay` and `MahjongHomeSetup` while a page lies over Home or the form is up. `MahjongRules` from Home opens the rules
+     * screen on the chosen preset (a preview, dropped as the form's is), `MahjongOptions` and `MahjongPractice` open their pages over it.
+     *
+     * **Setup.** The component shows and hides the modal `Setup` every frame after `MahjongGame::IsSetupOpen()` and not `IsHomeOpen()`. It changes the pending seats,
      * levels, hands and rules and their variables; `MahjongStart` gives them to the game (of the settings: `handsPerMatch` and what the preset says) and begins
      * a match from a random seed (`StartRandomMatch`); a start the game refuses leaves the panel open and everything as it was. A person's
      * seat keeps its pending level for when it turns computer again. `SetupClose` and Escape apply no pending choice and begin no match.
      * The pending rule preset is that of the saved match while `CanContinue()`, else that of the game's settings. `MahjongSetRules` takes
      * the name of a shipped preset only; `MahjongStart` puts it into the settings (`ApplyPreset`) and, once the match began, makes it the
-     * player's choice (`MahjongGame::ChooseRules`). `MahjongSetupRules` opens the rules screen over the panel on the pending preset.
+     * player's choice (`MahjongGame::ChooseRules`). `MahjongSetupRules` opens the rules screen over the panel on the pending preset. The cross and Escape go back to Home.
      * `MahjongContinue` is ignored while the panel is closed or `CanContinue()` is false. The language action is accepted only while
      * `Options` is open, and a language the table does not have is refused (the variable shows the language the game really has).
      *
-     * **Practice.** `MahjongPractice` (the button `OptionsPractice`, hidden in a room) is taken only while `Options` is open and
-     * `MahjongGame::CanPractice()`. While the practice is open `HudMenu` is hidden and `MahjongOptions` and `MahjongReview` are ignored.
+     * **Practice.** `MahjongPractice` (the buttons `OptionsPractice`, hidden in a room, and `HomePractice`) is taken only while `Options` or Home
+     * is up and `MahjongGame::CanPractice()`. While the practice is open `HudMenu` is hidden and `MahjongOptions` and `MahjongReview` are ignored.
      *
      * **Tutorial.** While `MahjongGame::IsTutorialOpen()` `HudMenu` is hidden, the score table shows without `HandOverAction`, and
      * `MahjongNewGame`, `MahjongOptions`, `MahjongNextHand` and `MahjongReview` are ignored.
@@ -70,15 +77,16 @@ namespace BECore::Mahjong {
      * The level is not set here: it is a choice of each computer seat on `Setup`.
      *
      * **Escape and Back.** The system Back of a phone (`AppLifecycle::HandleBack()`) is one more way to press Escape (`TakeEscape()`). One
-     * press is one step on the topmost of: the review, the rules, `Statistics`, `Options`, the offer of the tutorial, `Setup`, the practice, the
+     * press is one step on the topmost of: the review, the rules, `Statistics`, `Options`, the offer of the tutorial, `Setup` (to Home), Home
+     * (closes the menu), the practice, the
      * tutorial, the score table or the standings, the hot-seat cover. A screen does what its button does: it closes (the rules from any
      * page, the practice back to the local table), the score table `NextHand`, the standings `NewGame`. The offer and the tutorial are
      * skipped (`MahjongTutorialComponent::RequestSkip`), applied at its update. The cover takes the press and stays, so no hand is shown.
      * So does an end screen while its button cannot be pressed: the score table is held back (`HandOverHeld`), the consent question lies
      * over it, or in a room the button would send nothing. The component keeps a Back handler on the stack only while one of these screens
-     * is up, as of the last draw. One exception, for Back alone: on `Setup` as the topmost screen with `MahjongGame::NothingToLose()` the
+     * is up, as of the last draw. One exception, for Back alone: on `Setup` or Home as the topmost screen with `MahjongGame::NothingToLose()` the
      * press is not taken (no handler is kept, and one still held from the last draw passes it on), so the app quits and Back cannot go
-     * round between the standings and `Setup`.
+     * round between the standings and the menu.
      *
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
@@ -178,7 +186,11 @@ namespace BECore::Mahjong {
         void PressNextHand(MahjongGame& game);
         void LeaveRoom(MahjongGame& game);
         void SendNextHand(MahjongGame& game);
-        /// Takes the setup of the game into the pending choices when the panel opens.
+        /// Shows `Home` exactly while the root menu is on its page Home, and its `Continue` while a saved match is on offer.
+        void PublishHome(const MahjongGame* game);
+        /// What the button `Play` of Home does: a match now with the game's seats, levels, hands and the chosen rules.
+        void PressPlay(MahjongGame& game);
+        /// Takes the setup of the game into the pending choices when the form opens.
         void PublishSetup(const MahjongGame* game);
         void PublishOptions(const MahjongGame* game);
         /// Takes @p facts as those of the table and notes a change for `AnnounceFacts`.
@@ -224,6 +236,8 @@ namespace BECore::Mahjong {
         uint64_t _setupRulesStrings = 0;          // the version of the string table `setupRulesLine` is worded in
         Optional<MahjongSettings> _rulesPreview;  // what the rules screen opened from `Setup` shows; none while it shows the table's
         bool _setupShown = false;
+        bool _homeShown = false;
+        bool _homeContinueShown = false;           // the button `HomeContinue`
         bool _optionsShown = false;                // the canvas `Options`
         bool _practiceButtonHidden = false;        // `OptionsPractice`, as the file has it: shown
         bool _ownTableShown = false;               // the practice or the tutorial as `HudMenu` last saw them

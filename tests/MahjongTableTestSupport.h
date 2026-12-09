@@ -861,6 +861,11 @@ namespace BECore::Mahjong::Tests {
             return CanvasShown("Setup");
         }
 
+        /// Whether the home screen, the root page of the menus, is shown.
+        bool HomeShown() const {
+            return CanvasShown("Home");
+        }
+
         bool OptionsShown() const {
             return CanvasShown("Options");
         }

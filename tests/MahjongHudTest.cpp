@@ -695,12 +695,12 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudTest, TheHomeScreenPassesTheSizeMatrixInEveryLanguageAndEveryWordFits) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        // The HUD does not show the home screen yet: the test does, with the row of a saved match
+        _game->OpenHome();
+        Draw();
+        // The row of a saved match, as the HUD shows it while there is one (`MahjongHomeTest` does it with a real save)
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
-        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, "Home"_intern, true));
         ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, true));
-        Draw();
         ASSERT_TRUE(CanvasShown("Home"));
 
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
