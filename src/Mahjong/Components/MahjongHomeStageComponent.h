@@ -30,7 +30,8 @@ namespace BECore::Mahjong {
      * **The turning.** While on it keeps the table's `TurnState` (`Table/HomeStage.h`), steps it by the frame's time and writes `TablePitch` and
      * `TableTurn` only when the pose moved. It tells the loop what is moving: the interactive class while a drag, a fling or the tilt's ease lasts, the
      * decorative one while the table turns by itself (the engine caps that loop and holds it after a time without input or in low power: then the
-     * table stands and asks for nothing). A change of the mode starts from the rest pose. `MahjongHomeTurnComponent` feeds it a drag through
+     * table stands and asks for nothing). A change of the mode starts from the rest pose and with the entrance (`EntranceAt`: the scale goes on `TablePitch`,
+     * the yaw is added to the turn's own), which asks the interactive class for its short time and ends exactly at the rest pose. `MahjongHomeTurnComponent` feeds it a drag through
      * `BeginDrag`, `DragBy` and `EndDrag`, which do nothing while the stage is off.
      */
     class MahjongHomeStageComponent : public IComponent {
@@ -79,7 +80,7 @@ namespace BECore::Mahjong {
         void PaintBelowHome(bool away);
         /// Fits the table and the backdrop to what Home laid out and the output, when either moved.
         void Fit();
-        /// Steps the turn by the frame's time, writes the pose when it moved and says to the loop what moves.
+        /// Steps the turn and the entrance by the frame's time, writes the pose when it moved and says to the loop what moves.
         void Turn();
 
         static MahjongHomeStageComponent* s_active;
@@ -90,8 +91,11 @@ namespace BECore::Mahjong {
         bool _dragging = false;
         Optional<FitKey> _fitKey;
         TurnState _turn;
-        Optional<float> _writtenYaw;  // the pose in the nodes: none after a change of the mode
+        float _entranceSeconds = 0.0f;
+        bool _entranceBegun = false;  // the frame of the mode's change shows the entrance's start, so it does not step
+        Optional<float> _writtenYaw;  // the pose in the nodes (the yaw with the entrance's): none after a change of the mode
         Optional<float> _writtenPitch;
+        Optional<float> _writtenScale;
         IntrusivePtr<SceneNode> _root;  // HomeStage3D
         IntrusivePtr<TransformComponent> _tableFit;
         IntrusivePtr<TransformComponent> _tablePitch;

@@ -9,11 +9,11 @@
 
   Everything below the root is in the camera's space: HomeCamera stands at the origin and looks down -Z, so nothing here is a place in a world. The
   component writes what depends on the window (the table's place and size from the rect of Home's Stage, the size of the backdrop) and the turning of the
-  table (TablePitch, TableTurn); the numbers of this file are the starting values and the ones the component does not touch. fovYDegrees, nearPlane and farPlane are the constants of
+  table (TablePitch, TableTurn) and the entrance (the scale of TablePitch, the yaw added to TableTurn's); the numbers of this file are the starting values and the ones the component does not touch. fovYDegrees, nearPlane and farPlane are the constants of
   HomeStage.h (MahjongHomeStageTest holds them equal).
 
   The chain TableFit (place and size) -> TablePitch (the tilt that shows the top of the table) -> TableTurn (the turn about the table's own vertical
-  axis, under the tilt) -> TableModel (the model of tools/make_table_models.py): the component writes TablePitch and TableTurn only; here both are at rest.
+  axis, under the tilt) -> TableModel (the model of tools/make_table_models.py): the component writes TablePitch (also its scale, the entrance's) and TableTurn only; here both are at rest.
 -->
 <node name="HomeStage" layer="0" contentVersion="8">
   <components>

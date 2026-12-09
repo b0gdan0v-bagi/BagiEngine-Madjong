@@ -410,6 +410,9 @@ namespace BECore::Mahjong::Tests {
         constexpr Window kShortLandscape{360.0f, 240.0f};
         constexpr Window kShortPortrait{240.0f, 280.0f};
 
+        /// What `ShowStage` leaves of the entrance: run out, or at its start.
+        enum class EntranceAfter : uint8_t { Ran, AtItsStart };
+
     }  // namespace
 
     /// The scene of the game with its renderer as the tests have it: no GPU device, so the stage is on only when a test forces it.
@@ -559,6 +562,11 @@ namespace BECore::Mahjong::Tests {
             return 2.0f * std::atan2(turn.y, turn.w) * 180.0f / std::numbers::pi_v<float>;
         }
 
+        /// The scale of `TablePitch`: the entrance's.
+        float ScaleNow() const {
+            return TransformOf("TablePitch").GetScale().x;
+        }
+
         float PitchNow() const {
             const Quat& tilt = TransformOf("TablePitch").GetRotation();
             return 2.0f * std::atan2(tilt.x, tilt.w) * 180.0f / std::numbers::pi_v<float>;
@@ -593,13 +601,22 @@ namespace BECore::Mahjong::Tests {
         static constexpr float kStepSeconds = 1.0f / 32.0f;
         FrameDemand::Clock::time_point _loopNow{};
 
-        /// Home up over a started table, the stage forced on, in a window, with the draw and the update that follow the layout.
-        void ShowStage(const Window& window) {
+        /// Home up over a started table, the stage forced on, in a window, with the draw and the update that follow the layout. The entrance has run
+        /// its time when this returns, unless @p entrance says to leave it at its start.
+        void ShowStage(const Window& window, EntranceAfter entrance = EntranceAfter::Ran) {
             ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
             SetHomeStageForced(true);
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
             _game->OpenHome();
             Resize(window);
+            if (entrance == EntranceAfter::Ran) {
+                RunPastTheEntrance();
+            }
+        }
+
+        /// Frames that cover `kEntranceSeconds`: the table stands at its rest pose after them.
+        void RunPastTheEntrance() {
+            ElapseFrames(static_cast<int>(kEntranceSeconds / kStepSeconds) + 1);
         }
 
         /// The window changes: a draw lays Home out for it, the update after reads that layout.
@@ -938,7 +955,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongHomeStageTest, TheTableTurnsByItselfAfterItsPauseAndAsksOnlyTheDecorativeClass) {
-        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        // The pause counts from the stage coming on, the entrance running in its first part: the yaw it adds is gone long before the pause ends
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape, EntranceAfter::AtItsStart));
         ASSERT_NO_FATAL_FAILURE(UseDemandedFrames());
         EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
         // The frames that made the loop rest count towards the pause too: a little under it is still no turning
@@ -947,6 +965,10 @@ namespace BECore::Mahjong::Tests {
         ElapseFrames(static_cast<int>(2.5f / kStepSeconds));
         EXPECT_NEAR(YawNow(), kAutoTurnDegreesPerSecond * 2.0f, kAutoTurnDegreesPerSecond * 0.3f);
         EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
+        // The updates between the loop's frames asked the full rate for the entrance: the frames that settle it run first
+        for (int i = 0; i < FrameDemand::kSettleFrames + 1; ++i) {
+            static_cast<void>(OneDemandedFrame(kStepSeconds));
+        }
         EXPECT_EQ(OneDemandedFrame(kStepSeconds), FramePlanKind::Paced) << "no full-rate frame for a table that turns slowly";
     }
 
@@ -1014,12 +1036,109 @@ namespace BECore::Mahjong::Tests {
         _game->OpenHome();
         Draw();
         UpdateScene();
-        ElapseFrames(1);
+        RunPastTheEntrance();
         EXPECT_NEAR(YawNow(), 0.0f, 1e-3f);
         EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
         stage->DragBy(100.0f, 100.0f);
         ElapseFrames(1);
         EXPECT_NEAR(YawNow(), 0.0f, 1e-3f) << "the drag ended with the mode";
+    }
+
+    TEST_F(MahjongHomeStageTest, TheEntranceGrowsAndSwingsTheTableToItsRestPoseAskingTheFullRateForItsTimeOnly) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape, EntranceAfter::AtItsStart));
+        EXPECT_FLOAT_EQ(ScaleNow(), kEntranceScaleFrom);
+        EXPECT_NEAR(YawNow(), kEntranceYawDegrees, 1e-3f);
+        FrameDemand& demand = CoreManager::GetFrameDemand();
+        demand.Reset();
+        demand.Configure({.mode = FramePacingMode::OnDemand});
+        float scale = ScaleNow();
+        float yaw = YawNow();
+        int fullRateFrames = 0;
+        while (OneDemandedFrame(kStepSeconds) == FramePlanKind::Frame) {
+            ASSERT_LT(++fullRateFrames, 64) << "the entrance ends";
+            EXPECT_GE(ScaleNow(), scale);
+            EXPECT_LE(ScaleNow(), 1.0f);
+            EXPECT_LE(YawNow(), yaw + 1e-3f);
+            scale = ScaleNow();
+            yaw = YawNow();
+        }
+        EXPECT_GE(fullRateFrames, static_cast<int>(kEntranceSeconds / kStepSeconds) - 2);
+        EXPECT_LE(fullRateFrames, static_cast<int>(kEntranceSeconds / kStepSeconds) + 4) << "the full rate is asked for the entrance only";
+        EXPECT_EQ(TransformOf("TablePitch").GetScale(), Vec3(1.0f, 1.0f, 1.0f));
+        const TurnRotations rest = RotationsOf({});
+        EXPECT_EQ(TransformOf("TablePitch").GetRotation(), rest.pitch);
+        EXPECT_EQ(TransformOf("TableTurn").GetRotation(), rest.turn);
+        for (int i = 0; i < 10; ++i) {
+            EXPECT_EQ(OneDemandedFrame(kStepSeconds), FramePlanKind::Paced) << "only the decorative loop is left";
+        }
+        EXPECT_EQ(TransformOf("TablePitch").GetScale(), Vec3(1.0f, 1.0f, 1.0f));
+        EXPECT_EQ(TransformOf("TableTurn").GetRotation(), rest.turn);
+    }
+
+    TEST_F(MahjongHomeStageTest, AWindowResizeAndADragDuringTheEntranceKeepTheFitAndTheEntranceEndsAtRest) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape, EntranceAfter::AtItsStart));
+        ElapseFrames(5);
+        const float scale = ScaleNow();
+        ASSERT_LT(scale, 1.0f);
+        ASSERT_GT(scale, kEntranceScaleFrom);
+        for (const Window& window : {kPortrait, kWide}) {
+            Resize(window);
+            ExpectTableAt(ExpectedFit(window));
+            EXPECT_GE(ScaleNow(), scale);
+            EXPECT_LT(ScaleNow(), 1.0f);
+        }
+        MahjongHomeStageComponent* stage = MahjongHomeStageComponent::GetActive();
+        ASSERT_NE(stage, nullptr);
+        stage->BeginDrag();
+        stage->DragBy(60.0f, 20.0f);
+        ElapseFrames(2);
+        ExpectTableAt(ExpectedFit(kWide));
+        EXPECT_GT(PitchNow(), kStagePitchDegrees);
+        stage->EndDrag();
+        ElapseFrames(32 * 20);
+        EXPECT_EQ(TransformOf("TablePitch").GetScale(), Vec3(1.0f, 1.0f, 1.0f));
+        EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
+        ExpectTableAt(ExpectedFit(kWide));
+    }
+
+    TEST_F(MahjongHomeStageTest, AHeldDecorativeLoopOrLowPowerStillEndsTheEntrance) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape, EntranceAfter::AtItsStart));
+        ASSERT_NO_FATAL_FAILURE(UseDemandedFrames());
+        CoreManager::GetFrameDemand().SetLowPower(true);
+        for (int i = 0; i < 3; ++i) {
+            static_cast<void>(OneDemandedFrame(kStepSeconds));
+        }
+        RunPastTheEntrance();
+        EXPECT_EQ(TransformOf("TablePitch").GetScale(), Vec3(1.0f, 1.0f, 1.0f));
+        EXPECT_EQ(TransformOf("TableTurn").GetRotation(), RotationsOf({}).turn);
+        CoreManager::GetFrameDemand().SetLowPower(false);
+    }
+
+    TEST_F(MahjongHomeStageTest, AStageThatGoesOffAndOnStartsTheEntranceAgain) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        ASSERT_EQ(ScaleNow(), 1.0f);
+        _game->OpenSetup();
+        Draw();
+        UpdateScene();
+        _game->OpenHome();
+        Draw();
+        UpdateScene();
+        EXPECT_FLOAT_EQ(ScaleNow(), kEntranceScaleFrom);
+        EXPECT_NEAR(YawNow(), kEntranceYawDegrees, 1e-3f);
+        RunPastTheEntrance();
+        EXPECT_EQ(ScaleNow(), 1.0f);
+        EXPECT_NEAR(YawNow(), 0.0f, 1e-3f);
+    }
+
+    TEST_F(MahjongHomeStageTest, TheEntranceLogsNothing) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape, EntranceAfter::AtItsStart));
+        ElapseFrames(1);
+        BECore::Tests::LogRecorder log;
+        ElapseFrames(32 * 3);
+        ExpectTheEngineSaidNothingOf3D(log);
+        for (const LogLevel level : {LogLevel::Debug, LogLevel::Info, LogLevel::Warning, LogLevel::Error}) {
+            EXPECT_EQ(log.Count(level, {}), 0u);
+        }
     }
 
     TEST_F(MahjongHomeStageTest, WithTheStageOffNothingTurnsAsksAFrameOrIsLogged) {
@@ -1037,6 +1156,7 @@ namespace BECore::Mahjong::Tests {
         stage->EndDrag();
         EXPECT_EQ(YawNow(), 0.0f);
         EXPECT_EQ(TransformOf("TablePitch").GetRotation(), Quat());
+        EXPECT_EQ(TransformOf("TablePitch").GetScale(), Vec3(1.0f, 1.0f, 1.0f)) << "no entrance either";
         EXPECT_NE(OneDemandedFrame(kStepSeconds), FramePlanKind::Paced) << "no decorative loop";
         LogEvent::Flush();
         for (const LogLevel level : {LogLevel::Debug, LogLevel::Info, LogLevel::Warning, LogLevel::Error}) {
@@ -1125,7 +1245,7 @@ namespace BECore::Mahjong::Tests {
         _game->OpenHome();
         Draw();
         UpdateScene();
-        ElapseFrames(1);
+        RunPastTheEntrance();
         EXPECT_NEAR(YawNow(), 0.0f, 1e-3f) << "the table starts from its rest pose";
         MoveBy(300.0f, 300.0f);
         ElapseFrames(1);

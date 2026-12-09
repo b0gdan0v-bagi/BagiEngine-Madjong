@@ -9,6 +9,7 @@
 #include <BECore/Time/FrameDemand.h>
 #include <BECore/Time/Time.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <EASTL/algorithm.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongHomeStageComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
@@ -131,6 +132,9 @@ namespace BECore::Mahjong {
         _dragging = false;
         _writtenYaw.reset();
         _writtenPitch.reset();
+        _writtenScale.reset();
+        _entranceSeconds = 0.0f;
+        _entranceBegun = false;
         _root->SetVisible(on);
         if (const IntrusivePtr<UICanvasComponent> home = FindCanvasOf(GetScene(), HomeNodes::home)) {
             // The fallback is exactly what shows when off: the opaque backdrop and the still motif, no shield
@@ -203,17 +207,35 @@ namespace BECore::Mahjong {
     void MahjongHomeStageComponent::Turn() {
         FrameDemand& demand = CoreManager::GetFrameDemand();
         const bool autoTurnAllowed = !demand.IsDecorativeHeld();
-        _turn = StepTurn(_turn, CoreManager::GetTime().GetDeltaTime(), _dragging, autoTurnAllowed);
-        if (!_writtenYaw || !_writtenPitch || *_writtenYaw != _turn.yawDegrees || *_writtenPitch != _turn.pitchDegrees) {
-            const TurnRotations rotations = RotationsOf(_turn);
-            if (!_writtenPitch || *_writtenPitch != _turn.pitchDegrees) {
+        const float seconds = CoreManager::GetTime().GetDeltaTime();
+        _turn = StepTurn(_turn, seconds, _dragging, autoTurnAllowed);
+        if (_entranceBegun) {
+            if (seconds > 0.0f) {
+                _entranceSeconds += eastl::min(seconds, kMaxTurnStepSeconds);
+            }
+        } else {
+            _entranceBegun = true;
+        }
+        const Entrance entrance = EntranceAt(_entranceSeconds);
+        TurnState shown = _turn;
+        shown.yawDegrees += entrance.yawDegrees;
+        if (!_writtenYaw || !_writtenPitch || *_writtenYaw != shown.yawDegrees || *_writtenPitch != shown.pitchDegrees) {
+            const TurnRotations rotations = RotationsOf(shown);
+            if (!_writtenPitch || *_writtenPitch != shown.pitchDegrees) {
                 _tablePitch->SetRotation(rotations.pitch);
             }
-            if (!_writtenYaw || *_writtenYaw != _turn.yawDegrees) {
+            if (!_writtenYaw || *_writtenYaw != shown.yawDegrees) {
                 _tableTurn->SetRotation(rotations.turn);
             }
-            _writtenYaw = _turn.yawDegrees;
-            _writtenPitch = _turn.pitchDegrees;
+            _writtenYaw = shown.yawDegrees;
+            _writtenPitch = shown.pitchDegrees;
+        }
+        if (!_writtenScale || *_writtenScale != entrance.scale) {
+            _tablePitch->SetScale({entrance.scale, entrance.scale, entrance.scale});
+            _writtenScale = entrance.scale;
+        }
+        if (EntranceActive(_entranceSeconds)) {
+            demand.Need(AnimationFrameClass::Interactive);
         }
         switch (TurnActivityOf(_turn, _dragging, autoTurnAllowed)) {
             case TurnActivity::Easing:
