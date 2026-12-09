@@ -1346,6 +1346,9 @@ namespace BECore::Mahjong::Tests {
                     model->SetEnabled(false);
                 }
             }
+            // The decorative loop is held only on demand; the tests' default pacing (always) never holds it
+            CoreManager::GetFrameDemand().Reset();
+            CoreManager::GetFrameDemand().Configure({.mode = FramePacingMode::OnDemand});
             SetHomeStageForced(true);
             ASSERT_NO_FATAL_FAILURE(OpenHome());
             SteadyFrame();  // the update that follows the draw switches the stage on
@@ -1395,6 +1398,7 @@ namespace BECore::Mahjong::Tests {
             SteadyFrame();
         }
         const float draggedYaw = YawNow();
+        const uint64_t version = CoreManager::GetUIVars().GetVersion();
         AllocTracker::ResetZoneStats();
         const uint64_t before = AllocTracker::GetThreadCounters().count;
         for (int frame = 0; frame < kMeasuredFrames; ++frame) {
@@ -1404,6 +1408,8 @@ namespace BECore::Mahjong::Tests {
         const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
         const String rows = allocations == 0 ? String() : AllocationRows();
         EXPECT_EQ(allocations, 0u) << "a drag" << rows.c_str();
+        EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version) << "a drag";
+        EXPECT_FALSE(_renderer->calls.empty()) << "a drag";
         EXPECT_GT(std::abs(YawNow() - draggedYaw), 1.0f) << "the drag turned the table";
         stage->EndDrag();
     }

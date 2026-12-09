@@ -16,7 +16,6 @@
 #include <Mahjong/Table/HomeStage.h>
 #include <cmath>
 #include <gtest/gtest.h>
-#include <limits>
 #include <numbers>
 #include <tests/AtlasTestSupport.h>
 #include <tests/ComputerTestSupport.h>
