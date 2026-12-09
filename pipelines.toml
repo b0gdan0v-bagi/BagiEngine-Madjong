@@ -137,9 +137,9 @@ steps = [
 ]
 
 # A long run of the bot arena (docs/arena-lab.md, "From build.bagiz.dev"). A run started from the page is a real one: it plays the
-# task's own seeds and claims the judged ones for good, so the default task reserves nothing. tests/arena_pipeline_test.py holds
-# the options to the task files, the todo key to this game's area and the tool to the rules block. Besides the task files the page's
-# form offers the open todo entries of that area and tag that carry an arena task ("A task from a todo entry").
+# task's own seeds and claims the judged ones for good. tests/arena_pipeline_test.py holds the todo key to this game's area and
+# the tool to the rules block. The page's form offers the open todo entries of that area and tag that carry an arena task ("A task
+# from a todo entry"); the parameter has no options and an empty default, so a run names an entry.
 [pipelines.arena]
 title = "Mahjong: a long run of the bot arena"
 priority = "low"
@@ -147,8 +147,7 @@ cpu = 50
 
 [pipelines.arena.params.task]
 title = "Task (a run from this page is a real run: judged seeds are claimed for good)"
-default = "levels-scale"
-options = ["levels-scale", "net-vs-netsearch"]
+default = ""
 
 [pipelines.arena.jobs.play]
 runs-on = ["windows"]
