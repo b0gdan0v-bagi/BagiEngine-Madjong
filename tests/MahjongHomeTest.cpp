@@ -8,6 +8,8 @@
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongTouchTestSupport.h>
+#include <tests/ShippedThemes.h>
 
 /**
  * The home screen on the shipped scene (`Components/MahjongHudComponent.h`): what shows it, what each button does, how the form `Setup` and the
@@ -198,6 +200,93 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_game->IsSetupOpen());
         EXPECT_FALSE(HomeShown());
         EXPECT_EQ(_game->GetLocalSession().PersonCount(), 1);
+    }
+
+    TEST_F(MahjongHomeTest, HomeCoversTheWholeWindowWithAnOpaqueBackdropInEveryWindowLanguageAndTheme) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        SettleTransitions();
+        const auto home = Canvas("Home");
+        ASSERT_TRUE(home);
+        ASSERT_FALSE(home->_elements.empty());
+        EXPECT_EQ(home->_elements.front()->name, "Backdrop"_intern) << "the backdrop is under everything of Home";
+
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            for (const char* theme : kShippedThemeIds) {
+                SCOPED_TRACE(Format("{} {}", language.ToStringView().data(), theme).c_str());
+                ASSERT_TRUE(_game->SetTheme(PoolString::Intern(StringView(theme))));
+                ForEachTableWindow([&](const MatrixWindow& window) {
+                    SetWindow(*_renderer, window);
+                    CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+                    Draw();
+                    const UIElement* backdrop = Element("Home", "Backdrop");
+                    ASSERT_NE(backdrop, nullptr) << window.label.c_str();
+                    const Rect covered = home->GetLayout().GetResolved().transform.ToOutput(backdrop->rect.x, backdrop->rect.y, backdrop->rect.w, backdrop->rect.h);
+                    EXPECT_LE(covered.x, 0.5f) << window.label.c_str();
+                    EXPECT_LE(covered.y, 0.5f) << window.label.c_str();
+                    EXPECT_GE(covered.x + covered.w, window.outputWidth - 0.5f) << window.label.c_str() << ": the bars of the window too";
+                    EXPECT_GE(covered.y + covered.h, window.outputHeight - 0.5f) << window.label.c_str();
+                    EXPECT_EQ(backdrop->color.a, 255) << window.label.c_str();
+                    EXPECT_EQ(backdrop->box.gradientColor.a, 255) << window.label.c_str();
+                    EXPECT_NE(backdrop->box.gradientDirection, UIGradientDirection::None);
+                    EXPECT_TRUE(backdrop->blocksInput);
+                });
+            }
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_TRUE(_game->SetTheme("classic"_intern));
+    }
+
+    TEST_F(MahjongHomeTest, APressAndAMotionOverTheTableWhereHomeHasNoButtonAreTakenByHomeAndMoveNothingOfIt) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        SettleTransitions();
+        const auto home = Canvas("Home");
+        ASSERT_TRUE(home);
+        const uint64_t version = _game->GetSession().Version();
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+        size_t points = 0;
+
+        ForEachTableWindow([&](const MatrixWindow& window) {
+            SetWindow(*_renderer, window);
+            CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+            Draw();
+
+            // The places of what the table has under Home: a hand tile, a seat plate, the button of the HUD and the middle of the wall ring
+            const ViewTransform fit = TableFit(window);
+            const auto centreOf = [&](const Rect& view) {
+                const Rect output = fit.ToOutput(view.x, view.y, view.w, view.h);
+                return Pair<float, float>{output.x + output.w * 0.5f, output.y + output.h * 0.5f};
+            };
+            const TileSlot* tile = HandSlot(0);
+            const UIElement* newGame = Element("HudMenu", "NewGame");
+            ASSERT_TRUE(tile != nullptr && newGame != nullptr) << window.label.c_str();
+            const TableZones& zones = _table->GetLayout().zones;
+            const Pair<float, float> where[] = {centreOf(tile->rect), centreOf(zones.seatPlates[1]), OutputCenterOf(Require(Canvas("HudMenu")), *newGame), centreOf(zones.centerPanel)};
+
+            // A point on a button of Home is the button's: it acts, and the test leaves it
+            Vector<Pair<float, float>> free;
+            for (const Pair<float, float>& point : where) {
+                const ViewTransform& canvasFit = home->GetLayout().GetResolved().transform;
+                const UIElement* hit = home->GetLayout().HitTest(canvasFit.ToViewX(point.first), canvasFit.ToViewY(point.second));
+                EXPECT_NE(hit, nullptr) << window.label.c_str() << ": Home takes the point";
+                if (hit != nullptr && !hit->IsInteractive()) {
+                    free.push_back(point);
+                }
+            }
+            for (const Pair<float, float>& point : free) {
+                EXPECT_TRUE(HoverAt(point.first, point.second)) << window.label.c_str() << " motion at " << point.first << "," << point.second;
+            }
+            Draw();
+            EXPECT_FALSE(Visible("TileHover", "TileHoverPlate")) << window.label.c_str() << ": no name of a tile under Home";
+            for (const Pair<float, float>& point : free) {
+                EXPECT_TRUE(Click(point.first, point.second)) << window.label.c_str() << " press at " << point.first << "," << point.second;
+                ++points;
+            }
+            EXPECT_TRUE(HomeShown()) << window.label.c_str();
+            EXPECT_EQ(_game->GetSession().Version(), version) << window.label.c_str() << ": the table did not move";
+            EXPECT_EQ(_game->GetLocalSession().StartCount(), starts) << window.label.c_str();
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_GT(points, 0u);
     }
 
     TEST_F(MahjongHomeTest, PlayStartsAMatchWithTheKeptSeatsLevelsHandsAndRulesAndChangesNoOtherChoice) {
