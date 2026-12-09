@@ -1,12 +1,14 @@
 #pragma once
 
 #include <BECore/Scene/IComponent.h>
+#include <BECore/Types/Types.h>
 #include <Mahjong/Table/HomeStage.h>
 
 namespace BECore {
 
     class SceneNode;
     class TransformComponent;
+    class UICanvasComponent;
 
     namespace SceneEvents {
         struct SceneUpdateEvent;
@@ -20,7 +22,8 @@ namespace BECore::Mahjong {
      * @brief The 3D table behind Home's menu (node `HomeStage`, `config/nodes/MahjongHomeStage.xml`; the rules and numbers: `Table/HomeStage.h`).
      *
      * On a change of the mode (`HomeStageOn`) it shows or hides the 3D root and swaps Home's own background: `Backdrop` and `StageMotif` give way
-     * to `Shield`. While on, it puts the table in the laid-out rect of Home's `Stage` and sizes the backdrop to the output, only when either
+     * to `Shield`, and every canvas of the table's layers 1 to 28 is painted at opacity 0 (their state, visibility and events are untouched) and
+     * given its own value back when the mode ends. While on, it puts the table in the laid-out rect of Home's `Stage` and sizes the backdrop to the output, only when either
      * moved. It runs in the update, never in a draw: the engine forbids changing a node's visibility while drawing. Home's layout is that of the
      * last draw, so a changed fit asks for one more frame. A steady frame writes nothing and allocates nothing.
      */
@@ -33,6 +36,12 @@ namespace BECore::Mahjong {
         void OnAttached() override;
 
     private:
+        /// A canvas under Home and the opacity it had when the mode began.
+        struct PaintedCanvas {
+            IntrusivePtr<UICanvasComponent> canvas;
+            float opacity = 1.0f;
+        };
+
         /// What the last fit was made for.
         struct FitKey {
             Rect stage;
@@ -48,6 +57,8 @@ namespace BECore::Mahjong {
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
         void FindNodes();
         void ApplyMode(bool on);
+        /// Paints the canvases under Home away or gives their opacity back.
+        void PaintBelowHome(bool away);
         /// Fits the table and the backdrop to what Home laid out and the output, when either moved.
         void Fit();
 
@@ -60,6 +71,7 @@ namespace BECore::Mahjong {
         IntrusivePtr<TransformComponent> _tablePitch;
         IntrusivePtr<TransformComponent> _backdrop;
         IntrusivePtr<SceneNode> _tableNode;
+        Vector<PaintedCanvas> _painted;  // a member so it keeps its capacity
     };
 
 }  // namespace BECore::Mahjong

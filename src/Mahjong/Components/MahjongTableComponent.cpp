@@ -23,6 +23,7 @@
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
+#include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/Game/HandShape.h>
@@ -1339,25 +1340,30 @@ namespace BECore::Mahjong {
         _drawnSmallHandTile = HasSmallHandTile(window, view, profile);
         const float viewWidth = view.width;
         const float viewHeight = view.height;
-        // Stretched over whichever view is active, the vignette and the grain hide the change of aspect (a portrait texture of its own is for
-        // a look that asks for it); the flat colour without a texture (the backend refused it, a test renderer)
-        if (ITexture* felt = FeltTexture(renderer)) {
-            renderer.DrawTexture(*felt, nullptr, 0.0f, 0.0f, viewWidth, viewHeight);
-        } else {
-            renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, viewHeight, _palette.felt);
-        }
+        // Under Home's 3D table nothing of the 2D one is drawn: it would lie over the 3D (the stage component paints the other canvases away)
+        const MahjongGame* game = MahjongGame::GetActive();
+        const bool underStage = HomeStageOn(game);
         // The layout is built in design units and scaled to the view: widths measured in units here are scaled the same way
         const float unit = LayoutScale(viewWidth, viewHeight);
         const float rim = kRimWidth * unit;
-        renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, rim, _palette.feltRim);
-        renderer.DrawFilledRect(0.0f, viewHeight - rim, viewWidth, rim, _palette.feltRim);
-        renderer.DrawFilledRect(0.0f, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
-        renderer.DrawFilledRect(viewWidth - rim, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
-        const float lip = kFeltLipWidth * unit;
-        renderer.DrawFilledRect(rim, rim, viewWidth - 2.0f * rim, lip, _palette.feltLip);
-        renderer.DrawFilledRect(rim, viewHeight - rim - lip, viewWidth - 2.0f * rim, lip, _palette.feltLip);
-        renderer.DrawFilledRect(rim, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
-        renderer.DrawFilledRect(viewWidth - rim - lip, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
+        if (!underStage) {
+            // Stretched over whichever view is active, the vignette and the grain hide the change of aspect (a portrait texture of its own is for
+            // a look that asks for it); the flat colour without a texture (the backend refused it, a test renderer)
+            if (ITexture* felt = FeltTexture(renderer)) {
+                renderer.DrawTexture(*felt, nullptr, 0.0f, 0.0f, viewWidth, viewHeight);
+            } else {
+                renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, viewHeight, _palette.felt);
+            }
+            renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, rim, _palette.feltRim);
+            renderer.DrawFilledRect(0.0f, viewHeight - rim, viewWidth, rim, _palette.feltRim);
+            renderer.DrawFilledRect(0.0f, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
+            renderer.DrawFilledRect(viewWidth - rim, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
+            const float lip = kFeltLipWidth * unit;
+            renderer.DrawFilledRect(rim, rim, viewWidth - 2.0f * rim, lip, _palette.feltLip);
+            renderer.DrawFilledRect(rim, viewHeight - rim - lip, viewWidth - 2.0f * rim, lip, _palette.feltLip);
+            renderer.DrawFilledRect(rim, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
+            renderer.DrawFilledRect(viewWidth - rim - lip, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
+        }
 
         // The two snapshots trade places and one is refilled in place, so a table at rest draws without the heap
         eastl::swap(_previous, _shown);
@@ -1365,13 +1371,13 @@ namespace BECore::Mahjong {
         const TableSnapshot& before = _previous;
         _chowTakes = ChowTakes{};
         _drawnSelected.reset();
-        const MahjongGame* game = MahjongGame::GetActive();
         if (game != nullptr) {
             _speed = game->GetAnimationSpeed();
         }
         PublishScreen(game, window.context, window.minTouchSize);
         RefreshSelection(game);
-        if (game == nullptr || game->GetMatch().GetPhase() == MatchPhase::NotStarted) {
+        // Under the 3D table the table is as one that has no match: nothing is selected, hovered or in flight, and it starts as a new one when Home closes
+        if (game == nullptr || underStage || game->GetMatch().GetPhase() == MatchPhase::NotStarted) {
             PublishSelectedText(Tile{});
             PublishHover(nullptr, viewWidth, viewHeight);
             EndFlights();

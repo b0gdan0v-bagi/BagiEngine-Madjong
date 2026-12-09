@@ -61,6 +61,7 @@ namespace BECore::Mahjong {
 
         Array<IntrusivePtr<ParticleEmitterComponent>, kEmitterCount> _emitters;  // by `BurstKind`, then the confetti; null for a node the scene lacks
         bool _emittersSought = false;
+        bool _underStage = false;     // Home's 3D table is up: nothing bursts, nothing waits
         Optional<float> _salute;      // the strength of a won hand's burst that has fired, until the salute over its score table
         Vector<TableEvent> _waiting;  // in the order of the table's events
         uint64_t _batchTaken = 0;     // `TableEventBatch::serial`, 0 for none yet

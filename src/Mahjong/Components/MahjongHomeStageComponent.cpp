@@ -30,6 +30,11 @@ namespace BECore::Mahjong {
             static constexpr auto shield = "Shield"_intern;
         };
 
+        /// The layers of the canvases under Home (the table's: the HUD, plates, buttons, hints, score table, standings); `Setup` and the pages over it are from 30.
+        constexpr int32_t kFirstLayerBelowHome = 1;
+        constexpr int32_t kLastLayerBelowHome = 28;
+        constexpr size_t kMostCanvasesBelowHome = 32;
+
         constexpr float kRadiansPerDegree = std::numbers::pi_v<float> / 180.0f;
 
         IntrusivePtr<SceneNode> FindNode(SceneNode& from, PoolString name) {
@@ -47,6 +52,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     void MahjongHomeStageComponent::OnAttached() {
+        _painted.reserve(kMostCanvasesBelowHome);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongHomeStageComponent::OnUpdate>(this);
     }
 
@@ -97,9 +103,33 @@ namespace BECore::Mahjong {
             home->SetElementVisible(Names::stageMotif, !on);
             home->SetElementVisible(Names::shield, on);
         }
+        PaintBelowHome(on);
         if (on) {
             _tablePitch->SetRotation(Quat::FromAxisAngle({1.0f, 0.0f, 0.0f}, kStagePitchDegrees * kRadiansPerDegree));
         }
+        // The swap shows in the next draw, which an idle frame pacing would not make
+        CoreManager::GetFrameDemand().Request();
+    }
+
+    void MahjongHomeStageComponent::PaintBelowHome(bool away) {
+        if (away) {
+            _painted.clear();
+            for (const auto& child : GetScene().GetRootNode().GetChildren()) {
+                const int32_t layer = child->GetLayer();
+                if (layer < kFirstLayerBelowHome || layer > kLastLayerBelowHome) {
+                    continue;
+                }
+                if (IntrusivePtr<UICanvasComponent> canvas = child->GetComponent<UICanvasComponent>()) {
+                    _painted.push_back({canvas, canvas->_opacity});
+                    canvas->_opacity = 0.0f;
+                }
+            }
+            return;
+        }
+        for (const PaintedCanvas& painted : _painted) {
+            painted.canvas->_opacity = painted.opacity;
+        }
+        _painted.clear();
     }
 
     void MahjongHomeStageComponent::Fit() {
