@@ -22,14 +22,19 @@
   <children>
     <node name="HomeStage3D">
       <children>
-        <!-- The light travels down and to the right, from the front left of the table; no shadow, since the backdrop gives nothing to fall on.
-             The rotation turns the light's -Z: 40 degrees down about X, then 20 degrees about Y. -->
+        <!-- A warm key light and a cool ambient one; the light travels down and to the right, from the front left of the table, and casts the shadow of the
+             walls and tiles on the felt. The component stands this node at the table's place and sizes the shadow box (shadowRadius, shadowBias) to the table's circle (Table/HomeStage.h,
+             ShadowFor), so the radius and the bias here are the starting values; shadowResolution is kStageShadowResolution (MahjongHomeStageTest holds them equal). A surface outside the
+             box is lit, so the backdrop far behind takes no shadow. The rotation turns the light's -Z: 40 degrees down about X, then 20 degrees about Y. -->
         <node name="HomeSun">
           <components>
             <component type="TransformComponent">
               <rotation x="-0.33682" y="-0.16318" z="-0.05939" w="0.92542"/>
             </component>
-            <component type="DirectionalLightComponent" intensity="1" ambientIntensity="0.45" castShadow="false"/>
+            <component type="DirectionalLightComponent" intensity="1" ambientIntensity="0.45" castShadow="true" shadowResolution="1024">
+              <color r="255" g="244" b="226" a="255"/>
+              <ambientColor r="205" g="218" b="242" a="255"/>
+            </component>
           </components>
         </node>
         <node name="HomeCamera">

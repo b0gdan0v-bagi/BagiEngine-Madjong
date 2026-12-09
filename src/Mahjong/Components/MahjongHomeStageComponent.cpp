@@ -6,6 +6,7 @@
 #include <BECore/Scene/Components/TransformComponent.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/Scene/SceneNode.h>
+#include <BECore/Scene/Spatial/DirectionalLightComponent.h>
 #include <BECore/Time/FrameDemand.h>
 #include <BECore/Time/Time.h>
 #include <BECore/UI/UICanvasComponent.h>
@@ -26,6 +27,7 @@ namespace BECore::Mahjong {
             static constexpr auto tablePitch = "TablePitch"_intern;
             static constexpr auto tableTurn = "TableTurn"_intern;
             static constexpr auto backdrop3D = "HomeBackdrop3D"_intern;
+            static constexpr auto sun = "HomeSun"_intern;
             static constexpr auto stageMotif = "StageMotif"_intern;
             static constexpr auto homeBackdrop = "Backdrop"_intern;
             static constexpr auto shield = "Shield"_intern;
@@ -85,6 +87,15 @@ namespace BECore::Mahjong {
         _tablePitch = pitch->GetComponent<TransformComponent>();
         _tableTurn = turn->GetComponent<TransformComponent>();
         _backdrop = backdrop->GetComponent<TransformComponent>();
+        if (const IntrusivePtr<SceneNode> sun = FindNode(*_root, Names::sun)) {
+            _sun = sun->GetComponent<TransformComponent>();
+            _sunLight = sun->GetComponent<DirectionalLightComponent>();
+        }
+        if (!_sun || !_sunLight) {
+            _sun.Reset();
+            _sunLight.Reset();
+            LOG_ERROR("MahjongHomeStageComponent: no 'HomeSun' with a transform and a directional light below 'HomeStage3D', Home's table casts no shadow");
+        }
         // The root starts hidden: `visible` is run-time state of a node that no file says
         _root->SetVisible(false);
     }
@@ -197,11 +208,22 @@ namespace BECore::Mahjong {
             _tableFit->SetPosition({fit.x, fit.y, -kStageTableDepth});
             _tableFit->SetScale({fit.scale, fit.scale, fit.scale});
         }
+        FitShadow(fit);
         const Vec2 backdrop = BackdropSizeFor(key.outputWidth, key.outputHeight);
         // The plane is turned to face the camera, so its x and z are the width and the height; y has no extent
         _backdrop->SetScale({backdrop.x, 1.0f, backdrop.y});
         // What Home laid out is that of the last draw: the next frame confirms the fit
         CoreManager::GetFrameDemand().Request();
+    }
+
+    void MahjongHomeStageComponent::FitShadow(const StageFit& fit) {
+        if (!_sun) {
+            return;
+        }
+        const StageShadow shadow = ShadowFor(fit);
+        _sun->SetPosition(shadow.center);
+        _sunLight->_shadowRadius = shadow.radius;
+        _sunLight->_shadowBias = shadow.bias;
     }
 
     void MahjongHomeStageComponent::Turn() {

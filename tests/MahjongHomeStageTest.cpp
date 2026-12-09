@@ -4,6 +4,7 @@
 #include <BECore/Scene/Components/ParticleEmitterComponent.h>
 #include <BECore/Scene/Components/TransformComponent.h>
 #include <BECore/Scene/Spatial/Camera3DComponent.h>
+#include <BECore/Scene/Spatial/DirectionalLightComponent.h>
 #include <BECore/Scene/Spatial/MeshRendererComponent.h>
 #include <BECore/Scene/Spatial/ModelRendererComponent.h>
 #include <BECore/Time/FrameDemand.h>
@@ -628,13 +629,17 @@ namespace BECore::Mahjong::Tests {
 
         /// What the fit says for the `Stage` Home laid out in the last draw.
         StageFit ExpectedFit(const Window& window) const {
+            return ExpectedFit(window.width, window.height);
+        }
+
+        StageFit ExpectedFit(float outputWidth, float outputHeight) const {
             const auto home = Canvas("Home");
             const UIElement* stage = home ? home->GetRoot().FindByName("Stage"_intern) : nullptr;
             if (stage == nullptr || !stage->active.visible || stage->rect.IsEmpty()) {
                 return {};
             }
             const Rect output = home->GetLayout().GetResolved().transform.ToOutput(stage->rect.x, stage->rect.y, stage->rect.w, stage->rect.h);
-            return FitTableToStage(output, window.width, window.height);
+            return FitTableToStage(output, outputWidth, outputHeight);
         }
 
         /// The engine's two complaints about a 3D pass that cannot run (a renderer without a device, no shown camera). The game's content is not mounted in the tests,
@@ -643,6 +648,24 @@ namespace BECore::Mahjong::Tests {
             LogEvent::Flush();
             EXPECT_EQ(log.Count(LogLevel::Error, {"cannot draw in 3D"}), 0u);
             EXPECT_EQ(log.Count(LogLevel::Warning, {"Camera3DComponent"}), 0u);
+        }
+
+        /// The light node and its component, as the node file declares them.
+        DirectionalLightComponent& SunLight() const {
+            const IntrusivePtr<SceneNode> node = Stage3D("HomeSun");
+            EXPECT_TRUE(node);
+            return Require(node ? node->GetComponent<DirectionalLightComponent>().Get() : nullptr);
+        }
+
+        /// The sun stands at the table's place and its shadow box is `ShadowFor`'s for the fit the stage was laid out with: the box that holds the table.
+        void ExpectTheShadowFollowsThe(const StageFit& fit) const {
+            const StageShadow shadow = ShadowFor(fit);
+            EXPECT_EQ(TransformOf("HomeSun").GetPosition(), shadow.center);
+            EXPECT_EQ(SunLight()._shadowRadius, shadow.radius);
+            EXPECT_EQ(SunLight()._shadowBias, shadow.bias);
+            if (fit.valid) {
+                EXPECT_GE(SunLight()._shadowRadius, kTableRadius * TransformOf("TableFit").GetScale().x) << "the shadow box holds the table";
+            }
         }
 
         void ExpectTableAt(const StageFit& fit) const {
@@ -1311,6 +1334,102 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST_F(MahjongHomeStageTest, TheSunStandsAtTheTableWithAShadowBoxThatHoldsItInEveryWindow) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        ExpectTheShadowFollowsThe(ExpectedFit(kLandscape));
+        size_t withTable = 0;
+        ForEachTableWindow([&](const MatrixWindow& window) {
+            SCOPED_TRACE(window.label.c_str());
+            SetWindow(*_renderer, window);
+            CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+            Frame();
+            Frame();
+            const StageFit fit = ExpectedFit(window.outputWidth, window.outputHeight);
+            ExpectTheShadowFollowsThe(fit);
+            withTable += fit.valid ? 1 : 0;
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_GT(withTable, 0u);
+    }
+
+    TEST_F(MahjongHomeStageTest, AResizeMovesTheSunAndItsBoxWithTheFitAndASteadyFrameWritesNoneOfThem) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        const Vec3 landscapeAt = TransformOf("HomeSun").GetPosition();
+        const float landscapeRadius = SunLight()._shadowRadius;
+        Resize(kPortrait);
+        ExpectTheShadowFollowsThe(ExpectedFit(kPortrait));
+        EXPECT_NE(TransformOf("HomeSun").GetPosition(), landscapeAt);
+        EXPECT_NE(SunLight()._shadowRadius, landscapeRadius);
+        // A steady frame writes nothing: a value left at a mark is still there after frames
+        TransformOf("HomeSun").SetPosition({1.0f, 2.0f, 3.0f});
+        SunLight()._shadowRadius = 123.0f;
+        SunLight()._shadowBias = 0.5f;
+        ElapseFrames(10);
+        EXPECT_EQ(TransformOf("HomeSun").GetPosition(), Vec3(1.0f, 2.0f, 3.0f));
+        EXPECT_EQ(SunLight()._shadowRadius, 123.0f);
+        EXPECT_EQ(SunLight()._shadowBias, 0.5f);
+        Resize(kLandscape);
+        ExpectTheShadowFollowsThe(ExpectedFit(kLandscape));
+    }
+
+    TEST_F(MahjongHomeStageTest, AHiddenTableLeavesTheHarmlessBoxAndTheStageGoingOffAndOnFitsTheSunAgain) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        Resize(kShortLandscape);
+        ASSERT_FALSE(Shown("TableFit"));
+        ExpectTheShadowFollowsThe({});
+        EXPECT_EQ(SunLight()._shadowRadius, kStageShadowHiddenRadius);
+        Resize(kLandscape);
+        _game->OpenSetup();
+        Draw();
+        UpdateScene();
+        SunLight()._shadowRadius = 123.0f;
+        _game->OpenHome();
+        Draw();
+        UpdateScene();
+        ExpectTheShadowFollowsThe(ExpectedFit(kLandscape));
+    }
+
+    TEST_F(MahjongHomeStageTest, TheSunLightIsWarmAmbientCoolAndCastsAShadowAsTheFileSays) {
+        const DirectionalLightComponent& sun = SunLight();
+        EXPECT_TRUE(sun._castShadow);
+        EXPECT_EQ(sun._shadowResolution, kStageShadowResolution);
+        EXPECT_EQ(sun._color.r, 255);
+        EXPECT_EQ(sun._color.g, 244);
+        EXPECT_EQ(sun._color.b, 226);
+        EXPECT_EQ(sun._ambientColor.r, 205);
+        EXPECT_EQ(sun._ambientColor.g, 218);
+        EXPECT_EQ(sun._ambientColor.b, 242);
+        EXPECT_GT(sun._ambientIntensity, 0.0f) << "the shaded felt does not go black";
+        EXPECT_GT(sun._color.r, sun._color.b) << "warm";
+        EXPECT_GT(sun._ambientColor.b, sun._ambientColor.r) << "cool";
+    }
+
+    /// A scene whose light node has another name when the stage first looks for its nodes (the first update, in `SetUp`).
+    class MahjongHomeStageNoSunTest : public MahjongHomeStageTest {
+    protected:
+        void BeforeFirstUpdate() override {
+            _log.emplace();
+            const IntrusivePtr<SceneNode> sun = Stage3D("HomeSun");
+            ASSERT_TRUE(sun);
+            sun->SetName("NotTheSun"_intern);
+        }
+
+        Optional<BECore::Tests::LogRecorder> _log;
+    };
+
+    TEST_F(MahjongHomeStageNoSunTest, AStageWithoutItsSunLogsOnceAndGoesOnWithNoShadow) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        ElapseFrames(40);
+        Resize(kPortrait);
+        LogEvent::Flush();
+        EXPECT_EQ(_log->Count(LogLevel::Error, {"HomeSun"}), 1u);
+        EXPECT_TRUE(Shown("HomeStage3D"));
+        ExpectTableAt(ExpectedFit(kPortrait));
+        const IntrusivePtr<SceneNode> sun = Stage3D("NotTheSun");
+        ASSERT_TRUE(sun);
+        EXPECT_EQ(sun->GetComponent<DirectionalLightComponent>()->_shadowRadius, DirectionalShadow::kDefaultRadius) << "nothing was written to it";
+    }
+
     TEST_F(MahjongHomeStageTest, TheNodeFileHoldsTheNumbersOfTheRules) {
         const IntrusivePtr<SceneNode> camera = Stage3D("HomeCamera");
         ASSERT_TRUE(camera);
@@ -1321,6 +1440,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(TransformOf("HomeCamera").GetPosition(), Vec3());
         EXPECT_EQ(TransformOf("TableFit").GetPosition().z, -kStageTableDepth);
         EXPECT_EQ(TransformOf("HomeBackdrop3D").GetPosition().z, -kStageBackdropDepth);
+        EXPECT_EQ(SunLight()._shadowResolution, kStageShadowResolution);
         EXPECT_FALSE(Shown("HomeStage3D")) << "off until Home is up on a renderer with a device";
         EXPECT_TRUE(Shown("HomeStage"));
     }
