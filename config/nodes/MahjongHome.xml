@@ -4,9 +4,12 @@
   (over the score table, the HUD and the standings, under Setup 30, Options and Stats 31, Online 32 and Rules 35, so each of those opens over it).
   MahjongHudComponent shows it exactly while MahjongGame::IsSetupOpen() && IsHomeOpen(); Setup is shown while IsSetupOpen() && !IsHomeOpen(), and the two
   never show together.
-  Backdrop is the first element: opaque (two roles that every theme makes opaque), the whole window with the bars, blocking input, so nothing of the
+  Two modes (MahjongHomeStageComponent; HomeStageOn() says which). Off, where the renderer has no GPU device (a headless run, the SDL renderers, the shots):
+  Backdrop is the first element, opaque (two roles that every theme makes opaque), the whole window with the bars, blocking input, so nothing of the
   table behind is seen or clicked. The felt tokens are the table's palette, which the style test does not let a scene file name, so the gradient is the
-  surface roles.
+  surface roles. On, a real 3D table stands behind this canvas (the node HomeStage): Backdrop and StageMotif are hidden, the transparent Shield, the same
+  place with no fill, blocks the input in their stead, the table component draws nothing and the canvases under Home (layers 1 to 28) are painted at
+  opacity 0, so the 3D shows through the clear parts of Home.
   Layout is one vertical stack over the safe area: TitleRow (the heading) and Body. Body is a row in landscape (Stage left, Menu right) and a column
   in portrait (Stage over Menu, the variant orientation:portrait). Stage holds the still motif StageMotif, a table with a lip, a top and two rings;
   it is the place of a 3D table and the picture where there is none. It is square, and a radius that is no corner of the skin cannot be a disc.
@@ -29,6 +32,7 @@
     <component type="UICanvasComponent" space="Screen" scaleMode="ScaleWithScreen" referenceWidth="1280" referenceHeight="720" match="0.5" minScale="0.6" useSafeArea="true" modal="true" transitionDuration="0.18" transitionHideDuration="0.12" transitionEase="QuadOut" transitionScaleFrom="0.96" visible="false">
       <elements>
         <element type="UIElement" name="Backdrop" anchor="Stretch" ignoreSafeArea="true" color="@surface" gradientDirection="Vertical" gradientColor="@surfaceDeep" blocksInput="true" />
+        <element type="UIElement" name="Shield" anchor="Stretch" ignoreSafeArea="true" blocksInput="true" visible="false" />
         <element type="UIStack" name="Layout" anchor="Stretch" direction="Vertical" spacing="8" padding="16" crossAlign="Stretch">
           <children>
             <element type="UIStack" name="TitleRow" height="72" direction="Horizontal" spacing="0" crossAlign="Stretch">

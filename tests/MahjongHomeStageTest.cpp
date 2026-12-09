@@ -1,0 +1,617 @@
+#include <BECore/Logger/LogEvent.h>
+#include <BECore/Model/GltfImport.h>
+#include <BECore/Renderer/Render3D/Camera3D.h>
+#include <BECore/Scene/Components/ParticleEmitterComponent.h>
+#include <BECore/Scene/Components/TransformComponent.h>
+#include <BECore/Scene/Spatial/Camera3DComponent.h>
+#include <BECore/Scene/Spatial/MeshRendererComponent.h>
+#include <BECore/Scene/Spatial/ModelRendererComponent.h>
+#include <Common/LogRecorder.h>
+#include <Common/TestFiles.h>
+#include <Mahjong/Components/HomeStageState.h>
+#include <Mahjong/Table/HomeStage.h>
+#include <cmath>
+#include <gtest/gtest.h>
+#include <numbers>
+#include <tests/AtlasTestSupport.h>
+#include <tests/ComputerTestSupport.h>
+#include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongTouchTestSupport.h>
+#include <tests/StringsTestSupport.h>
+
+/**
+ * The 3D table behind the menu of Home: the pure rules of `Table/HomeStage.h` (here, against the engine's own camera) and the scene
+ * that carries them out (below).
+ */
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        constexpr float kPixelTolerance = 0.5f;
+        /// The fit is exact at the table's centre depth; the tilt brings the front of the rim nearer, so it is a few percent larger there, and the share
+        /// `kStageFill` leaves room for that: the rim stays inside the smaller side of the stage.
+        constexpr float kPerspectiveSlack = 1.06f;
+        constexpr int kCircleSamples = 32;
+
+        struct Window {
+            float width = 0.0f;
+            float height = 0.0f;
+        };
+
+        constexpr Window kWindows[] = {{1920.0f, 1080.0f}, {1280.0f, 720.0f}, {720.0f, 1280.0f}, {2520.0f, 1080.0f}, {640.0f, 360.0f}};
+
+        /// A rect of the window as fractions of its size: at the left (the landscape stage), in the middle and along the top (the portrait one).
+        struct StageFractions {
+            float x = 0.0f;
+            float y = 0.0f;
+            float w = 0.0f;
+            float h = 0.0f;
+        };
+
+        constexpr StageFractions kStages[] = {{0.04f, 0.15f, 0.45f, 0.7f}, {0.25f, 0.2f, 0.5f, 0.6f}, {0.1f, 0.02f, 0.8f, 0.4f}};
+
+        Rect StageIn(const Window& window, const StageFractions& stage) {
+            return {stage.x * window.width, stage.y * window.height, stage.w * window.width, stage.h * window.height};
+        }
+
+        Camera3D StageCamera() {
+            Camera3D camera;
+            camera.position = {0.0f, 0.0f, 0.0f};
+            camera.target = {0.0f, 0.0f, -1.0f};
+            camera.fovYRadians = kStageFovYDegrees * std::numbers::pi_v<float> / 180.0f;
+            camera.nearPlane = kStageNearPlane;
+            camera.farPlane = kStageFarPlane;
+            return camera;
+        }
+
+        /// Where a point of the camera's space lands in the output, in pixels (y down), through the engine's projection.
+        Vec2 Project(const Vec3& point, const Window& window) {
+            const Camera3D camera = StageCamera();
+            const Vec3 ndc = (camera.ProjectionMatrix(window.width / window.height) * camera.ViewMatrix()).TransformPoint(point);
+            return {(ndc.x * 0.5f + 0.5f) * window.width, (0.5f - ndc.y * 0.5f) * window.height};
+        }
+
+        /// A point of the table (model units, the table's own axes) in the camera's space: scaled, tilted by `TablePitch`, placed by `TableFit`.
+        Vec3 TablePoint(const StageFit& fit, const Vec3& point) {
+            const float pitch = kStagePitchDegrees * std::numbers::pi_v<float> / 180.0f;
+            const Vec3 scaled = point * fit.scale;
+            return {fit.x + scaled.x, fit.y + scaled.y * std::cos(pitch) - scaled.z * std::sin(pitch), -kStageTableDepth + scaled.y * std::sin(pitch) + scaled.z * std::cos(pitch)};
+        }
+
+        float CircleRadiusPixels(const Rect& stage) {
+            return kStageFill * std::min(stage.w, stage.h) * 0.5f;
+        }
+
+    }  // namespace
+
+    TEST(MahjongHomeStageRulesTest, TheStageIsOnOnlyWithHomeUpAndAGpuOrAForce) {
+        for (const bool homeUp : {false, true}) {
+            for (const bool gpu : {false, true}) {
+                EXPECT_EQ(StageOn(homeUp, gpu, std::nullopt), homeUp && gpu);
+                EXPECT_EQ(StageOn(homeUp, gpu, true), homeUp);
+                EXPECT_FALSE(StageOn(homeUp, gpu, false));
+            }
+        }
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheTableCircleSitsInTheMiddleOfTheStageAndFillsItsShare) {
+        for (const Window& window : kWindows) {
+            for (const StageFractions& fractions : kStages) {
+                const Rect stage = StageIn(window, fractions);
+                const StageFit fit = FitTableToStage(stage, window.width, window.height);
+                ASSERT_TRUE(fit.valid);
+                const Vec2 centre = Project(TablePoint(fit, {0.0f, 0.0f, 0.0f}), window);
+                EXPECT_NEAR(centre.x, stage.x + stage.w * 0.5f, kPixelTolerance) << window.width << "x" << window.height;
+                EXPECT_NEAR(centre.y, stage.y + stage.h * 0.5f, kPixelTolerance) << window.width << "x" << window.height;
+                const Vec2 edge = Project(TablePoint(fit, {kTableRadius, 0.0f, 0.0f}), window);
+                EXPECT_NEAR(edge.x - centre.x, CircleRadiusPixels(stage), kPixelTolerance) << window.width << "x" << window.height;
+                EXPECT_NEAR(edge.y, centre.y, kPixelTolerance);
+            }
+        }
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheTiltedTableStaysInsideTheCircleOfTheFit) {
+        for (const Window& window : kWindows) {
+            for (const StageFractions& fractions : kStages) {
+                const Rect stage = StageIn(window, fractions);
+                const StageFit fit = FitTableToStage(stage, window.width, window.height);
+                const Vec2 centre = Project(TablePoint(fit, {0.0f, 0.0f, 0.0f}), window);
+                for (int sample = 0; sample < kCircleSamples; ++sample) {
+                    const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(sample) / static_cast<float>(kCircleSamples);
+                    const Vec2 point = Project(TablePoint(fit, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}), window);
+                    const float reach = std::hypot(point.x - centre.x, point.y - centre.y);
+                    EXPECT_LE(reach, CircleRadiusPixels(stage) * kPerspectiveSlack) << window.width << "x" << window.height << " sample " << sample;
+                    EXPECT_LT(reach, std::min(stage.w, stage.h) * 0.5f);
+                }
+            }
+        }
+    }
+
+    TEST(MahjongHomeStageRulesTest, AnEmptyRectOrOutputGivesNoFit) {
+        EXPECT_FALSE(FitTableToStage({0.0f, 0.0f, 0.0f, 100.0f}, 1280.0f, 720.0f).valid);
+        EXPECT_FALSE(FitTableToStage({0.0f, 0.0f, 100.0f, 0.0f}, 1280.0f, 720.0f).valid);
+        EXPECT_FALSE(FitTableToStage({0.0f, 0.0f, 100.0f, 100.0f}, 0.0f, 720.0f).valid);
+        EXPECT_FALSE(FitTableToStage({0.0f, 0.0f, 100.0f, 100.0f}, 1280.0f, 0.0f).valid);
+        EXPECT_EQ(BackdropSizeFor(0.0f, 720.0f), Vec2());
+        EXPECT_EQ(BackdropSizeFor(1280.0f, 0.0f), Vec2());
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheBackdropCoversTheFourCornersOfEveryWindow) {
+        for (const Window& window : kWindows) {
+            const Vec2 size = BackdropSizeFor(window.width, window.height);
+            for (const float cornerX : {0.0f, window.width}) {
+                for (const float cornerY : {0.0f, window.height}) {
+                    // The ray through a corner meets the plane at the backdrop's depth
+                    const Camera3D camera = StageCamera();
+                    const Vec2 ndc{cornerX / window.width * 2.0f - 1.0f, 1.0f - cornerY / window.height * 2.0f};
+                    const Ray3 ray = camera.MakeRay(ndc, window.width / window.height);
+                    const Vec3 hit = ray.origin + ray.direction * kStageBackdropDepth;
+                    EXPECT_LE(std::abs(hit.x), size.x * 0.5f) << window.width << "x" << window.height;
+                    EXPECT_LE(std::abs(hit.y), size.y * 0.5f) << window.width << "x" << window.height;
+                }
+            }
+        }
+    }
+
+    TEST(MahjongHomeStageRulesTest, TheTableRadiusIsTheRadiusOfTheBoundsOfTheModel) {
+        const Vector<uint8_t> bytes = BECore::Tests::ReadFileBytes(GameRoot() / "assets" / "models" / "mahjong_table.glb");
+        auto imported = ImportGlb(Span<const uint8_t>(bytes.data(), bytes.size()));
+        ASSERT_TRUE(imported.has_value()) << imported.error().c_str();
+        ASSERT_FALSE(imported->meshes.empty());
+        const ModelBounds& bounds = imported->meshes[0].bounds;
+        const float farthest = std::max(std::abs(bounds.min.x), std::abs(bounds.max.x));
+        const float deepest = std::max(std::abs(bounds.min.z), std::abs(bounds.max.z));
+        EXPECT_NEAR(std::hypot(farthest, deepest), kTableRadius, 1e-3f);
+    }
+
+    namespace {
+
+        /// What the stage's nodes are called in `config/nodes/MahjongHomeStage.xml`.
+        IntrusivePtr<SceneNode> FindNodeBelow(SceneNode& from, PoolString name) {
+            for (const auto& child : from.GetChildren()) {
+                if (child->GetName() == name) {
+                    return child;
+                }
+                if (IntrusivePtr<SceneNode> found = FindNodeBelow(*child, name)) {
+                    return found;
+                }
+            }
+            return {};
+        }
+
+        constexpr Window kLandscape{1280.0f, 720.0f};
+        constexpr Window kPortrait{720.0f, 1280.0f};
+        constexpr Window kWide{1920.0f, 1080.0f};
+        /// The two variants of Home that hide `Stage` are in canvas units (at most 640 wide, 480 high in portrait), and the canvas never shrinks below
+        /// 0.6 of a unit a pixel: so these small outputs.
+        constexpr Window kShortLandscape{360.0f, 240.0f};
+        constexpr Window kShortPortrait{240.0f, 280.0f};
+
+    }  // namespace
+
+    /// The scene of the game with its renderer as the tests have it: no GPU device, so the stage is on only when a test forces it.
+    class MahjongHomeStageTest : public MahjongTableTestBase {
+    protected:
+        void TearDown() override {
+            SetHomeStageForced(std::nullopt);
+            MahjongTableTestBase::TearDown();
+        }
+
+        IntrusivePtr<SceneNode> Stage3D(const char* name) const {
+            Scene* scene = TableScene();
+            return scene != nullptr ? FindNodeBelow(scene->GetRootNode(), PoolString::Intern(name)) : IntrusivePtr<SceneNode>();
+        }
+
+        bool Shown(const char* name) const {
+            const IntrusivePtr<SceneNode> node = Stage3D(name);
+            return node && node->IsVisible();
+        }
+
+        TransformComponent& TransformOf(const char* name) const {
+            const IntrusivePtr<SceneNode> node = Stage3D(name);
+            EXPECT_TRUE(node) << name;
+            return Require(node ? node->GetComponent<TransformComponent>().Get() : nullptr);
+        }
+
+        bool ElementShown(const char* element) const {
+            const UIElement* found = Element("Home", element);
+            return found != nullptr && found->style.visible;
+        }
+
+        /// The renderer of the tests has no GPU device, so the engine would log an error at each drawn mesh or model: the components that draw are asleep and
+        /// the rest of the stage (nodes, camera, fit) runs as in the game.
+        void KeepThe3DDrawOut() const {
+            for (const char* name : {"HomeBackdrop3D", "TableModel"}) {
+                const IntrusivePtr<SceneNode> node = Stage3D(name);
+                ASSERT_TRUE(node) << name;
+                if (auto mesh = node->GetComponent<MeshRendererComponent>()) {
+                    mesh->SetEnabled(false);
+                }
+                if (auto model = node->GetComponent<ModelRendererComponent>()) {
+                    model->SetEnabled(false);
+                }
+            }
+        }
+
+        /// The canvases of the scene's top nodes with a layer from `first` to `last`, in the order of the scene.
+        Vector<IntrusivePtr<UICanvasComponent>> CanvasesOfLayers(int32_t first, int32_t last) const {
+            Vector<IntrusivePtr<UICanvasComponent>> found;
+            Scene* scene = TableScene();
+            if (scene == nullptr) {
+                return found;
+            }
+            for (const auto& child : scene->GetRootNode().GetChildren()) {
+                if (child->GetLayer() >= first && child->GetLayer() <= last) {
+                    if (IntrusivePtr<UICanvasComponent> canvas = child->GetComponent<UICanvasComponent>()) {
+                        found.push_back(canvas);
+                    }
+                }
+            }
+            return found;
+        }
+
+        /// A frame as the game runs it: the update that follows the last draw, then the draw it governs.
+        void Frame() {
+            UpdateScene();
+            Draw();
+        }
+
+        /// Home up over a started table, the stage forced on, in a window, with the draw and the update that follow the layout.
+        void ShowStage(const Window& window) {
+            ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
+            SetHomeStageForced(true);
+            ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+            _game->OpenHome();
+            Resize(window);
+        }
+
+        /// The window changes: a draw lays Home out for it, the update after reads that layout.
+        void Resize(const Window& window) {
+            SetOutputSize(*_renderer, window.width, window.height);
+            Draw();
+            UpdateScene();
+        }
+
+        /// What the fit says for the `Stage` Home laid out in the last draw.
+        StageFit ExpectedFit(const Window& window) const {
+            const auto home = Canvas("Home");
+            const UIElement* stage = home ? home->GetRoot().FindByName("Stage"_intern) : nullptr;
+            if (stage == nullptr || !stage->active.visible || stage->rect.IsEmpty()) {
+                return {};
+            }
+            const Rect output = home->GetLayout().GetResolved().transform.ToOutput(stage->rect.x, stage->rect.y, stage->rect.w, stage->rect.h);
+            return FitTableToStage(output, window.width, window.height);
+        }
+
+        /// The engine's two complaints about a 3D pass that cannot run (a renderer without a device, no shown camera). The game's content is not mounted in the tests,
+        /// so its other files fail to load there in every test: those lines are not looked at.
+        static void ExpectTheEngineSaidNothingOf3D(const BECore::Tests::LogRecorder& log) {
+            LogEvent::Flush();
+            EXPECT_EQ(log.Count(LogLevel::Error, {"cannot draw in 3D"}), 0u);
+            EXPECT_EQ(log.Count(LogLevel::Warning, {"Camera3DComponent"}), 0u);
+        }
+
+        void ExpectTableAt(const StageFit& fit) const {
+            ASSERT_TRUE(fit.valid);
+            const TransformComponent& table = TransformOf("TableFit");
+            EXPECT_EQ(table.GetPosition(), Vec3(fit.x, fit.y, -kStageTableDepth));
+            EXPECT_EQ(table.GetScale(), Vec3(fit.scale, fit.scale, fit.scale));
+            EXPECT_TRUE(Shown("TableFit"));
+        }
+    };
+
+    TEST_F(MahjongHomeStageTest, OffIsHomeAsItWasAndTheEngineLogsNothing) {
+        BECore::Tests::LogRecorder log;
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        for (int round = 0; round < 2; ++round) {
+            _game->OpenHome();
+            Draw();
+            UpdateScene();
+            Draw();
+            EXPECT_FALSE(Shown("HomeStage3D"));
+            EXPECT_TRUE(ElementShown("Backdrop"));
+            EXPECT_TRUE(ElementShown("StageMotif"));
+            EXPECT_FALSE(ElementShown("Shield"));
+            EXPECT_FALSE(TileCalls().empty()) << "the 2D table draws under Home";
+            for (const auto& canvas : CanvasesOfLayers(0, 100)) {
+                EXPECT_EQ(canvas->_opacity, 1.0f);
+            }
+            _game->CloseSetup();
+            Draw();
+            UpdateScene();
+            EXPECT_FALSE(Shown("HomeStage3D"));
+            EXPECT_TRUE(ElementShown("Backdrop"));
+        }
+        ExpectTheEngineSaidNothingOf3D(log);
+    }
+
+    TEST_F(MahjongHomeStageTest, ForcedOnShowsTheTableWhereTheFitPutsItInEveryWindow) {
+        BECore::Tests::LogRecorder log;
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        EXPECT_TRUE(Shown("HomeStage3D"));
+        EXPECT_FALSE(ElementShown("Backdrop"));
+        EXPECT_FALSE(ElementShown("StageMotif"));
+        StageFit before;
+        for (const Window& window : {kLandscape, kPortrait, kWide, kLandscape}) {
+            Resize(window);
+            const StageFit fit = ExpectedFit(window);
+            ASSERT_TRUE(fit.valid) << window.width << "x" << window.height;
+            ExpectTableAt(fit);
+            EXPECT_NE(fit, before) << "the window changed the fit";
+            before = fit;
+            const Vec2 backdrop = BackdropSizeFor(window.width, window.height);
+            EXPECT_EQ(TransformOf("HomeBackdrop3D").GetScale(), Vec3(backdrop.x, 1.0f, backdrop.y));
+        }
+        ExpectTheEngineSaidNothingOf3D(log);
+    }
+
+    TEST_F(MahjongHomeStageTest, TheTableIsHiddenWhereAVariantHidesTheStage) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        ASSERT_TRUE(Shown("TableFit"));
+        for (const Window& window : {kShortLandscape, kShortPortrait}) {
+            Resize(window);
+            EXPECT_FALSE(Shown("TableFit")) << window.width << "x" << window.height;
+            EXPECT_TRUE(Shown("HomeStage3D")) << "the background alone stays";
+        }
+        Resize(kLandscape);
+        EXPECT_TRUE(Shown("TableFit"));
+        ExpectTableAt(ExpectedFit(kLandscape));
+    }
+
+    TEST_F(MahjongHomeStageTest, TheStageGoesOffWithHomeAndGivesHomeItsOwnBackgroundBack) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        ASSERT_TRUE(Shown("HomeStage3D"));
+        _game->OpenSetup();  // the form: Home is not up
+        Draw();
+        UpdateScene();
+        EXPECT_FALSE(Shown("HomeStage3D"));
+        EXPECT_TRUE(ElementShown("Backdrop"));
+        EXPECT_TRUE(ElementShown("StageMotif"));
+        _game->OpenHome();
+        Draw();
+        UpdateScene();
+        EXPECT_TRUE(Shown("HomeStage3D"));
+        _game->CloseSetup();  // the table
+        Draw();
+        UpdateScene();
+        EXPECT_FALSE(Shown("HomeStage3D"));
+        EXPECT_TRUE(ElementShown("Backdrop"));
+    }
+
+    TEST_F(MahjongHomeStageTest, APageOverHomeKeepsTheStageAndALanguageMovesNothing) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        const StageFit fit = ExpectedFit(kLandscape);
+        _game->OpenOptions();
+        Draw();
+        UpdateScene();
+        EXPECT_TRUE(Shown("HomeStage3D"));
+        ASSERT_TRUE(CoreManager::GetUIStrings().SetLanguage("ru"_intern));
+        Draw();
+        UpdateScene();
+        Draw();
+        UpdateScene();
+        EXPECT_TRUE(Shown("HomeStage3D"));
+        ExpectTableAt(fit);
+    }
+
+    TEST_F(MahjongHomeStageTest, OnPaintsTheTableAndTheCanvasesUnderHomeAwayAndLeavingGivesThemBack) {
+        ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        ASSERT_FALSE(TileCalls().empty());
+        const Vector<IntrusivePtr<UICanvasComponent>> below = CanvasesOfLayers(1, 28);
+        const Vector<IntrusivePtr<UICanvasComponent>> over = CanvasesOfLayers(30, 100);
+        ASSERT_GE(below.size(), 8u) << "the HUD, the plates, the buttons, the score table, the standings";
+        ASSERT_GE(over.size(), 5u) << "Setup, Options, Stats, Online, Rules, the consent, the tutorial";
+        Vector<float> own;
+        for (const auto& canvas : below) {
+            own.push_back(canvas->_opacity);
+        }
+
+        SetHomeStageForced(true);
+        _game->OpenHome();
+        Draw();
+        Frame();
+        EXPECT_FALSE(ElementShown("Backdrop"));
+        EXPECT_FALSE(ElementShown("StageMotif"));
+        EXPECT_TRUE(ElementShown("Shield"));
+        EXPECT_TRUE(TileCalls().empty()) << "no tile of the 2D table over the 3D one";
+        EXPECT_TRUE(_table->GetLayout().slots.empty());
+        for (const auto& canvas : below) {
+            EXPECT_EQ(canvas->_opacity, 0.0f);
+        }
+        for (const auto& canvas : over) {
+            EXPECT_EQ(canvas->_opacity, 1.0f) << "a page over Home is never touched";
+        }
+
+        _game->OpenOptions();
+        Frame();
+        Frame();
+        EXPECT_TRUE(Shown("HomeStage3D"));
+        EXPECT_EQ(Require(Canvas("Options"))._opacity, 1.0f);
+        EXPECT_EQ(Require(Canvas("HudMenu"))._opacity, 0.0f);
+        EXPECT_TRUE(TileCalls().empty());
+
+        _game->OpenSetup();  // the form
+        Frame();
+        Frame();
+        EXPECT_FALSE(Shown("HomeStage3D"));
+        EXPECT_TRUE(ElementShown("Backdrop"));
+        EXPECT_FALSE(ElementShown("Shield"));
+        for (size_t i = 0; i < below.size(); ++i) {
+            EXPECT_EQ(below[i]->_opacity, own[i]) << "canvas " << i;
+        }
+        EXPECT_FALSE(TileCalls().empty()) << "the table draws again";
+
+        _game->OpenHome();
+        Frame();
+        Frame();
+        EXPECT_TRUE(Shown("HomeStage3D"));
+        EXPECT_TRUE(TileCalls().empty());
+        _game->CloseSetup();
+        Frame();
+        Frame();
+        EXPECT_FALSE(Shown("HomeStage3D"));
+        for (size_t i = 0; i < below.size(); ++i) {
+            EXPECT_EQ(below[i]->_opacity, own[i]) << "canvas " << i;
+        }
+        EXPECT_FALSE(TileCalls().empty());
+    }
+
+    TEST_F(MahjongHomeStageTest, TheShieldCoversTheWholeWindowInEveryWindowAndLanguage) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        SettleTransitions();
+        const auto home = Canvas("Home");
+        ASSERT_TRUE(home);
+        ASSERT_GE(home->_elements.size(), 2u);
+        EXPECT_EQ(home->_elements[0]->name, "Backdrop"_intern);
+        EXPECT_EQ(home->_elements[1]->name, "Shield"_intern) << "right over the backdrop, under the menu";
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            ForEachTableWindow([&](const MatrixWindow& window) {
+                SCOPED_TRACE(Format("{} {}", language.ToStringView().data(), window.label.c_str()).c_str());
+                SetWindow(*_renderer, window);
+                CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+                Frame();
+                const UIElement* shield = Element("Home", "Shield");
+                ASSERT_NE(shield, nullptr);
+                EXPECT_TRUE(shield->style.visible);
+                EXPECT_TRUE(shield->blocksInput);
+                const Rect covered = home->GetLayout().GetResolved().transform.ToOutput(shield->rect.x, shield->rect.y, shield->rect.w, shield->rect.h);
+                EXPECT_LE(covered.x, 0.5f);
+                EXPECT_LE(covered.y, 0.5f);
+                EXPECT_GE(covered.x + covered.w, window.outputWidth - 0.5f) << "the bars of the window too";
+                EXPECT_GE(covered.y + covered.h, window.outputHeight - 0.5f);
+            });
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+    }
+
+    TEST_F(MahjongHomeStageTest, APressAndAMotionWhereTheTableWasAreTakenByHomeAndMoveNothing) {
+        ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenHome();
+        const uint64_t version = _game->GetSession().Version();
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+        size_t points = 0;
+        ForEachTableWindow([&](const MatrixWindow& window) {
+            SCOPED_TRACE(window.label.c_str());
+            SetWindow(*_renderer, window);
+            CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+            // The places of what the 2D table has under Home, as the table lays them out while the stage is off
+            SetHomeStageForced(false);
+            Frame();
+            Draw();
+            const ViewTransform fit = TableFit(window);
+            const auto centreOf = [&](const Rect& view) {
+                const Rect output = fit.ToOutput(view.x, view.y, view.w, view.h);
+                return Pair<float, float>{output.x + output.w * 0.5f, output.y + output.h * 0.5f};
+            };
+            const TileSlot* tile = HandSlot(0);
+            const UIElement* newGame = Element("HudMenu", "NewGame");
+            ASSERT_TRUE(tile != nullptr && newGame != nullptr);
+            const TableZones& zones = _table->GetLayout().zones;
+            const Pair<float, float> where[] = {centreOf(tile->rect), centreOf(zones.seatPlates[1]), OutputCenterOf(Require(Canvas("HudMenu")), *newGame), centreOf(zones.centerPanel)};
+
+            SetHomeStageForced(true);
+            Frame();
+            ASSERT_TRUE(TileCalls().empty());
+            SettleTransitions();
+            const auto home = Canvas("Home");
+            ASSERT_TRUE(home);
+            Vector<Pair<float, float>> free;
+            for (const Pair<float, float>& point : where) {
+                const ViewTransform& canvasFit = home->GetLayout().GetResolved().transform;
+                const UIElement* hit = home->GetLayout().HitTest(canvasFit.ToViewX(point.first), canvasFit.ToViewY(point.second));
+                EXPECT_NE(hit, nullptr) << "Home takes the point";
+                if (hit != nullptr && !hit->IsInteractive()) {
+                    free.push_back(point);
+                    EXPECT_EQ(hit->name, "Shield"_intern) << "the transparent shield is what takes it";
+                }
+            }
+            for (const Pair<float, float>& point : free) {
+                EXPECT_TRUE(HoverAt(point.first, point.second)) << "motion at " << point.first << "," << point.second;
+            }
+            Draw();
+            EXPECT_FALSE(ElementShown("TileHoverPlate"));
+            for (const Pair<float, float>& point : free) {
+                EXPECT_TRUE(Click(point.first, point.second)) << "press at " << point.first << "," << point.second;
+                ++points;
+            }
+            EXPECT_TRUE(HomeShown());
+            EXPECT_EQ(_game->GetSession().Version(), version);
+            EXPECT_EQ(_game->GetLocalSession().StartCount(), starts);
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_GT(points, 0u);
+    }
+
+    TEST_F(MahjongHomeStageTest, AMatchUnderTheStageKeepsItsStateAndAHandTileWorksOnceHomeIsLeft) {
+        ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
+        SetHomeStageForced(true);
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Lay(MakeModel(SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p")));  // seat 0 to discard
+        ASSERT_EQ(_game->GetSession().Actor(), kSeat0);
+        _game->OpenHome();
+        for (int i = 0; i < 3; ++i) {
+            Draw();
+            Frame();
+        }
+        EXPECT_TRUE(_game->IsTablePaused()) << "Home pauses the table as it did";
+        EXPECT_EQ(_game->GetSession().Actor(), kSeat0);
+        const uint64_t version = _game->GetSession().Version();
+
+        _game->CloseSetup();
+        for (int i = 0; i < 2; ++i) {
+            Draw();
+            Frame();
+        }
+        ASSERT_FALSE(TileCalls().empty());
+        ASSERT_NE(HandSlot(0), nullptr);
+        EXPECT_FALSE(ClickHandTile(0)) << "no canvas takes the click: the table does";
+        EXPECT_GT(_game->GetSession().Version(), version);
+    }
+
+    TEST_F(MahjongHomeStageTest, NoBurstShowsOverTheStageAndTheLiveOnesGoWhenHomeOpens) {
+        ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        const IntrusivePtr<SceneNode> bursts = BurstsNodeOf(TableScene());
+        ASSERT_TRUE(bursts);
+        const auto aliveEmitters = [&] {
+            size_t alive = 0;
+            for (const auto& child : bursts->GetChildren()) {
+                if (const auto emitter = child->GetComponent<ParticleEmitterComponent>()) {
+                    alive += emitter->GetLiveCount();
+                }
+            }
+            return alive;
+        };
+        for (const auto& child : bursts->GetChildren()) {
+            if (const auto emitter = child->GetComponent<ParticleEmitterComponent>()) {
+                emitter->Burst(100.0f, 100.0f, 10);
+            }
+        }
+        ASSERT_GT(aliveEmitters(), 0u);
+        SetHomeStageForced(true);
+        _game->OpenHome();
+        Draw();
+        Frame();
+        Draw();
+        EXPECT_EQ(aliveEmitters(), 0u);
+    }
+
+    TEST_F(MahjongHomeStageTest, TheNodeFileHoldsTheNumbersOfTheRules) {
+        const IntrusivePtr<SceneNode> camera = Stage3D("HomeCamera");
+        ASSERT_TRUE(camera);
+        const Camera3DComponent& eye = Require(camera->GetComponent<Camera3DComponent>().Get());
+        EXPECT_EQ(eye._fovYDegrees, kStageFovYDegrees);
+        EXPECT_EQ(eye._nearPlane, kStageNearPlane);
+        EXPECT_EQ(eye._farPlane, kStageFarPlane);
+        EXPECT_EQ(TransformOf("HomeCamera").GetPosition(), Vec3());
+        EXPECT_EQ(TransformOf("TableFit").GetPosition().z, -kStageTableDepth);
+        EXPECT_EQ(TransformOf("HomeBackdrop3D").GetPosition().z, -kStageBackdropDepth);
+        EXPECT_FALSE(Shown("HomeStage3D")) << "off until Home is up on a renderer with a device";
+        EXPECT_TRUE(Shown("HomeStage"));
+    }
+
+}  // namespace BECore::Mahjong::Tests
