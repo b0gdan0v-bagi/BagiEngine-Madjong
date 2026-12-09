@@ -105,12 +105,10 @@ The pipeline `arena` of `pipelines.toml` starts and watches a run from the page;
 the Windows PC. The job builds the release arena in a clean worktree of the branch's last commit and then starts the same detached run as
 `arena start` does (`arena list` shows it), which reads nothing of the checkout afterwards.
 
-It offers two tasks: `levels-scale` (the default; the classic levels against level 8, to see whether the steps of `docs/bot-levels.md` are
-still even) and `net-vs-netsearch` (level 8 against the search with its network's rollouts, `docs/bot-search.md`, "The network in the
-rollouts"; hours). Each task's `description` says what it measures and how long it takes.
+The folder `tools/arena_project/tasks/` is empty (`.gitkeep`; the tests copy the checkout and write task files into it). The page offers no task file: a task is a todo entry ("A task from a todo entry"). Each task's `description` says what it measures and how
+long it takes.
 
-**A run from the page is a real run.** The page has no rehearsal: a task with judged ranges started there claims them for good. Neither of
-the two has one. Rehearse from the console ("Rehearsals").
+**A run from the page is a real run.** The page has no rehearsal: a task with judged ranges started there claims them for good. Rehearse from the console ("Rehearsals").
 
 The page shows the run's progress, stage, speed, time left, tables, log and report. **Pause** takes effect after the portion in flight,
 **Resume** goes on, **Processor** sets the threads, and **Stop** makes the job `canceled` (its result pack still comes: "Taking a run to
@@ -121,8 +119,7 @@ from the console cancels the job. A run started in a console is not shown there.
 **Load.** The pipeline's `cpu` gives the build and the run half of the processor, the default while the owner works on the PC. The run gets
 its threads right after its start (its first portion may take more). Its `priority` is `low`: it yields to builds.
 
-A new task file of the folder needs its name in the `options` of `task` (`tests/arena_pipeline_test.py` fails without it); a task from a
-todo entry needs no name there ("A task from a todo entry"). The machine needs this
+The parameter `task` has no `options`; a task file added to the folder would need its name there. The machine needs this
 repository in its `machine.toml` and the CI's daemon: `BagiEngineSite/docs/ci.md`, "Долгий прогон" and "Демон".
 
 ## A task from a todo entry
@@ -130,7 +127,7 @@ repository in its `machine.toml` and the CI's daemon: `BagiEngineSite/docs/ci.md
 A task need not be a file of `tools/arena_project/tasks/`: it can live in a todo entry of area `mahjong` with the tag `arena`, as a fenced
 block ```` ```json arena-task ```` in the body, written to the schema `tools/arena_project/task.schema.json`. Nothing is committed for it.
 
-The page's Run form lists the `options` and the open entries of that kind together, each entry as `<title> (<id>)`. A run started from an
+The page's Run form lists the `options` (none now) and the open entries of that kind together, each entry as `<title> (<id>)`. A run started from an
 entry is named by the entry's id (`arena list` shows it under that name), plays on the Windows PC at the commit the branch stands on, and
 commits or pushes nothing. The pack goes to Google Drive, and its link and the report come back into the entry.
 
@@ -179,7 +176,7 @@ needs it not wholly below 0.
 
 The players on the same seeds, each range in turn. `players` are at least two, the first is what the others are compared with. `ranges` have
 `name`, `first`, `seeds`, `others` (all required) and `judged`. `verdict` is optional: `player` (not the first), `metric`, and `above` /
-`notBelow`, names of judged ranges. Without it the run gives tables only. `tasks/levels-scale.json` is one that reserves nothing.
+`notBelow`, names of judged ranges. Without it the run gives tables only.
 
 ```json
 {
@@ -201,7 +198,7 @@ The players on the same seeds, each range in turn. `players` are at least two, t
 Many weight sets of the weighted player around a level (`docs/bot-weights.md`), ranked in stages, the better part on more seeds, until one is
 left; that one is judged on seeds the ranking never saw. The long run of `docs/bot-weights.md`, "The sieve", was a task of this kind,
 played once and removed; `arena list` estimates a task's duration from the latest measured speed ("Rehearsals"). `tests/golden/arena_lab/sieve_task.json` holds its stages: a new task is written
-from it into `tools/arena_project/tasks/` with fresh judged ranges and the `$schema` of the examples, and its name goes into the pipeline's
+from it into `tools/arena_project/tasks/` with fresh judged ranges and the `$schema` of the examples, and, when it is a file of the folder, its name goes into the pipeline's
 `options` ("From build.bagiz.dev").
 
 | Field | Meaning |
