@@ -75,11 +75,11 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 
 ## Deploy targets
 
-`web/targets.json` names two pages: `mahjong-web`, the public game ("Deploy to Railway"), and `mahjong-editor`, the editor page ("The editor page on engine.bagiz.dev"). A real deploy is the owner's. How targets work: `engine/tools/web/DEPLOY.md` ("Targets"). There are two ways to put a page up.
+`web/targets.json` names three pages: `mahjong-web`, the public game ("Deploy to Railway"), `mahjong-preview`, the owner-only copy of it that the CI's gate opens (below), and `mahjong-editor`, the editor page ("The editor page on engine.bagiz.dev"). A real deploy is the owner's. How targets work: `engine/tools/web/DEPLOY.md` ("Targets"). There are two ways to put a page up.
 
 **From the owner's CI**, the usual one: `pipelines.toml` in the root. A run is of the last commit of a local branch, so nothing has to be pushed first.
 
-- `release` builds the public page (`mahjong-web`) and the signed APK, with every test of the commit beside them. The page's job leaves its tar only after the browser smoke ("Browser smoke"): a failed or skipped smoke leaves none, so nothing is tried or published. The gate `Check the APK on the phone` needs only the builds; after it and green tests the same two files go to `mahjong.bagiz.dev` and to the page `mahjong-android` of the engine's site.
+- `release` builds the public page (`mahjong-web`) and the signed APK, with every test of the commit beside them. The page's job leaves its tar only after the browser smoke ("Browser smoke"): a failed or skipped smoke leaves none, so nothing is tried or published. The job `preview` sends that tar to the owner-only page `mahjong-preview` of `engine.bagiz.dev` (target `mahjong-preview`, access `owner`: the site refuses it for any other rule, and it waits for no test), and the gate `Check the page and the APK` needs it and the APK: it opens the preview and offers `apk.apk`. After the gate and green tests the same two files go to `mahjong.bagiz.dev` and to the page `mahjong-android` of the engine's site. **Online play is not tried in the preview:** the page on `engine.bagiz.dev` has no `/matches/` store and the room server lets in only the origins of `BAGI_ROOMS_ORIGINS` (`mahjong.bagiz.dev`); the gate's question says so.
 - `editor` builds `mahjong-editor` and puts it on `engine.bagiz.dev/mahjong` once the tests are green. It has no gate: the start is the yes.
 - `desktop` packs the game for macOS and Windows, `windows-tests` runs every test on the Windows PC.
 - `arena` starts a long run of the bot arena on the Windows PC; a run from the page is a real one (`docs/arena-lab.md`, "From build.bagiz.dev").
