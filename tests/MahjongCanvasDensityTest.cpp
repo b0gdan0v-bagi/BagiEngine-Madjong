@@ -274,11 +274,20 @@ namespace BECore::Mahjong::Tests {
         Vector<UniquePtr<HubPlayer>> _hosts;
     };
 
-    TEST_F(MahjongDenseScreensTest, TheQuestionTheSeatChoiceAndTheOptionsFitTheSmallPhoneWindows) {
+    TEST_F(MahjongDenseScreensTest, TheQuestionTheHomeScreenTheSeatChoiceAndTheOptionsFitTheSmallPhoneWindows) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Frame();
         ExpectFitsThePhones("Consent", "the question");
         ASSERT_NO_FATAL_FAILURE(Press("Consent", "ConsentDecline"));
+
+        // The HUD does not show the home screen yet: the test does, with the row of a saved match
+        Scene* scene = TableScene();
+        ASSERT_NE(scene, nullptr);
+        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, "Home"_intern, true));
+        Require(Canvas("Home")).SetElementVisible("HomeContinue"_intern, true);
+        Frame();
+        ExpectFitsThePhones("Home", "with Continue");
+        ASSERT_TRUE(UICanvasComponent::SetVisibleByName(*scene, "Home"_intern, false));
 
         _game->OpenSetup();
         Frame();

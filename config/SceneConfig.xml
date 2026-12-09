@@ -52,6 +52,7 @@
         <node ref="nodes/MahjongHandOver"/>
         <node ref="nodes/MahjongHandOverAction"/>
         <node ref="nodes/MahjongMatchOver"/>
+        <node ref="nodes/MahjongHome"/>
         <node ref="nodes/MahjongSetup"/>
         <node ref="nodes/MahjongOptions"/>
         <node ref="nodes/MahjongStats"/>

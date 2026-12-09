@@ -3,7 +3,7 @@
   The seat choice of a new game: a modal Screen canvas (ScaleWithScreen, minScale 0.6: a 56 unit control is 33.6 window units, so every
   segment and Start are touch targets wherever the rows keep that size; the short landscape phones where they do not are the rows of
   kSmallControls in MahjongCanvasDensityTest), hidden here; MahjongHudComponent shows it exactly while
-  MahjongGame::IsSetupOpen() (at the start, and after the New game button). Its Dim covers the whole window, bars and the New game
+  MahjongGame::IsSetupOpen() && !IsHomeOpen(): the form that Set up match of the home screen (nodes/MahjongHome.xml) opens, whose close cross and Back lead back to it. Its Dim covers the whole window, bars and the New game
   button of HudMenu included. Each seat group carries action MahjongSetSeatN and the value person or computer; the row HandsRow
   below them carries MahjongSetHands and the value 16 or 8. After the segments each seat row has the dropdown SeatLevelN (72 wide,
   64 or 60 in the narrow variants; the options Seat<N>Level1 .. 8, action MahjongSetSeatLevelN, value the number, variable seatLevelN), which
