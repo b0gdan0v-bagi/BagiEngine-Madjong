@@ -121,14 +121,36 @@ from the console cancels the job. A run started in a console is not shown there.
 **Load.** The pipeline's `cpu` gives the build and the run half of the processor, the default while the owner works on the PC. The run gets
 its threads right after its start (its first portion may take more). Its `priority` is `low`: it yields to builds.
 
-A new task file needs its name in the `options` of `task` (`tests/arena_pipeline_test.py` fails without it). The machine needs this
+A new task file of the folder needs its name in the `options` of `task` (`tests/arena_pipeline_test.py` fails without it); a task from a
+todo entry needs no name there ("A task from a todo entry"). The machine needs this
 repository in its `machine.toml` and the CI's daemon: `BagiEngineSite/docs/ci.md`, "Долгий прогон" and "Демон".
+
+## A task from a todo entry
+
+A task need not be a file of `tools/arena_project/tasks/`: it can live in a todo entry of area `mahjong` with the tag `arena`, as a fenced
+block ```` ```json arena-task ```` in the body, written to the schema `tools/arena_project/task.schema.json`. Nothing is committed for it.
+
+The page's Run form lists the `options` and the open entries of that kind together, each entry as `<title> (<id>)`. A run started from an
+entry is named by the entry's id (`arena list` shows it under that name), plays on the Windows PC at the commit the branch stands on, and
+commits or pushes nothing. The pack goes to Google Drive, and its link and the report come back into the entry.
+
+**Judged seeds of such a task are held only by the PC's register.** The ranges of the folder's tasks and the game's file hold against
+it, but no folder task is told of its ranges, and a git branch does not know what another PC played. Rehearse first ("Rehearsals"); the
+real run is the one that claims the seeds for good.
 
 ## Rehearsals
 
 `--scale s` below 1 plays `s` of every range's seeds (2 at least), `1 000 000 000` above the real ones. Nothing is checked against the
 register or written to it, and the report says that its results decide nothing. Rehearse every new task (`--scale 0.01`) before the real run:
 it goes through every stage with the same program, short. `list` estimates the real run from the speed the latest run measured.
+
+A task of a todo entry is rehearsed from a file with the entry's id as its name (the same name the page gives the real run); `check` takes
+no `--scale`:
+
+```bash
+python3 engine/tools/arena/arena.py --root . check --task-file <file> --name <entry id>
+python3 engine/tools/arena/arena.py --root . start --task-file <file> --name <entry id> --scale 0.01
+```
 
 ## Writing a task
 
