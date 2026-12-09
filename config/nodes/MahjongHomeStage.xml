@@ -4,7 +4,7 @@
   renderer has a GPU device, so a headless run, the SDL renderers and the shots do not have it and Home keeps its still motif.
 
   HomeStage is the host: it stays visible, since the engine runs no component of a hidden node, and it is the first node of the scene, so its frame work
-  runs before the table's. HomeStage3D is the root of everything 3D; the component hides it at the attach and shows it only while the mode is on (a node's
+  runs before the table's. HomeStage3D is the root of everything 3D; the component hides it at its first update and shows it only while the mode is on (a node's
   visibility is run-time state, which no file says): the engine skips the 3D components of a hidden node, so with Home closed there is no 3D pass, no camera warning and no frame cost.
 
   Everything below the root is in the camera's space: HomeCamera stands at the origin and looks down -Z, so nothing here is a place in a world. The
