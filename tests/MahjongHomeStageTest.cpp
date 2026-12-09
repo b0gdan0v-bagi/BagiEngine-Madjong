@@ -12,6 +12,7 @@
 #include <Common/TestFiles.h>
 #include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHomeStageComponent.h>
+#include <Mahjong/Components/MahjongHomeTurnComponent.h>
 #include <Mahjong/Table/HomeStage.h>
 #include <cmath>
 #include <gtest/gtest.h>
@@ -379,6 +380,79 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
+
+        /// The drag target of the scene (`MahjongHomeTurnComponent`, node `HomeTurn`).
+        MahjongHomeTurnComponent& TurnTarget() const {
+            const IntrusivePtr<SceneNode> node = Stage3D("HomeTurn");
+            EXPECT_TRUE(node);
+            return Require(node ? node->GetComponent<MahjongHomeTurnComponent>().Get() : nullptr);
+        }
+
+        /// Whether the last press was taken by the drag target.
+        bool TurnTargetTookThePress() const {
+            return CoreManager::GetUIInput().LastPressTaker() == static_cast<const IUIInputHandler*>(&TurnTarget());
+        }
+
+        /// The middle of Home's `Stage` in output pixels, as the last draw laid it out.
+        Pair<float, float> StageCentre() const {
+            const UIElement* stage = Element("Home", "Stage");
+            EXPECT_NE(stage, nullptr);
+            return stage != nullptr ? OutputCenterOf(Require(Canvas("Home")), *stage) : Pair<float, float>{};
+        }
+
+        /// A pointer through the engine's input path: a press, a motion with the button held (by `dx`, `dy` output pixels) and a release. `which` is
+        /// the mouse (0) or the touch's own (`SDL_TOUCH_MOUSEID`).
+        bool Press(float x, float y, SDL_MouseID which = 0) {
+            _pointerX = x;
+            _pointerY = y;
+            return CoreManager::GetUIInput().DispatchMouseButtonDown(MouseButton(x, y, true, which));
+        }
+
+        void MoveBy(float dx, float dy, SDL_MouseID which = 0) {
+            SDL_MouseMotionEvent motion{};
+            motion.type = SDL_EVENT_MOUSE_MOTION;
+            motion.which = which;
+            motion.state = SDL_BUTTON_LMASK;
+            motion.x = _pointerX + dx;
+            motion.y = _pointerY + dy;
+            motion.xrel = dx;
+            motion.yrel = dy;
+            _pointerX = motion.x;
+            _pointerY = motion.y;
+            CoreManager::GetUIInput().DispatchMouseMotion(motion);
+        }
+
+        void Release(SDL_MouseID which = 0) {
+            CoreManager::GetUIInput().DispatchMouseButtonUp(MouseButton(_pointerX, _pointerY, false, which));
+        }
+
+        /// A drag over the stage turns the table and tilts it within the limits, whether it is a mouse or a finger.
+        void ExpectADragOverTheStageTurnsAndTilts(SDL_MouseID which) {
+            ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+            SettleTransitions();
+            const auto [x, y] = StageCentre();
+            ASSERT_TRUE(Press(x, y, which));
+            EXPECT_TRUE(TurnTargetTookThePress());
+            for (int i = 0; i < 5; ++i) {
+                MoveBy(12.0f, 6.0f, which);
+            }
+            ElapseFrames(1);
+            EXPECT_GT(YawNow(), 10.0f);
+            EXPECT_GT(PitchNow(), kStagePitchDegrees);
+            EXPECT_LE(PitchNow(), kStagePitchMaxDegrees);
+            MoveBy(0.0f, 100000.0f, which);
+            ElapseFrames(1);
+            EXPECT_NEAR(PitchNow(), kStagePitchMaxDegrees, 1e-2f);
+            MoveBy(0.0f, -200000.0f, which);
+            ElapseFrames(1);
+            EXPECT_NEAR(PitchNow(), kStagePitchMinDegrees, 1e-2f);
+            Release(which);
+            ElapseFrames(32 * 30);
+            EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f) << "the tilt came back";
+        }
+
+        float _pointerX = 0.0f;
+        float _pointerY = 0.0f;
 
         /// The canvases of the scene's top nodes with a layer from `first` to `last`, in the order of the scene.
         Vector<IntrusivePtr<UICanvasComponent>> CanvasesOfLayers(int32_t first, int32_t last) const {
@@ -892,6 +966,134 @@ namespace BECore::Mahjong::Tests {
         for (const LogLevel level : {LogLevel::Debug, LogLevel::Info, LogLevel::Warning, LogLevel::Error}) {
             EXPECT_EQ(log.Count(level, {}), 0u);
         }
+    }
+
+    TEST_F(MahjongHomeStageTest, AMouseDragOverTheStageTurnsAndTiltsTheTable) {
+        ExpectADragOverTheStageTurnsAndTilts(0);
+    }
+
+    TEST_F(MahjongHomeStageTest, ATouchDragOverTheStageTurnsAndTiltsTheTable) {
+        ExpectADragOverTheStageTurnsAndTilts(SDL_TOUCH_MOUSEID);
+    }
+
+    TEST_F(MahjongHomeStageTest, APressOffTheStageOrOnAButtonTurnsNothingAndTheButtonStillActs) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        SettleTransitions();
+        ASSERT_TRUE(Press(1.0f, 1.0f));
+        EXPECT_FALSE(TurnTargetTookThePress()) << "the shield takes a press in the corner";
+        MoveBy(200.0f, 100.0f);
+        Release();
+        const UIElement* options = Element("Home", "HomeOptions");
+        ASSERT_NE(options, nullptr);
+        const auto [x, y] = OutputCenterOf(Require(Canvas("Home")), *options);
+        ASSERT_TRUE(Press(x, y));
+        EXPECT_FALSE(TurnTargetTookThePress());
+        MoveBy(0.0f, 0.0f);
+        Release();
+        ElapseFrames(1);
+        EXPECT_NEAR(YawNow(), 0.0f, 1e-3f);
+        EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
+        Draw();
+        SettleTransitions();
+        EXPECT_TRUE(OptionsShown()) << "the button of Home acted";
+    }
+
+    TEST_F(MahjongHomeStageTest, APageOverHomeTakesTheDragFromTheTable) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        _game->OpenOptions();
+        Draw();
+        SettleTransitions();
+        ASSERT_TRUE(OptionsShown());
+        UpdateScene();
+        const auto [x, y] = StageCentre();
+        ASSERT_TRUE(Press(x, y));
+        EXPECT_FALSE(TurnTargetTookThePress());
+        MoveBy(150.0f, 80.0f);
+        Release();
+        ElapseFrames(1);
+        EXPECT_NEAR(YawNow(), 0.0f, 1e-3f);
+        EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
+    }
+
+    TEST_F(MahjongHomeStageTest, WithTheStageOffTheTargetTakesNothingAndHomeTakesThePress) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenHome();
+        Draw();
+        UpdateScene();
+        Draw();
+        SettleTransitions();
+        const auto [x, y] = StageCentre();
+        EXPECT_FALSE(TurnTarget().ContainsPoint(x, y));
+        EXPECT_TRUE(Press(x, y)) << "Home takes it, as before";
+        EXPECT_FALSE(TurnTargetTookThePress());
+        MoveBy(100.0f, 100.0f);
+        Release();
+        ElapseFrames(1);
+        EXPECT_EQ(YawNow(), 0.0f);
+        EXPECT_EQ(TransformOf("TablePitch").GetRotation(), Quat());
+    }
+
+    TEST_F(MahjongHomeStageTest, ADragEndsWhenHomeClosesAndTheTableDoesNotFollowTheFingerBack) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        SettleTransitions();
+        const auto [x, y] = StageCentre();
+        ASSERT_TRUE(Press(x, y));
+        MoveBy(40.0f, 10.0f);
+        ElapseFrames(1);
+        ASSERT_GT(YawNow(), 1.0f);
+        _game->OpenSetup();  // the form: Home is closed under the held finger
+        Draw();
+        UpdateScene();
+        MoveBy(60.0f, 10.0f);
+        Release();
+        _game->OpenHome();
+        Draw();
+        UpdateScene();
+        ElapseFrames(1);
+        EXPECT_NEAR(YawNow(), 0.0f, 1e-3f) << "the table starts from its rest pose";
+        MoveBy(300.0f, 300.0f);
+        ElapseFrames(1);
+        EXPECT_NEAR(YawNow(), 0.0f, 1e-3f) << "a motion without a press turns nothing";
+    }
+
+    TEST_F(MahjongHomeStageTest, TheTargetLiesOnTheLaidOutStageAloneInEveryWindowAndBeyondHomesButtons) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        SettleTransitions();
+        size_t withStage = 0;
+        ForEachTableWindow([&](const MatrixWindow& window) {
+            SCOPED_TRACE(window.label.c_str());
+            SetWindow(*_renderer, window);
+            CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+            Frame();
+            Frame();
+            const auto home = Canvas("Home");
+            ASSERT_TRUE(home);
+            const UIElement* stage = Element("Home", "Stage");
+            ASSERT_NE(stage, nullptr);
+            const MahjongHomeTurnComponent& target = TurnTarget();
+            if (!stage->active.visible || stage->rect.IsEmpty()) {
+                EXPECT_FALSE(target.ContainsPoint(window.outputWidth * 0.5f, window.outputHeight * 0.5f)) << "a variant hides Stage: nothing is taken";
+                return;
+            }
+            ++withStage;
+            const ViewTransform& fit = home->GetLayout().GetResolved().transform;
+            const Rect output = fit.ToOutput(stage->rect.x, stage->rect.y, stage->rect.w, stage->rect.h);
+            constexpr float kInset = 3.0f;
+            const float xs[] = {output.x + kInset, output.x + output.w * 0.5f, output.x + output.w - kInset};
+            const float ys[] = {output.y + kInset, output.y + output.h * 0.5f, output.y + output.h - kInset};
+            for (const float px : xs) {
+                for (const float py : ys) {
+                    EXPECT_TRUE(target.ContainsPoint(px, py)) << px << "," << py;
+                    const UIElement* hit = home->GetLayout().HitTest(fit.ToViewX(px), fit.ToViewY(py));
+                    ASSERT_NE(hit, nullptr);
+                    EXPECT_FALSE(hit->IsInteractive()) << "no button of Home lies in the stage";
+                }
+            }
+            EXPECT_FALSE(target.ContainsPoint(output.x - kInset, output.y + output.h * 0.5f)) << "outside the rect";
+            EXPECT_FALSE(target.ContainsPoint(output.x + output.w * 0.5f, output.y + output.h + kInset));
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_GT(withStage, 0u);
     }
 
     TEST_F(MahjongHomeStageTest, AStageOnOverHundredsOfFramesLogsNothing) {

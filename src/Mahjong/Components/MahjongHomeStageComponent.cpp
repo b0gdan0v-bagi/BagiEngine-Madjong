@@ -25,7 +25,6 @@ namespace BECore::Mahjong {
             static constexpr auto tablePitch = "TablePitch"_intern;
             static constexpr auto tableTurn = "TableTurn"_intern;
             static constexpr auto backdrop3D = "HomeBackdrop3D"_intern;
-            static constexpr auto stage = "Stage"_intern;
             static constexpr auto stageMotif = "StageMotif"_intern;
             static constexpr auto homeBackdrop = "Backdrop"_intern;
             static constexpr auto shield = "Shield"_intern;
@@ -174,7 +173,7 @@ namespace BECore::Mahjong {
         FitKey key;
         key.outputWidth = renderer->GetOutputWidth();
         key.outputHeight = renderer->GetOutputHeight();
-        if (const UIElement* stage = home->GetRoot().FindByName(Names::stage)) {
+        if (const UIElement* stage = home->GetRoot().FindByName(HomeNodes::stage)) {
             // Hidden by a variant (a short phone) or not laid out yet, the rect is empty
             if (stage->active.visible && !stage->rect.IsEmpty()) {
                 const Rect& rect = stage->rect;
