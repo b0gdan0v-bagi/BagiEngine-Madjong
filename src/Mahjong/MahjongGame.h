@@ -245,21 +245,39 @@ namespace BECore::Mahjong {
         /// `ReplayError`, records nothing and changes neither the match nor the choices. The control API's `set_state`.
         std::expected<void, ReplayError> StartFromLog(const Vector<MatchLogEvent>& events);
 
-        /// Whether the panel `Setup` is open. Every new match and every control action close it. While it is open the table is not played.
+        /// Whether the root menu is up: its page Home (`IsHomeOpen()`) or the form `Setup` (`OpenSetup()`). Every new match and every
+        /// control action close it. While it is open the table is not played, and every guard "not under `Setup`" holds for Home too.
         bool IsSetupOpen() const {
             return _setupOpen;
         }
+        /// Whether the root menu shows its page Home, not the form `Setup`; of use while `IsSetupOpen()`.
+        bool IsHomeOpen() const {
+            return _homeOpen;
+        }
+        /// Opens the form `Setup` (the root menu's second page), over Home or alone.
         void OpenSetup() {
             _setupOpen = true;
+            _homeOpen = false;
             _statsOpen = false;
             _practice.Close();
             _tutorial.Close();
         }
+        /// Opens Home and ends the practice and the tutorial as `OpenSetup()` does. Leaves `CanContinue()`, `NothingToLose()` and `Options`
+        /// alone, so the offer of `Continue` survives a visit to the form and back.
+        BE_FUNCTION void OpenHome() {
+            _setupOpen = true;
+            _homeOpen = true;
+            _statsOpen = false;
+            _practice.Close();
+            _tutorial.Close();
+        }
+        /// Closes the whole root menu, Home too.
         BE_FUNCTION void CloseSetup() {
             _practice.Close();
             _tutorial.Close();
             _tutorialOfferDue = false;
             _setupOpen = false;
+            _homeOpen = false;
             _optionsOpen = false;
             _statsOpen = false;
             _canContinue = false;  // whoever closes the panel has moved on from the offer
@@ -338,7 +356,8 @@ namespace BECore::Mahjong {
             return _statsOpen;
         }
         /// Opens it on its first page, on the online numbers at a room's table and else on the device's, and closes `Options`, the rules
-        /// and the review. False, and nothing changes, under `Setup` or the online panel and in the practice or the tutorial.
+        /// and the review. False, and nothing changes, under the form `Setup` (Home allows it) or the online panel and in the practice or
+        /// the tutorial.
         bool OpenStats();
         void CloseStats() {
             _statsOpen = false;
@@ -356,16 +375,16 @@ namespace BECore::Mahjong {
             return _setupOpen || _optionsOpen || _statsOpen || _rulesOpen || IsReviewOpen() || _onlineOpen;
         }
 
-        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table and no tutorial, `Setup`, the
-        /// screen `Statistics` and the online panel closed.
+        /// Whether the practice ("what do you discard?", `PracticeTable.h`) may be opened: no room's table and no tutorial, the form
+        /// `Setup` (Home allows it), the screen `Statistics` and the online panel closed.
         [[nodiscard]] bool CanPractice() const;
         /// Puts a practice position on the table, from dealt positions of a seed from `std::random_device`, and closes `Options`, the rules
-        /// and the review. False, and nothing changes, when `CanPractice()` is not true or a practice is open. `OpenSetup()` and
-        /// `CloseSetup()` end it, so every new match, `Continue`, accepted control action and room's table do.
+        /// and the review. False, and nothing changes, when `CanPractice()` is not true or a practice is open. From Home it closes Home.
+        /// `OpenSetup()`, `OpenHome()` and `CloseSetup()` end it, so every new match, `Continue`, accepted control action and room's table do.
         bool OpenPractice();
         /// `OpenPractice()` with the seed given: the seam of a test.
         bool OpenPractice(uint32_t seed);
-        /// The table shows the local game again, as it was.
+        /// The table shows the local game again, as it was; Home is up again when the practice was opened from it.
         void ClosePractice();
         [[nodiscard]] bool IsPracticeOpen() const;
         /// The position on show, its answer and the score; of use while `IsPracticeOpen()`.
@@ -607,6 +626,8 @@ namespace BECore::Mahjong {
         SeatSetup _seats = kDefaultSeatSetup;
         SeatLevels _levels = UniformLevels(kDefaultLevel);
         BE_REFLECT_FIELD BE_FIELD_ATTRS(readonly) bool _setupOpen = false;
+        BE_REFLECT_FIELD BE_FIELD_ATTRS(readonly) bool _homeOpen = false;  // with _setupOpen: the page is Home, not the form
+        bool _practiceFromHome = false;                                    // the open practice came from Home, which ClosePractice gives back
         bool _rulesOpen = false;
         Optional<HandReview> _review;
         uint64_t _reviewsBuilt = 0;
