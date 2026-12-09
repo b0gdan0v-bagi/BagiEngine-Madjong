@@ -53,6 +53,8 @@ namespace BECore::Mahjong {
             static constexpr auto Setup = "Setup"_intern;
             static constexpr auto Home = "Home"_intern;
             static constexpr auto HomeContinue = "HomeContinue"_intern;
+            static constexpr auto HomePlay = "HomePlay"_intern;
+            static constexpr auto HomePlaySmall = "HomePlaySmall"_intern;
             static constexpr auto Continue = "Continue"_intern;
             static constexpr auto Options = "Options"_intern;
             static constexpr auto OptionsPractice = "OptionsPractice"_intern;
@@ -441,7 +443,10 @@ namespace BECore::Mahjong {
         const bool offerContinue = open && game->CanContinue();
         if (offerContinue != _homeContinueShown) {
             _homeContinueShown = offerContinue;
+            // One large primary button: `Continue`, with `Play` a small one beside it, or `Play`
             UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HomeContinue, offerContinue);
+            UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HomePlaySmall, offerContinue);
+            UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HomePlay, !offerContinue);
         }
     }
 

@@ -158,6 +158,48 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(Visible("Home", "HomeContinue")) << "the offer is used up";
     }
 
+    TEST_F(MahjongHomeTest, WhileASavedMatchIsOnOfferContinueIsTheLargeButtonAndPlayAFollowingSmallOneElsePlayIsTheLargeOne) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        EXPECT_TRUE(Visible("Home", "HomePlay"));
+        EXPECT_FALSE(Visible("Home", "HomeContinue"));
+        EXPECT_FALSE(Visible("Home", "HomePlaySmall"));
+
+        _game->CloseSetup();
+        Draw();
+        ASSERT_NO_FATAL_FAILURE(StartWithASavedMatch());
+        _game->OpenHome();
+        Draw();
+        ASSERT_TRUE(HomeShown());
+        EXPECT_TRUE(Visible("Home", "HomeContinue"));
+        EXPECT_TRUE(Visible("Home", "HomePlaySmall"));
+        EXPECT_FALSE(Visible("Home", "HomePlay"));
+        EXPECT_GT(Require(Element("Home", "HomeContinue")).rect.h, Require(Element("Home", "HomePlaySmall")).rect.h);
+        EXPECT_EQ(DisplayText(Element("Home", "HomePlaySmall")), "Play");
+
+        // The offer is used up: the large Play is back
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeContinue"));
+        _game->OpenHome();
+        Draw();
+        EXPECT_TRUE(Visible("Home", "HomePlay"));
+        EXPECT_FALSE(Visible("Home", "HomeContinue"));
+        EXPECT_FALSE(Visible("Home", "HomePlaySmall"));
+    }
+
+    TEST_F(MahjongHomeTest, TheSmallPlayBesideContinueStartsANewMatchLikeThePlayItStandsFor) {
+        ASSERT_NO_FATAL_FAILURE(StartWithASavedMatch());
+        _game->OpenHome();
+        Draw();
+        ASSERT_TRUE(Visible("Home", "HomePlaySmall"));
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomePlaySmall"));
+
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts + 1);
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_EQ(_game->GetLocalSession().PersonCount(), 1);
+    }
+
     TEST_F(MahjongHomeTest, PlayStartsAMatchWithTheKeptSeatsLevelsHandsAndRulesAndChangesNoOtherChoice) {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         const SeatSetup seats{SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
