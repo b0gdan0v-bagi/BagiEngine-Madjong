@@ -432,8 +432,9 @@ namespace BECore::Mahjong {
         if (event.targetsOnly) {
             return;  // only what was drawn into render targets is lost, the felt is made from pixels
         }
-        // Not left to the next draw: the renderer backend subscribed first, so it is called after this and makes its textures again under
-        // the names of the lost ones; destroying the old felt after that would free a live texture
+        // Phase 1 of the engine's two-phase reset: every handle of IRenderer::CreateTexture() goes now and none is made, whichever listener
+        // runs first. The felt is not made again in phase 2 (DeviceRestoredEvent): the next draw's FeltTexture() does it, once, from the
+        // key it keeps, so a steady frame has nothing to do and no second handler has to agree with it
         ReleaseFelt();
     }
 
