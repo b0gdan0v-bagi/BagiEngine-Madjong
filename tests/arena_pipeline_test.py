@@ -58,6 +58,12 @@ class ArenaPipelineTest(unittest.TestCase):
     def test_options_are_the_tasks_of_the_project(self):
         self.assertEqual(sorted(self.param["options"]), arena_tasks.task_names(self.project))
 
+    def test_the_long_run_offers_the_arena_entries_of_this_game(self):
+        long_run = self.job["long-run"]
+        self.assertEqual(long_run["todo"], {"area": "mahjong", "tag": "arena"})
+        self.assertEqual(long_run["task"], "${params.task}")  # the CI refuses a todo key on any other spelling of the parameter
+        self.assertEqual(sorted(self.param["options"]), arena_tasks.task_names(self.project))  # the folder's tasks stay offered
+
     def test_the_default_task_reserves_no_seeds(self):
         self.assertIn(self.param["default"], self.param["options"])
         task = arena_tasks.load_task(arena_tasks.open_catalog(self.project), self.param["default"])

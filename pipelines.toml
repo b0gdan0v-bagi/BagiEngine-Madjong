@@ -138,7 +138,8 @@ steps = [
 
 # A long run of the bot arena (docs/arena-lab.md, "From build.bagiz.dev"). A run started from the page is a real one: it plays the
 # task's own seeds and claims the judged ones for good, so the default task reserves nothing. tests/arena_pipeline_test.py holds
-# the options to the task files and the tool to the rules block.
+# the options to the task files, the todo key to this game's area and the tool to the rules block. Besides the task files the page's
+# form offers the open todo entries of that area and tag that carry an arena task ("A task from a todo entry").
 [pipelines.arena]
 title = "Mahjong: a long run of the bot arena"
 priority = "low"
@@ -158,7 +159,7 @@ steps = [
     "cmake --preset windows-clang-release",
     "cmake --build --preset windows-clang-release --target BagiMahjongArena",
 ]
-long-run = { tool = "${python} engine/tools/arena/arena.py --root .", task = "${params.task}" }
+long-run = { tool = "${python} engine/tools/arena/arena.py --root .", task = "${params.task}", todo = { area = "mahjong", tag = "arena" } }
 
 # Art and sounds from the GPU machine (engine/tools/artgen/ci/CLAUDE.md). The block is what `artgen.py pipeline --game-root . --title Mahjong`
 # prints from artgen/presets/; tests/artgen_pipeline_test.py fails when a preset is added or removed until it is printed again.
