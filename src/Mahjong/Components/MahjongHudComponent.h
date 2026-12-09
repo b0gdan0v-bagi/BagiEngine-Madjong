@@ -180,7 +180,7 @@ namespace BECore::Mahjong {
         static bool CanSendNextHand(const OnlineClient& client);
         /// Disables (or enables) the button `NextHand`: in a room after the own `next_hand`, while the link is down.
         void SetNextHandDisabled(bool disabled);
-        /// What the button `NewGame` does: opens `Setup`, in a room leaves the room.
+        /// What the button `NewGame` does: opens Home, in a room leaves the room.
         void PressNewGame(MahjongGame& game);
         /// What the button `NextHand` does: in a room sends the server's `next_hand`, else closes the review, settles the hand and deals on.
         void PressNextHand(MahjongGame& game);

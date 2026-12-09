@@ -89,7 +89,7 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongBackQuitsTest : public MahjongBackScreensFixture {
     protected:
-        /// A finished match with `Setup` over it, opened by a Back on the standings; no frame since that press.
+        /// A finished match with Home over it, opened by a Back on the standings; no frame since that press.
         void BackFromTheStandings() {
             ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
             ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
@@ -208,7 +208,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->GetMatch().History().size(), settled + 1);
     }
 
-    TEST_P(MahjongBackScreensTest, TheStandingsOpenTheSeatChoiceAndStayUnderItWhenItIsClosed) {
+    TEST_P(MahjongBackScreensTest, TheStandingsOpenHomeAndStayUnderTheMenuWhenItIsClosed) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         ASSERT_TRUE(CanvasShown("MatchOver"));
@@ -216,7 +216,8 @@ namespace BECore::Mahjong::Tests {
 
         Press();
         EXPECT_TRUE(_game->IsSetupOpen());
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
 
         // Back is left to the system on a form or on Home over a finished match, so the cross and Escape leave them in both cases
         ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
@@ -331,7 +332,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongBackQuitsTest, BackOnTheSeatChoiceOverAFinishedMatchQuitsWithThePanelUp) {
         ASSERT_NO_FATAL_FAILURE(BackFromTheStandings());
         Draw();
-        ASSERT_TRUE(SetupShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EXPECT_EQ(BackHandlers(), 0u);
 
         EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
@@ -342,8 +343,6 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongBackQuitsTest, BackOnHomeOverAFinishedMatchQuitsWithHomeUp) {
         ASSERT_NO_FATAL_FAILURE(BackFromTheStandings());
-        Draw();
-        ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
         Draw();
         ASSERT_TRUE(HomeShown());
         EXPECT_EQ(BackHandlers(), 0u);

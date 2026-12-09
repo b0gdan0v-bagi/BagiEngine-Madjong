@@ -488,4 +488,63 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(HomeShown()) << "Escape closes it anyway";
     }
 
+    TEST_F(MahjongHomeTest, NewGameInTheMiddleOfAMatchOpensHomeWithoutContinueAndEscapeGivesTheMatchBackAsItWas) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        const uint64_t version = _game->GetLocalSession().Version();
+
+        ASSERT_NO_FATAL_FAILURE(Press("HudMenu", "NewGame"));
+
+        EXPECT_TRUE(HomeShown());
+        EXPECT_FALSE(SetupShown());
+        EXPECT_FALSE(_game->CanContinue());
+        EXPECT_FALSE(Visible("Home", "HomeContinue"));
+        EXPECT_FALSE(_game->NothingToLose()) << "a hand is in play";
+
+        PressEscape();
+        Draw();
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_EQ(_game->GetLocalSession().Version(), version);
+        EXPECT_FALSE(_game->IsTablePaused());
+        EXPECT_FALSE(HomeShown());
+    }
+
+    TEST_F(MahjongHomeTest, PlayAfterNewGameStartsANewMatch) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        ASSERT_NO_FATAL_FAILURE(Press("HudMenu", "NewGame"));
+        const uint64_t starts = _game->GetLocalSession().StartCount();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomePlay"));
+
+        EXPECT_EQ(_game->GetLocalSession().StartCount(), starts + 1);
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
+    }
+
+    TEST_F(MahjongHomeTest, NewGameOnTheStandingsOpensHomeOverThemAndEscapeLeavesThemUp) {
+        MahjongSettings settings = _game->GetSettings();
+        settings.handsPerMatch = kShortMatchHands;
+        _game->SetSettings(settings);
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        for (int hand = 0; hand < kFullMatchHands && _game->GetMatch().GetPhase() != MatchPhase::Finished; ++hand) {
+            _game->GetSession().RunComputers();
+            ASSERT_TRUE(_game->GetSession().NextHand().has_value());
+        }
+        ASSERT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
+        Draw();
+        ASSERT_TRUE(CanvasShown("MatchOver"));
+
+        ASSERT_NO_FATAL_FAILURE(Press("MatchOver", "NewGame"));
+
+        EXPECT_TRUE(HomeShown());
+        EXPECT_FALSE(SetupShown());
+        EXPECT_TRUE(CanvasShown("MatchOver"));
+        EXPECT_FALSE(_game->CanContinue());
+
+        PressEscape();
+        Draw();
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_TRUE(CanvasShown("MatchOver"));
+        EXPECT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);
+    }
+
 }  // namespace BECore::Mahjong::Tests

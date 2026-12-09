@@ -99,10 +99,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OnScreen("HudMenu", "NewGame")) << "the way back to the panel is there";
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
         EXPECT_TRUE(PressBack()) << "the dealt table has been seen and can be played";
         Draw();
-        EXPECT_FALSE(SetupShown());
+        EXPECT_FALSE(HomeShown());
     }
 
     TEST_F(MahjongSetupCloseTest, EscapeDoesTheSameAsTheCrossAndOnHomeItClosesTheRootMenu) {
@@ -266,7 +266,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_TRUE(PressBack());
         Draw();
-        EXPECT_FALSE(SetupShown());
+        EXPECT_FALSE(HomeShown());
         EXPECT_EQ(counter.quits, 3);
     }
 

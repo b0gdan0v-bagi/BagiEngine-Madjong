@@ -1343,7 +1343,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         _game->OpenOptions();
         Draw();
         EXPECT_EQ(Var("language"), "ru") << "the row shows the language the game has";
@@ -1885,7 +1886,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
 
-        ASSERT_TRUE(SetupShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EXPECT_EQ(Hud()->PendingHands(), 8);
         EXPECT_EQ(HandsChoiceVar(), "8");
         EXPECT_TRUE(Selected("Setup", "Hands8"));
@@ -1902,7 +1903,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
 
-        ASSERT_TRUE(SetupShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EXPECT_EQ(Hud()->PendingHands(), 16);
         EXPECT_EQ(HandsChoiceVar(), "16");
         EXPECT_TRUE(Selected("Setup", "Hands16"));
@@ -1928,7 +1929,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(HandsChoiceVar(), "16");
     }
 
-    TEST_F(MahjongHudTest, NewGameOpensThePanelOnTheSeatsOfTheLastMatch) {
+    TEST_F(MahjongHudTest, NewGameOpensHomeAndItsFormShowsTheSeatsOfTheLastMatch) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
         Draw();
         EXPECT_FALSE(SetupShown());
@@ -1936,8 +1937,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
 
-        EXPECT_TRUE(_game->IsSetupOpen());
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EXPECT_EQ(Hud()->PendingSeats(), kTwoPeople);
         EXPECT_EQ(SeatKindVar(1), "person");
     }

@@ -940,9 +940,9 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::PressNewGame(MahjongGame& game) {
         if (game.IsOnlineTable()) {
-            LeaveRoom(game);  // the end of the table, not the press, opens `Setup`
+            LeaveRoom(game);  // the end of the table, not the press, opens Home
         } else {
-            game.OpenSetup();
+            game.OpenHome();
         }
     }
 

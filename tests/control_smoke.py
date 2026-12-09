@@ -570,7 +570,10 @@ def check_screens_follow_the_game(client: BagiControlClient, rng: random.Random)
     check(place is not None and place["text"] == "1" and name is not None and name["text"].startswith("Seat"), f"the first row of the standings is {place} {name}")
     client.call("ui_click", {"name": "NewGame", "canvas": "MatchOver"})
     shown, _ = screens_shown(client)
-    check(shown == {"Setup", "MatchOver"}, f"New game on the standings shows {sorted(shown)}")  # the seat choice lies over the standings
+    check(shown == {"Home", "MatchOver"}, f"New game on the standings shows {sorted(shown)}")  # Home lies over the standings
+    client.call("ui_click", {"name": "HomeSetup"})
+    shown, _ = screens_shown(client)
+    check(shown == {"Setup", "MatchOver"}, f"Set up match on Home shows {sorted(shown)}")  # the seat choice replaces Home over the standings
     client.call("ui_click", {"name": "Start"})
     shown, _ = screens_shown(client)
     check(shown == set(), f"Start left {sorted(shown)} on the screen")
