@@ -1,0 +1,141 @@
+#include "MahjongHomeStageComponent.h"
+
+#include <BECore/GameManager/CoreManager.h>
+#include <BECore/Profiler/Profiler.h>
+#include <BECore/Renderer/IRenderer.h>
+#include <BECore/Scene/Components/TransformComponent.h>
+#include <BECore/Scene/Scene.h>
+#include <BECore/Scene/SceneNode.h>
+#include <BECore/Time/FrameDemand.h>
+#include <BECore/UI/UICanvasComponent.h>
+#include <Events/SceneEvents.h>
+#include <Generated/MahjongHomeStageComponent.gen.hpp>
+#include <Mahjong/Components/ComponentHelpers.h>
+#include <Mahjong/Components/HomeStageState.h>
+#include <numbers>
+
+namespace BECore::Mahjong {
+
+    namespace {
+
+        /// The names of the node files: `MahjongHomeStage.xml` and `MahjongHome.xml`.
+        struct Names {
+            static constexpr auto root = "HomeStage3D"_intern;
+            static constexpr auto tableFit = "TableFit"_intern;
+            static constexpr auto tablePitch = "TablePitch"_intern;
+            static constexpr auto backdrop3D = "HomeBackdrop3D"_intern;
+            static constexpr auto stage = "Stage"_intern;
+            static constexpr auto stageMotif = "StageMotif"_intern;
+            static constexpr auto homeBackdrop = "Backdrop"_intern;
+            static constexpr auto shield = "Shield"_intern;
+        };
+
+        constexpr float kRadiansPerDegree = std::numbers::pi_v<float> / 180.0f;
+
+        IntrusivePtr<SceneNode> FindNode(SceneNode& from, PoolString name) {
+            for (const auto& child : from.GetChildren()) {
+                if (child->GetName() == name) {
+                    return child;
+                }
+                if (IntrusivePtr<SceneNode> found = FindNode(*child, name)) {
+                    return found;
+                }
+            }
+            return {};
+        }
+
+    }  // namespace
+
+    void MahjongHomeStageComponent::OnAttached() {
+        SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongHomeStageComponent::OnUpdate>(this);
+    }
+
+    void MahjongHomeStageComponent::FindNodes() {
+        _nodesSought = true;
+        _root = FindNode(GetNode(), Names::root);
+        if (!_root) {
+            LOG_ERROR("MahjongHomeStageComponent: no node 'HomeStage3D' below its node, Home has no 3D table");
+            return;
+        }
+        const IntrusivePtr<SceneNode> fit = FindNode(*_root, Names::tableFit);
+        const IntrusivePtr<SceneNode> pitch = FindNode(*_root, Names::tablePitch);
+        const IntrusivePtr<SceneNode> backdrop = FindNode(*_root, Names::backdrop3D);
+        if (!fit || !pitch || !backdrop) {
+            LOG_ERROR("MahjongHomeStageComponent: 'HomeStage3D' lacks one of 'TableFit', 'TablePitch', 'HomeBackdrop3D', Home has no 3D table");
+            _root.Reset();
+            return;
+        }
+        _tableNode = fit;
+        _tableFit = fit->GetComponent<TransformComponent>();
+        _tablePitch = pitch->GetComponent<TransformComponent>();
+        _backdrop = backdrop->GetComponent<TransformComponent>();
+        // The root starts hidden: `visible` is run-time state of a node that no file says
+        _root->SetVisible(false);
+    }
+
+    void MahjongHomeStageComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& /*event*/) {
+        BE_PROFILE_SCOPE("MahjongHomeStage::OnUpdate");
+        if (!_nodesSought) {
+            FindNodes();
+        }
+        const bool on = _root && HomeStageOn(MahjongGame::GetActive());
+        if (on != _on) {
+            ApplyMode(on);
+        }
+        if (_on) {
+            Fit();
+        }
+    }
+
+    void MahjongHomeStageComponent::ApplyMode(bool on) {
+        _on = on;
+        _fitKey.reset();
+        _root->SetVisible(on);
+        if (const IntrusivePtr<UICanvasComponent> home = FindCanvasOf(GetScene(), HomeNodes::home)) {
+            // The fallback is exactly what shows when off: the opaque backdrop and the still motif, no shield
+            home->SetElementVisible(Names::homeBackdrop, !on);
+            home->SetElementVisible(Names::stageMotif, !on);
+            home->SetElementVisible(Names::shield, on);
+        }
+        if (on) {
+            _tablePitch->SetRotation(Quat::FromAxisAngle({1.0f, 0.0f, 0.0f}, kStagePitchDegrees * kRadiansPerDegree));
+        }
+    }
+
+    void MahjongHomeStageComponent::Fit() {
+        const IntrusivePtr<IRenderer>& renderer = CoreManager::GetRenderer();
+        const IntrusivePtr<UICanvasComponent> home = FindCanvasOf(GetScene(), HomeNodes::home);
+        if (!renderer || !home) {
+            return;
+        }
+        FitKey key;
+        key.outputWidth = renderer->GetOutputWidth();
+        key.outputHeight = renderer->GetOutputHeight();
+        if (const UIElement* stage = home->GetRoot().FindByName(Names::stage)) {
+            // Hidden by a variant (a short phone) or not laid out yet, the rect is empty
+            if (stage->active.visible && !stage->rect.IsEmpty()) {
+                const Rect& rect = stage->rect;
+                key.stage = home->GetLayout().GetResolved().transform.ToOutput(rect.x, rect.y, rect.w, rect.h);
+            }
+        }
+        if (_fitKey && *_fitKey == key) {
+            return;
+        }
+        _fitKey = key;
+        const StageFit fit = FitTableToStage(key.stage, key.outputWidth, key.outputHeight);
+        if (fit.valid != _tableShown) {
+            _tableShown = fit.valid;
+            _tableNode->SetVisible(fit.valid);
+        }
+        if (fit.valid) {
+            _tableFit->SetPosition({fit.x, fit.y, -kStageTableDepth});
+            _tableFit->SetScale({fit.scale, fit.scale, fit.scale});
+        }
+        const Vec2 backdrop = BackdropSizeFor(key.outputWidth, key.outputHeight);
+        // The plane is turned to face the camera, so its x and z are the width and the height; y has no extent
+        _backdrop->SetScale({backdrop.x, 1.0f, backdrop.y});
+        // What Home laid out is that of the last draw: the next frame confirms the fit
+        CoreManager::GetFrameDemand().Request();
+    }
+
+}  // namespace BECore::Mahjong

@@ -5,6 +5,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - `MahjongTableComponent` (node `Table`) draws the table, plays the person seats, paces the computers, flies tiles, shows the hot-seat cover, swaps `Actions` / `ActionsCompact`. The engine's `minScale` is in output pixels, so before any canvas draws it writes `CanvasFloor(file's, TouchDensity)` to every `Screen` canvas (nothing else writes `_minScale`). It publishes `MakeTableRegions` to the canvases of `kRegionNodes` (only what changed); those nodes anchor to the regions and do not move with insets.
 - `MahjongHudComponent` (node `Hud`): the HUD words and the modal screens.
 - `MahjongBurstsComponent` (node `Bursts`): fires the particle bursts of the table ("The bursts").
+- `MahjongHomeStageComponent` (node `HomeStage`): Home's 3D table (`../Table/HomeStage.h`). In the update, never in a draw (a node's visibility cannot change there): on a change of `HomeStageOn()` it shows the 3D root and swaps Home's `Backdrop` and `StageMotif` for `Shield`; while on it fits the table into the laid-out `Stage` and the backdrop to the output, asking one more frame when the fit moved (Home's layout is the last draw's).
 - `MahjongHintsComponent` (node `Hints`): a pointer target above the table that **only watches**: it sees a press first (a shown note is cleared before the discard that makes the next one) and takes none.
 - `MahjongUploadComponent` (node `Consent`): the glue of the tester upload (`../CLAUDE.md`, "Upload sink"). **Runs only where the page can post**, else does nothing (no screen, no file). Its first frame loads `upload.txt`, then sets the sink, the consent and the origin, in that order, then `Apply` and the take-over `game.ResumeUpload()` (`../CLAUDE.md`, "Upload buffer"); the modal question is up exactly while the consent is `Unasked`; the destructor flushes the sink.
 - `MahjongOnlineComponent` (node `Online`): the online panel and the client, once per frame (`Online/CLAUDE.md`, "The screens"). A lobby seat shows its rating, and the own seat that it plays unrated. Its pad also types the tester's nickname. Escape is its own while `IsOnlineOpen()` or the pad is up. `SetupOnline` and `HomeOnline` are hidden together with no server address.
@@ -20,7 +21,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - A button handler asks again what is on offer *now* and ignores an event that is not offered.
 - Publish `UIVars` only when something changed: the key is `TableSession::Version()` plus the `UIStrings` version (a language switch rewords everything at the next draw). An unchanged frame must not move the `UIVars` version.
 - `IsTablePaused()` stops everything on the table: clicks, action events, computer steps, the blink and flight clocks, the hints. A held tutorial table is not a pause: nobody plays on it, but it draws and runs its clocks.
-- **Back is Escape:** both run `TakeEscape()` of the HUD or of the online component (a new screen goes there), which acts as the topmost screen's button. Each holds its Back handler only while such a screen is up. The lobby and the hot-seat cover take the press and stay; with nothing open the app quits (the owner's choice). Exception, also the owner's: on `Setup` or Home with `NothingToLose()` Back, not Escape, is left to the system, so it quits. Escape on the form goes to Home, on Home it closes the menu.
+- **Back is Escape:** both run `TakeEscape()` of the HUD or of the online component (a new screen goes there), which acts as the topmost screen's button. Each holds its Back handler only while such a screen is up. The lobby and the hot-seat cover take the press and stay; with nothing open the app quits. Exception, also the owner's: on `Setup` or Home with `NothingToLose()` Back, not Escape, is left to the system, so it quits. Escape on the form goes to Home, on Home it closes the menu.
 - Every component stays in the draw list (no `HasOnDraw()` false) and does its frame work in `OnDraw` / `OnTargetDraw`; the table and the hints would also go deaf, since `PointerTargetComponent::OnDraw` stamps the draw pass the pointer test asks for.
 - **Colours are theme tokens.** The table rereads its `TablePalette` when the themes' version moved; the backs and wall stacks follow the theme (`BackSetOf`), the faces never do. A colour set in code is a token (`SetColorToken`); a mark colour is plain (`SetPlainColor`).
 
@@ -28,11 +29,11 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 **Draw order:** the rack under the viewer's hand is public, never gold; the turn backdrop of `CurrentSeat()` (in a claim window the discarder, never `Actor()`); flying tiles go in a second pass after every slot. A turned slot is drawn from `UprightRect(slot.rect)`; shadows and marks are on its **screen** rectangle. Shadows are the atlas's white square tinted (`WhiteRect()`), so a tile does not end the batch. `GetLayout()` is the layout of the last draw, built for the **active view** (`Table/CLAUDE.md`) with the profile `TableProfileFor` gives the window.
 
-**Table layout spec:** the component owns it, from the config `TableLayout`, offered at attach and on its `ConfigChangedEvent`; a spec that fails `CheckTableLayoutSpec`, or a file that does not parse, keeps the last good one. With none the table has no tiles and logs one `LOG_ERROR`. When an edit shows: `engine/src/Modules/BECore/Config/CLAUDE.md`, "Hot reload".
+**Table layout spec:** the component owns it, from the config `TableLayout`, offered at attach and on its `ConfigChangedEvent`; a spec that fails `CheckTableLayoutSpec`, or a file that does not parse, keeps the last good one. With none the table has no tiles and logs one `LOG_ERROR`.
 
 **No peeking:** while playing only the viewer's concealed tiles are face up; none under the hot-seat cover; all four once the hand is over **and while no seat is a person**. The marks follow the viewer (`Faces::seat`), not the hands face up, so a spectator has none. Bottom seat = `BottomSeat(session)`.
 
-**Marks** are public data, gold unless said otherwise. Not gold: the wind bars (blue own wind, violet round wind, `WindMarkOf` of the viewer's `WindDoubles`, asked of the rules only when the session or the viewer moves), the dealer mark (red), `kClaimLostFrame` on a beaten claimer's plate. The keeps-waiting bars of the viewer's declared hand are **not tied to the Hints switch**. The chow frame shows the tiles of the hovered chow button, else of the only chow.
+**Marks** are public data, gold unless said otherwise. Not gold: the wind bars (`WindMarkOf` of the viewer's `WindDoubles`), the dealer mark (red), `kClaimLostFrame` on a beaten claimer's plate. The keeps-waiting bars of the viewer's declared hand are **not tied to the Hints switch**. The chow frame shows the tiles of the hovered chow button, else of the only chow.
 
 **Flights:** each draw keeps a `TableSnapshot`; all moves since the previous draw are one batch (`PlanFlights`). A flight carries no face: the same `drawSlot` draws it at `FlightRect`, so a back flies as a back and the marks travel with it. A win is no move, so the snapshot carries it: a mahjong on a discard flies into the winner's hand. A new batch lands the running flights; a new hand, match, viewer, shape or view size starts with none.
 
@@ -58,7 +59,6 @@ The emitters are the child nodes of its node (`config/nodes/MahjongBursts.xml`);
 - **A burst waits** while the table is paused (a held tutorial table is no pause) and while a tile flies to its set or winning tile; its place is read from the layout of the frame it fires in.
 - **A win bursts twice:** on the winning tile once it landed, then the salute over the score table when that opens (`HandOverHeld()`), so an ordinary win is seen too. No salute in the tutorial.
 - **Another table** (`newTable`) removes what is alive and what waits. **Another viewer, shape, view size or profile** removes the live particles, whose places moved, and repeats nothing.
-- **A win's strength** comes from the settled score, worked out only in the frame that fires; a room's from the server's settlement.
 - **Every effect is one-shot:** a table at rest has no live particle, so no emitter draws or asks for frames.
 
 ## The HUD (`MahjongHudComponent`)
@@ -83,8 +83,8 @@ The node carries it **before** the engine's `TutorialOverlayComponent` (which dr
 - **The table** runs only under an active step without `confirm` of the guided hand and is held otherwise. A run that ended with the table it dealt ends the table (Home opens); a table closed under a run (a control action, a room, the menu) stops the run, which stays unfinished. A table opened without a run is left alone.
 - **The offer** is made over the Home that `IsTutorialOfferDue()` names (not over the form, which stops it), once the upload's question is settled, with no online panel. It is always a replay, so an offer left unanswered is shown again. `Next` or `?` completes it and the guided hand begins; `Skip`, Escape and Back decline it for good; Home closed under it stops it.
 - **`?`** (`SetupTutorial`) and `HomeLearn` (both the action `MahjongTutorial`) play the guided hand from its start, whatever the progress.
-- **Requests** (its action, `RequestSkip`) are only noted: a run connects and disconnects event subscriptions, which no delivery may do.
-- **Lifetime:** the runner borrows the game's progress, so another game or none drops it. Without both configs (a test hands them in by `Use`) there is no runner and no offer.
+- **Requests** (its action, `RequestSkip`) are only noted: a run changes event subscriptions, which no delivery may do.
+- **Lifetime:** the runner borrows the game's progress, so another game or none drops it; without both configs there is no runner and no offer.
 
 ## The sound (`MahjongSoundComponent`)
 
@@ -99,4 +99,3 @@ Apply when `HintsApply(HintsActive(), IsTablePaused(), session)`. **In a room** 
 
 - **Advice** is a **switch** (kept across turns and matches, not saved): while on, every table the viewer acts on gets `AdviceFor(view)` once. A version or viewer change, hints off, a pause or the cover drops it.
 - **The coach's card** (Coach) fills the wall ring; no input (a press inside, read by the component, takes the advice down). It shows the ledger's **note** while one is up, else the **advice** while the switch is on; in Coach `AdviceText` stays hidden. Published only when `CardKey` moved. The note goes on the next accepted action, a shown press, `Hint`, hand end, new match, pause, cover or a mode change.
-- **Danger bars** sit between the wind bar and the keeps-waiting bar.

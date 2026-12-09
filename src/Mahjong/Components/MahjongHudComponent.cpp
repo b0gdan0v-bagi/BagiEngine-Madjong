@@ -51,7 +51,7 @@ namespace BECore::Mahjong {
             static constexpr auto speedChoice = "speedChoice"_intern;
             static constexpr auto themeChoice = "themeChoice"_intern;
             static constexpr auto Setup = "Setup"_intern;
-            static constexpr auto Home = "Home"_intern;
+            static constexpr auto Home = HomeNodes::home;
             static constexpr auto HomeContinue = "HomeContinue"_intern;
             static constexpr auto HomePlay = "HomePlay"_intern;
             static constexpr auto HomePlaySmall = "HomePlaySmall"_intern;
