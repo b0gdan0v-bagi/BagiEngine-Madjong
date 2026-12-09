@@ -2,6 +2,7 @@
 #include <Common/TempPath.h>
 #include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/RulesText.h>
 #include <tests/MahjongButtonSupport.h>
@@ -446,6 +447,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(SetupShown());
         EXPECT_TRUE(_game->IsOptionsOpen());
         EXPECT_TRUE(_game->IsHomeOpen());
+    }
+
+    TEST_F(MahjongHomeTest, ContinueAndLearnAreOutOfDateWhileAPageLiesOverHome) {
+        ASSERT_NO_FATAL_FAILURE(StartWithASavedMatch());
+        ASSERT_NE(MahjongTutorialComponent::GetActive(), nullptr) << "the scene has the tutorial's component";
+        _game->OpenHome();
+        _game->OpenOptions();
+        Draw();
+
+        EmitAction("MahjongContinue");
+        EmitAction("MahjongTutorial");
+        Draw();
+
+        EXPECT_TRUE(_game->IsOptionsOpen());
+        EXPECT_TRUE(_game->IsSetupOpen()) << "Continue would have closed the root menu";
+        EXPECT_TRUE(_game->CanContinue());
+        EXPECT_FALSE(_game->IsTutorialOpen());
     }
 
     TEST_F(MahjongHomeTest, EscapeOnHomeClosesTheRootMenuOverTheTableAndLeavesTheMatchAsItWas) {

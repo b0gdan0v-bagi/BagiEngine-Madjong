@@ -254,6 +254,11 @@ namespace BECore::Mahjong {
         bool IsHomeOpen() const {
             return _homeOpen;
         }
+        /// Whether a page lies over Home (Options, the rules, the statistics, Online, the practice, a tutorial), so that Home's buttons cannot
+        /// be pressed and an action event of one is out of date.
+        bool IsHomeCovered() const {
+            return IsOptionsOpen() || IsRulesOpen() || IsStatsOpen() || IsOnlineOpen() || IsPracticeOpen() || IsTutorialOpen();
+        }
         /// Opens the form `Setup` (the root menu's second page), over Home or alone.
         void OpenSetup() {
             _setupOpen = true;

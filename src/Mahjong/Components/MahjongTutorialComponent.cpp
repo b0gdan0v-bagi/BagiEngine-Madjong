@@ -139,7 +139,7 @@ namespace BECore::Mahjong {
             return;
         }
         _openAsked = false;
-        if (!_runner || !game.IsSetupOpen() || game.IsOnlineOpen()) {
+        if (!_runner || !game.IsSetupOpen() || game.IsHomeCovered()) {
             return;  // out of date: the button is not on screen
         }
         if (Running() == TutorialRun::Offer) {

@@ -189,11 +189,6 @@ namespace BECore::Mahjong {
             return (top == BackScreen::Setup || top == BackScreen::Home) && game.NothingToLose();
         }
 
-        /// Whether a screen lies over Home, so that Home's buttons cannot be pressed: such an event is out of date.
-        bool HomeIsCovered(const MahjongGame& game) {
-            return game.IsOptionsOpen() || game.IsRulesOpen() || game.IsStatsOpen() || game.IsOnlineOpen() || game.IsPracticeOpen() || game.IsTutorialOpen();
-        }
-
         /// The game's settings with the player's chosen rules, which no match has played yet.
         MahjongSettings RulesOfTheChoice(const MahjongGame& game) {
             MahjongSettings settings = game.GetSettings();
@@ -948,7 +943,7 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::PressPlay(MahjongGame& game) {
         // The button is Home's, and a page over Home hides it: any other state makes the event out of date
-        if (!game.IsSetupOpen() || !game.IsHomeOpen() || HomeIsCovered(game)) {
+        if (!game.IsSetupOpen() || !game.IsHomeOpen() || game.IsHomeCovered()) {
             return;
         }
         // The chosen preset goes into the settings whole, as `MahjongStart` does with the form's; a refusal puts the old settings back
@@ -1027,7 +1022,7 @@ namespace BECore::Mahjong {
         }
         if (action == kHomeSetupAction) {
             // Out of date once Home is no longer the page, or while a page over it is open
-            if (game->IsSetupOpen() && game->IsHomeOpen() && !HomeIsCovered(*game)) {
+            if (game->IsSetupOpen() && game->IsHomeOpen() && !game->IsHomeCovered()) {
                 game->OpenSetup();
             }
             return;
@@ -1042,7 +1037,7 @@ namespace BECore::Mahjong {
                     _rulesPreview.reset();
                 }
                 game->OpenRules();
-            } else if (game->IsHomeOpen() && !HomeIsCovered(*game) && !game->IsRulesOpen()) {
+            } else if (game->IsHomeOpen() && !game->IsHomeCovered()) {
                 // Home has no table match of its own to show: the rules of the player's choice, as the form shows its pending ones
                 _rulesPage = 0;
                 _rulesPreview = RulesOfTheChoice(*game);
@@ -1118,6 +1113,9 @@ namespace BECore::Mahjong {
             return;
         }
         if (action == kContinueAction) {
+            if (game->IsHomeCovered()) {
+                return;  // Home's button, out of date behind a page over it
+            }
             game->ContinueMatch();
             return;
         }

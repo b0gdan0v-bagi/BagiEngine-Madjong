@@ -14,7 +14,7 @@
   it does Setup) and no main button last, 64 high and 16 below the rows; HomePlay stands in the second row. The words of the other buttons are
   those of the pages they open (setup.continue, setup.online, options.practice, options.statistics, hud.rules, options.title).
   The roomy shape (a canvas of 1280 x 720 units) is the plate of the safe area at most 448 high (32 padding + 56 title band + 5 x 64 rows +
-  5 x 8 spacing), the title and the rows sharing its height by flex weights (0.875 / 1) that come out at 56 / 64 and stop growing at 56 for the title.
+  5 x 8 spacing), the title and the rows sharing its height by flex weights (0.875 / 1) that come out at 56 / 64 while HomeContinue is shown (the rows are about 82 high without it) and stop growing at 56 for the title.
   The plate takes the whole safe width in a canvas of at most 480 units wide. The shape gives way where the canvas is short: the title goes (at
   most 472 units high) and the rows share what is left, and every text may shrink (AutoFit, down to 12 units) instead of being cut.
   MahjongTouchSizeTest and MahjongCanvasDensityTest hold the touch size and the words on the whole size matrix and on the small phones.
