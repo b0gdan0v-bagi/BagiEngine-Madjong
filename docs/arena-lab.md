@@ -177,8 +177,8 @@ The players on the same seeds, each range in turn. `players` are at least two, t
 ### `sieve`
 
 Many weight sets of the weighted player around a level (`docs/bot-weights.md`), ranked in stages, the better part on more seeds, until one is
-left; that one is judged on seeds the ranking never saw. The long run of `docs/bot-weights.md`, "The sieve", was a task of this kind, about
-70 million participant x seed pairs, played once and removed. `tests/golden/arena_lab/sieve_task.json` holds its stages: a new task is written
+left; that one is judged on seeds the ranking never saw. The long run of `docs/bot-weights.md`, "The sieve", was a task of this kind,
+played once and removed; `arena list` estimates a task's duration from the latest measured speed ("Rehearsals"). `tests/golden/arena_lab/sieve_task.json` holds its stages: a new task is written
 from it into `tools/arena_project/tasks/` with fresh judged ranges and the `$schema` of the examples, and its name goes into the pipeline's
 `options` ("From build.bagiz.dev").
 
