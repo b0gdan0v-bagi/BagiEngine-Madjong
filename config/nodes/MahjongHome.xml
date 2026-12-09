@@ -140,7 +140,7 @@
       <variants>
         <variant when="orientation:portrait">
           <overrides>
-            <set element="Body" direction="Vertical" spacing="16" />
+            <set element="Body" direction="Vertical" />
             <set element="Stage" width="100%" height="0" />
             <set element="Menu" width="100%" height="64%" />
           </overrides>
