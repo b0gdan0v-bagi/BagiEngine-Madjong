@@ -31,7 +31,7 @@ $PY tools/web_smoke.py --dist dist --expect-console "Initialized with \d+ worker
 $PY tools/web_smoke.py --dist dist-single --expect-console "single-thread mode"
 ```
 
-Scenario 3 starts a match in a fresh browser context (an empty site storage), waits until the table stands still, reloads the page and requires the `Home` plate to show `Continue` (a picture of the plate differs from the first load's), then clicks `Continue` and requires the picture to change. The click points are for 1280x720 and are tied to `Home` (`--start-click`, `--continue-click`); `python3 tools/web_smoke.py --check` runs the judging without a browser.
+Scenario 3 starts a match in a fresh browser context (an empty site storage), waits until the table stands still, reloads the page and requires the `Home` menu to show `Continue` (a picture of the menu differs from the first load's), then clicks `Continue` and requires the picture to change. The click points are for 1280x720 and are tied to `Home` (`--start-click`, `--continue-click`); `python3 tools/web_smoke.py --check` runs the judging without a browser.
 
 **The CI's smoke** is the engine's checks alone (`engine/tools/web/tests/web_smoke.py`), run by `web_target.py --smoke` with the `smoke` options of `mahjong-web` in `web/targets.json`; `tools/web_smoke.py` is not part of it. It makes no click: the middle of a fresh page is the text of the upload question, so the click check would call the page deaf. It proves that the page starts, draws, logs no error, has its icons, posts a match log and keeps saves, not that it takes input.
 
