@@ -315,6 +315,72 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsSetupOpen());
     }
 
+    TEST_F(MahjongHomeTest, StatisticsOpenOverHomeAndTheirBackLandsOnHome) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeStats"));
+        EXPECT_TRUE(_game->IsStatsOpen());
+        EXPECT_TRUE(CanvasShown("Stats"));
+        EXPECT_TRUE(_game->IsHomeOpen()) << "Home stays open under the page";
+
+        ASSERT_NO_FATAL_FAILURE(Press("Stats", "Back"));
+        EXPECT_FALSE(_game->IsStatsOpen());
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(_game->IsSetupOpen());
+    }
+
+    TEST_F(MahjongHomeTest, TheStatisticsButtonIsOutOfDateUnderTheFormAndBehindTheRulesOfHome) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        _game->OpenSetup();
+        Draw();
+        EmitAction("MahjongStats");
+        Draw();
+        EXPECT_FALSE(_game->IsStatsOpen()) << "the form has no such button";
+
+        _game->OpenHome();
+        _game->OpenRules();
+        Draw();
+        EmitAction("MahjongStats");
+        Draw();
+        EXPECT_FALSE(_game->IsStatsOpen()) << "the rules lie over Home";
+        EXPECT_TRUE(_game->IsRulesOpen());
+    }
+
+    TEST_F(MahjongHomeTest, TheOnlinePanelOpensOverHomeAndItsCrossLandsOnHomeWithTheOfferOfContinue) {
+        ASSERT_NO_FATAL_FAILURE(StartWithASavedMatch());
+        _game->OpenHome();
+        Draw();
+        ASSERT_TRUE(HomeShown());
+        ASSERT_TRUE(Visible("Home", "HomeOnline")) << "a desktop build has the server's address";
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeOnline"));
+        EXPECT_TRUE(_game->IsOnlineOpen());
+        EXPECT_TRUE(CanvasShown("Online"));
+        EXPECT_TRUE(_game->IsHomeOpen());
+
+        ASSERT_NO_FATAL_FAILURE(Press("Online", "OnlineClose"));
+        EXPECT_FALSE(_game->IsOnlineOpen());
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(Visible("Home", "HomeContinue"));
+        EXPECT_TRUE(_game->CanContinue());
+    }
+
+    TEST_F(MahjongHomeTest, TheOnlineButtonIsOutOfDateBehindOptionsAndClosingTheRootLeavesThePanelOpen) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
+        _game->OpenOptions();
+        Draw();
+        EmitAction("MahjongOnline");
+        Draw();
+        EXPECT_FALSE(_game->IsOnlineOpen()) << "Options lies over Home";
+        _game->CloseOptions();
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeOnline"));
+        ASSERT_TRUE(_game->IsOnlineOpen());
+        _game->CloseSetup();
+        Draw();
+        EXPECT_TRUE(_game->IsOnlineOpen()) << "CloseSetup does not close the panel";
+    }
+
     TEST_F(MahjongHomeTest, TheFormsActionsAreIgnoredWhileHomeIsUpAndHomesWhileItIsNot) {
         ASSERT_NO_FATAL_FAILURE(OpenHomeOver(kDefaultSeatSetup));
         const SeatSetup pendingSeats = Hud().PendingSeats();

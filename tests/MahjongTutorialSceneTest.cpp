@@ -76,6 +76,28 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(State().phase, "idle");
     }
 
+    TEST_F(MahjongTutorialSceneTest, LearnOnHomeBeginsTheGuidedHandAndItsEndStillGivesSetupBack) {
+        ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
+        ASSERT_TRUE(ClickPlateButton("TutorialSkip"));  // the offer is answered: Home shows `Learn` bare
+        Frame(kFewFrames);
+        _game->OpenHome();
+        Frame(kFewFrames);
+        ASSERT_TRUE(HomeShown());
+        SettleTransitions();
+
+        ASSERT_TRUE(ClickElement("Home", "HomeLearn"));
+        ASSERT_NO_FATAL_FAILURE(FramesUntilActive("welcome"));
+        EXPECT_EQ(State().tutorial, "firstHand");
+        EXPECT_TRUE(_game->IsTutorialOpen());
+        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_FALSE(SetupShown());
+
+        ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
+        Frame(kFewFrames);
+        ExpectBackAtSetup("a skipped guided hand");
+    }
+
     TEST_F(MahjongTutorialSceneTest, EscapeDeclinesTheOfferAtTheNextUpdateAndSetupStays) {
         ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
         SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
