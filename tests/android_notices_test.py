@@ -177,6 +177,16 @@ class AndroidNoticesTest(unittest.TestCase):
         path.write_bytes(b"not a zip")
         self.assertEqual(run("verify", "--apk", str(path))[0], 1)
 
+    @unittest.skipIf(tomllib is None, "reading pipelines.toml needs Python 3.11")
+    def test_the_release_pipeline_verifies_the_apk_it_publishes_as_its_artifact(self) -> None:
+        release = tomllib.loads((REPOSITORY / "pipelines.toml").read_text(encoding="utf-8"))["pipelines"]["release"]
+        job = release["jobs"]["apk"]
+        steps = job["steps"]
+        build = next(index for index, step in enumerate(steps) if "apk_target.py" in step)
+        check = next(index for index, step in enumerate(steps) if "android_notices.py verify" in step)
+        self.assertGreater(check, build)
+        self.assertIn(f"--apk {job['artifacts']['apk']}", steps[check])
+
 
 if __name__ == "__main__":
     if tomllib is None:
