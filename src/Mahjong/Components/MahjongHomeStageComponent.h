@@ -26,14 +26,32 @@ namespace BECore::Mahjong {
      * given its own value back when the mode ends. While on, it puts the table in the laid-out rect of Home's `Stage` and sizes the backdrop to the output, only when either
      * moved. It runs in the update, never in a draw: the engine forbids changing a node's visibility while drawing. Home's layout is that of the
      * last draw, so a changed fit asks for one more frame. A steady frame writes nothing and allocates nothing.
+     *
+     * **The turning.** While on it keeps the table's `TurnState` (`Table/HomeStage.h`), steps it by the frame's time and writes `TablePitch` and
+     * `TableTurn` only when the pose moved. It tells the loop what is moving: the interactive class while a drag, a fling or the tilt's ease lasts, the
+     * decorative one while the table turns by itself (the engine caps that loop and holds it after a time without input or in low power: then the
+     * table stands and asks for nothing). A change of the mode starts from the rest pose. `MahjongHomeTurnComponent` feeds it a drag through
+     * `BeginDrag`, `DragBy` and `EndDrag`, which do nothing while the stage is off.
      */
     class MahjongHomeStageComponent : public IComponent {
         BE_CLASS(MahjongHomeStageComponent)
     public:
         MahjongHomeStageComponent() = default;
-        ~MahjongHomeStageComponent() override = default;
+        ~MahjongHomeStageComponent() override;
 
         void OnAttached() override;
+
+        /// The component of the scene that is up (null before the scene attaches it).
+        [[nodiscard]] static MahjongHomeStageComponent* GetActive() noexcept {
+            return s_active;
+        }
+
+        /// A drag of the table begins: nothing turns by itself while it lasts.
+        void BeginDrag();
+        /// The finger or the mouse moved by these output pixels.
+        void DragBy(float dxPixels, float dyPixels);
+        /// The drag ends; the table goes on with what the drag gave it.
+        void EndDrag();
 
     private:
         /// A canvas under Home and the opacity it had when the mode began.
@@ -61,14 +79,23 @@ namespace BECore::Mahjong {
         void PaintBelowHome(bool away);
         /// Fits the table and the backdrop to what Home laid out and the output, when either moved.
         void Fit();
+        /// Steps the turn by the frame's time, writes the pose when it moved and says to the loop what moves.
+        void Turn();
+
+        static MahjongHomeStageComponent* s_active;
 
         bool _nodesSought = false;
         bool _on = false;
         bool _tableShown = true;
+        bool _dragging = false;
         Optional<FitKey> _fitKey;
+        TurnState _turn;
+        Optional<float> _writtenYaw;  // the pose in the nodes: none after a change of the mode
+        Optional<float> _writtenPitch;
         IntrusivePtr<SceneNode> _root;  // HomeStage3D
         IntrusivePtr<TransformComponent> _tableFit;
         IntrusivePtr<TransformComponent> _tablePitch;
+        IntrusivePtr<TransformComponent> _tableTurn;
         IntrusivePtr<TransformComponent> _backdrop;
         IntrusivePtr<SceneNode> _tableNode;
         Vector<PaintedCanvas> _painted;  // a member so it keeps its capacity
