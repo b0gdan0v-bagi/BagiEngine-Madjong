@@ -11,6 +11,7 @@
 #include <BECore/Time/Time.h>
 #include <BECore/UI/UIThemes.h>
 #include <Common/LogRecorder.h>
+#include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHomeStageComponent.h>
@@ -22,6 +23,8 @@
 #include <numbers>
 #include <tests/AtlasTestSupport.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
+#include <tests/MahjongHomeStageTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/StringsTestSupport.h>
@@ -392,19 +395,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// What the stage's nodes are called in `config/nodes/MahjongHomeStage.xml`.
-        IntrusivePtr<SceneNode> FindNodeBelow(SceneNode& from, PoolString name) {
-            for (const auto& child : from.GetChildren()) {
-                if (child->GetName() == name) {
-                    return child;
-                }
-                if (IntrusivePtr<SceneNode> found = FindNodeBelow(*child, name)) {
-                    return found;
-                }
-            }
-            return {};
-        }
-
         constexpr Window kLandscape{1280.0f, 720.0f};
         constexpr Window kPortrait{720.0f, 1280.0f};
         constexpr Window kWide{1920.0f, 1080.0f};
@@ -412,6 +402,18 @@ namespace BECore::Mahjong::Tests {
         /// 0.6 of a unit a pixel: so these small outputs.
         constexpr Window kShortLandscape{360.0f, 240.0f};
         constexpr Window kShortPortrait{240.0f, 280.0f};
+
+        /// The Menu of Home in `tools/web_smoke.py` at 1280x720 (its `PLATE_REGION`: x, y, width and height in pixels). The shots of the browser smoke are clipped
+        /// to it and compared, so a table that turns by itself must never reach it.
+        constexpr Rect kSmokeMenuRegion{844.0f, 160.0f, 420.0f, 480.0f};
+
+        /// Every window the table is held to (the matrix, the phones, the narrow ones) and the two short ones where Home hides `Stage`.
+        void ForEachStageWindow(FunctionRef<void(const MatrixWindow&)> fn) {
+            ForEachTableWindow(fn);
+            for (const Window& window : {kShortLandscape, kShortPortrait}) {
+                fn(MakePhoneWindow(window.width, window.height, 1.0f));
+            }
+        }
 
         /// What `ShowStage` leaves of the entrance: run out, or at its start.
         enum class EntranceAfter : uint8_t { Ran, AtItsStart };
@@ -451,16 +453,9 @@ namespace BECore::Mahjong::Tests {
         /// The renderer of the tests has no GPU device, so the engine would log an error at each drawn mesh or model: the components that draw are asleep and
         /// the rest of the stage (nodes, camera, fit) runs as in the game.
         void KeepThe3DDrawOut() const {
-            for (const char* name : {"HomeBackdrop3D", "TableModel"}) {
-                const IntrusivePtr<SceneNode> node = Stage3D(name);
-                ASSERT_TRUE(node) << name;
-                if (auto mesh = node->GetComponent<MeshRendererComponent>()) {
-                    mesh->SetEnabled(false);
-                }
-                if (auto model = node->GetComponent<ModelRendererComponent>()) {
-                    model->SetEnabled(false);
-                }
-            }
+            Scene* scene = TableScene();
+            ASSERT_NE(scene, nullptr);
+            KeepTheStage3DAsleep(*scene);
         }
 
         /// The drag target of the scene (`MahjongHomeTurnComponent`, node `HomeTurn`).
@@ -561,8 +556,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The yaw of `TableTurn` and the pitch of `TablePitch` in degrees, as the nodes hold them.
         float YawNow() const {
-            const Quat& turn = TransformOf("TableTurn").GetRotation();
-            return 2.0f * std::atan2(turn.y, turn.w) * 180.0f / std::numbers::pi_v<float>;
+            return YawDegreesOf(TransformOf("TableTurn").GetRotation());
         }
 
         /// The scale of `TablePitch`: the entrance's.
@@ -571,8 +565,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         float PitchNow() const {
-            const Quat& tilt = TransformOf("TablePitch").GetRotation();
-            return 2.0f * std::atan2(tilt.x, tilt.w) * 180.0f / std::numbers::pi_v<float>;
+            return PitchDegreesOf(TransformOf("TablePitch").GetRotation());
         }
 
         /// The loop on demand with a fake clock, one frame at a time: whether it runs another one after this (`Frame`, the full rate) or only a paced one
@@ -680,6 +673,51 @@ namespace BECore::Mahjong::Tests {
         /// The backdrop token of the current theme.
         static Color ThemedBackdrop() {
             return MakeTablePalette(CoreManager::GetUIThemes()).stageBackdrop;
+        }
+
+        /// The window changes and Home goes off and on again, so the entrance begins in it.
+        void RestartTheEntranceIn(const MatrixWindow& window) {
+            SetWindow(*_renderer, window);
+            CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+            _game->OpenSetup();  // the form: Home is not up
+            Draw();
+            UpdateScene();
+            _game->OpenHome();
+            Draw();
+            UpdateScene();
+        }
+
+        /// A quarter of a second on the clock with a draw after each eighth: Home's own show (`kMotionShowSeconds`) is over, the entrance (`kEntranceSeconds`) is not.
+        void LetHomeShow() {
+            for (int step = 0; step < 2; ++step) {
+                Elapse(0.125f);
+                Draw();
+            }
+        }
+
+        /// The table's rim as the nodes hold it now stays within the circle `kStageFill` gives it in Home's `Stage` (with the perspective's slack), from the middle of it.
+        void ExpectTheTableInsideTheStage(const MatrixWindow& window) {
+            const auto home = Canvas("Home");
+            const UIElement* stage = Element("Home", "Stage");
+            ASSERT_TRUE(home && stage != nullptr);
+            const Rect rect = home->GetLayout().GetResolved().transform.ToOutput(stage->rect.x, stage->rect.y, stage->rect.w, stage->rect.h);
+            const Window output{window.outputWidth, window.outputHeight};
+            const TransformComponent& place = TransformOf("TableFit");
+            StageFit fit;
+            fit.valid = true;
+            fit.x = place.GetPosition().x;
+            fit.y = place.GetPosition().y;
+            fit.scale = place.GetScale().x;
+            const Vec2 centre = Project(TablePoint(fit, {0.0f, 0.0f, 0.0f}), output);
+            fit.scale *= ScaleNow();
+            TurnState turn;
+            turn.pitchDegrees = PitchNow();
+            turn.yawDegrees = YawNow();
+            for (int sample = 0; sample < kCircleSamples; ++sample) {
+                const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(sample) / static_cast<float>(kCircleSamples);
+                const Vec2 point = Project(TablePoint(fit, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}, turn), output);
+                EXPECT_LE(std::hypot(point.x - centre.x, point.y - centre.y), CircleRadiusPixels(rect) * kPerspectiveSlack) << "sample " << sample << " scale " << ScaleNow();
+            }
         }
 
         void ExpectTableAt(const StageFit& fit) const {
@@ -1499,6 +1537,141 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(SunLight()._shadowResolution, kStageShadowResolution);
         EXPECT_FALSE(Shown("HomeStage3D")) << "off until Home is up on a renderer with a device";
         EXPECT_TRUE(Shown("HomeStage"));
+    }
+
+    TEST_F(MahjongHomeStageTest, TheTableStaysInsideTheStageAtEveryMomentOfTheEntranceInEveryWindowAndOnEveryPhone) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        size_t withTable = 0;
+        size_t hidden = 0;
+        ForEachStageWindow([&](const MatrixWindow& window) {
+            SCOPED_TRACE(window.label.c_str());
+            RestartTheEntranceIn(window);
+            ASSERT_FLOAT_EQ(ScaleNow(), kEntranceScaleFrom) << "the entrance begins with the stage";
+            if (!Shown("TableFit")) {
+                ++hidden;
+                return;
+            }
+            ++withTable;
+            for (int frame = 0; frame <= static_cast<int>(kEntranceSeconds / kStepSeconds) + 1; ++frame) {
+                ExpectTheTableInsideTheStage(window);
+                EXPECT_LE(ScaleNow(), 1.0f);
+                Elapse(kStepSeconds);
+            }
+            EXPECT_EQ(ScaleNow(), 1.0f);
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_GT(withTable, 0u);
+        EXPECT_GT(hidden, 0u) << "the short windows hide the table";
+    }
+
+    TEST_F(MahjongHomeStageTest, AClickOnPlayActsAtOnceWhileTheEntranceRunsInEveryWindowAndOnEveryPhone) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        size_t windows = 0;
+        ForEachStageWindow([&](const MatrixWindow& window) {
+            SCOPED_TRACE(window.label.c_str());
+            RestartTheEntranceIn(window);
+            LetHomeShow();
+            ASSERT_LT(ScaleNow(), 1.0f) << "the entrance is running";
+            const UIElement* play = Element("Home", "HomePlay");
+            ASSERT_TRUE(play != nullptr && play->style.visible);
+            const uint64_t starts = _game->GetLocalSession().StartCount();
+            const auto [x, y] = OutputCenterOf(Require(Canvas("Home")), *play);
+            EXPECT_TRUE(Click(x, y)) << "Home takes it";
+            Draw();
+            EXPECT_EQ(_game->GetLocalSession().StartCount(), starts + 1) << "Play started the match: nothing delayed the click";
+            EXPECT_FALSE(_game->IsSetupOpen());
+            EXPECT_FALSE(HomeShown());
+            ++windows;
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_GT(windows, 10u);
+    }
+
+    /// A saved match is on offer in every window of a case: the game starts over it again each time.
+    class MahjongHomeStageContinueTest : public MahjongHomeStageTest {
+    protected:
+        void SetUp() override {
+            _folder = TestTempDirectory("BagiMahjongHomeStageContinueTest");
+            BECore::Tests::RemoveDirectory(_folder);
+            SetMatchSaveDirectory(_folder);
+            MahjongHomeStageTest::SetUp();
+        }
+
+        void TearDown() override {
+            MahjongHomeStageTest::TearDown();  // the game stops: its last flush still goes to the folder
+            SetMatchSaveDirectory(Path());
+            BECore::Tests::RemoveDirectory(_folder);
+        }
+
+        /// A match saved by an earlier run, and Home over it in @p window.
+        void StartOverASaveIn(const MatrixWindow& window) {
+            {
+                IntrusivePtr<MahjongGame> saver = New<MahjongGame>();
+                ASSERT_TRUE(ResetText(*saver->AsControllable(), R"({"seed": 5, "seats": "PCCC", "hands": 8})").has_value());
+                saver->FlushSave();
+            }
+            SetWindow(*_renderer, window);
+            CoreManager::GetUIEnvironment().SetSafeAreaOverride(window.safeArea);
+            _game->Start();
+            Draw();
+            UpdateScene();
+            ASSERT_TRUE(_game->CanContinue());
+        }
+
+    private:
+        Path _folder;
+    };
+
+    TEST_F(MahjongHomeStageContinueTest, AClickOnContinueActsAtOnceWhileTheEntranceRunsInEveryWindowAndOnEveryPhone) {
+        ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
+        SetHomeStageForced(true);
+        size_t windows = 0;
+        ForEachStageWindow([&](const MatrixWindow& window) {
+            SCOPED_TRACE(window.label.c_str());
+            ASSERT_NO_FATAL_FAILURE(StartOverASaveIn(window));
+            LetHomeShow();
+            ASSERT_LT(ScaleNow(), 1.0f) << "the entrance is running";
+            const UIElement* proceed = Element("Home", "HomeContinue");
+            ASSERT_TRUE(proceed != nullptr && proceed->style.visible);
+            const auto [x, y] = OutputCenterOf(Require(Canvas("Home")), *proceed);
+            EXPECT_TRUE(Click(x, y)) << "Home takes it";
+            Draw();
+            UpdateScene();  // Home is closed: the stage goes off, so the next window begins it again
+            EXPECT_FALSE(_game->CanContinue()) << "the saved match is on the table";
+            EXPECT_FALSE(_game->IsSetupOpen());
+            EXPECT_EQ(_game->GetLocalMatch().GetPhase(), MatchPhase::InHand);
+            ++windows;
+        });
+        CoreManager::GetUIEnvironment().SetSafeAreaOverride(Optional<Rect>());
+        EXPECT_GT(windows, 10u);
+    }
+
+    TEST_F(MahjongHomeStageTest, TheTableAtItsWidestStaysClearOfTheMenuRegionOfTheBrowserSmoke) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        const auto home = Canvas("Home");
+        const UIElement* menu = Element("Home", "Menu");
+        ASSERT_TRUE(home && menu != nullptr);
+        const Rect laid = home->GetLayout().GetResolved().transform.ToOutput(menu->rect.x, menu->rect.y, menu->rect.w, menu->rect.h);
+        EXPECT_NEAR(laid.x, kSmokeMenuRegion.x, 1.0f) << "the smoke's region is the Menu of Home: `PLATE_REGION` of tools/web_smoke.py is out of date";
+        EXPECT_NEAR(laid.y, kSmokeMenuRegion.y, 1.0f);
+        EXPECT_NEAR(laid.w, kSmokeMenuRegion.w, 1.0f);
+        EXPECT_NEAR(laid.h, kSmokeMenuRegion.h, 1.0f);
+
+        const StageFit fit = ExpectedFit(kLandscape);
+        ASSERT_TRUE(fit.valid);
+        float rightmost = 0.0f;
+        for (const float pitch : {kStagePitchMinDegrees, kStagePitchDegrees, kStagePitchMaxDegrees}) {
+            for (const float yaw : {0.0f, 90.0f, 200.0f}) {
+                TurnState turn;
+                turn.pitchDegrees = pitch;
+                turn.yawDegrees = yaw;
+                for (int sample = 0; sample < kCircleSamples; ++sample) {
+                    const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(sample) / static_cast<float>(kCircleSamples);
+                    rightmost = std::max(rightmost, Project(TablePoint(fit, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}, turn), kLandscape).x);
+                }
+            }
+        }
+        EXPECT_LT(rightmost, kSmokeMenuRegion.x) << "the turning table never reaches the region the smoke compares";
     }
 
 }  // namespace BECore::Mahjong::Tests
