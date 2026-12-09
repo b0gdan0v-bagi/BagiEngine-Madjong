@@ -5,7 +5,7 @@
 namespace BECore::Mahjong {
 
     bool MahjongGame::CanPractice() const {
-        return !_onlineTable && !_setupOpen && !_statsOpen && !_onlineOpen && !_tutorial.IsOpen();
+        return !_onlineTable && !(_setupOpen && !_homeOpen) && !_statsOpen && !_onlineOpen && !_tutorial.IsOpen();
     }
 
     bool MahjongGame::OpenPractice() {
@@ -17,6 +17,9 @@ namespace BECore::Mahjong {
         if (!CanPractice() || _practice.IsOpen() || !_practice.Open(seed)) {
             return false;
         }
+        _practiceFromHome = _homeOpen;
+        _setupOpen = false;
+        _homeOpen = false;
         CloseOptions();
         CloseRules();
         CloseReview();
@@ -24,7 +27,11 @@ namespace BECore::Mahjong {
     }
 
     void MahjongGame::ClosePractice() {
+        const bool toHome = _practice.IsOpen() && _practiceFromHome;
         _practice.Close();
+        if (toHome) {
+            OpenHome();
+        }
     }
 
     bool MahjongGame::IsPracticeOpen() const {

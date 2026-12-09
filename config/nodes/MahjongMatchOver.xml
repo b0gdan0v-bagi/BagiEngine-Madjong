@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  The end of the match: the seats by points and the New game button (MahjongNewGame, which opens Setup; its word is the variable newGameWord, "Leave room" in an online room), shown while the match is Finished.
+  The end of the match: the seats by points and the New game button (MahjongNewGame, which opens Home; its word is the variable newGameWord, "Leave room" in an online room), shown while the match is Finished.
   The headline band is a column of Headline and MatchRules (matchOverRules, the rules the match was played by): beside each other the
   longest preset name and a tie's headline do not both fit the plate.
   A 480 px window at the user scale 1.5 is 320 units high (296 with a notch), so the plate is 296: 32 padding + 40 headline band +

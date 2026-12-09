@@ -52,7 +52,7 @@ namespace BECore::Mahjong {
         /// dropped unfinished. A test, whose environment does not mount `config/`, hands them in.
         void Use(TutorialLibrary library, TutorialScript script);
 
-        /// Whether the offer is running: it lies over `Setup`.
+        /// Whether the offer is running: it lies over Home.
         [[nodiscard]] bool IsOffering() const {
             return Running() == TutorialRun::Offer;
         }

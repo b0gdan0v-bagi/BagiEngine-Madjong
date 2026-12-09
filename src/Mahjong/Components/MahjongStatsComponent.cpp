@@ -148,7 +148,8 @@ namespace BECore::Mahjong {
         }
         const StringView action = event.action.ToStringView();
         if (action == kOpenAction) {
-            if (game->IsOptionsOpen()) {  // a button of `Options`: out of date while the page is closed
+            // A button of `Options` or of Home: out of date while neither is up, or while the rules lie over Home
+            if (game->IsOptionsOpen() || (game->IsHomeOpen() && !game->IsRulesOpen())) {
                 game->OpenStats();
             }
             return;

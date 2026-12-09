@@ -139,7 +139,7 @@ namespace BECore::Mahjong {
             return;
         }
         _openAsked = false;
-        if (!_runner || !game.IsSetupOpen() || game.IsOnlineOpen()) {
+        if (!_runner || !game.IsSetupOpen() || game.IsHomeCovered()) {
             return;  // out of date: the button is not on screen
         }
         if (Running() == TutorialRun::Offer) {
@@ -153,7 +153,7 @@ namespace BECore::Mahjong {
 
     void MahjongTutorialComponent::FollowRun(MahjongGame& game) {
         TutorialRun running = Running();
-        const bool offerGone = running == TutorialRun::Offer && (!game.IsSetupOpen() || game.IsOnlineOpen() || !game.IsTutorialOfferDue());
+        const bool offerGone = running == TutorialRun::Offer && (!game.IsHomeOpen() || game.IsOnlineOpen() || !game.IsTutorialOfferDue());
         const bool handGone = running == TutorialRun::GuidedHand && !game.IsTutorialOpen();
         if (offerGone || handGone) {
             _runner->Stop();
@@ -176,7 +176,7 @@ namespace BECore::Mahjong {
     }
 
     void MahjongTutorialComponent::OfferWhenDue(MahjongGame& game) {
-        if (_offerRefused || Running() != TutorialRun::None || !game.IsTutorialOfferDue() || !game.IsSetupOpen() || game.IsOnlineOpen() || !NoQuestionPending()) {
+        if (_offerRefused || Running() != TutorialRun::None || !game.IsTutorialOfferDue() || !game.IsHomeOpen() || game.IsOnlineOpen() || !NoQuestionPending()) {
             return;
         }
         // A replay: an offer left unanswered by an earlier visit has its step marked as shown, and a start would pass it over

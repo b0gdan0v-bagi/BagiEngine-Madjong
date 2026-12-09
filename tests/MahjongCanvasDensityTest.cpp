@@ -274,11 +274,16 @@ namespace BECore::Mahjong::Tests {
         Vector<UniquePtr<HubPlayer>> _hosts;
     };
 
-    TEST_F(MahjongDenseScreensTest, TheQuestionTheSeatChoiceAndTheOptionsFitTheSmallPhoneWindows) {
+    TEST_F(MahjongDenseScreensTest, TheQuestionTheHomeScreenTheSeatChoiceAndTheOptionsFitTheSmallPhoneWindows) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Frame();
         ExpectFitsThePhones("Consent", "the question");
         ASSERT_NO_FATAL_FAILURE(Press("Consent", "ConsentDecline"));
+
+        _game->OpenHome();
+        Frame();
+        Require(Canvas("Home")).SetElementVisible("HomeContinue"_intern, true);  // the row of a saved match
+        ExpectFitsThePhones("Home", "with Continue");
 
         _game->OpenSetup();
         Frame();

@@ -12,7 +12,7 @@
     <tutorial id="offer">
       <steps>
         <step id="offer" confirm="true" input="Target" dim="true" text="tutorial.offer">
-          <target canvas="Setup" element="SetupTutorial" />
+          <target canvas="Home" element="HomeLearn" />
           <args>
             <arg name="next" key="true">
               <word value="tutorial.next" />

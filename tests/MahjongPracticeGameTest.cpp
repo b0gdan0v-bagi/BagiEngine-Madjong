@@ -168,12 +168,14 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(game->GetSession().StartCount(), closed);
     }
 
-    TEST_F(MahjongPracticeGameTest, ItIsRefusedUnderSetupAndTheOnlinePanelAndWhileOpen) {
+    TEST_F(MahjongPracticeGameTest, ItIsRefusedUnderTheFormSetupAndTheOnlinePanelAndWhileOpen) {
         game->Start();
-        ASSERT_TRUE(game->IsSetupOpen());
+        ASSERT_TRUE(game->IsHomeOpen()) << "Home allows it";
+        EXPECT_TRUE(game->CanPractice());
+        game->OpenSetup();
         EXPECT_FALSE(game->CanPractice());
         EXPECT_FALSE(game->OpenPractice(kPracticeSeed));
-        ExpectTheLocalTable("under Setup");
+        ExpectTheLocalTable("under the form");
 
         game->CloseSetup();
         game->OpenOnline();

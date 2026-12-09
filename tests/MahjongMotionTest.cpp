@@ -1,4 +1,5 @@
 #include <BECore/Time/Time.h>
+#include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <tests/MahjongTableTestSupport.h>
 
@@ -81,15 +82,15 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongMotionTest, TheClosedPanelFreesTheScreenAtOnceAndIsGoneAfterTheHide) {
-        _game->OpenSetup();
+        _game->OpenHome();
         Draw();
         SettleTransitions();
-        ASSERT_TRUE(SetupShown());
+        ASSERT_TRUE(HomeShown());
 
-        ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
+        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
         Draw();
         EXPECT_FALSE(_game->IsSetupOpen());
-        EXPECT_FALSE(SetupShown()) << "a leaving modal frees the screen: input is released at once";
+        EXPECT_FALSE(HomeShown()) << "a leaving modal frees the screen: input is released at once";
         EXPECT_EQ(DimAlpha(*_renderer), kDimAlpha) << "the card is still drawn in the first frame of the hide";
 
         SettleTransitions();

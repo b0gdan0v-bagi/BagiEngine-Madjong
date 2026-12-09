@@ -114,7 +114,7 @@ namespace BECore::Mahjong::Tests {
         /// The offer, shown at the first frames of a fresh game
         void ShowTheOffer() {
             ASSERT_NO_FATAL_FAILURE(FramesUntilActive("offer"));
-            SettleTransitions();  // `Setup` under it has come in
+            SettleTransitions();  // Home under it has come in
             Frame();
         }
 
@@ -189,10 +189,11 @@ namespace BECore::Mahjong::Tests {
             return ids;
         }
 
-        void ExpectBackAtSetup(const char* after) {
+        void ExpectBackAtHome(const char* after) {
             EXPECT_EQ(State().phase, "idle") << after;
             EXPECT_FALSE(_game->IsTutorialOpen()) << after;
             EXPECT_TRUE(_game->IsSetupOpen()) << after;
+            EXPECT_TRUE(_game->IsHomeOpen()) << after;
             EXPECT_FALSE(CanvasShown("TutorialScreen")) << after;
         }
 

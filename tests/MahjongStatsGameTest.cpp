@@ -517,8 +517,9 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongStatsGameTest, TheScreenOpensOverATableThatIsThenPausedAndNotUnderAnotherTable) {
-        ASSERT_TRUE(game->IsSetupOpen());
-        EXPECT_FALSE(game->OpenStats()) << "under Setup";
+        ASSERT_TRUE(game->IsHomeOpen());
+        game->OpenSetup();
+        EXPECT_FALSE(game->OpenStats()) << "under the form Setup";
         ASSERT_NO_FATAL_FAILURE(Begin());
         game->OpenOptions();
         game->GetStatsScreen().StepPage(game->GetStats(), 1);

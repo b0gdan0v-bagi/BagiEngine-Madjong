@@ -20,6 +20,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/UploadPrefs.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
@@ -1237,6 +1238,64 @@ namespace BECore::Mahjong::Tests {
         _game->GetStatsScreen().AskReset(_game->GetStats());
         Draw();
         ExpectSteadyScreen("Stats", "StatsErase");
+    }
+
+    // ----- the home screen, the root of the menus, over the same save folder -----
+
+    class MahjongHomeAllocTest : public MahjongStatsAllocTest {
+    protected:
+        void OpenHome() {
+            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+            _game->OpenHome();
+            Draw();
+            ASSERT_TRUE(_game->IsHomeOpen());
+        }
+
+        void Press(const char* node, const char* element) {
+            SettleTransitions();
+            ASSERT_TRUE(ClickElement(node, element)) << node << " " << element;
+            Draw();
+        }
+    };
+
+    TEST_F(MahjongHomeAllocTest, HomeOverAMatchAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHome());
+        EXPECT_FALSE(_game->CanContinue());
+
+        ExpectSteadyScreen("Home", "HomePlay");
+    }
+
+    TEST_F(MahjongHomeAllocTest, HomeWithAMatchToContinueAllocatesNothingInTheWholeFrame) {
+        {
+            IntrusivePtr<MahjongGame> saver = New<MahjongGame>();
+            ASSERT_TRUE(ResetText(*saver->AsControllable(), R"({"seed": 5, "seats": "PCCC", "hands": 8})").has_value());
+            saver->FlushSave();
+        }
+        _game->Start();
+        Draw();
+        ASSERT_TRUE(_game->CanContinue());
+
+        ExpectSteadyScreen("Home", "HomeContinue");
+    }
+
+    TEST_F(MahjongHomeAllocTest, TheFormOpenedFromHomeAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHome());
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeSetup"));
+
+        ExpectSteadyScreen("Setup", "SetupClose");
+    }
+
+    TEST_F(MahjongHomeAllocTest, OptionsAndStatisticsOpenedFromHomeAllocateNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHome());
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeOptions"));
+        ExpectSteadyScreen("Options", "Back");
+        _game->CloseOptions();
+        Draw();
+        ASSERT_TRUE(_game->IsHomeOpen());
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeStats"));
+        ASSERT_TRUE(_game->IsStatsOpen());
+        ExpectSteadyScreen("Stats", "Title");
     }
 
     /// A burst of the table: an emitter fills its lists at the burst, so the frames after the first one of a burst cost nothing while it

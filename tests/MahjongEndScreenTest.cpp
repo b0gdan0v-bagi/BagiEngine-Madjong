@@ -680,7 +680,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(MachineOf("standings").state, "hidden"_intern);
     }
 
-    TEST_F(MahjongEndScreenTest, NewGameOnTheStandingsOpensTheSeatChoiceAndAStartHidesThem) {
+    TEST_F(MahjongEndScreenTest, NewGameOnTheStandingsOpensHomeAndAStartOfTheFormHidesThem) {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kAllComputers));
         ASSERT_NO_FATAL_FAILURE(PlayMatchToTheEnd());
         Draw();
@@ -689,7 +689,10 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("MatchOver", "NewGame"));
         Draw();
         EXPECT_TRUE(_game->IsSetupOpen());
-        EXPECT_TRUE(CanvasShown("Setup"));
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(CanvasShown("MatchOver")) << "the standings stay under it";
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
+        EXPECT_TRUE(CanvasShown("MatchOver"));
 
         ASSERT_TRUE(ClickElement("Setup", "Start"));
         Draw();

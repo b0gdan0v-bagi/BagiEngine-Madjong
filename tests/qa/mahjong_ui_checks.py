@@ -18,7 +18,7 @@ ENGLISH = "en"
 HAND_OVER_CANVASES = ("HandOver", "HandOverAction")
 MATCH_OVER_CANVASES = ("MatchOver",)
 # `perform_action`, `reset` and `set_state` close the screens a person opened (`src/Mahjong/CLAUDE.md`)
-CLOSED_BY_CONTROL = ("Setup", "Rules", "RulesAction", "Options", "Stats")
+CLOSED_BY_CONTROL = ("Home", "Setup", "Rules", "RulesAction", "Options", "Stats")
 HAND_OVER, MATCH_OVER = "hand_over", "match_over"
 ROUNDS_PER_MATCH = 4  # `kRoundsPerMatch` of `Game/Match.h`
 

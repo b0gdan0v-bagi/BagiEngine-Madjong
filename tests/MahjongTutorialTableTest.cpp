@@ -328,7 +328,7 @@ namespace BECore::Mahjong::Tests {
 
         _game->EndTutorial();
         Draw();
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
         _game->CloseSetup();
         Draw();
         SettleTransitions();
@@ -357,7 +357,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(_game->IsTutorialOpen()) << where << ": not inside the press";
             Elapse(kPartOfAPause);
             EXPECT_FALSE(_game->IsTutorialOpen()) << where;
-            EXPECT_TRUE(_game->IsSetupOpen()) << where;
+            EXPECT_TRUE(_game->IsHomeOpen()) << where;
             EXPECT_EQ(quits.quits, 0) << where;
         };
 

@@ -180,7 +180,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Pick("hong-kong"));
         ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
         Draw();
-        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsHomeOpen()) << "the cross goes back to Home";
         EXPECT_TRUE(_game->GetSettings().rulesName.Empty());
         EXPECT_EQ(_game->GetChosenRules(), kClassicRulesName);
         _game->OpenSetup();
@@ -197,6 +197,7 @@ namespace BECore::Mahjong::Tests {
         }
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(_game->CanContinue());
         EXPECT_EQ(PendingRules(), "no-calling");
         EXPECT_EQ(Shown("SetupRules"), "No calling");

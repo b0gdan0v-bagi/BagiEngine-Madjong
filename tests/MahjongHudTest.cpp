@@ -693,6 +693,28 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
+    TEST_F(MahjongHudTest, TheHomeScreenPassesTheSizeMatrixInEveryLanguageAndEveryWordFits) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenHome();
+        Draw();
+        // The row of a saved match, as the HUD shows it while there is one (`MahjongHomeTest` does it with a real save)
+        Scene* scene = TableScene();
+        ASSERT_NE(scene, nullptr);
+        ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, true));
+        ASSERT_TRUE(CanvasShown("Home"));
+
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            Draw();
+            ExpectPassesTheMatrix("Home", EngineTouchMinimum());
+            for (const ViewSize& output : kWordOutputs) {
+                ExpectWordsFit("Home", output.width, output.height, kButtonAir);
+            }
+            const Vector<String> cut = WordsThatDoNotFitOnTheMatrix(Require(Canvas("Home")), kButtonAir);
+            EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
+        });
+    }
+
     TEST_F(MahjongHudTest, TheRulesRowDropsNothingAndEveryPresetsNameAndLineFitInEveryWindowAndEveryLanguage) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenSetup();
@@ -1305,6 +1327,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, TheChoiceIsKeptByStartNewGameAndAControlReset) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         _game->OpenOptions();
         Draw();
         ASSERT_TRUE(ClickElement("Options", "LanguageRu"));
@@ -1320,7 +1343,8 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         _game->OpenOptions();
         Draw();
         EXPECT_EQ(Var("language"), "ru") << "the row shows the language the game has";
@@ -1397,6 +1421,7 @@ namespace BECore::Mahjong::Tests {
         _game->Start();
         EXPECT_TRUE(_game->IsSetupOpen());
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
 
         EXPECT_TRUE(SetupShown());
         EXPECT_EQ(Hud()->PendingSeats(), kTwoPeople);
@@ -1412,6 +1437,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, TheSegmentsChangeThePendingSeatsAndTheVariablesAndStartBeginsAMatchWithThem) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         const uint64_t version = _game->GetSession().Version();
 
         ASSERT_TRUE(ClickElement("Setup", "Seat2Person"));
@@ -1442,6 +1468,7 @@ namespace BECore::Mahjong::Tests {
         settings.handsPerMatch = kUnplayableHandsPerMatch;
         _game->SetSettings(settings);
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         const uint64_t version = _game->GetSession().Version();
 
         ASSERT_TRUE(ClickElement("Setup", "Start"));
@@ -1460,6 +1487,7 @@ namespace BECore::Mahjong::Tests {
         _game->SetSettings(settings);
         const SeatSetup seats = _game->GetSeats();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(ClickElement("Setup", "Seat1Person"));
 
         ASSERT_TRUE(ClickElement("Setup", "Start"));
@@ -1501,6 +1529,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, ADropdownIsShownExactlyForAComputerSeatAndFollowsAClickOnTheSegments) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_EQ(_game->GetSeats(), kDefaultSeatSetup);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(SeatLevelShown(seat), kDefaultSeatSetup[seat] == SeatKind::Computer) << seat;
@@ -1527,6 +1556,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, ALevelActionSetsThePendingLevelAndTheVariableAndTheGameKeepsItsOwnUntilStart) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         const uint64_t version = _game->GetSession().Version();
         const SeatLevels before = _game->GetLevels();
 
@@ -1574,6 +1604,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, StartGivesTheGameThePendingLevelsAndAPersonSeatKeepsItsLevelWhenItTurnsComputerAgain) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
 
         EmitAction("MahjongSetSeatLevel0", "7");  // seat 0 is a person now
         EmitAction("MahjongSetSeatLevel2", "2");
@@ -1606,6 +1637,7 @@ namespace BECore::Mahjong::Tests {
         settings.handsPerMatch = kUnplayableHandsPerMatch;
         _game->SetSettings(settings);
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EmitAction("MahjongSetSeatLevel2", "1");
         ASSERT_NE(Hud()->PendingLevels(), levels);
 
@@ -1620,6 +1652,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, ADropdownIsOpenedAndAnOptionChosenByClicks) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(ClickElement("Setup", "SeatLevel3"));
         Draw();
         const auto* dropdown = Require(Element("Setup", "SeatLevel3")).Cast<UIDropdown>();
@@ -1716,6 +1749,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, ThePanelOpensOnTheHandsOfTheGame) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
 
         ASSERT_TRUE(SetupShown());
         EXPECT_EQ(HandsChoiceVar(), "16");
@@ -1756,6 +1790,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, AClickOnAHandsSegmentChangesOnlyThePendingNumberAndTheVariable) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         const uint64_t version = _game->GetSession().Version();
         const SeatSetup seats = _game->GetSeats();
         const MahjongSettings settings = _game->GetSettings();
@@ -1785,6 +1820,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, StartAfterTheShortGameBeginsAMatchOfEightHandsWithTheSeatsOfTheSameVisit) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         const uint64_t version = _game->GetSession().Version();
 
         ASSERT_TRUE(ClickElement("Setup", "Hands8"));
@@ -1812,6 +1848,7 @@ namespace BECore::Mahjong::Tests {
         _game->SetSettings(settings);
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
 
         ASSERT_TRUE(ClickElement("Setup", "Hands8"));
         ASSERT_TRUE(ClickElement("Setup", "Start"));
@@ -1840,6 +1877,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, TheChoiceOfHandsIsKeptForNewGameAndFollowsAControlReset) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(ClickElement("Setup", "Hands8"));
         ASSERT_TRUE(ClickElement("Setup", "Start"));
         Draw();
@@ -1848,7 +1886,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
 
-        ASSERT_TRUE(SetupShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EXPECT_EQ(Hud()->PendingHands(), 8);
         EXPECT_EQ(HandsChoiceVar(), "8");
         EXPECT_TRUE(Selected("Setup", "Hands8"));
@@ -1865,7 +1903,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
 
-        ASSERT_TRUE(SetupShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EXPECT_EQ(Hud()->PendingHands(), 16);
         EXPECT_EQ(HandsChoiceVar(), "16");
         EXPECT_TRUE(Selected("Setup", "Hands16"));
@@ -1874,6 +1912,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudTest, AValueThatIsNeitherSixteenNorEightChangesNothingAndNeitherDoesAClosedPanel) {
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(SetupShown());
 
         for (const char* value : {"12", "0", "-8", "08", "8 ", " 8", "eight", "16.0", ""}) {
@@ -1890,7 +1929,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(HandsChoiceVar(), "16");
     }
 
-    TEST_F(MahjongHudTest, NewGameOpensThePanelOnTheSeatsOfTheLastMatch) {
+    TEST_F(MahjongHudTest, NewGameOpensHomeAndItsFormShowsTheSeatsOfTheLastMatch) {
         ASSERT_NO_FATAL_FAILURE(Start(kTwoPeople));
         Draw();
         EXPECT_FALSE(SetupShown());
@@ -1898,8 +1937,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
 
-        EXPECT_TRUE(_game->IsSetupOpen());
-        EXPECT_TRUE(SetupShown());
+        EXPECT_TRUE(HomeShown());
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         EXPECT_EQ(Hud()->PendingSeats(), kTwoPeople);
         EXPECT_EQ(SeatKindVar(1), "person");
     }
@@ -1909,6 +1948,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(control, nullptr);
         _game->Start();
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(SetupShown());
 
         ASSERT_TRUE(ResetText(*control, R"({"seats": "PCCC", "seed": 3})").has_value());
@@ -2037,6 +2077,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudContinueTest, ContinueIsShownBesideStartExactlyWhileASavedMatchIsOnOfferInBothLanguages) {
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(_game->CanContinue());
         ASSERT_TRUE(SetupShown());
         ASSERT_TRUE(OnScreen("Setup", "Continue"));
@@ -2081,6 +2122,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudContinueTest, AClickOnContinueClosesThePanelOnTheSavedMatchAndNothingSteppedMeanwhile) {
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         const uint64_t version = _game->GetSession().Version();
         for (int i = 0; i < 3; ++i) {
             Elapse(kComputerStepSeconds * 2.0f);
@@ -2102,6 +2144,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudContinueTest, AControlResetTakesTheOfferAway) {
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(ContinueShown());
         ASSERT_TRUE(ResetText(*_game->AsControllable(), R"({"seed": 6, "seats": "PCCC", "hands": 8})").has_value());
         Draw();
@@ -2111,6 +2154,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudContinueTest, StartTakesTheOfferAwayAndOverwritesTheSaveAtTheNextFrameAndNotBefore) {
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(ContinueShown());
         const String saved = ReadMatchFile();
         Elapse(0.01f);
@@ -2200,6 +2244,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongHudContinueTest, TheHudButtonOptionsDoesNotTakeTheOfferAwayAndContinueKeepsTheSavedMatch) {
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(_game->CanContinue());
         EmitAction("MahjongOptions");
         EXPECT_FALSE(_game->IsOptionsOpen()) << "the dim of Setup covers the HUD button";

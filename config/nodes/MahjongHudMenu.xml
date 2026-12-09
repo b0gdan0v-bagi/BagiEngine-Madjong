@@ -2,7 +2,7 @@
 <!--
   Three round icon buttons of 56 units in the top right corner of the window, 8 apart (a row of 184), the tooltip of each says what it does:
   Rules (MahjongRules, opens the pages of the rules from the table), Options (MahjongOptions, opens the page Options) and, in the corner,
-  NewGame (MahjongNewGame, opens Setup; its tooltip is the variable newGameWord, "Leave room" in an online room; the element keeps its
+  NewGame (MahjongNewGame, opens Home; its tooltip is the variable newGameWord, "Leave room" in an online room; the element keeps its
   name and its action, so the control API and the tests find it). Each is composed as the engine's icon-only form: the button (a clicker
   and a tooltip, the neutral skin for Rules and Options, the secondary one for NewGame) and its child <Name>Icon, the picture Icon_<...>
   of TextureLibrary.xml (tools/make_icons.py), white and tinted by nothing. No text, so no word is cut by a size. The row starts 192 from the

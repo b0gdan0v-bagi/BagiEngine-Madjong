@@ -542,7 +542,7 @@ namespace BECore::Mahjong::Tests {
         Frame(kFewFrames);
         EXPECT_TRUE(_burstOverTheScore);
         EXPECT_EQ(RecordOf("firstHand"), "Completed");
-        ExpectBackAtSetup("the last step");
+        ExpectBackAtHome("the last step");
     }
 
     class MahjongBurstsOnlineTest : public MahjongOnlineTableTestBase {

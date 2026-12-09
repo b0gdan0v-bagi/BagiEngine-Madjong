@@ -18,8 +18,9 @@ namespace BECore::Mahjong {
         if (_onlineTable || !_tutorial.Open(script)) {
             return false;
         }
-        // Not through `CloseSetup()`: what is known of the `Setup` under the table stays for when the tutorial ends
+        // Not through `CloseSetup()`: what is known of the menu under the table stays for when the tutorial ends
         _setupOpen = false;
+        _homeOpen = false;
         _tutorialOfferDue = false;
         _practice.Close();
         CloseOptions();
@@ -32,7 +33,7 @@ namespace BECore::Mahjong {
 
     void MahjongGame::EndTutorial() {
         if (_tutorial.IsOpen()) {
-            OpenSetup();  // which closes the table
+            OpenHome();  // which closes the table
         }
     }
 
