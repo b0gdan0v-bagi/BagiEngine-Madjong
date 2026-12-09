@@ -45,6 +45,8 @@
         <color name="plateFrame" value="84,138,106,200"/>
         <color name="plateShadow" value="0,0,0,60"/>
         <color name="plateHighlight" value="255,255,255,36"/>
+        <!-- The tint of Home's 3D stage backdrop, a neutral grey picture (assets/models/home_backdrop.png): lacquer red-brown. -->
+        <color name="stageBackdrop" value="96,30,26,255"/>
     </theme>
     <!-- navy: a dark navy table with gold accents. The felt, its rim and lip are navy at three depths and the plates blue-black; the rack stays the same warm wood as in classic. The
          buttons are steel blues and a deep red (no green: the felt is not green), gold only where classic uses it (accent, winnerRow, the plates' frame). The marks of the table
@@ -87,5 +89,7 @@
         <color name="plateFrame" value="160,134,70,200"/>
         <color name="plateShadow" value="0,0,0,60"/>
         <color name="plateHighlight" value="255,255,255,36"/>
+        <!-- The backdrop's tint: a deep navy of the lacquer's lightness. -->
+        <color name="stageBackdrop" value="26,46,110,255"/>
     </theme>
 </UIThemes>

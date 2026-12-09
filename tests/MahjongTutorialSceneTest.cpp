@@ -1,5 +1,12 @@
+#include <BECore/Scene/Components/TransformComponent.h>
+#include <BECore/Time/FrameDemand.h>
 #include <CoreSDL/SDLEvents.h>
+#include <Mahjong/Components/HomeStageState.h>
+#include <Mahjong/Components/MahjongHomeTurnComponent.h>
+#include <Mahjong/Table/HomeStage.h>
 #include <tests/MahjongControlTestSupport.h>
+#include <tests/MahjongHomeStageTestSupport.h>
+#include <tests/MahjongTouchTestSupport.h>
 #include <tests/MahjongTutorialSceneSupport.h>
 
 /**
@@ -11,6 +18,96 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         class MahjongTutorialSceneTest : public MahjongTutorialSceneBase {};
+
+        /// The offer over Home with the 3D table: the stage is forced on from the first update (the renderer of the tests has no GPU device) with its 3D draw asleep.
+        class MahjongTutorialSceneOnTheStageTest : public MahjongTutorialSceneBase {
+        protected:
+            void BeforeFirstUpdate() override {
+                SetHomeStageForced(true);
+                Scene* scene = TableScene();
+                ASSERT_NE(scene, nullptr);
+                KeepTheStage3DAsleep(*scene);
+            }
+
+            void TearDown() override {
+                SetHomeStageForced(std::nullopt);
+                CoreManager::GetFrameDemand().Reset();
+                MahjongTutorialSceneBase::TearDown();
+            }
+
+            IntrusivePtr<SceneNode> Node(const char* name) const {
+                Scene* scene = TableScene();
+                return scene != nullptr ? FindNodeBelow(scene->GetRootNode(), PoolString::Intern(name)) : IntrusivePtr<SceneNode>();
+            }
+
+            const TransformComponent& TransformOf(const char* name) const {
+                const IntrusivePtr<SceneNode> node = Node(name);
+                EXPECT_TRUE(node) << name;
+                return Require(node ? node->GetComponent<TransformComponent>().Get() : nullptr);
+            }
+
+            bool StageOn() const {
+                const IntrusivePtr<SceneNode> root = Node("HomeStage3D");
+                return root && root->IsVisible();
+            }
+
+            bool HomeElementShown(const char* element) const {
+                const UIElement* found = Element("Home", element);
+                return found != nullptr && found->style.visible;
+            }
+
+            float YawNow() const {
+                return YawDegreesOf(TransformOf("TableTurn").GetRotation());
+            }
+
+            float PitchNow() const {
+                return PitchDegreesOf(TransformOf("TablePitch").GetRotation());
+            }
+
+            float ScaleNow() const {
+                return TransformOf("TablePitch").GetScale().x;
+            }
+
+            /// A mouse drag that starts in the middle of Home's `Stage` (the press, a motion with the button held, the release), through the engine's input path.
+            /// Whether the drag target of the stage took the press.
+            bool DragOverTheStage(float dx, float dy) {
+                const UIElement* stage = Element("Home", "Stage");
+                EXPECT_NE(stage, nullptr);
+                if (stage == nullptr) {
+                    return false;
+                }
+                const auto [x, y] = OutputCenterOf(Require(Canvas("Home")), *stage);
+                const IntrusivePtr<SceneNode> turnNode = Node("HomeTurn");
+                EXPECT_TRUE(turnNode);
+                UIInput& input = CoreManager::GetUIInput();
+                input.DispatchMouseButtonDown(MouseButton(x, y, true));
+                const bool taken = turnNode && input.LastPressTaker() == static_cast<const IUIInputHandler*>(turnNode->GetComponent<MahjongHomeTurnComponent>().Get());
+                SDL_MouseMotionEvent motion{};
+                motion.type = SDL_EVENT_MOUSE_MOTION;
+                motion.state = SDL_BUTTON_LMASK;
+                motion.x = x + dx;
+                motion.y = y + dy;
+                motion.xrel = dx;
+                motion.yrel = dy;
+                input.DispatchMouseMotion(motion);
+                input.DispatchMouseButtonUp(MouseButton(x + dx, y + dy, false));
+                return taken;
+            }
+
+            /// Home's stage after the offer was declined: on, at rest (the entrance ran out, nothing is tilted), under its shield, and a drag turns it again.
+            void ExpectHomesStageWhole() {
+                Frame(8);  // longer than the entrance
+                EXPECT_TRUE(StageOn());
+                EXPECT_TRUE(HomeElementShown("Shield"));
+                EXPECT_FALSE(HomeElementShown("Backdrop"));
+                EXPECT_FALSE(HomeElementShown("StageMotif"));
+                EXPECT_EQ(ScaleNow(), 1.0f);
+                EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
+                EXPECT_TRUE(DragOverTheStage(20.0f, 60.0f)) << "the offer is gone: the table takes the drag";
+                Frame();
+                EXPECT_GT(PitchNow(), kStagePitchDegrees + 1.0f);
+            }
+        };
 
         /// A match saved by an earlier run of the game
         class MahjongTutorialSceneContinueTest : public MahjongTutorialSceneBase {
@@ -188,6 +285,56 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(BECore::Tests::CallControlText(_control, ++_lastId, "tutorial_skip").IsOk());
         Frame(kFewFrames);
         ExpectBackAtHome("a skip by a tool");
+    }
+
+    TEST_F(MahjongTutorialSceneOnTheStageTest, TheOfferShowsOverTheStageWhichKeepsItsShieldAndNeitherOpaqueCover) {
+        ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
+        EXPECT_EQ(State().tutorial, "offer");
+        EXPECT_TRUE(CanvasShown("TutorialScreen"));
+        EXPECT_TRUE(HomeShown());
+        EXPECT_TRUE(StageOn());
+        EXPECT_TRUE(HomeElementShown("Shield"));
+        EXPECT_FALSE(HomeElementShown("Backdrop"));
+        EXPECT_FALSE(HomeElementShown("StageMotif"));
+    }
+
+    TEST_F(MahjongTutorialSceneOnTheStageTest, ADragOverTheStageTurnsNothingWhileTheOfferIsUp) {
+        ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
+        Frame(8);  // longer than the entrance, which turns the table by itself
+        ASSERT_EQ(ScaleNow(), 1.0f);
+        const float yaw = YawNow();
+        EXPECT_FALSE(DragOverTheStage(300.0f, 150.0f)) << "the overlay takes the press, not the table";
+        Frame();
+        EXPECT_NEAR(PitchNow(), kStagePitchDegrees, 1e-3f);
+        EXPECT_NEAR(YawNow(), yaw, 2.0f);
+        EXPECT_EQ(State().step, "offer");
+    }
+
+    TEST_F(MahjongTutorialSceneOnTheStageTest, NextAcceptsTheOfferAndTheStageGoesOffWithHome) {
+        ASSERT_NO_FATAL_FAILURE(BeginByTheOffer());
+        Frame(kFewFrames);
+        EXPECT_EQ(State().tutorial, "firstHand");
+        EXPECT_TRUE(_game->IsTutorialOpen());
+        EXPECT_FALSE(HomeShown());
+        EXPECT_FALSE(StageOn());
+    }
+
+    TEST_F(MahjongTutorialSceneOnTheStageTest, SkipDeclinesTheOfferAndHomesStageStaysWhole) {
+        ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
+        ASSERT_TRUE(ClickPlateButton("TutorialSkip"));
+        Frame(kFewFrames);
+        ExpectBackAtHome("a declined offer");
+        EXPECT_EQ(RecordOf("offer"), "Skipped");
+        ExpectHomesStageWhole();
+    }
+
+    TEST_F(MahjongTutorialSceneOnTheStageTest, EscapeDeclinesTheOfferAndHomesStageStaysWhole) {
+        ASSERT_NO_FATAL_FAILURE(ShowTheOffer());
+        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
+        Frame(kFewFrames);
+        ExpectBackAtHome("Escape on the offer");
+        EXPECT_EQ(RecordOf("offer"), "Skipped");
+        ExpectHomesStageWhole();
     }
 
     TEST_F(MahjongTutorialSceneContinueTest, ASkipInTheMiddleOfTheHandReturnsToHomeWithItsContinue) {

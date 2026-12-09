@@ -32,8 +32,9 @@ Pass is as good: a person who claimed must discard.) Nothing is assumed about th
 The coordinates are in pixels from the top left of the canvas at the viewport VIEWPORT (1280x720 is the design size of the table,
 kViewWidth x kViewHeight of Table/TableLayout.h, so one design unit is one pixel; at 640x480 the viewer's hand is cut off at the bottom):
   PLATE_REGION     the Menu of config/nodes/MahjongHome.xml (read from ui_tree at 1280x720, scale 1): 420 wide (x 844..1264), 480 high
-                   (y 160..640). The table behind Home is covered by its opaque backdrop, so the region of a still screen is what changes
-                   when Continue appears.
+                   (y 160..640). With a WebGL device the 3D table stands in the Stage left of it (its circle ends near x 680, held by
+                   MahjongHomeStageTest) and turns by itself, so the shots are clipped to this region, where only Continue's
+                   appearance changes the picture; a page without a device shows Home's still motif in the Stage instead.
   START_CLICK      the middle of Play, the large button at the top of the Menu when Continue is hidden (a first start): x 844..1264,
                    y 160..288, so the middle is (1054, 224).
   CONSENT_CLICK    the middle of "Don't send" of the question of the tester upload (config/nodes/MahjongConsent.xml), which a fresh
@@ -54,8 +55,8 @@ buttons from it.
 
 Scenario 3 (a new browser context, so the site's IndexedDB is empty: the saved match of the page):
   (9) Play, the table stands still (the frame that changed the table has flushed it), the page is RELOADED in the same context:
-      the Home menu now has Continue, so a shot of the menu region (PLATE_REGION; the table behind
-      is covered) differs from the shot of the first load; Continue is hidden at a first start;
+      the Home menu now has Continue, so a shot of the menu region (PLATE_REGION; the
+      turning table stands outside it) differs from the shot of the first load; Continue is hidden at a first start;
   (10) a click on Continue changes the picture: the saved table is shown.
 The engine's own smoke already covers a written file across a reload and a page whose IndexedDB fails (its check 8), and the game
 without a remembered store is covered by the tests (MahjongSaveGameTest), so neither is repeated here.
@@ -344,7 +345,7 @@ def play_reload(page, canvas, box, run: TableRun, args: argparse.Namespace) -> N
 
     canvas_box = box
 
-    def plate_shot() -> bytes:  # a clip in page coordinates: the Home menu only (the backdrop covers the table)
+    def plate_shot() -> bytes:  # a clip in page coordinates: the Home menu only (the 3D table that turns stands left of it)
         x, y, width, height = PLATE_REGION
         return page.screenshot(clip={"x": canvas_box["x"] + x, "y": canvas_box["y"] + y, "width": width, "height": height})
 

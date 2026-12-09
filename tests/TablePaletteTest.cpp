@@ -28,6 +28,7 @@ namespace BECore::Mahjong::Tests {
             {"plateFrame", &TablePalette::seatPlateFrame},
             {"plateShadow", &TablePalette::seatPlateShadow},
             {"plateHighlight", &TablePalette::seatPlateHighlight},
+            {"stageBackdrop", &TablePalette::stageBackdrop},
         };
 
         /// A table whose theme `id` holds every token of the palette in a colour made from `seed`, each field its own.
