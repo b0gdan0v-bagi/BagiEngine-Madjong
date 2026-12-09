@@ -78,6 +78,8 @@ On the phone saves and match logs are in the app's own storage. There is no onli
 
 **From the owner's CI.** The pipeline `release` (`pipelines.toml`; `docs/web.md`, "Deploy targets") builds the APK and, after the owner's check on a phone and green tests, puts the same file on `https://engine.bagiz.dev/mahjong-android/`. The scripts read from the `.env` of the main checkout (`.env.example`) `BAGI_APK_KEYSTORE`, `BAGI_APK_KEY_ALIAS`, `BAGI_APK_STORE_PASSWORD`, `BAGI_APK_KEY_PASSWORD` (only when it differs from the store's) and, to publish, `ENGINE_SITE_UPLOAD_TOKEN`; the hand build's `BAGI_KEYSTORE_PASSWORD` plays no part. A `todo/` branch is built and never published. The site keeps the newest APK and the two before it.
 
+**The notices in the APK.** The APK carries its third-party notices as `assets/THIRD_PARTY_NOTICES.txt`: the engine's tables, this repository's, and the NDK's licence texts (the LLVM runtime and bionic; a debug build also cpufeatures), which the Android build of `BagiMahjong` appends with `tools/android_notices.py` (a missing text fails the build). `unzip -p build/android-release/apk/BagiMahjong.apk assets/THIRD_PARTY_NOTICES.txt` reads it. The job `apk` of the pipeline `release` fails when the NDK's texts are not in the APK. `engine/THIRD_PARTY_NOTICES.md`, "Android builds", lists what the NDK puts into an APK. No screen of the game shows the file.
+
 ## Web page
 
 - **Built** by the pipeline `release` (`pipelines.toml`), or by hand with the commands of `docs/web.md`.

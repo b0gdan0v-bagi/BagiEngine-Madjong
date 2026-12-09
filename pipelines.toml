@@ -22,7 +22,10 @@ artifacts = { package = "build/web-target/mahjong-web.tar" }
 title = "The signed APK"
 runs-on = ["macos"]
 timeout-minutes = 120
-steps = ["${python} engine/tools/mobile/apk_target.py --target BagiMahjong --area mahjong --label Mahjong --orientation all --no-tests"]
+steps = [
+    "${python} engine/tools/mobile/apk_target.py --target BagiMahjong --area mahjong --label Mahjong --orientation all --no-tests",
+    "${python} tools/android_notices.py verify --apk build/android-release/apk/BagiMahjong.apk",
+]
 artifacts = { apk = "build/android-release/apk/BagiMahjong.apk" }
 
 [pipelines.release.jobs.tests]
@@ -48,7 +51,7 @@ steps = ["${python} engine/tools/web/web_target.py --target mahjong-preview --pu
 title = "Check the page and the APK"
 needs = ["preview", "apk"]
 branches = ["main"]
-gate = { ask = "Open the preview page mahjong-preview (engine.bagiz.dev), download the APK, install it and play a hand each. Online play is not tried in the preview: the room server lets in only mahjong.bagiz.dev. Approve: the page goes to mahjong.bagiz.dev and the APK to engine.bagiz.dev/mahjong-android, for every player, as soon as the tests are green.", files = ["apk.apk"] }
+gate = { ask = "Open the preview page mahjong-preview (engine.bagiz.dev), download the APK, install it and play a hand each. The APK carries the NDK's licence texts in assets/THIRD_PARTY_NOTICES.txt (the build checks it). Online play is not tried in the preview: the room server lets in only mahjong.bagiz.dev. Approve: the page goes to mahjong.bagiz.dev and the APK to engine.bagiz.dev/mahjong-android, for every player, as soon as the tests are green.", files = ["apk.apk"] }
 
 # The variables the publish scripts read (TODO_PUBLISH_FILE, the branch and the commit of the build)
 [pipelines.release.jobs.publish-web]

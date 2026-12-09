@@ -4,6 +4,10 @@ What **this repository** carries into a game that was not made by its own code o
 `engine/THIRD_PARTY_NOTICES.md`; a build writes both tables into `THIRD_PARTY_NOTICES.txt`. A new asset or library of others adds its row
 in the same commit.
 
+## Android builds
+
+An Android build adds one more section to `THIRD_PARTY_NOTICES.txt`, after both tables: the licence texts of the NDK that linked the APK's libraries (the LLVM runtime, bionic's start and end objects, with a debug build cpufeatures). They lie outside any checkout, so they are no table row; `tools/android_notices.py` appends them after the engine's step, and the job `apk` of the pipeline `release` checks them in the APK. What the NDK puts into an APK: `engine/THIRD_PARTY_NOTICES.md`, "Android builds".
+
 ## Generated sounds
 
 Made with Stable Audio Open 1.0 (Stability AI) through the engine's art pipeline and picked by the owner by ear. The model itself is not
