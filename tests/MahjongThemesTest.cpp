@@ -179,6 +179,20 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
+    TEST_F(MahjongThemesTest, TheStageBackdropTintIsOpaqueAndEachThemeHasItsOwn) {
+        Vector<Color> tints;
+        ::BECore::Tests::ForEachTheme(themes, [&](PoolString) {
+            const Optional<Color> tint = themes.Find("stageBackdrop");
+            ASSERT_TRUE(tint.has_value());
+            EXPECT_EQ(tint->a, 255);
+            tints.push_back(*tint);
+        });
+        ASSERT_GE(tints.size(), 2u);
+        for (size_t i = 1; i < tints.size(); ++i) {
+            EXPECT_FALSE(tints[i].r == tints[0].r && tints[i].g == tints[0].g && tints[i].b == tints[0].b) << "theme " << i << " shows the same backdrop as the first";
+        }
+    }
+
     TEST_F(MahjongThemesTest, TheMarksOfTheTableStandApartFromTheFeltInEveryTheme) {
         ::BECore::Tests::ForEachTheme(themes, [&](PoolString) {
             const Vector<String> problems = MarkProblems(themes);

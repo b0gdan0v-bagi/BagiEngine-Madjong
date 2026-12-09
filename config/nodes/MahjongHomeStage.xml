@@ -44,7 +44,8 @@
           </components>
         </node>
         <!-- A plane of the model's picture facing the camera (a plane faces +Y, so it is turned 90 degrees about X), 90 units in front of it. Its scale
-             (width, 1, height) is the component's: it covers the frustum at that depth for the window. The tint is the picture as it is. -->
+             (width, 1, height) is the component's: it covers the frustum at that depth for the window. The picture is neutral grey: the tint is the component's (the theme's `stageBackdrop`),
+             and the white here is what a stage that is off leaves. -->
         <node name="HomeBackdrop3D">
           <components>
             <component type="TransformComponent" z="-90">

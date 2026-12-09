@@ -1,5 +1,6 @@
 #include <BECore/Model/GltfImport.h>
 #include <Common/TestFiles.h>
+#include <CoreSDL/ImageFile.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <cmath>
 #include <gtest/gtest.h>
@@ -27,6 +28,8 @@ namespace BECore::Mahjong::Tests {
         constexpr int kBackdropSide = 512;
         constexpr size_t kWallTiles = 136;
         constexpr float kTolerance = 1e-4f;
+        constexpr int kVignetteStep = 100;
+        constexpr int kLightMiddle = 200;
 
         constexpr size_t kPngIhdrOffset = 16;  // the signature (8), the chunk length (4) and its type (4)
         constexpr size_t kPngColorTypeOffset = kPngIhdrOffset + 9;
@@ -198,6 +201,24 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(head.width, static_cast<uint32_t>(kBackdropSide));
         EXPECT_EQ(head.height, static_cast<uint32_t>(kBackdropSide));
         EXPECT_EQ(head.colorType, kColorTypeRgb);
+    }
+
+    TEST(MahjongTableBackdropTest, TheBackdropIsNeutralGreyWhiteInItsMiddleAndDarkerAtTheEdgeSoThatATintColoursIt) {
+        const Vector<uint8_t> bytes = BECore::Tests::ReadFileBytes(GameRoot() / "assets" / "models" / "home_backdrop.png");
+        const auto decoded = DecodePngImage(Span<const uint8_t>(bytes.data(), bytes.size()), kMaxImageSide);
+        ASSERT_TRUE(decoded.has_value()) << decoded.error().c_str();
+        const RgbaImage& image = *decoded;
+        ASSERT_EQ(image.width, static_cast<uint32_t>(kBackdropSide));
+        ASSERT_EQ(image.height, static_cast<uint32_t>(kBackdropSide));
+        size_t coloured = 0;
+        for (size_t at = 0; at < image.pixels.size(); at += kBytesPerPixel) {
+            coloured += (image.pixels[at] != image.pixels[at + 1] || image.pixels[at] != image.pixels[at + 2]) ? 1 : 0;
+        }
+        EXPECT_EQ(coloured, 0u) << "a pixel with unequal channels would colour the tint";
+        const auto grey = [&](uint32_t x, uint32_t y) { return static_cast<int>(image.pixels[(static_cast<size_t>(y) * image.width + x) * kBytesPerPixel]); };
+        constexpr uint32_t kMiddle = kBackdropSide / 2;
+        EXPECT_GT(grey(kMiddle, kMiddle), grey(0, 0) + kVignetteStep) << "a vignette: the middle is lighter than the corner";
+        EXPECT_GT(grey(kMiddle, kMiddle), kLightMiddle) << "near white: the tint shows as it is";
     }
 
 }  // namespace BECore::Mahjong::Tests

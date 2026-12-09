@@ -9,21 +9,23 @@
 #include <BECore/Scene/Spatial/ModelRendererComponent.h>
 #include <BECore/Time/FrameDemand.h>
 #include <BECore/Time/Time.h>
+#include <BECore/UI/UIThemes.h>
 #include <Common/LogRecorder.h>
 #include <Common/TestFiles.h>
 #include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHomeStageComponent.h>
 #include <Mahjong/Components/MahjongHomeTurnComponent.h>
 #include <Mahjong/Table/HomeStage.h>
+#include <Mahjong/Table/TablePalette.h>
 #include <cmath>
 #include <gtest/gtest.h>
-#include <limits>
 #include <numbers>
 #include <tests/AtlasTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/StringsTestSupport.h>
+#include <tests/UiStyleTestSupport.h>
 
 /**
  * The 3D table behind the menu of Home: the pure rules of `Table/HomeStage.h` (here, against the engine's own camera) and the scene
@@ -668,6 +670,18 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
+        /// The tint of the backdrop's mesh, as the node holds it.
+        Color BackdropTint() const {
+            const IntrusivePtr<SceneNode> node = Stage3D("HomeBackdrop3D");
+            EXPECT_TRUE(node);
+            return Require(node ? node->GetComponent<MeshRendererComponent>().Get() : nullptr)._material.tint;
+        }
+
+        /// The backdrop token of the current theme.
+        static Color ThemedBackdrop() {
+            return MakeTablePalette(CoreManager::GetUIThemes()).stageBackdrop;
+        }
+
         void ExpectTableAt(const StageFit& fit) const {
             ASSERT_TRUE(fit.valid);
             const TransformComponent& table = TransformOf("TableFit");
@@ -1135,6 +1149,48 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(TransformOf("TablePitch").GetScale(), Vec3(1.0f, 1.0f, 1.0f));
         EXPECT_EQ(TransformOf("TableTurn").GetRotation(), RotationsOf({}).turn);
         CoreManager::GetFrameDemand().SetLowPower(false);
+    }
+
+    TEST_F(MahjongHomeStageTest, TheBackdropIsTintedWithTheThemesTokenWhenTheStageBeginsAndNotBefore) {
+        const Color untouched = BackdropTint();
+        EXPECT_TRUE(SameColor(untouched, Color(255, 255, 255, 255))) << "the file's white: the stage is off, nothing written";
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        EXPECT_TRUE(SameColor(BackdropTint(), ThemedBackdrop()));
+        EXPECT_FALSE(SameColor(BackdropTint(), untouched));
+    }
+
+    TEST_F(MahjongHomeStageTest, ASwitchOfTheThemeRetintsTheBackdropAtTheNextUpdateAndAsksAFrameThenAFrameAtRestWritesNothing) {
+        ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
+        const Color classic = BackdropTint();
+        ASSERT_NO_FATAL_FAILURE(UseDemandedFrames());
+        ASSERT_TRUE(_game->SetTheme("navy"_intern));
+        EXPECT_EQ(OneDemandedFrame(kStepSeconds), FramePlanKind::Frame) << "the switch asks for the frame that shows it";
+        EXPECT_TRUE(SameColor(BackdropTint(), ThemedBackdrop()));
+        EXPECT_FALSE(SameColor(BackdropTint(), classic)) << "navy is not the lacquer";
+        const Color navy = BackdropTint();
+        // A value left at a mark is still there after frames: nothing is written at rest
+        const IntrusivePtr<SceneNode> node = Stage3D("HomeBackdrop3D");
+        node->GetComponent<MeshRendererComponent>()->_material.tint = Color(1, 2, 3, 255);
+        ElapseFrames(10);
+        EXPECT_TRUE(SameColor(BackdropTint(), Color(1, 2, 3, 255)));
+        ASSERT_TRUE(_game->SetTheme("classic"_intern));
+        ElapseFrames(2);
+        EXPECT_TRUE(SameColor(BackdropTint(), classic));
+        EXPECT_FALSE(SameColor(BackdropTint(), navy));
+    }
+
+    TEST_F(MahjongHomeStageTest, AThemeSwitchWithTheStageOffWritesNoTintAndTheNextBeginShowsTheCurrentTheme) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenHome();
+        Draw();
+        UpdateScene();
+        ASSERT_TRUE(_game->SetTheme("navy"_intern));
+        ElapseFrames(3);
+        EXPECT_TRUE(SameColor(BackdropTint(), Color(255, 255, 255, 255)));
+        ASSERT_NO_FATAL_FAILURE(KeepThe3DDrawOut());
+        SetHomeStageForced(true);
+        ElapseFrames(2);
+        EXPECT_TRUE(SameColor(BackdropTint(), ThemedBackdrop()));
     }
 
     TEST_F(MahjongHomeStageTest, AStageThatGoesOffAndOnStartsTheEntranceAgain) {

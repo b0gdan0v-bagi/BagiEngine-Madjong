@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """The 3D art of the Mahjong home screen: the table model and the picture behind it, both made by this script, from code.
+The picture is a neutral grey vignette: the stage tints it with the theme's `stageBackdrop` token (`MahjongHomeStageComponent`), so a
+white texel shows the tint as it is and the rest is the tint made darker.
 
     python3 tools/make_table_models.py          writes assets/models/mahjong_table.glb and assets/models/home_backdrop.png
     python3 tools/make_table_models.py --check  exits 0 when the committed files are what the generator makes now
@@ -75,13 +77,13 @@ MATERIALS = ("felt", "rim", "tile_body", "tile_back", "tile_face")
 # ----- the picture behind the table -----
 
 BACKDROP_SIZE = 512
-BACKDROP_CENTER = (96, 30, 26)  # a lacquer red-brown ...
-BACKDROP_EDGE = (12, 5, 6)  # ... to near black
+BACKDROP_CENTER = 255  # white in the middle: the tint shows as it is ...
+BACKDROP_EDGE = 64  # ... to a dark grey (about the old near black once a lacquer-red tint multiplies it)
 BACKDROP_FALLOFF = 1.5  # the vignette goes with the distance to this power
 RING_SPACING = 32.0
 RING_RADIUS = 11.0
 RING_WIDTH = 1.3
-RING_LIGHT = (14.0, 8.0, 6.0)  # what a ring adds at the centre of the picture, per channel
+RING_DARKEN = 30.0  # what a ring takes from the grey at the centre of the picture
 
 
 def srgb_to_linear(value: int) -> float:
@@ -392,7 +394,7 @@ def decode_rgb_png(data: bytes) -> list[bytes]:
 
 
 def backdrop_rows() -> list[bytes]:
-    """A radial vignette with a staggered field of faint rings (a pattern of our own) that fades toward the edge."""
+    """A radial grey vignette with a staggered field of faint rings (a pattern of our own) that fades toward the edge; every pixel has equal channels."""
     middle = (BACKDROP_SIZE - 1) / 2
     reach = middle * math.sqrt(2.0)
     rows = []
@@ -402,9 +404,9 @@ def backdrop_rows() -> list[bytes]:
             t = min(1.0, math.hypot(x - middle, y - middle) / reach) ** BACKDROP_FALLOFF
             nearest = ring_distance(x + 0.5, y + 0.5)
             ring = max(0.0, 1.0 - abs(nearest - RING_RADIUS) / RING_WIDTH) * (1.0 - t)
-            for channel in range(3):
-                value = BACKDROP_CENTER[channel] + (BACKDROP_EDGE[channel] - BACKDROP_CENTER[channel]) * t + RING_LIGHT[channel] * ring
-                row.append(max(0, min(255, int(value + 0.5))))
+            value = BACKDROP_CENTER + (BACKDROP_EDGE - BACKDROP_CENTER) * t - RING_DARKEN * ring
+            grey = max(0, min(255, int(value + 0.5)))
+            row.extend((grey, grey, grey))
         rows.append(bytes(row))
     return rows
 

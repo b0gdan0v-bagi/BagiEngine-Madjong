@@ -7,14 +7,17 @@
 #include <BECore/Scene/Scene.h>
 #include <BECore/Scene/SceneNode.h>
 #include <BECore/Scene/Spatial/DirectionalLightComponent.h>
+#include <BECore/Scene/Spatial/MeshRendererComponent.h>
 #include <BECore/Time/FrameDemand.h>
 #include <BECore/Time/Time.h>
 #include <BECore/UI/UICanvasComponent.h>
+#include <BECore/UI/UIThemes.h>
 #include <EASTL/algorithm.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongHomeStageComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/HomeStageState.h>
+#include <Mahjong/Table/TablePalette.h>
 
 namespace BECore::Mahjong {
 
@@ -77,8 +80,8 @@ namespace BECore::Mahjong {
         const IntrusivePtr<SceneNode> pitch = FindNode(*_root, Names::tablePitch);
         const IntrusivePtr<SceneNode> turn = FindNode(*_root, Names::tableTurn);
         const IntrusivePtr<SceneNode> backdrop = FindNode(*_root, Names::backdrop3D);
-        if (!fit || !pitch || !turn || !backdrop) {
-            LOG_ERROR("MahjongHomeStageComponent: 'HomeStage3D' lacks one of 'TableFit', 'TablePitch', 'TableTurn', 'HomeBackdrop3D', Home has no 3D table");
+        if (!fit || !pitch || !turn || !backdrop || !backdrop->GetComponent<MeshRendererComponent>()) {
+            LOG_ERROR("MahjongHomeStageComponent: 'HomeStage3D' lacks one of 'TableFit', 'TablePitch', 'TableTurn', 'HomeBackdrop3D' (with a mesh renderer), Home has no 3D table");
             _root.Reset();
             return;
         }
@@ -87,6 +90,7 @@ namespace BECore::Mahjong {
         _tablePitch = pitch->GetComponent<TransformComponent>();
         _tableTurn = turn->GetComponent<TransformComponent>();
         _backdrop = backdrop->GetComponent<TransformComponent>();
+        _backdropMesh = backdrop->GetComponent<MeshRendererComponent>();
         if (const IntrusivePtr<SceneNode> sun = FindNode(*_root, Names::sun)) {
             _sun = sun->GetComponent<TransformComponent>();
             _sunLight = sun->GetComponent<DirectionalLightComponent>();
@@ -111,6 +115,7 @@ namespace BECore::Mahjong {
         }
         if (_on) {
             Fit();
+            FollowTheme();
             Turn();
         }
     }
@@ -144,6 +149,7 @@ namespace BECore::Mahjong {
         _writtenYaw.reset();
         _writtenPitch.reset();
         _writtenScale.reset();
+        _themeVersion.reset();
         _entranceSeconds = 0.0f;
         _entranceBegun = false;
         _root->SetVisible(on);
@@ -213,6 +219,17 @@ namespace BECore::Mahjong {
         // The plane is turned to face the camera, so its x and z are the width and the height; y has no extent
         _backdrop->SetScale({backdrop.x, 1.0f, backdrop.y});
         // What Home laid out is that of the last draw: the next frame confirms the fit
+        CoreManager::GetFrameDemand().Request();
+    }
+
+    void MahjongHomeStageComponent::FollowTheme() {
+        const UIThemes& themes = CoreManager::GetUIThemes();
+        if (_themeVersion && *_themeVersion == themes.GetVersion()) {
+            return;
+        }
+        _themeVersion = themes.GetVersion();
+        _backdropMesh->_material.tint = MakeTablePalette(themes).stageBackdrop;
+        // The tint is read at the next draw, which an idle frame pacing would not make
         CoreManager::GetFrameDemand().Request();
     }
 
