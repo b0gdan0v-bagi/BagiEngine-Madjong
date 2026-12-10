@@ -1,5 +1,5 @@
 #include <BECore/Lifecycle/AppLifecycle.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/TutorialTestSupport.h>

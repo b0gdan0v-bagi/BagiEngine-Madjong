@@ -1,6 +1,6 @@
 #include <BECore/Scene/Components/TransformComponent.h>
 #include <BECore/Time/FrameDemand.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHomeTurnComponent.h>
 #include <Mahjong/Table/HomeStage.h>

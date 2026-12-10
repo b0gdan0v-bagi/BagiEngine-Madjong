@@ -1,5 +1,5 @@
 #include <BECore/Time/Time.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <tests/MahjongTableTestSupport.h>
 

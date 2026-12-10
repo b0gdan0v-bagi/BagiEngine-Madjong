@@ -1,6 +1,6 @@
 #include <BECore/Lifecycle/AppLifecycle.h>
 #include <Common/TempPath.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Rules/RulePresets.h>

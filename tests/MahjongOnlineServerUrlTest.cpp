@@ -10,7 +10,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The config as the game reads it: a root with a `webServer` attribute (`value` null: no attribute).
         OnlineServerConfig ConfigWith(const char* value) {
-            const XmlConfig config = XmlConfig::Create();
+            XmlConfig config = XmlConfig::Create();
             const String xml = value != nullptr ? Format("<root webServer=\"{}\"/>", value) : String("<root/>");
             EXPECT_TRUE(config.LoadFromString(xml));
             XmlDeserializer reader;
@@ -60,7 +60,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongOnlineServerUrlTest, TheShippedConfigNamesASecureServer) {
-        const XmlConfig config = XmlConfig::Create();
+        XmlConfig config = XmlConfig::Create();
         ASSERT_TRUE(config.LoadFromFile(ShippedConfigDirectory() / Format("{}.xml", kOnlineConfigName).c_str()));
         XmlDeserializer reader;
         ASSERT_TRUE(reader.LoadFromXmlNode(config.GetRoot()));
