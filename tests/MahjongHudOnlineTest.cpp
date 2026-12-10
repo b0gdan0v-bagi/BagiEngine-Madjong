@@ -1,6 +1,6 @@
 #include <BECore/UI/UIDropdown.h>
 #include <BECore/UI/UIVars.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Online/OnlineWire.h>

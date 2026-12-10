@@ -1,7 +1,7 @@
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Lifecycle/AppLifecycle.h>
 #include <BECore/Time/FrameDemand.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Game/MatchLog.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/HandTestSupport.h>

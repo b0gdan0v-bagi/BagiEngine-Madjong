@@ -1,6 +1,6 @@
 #include <BECore/Lifecycle/AppLifecycle.h>
 #include <Common/Printers.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MatchLogJson.h>
 #include <Mahjong/Online/TextEntry.h>

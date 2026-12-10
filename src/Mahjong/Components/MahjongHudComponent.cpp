@@ -7,9 +7,9 @@
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIInputClicker.h>
 #include <BECore/UI/UIVars.h>
-#include <CoreSDL/SDLEvents.h>
 #include <EASTL/algorithm.h>
 #include <Events/InputEvents.h>
+#include <Events/SDLEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongHudComponent.gen.hpp>
 #include <Mahjong/Components/CardPublish.h>

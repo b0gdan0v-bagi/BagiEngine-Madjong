@@ -6,9 +6,9 @@
 #include <BECore/Time/FrameDemand.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIVars.h>
-#include <CoreSDL/SDLEvents.h>
 #include <Events/ClipboardEvents.h>
 #include <Events/InputEvents.h>
+#include <Events/SDLEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongOnlineComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>

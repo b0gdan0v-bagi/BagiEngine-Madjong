@@ -1,7 +1,7 @@
 #include <BECore/Lifecycle/AppLifecycle.h>
 #include <BECore/UI/UIImageComponent.h>
 #include <BECore/UI/UIVars.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Components/CardPublish.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Table/ReviewPage.h>

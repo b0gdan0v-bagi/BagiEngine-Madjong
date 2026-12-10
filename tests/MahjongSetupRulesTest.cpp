@@ -3,7 +3,7 @@
 #include <BECore/UI/UIVars.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
-#include <CoreSDL/SDLEvents.h>
+#include <Events/SDLEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/RulePresetWords.h>

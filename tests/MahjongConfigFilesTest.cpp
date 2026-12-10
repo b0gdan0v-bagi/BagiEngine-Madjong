@@ -51,7 +51,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongConfigFilesTest, ThePageAndThePhoneKeepTheGamesClearColourAndPacing) {
         const Path root = ShippedConfigDirectory().Parent();
-        const XmlConfig themes = XmlConfig::Create();
+        XmlConfig themes = XmlConfig::Create();
         ASSERT_TRUE(themes.LoadFromFile(root / "config" / "UIThemes.xml"));
         String rim;
         for (const XmlNode& color : themes.GetRoot().GetChild("theme").Children()) {  // the first theme is the default one
@@ -61,7 +61,7 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_FALSE(rim.empty());
         for (const char* folder : {"config", "web/config", "mobile/config"}) {
-            const XmlConfig config = XmlConfig::Create();
+            XmlConfig config = XmlConfig::Create();
             ASSERT_TRUE(config.LoadFromFile(root / folder / "ApplicationConfig.xml")) << folder;
             const XmlNode clear = config.GetRoot().GetChild("clearColor");
             const auto channel = [&clear](StringView name) { return clear.GetAttribute(name).value_or("missing"); };
@@ -71,7 +71,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongConfigFilesTest, ThePhoneWindowIsFullScreenAndLetsTheDeviceTurnIt) {
-        const XmlConfig config = XmlConfig::Create();
+        XmlConfig config = XmlConfig::Create();
         ASSERT_TRUE(config.LoadFromFile(ShippedConfigDirectory().Parent() / "mobile" / "config" / "SDLWindowConfig.xml"));
         const Optional<StringView> flags = config.GetRoot().GetChild("window").GetAttribute("windowFlags");
         ASSERT_TRUE(flags.has_value());

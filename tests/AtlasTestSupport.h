@@ -61,7 +61,7 @@ namespace BECore::Mahjong::Tests {
     inline Vector<LibrarySprite> ReadLibrarySprites(StringView prefix) {
         Vector<LibrarySprite> found;
         const Path xmlPath = GameRoot() / "config" / "TextureLibrary.xml";
-        const XmlConfig config = XmlConfig::Create();
+        XmlConfig config = XmlConfig::Create();
         if (!config.LoadFromFile(xmlPath)) {
             ADD_FAILURE() << "could not load " << xmlPath.CStr();
             return found;
