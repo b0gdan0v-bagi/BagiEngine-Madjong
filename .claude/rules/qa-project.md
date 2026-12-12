@@ -52,7 +52,8 @@ An uncut recording is cut first with `bagi_qa.py shrink`, or the report says why
 The product is `engine/tools/web/web_game.py` as `launch(exe=...)` (`engine/.claude/rules/control-web-link.md`) over a `web-debug` page; SDK and venv: `docs/web.md`. From the root:
 
 ```bash
-cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
+cmake --preset macos-debug && cmake --build --preset macos-debug --target BagiMahjongCook   # the page's shaders; windows-clang-debug on Windows
+cmake --preset web-debug -DENGINE_WEB_SHADER_DIR=build/macos-debug/cooked/BagiMahjong && cmake --build --preset web-debug --target BagiMahjong
 python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
 PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" python3 <the session's script>
 ```

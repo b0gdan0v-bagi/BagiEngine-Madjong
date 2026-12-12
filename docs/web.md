@@ -4,13 +4,16 @@ The game also builds as a web page (Emscripten, WebGL). The SDK is installed onc
 
 ```bash
 python3.14 engine/CI/scripts/setup_emsdk.py
-cmake --preset web-release                    # threaded; output in build/web-release/bin
+cmake --preset macos-release && cmake --build --preset macos-release --target BagiMahjongCook   # the shaders; windows-clang-release on Windows
+cmake --preset web-release -DENGINE_WEB_SHADER_DIR=build/macos-release/cooked/BagiMahjong   # threaded; output in build/web-release/bin
 cmake --build --preset web-release --target BagiMahjong
 python3 engine/tools/web/package.py build/web-release/bin dist --game BagiMahjong --app web/app.json   # dist/ is git-ignored
 python3 engine/tools/web/serve.py --root dist                                  # http://localhost:8080
 ```
 
-Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`.
+A page has no shader compiler: a desktop build of the game cooks the shaders (`BagiMahjongCook`), and a web configure by hand names the cooked folder in `ENGINE_WEB_SHADER_DIR`, else it stops. The value stays in the cache of that web build folder; after a change of a shader, cook and build again. `web_target.py`, `build_and_deploy.py` and `dev.py run web` cook by themselves.
+
+Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread` (configured with the same `ENGINE_WEB_SHADER_DIR`), `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`.
 
 The wasm carries the network of level 8, `data/level8-classic.bin` (`docs/bot-net.md`): about 3.2 MB of it, which gzip shrinks by little.
 
@@ -44,7 +47,7 @@ Without a browser it tests the same code paths: `cmake -S . -B build/webcheck -G
 `web-release-stats` (one thread: `web-release-single-thread-stats`) is the Release page with the engine's light profiler, which counts no allocations on the web. It is built and packaged like `web-release`; `package.py` takes the preset's own folder, `build/<preset>/bin`:
 
 ```bash
-cmake --preset web-release-stats && cmake --build --preset web-release-stats --target BagiMahjong
+cmake --preset web-release-stats -DENGINE_WEB_SHADER_DIR=build/macos-release/cooked/BagiMahjong && cmake --build --preset web-release-stats --target BagiMahjong
 python3 engine/tools/web/package.py build/web-release-stats/bin dist-stats --game BagiMahjong --app web/app.json
 $PY tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
 ```
@@ -67,7 +70,7 @@ The page reads `web/config/ApplicationConfig.xml`, not `config/ApplicationConfig
 
 ## Cooked content
 
-Written down, not run; the owner's step. With the commands as written here the page ships the XML `config/`. For binary content, cook with the desktop Release build (`README.md`, "Build and test", "Release content"): it has no editor and so the page's type set (`engine/src/Modules/BECore/Cook/CLAUDE.md`, "Web package"). Then configure the web preset with the cooked folder:
+Written down, not run; the owner's step. With the commands as written here the page ships the XML `config/` and the cooked shaders. For binary content, cook with the desktop Release build (`README.md`, "Build and test", "Release content"): it has no editor and so the page's type set (`engine/src/Modules/BECore/Cook/CLAUDE.md`, "Web package"). Then configure the web preset with the cooked folder:
 
 ```bash
 cmake --preset web-release -DENGINE_WEB_COOKED_DIR="$PWD/build/macos-release/cooked/BagiMahjong"
@@ -101,11 +104,11 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 
 ## The editor page on this machine
 
-`build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). The plain preset does it in any folder, a worker's too:
+`build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). The plain preset does it in any folder, a worker's too, after the cook of the shaders (the top of this file):
 
 ```bash
-python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # into build/web-editor-dist
-cmake --preset web-editor && cmake --build --preset web-editor --target BagiMahjong
+python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # cooks by itself; into build/web-editor-dist
+cmake --preset web-editor -DENGINE_WEB_SHADER_DIR=build/macos-release/cooked/BagiMahjong && cmake --build --preset web-editor --target BagiMahjong
 python3 engine/tools/web/package.py build/web-editor/bin build/web-editor-dist --game BagiMahjong --app web/app.json
 python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
 $PY engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
@@ -126,9 +129,9 @@ In that smoke check 3 says `cannot judge` (the editor's picture moves), so it ex
 **The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one.
 
 ```bash
-cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
+cmake --preset macos-debug && cmake --build --preset macos-debug --target BagiMahjongCook      # the editor and the cooked shaders
+cmake --preset web-debug -DENGINE_WEB_SHADER_DIR=build/macos-debug/cooked/BagiMahjong && cmake --build --preset web-debug --target BagiMahjong
 python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
-cmake --build --preset macos-debug --target BagiMahjong                                       # the editor
 BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
 # in another terminal; the editor runs a game of its own, so keep it off saves/ and logs/
 BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= build/macos-debug/bin/BagiMahjong --editor --attach=ws://127.0.0.1:8765
